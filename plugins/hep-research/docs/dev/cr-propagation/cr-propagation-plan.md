@@ -125,7 +125,8 @@ Gates: A = A1–A4; B = B1, B1b, B2, B3; C = C1, C2; D = D1, D1b, D2, D2b, D3 (D
 
 ### Out of Scope
 
-- Leptons, antinuclei, diffuse gamma rays, radio, anisotropy and 3D non-axisymmetric Galaxy structure (the `transport` fields leave room for them; they stay outside v1).
+- Leptons and antinuclei: see `docs/dev/cr-flux-fits/cr-flux-fits-plan.md` (amended in r4).
+- Diffuse gamma rays, radio, anisotropy and 3D non-axisymmetric Galaxy structure (the `transport` fields leave room for them; they stay outside v1).
 - An in-house 2D semi-analytic propagation code; modifying any external code's physics defaults.
 - Moving the force field into `core/` (Open Questions Q4).
 - Renaming existing names (for example the `D0` and `L` keys of existing grid examples); new names only.
@@ -154,8 +155,8 @@ Gates: A = A1–A4; B = B1, B1b, B2, B3; C = C1, C2; D = D1, D1b, D2, D2b, D3 (D
 
 #### Physics and numerical rules
 
-- **P1 Diffusion conventions.** Before comparing, align: reference rigidity (GALPROP commonly ρ0 = 4 GV; USINE per paper, K0 at 1 GV in Weinrich et al. 2020a and K10 at 10 GV in Génolini et al. 2019; DRAGON2 commonly 1 GV); β^η; break shape, smoothness convention and the sign of Δ; units (1 kpc²/Myr = 3.017e29 cm²/s, IAU parsec and Julian year); the region where V_A acts and w (USINE reaccelerates only in the thin disc of half-thickness h = 100 pc, GALPROP and DRAGON2 in the whole halo; they differ by about √(L/h)). A conversion is `exact` only for a pure power law; otherwise compare predictions, not parameters.
-- **P2 Binning.** Predictions are bin integrals; a ratio is the ratio of the bin-integrated numerator and denominator, not the bin average of the ratio.
+- **P1 Diffusion conventions.** Before comparing, align: reference rigidity (GALPROP commonly ρ0 = 4 GV; USINE per paper, K0 at 1 GV in Weinrich et al. 2020a and K10 at 10 GV in Génolini et al. 2019; DRAGON2 commonly 1 GV); β^η; break shape, smoothness convention and the sign of Δ; units (1 kpc²/Myr = 3.017e29 cm²/s, IAU parsec and Julian year); the region where V_A acts and w (USINE reaccelerates only in the thin disc of half-thickness h = 100 pc, GALPROP and DRAGON2 in the whole halo; at first order V_A,disc = V_A,halo √(L/(3h)) for equal c and w, approximate beyond first order with relative bound (1+λ)/5, λ = h Γ L / D; quantitative conversions go through `transport_conventions.py` (`convert_reacceleration`) (amended in r4: A1R, escalation 10; this sentence said "about √(L/h)")). A conversion is `exact` only for a pure power law; otherwise compare predictions, not parameters.
+- **P2 Binning.** Predictions are bin integrals; a ratio is the ratio of the bin-integrated numerator and denominator, not the bin average of the ratio. (Amended in r4: the C1 closed-form provider `profiles/theory/cr-secondary-ratio/scripts/provider.py` returns bin-averaged ratios, not ratios of bin integrals (verifier advisory); WP G3 of `docs/dev/cr-flux-fits/cr-flux-fits-plan.md` fixes it to ratios of bin integrals (its criterion G3-6); declaring `bin_semantics` alone does not meet P2.)
 - **P3 Isotope sums.** Elements are summed over isotopes on the data's axis: equal rigidity for rigidity data, equal E_k/n for kinetic-energy-per-nucleon data (for example ¹⁰Be/⁹Be); never sum on one axis and then change axis.
 - **P4 Modulation** is applied per isotope (with its Z and A) before forming elements and ratios; never to a ratio.
 - **P5 Cross-section linearity.** At fixed transport parameters, inelastic cross sections and parent fluxes, a secondary LIS is linear in the production cross section of a channel; the network is multilinear. When a parent has a secondary component (O→C→B, O→N→B, ¹¹B→¹⁰B, ¹⁰Be→¹⁰B), reweight level by level from heavy to light, updating parent fluxes first. Inelastic cross sections are not linear. Only an energy-independent norm may be applied after propagation; an energy-dependent slope needs energy-basis responses or a rerun.
@@ -324,7 +325,7 @@ flowchart TB
  "want": ["lis", "components"], "seed": null}
 ```
 
-- `want` accepts only `lis` and `components`; providers never modulate; any other value returns `failed`.
+- `want` accepts only `lis` and `components`; by default providers do not modulate; a declared `modulation` block that passed the conformance gate is the exception (K2), exclusive with fit-side modulation (amended in r4; this item said "providers never modulate"); any other value returns `failed`.
 - Response: one `prediction` per point (`representation: numerical`, `values` as bin integrals, P2) with an evaluation record (`computational-run` reference, input hash, `elapsed_s`, numerical tolerance); with `decomposable: true`, also `components`, defined in the protocol schema and never an undeclared `prediction` field. Provider output never feeds `tabulated-grid`.
 - Failure returns `failed` with the reason (R4). Out of domain, the default is refusal: `failed` with `"reason": "out-of-domain"` and no prediction. Only with the existing flag `--allow-outside-validated-range` is a prediction produced, labelled `outside-validated-range` (which fails the publication gate). No new vocabulary.
 - Hash: `sha256(json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False))` with `obj = {"transport": <canonical units>, "provider": id, "provider_version": v, "point": <sorted keys; floats as repr>}`, implemented in `core/provider/` and tested equal to `contracts/recipe_semantics.py` `canonical_sha256` on the same object. The cache lives in `$CRPROP_OUT/cache/`.
@@ -386,6 +387,8 @@ flowchart TB
 | Output | unmodulated LIS, 1–10³ GeV/n, 20 points per decade |
 
 A code that cannot express an item records the difference and its substitute; it never falls back to a default silently.
+
+*Amended in r4 (campaign report §8, known issue 2; escalation 12):* `dragon2_run.spec_from_transport` neither translates nor records `sources.abundances`; `harmonized-v1` and both translators leave the injection variable unstated (momentum or E_k/n); `usine_translate._gas` sets a gas term written without cm⁻³ to 0 with only a substitute note. These are a prerequisite check of WP N2 of `docs/dev/cr-flux-fits/cr-flux-fits-plan.md`: the translators refuse or record each of them.
 
 #### §A1 Convention conversion and harmonized configuration
 
@@ -657,3 +660,4 @@ Run from `<worktree>/plugins/hep-research/`.
 | r1 | 2026-10-24 | First structured plan (baseline 0.38.0) |
 | r2 | 2026-10-24 | Three independent reviews (physics 20 findings, repository 18, executability 35; 12 critical): level-by-level cross-section decomposition, provider registry passed by the caller, force field by subprocess, full worktree protocol, `harmonized-v1`, contract fixes, reuse of existing tools, loop limits, schedule. Conflicts resolved: force field stays out of core (R2); registry not committed (R1); only A2 and C1 change the contracts version |
 | r3 | 2026-10-26 | Final check against 0.42.0: restructured into the task-template sections required by `lint_task.py`; worktree protocol aligned with §P.10 (`.claude/worktrees/crprop-<wp>`, `worktree-crprop-<wp>`, no bare stash, finish steps); contracts placeholders `CV-A2`, `CV-C1` because 3.13.0 is released; `CORE_VERSION` bump for `core/provider/`; `oneOf` now supported; naming gate (R14) and one canonical name per parameter (previously `L`, `L_kpc` and `D0`, `D0_cm2_s` were mixed); acceptance criteria collected with WP prefixes; Q10 formal review added |
+| r4 | 2026-11-22 | Amendments of `docs/dev/cr-flux-fits/cr-flux-fits-plan.md` Appendix A (WP G2 of that plan), both language versions together: P1's zone conversion of V_A is the first-order √(L/(3h)) with bound (1+λ)/5, not "about √(L/h)" (A1R, escalation 10); P2 records that the C1 closed-form provider returns bin-averaged ratios, fixed by WP G3 (G3-6); §5.2: by default providers do not modulate, a declared `modulation` block that passed the conformance gate is the exception (K2), exclusive with fit-side modulation; §5.5: known issue 2 (`sources.abundances`, injection variable, `_gas` unit) is a prerequisite check of WP N2; Out of Scope: leptons and antinuclei point to `cr-flux-fits-plan`. No acceptance entry, tolerance or WP card changed |

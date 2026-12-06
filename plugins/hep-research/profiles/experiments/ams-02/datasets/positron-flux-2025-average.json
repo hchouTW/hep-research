@@ -1,0 +1,154 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-positron-flux-2025-average",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Positron flux in rigidity, 11-year average (PRL 134, 051002, 2025)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S09",
+   "ams02:C237"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[H2, R2, P2, E1, N2] per-source systematic breakdown: the table gives only the total systematic error; recorded as total, never split by H1 (stop rule)",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:positron-flux-2025-average",
+  "source_evidence_ids": [
+   "ams02:S09"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": {
+   "start": "2011-05",
+   "end": "2022-06",
+   "evidence": "139 Bartels rotations; claims C07, C120, C175-C180"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/antimatter-and-leptons.md",
+   "claims": [
+    "ams02:C120",
+    "ams02:C121"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C237",
+   "source_url": "https://ams02.space/sites/default/files/publication/202402/positron-table-Average.csv",
+   "accessed": "2026-11-22",
+   "sha256": "7288322880c150525828e1aaebcbe2de298901ebf0ea3b7476d0e56fae23f108",
+   "file": "positron-table-Average.csv",
+   "table": "positron time-averaged table (PRL 134, 051002 data page)",
+   "data_page": "https://ams02.space/publications/202402",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest positron flux in rigidity, 11-year average"
+  ],
+  "ams02:scale_uncertainty": {
+   "kind": "rigidity-scale",
+   "value": "below 0.5% of the flux up to 41.9 GV",
+   "unit": "relative flux error",
+   "form": "flux error from the absolute rigidity scale (residual misalignment, field map, temperature); the 1/R shift itself is not in C121",
+   "claim": "ams02:C121"
+  },
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "positron"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [1.01, 1.22, 1.46, 1.72, 2.0, 2.31, 2.65, 3.0, 3.36, 3.73, 4.12, 4.54, 5.0, 5.49, 6.0, 6.54, 7.1, 7.69, 8.3, 8.95, 9.62, 10.32, 11.04, 11.8, 12.59, 13.41, 14.25, 15.14, 16.05, 17.0, 17.98, 18.99, 20.04, 21.13, 22.25, 23.42, 24.62, 25.9, 27.25, 28.68, 30.21, 31.82, 33.53, 35.36, 37.31, 39.39, 41.61, 44.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided",
+    "convention": "flux = counts / (exposure x bin width); exposure values are not published in this table"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 1.01,
+    "max": 44.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C120"
+  },
+  "data": {
+   "edges": [1.01, 1.22, 1.46, 1.72, 2.0, 2.31, 2.65, 3.0, 3.36, 3.73, 4.12, 4.54, 5.0, 5.49, 6.0, 6.54, 7.1, 7.69, 8.3, 8.95, 9.62, 10.32, 11.04, 11.8, 12.59, 13.41, 14.25, 15.14, 16.05, 17.0, 17.98, 18.99, 20.04, 21.13, 22.25, 23.42, 24.62, 25.9, 27.25, 28.68, 30.21, 31.82, 33.53, 35.36, 37.31, 39.39, 41.61, 44.0],
+   "values": [2.247, 1.866, 1.466, 1.106, 0.8174, 0.6062, 0.4481, 0.3329, 0.2516, 0.1937, 0.1484, 0.1131, 0.08515, 0.06564, 0.05045, 0.0396, 0.03073, 0.02462, 0.01944, 0.01543, 0.01252, 0.01021, 0.008275, 0.006796, 0.005595, 0.004606, 0.003878, 0.003251, 0.0027, 0.00232, 0.001935, 0.00165, 0.001429, 0.001228, 0.001042, 0.0008934, 0.0007743, 0.0006758, 0.0005797, 0.0005054, 0.0004363, 0.0003685, 0.0003193, 0.0002731, 0.0002365, 0.0001978, 0.0001733],
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.01, 0.005, 0.004, 0.003, 0.0018, 0.0014, 0.001, 0.0008, 0.0006, 0.0005, 0.0004, 0.0003, 0.00025, 0.0002, 0.00016, 0.00014, 0.00011, 0.0001, 8e-05, 7e-05, 6e-05, 5e-05, 4.7e-05, 4.1e-05, 3.5e-05, 3.1e-05, 2.7e-05, 2.3e-05, 2e-05, 1.8e-05, 1.5e-05, 1.3e-05, 1.2e-05, 1e-05, 9e-06, 8.5e-06, 7.6e-06, 6.9e-06, 6.3e-06, 5.6e-06, 5.1e-06, 4.6e-06, 4.1e-06, 3.7e-06, 3.3e-06, 3e-06, 2.7e-06],
+     "correlation": "unknown",
+     "ams02:source_column": "positron_flux_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "systematic_total",
+     "kind": "systematic",
+     "values": [0.057, 0.039, 0.026, 0.017, 0.0111, 0.0077, 0.0055, 0.004, 0.003, 0.0022, 0.0017, 0.0014, 0.00103, 0.00079, 0.00061, 0.00049, 0.00038, 0.00031, 0.00025, 0.00019, 0.00016, 0.00013, 0.000108, 8.8e-05, 7.4e-05, 6.1e-05, 5.1e-05, 4.4e-05, 3.7e-05, 3.1e-05, 2.6e-05, 2.3e-05, 2e-05, 1.7e-05, 1.4e-05, 1.26e-05, 1.09e-05, 9.6e-06, 8.3e-06, 7.2e-06, 6.2e-06, 5.3e-06, 4.6e-06, 4e-06, 3.5e-06, 3e-06, 2.6e-06],
+     "correlation": "unknown",
+     "ams02:source_column": "positron_flux_error_systematic",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)",
+     "ams02:note": "the table gives only the total systematic error for this quantity; no per-source breakdown"
+    }
+   ]
+  },
+  "ams02:systematics": {
+   "per_source": [],
+   "total_column": "positron_flux_error_systematic"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  }
+ }
+}

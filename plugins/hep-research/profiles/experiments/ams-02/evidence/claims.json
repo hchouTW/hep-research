@@ -5915,5 +5915,1168 @@
     "numeric_quotation_allowed": true,
     "last_reviewed": "2026-11-08",
     "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C213",
+    "claim": "Official AMS data table table-smi.csv (Supplemental Table I (PRL 117, 091103)) of Antiproton Flux, Antiproton-to-Proton Flux Ratio, and Properties of Elementary Particle Fluxes, PRL 117, 091103 gives antiproton flux in 57 rigidity bins from 1 to 450 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/antiproton-flux-2016.json; file SHA-256 139d7da5b0b262ccb1adec29c87653ac4c2656cf12c3d63e034f975b05a0b781",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S08"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/201601/table-smi.csv (accessed 2026-11-22), linked from https://ams02.space/publications/201601",
+    "scope": {
+      "text": "Antiproton flux 1-450 GV (PRL 117, 091103, 2016); Supplemental Table I (PRL 117, 091103)",
+      "species": [
+        "antiproton"
+      ],
+      "range": "1-450 GV",
+      "data_period": "2011-05-19 to 2015-05-26",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C214",
+    "claim": "Official AMS data table table-smi.csv (Supplemental Table I (PRL 117, 091103)) of Antiproton Flux, Antiproton-to-Proton Flux Ratio, and Properties of Elementary Particle Fluxes, PRL 117, 091103 gives antiproton to proton ratio in 57 rigidity bins from 1 to 450 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/antiproton-to-proton-2016-v2.json; file SHA-256 139d7da5b0b262ccb1adec29c87653ac4c2656cf12c3d63e034f975b05a0b781",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S08"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/201601/table-smi.csv (accessed 2026-11-22), linked from https://ams02.space/publications/201601",
+    "scope": {
+      "text": "Antiproton-to-proton flux ratio 1-450 GV (PRL 117, 091103, 2016), values; Supplemental Table I (PRL 117, 091103)",
+      "species": [
+        "antiproton",
+        "proton"
+      ],
+      "range": "1-450 GV",
+      "data_period": "2011-05-19 to 2015-05-26",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C215",
+    "claim": "Official AMS data table table-smi.csv (Supplemental Table I (PRL 117, 231102)) of Precision Measurement of the Boron to Carbon Flux Ratio, 1.9 GV-2.6 TV, PRL 117, 231102 gives boron to carbon ratio in 67 rigidity bins from 1.92 to 2600 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/boron-to-carbon-2016-v2.json; file SHA-256 e05ec472cd7d7ed4603dd3cca55ba5fdfb9eda0ed44439d21935975b121fc3a9",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S10"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/201602/table-smi.csv (accessed 2026-11-22), linked from https://ams02.space/publications/201602",
+    "scope": {
+      "text": "Boron-to-carbon flux ratio 1.9 GV-2.6 TV (PRL 117, 231102, 2016), values; Supplemental Table I (PRL 117, 231102)",
+      "species": [
+        "boron",
+        "carbon"
+      ],
+      "range": "1.92-2600 GV",
+      "data_period": "2011-05-19 to 2016-05-26",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C216",
+    "claim": "Official AMS data table table-si.csv (Supplemental Table I (PRL 122, 041102)) of Towards Understanding the Origin of Cosmic-Ray Positrons, PRL 122, 041102 gives positron flux in 74 energy bins from 0.5 to 1000 GeV (the review's data-page table-1.csv at https://ams02.space/sites/default/files/publication/202102/table-1.csv carries identical numbers row by row, compared on 2026-11-22); the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/positron-flux-2019-v2.json; file SHA-256 597def2f824c952d0849879b7acde5ead16366d557b62fc0c353bb656b7ec50f",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S04"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/201901/table-si.csv (accessed 2026-11-22), linked from https://ams02.space/publications/201901",
+    "scope": {
+      "text": "Positron flux 0.5 GeV-1 TeV (PRL 122, 041102, 2019), values; Supplemental Table I (PRL 122, 041102)",
+      "species": [
+        "positron"
+      ],
+      "range": "0.5-1000 GeV",
+      "data_period": "2011-05-19 to 2017-11-12",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C217",
+    "claim": "Official AMS data table table-5.csv (Table 5 of the review data page (Phys. Rept. 894)) of AMS on the ISS, Part II: Results from the first seven years, Phys. Rept. 894, 1 gives proton flux in 72 rigidity bins from 1 to 1800 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/proton-flux-2021-review.json; file SHA-256 0def879f180deed0ab142aa5bf95656a36d16571fecb12679afb455e2a25ee45",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S01"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202102/table-5.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202102",
+    "scope": {
+      "text": "Proton flux 1 GV-1.8 TV (Phys. Rept. 894, 1, 2021); Table 5 of the review data page (Phys. Rept. 894)",
+      "species": [
+        "proton"
+      ],
+      "range": "1-1800 GV",
+      "data_period": "not in the ledger",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C218",
+    "claim": "Official AMS data table table-si.csv (Supplemental Table I (PRL 122, 101101)) of Towards Understanding the Origin of Cosmic-Ray Electrons, PRL 122, 101101 gives electron flux in 75 energy bins from 0.5 to 1400 GeV (the review's data-page table-2.csv at https://ams02.space/sites/default/files/publication/202102/table-2.csv carries identical numbers row by row, compared on 2026-11-22); the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/electron-flux-2019.json; file SHA-256 a01ff72cbdd696c6ea28a0d5046c8a0d3774f4a7c1e3291b267fd2489dd70a36",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S05"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/201902/table-si.csv (accessed 2026-11-22), linked from https://ams02.space/publications/201902",
+    "scope": {
+      "text": "Electron flux 0.5 GeV-1.4 TeV (PRL 122, 101101, 2019); Supplemental Table I (PRL 122, 101101)",
+      "species": [
+        "electron"
+      ],
+      "range": "0.5-1400 GeV",
+      "data_period": "not in the ledger",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C219",
+    "claim": "Official AMS data table table-7.csv (Table 7 of the review data page (Phys. Rept. 894)) of AMS on the ISS, Part II: Results from the first seven years, Phys. Rept. 894, 1 gives helium flux in 68 rigidity bins from 1.92 to 3000 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/helium-flux-2021-review.json; file SHA-256 1cb78f171026739d9f247b105d6337c58d1bb58790daea3e148490a447478b8d",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S01"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202102/table-7.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202102",
+    "scope": {
+      "text": "Helium flux 1.9 GV-3 TV (Phys. Rept. 894, 1, 2021); Table 7 of the review data page (Phys. Rept. 894)",
+      "species": [
+        "helium"
+      ],
+      "range": "1.92-3000 GV",
+      "data_period": "not in the ledger",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C220",
+    "claim": "Official AMS data table table-22.csv (Table 22 of the review data page (Phys. Rept. 894)) of AMS on the ISS, Part II: Results from the first seven years, Phys. Rept. 894, 1 gives nitrogen flux in 66 rigidity bins from 2.15 to 3300 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/nitrogen-flux-2021-review.json; file SHA-256 034f4f807ea028dbc9db722af69297738e4bcea6600db57697e197159ecf05de",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S01"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202102/table-22.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202102",
+    "scope": {
+      "text": "Nitrogen flux 2.2 GV-3.3 TV (Phys. Rept. 894, 1, 2021); Table 22 of the review data page (Phys. Rept. 894)",
+      "species": [
+        "nitrogen"
+      ],
+      "range": "2.15-3300 GV",
+      "data_period": "not in the ledger",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C221",
+    "claim": "Official AMS data table table-6.csv (Table 6 of the review data page (Phys. Rept. 894)) of AMS on the ISS, Part II: Results from the first seven years, Phys. Rept. 894, 1 gives antiproton flux in 58 rigidity bins from 1 to 525 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/antiproton-flux-2021-review.json; file SHA-256 b59e64d62d62ecadaf93ce03b13a40d856269a8461cc9b2bd3e13f8642213cc4",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S01"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202102/table-6.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202102",
+    "scope": {
+      "text": "Antiproton flux 1-525 GV (Phys. Rept. 894, 1, 2021); Table 6 of the review data page (Phys. Rept. 894)",
+      "species": [
+        "antiproton"
+      ],
+      "range": "1-525 GV",
+      "data_period": "not in the ledger",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C222",
+    "claim": "Official AMS data table table-6.csv (Table 6 of the review data page (Phys. Rept. 894)) of AMS on the ISS, Part II: Results from the first seven years, Phys. Rept. 894, 1 gives antiproton to proton ratio in 58 rigidity bins from 1 to 525 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/antiproton-to-proton-2021-review.json; file SHA-256 b59e64d62d62ecadaf93ce03b13a40d856269a8461cc9b2bd3e13f8642213cc4",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S01"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202102/table-6.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202102",
+    "scope": {
+      "text": "Antiproton-to-proton flux ratio 1-525 GV (Phys. Rept. 894, 1, 2021); Table 6 of the review data page (Phys. Rept. 894)",
+      "species": [
+        "antiproton",
+        "proton"
+      ],
+      "range": "1-525 GV",
+      "data_period": "not in the ledger",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C223",
+    "claim": "Official AMS data table table-3.csv (Table 3 of the review data page (Phys. Rept. 894)) of AMS on the ISS, Part II: Results from the first seven years, Phys. Rept. 894, 1 gives positron fraction in 74 energy bins from 0.5 to 1000 GeV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/positron-fraction-2021-review.json; file SHA-256 b87d9b8d26fc8ae34fd21bc17aa37468a43b3a27d030685a77720a732aa3d147",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S01"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202102/table-3.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202102",
+    "scope": {
+      "text": "Positron fraction 0.5 GeV-1 TeV (Phys. Rept. 894, 1, 2021); Table 3 of the review data page (Phys. Rept. 894)",
+      "species": [
+        "positron",
+        "electron"
+      ],
+      "range": "0.5-1000 GeV",
+      "data_period": "not in the ledger",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C224",
+    "claim": "Official AMS data table table-18.csv (Table 18 of the review data page (Phys. Rept. 894)) of AMS on the ISS, Part II: Results from the first seven years, Phys. Rept. 894, 1 gives boron to carbon ratio in 67 rigidity bins from 1.92 to 3300 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/boron-to-carbon-2021-review.json; file SHA-256 aa44f3d7893957d5c8b6d1391a815235f9b5f9dab264e883822976ec44507219",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S01"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202102/table-18.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202102",
+    "scope": {
+      "text": "Boron-to-carbon flux ratio (Phys. Rept. 894, 1, 2021); Table 18 of the review data page (Phys. Rept. 894)",
+      "species": [
+        "boron",
+        "carbon"
+      ],
+      "range": "1.92-3300 GV",
+      "data_period": "not in the ledger",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C225",
+    "claim": "Official AMS data table table-sm-vii-C.csv (Supplemental Table VII (PRL 130, 211002)) of Properties of Cosmic-Ray Sulfur and Determination of the Composition of Primary Cosmic-Ray Carbon, Neon, Magnesium, and Sulfur: Ten-Year Results from the Alpha Magnetic Spectrometer, PRL 130, 211002 gives carbon flux in 66 rigidity bins from 2.15 to 3300 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/carbon-flux-2023.json; file SHA-256 8c0423276a9707b741358e9330cb749bfb380dce6cfe7edc0fa221c540c94b81",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S60"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202302/table-sm-vii-C.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202302",
+    "scope": {
+      "text": "Carbon flux 2.15 GV-3.3 TV (PRL 130, 211002, 2023); Supplemental Table VII (PRL 130, 211002)",
+      "species": [
+        "carbon"
+      ],
+      "range": "2.15-3300 GV",
+      "data_period": "2011-05-19 to 2021-05-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C226",
+    "claim": "Official AMS data table table-sm-viii-O.csv (Supplemental Table VIII (PRL 130, 211002)) of Properties of Cosmic-Ray Sulfur and Determination of the Composition of Primary Cosmic-Ray Carbon, Neon, Magnesium, and Sulfur: Ten-Year Results from the Alpha Magnetic Spectrometer, PRL 130, 211002 gives oxygen flux in 66 rigidity bins from 2.15 to 3300 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/oxygen-flux-2023.json; file SHA-256 6ba51524cf309a646c37aaa132f183647c4446b09ce6a266a7e3a4bb74555f70",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S60"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202302/table-sm-viii-O.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202302",
+    "scope": {
+      "text": "Oxygen flux 2.15 GV-3.3 TV (PRL 130, 211002, 2023); Supplemental Table VIII (PRL 130, 211002)",
+      "species": [
+        "oxygen"
+      ],
+      "range": "2.15-3300 GV",
+      "data_period": "2011-05-19 to 2021-05-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C227",
+    "claim": "Official AMS data table table-sm-iii-Ne.csv (Supplemental Table III (PRL 130, 211002)) of Properties of Cosmic-Ray Sulfur and Determination of the Composition of Primary Cosmic-Ray Carbon, Neon, Magnesium, and Sulfur: Ten-Year Results from the Alpha Magnetic Spectrometer, PRL 130, 211002 gives neon flux in 48 rigidity bins from 2.15 to 3000 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/neon-flux-2023.json; file SHA-256 05d6a528e74e58fc0199b2b75fe8b891acf62a99eb2c1bdcd3794556cc7cb986",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S60"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202302/table-sm-iii-Ne.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202302",
+    "scope": {
+      "text": "Neon flux (PRL 130, 211002, 2023); Supplemental Table III (PRL 130, 211002)",
+      "species": [
+        "neon"
+      ],
+      "range": "2.15-3000 GV",
+      "data_period": "2011-05-19 to 2021-05-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C228",
+    "claim": "Official AMS data table table-sm-iv-Mg.csv (Supplemental Table IV (PRL 130, 211002)) of Properties of Cosmic-Ray Sulfur and Determination of the Composition of Primary Cosmic-Ray Carbon, Neon, Magnesium, and Sulfur: Ten-Year Results from the Alpha Magnetic Spectrometer, PRL 130, 211002 gives magnesium flux in 48 rigidity bins from 2.15 to 3000 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/magnesium-flux-2023.json; file SHA-256 0a29d5e64cfaaa0ef017877f5b8eb818e4692f121f7ce94d9f565ae7a254895c",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S60"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202302/table-sm-iv-Mg.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202302",
+    "scope": {
+      "text": "Magnesium flux (PRL 130, 211002, 2023); Supplemental Table IV (PRL 130, 211002)",
+      "species": [
+        "magnesium"
+      ],
+      "range": "2.15-3000 GV",
+      "data_period": "2011-05-19 to 2021-05-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C229",
+    "claim": "Official AMS data table table-s6.csv (Supplemental Table S6 (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives Si flux in 48 rigidity bins from 2.15 to 3000 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/silicon-flux-2026.json; file SHA-256 526a8cc4d627793ba336570a1f693052f245f203ea5f46059509b517508d5ad2",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s6.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Silicon flux (PRL 136, 241002, 2026); Supplemental Table S6 (PRL 136, 241002)",
+      "species": [
+        "silicon"
+      ],
+      "range": "2.15-3000 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C230",
+    "claim": "Official AMS data table table-si.csv (Supplemental Table I (PRL 126, 041104)) of Properties of Iron Primary Cosmic Rays: Results from the Alpha Magnetic Spectrometer, PRL 126, 041104 gives iron flux in 46 rigidity bins from 2.65 to 3000 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/iron-flux-2021.json; file SHA-256 8102956dd2ebde3c2e7bd8dd6f75d875a504975fba89c7e4f52702e76c1e22ac",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S57"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202101/table-si.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202101",
+    "scope": {
+      "text": "Iron flux 2.65 GV-3 TV (PRL 126, 041104, 2021); Supplemental Table I (PRL 126, 041104)",
+      "species": [
+        "iron"
+      ],
+      "range": "2.65-3000 GV",
+      "data_period": "2011-05-19 to 2019-10-30",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C231",
+    "claim": "Official AMS data table table-s102.csv (Supplemental Table S102 (PRL 132, 261001)) of Properties of Cosmic Deuterons, PRL 132, 261001 gives 3He to 4He ratio in 26 rigidity bins from 1.92 to 21.1 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/helium3-to-helium4-2024.json; file SHA-256 0b4b101c39bafb3313bfaa1f59f8b062a46806e1cc8160a718457297ac2a40de",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S13"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202401/table-s102.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202401",
+    "scope": {
+      "text": "3He/4He flux ratio 1.9-21 GV (PRL 132, 261001, 2024); Supplemental Table S102 (PRL 132, 261001)",
+      "species": [
+        "helium-3",
+        "helium-4"
+      ],
+      "range": "1.92-21.1 GV",
+      "data_period": "2011-05 to 2021-04",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C232",
+    "claim": "Official AMS data table table-s102.csv (Supplemental Table S102 (PRL 132, 261001)) of Properties of Cosmic Deuterons, PRL 132, 261001 gives 3He flux in 26 rigidity bins from 1.92 to 21.1 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/helium3-flux-2024.json; file SHA-256 0b4b101c39bafb3313bfaa1f59f8b062a46806e1cc8160a718457297ac2a40de",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S13"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202401/table-s102.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202401",
+    "scope": {
+      "text": "3He flux 1.9-21 GV (PRL 132, 261001, 2024); Supplemental Table S102 (PRL 132, 261001)",
+      "species": [
+        "helium-3"
+      ],
+      "range": "1.92-21.1 GV",
+      "data_period": "2011-05 to 2021-04",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C233",
+    "claim": "Official AMS data table table-s102.csv (Supplemental Table S102 (PRL 132, 261001)) of Properties of Cosmic Deuterons, PRL 132, 261001 gives 4He flux in 26 rigidity bins from 1.92 to 21.1 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/helium4-flux-2024.json; file SHA-256 0b4b101c39bafb3313bfaa1f59f8b062a46806e1cc8160a718457297ac2a40de",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S13"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202401/table-s102.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202401",
+    "scope": {
+      "text": "4He flux 1.9-21 GV (PRL 132, 261001, 2024); Supplemental Table S102 (PRL 132, 261001)",
+      "species": [
+        "helium-4"
+      ],
+      "range": "1.92-21.1 GV",
+      "data_period": "2011-05 to 2021-04",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C234",
+    "claim": "Official AMS data table p-table-Average.csv (proton time-averaged table (PRL 134, 051002 data page)) of Antiprotons and Elementary Particles over a Solar Cycle, PRL 134, 051002 gives proton flux in 52 rigidity bins from 1 to 100 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/proton-flux-2025-average.json; file SHA-256 70ba1a3e610a0fd8bce81c2c6d72f6e36eb79bcc05d3a2eec8d2e76e41e3a261",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S09"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202402/p-table-Average.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202402",
+    "scope": {
+      "text": "Proton flux, 11-year average, 1-41.9 GV range (PRL 134, 051002, 2025); proton time-averaged table (PRL 134, 051002 data page)",
+      "species": [
+        "proton"
+      ],
+      "range": "1-100 GV",
+      "data_period": "2011-05 to 2022-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C235",
+    "claim": "Official AMS data table pbar-table-s140.csv (Supplemental Table S140 (PRL 134, 051002)) of Antiprotons and Elementary Particles over a Solar Cycle, PRL 134, 051002 gives antiproton flux in 40 rigidity bins from 1 to 41.9 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/antiproton-flux-2025-average.json; file SHA-256 fbbed05f1b1086848013379bd6231b3f54c46c94399502aea7d8ed0a40e1c7f4",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S09"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202402/pbar-table-s140.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202402",
+    "scope": {
+      "text": "Antiproton flux, 11-year average (PRL 134, 051002, 2025); Supplemental Table S140 (PRL 134, 051002)",
+      "species": [
+        "antiproton"
+      ],
+      "range": "1-41.9 GV",
+      "data_period": "2011-05 to 2022-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C236",
+    "claim": "Official AMS data table electron-table-Average.csv (electron time-averaged table (PRL 134, 051002 data page)) of Antiprotons and Elementary Particles over a Solar Cycle, PRL 134, 051002 gives electron flux in 47 rigidity bins from 1.01 to 44 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/electron-flux-2025-average.json; file SHA-256 a366a28178e71532346863d63ba5f6ce9a54959f2f44156ac05c015607f8c18f",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S09"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202402/electron-table-Average.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202402",
+    "scope": {
+      "text": "Electron flux in rigidity, 11-year average (PRL 134, 051002, 2025); electron time-averaged table (PRL 134, 051002 data page)",
+      "species": [
+        "electron"
+      ],
+      "range": "1.01-44 GV",
+      "data_period": "2011-05 to 2022-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C237",
+    "claim": "Official AMS data table positron-table-Average.csv (positron time-averaged table (PRL 134, 051002 data page)) of Antiprotons and Elementary Particles over a Solar Cycle, PRL 134, 051002 gives positron flux in 47 rigidity bins from 1.01 to 44 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/positron-flux-2025-average.json; file SHA-256 7288322880c150525828e1aaebcbe2de298901ebf0ea3b7476d0e56fae23f108",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S09"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202402/positron-table-Average.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202402",
+    "scope": {
+      "text": "Positron flux in rigidity, 11-year average (PRL 134, 051002, 2025); positron time-averaged table (PRL 134, 051002 data page)",
+      "species": [
+        "positron"
+      ],
+      "range": "1.01-44 GV",
+      "data_period": "2011-05 to 2022-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C238",
+    "claim": "Official AMS data table p-table-BR.csv (proton per-Bartels-rotation tables (PRL 134, 051002 data page)) of Antiprotons and Elementary Particles over a Solar Cycle, PRL 134, 051002 gives proton flux in 11 rigidity bins from 1 to 41.9 GV, for 143 Bartels rotations 2426-2575 (missing inside the span: [2472, 2473, 2541, 2542, 2549, 2550, 2551]); the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/proton-flux-br-2025.json; file SHA-256 cc0fbab3f144a71e3627692a316bcc83226a1e69790f6f50199e45aebf0ee31b",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S09"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202402/p-table-BR.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202402",
+    "scope": {
+      "text": "Proton flux per Bartels rotation, May 2011-June 2022 (PRL 134, 051002, 2025); proton per-Bartels-rotation tables (PRL 134, 051002 data page)",
+      "species": [
+        "proton"
+      ],
+      "range": "1-41.9 GV",
+      "data_period": "2011-05 to 2022-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C239",
+    "claim": "Official AMS data table electron-table-BR.csv (electron per-Bartels-rotation tables (PRL 134, 051002 data page)) of Antiprotons and Elementary Particles over a Solar Cycle, PRL 134, 051002 gives electron flux in 11 rigidity bins from 1 to 41.9 GV, for 144 Bartels rotations 2426-2575 (missing inside the span: [2472, 2541, 2542, 2549, 2550, 2551]); the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/electron-flux-br-2025.json; file SHA-256 df2b8eabd5c2e67ab7ffd4173eb6c904b372a807724e434eb9a236d7602f32b7",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S09"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202402/electron-table-BR.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202402",
+    "scope": {
+      "text": "Electron flux per Bartels rotation (PRL 134, 051002, 2025); electron per-Bartels-rotation tables (PRL 134, 051002 data page)",
+      "species": [
+        "electron"
+      ],
+      "range": "1-41.9 GV",
+      "data_period": "2011-05 to 2022-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C240",
+    "claim": "Official AMS data table positron-table-BR.csv (positron per-Bartels-rotation tables (PRL 134, 051002 data page)) of Antiprotons and Elementary Particles over a Solar Cycle, PRL 134, 051002 gives positron flux in 11 rigidity bins from 1 to 41.9 GV, for 144 Bartels rotations 2426-2575 (missing inside the span: [2472, 2541, 2542, 2549, 2550, 2551]); the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/positron-flux-br-2025.json; file SHA-256 79f848fbbfc4ddc13b247ccff7a5295d50b5d9cc2e94ed687fd6b0cd12263cd6",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S09"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202402/positron-table-BR.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202402",
+    "scope": {
+      "text": "Positron flux per Bartels rotation (PRL 134, 051002, 2025); positron per-Bartels-rotation tables (PRL 134, 051002 data page)",
+      "species": [
+        "positron"
+      ],
+      "range": "1-41.9 GV",
+      "data_period": "2011-05 to 2022-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C241",
+    "claim": "Official AMS data table pbar-table-s1-s139.csv (Supplemental Tables S1-S139 (PRL 134, 051002)) of Antiprotons and Elementary Particles over a Solar Cycle, PRL 134, 051002 gives antiproton flux in 11 rigidity bins from 1 to 41.9 GV, for 139 Bartels rotations 2426-2575 (missing inside the span: [2472, 2473, 2526, 2533, 2535, 2537, 2541, 2542, 2549, 2550, 2551]); the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/antiproton-flux-br-2025.json; file SHA-256 db0ca3daed288ed7d05288ee3fa60165258689c6e3fea1f4a9932cb777a7c44e",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S09"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202402/pbar-table-s1-s139.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202402",
+    "scope": {
+      "text": "Antiproton flux per Bartels rotation (PRL 134, 051002, 2025); Supplemental Tables S1-S139 (PRL 134, 051002)",
+      "species": [
+        "antiproton"
+      ],
+      "range": "1-41.9 GV",
+      "data_period": "2011-05 to 2022-06",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C242",
+    "claim": "Official AMS data table table-S1-S147.csv (Supplemental Tables S1-S147 (PRL 134, 051001)) of Solar Modulation of Cosmic Nuclei over a Solar Cycle: Results from the Alpha Magnetic Spectrometer, PRL 134, 051001 gives helium flux in 40 rigidity bins from 1.92 to 60.3 GV, for 147 Bartels rotations 2426-2581 (missing inside the span: [2472, 2473, 2526, 2535, 2541, 2542, 2549, 2550, 2551]); the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/helium-flux-br-2025.json; file SHA-256 6be27d8115c47b2102eec21bee7629751677641c8c808727dc3041ee0e2f030f",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S47"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202403/table-S1-S147.csv (accessed 2026-11-22), linked from https://ams02.space/publications/202403",
+    "scope": {
+      "text": "Helium flux per Bartels rotation (PRL 134, 051001, 2025); Supplemental Tables S1-S147 (PRL 134, 051001)",
+      "species": [
+        "helium"
+      ],
+      "range": "1.92-60.3 GV",
+      "data_period": "2011-05 to 2022-11",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C243",
+    "claim": "Official AMS data table tables-smii.csv (Supplemental Tables SM II (PRL 121, 051102), 79 Bartels rotations) of Observation of Complex Time Structures in the Cosmic-Ray Electron and Positron Fluxes with the Alpha Magnetic Spectrometer on the International Space Station, PRL 121, 051102 gives positron to electron ratio in 49 energy bins from 1.01 to 49.33 GeV, for 79 Bartels rotations 2426-2506 (missing inside the span: [2472, 2473]); the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/positron-to-electron-ratio-br-2018.json; file SHA-256 9cb20cb17db3d89e70b1bc0a673ad59191cd05984fef2ea21a6f856c73092491",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S42"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/201803/tables-smii.csv (accessed 2026-11-22), linked from https://ams02.space/publications/201803",
+    "scope": {
+      "text": "Positron-to-electron flux ratio per Bartels rotation in energy, May 2011-May 2017 (PRL 121, 051102, 2018); Supplemental Tables SM II (PRL 121, 051102), 79 Bartels rotations",
+      "species": [
+        "positron",
+        "electron"
+      ],
+      "range": "1.01-49.33 GeV",
+      "data_period": "2011-05 to 2017-05",
+      "analysis": "H1 transcription (cr-flux-fits)"
+    },
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C244",
+    "claim": "Per-Bartels-rotation tables of PRL 134, 051002 (official data page, read in full): the proton table covers 143 rotations 2426-2575 (missing inside the span: [2472, 2473, 2541, 2542, 2549, 2550, 2551]), the electron and positron tables 144 rotations each 2426-2575 (missing: [2472, 2541, 2542, 2549, 2550, 2551]), the antiproton tables S1-S139 139 rotations 2426-2575 (missing: [2472, 2473, 2526, 2533, 2535, 2537, 2541, 2542, 2549, 2550, 2551]); every rotation has 11 rigidity bins from 1.00 to 41.9 GV; this confirms the counts p 143, e- and e+ 144 that the plan marks [V]",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S09"
+    ],
+    "location": "official data tables p-table-BR.csv, electron-table-BR.csv, positron-table-BR.csv, pbar-table-s1-s139.csv at https://ams02.space/publications/202402 (accessed 2026-11-22)",
+    "scope": {
+      "text": "PRL 134, 051002 per-rotation tables; rotation lists",
+      "species": [
+        "proton",
+        "electron",
+        "positron",
+        "antiproton"
+      ],
+      "range": "1.00-41.9 GV",
+      "data_period": "2011-05 to 2022-06",
+      "analysis": "H1 rotation lists"
+    },
+    "limitations": "counted from the CSV files; exposure per rotation is not in the tables",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C245",
+    "claim": "Per-Bartels-rotation nuclei tables of PRL 134, 051001 (official data page, read in full): He, Li, Be, B, C, N and O each cover the same 147 rotations 2426-2581 (missing inside the span: [2472, 2473, 2526, 2535, 2541, 2542, 2549, 2550, 2551]), with 40 rigidity bins from 1.92 to 60.3 GV per rotation; each table gives statistical, time-dependent and time-independent systematic errors",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S47"
+    ],
+    "location": "official data tables table-S1-S147.csv to table-S883-S1029.csv at https://ams02.space/publications/202403 (accessed 2026-11-22)",
+    "scope": {
+      "text": "PRL 134, 051001 per-rotation nuclei tables; rotation lists",
+      "species": [
+        "helium",
+        "lithium",
+        "beryllium",
+        "boron",
+        "carbon",
+        "nitrogen",
+        "oxygen"
+      ],
+      "range": "1.92-60.3 GV",
+      "data_period": "2011-05 to 2022-11",
+      "analysis": "H1 rotation lists"
+    },
+    "limitations": "counted from the CSV files; only the helium values are transcribed (helium-flux-br-2025)",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C246",
+    "claim": "Per-Bartels-rotation tables of 2018: the proton and helium tables of PRL 121, 051101 cover 79 rotations 2426-2506 (missing: [2472, 2473], 45 rigidity bins), and the electron, positron and positron-to-electron tables of PRL 121, 051102 cover 79 rotations 2426-2506 (missing: [2472, 2473], 49 energy bins from 1.01 to 49.33 GeV, 49 x 79 = 3871 ratios)",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S41",
+      "ams02:S42"
+    ],
+    "location": "official data tables tables-sm-all.csv (https://ams02.space/publications/201802) and tables-smii.csv (https://ams02.space/publications/201803), accessed 2026-11-22",
+    "scope": {
+      "text": "2018 per-rotation p, He and lepton tables; rotation lists",
+      "species": [
+        "proton",
+        "helium",
+        "electron",
+        "positron"
+      ],
+      "range": "rigidity (p, He); 1.01-49.33 GeV (leptons)",
+      "data_period": "2011-05 to 2017-05",
+      "analysis": "H1 rotation lists"
+    },
+    "limitations": "counted from the CSV files",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C247",
+    "claim": "Multi-rotation period tables: the 3He/4He tables of PRL 123, 181102 give 21 periods of four Bartels rotations (first ['2426', '2429'], last ['2510', '2513']); the D, 3He, 4He tables S1-S99 of PRL 132, 261001 give 33 periods (first ['2011-05-20', '2011-08-30'], last ['2020-12-23', '2021-04-09']); the 6Li/7Li tables S1-S42 and the helium 4BR table of PRL 134, 201001 give 42 and 42 periods (first ['2011-05-20', '2011-08-30'], last ['2023-06-29', '2023-10-14'])",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S12",
+      "ams02:S13",
+      "ams02:S14"
+    ],
+    "location": "official data tables at https://ams02.space/publications/201903, /202401 and /202404 (accessed 2026-11-22)",
+    "scope": {
+      "text": "isotope time series in four-rotation periods; period lists",
+      "species": [
+        "helium-3",
+        "helium-4",
+        "deuteron",
+        "lithium-6",
+        "lithium-7",
+        "helium"
+      ],
+      "range": "rigidity",
+      "data_period": "2011-05 to 2023-10",
+      "analysis": "H1 period lists"
+    },
+    "limitations": "counted from the CSV files; no values transcribed",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C248",
+    "claim": "R4 energy-bin count in the S42 lepton tables (PRL 121, 051102, tables-smii.csv): 49 energy bins from 1.01 to 49.33 GeV; the bins lying fully inside 1-21 GeV number n_E = 32, of which 14 lie below 6 GeV (upper edge <= 6.00 GeV) and 18 above (lower edge >= 6.00 GeV); 6.00 GeV is a bin edge, so no bin straddles it; the next bin, 20.04-21.13 GeV, straddles 21 GeV and would make n_E = 33 (14 below, 19 above) if counted",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S42"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/201803/tables-smii.csv (accessed 2026-11-22)",
+    "scope": {
+      "text": "R4 n_E inside 1-21 GeV, split at 6 GeV",
+      "species": [
+        "electron",
+        "positron"
+      ],
+      "range": "1-21 GeV (energy)",
+      "data_period": "2011-05 to 2017-05",
+      "analysis": "H1 step 8, R4"
+    },
+    "limitations": "C90 says the fits cover 1-21 GeV but not whether the 20.04-21.13 GeV bin is included; R4 records its choice",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C249",
+    "claim": "Latest-result check run on 2026-11-22: INSPIRE `collaboration:\"AMS\" and date>2018 and tc:p` (sorted mostrecent) returned 22 published records, the newest PRL 136, 241002 (2026-06-17; P, Cl, Ar, K, Ca), then NIM A 1086, 171364 (RICH, 2026-02-05), PRL 134, 201001 (Li isotopes), PRL 134, 051002 (antiprotons and elementary particles over a solar cycle), PRL 134, 051001 (nuclei over a solar cycle), PRL 132, 261001 (deuterons), PRL 131, 151002, PRL 130, 211002, PRL 130, 161001, PRL 128, 231102, PRL 127, 271102, PRL 127, 021101, PRL 126, 081102, Phys. Rept. 894, 1, PRL 126, 041104, PRL 124, 211102, PRL 123, 181102, PRL 122, 101101 and PRL 122, 041102; `collaboration:\"AMS\" and date>=2025` returned 11 records, the ones newer than PRL 136, 241002 or not in a journal being conference papers (ICRC2025 'Properties of Primary Cosmic-Ray Nuclei' and 'Anisotropy of Cosmic Elementary particles', EPS-HEP2025 anisotropy) with no data tables; the AMS publications page lists the same journal papers, newest PRL 136, 241002, each with a data page",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "absence_search",
+    "source_ids": [
+      "ams02:S80",
+      "ams02:S29"
+    ],
+    "location": "inspirehep.net API queries and https://ams02.space/publications, both read 2026-11-22",
+    "scope": {
+      "text": "search-limited: AMS journal papers to 2026-11-22",
+      "species": "all",
+      "range": "all",
+      "data_period": null,
+      "analysis": "H1 step 1 latest-result check"
+    },
+    "limitations": "search-limited to INSPIRE and the collaboration page on that date; conference papers were not read and are preliminary (tier 3)",
+    "verification_strength": "metadata-only",
+    "numeric_quotation_allowed": false,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C250",
+    "claim": "PAMELA antiproton paper (Adriani et al., JETP Lett. 96, 621, 2013): from its abstract, the antiproton spectrum and the antiproton-to-proton flux ratio from 60 MeV to 350 GeV are presented, from data taken June 2006 to January 2010; INSPIRE lists no arXiv version",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "third_party_context",
+    "source_ids": [
+      "ams02:S77"
+    ],
+    "location": "INSPIRE-HEP record 1220871, abstract (read 2026-11-22)",
+    "scope": {
+      "text": "PAMELA antiproton flux 2006-2010 (non-AMS)",
+      "species": [
+        "antiproton"
+      ],
+      "range": "60 MeV-350 GeV (kinetic energy)",
+      "data_period": "2006-06 to 2010-01",
+      "analysis": "R2 input (AMS/PAMELA ratio)"
+    },
+    "limitations": "abstract only; the table was not read; not a primary AMS source",
+    "verification_strength": "abstract+metadata",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C251",
+    "claim": "Heisig, Korsmeier and Winkler 2020, Setup 1 (Sec. III B and Table II): a simultaneous fit to the AMS-02 B/C ratio (their Ref. [100], PRL 117, 231102), the AMS-02 antiproton flux (Ref. [5]) and the antiproton flux ratio between AMS-02 and PAMELA (Ref. [101], Adriani et al., JETP Lett. 96, 621, 2013), the AMS/PAMELA ratio fixing the charge-breaking parameter of the solar modulation following their Ref. [9] (Reinert and Winkler 2018); Table II gives chi2 for B/C (63 bins), pbar (57 bins) and AMS/PAM (17 bins), total 137.6 with correlations and 81.7 without, without dark matter",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "third_party_context",
+    "source_ids": [
+      "ams02:S79"
+    ],
+    "location": "arXiv:2005.04237, Sec. III B and Table II (read 2026-11-22)",
+    "scope": {
+      "text": "R2 target paper, Setup 1 data and chi2",
+      "species": [
+        "antiproton",
+        "boron",
+        "carbon"
+      ],
+      "range": "as in the AMS tables",
+      "data_period": null,
+      "analysis": "R2"
+    },
+    "limitations": "third-party analysis; not a primary AMS source",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C252",
+    "claim": "Reinert and Winkler 2018 (Sec. 2.2, footnotes 8-9; Sec. 5.2, Fig. 9 and footnote 25): the AMS-02/PAMELA antiproton ratio is formed after rebinning the AMS-02 2016 antiproton data to the PAMELA bins with a smooth function fitted through the AMS-02 data (split bins share their events in proportion to that function's integrals); a 2% correlated normalization uncertainty is added in the fit for a small offset between PAMELA and AMS-02 at high energy, and the ratio's uncertainties are treated as independent because PAMELA dominates them; the ratio values appear only in Fig. 9, not in a table",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "third_party_context",
+    "source_ids": [
+      "ams02:S78"
+    ],
+    "location": "arXiv:1712.00002, Sec. 2.2 footnote 8 and Sec. 5.2 footnote 25 (read 2026-11-22)",
+    "scope": {
+      "text": "construction of the AMS/PAMELA antiproton ratio used by R2",
+      "species": [
+        "antiproton"
+      ],
+      "range": "PAMELA bins",
+      "data_period": null,
+      "analysis": "R2"
+    },
+    "limitations": "the smooth function is not given numerically, so the 17 ratio values cannot be rebuilt exactly from the two published tables",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-22",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C253",
+    "claim": "Voyager 1 CRS table apjaa2409t7_ascii.txt (Table 7, \"Voyager 1 Intensities of H for 2012/342-2015/181\") of Cummings et al., ApJ 831, 18 (2016) gives the hydrogen intensity J in 15 kinetic-energy intervals from 3.0 to 346.0 MeV measured in the local interstellar medium over 2012/342-2015/181, with columns sig (statistical combined in quadrature with a 5% point-to-point systematic) and sys (a 5% absolute-intensity systematic, likely correlated across elements); the values are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/voyager1-proton-lis-2016.json; file SHA-256 b6862e5892e64bad47cbd36110ee9cd4ad9037943cf28a5c373fcbadb8c61228",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "third_party_context",
+    "source_ids": [
+      "ams02:S81"
+    ],
+    "location": "journal supplementary table https://iopscience.iop.org/0004-637X/831/1/18/suppdata/apjaa2409t7_ascii.txt?doi=10.3847/0004-637X/831/1/18 (accessed 2026-11-27), linked from https://iopscience.iop.org/article/10.3847/0004-637X/831/1/18",
+    "scope": {
+      "text": "Voyager 1 hydrogen intensities in the LISM (non-AMS), Table 7",
+      "species": [
+        "hydrogen"
+      ],
+      "range": "3.0-346.0 MeV",
+      "data_period": "2012-12-07 to 2015-06-30 (2012/342-2015/181)",
+      "analysis": "N1 transcription (cr-flux-fits)"
+    },
+    "limitations": "non-AMS data from another instrument outside the heliosphere; the table combines the statistical uncertainty with a 5% point-to-point systematic in one column, so no per-source breakdown; the erratum (ApJ 992, 218) does not concern this table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-27",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C254",
+    "claim": "Voyager 1 CRS table apjaa2409t8_ascii.txt (Table 8, \"Voyager 1 Intensities of He for 2012/342-2015/181\") of Cummings et al., ApJ 831, 18 (2016) gives the helium intensity J in 16 kinetic-energy per nucleon intervals from 3.0 to 661.4 MeV/n measured in the local interstellar medium over 2012/342-2015/181, with columns sig (statistical combined in quadrature with a 5% point-to-point systematic) and sys (a 5% absolute-intensity systematic, likely correlated across elements); the values are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/voyager1-helium-lis-2016.json; file SHA-256 de660cf56b353c81d8e2f16daf786c54cacc14d91594170fa5cd0c42a317e757",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "third_party_context",
+    "source_ids": [
+      "ams02:S81"
+    ],
+    "location": "journal supplementary table https://iopscience.iop.org/0004-637X/831/1/18/suppdata/apjaa2409t8_ascii.txt?doi=10.3847/0004-637X/831/1/18 (accessed 2026-11-27), linked from https://iopscience.iop.org/article/10.3847/0004-637X/831/1/18",
+    "scope": {
+      "text": "Voyager 1 helium intensities in the LISM (non-AMS), Table 8",
+      "species": [
+        "helium"
+      ],
+      "range": "3.0-661.4 MeV/n",
+      "data_period": "2012-12-07 to 2015-06-30 (2012/342-2015/181)",
+      "analysis": "N1 transcription (cr-flux-fits)"
+    },
+    "limitations": "non-AMS data from another instrument outside the heliosphere; the table combines the statistical uncertainty with a 5% point-to-point systematic in one column, so no per-source breakdown; the erratum (ApJ 992, 218) does not concern this table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-27",
+    "evidence_status": "public-fact"
   }
 ]

@@ -4,7 +4,7 @@
  "version": "0.1.1",
  "scope": "Narrow cosmic-ray theory domain: the secondary antiproton source term q(T_pbar) = sum_ij 4 pi n_j int phi_i dsigma_ij/dT dT_i for the channels pp, pHe, Hep and HeHe, with the antineutron and hyperon factor (2 + Delta_IS + 2 Delta_Lambda) and alternative cross-section sets as model alternatives, following the conventions of the hep-theory cosmic-ray reference. The shipped cross sections are a TOY x-scaling form with ILLUSTRATIVE values, chosen because the source integral then has a closed form (incomplete beta functions) that benchmarks the profile's numerical integration; an external benchmark (B2) reproduces the pp source term of Table VI of di Mauro et al. 2014 with that paper's own closed-form parametrizations, which are used for the benchmark only. model.family is a source term, not a propagation family.",
  "exclusions": [
-  "Published antiproton cross-section parametrizations as nominal inputs (the di Mauro et al. 2014 pp forms serve the external benchmark only) and fitted nuclear rescaling functions; energy-dependent Delta_IS or Lambda-bar/pbar",
+  "Fitted nuclear rescaling functions beyond the published sets; published sets other than Winkler 2017 (tables, Setup 1 of Heisig et al. 2020) and Korsmeier, Donato and Di Mauro 2018 Param. II-B (closed form); the di Mauro et al. 2014 pp forms serve the external benchmark only",
   "Projectiles or targets heavier than helium; tertiary antiprotons; nuclear threshold lowering",
   "Propagation of the source term, solar modulation, and any comparison with measured antiproton fluxes",
   "Any experiment, detector, data or blinding field; no external program run",
@@ -29,7 +29,9 @@
   "benchmarks": "benchmarks/",
   "evidence": "evidence/",
   "cross_sections": "models/xs-toy-A.json",
-  "published_cross_sections": "models/xs-dimauro2014-pp.json"
+  "published_cross_sections": "models/xs-dimauro2014-pp.json",
+  "published_sets": "models/xs-winkler2017.json",
+  "published_sets_alternative": "models/xs-korsmeier2018-IIB.json"
  },
  "vocabulary_namespaces": [
   "crpb"
@@ -87,6 +89,14 @@
     "tests/test_prediction.py",
     "tests/test_artifacts.py",
     "tests/test_convention_mismatch.py"
+   ]
+  },
+  {
+   "name": "published-cross-section-sets",
+   "status": "tested-in-declared-environment",
+   "scope": "two published antiproton production cross-section sets covering pp, pHe, Hep, HeHe with antineutrons and hyperons (rule P21 of cr-flux-fits): Winkler 2017 (ancillary tables read in place, sha256 checked; Setup 1's set) and Korsmeier, Donato and Di Mauro 2018 Param. II-B (closed form), their parameter uncertainties as nuisances, source-term predictions with each set nominal and the other as a model alternative; external benchmarks with tolerances committed first: Winkler 2017 passes (329 of 349 points within 5%), Korsmeier 2018 II-B fails against USINE's tabulation (8 of 562) and does not count (VALIDATION CRFLUX-P1)",
+   "tests": [
+    "tests/test_published_sets.py"
    ]
   }
  ]

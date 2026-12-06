@@ -1,0 +1,550 @@
+{
+ "description": "cr-flux-fits G1-1 (plan r15 \u00a7G1 step 3): fit-side against provider-side force-field modulation at the same USINE point, recorded from the Slurm campaigns of tests/skills/hep_statistics/g1_fit_side_consistency.py (one case per chunk, two USINE V3.5 runs each, no minimisation). Case 0 comes from the pilot campaign g1-fit-side-consistency-pilot-r3, cases 1 and 2 from the full campaign g1-fit-side-consistency (chunks c0001, c0002; its c0000 was never submitted, so the two campaigns are combined here instead of a batch_campaign merge). SYNTHETIC: ILLUSTRATIVE cross sections, the provider's default transport.",
+ "environment": "env-slurm (NSTCCore), partition edr2 (pilot short_serial, full moderate_serial); host names removed",
+ "run_worktree_commit": "d05043c0e",
+ "provider": "usine",
+ "tolerance": 0.001,
+ "status_label": "synthetic",
+ "cases": [
+  {
+   "bins": [
+    {
+     "axis": "rigidity",
+     "bin": [
+      2.0,
+      5.0
+     ],
+     "fit_side": 0.1389851687279445,
+     "observable": "B/C",
+     "provider_side": 0.1389849121880008,
+     "relative_difference": 1.845811460121638e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      5.0,
+      20.0
+     ],
+     "fit_side": 0.10767684335117551,
+     "observable": "B/C",
+     "provider_side": 0.10767674599312921,
+     "relative_difference": 9.041696553691025e-07
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      20.0,
+      100.0
+     ],
+     "fit_side": 0.0643960422133048,
+     "observable": "B/C",
+     "provider_side": 0.06439600891414246,
+     "relative_difference": 5.170997847692149e-07
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      100.0,
+      1000.0
+     ],
+     "fit_side": 0.0312857439351407,
+     "observable": "B/C",
+     "provider_side": 0.03128575693637122,
+     "relative_difference": 4.1556387941898976e-07
+    },
+    {
+     "axis": "ekn",
+     "bin": [
+      0.1,
+      1.0
+     ],
+     "fit_side": 0.6143097307305452,
+     "observable": "10Be/9Be",
+     "provider_side": 0.6143076642652622,
+     "relative_difference": 3.3638930510004883e-06
+    },
+    {
+     "axis": "ekn",
+     "bin": [
+      1.0,
+      10.0
+     ],
+     "fit_side": 0.5592352096715957,
+     "observable": "10Be/9Be",
+     "provider_side": 0.5592342006043951,
+     "relative_difference": 1.8043731937478213e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      2.0,
+      5.0
+     ],
+     "fit_side": 0.34066687346817104,
+     "observable": "Be/B",
+     "provider_side": 0.3406674807997495,
+     "relative_difference": 1.7827694531735716e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      5.0,
+      20.0
+     ],
+     "fit_side": 0.3314885396020105,
+     "observable": "Be/B",
+     "provider_side": 0.33148896131224165,
+     "relative_difference": 1.2721697563167211e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      20.0,
+      100.0
+     ],
+     "fit_side": 0.32585883059585535,
+     "observable": "Be/B",
+     "provider_side": 0.32585908696892535,
+     "relative_difference": 7.867605361644436e-07
+    }
+   ],
+   "case": 0,
+   "fit_side": {
+    "contract": "contracts/tool_contracts/solar_modulation_force_field.json",
+    "isotopic_lis_check": {
+     "10Be_9Be": 0.0,
+     "B_C": 0.0,
+     "Be_B": 2.220446049e-16
+    },
+    "tool": "skills/hep-measurement/scripts/solar_modulation_force_field.py",
+    "tool_calls": 339
+   },
+   "fit_side_evaluations": [
+    {
+     "computational_run_ref": "usine-run-p6045faebc3040d94",
+     "datasets": [
+      "B_C",
+      "10Be_9Be",
+      "Be_B"
+     ],
+     "input_hash": "6045faebc3040d94d3a0f07ff6270a90fdfc6d478c62edc6d7a1c2a2816d4703",
+     "labels": [
+      "synthetic",
+      "unvalidated"
+     ],
+     "point": {
+      "D0_cm2_s": 3e+28,
+      "L_kpc": 4.0,
+      "delta": 0.5
+     }
+    }
+   ],
+   "labels": [
+    "synthetic",
+    "unvalidated"
+   ],
+   "max_relative_difference": 3.3638930510004883e-06,
+   "point": {
+    "D0_cm2_s": 3e+28,
+    "L_kpc": 4.0,
+    "delta": 0.5,
+    "phi_2011_2016_gv": 0.7312345
+   },
+   "provider": "usine",
+   "provider_side_evaluation": {
+    "computational_run_ref": "usine-run-pa18dc7a433a1beee",
+    "input_hash": "a18dc7a433a1beee9018e13bc1187e464f6beba9ed5b5c92770c62559951c13a",
+    "labels": [
+     "synthetic",
+     "unvalidated"
+    ],
+    "point": {
+     "D0_cm2_s": 3e+28,
+     "L_kpc": 4.0,
+     "delta": 0.5,
+     "phi_2011_2016_gv": 0.7312345
+    }
+   },
+   "provider_side_levels": {
+    "10Be_9Be": "top-of-atmosphere",
+    "B_C": "top-of-atmosphere",
+    "Be_B": "top-of-atmosphere"
+   },
+   "provider_version": "0.4.0",
+   "status": "passed",
+   "status_label": "synthetic",
+   "tolerance": 0.001,
+   "campaign": {
+    "name": "g1-fit-side-consistency-pilot-r3",
+    "chunk": "c0000",
+    "attempt": "c0000-a01",
+    "slurm_job": "7915681",
+    "request_id": "G1-r2-fit-side-consistency-pilot",
+    "tool_exit_status": 0,
+    "tool_wall_s": 49.6,
+    "usine_prefix_unchanged": true
+   }
+  },
+  {
+   "bins": [
+    {
+     "axis": "rigidity",
+     "bin": [
+      2.0,
+      5.0
+     ],
+     "fit_side": 0.14191422273281,
+     "observable": "B/C",
+     "provider_side": 0.1419138974772942,
+     "relative_difference": 2.2919215214578514e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      5.0,
+      20.0
+     ],
+     "fit_side": 0.11323280746376063,
+     "observable": "B/C",
+     "provider_side": 0.11323276645455999,
+     "relative_difference": 3.621672588494107e-07
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      20.0,
+      100.0
+     ],
+     "fit_side": 0.07419503663634804,
+     "observable": "B/C",
+     "provider_side": 0.07419498846237213,
+     "relative_difference": 6.492888118270201e-07
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      100.0,
+      1000.0
+     ],
+     "fit_side": 0.04181488339988345,
+     "observable": "B/C",
+     "provider_side": 0.04181489989048355,
+     "relative_difference": 3.9437138776854397e-07
+    },
+    {
+     "axis": "ekn",
+     "bin": [
+      0.1,
+      1.0
+     ],
+     "fit_side": 0.5882693537394029,
+     "observable": "10Be/9Be",
+     "provider_side": 0.5882682701775349,
+     "relative_difference": 1.8419519169921017e-06
+    },
+    {
+     "axis": "ekn",
+     "bin": [
+      1.0,
+      10.0
+     ],
+     "fit_side": 0.548276672737421,
+     "observable": "10Be/9Be",
+     "provider_side": 0.5482758199616105,
+     "relative_difference": 1.5553773839993568e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      2.0,
+      5.0
+     ],
+     "fit_side": 0.3410595724826334,
+     "observable": "Be/B",
+     "provider_side": 0.34106001136110065,
+     "relative_difference": 1.2868071677107906e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      5.0,
+      20.0
+     ],
+     "fit_side": 0.33296701249371896,
+     "observable": "Be/B",
+     "provider_side": 0.3329668019676154,
+     "relative_difference": 6.322735548458525e-07
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      20.0,
+      100.0
+     ],
+     "fit_side": 0.32791899376117817,
+     "observable": "Be/B",
+     "provider_side": 0.3279191268982312,
+     "relative_difference": 4.0600575612614875e-07
+    }
+   ],
+   "case": 1,
+   "fit_side": {
+    "contract": "contracts/tool_contracts/solar_modulation_force_field.json",
+    "isotopic_lis_check": {
+     "10Be_9Be": 0.0,
+     "B_C": 0.0,
+     "Be_B": 0.0
+    },
+    "tool": "skills/hep-measurement/scripts/solar_modulation_force_field.py",
+    "tool_calls": 339
+   },
+   "fit_side_evaluations": [
+    {
+     "computational_run_ref": "usine-run-p519db27067b1d8a7",
+     "datasets": [
+      "B_C",
+      "10Be_9Be",
+      "Be_B"
+     ],
+     "input_hash": "519db27067b1d8a7ed014862bce1e52989001f88c641acae4ec3d82771fb8c21",
+     "labels": [
+      "synthetic",
+      "unvalidated"
+     ],
+     "point": {
+      "D0_cm2_s": 5e+28,
+      "L_kpc": 6.0,
+      "delta": 0.4
+     }
+    }
+   ],
+   "labels": [
+    "synthetic",
+    "unvalidated"
+   ],
+   "max_relative_difference": 2.2919215214578514e-06,
+   "point": {
+    "D0_cm2_s": 5e+28,
+    "L_kpc": 6.0,
+    "delta": 0.4,
+    "phi_2011_2016_gv": 0.35
+   },
+   "provider": "usine",
+   "provider_side_evaluation": {
+    "computational_run_ref": "usine-run-p198f883ec96e9ae6",
+    "input_hash": "198f883ec96e9ae6d8ec47ade1e5b52890606e76a6ea40cbe7e3d41fa953ee70",
+    "labels": [
+     "synthetic",
+     "unvalidated"
+    ],
+    "point": {
+     "D0_cm2_s": 5e+28,
+     "L_kpc": 6.0,
+     "delta": 0.4,
+     "phi_2011_2016_gv": 0.35
+    }
+   },
+   "provider_side_levels": {
+    "10Be_9Be": "top-of-atmosphere",
+    "B_C": "top-of-atmosphere",
+    "Be_B": "top-of-atmosphere"
+   },
+   "provider_version": "0.4.0",
+   "status": "passed",
+   "status_label": "synthetic",
+   "tolerance": 0.001,
+   "campaign": {
+    "name": "g1-fit-side-consistency",
+    "chunk": "c0001",
+    "attempt": "c0001-a01",
+    "slurm_job": "7916276_0",
+    "request_id": "G1-r3-fit-side-consistency-full",
+    "tool_exit_status": 0,
+    "tool_wall_s": 20.7,
+    "usine_prefix_unchanged": true
+   }
+  },
+  {
+   "bins": [
+    {
+     "axis": "rigidity",
+     "bin": [
+      2.0,
+      5.0
+     ],
+     "fit_side": 0.1337914520497432,
+     "observable": "B/C",
+     "provider_side": 0.13379120492664814,
+     "relative_difference": 1.8470802709558143e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      5.0,
+      20.0
+     ],
+     "fit_side": 0.09937976125539755,
+     "observable": "B/C",
+     "provider_side": 0.09937969210722875,
+     "relative_difference": 6.957977765065237e-07
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      20.0,
+      100.0
+     ],
+     "fit_side": 0.05393623392820953,
+     "observable": "B/C",
+     "provider_side": 0.05393625828705972,
+     "relative_difference": 4.516229149542639e-07
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      100.0,
+      1000.0
+     ],
+     "fit_side": 0.02248524618422955,
+     "observable": "B/C",
+     "provider_side": 0.02248524861280787,
+     "relative_difference": 1.0800762595408742e-07
+    },
+    {
+     "axis": "ekn",
+     "bin": [
+      0.1,
+      1.0
+     ],
+     "fit_side": 0.6332819031545587,
+     "observable": "10Be/9Be",
+     "provider_side": 0.6332786239528307,
+     "relative_difference": 5.178134242722621e-06
+    },
+    {
+     "axis": "ekn",
+     "bin": [
+      1.0,
+      10.0
+     ],
+     "fit_side": 0.5683064540202902,
+     "observable": "10Be/9Be",
+     "provider_side": 0.5683053458861052,
+     "relative_difference": 1.9498922421146148e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      2.0,
+      5.0
+     ],
+     "fit_side": 0.3391673014548605,
+     "observable": "Be/B",
+     "provider_side": 0.3391676859360196,
+     "relative_difference": 1.1336019762886451e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      5.0,
+      20.0
+     ],
+     "fit_side": 0.3295607554401373,
+     "observable": "Be/B",
+     "provider_side": 0.3295611866480353,
+     "relative_difference": 1.3084304689714443e-06
+    },
+    {
+     "axis": "rigidity",
+     "bin": [
+      20.0,
+      100.0
+     ],
+     "fit_side": 0.32369105911172225,
+     "observable": "Be/B",
+     "provider_side": 0.32369115269349436,
+     "relative_difference": 2.891082172551407e-07
+    }
+   ],
+   "case": 2,
+   "fit_side": {
+    "contract": "contracts/tool_contracts/solar_modulation_force_field.json",
+    "isotopic_lis_check": {
+     "10Be_9Be": 0.0,
+     "B_C": 0.0,
+     "Be_B": 0.0
+    },
+    "tool": "skills/hep-measurement/scripts/solar_modulation_force_field.py",
+    "tool_calls": 339
+   },
+   "fit_side_evaluations": [
+    {
+     "computational_run_ref": "usine-run-pef6df2a4ffa8cb1a",
+     "datasets": [
+      "B_C",
+      "10Be_9Be",
+      "Be_B"
+     ],
+     "input_hash": "ef6df2a4ffa8cb1a95c438c69beb0e2a408c02ccee92757cea047f83e4973a2e",
+     "labels": [
+      "synthetic",
+      "unvalidated"
+     ],
+     "point": {
+      "D0_cm2_s": 2e+28,
+      "L_kpc": 3.0,
+      "V_A_kms": 20.0,
+      "delta": 0.6
+     }
+    }
+   ],
+   "labels": [
+    "synthetic",
+    "unvalidated"
+   ],
+   "max_relative_difference": 5.178134242722621e-06,
+   "point": {
+    "D0_cm2_s": 2e+28,
+    "L_kpc": 3.0,
+    "V_A_kms": 20.0,
+    "delta": 0.6,
+    "phi_2011_2016_gv": 1.1
+   },
+   "provider": "usine",
+   "provider_side_evaluation": {
+    "computational_run_ref": "usine-run-p88b1ce8d21877a29",
+    "input_hash": "88b1ce8d21877a29493a05df2cc15924c04e9eaec8777c78f2921bead17e5db6",
+    "labels": [
+     "synthetic",
+     "unvalidated"
+    ],
+    "point": {
+     "D0_cm2_s": 2e+28,
+     "L_kpc": 3.0,
+     "V_A_kms": 20.0,
+     "delta": 0.6,
+     "phi_2011_2016_gv": 1.1
+    }
+   },
+   "provider_side_levels": {
+    "10Be_9Be": "top-of-atmosphere",
+    "B_C": "top-of-atmosphere",
+    "Be_B": "top-of-atmosphere"
+   },
+   "provider_version": "0.4.0",
+   "status": "passed",
+   "status_label": "synthetic",
+   "tolerance": 0.001,
+   "campaign": {
+    "name": "g1-fit-side-consistency",
+    "chunk": "c0002",
+    "attempt": "c0002-a01",
+    "slurm_job": "7916276_1",
+    "request_id": "G1-r3-fit-side-consistency-full",
+    "tool_exit_status": 0,
+    "tool_wall_s": 20.2,
+    "usine_prefix_unchanged": true
+   }
+  }
+ ]
+}

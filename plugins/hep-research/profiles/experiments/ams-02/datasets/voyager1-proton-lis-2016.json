@@ -1,0 +1,374 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-voyager1-proton-lis-2016",
+ "artifact_type": "dataset-record",
+ "objective": "Non-AMS values (source label: Voyager 1 CRS, Cummings et al. 2016) transcribed from the journal table: Voyager 1 Intensities of H for 2012/342-2015/181",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-27",
+  "tool": "cr-flux-fits N1 transcription (ASCII reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S81",
+   "ams02:C253"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[N1] per-source systematic breakdown: the table combines the statistical uncertainty and a 5% point-to-point systematic in one column (sig); not split (H1 stop rule)",
+  "[N1] energy-scale width of the Voyager 1 CRS: not given in the table (scale width unresolved)",
+  "[H2] bin-to-bin correlations of both components (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:voyager1-proton-lis-2016",
+  "source_evidence_ids": [
+   "ams02:S81"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin correlations; components stay 'unknown' (P22)"
+  },
+  "period": {
+   "start": "2012-12-07",
+   "end": "2015-06-30",
+   "evidence": "Table 7 title, 2012/342-2015/181 (day of year); claim ams02:C253"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:source_label": "Voyager 1 CRS, Cummings et al., ApJ 831, 18 (2016); DOI 10.3847/0004-637X/831/1/18; erratum ApJ 992, 218 (2025), DOI 10.3847/1538-4357/ae0c98; non-AMS data, tier 5",
+  "ams02:non_ams": true,
+  "ams02:location": "Voyager 1 beyond the heliopause (crossed 2012/238): local interstellar medium, no solar modulation; enters a fit as an unmodulated dataset (P16 anchor)",
+  "ams02:content": "the element H: protons and deuterium (Section 1 of the paper); the file name says proton as the campaign plan names it",
+  "ams02:roles": [
+   "N1 Voyager 1 anchor of the shared LIS (unmodulated dataset, P16)"
+  ],
+  "ams02:method_module": {
+   "module": "modules/species/charged-cosmic-rays.md",
+   "claims": [],
+   "note": "no analysis-method claim: a non-AMS (Voyager 1) record"
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C253",
+   "source_url": "https://iopscience.iop.org/0004-637X/831/1/18/suppdata/apjaa2409t7_ascii.txt?doi=10.3847/0004-637X/831/1/18",
+   "accessed": "2026-11-27",
+   "sha256": "b6862e5892e64bad47cbd36110ee9cd4ad9037943cf28a5c373fcbadb8c61228",
+   "file": "apjaa2409t7_ascii.txt",
+   "table": "Table 7 of Cummings et al. 2016 (Voyager 1 Intensities of H for 2012/342-2015/181)",
+   "data_page": "https://iopscience.iop.org/article/10.3847/0004-637X/831/1/18",
+   "source_order": "journal supplementary table of the publication (D4 names these tables)",
+   "method": "tab-separated ASCII read line by line; numbers parsed with float(); no rounding, unit change or recomputation",
+   "erratum": "ApJ 992, 218 (2025), DOI 10.3847/1538-4357/ae0c98, read 2026-11-27: its nine items do not concern Tables 7 and 8"
+  },
+  "ams02:segments": [
+   {
+    "segment": 0,
+    "telescope_types": [
+     1,
+     2
+    ],
+    "data": {
+     "edges": [
+      3.0,
+      4.6,
+      6.2,
+      7.7,
+      12.8,
+      17.9,
+      30.0,
+      48.0,
+      56.0
+     ],
+     "values": [
+      19.08,
+      21.16,
+      23.69,
+      26.65,
+      29.68,
+      29.09,
+      28.29,
+      29.14
+     ],
+     "unit": "m^-2 s^-1 sr^-1 MeV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical_and_point_to_point",
+       "kind": "statistical",
+       "correlation": "unknown",
+       "values": [
+        0.9572,
+        1.061,
+        1.188,
+        1.345,
+        1.496,
+        1.46,
+        1.419,
+        1.468
+       ],
+       "ams02:source_column": "sig",
+       "ams02:note": "1 sigma statistical uncertainty combined in quadrature with a 5% point-to-point systematic (table note); kept as one component, never split",
+       "ams02:time_class": "not-applicable: time-integrated table (one period)",
+       "ams02:kind_flag": "mixed: kind statistical is the nearest core uncertainty kind; the component also holds a 5% point-to-point systematic, uncorrelated bin to bin by the table note's construction (N1 review F8)"
+      },
+      {
+       "name": "absolute_intensity",
+       "kind": "systematic",
+       "correlation": "unknown",
+       "values": [
+        0.954,
+        1.058,
+        1.184,
+        1.333,
+        1.484,
+        1.454,
+        1.415,
+        1.457
+       ],
+       "ams02:source_column": "sys",
+       "ams02:note": "5% systematic on the absolute intensity from the pre-launch calibration (test capacitors); the table note says it would likely be correlated with other elements and should not be applied to ratios of intensities",
+       "ams02:time_class": "not-applicable: time-integrated table (one period)"
+      }
+     ]
+    },
+    "representative_abscissa": [
+     3.8,
+     5.4,
+     6.9,
+     10.2,
+     15.4,
+     23.9,
+     39.0,
+     52.0
+    ],
+    "counts": [
+     59618,
+     66114,
+     69384,
+     21231,
+     23585,
+     52900,
+     67635,
+     26293
+    ],
+    "telescope_type": [
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2
+    ]
+   },
+   {
+    "segment": 1,
+    "telescope_types": [
+     3
+    ],
+    "data": {
+     "edges": [
+      74.5,
+      83.7
+     ],
+     "values": [
+      24.43
+     ],
+     "unit": "m^-2 s^-1 sr^-1 MeV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical_and_point_to_point",
+       "kind": "statistical",
+       "correlation": "unknown",
+       "values": [
+        1.263
+       ],
+       "ams02:source_column": "sig",
+       "ams02:note": "1 sigma statistical uncertainty combined in quadrature with a 5% point-to-point systematic (table note); kept as one component, never split",
+       "ams02:time_class": "not-applicable: time-integrated table (one period)",
+       "ams02:kind_flag": "mixed: kind statistical is the nearest core uncertainty kind; the component also holds a 5% point-to-point systematic, uncorrelated bin to bin by the table note's construction (N1 review F8)"
+      },
+      {
+       "name": "absolute_intensity",
+       "kind": "systematic",
+       "correlation": "unknown",
+       "values": [
+        1.221
+       ],
+       "ams02:source_column": "sys",
+       "ams02:note": "5% systematic on the absolute intensity from the pre-launch calibration (test capacitors); the table note says it would likely be correlated with other elements and should not be applied to ratios of intensities",
+       "ams02:time_class": "not-applicable: time-integrated table (one period)"
+      }
+     ]
+    },
+    "representative_abscissa": [
+     79.1
+    ],
+    "counts": [
+     5761
+    ],
+    "telescope_type": [
+     3
+    ]
+   },
+   {
+    "segment": 2,
+    "telescope_types": [
+     3
+    ],
+    "data": {
+     "edges": [
+      132.8,
+      154.9,
+      174.9,
+      187.7,
+      220.5,
+      270.0,
+      346.0
+     ],
+     "values": [
+      19.27,
+      18.2,
+      16.52,
+      14.92,
+      12.89,
+      10.42
+     ],
+     "unit": "m^-2 s^-1 sr^-1 MeV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical_and_point_to_point",
+       "kind": "statistical",
+       "correlation": "unknown",
+       "values": [
+        0.9723,
+        0.9197,
+        0.841,
+        0.7519,
+        0.6484,
+        0.5236
+       ],
+       "ams02:source_column": "sig",
+       "ams02:note": "1 sigma statistical uncertainty combined in quadrature with a 5% point-to-point systematic (table note); kept as one component, never split",
+       "ams02:time_class": "not-applicable: time-integrated table (one period)",
+       "ams02:kind_flag": "mixed: kind statistical is the nearest core uncertainty kind; the component also holds a 5% point-to-point systematic, uncorrelated bin to bin by the table note's construction (N1 review F8)"
+      },
+      {
+       "name": "absolute_intensity",
+       "kind": "systematic",
+       "correlation": "unknown",
+       "values": [
+        0.9635,
+        0.91,
+        0.826,
+        0.746,
+        0.6445,
+        0.521
+       ],
+       "ams02:source_column": "sys",
+       "ams02:note": "5% systematic on the absolute intensity from the pre-launch calibration (test capacitors); the table note says it would likely be correlated with other elements and should not be applied to ratios of intensities",
+       "ams02:time_class": "not-applicable: time-integrated table (one period)"
+      }
+     ]
+    },
+    "representative_abscissa": [
+     143.9,
+     164.9,
+     181.3,
+     204.1,
+     245.3,
+     308.0
+    ],
+    "counts": [
+     21841,
+     18635,
+     10892,
+     25090,
+     32802,
+     40647
+    ],
+    "telescope_type": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ]
+   }
+  ],
+  "ams02:segments_note": "the table's bins are not contiguous (intervals between telescopes are not covered), so the values are held as contiguous segments, each a binned payload, in table order; the intervals between segments are not measured and are never filled",
+  "ams02:systematics": {
+   "per_source": [],
+   "note": "the table gives sig (statistical with 5% point-to-point) and sys (5% absolute) only"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": true,
+   "column": "E_plot",
+   "unit": "MeV",
+   "where": "ams02:segments[*].representative_abscissa",
+   "definition": "the energy of the plotted points (table note); plotting only, fits use the interval E_min-E_max"
+  },
+  "ams02:counts": {
+   "column": "Counts",
+   "where": "ams02:segments[*].counts"
+  },
+  "ams02:telescope_type": {
+   "column": "Tel Type",
+   "where": "ams02:segments[*].telescope_type",
+   "legend": {
+    "1": "LET C, D with slant threshold not triggered",
+    "2": "HET 2 A end stopping particles in high-gain mode",
+    "3": "HET 2 penetrating particles in high-gain mode"
+   }
+  },
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "galactic cosmic rays in the local interstellar medium",
+   "species": [
+    {
+     "name": "hydrogen"
+    }
+   ],
+   "variables": [
+    {
+     "name": "kinetic_energy",
+     "unit": "MeV"
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; at the Voyager 1 CRS instrument beyond the heliopause",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "Voyager 1 location (local interstellar medium)",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 s^-1 sr^-1 MeV^-1",
+   "validity_range": {
+    "variable": "kinetic_energy",
+    "min": 3.0,
+    "max": 346.0,
+    "unit": "MeV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C253: Table 7 note, the intensity J corresponds to the energy range E_min-E_max"
+  }
+ }
+}

@@ -10,11 +10,15 @@ script without an entry fails the inventory test.
 3. hep-computing scripts (HC_CONTRACT, HC_SHELL; CMP-12): a missing input, a refused target and an unwritable output
    each give one JSON object with a "status" key and the exit code SKILL.md invariant 5 documents; the .sh scripts are
    run too. A new hep-computing script needs an entry there or in HC_EXEMPT.
+4. Not a CLI check, kept here because this file is one every work package of the cr-flux-fits campaign may change
+   (crflux G2, criterion G2-1): every status statement in "Tool coverage" of
+   skills/hep-theory/references/cosmic-ray-propagation.md matches adapters/cr-propagation/adapter.json.
 """
 import contextlib
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -97,6 +101,9 @@ MISSING_FILE_ARGS = {
     "skills/hep-measurement/scripts/anisotropy.py": ["harmonic", "--events", M],
     "skills/hep-measurement/scripts/solar_modulation_force_field.py": ["--modulate", "--energy", "1", "--mass", "0.938",
                                                                      "--charge", "1", "--phi", "0.5", "--lis-table", M],
+    "skills/hep-measurement/scripts/solar_modulation_models.py": ["modulate", "--model", "force-field", "--param",
+                                                                  "phi_gv=0.5", "--energy", "1", "--mass", "0.938",
+                                                                  "--charge", "1", "--lis-table", M],
     "skills/hep-detector/scripts/mix_period_responses.py": ["stack", "--period", f"e1={M}", "--out", OUT],
     "skills/hep-detector/scripts/multiple_scattering.py": [M],
     "skills/hep-detector/scripts/pileup_reweight.py": [M],
@@ -141,6 +148,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-statistics/scripts/bayes_diagnostics.py": ["diagnose", "--input", M],
     "skills/hep-statistics/scripts/covariance_fit.py": ["fit", "--input", M],
     "skills/hep-statistics/scripts/propagation_fit.py": ["fit", "--input", M, "--provider-registry", M],
+    "skills/hep-statistics/scripts/modulation_series_fit.py": ["fit", "--input", M],
     "skills/hep-statistics/scripts/eft_scan.py": ["scan", "--input", M],
     "skills/hep-statistics/scripts/global_significance.py": ["run", "--input", M, "--seed", "1"],
     "skills/hep-statistics/scripts/sweighted_fit.py": ["fit", "--input", M],
@@ -224,6 +232,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-authoring/scripts/track_revision_impact.py": [M, M, "--project-root", "/tmp"],
     "adapters/cr-propagation/assets/dragon2_run.py": ["--spec", M, "--out", OUT, "--prepare-only"],
     "adapters/cr-propagation/assets/dragon2_provider.py": ["--request", M, "--response", OUT],
+    "adapters/cr-propagation/assets/dragon2_leptons.py": ["--request", M, "--response", OUT],
     "adapters/cr-propagation/assets/dragon2_to_prediction.py": ["--txt", M, "--numerator", "NUC_5011", "--denominator",
                                                                 "NUC_6012", "--edges", "10,100", "--level", "x",
                                                                 "--param", "D0=1", "--out", OUT],
@@ -233,6 +242,9 @@ MISSING_FILE_ARGS = {
                                                               "--edges", "1,10"],
     "adapters/cr-propagation/assets/usine_provider.py": ["--request", M, "--response", OUT],
     "adapters/cr-propagation/assets/emulator_provider.py": ["--request", M, "--response", OUT],
+    "adapters/cr-propagation/assets/emulator_pbar_model.py": ["declare-split", "--design", M, "--kind", "background",
+                                                              "--out", OUT],
+    "adapters/cr-propagation/assets/emulator_pbar_provider.py": ["--request", M, "--response", OUT],
     "adapters/crdb/assets/crdb_query.py": ["summarize", M],
     "adapters/unfolding/assets/unfold.py": ["unfold", "--input", M, "--backend", "pyunfold", "--iterations", "3"],
     "adapters/geomagnetic-backtracing/assets/otso_cutoff.py": ["dipole-check", "--replay", M],
@@ -481,6 +493,85 @@ class HepComputingScriptContractTests(unittest.TestCase):
                         res = subprocess.run(["/bin/bash", str(ROOT / HC / script), *self.args(args)], capture_output=True,
                                              text=True, timeout=300, cwd=cwd, env=env)
                     self.check(f"{script} {args}", res, code)
+
+
+class CrPropagationToolCoverageTests(unittest.TestCase):
+    """crflux G2 (G2-1): the "Tool coverage" text of cosmic-ray-propagation.md states what adapter.json records."""
+    STATUSES = ("tested-in-declared-environment", "demonstrated-on-synthetic-data", "proposed", "validated",
+                "unavailable", "deprecated")
+    PROVIDER_NAMES = {"usine": "USINE", "dragon2": "DRAGON2", "emulator": "emulator"}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.adapter = json.loads((ROOT / "adapters/cr-propagation/adapter.json").read_text(encoding="utf-8"))
+        text = (ROOT / "skills/hep-theory/references/cosmic-ray-propagation.md").read_text(encoding="utf-8")
+        start = text.index("## Tool coverage")
+        end = text.index("\n## ", start + 1)
+        cls.section = " ".join(text[start:end].split())
+        cls.sentences = re.split(r"(?<=\.)\s+(?=[A-Z`])", cls.section)
+        # short tool name: the first word of adapter.json's tool name ("USINE (https://...)" -> "USINE")
+        cls.tools = {tool["name"].split()[0]: tool for tool in cls.adapter["tools"]}
+
+    def stated(self, sentence):
+        return [s for s in self.STATUSES if f"`{s}`" in sentence]
+
+    def test_every_status_statement_matches_adapter_json(self):
+        """A sentence that states a status in backticks gives it only to tools (or the adapter) with that status."""
+        checked = 0
+        for sentence in self.sentences:
+            statuses = self.stated(sentence)
+            if not statuses:
+                continue
+            named = {name: tool["status"] for name, tool in self.tools.items()
+                     if re.search(rf"\b{re.escape(name)}\b", sentence)}
+            if re.search(r"\badapter\b(?!\.json)", sentence):
+                named["adapter"] = self.adapter["status"]
+            for name, status in named.items():
+                checked += 1
+                with self.subTest(name=name, sentence=sentence[:120]):
+                    self.assertEqual(statuses, [status], f"{name} is {status!r} in adapter.json")
+        self.assertGreater(checked, 0)
+
+    def test_every_tool_and_the_adapter_have_their_status_stated(self):
+        for name, tool in self.tools.items():
+            with self.subTest(tool=name):
+                self.assertTrue(any(re.search(rf"\b{re.escape(name)}\b", s) and self.stated(s) == [tool["status"]]
+                                    for s in self.sentences), f"no sentence states {name} as {tool['status']!r}")
+        self.assertTrue(any(re.search(r"\badapter\b(?!\.json)", s) and self.stated(s) == [self.adapter["status"]]
+                            for s in self.sentences), "the adapter's own status is not stated")
+
+    def test_tested_versions_are_named(self):
+        """Each tested tool's declared build (its git commit, its version tag) appears in the text."""
+        for name, tool in self.tools.items():
+            if tool["status"] != "tested-in-declared-environment":
+                continue
+            joined = " ".join(tool["tested_versions"])
+            commits = set(re.findall(r"(?:git|commit) ([0-9a-f]{8})[0-9a-f]{32}", joined))
+            tags = set(re.findall(r"\btag (V[0-9.]+[0-9])", joined))
+            with self.subTest(tool=name):
+                self.assertTrue(commits, f"{name}: no commit found in tested_versions")
+                self.assertTrue(any(c in self.section for c in commits), f"{name}: none of {sorted(commits)} named")
+                for tag in tags:
+                    self.assertIn(tag, self.section)
+
+    def test_providers_and_their_modulation_declarations(self):
+        no_block = [s for s in self.sentences if "declare no modulation block" in s]
+        for provider in self.adapter["provider"]:
+            pid = provider["id"]
+            with self.subTest(provider=pid):
+                self.assertIn(f"`{pid}`", self.section)
+                if "modulation" in provider:
+                    result = provider["modulation"]["conformance"]["result"]
+                    self.assertEqual(result["status"], "passed")
+                    self.assertIn(f"{result['max_relative_deviation']:.1e}".replace("e-0", "e-"), self.section)
+                    self.assertIn(f"{result['nodes_compared']} nodes", self.section)
+                    self.assertIn(f"tolerance {provider['modulation']['conformance']['tolerance']:.0e}".replace("e-0", "e-"),
+                                  self.section)
+                    for param in provider["modulation"]["parameters"]:
+                        self.assertIn(f"`{param}`", self.section)
+                else:
+                    name = self.PROVIDER_NAMES.get(pid, pid)
+                    self.assertTrue(any(name in s for s in no_block), f"{pid}: not listed as declaring no modulation")
 
 
 if __name__ == "__main__":

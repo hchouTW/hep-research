@@ -33,6 +33,38 @@ not a propagation prediction and cannot drive a propagation-parameter fit.
 This README is for people. The skills route through [index.md](index.md); the manifest is
 [profile.json](profile.json).
 
+**Published sets (cr-flux-fits P1, 2026-11-23).** `scripts/published_sets.py` adds two published sets covering pp, pHe,
+Hep and HeHe with antineutrons and hyperons: Winkler 2017 (`models/xs-winkler2017.json`, the ancillary tables of
+arXiv:1701.04866, read in place from a local copy with its sha256 checked, not shipped; the set of Setup 1 of Heisig
+et al. 2020) and Korsmeier, Donato and Di Mauro 2018 Param. II-B (`models/xs-korsmeier2018-IIB.json`, closed form).
+Each lists its parameter uncertainties as nuisances (`published_sets.py nuisances`) and is the nominal set of one
+source-term prediction (`predictions/source-term-winkler2017.prediction.json`,
+`predictions/source-term-korsmeier2018-iib.prediction.json`, the other set as a model alternative). External
+benchmarks, tolerances committed first: the Winkler 2017 printed pp formulas against its own table pass (94% of
+points within 5%, misses only at sqrt(s) <= 8.3 GeV); Korsmeier 2018 II-B against USINE's independent tabulation
+fails (1.4%), so that set does not count as benchmarked; its R factor as printed gives a source term about twice
+Winkler's at 5-20 GeV (claim crpb:C15). A second entry (2026-11-26,
+`benchmarks/published-xs-korsmeier2018-IIB-authors.json`) compares the closed form with the authors' own Supplemental
+Material table (crpb:S09; `published_sets.py benchmark --set korsmeier2018-IIB --authors-table FILE`, local copy, not
+shipped): it also fails (1 of 563 points within 5%); above sqrt(s) = 10 GeV the table is 1.8-2.9 times the closed
+form, which agrees with USINE's tabulation there. The cause is the profile's column reading, not a convention of the
+table: that entry's indices selected the (Z,A) = (1,2) and (6,12) columns (factors 2^D1 and 3^D1), as the authors'
+code CRXS shows (crpb:S10, claim crpb:C19). A third entry (2026-11-27,
+`benchmarks/published-xs-korsmeier2018-IIB-authors-header-columns.json`, the default of `--authors-table`) selects
+columns by their header labels: 502 of 562 points pass, every point above sqrt(s) = 10 GeV within 0.15%, but 25
+misses below 10 GeV lie just outside the committed R-reading envelope (by at most 0.10%, on its linear edge; the
+authors' code uses the linear exponent, claim crpb:C20), so under the committed rule the set still does not count.
+Since 2026-11-27 (dispatch 5, maintainer decision) the model takes the authors' linear R exponent
+(`pp.R_exponent = 1`, from CRXS cpp/src/xs_definitions.cxx line 51 with C0 = 1, claim crpb:C20; not fitted); the
+three earlier entries evaluate the printed exponent explicitly, so their records reproduce. This lowers the K18
+prediction below sqrt(s) = 10 GeV only: by factors 0.49-0.83 in the bins from 1 to 20 GeV, below 0.1% above 20 GeV,
+and K18/W17 becomes 0.94-1.08 in every bin. A fourth entry
+(`benchmarks/published-xs-korsmeier2018-IIB-authors-linear-R.json`, `--authors-entry
+korsmeier2018-IIB-authors-linear-R`; reference, columns, points, tolerance and attribution rule copied unchanged and
+committed first) runs the model as it ships: 562 of 562 points within 5%, largest |dev| 0.26%. It is not blind (the
+0.26% was seen in a dispatch-4 diagnostic before the entry existed); whether it counts as P1-1's second benchmarked set
+is for the physics reviewer.
+
 ## What it holds
 
 - **Models** (`models/source-term-models.md`) and two toy cross-section sets (`models/xs-toy-*.json`), used as

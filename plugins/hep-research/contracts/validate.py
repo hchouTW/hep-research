@@ -191,6 +191,10 @@ def unfolded_target(obs: dict, vocab: Vocabulary) -> str | None:
     return None
 
 
+# contracts 3.30.0: the optional observable axis and the unit of its first variable
+OBSERVABLE_AXIS_UNITS = {"rigidity": "GV", "ekn": "GeV/n", "energy": "GeV"}
+
+
 def check_observable(obs: dict, vocab: Vocabulary, rep: Report, path: str) -> None:
     check_conventions(obs.get("conventions", {}), vocab, rep, f"{path}.conventions")
     if obs.get("level") == "unfolded" and unfolded_target(obs, vocab) is None:  # triage T36: a warning, no new field
@@ -201,6 +205,13 @@ def check_observable(obs: dict, vocab: Vocabulary, rep: Report, path: str) -> No
     for i, v in enumerate(obs.get("variables", [])):
         if "edges" in v and "points" in v:
             rep.add("error", f"{path}.variables[{i}]", "observable.edges_and_points", "give edges or points, not both")
+    if obs.get("axis") in OBSERVABLE_AXIS_UNITS:  # contracts 3.30.0: a declared axis and its variable's unit agree
+        first = (obs.get("variables") or [{}])[0]
+        unit = first.get("unit") if isinstance(first, dict) else None
+        if unit != OBSERVABLE_AXIS_UNITS[obs["axis"]]:
+            rep.add("error", f"{path}.axis", "observable.axis_unit",
+                    f"axis {obs['axis']!r} is measured in {OBSERVABLE_AXIS_UNITS[obs['axis']]}, the first variable is in "
+                    f"{unit!r}; a conversion between axes goes through the shared kinematics module (P19)")
     if obs.get("bin_semantics") in ("unknown", "not-applicable", "not-provided"):
         rep.add("unresolved", f"{path}.bin_semantics", "observable.bin_semantics_missing",
                 f"bin semantics '{obs['bin_semantics']}': a comparison cannot be made until it is known")

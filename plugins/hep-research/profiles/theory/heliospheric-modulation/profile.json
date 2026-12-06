@@ -2,9 +2,9 @@
  "id": "theory:heliospheric-modulation",
  "kind": "theory-domain",
  "version": "0.1.1",
- "scope": "Solar (heliospheric) modulation of galactic cosmic rays in the force-field approximation, by reference to the hep-measurement force-field script (not reimplemented): the force-field solution derived and checked in SymPy, its validity range and known limits with sources, and a closed-form benchmark of a power-law local interstellar spectrum modulated in total kinetic energy, kinetic energy per nucleon and rigidity against the script. Convection-diffusion, drift and 1D-3D numerical models, the neutron-monitor link and multi-period phi fits are documented only.",
+ "scope": "Solar (heliospheric) modulation of galactic cosmic rays in the force-field approximation, by reference to the hep-measurement force-field script (not reimplemented): the force-field solution derived and checked in SymPy, its validity range and known limits with sources, and a closed-form benchmark of a power-law local interstellar spectrum modulated in total kinetic energy, kinetic energy per nucleon and rigidity against the script. Convection-diffusion, drift and 1D-3D numerical models, the neutron-monitor link and multi-period phi fits are documented only. Since cr-flux-fits M1 also the derivation records, unit checks and limit tests of the modulation model library (skills/hep-measurement/scripts/solar_modulation_models.py, by reference): the energy-dependent force field of Corti et al. 2016 (Eq. 7) and the charge-sign- and rigidity-dependent potential of Cholis, Hooper and Linden 2016 (Eq. 12).",
  "exclusions": [
-  "Any numerical heliospheric transport, drift, or charge-sign dependent modulation model (documented, not run)",
+  "Any numerical heliospheric transport or drift model (documented, not run); the analytic charge-sign-dependent potential of Cholis et al. 2016 is checked here only by reference to the hep-measurement library",
   "Reconstruction of phi from neutron monitors or any published phi series",
   "Fitted values of phi; fits over periods belong to hep-statistics (time-series inference)",
   "Source terms (dark matter, pulsars) and galactic propagation; geomagnetic cutoffs; transients (Forbush decreases, solar energetic particles)",
@@ -68,6 +68,14 @@
    "name": "validity-and-limits",
    "status": "documented",
    "scope": "low-energy breakdown (about 300 MeV/n protons, 250 MeV/n alpha), no rigidity-dependent, time-dependent or charge-sign effects, phi-LIS degeneracy; sources read 2026-10-13 (models/heliospheric-modulation-models.md)"
+  },
+  {
+   "name": "modulation-model-derivations",
+   "status": "demonstrated-on-synthetic-data",
+   "scope": "SymPy: Corti et al. 2016 Eq. (7) (continuity, zero derivative at T_L and T_H, unique cubic, the phi_L = phi_H force-field limit) and Cholis et al. 2016 Eq. (12) (qA > 0, phi1 = 0 and alpha = 0 force-field limits, R / R0 scaling, large- and small-R behaviour, the per-period form), units with sympy.physics.units; the library's numbers against the symbolic forms; sources read in full text 2026-11-26 (models-derivation-record.md)",
+   "tests": [
+    "tests/test_models_derivation.py"
+   ]
   },
   {
    "name": "other-modulation-models",

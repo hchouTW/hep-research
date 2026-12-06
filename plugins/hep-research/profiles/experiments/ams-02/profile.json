@@ -2,7 +2,7 @@
  "id": "experiment:ams-02",
  "kind": "experiment",
  "version": "2.2.1",
- "scope": "Alpha Magnetic Spectrometer (AMS-02) on the ISS: subsystems and observables, charged cosmic-ray fluxes and ratios, leptons, antimatter searches, isotopes, time-dependent analyses, and the public-evidence ledger (60 sources, 184 claims; last full verification 2026-09-20, some rows 2026-10-02 and 2026-10-05). Public-domain reasoning only: no AMS internal data, software or production listings. Access-controlled AMS-02 software and data knowledge is not part of this profile; it is supplied by the separate, access-restricted companion plugin ams02-research as profile experiment:ams-02-private, which depends on this one.",
+ "scope": "Alpha Magnetic Spectrometer (AMS-02) on the ISS: subsystems and observables, charged cosmic-ray fluxes and ratios, leptons, antimatter searches, isotopes, time-dependent analyses, and the public-evidence ledger (80 sources, 252 claims; last full verification 2026-09-20, some rows 2026-10-02, 2026-10-05 and 2026-11-22), and dataset records with values transcribed from the official AMS data tables (2026-11-22; claims C213-C243). Public-domain reasoning only: no AMS internal data, software or production listings. Access-controlled AMS-02 software and data knowledge is not part of this profile; it is supplied by the separate, access-restricted companion plugin ams02-research as profile experiment:ams-02-private, which depends on this one.",
  "exclusions": [
   "AMS Collaboration internal data, notes, calibration constants, conditions databases, pass names, trigger bits, good-run rules and cuts, never invented or completed from memory, and not accepted from the user unless the project's agent_policy allows that content on this host and destination (no configuration is qualified for it yet)",
   "AMS Offline software usage, library maps, production catalogues and ntuple kits: not in this profile; available only to authorized members through the companion profile experiment:ams-02-private",
@@ -30,7 +30,9 @@
   "working_rules": "modules/working-rules.md",
   "evidence": "evidence/",
   "evidence_index": "evidence/index.md",
-  "datasets": "datasets/"
+  "datasets": "datasets/",
+  "latest_results": "evidence/latest-results.json",
+  "rotation_lists": "evidence/rotation-lists.json"
  },
  "vocabulary_namespaces": [
   "ams02",
@@ -68,6 +70,15 @@
    "scope": "Structural validity of the ams02 ledger, verification-strength ordering and index sync; not the truth of any claim",
    "tests": [
     "tests/test_evidence_ledger.py"
+   ]
+  },
+  {
+   "name": "dataset-values",
+   "status": "tested-in-declared-environment",
+   "scope": "Dataset records with values transcribed from the official AMS data tables (31 records, H1 of cr-flux-fits, 2026-11-22): provenance of every value (claim, table URL, access date, file hash), binned-payload validity, per-source systematics with time class or an unresolved entry, rotation lists and the latest-result file; not the correctness of the numbers against the tables, which an independent check covers (H1-4), and no covariance (correlations stay unknown)",
+   "tests": [
+    "tests/test_h1_value_records.py",
+    "tests/test_datasets.py"
    ]
   },
   {

@@ -1,5 +1,6 @@
-"""AMS-02 dataset records are metadata only: each validates against the contracts with
-this profile's vocabulary, cites ledger IDs that exist and cover it, and carries no data values."""
+"""AMS-02 dataset records: each validates against the contracts with this profile's vocabulary and cites ledger IDs
+that exist and cover it. Metadata-only records carry no data values; value records (H1, cr-flux-fits) are tested in
+test_h1_value_records.py."""
 import json
 import sys
 import unittest
@@ -25,7 +26,7 @@ def profile_vocab() -> Vocabulary:
 
 class DatasetRecordTests(unittest.TestCase):
     def test_records_exist(self):
-        self.assertGreaterEqual(len(RECORDS), 7)
+        self.assertGreaterEqual(len(RECORDS), 39)
 
     def test_each_record_validates_with_profile_vocabulary(self):
         v = profile_vocab()
@@ -37,12 +38,14 @@ class DatasetRecordTests(unittest.TestCase):
         doc = json.loads(RECORDS[0].read_text(encoding="utf-8"))
         self.assertFalse(validate_artifact(doc, Vocabulary()).ok)
 
-    def test_metadata_only(self):
+    def test_metadata_only_records_carry_no_values(self):
         for f in RECORDS:
             ext = json.loads(f.read_text(encoding="utf-8"))["extension"]
-            self.assertNotIn("data", ext, f.name)
             self.assertEqual(ext["status"], "published", f.name)
             self.assertEqual(ext["covariance"]["status"], "absent", f.name)
+            if "ams02:transcription" not in ext:
+                self.assertNotIn("data", ext, f.name)
+                self.assertNotIn("ams02:periods", ext, f.name)
 
     def test_evidence_ids_exist_and_claims_cite_the_source(self):
         for f in RECORDS:
@@ -60,6 +63,9 @@ class DatasetRecordTests(unittest.TestCase):
         for f in RECORDS:
             ext = json.loads(f.read_text(encoding="utf-8"))["extension"]
             per = SOURCES[ext["source_evidence_ids"][0]]["data_taking_period"]
+            if per is None:  # e.g. the review (S01): the ledger gives no period, so the record says so
+                self.assertEqual(ext["period"], "unknown", f.name)
+                continue
             self.assertEqual((ext["period"]["start"], ext["period"]["end"]), (per["start"], per["end"]), f.name)
 
 

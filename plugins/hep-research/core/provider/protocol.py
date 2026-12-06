@@ -16,6 +16,21 @@ parameters would be modulated twice and is refused (invalid-request), and a pred
 when its point carries a nonzero modulation parameter. Any other wanted item fails the request with reason
 unsupported-want.
 
+Observables and axes (cr-flux-fits work package G3, contracts 3.30.0, core 2.2.0 set at the release): the axis
+energy (GeV) joins rigidity and ekn; a declaration may describe each observable in observable_semantics (quantity flux,
+ratio or fraction; species, each with an optional charge_sign pos or neg; axis, the axes it is served on; level, lis
+and/or top-of-atmosphere; bin_semantics) and list the items it serves in wants. The want item isotopic-lis (the
+unmodulated per-isotope LIS behind each observable, result field isotopic_lis) is served only by a declaration that
+lists it; any other provider refuses it with unsupported-want, and a point with a nonzero modulation parameter cannot
+ask for it (invalid-request: the LIS is unmodulated). The new requirements apply only to a declaration that uses a new
+field (quantity, axis or level in observable_semantics, or isotopic-lis in wants; uses_new_fields): every observable
+then gives its bin_semantics, and every prediction must carry the declared quantity, bin_semantics and level and the
+unit of the requested axis (check_semantics, an invalid response otherwise). A fraction is the bin-integrated
+num/(sum of its terms) (extending r3 P2): it is declared bin-integrated, and when its terms' fluxes are in the same
+result it must equal the integral of the first term over the sum of the integrals within FRACTION_TOLERANCE. A
+declaration without the new fields validates and runs as before. The period label of every phi_<period>_gv (in a
+declaration or a point) must pass the period grammar of core/provider/periods.py (invalid-request otherwise).
+
 A response holds one result per point, in request order. A result is "ok" with predictions (and components) and an
 evaluation record, or "failed" with a reason code and no prediction. Out of the declared domain the default is
 refusal (reason out-of-domain); only with the option --allow-outside-validated-range is the point evaluated, and its
@@ -31,11 +46,21 @@ import math
 import re
 
 from core.provider.hashing import point_hash
+from core.provider.periods import CHARGE_SIGNS, modulation_period, period_label_problem
 from core.status import ARTIFACT_LABELS
 
 PROTOCOL = "cr-provider/1"
-WANTED_ITEMS = ("lis", "components")
-AXIS_UNITS = {"rigidity": "GV", "ekn": "GeV/n"}
+ISOTOPIC_LIS = "isotopic-lis"
+WANTED_ITEMS = ("lis", "components", ISOTOPIC_LIS)
+AXIS_UNITS = {"rigidity": "GV", "ekn": "GeV/n", "energy": "GeV"}
+# observable semantics of a declaration (G3, core 2.2.0, set at the release)
+QUANTITIES = ("flux", "ratio", "fraction")
+DECLARED_LEVELS = ("lis", "top-of-atmosphere")
+BIN_SEMANTICS = ("point", "bin-averaged", "bin-integrated")
+SEMANTIC_KEYS = {"quantity", "species", "axis", "level", "bin_semantics"}
+NEW_SEMANTIC_FIELDS = ("quantity", "axis", "level")  # with the want item isotopic-lis: the fields that switch on G3's rules
+FRACTION_TOLERANCE = 1e-12  # relative: a fraction against the integral of its first term over the sum (G3-3)
+ISOTOPIC_LIS_KEYS = {"variable", "unit", "flux_unit", "isotopes", "observables"}
 COMPONENT_KINDS = ("primary", "channel", "energy-basis")
 RESULT_STATUSES = ("ok", "failed")
 RESPONSE_STATUSES = ("ok", "failed", "incomplete")
@@ -57,8 +82,10 @@ SHA256 = re.compile(r"^[0-9a-f]{64}$")
 REQUEST_KEYS = {"protocol", "provider", "provider_version", "theory_spec_ref", "transport", "points", "observables",
                 "want", "seed"}
 DECLARATION_KEYS = {"id", "entrypoint", "protocol", "version", "description", "domain", "axis_ranges", "observables",
-                    "axes", "decomposable", "deterministic", "output_units", "modulation"}
-DECLARATION_REQUIRED = DECLARATION_KEYS - {"version", "description", "axis_ranges", "modulation"}
+                    "axes", "decomposable", "deterministic", "output_units", "modulation", "observable_semantics",
+                    "wants"}
+DECLARATION_REQUIRED = DECLARATION_KEYS - {"version", "description", "axis_ranges", "modulation",
+                                           "observable_semantics", "wants"}
 # provider-side modulation (contracts 3.15.0): the declared exception to "providers never modulate"
 MODULATION_PARAMETER = re.compile(r"^phi_[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*_gv$")
 MODULATION_MODELS = ("force-field",)
@@ -127,6 +154,140 @@ def check_declaration(declaration, version: str | None = None) -> list[str]:
         if version is None and isinstance(declaration.get("version"), str):
             version = declaration["version"]
         problems += _modulation_problems(declaration.get("modulation"), domain, declaration, version)
+        problems += _period_problems(set(domain) | set(modulation_parameters(declaration)), "domain")
+    return problems + _semantics_problems(declaration)
+
+
+def _period_problems(names, where: str) -> list[str]:
+    """The period grammar (core/provider/periods.py) on every phi_<period>_gv among names. A declaration carries no
+    status, so the synthetic form p<N> is admitted here; a dataset's period is checked with its status by the fit."""
+    out = []
+    for name in sorted(n for n in names if isinstance(n, str) and MODULATION_PARAMETER.match(n)):
+        why = period_label_problem(modulation_period(name))
+        if why:
+            out.append(f"{where}: '{name}': {why}")
+    return out
+
+
+def _as_list(value) -> list | None:
+    """A string or a non-empty list of strings, as a list; None otherwise."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list) and value and all(isinstance(v, str) for v in value):
+        return list(value)
+    return None
+
+
+def served_wants(declaration: dict) -> list[str]:
+    """The wanted items a provider serves: its declared wants, else lis plus components for a decomposable provider."""
+    wants = declaration.get("wants")
+    if isinstance(wants, list):
+        return list(wants)
+    return ["lis"] + (["components"] if declaration.get("decomposable") else [])
+
+
+def uses_new_fields(declaration) -> bool:
+    """True when a declaration uses a field of G3 that switches on its requirements: quantity, axis or level in an
+    observable_semantics entry, or the want item isotopic-lis. Such a declaration gives bin_semantics for every
+    observable, and its predictions are checked against the declared semantics (check_semantics)."""
+    if not isinstance(declaration, dict):
+        return False
+    semantics = declaration.get("observable_semantics")
+    entries = semantics.values() if isinstance(semantics, dict) else []
+    return any(isinstance(e, dict) and any(k in e for k in NEW_SEMANTIC_FIELDS) for e in entries) \
+        or (isinstance(declaration.get("wants"), list) and ISOTOPIC_LIS in declaration["wants"])
+
+
+def observable_semantics(declaration: dict, observable_id: str) -> dict:
+    """The declared semantics of one observable ({} when none), with axis and level as lists."""
+    semantics = declaration.get("observable_semantics") if isinstance(declaration, dict) else None
+    entry = semantics.get(observable_id) if isinstance(semantics, dict) else None
+    if not isinstance(entry, dict):
+        return {}
+    out = dict(entry)
+    for key in ("axis", "level"):
+        if key in out:
+            out[key] = _as_list(out[key]) or []
+    return out
+
+
+def _semantics_problems(declaration: dict) -> list[str]:
+    """wants and observable_semantics (G3): wants lists distinct protocol items with lis, components exactly for a
+    decomposable provider; each semantics entry names a declared observable and gives a quantity of QUANTITIES,
+    species ({name, charge_sign}) in the number the quantity needs, axes among the declared ones, levels (top-of-atmosphere
+    only with a modulation block) and bin_semantics (a fraction: bin-integrated, a ratio: not point). With a new field
+    (uses_new_fields) every observable has an entry with bin_semantics."""
+    problems = []
+    wants = declaration.get("wants")
+    if "wants" in declaration:
+        if not isinstance(wants, list) or not wants or not all(isinstance(w, str) for w in wants) \
+                or len(set(wants)) != len(wants):
+            problems.append(f"wants: a non-empty list of distinct items of {list(WANTED_ITEMS)}")
+        else:
+            problems += [f"wants: '{w}' is not a protocol item {list(WANTED_ITEMS)}" for w in wants
+                         if w not in WANTED_ITEMS]
+            if "lis" not in wants:
+                problems.append("wants: every provider serves lis")
+            if ("components" in wants) != bool(declaration.get("decomposable")):
+                problems.append("wants: components is listed exactly when the provider is decomposable")
+    semantics = declaration.get("observable_semantics")
+    declared_observables, declared_axes = declaration.get("observables"), declaration.get("axes")
+    observables: list = declared_observables if isinstance(declared_observables, list) else []
+    axes: list = declared_axes if isinstance(declared_axes, list) else []
+    if "observable_semantics" in declaration and not isinstance(semantics, dict):
+        return problems + ["observable_semantics: observable id -> {quantity, species, axis, level, bin_semantics}"]
+    for obs_id, entry in (semantics or {}).items():
+        where = f"observable_semantics.{obs_id}"
+        if obs_id not in observables:
+            problems.append(f"{where}: not a declared observable")
+        if not isinstance(entry, dict):
+            problems.append(f"{where}: an object")
+            continue
+        problems += [f"{where}: unknown field '{k}'" for k in sorted(set(entry) - SEMANTIC_KEYS)]
+        quantity = entry.get("quantity")
+        if "quantity" in entry and quantity not in QUANTITIES:
+            problems.append(f"{where}.quantity: one of {list(QUANTITIES)}")
+        if "axis" in entry:
+            listed = _as_list(entry["axis"])
+            if listed is None or any(a not in AXIS_UNITS for a in listed):
+                problems.append(f"{where}.axis: one or more of {sorted(AXIS_UNITS)}")
+            elif any(a not in axes for a in listed):
+                problems.append(f"{where}.axis: {listed} not all among the declared axes {axes}")
+        if "level" in entry:
+            listed = _as_list(entry["level"])
+            if listed is None or any(x not in DECLARED_LEVELS for x in listed):
+                problems.append(f"{where}.level: one or more of {list(DECLARED_LEVELS)}")
+            elif MODULATED_LEVEL in listed and not isinstance(declaration.get("modulation"), dict):
+                problems.append(f"{where}.level: {MODULATED_LEVEL} needs a modulation block (providers never modulate "
+                                "otherwise)")
+        if "species" in entry:
+            species = entry["species"]
+            if not isinstance(species, list) or not species or not all(
+                    isinstance(s, dict) and isinstance(s.get("name"), str) and s["name"]
+                    and set(s) <= {"name", "charge_sign"} and s.get("charge_sign", CHARGE_SIGNS[0]) in CHARGE_SIGNS
+                    for s in species):
+                problems.append(f"{where}.species: a non-empty list of {{name, charge_sign ({'/'.join(CHARGE_SIGNS)}, "
+                                "optional)}}")
+            elif quantity in ("flux", "ratio") and len(species) != {"flux": 1, "ratio": 2}[quantity]:
+                problems.append(f"{where}.species: a {quantity} names {'one species' if quantity == 'flux' else 'two (numerator, denominator)'}")
+            elif quantity == "fraction" and len(species) < 2:
+                problems.append(f"{where}.species: a fraction names its numerator's species, then the other terms of "
+                                "the sum")
+        sem = entry.get("bin_semantics")
+        if "bin_semantics" in entry and sem not in BIN_SEMANTICS:
+            problems.append(f"{where}.bin_semantics: one of {list(BIN_SEMANTICS)}")
+        elif quantity == "fraction" and "bin_semantics" in entry and sem != "bin-integrated":
+            problems.append(f"{where}.bin_semantics: a fraction is the bin-integrated num/(sum of its terms) (r3 P2, "
+                            f"G3); {sem!r} (a value at a representative energy, or the bin average of the pointwise "
+                            "fraction) is another quantity")
+        elif quantity == "ratio" and sem == "point":
+            problems.append(f"{where}.bin_semantics: a ratio is the ratio of the bin-integrated numerator and "
+                            "denominator (r3 P2), not a value at a point")
+    if uses_new_fields(declaration):
+        missing = [o for o in observables if not observable_semantics(declaration, o).get("bin_semantics")]
+        if missing:
+            problems.append(f"observable_semantics: a declaration that uses quantity, axis, level or {ISOTOPIC_LIS} gives "
+                            f"bin_semantics for every observable; missing for {missing}")
     return problems
 
 
@@ -323,12 +484,21 @@ def request_refusal(request: dict, declaration: dict, allow_outside: bool = Fals
         return "unsupported-want", f"want accepts only {list(WANTED_ITEMS)}; got {extra} (providers never modulate)", False
     if "components" in request["want"] and not declaration["decomposable"]:
         return "not-decomposable", f"provider {declaration['id']} declares decomposable: false", False
+    unserved = [w for w in request["want"] if w not in served_wants(declaration)]
+    if unserved:
+        return "unsupported-want", (f"provider {declaration['id']} serves {served_wants(declaration)}, not {unserved}"
+                                    + (f" (its declaration does not list {ISOTOPIC_LIS})" if ISOTOPIC_LIS in unserved
+                                       else "")), False
     outside = False
     for obs in request["observables"]:
         if obs["id"] not in declaration["observables"]:
             return "unsupported-observable", f"{obs['id']!r} is not among {declaration['observables']}", False
         if obs["axis"] not in declaration["axes"]:
             return "unsupported-observable", f"axis {obs['axis']!r} is not among {declaration['axes']}", False
+        served_axes = observable_semantics(declaration, obs["id"]).get("axis")
+        if served_axes and obs["axis"] not in served_axes:
+            return "unsupported-observable", (f"{obs['id']} is served on the axes {served_axes}, not "
+                                              f"{obs['axis']!r} (observable_semantics)"), False
         rng = (declaration.get("axis_ranges") or {}).get(obs["axis"])
         edges = bin_edges(obs["bins"]) or []
         if rng and edges and (edges[0] < rng["min"] or edges[-1] > rng["max"]):
@@ -339,11 +509,16 @@ def request_refusal(request: dict, declaration: dict, allow_outside: bool = Fals
     return None, "", outside
 
 
-def point_refusal(point: dict, declaration: dict, allow_outside: bool = False):
-    """(reason, detail, outside) for one point: unknown-parameter for a name outside the declared domain,
-    invalid-request for two modulation parameters (the prediction would be modulated twice), out-of-domain for a
-    value outside its range (unless allow_outside), else (None, '', outside)."""
+def point_refusal(point: dict, declaration: dict, allow_outside: bool = False, want=()):
+    """(reason, detail, outside) for one point: invalid-request for a phi_<period>_gv whose period fails the period
+    grammar (core/provider/periods.py), unknown-parameter for a name outside the declared domain, invalid-request for
+    two modulation parameters (the prediction would be modulated twice) or for isotopic-lis wanted at a point with a
+    nonzero modulation parameter (the LIS is unmodulated), out-of-domain for a value outside its range (unless
+    allow_outside), else (None, '', outside)."""
     domain = declaration["domain"]
+    bad_periods = _period_problems(point, "point")
+    if bad_periods:
+        return "invalid-request", "; ".join(bad_periods), False
     unknown = sorted(set(point) - set(domain))
     if unknown:
         return "unknown-parameter", f"parameters {unknown} are not in the declared domain {sorted(domain)}", False
@@ -351,6 +526,10 @@ def point_refusal(point: dict, declaration: dict, allow_outside: bool = False):
     if len(twice) > 1:
         return ("invalid-request", f"the point carries the modulation parameters {twice}: one prediction is modulated "
                 "once, at the potential of one period", False)
+    modulated = sorted(n for n in twice if point.get(n))
+    if ISOTOPIC_LIS in want and modulated:
+        return ("invalid-request", f"{ISOTOPIC_LIS} is the unmodulated per-isotope LIS; the point carries the "
+                f"modulation parameter {modulated}: ask for it without modulation and modulate fit-side", False)
     beyond = [f"{name}={point[name]!r} not in [{domain[name]['min']!r}, {domain[name]['max']!r}]"
               for name in sorted(point) if not domain[name]["min"] <= point[name] <= domain[name]["max"]]
     if beyond and not allow_outside:
@@ -423,7 +602,8 @@ def check_response(response, request: dict) -> list[str]:
             problems.append(f"{where}: an object")
             continue
         problems += [f"{where}: unknown field '{k}'" for k in sorted(set(res) - {
-            "point_index", "point", "status", "reason", "detail", "labels", "predictions", "components", "evaluation"})]
+            "point_index", "point", "status", "reason", "detail", "labels", "predictions", "components", "evaluation",
+            "isotopic_lis"})]
         if res.get("point_index") != i:
             problems.append(f"{where}.point_index must be {i}")
         if res.get("point") != point:
@@ -435,7 +615,7 @@ def check_response(response, request: dict) -> list[str]:
         if res.get("status") == "failed":
             if res.get("reason") not in REASONS:
                 problems.append(f"{where}: a failed result has a protocol reason")
-            if "predictions" in res or "components" in res:
+            if "predictions" in res or "components" in res or "isotopic_lis" in res:
                 problems.append(f"{where}: a failed result carries no prediction")
             if FAILED_LABEL not in labels:
                 problems.append(f"{where}: a failed result is labelled failed")
@@ -454,6 +634,52 @@ def check_response(response, request: dict) -> list[str]:
             problems += _component_problems(where, res.get("components"), request["observables"], edges)
         elif "components" in res:
             problems.append(f"{where}: components were not wanted")
+        if ISOTOPIC_LIS in want:
+            problems += _isotopic_lis_problems(where, res.get("isotopic_lis"), request["observables"])
+        elif "isotopic_lis" in res:
+            problems.append(f"{where}: isotopic_lis was not wanted")
+    return problems
+
+
+def _isotopic_lis_problems(where: str, block, observables: list) -> list[str]:
+    """The isotopic_lis block of an ok result (G3): {"variable": "kinetic_energy_per_nucleon", "unit": "GeV/n",
+    "flux_unit", "isotopes": {nuclide: {"charge", "mass_number", "ekn", "flux"}}, "observables": [{"id", "numerator",
+    "denominator"}, ...] one per requested observable in request order, every nuclide named in isotopes}."""
+    w = f"{where}.isotopic_lis"
+    if not isinstance(block, dict) or set(block) != ISOTOPIC_LIS_KEYS:
+        return [f"{w}: exactly {sorted(ISOTOPIC_LIS_KEYS)} when {ISOTOPIC_LIS} is wanted"]
+    problems = []
+    if block["variable"] != "kinetic_energy_per_nucleon" or block["unit"] != AXIS_UNITS["ekn"]:
+        problems.append(f"{w}: the tables are on kinetic_energy_per_nucleon in {AXIS_UNITS['ekn']}")
+    if not isinstance(block["flux_unit"], str) or not block["flux_unit"]:
+        problems.append(f"{w}.flux_unit: a non-empty unit string")
+    isotopes = block["isotopes"]
+    if not isinstance(isotopes, dict) or not isotopes:
+        return problems + [f"{w}.isotopes: nuclide -> {{charge, mass_number, ekn, flux}}"]
+    for nuc, t in isotopes.items():
+        ok = isinstance(t, dict) and set(t) == {"charge", "mass_number", "ekn", "flux"} \
+            and isinstance(t["charge"], int) and not isinstance(t["charge"], bool) and t["charge"] != 0 \
+            and isinstance(t["mass_number"], int) and not isinstance(t["mass_number"], bool) and t["mass_number"] >= 1 \
+            and isinstance(t["ekn"], list) and isinstance(t["flux"], list) and len(t["ekn"]) == len(t["flux"]) >= 2 \
+            and all(_number(x) and x > 0 for x in t["ekn"]) and all(_number(x) and x >= 0 for x in t["flux"]) \
+            and all(b > a for a, b in zip(t["ekn"], t["ekn"][1:]))
+        if not ok:
+            problems.append(f"{w}.isotopes.{nuc}: integer charge (nonzero) and mass_number (>= 1), increasing positive "
+                            "ekn and finite non-negative flux of equal length (at least two nodes)")
+    terms = block["observables"]
+    if not isinstance(terms, list) or [t.get("id") if isinstance(t, dict) else None for t in terms] \
+            != [o["id"] for o in observables]:
+        return problems + [f"{w}.observables: one {{id, numerator, denominator}} per requested observable, in order"]
+    for k, t in enumerate(terms):
+        if set(t) != {"id", "numerator", "denominator"} or not all(
+                isinstance(t[s], list) and all(isinstance(n, str) for n in t[s]) for s in ("numerator", "denominator")) \
+                or not t["numerator"]:
+            problems.append(f"{w}.observables[{k}]: id, numerator (nuclides, non-empty) and denominator (nuclides, "
+                            "empty for a flux)")
+            continue
+        absent = sorted((set(t["numerator"]) | set(t["denominator"])) - set(isotopes))
+        if absent:
+            problems.append(f"{w}.observables[{k}]: nuclides {absent} have no table in isotopes")
     return problems
 
 
@@ -482,6 +708,89 @@ def check_modulation(result: dict, declaration: dict) -> list[str]:
         elif modulated and level != MODULATED_LEVEL:
             problems.append(f"{where}: level {level!r} for a point carrying a modulation parameter {params}: the "
                             f"declared modulation gives {MODULATED_LEVEL} values")
+    return problems
+
+
+def level_class(level) -> str:
+    """The declared level class of a prediction level: top-of-atmosphere, or lis for any other (unmodulated) level."""
+    return MODULATED_LEVEL if level == MODULATED_LEVEL else "lis"
+
+
+def bin_integrals(values: list, bins: list, semantics) -> list[float] | None:
+    """Bin integrals of binned values on the request's bins: the values for bin-integrated, value x width for
+    bin-averaged, None for point values (a value at a point has no integral)."""
+    if semantics == "bin-integrated":
+        return [float(v) for v in values]
+    if semantics == "bin-averaged":
+        return [float(v) * (float(hi) - float(lo)) for v, (lo, hi) in zip(values, bins)]
+    return None
+
+
+def fraction_of_integrals(first: list[float], terms: list[list[float]]) -> list[float]:
+    """The bin-integrated fraction: the integral of the first term over the sum of the integrals of all terms (the
+    first included), bin by bin (G3; a fraction of bin-averaged fluxes is the same number)."""
+    return [a / sum(t[i] for t in terms) for i, a in enumerate(first)]
+
+
+def check_semantics(result: dict, request: dict, declaration: dict) -> list[str]:
+    """Problems of one ok result against the declared observable semantics (G3): for an observable with an
+    observable_semantics entry, each prediction carries the declared quantity and bin_semantics and a level of a
+    declared class; a declaration that uses a new field (uses_new_fields) also needs the requested axis's unit on the
+    prediction's variable and a bin_semantics on every prediction. A fraction whose terms' fluxes (observables with
+    quantity flux and the same species and charge sign) are in the same result must equal the integral of its first
+    term over the sum of the terms' integrals within FRACTION_TOLERANCE: a fraction formed at a representative energy,
+    or as the bin average of the pointwise fraction, is refused."""
+    if not isinstance(result, dict) or result.get("status") != "ok" or not isinstance(declaration, dict):
+        return []
+    strict = uses_new_fields(declaration)
+    preds = result.get("predictions") or []
+    problems = []
+    by_id = {}
+    for k, (obs, pred) in enumerate(zip(request.get("observables") or [], preds)):
+        o = pred.get("observable") if isinstance(pred, dict) else None
+        if not isinstance(o, dict):
+            continue
+        by_id[obs["id"]] = (obs, pred)
+        entry = observable_semantics(declaration, obs["id"])
+        where = f"predictions[{k}] ({obs['id']})"
+        for key in ("quantity", "bin_semantics"):
+            if key in entry and o.get(key) != entry[key]:
+                problems.append(f"{where}: {key} {o.get(key)!r}, declared {entry[key]!r}")
+        if strict and not o.get("bin_semantics"):
+            problems.append(f"{where}: no bin_semantics (a declaration with the G3 fields gives it on both sides)")
+        if entry.get("level") and level_class(o.get("level")) not in entry["level"]:
+            problems.append(f"{where}: level {o.get('level')!r} is not of the declared levels {entry['level']}")
+        variables = o.get("variables") if isinstance(o.get("variables"), list) else []
+        unit = variables[0].get("unit") if variables and isinstance(variables[0], dict) else None
+        if strict and unit != AXIS_UNITS.get(obs["axis"]):
+            problems.append(f"{where}: variable unit {unit!r} on the requested axis {obs['axis']} "
+                            f"({AXIS_UNITS.get(obs['axis'])}); a mismatched axis is an invalid response")
+    for obs_id, (obs, pred) in by_id.items():
+        entry = observable_semantics(declaration, obs_id)
+        if entry.get("quantity") != "fraction" or not isinstance(entry.get("species"), list):
+            continue
+        integrals: list = []
+        for sp in entry["species"]:
+            match = [oid for oid, (o2, _) in by_id.items() if oid != obs_id
+                     and observable_semantics(declaration, oid).get("quantity") == "flux"
+                     and observable_semantics(declaration, oid).get("species") == [sp]
+                     and o2["axis"] == obs["axis"] and o2["bins"] == obs["bins"]]
+            if not match:
+                break
+            o2, p2 = by_id[match[0]]
+            integrals.append(bin_integrals(p2["values"]["values"], o2["bins"],
+                                           (p2.get("observable") or {}).get("bin_semantics")))
+        if len(integrals) != len(entry["species"]) or any(i is None for i in integrals):
+            continue   # the terms are not all in this result as integrable fluxes: nothing to compare
+        expected = fraction_of_integrals(integrals[0], integrals)
+        got = [float(v) for v in pred["values"]["values"]]
+        bad = [i for i, (g, e) in enumerate(zip(got, expected)) if not abs(g - e) <= FRACTION_TOLERANCE * abs(e)]
+        if bad:
+            i = bad[0]
+            problems.append(f"fraction {obs_id}: bin {i} is {got[i]!r}, the integral of {entry['species'][0]['name']} "
+                            f"over the sum of the terms' integrals is {expected[i]!r} (relative tolerance "
+                            f"{FRACTION_TOLERANCE:g}): a fraction is the bin-integrated num/(sum), never formed at a "
+                            "representative energy or as the bin average of the pointwise fraction")
     return problems
 
 

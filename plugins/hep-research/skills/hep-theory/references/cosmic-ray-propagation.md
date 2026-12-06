@@ -98,6 +98,14 @@ It takes |Z|, A and the mass from the caller and ships no particle constants; do
   transition segment, not averaged into either era. Name the reversal dates and their source.
 - One phi per period. Within an era, fit one phi per time period (per charge sign if both signs are fitted), never one
   phi across periods or across a reversal. Report the period edges and the era of each.
+- Polarity hypotheses are model families, never one model interpolated across a reversal: segmented with a
+  transition segment (the reference), a logistic transition of the charge-sign-dependent term (its Delta t -> 0 limit
+  is a step at a free date, not the reference, so the two are not nested), and two eras without a transition segment
+  (the Delta t -> 0 limit of the logistic with t_half at the switch date; with a positive floor on Delta t the nesting
+  is approximate, and t_half is not identifiable in that limit, so calibrate by toys rather than by a Chernoff
+  mixture). Calibrate each Delta chi2 by toys generated under each family in turn. The hep-statistics time-series fit tool does this (its `families` and `family-toys` commands, one
+  parameter per period and charge sign; `c90-fit` fits a positron-to-electron ratio with a logistic): see that skill's
+  time-series guidance.
 - Reversal dates come from a source, not from memory. For solar cycle 25, Li et al. (arXiv:2606.15259, abstract read
   2026-10-17) find from Hinode vector magnetograms that the northern polar field changed from positive to negative and
   the southern from negative to positive, and that the polarity reversals of the northern and southern polar caps
@@ -194,14 +202,44 @@ not included; it gives rates, not a transport solution.
 
 ## Tool coverage (honest status)
 
-Common propagation codes include GALPROP, DRAGON and USINE. One of them now runs through the optional
-`adapters/cr-propagation` (owned by hep-computing): DRAGON2 (cosmicrays/DRAGON2-Beta_version, commit cd588707, built
-from source on E2) is `tested-in-declared-environment` for running a JSON run spec and converting the local spectrum
-into one grid-node `prediction` per run, which the comparison gate and `covariance_fit.py` model `tabulated-grid`
-consume unchanged. GALPROP and USINE are `proposed`: not installed, run or verified, named only so that a user can
-state which code produced a number.
+This section states the status that `adapters/cr-propagation/adapter.json` records; when the two differ, the
+adapter.json status wins and this text is stale. Common propagation codes include GALPROP, DRAGON and USINE. Two of
+them run through the optional `adapters/cr-propagation` (owned by hep-computing), each as a separate program located
+through environment variables, and each is served as a `cr-provider/1` provider. USINE V3.5 (gitlab.com/dmaurin/USINE,
+tag V3.5, commit fb53006d) is `tested-in-declared-environment`: transport block to USINE run, local-flux tables to
+ratios of bin integrals of B/C, 10Be/9Be or Be/B (provider `usine`), with recorded runs replayed offline and a live
+rerun on the declared build. DRAGON2 (cosmicrays/DRAGON2-Beta_version, commit cd588707) is
+`tested-in-declared-environment`: run spec or transport block to DRAGON2 run, local spectrum to one grid-node
+`prediction` or to ratios of bin integrals of B/C or 10Be/9Be (provider `dragon2`). GALPROP is `proposed`: not obtained,
+installed or run, named only so that a user can state which code produced a number. By the adapter's status rule (the
+lowest of its tools' statuses) the `cr-propagation` adapter itself stays `proposed` while GALPROP is. A third provider,
+`emulator`, is a Gaussian-process emulator of USINE B/C over its training domain; it refuses points outside that domain
+and is not a propagation code. A fourth provider, `dragon2-leptons` (cr-flux-fits E2), runs DRAGON2 with lepton
+propagation and energy losses always on (synchrotron and Klein-Nishina inverse Compton) and returns local
+interstellar e+ and e- fluxes and the positron fraction on the energy axis, labelled synthetic and unvalidated;
+it and the other DRAGON2 provider declare no modulation block. A fifth provider, `emulator-pbar` (cr-flux-fits P2),
+emulates USINE's p̄/p, p̄, p and He interstellar values from a trained model over its declared domain, refuses points
+outside it, and is not a propagation code; it and `emulator` declare no modulation block. The tested state is tied to the declared builds and environments in `adapter.json`;
+another commit or build is a new test.
 
-What the DRAGON2 runs establish is narrow (convection, reacceleration, energy losses and decay off; the profile's
+Solar modulation of provider output. By default a provider does not modulate: it returns interstellar values, and the
+force field belongs to the fit. The fit-side isotopic path of the hep-statistics propagation fit (force field per
+isotope before ratios are formed) is the documented default but is not implemented, so a fit that needs modulation uses
+the one declared exception: the USINE provider's `modulation` block (force field per isotope in USINE's own run, one
+`phi_2011_2016_gv` per data period), which passed the provider registry's modulation conformance gate against this
+plugin's force-field tool (largest relative deviation 4.2e-5 over 390 nodes, tolerance 1e-3). The DRAGON2 and emulator
+providers declare no modulation block. The propagation fit refuses double modulation (`double-modulation`).
+
+Fit to real data: partial reproduction only. The r3 F1 work package fitted published B/C data (PRL 117 values, since the
+paper's own data file is not shipped) with the USINE provider through the propagation fit to reproduce Table II of
+Génolini et al. 2019. For the families BIG, SLIM and QUAINT-Vc0, delta and K10 lie inside the pre-declared
+windows, but no fit reaches the convergence verdict under the noise-aware rule (USINE prints 6-significant-digit
+tables, so -2 ln L carries numerical noise), and -2 ln L is about 83-90 against about 62 in the paper (attributed to the
+data file, USINE V3.4 vs V3.5 and the C/N/O normalisation, not tested). So F1 is a partial reproduction: its numbers are
+not a validated propagation fit, and a global fit that runs a propagation code stays outside v1 (VALIDATION.md
+CRPROP-F1, CRPROP-K1).
+
+What the first six DRAGON2 runs establish is narrow (convection, reacceleration, energy losses and decay off; the profile's
 ILLUSTRATIVE production cross sections substituted through DRAGON2's data table; recorded outputs replayed in
 `tests/adapters/test_cr_propagation.py`, criteria fixed before the comparison). Against the 1D thin-disc closed form of
 the secondary-ratio theory profile: the high-energy slope of B/C agrees (difference 0.006, tolerance 0.05); the absolute B/C
@@ -215,12 +253,11 @@ grid of DRAGON2 runs recovers the D0 of a sixth run within 2% through `tabulated
 total kinetic energy, not per nucleon: a ratio of species with different mass numbers needs each column multiplied by
 A, which `dragon2_to_prediction.py` does (a first version did not, and reported a 32-34% B/C excess made mostly of
 DRAGON2's helium target (a factor 1.143) and this unit (about 1.19)). So results from DRAGON2 and from the closed form
-are different models: compare them only with the geometry, gas, target and cross sections stated. No propagation code is
-used in a fit to real data, and a global fit that runs a propagation code stays outside v1.
+are different models: compare them only with the geometry, gas, target and cross sections stated.
 
 The closed-form secondary-ratio and source-term benchmarks of the two theory-domain profiles, and the grid fit with its
 end-to-end example (`examples/bc-propagation-fit`, synthetic B/C data, D0/L recovered and the flat direction reported),
-remain at demonstrated-on-synthetic-data. No fit to real data is tested.
+remain at demonstrated-on-synthetic-data; they are separate from the partial F1 fit to real data above.
 
 ## Sources read (for the kinematics, force-field, antiproton and lepton-loss sections; on 2026-10-13 unless dated)
 

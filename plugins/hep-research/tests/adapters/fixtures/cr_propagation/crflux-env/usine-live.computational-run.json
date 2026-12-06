@@ -1,0 +1,284 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "crflux-env-usine-v3.5-live-env-slurm",
+ "artifact_type": "computational-run",
+ "objective": "cr-flux-fits ENV (plan 0.4 step 3, ENV-3): rerun r3's 7 recorded USINE runs and the 8 USINE live test cases of tests.adapters.test_cr_propagation (HEP_USINE_LIVE_TEST=1) with the env-slurm USINE V3.5 build, each in its own chunk and USINE home, and compare with the env-E2 fixtures under the tests' own tolerances",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-computing",
+  "created": "2026-11-23",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "unresolved_inputs": [],
+ "status": [
+  "unvalidated"
+ ],
+ "extension": {
+  "input_manifest": [
+   {
+    "path": "<TOOL_HOME>/bin/usine",
+    "sha256": "f34ac96289903917bb55da71245c04f020338c2b1e25bb4f4d2006562161f70f"
+   }
+  ],
+  "tools": [
+   {
+    "name": "USINE",
+    "version": "V3.5 (commit fb53006d), env-slurm build crflux-env-usine-v3.5-fb53006d-env-slurm"
+   },
+   {
+    "name": "tools/crflux_job.py",
+    "version": "commits 49847eff7 (pilot r4), e9dba28e0 (pilots r6), cb5a46910 (r7), 4bc2276b7 (r8)"
+   },
+   {
+    "name": "Slurm",
+    "version": "24.05.1"
+   }
+  ],
+  "commands": [
+   "crflux_job.py usine-rerun --run {start} --offset K --out {out}  (one chunk per recorded run)",
+   "crflux_job.py live-test usine --case {start} --offset K --out {out}  (one chunk per live test id; python -m unittest -v <id>)",
+   "batch_campaign.py merge --rule max_rel_diff=max --rule records=concat --rule status=first"
+  ],
+  "environment": {
+   "label": "env-slurm",
+   "modules": [
+    {
+     "name": "gcc/13.1.0",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/gcc/13.1.0",
+     "sha256": "6373b257d08bfafe1dfff9b02120a2d3becdd79c1aaa363993221ef1f42644a3"
+    },
+    {
+     "name": "root/v6.40.02",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/root/v6.40.02",
+     "sha256": "1a5b894d916147e5db0459a3ec81c37b5a80f213bdd7b703b04fb3b9abd98b97"
+    },
+    {
+     "name": "cmake/3.28",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/cmake/3.28",
+     "sha256": "36f0cfd3b2025341f0178171a9fe11e64f6b8c77191b5ad6f0c0c31f16305196"
+    }
+   ],
+   "modulepath": [
+    "<SITE_MODULES>/general/almalinux9/modulefiles"
+   ],
+   "usine_home": "per chunk: <chunk output>/crflux-*/usine-home (bin/usine copied, inputs/ links without qi_*/qiz_*.dat); TMPDIR <chunk output>/crflux-*/scratch"
+  },
+  "seeds": {
+   "note": "not applicable: USINE runs are deterministic; manifest seeds 31-46 unused by the runs"
+  },
+  "tolerances": {
+   "usine_rerun": "relative 1e-6 per table value (B1-2, frozen; USINE_LIVE_RTOL)",
+   "live_tests": "each test's own tolerance in tests/adapters/test_cr_propagation.py, unchanged"
+  },
+  "results": [
+   {
+    "kind": "rerun",
+    "name": "harmonized-v1",
+    "status": "passed",
+    "usine_ok": true,
+    "usine_seconds": 0.92,
+    "tables": 6,
+    "max_rel_diff": 0.0,
+    "rtol": 1e-06,
+    "slurm": "7868780",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "usine-rerun-5-edr2b",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "rerun",
+    "name": "d1-isotopic",
+    "status": "passed",
+    "usine_ok": true,
+    "usine_seconds": 0.97,
+    "tables": 11,
+    "max_rel_diff": 0.0,
+    "rtol": 1e-06,
+    "slurm": "7868780",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "usine-rerun-5-edr2b",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "rerun",
+    "name": "d1-convection",
+    "status": "passed",
+    "usine_ok": true,
+    "usine_seconds": 0.97,
+    "tables": 11,
+    "max_rel_diff": 0.0,
+    "rtol": 1e-06,
+    "slurm": "7868780",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "usine-rerun-5-edr2b",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "rerun",
+    "name": "d1-decay",
+    "status": "passed",
+    "usine_ok": true,
+    "usine_seconds": 10.88,
+    "tables": 11,
+    "max_rel_diff": 0.0,
+    "rtol": 1e-06,
+    "slurm": "7868780",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "usine-rerun-5-edr2b",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "rerun",
+    "name": "d1-reacceleration",
+    "status": "passed",
+    "usine_ok": true,
+    "usine_seconds": 4.47,
+    "tables": 11,
+    "max_rel_diff": 0.0,
+    "rtol": 1e-06,
+    "slurm": "7868408",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "usine-rerun-4-edr2",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "rerun",
+    "name": "d1-losses",
+    "status": "passed",
+    "usine_ok": true,
+    "usine_seconds": 4.37,
+    "tables": 11,
+    "max_rel_diff": 0.0,
+    "rtol": 1e-06,
+    "slurm": "7868408",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "usine-rerun-4-edr2",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "rerun",
+    "name": "b1-slab-all-items",
+    "status": "passed",
+    "usine_ok": true,
+    "usine_seconds": 3.73,
+    "tables": 11,
+    "max_rel_diff": 0.0,
+    "rtol": 1e-06,
+    "slurm": "7868408",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "usine-rerun-4-edr2",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "live-test",
+    "name": "LiveUsine.test_reruns_reproduce_the_recorded_outputs",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 14.8,
+    "slurm": "7868784",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-usine-5-edr2b",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "live-test",
+    "name": "LiveUsineB1X.test_high_break_reproduces_the_shipped_example",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 8.8,
+    "slurm": "7868784",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-usine-5-edr2b",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "live-test",
+    "name": "LiveUsineB1X.test_usine_cross_sections_reproduce_the_shipped_example",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 18.2,
+    "slurm": "7868784",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-usine-5-edr2b",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "live-test",
+    "name": "LiveUsineD3.test_matched_run_reproduces_the_recorded_tables",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 15.6,
+    "slurm": "7868784",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-usine-5-edr2b",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "live-test",
+    "name": "UsineProviderConformance.test_provider_conformance_checks_pass",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 22.6,
+    "slurm": "7868439",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-usine-4-edr2",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "live-test",
+    "name": "UsineProviderConformance.test_provider_request_follows_the_schema",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 0.3,
+    "slurm": "7868439",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-usine-4-edr2",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "live-test",
+    "name": "UsineProviderConformance.test_provider_responses_follow_the_schema",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 22.7,
+    "slurm": "7868439",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-usine-4-edr2",
+    "prefix_unchanged": true
+   },
+   {
+    "kind": "live-test",
+    "name": "UsineProviderConformance.test_provider_single_shot_equals_serve",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 22.6,
+    "slurm": "7868439",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-usine-4-edr2",
+    "prefix_unchanged": true
+   }
+  ],
+  "summary": {
+   "reruns": "7/7 passed, max_rel_diff 0.0",
+   "live_cases": "8/8 passed (LiveUsine also passed in the pilot live-usine-3-pilot, Slurm 7868210; counted once)",
+   "prefix_unchanged": true,
+   "not_counted": "earlier attempts: ENV-r4/r5 (rejected or withdrawn), ENV-r5-usine-rerun-2 and ENV-r7-*-edr1 (signal 53 on <NODE>, escalation 13, never started)"
+  },
+  "resources": {
+   "chunks": 15,
+   "cpus_per_job": 1
+  },
+  "exit_status": 0,
+  "output_hashes": {}
+ }
+}

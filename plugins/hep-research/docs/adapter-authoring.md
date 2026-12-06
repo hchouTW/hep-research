@@ -24,13 +24,13 @@ adapters/<name>/
 | `environment` | where the tests ran (OS, Python, tool builds), or "none declared" |
 | `assets`, `tests` | relative paths; every listed file must exist |
 | `owner_skill` | the core skill that owns the method the adapter executes |
-| `provider` | optional (contracts 3.14.0): one cr-provider/1 declaration or a list (schema `contracts/schemas/cr_provider.json#/$defs/declaration`): `id`, `entrypoint` (relative to the adapter folder), `protocol` `cr-provider/1`, `domain` (canonical parameter names, each `{min, max}`), optional `axis_ranges`, `observables`, `axes` (`rigidity`, `ekn`), `decomposable`, `deterministic`, `output_units`, optional `version` (default: the adapter's), optional `modulation` (contracts 3.15.0; below). A `profile.json` takes the same field. `tools/provider_registry.py` builds the registry from these fields; the declaration test checks them |
+| `provider` | optional (contracts 3.14.0): one cr-provider/1 declaration or a list (schema `contracts/schemas/cr_provider.json#/$defs/declaration`): `id`, `entrypoint` (relative to the adapter folder), `protocol` `cr-provider/1`, `domain` (canonical parameter names, each `{min, max}`), optional `axis_ranges`, `observables`, `axes` (`rigidity`, `ekn`, and `energy` from contracts 3.30.0), `decomposable`, `deterministic`, `output_units`, optional `version` (default: the adapter's), optional `modulation` (contracts 3.15.0; below), optional `observable_semantics` and `wants` (contracts 3.30.0; below). A `profile.json` takes the same field. `tools/provider_registry.py` builds the registry from these fields; the declaration test checks them |
 
 ## Provider entrypoints (cr-provider/1)
 
 A propagation provider (a closed form, an external code, an emulator) answers requests of the protocol
-`cr-provider/1`: parameter points in the canonical parameter names, observables with bins on the `rigidity` (GV) or
-`ekn` (GeV/n) axis, and `want` limited to `lis` and `components`. Providers never modulate unless the declaration
+`cr-provider/1`: parameter points in the canonical parameter names, observables with bins on the `rigidity` (GV),
+`ekn` (GeV/n) or `energy` (GeV, contracts 3.30.0) axis, and `want` limited to `lis`, `components` and `isotopic-lis`. Providers never modulate unless the declaration
 carries a `modulation` block (contracts 3.15.0, `validate.MODULATION_FROM`) that names the force-field model, the
 implementation, the `phi_<period>_gv` parameters it reads (each in the domain, and every `phi_<period>_gv` of the domain
 listed) and a passing conformance result: at a reference point the provider's modulated output equals the plugin's
@@ -50,6 +50,30 @@ providers: they pass the registry written by `python3 tools/provider_registry.py
 only listed entrypoints run, a cache under a caller-given folder is keyed by the point hash, and a crash is reported
 as `failed` with the reason. The closed-form provider of the `cr-secondary-ratio` theory profile
 (`scripts/provider.py`) is the worked example.
+
+Observables, axes and the isotopic LIS (contracts 3.30.0; core 2.2.0, set at the release; cr-flux-fits work package
+G3). A declaration may describe each observable in `observable_semantics`: `quantity` (`flux`, `ratio` or `fraction`),
+`species` (`[{name, charge_sign}]`, `charge_sign` `pos` or `neg`; one species for a flux, numerator and denominator for a
+ratio, the numerator's species then the other terms of the sum for a fraction), `axis` (the axes it is served on, among
+the declared `axes`), `level` (`lis` and/or `top-of-atmosphere`, the latter only with a `modulation` block) and
+`bin_semantics` (`point`, `bin-averaged`, `bin-integrated`). A fraction is the bin-integrated num/(sum of its terms)
+(r3 P2 extended): it is declared `bin-integrated`, and when its terms' fluxes come in the same result the runner checks
+that it equals the integral of the first term over the sum of the terms' integrals within 1e-12; a fraction formed at
+a representative energy, or as the bin average of the pointwise fraction, is an invalid response. `wants` lists the
+items served (default `lis`, plus `components` for a decomposable provider); `isotopic-lis` is served only when listed,
+any other provider refuses it with `unsupported-want`. With `isotopic-lis` a result carries `isotopic_lis`: the
+unmodulated per-isotope tables behind each requested observable (`variable` `kinetic_energy_per_nucleon`, `unit` GeV/n,
+`flux_unit`, `isotopes` nuclide -> `{charge, mass_number, ekn, flux}`, `observables` `[{id, numerator, denominator}]`
+in request order), for fit-side modulation per isotope (P17); a point with a nonzero `phi_<period>_gv` cannot ask for it
+(`invalid-request`). The new requirements apply only to a declaration that uses `quantity`, `axis`, `level` or
+`isotopic-lis`: it gives `bin_semantics` for every observable, its predictions must carry the declared quantity,
+bin_semantics and level and the unit of the requested axis (`core.provider.protocol.check_semantics`), and
+`propagation_fit.py` then needs `bin_semantics` on both sides; a declaration without them validates and runs as before.
+The period of every `phi_<period>_gv` follows the grammar of `core/provider/periods.py` (a Bartels rotation `br<NNNN>`,
+a year `YYYY`, a year range `YYYY_YYYY`, a date range `YYYY_MM[_DD]_to_YYYY_MM[_DD]`, or `p<N>` for synthetic
+configurations): time only, never a charge sign (a dataset entry carries `charge_sign` per term instead). The USINE
+provider (`assets/usine_provider.py`) is the worked example of `isotopic-lis`: its tables are those of its conformance
+hook `isotope_tables`.
 
 Conformance (PRV-1, PRV-2) is the same for every provider. An adapter's test module adds one class:
 

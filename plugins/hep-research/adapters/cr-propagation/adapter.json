@@ -1,6 +1,6 @@
 {
  "id": "adapter:cr-propagation",
- "version": "0.3.0",
+ "version": "0.5.0",
  "status": "proposed",
  "purpose": "Run a cosmic-ray propagation code from a JSON run spec in a recorded environment and turn each run into one grid-node prediction (representation grid, the node in parameter_point) that the comparison gate and covariance_fit.py model tabulated-grid consume unchanged; translate a transport block (contracts ext_theory_spec.transport) into a USINE V3.5 run with every inexpressible item recorded, read USINE's local-flux tables into ratios of bin integrals, and serve USINE as the cr-provider/1 provider 'usine'; translate a transport block into a DRAGON2 run with every inexpressible item recorded and serve DRAGON2 as the cr-provider/1 provider 'dragon2' (ratios of bin integrals on ekn or rigidity bins); serve the hep-ml Gaussian-process emulator of USINE B/C (E2) as provider 'emulator', refusing points outside its training domain; optional, required by no skill",
  "tools": [
@@ -25,7 +25,7 @@
    ]
   }
  ],
- "environment": "E2 (docs/capability-matrix.md): macOS 26.5 arm64, Python 3.13.2 with numpy 2.5.3 and scipy 1.18.1; DRAGON2 built from source in a user work directory (no system-wide installation) with Homebrew GCC 15.2.0 (g++, gcc, gfortran), GSL 2.8 and CFITSIO 4.6.4, serial (no OpenMP); the build and each run are recorded as computational-run artifacts under tests/adapters/fixtures/cr_propagation/. The provider dragon2 runs DRAGON2 located through HEP_DRAGON2_BIN and HEP_DRAGON2_DATA and keeps each run under HEP_DRAGON2_RUN_DIR when set. No network at run time; the source was cloned once from GitHub (user-approved). USINE V3.5 built from source (gitlab.com/dmaurin/USINE tag V3.5) in a user work directory with Apple clang 21.0.0 against Homebrew ROOT 6.38.04, located through HEP_USINE_BIN and HEP_USINE_DATA (its inputs folder), runs kept under HEP_USINE_RUN_DIR when set; no USINE source or shipped input is copied into the plugin (GPL-2.0), fixtures hold only numbers computed by USINE runs and this adapter's own files. GALPROP was not obtained or run",
+ "environment": "E2 (docs/capability-matrix.md): macOS 26.5 arm64, Python 3.13.2 with numpy 2.5.3 and scipy 1.18.1; DRAGON2 built from source in a user work directory (no system-wide installation) with Homebrew GCC 15.2.0 (g++, gcc, gfortran), GSL 2.8 and CFITSIO 4.6.4, serial (no OpenMP); the build and each run are recorded as computational-run artifacts under tests/adapters/fixtures/cr_propagation/. The provider dragon2 runs DRAGON2 located through HEP_DRAGON2_BIN and HEP_DRAGON2_DATA and keeps each run under HEP_DRAGON2_RUN_DIR when set. No network at run time; the source was cloned once from GitHub (user-approved). USINE V3.5 built from source (gitlab.com/dmaurin/USINE tag V3.5) in a user work directory with Apple clang 21.0.0 against Homebrew ROOT 6.38.04, located through HEP_USINE_BIN and HEP_USINE_DATA (its inputs folder), runs kept under HEP_USINE_RUN_DIR when set; no USINE source or shipped input is copied into the plugin (GPL-2.0), fixtures hold only numbers computed by USINE runs and this adapter's own files. GALPROP was not obtained or run. env-slurm (cr-flux-fits ENV, VALIDATION CRFLUX-ENV): NSTCCore (ASGC/TWGrid) Slurm 24.05.1 cluster, AlmaLinux 9 x86_64 compute nodes, Python 3.13.18 with numpy 2.4.6 and scipy 1.17.1; USINE V3.5 (commit fb53006d) built from source as a Slurm job with the site modules gcc/13.1.0, root/v6.40.02 (ROOT 6.40.02) and cmake/3.28 (bin/usine sha256 f34ac962...), located through HEP_USINE_BIN and HEP_USINE_DATA; every USINE job runs in its own USINE home (inputs linked from the shared installation without the qi_/qiz_ caches) through tools/crflux_job.py; r3's 7 recorded USINE runs reproduce the env-E2 tables with maximum relative difference 0.0 (tolerance 1e-6) and the 8 USINE live tests (HEP_USINE_LIVE_TEST=1) pass on env-slurm, 2026-11-23; env-slurm DRAGON2: DRAGON2 cd588707 built from source as a Slurm job (unpatched, serial, site gcc/13.1.0) against GSL 2.8 and CFITSIO 4.6.4 built into a private prefix (bin/DRAGON sha256 bd65de40...), located through HEP_DRAGON2_BIN and HEP_DRAGON2_DATA with that prefix's lib/ on LD_LIBRARY_PATH; LiveDragon2 X1 reproduces the env-E2 output within relative 1e-6 and the DRAGON2 provider conformance passes (HEP_DRAGON2_LIVE_TEST=1) on env-slurm, 2026-11-23",
  "assets": [
   "assets/dragon2_run.py",
   "assets/dragon2_to_prediction.py",
@@ -34,7 +34,8 @@
   "assets/usine_provider.py",
   "assets/dragon2_provider.py",
   "assets/emulator_provider.py",
-  "assets/dragon2_translate.py"
+  "assets/dragon2_translate.py",
+  "assets/dragon2_leptons.py"
  ],
  "tests": [
   "../../tests/adapters/test_cr_propagation.py"
@@ -46,8 +47,8 @@
    "id": "usine",
    "entrypoint": "assets/usine_provider.py",
    "protocol": "cr-provider/1",
-   "version": "0.3.0",
-   "description": "one USINE V3.5 run per point (translator of the transport block; ILLUSTRATIVE cross sections of theory:cr-secondary-ratio, or USINE's own cross-section files and data-normalised abundances read in place from HEP_USINE_DATA), read into ratios of bin integrals of B/C, 10Be/9Be or Be/B on ekn or rigidity bins (r3 P2, P3); not decomposable; needs HEP_USINE_BIN and HEP_USINE_DATA; F1: a point may also set the one low break (R_break_gv, delta_below), the force-field potential of the data period 2011-05/2016-05 (phi_2011_2016_gv, USINE SolMod0DFF per isotope; top-of-atmosphere values: the declared modulation below, contracts 3.15.0, which passed the conformance gate of tools/provider_registry.py --conformance, rerun at provider version 0.3.0 and recorded with that version, contracts 3.16.0; recorded in each prediction) and the production channel 12C+H->11B (xs_norm, xs_slope, xs_threshold, USINE's fit-mode Norm, SlopeLE, EThresh)",
+   "version": "0.8.1",
+   "description": "one USINE V3.5 run per point (translator of the transport block; ILLUSTRATIVE cross sections of theory:cr-secondary-ratio, or USINE's own cross-section files and data-normalised abundances read in place from HEP_USINE_DATA), read into ratios of bin integrals of B/C, 10Be/9Be or Be/B on ekn or rigidity bins (r3 P2, P3); not decomposable; needs HEP_USINE_BIN and HEP_USINE_DATA; F1: a point may also set the one low break (R_break_gv, delta_below), the force-field potential of the data period 2011-05/2016-05 (phi_2011_2016_gv, USINE SolMod0DFF per isotope; top-of-atmosphere values: the declared modulation below, contracts 3.15.0, which passed the conformance gate of tools/provider_registry.py --conformance, rerun at provider version 0.4.0 (cr-flux-fits G3) and 0.5.0 (cr-flux-fits P1, Slurm 7916306; B/C and 10Be/9Be isotopes only, the p\u0304 modulation is not part of the gate) and at 0.6.0 (F1C, Slurm 8024494: largest deviation 4.17e-5 over 390 nodes) and at 0.6.1 (F1Cb, Slurm 8035956: largest deviation 4.17e-5 over 390 nodes) and at 0.7.0 (cr-flux-fits N2, Slurm 8055449: largest deviation 4.17e-5 over 390 nodes) at 0.8.0 (cr-flux-fits P2, Slurm 8099635: largest deviation 4.17e-5 over 390 nodes) and at 0.8.1 (cr-flux-fits P2, Slurm 8100274: largest deviation 4.17e-5 over 390 nodes) and recorded with that version, contracts 3.16.0; recorded in each prediction) and the production channel 12C+H->11B (xs_norm, xs_slope, xs_threshold, USINE's fit-mode Norm, SlopeLE, EThresh); cr-flux-fits G3: observable_semantics (each a ratio of two positively charged species on ekn or rigidity, local interstellar or, with the declared modulation, top-of-atmosphere, labelled bin-averaged: the ratio of bin-integrated fluxes, equal to the ratio of their bin averages) and the want item isotopic-lis (the unmodulated per-isotope LIS of the same run, the tables of the isotope_tables hook, for fit-side modulation); cr-flux-fits P1 (provider version 0.5.0): with USINE's own inputs and species.antiprotons true, secondary antiprotons from 1H and 4He on H and He (USINE's antinucleus module; production by default the Korsmeier et al. 2018 Param. II-B tabulation XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat, annihilating and non-annihilating inelastic cross sections and tertiaries from USINE's XS_ANTINUC files, ionization and Coulomb losses required, tertiaries on), served as the bin-averaged antiproton flux pbar (lis, or top-of-atmosphere with the declared force field, |Z|/A = 1) and the ratio pbar/p of bin integrals (1H-bar over 1H; lis only: a top-of-atmosphere pbar/p needs each term modulated with its own charge sign, fit-side, P17/P18); 0.6.0 (F1C, escalation 25): the isotope fluxes are read from the run's ROOT plot macros with 16 significant digits, each checked to round to the 6-digit table (HEP_USINE_READ=table gives the earlier 6-digit table reading), a kept run folder of the same translation is read again instead of rerun, and the run's numerical settings are declared parameters of the point (numerics_*, in the domain, so part of the cache key): energy-grid nodes per decade, USINE's EPS_ITERCONV, EPS_INTEGR and EPS_NORMDATA, and the significant digits the translator writes; absent, the defaults (20, 1e-6, 1e-4, 1e-10, 10 and 7); 0.6.1 (cr-flux-fits F1Cb): sources.abundances may also give rigidity groups (<elements>:<experiment>@<R>GV) and normalisation rows (rows:...) that the translator writes into the run directory as a second CRData file, so an element can be normalised to data USINE's shipped files do not hold; a transport without them translates byte-identically to 0.6.0 (only the version, so the cache key, differs); 0.7.0 (cr-flux-fits N2): an injection item without spectrum_variable is refused (N2 step 0, never defaulted) and the run record carries the source abundances; the primary fluxes p (1H), He, C and O (bin-averaged flux of every isotope of the element; lis, or top-of-atmosphere with the declared force field per isotope); injection slopes per element and one injection break (gamma_inj, gamma_inj_<X>, R_break_inj_gv, delta_gamma_inj); source abundances relative to the one element normalised to data (abund_<X>, USINE's own inputs only); 0.8.0 (cr-flux-fits P2, decisions.md escalation 74): a transport dark_matter block (cylinder-2d only, refused in slab-1d) adds USINE's halo source of antiprotons (halo profile nfw or einasto, the channel spectrum of a declared dm-channel-spectrum/1 table, annihilation factor stated by the requester), with the point parameters dm_mass_gev (a mass of the table) and dm_sigmav_cm3_s; the antiproton cross-section sets may name declared per-set USINE-format tables (declared:<sha256>:<path>), whose digests the run record lists; without either a request translates byte-identically to 0.7.0 (only the version, so the cache key, differs)",
    "domain": {
     "D0_cm2_s": {
      "min": 1e+27,
@@ -96,6 +97,82 @@
     "xs_threshold_12C_H_11B_gev": {
      "min": 0.5,
      "max": 20.0
+    },
+    "numerics_points_per_decade": {
+     "min": 20.0,
+     "max": 160.0
+    },
+    "numerics_eps_iterconv": {
+     "min": 1e-12,
+     "max": 1e-06
+    },
+    "numerics_eps_integr": {
+     "min": 1e-10,
+     "max": 0.0001
+    },
+    "numerics_eps_normdata": {
+     "min": 1e-14,
+     "max": 1e-10
+    },
+    "numerics_write_digits": {
+     "min": 7.0,
+     "max": 17.0
+    },
+    "gamma_inj": {
+     "min": 1.5,
+     "max": 3.2
+    },
+    "gamma_inj_H": {
+     "min": 1.5,
+     "max": 3.2
+    },
+    "gamma_inj_He": {
+     "min": 1.5,
+     "max": 3.2
+    },
+    "R_break_inj_gv": {
+     "min": 50.0,
+     "max": 2000.0
+    },
+    "delta_gamma_inj": {
+     "min": -1.0,
+     "max": 1.0
+    },
+    "abund_H": {
+     "min": 10.0,
+     "max": 10000.0
+    },
+    "abund_He": {
+     "min": 1.0,
+     "max": 1000.0
+    },
+    "abund_C": {
+     "min": 0.001,
+     "max": 10.0
+    },
+    "abund_N": {
+     "min": 0.001,
+     "max": 10.0
+    },
+    "abund_Ne": {
+     "min": 0.001,
+     "max": 10.0
+    },
+    "abund_Mg": {
+     "min": 0.001,
+     "max": 10.0
+    },
+    "abund_Si": {
+     "min": 0.001,
+     "max": 10.0
+    },
+    "dm_mass_gev": {
+     "min": 5.0,
+     "max": 100000.0
+    },
+    "dm_sigmav_cm3_s": {
+     "min": 0.0,
+     "max": 1e-22
     }
    },
    "axis_ranges": {
@@ -111,7 +188,13 @@
    "observables": [
     "B/C",
     "10Be/9Be",
-    "Be/B"
+    "Be/B",
+    "pbar",
+    "pbar/p",
+    "p",
+    "He",
+    "C",
+    "O"
    ],
    "axes": [
     "ekn",
@@ -121,7 +204,191 @@
    "deterministic": true,
    "output_units": {
     "ratio": "1",
-    "energy": "GeV/n (axis ekn) or GV (axis rigidity)"
+    "energy": "GeV/n (axis ekn) or GV (axis rigidity)",
+    "flux": "m^-2 s^-1 sr^-1 (GeV/n)^-1 on the axis ekn, m^-2 s^-1 sr^-1 GV^-1 on the axis rigidity"
+   },
+   "wants": [
+    "lis",
+    "isotopic-lis"
+   ],
+   "observable_semantics": {
+    "B/C": {
+     "quantity": "ratio",
+     "species": [
+      {
+       "name": "boron",
+       "charge_sign": "pos"
+      },
+      {
+       "name": "carbon",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "10Be/9Be": {
+     "quantity": "ratio",
+     "species": [
+      {
+       "name": "beryllium-10",
+       "charge_sign": "pos"
+      },
+      {
+       "name": "beryllium-9",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "Be/B": {
+     "quantity": "ratio",
+     "species": [
+      {
+       "name": "beryllium",
+       "charge_sign": "pos"
+      },
+      {
+       "name": "boron",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "pbar": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "antiproton",
+       "charge_sign": "neg"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "pbar/p": {
+     "quantity": "ratio",
+     "species": [
+      {
+       "name": "antiproton",
+       "charge_sign": "neg"
+      },
+      {
+       "name": "proton",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "p": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "proton",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "He": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "helium",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "C": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "carbon",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "O": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "oxygen",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    }
    },
    "modulation": {
     "model": "force-field",
@@ -184,9 +451,9 @@
        "12C",
        "9Be"
       ],
-      "max_relative_deviation": 4.27721405739101e-05,
+      "max_relative_deviation": 4.1681403231574876e-05,
       "nodes_compared": 390,
-      "provider_version": "0.3.0",
+      "provider_version": "0.8.1",
       "status": "passed",
       "tool": "skills/hep-measurement/scripts/solar_modulation_force_field.py"
      },
@@ -198,8 +465,8 @@
    "id": "dragon2",
    "entrypoint": "assets/dragon2_provider.py",
    "protocol": "cr-provider/1",
-   "version": "0.3.0",
-   "description": "one DRAGON2 run per point (translator of the transport block, dragon2_translate.py over dragon2_run.py; ILLUSTRATIVE isotopic cross sections), read into ratios of bin integrals of B/C or 10Be/9Be on ekn or rigidity bins (r3 P2, P3); not decomposable; needs HEP_DRAGON2_BIN and HEP_DRAGON2_DATA. Sources (K3, escalation 12): DRAGON2 injects R^-gamma per unit momentum and keeps the abundances of its BaseModel_DRAGONxsec.source.param, so a transport must state spectrum_variable 'rigidity' (eta 0) and abundances 'dragon2:BaseModel_DRAGONxsec.source.param' (or leave them out, recorded); harmonized-v1's per-E_k/n injection and parent-list abundances are refused with the reason, never replaced. Tested in the declared environment (DRAGON2 cd588707, E-crprop; VALIDATION CRPROP-D1, CRPROP-D3) with these accepted, attributed differences against USINE V3.5 (maintainer decisions A1.11, A1.13; campaign report 8 item 13): (1) D1-1a item effects, DRAGON2 over the reference with the item on and off: decay, 10Be/9Be 13.3% against the B2 closed form and 11.3% against USINE below 1 GeV/n (B/C 0.13% and 0.02%), attributed to DRAGON2's finite gas layer (BronfFerr H2 59 pc, HI 115 pc) against the thin disc of both references (a 1D thick-gas diagnostic reproduces it within about 1% only in bins 3-5; bins 2 and 6 differ by about 3.5% and the residual above 1 GeV/n is 2-6%; D3's like-for-like USINE run with DRAGON2's gas agrees with the thick-gas factor within 0.41% in all 12 bins); reacceleration, B/C up to 5.7% (item effect 1.322 against USINE's 1.402 in 2-2.95 GV, 1.183 against 1.122 in the next bin) and 10Be/9Be up to 4.4%, attributed to the first-order zone conversion of transport_conventions.py (thin-disc 50 km/s run as Ptuskin94 whole-halo 15.81 km/s; relative error bound 0.517 on the second-order term, destruction/escape ratio 1.586) and the whole-halo vs thin-disc spatial difference, the second-order term not estimated; losses (on Galprop gas, D1-L), B/C up to 6.1% (0.815 against 0.867 in the lowest bin; 10Be/9Be 1.7%), attributed to DRAGON2's Coulomb loss on Galprop's HII against USINE's ionization-only reference, not quantified (Galprop's neutral column likely contributes as much); with HII in USINE (D3) the item effects agree within 3.0%. (2) D3-1, level 1 (each code as translated from the same block): B/C 38.2-40.8% for harmonized-v1, isotopic, convection, decay and reacceleration and 77.0% for the losses pair on Galprop gas, decomposed by USINE runs adding one DRAGON2 setting per step: gas column x1.054-1.087, helium target (He/H 0.11) x1.073-1.136, DRAGON2's inelastic cross sections x1.003-1.077, parent ratio O/C (DRAGON2 BaseModel 1.19-1.21 against 0.9) x1.104-1.110, injection convention (per momentum against per E_k/n) x1.000-1.031; their product times the matched residual equals the offset. (3) D3-3, matched level 1 (USINE given DRAGON2's gas columns, helium, inelastic cross sections, O/C and injection): within 0.59-0.67% for harmonized-v1, isotopic, convection and decay; reacceleration 17.0% in the lowest bin (item-effect ratio 0.834 in 2-2.95 GV, within the A1R first-order bound times USINE's item effect in every bin) and the losses pair 17.7% (Galprop's 2D gas geometry, not expressible in USINE's KisoVc models: with the gas scaled by the geometry factor 0.811 the matched runs agree within 1.9% and 3.3%). Escalation-11 caveats: the second-order reacceleration term is not estimated, the losses attribution is not quantified, and the thick-gas correction of the 10Be/9Be decay gap holds within about 1% only in bins 3-5 in D1 (D3's like-for-like run closes it in all bins). DRAGON2 enum note (escalation 10, likely upstream bug, not reported upstream; A1R): in cd588707 src/galaxy.cc:279-284 multiplies the D_pp constant by 4/3 when diff_reacc == 1, and src/include/constants.h:146-149 enumerates Ptuskin94 = 0, Ptuskin03 = 1, so the 4/3 commented 'Seo & Ptuskin' lands on type Ptuskin03 (against the comment of src/include/input.h:156): type Ptuskin94 has D_pp constant 1, 3/4 of USINE V3.5's 4/3 (inputs/init.Model1D.par:90) at equal V_A, D and w. The translator runs Ptuskin94 and converts V_A with transport_conventions.py's dragon2-ptuskin94 convention (constant 1), so the runs follow the code as it is (read from the source, not from its comments); a DRAGON2 commit that fixes the enum changes the constant and is a new test",
+   "version": "0.4.0",
+   "description": "one DRAGON2 run per point (translator of the transport block, dragon2_translate.py over dragon2_run.py; ILLUSTRATIVE isotopic cross sections), read into ratios of bin integrals of B/C or 10Be/9Be on ekn or rigidity bins (r3 P2, P3); not decomposable; needs HEP_DRAGON2_BIN and HEP_DRAGON2_DATA. Sources (K3, escalation 12): DRAGON2 injects R^-gamma per unit momentum and keeps the abundances of its BaseModel_DRAGONxsec.source.param, so a transport must state spectrum_variable 'rigidity' (eta 0) and abundances 'dragon2:BaseModel_DRAGONxsec.source.param' (or leave them out, recorded); harmonized-v1's per-E_k/n injection and parent-list abundances are refused with the reason, never replaced. Tested in the declared environment (DRAGON2 cd588707, E-crprop; VALIDATION CRPROP-D1, CRPROP-D3) with these accepted, attributed differences against USINE V3.5 (maintainer decisions A1.11, A1.13; campaign report 8 item 13): (1) D1-1a item effects, DRAGON2 over the reference with the item on and off: decay, 10Be/9Be 13.3% against the B2 closed form and 11.3% against USINE below 1 GeV/n (B/C 0.13% and 0.02%), attributed to DRAGON2's finite gas layer (BronfFerr H2 59 pc, HI 115 pc) against the thin disc of both references (a 1D thick-gas diagnostic reproduces it within about 1% only in bins 3-5; bins 2 and 6 differ by about 3.5% and the residual above 1 GeV/n is 2-6%; D3's like-for-like USINE run with DRAGON2's gas agrees with the thick-gas factor within 0.41% in all 12 bins); reacceleration, B/C up to 5.7% (item effect 1.322 against USINE's 1.402 in 2-2.95 GV, 1.183 against 1.122 in the next bin) and 10Be/9Be up to 4.4%, attributed to the first-order zone conversion of transport_conventions.py (thin-disc 50 km/s run as Ptuskin94 whole-halo 15.81 km/s; relative error bound 0.517 on the second-order term, destruction/escape ratio 1.586) and the whole-halo vs thin-disc spatial difference, the second-order term not estimated; losses (on Galprop gas, D1-L), B/C up to 6.1% (0.815 against 0.867 in the lowest bin; 10Be/9Be 1.7%), attributed to DRAGON2's Coulomb loss on Galprop's HII against USINE's ionization-only reference, not quantified (Galprop's neutral column likely contributes as much); with HII in USINE (D3) the item effects agree within 3.0%. (2) D3-1, level 1 (each code as translated from the same block): B/C 38.2-40.8% for harmonized-v1, isotopic, convection, decay and reacceleration and 77.0% for the losses pair on Galprop gas, decomposed by USINE runs adding one DRAGON2 setting per step: gas column x1.054-1.087, helium target (He/H 0.11) x1.073-1.136, DRAGON2's inelastic cross sections x1.003-1.077, parent ratio O/C (DRAGON2 BaseModel 1.19-1.21 against 0.9) x1.104-1.110, injection convention (per momentum against per E_k/n) x1.000-1.031; their product times the matched residual equals the offset. (3) D3-3, matched level 1 (USINE given DRAGON2's gas columns, helium, inelastic cross sections, O/C and injection): within 0.59-0.67% for harmonized-v1, isotopic, convection and decay; reacceleration 17.0% in the lowest bin (item-effect ratio 0.834 in 2-2.95 GV, within the A1R first-order bound times USINE's item effect in every bin) and the losses pair 17.7% (Galprop's 2D gas geometry, not expressible in USINE's KisoVc models: with the gas scaled by the geometry factor 0.811 the matched runs agree within 1.9% and 3.3%). Escalation-11 caveats: the second-order reacceleration term is not estimated, the losses attribution is not quantified, and the thick-gas correction of the 10Be/9Be decay gap holds within about 1% only in bins 3-5 in D1 (D3's like-for-like run closes it in all bins). DRAGON2 enum note (escalation 10, likely upstream bug, not reported upstream; A1R): in cd588707 src/galaxy.cc:279-284 multiplies the D_pp constant by 4/3 when diff_reacc == 1, and src/include/constants.h:146-149 enumerates Ptuskin94 = 0, Ptuskin03 = 1, so the 4/3 commented 'Seo & Ptuskin' lands on type Ptuskin03 (against the comment of src/include/input.h:156): type Ptuskin94 has D_pp constant 1, 3/4 of USINE V3.5's 4/3 (inputs/init.Model1D.par:90) at equal V_A, D and w. The translator runs Ptuskin94 and converts V_A with transport_conventions.py's dragon2-ptuskin94 convention (constant 1), so the runs follow the code as it is (read from the source, not from its comments); a DRAGON2 commit that fixes the enum changes the constant and is a new test; 0.4.0 (cr-flux-fits N2): an injection item without spectrum_variable and a gas density term without cm^-3 are refused (N2 step 0); the primary fluxes C and O (bin-averaged, unmodulated) and the want item isotopic-lis (the unmodulated per-isotope LIS of the same run, columns times A, N2-6)",
    "domain": {
     "D0_cm2_s": {
      "min": 1e+28,
@@ -234,7 +501,9 @@
    },
    "observables": [
     "B/C",
-    "10Be/9Be"
+    "10Be/9Be",
+    "C",
+    "O"
    ],
    "axes": [
     "ekn",
@@ -244,7 +513,217 @@
    "deterministic": true,
    "output_units": {
     "ratio": "1",
-    "energy": "GeV/n (axis ekn) or GV (axis rigidity)"
+    "energy": "GeV/n (axis ekn) or GV (axis rigidity)",
+    "flux": "m^-2 s^-1 sr^-1 (GeV/n)^-1 on the axis ekn, m^-2 s^-1 sr^-1 GV^-1 on the axis rigidity"
+   },
+   "wants": [
+    "lis",
+    "isotopic-lis"
+   ],
+   "observable_semantics": {
+    "B/C": {
+     "quantity": "ratio",
+     "species": [
+      {
+       "name": "boron",
+       "charge_sign": "pos"
+      },
+      {
+       "name": "carbon",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "10Be/9Be": {
+     "quantity": "ratio",
+     "species": [
+      {
+       "name": "beryllium-10",
+       "charge_sign": "pos"
+      },
+      {
+       "name": "beryllium-9",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "C": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "carbon",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "O": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "oxygen",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    }
+   }
+  },
+  {
+   "id": "dragon2-leptons",
+   "entrypoint": "assets/dragon2_leptons.py",
+   "protocol": "cr-provider/1",
+   "version": "0.1.1",
+   "description": "cr-flux-fits E2: one DRAGON2 cd588707 lepton run per shape point (PropLepton, Zmin 1 to Zmax 2, eloss_flag 1: ionization, Coulomb, bremsstrahlung, synchrotron and inverse Compton with DRAGON2's Klein-Nishina kernel, plan rule P20), read into local interstellar e+ and e- fluxes (bin-averaged) and the positron fraction (bin-integrated) on the energy axis (E = E_k + m_e, bin integrals, r3 P2): secondary e+- from DRAGON2's own propagated p and He (Kamae), primary electrons at DRAGON2 BaseModel injection and normalisation, the pulsar-population template (DRAGON2 extra component, charge symmetric: C_s, gamma_s, inv_E_s_per_gev) and the dark-matter template (annihilation into an e+ e- line, Delta injection, NFW: dm_mass_gev, sigma_v_cm3_s); C_s and sigma_v_cm3_s scale the run's columns linearly (no run). Never modulates; not decomposable; labels synthetic and unvalidated; needs HEP_DRAGON2_BIN and HEP_DRAGON2_DATA. Refused: losses without synchrotron or inverse Compton, a single pulsar at a distance and age (steady-state 2D code), diffusion breaks, a thin-disc V_A (assets/dragon2_leptons.py; VALIDATION CRFLUX-E2)",
+   "domain": {
+    "D0_cm2_s": {
+     "min": 1e+28,
+     "max": 1e+29
+    },
+    "delta": {
+     "min": 0.3,
+     "max": 0.8
+    },
+    "L_kpc": {
+     "min": 2.0,
+     "max": 10.0
+    },
+    "V_c_kms": {
+     "min": 0.0,
+     "max": 30.0
+    },
+    "V_A_kms": {
+     "min": 0.0,
+     "max": 100.0
+    },
+    "C_s": {
+     "min": 0.0,
+     "max": 0.001
+    },
+    "gamma_s": {
+     "min": -3.5,
+     "max": -1.0
+    },
+    "inv_E_s_per_gev": {
+     "min": 0.0,
+     "max": 0.1
+    },
+    "dm_mass_gev": {
+     "min": 10.0,
+     "max": 5000.0
+    },
+    "sigma_v_cm3_s": {
+     "min": 0.0,
+     "max": 1e-21
+    }
+   },
+   "axis_ranges": {
+    "energy": {
+     "min": 0.5,
+     "max": 5000.0
+    }
+   },
+   "observables": [
+    "e+",
+    "e-",
+    "e+/(e++e-)"
+   ],
+   "axes": [
+    "energy"
+   ],
+   "decomposable": false,
+   "deterministic": true,
+   "output_units": {
+    "flux": "m^-2 s^-1 sr^-1 GeV^-1 (axis energy, GeV)",
+    "fraction": "1",
+    "energy": "GeV (total energy)"
+   },
+   "wants": [
+    "lis"
+   ],
+   "observable_semantics": {
+    "e+": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "positron",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "energy"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "e-": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "electron",
+       "charge_sign": "neg"
+      }
+     ],
+     "axis": [
+      "energy"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "e+/(e++e-)": {
+     "quantity": "fraction",
+     "species": [
+      {
+       "name": "positron",
+       "charge_sign": "pos"
+      },
+      {
+       "name": "electron",
+       "charge_sign": "neg"
+      }
+     ],
+     "axis": [
+      "energy"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-integrated"
+    }
    }
   },
   {
@@ -293,6 +772,183 @@
     "ratio": "1",
     "energy": "GV (axis rigidity)"
    }
+  }
+  ,{
+   "id": "emulator-pbar",
+   "entrypoint": "assets/emulator_pbar_provider.py",
+   "protocol": "cr-provider/1",
+   "version": "0.1.0",
+   "description": "P2 emulator of the USINE background (pbar/p, pbar, p, He on the data bins; one model per family BIG/SLIM and cross-section set): ln prediction quadratic in the five whitened source coordinates (gamma_inj_H, gamma_inj_He, delta_gamma_inj, ln abund_H, ln abund_He; N2 Fisher whitening around N2's D' point) plus the linear transport Jacobian (three-point derivatives at the stencil steps, whitened transport block and BIG's V_A axis), and the 2D dark-matter excess per (halo, channel, mass) linear in the transport coordinates and exactly linear in dm_sigmav_cm3_s (assets/emulator_pbar_model.py, escalations 74 (3) and 76 (d)). Served only from a model whose declared accuracy passed on held-out direct runs (background 0.1 sigma_data per bin, dark matter 5% where the excess is at least 1% of the background) and is re-evaluated at load; points outside the domain (|z| <= 3, transport ball ||z_T|| <= 2, physical bounds; the box-only rule of check_surrogate_domain.py) are refused (out-of-domain); no model is committed (HEP_EMULATOR_PBAR_ML_ARTIFACT names one; the version then carries +model.<hash> and --declaration prints the model's own domain, observables and axes); LIS only; not decomposable; standard library only",
+   "domain": {
+    "gamma_inj_H": {
+     "min": 1.5,
+     "max": 3.2
+    },
+    "gamma_inj_He": {
+     "min": 1.5,
+     "max": 3.2
+    },
+    "delta_gamma_inj": {
+     "min": -1.0,
+     "max": 1.0
+    },
+    "abund_H": {
+     "min": 10.0,
+     "max": 10000.0
+    },
+    "abund_He": {
+     "min": 1.0,
+     "max": 1000.0
+    },
+    "R_break_inj_gv": {
+     "min": 50.0,
+     "max": 2000.0
+    },
+    "D0_cm2_s": {
+     "min": 1e+27,
+     "max": 1e+30
+    },
+    "delta": {
+     "min": 0.2,
+     "max": 0.9
+    },
+    "eta": {
+     "min": -2.0,
+     "max": 2.0
+    },
+    "L_kpc": {
+     "min": 1.0,
+     "max": 20.0
+    },
+    "V_c_kms": {
+     "min": 0.0,
+     "max": 100.0
+    },
+    "V_A_kms": {
+     "min": 0.0,
+     "max": 150.0
+    },
+    "R_break_gv": {
+     "min": 1.0,
+     "max": 30.0
+    },
+    "delta_below": {
+     "min": -5.0,
+     "max": 0.9
+    },
+    "dm_mass_gev": {
+     "min": 5.0,
+     "max": 100000.0
+    },
+    "dm_sigmav_cm3_s": {
+     "min": 0.0,
+     "max": 1e-22
+    }
+   },
+   "axis_ranges": {
+    "ekn": {
+     "min": 0.02,
+     "max": 5000.0
+    },
+    "rigidity": {
+     "min": 0.5,
+     "max": 10000.0
+    }
+   },
+   "observables": [
+    "pbar",
+    "pbar/p",
+    "p",
+    "He"
+   ],
+   "axes": [
+    "ekn",
+    "rigidity"
+   ],
+   "decomposable": false,
+   "deterministic": true,
+   "output_units": {
+    "ratio": "1",
+    "energy": "GeV/n (axis ekn) or GV (axis rigidity)",
+    "flux": "m^-2 s^-1 sr^-1 (GeV/n)^-1 on the axis ekn, m^-2 s^-1 sr^-1 GV^-1 on the axis rigidity"
+   },
+   "observable_semantics": {
+    "pbar": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "antiproton",
+       "charge_sign": "neg"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "pbar/p": {
+     "quantity": "ratio",
+     "species": [
+      {
+       "name": "antiproton",
+       "charge_sign": "neg"
+      },
+      {
+       "name": "proton",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "p": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "proton",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "He": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "helium",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    }
+   },
+   "wants": [
+    "lis"
+   ]
   }
  ]
 }

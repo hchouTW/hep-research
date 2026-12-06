@@ -420,7 +420,7 @@ class SchemaAgreement(unittest.TestCase):
         self.assertEqual(protocol.check_declaration(DECLARATION), [])
         self.assertTrue(self.schema_ok(DECLARATION, "declaration"))
         self.assertTrue(self.schema_ok([DECLARATION, dict(DECLARATION, id="other")], "declarations"))
-        for bad in (dict(DECLARATION, entrypoint="../x.py"), dict(DECLARATION, axes=["energy"]),
+        for bad in (dict(DECLARATION, entrypoint="../x.py"), dict(DECLARATION, axes=["momentum"]),
                     dict(DECLARATION, protocol="x"), {k: v for k, v in DECLARATION.items() if k != "domain"},
                     dict(DECLARATION, domain={"L_kpc": {"min": 5, "max": 1}})):
             with self.subTest(bad=str(bad)[:60]):
@@ -500,15 +500,15 @@ class CommandLines(ProviderTestCase):
 
 
 # ------------------------------------------------------------------ declared modulation (contracts 3.15.0, K2)
-CONFORMANCE = {"reference_point": {"L_kpc": 4.0, "phi_p_gv": 0.5},
+CONFORMANCE = {"reference_point": {"L_kpc": 4.0, "phi_p1_gv": 0.5},
                "observables": [{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 4.0], [4.0, 8.0]]}],
                "tolerance": 1e-3,
                "result": {"status": "passed", "max_relative_deviation": 4e-5, "nodes_compared": 40,
                           "isotopes": ["11B", "12C"], "tool": "SYNTHETIC force-field tool",
                           "provider_version": "1.0.0"}}
-MODULATION = {"model": "force-field", "implementation": "SYNTHETIC force field per isotope", "parameters": ["phi_p_gv"],
+MODULATION = {"model": "force-field", "implementation": "SYNTHETIC force field per isotope", "parameters": ["phi_p1_gv"],
               "conformance": CONFORMANCE}
-MODULATED = dict(DECLARATION, id="toy-modulated", domain=dict(DECLARATION["domain"], phi_p_gv={"min": 0.0, "max": 2.0}),
+MODULATED = dict(DECLARATION, id="toy-modulated", domain=dict(DECLARATION["domain"], phi_p1_gv={"min": 0.0, "max": 2.0}),
                  modulation=MODULATION)
 # the toy's level: top-of-atmosphere in mode "toa", or for a point with a modulation potential; else local interstellar
 LEVELLED_TOY = TOY.replace('"level": "top-of-instrument"', '"level": ("top-of-atmosphere" if MODE == "toa" or any('
@@ -546,7 +546,7 @@ class DeclaredModulation(ProviderTestCase):
     def test_declaration_with_the_block(self):
         self.assertEqual(protocol.check_declaration(MODULATED), [])
         self.assertTrue(self.schema_ok(MODULATED))
-        self.assertEqual(protocol.modulation_parameters(MODULATED), ["phi_p_gv"])
+        self.assertEqual(protocol.modulation_parameters(MODULATED), ["phi_p1_gv"])
         self.assertEqual(protocol.modulation_parameters(DECLARATION), [])
 
     def test_bad_blocks_agree_with_the_schema(self):
@@ -564,7 +564,7 @@ class DeclaredModulation(ProviderTestCase):
                 "empty provider version": changed(MODULATED, "modulation.conformance.result.provider_version", "")}
         # rules the schema subset cannot state (cross-field): core only
         core_only = {"phi without the block": changed(MODULATED, "modulation", None),
-                     "parameter outside the domain": changed(MODULATED, "modulation.parameters", ["phi_q_gv"]),
+                     "parameter outside the domain": changed(MODULATED, "modulation.parameters", ["phi_p2_gv"]),
                      "deviation above the tolerance": changed(MODULATED,
                                                               "modulation.conformance.result.max_relative_deviation",
                                                               2e-3),
@@ -623,7 +623,7 @@ class DeclaredModulation(ProviderTestCase):
         self.assertIn("no modulation block", out["results"][0]["detail"])
 
     def test_declared_modulation_levels(self):
-        points = [{"L_kpc": 4.0, "phi_p_gv": 0.5}, {"L_kpc": 4.0}]
+        points = [{"L_kpc": 4.0, "phi_p1_gv": 0.5}, {"L_kpc": 4.0}]
         with ProviderRunner(self.toys.registry(self.make())) as runner:
             out = runner.evaluate(request(points=points, provider="toy-modulated"))
         self.assertEqual(out["status"], "ok", out)
@@ -635,22 +635,22 @@ class DeclaredModulation(ProviderTestCase):
         self.assertIn("without a modulation parameter", out["results"][0]["detail"])
 
     def test_a_point_modulated_twice_is_refused(self):
-        decl = dict(MODULATED, domain=dict(MODULATED["domain"], phi_q_gv={"min": 0.0, "max": 2.0}),
-                    modulation=dict(MODULATION, parameters=["phi_p_gv", "phi_q_gv"]))
+        decl = dict(MODULATED, domain=dict(MODULATED["domain"], phi_p2_gv={"min": 0.0, "max": 2.0}),
+                    modulation=dict(MODULATION, parameters=["phi_p1_gv", "phi_p2_gv"]))
         self.assertEqual(protocol.check_declaration(decl), [])
         with ProviderRunner(self.toys.registry(self.make(decl=decl))) as runner:
-            out = runner.evaluate(request(points=[{"L_kpc": 4.0, "phi_p_gv": 0.5, "phi_q_gv": 0.6}],
+            out = runner.evaluate(request(points=[{"L_kpc": 4.0, "phi_p1_gv": 0.5, "phi_p2_gv": 0.6}],
                                           provider="toy-modulated"))
         self.assertEqual(out["results"][0]["reason"], "invalid-request")
         self.assertIn("modulated", out["results"][0]["detail"])
         self.assertEqual(self.toys.calls("toy-modulated-ok"), 0)   # refused before the provider runs
-        out = respond(request(points=[{"L_kpc": 4.0, "phi_p_gv": 0.5, "phi_q_gv": 0.6}], provider="toy-modulated"),
+        out = respond(request(points=[{"L_kpc": 4.0, "phi_p1_gv": 0.5, "phi_p2_gv": 0.6}], provider="toy-modulated"),
                       decl, lambda *a: {})
         self.assertEqual(out["results"][0]["reason"], "invalid-request")   # the provider side refuses too
 
     def test_phi_for_a_provider_without_the_block_is_an_unknown_parameter(self):
         with ProviderRunner(self.toys.registry(self.toys.make())) as runner:
-            out = runner.evaluate(request(points=[{"L_kpc": 4.0, "phi_p_gv": 0.5}]))
+            out = runner.evaluate(request(points=[{"L_kpc": 4.0, "phi_p1_gv": 0.5}]))
         self.assertEqual(out["results"][0]["reason"], "unknown-parameter")
 
     def test_a_cached_top_of_atmosphere_result_is_checked_too(self):

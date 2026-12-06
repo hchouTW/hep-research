@@ -1,0 +1,180 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-magnesium-flux-2023",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Magnesium flux (PRL 130, 211002, 2023)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S60",
+   "ams02:C228"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[H1 recheck] bin semantics 'bin-averaged' is inferred from the AMS flux definition of the sibling papers; the formula of this paper is not in the ledger",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:magnesium-flux-2023",
+  "source_evidence_ids": [
+   "ams02:S60"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": {
+   "start": "2011-05-19",
+   "end": "2021-05-06",
+   "evidence": "first ten years of operation, from the main text"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/charged-cosmic-rays.md",
+   "claims": [
+    "ams02:C79",
+    "ams02:C85"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C228",
+   "source_url": "https://ams02.space/sites/default/files/publication/202302/table-sm-iv-Mg.csv",
+   "accessed": "2026-11-22",
+   "sha256": "0a29d5e64cfaaa0ef017877f5b8eb818e4692f121f7ce94d9f565ae7a254895c",
+   "file": "table-sm-iv-Mg.csv",
+   "table": "Supplemental Table IV (PRL 130, 211002)",
+   "data_page": "https://ams02.space/publications/202302",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest magnesium flux (optional species)"
+  ],
+  "ams02:scale_uncertainty": {
+   "kind": "rigidity-scale",
+   "value": "1/34",
+   "unit": "TV^-1",
+   "form": "tracker-misalignment shift of 1/R from the E/p comparison of e+ and e-",
+   "claim": "ams02:C171",
+   "scope_note": "C171 states it in the sulfur-flux paragraph of S60; that it applies unchanged to the C, O, Ne and Mg tables of the same paper is inferred [I]"
+  },
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "magnesium"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 33.5, 38.9, 45.1, 52.2, 60.3, 69.7, 80.5, 93.0, 108.0, 125.0, 147.0, 175.0, 211.0, 259.0, 330.0, 441.0, 660.0, 1200.0, 3000.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided",
+    "convention": "flux = counts / (exposure x bin width); exposure values are not published in this table"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 2.15,
+    "max": 3000.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "[I] AMS flux definition N/(A T dR) per bin (C49, C95, C120); not read for this paper in the ledger"
+  },
+  "data": {
+   "edges": [2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 33.5, 38.9, 45.1, 52.2, 60.3, 69.7, 80.5, 93.0, 108.0, 125.0, 147.0, 175.0, 211.0, 259.0, 330.0, 441.0, 660.0, 1200.0, 3000.0],
+   "values": [0.319, 0.2933, 0.2623, 0.2308, 0.2048, 0.1776, 0.1524, 0.1299, 0.1101, 0.09257, 0.07702, 0.06407, 0.05294, 0.04383, 0.03605, 0.02953, 0.02425, 0.0197, 0.01622, 0.01334, 0.011, 0.008966, 0.007332, 0.006012, 0.004907, 0.004014, 0.003253, 0.002668, 0.002181, 0.001638, 0.001105, 0.0007413, 0.0005011, 0.0003412, 0.0002294, 0.0001534, 0.0001045, 6.959e-05, 4.628e-05, 3.04e-05, 1.894e-05, 1.155e-05, 6.782e-06, 3.711e-06, 1.759e-06, 7.276e-07, 1.888e-07, 2.845e-08],
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.0014, 0.0011, 0.0009, 0.0008, 0.0007, 0.0006, 0.0005, 0.0004, 0.0003, 0.00026, 0.00022, 0.00018, 0.00015, 0.00012, 0.0001, 9e-05, 7e-05, 6e-05, 6e-05, 5e-05, 4e-05, 3.5e-05, 3e-05, 2.5e-05, 2.1e-05, 1.8e-05, 1.4e-05, 1.2e-05, 1e-05, 6e-06, 4e-06, 3.3e-06, 2.5e-06, 2e-06, 1.5e-06, 1.1e-06, 9e-07, 6.5e-07, 5e-07, 3.5e-07, 2.5e-07, 1.7e-07, 1.12e-07, 6.8e-08, 3.7e-08, 1.71e-08, 5.3e-09, 3.02e-09],
+     "correlation": "unknown",
+     "ams02:source_column": "magnesium_flux_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "acceptance",
+     "kind": "systematic",
+     "values": [0.013, 0.0115, 0.01, 0.0086, 0.0075, 0.0064, 0.0055, 0.0046, 0.0039, 0.00328, 0.00272, 0.00226, 0.00187, 0.00155, 0.00127, 0.00104, 0.00085, 0.00069, 0.00057, 0.00047, 0.00039, 0.000316, 0.000258, 0.000212, 0.000173, 0.000141, 0.000115, 9.4e-05, 7.7e-05, 5.8e-05, 3.9e-05, 2.63e-05, 1.78e-05, 1.22e-05, 8.2e-06, 5.5e-06, 3.8e-06, 2.5e-06, 1.67e-06, 1.1e-06, 6.9e-07, 4.2e-07, 2.48e-07, 1.36e-07, 6.5e-08, 2.73e-08, 7.3e-09, 1.35e-09],
+     "correlation": "unknown",
+     "ams02:source_column": "magnesium_flux_error_acceptance",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "unfolding",
+     "kind": "systematic",
+     "values": [0.0041, 0.0034, 0.0027, 0.0021, 0.0017, 0.0013, 0.001, 0.0008, 0.0006, 0.00043, 0.00033, 0.00025, 0.00019, 0.00014, 0.00011, 9e-05, 7e-05, 5e-05, 4e-05, 4e-05, 3e-05, 2.5e-05, 2.1e-05, 1.7e-05, 1.5e-05, 1.2e-05, 1.1e-05, 9e-06, 8e-06, 6e-06, 4e-06, 3.2e-06, 2.3e-06, 1.7e-06, 1.2e-06, 8e-07, 6e-07, 3.7e-07, 2.5e-07, 1.6e-07, 1e-07, 6e-08, 3.9e-08, 2.6e-08, 1.7e-08, 1.07e-08, 5e-09, 5.5e-10],
+     "correlation": "unknown",
+     "ams02:source_column": "magnesium_flux_error_unfolding",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "rigidity_scale",
+     "kind": "systematic",
+     "values": [0.0015, 0.0009, 0.0004, 0.0002, 0.0, 0.0001, 0.0001, 0.0002, 0.0002, 0.00017, 0.00016, 0.00014, 0.00013, 0.00011, 0.0001, 8e-05, 7e-05, 6e-05, 5e-05, 4e-05, 4e-05, 3e-05, 2.5e-05, 2.1e-05, 1.7e-05, 1.5e-05, 1.2e-05, 1e-05, 8e-06, 6e-06, 4e-06, 3e-06, 2.1e-06, 1.5e-06, 1.1e-06, 7e-07, 5e-07, 3.7e-07, 2.6e-07, 1.9e-07, 1.3e-07, 9e-08, 5.9e-08, 3.9e-08, 2.4e-08, 1.39e-08, 6.4e-09, 1.7e-09],
+     "correlation": "unknown",
+     "ams02:source_column": "magnesium_flux_error_rigidity_scale",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    }
+   ]
+  },
+  "ams02:systematic_total": {
+   "source_column": "magnesium_flux_error_systematic_total",
+   "values": [0.0137, 0.012, 0.0104, 0.0089, 0.0077, 0.0066, 0.0056, 0.0047, 0.004, 0.00331, 0.00275, 0.00228, 0.00188, 0.00156, 0.00128, 0.00105, 0.00086, 0.0007, 0.00058, 0.00047, 0.00039, 0.000318, 0.00026, 0.000214, 0.000174, 0.000143, 0.000116, 9.5e-05, 7.8e-05, 5.9e-05, 4e-05, 2.67e-05, 1.81e-05, 1.24e-05, 8.3e-06, 5.6e-06, 3.8e-06, 2.56e-06, 1.71e-06, 1.12e-06, 7e-07, 4.3e-07, 2.57e-07, 1.44e-07, 7.1e-08, 3.24e-08, 1.1e-08, 2.24e-09],
+   "note": "total systematic error as tabulated; the per-source components above combine to it in quadrature within the rounding shown in max_relative_difference",
+   "max_relative_difference": 0.0209
+  },
+  "ams02:systematics": {
+   "per_source": [
+    "acceptance",
+    "unfolding",
+    "rigidity_scale"
+   ],
+   "total_column": "magnesium_flux_error_systematic_total"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  }
+ }
+}

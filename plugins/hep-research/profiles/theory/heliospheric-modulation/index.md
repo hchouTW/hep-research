@@ -9,6 +9,7 @@ Paths are relative to this folder.
 |---|---|
 | Force field, validity range, known limits; other models, neutron monitors, multi-period fits | `models/heliospheric-modulation-models.md` |
 | Derivation, checks run and not run | `derivations/derivation-record.md` (run `scripts/derive.py`) |
+| Modulation model library (energy-dependent force field, Cholis 2016 charge-sign dependence): derivation, units, limits | `derivations/models-derivation-record.md` (run `scripts/derive_models.py`) |
 | Theory-spec artifact | `derivations/theory-spec.json` (regenerate with `scripts/make_artifacts.py`) |
 | Closed form vs the force-field script, one point or the benchmark | `scripts/predict.py --help`; settings `benchmarks/power-law-benchmark.json`; stored output `predictions/power-law-benchmark.json` |
 | References and what is attributed to them | `evidence/sources.json`, `evidence/claims.json` |

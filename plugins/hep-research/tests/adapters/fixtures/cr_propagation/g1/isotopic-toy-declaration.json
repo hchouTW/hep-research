@@ -1,0 +1,19 @@
+{
+ "id": "g1-isotopic-toy",
+ "entrypoint": "isotopic_toy_provider.py",
+ "protocol": "cr-provider/1",
+ "version": "1.0.0",
+ "description": "SYNTHETIC isotopic toy of cr-flux-fits G1: power-law LIS of 10B, 11B and 12C, B/C as the ratio of bin integrals and the carbon flux, with the unmodulated isotopic LIS (isotopic-lis) for fit-side modulation; no modulation block",
+ "domain": {"delta": {"min": 0.2, "max": 0.9}},
+ "axis_ranges": {"ekn": {"min": 0.05, "max": 2000.0}, "rigidity": {"min": 0.5, "max": 5000.0}},
+ "observables": ["B/C", "C"],
+ "axes": ["ekn", "rigidity"],
+ "decomposable": false,
+ "deterministic": true,
+ "output_units": {"ratio": "1", "flux": "(GeV/n m^2 s sr)^-1 on ekn, (GV m^2 s sr)^-1 on rigidity (bin-averaged)"},
+ "wants": ["lis", "isotopic-lis"],
+ "observable_semantics": {
+  "B/C": {"quantity": "ratio", "species": [{"name": "boron", "charge_sign": "pos"}, {"name": "carbon", "charge_sign": "pos"}], "axis": ["ekn", "rigidity"], "level": "lis", "bin_semantics": "bin-averaged"},
+  "C": {"quantity": "flux", "species": [{"name": "carbon", "charge_sign": "pos"}], "axis": ["ekn", "rigidity"], "level": "lis", "bin_semantics": "bin-averaged"}
+ }
+}

@@ -1,0 +1,154 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-proton-flux-2025-average",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Proton flux, 11-year average, 1-41.9 GV range (PRL 134, 051002, 2025)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S09",
+   "ams02:C234"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[H2, R2, P2, E1, N2] per-source systematic breakdown: the table gives only the total systematic error; recorded as total, never split by H1 (stop rule)",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:proton-flux-2025-average",
+  "source_evidence_ids": [
+   "ams02:S09"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": {
+   "start": "2011-05",
+   "end": "2022-06",
+   "evidence": "139 Bartels rotations; claims C07, C120, C175-C180"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/antimatter-and-leptons.md",
+   "claims": [
+    "ams02:C120",
+    "ams02:C121"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C234",
+   "source_url": "https://ams02.space/sites/default/files/publication/202402/p-table-Average.csv",
+   "accessed": "2026-11-22",
+   "sha256": "70ba1a3e610a0fd8bce81c2c6d72f6e36eb79bcc05d3a2eec8d2e76e41e3a261",
+   "file": "p-table-Average.csv",
+   "table": "proton time-averaged table (PRL 134, 051002 data page)",
+   "data_page": "https://ams02.space/publications/202402",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest low-rigidity proton flux, 11-year average"
+  ],
+  "ams02:scale_uncertainty": {
+   "kind": "rigidity-scale",
+   "value": "below 0.5% of the flux up to 41.9 GV",
+   "unit": "relative flux error",
+   "form": "flux error from the absolute rigidity scale (residual misalignment, field map, temperature); the 1/R shift itself is not in C121",
+   "claim": "ams02:C121"
+  },
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "proton"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [1.0, 1.16, 1.33, 1.51, 1.71, 1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 86.5, 93.0, 100.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided",
+    "convention": "flux = counts / (exposure x bin width); exposure values are not published in this table"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 1.0,
+    "max": 100.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C120"
+  },
+  "data": {
+   "edges": [1.0, 1.16, 1.33, 1.51, 1.71, 1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 86.5, 93.0, 100.0],
+   "values": [1124.9, 1068.6, 984.95, 885.6, 776.12, 670.64, 572.25, 482.41, 404.09, 336.63, 278.95, 229.64, 188.3, 153.63, 124.63, 100.83, 81.387, 65.541, 52.663, 42.307, 33.985, 27.276, 21.881, 17.499, 14.059, 11.365, 9.1545, 7.3635, 5.9205, 4.7637, 3.8414, 3.1057, 2.5027, 2.0147, 1.6297, 1.3191, 1.0691, 0.86854, 0.70439, 0.57177, 0.46419, 0.37787, 0.30756, 0.25053, 0.20453, 0.16693, 0.13623, 0.11123, 0.090922, 0.074519, 0.061038, 0.050027],
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.1, 0.1, 0.09, 0.08, 0.06, 0.05, 0.04, 0.04, 0.03, 0.02, 0.02, 0.02, 0.01, 0.01, 0.01, 0.01, 0.006, 0.005, 0.004, 0.003, 0.003, 0.002, 0.002, 0.002, 0.001, 0.001, 0.0009, 0.0008, 0.0006, 0.0005, 0.0004, 0.0004, 0.0003, 0.0003, 0.0002, 0.0002, 0.0002, 0.00016, 0.00014, 0.00012, 0.0001, 9e-05, 8e-05, 7e-05, 6e-05, 5e-05, 5e-05, 4e-05, 3.4e-05, 3e-05, 2.6e-05, 2.3e-05],
+     "correlation": "unknown",
+     "ams02:source_column": "proton_flux_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "systematic_total",
+     "kind": "systematic",
+     "values": [31.2, 23.4, 18.0, 14.07, 11.13, 8.89, 7.16, 5.75, 4.65, 3.77, 3.06, 2.5, 2.03, 1.64, 1.33, 1.07, 0.873, 0.703, 0.566, 0.46, 0.373, 0.299, 0.241, 0.195, 0.159, 0.129, 0.105, 0.0847, 0.0687, 0.0557, 0.0452, 0.0369, 0.03, 0.0242, 0.0196, 0.016, 0.013, 0.01061, 0.00855, 0.00691, 0.00565, 0.00458, 0.00373, 0.00299, 0.00247, 0.00202, 0.00163, 0.00133, 0.001091, 0.000899, 0.000732, 0.000602],
+     "correlation": "unknown",
+     "ams02:source_column": "proton_flux_error_systematic",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)",
+     "ams02:note": "the table gives only the total systematic error for this quantity; no per-source breakdown"
+    }
+   ]
+  },
+  "ams02:systematics": {
+   "per_source": [],
+   "total_column": "proton_flux_error_systematic"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  }
+ }
+}

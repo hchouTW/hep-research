@@ -49,26 +49,56 @@
  },
  {
   "id": "helmod:S03",
-  "title": "Cholis, Hooper and Linden, arXiv:1511.01507v3 (title not recorded in the repository)",
+  "title": "A Predictive Analytic Model for the Solar Modulation of Cosmic Rays",
   "authors": "I. Cholis, D. Hooper, T. Linden",
-  "year": null,
+  "year": 2016,
   "identifiers": {
-   "dois": [],
+   "dois": [
+    "10.1103/PhysRevD.93.043016"
+   ],
    "arxiv_ids": [
     "1511.01507"
    ],
    "inspire_record_id": null,
-   "url": null
+   "url": "https://arxiv.org/pdf/1511.01507",
+   "journal_ref": "PRD 93 (2016) 043016"
   },
   "tier": 1,
-  "verification_level": "page",
-  "verification_date": "2026-10-13",
-  "publication_date": null,
+  "verification_level": "full-text",
+  "verification_date": "2026-11-26",
+  "publication_date": "2016",
   "data_taking_period": null,
-  "formal_status": "unknown",
+  "formal_status": "published",
   "supersedes": [],
   "superseded_by": [],
   "attribution": null,
-  "notes": "Sec. I, Eq. (1), pp. 1-2 of v3 read on 2026-10-13 for skills/hep-theory/references/cosmic-ray-propagation.md; not re-opened for this profile. Title, year and journal reference are not recorded in the repository, so none is quoted."
+  "notes": "First read on 2026-10-13 (Sec. I, Eq. (1), pp. 1-2 of v3) for skills/hep-theory/references/cosmic-ray-propagation.md. Re-read in full text on 2026-11-26 for cr-flux-fits M1 (arXiv:1511.01507v3, dated 25 Nov 2016; title, DOI and journal reference from the arXiv abstract page the same day): Eqs. (1), (2), (7), (12), Sec. IV, Table II, footnote 6."
+ },
+ {
+  "id": "helmod:S04",
+  "title": "Solar modulation of the proton local interstellar spectrum with AMS-02, Voyager 1 and PAMELA",
+  "authors": "C. Corti, V. Bindi, C. Consolandi, K. Whitman",
+  "year": 2016,
+  "identifiers": {
+   "dois": [
+    "10.3847/0004-637X/829/1/8"
+   ],
+   "arxiv_ids": [
+    "1511.08790"
+   ],
+   "inspire_record_id": null,
+   "url": "https://arxiv.org/pdf/1511.08790",
+   "journal_ref": "ApJ 829 (2016) 8"
+  },
+  "tier": 1,
+  "verification_level": "full-text",
+  "verification_date": "2026-11-26",
+  "publication_date": "2016",
+  "data_taking_period": null,
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": null,
+  "notes": "Read in full text on 2026-11-26 for cr-flux-fits M1 (arXiv:1511.08790v1, the only arXiv version, the draft dated November 30, 2015; the DOI from the arXiv abstract page the same day). The journal version was not read: equation numbers and values are those of v1 (Eqs. (1), (7), Sec. 3, Table 2)."
  }
 ]

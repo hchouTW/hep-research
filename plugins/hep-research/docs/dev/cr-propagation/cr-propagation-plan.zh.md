@@ -125,7 +125,8 @@ Gate：A = A1–A4；B = B1、B1b、B2、B3；C = C1、C2；D = D1、D1b、D2、
 
 ### Out of Scope
 
-- 輕子、反核、彌散 γ 射線、無線電、異向性與 3D 非軸對稱銀河結構（`transport` 欄位保留擴充空間；仍在 v1 之外）。
+- 輕子與反核：見 `docs/dev/cr-flux-fits/cr-flux-fits-plan.md`（r4 修訂）。
+- 彌散 γ 射線、無線電、異向性與 3D 非軸對稱銀河結構（`transport` 欄位保留擴充空間；仍在 v1 之外）。
 - 自寫 2D 半解析傳播程式；修改任何外部程式的物理預設。
 - 把 force-field 移入 `core/`（Open Questions Q4）。
 - 改名既有名稱（例如既有網格範例的 `D0`、`L` 鍵）；只新增名稱。
@@ -154,8 +155,8 @@ Gate：A = A1–A4；B = B1、B1b、B2、B3；C = C1、C2；D = D1、D1b、D2、
 
 #### 物理與數值規則
 
-- **P1 擴散慣例。** 比較前統一：參考剛度（GALPROP 常用 ρ0 = 4 GV；USINE 依論文而異，Weinrich et al. 2020a 用 1 GV 的 K0，Génolini et al. 2019 用 10 GV 的 K10；DRAGON2 常用 1 GV）；β^η；break 形狀、smooth 慣例與 Δ 的符號；單位（1 kpc²/Myr = 3.017e29 cm²/s，IAU parsec 與 Julian year）；V_A 的作用區域與 w（USINE 只在半厚 h = 100 pc 的薄盤內再加速，GALPROP 與 DRAGON2 在全 halo，兩者約差 √(L/h)）。只有純冪律的換算是 `exact`；否則比較預測，不比較參數。
-- **P2 分箱。** 預測取分箱積分；比值取分子與分母分箱積分之比，不取比值的分箱平均。
+- **P1 擴散慣例。** 比較前統一：參考剛度（GALPROP 常用 ρ0 = 4 GV；USINE 依論文而異，Weinrich et al. 2020a 用 1 GV 的 K0，Génolini et al. 2019 用 10 GV 的 K10；DRAGON2 常用 1 GV）；β^η；break 形狀、smooth 慣例與 Δ 的符號；單位（1 kpc²/Myr = 3.017e29 cm²/s，IAU parsec 與 Julian year）；V_A 的作用區域與 w（USINE 只在半厚 h = 100 pc 的薄盤內再加速，GALPROP 與 DRAGON2 在全 halo；在 c 與 w 相同時，一階換算為 V_A,disc = V_A,halo √(L/(3h))，超出一階為近似，相對誤差界限 (1+λ)/5，λ = h Γ L / D；定量換算一律經 `transport_conventions.py`（`convert_reacceleration`）（r4 修訂：A1R、escalation 10；此句原為「約差 √(L/h)」））。只有純冪律的換算是 `exact`；否則比較預測，不比較參數。
+- **P2 分箱。** 預測取分箱積分；比值取分子與分母分箱積分之比，不取比值的分箱平均。（r4 修訂：C1 的 closed-form provider `profiles/theory/cr-secondary-ratio/scripts/provider.py` 回傳分箱平均比值，而非分箱積分之比（verifier advisory）；由 `docs/dev/cr-flux-fits/cr-flux-fits-plan.md` 的 WP G3 修正為分箱積分之比（其驗收 G3-6）；只宣告 `bin_semantics` 不符合 P2。）
 - **P3 同位素求和。** 元素在資料所用的軸上逐同位素求和：剛度資料在相同剛度上求和，每核子動能資料（例如 ¹⁰Be/⁹Be）在相同 E_k/n 上求和；不在一個軸上求和後再換軸。
 - **P4 調製** 逐同位素（帶 Z、A）進行，再組成元素與比值；不對比值直接調製。
 - **P5 截面線性。** 在固定輸運參數、非彈性截面與母核通量下，次級 LIS 對某反應道的產生截面是線性的；整個網路是多線性的。母核含次級成分時（O→C→B、O→N→B、¹¹B→¹⁰B、¹⁰Be→¹⁰B），依質量由重到輕逐級重加權，先更新母核通量。非彈性截面不是線性的。只有與能量無關的 norm 可以在傳播後套用；與能量相依的 slope 需要能量基底響應或重跑。
@@ -324,7 +325,7 @@ flowchart TB
  "want": ["lis", "components"], "seed": null}
 ```
 
-- `want` 只接受 `lis` 與 `components`；provider 不做調製；其他值回 `failed`。
+- `want` 只接受 `lis` 與 `components`；provider 預設不做調製；宣告 `modulation` 區塊並通過 conformance gate 者為例外（K2），且與 fit 端調製互斥（r4 修訂；此項原為「provider 不做調製」）；其他值回 `failed`。
 - 回應：每個點一份 `prediction`（`representation: numerical`，`values` 為分箱積分，P2），附評估紀錄（`computational-run` 參照、輸入雜湊、`elapsed_s`、數值容差）；`decomposable: true` 時另附 `components`，定義在協定 schema 中，不得成為 `prediction` 的未宣告欄位。provider 的輸出不送進 `tabulated-grid`。
 - 失敗時回 `failed` 並附原因（R4）。域外時預設拒絕：回 `failed` 與 `"reason": "out-of-domain"`，不產生預測。只有使用既有旗標 `--allow-outside-validated-range` 時才產生預測，並標記 `outside-validated-range`（不能通過發表閘門）。不新增詞彙。
 - 雜湊：`sha256(json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False))`，`obj = {"transport": <正準單位>, "provider": id, "provider_version": v, "point": <鍵排序；浮點以 repr 表示>}`，實作在 `core/provider/`，並以測試確認它與 `contracts/recipe_semantics.py` 的 `canonical_sha256` 對同一物件結果相同。快取放在 `$CRPROP_OUT/cache/`。
@@ -386,6 +387,8 @@ flowchart TB
 | 輸出 | 不調製的 LIS，1–10³ GeV/n，每十倍 20 點 |
 
 程式無法表達某一項時，記錄差異與替代設定；不默默改用預設值。
+
+*r4 修訂（campaign report §8 已知問題 2；escalation 12）：* `dragon2_run.spec_from_transport` 既不翻譯也不記錄 `sources.abundances`；`harmonized-v1` 與兩個翻譯器都未寫明注入變數（動量或 E_k/n）；`usine_translate._gas` 把未以 cm⁻³ 書寫的氣體項設為 0，只留替代註記。這些列為 `docs/dev/cr-flux-fits/cr-flux-fits-plan.md` 的 WP N2 的前置檢查：翻譯器須逐項拒絕或記錄。
 
 #### §A1 慣例換算與調和設定
 
@@ -657,3 +660,4 @@ worktree `crprop-f3`；需要 F1 通過，以及使用者同意改變 v1 範圍�
 | r1 | 2026-10-24 | 第一版結構化規劃（基準 0.38.0） |
 | r2 | 2026-10-24 | 三份獨立審查（物理 20 項、repo 18 項、可執行性 35 項；critical 12 項）：逐級截面分解、由呼叫端傳入的 provider 登錄檔、以子程序呼叫 force-field、完整的 worktree 協定、`harmonized-v1`、合約修正、沿用既有工具、迴圈上限、時程。衝突取捨：force-field 不進 core（R2）；登錄檔不提交（R1）；只有 A2 與 C1 改 contracts 版本 |
 | r3 | 2026-10-26 | 以 0.42.0 做最後檢查：改為 `lint_task.py` 要求的任務範本章節；worktree 協定對齊 §P.10（`.claude/worktrees/crprop-<wp>`、`worktree-crprop-<wp>`、不用裸 stash、結束步驟）；因 3.13.0 已發布，contracts 改用佔位名 `CV-A2`、`CV-C1`；`core/provider/` 需要 `CORE_VERSION` bump；`oneOf` 已支援；命名閘門（R14）與每個參數一個正準名稱（原本 `L` 與 `L_kpc`、`D0` 與 `D0_cm2_s` 混用）；驗收準則依 WP 前綴集中；新增 Q10 正式審查 |
+| r4 | 2026-11-22 | 套用 `docs/dev/cr-flux-fits/cr-flux-fits-plan.md` 附錄 A 的修訂（該規劃的 WP G2），兩語版同步：P1 的 V_A 區域換算為一階的 √(L/(3h))，界限 (1+λ)/5，而非「約 √(L/h)」（A1R、escalation 10）；P2 記錄 C1 closed-form provider 回傳分箱平均比值，由 WP G3 修正（G3-6）；§5.2：provider 預設不做調製，宣告 `modulation` 區塊並通過 conformance gate 者為例外（K2），且與 fit 端調製互斥；§5.5：已知問題 2（`sources.abundances`、注入變數、`_gas` 單位）列為 WP N2 的前置檢查；Out of Scope：輕子與反核改指向 `cr-flux-fits-plan`。未改動任何驗收項、容差或 WP 卡片 |

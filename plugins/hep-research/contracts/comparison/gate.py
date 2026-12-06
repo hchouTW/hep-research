@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Comparison gate: decides whether a prediction can meet a measurement, before any mixed inference.
 
-Both sides are checked for quantity, process, species, units, every variable axis and its binning, phase space
+Both sides are checked for quantity, process, species, units, the axis (rigidity, ekn or energy: observable.axis, or
+read from a known variable name and unit; contracts 3.30.0, a mismatch is refused), every variable axis and its
+binning, phase space
 (the fiducial flag, structured cuts when both sides give them, otherwise the written definition), frame,
 conventions, level, normalization kind, included corrections, parameter point, validity range and uncertainty
 representation. Declared transformations are applied in order to a description of the prediction (never to
@@ -78,6 +80,9 @@ NON_GAUSSIAN = {"scale-envelope", "model-alternative", "truncation"}
 STICKY = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied"]
 QUANTITY_AFTER_INTEGRATION = {"differential-cross-section": "cross-section", "differential-flux": "flux"}
 EDGE_TOL = 1e-12
+# contracts 3.30.0: the axis of a side, from observable.axis or from a known (variable name, unit) pair
+AXIS_OF_VARIABLE: dict[tuple, str] = {("rigidity", "GV"): "rigidity", ("kinetic_energy_per_nucleon", "GeV/n"): "ekn",
+                    ("energy", "GeV"): "energy"}
 # Fields a transformation must declare before it can be applied (see the kinds in the module docstring).
 AXIS_KINDS = {"fiducial-restriction", "rebin", "variable-change", "forward-fold"}
 DEFINITION_FIELDS = ("process", "species", "phase_space")
@@ -129,6 +134,13 @@ def _cut_key(cut) -> str:
     return json.dumps(cut, default=str)
 
 
+def _axis(obs: dict, var: dict):
+    """The axis of a side (rigidity, ekn, energy) or None: observable.axis when given, else a known (variable, unit)."""
+    if obs.get("axis") is not None:
+        return obs.get("axis")
+    return AXIS_OF_VARIABLE.get((var.get("name"), var.get("unit"))) if isinstance(var, dict) else None
+
+
 def _state(obs: dict) -> dict:
     var = (obs.get("variables") or [{}])[0]
     ps = obs.get("phase_space") or {}  # an explicit null is the same as no phase-space block
@@ -138,7 +150,7 @@ def _state(obs: dict) -> dict:
             "phase_space_definition": _norm_text(ps.get("definition")), "cuts": _cuts(ps),
             "extra_axes": [dict(v) for v in (obs.get("variables") or [])[1:]],
             "quantity": obs.get("quantity"), "unit": obs.get("unit"), "level": obs.get("level"),
-            "variable": var.get("name"), "variable_unit": var.get("unit"),
+            "variable": var.get("name"), "variable_unit": var.get("unit"), "axis": _axis(obs, var),
             "edges": list(var["edges"]) if "edges" in var else None, "points": var.get("points"),
             "bin_semantics": obs.get("bin_semantics"), "fiducial": bool(ps.get("fiducial", False)),
             "fiducial_range": None, "frame": obs.get("frame"),
@@ -288,6 +300,7 @@ def _apply(st: dict, t: dict, i: int, mism: list) -> None:
                 "write the functional relation and its Jacobian, with a reference", kind="unresolved")
             # applied to the description so later checks run, but the comparison stays unresolved
         st["variable"], st["variable_unit"] = t["to"], t.get("unit", st["variable_unit"])
+        st["axis"] = AXIS_OF_VARIABLE.get((st["variable"], st["variable_unit"]))  # the axis follows the new variable
         if cur is not None and isinstance(mapped, list):
             st["edges"] = sorted(float(x) for x in mapped)
             st["edge_map"] = {"from": list(cur), "to": list(mapped)}
@@ -440,6 +453,11 @@ def _gate(prediction: dict, measurement: dict, transformations=(), mappings=(), 
     for f in ("quantity", "unit", "frame", "bin_semantics", "variable", "variable_unit"):
         if st[f] != ms[f]:
             _mm(mism, f, st[f], ms[f], f"{f} differs after the declared transformations", f"declare a transformation that gives the measurement's {f}")
+    if st["axis"] is not None and ms["axis"] is not None and st["axis"] != ms["axis"]:
+        _mm(mism, "axis", st["axis"], ms["axis"], f"the prediction is on the {st['axis']} axis, the measurement on the "
+            f"{ms['axis']} axis (P19: fits run on the data's axis)",
+            "recompute the prediction on the measurement's axis, or declare a variable-change through the shared "
+            "kinematics module")
     if st["n_variables"] != ms["n_variables"]:
         _mm(mism, "variables", st["n_variables"], ms["n_variables"], "different number of variables", "project or integrate explicitly")
     else:

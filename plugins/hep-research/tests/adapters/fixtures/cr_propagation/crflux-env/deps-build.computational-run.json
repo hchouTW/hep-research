@@ -1,0 +1,125 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "crflux-env-deps-gsl-2.8-cfitsio-4.6.4-env-slurm",
+ "artifact_type": "computational-run",
+ "objective": "cr-flux-fits ENV (escalation 3, consent 2026-11-22 22:52Z): build GSL 2.8 and CFITSIO 4.6.4 from pinned tarballs into the private prefix sw/deps-gsl-cfitsio for the DRAGON2 cd588707 build (D6), as two independent Slurm build jobs through tools/crflux_job.py build-deps",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-computing",
+  "created": "2026-11-23",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "unresolved_inputs": [],
+ "status": [
+  "unvalidated"
+ ],
+ "extension": {
+  "input_manifest": [
+   {
+    "path": "<SRC>/gsl-2.8.tar.gz",
+    "sha256": "6a99eeed15632c6354895b1dd542ed5a855c0f15d9ad1326c6fe2b2c9e423190",
+    "url": "https://ftp.gnu.org/gnu/gsl/gsl-2.8.tar.gz",
+    "fetched": "2026-11-22T23:02:29Z",
+    "signature": "gsl-2.8.tar.gz.sig (https://ftp.gnu.org/gnu/gsl/gsl-2.8.tar.gz.sig) verified with gpg against https://ftp.gnu.org/gnu/gnu-keyring.gpg: Good signature from Patrick Alken, primary key fingerprint DD61 B7FC 0279 0F97 8360 F399 245F B74B AE05 B3E9 (key not certified in a local web of trust)"
+   },
+   {
+    "path": "<SRC>/cfitsio-4.6.4.tar.gz",
+    "sha256": "227b637b91c9820ea96f39a65eb087f053de567d82f4338e2884f123f8183c55",
+    "url": "https://heasarc.gsfc.nasa.gov/FTP/software/fitsio/c/cfitsio-4.6.4.tar.gz",
+    "fetched": "2026-11-22T23:02:34Z",
+    "signature": "none published in the HEASARC folder listing; sha256 computed at fetch"
+   }
+  ],
+  "tools": [
+   {
+    "name": "GSL",
+    "version": "2.8",
+    "source": "https://ftp.gnu.org/gnu/gsl/gsl-2.8.tar.gz"
+   },
+   {
+    "name": "CFITSIO",
+    "version": "4.6.4",
+    "source": "https://heasarc.gsfc.nasa.gov/FTP/software/fitsio/c/cfitsio-4.6.4.tar.gz"
+   },
+   {
+    "name": "GCC",
+    "version": "13.1.0 (site module gcc/13.1.0)"
+   },
+   {
+    "name": "GNU make",
+    "version": "4.3"
+   },
+   {
+    "name": "Slurm",
+    "version": "24.05.1"
+   }
+  ],
+  "commands": [
+   "Slurm 7868211 (edr1-al9_short_serial, 1 CPU, 2000 MB): crflux_job.py build-deps --package gsl --out {out}  # then: /usr/bin/tar -xzf <SRC>/gsl-2.8.tar.gz -C <DEPS_PREFIX>/src (exit 0, 1.0 s); ./configure --prefix=<DEPS_PREFIX> (exit 0, 35.4 s); /usr/bin/make -j1 (exit 0, 393.5 s); /usr/bin/make install (exit 0, 5.4 s)",
+   "Slurm 7868211 (edr2-al9_short_serial, 1 CPU, 2000 MB): crflux_job.py build-deps --package cfitsio --out {out}  # then: /usr/bin/tar -xzf <SRC>/cfitsio-4.6.4.tar.gz -C <DEPS_PREFIX>/src (exit 0, 0.3 s); ./configure --prefix=<DEPS_PREFIX> --disable-curl (exit 0, 27.3 s); /usr/bin/make -j1 (exit 0, 95.2 s); /usr/bin/make install (exit 0, 0.5 s)"
+  ],
+  "environment": {
+   "label": "env-slurm",
+   "modules": [
+    {
+     "name": "gcc/13.1.0",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/gcc/13.1.0",
+     "sha256": "6373b257d08bfafe1dfff9b02120a2d3becdd79c1aaa363993221ef1f42644a3"
+    },
+    {
+     "name": "root/v6.40.02",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/root/v6.40.02",
+     "sha256": "1a5b894d916147e5db0459a3ec81c37b5a80f213bdd7b703b04fb3b9abd98b97"
+    },
+    {
+     "name": "cmake/3.28",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/cmake/3.28",
+     "sha256": "36f0cfd3b2025341f0178171a9fe11e64f6b8c77191b5ad6f0c0c31f16305196"
+    }
+   ],
+   "modulepath": [
+    "<SITE_MODULES>/general/almalinux9/modulefiles"
+   ],
+   "tmpdir": "<chunk output>/crflux-*/scratch",
+   "system": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "libc": "glibc 2.34",
+    "distribution": "AlmaLinux 9"
+   },
+   "build_notes": "GSL with plain configure; CFITSIO with --disable-curl (system zlib). libtool not built: libtoolize 2.4.6 is on the compute nodes. The two jobs ran one after the other (cfitsio first) so their make install steps (ldconfig -n) never overlapped. Both write only to <DEPS_PREFIX> (sources unpacked in <DEPS_PREFIX>/src) and their campaign directories."
+  },
+  "seeds": {
+   "note": "not applicable: a compilation"
+  },
+  "tolerances": {
+   "note": "not applicable: a compilation"
+  },
+  "resources": {
+   "gsl_wall_s": 441,
+   "gsl_max_rss_mb": 313,
+   "cfitsio_wall_s": 127,
+   "cfitsio_max_rss_mb": 259,
+   "cpus": 1
+  },
+  "exit_status": 0,
+  "output_hashes": {
+   "gsl/bin/gsl-config": "a29057fa0641f67a3591abedebabdf91c117c73d18209f3274e85f5ad2989cc4",
+   "gsl/include/gsl/gsl_vector.h": "083dfc96bbd2d7ddd05275019b3e522bbf1ccafabc0f759cc6807309f42f988e",
+   "gsl/lib/libgsl.so": "88921e69dd88826241d959ea44d267b6be32485e963bb1f4695b2a45a728f63e",
+   "gsl/lib/libgslcblas.so": "0dbd6bef219dcab73dead157508059ab24bcb7678a7a4f8e3e4dd415dec86d02",
+   "cfitsio/include/fitsio.h": "8dc7deee039d1997e9e203d9e997d64f651023d19724863aa97521a275d1a7ec",
+   "cfitsio/lib/libcfitsio.so": "7275467e319bdc5d6fc98b1de9185a3ad127015baf589a212e4899c76eb6d4e9"
+  }
+ }
+}

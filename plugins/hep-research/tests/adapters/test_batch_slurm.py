@@ -1,4 +1,5 @@
 """B04/B08: Slurm backend against the fake scheduler (tests/adapters/batch_shims); real Slurm only with HEP_SLURM_TEST=1."""
+import hashlib
 import json
 import os
 import re
@@ -198,6 +199,90 @@ class SlurmShimTests(unittest.TestCase):
         self.assertEqual(rep["chunks"]["c0000"]["elapsed_s"], 1.0)
         self.assertAlmostEqual(rep["chunks"]["c0000"]["max_rss_mb"], 20.0)
         self.assertEqual(rep["chunks"]["c0001"]["status"], "planned")
+
+
+def _render(cfg: dict, ctx: dict) -> dict:
+    import batch_config
+    from core.partition import campaign as cp
+    plan = sb.SlurmExecutor(cfg).prepare(ctx)
+    text = plan["files"]["job.sbatch"]
+    return {"config_hash": batch_config.config_hash(cfg), "plan_digest": cp.plan_digest(plan),
+            "sbatch_sha256": hashlib.sha256(text.encode()).hexdigest(), "text": text}
+
+
+def _ctx(campaign: str, sid: str, tag: str, rows: list) -> dict:
+    c = Path(campaign)
+    return {"submission_id": sid, "submission_dir": c / "submissions" / sid, "tag": tag, "rows": rows,
+            "spec": c / "spec.json", "runner": c / "runner.py", "outputs_dir": c / "outputs"}
+
+
+# Two configurations without exclude_nodes and the hashes the adapter gave them before the key existed (pinned at the
+# commit before escalation 92's change). The first has the shape of a frozen production campaign (moderate partition,
+# account, qos, throttle, worker_python, monitor, limits); the second uses every other rendered key.
+STABLE = [
+    ({"backend": "slurm", "campaign_dir": "/synthetic/campaigns/p2-like-s3",
+      "resources": {"cpus": 1, "memory_mb": 2000, "time_limit": "00:15:00"},
+      "slurm": {"partition": "synthetic-moderate", "account": "synthetic-account", "qos": "normal"},
+      "throttle": 6, "max_attempts": 2, "worker_python": "/synthetic/env/py313/bin/python3.13",
+      "monitor": {"poll_interval_s": 60, "max_polls": 4320, "deadline_s": 259200},
+      "limits": {"max_total_jobs": 12, "max_core_hours": 6, "max_resets_per_chunk": 0}},
+     _ctx("/synthetic/campaigns/p2-like-s3", "s001", "hepr-0123456789abcdef-s001",
+          [{"index": i, "chunk_id": f"c{i:04d}", "attempt_id": f"c{i:04d}-a01"} for i in range(6)]),
+     {"config_hash": "e53ea8982d1745daeb31356649e249812f5463ff4310a35b3ad49e3fd78c654e",
+      "plan_digest": "a46333be732dc58200cdbe04ead4abd9b20a9f449ad213733ec2a712a4992b1a",
+      "sbatch_sha256": "3269f5f4c1b89bb0a38d93ad5fef6b97c098d4ce342a7befa99480607e5c0ac0"}),
+    ({"backend": "slurm", "campaign_dir": "campaign",
+      "resources": {"cpus": 4, "memory_mb": 8000, "disk_mb": 5000, "gpus": 1, "time_limit": "1-02:00:00"},
+      "slurm": {"partition": "synthetic-gpu", "account": "synthetic-account", "constraint": "v100&el9", "gres": "gpu:v100:1"},
+      "max_attempts": 3},
+     _ctx("/synthetic/campaign", "s004", "hepr-fedcba9876543210-s004",
+          [{"index": 0, "chunk_id": "c0007", "attempt_id": "c0007-a02"}, {"index": 1, "chunk_id": "c0011", "attempt_id": "c0011-a03"}]),
+     {"config_hash": "554b6c6098f8d4c171962a02255dc9ded286b7be03f9e9a647c0e8f5676e8a75",
+      "plan_digest": "ecca6ffc9b471119ea6b5f46508fa2c7b8a885935d835f7c23a2edcbbad7c9fe",
+      "sbatch_sha256": "1cc97de19e5a9d128d9f17fc489348b1f75b82059ba9a702577a112a73cecd46"}),
+]
+
+
+class ExcludeNodesRenderTests(unittest.TestCase):
+    """Escalation 92: slurm.exclude_nodes is one --exclude line when non-empty; without it nothing changes."""
+
+    def test_configs_without_the_key_are_byte_identical_to_before(self):
+        for i, (cfg, ctx, pinned) in enumerate(STABLE):
+            with self.subTest(config=i):
+                got = _render(cfg, ctx)
+                self.assertEqual({k: got[k] for k in pinned}, pinned)
+                self.assertNotIn("--exclude", got["text"])
+
+    def test_empty_list_renders_the_same_job_file(self):
+        for cfg, ctx, pinned in STABLE:
+            c = json.loads(json.dumps(cfg))
+            c["slurm"]["exclude_nodes"] = []
+            got = _render(c, ctx)
+            self.assertEqual((got["sbatch_sha256"], got["plan_digest"]), (pinned["sbatch_sha256"], pinned["plan_digest"]))
+            self.assertNotEqual(got["config_hash"], pinned["config_hash"])  # the key is in the configuration as written
+
+    def test_non_empty_list_is_one_exclude_line_and_enters_the_hashes(self):
+        cfg, ctx, pinned = STABLE[0]
+        c = json.loads(json.dumps(cfg))
+        c["slurm"]["exclude_nodes"] = ["synthetic-wn30", "synthetic-wn07"]
+        got = _render(c, ctx)
+        lines = got["text"].splitlines()
+        line = "#SBATCH --exclude=synthetic-wn30,synthetic-wn07"
+        self.assertEqual([l for l in lines if "--exclude" in l], [line])
+        self.assertEqual(lines.index(line), lines.index("#SBATCH --qos=normal") + 1)
+        base = _render(cfg, ctx)["text"].splitlines()
+        self.assertEqual([l for l in lines if l not in base], [line])
+        for k in pinned:
+            self.assertNotEqual(got[k], pinned[k], k)
+
+    def test_dry_run_through_the_cli_carries_the_exclude_line(self):
+        h = Harness("slurm", items=2, chunk=1, extra={"slurm": {"exclude_nodes": ["synthetic-wn30"]}})
+        self.addCleanup(h.cleanup)
+        h.plan()
+        code, rep = h.cli("submit")
+        self.assertEqual(code, 0)
+        self.assertIn("#SBATCH --exclude=synthetic-wn30\n", (h.cdir / "dry-run" / "s001" / "job.sbatch").read_text())
+        self.assertEqual(h.calls(), [])
 
 
 @unittest.skipUnless(os.environ.get("HEP_SLURM_TEST") == "1" and shutil.which("sbatch"), "real Slurm not available (HEP_SLURM_TEST=1 and sbatch on PATH)")

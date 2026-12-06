@@ -1,0 +1,55 @@
+{
+ "label": "PUBLISHED antiproton production cross-section parametrization II-B of M. Korsmeier, F. Donato and M. Di Mauro, Phys. Rev. D 97 (2018) 103019, arXiv:1802.03030v2 (crpb:S01): the Winkler form of the prompt pp invariant cross section refitted (Param. II, LaTeX labels eqn::param_Winkler, eqn::param_Winkler_II-IV, table tab::Fit_results_pp), the nuclear factor f^{A1 A2} fitted to NA49 pC and LHCb pHe (data set B, eqn::param_pA_II, eqn::param_pA_III, table tab::Fit_results_pA), and the Galaxy factor (2 + Delta_IS + 2 Delta_Lambda) with Winkler's Delta_IS and Delta_Lambda (eqn::XS_galaxy, eqn::isospin, eqn::hyperon). Evaluated in closed form by scripts/published_sets.py, with the exponent of R linear in (10 - sqrt(s)) as in the authors' code (crpb:S10, claim crpb:C20; pp.R_exponent), not squared as eqn::param_Winkler_III is printed (cr-flux-fits P1 dispatch 5, maintainer decision of 2026-11-27, escalation 38).",
+ "illustrative": false,
+ "status": "published-parametrization",
+ "id": "korsmeier2018-IIB",
+ "source": "crpb:S01",
+ "claims": ["crpb:C15", "crpb:C16", "crpb:C17", "crpb:C20"],
+ "access_date": "2026-11-23",
+ "kind": "closed-form",
+ "channels": ["pp", "pHe", "Hep", "HeHe"],
+ "channels_cover": "all P21 channels with p and He projectiles and targets; antineutrons and hyperons through the Galaxy factor; projectiles heavier than He are not evaluated (the paper gives them as a few percent each of the source term, section 'The total antiproton source term')",
+ "pp": {
+  "invariant_prompt": "f0 = sigma_in R C1 (1 - x_R)^C2 [1 + X (m_T - m_p)/GeV]^(-1/(C3 X)) (eqn::param_Winkler), X = C4 ln^2(sqrt(s) / (4 m_p)) (eqn::param_Winkler_IV)",
+  "R": "[1 + C5 (10 - sqrt(s)/GeV)^5] exp[C6 (10 - sqrt(s)/GeV)^R_exponent (x_R - x_R,min)^2] for sqrt(s) < 10 GeV, else 1 (eqn::param_Winkler_III, printed with the exponent 2), x_R,min = m_p / E*_max",
+  "R_exponent": 1,
+  "R_exponent_source": "crpb:S10 (CRXS, github.com/dimauromattia/CRXS, commit beef72697df47e624e94925f27aa5f7e46a0cc3e), cpp/src/xs_definitions.cxx line 51, R = (1 +C9*pow(10-sqrt(s),5)) * exp(C10*pow(10-sqrt(s),C0)*pow(x_R-fMass_proton/E_pbar_Max, 2)), with C0 = 1 in Korsmeier_II_C1_to_C16 (line 357), the array of the KORSMEIER_II branch of cpp/src/xs_pbar.cxx (line 27); the first commit aeb3494e9b (2018-09-11) already has exp(C10*(10-sqrt(s))*...) (claim crpb:C20). Taken from the code, not fitted. The printed exponent 2 (eqn::param_Winkler_III) is the reading of the benchmark entries committed before this change (published-xs-korsmeier2018-IIB.json, -authors.json, -authors-header-columns.json), which evaluate it explicitly.",
+  "sigma_in": "c_in1 + c_in2 ln(sqrt(s)/GeV) + c_in3 ln^2(sqrt(s)/GeV) (eqn::param_Winkler_II), c_in = 30.9, -1.74, 0.71 mb",
+  "C": {"C1": 5.02e-2, "C2": 7.790, "C3": 1.649e-1, "C4": 3.800e-2, "C5": 4.74e-4, "C6": 3.70},
+  "C_sigma": {"C1": 0.22e-2, "C2": 0.077, "C3": 0.012e-1, "C4": 0.057e-2, "C5": 2.59e-4, "C6": 0.64},
+  "C4_fixed": "C4 is fixed in the fit (tab::Fit_results_pp note)",
+  "correlation_C1_C2_C3_C5_C6": [[1.000, 0.338, 0.003, -0.214, 0.055],
+                                 [0.338, 1.000, 0.312, 0.207, 0.355],
+                                 [0.003, 0.312, 1.000, 0.097, 0.106],
+                                 [-0.214, 0.207, 0.097, 1.000, -0.127],
+                                 [0.055, 0.355, 0.106, -0.127, 1.000]],
+  "correlation_source": "table tab::Correlation_pp_Winkler (Correlation matrix of the pp fit with Param. II), the rows and columns of C1, C2, C3, C5, C6 (the omega nuisances of the data sets left out)"
+ },
+ "nuclear": {
+  "factor": "f^{A1 A2} = A1^D1 A2^D1 [A1^D2 (1 + N1/A1 Delta_IS) F_pro(x_F) + A2^D2 (1 + N2/A2 Delta_IS) F_tar(x_F)] (eqn::param_pA_III), multiplying f0 of pp at the same nucleon-nucleon sqrt(s), x_R and p_T; projectile first, F_tar(x_F) = F_pro(-x_F)",
+  "D": {"D1": 0.828, "D2": 0.145},
+  "D_sigma": {"D1": 0.012, "D2": 0.012},
+  "correlation_D1_D2": [[1.000, -0.496], [-0.496, 1.000]],
+  "D_source": "table tab::Fit_results_pA, Param. II, data set B (NA49 pC and LHCb pHe); correlation table tab::Correlation_pA_Winkler (Param. II-B), the D1, D2 block",
+  "F_pro": {"x_F": [-0.25, -0.225, -0.2, -0.175, -0.15, -0.125, -0.1, -0.075, -0.05, -0.025, 0.0, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25],
+            "value": [0.0, 0.0003, 0.0008, 0.0027, 0.010, 0.035, 0.110, 0.197, 0.295, 0.4, 0.5, 0.6, 0.705, 0.803, 0.890, 0.965, 0.990, 0.9973, 0.9992, 0.9997, 1.0],
+            "source": "table tab::Overlapfunction (from NA49, Baatar et al. 2013); linear interpolation, 0 below x_F = -0.25 and 1 above 0.25"},
+  "x_F": "2 p*_L / sqrt(s) in the nucleon-nucleon centre-of-mass frame (the projectile nucleon moves along +z)"
+ },
+ "galaxy_factor": {
+  "rule": "every channel: f0 f^{A1 A2} (2 + Delta_IS + 2 Delta_Lambda) ('The rescaling from the prompt pbar production follows eqn::XS_galaxy', section 'The total antiproton source term'; f^{pp} = 1); read as written, so in the nuclear channels Delta_IS enters both inside f^{A1 A2} and in the Galaxy factor",
+  "Delta_IS": "c1_IS / (1 + (s/c2_IS)^c3_IS) (eqn::isospin), c1_IS = 0.114 +- 0.1, c2_IS = (144 GeV)^2, c3_IS = 0.51",
+  "Delta_Lambda": "b (c1_L + c2_L / (1 + (c3_L/s)^c4_L)) (eqn::hyperon), b = 0.81 +- 0.04, c1_L = 0.31 +- 0.0375, c2_L = 0.30 +- 0.0125, c3_L = (146 GeV)^2, c4_L = 0.9 (uncertainties: section 'The total antiproton source term')",
+  "values": {"c1_IS": 0.114, "c2_IS_gev2": 20736.0, "c3_IS": 0.51, "b_L": 0.81, "c1_L": 0.31, "c2_L": 0.30, "c3_L_gev2": 21316.0, "c4_L": 0.9}
+ },
+ "nuisances": [
+  {"name": "xs_pbar_k18_pp_mode_<k>", "kind": "covariance-eigenmode", "count": 5, "central": 0.0, "sigma": 1.0, "meaning": "eigenmodes of the covariance of (C1, C2, C3, C5, C6) built from C_sigma and the tab::Correlation_pp_Winkler correlation; theta_k standard normal, C = C_hat + sum_k sqrt(lambda_k) v_k theta_k"},
+  {"name": "xs_pbar_k18_pa_mode_<k>", "kind": "covariance-eigenmode", "count": 2, "central": 0.0, "sigma": 1.0, "meaning": "eigenmodes of the covariance of (D1, D2) from D_sigma and the tab::Correlation_pA_Winkler correlation"},
+  {"name": "xs_pbar_k18_c1_is", "kind": "parameter", "central": 0.114, "sigma": 0.1, "meaning": "c1_IS of Delta_IS (section 'The total antiproton source term')"},
+  {"name": "xs_pbar_k18_hyperon_br", "kind": "parameter", "central": 0.81, "sigma": 0.04, "meaning": "the factor b of Delta_Lambda (section 'The total antiproton source term')"},
+  {"name": "xs_pbar_k18_c1_lambda", "kind": "parameter", "central": 0.31, "sigma": 0.0375, "meaning": "c1_L of Delta_Lambda (section 'The total antiproton source term')"},
+  {"name": "xs_pbar_k18_c2_lambda", "kind": "parameter", "central": 0.30, "sigma": 0.0125, "meaning": "c2_L of Delta_Lambda (section 'The total antiproton source term')"}
+ ],
+ "known_features": ["Delta_IS enters both inside f^{A1 A2} and in the Galaxy factor (2 + Delta_IS + 2 Delta_Lambda) in the nuclear channels, as the paper writes it and as CRXS codes KORSMEIER_II (factor__AA lines 292-293, xs_pbar.cxx line 138; its WINKLER branch sets the inner factor to 0). This double-counts the isospin enhancement on the neutron side, since the prompt pbar + nbar yield per nucleon-nucleon collision is (2 + Delta_IS) f0 for both pp and pn; a hand bound is <= 1 + 0.5 Delta_IS, i.e. <= 5.7% per He channel and about 2.4% or less on the total source term. A known feature of the set, not a transcription error (physics review F9, 2026-11-27).", "the nuisances use the Hessian errors of tab::Fit_results_pp and tab::Fit_results_pA as Gaussian widths, where the paper samples its parameter uncertainty with Delta chi^2 = 4 (physics review F10)"],
+ "nuisance_note": "the fit's data-set normalizations omega are left out (they rescale the data, not the cross section); the pp and pA fits are separate (section 'Fitting the proton-nucleus channel': the pp parameters are fixed in the pA fit), so their blocks are uncorrelated here; the Delta_IS and Delta_Lambda uncertainties are those the paper uses, taken as independent Gaussians (no correlation is published)"
+}

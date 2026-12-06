@@ -1,10 +1,10 @@
 """theory:cr-secondary-ratio provider (scripts/provider.py, cr-provider/1): conformance PRV-1 and PRV-2 with the core
-checks (core/provider/conformance.py) and the contract schema, its values equal to predict.py's closed form, the D0/L
+checks (core/provider/conformance.py) and the contract schema, its values the ratios of the bin-integrated fluxes of
+predict.py's closed form (r3 P2, cr-flux-fits G3; tests/test_bin_integrals.py checks G3-6), the D0/L
 degeneracy through the protocol, components that add up to the prediction, and the declared quadrature tolerance.
 A profile test may not import the plugin's tests package (layering), so it runs the same checks as the shared helper
 tests/core/provider_conformance.py through core and contracts directly. Inputs are ILLUSTRATIVE."""
 import json
-import math
 import subprocess
 import sys
 import tempfile
@@ -88,15 +88,20 @@ class ClosedFormProviderTests(unittest.TestCase):
 
     def test_values_are_the_closed_form(self):
         res = self.report["responses"]["single-shot"]["results"]
+        cfg = dict(CFG, model="diffusion-1d")
+        xs = predict.load_cross_sections(cfg)
         for point, out in zip(REQUEST["points"], res):
             with self.subTest(point=point):
-                want = predict.bin_averaged(dict(CFG, model="diffusion-1d"), EDGES, provider.model_overrides(point))
+                params = predict.model_parameters(cfg, provider.model_overrides(point))
+                want, _ = provider.bin_integral_ratios(params, EDGES, cfg, xs)
                 self.assertEqual(out["predictions"][0]["values"]["values"], want)
+                self.assertEqual(out["predictions"][0]["observable"]["bin_semantics"], "bin-integrated")
+        # the benchmark prediction stays predict.py's uniform ln(E/n) average (crsr:bin_average), another quantity
         bench = json.loads((ROOT / "predictions" / "bc-benchmark.prediction.json").read_text(encoding="utf-8"))
         got, pinned = res[0]["predictions"][0]["values"]["values"], bench["extension"]["values"]["values"]
         self.assertEqual(len(got), len(pinned))
-        for a, b in zip(got, pinned):   # relative 1e-12: libm differs across platforms in the last digits
-            self.assertTrue(math.isclose(a, b, rel_tol=1e-12, abs_tol=0.0), (a, b))
+        self.assertEqual(bench["extension"]["observable"]["bin_semantics"], "bin-averaged")
+        self.assertTrue(all(abs(a / b - 1.0) > 1e-3 for a, b in zip(got, pinned)))
 
     def test_components_add_up_to_the_prediction(self):
         for out in self.report["responses"]["single-shot"]["results"]:
@@ -115,10 +120,11 @@ class ClosedFormProviderTests(unittest.TestCase):
             self.assertAlmostEqual(y / x, 1.0, delta=1e-12)
 
     def test_declared_numerical_tolerance_holds(self):
-        """8-node Gauss-Legendre bin average against 32 nodes: within the declared numerical_tolerance."""
+        """8-node Gauss-Legendre bin integrals against 32 nodes: within the declared numerical_tolerance."""
         cfg = dict(CFG, model="diffusion-1d")
-        coarse = predict.bin_averaged(cfg, EDGES, n_nodes=provider.QUADRATURE_NODES)
-        fine = predict.bin_averaged(cfg, EDGES, n_nodes=32)
+        params, xs = predict.model_parameters(cfg), predict.load_cross_sections(cfg)
+        coarse, _ = provider.bin_integral_ratios(params, EDGES, cfg, xs, provider.QUADRATURE_NODES)
+        fine, _ = provider.bin_integral_ratios(params, EDGES, cfg, xs, 32)
         self.assertLess(max(abs(c / f - 1) for c, f in zip(coarse, fine)), provider.NUMERICAL_TOLERANCE)
 
     def test_labels_and_no_modulation(self):

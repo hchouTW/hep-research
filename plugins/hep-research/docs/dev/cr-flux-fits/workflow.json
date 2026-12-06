@@ -1,0 +1,1006 @@
+{
+ "schema": "crprop-workflow/1",
+ "workflow": "cr-flux-fits r15",
+ "baseline": {
+  "plan_checked_against": "0.66.1",
+  "plugin": "0.70.0",
+  "main": "3eda9d2a8",
+  "contracts": "3.28.0",
+  "core": "1.16.0",
+  "adapter_cr_propagation": "0.3.0"
+ },
+ "provenance": "Written by the orchestrator at P0 on 2026-11-22 from cr-flux-fits-plan.md (r15) §0.3/§0.4; 'derived' in a source field marks a value the plan does not state.",
+ "documents": {
+  "plan": "docs/dev/cr-flux-fits/cr-flux-fits-plan.md",
+  "plan_zh": "docs/dev/cr-flux-fits/cr-flux-fits-plan.zh.md",
+  "decisions": "docs/dev/cr-flux-fits/decisions.md",
+  "acceptance": "docs/dev/cr-flux-fits/acceptance.json",
+  "status": "docs/dev/cr-flux-fits/status.json",
+  "escalations": "docs/dev/cr-flux-fits/escalations.md",
+  "approvals": "docs/dev/cr-flux-fits/approvals.md"
+ },
+ "capabilities": {
+  "repo": "the source git repo of §0.1",
+  "net-code": "gitlab.com and github.com reachable for the two clones",
+  "shared-fs": "files written on a compute node are visible on the login node and the reverse, under D16's paths",
+  "compute": "mode B: sbatch/squeue work, check-config accepts a D16 config, a one-chunk synthetic pilot completes",
+  "env-root": "ROOT 6 for the USINE build and F1C's ROOT-output route",
+  "env-usine": "USINE V3.5 runs: HEP_USINE_BIN, HEP_USINE_DATA set, conformance run passes, cross-host check passed or decided",
+  "env-dragon2": "likewise for DRAGON2 cd588707",
+  "net-data": "AMS data tables, HEPData and the Voyager tables",
+  "net-arxiv": "arXiv full text and ancillary files",
+  "net-literature": "INSPIRE or ADS through hep-citations"
+ },
+ "limits": {
+  "worker_fix_attempts_per_check": 3,
+  "rework_rounds": 2,
+  "dispatches_per_wp": 3,
+  "orchestrator_cycles": 200,
+  "concurrent_workers": 6,
+  "heartbeat_minutes": 30,
+  "chunk_max_attempts": 2,
+  "approver_rejections_per_campaign": 2,
+  "compute_budget": "decisions.md D7",
+  "source": "§0.7"
+ },
+ "checkpoints": {
+  "CP0": "decision record answered once before P0 (§0.2)",
+  "CP1": "review and merge (§0.11)"
+ },
+ "shared_files": {
+  "append_only": [
+   "CHANGELOG.md",
+   "VALIDATION.md"
+  ],
+  "generated": [
+   "README.md",
+   "docs/reference-inventory.json",
+   "docs/reference-inventory.md",
+   "docs/capability-matrix.md"
+  ],
+  "orchestrator_only": [
+   "docs/dev/cr-flux-fits/workflow.json",
+   "docs/dev/cr-flux-fits/decisions.md",
+   "docs/dev/cr-flux-fits/acceptance.json",
+   "docs/dev/cr-flux-fits/status.json",
+   "docs/dev/cr-flux-fits/escalations.md",
+   "docs/dev/cr-flux-fits/approvals.md",
+   "docs/dev/cr-flux-fits/workflow_check.py",
+   "docs/dev/cr-flux-fits/campaign-report.md",
+   "docs/dev/cr-flux-fits/pr-draft.md",
+   "docs/dev/cr-flux-fits/cr-flux-fits-plan.md",
+   "docs/dev/cr-flux-fits/cr-flux-fits-plan.zh.md"
+  ],
+  "source": "§0.3 step 3, §0.5"
+ },
+ "adapter_merge_order": [
+  "ENV",
+  "F1C",
+  "G3",
+  "P1",
+  "N2",
+  "E2",
+  "P2"
+ ],
+ "common_files": [
+  "CHANGELOG.md",
+  "VALIDATION.md",
+  "README.md",
+  "skills/*/README.md",
+  "skills/*/SKILL.md",
+  "adapters/*/README.md",
+  "tests/skills/test_cli_robustness.py",
+  "docs/reference-inventory.json",
+  "docs/reference-inventory.md",
+  "docs/capability-matrix.md",
+  ".gitattributes"
+ ],
+ "common_files_source": "r3 common_files plus docs/capability-matrix.md (§0.3 step 3); .gitattributes added at P0 (derived): since 0.68.0 tests/ is export-ignored and tools/check_packaging.py fails when a shipped reference into tests/ does not resolve, so any WP adding a cited test or fixture must add its -export-ignore line (0.66.1->0.70.0 recheck, VALIDATION.md CRFLUX-ACCEPTANCE)",
+ "work_packages": [
+  {
+   "id": "P0",
+   "title": "Bootstrap",
+   "wave": 0,
+   "card": "§0.3",
+   "deps": [],
+   "soft_deps": [],
+   "requires": [
+    "repo"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "docs/dev/cr-flux-fits/**",
+    "VALIDATION.md"
+   ],
+   "acceptance": [
+    "WF-1",
+    "WF-2"
+   ],
+   "fallback": "none: stop and report",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "role": "orchestrator"
+  },
+  {
+   "id": "ENV",
+   "title": "Builds and capability probe",
+   "wave": 1,
+   "card": "§0.4",
+   "deps": [
+    "P0"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "tools/crflux_job.py",
+    "tests/tools/test_crflux_job.py",
+    "adapters/cr-propagation/adapter.json",
+    "tests/adapters/fixtures/cr_propagation/env/**",
+    "tests/adapters/fixtures/cr_propagation/crflux-env/**"
+   ],
+   "acceptance": [
+    "ENV-1",
+    "ENV-2",
+    "ENV-3"
+   ],
+   "fallback": "none: if USINE cannot be built or the probe fails after the limit of §0.7, ENV is `blocked` and F1C, G3 and every WP that needs them end by propagation (§0.6); a failed DRAGON2 build only makes `env-dragon2` `absent`; ENV is dispatched at once, since P0 recorded `repo` present",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "role": "env-worker"
+  },
+  {
+   "id": "F1C",
+   "title": "r3 F1 convergence (first WP; Gate F)",
+   "wave": 2,
+   "card": "§F1C",
+   "deps": [
+    "P0",
+    "ENV"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "env-usine",
+    "compute"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "skills/hep-statistics/scripts/propagation_fit.py",
+    "tests/skills/hep_statistics/test_propagation_fit.py",
+    "tests/skills/hep_statistics/**",
+    "adapters/cr-propagation/adapter.json",
+    "adapters/cr-propagation/assets/usine_provider.py",
+    "adapters/cr-propagation/assets/usine_to_prediction.py",
+    "adapters/cr-propagation/assets/usine_translate.py",
+    "adapters/cr-propagation/assets/*.patch",
+    "tools/crflux_job.py",
+    "tests/adapters/test_cr_propagation.py",
+    "tests/adapters/fixtures/cr_propagation/f1c/**",
+    "tests/adapters/fixtures/cr_propagation/usine/**",
+    "skills/hep-theory/references/cosmic-ray-propagation.md"
+   ],
+   "acceptance": [
+    "F1C-1",
+    "F1C-2",
+    "F1C-3",
+    "F1C-4",
+    "F1C-5",
+    "F1C-6"
+   ],
+   "fallback": "none: F1C `blocked` keeps Gate F closed, the WPs that need F1C are ended by propagation (§0.6: F1Cb, N2, P2, E2 `skipped`, the R tracks `unavailable`), and RC reports D10 for CP1",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "G2",
+   "title": "Text fixes and r3 amendments",
+   "wave": 1,
+   "card": "§G2",
+   "deps": [
+    "P0"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo"
+   ],
+   "optional": false,
+   "critical": false,
+   "files": [
+    "skills/hep-theory/references/cosmic-ray-propagation.md",
+    "docs/dev/cr-propagation/cr-propagation-plan.md",
+    "docs/dev/cr-propagation/cr-propagation-plan.zh.md"
+   ],
+   "acceptance": [
+    "G2-1",
+    "G2-2"
+   ],
+   "fallback": "none: G2 `blocked` is reported at CP1; RC still runs, since its prerequisites need only be terminal",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "G3",
+   "title": "Observables and axes",
+   "wave": 2,
+   "card": "§G3",
+   "deps": [
+    "P0",
+    "ENV"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "env-usine",
+    "compute"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "contracts/schemas/**",
+    "contracts/__init__.py",
+    "contracts/validate.py",
+    "contracts/vocab/core.json",
+    "contracts/comparison/gate.py",
+    "contracts/fixtures/**",
+    "core/provider/**",
+    "core/__init__.py",
+    "core/OWNERS.json",
+    "adapters/cr-propagation/adapter.json",
+    "adapters/cr-propagation/assets/usine_provider.py",
+    "tools/provider_registry.py",
+    "profiles/theory/cr-secondary-ratio/**",
+    "skills/hep-statistics/scripts/propagation_fit.py",
+    "tests/core/**",
+    "tests/contracts/**",
+    "tests/tools/**",
+    "tests/adapters/test_adapter_declarations.py",
+    "tests/adapters/test_cr_propagation.py",
+    "tests/skills/hep_statistics/**",
+    "tests/adapters/fixtures/cr_propagation/g3/**",
+    "docs/adapter-authoring.md"
+   ],
+   "acceptance": [
+    "G3-1",
+    "G3-2",
+    "G3-3",
+    "G3-4",
+    "G3-5",
+    "G3-6"
+   ],
+   "fallback": "none (critical)",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "H1",
+   "title": "Data transcription and latest results",
+   "wave": 1,
+   "card": "§H1",
+   "deps": [
+    "P0"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "net-data",
+    "net-literature"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "profiles/experiments/ams-02/datasets/*.json",
+    "profiles/experiments/ams-02/evidence/**",
+    "profiles/experiments/ams-02/index.md",
+    "profiles/experiments/ams-02/profile.json",
+    "profiles/experiments/ams-02/tests/**",
+    "tests/core/test_evidence_query.py"
+   ],
+   "acceptance": [
+    "H1-1",
+    "H1-2",
+    "H1-3",
+    "H1-4",
+    "H1-5",
+    "H1-6"
+   ],
+   "fallback": "an item that cannot be transcribed goes to `unresolved_inputs`, listed per downstream WP; a WP whose card needs such an item stops at that step and is escalated (`blocked`; an R track `unavailable`)",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "note": "the glob datasets/*.json excludes N1's Voyager records voyager1-proton-lis-2016.json and voyager1-helium-lis-2016.json (§0.5; only N1 changes them)",
+   "notes": []
+  },
+  {
+   "id": "G1",
+   "title": "Fit-side isotopic modulation",
+   "wave": 3,
+   "card": "§G1",
+   "deps": [
+    "G3"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "env-usine",
+    "compute"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "skills/hep-statistics/scripts/propagation_fit.py",
+    "tests/skills/hep_statistics/**",
+    "tests/adapters/fixtures/cr_propagation/g1/**"
+   ],
+   "acceptance": [
+    "G1-1",
+    "G1-2",
+    "G1-3"
+   ],
+   "fallback": "none (critical)",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "H2",
+   "title": "Model-supplied covariances",
+   "wave": 2,
+   "card": "§H2",
+   "deps": [
+    "H1"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "net-arxiv",
+    "net-literature"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "skills/hep-statistics/scripts/build_covariance.py",
+    "tests/skills/hep_statistics/test_build_covariance.py",
+    "skills/hep-statistics/assets/crflux-covariance/**",
+    "skills/hep-statistics/references/time-series-inference.md"
+   ],
+   "acceptance": [
+    "H2-1",
+    "H2-2",
+    "H2-3"
+   ],
+   "fallback": "Heisig 2020 covariances unobtainable: H2 merges without them, and R2 becomes `unavailable` at the step that needs them",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "P1",
+   "title": "p̄ source term and propagation",
+   "wave": 3,
+   "card": "§P1",
+   "deps": [
+    "G3",
+    "H1"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "env-usine",
+    "net-arxiv",
+    "net-literature",
+    "compute"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "profiles/theory/cr-secondary-antiprotons/**",
+    "adapters/cr-propagation/adapter.json",
+    "adapters/cr-propagation/assets/usine_*",
+    "adapters/cr-propagation/assets/dragon2_*",
+    "skills/hep-statistics/scripts/propagation_fit.py",
+    "tests/skills/hep_statistics/**",
+    "tests/adapters/test_cr_propagation.py",
+    "tests/adapters/fixtures/cr_propagation/p1/**"
+   ],
+   "acceptance": [
+    "P1-1",
+    "P1-2",
+    "P1-3",
+    "P1-4",
+    "P1-5",
+    "P1-6",
+    "P1-7"
+   ],
+   "fallback": "no antinucleus module in USINE V3.5: DRAGON2 (P2 and R2 then also need `env-dragon2`), else P1 `unavailable` and P2, R2 follow by propagation; no energy basis: P1 merges and P2 takes its fallback branch",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "conditional_requires": [
+    {
+     "capability": "env-dragon2",
+     "condition": "P1 uses its DRAGON2 fallback"
+    }
+   ]
+  },
+  {
+   "id": "F1Cb",
+   "title": "χ² gap with AMS C/O normalisation (F1C step 6)",
+   "wave": 3,
+   "card": "§F1C step 6",
+   "deps": [
+    "F1C",
+    "H1"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "env-usine",
+    "compute"
+   ],
+   "optional": false,
+   "critical": false,
+   "files": [
+    "tests/adapters/fixtures/cr_propagation/f1cb/**",
+    "adapters/cr-propagation/adapter.json",
+    "adapters/cr-propagation/assets/usine_provider.py",
+    "adapters/cr-propagation/assets/usine_translate.py",
+    "tests/adapters/test_cr_propagation.py",
+    "tests/adapters/fixtures/cr_propagation/usine/**"
+   ],
+   "acceptance": [
+    "F1C-7"
+   ],
+   "fallback": "none: escalated (`blocked`); V1 is then skipped, since it needs F1C-7",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "files_source": "2026-11-28 widened by the orchestrator (escalation 52, decisions.md addendum): F1C merged, provider files needed for a run-directory normalisation data file"
+  },
+  {
+   "id": "R1",
+   "title": "Reproduction target R1 (§R)",
+   "wave": 3,
+   "card": "§R",
+   "deps": [
+    "H1",
+    "F1C"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo"
+   ],
+   "optional": false,
+   "critical": false,
+   "files": [
+    "tests/adapters/fixtures/cr_propagation/r1/**"
+   ],
+   "acceptance": [
+    "R-1",
+    "R-2",
+    "R-3",
+    "R-4"
+   ],
+   "fallback": "partial reproduction with attribution (no V1 credit)",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "M1",
+   "title": "Modulation model library",
+   "wave": 4,
+   "card": "§M1",
+   "deps": [
+    "G1"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "net-literature"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "skills/hep-measurement/scripts/solar_modulation_models.py",
+    "tests/skills/hep_measurement/test_solar_modulation_models.py",
+    "contracts/tool_contracts/solar_modulation_models.json",
+    "contracts/__init__.py",
+    "contracts/validate.py",
+    "skills/hep-statistics/scripts/propagation_fit.py",
+    "tests/skills/hep_statistics/**",
+    "profiles/theory/heliospheric-modulation/**",
+    "skills/hep-theory/references/solar-modulation-models.md",
+    "tests/contracts/**",
+    "tests/skills/hep_measurement/test_cli_contract.py",
+    "skills/hep-measurement/references/hep-measurement-guide.md",
+    "tools/skill_scripts.json"
+   ],
+   "acceptance": [
+    "M1-1",
+    "M1-2",
+    "M1-3",
+    "M1-4",
+    "M1-5",
+    "M1-6",
+    "M1-7"
+   ],
+   "fallback": "none (Kuhlen–Mertsch is optional)",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "N1",
+   "title": "Shared LIS and Voyager anchor",
+   "wave": 4,
+   "card": "§N1",
+   "deps": [
+    "G1",
+    "G3",
+    "H1"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "net-data",
+    "compute"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "skills/hep-statistics/scripts/propagation_fit.py",
+    "tests/skills/hep_statistics/**",
+    "profiles/experiments/ams-02/datasets/voyager1-proton-lis-2016.json",
+    "profiles/experiments/ams-02/datasets/voyager1-helium-lis-2016.json",
+    "tests/adapters/fixtures/cr_propagation/n1/**",
+    "profiles/experiments/ams-02/evidence/sources.json",
+    "profiles/experiments/ams-02/evidence/claims.json",
+    "profiles/experiments/ams-02/evidence/index.md",
+    "profiles/experiments/ams-02/tests/test_h1_value_records.py",
+    "profiles/experiments/ams-02/tests/test_n1_voyager_records.py",
+    "profiles/experiments/ams-02/tests/test_evidence_ledger.py",
+    "profiles/experiments/ams-02/tests/test_docs_consistency.py",
+    "tests/core/test_evidence_query.py"
+   ],
+   "acceptance": [
+    "N1-1",
+    "N1-2",
+    "N1-3",
+    "N1-4"
+   ],
+   "fallback": "Voyager data unobtainable: fix one LIS convention and record it (P16); N1-2 then fails as an allowed failure (§0.6), with the verifier citing the evidence that the data are unobtainable, and is reported",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "files_source": "Voyager record file names derived at P0 (the N1 card names no file)"
+  },
+  {
+   "id": "E1",
+   "title": "e⁺ phenomenological fit",
+   "wave": 3,
+   "card": "§E1",
+   "deps": [
+    "G3",
+    "H1",
+    "H2"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "compute"
+   ],
+   "optional": false,
+   "critical": false,
+   "files": [
+    "profiles/theory/cr-positron-phenomenology/**",
+    "tests/adapters/fixtures/cr_propagation/e1p/**",
+    "skills/hep-statistics/scripts/covariance_fit.py",
+    "tests/skills/hep_statistics/**"
+   ],
+   "acceptance": [
+    "E1-1",
+    "E1-2",
+    "E1-3"
+   ],
+   "fallback": "none",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "N2",
+   "title": "Primary providers and hardening",
+   "wave": 5,
+   "card": "§N2",
+   "deps": [
+    "N1",
+    "H2",
+    "F1C"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "env-usine",
+    "compute"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "adapters/cr-propagation/adapter.json",
+    "adapters/cr-propagation/assets/usine_*",
+    "adapters/cr-propagation/assets/dragon2_*",
+    "skills/hep-statistics/scripts/propagation_fit.py",
+    "skills/hep-statistics/scripts/covariance_fit.py",
+    "tests/skills/hep_statistics/**",
+    "tests/adapters/test_cr_propagation.py",
+    "tests/adapters/fixtures/cr_propagation/n2/**",
+    "tests/adapters/fixtures/cr_propagation/usine/**",
+    "tests/adapters/fixtures/cr_propagation/dragon2/**",
+    "tests/adapters/fixtures/cr_propagation/b3/specs/**",
+    "tests/adapters/fixtures/cr_propagation/c2u/usine-family-study.json",
+    "tests/adapters/fixtures/cr_propagation/c2uf/**",
+    "tests/adapters/fixtures/cr_propagation/e2/emulator-model.json",
+    "tests/adapters/fixtures/cr_propagation/f1cb/translator-identity.json",
+    "tests/core/test_provider_g3.py"
+   ],
+   "acceptance": [
+    "N2-1",
+    "N2-2",
+    "N2-3",
+    "N2-4",
+    "N2-5",
+    "N2-6"
+   ],
+   "fallback": "DRAGON2 absent or partial, or its `isotopic-lis` failing for a cause the verifier attributes to DRAGON2 with evidence: N2-6 is an allowed failure (§0.6), reported; the USINE fits continue and N2 merges",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "conditional_requires": [],
+   "note": "env-dragon2 is never required; only N2-6 uses it",
+   "files_source": "2026-11-29 widened by the maintainer's answer to escalation 54 (N2-5 spectrum_variable)"
+  },
+  {
+   "id": "T1",
+   "title": "Time-series fit tool",
+   "wave": 5,
+   "card": "§T1",
+   "deps": [
+    "G1",
+    "M1",
+    "H2",
+    "N1"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "compute"
+   ],
+   "optional": false,
+   "critical": false,
+   "files": [
+    "skills/hep-statistics/scripts/modulation_series_fit.py",
+    "tests/skills/hep_statistics/test_modulation_series_fit.py",
+    "examples/modulation-series-fit/**",
+    "tests/examples/test_modulation_series_fit.py",
+    "skills/hep-statistics/references/time-series-inference.md",
+    "tools/skill_scripts.json",
+    "skills/hep-statistics/references/core-stats-guide.md"
+   ],
+   "acceptance": [
+    "T1-1",
+    "T1-2",
+    "T1-3",
+    "T1-4",
+    "T1-5",
+    "T1-6"
+   ],
+   "fallback": "none (provider mode is implemented and refused before Gate F, T1-6, but not run here)",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "R3",
+   "title": "Reproduction target R3 (§R)",
+   "wave": 4,
+   "card": "§R",
+   "deps": [
+    "E1",
+    "F1C"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "compute"
+   ],
+   "optional": false,
+   "critical": false,
+   "files": [
+    "tests/adapters/fixtures/cr_propagation/r3/**"
+   ],
+   "acceptance": [
+    "R-1",
+    "R-2",
+    "R-3",
+    "R-4"
+   ],
+   "fallback": "partial reproduction with attribution",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "E2",
+   "title": "Lepton provider and extra sources (optional)",
+   "wave": 4,
+   "card": "§E2",
+   "deps": [
+    "E1",
+    "F1C"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "env-dragon2",
+    "compute"
+   ],
+   "optional": true,
+   "critical": false,
+   "files": [
+    "adapters/cr-propagation/adapter.json",
+    "adapters/cr-propagation/assets/dragon2_*",
+    "tests/adapters/test_cr_propagation.py",
+    "tests/adapters/fixtures/cr_propagation/e2l/**",
+    "tests/adapters/fixtures/cr_propagation/dragon2/**",
+    "skills/hep-theory/references/cosmic-ray-propagation.md"
+   ],
+   "acceptance": [
+    "E2-1",
+    "E2-2"
+   ],
+   "fallback": "optional: `unavailable` when DRAGON2 lepton propagation is absent (D11)",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "files_source": "2026-11-29 widened by the orchestrator (escalation 56, decisions.md addendum): one Tool-coverage sentence for dragon2-leptons (G2-1 test)"
+  },
+  {
+   "id": "P2",
+   "title": "p̄/p fit and dark-matter search",
+   "wave": 6,
+   "card": "§P2",
+   "deps": [
+    "P1",
+    "H2",
+    "N2",
+    "F1C",
+    "M1"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "env-usine",
+    "compute"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "skills/hep-statistics/scripts/propagation_fit.py",
+    "tests/skills/hep_statistics/**",
+    "adapters/cr-propagation/assets/emulator_*",
+    "examples/pbar-dm-search/**",
+    "tests/examples/test_pbar_dm_search.py",
+    "profiles/theory/cr-secondary-antiprotons/**",
+    "tests/adapters/fixtures/cr_propagation/p2/**",
+    "adapters/cr-propagation/assets/usine_*",
+    "adapters/cr-propagation/adapter.json",
+    "tests/adapters/test_adapter_missing_dependency.py",
+    "skills/hep-theory/references/cosmic-ray-propagation.md"
+   ],
+   "acceptance": [
+    "P2-1",
+    "P2-2",
+    "P2-3",
+    "P2-4",
+    "P2-5",
+    "P2-6"
+   ],
+   "fallback": "no energy basis from P1: the fallback branch of direct runs; a derived budget above 5000 runs (P2 and R2 together) is an escalation (`budget`): P2 `blocked` unless an early answer sets its cap (§0.6), which also returns R2 to `pending`",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "conditional_requires": [
+    {
+     "capability": "env-dragon2",
+     "condition": "P1's report records the DRAGON2 fallback"
+    }
+   ],
+   "note": "adapter.json is not P2's (§0.5); declaring provider emulator-pbar there is escalation 1 (rule-conflict); escalation 74 (2026-12-01): files widened to assets/usine_* and adapter.json (append-only entries) for usine 0.8.0 (2D DM halo sources, per-set XS_ANTINUC) and the emulator-pbar provider entry; escalation 77 (2026-12-02): test_adapter_missing_dependency.py (emulator_pbar ARGS entry) and cosmic-ray-propagation.md (one Tool-coverage sentence)"
+  },
+  {
+   "id": "T2",
+   "title": "Charge sign and polarity reversal",
+   "wave": 6,
+   "card": "§T2",
+   "deps": [
+    "T1",
+    "M1"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "compute"
+   ],
+   "optional": false,
+   "critical": false,
+   "files": [
+    "skills/hep-statistics/scripts/modulation_series_fit.py",
+    "tests/skills/hep_statistics/**",
+    "examples/modulation-series-fit/**",
+    "skills/hep-statistics/references/time-series-inference.md",
+    "skills/hep-theory/references/cosmic-ray-propagation.md"
+   ],
+   "acceptance": [
+    "T2-1",
+    "T2-2",
+    "T2-3",
+    "T2-4",
+    "T2-5"
+   ],
+   "fallback": "none",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "R2",
+   "title": "Reproduction target R2 (§R)",
+   "wave": 7,
+   "card": "§R",
+   "deps": [
+    "P2"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo",
+    "env-usine",
+    "compute"
+   ],
+   "optional": false,
+   "critical": true,
+   "files": [
+    "tests/adapters/fixtures/cr_propagation/r2/**",
+    "examples/pbar-r2-setup1/**",
+    "tests/examples/test_pbar_r2_setup1.py"
+   ],
+   "acceptance": [
+    "R-1",
+    "R-2",
+    "R-3",
+    "R-4"
+   ],
+   "fallback": "`unavailable` or partial with attribution",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived); files widened by escalation 114 (orchestrator, standing instruction, 2026-12-05)",
+   "conditional_requires": [
+    {
+     "capability": "env-dragon2",
+     "condition": "P1's report records the DRAGON2 fallback"
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "title": "Reproduction target R4 (§R)",
+   "wave": 7,
+   "card": "§R",
+   "deps": [
+    "T2",
+    "F1C"
+   ],
+   "soft_deps": [],
+   "requires": [
+    "repo"
+   ],
+   "optional": false,
+   "critical": false,
+   "files": [
+    "tests/adapters/fixtures/cr_propagation/r4/**",
+    "skills/hep-statistics/scripts/modulation_series_fit.py",
+    "tests/skills/hep_statistics/test_modulation_series_fit_t2.py"
+   ],
+   "acceptance": [
+    "R-1",
+    "R-2",
+    "R-3",
+    "R-4"
+   ],
+   "fallback": "partial reproduction with attribution",
+   "physics_review": true,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "files_source": "2026-11-29 widened by the orchestrator (escalation 53, decisions.md addendum): T2 merged; per-bin C90 stage 1 needed by the R4 card"
+  },
+  {
+   "id": "V1",
+   "title": "Capability map and routing",
+   "wave": 8,
+   "card": "§V1",
+   "deps": [],
+   "soft_deps": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "F1Cb"
+   ],
+   "requires": [
+    "repo"
+   ],
+   "optional": false,
+   "critical": false,
+   "files": [
+    "docs/capability-map.json",
+    "docs/capability-map.md",
+    "tests/routing/**",
+    "docs/routing-contract.md"
+   ],
+   "acceptance": [
+    "V1-1"
+   ],
+   "fallback": "no R track merged with a pass, or F1C-7 not met (F1Cb not merged): V1 `skipped` and reported at CP1, without waiting for answers",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+  },
+  {
+   "id": "RC",
+   "title": "Release candidate and CP1 report",
+   "wave": 9,
+   "card": "§0.11",
+   "deps": [],
+   "soft_deps": [
+    "P0",
+    "ENV",
+    "F1C",
+    "G2",
+    "G3",
+    "H1",
+    "G1",
+    "H2",
+    "P1",
+    "F1Cb",
+    "R1",
+    "M1",
+    "N1",
+    "E1",
+    "N2",
+    "T1",
+    "R3",
+    "E2",
+    "P2",
+    "T2",
+    "R2",
+    "R4",
+    "V1"
+   ],
+   "requires": [
+    "repo"
+   ],
+   "optional": false,
+   "critical": false,
+   "files": [
+    "docs/dev/cr-flux-fits/**",
+    "VALIDATION.md"
+   ],
+   "acceptance": [
+    "WF-3",
+    "WF-4",
+    "WF-5",
+    "WF-6",
+    "WF-7",
+    "WF-8",
+    "WF-9",
+    "WF-10",
+    "WF-11",
+    "WF-12",
+    "WF-13",
+    "WF-14",
+    "WF-15"
+   ],
+   "fallback": "none: stop and report",
+   "physics_review": false,
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "role": "orchestrator"
+  }
+ ]
+}

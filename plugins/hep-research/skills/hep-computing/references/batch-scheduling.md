@@ -95,6 +95,18 @@ which the allow-listed environment would otherwise drop): the name is recorded w
 example CERN's `myschedd bump`) cannot make the campaign's jobs look lost. Pick the schedd adaptively before
 submitting if your site offers it; the adapter never chooses one itself.
 
+`slurm.exclude_nodes` (optional) keeps a campaign's jobs off named nodes, for example one whose file-system client
+has been seen to fail: a list of at most 8 distinct node names (letters, digits and inner hyphens; no dots, brackets
+or commas, so no host-list expressions), rendered as one `#SBATCH --exclude=a,b` line when the list is non-empty.
+Name only nodes for which you have evidence of a fault, and tell the site's administrators; the adapter never adds a
+node itself. With `--partition-nodes FILE` (any command; a site file
+`{"format": "batch-partition-nodes/1", "partitions": {"<partition>": ["<node>", ...]}}` in your project, for example
+from `sinfo -h -N -p <partition> -o %N`), a name that is not a node of the campaign's partition is refused; a
+partition the file does not list is checked by the name pattern only. A configuration without the key renders,
+hashes and digests exactly as before the key existed (`tests/adapters/test_batch_slurm.py` pins this); with it, the
+configuration hash and, when the list is non-empty, the `plan_digest` change, so a campaign that adds it is a new
+freeze and a new approval request.
+
 ## Checking what a Slurm cluster can give you
 
 Before the user chooses `slurm.partition` and the resources, look at the cluster as it is now, with read-only
@@ -136,7 +148,7 @@ partition itself. The pitfalls below were each met on Slurm 24.05.1 ([NSTCCore](
 | Observing | accounting (`sacct`), else queue (`squeue`) plus the runner's meta files, marked `queue+outputs` | the job event log (survives the queue), confirmed with `condor_q` / `condor_history -json` |
 | Held jobs | `REQUEUE_HOLD` maps to held | event 012 with reason and code; never released by the plugin |
 | Exit status | `ExitCode` as `exit:signal` | terminated event: return value or signal |
-| Resources | `--cpus-per-task`, `--mem=<n>M`, `--time`, `--gpus`, `--tmp`, `--constraint`, `--gres` | `request_cpus`, `request_memory = <n>MB`, `request_disk = <n>MB`, `request_gpus`, `requirements`, `+Name = value` from `site_attributes` (the run-time limit lives here) |
+| Resources | `--cpus-per-task`, `--mem=<n>M`, `--time`, `--gpus`, `--tmp`, `--constraint`, `--gres`; `--exclude` from `slurm.exclude_nodes` | `request_cpus`, `request_memory = <n>MB`, `request_disk = <n>MB`, `request_gpus`, `requirements`, `+Name = value` from `site_attributes` (the run-time limit lives here) |
 | Scheduler instance | the cluster's controller | `-name <schedd>` on every call when `htcondor.schedd` is set, recorded per submission in `schedd.txt` |
 | Containers | run the container inside your command | `universe = container`, `container_image` |
 | Throttle | `%M` in the array range | `max_materialize` |
@@ -255,7 +267,7 @@ confirm it on a real run of the version you use before relying on it.
 | Fact used | Where | Status (2026-10-03) |
 |---|---|---|
 | `sbatch --parsable` prints `jobid[;cluster]` | Slurm submit | documented (job ID and cluster name, separated by a semicolon); observed on Slurm 24.05.1 (NSTCCore, 2026-10-10): the job ID alone on a single cluster |
-| `--array=A-B%M` (throttle `%M`), `--no-requeue`, `--output`/`--error` with `%A` and `%a`, `--partition`, `--account`, `--qos`, `--constraint`, `--gres`, `--time`, `--cpus-per-task`, `--mem=<n>M`, `--gpus`, `--tmp`, `--job-name`; `SLURM_ARRAY_TASK_ID` in the job | Slurm template | documented (`--mem` default unit MiB, suffix K/M/G/T); observed on Slurm 24.05.1 (NSTCCore, 2026-10-10): the rendered script with `--array=0-8%4`, `--no-requeue`, `--export=NONE`, `--partition`, `--account`, `--time`, `--cpus-per-task`, `--mem=200M` and `%A_%a` log names was accepted and ran; at most 4 tasks ran at once |
+| `--array=A-B%M` (throttle `%M`), `--no-requeue`, `--output`/`--error` with `%A` and `%a`, `--partition`, `--account`, `--qos`, `--constraint`, `--gres`, `--exclude=<node list>`, `--time`, `--cpus-per-task`, `--mem=<n>M`, `--gpus`, `--tmp`, `--job-name`; `SLURM_ARRAY_TASK_ID` in the job | Slurm template | documented (`--mem` default unit MiB, suffix K/M/G/T; `--exclude` takes a node name list, added after this check and not yet observed in a run); observed on Slurm 24.05.1 (NSTCCore, 2026-10-10): the rendered script with `--array=0-8%4`, `--no-requeue`, `--export=NONE`, `--partition`, `--account`, `--time`, `--cpus-per-task`, `--mem=200M` and `%A_%a` log names was accepted and ran; at most 4 tasks ran at once |
 | `sacct --duplicates --parsable2 --noheader --format=JobID,State,ExitCode,Elapsed,MaxRSS,NodeList,AllocCPUS,AllocTRES,DerivedExitCode` (a `COMPLETED 0:0` job row with a nonzero `DerivedExitCode`, a failed `srun` step, is `failed` with reason `derived-exit`; see the [site notes](batch-site-nstccore-slurm.md); 8-field output recorded earlier is still parsed); array tasks `<job>_<task>`; `.batch` step; `ExitCode` as `exit:signal`; Elapsed `[DD-[HH:]]MM:SS`; MaxRSS with an optional unit letter; State followed by `+` when truncated (for example who cancelled) | Slurm poll | documented; the parser accepts both `MM:SS` and `D-HH:MM:SS`; observed on Slurm 24.05.1 (NSTCCore, 2026-10-10): `<job>_<task>` and `.batch` rows, `0:0`, `00:00:05`, MaxRSS such as `18760K`, `CANCELLED by <uid>`; MaxRSS is sampled (`JobAcctGatherFrequency`), so a job shorter than the interval reports far below its peak; `AllocCPUS` 2 for a 1-CPU job on a V100 node, 1 on a CPU node (2026-10-11); `AllocTRES` `billing=2,cpu=2,gres/gpu=1,mem=8000M,node=1` for that 1-GPU job and no `gres/gpu` entry for the CPU job, empty while pending (typed `gres/gpu:<type>=N` entries repeat the count and are not added) |
 | Pending array ranges shown as `<job>_[a-b%m]` in sacct | Slurm poll | not stated (squeue documents a combined line "using a regular expression"); parsed if present |
 | State codes: the adapter maps PENDING, CONFIGURING, REQUEUED, REQUEUE_FED, RUNNING, COMPLETING, STAGE_OUT, RESIZING, SIGNALING, COMPLETED, FAILED, TIMEOUT, OUT_OF_MEMORY, CANCELLED, NODE_FAIL, BOOT_FAIL, PREEMPTED, REQUEUE_HOLD, SPECIAL_EXIT, RESV_DEL_HOLD, DEADLINE, REVOKED; SUSPENDED and STOPPED map to `unknown` (a person decides) | Slurm state map | documented (squeue 26.05 table); RESV_DEL_HOLD, SIGNALING, DEADLINE, REVOKED, SUSPENDED and STOPPED were added after this check |

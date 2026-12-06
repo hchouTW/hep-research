@@ -1,0 +1,70 @@
+{
+ "id": "theory:cr-positron-phenomenology",
+ "kind": "theory-domain",
+ "version": "0.1.0",
+ "scope": "Phenomenological description of the cosmic-ray positron flux at the top of the atmosphere: the diffuse-plus-source parametrization with an exponential cutoff of the source term and a built-in energy shift (closed form, six parameters, fit coordinate 1/E_s >= 0), its bin averages for fits on bin integrals through the hep-statistics covariance_fit.py plugin interface, its conventions and limits, and the start-point prediction the comparison gate checks before a fit. It is not a propagation model and is never modulated again.",
+ "exclusions": [
+  "Propagation, energy losses and source models (pulsars, dark matter): the parametrization describes, it does not explain",
+  "Any solar modulation model: the energy shift is part of the parametrization, never a cr-provider/1 modulation parameter",
+  "Fits and their statistics (owned by hep-statistics: covariance_fit.py); data records (owned by the experiment profile)",
+  "Electron flux, positron fraction and time-dependent fluxes"
+ ],
+ "compatible": {
+  "core": ">=1.0,<2.0",
+  "contracts": ">=3.0,<4.0"
+ },
+ "related_skills": [
+  "hep-theory",
+  "hep-statistics"
+ ],
+ "resources": {
+  "index": "index.md",
+  "conventions": "conventions.json",
+  "model": "models/positron-diffuse-source.md",
+  "derivation": "derivations/derivation-record.md",
+  "theory_spec": "derivations/theory-spec.json",
+  "predictions": "predictions/",
+  "benchmarks": "benchmarks/",
+  "evidence": "evidence/"
+ },
+ "vocabulary_namespaces": [
+  "eplus"
+ ],
+ "vocabulary_extensions": {
+  "conventions": [
+   "eplus:parametrization",
+   "eplus:bin_average",
+   "eplus:energy_shift"
+  ]
+ },
+ "adapters": {
+  "required": [],
+  "optional": []
+ },
+ "depends_on": [],
+ "evidence_namespace": "eplus",
+ "maintainer": "hchouTW",
+ "capabilities": [
+  {
+   "name": "closed-form-bin-averages",
+   "status": "demonstrated-on-synthetic-data",
+   "scope": "bin averages of the parametrization by 16-node Gauss-Legendre in ln E against adaptive quadrature to relative 1e-10 on the 74 published bins; limits 1/E_s = 0 and zero shift",
+   "tests": [
+    "tests/test_model.py"
+   ]
+  },
+  {
+   "name": "start-point-prediction",
+   "status": "demonstrated-on-synthetic-data",
+   "scope": "theory-spec and start-point prediction validate with contracts/validate.py and are current; the prediction is comparable with a bin-averaged energy-axis flux record through one declared level identification",
+   "tests": [
+    "tests/test_artifacts.py"
+   ]
+  },
+  {
+   "name": "covariance-fit-plugin",
+   "status": "documented",
+   "scope": "scripts/positron_model.py predict(theta, edges) is the plugin of covariance_fit.py fit --allow-plugin (model plugin, n_params 6, datasets with bins, bounds on inv_E_s_per_gev); the fit and the boundary-toy calibration belong to hep-statistics"
+  }
+ ]
+}

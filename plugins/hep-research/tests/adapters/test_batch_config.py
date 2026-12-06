@@ -160,5 +160,83 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(run().returncode, 2)
 
 
+def with_exclude(nodes, partition="synthetic-partition"):
+    c = copy.deepcopy(SLURM)
+    c["slurm"]["partition"] = partition
+    c["slurm"]["exclude_nodes"] = nodes
+    return c
+
+
+NODES = {"synthetic-partition": ["synthetic-wn01", "synthetic-wn02", "synthetic-wn30"]}
+
+
+class ExcludeNodesTests(unittest.TestCase):
+    """Escalation 92: slurm.exclude_nodes keeps a faulty node out of a campaign; declared, validated, optional."""
+
+    def test_valid_lists_pass(self):
+        for nodes in ([], ["synthetic-wn30"], ["synthetic-wn01", "synthetic-wn30"], [f"wn{i:02d}" for i in range(8)]):
+            with self.subTest(nodes=nodes):
+                self.assertEqual(codes(with_exclude(nodes)), [])
+
+    def test_bad_names_are_refused_one_by_one(self):
+        for bad in ("", "-wn30", "wn30-", "wn30.example.org", "wn[01-30]", "wn01,wn02", "wn 30", "wn30\n", "wn_30",
+                    "a" * 64, 30, None, ["wn30"]):
+            with self.subTest(name=bad):
+                self.assertEqual(codes(with_exclude(["synthetic-wn01", bad])), [("config.bad_value", "slurm.exclude_nodes[1]")])
+
+    def test_not_a_list_too_long_or_duplicated_is_refused(self):
+        self.assertEqual(codes(with_exclude("synthetic-wn30")), [("config.bad_value", "slurm.exclude_nodes")])
+        self.assertEqual(codes(with_exclude({"synthetic-wn30": 1})), [("config.bad_value", "slurm.exclude_nodes")])
+        self.assertEqual(codes(with_exclude([f"wn{i:02d}" for i in range(9)])), [("config.bad_value", "slurm.exclude_nodes")])
+        self.assertEqual(codes(with_exclude(["wn01", "wn02", "wn01"])), [("config.bad_value", "slurm.exclude_nodes[2]")])
+
+    def test_partition_nodes_restrict_names_when_the_partition_is_listed(self):
+        self.assertEqual(codes(with_exclude(["synthetic-wn30"]), partition_nodes=NODES), [])
+        self.assertEqual(codes(with_exclude(["synthetic-wn30", "other-wn07"]), partition_nodes=NODES),
+                         [("config.bad_value", "slurm.exclude_nodes[1]")])
+        # a partition the site file does not list: the pattern alone decides
+        self.assertEqual(codes(with_exclude(["other-wn07"], partition="unlisted-partition"), partition_nodes=NODES), [])
+        self.assertEqual(codes(with_exclude(["other.wn07"], partition="unlisted-partition"), partition_nodes=NODES),
+                         [("config.bad_value", "slurm.exclude_nodes[0]")])
+
+    def test_placeholder_only_in_the_example(self):
+        c = with_exclude("<nodes to keep the jobs off>")
+        self.assertEqual(codes(c), [("config.placeholder", "slurm.exclude_nodes")])
+        self.assertEqual(codes(c, example=True), [])
+
+    def test_partition_nodes_file_is_validated(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "nodes.json"
+            f.write_text(json.dumps({"format": "batch-partition-nodes/1", "partitions": NODES}))
+            self.assertEqual(bc.load_partition_nodes(f), NODES)
+            for bad in ({"partitions": NODES}, {"format": "batch-partition-nodes/1", "partitions": []},
+                        {"format": "batch-partition-nodes/1", "partitions": {"p": []}},
+                        {"format": "batch-partition-nodes/1", "partitions": {"p": ["a.b"]}},
+                        {"format": "batch-partition-nodes/1", "partitions": {"p": ["a", "a"]}},
+                        {"format": "batch-partition-nodes/1", "partitions": NODES, "extra": 1}):
+                f.write_text(json.dumps(bad))
+                with self.subTest(doc=bad), self.assertRaises(ValueError):
+                    bc.load_partition_nodes(f)
+
+    def test_cli_partition_nodes_refuses_a_node_outside_the_partition(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            nodes = Path(d) / "nodes.json"
+            nodes.write_text(json.dumps({"format": "batch-partition-nodes/1", "partitions": NODES}))
+            cfg = Path(d) / "batch.json"
+            run = lambda *a: subprocess.run([sys.executable, str(ADAPTER / "batch_campaign.py"), "check-config", "--config", str(cfg), *a],
+                                            capture_output=True, text=True, timeout=600)
+            cfg.write_text(json.dumps(with_exclude(["other-wn07"])))
+            self.assertEqual(run().returncode, 0)  # no site file: pattern only
+            p = run("--partition-nodes", str(nodes))
+            self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+            self.assertIn("slurm.exclude_nodes[0]", p.stdout)
+            cfg.write_text(json.dumps(with_exclude(["synthetic-wn30"])))
+            self.assertEqual(run("--partition-nodes", str(nodes)).returncode, 0)
+            nodes.write_text("{}")
+            self.assertEqual(run("--partition-nodes", str(nodes)).returncode, 2)  # a broken site file is a refusal
+
+
 if __name__ == "__main__":
     unittest.main()

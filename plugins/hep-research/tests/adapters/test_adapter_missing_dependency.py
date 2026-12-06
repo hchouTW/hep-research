@@ -28,6 +28,10 @@ ARGS = {
     "adapters/destriper/assets/destriper.py": (["check-product", "--product", "@TMP/product.json"], {}),
     "adapters/cr-propagation/assets/emulator_provider.py": (
         ["--request", "@TMP/request.json", "--response", "@TMP/response.json"], {}),
+    "adapters/cr-propagation/assets/emulator_pbar_model.py": (
+        ["train", "--coordinates", "@TMP/c.json", "--targets", "@TMP/t.json", "--background-design", "@TMP/d.json",
+         "--background-split", "@TMP/s.json", "--background-runs", "@TMP/r.json", "--out-model", "@TMP/m.json",
+         "--out-summary", "@TMP/o.json"], {}),
     "adapters/cr-propagation/assets/dragon2_to_prediction.py": (
         ["--txt", "@TMP/run.txt", "--numerator", "B", "--denominator", "C", "--edges", "1,2", "--out", "@TMP/out"], {}),
     "adapters/geant4/assets/g4sim_simcal_eval.py": (["evaluate", "--plan", "@TMP/plan.json", "--theta", "@TMP/t.json"], {}),

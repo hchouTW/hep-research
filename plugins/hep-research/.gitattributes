@@ -87,3 +87,9 @@
 /release-manifests/0.74.0.json -export-ignore
 /release-manifests/0.75.0.json -export-ignore
 /release-manifests/0.76.0.json -export-ignore
+# Developer-only campaign records (maintainer decision 2026-11-26, cr-flux-fits escalation 26: "export-ignore docs/dev/**"):
+# every path under docs/dev/ stays in git but leaves the uploaded zip. Main's whole-folder rule above (/docs/dev export-ignore)
+# already covers it; the line is kept so the campaign's rule stays explicit. The files under docs/dev/ that shipped references
+# linked to were moved out of docs/dev/ on main, so no docs/dev/ path is unset here; tools/check_packaging.py still fails when
+# a shipped file references a docs/dev/ path that does not resolve inside the zip.
+/docs/dev/** export-ignore

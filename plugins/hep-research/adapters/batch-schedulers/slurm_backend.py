@@ -1,7 +1,7 @@
 """Slurm backend: one job array per submission, accounting-based polling, no scheduler-side requeue.
 
 prepare  renders assets/slurm-array.sbatch.template: --array=0-(n-1)[%throttle], --no-requeue, resources and site
-         keys only from the configuration; the job runs the campaign's runner with the array index, which the
+         keys only from the configuration (slurm.exclude_nodes as one --exclude=a,b line, only when non-empty); the job runs the campaign's runner with the array index, which the
          runner maps to a chunk through the submission map (map.json) written with the script.
 submit   preflight: scontrol show config gives MaxArraySize; an array whose largest index is MaxArraySize or more is
          refused before sbatch (slurm.array.too_large, attempts not-submitted). Without a readable value (no scontrol
@@ -115,6 +115,8 @@ class SlurmExecutor(Executor):
         for key, opt in (("account", "account"), ("qos", "qos"), ("constraint", "constraint"), ("gres", "gres")):
             if key in site:
                 lines.append(f"#SBATCH --{opt}={site[key]}")
+        if site.get("exclude_nodes"):  # absent or empty: no line, so the job file is the one rendered before the key existed
+            lines.append(f"#SBATCH --exclude={','.join(site['exclude_nodes'])}")
         lines.append(f"#SBATCH --time={res['time_limit']}")
         if "cpus" in res:
             lines.append(f"#SBATCH --cpus-per-task={res['cpus']}")

@@ -1,0 +1,19 @@
+{
+ "label": "External benchmark of the Korsmeier, Donato and Di Mauro 2018 Param. II-B set (crpb:S01; models/xs-korsmeier2018-IIB.json): the profile's closed form against an independent tabulation of the same parametrization, USINE V3.5's inputs/XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat (header: 'REF: Korsmeier, Donato and Di Mauro PRD 97 103019 (2018), Parameterization II-B (Winkler(2016))', crpb:S08), read in place from HEP_USINE_DATA (GPL-2.0, never copied). Tolerance and point set committed before the comparison was run (R9, cr-flux-fits P1-4).",
+ "illustrative": false,
+ "set": "models/xs-korsmeier2018-IIB.json",
+ "reference": {"file": "XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat", "sha256": "to be recorded from the file read (the benchmark result carries it)",
+               "format": "USINE production table: 'dsigma mb/GeV, targets H,He'; projectile grid E_k/n 1-1e7 GeV/n, 211 nodes; fragment grid 0.1-1e4 GeV, 151 nodes; loop order 2 (fragment energy first); one block per reaction 'A -> 1H-bar', two columns (targets H, He)"},
+ "parameters": "the table header's own values, which differ from the paper's in Delta_IS and Delta_Lambda: C1-C6 and D1, D2 as printed in the header (equal to the paper's Table II and Table IV B values to their rounding); C1_IS = 0.33 taken as a constant Delta_IS (the header lists no energy-dependence parameter for it); Delta_Lambda = C0_lambda (C1_lambda + C2_lambda / (1 + (C3/s)^C4_lambda)) with sqrt(C3) = 153 GeV and C4_lambda = 1.0 from the header",
+ "channels": ["1H on H", "1H on He", "4He on H", "4He on He"],
+ "points": {
+  "projectile_nodes": "every 10th node of the projectile grid (1/3 dex) with 10 <= E_k/n <= 1e5 GeV/n",
+  "fragment_nodes": "every 10th node of the fragment grid (1/3 dex)",
+  "kept": "entries with table value >= 1e-3 times the largest value of the same projectile node and channel"
+ },
+ "tolerance": {
+  "rule": "|computed / table - 1| <= 0.05 at a point",
+  "pass": "the set counts for P1-1 when at least 80% of the points pass and every miss is attributed with a bound (P1-4)",
+  "justification": "both sides evaluate one closed form at the same nodes, so no interpolation enters; differences come from conventions the table does not state (masses, the x_F frame of the nuclear factor, the interpolation of F_pro, the angular quadrature), each expected below 1-2%. If the constant reading of C1_IS is wrong, the misses grow with sqrt(s) and are attributed with the bound |0.33 - Delta_IS(s)| / (2 + Delta_IS + 2 Delta_Lambda)"
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "note": "SYNTHETIC period labels for the period grammar of core/provider/periods.py (cr-flux-fits plan r15, work package G3, criterion G3-5). 'admitted': labels of the admitted forms, among them the label in use at 0.66.1 (2011_2016, USINE's phi_2011_2016_gv) and the renamed test labels (p1, p2 for synthetic configurations); 'refused': labels the grammar refuses on every path (provider, fit-side, spline). The time-series fit's spline mode (modulation_series_fit.py, work package T1) runs the same negative cases.",
+ "admitted": ["2011_2016", "2013", "br2426", "br2506", "2011_05_to_2016_05", "2013_01_01_to_2013_06_30", "2012_11_to_2013_02_15"],
+ "admitted_synthetic_only": ["p1", "p2", "p17"],
+ "refused": ["2013_pos", "2013pos", "2013_plus", "2013_neg", "pos_2013", "2016_2011", "2013_13_to_2014_01", "2014_01_to_2013_12", "2013_02_32_to_2013_03", "br242", "br24260", "p0", "p", "q", "a", "synthetic_period", "2011_2016_pos", ""],
+ "renamed_in_g3": {"phi_p_gv": "phi_p1_gv", "phi_q_gv": "phi_p2_gv", "phi_synthetic_period_gv": "phi_p1_gv", "phi_synthetic_a_gv": "phi_p1_gv", "phi_synthetic_b_gv": "phi_p2_gv"}
+}

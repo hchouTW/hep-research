@@ -1,0 +1,595 @@
+{
+ "contract_version": "1.0.0",
+ "tool_id": "solar-modulation-models",
+ "entry": "skills/hep-measurement/scripts/solar_modulation_models.py",
+ "operations": [
+  {
+   "operation_id": "modulate",
+   "summary": "Solar modulation of one isotope (its Z, A, mass and charge_sign) by one model of the library, at one or more TOA points: the model gives an effective potential phi_eff at each TOA point, and the force field of solar_modulation_force_field.py (called, not rewritten) maps the LIS (power law or table) to the TOA flux at phi_eff. Models: force-field; energy-dependent-ff (Corti et al. 2016, ApJ 829, 8, Sec. 3, Eq. 7); cholis2016 (Cholis, Hooper and Linden 2016, PRD 93, 043016, Eq. 12; charge_dependent, needs charge_sign, polarity, b_tot_nt, tilt_deg and rigidity_side, toa or lis); cholis2016-per-period (the same dependence with free per-period amplitudes; charge_dependent). Each reduces to the force field (energy-dependent-ff with phi_low = phi_high; the Cholis forms with qA > 0 or a zero drift term). Called per isotope as a subprocess by propagation_fit.py's fit-side modulation (cr-flux-fits M1); never applied to a ratio. One energy: the force-field script's fields plus model, parameters, model_inputs, phi_effective_gv (and, charge-dependent, rigidity_toa_gv, rigidity_side, rigidity_read_gv, qa_negative and the note below-R0; energy-dependent-ff for a species other than the proton: the note outside-validated-species); several: one such object per point under points. Kuhlen and Mertsch 2019: optional in M1, not implemented",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--param",
+      "input": "param"
+     },
+     {
+      "flag": "--energy",
+      "input": "energy"
+     },
+     {
+      "flag": "--energy-kind",
+      "input": "energy_kind"
+     },
+     {
+      "flag": "--mass",
+      "input": "mass"
+     },
+     {
+      "flag": "--charge",
+      "input": "charge"
+     },
+     {
+      "flag": "--mass-number",
+      "input": "mass_number"
+     },
+     {
+      "flag": "--charge-sign",
+      "input": "charge_sign"
+     },
+     {
+      "flag": "--polarity",
+      "input": "polarity"
+     },
+     {
+      "flag": "--field-strength",
+      "input": "b_tot_nt"
+     },
+     {
+      "flag": "--tilt-deg",
+      "input": "tilt_deg"
+     },
+     {
+      "flag": "--rigidity-side",
+      "input": "rigidity_side"
+     },
+     {
+      "flag": "--lis-normalization",
+      "input": "lis_normalization"
+     },
+     {
+      "flag": "--lis-index",
+      "input": "lis_index"
+     },
+     {
+      "flag": "--lis-table",
+      "input": "lis_table"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "force-field, energy-dependent-ff (Corti et al. 2016 Eq. 7, T_L = 0.125 GeV and T_H = 4.65 GeV fixed), cholis2016 (Cholis et al. 2016 Eq. 12) or cholis2016-per-period; each declares charge_dependent (models operation); Kuhlen and Mertsch 2019 is optional in M1 and not implemented"
+    },
+    {
+     "name": "param",
+     "kind": "modulation_potential",
+     "unit": "GV",
+     "required": false,
+     "constraint": "NAME=VALUE, repeated; exactly the model's parameters, all required: force-field phi_gv; energy-dependent-ff low_energy_phi_gv, high_energy_phi_gv; cholis2016 phi0_gv, phi1_gv, R0_mod_gv; cholis2016-per-period phi_gv, drift_gv, R0_mod_gv; finite, potentials >= 0, R0_mod_gv > 0"
+    },
+    {
+     "name": "energy",
+     "kind": "energy",
+     "unit": "{E}",
+     "required": true,
+     "constraint": "one or more finite values > 0: the TOA value(s) of the energy variable chosen by energy_kind ({E} = GeV, GeV/n or GV)"
+    },
+    {
+     "name": "energy_kind",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "Ek_total (GeV), Ek_per_nucleon (GeV/n, needs mass_number) or rigidity (GV); fluxes are per unit of this variable",
+     "default": "Ek_total"
+    },
+    {
+     "name": "mass",
+     "kind": "mass",
+     "unit": "GeV",
+     "required": true,
+     "constraint": "finite, > 0; rest mass of the whole nucleus (isotope)"
+    },
+    {
+     "name": "charge",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "absolute charge |Z| of the isotope, a positive integer"
+    },
+    {
+     "name": "mass_number",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "isotope mass number A, a positive integer >= charge; needed for Ek_per_nucleon"
+    },
+    {
+     "name": "charge_sign",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "pos or neg, the sign of the particle's charge q; required by a charge_dependent model, refused by the others"
+    },
+    {
+     "name": "polarity",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "pos or neg, the sign of the heliospheric field polarity A; H(-qA) = 1 when charge_sign and polarity differ; required by a charge_dependent model"
+    },
+    {
+     "name": "b_tot_nt",
+     "kind": "magnetic_field",
+     "unit": "nT",
+     "required": false,
+     "constraint": "(cholis2016) finite, in [0.5, 50] nT (a value in T or G is refused): |B_tot| at Earth for the period, for example one Bartels-rotation average from the inputs operation"
+    },
+    {
+     "name": "tilt_deg",
+     "kind": "angle",
+     "unit": "deg",
+     "required": false,
+     "constraint": "(cholis2016) finite, in [0, 90]: the current-sheet tilt angle alpha; alpha/(pi/2) = tilt_deg/90"
+    },
+    {
+     "name": "rigidity_side",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toa or lis; required by the Cholis models, refused by the others: where R and beta of Eq. (12) are read. The paper does not say, and Table II cannot distinguish the two readings (it does support beta of the proton mass), so they are modulation-model alternatives (P25). lis solves T_LIS = T + |Z| Phi(R(T_LIS)) (unique root). Echoed per point"
+    },
+    {
+     "name": "lis_normalization",
+     "kind": "differential_flux",
+     "unit": "{F}",
+     "required": false,
+     "constraint": "(power law) finite, > 0: A in J_LIS(x) = A x^-gamma, x in energy_kind units; with lis_index, not with lis_table"
+    },
+    {
+     "name": "lis_index",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "(power law) finite: gamma"
+    },
+    {
+     "name": "lis_table",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON {\"variable\": <energy_kind>, \"points\": [[x, flux], ...]} with at least two distinct x, log-log interpolated, no extrapolation; not with the power-law inputs"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "one of the core artifact_statuses; echoed as status",
+     "default": "unvalidated"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "status",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "method",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "model",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "charge_dependent",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "parameters",
+     "kind": "modulation_potential",
+     "unit": "GV"
+    },
+    {
+     "name": "model_inputs",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "energy_kind",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "energy_toa",
+     "kind": "energy",
+     "unit": "{E}"
+    },
+    {
+     "name": "energy_lis",
+     "kind": "energy",
+     "unit": "{E}"
+    },
+    {
+     "name": "kinetic_energy_toa_gev",
+     "kind": "energy",
+     "unit": "GeV"
+    },
+    {
+     "name": "kinetic_energy_lis_gev",
+     "kind": "energy",
+     "unit": "GeV"
+    },
+    {
+     "name": "jacobian",
+     "kind": "factor",
+     "unit": "1"
+    },
+    {
+     "name": "flux_factor",
+     "kind": "factor",
+     "unit": "1"
+    },
+    {
+     "name": "flux_lis",
+     "kind": "differential_flux",
+     "unit": "{F}"
+    },
+    {
+     "name": "flux_toa",
+     "kind": "differential_flux",
+     "unit": "{F}"
+    },
+    {
+     "name": "phi_gv",
+     "kind": "modulation_potential",
+     "unit": "GV"
+    },
+    {
+     "name": "phi_effective_gv",
+     "kind": "modulation_potential",
+     "unit": "GV"
+    },
+    {
+     "name": "rigidity_toa_gv",
+     "kind": "rigidity",
+     "unit": "GV"
+    },
+    {
+     "name": "rigidity_side",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "rigidity_read_gv",
+     "kind": "rigidity",
+     "unit": "GV"
+    },
+    {
+     "name": "qa_negative",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "note",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "points",
+     "kind": "label",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "an unexpected internal error (not reached for valid or invalid input): a traceback on stderr, nothing on stdout"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed, non-finite or out of range (an unknown model, a missing or unknown parameter, a charge-dependent model without charge_sign or polarity, an input the model does not take, a LIS table that is unreadable or would be extrapolated, a non-finite result); one JSON object with status failed and error_kind invalid-input on stdout, the usage on stderr"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   }
+  },
+  {
+   "operation_id": "inputs",
+   "summary": "Heliospheric inputs of cholis2016 per Bartels rotation: the daily tilt-angle and field series averaged over one rotation shifted earlier by one whole-day lag helio_lag_days, through skills/hep-theory/scripts/bartels_rotation.py average (run as a process), with the coverage of each; output heliosphere {br<NNNN>: {b_tot_nt, tilt_deg, polarity}} in the form propagation_fit.py reads as modulation.heliosphere. The polarity is given, never inferred. One (B, alpha) per rotation is shared by both charge signs; the paper's sign-dependent windows (3 months before the data for qA > 0, 3-12 months for qA < 0, Cholis et al. Sec. IV) are not implemented, so a p-bar/p use is an approximation",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--tilt-series",
+      "input": "tilt_series"
+     },
+     {
+      "flag": "--tilt-column",
+      "input": "tilt_column"
+     },
+     {
+      "flag": "--field-series",
+      "input": "field_series"
+     },
+     {
+      "flag": "--field-column",
+      "input": "field_column"
+     },
+     {
+      "flag": "--date-column",
+      "input": "date_column"
+     },
+     {
+      "flag": "--rotation",
+      "input": "rotation"
+     },
+     {
+      "flag": "--range",
+      "input": "range"
+     },
+     {
+      "flag": "--helio-lag-days",
+      "input": "helio_lag_days"
+     },
+     {
+      "flag": "--min-coverage",
+      "input": "min_coverage"
+     },
+     {
+      "flag": "--polarity",
+      "input": "polarity"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "tilt_series",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "daily CSV with a header and ISO dates: the current-sheet tilt angle (degrees), read by bartels_rotation.py average"
+    },
+    {
+     "name": "tilt_column",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "column of the tilt angle in tilt_series"
+    },
+    {
+     "name": "field_series",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "daily CSV with a header and ISO dates: |B_tot| at Earth (nT)"
+    },
+    {
+     "name": "field_column",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "column of the field strength in field_series"
+    },
+    {
+     "name": "date_column",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "date column (YYYY-MM-DD, UT days) of both series"
+    },
+    {
+     "name": "rotation",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "Bartels rotation numbers; exactly one of rotation and range"
+    },
+    {
+     "name": "range",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "first and last Bartels rotation, inclusive"
+    },
+    {
+     "name": "helio_lag_days",
+     "kind": "time",
+     "unit": "day",
+     "required": true,
+     "constraint": "a whole number of days (a fractional value is refused): each rotation's window is shifted earlier by this lag (model parameter helio_lag_days, no default)"
+    },
+    {
+     "name": "min_coverage",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "fraction in [0, 1]: a rotation below it makes the output incomplete (exit 3); no default"
+    },
+    {
+     "name": "polarity",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "pos or neg: the polarity A of the epoch the rotations lie in (one epoch per call, P18)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "one of the core artifact_statuses; echoed as status",
+     "default": "unvalidated"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "status",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "method",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "inputs",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "heliosphere",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "coverage",
+     "kind": "factor",
+     "unit": "1"
+    },
+    {
+     "name": "complete",
+     "kind": "label",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "an unexpected internal error (not reached for valid or invalid input): a traceback on stderr, nothing on stdout"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing or malformed, a series is unreadable, or bartels_rotation.py refuses the input; one JSON object with status failed and error_kind invalid-input on stdout"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a rotation's coverage is below min_coverage: the output is written with status incomplete and complete false"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": true
+   }
+  },
+  {
+   "operation_id": "models",
+   "summary": "The model declarations: each model's parameters with their units, the inputs it needs, charge_dependent, fixed constants, source and equation",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--status",
+      "input": "status"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "one of the core artifact_statuses; echoed as status",
+     "default": "unvalidated"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "status",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "method",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "models",
+     "kind": "label",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "an unexpected internal error (not reached for valid or invalid input): a traceback on stderr, nothing on stdout"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an unknown argument; one JSON object with status failed and error_kind invalid-input on stdout"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   }
+  }
+ ]
+}

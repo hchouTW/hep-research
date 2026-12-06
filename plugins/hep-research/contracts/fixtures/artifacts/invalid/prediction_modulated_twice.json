@@ -60,8 +60,8 @@
   },
   "parameter_point": {
    "p": 1,
-   "phi_synthetic_a_gv": 0.5,
-   "phi_synthetic_b_gv": 0.6
+   "phi_p1_gv": 0.5,
+   "phi_p2_gv": 0.6
   },
   "representation": "numerical",
   "values": {

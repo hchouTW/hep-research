@@ -1,0 +1,36 @@
+{
+ "digests": {
+  "bc-default-transport": {
+   "files": {
+    "norm_points.dat": "6e882bf9d33839dc463f8d583ae16f8f7c6f7bfd2e18ccefbb91621cea93e717",
+    "usine.init.par": "3706cd97defe7c98adf99cf71d2da7e66337e8dc55848dbcb70c7f81a92c6b50",
+    "xs_inelastic.dat": "8bfbfaa50ab00fb72a8a4c59145d79ecbb71ef6a2fc96758f796eb2793f5d271",
+    "xs_production.dat": "d1d1e7e7dfeba821f04e5d55f2a50438d843fd8ec65661a85f29d0d39fc20aa5"
+   },
+   "record": "15719059f4714073c7e87b7f27932077b111f63082d75d77b4d5ecbc65368923",
+   "translation": "ff16db92e7e483b1da6aa05381e8dc7021c721211754d86fe36ac894e0eb614b"
+  },
+  "pbar-1d-default": {
+   "files": {
+    "usine.init.par": "adc874328de1170e8a80654a4dab147a2f664054f8392472b047909495ea4afc"
+   },
+   "record": "24e183cd2142d2bb867b8fbf7c02abff2b616d90981076f93ed697bde9563af5",
+   "translation": "32a65125d8a940b18ca76d8b9cd999bc93621052a20b6caea875c68fd17e3a0e"
+  },
+  "pbar-1d-raised": {
+   "files": {
+    "usine.init.par": "9103e5f962afb33baaf4081c59cff3617b9d13c29d3301c28e5776f968412c7d"
+   },
+   "record": "65d010049bd53c78139c61e3291de1c156db5a682f809c677cd24f9c2af4f91d",
+   "translation": "1c8ff9db03483b3aab75c99243a3ca7029358550bf9caa0166c7b557dae7de3e"
+  },
+  "pbar-2d-raised": {
+   "files": {
+    "usine.init.par": "f99fae0aabf4eb0012a81cb2146a9d942255a2f817da001691436bc4003a43b2"
+   },
+   "record": "b8a754dce1312c6ac9fcd5133c5d8d598688c5f583f46870b2524250f4bac9ff",
+   "translation": "4432ec9926c812346ceb8c125823b7222b2c9c71d20cce63df05ac6acef51b66"
+  }
+ },
+ "format": "p2-no-dm-identity/1"
+}

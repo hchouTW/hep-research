@@ -20,6 +20,8 @@ asserts what is established (see the class docstrings), never a widened toleranc
 correction, not a tolerance change): DRAGON2's columns are per total kinetic energy, and the converter now multiplies
 each by its mass number A; C1 and C3 were recomputed on the same runs.
 """
+import contextlib
+import io
 import json
 import math
 import os
@@ -809,8 +811,11 @@ PROVIDER = ADAPTER / "assets" / "dragon2_provider.py"
 PROVIDER_REQUEST = {
     "protocol": "cr-provider/1", "provider": "dragon2", "provider_version": dragon2_provider.declaration()["version"],
     "points": [{"D0_cm2_s": 3.0e28, "delta": 0.5, "L_kpc": 4.0}],
-    "observables": [{"id": "B/C", "axis": "ekn", "unit": "GeV/n", "bins": [[10.0, 31.6227766017], [31.6227766017, 100.0]]}],
-    "want": ["lis"], "seed": None}
+    "observables": [{"id": "B/C", "axis": "ekn", "unit": "GeV/n", "bins": [[10.0, 31.6227766017], [31.6227766017, 100.0]]},
+                    # cr-flux-fits N2 (dragon2 0.4.0, N2-6): the primary fluxes and isotopic-lis enter PRV-1 and PRV-2
+                    {"id": "C", "axis": "rigidity", "unit": "GV", "bins": [[20.0, 50.0], [50.0, 200.0]]},
+                    {"id": "O", "axis": "ekn", "unit": "GeV/n", "bins": [[10.0, 31.6227766017]]}],
+    "want": ["lis", "isotopic-lis"], "seed": None}
 
 
 def live_dragon2_reason():
@@ -852,8 +857,9 @@ class Dragon2ProviderOffline(unittest.TestCase):
     def test_declaration_and_ranges(self):
         decl = dragon2_provider.declaration()
         self.assertEqual(decl["id"], "dragon2")
-        self.assertEqual(decl["version"], json.loads((ADAPTER / "adapter.json").read_text())["version"])
-        self.assertEqual(set(decl["observables"]), set(dragon2_provider.OBSERVABLES))
+        own = next(d for d in json.loads((ADAPTER / "adapter.json").read_text())["provider"] if d["id"] == "dragon2")
+        self.assertEqual(decl["version"], own["version"])   # the provider's own version (L2-2)
+        self.assertEqual(set(decl["observables"]), set(dragon2_provider.OBSERVABLES) | set(dragon2_provider.FLUXES))
         self.assertEqual(set(decl["domain"]), set(dragon2_provider.POINT_TARGETS))
         zr, er = dragon2_provider.run_ranges([{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 1000.0]]},
                                               {"id": "10Be/9Be", "axis": "ekn", "unit": "GeV/n", "bins": [[0.05, 10.0]]}])
@@ -916,6 +922,44 @@ class LiveDragon2(unittest.TestCase):
             self.assertEqual([f.code for f in validate_artifact(json.loads((Path(td) / "X1.run.json").read_text())).errors], [])
             shutil.rmtree(out, ignore_errors=True)
 
+    def test_n2_isotopic_lis_sums_to_the_element_outputs(self):
+        """N2-6, live (dragon2 0.4.0): one DRAGON2 run through the provider entrypoint with want lis and isotopic-lis
+        (B/C on both axes, the C and O fluxes); the response passes the core checks, and the per-isotope LIS summed
+        into elements equals the provider's element outputs within relative 1e-6 (tolerance committed before the run,
+        N2-6). One DRAGON2 run."""
+        from core.provider.protocol import check_response
+        request = json.loads(json.dumps(PROVIDER_REQUEST))
+        request["observables"].insert(1, {"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[5.0, 20.0],
+                                                                                                   [20.0, 100.0]]})
+        with tempfile.TemporaryDirectory() as td:
+            req, resp = Path(td) / "req.json", Path(td) / "resp.json"
+            req.write_text(json.dumps(request))
+            proc = subprocess.run([sys.executable, str(PROVIDER), "--request", str(req), "--response", str(resp)],
+                                  capture_output=True, text=True, timeout=3600)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            doc = json.loads(resp.read_text())
+        self.assertEqual(check_response(doc, request), [])
+        res = doc["results"][0]
+        block = res["isotopic_lis"]
+        for pred, obs, term in zip(res["predictions"], request["observables"], block["observables"]):
+            edges = pred["values"]["edges"]
+            energies = block["isotopes"][term["numerator"][0]]["ekn"]
+            cols = {f"NUC_{1000 * t['charge'] + t['mass_number']}": [f / t["mass_number"] for f in t["flux"]]
+                    for t in block["isotopes"].values()}
+            col = {n: f"NUC_{1000 * block['isotopes'][n]['charge'] + block['isotopes'][n]['mass_number']}"
+                   for n in block["isotopes"]}
+            num = conv.isotope_bin_integrals(energies, cols, [col[n] for n in term["numerator"]], edges, obs["axis"])
+            if term["denominator"]:
+                den = conv.isotope_bin_integrals(energies, cols, [col[n] for n in term["denominator"]], edges,
+                                                 obs["axis"])
+                summed = [a / b for a, b in zip(num, den)]
+            else:
+                summed = [v / (b - a) for v, a, b in zip(num, edges, edges[1:])]
+            with self.subTest(observable=obs["id"], axis=obs["axis"]):
+                self.assertTrue(all(abs(x / y - 1.0) <= 1e-6 for x, y in zip(summed, pred["values"]["values"])),
+                                (summed, pred["values"]["values"]))
+                self.assertTrue(all(v > 0 for v in pred["values"]["values"]))
+
 
 # ------------------------------------------------------------------ B1 (cr-propagation r4): USINE tool and provider
 
@@ -950,6 +994,15 @@ def implicit_spectrum_variable(transport: dict) -> dict:
     for item in out["sources"]["injection"]:
         if item.get("spectrum_variable") == usine_translate.DEFAULT_SPECTRUM_VARIABLE:
             del item["spectrum_variable"]
+    return out
+
+
+def explicit_spectrum_variable(transport: dict) -> dict:
+    """A copy of transport whose injection items without spectrum_variable state the translator's former default
+    (kinetic_energy_per_nucleon): the form usine 0.7.0 needs (cr-flux-fits N2 step 0)."""
+    out = json.loads(json.dumps(transport))
+    for item in out["sources"]["injection"]:
+        item.setdefault("spectrum_variable", usine_translate.DEFAULT_SPECTRUM_VARIABLE)
     return out
 
 
@@ -1224,17 +1277,24 @@ class UsineProviderOffline(unittest.TestCase):
                 self.assertEqual({i.get("spectrum_variable") for i in inj}, {"kinetic_energy_per_nucleon"})
                 t = usine_translate.translate(s["transport"], name, s["ekn_range_gev"])
                 self.assertFalse([x for x in t["substitutes"] if "spectrum_variable =" in x], t["substitutes"])
-                self.assertEqual(usine_rendered(s["transport"], s["ekn_range_gev"]),
-                                 usine_rendered(implicit_spectrum_variable(s["transport"]), s["ekn_range_gev"]))
+                # usine 0.7.0 (cr-flux-fits N2 step 0): the implicit form, translated before as this default, is refused
+                with self.assertRaisesRegex(usine_translate.SpecError, "spectrum_variable"):
+                    usine_rendered(implicit_spectrum_variable(s["transport"]), s["ekn_range_gev"])
 
     def test_defaults_and_declaration(self):
         self.assertEqual(usine_provider.DEFAULT_TRANSPORT, usine_spec("d1-isotopic")["transport"])
         decl = usine_provider.declaration()
         self.assertEqual(decl["id"], "usine")
-        self.assertEqual(decl["version"], json.loads((ADAPTER / "adapter.json").read_text())["version"])
-        self.assertEqual(set(decl["observables"]), set(usine_reader.OBSERVABLES))
-        read = set(usine_provider.POINT_TARGETS) | set(usine_provider.LOW_BREAK_TARGETS)
-        patterned = {n for n in decl["domain"] if usine_provider.PHI_NAME.fullmatch(n) or usine_provider.XS_NAME.fullmatch(n)}
+        adapter = json.loads((ADAPTER / "adapter.json").read_text())
+        # the usine entry's own version (L2-2; 0.4.0 since cr-flux-fits G3, 0.5.0 P1, 0.6.0 F1C; the adapter keeps its own)
+        self.assertEqual(decl["version"], next(d for d in adapter["provider"] if d["id"] == "usine")
+                         .get("version", adapter["version"]))
+        self.assertEqual(set(decl["observables"]), set(usine_reader.OBSERVABLES) | set(usine_reader.FLUXES))
+        read = (set(usine_provider.POINT_TARGETS) | set(usine_provider.LOW_BREAK_TARGETS)
+                | set(usine_provider.NUMERICS_PARAMETERS)   # 0.6.0: declared numerical settings (F1C-R15)
+                | set(usine_provider.INJ_BREAK_TARGETS))   # 0.7.0: the injection break (N2 step 2)
+        patterned = {n for n in decl["domain"] if usine_provider.PHI_NAME.fullmatch(n) or usine_provider.XS_NAME.fullmatch(n)
+                     or usine_provider.ABUND_NAME.fullmatch(n) or usine_provider.GAMMA_INJ_NAME.fullmatch(n)}
         self.assertEqual(set(decl["domain"]), read | patterned)
         self.assertTrue(read <= set(decl["domain"]))
         lo, hi = usine_provider.ekn_range(USINE_REQUEST["observables"], ["9Be", "10Be", "10B", "11B", "12C"])
@@ -1268,7 +1328,9 @@ class UsineProviderOffline(unittest.TestCase):
             fake.parent.mkdir()
             fake.write_text(FAKE_USINE.format(python=sys.executable, src=str(USINE_FIX / "outputs" / "d1-isotopic")))
             fake.chmod(0o755)
-            env = dict(os.environ, HEP_USINE_BIN=str(fake), HEP_USINE_DATA=td, PYTHONDONTWRITEBYTECODE="1")
+            # the replayed folder holds the recorded tables only (no plot macros): the 6-digit reading (F1C)
+            env = dict(os.environ, HEP_USINE_BIN=str(fake), HEP_USINE_DATA=td, PYTHONDONTWRITEBYTECODE="1",
+                       HEP_USINE_READ="table")
             env.pop("HEP_USINE_RUN_DIR", None)
             proc, doc = self._call(USINE_REQUEST, env)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
@@ -1298,6 +1360,57 @@ class UsineProviderConformance(ProviderConformance, unittest.TestCase):
     def unavailable_reason(self):
         return live_usine_reason()
 
+    def test_n2_primary_fluxes_pass_the_provider_conformance_checks(self):
+        """cr-flux-fits N2-1 (usine 0.7.0): C1's conformance checks on a request for the primary fluxes p, He, C and O
+        beside B/C, with want lis and isotopic-lis. PRV-1: every check of core/provider/conformance.py passes and
+        every response follows the schema; PRV-2: the single shot equals serve. The primaries need USINE's own cross
+        sections, so the request carries B1X's transport (USINE's inputs read in place) at its own point; every
+        response with predictions holds all four fluxes. Criteria committed before the run (R9). About six USINE
+        runs."""
+        from contracts.schema import validate
+        from core.provider.conformance import run_conformance
+        from tests.core.provider_conformance import vocabulary, write_registry
+        reason = self.unavailable_reason()
+        if reason:
+            self.skipTest(reason)
+        request = usine_primary_request()
+        rep = validate(request, {"$ref": "cr_provider.json#/$defs/request"}, Vocabulary())
+        self.assertTrue(rep.ok, [f.as_dict() for f in rep.errors])
+        with tempfile.TemporaryDirectory() as workdir:
+            registry = write_registry(Path(workdir))
+            report = run_conformance(registry, self.PROVIDER_ID, request, None, self.TIMEOUT_S)
+        failed = [c for c in report["checks"] if not c["passed"]]
+        self.assertEqual(failed, [], json.dumps(failed, indent=1))
+        self.assertEqual(report["status"], "pass")
+        checks = {c["id"]: c for c in report["checks"]}
+        self.assertIn("prv-2", checks)
+        self.assertTrue(checks["prv-2"]["passed"], checks["prv-2"]["detail"])
+        vocab = vocabulary(self.VOCAB_PROFILES)
+        self.assertTrue(report["responses"])
+        for name, response in report["responses"].items():
+            with self.subTest(response=name):
+                rep = validate(response, {"$ref": "cr_provider.json#/$defs/response"}, vocab)
+                self.assertTrue(rep.ok, [f.as_dict() for f in rep.errors][:5])
+                for res in response.get("results", []):
+                    if res.get("predictions"):  # one per requested observable, in order: B/C, then the four fluxes
+                        self.assertEqual([p["observable"]["quantity"] for p in res["predictions"]],
+                                         ["ratio", "flux", "flux", "flux", "flux"])
+
+
+def usine_primary_request():
+    """N2-1's conformance request: B/C and the primary fluxes p, He, C, O on B1X's transport at its own point."""
+    transport = json.loads(json.dumps(usine_spec("b1x-init-test")["transport"]))
+    point = {"D0_cm2_s": transport["diffusion"]["D0_cm2_s"], "delta": transport["diffusion"]["delta"],
+             "L_kpc": transport["geometry"]["L_kpc"]}
+    return {"protocol": "cr-provider/1", "provider": "usine", "provider_version": usine_provider.declaration()["version"],
+            "transport": transport, "points": [point],
+            "observables": [{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 20.0], [20.0, 200.0]]},
+                            {"id": "p", "axis": "rigidity", "unit": "GV", "bins": [[20.0, 50.0], [50.0, 200.0]]},
+                            {"id": "He", "axis": "rigidity", "unit": "GV", "bins": [[20.0, 50.0]]},
+                            {"id": "C", "axis": "ekn", "unit": "GeV/n", "bins": [[10.0, 31.6227766017]]},
+                            {"id": "O", "axis": "ekn", "unit": "GeV/n", "bins": [[10.0, 31.6227766017]]}],
+            "want": ["lis", "isotopic-lis"], "seed": None}
+
 
 @unittest.skipUnless(os.environ.get("HEP_USINE_LIVE_TEST") == "1", "live USINE runs: set HEP_USINE_LIVE_TEST=1, "
                      "HEP_USINE_BIN and HEP_USINE_DATA")
@@ -1324,6 +1437,12 @@ class LiveUsine(unittest.TestCase):
                         for a, b in zip(rerun[1], recorded[1]):
                             self.assertTrue(math.isclose(a, b, rel_tol=USINE_LIVE_RTOL, abs_tol=1e-300),
                                             (fname, a, b))
+
+    def test_isotopic_lis_equals_isotope_tables(self):
+        """cr-flux-fits G3-5, live: want isotopic-lis returns USINE's per-isotope LIS equal to its isotope_tables output
+        (two USINE runs at the same point: the entrypoint's evaluation and the conformance hook)."""
+        self.assertIsNone(live_usine_reason())
+        _check_isotopic_lis(self, USINE_REQUEST)
 
 
 # ------------------------------------------------------------------ B3 (cr-propagation r4): harmonized comparison
@@ -1724,6 +1843,9 @@ class UsineB1XOffline(unittest.TestCase):
                    "gas": {"model": "n_H = 1 cm^-3"},
                    "sources": {"injection": [{"gamma": 2.3}]},
                    "cross_sections": {"production_set": "xs-illustrative-A"}}
+        with self.assertRaisesRegex(usine_translate.SpecError, "spectrum_variable"):   # N2 step 0: never defaulted
+            usine_translate.translate(minimal, "x", (1.0, 10.0))
+        minimal["sources"]["injection"][0]["spectrum_variable"] = "kinetic_energy_per_nucleon"
         t = usine_translate.translate(minimal, "x", (1.0, 10.0))
         note = next(x for x in t["substitutes"] if x.startswith("not given in the transport block"))
         for needle in ("geometry.kind = cylinder-2d", "geometry.disc_halfwidth_pc = 100.0 pc",
@@ -1779,12 +1901,103 @@ class LiveUsineB1X(unittest.TestCase):
                 self.assertGreaterEqual(n, 30)
                 self.assertLessEqual(dev, B1X_RTOL)
 
+    def test_n2_abundances_injection_and_primary_fluxes(self):
+        """cr-flux-fits N2 steps 1-3, live through the translator (usine 0.7.0; the provider declaration waits for the
+        0.7.0 conformance gate). Four USINE runs of B1X's transport with O the one element normalised to data (HEAO-3 at
+        10.6 GeV/n) and the primary fluxes' isotopes tabulated: A (abund_H 1000, abund_He 100, abund_C 1), B (abund_C
+        2), C (A with an injection break at 300 GV, delta_gamma 0.2, s 0.1), D (A with gamma_H 2.4). Criteria,
+        committed before the runs (R9): every run ok; O is unchanged between A and B within relative 1e-6 at every node
+        (the abundance of C does not leak into the normalisation); C(B)/C(A) at the highest node in [1.9, 2.0] (the
+        abundance reaches USINE; C is primary-dominated there); with the break O(C)/O(A) is above 1.5 at the highest
+        node and within 2% of 1 at 1 GeV/n; with gamma_H 2.4 the 1H ratio D/A falls by more than 20% from 10 to 1000
+        GeV/n and He is unchanged within 1e-6; the run record carries the abundances."""
+        base = json.loads(json.dumps(usine_spec(B1X_RUN)["transport"]))
+        base["sources"]["abundances"] = "data-normalised usine:crdata_crdb20170523.dat O:HEAO@10.6"
+        s = usine_spec(B1X_RUN)
+        extra = ["1H", "3He", "4He", "16O", "17O", "18O"]
+        abund_a = {"H": 1000.0, "He": 100.0, "C": 1.0}
+        brk = json.loads(json.dumps(base))
+        brk["sources"]["injection"][0]["breaks"] = [{"R_break_gv": 300.0, "delta_gamma": 0.2, "s": 0.1}]
+        alpha = json.loads(json.dumps(base))
+        alpha["sources"]["injection"].append(dict(alpha["sources"]["injection"][0], species_group="H", gamma=2.4))
+        runs = {"A": (base, abund_a), "B": (base, dict(abund_a, C=2.0)), "C": (brk, abund_a), "D": (alpha, abund_a)}
+        tables, records = {}, {}
+        for label, (transport, abund) in runs.items():
+            spec = usine_translate.translate(transport, f"n2-{label}", s["ekn_range_gev"], grid=s["ekn_grid"],
+                                             abundances=abund, extra_species=extra)
+            run_dir = Path(self.tmp.name) / f"n2-{label}"
+            result = usine_translate.run_usine(spec, run_dir, self.binary, self.data_dir)
+            self.assertTrue(result["ok"], (label, result["log_tail"]))
+            tables[label] = usine_reader.read_run(run_dir / "out", spec["model"], spec["species"], 0.0, "macro")
+            records[label] = usine_translate.record(spec, result, self.binary)
+
+        def rel(a, b, iso, k):
+            return tables[a][iso][1][k] / tables[b][iso][1][k]
+        nodes = tables["A"]["16O"][0]
+        top = len(nodes) - 1
+        for k in range(len(nodes)):
+            self.assertTrue(math.isclose(rel("B", "A", "16O", k), 1.0, rel_tol=1e-6), (k, rel("B", "A", "16O", k)))
+        self.assertTrue(1.9 <= rel("B", "A", "12C", top) <= 2.0, rel("B", "A", "12C", top))
+        self.assertGreater(rel("C", "A", "16O", top), 1.5)
+        k1 = min(range(len(nodes)), key=lambda k: abs(math.log(nodes[k] / 1.0)))
+        self.assertTrue(math.isclose(rel("C", "A", "16O", k1), 1.0, rel_tol=0.02), rel("C", "A", "16O", k1))
+        k10 = min(range(len(nodes)), key=lambda k: abs(math.log(nodes[k] / 10.0)))
+        k1000 = min(range(len(nodes)), key=lambda k: abs(math.log(nodes[k] / 1000.0)))
+        self.assertLess(rel("D", "A", "1H", k1000) / rel("D", "A", "1H", k10), 0.8)
+        for k in range(len(nodes)):
+            self.assertTrue(math.isclose(rel("D", "A", "4He", k), 1.0, rel_tol=1e-6), (k, rel("D", "A", "4He", k)))
+        sa = records["B"]["extension"]["source_abundances"]
+        self.assertEqual((sa["reference"], sa["abundances"]["abund_C"]), ("O", 2.0))
+        # the primary fluxes read from the run are positive bin averages
+        for obs in ("p", "He", "C", "O"):
+            vals = usine_reader.flux_bin_averages(tables["A"], obs, [10.0, 100.0, 1000.0], "rigidity")
+            self.assertTrue(all(v > 0 for v in vals), (obs, vals))
+
     def test_high_break_reproduces_the_shipped_example(self):
         """B1X-2."""
         self.assertTrue(self.result["ok"], self.result["log_tail"])
         init = (self.run_dir / "usine.init.par").read_text(encoding="utf-8")
         self.assertIn("K00:FORMULA|beta^eta_t*K0*(Rig/R0)^delta*(1+(Rig/Rh1)^((delta-dh1)/sh1))^(-sh1)", init)
         self._compare_with_shipped()
+
+    def test_pbar_flux_and_ratio_with_tertiaries_and_losses(self):
+        """cr-flux-fits P1 step 2, live: the B1X transport with species.antiprotons true through the entrypoint
+        (want lis and isotopic-lis): pbar and pbar/p are positive, pass the core checks of the response and of the
+        declared semantics, the run had tertiaries and losses on, and a second run with tertiaries off gives the
+        tertiary effect per bin (printed as a 'P1-LIVE' JSON line for the record; no flag is set from it)."""
+        self.assertIsNone(self.reason)
+        import copy
+        from core.provider import protocol
+        from core.provider.entrypoint import respond
+        req = pbar_request()
+        decl = usine_provider.declaration()
+        # keep the run folders (translation, tables, log) under the job's TMPDIR, which tools/crflux_job.py puts in
+        # the chunk's output folder, so a failure can be diagnosed from the files
+        keep = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()) / "p1-live-pbar-runs"
+        keep.mkdir(parents=True, exist_ok=True)
+        old = os.environ.get("HEP_USINE_RUN_DIR")
+        os.environ["HEP_USINE_RUN_DIR"] = str(keep)
+        self.addCleanup(lambda: os.environ.pop("HEP_USINE_RUN_DIR") if old is None
+                        else os.environ.__setitem__("HEP_USINE_RUN_DIR", old))
+        out = respond(dict(copy.deepcopy(req), want=["lis", "isotopic-lis"]), decl, usine_provider.evaluate_point)
+        print("P1-LIVE-RUNS " + str(keep), file=sys.stderr)
+        self.assertEqual(out["status"], "ok", json.dumps(out)[:1500])
+        res = out["results"][0]
+        self.assertEqual(protocol.check_response(out, dict(req, want=["lis", "isotopic-lis"])), [])
+        self.assertEqual(protocol.check_semantics(res, dict(req, want=["lis", "isotopic-lis"]), decl), [])
+        flux, ratio = (p["values"]["values"] for p in res["predictions"])
+        self.assertTrue(all(v > 0 for v in flux + ratio))
+        self.assertTrue(all(1e-6 < r < 1e-2 for r in ratio), ratio)
+        self.assertEqual(sorted(res["isotopic_lis"]["isotopes"]), ["1H", "1H-bar"])
+        self.assertEqual(res["isotopic_lis"]["isotopes"]["1H-bar"]["charge"], -1)
+        no_tert = copy.deepcopy(req)
+        no_tert["transport"]["species"]["pbar_tertiaries"] = False
+        out2 = respond(dict(no_tert, want=["lis"]), decl, usine_provider.evaluate_point)
+        self.assertEqual(out2["status"], "ok", json.dumps(out2)[:1500])
+        flux2 = out2["results"][0]["predictions"][0]["values"]["values"]
+        effect = [a / b - 1.0 for a, b in zip(flux, flux2)]
+        print("P1-LIVE " + json.dumps({"bins": req["observables"][0]["bins"], "pbar": flux, "pbar_over_p": ratio,
+                                       "pbar_tertiaries_off": flux2, "tertiary_effect": effect}), file=sys.stderr)
 
     def test_usine_cross_sections_reproduce_the_shipped_example(self):
         """B1X-3: USINE's files are read in place (named by their path in HEP_USINE_DATA, never copied) and the run
@@ -1864,8 +2077,13 @@ class ProviderVersionMigration(unittest.TestCase):
     def test_versions(self):
         adapter = json.loads((ADAPTER / "adapter.json").read_text(encoding="utf-8"))
         versions = {d["id"]: d.get("version") for d in adapter["provider"]}
-        self.assertEqual(adapter["version"], "0.3.0")
-        self.assertEqual(versions, {"usine": "0.3.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
+        self.assertEqual(adapter["version"], "0.5.0")   # cr-flux-fits P2 added emulator-pbar
+        # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics); 0.5.0: P1 (antiprotons);
+        # 0.6.0: F1C's 16-digit macro reading and the declared numerical settings (escalation 25); 0.6.1: F1Cb's
+        # normalisation rows (escalation 52); 0.7.0: N2 (primary fluxes, injection, abundances, step-0 refusals);
+        # dragon2 0.4.0: N2 (C and O fluxes, isotopic-lis, step-0 refusals); dragon2-leptons 0.1.1: E2 (rule E2-R2 (ii))
+        self.assertEqual(versions, {"usine": "0.8.1", "dragon2": "0.4.0", "dragon2-leptons": "0.1.1",
+                                    "emulator": "1.0.0", "emulator-pbar": "0.1.0"})
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
 
@@ -1875,7 +2093,9 @@ class ProviderVersionMigration(unittest.TestCase):
         for path in self.RECORDS:
             doc = json.loads(path.read_text(encoding="utf-8"))
             records = doc["result"]["provider_evaluations"]["records"]
-            transport = doc["config"]["transport"]
+            # the records were hashed with the implicit injection variable; since usine 0.7.0 (N2 step 0) the
+            # committed configuration states it (the same USINE inputs), so the history is checked on that form
+            transport = implicit_spectrum_variable(doc["config"]["transport"])
             with self.subTest(record=path.name):
                 self.assertEqual((doc["config"]["provider"]["id"], doc["config"]["provider"]["version"]),
                                  ("usine", "0.2.0"))
@@ -1924,7 +2144,9 @@ class EmulatorArtifact(unittest.TestCase):
         self.assertEqual(self.model["context"]["transport"], implicit_spectrum_variable(usine_provider.DEFAULT_TRANSPORT))
         self.assertEqual(self.model["context"]["provider_version"], "0.2.0")
         self.assertNotEqual(usine_provider.declaration()["version"], "0.2.0")
-        self.assertEqual(usine_rendered(self.model["context"]["transport"]),
+        # usine 0.7.0 refuses the implicit form (N2 step 0): the hashed model is kept unchanged, and its transport
+        # renders the same USINE inputs once it states the default
+        self.assertEqual(usine_rendered(explicit_spectrum_variable(self.model["context"]["transport"])),
                          usine_rendered(usine_provider.DEFAULT_TRANSPORT))
         self.assertEqual(self.emu.edges, [E2_EDGES[0][0]] + [b for _, b in E2_EDGES])
 
@@ -2315,8 +2537,11 @@ class TranslatorSourceItems(unittest.TestCase):
         self.assertEqual(own["substitutes"][:len(raw["substitutes"])], raw["substitutes"])
         self.assertTrue(any("spectrum_variable 'rigidity'" in x for x in own["substitutes"]))
         self.assertTrue(any(dragon2_translate.DRAGON2_OWN_ABUNDANCES in x and "kept" in x for x in own["substitutes"]))
-        unstated = self.dragon2(self.with_sources(t, spectrum_variable=None, abundances=None))
-        self.assertTrue(any("spectrum_variable not stated: rigidity" in x for x in unstated["substitutes"]))
+        # dragon2 0.4.0 (cr-flux-fits N2 step 0): an unstated injection variable is refused, never defaulted; unstated
+        # abundances stay recorded as DRAGON2's own
+        with self.assertRaisesRegex(dragon2_run.SpecError, "spectrum_variable"):
+            self.dragon2(self.with_sources(t, spectrum_variable=None, abundances=None))
+        unstated = self.dragon2(self.with_sources(t, spectrum_variable="rigidity", abundances=None))
         self.assertTrue(any("sources.abundances not given" in x for x in unstated["substitutes"]))
         # the provider translates through this module, so a harmonized-v1 transport fails its point with the reason
         with self.assertRaisesRegex(dragon2_run.SpecError, "sources.abundances|spectrum_variable"):
@@ -2366,11 +2591,10 @@ class TranslatorSourceItems(unittest.TestCase):
         init = usine_translate.render(rig, "<TOOL_HOME>/inputs", "<RUN_DIR>")["usine.init.par"]
         self.assertIn("eta_s[SHARED:-1", init)
         self.assertTrue(any("dRig/dE_k/n = (A/|Z|)/beta" in x for x in rig["substitutes"]))
-        # not stated (e.g. the B1 and F1 transports): E_k/n, recorded as a default; the committed runs keep eta_s 0
-        unstated = usine_translate.translate(self.with_sources(t, spectrum_variable=None), "x", (0.04, 2000.0))
-        self.assertEqual(unstated["source"]["eta_s"], 0.0)
-        self.assertTrue(any("sources.injection.spectrum_variable = kinetic_energy_per_nucleon" in x
-                            for x in unstated["substitutes"]))
+        # not stated (e.g. the B1 and F1 transports): refused from usine 0.7.0 (cr-flux-fits N2 step 0, N2-5), never
+        # defaulted; the committed fixtures state kinetic_energy_per_nucleon, which renders the same inputs
+        with self.assertRaisesRegex(usine_translate.SpecError, "every item must state spectrum_variable"):
+            usine_translate.translate(self.with_sources(t, spectrum_variable=None), "x", (0.04, 2000.0))
         for bad in ("momentum", "per-nucleon"):
             with self.subTest(refused=bad), self.assertRaisesRegex(usine_translate.SpecError, "spectrum_variable"):
                 usine_translate.translate(self.with_sources(t, spectrum_variable=bad), "x", (0.04, 2000.0))
@@ -2778,5 +3002,1349 @@ class UsineF1Record(unittest.TestCase):
             self.assertEqual(doc["extension"]["covariance"]["note"], self.rec["data"]["covariance_note"])
 
 
+
+# ---------------------------------------------------------------------- cr-flux-fits G3 (appended): isotopic-lis
+def _check_isotopic_lis(case, request):
+    """want ["lis", "isotopic-lis"] through the entrypoint's protocol loop (core.provider.entrypoint.respond, in
+    process): the isotopic_lis block equals isotope_tables' isotopes at the same point, it passes the core checks of
+    the response and of the declared semantics, and the predictions equal those of want ["lis"] (G3-5)."""
+    import copy
+    from core.provider import protocol
+    from core.provider.entrypoint import respond
+    decl = usine_provider.declaration()
+    req = dict(copy.deepcopy(request), want=["lis", "isotopic-lis"])
+    out = respond(req, decl, usine_provider.evaluate_point)
+    case.assertEqual(out["status"], "ok", json.dumps(out)[:800])
+    case.assertEqual(protocol.check_response(out, req), [])
+    res = out["results"][0]
+    case.assertEqual(protocol.check_semantics(res, req, decl), [])
+    block = res["isotopic_lis"]
+    hook = usine_provider.isotope_tables(dict(req, want=["lis"]), req["points"][0])
+    case.assertEqual(hook["phi_gv"], 0.0)
+    case.assertEqual(block["isotopes"], hook["isotopes"])
+    case.assertEqual([t["id"] for t in block["observables"]], [o["id"] for o in req["observables"]])
+    for term in block["observables"]:
+        num, den = usine_reader.present(term["id"], block["isotopes"])
+        case.assertEqual((term["numerator"], term["denominator"]), (num, den))
+    case.assertEqual(block["flux_unit"], usine_reader.FLUX_UNIT)
+    plain = respond(dict(req, want=["lis"]), decl, usine_provider.evaluate_point)["results"][0]
+    case.assertEqual([p["values"] for p in plain["predictions"]], [p["values"] for p in res["predictions"]])
+    return block
+
+
+class UsineIsotopicLisOffline(unittest.TestCase):
+    """cr-flux-fits G3-5, offline: with the stand-in executable replaying the d1-isotopic tables, want isotopic-lis
+    returns the tables isotope_tables reads (the live check is LiveUsine.test_isotopic_lis_equals_isotope_tables);
+    the declaration lists isotopic-lis and passes the core rules; a point carrying the modulation potential cannot
+    ask for the LIS (invalid-request); DRAGON2 refuses it (unsupported-want) before any run."""
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        fake = Path(self._td.name) / "bin" / "usine"
+        fake.parent.mkdir()
+        fake.write_text(FAKE_USINE.format(python=sys.executable, src=str(USINE_FIX / "outputs" / "d1-isotopic")))
+        fake.chmod(0o755)
+        # the stand-in replays d1-isotopic's tables only (no plot macros): the table reading (F1C, HEP_USINE_READ)
+        env = {"HEP_USINE_BIN": str(fake), "HEP_USINE_DATA": self._td.name, "HEP_USINE_READ": "table"}
+        from unittest import mock
+        self._env = mock.patch.dict(os.environ, env)
+        self._env.start()
+        os.environ.pop("HEP_USINE_RUN_DIR", None)
+
+    def tearDown(self):
+        self._env.stop()
+        self._td.cleanup()
+
+    def test_isotopic_lis_equals_isotope_tables(self):
+        block = _check_isotopic_lis(self, USINE_REQUEST)
+        tables = usine_tables("d1-isotopic")
+        for nuclide, t in block["isotopes"].items():
+            self.assertEqual((t["ekn"], t["flux"]), (list(tables[nuclide][0]), list(tables[nuclide][1])))
+        self.assertEqual(sorted(block["isotopes"]), sorted({"10B", "11B", "12C", "13C", "9Be", "10Be"}
+                                                           & set(tables)))
+
+    def test_declaration_and_refusals(self):
+        import copy
+        from core.provider import protocol
+        from core.provider.entrypoint import respond
+        decl = usine_provider.declaration()
+        self.assertEqual(protocol.check_declaration(decl), [])
+        self.assertEqual(decl["wants"], ["lis", "isotopic-lis"])
+        self.assertTrue(protocol.uses_new_fields(decl))
+        modulated = dict(copy.deepcopy(USINE_REQUEST), want=["isotopic-lis"],
+                         points=[dict(USINE_REQUEST["points"][0], phi_2011_2016_gv=0.7)])
+        out = respond(modulated, decl, usine_provider.evaluate_point)
+        self.assertEqual(out["results"][0]["reason"], "invalid-request")
+        # a declaration that does not list isotopic-lis refuses it (dragon2 lists it since 0.4.0, N2-6; the emulator
+        # does not)
+        em = emulator_provider.declaration()
+        self.assertNotIn("isotopic-lis", em.get("wants", ["lis"]))
+        req = dict(copy.deepcopy(USINE_REQUEST), provider="emulator", provider_version=em["version"],
+                   want=["lis", "isotopic-lis"], observables=USINE_REQUEST["observables"][:1])
+        out = respond(req, em, lambda *_: self.fail("the emulator evaluated"))
+        self.assertEqual((out["status"], out["reason"]), ("failed", "unsupported-want"))
+        self.assertIn("isotopic-lis", dragon2_provider.declaration()["wants"])
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+F1C = FIX / "f1c"
+
+
+class F1CMacroReading(unittest.TestCase):
+    """F1C step 2 (VALIDATION.md CRFLUX-F1C, rule F1C-R3): provider usine 0.5.0 reads the 16-digit values of USINE's
+    plot macros, each checked to round to the 6-digit table; a mismatch or a missing macro is an error."""
+    TABLE = "local_fluxes_11B_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
+
+    def test_macro_values_round_to_the_table(self):
+        xs, ys = usine_reader.macro_values(F1C / "macro" / self.TABLE)
+        tx, ty, _ = usine_reader.read_table(F1C / "macro" / self.TABLE)
+        self.assertEqual(len(ys), len(ty))
+        self.assertEqual([f"{y:.5e}" for y in ys], [f"{y:.5e}" for y in ty])
+        self.assertTrue(any(abs(a - b) > 0 for a, b in zip(ys, ty)))     # more digits than the table
+        self.assertLess(max(abs(a / b - 1) for a, b in zip(ys, ty) if b), 5e-6)
+        read = usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc", 0.0, "macro")
+        self.assertEqual(read[1], ys)
+        self.assertEqual(usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc")[1], ty)
+
+    def test_mismatch_and_missing_macro_are_refused(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            for name in (self.TABLE, "local_fluxes_11B_Ekn.C"):
+                shutil.copy(F1C / "macro" / name, Path(scratch) / name)
+            macro = Path(scratch) / "local_fluxes_11B_Ekn.C"
+            text = macro.read_text(encoding="utf-8")
+            first = re.search(r"graph_y_vect\d+\{\s*([0-9.e+-]+)", text)
+            bumped = text.replace(first.group(1), repr(float(first.group(1)) * 1.001), 1)
+            macro.write_text(bumped, encoding="utf-8")
+            with self.assertRaises(usine_reader.ReadError):
+                usine_reader.macro_values(Path(scratch) / self.TABLE)
+            macro.unlink()
+            with self.assertRaises(usine_reader.ReadError):
+                usine_reader.read_isotope(Path(scratch), "11B", "Model2DKisoVc", 0.0, "macro")
+        with self.assertRaises(usine_reader.ReadError):
+            usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc", 0.0, "digits")
+
+
+class F1CKeptRuns(unittest.TestCase):
+    """F1C: a kept run folder of the same translation is read again instead of running USINE (no HEP_USINE_BIN
+    needed); another translation, or an output whose sha256 changed, is not reused (and fails without USINE)."""
+    OBS = [{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 5.0], [5.0, 20.0]]}]
+
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.keep = Path(self.scratch.name)
+        self.saved = {k: os.environ.pop(k) for k in ("HEP_USINE_BIN", "HEP_USINE_RUN_DIR", "HEP_USINE_READ")
+                      if k in os.environ}
+
+    def tearDown(self):
+        for k in ("HEP_USINE_RUN_DIR", "HEP_USINE_READ"):
+            os.environ.pop(k, None)
+        os.environ.update(self.saved)
+        self.scratch.cleanup()
+
+    def kept(self, request, point, version):
+        from core.provider.hashing import point_hash
+        name = "p" + point_hash(request.get("transport"), "usine", version, point)[:16]
+        transport, notes = usine_provider.transport_for(request, point)
+        spec = usine_provider.point_spec(transport, name, self.OBS)
+        spec["substitutes"] = notes + spec["substitutes"]
+        run = self.keep / name
+        (run / "out").mkdir(parents=True)
+        hashes = {}
+        for f in sorted((FIX / "usine" / "outputs" / "d1-isotopic").iterdir()):
+            shutil.copy(f, run / "out" / f.name)
+            hashes[f"out/{f.name}"] = usine_translate.sha256(f)
+        (run / "translation.json").write_text(json.dumps(spec), encoding="utf-8")
+        rec = {"artifact_id": f"usine-run-{name}", "status": ["unvalidated"], "extension": {"output_hashes": hashes}}
+        (run / f"{name}.computational-run.json").write_text(json.dumps(rec), encoding="utf-8")
+        return run
+
+    def test_kept_run_is_read_again(self):
+        request = {"provider": "usine", "provider_version": "0.5.0", "observables": self.OBS, "transport": None}
+        os.environ.update(HEP_USINE_RUN_DIR=str(self.keep), HEP_USINE_READ="table")
+        for old in ("0.4.0", "0.3.0"):   # kept by 0.4.0, then by 0.3.0, whose reader alone differs
+            run = self.kept(request, {}, old)
+            out = usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+            self.assertEqual(out["computational_run_ref"], f"usine-run-{run.name}")
+            if old == "0.4.0":
+                shutil.rmtree(run)
+        pred = out["predictions"][0]
+        self.assertEqual(pred["parameter_point"]["usine_run"], run.name)
+        self.assertIn("6-digit tables", pred["observable"]["process"])
+        self.assertTrue(all(v > 0 for v in pred["values"]["values"]))
+        with self.assertRaises(RuntimeError):   # another point: no kept run, and no USINE to run
+            usine_provider.evaluate_point(request, {"delta": 0.45}, {"want": ["lis"]})
+        table = run / "out" / "local_fluxes_11B_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
+        table.write_text(table.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        with self.assertRaises(RuntimeError):   # an output changed since its record: not reused
+            usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+        os.environ["HEP_USINE_READ"] = "digits"
+        with self.assertRaises(RuntimeError):
+            usine_provider.reading()
+
+    def test_leftover_of_an_interrupted_attempt_is_never_reused(self):
+        request = {"provider": "usine", "provider_version": "0.5.0", "observables": self.OBS, "transport": None}
+        os.environ.update(HEP_USINE_RUN_DIR=str(self.keep), HEP_USINE_READ="table")
+        run = self.kept(request, {}, "0.5.0")
+        (run / f"{run.name}.computational-run.json").unlink()   # interrupted before the record was written
+        stale = run / "out" / "stale-partial-output.out"
+        stale.write_text("partial\n", encoding="utf-8")
+        with self.assertRaises(RuntimeError):   # not reused; removed, then the run needs USINE (absent here)
+            usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+        self.assertFalse(run.exists())
+        run = self.kept(request, {}, "0.5.0")   # complete, but an output changed after its record
+        table = run / "out" / "local_fluxes_12C_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
+        table.write_text(table.read_text(encoding="utf-8").replace("e", "E", 1), encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+        self.assertFalse(run.exists())
+
+
+class F1COutcome(unittest.TestCase):
+    """F1C-6 (VALIDATION.md CRFLUX-F1C, rule F1C-R8): the caps and the forced failure that reaches BLOCKED."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def ledger(self, **fam):
+        base = {"status": "converged", "verdict_iterations": 2, "response_surface_rounds": 0, "cause": "neither",
+                "step2": "done", "in_windows": True}
+        fams = {f: dict(base, **fam.get(f, {})) for f in ("BIG", "SLIM", "QUAINT-Vc0")}
+        return {"runs": {"diagnosis": 194, "step2": 2, "families": {f: 300 for f in fams}}, "families": fams}
+
+    def test_done_continue_blocked(self):
+        self.assertEqual(self.c.CAPS, {"total": 2600, "diagnosis": 200, "per_family": 753, "verdict_iterations": 3,
+                                       "response_surface_rounds": 3})
+        self.assertEqual(self.c.outcome(self.ledger())["state"], "DONE")
+        self.assertEqual(self.c.outcome(self.ledger(BIG={"status": "running"}))["next"], {"BIG": "verdict"})
+        rs = self.c.outcome(self.ledger(SLIM={"status": "failed", "cause": "B", "response_surface_rounds": 1}))
+        self.assertEqual(rs["next"], {"SLIM": "response-surface"})
+
+    def test_forced_failure_reaches_blocked(self):
+        cases = [self.ledger(BIG={"status": "failed", "cause": "A"}),                       # A: no step 4
+                 self.ledger(BIG={"status": "failed", "cause": "neither"}),
+                 self.ledger(SLIM={"status": "failed", "cause": "C", "step2": "impossible"}),
+                 self.ledger(SLIM={"status": "failed", "cause": "B", "response_surface_rounds": 3}),
+                 self.ledger(QUAINT={"status": "converged"}, **{"QUAINT-Vc0": {"in_windows": False}}),
+                 self.ledger(BIG={"verdict_iterations": 4}),
+                 self.ledger(BIG={"status": "failed", "cause": "B", "response_surface": "impossible"})]
+        over = self.ledger()
+        over["runs"]["families"]["BIG"] = 754
+        cases.append(over)
+        over2 = self.ledger()
+        over2["runs"]["diagnosis"] = 201
+        cases.append(over2)
+        over3 = self.ledger()
+        over3["runs"]["families"] = {"BIG": 753, "SLIM": 753, "QUAINT-Vc0": 753}
+        over3["runs"]["step2"] = 400
+        cases.append(over3)
+        for led in cases:
+            res = self.c.outcome(led)
+            self.assertEqual(res["state"], "BLOCKED", led)
+            self.assertTrue(res["reasons"])
+        with tempfile.TemporaryDirectory() as scratch:   # the command line reports BLOCKED with exit 1
+            path = Path(scratch) / "ledger.json"
+            path.write_text(json.dumps(cases[0]), encoding="utf-8")
+            proc = subprocess.run([sys.executable, str(F1C / "f1c_campaign.py"), "outcome", "--ledger", str(path)],
+                                  capture_output=True, text=True, timeout=120)
+            self.assertEqual(proc.returncode, 1, proc.stderr)
+            self.assertEqual(json.loads(proc.stdout)["state"], "BLOCKED")
+
+
+class F1CBoundVariant(unittest.TestCase):
+    """F1C-R10 (dispatch 2): the declared variant BIG-Vc0, its start, its boundary_kkt sign test and its ledger."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def test_kkt_sign_test(self):
+        c = self.c
+        q = lambda v, v0, s: ((v - v0) / s) ** 2 + 83.0  # noqa: E731  -2 ln L along V_c, minimum at v0
+        h = c.KKT_STEP
+        inside = c.kkt_judge([q(0.0, 1.36, 4.18), q(h, 1.36, 4.18), q(2 * h, 1.36, 4.18)], h, 2.74e-4)
+        self.assertFalse(inside["passed"])                      # the minimum lies inside V_c > 0: rejected
+        self.assertAlmostEqual(inside["gradient_m2lnl"], -2 * 1.36 / 4.18 ** 2, places=12)   # exact on a quadratic
+        self.assertAlmostEqual(inside["quadratic_minimum"], 1.36, places=9)
+        self.assertLess(inside["z_gradient"], -3)
+        below = c.kkt_judge([q(0.0, -1.0, 4.18), q(h, -1.0, 4.18), q(2 * h, -1.0, 4.18)], h, 2.74e-4)
+        self.assertTrue(below["passed"])                        # the minimum lies beyond the bound: V_c = 0 accepted
+        # D1 >= 0 alone (the r3 precedent) is not enough: a minimum at 0.2 km/s gives D1 > 0 but g < 0
+        near = c.kkt_judge([q(0.0, 0.2, 4.18), q(h, 0.2, 4.18), q(2 * h, 0.2, 4.18)], h, None)
+        self.assertGreater(near["D1"], 0.0)
+        self.assertFalse(near["passed"])
+        self.assertNotIn("z_gradient", near)
+
+    def test_probe_value(self):
+        c = self.c
+        refusal = {"status": "failed", "reason": "artifact-invalid",
+                   "detail": "statistical-result does not validate: $.extension.parameters_of_interest"}
+        with tempfile.TemporaryDirectory() as scratch:
+            sub = Path(scratch)
+            (sub / "result.json").write_text(json.dumps({"fits": [{"free": [], "chi2": 83.4}]}), encoding="utf-8")
+            (sub / "stdout.json").write_text(json.dumps(refusal), encoding="utf-8")
+            self.assertEqual(c.probe_value(sub, 1), 83.4)            # the expected refusal of a probe
+            (sub / "stdout.json").write_text(json.dumps({"status": "ok"}), encoding="utf-8")
+            self.assertEqual(c.probe_value(sub, 0), 83.4)
+            (sub / "stdout.json").write_text(json.dumps(dict(refusal, reason="out-of-domain")), encoding="utf-8")
+            with self.assertRaises(SystemExit):                       # any other failure stops
+                c.probe_value(sub, 1)
+            (sub / "stdout.json").write_text(json.dumps(refusal), encoding="utf-8")
+            (sub / "result.json").write_text(json.dumps({"fits": [{"free": ["delta"], "chi2": 83.4}]}),
+                                             encoding="utf-8")
+            with self.assertRaises(SystemExit):                       # a probe never has a free parameter
+                c.probe_value(sub, 1)
+
+    def test_start_is_the_projected_accepted_point(self):
+        c = self.c
+        names = ["D0_cm2_s", "delta", "V_A_kms", "V_c_kms", "R_break_gv", "delta_below", "phi_2011_2016_gv",
+                 "xs_norm_12C_H_11B", "xs_slope_12C_H_11B"]
+        pts = [[65.47, 0.5, 69.1, 1.5, 3.58, -0.21, 0.765, 1.13, 0.18], [65.48, 0.4986, 69.1, 1.36, 3.59, -0.213,
+                                                                          0.768, 1.133, 0.182]]
+        rec = {"iterations": [{"iteration": k + 1, "point": p, "m2lnl": 83.3 - k} for k, p in enumerate(pts)]}
+        with tempfile.TemporaryDirectory() as scratch:
+            src, out = Path(scratch) / "it.json", Path(scratch) / "start.json"
+            src.write_text(json.dumps(rec), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                c.main(["variant-start", "--from", str(src), "--iteration", "2", "--out", str(out)])
+            doc = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(doc["family"], "BIG-Vc0")
+        self.assertEqual(doc["point"]["V_c_kms"], 0.0)
+        self.assertEqual(doc["source"]["point"]["V_c_kms"], 1.36)
+        self.assertAlmostEqual(doc["point"]["D0_cm2_s"], math.exp(65.48), delta=1e-12 * math.exp(65.48))
+        for n, v in zip(names, pts[1]):
+            if n not in ("D0_cm2_s", "V_c_kms"):
+                self.assertEqual(doc["point"][n], v)
+
+    def test_variant_optimizer_and_ledger(self):
+        c = self.c
+        opt = c.variant_optimizer("BIG-Vc0", "whitened", Path("."))
+        self.assertEqual((opt["coordinates"], opt["hold"], opt["axis_check"], opt["noise"]["max_evaluations"]),
+                         ("whitened", ["V_A_kms"], False, 28))
+        self.assertNotIn("response_surface", opt)
+        # option (b) (F1C-R11): BIG's step 4 truncated to the domain; the other families keep F1C-R7's design
+        self.assertEqual(c.variant_optimizer("BIG", "whitened", Path("."))["response_surface"],
+                         {"rounds": 3, "seed": 41070, "truncate": True, "boundary_step": 0.5})
+        self.assertNotIn("truncate", c.variant_optimizer("SLIM", "whitened", Path("."))["response_surface"])
+        base = {"status": "converged", "verdict_iterations": 2, "response_surface_rounds": 0, "cause": "B",
+                "step2": "done", "in_windows": True}
+        led = {"runs": {"diagnosis": 194, "step2": 2, "families": {"BIG": 386, "SLIM": 295, "QUAINT-Vc0": 295,
+                                                                   "BIG-Vc0": 300}},
+               "families": {"BIG": dict(base, status="failed", verdict_iterations=3, superseded_by="BIG-Vc0"),
+                            "SLIM": dict(base), "QUAINT-Vc0": dict(base), "BIG-Vc0": dict(base, kkt="passed")}}
+        self.assertEqual(c.outcome(led)["state"], "DONE")
+        led["families"]["BIG-Vc0"]["kkt"] = "failed"
+        self.assertEqual(c.outcome(led)["state"], "BLOCKED")
+        led["families"]["BIG-Vc0"].pop("kkt")
+        self.assertEqual(c.outcome(led)["next"], {"BIG-Vc0": "kkt"})
+        led["families"]["BIG-Vc0"]["kkt"] = "passed"
+        led["runs"]["families"]["BIG-Vc0"] = 368                  # BIG and BIG-Vc0 share BIG's 753
+        res = c.outcome(led)
+        self.assertEqual(res["state"], "BLOCKED")
+        self.assertIn("BIG: 754 runs", res["reasons"][0])
+        led["runs"]["families"]["BIG-Vc0"] = 300
+        led["families"].pop("BIG-Vc0")
+        self.assertEqual(c.outcome(led)["state"], "BLOCKED")      # superseded by a variant that is not there
+
+
+class F1CSurfaceLadder(unittest.TestCase):
+    """F1C-R12 (dispatch 3): the surface-model ladder passes a smooth surface and refuses one with a kink."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def _pool(self, kink):
+        import numpy as np
+        rng = np.random.default_rng(1)  # a draw whose noise chi^2 is near its mean (a 1% test fails 1% of draws)
+        U = np.vstack([rng.uniform(-1, 1, (300, 3)), rng.uniform(-0.25, 0.25, (200, 3)),
+                       rng.uniform(-0.1, 0.1, (200, 3))])
+        sigma = 2.7e-4
+        y = 83.0 + U @ np.array([0.1, -0.2, 0.05]) + 0.5 * np.sum(U ** 2, axis=1) + kink * np.abs(U[:, 0])
+        y = y + rng.normal(0, sigma, len(y))
+        pts = [{"hash": f"{rng.integers(16 ** 8):08x}", "u": u.tolist(), "m2lnl": float(v)} for u, v in zip(U, y)]
+        return {"points": pts, "sigma_noise_16": sigma, "judged": [0, 1, 2], "names": ["a", "V_c_kms", "b"],
+                "B": np.eye(3).tolist(), "x0": [0.0, 5.0, 0.0], "lo": [-10.0, 0.0, -10.0]}
+
+    def test_smooth_surface_passes_first_rung(self):
+        res = self.c.surface_rule(self._pool(0.0), [0.0, 0.0, 0.0])
+        self.assertEqual(res["status"], "passed")
+        self.assertEqual(res["model"], "M1")
+        m = res["rungs"][0]["minimum"]
+        self.assertTrue(m["positive_definite"])
+        self.assertAlmostEqual(m["u"][0], -0.1, places=2)
+
+    def test_kink_fails_every_rung(self):
+        res = self.c.surface_rule(self._pool(0.5), [0.0, 0.0, 0.0])
+        self.assertEqual(res["status"], "failed")
+        self.assertEqual([r["passed"] for r in res["rungs"]], [False, False, False])
+        self.assertGreater(res["rungs"][0]["chi2_held_out"], res["rungs"][0]["q99_held_out"])
+
+
+class F1CRoughnessDiagnosis(unittest.TestCase):
+    """F1C-R13 (dispatch 4): the line analysis separates noise, steps and white scatter; raised numerics are opt-in."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def _line(self, extra, seed=3):
+        import numpy as np
+        k = np.arange(-10, 11, dtype=float)
+        rng = np.random.default_rng(seed)
+        return 83.3 + 1e-3 * k + 5e-5 * k ** 2 + 2.7e-4 * rng.normal(size=21) + extra(k)
+
+    def test_classes(self):
+        import numpy as np
+        c, s = self.c, 2.7e-4
+        quiet = c.r13_line(self._line(lambda k: 0 * k), s, mc=2000)
+        self.assertFalse(quiet["rough"])
+        self.assertEqual(quiet["class"], "at-noise")
+        steps = c.r13_line(self._line(lambda k: 30 * s * (k >= 3)), s, mc=2000)
+        self.assertTrue(steps["rough"])
+        self.assertEqual(steps["class"], "steps")
+        white = c.r13_line(self._line(lambda k: 10 * s * np.random.default_rng(9).normal(size=21)), s, mc=2000)
+        self.assertTrue(white["rough"])
+        self.assertEqual(white["class"], "white-scatter")
+
+    def test_summary_maps_to_a_recommendation(self):
+        c, s = self.c, 2.7e-4
+        rough = {"rough": True, "class": "white-scatter", "sigma_line": 10 * s, "m2lnl": [1.0] * 21}
+        fine = {"rough": False, "class": "at-noise", "sigma_line": 1.2 * s, "m2lnl": [1.0] * 21}
+        res = {(ln, "A"): rough for ln in c.R13_LINES + ("L_VA",)}
+        res.update({("L_Vc", "B"): fine, ("L_VA", "B"): fine})
+        out = c.r13_summary(res, s)
+        self.assertEqual(out["ab_verdict"], "removed")
+        self.assertTrue(out["recommendation"].startswith("(i)"))
+        res.update({("L_Vc", "B"): rough, ("L_VA", "B"): rough})
+        self.assertTrue(c.r13_summary(res, s)["recommendation"].startswith("(ii)"))
+
+    def test_r15_check_rule(self):
+        c = self.c
+        ok = c.check_rule(1e-6, [1e-3] * 7, 0.9, [1.0] * 7, 7)
+        self.assertTrue(ok["passed"])
+        self.assertAlmostEqual(ok["edm_bound"], 7e-6 / 1.8)
+        self.assertFalse(c.check_rule(1e-6, [1e-2] * 7, 0.9, [1.0] * 7, 7)["passed"])     # EDM above 1e-5
+        self.assertFalse(c.check_rule(1e-6, [1e-3] * 7, 0.9, [1.0] * 6 + [-1.0], 7)["passed"])
+        self.assertFalse(c.check_rule(1e-3, [1e-4] * 7, 0.9, [1.0] * 7, 7)["step_rule_ok"])  # a would exceed 0.1
+
+    def test_r14_verdict(self):
+        sc = lambda r5, r10: {"scales": {"k<=3": {"R": 0.1}, "k<=5": {"R": r5}, "k<=10": {"R": r10}},  # noqa: E731
+                              "class": "x", "sigma_line": 1.0}
+        self.assertTrue(self.c.r14_verdict(sc(6.6, 5.7), sc(1.9, 2.0))["removed"])
+        out = self.c.r14_verdict(sc(6.6, 5.7), sc(1.5, 2.1))
+        self.assertFalse(out["removed"])
+        self.assertTrue(out["outcome"].startswith("(ii)"))
+
+    def test_numerics_are_opt_in(self):
+        spec = usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "r13", (1.0, 10.0))
+        self.assertNotIn("write_digits", spec)
+        hi = usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "r13", (1.0, 10.0), points_per_decade=80,
+                                       write_digits=17)
+        self.assertEqual(hi["write_digits"], 17)
+        self.assertGreater(hi["energy_grid"]["n_points"], 3 * spec["energy_grid"]["n_points"])
+        with self.assertRaises(usine_translate.SpecError):
+            usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "r13", (1.0, 10.0), write_digits=30)
+        self.assertEqual(usine_provider.numerics({}), {})
+        raised = {"numerics_points_per_decade": 80, "numerics_eps_iterconv": 1e-9, "numerics_eps_integr": 1e-7,
+                  "numerics_eps_normdata": 1e-12, "numerics_write_digits": 17}
+        self.assertEqual(usine_provider.numerics(raised),
+                         {"points_per_decade": 80, "write_digits": 17,
+                          "tolerances": {"EPS_ITERCONV": 1e-9, "EPS_INTEGR": 1e-7, "EPS_NORMDATA": 1e-12}})
+        with self.assertRaises(usine_provider.PointError):
+            usine_provider.numerics({"numerics_points_per_decade": 80.5})
+        old = os.environ.pop("HEP_USINE_NUMERICS", None)
+        try:   # the dispatch-4 override has no cache key of its own: refused from 0.6.0 on
+            os.environ["HEP_USINE_NUMERICS"] = json.dumps({"write_digits": 17})
+            with self.assertRaises(usine_provider.PointError):
+                usine_provider.numerics({})
+        finally:
+            os.environ.pop("HEP_USINE_NUMERICS", None)
+            if old is not None:
+                os.environ["HEP_USINE_NUMERICS"] = old
+
+    def test_numerics_change_the_cache_key(self):
+        """F1C-R15: two requests that differ only in their numerical settings never share a cache entry."""
+        from core.provider.hashing import point_hash
+        decl = usine_provider.declaration()
+        self.assertEqual(decl["version"], "0.8.1")   # F1C's 0.6.0, renumbered by F1Cb (escalation 52) and N2
+        for name in usine_provider.NUMERICS_PARAMETERS:
+            self.assertIn(name, decl["domain"])
+        base = {"D0_cm2_s": 3e28, "delta": 0.5, "L_kpc": 4.0}
+        raised = dict(base, numerics_points_per_decade=80, numerics_eps_iterconv=1e-9, numerics_eps_integr=1e-7,
+                      numerics_eps_normdata=1e-12, numerics_write_digits=17)
+        keys = {point_hash(None, "usine", "0.6.0", p) for p in (base, raised, dict(base, numerics_write_digits=17))}
+        self.assertEqual(len(keys), 3)
+        # core/provider's cache path is <cache>/<point_hash>/<shape>.json (runner._cache_path): the point hash is the key
+        entry = type("Entry", (), {"declaration": {"deterministic": True}})()
+        from core.provider.runner import ProviderRunner
+        runner = ProviderRunner.__new__(ProviderRunner)
+        runner.cache_dir, runner.allow_outside = Path("/nonexistent"), False
+        req = {"provider": "usine", "provider_version": "0.6.0", "observables": [], "want": ["lis"], "transport": None}
+        self.assertNotEqual(runner._cache_path(req, base, entry), runner._cache_path(req, raised, entry))
+        spec_d = usine_provider.point_spec(usine_provider.DEFAULT_TRANSPORT, "k", [{"id": "B/C", "axis": "rigidity",
+                                           "unit": "GV", "bins": [[2.0, 5.0]]}], 0.0, [], usine_provider.numerics(base))
+        spec_r = usine_provider.point_spec(usine_provider.DEFAULT_TRANSPORT, "k", [{"id": "B/C", "axis": "rigidity",
+                                           "unit": "GV", "bins": [[2.0, 5.0]]}], 0.0, [],
+                                           usine_provider.numerics(raised))
+        self.assertEqual(spec_r["energy_grid"]["points_per_decade"], 80)
+        self.assertEqual(spec_r["usine_tolerances"]["EPS_NORMDATA"], 1e-12)
+        self.assertNotIn("write_digits", spec_d)
+
+
+class F1CProviderBatch(unittest.TestCase):
+    """F1C: tools/crflux_job.py provider-batch groups single-point requests and refuses an unapproved request list."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import crflux_job
+        cls.j = crflux_job
+
+    def test_thread_caps(self):
+        """Escalation 28 (shared by every WP's jobs): BLAS/OpenMP pools get the job's CPU count, in the tools'
+        environment and in the job process itself before anything imports numpy; an explicit value is kept."""
+        from unittest import mock
+        j = self.j
+        self.assertEqual(set(j.thread_caps({}).values()), {"1"})
+        self.assertEqual(j.thread_caps({"SLURM_CPUS_PER_TASK": "4"})["OMP_NUM_THREADS"], "4")
+        self.assertEqual(j.thread_caps({"SLURM_CPUS_PER_TASK": "0"})["OPENBLAS_NUM_THREADS"], "1")
+        clean = {k: v for k, v in os.environ.items() if k not in j.THREAD_VARIABLES and k != "SLURM_CPUS_PER_TASK"}
+        with mock.patch.dict(os.environ, clean, clear=True):
+            env = j.base_environment()
+            self.assertEqual({k: env[k] for k in j.THREAD_VARIABLES}, dict.fromkeys(j.THREAD_VARIABLES, "1"))
+            os.environ[j.THREAD_VARIABLES[2]] = "2"
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                j.main(["no-such-mode"])
+            self.assertEqual(os.environ["OMP_NUM_THREADS"], "1")
+            self.assertEqual(os.environ[j.THREAD_VARIABLES[2]], "2")
+        proc = subprocess.run([sys.executable, "-c", "import os, sys; sys.path.insert(0, sys.argv[1]); "
+                               "import crflux_job; crflux_job.main(['--help'])", str(ROOT / "tools")],
+                              capture_output=True, text=True, timeout=120,
+                              env={k: v for k, v in clean.items()})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_groups_and_refusals(self):
+        a = {"provider": "usine", "transport": {"x": 1}, "points": [{"delta": 0.5}]}
+        b = dict(a, points=[{"delta": 0.6}])
+        c = dict(a, transport={"x": 2}, points=[{"delta": 0.5}])
+        groups = self.j.request_groups([a, b, c])
+        self.assertEqual([len(g["points"]) for g in groups], [2, 1])
+        with self.assertRaises(self.j.SiteError):
+            self.j.request_groups([dict(a, points=[{}, {}])])
+        from core.partition import engine   # a failed chunk that is not first stays visible in the merge
+        ok = self.j.mergeable_batch({"status": "passed", "n_items": 2, "n_ok": 2})
+        bad = self.j.mergeable_batch({"status": "failed", "n_items": 2, "n_ok": 1, "n_failed": 1})
+        merged = engine._combine_with_rules([ok, bad], {"records": "concat", "statuses": "concat", "status": "first"})
+        self.assertEqual((merged["n_failed"], merged["statuses"], merged["status"]), (1, ["passed", "failed"], "passed"))
+        with tempfile.TemporaryDirectory() as scratch:
+            camp = Path(scratch) / "camp"
+            out = camp / "outputs" / "c0000" / ".run-x" / "out.json"
+            out.parent.mkdir(parents=True)
+            with self.assertRaises(self.j.SiteError):     # no manifest: not a campaign folder
+                self.j.campaign_folder(out)
+            (camp / "manifest.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(self.j.campaign_folder(out), camp.resolve())
+            (camp / "requests.json").write_text(json.dumps({"items": [a, b]}), encoding="utf-8")
+
+            class Args:
+                start, stop, requests_sha256 = "0", "2", "0" * 64
+            Args.out = str(out)
+            with self.assertRaises(self.j.SiteError) as ctx:
+                self.j.mode_provider_batch(Args, {})
+            self.assertEqual(ctx.exception.code, 3)
+
+
+# ---------------------------------------------------------------- cr-flux-fits P1: antiprotons in the USINE provider
+PBAR_BINS = [[1.0, 2.0], [2.0, 5.0], [5.0, 10.0], [10.0, 20.0], [20.0, 50.0], [50.0, 100.0], [100.0, 450.0]]
+
+
+def pbar_request():
+    """The B1X transport (USINE's own inputs, init.TEST.par's model) with species.antiprotons true: the pbar flux and
+    pbar/p on rigidity bins of the AMS-02 2016 range."""
+    t = json.loads(json.dumps(usine_spec("b1x-init-test")["transport"]))
+    t["species"]["antiprotons"] = True
+    return {"protocol": "cr-provider/1", "provider": "usine", "provider_version": usine_provider.declaration()["version"],
+            "transport": t, "points": [{"delta": 0.6141924}],
+            "observables": [{"id": "pbar", "axis": "rigidity", "unit": "GV", "bins": PBAR_BINS},
+                            {"id": "pbar/p", "axis": "rigidity", "unit": "GV", "bins": PBAR_BINS}],
+            "want": ["lis"], "seed": None}
+
+
+class UsinePbarOffline(unittest.TestCase):
+    """P1 step 2 without USINE: the translation of species.antiprotons (network, parents, tertiaries, USINE's
+    antinucleus files, the tertiary switch, required losses), the reader's antiproton kinematics and file names, the
+    flux bin average and the declaration."""
+
+    def spec(self, **species):
+        t = pbar_request()["transport"]
+        t["species"].update(species)
+        return usine_translate.translate(t, "pbar-offline", (0.5, 500.0))
+
+    def test_translation_turns_on_antiprotons_tertiaries_and_losses(self):
+        spec = self.spec()
+        self.assertTrue(spec["antiprotons"])
+        self.assertEqual(spec["species"][:2], ["1H-bar", "1H"])
+        self.assertTrue(spec["network_range"].startswith("[1H-BAR,"))
+        self.assertTrue(spec["switches"]["IsTertiaries"])
+        self.assertTrue(spec["switches"]["IsELossIon"] and spec["switches"]["IsELossCoulomb"])
+        text = usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")["usine.init.par"]
+        self.assertIn("ListOfParents @ M=0 @ 1H-bar:1H,4He", text)
+        self.assertIn("Tertiaries @ M=0 @ 1H-bar", text)
+        for role, rel in usine_translate.PBAR_FILES.items():
+            self.assertIn(f"<TOOL_HOME>/inputs/{rel}", text, role)
+        self.assertIn("1H-BAR", usine_translate.quantities(spec))
+        self.assertIn("local_fluxes_1HBAR_Ekn_", usine_translate.expected_outputs(spec)[0])
+
+    def test_antinucleus_grid_starts_at_usine_shipped_lower_edge(self):
+        spec = self.spec()
+        text = usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")["usine.init.par"]
+        line = next(l for l in text.splitlines() if "ANTINUC_EknRange" in l)
+        self.assertTrue(line.endswith(f"[{0.05:.10e},{spec['energy_grid']['ekn_max_gev']:.10e}]"), line)
+        plain = usine_translate.translate(usine_spec("b1x-init-test")["transport"], "b1x-offline", (0.5, 500.0))
+        self.assertEqual(usine_translate.antinuc_min(plain), plain["energy_grid"]["ekn_min_gev"])
+
+    def test_nucleus_grid_reaches_the_projectiles_of_the_top_antiprotons(self):
+        """Fix attempt 2 (live pilot Slurm 7916737): the kept 1HBAR table fell from 2.7e-6 at 100 GeV/n to 1e-12 at
+        422 GeV/n and -1.26e-14 at 487 GeV/n because the nucleus grid ended at the antiproton grid's top (562 GeV/n), so
+        USINE had no projectiles above it. The nucleus range now reaches 1000 times the top at the same node density."""
+        spec = self.spec()
+        text = usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")["usine.init.par"]
+        lines = {l.split(" @ ")[2].strip(): l.split(" @ ")[4] for l in text.splitlines() if "EnergyGrid" in l}
+        grid = spec["energy_grid"]
+        nuc_lo, nuc_hi = (float(x) for x in lines["NUC_EknRange"].strip("[]").split(","))
+        anti_lo, anti_hi = (float(x) for x in lines["ANTINUC_EknRange"].strip("[]").split(","))
+        self.assertAlmostEqual(nuc_hi / anti_hi, 1000.0, places=6)
+        self.assertAlmostEqual(anti_hi, grid["ekn_max_gev"])
+        n = int(lines["NBins"])
+        density = (grid["n_points"] - 1) / math.log10(grid["ekn_max_gev"] / grid["ekn_min_gev"])
+        self.assertGreaterEqual((n - 1) / math.log10(nuc_hi / nuc_lo), density - 1e-9)
+        plain = usine_translate.translate(usine_spec("b1x-init-test")["transport"], "b1x-offline", (0.5, 500.0))
+        self.assertEqual(usine_translate.nuc_max(plain), plain["energy_grid"]["ekn_max_gev"])
+        self.assertEqual(usine_translate.n_bins(plain), plain["energy_grid"]["n_points"])
+
+    def test_negative_antiproton_table_is_refused_with_its_nodes(self):
+        """Live pilot P1-r1-p1-live-pbar-pilot-edr2 (Slurm 7916347) failed with 'local_fluxes_1HBAR_...: negative or
+        non-finite values'; the refusal now names the nodes, so the next run shows where the table goes negative."""
+        header = ["# USINE V3.5", "# date", "# Model1DKisoVc", "# 1H-BAR", "# SolMod0DFF_phi0.000GV",
+                  f"# Ekn [GeV/n]    1H-BAR {usine_reader.FLUX_UNIT}"]
+        rows = ["5.000000e-02 -1.000000e-03", "1.000000e-01 2.000000e-03", "2.000000e-01 3.000000e-03"]
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / usine_reader.table_name("1H-bar", "Model1DKisoVc")
+            path.write_text("\n".join(header + rows) + "\n", encoding="utf-8")
+            with self.assertRaises(usine_reader.ReadError) as ctx:
+                usine_reader.read_isotope(Path(td), "1H-bar", "Model1DKisoVc")
+        self.assertIn("1 of 3 nodes", str(ctx.exception))
+        self.assertIn("(0.05, -0.001)", str(ctx.exception))
+
+    def test_tertiaries_off_is_recorded_as_an_approximation(self):
+        spec = self.spec(pbar_tertiaries=False)
+        self.assertFalse(spec["switches"]["IsTertiaries"])
+        self.assertTrue(spec["approximations"])
+
+    def test_antiprotons_without_losses_are_refused(self):
+        t = pbar_request()["transport"]
+        t["losses"] = ["adiabatic"]
+        with self.assertRaises(usine_translate.SpecError):
+            usine_translate.translate(t, "pbar-offline", (0.5, 500.0))
+
+    def test_antiproton_kinematics_use_abs_z(self):
+        self.assertEqual(usine_reader.charge_and_mass("1H-bar"), (-1, 1))
+        for r in (1.0, 10.0, 100.0):
+            e = usine_reader.ekn_from_rigidity(r, -1, 1)
+            self.assertAlmostEqual(e, usine_reader.ekn_from_rigidity(r, 1, 1))
+            self.assertAlmostEqual(usine_reader.rigidity_from_ekn(e, -1, 1), r)
+        self.assertEqual(usine_reader.table_name("1H-bar", "Model1DKisoVc"),
+                         "local_fluxes_1HBAR_Ekn_Model1DKisoVc_SolMod0DFF_phi0_00GV.out")
+
+    def test_flux_bin_average_of_a_power_law(self):
+        xs = [0.1 * 10 ** (k / 20) for k in range(81)]
+        tables = {"1H-bar": (xs, [x ** -2.7 for x in xs]), "1H": (xs, [1e4 * x ** -2.7 for x in xs])}
+        avg = usine_reader.flux_bin_averages(tables, "pbar", [1.0, 10.0], "ekn")[0]
+        self.assertAlmostEqual(avg, (1.0 - 10 ** -1.7) / 1.7 / 9.0, places=10)
+        ratio = usine_reader.ratio_of_bin_integrals(tables, "pbar/p", [2.0, 20.0], "rigidity")[0]
+        self.assertAlmostEqual(ratio, 1e-4, places=12)
+
+    def test_declaration_serves_pbar_and_pbar_over_p(self):
+        decl = usine_provider.declaration()
+        self.assertEqual(decl["version"], "0.8.1")   # P1's 0.5.0, renumbered by F1C (25), F1Cb (52) and N2
+        sem = decl["observable_semantics"]
+        self.assertEqual(sem["pbar"]["quantity"], "flux")
+        self.assertEqual(sem["pbar"]["species"][0]["charge_sign"], "neg")
+        self.assertEqual(sem["pbar/p"]["level"], ["lis"])  # a TOA pbar/p is modulated fit-side, per sign (P17, P18)
+
+    def test_pbar_prediction_names_its_production_table(self):
+        """Physics review F4: the live propagation uses USINE's own production table, not a profile set."""
+        spec = dict(self.spec(), substitutes=[])
+        process_text = usine_reader.prediction("pbar", "ekn", [1.0, 2.0], [1.0], {}, spec)["observable"]["process"]
+        self.assertIn(usine_translate.PBAR_FILES["pbar_production"], process_text)
+        self.assertIn("not a set of theory:cr-secondary-antiprotons", process_text)
+
+
+F1CB_FIX = FIX / "f1cb"
+
+
+def load_f1cb_campaign():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("f1cb_campaign", F1CB_FIX / "f1cb_campaign.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class F1CbNormalisationRows(unittest.TestCase):
+    """cr-flux-fits F1Cb (provider usine 0.6.1, escalation 52): the 'usine:' form of sources.abundances translates as
+    at F1C's merge for every merged F1C configuration (fixture f1cb/translator-identity.json, recorded with the merged
+    translator before the change), and the new rigidity groups and 'rows:' write a second CRData file. Offline."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.fc = load_f1cb_campaign()
+        cls.identity = json.loads((F1CB_FIX / "translator-identity.json").read_text(encoding="utf-8"))
+
+    @staticmethod
+    def cfg(entry, abundances=None):
+        transport = json.loads(json.dumps(entry["transport"]))
+        if abundances is not None:
+            transport["sources"]["abundances"] = abundances
+        return {"transport": transport, "fixed": entry["point"], "parameters": {},
+                "datasets": [{"measurement": {"extension": {"data": {"edges": entry["edges"]}}}}]}
+
+    def test_usine_form_translates_as_at_f1c_merge(self):
+        from core.provider.hashing import point_hash, point_hash_object
+        from core.canonical.encoding import canonical_sha256
+        self.assertEqual(len(self.identity["configs"]), 9)
+        for name, entry in self.identity["configs"].items():
+            with self.subTest(config=name):
+                # usine 0.7.0 (N2 step 0, escalation 54): the fixture's transports state the injection variable
+                # F1C's configurations left to the default; that is the only change to the fixture. The
+                # initialisation file stays byte-identical, and the 0.7.0 spec equals the recorded 0.6.1 spec once
+                # the stated field is removed and the former default note is put back (as_0_6_1)
+                for item in entry["transport"]["sources"]["injection"]:
+                    self.assertEqual(item["spectrum_variable"], "kinetic_energy_per_nucleon")
+                implicit = implicit_spectrum_variable(entry["transport"])
+                got = self.fc.identity_entry(self.cfg(entry))
+                self.assertEqual(self.as_0_6_1(got, implicit, entry), entry["spec_sha256"])
+                self.assertEqual(got["files_sha256"], entry["files_sha256"])
+                self.assertEqual(list(got["files_sha256"]), ["usine.init.par"])   # no norm_rows.dat
+                self.assertEqual(point_hash(implicit, "usine", "0.6.0", got["point"]), entry["point_hash_0.6.0"])
+                # the cache key at 0.6.1 differs from 0.6.0's only by the version field
+                hash_object = point_hash_object(implicit, "usine", "0.6.1", entry["point"])
+                self.assertNotEqual(point_hash(implicit, "usine", "0.6.1", entry["point"]),
+                                    entry["point_hash_0.6.0"])
+                self.assertEqual(canonical_sha256(dict(hash_object, provider_version="0.6.0")),
+                                 entry["point_hash_0.6.0"])
+                with self.assertRaisesRegex(usine_translate.SpecError, "spectrum_variable"):
+                    self.fc.identity_entry(self.cfg(dict(entry, transport=implicit)))
+
+    def as_0_6_1(self, got, implicit, entry):
+        """The sha256 of the 0.7.0 spec in its 0.6.1 form: the transport without the stated field and the former
+        default note 'sources.injection.spectrum_variable = kinetic_energy_per_nucleon (...)' back in the defaults
+        note at the position that reproduces the recorded hash ('' if none does)."""
+        import hashlib
+        point = got["point"]
+        obs = [{"id": "B/C", "axis": "rigidity", "unit": "GV",
+                "bins": [[x, y] for x, y in zip(entry["edges"][:-1], entry["edges"][1:])]}]
+        transport, _ = usine_provider.transport_for({"transport": entry["transport"]}, point)
+        phi, mods = usine_provider.run_options(point)
+        spec = usine_provider.point_spec(transport, "identity", obs, phi, mods, usine_provider.numerics(point))
+        old_transport, _ = usine_provider.transport_for({"transport": implicit}, point)
+        spec["transport"] = old_transport
+        note = "sources.injection.spectrum_variable = kinetic_energy_per_nucleon (USINE's POWERLAW is a density per E_k/n)"
+        head = "not given in the transport block, the translator's value used: "
+        k = next((i for i, x in enumerate(spec["substitutes"]) if x.startswith(head)), None)
+        trials = []
+        if k is None:   # the default was the only one: the note was its own entry
+            for pos in range(len(spec["substitutes"]) + 1):
+                trial = json.loads(json.dumps(spec))
+                trial["substitutes"].insert(pos, head + note)
+                trials.append(trial)
+        else:
+            parts = spec["substitutes"][k][len(head):].split("; ")
+            for pos in range(len(parts) + 1):
+                trial = json.loads(json.dumps(spec))
+                trial["substitutes"][k] = head + "; ".join(parts[:pos] + [note] + parts[pos:])
+                trials.append(trial)
+        for trial in trials:
+            digest = hashlib.sha256(json.dumps(trial, sort_keys=True).encode("utf-8")).hexdigest()
+            if digest == entry["spec_sha256"]:
+                return digest
+        return ""
+
+    def big(self):
+        return self.identity["configs"]["usine-0.6.0-raised/BIG-whitened.json"]
+
+    def spec_of(self, abundances):
+        entry = self.big()
+        cfg = self.cfg(entry, abundances)
+        transport, _ = usine_provider.transport_for({"transport": cfg["transport"]}, entry["point"])
+        phi, mods = usine_provider.run_options(entry["point"])
+        obs = [{"id": "B/C", "axis": "rigidity", "unit": "GV",
+                "bins": [[a, b] for a, b in zip(entry["edges"][:-1], entry["edges"][1:])]}]
+        return usine_provider.point_spec(transport, "x", obs, phi, mods, usine_provider.numerics(entry["point"]))
+
+    def test_rows_form_writes_a_second_crdata_file(self):
+        text, rows = self.fc.amsco_abundances()
+        spec = self.spec_of(text)
+        files = usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")
+        self.assertEqual(sorted(files), [usine_translate.NORM_ROWS_FILE, "usine.init.par"])
+        crdata = [ln for ln in files["usine.init.par"].splitlines() if "@ CRData @" in ln]
+        self.assertEqual(crdata[:2], ["Base @ CRData @ fCRData @ M=1 @ <TOOL_HOME>/inputs/crdata_crdb20170523.dat",
+                                      "Base @ CRData @ fCRData @ M=1 @ <RUN_DIR>/norm_rows.dat"])
+        norm = crdata[2].split(" @ ")[-1].split(";")
+        self.assertEqual(norm[0], "H,He:PAMELA|20|kEkn")
+        self.assertTrue(norm[1].startswith("C:F1CbAMS02|22.98") and norm[1].endswith("|kR"), norm[1])
+        self.assertTrue(norm[2].startswith("O:F1CbAMS02|22.98") and norm[2].endswith("|kR"), norm[2])
+        self.assertTrue(norm[3].startswith("N,F,Ne,") and norm[3].endswith(":HEAO|10.6|kEkn"), norm[3])
+        lines = [ln.split() for ln in files[usine_translate.NORM_ROWS_FILE].splitlines() if not ln.startswith("#")]
+        self.assertEqual(len(lines), 2)
+        for cols, row in zip(lines, rows):
+            self.assertEqual(len(cols), 16)   # USINE's crdata format (src/TUDataEntry.cc SetEntry)
+            self.assertEqual(cols[:3], [row["element"], "F1CbAMS02", "R"])
+            self.assertEqual(float(cols[3]), row["rigidity_gv"])
+            self.assertEqual(float(cols[6]), row["flux"])
+            self.assertAlmostEqual(float(cols[12]), 1000.0 * row["phi_gv"], places=9)   # phi in MV
+            self.assertEqual(cols[14], "2011/05/19-000000:2021/05/06-000000")
+        self.assertTrue(any("normalisation rows C:F1CbAMS02, O:F1CbAMS02" in s for s in spec["substitutes"]))
+
+    def test_rows_are_derived_from_h1_records_at_the_heao_point(self):
+        _, rows = self.fc.amsco_abundances()
+        for row in rows:
+            d = row["derivation"]
+            self.assertEqual(d["norm_ekn_gev"], 10.6)
+            # 10.6 GeV/n is 22.99 GV for A/Z = 2 (shared kinematics); the bracketing bins hold R0
+            self.assertTrue(22.98 < row["rigidity_gv"] < 22.99, row["rigidity_gv"])
+            lo, hi = d["representative_rigidity_gv"]
+            self.assertTrue(lo <= row["rigidity_gv"] < hi)
+            self.assertTrue(min(d["bin_values"]) < row["flux"] < max(d["bin_values"]))
+            self.assertLess(abs(d["relative_effect_of_index_choice"]), 1e-3)
+
+    def test_bad_rows_are_refused(self):
+        text, _ = self.fc.amsco_abundances()
+        head, rows = text.split(" rows:")
+        c_row, o_row = rows.split(";")
+        bad = {
+            "missing O row": f"{head} rows:{c_row}",
+            "short row": f"{head} rows:{c_row};O|F1CbAMS02|R|23",
+            "axis mismatch": f"{head} rows:{c_row};{o_row.replace('|R|', '|EKN|', 1)}",
+            "unused row": f"{head} rows:{c_row};{o_row};Ne|F1CbAMS02|R|23|21|25|1e-3|0|0|0.7|2011/05/19|2021/05/06",
+            "substring experiment": text.replace("F1CbAMS02", "HEAOx"),
+            "bad date": f"{head} rows:{c_row};{o_row.replace('2021/05/06', '2021-05-06')}",
+        }
+        for label, abund in bad.items():
+            with self.subTest(label), self.assertRaises(usine_translate.SpecError):
+                self.spec_of(abund)
+
+
+class F1CbAnalysis(unittest.TestCase):
+    """F1Cb-R1 (d)/(e) arithmetic of f1cb_campaign.py analyse on a synthetic quadratic: -2 ln L = m0 + |u - u*|^2 in
+    the whitened coordinates (Hessian I), so one Gauss-Newton step reaches u* and the predicted gap is exact."""
+
+    def test_newton_step_and_gap_on_a_quadratic(self):
+        import numpy as np
+        fc = load_f1cb_campaign()
+        names = ["ln_D0", "delta", "V_A_kms", "delta_below"]
+        judged = [0, 1, 3]
+        B = np.diag([0.2, 0.05, 0.3])
+        t0 = np.array([65.0, 0.5, 69.0, -0.2])
+        u_star = np.array([0.4, -0.3, 0.2])
+        m_star = fc.BASELINE_CHI2 + 0.5
+
+        def m(t):
+            u = np.linalg.solve(B, t[judged] - t0[judged])
+            return m_star + float((u - u_star) @ (u - u_star))
+        pts = [("centre", t0.copy())]
+        for j in range(3):
+            for sgn, tag in ((1.0, "+"), (-1.0, "-")):
+                t = t0.copy()
+                t[judged] = t0[judged] + sgn * fc.STEP_U * B[:, j]
+                pts.append((f"u{j}{tag}", t))
+        st = {"stage": "S2", "names": names, "judged": judged, "B": B.tolist(), "t0": t0.tolist(),
+              "lo": [0.0, 0.0, 0.0, -2.0], "hi": [100.0, 1.0, 100.0, 2.0], "centre": t0.tolist(),
+              "values": {"amsco": [{"tag": k, "t": t.tolist(), "m2lnl": m(t)} for k, t in pts],
+                         "baseline": [{"tag": "centre", "m2lnl": fc.BASELINE_CHI2}],
+                         "amsco-phi": [{"tag": "centre", "m2lnl": m(t0) + 0.01}]}}
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "stages" / "S2").mkdir(parents=True)
+            (Path(td) / "stages" / "S2" / "values.json").write_text(json.dumps(st), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(fc.main(["analyse", "--work", td, "--stage", "S2"]), 0)
+            an = json.loads((Path(td) / "stages" / "S2" / "analysis.json").read_text(encoding="utf-8"))
+        self.assertTrue(an["baseline"]["passed"])
+        self.assertAlmostEqual(an["phi_sensitivity_per_gv"], 0.1, places=9)
+        self.assertAlmostEqual(an["delta_m2lnl_estimate"], 0.5, places=9)
+        expect = t0.copy()
+        expect[judged] = t0[judged] + B @ u_star
+        assert_close_tree(self, an["newton_point"], expect.tolist(), "newton_point", rel=1e-9)
+        self.assertAlmostEqual(an["delta_delta_below"], float(expect[3] - fc.DELTA_BELOW_BASELINE), places=9)
+        self.assertEqual(an["clip_factor"], 1.0)
+        self.assertEqual(an["next"], "S3")
+        # a bound inside the step clips it
+        s = fc.clip_factor(t0, expect - t0, B, judged, [0.0, 0.49, 0.0, -2.0], [100.0, 1.0, 100.0, 2.0])
+        self.assertLess(s, 1.0)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# cr-flux-fits N2 (usine 0.7.0, dragon2 0.4.0): step 0 (r3 known issue 2), primary fluxes, injection slopes and break,
+# abundances as parameters (offline), and DRAGON2's isotopic-lis (N2-6, offline part). The live checks are
+# LiveUsineB1X.test_n2_* and LiveDragon2.test_n2_*.
+
+# synthetic stand-ins for USINE's solar-system and atomic files (round placeholders, not USINE's GPL-2.0 data): the
+# same layout, so fill_source_q reads them as it reads USINE's inputs folder
+N2_SOLAR = """# synthetic placeholder abundances (layout of USINE's solarsystem_abundances2003.dat)
+  1H    99.99      1.0e10
+  2H    0.01       1.0e6
+-->      100      1.0e10
+  3He   0.1        1.0e6
+  4He   99.9       1.0e9
+-->      100      1.0e9
+  12C   99.0       9.9e6
+  13C   1.0        1.0e5
+-->      100      1.0e7
+  14N   99.6       2.0e6
+  15N   0.4        8.0e3
+-->      100      2.0e6
+  16O   99.7       1.4e7
+  17O   0.04       5.6e3
+  18O   0.2        2.8e4
+-->      100      1.4e7
+"""
+N2_ATOMIC = """# synthetic placeholder FIPs (layout of USINE's atomic_properties.dat)
+  1   H     1.008   13.598   0. 0. 0. 0.
+  2   He    4.003   24.587   0. 0. 0. 0.
+  3   Li    6.941    5.392   0. 0. 0. 0.
+  4   Be    9.012    9.323   0. 0. 0. 0.
+  5   B    10.811    8.298   0. 0. 0. 0.
+  6   C    12.011   11.260   0. 0. 0. 0.
+  7   N    14.007   14.534   0. 0. 0. 0.
+  8   O    15.999   13.618   0. 0. 0. 0.
+"""
+
+
+def n2_transport(abundances="data-normalised usine:crdata_crdb20170523.dat O:HEAO@10.6", injection=None):
+    """A transport with USINE's own inputs (B1X's, network to 16O, so the synthetic tables cover it)."""
+    t = json.loads(json.dumps(usine_spec(B1X_RUN)["transport"]))
+    t["species"]["network_top"] = "O-18"
+    t["sources"]["abundances"] = abundances
+    if injection is not None:
+        t["sources"]["injection"] = injection
+    return t
+
+
+class N2StepZero(unittest.TestCase):
+    """N2-5: abundances reach the run record (positive), an unstated injection variable and a unitless gas term are
+    refused by both translators (negative); nothing is dropped silently."""
+
+    def test_unstated_injection_variable_is_refused_by_both_translators(self):
+        t = n2_transport()
+        del t["sources"]["injection"][0]["spectrum_variable"]
+        with self.assertRaisesRegex(usine_translate.SpecError, "every item must state spectrum_variable"):
+            usine_translate.translate(t, "n2", (1.0, 10.0))
+        d = json.loads(json.dumps(dragon2_provider.DEFAULT_TRANSPORT))
+        del d["sources"]["injection"][0]["spectrum_variable"]
+        with self.assertRaisesRegex(dragon2_run.SpecError, "every item must state spectrum_variable"):
+            dragon2_translate.spec_from_transport(d, "n2", dragon2_provider.ILLUSTRATIVE_CHANNELS_MB, z_range=(4, 8),
+                                                  ekn_range_gev=(0.05, 100.0))
+        # a second item without the field is refused too (every item states it)
+        t2 = n2_transport(injection=[{"gamma": 2.3, "spectrum_variable": "kinetic_energy_per_nucleon"},
+                                     {"species_group": "H", "gamma": 2.4}])
+        with self.assertRaisesRegex(usine_translate.SpecError, "every item must state spectrum_variable"):
+            usine_translate.translate(t2, "n2", (1.0, 10.0))
+
+    def test_unitless_gas_term_is_refused_by_both_translators(self):
+        for model in ("n_H = 1", "uniform, n_HI = 0.9, n_HII = 0.03 cm^-3"):
+            with self.subTest(model=model):
+                t = n2_transport()
+                t["gas"]["model"] = model
+                with self.assertRaisesRegex(usine_translate.SpecError, "without the unit"):
+                    usine_translate.translate(t, "n2", (1.0, 10.0))
+                d = json.loads(json.dumps(dragon2_provider.DEFAULT_TRANSPORT))
+                d["gas"]["model"] = model
+                with self.assertRaisesRegex(dragon2_run.SpecError, "without the unit"):
+                    dragon2_translate.spec_from_transport(d, "n2", dragon2_provider.ILLUSTRATIVE_CHANNELS_MB,
+                                                          z_range=(4, 8), ekn_range_gev=(0.05, 100.0))
+        ok = json.loads(json.dumps(dragon2_provider.DEFAULT_TRANSPORT))
+        dragon2_translate.spec_from_transport(ok, "n2", dragon2_provider.ILLUSTRATIVE_CHANNELS_MB, z_range=(4, 8),
+                                              ekn_range_gev=(0.05, 100.0))   # 'n_H = 1 cm^-3' is read as before
+
+    def fake_result(self, spec):
+        return {"ok": True, "exit_status": 1, "seconds": 1.0, "inputs": {"usine.init.par": "0" * 64}, "outputs": {},
+                "command": ["usine", "-l", "a", "b", "q", "0", "1", "1", "0"], "notes": [], "usine_inputs": {},
+                "derived_inputs": {}}
+
+    def test_abundances_reach_the_run_record(self):
+        # every USINE run record carries its source abundances (text, groups, pure secondaries)
+        plain = usine_translate.translate(usine_spec(B1X_RUN)["transport"], "n2", (1.0, 10.0))
+        rec = usine_translate.record(plain, self.fake_result(plain), Path("/nonexistent/usine"))
+        sa = rec["extension"]["source_abundances"]
+        self.assertEqual(sa["text"], usine_spec(B1X_RUN)["transport"]["sources"]["abundances"])
+        self.assertEqual([g["elements"] for g in sa["normalisation_groups"]],
+                         [["H", "He"], ["C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si"]])
+        # abundances as parameters: the point's abund_<X> and the text's abund: list reach the record, the point wins
+        t = n2_transport("data-normalised usine:crdata_crdb20170523.dat O:HEAO@10.6 abund:N=0.25,C=0.5")
+        spec = usine_translate.translate(t, "n2", (1.0, 10.0), abundances={"C": 0.9, "H": 800.0, "He": 120.0})
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / usine_translate.SOLAR_FILE).write_text(N2_SOLAR, encoding="utf-8")
+            (Path(td) / usine_translate.ATOMIC_FILE).write_text(N2_ATOMIC, encoding="utf-8")
+            usine_translate.fill_source_q(spec, Path(td))
+        rec = usine_translate.record(spec, self.fake_result(spec), Path("/nonexistent/usine"))
+        sa = rec["extension"]["source_abundances"]
+        self.assertEqual(sa["reference"], "O")
+        self.assertEqual(sa["abundances"], {"abund_H": 800.0, "abund_He": 120.0, "abund_C": 0.9, "abund_N": 0.25})
+        q = sa["source_q"]
+        q_o = q["16O"] + q["17O"] + q["18O"]
+        for el, isos, want in (("C", ("12C", "13C"), 0.9), ("N", ("14N", "15N"), 0.25), ("H", ("1H", "2H"), 800.0),
+                               ("He", ("3He", "4He"), 120.0)):
+            with self.subTest(element=el):
+                self.assertTrue(math.isclose(sum(q[i] for i in isos) / q_o, want, rel_tol=1e-12))
+        # isotopes in solar-system proportions within the element; O at USINE's own SS x FIP value
+        self.assertTrue(math.isclose(q["13C"] / q["12C"], 1.0e5 / 9.9e6, rel_tol=1e-12))
+        self.assertTrue(math.isclose(q["16O"], 1.4e7 * 0.168, rel_tol=1e-12))
+        self.assertEqual(spec["pure_secondaries"][:3], ["Li", "Be", "B"])
+        self.assertNotIn("C", spec["pure_secondaries"])
+        init = usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")["usine.init.par"]
+        self.assertIn("SpectAbundInit @ M=1 @ ASTRO_STD|-", init)
+        self.assertIn("q[PERCR:DEFAULT=0,1H=", init)
+        self.assertIn("NormList @ M=0 @ O:HEAO|10.6|kEkn", init)
+        self.assertTrue(any("source abundances relative to O" in x for x in spec["substitutes"]))
+
+    def test_abundance_refusals(self):
+        cases = {"two groups": ("data-normalised usine:crdata_crdb20170523.dat C:HEAO@10.6;O:HEAO@10.6", {"H": 1.0}),
+                 "group of two": ("data-normalised usine:crdata_crdb20170523.dat C,O:HEAO@10.6", {"H": 1.0}),
+                 "the reference": ("data-normalised usine:crdata_crdb20170523.dat O:HEAO@10.6", {"O": 1.0}),
+                 "outside the network": ("data-normalised usine:crdata_crdb20170523.dat O:HEAO@10.6", {"Fe": 1.0}),
+                 "not positive": ("data-normalised usine:crdata_crdb20170523.dat O:HEAO@10.6", {"C": 0.0}),
+                 "malformed text": ("data-normalised usine:crdata_crdb20170523.dat O:HEAO@10.6 abund:C", {})}
+        for label, (text, abund) in cases.items():
+            with self.subTest(case=label), self.assertRaises(usine_translate.SpecError):
+                usine_translate.translate(n2_transport(text), "n2", (1.0, 10.0), abundances=abund)
+        # without the per-isotope values (no inputs folder read yet) the abundance run does not render
+        spec = usine_translate.translate(n2_transport(), "n2", (1.0, 10.0), abundances={"C": 1.0})
+        with self.assertRaisesRegex(usine_translate.SpecError, "fill_source_q"):
+            usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")
+        # the ILLUSTRATIVE sets take no abundance parameters
+        with self.assertRaisesRegex(usine_translate.SpecError, "USINE's own inputs"):
+            usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "n2", (1.0, 10.0), abundances={"C": 1.0})
+
+
+class N2PrimaryProviders(unittest.TestCase):
+    """N2 steps 1 and 2 offline: primary flux observables, injection slopes per element and one injection break; the
+    point parameters that set them; a transport without them translates as before."""
+
+    def test_one_slope_renders_as_before(self):
+        t = usine_spec(B1X_RUN)["transport"]
+        init = usine_translate.render(b1x_translation(), "<TOOL_HOME>/inputs", "<RUN_DIR>")["usine.init.par"]
+        committed = (USINE_FIX / "inputs" / B1X_RUN / "usine.init.par").read_text(encoding="utf-8")
+        self.assertEqual(init, committed)
+        self.assertIn("alpha[SHARED:2.268922]", init)
+        self.assertNotIn("BPLINJ", init)
+        self.assertEqual(t["sources"]["injection"][0]["spectrum_variable"], "kinetic_energy_per_nucleon")
+
+    def test_slopes_per_element_and_break(self):
+        inj = [{"species_group": "all primaries", "gamma": 2.3, "eta": -1.0, "spectrum_variable": "kinetic_energy_per_nucleon",
+                "breaks": [{"R_break_gv": 300.0, "delta_gamma": 0.2, "s": 0.1}]},
+               {"species_group": "H", "gamma": 2.4, "eta": -1.0, "spectrum_variable": "kinetic_energy_per_nucleon",
+                "breaks": [{"R_break_gv": 300.0, "delta_gamma": 0.2, "s": 0.1}]},
+               {"species_group": "He", "gamma": 2.35, "eta": -1.0, "spectrum_variable": "kinetic_energy_per_nucleon",
+                "breaks": [{"R_break_gv": 300.0, "delta_gamma": 0.2, "s": 0.1}]}]
+        t = json.loads(json.dumps(usine_spec(B1X_RUN)["transport"]))
+        t["sources"]["injection"] = inj
+        spec = usine_translate.translate(t, "n2", (1.0, 10.0))
+        self.assertEqual(spec["source"]["alpha_per_z"], {"H": 2.4, "He": 2.35})
+        self.assertEqual(spec["source"]["break"], {"R_break_gv": 300.0, "delta_gamma": 0.2, "s": 0.1})
+        init = usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")["usine.init.par"]
+        self.assertIn("alpha[PERZ:DEFAULT=2.3,H=2.4,He=2.35]", init)
+        self.assertIn("SpectTempl @ M=1 @ ASTRO_STD|BPLINJ|q", init)
+        self.assertIn(";Rbinj[SHARED:300];dginj[SHARED:0.2];sbinj[SHARED:0.1]", init)
+        self.assertIn("FORMULA|q*beta^(eta_s)*Rig^(-alpha)*(1+(Rig/Rbinj)^(dginj/sbinj))^(sbinj)", init)
+        # point parameters set the slopes and the break; an item or break the transport lacks fails the point
+        point = {"gamma_inj": 2.31, "gamma_inj_H": 2.41, "R_break_inj_gv": 400.0, "delta_gamma_inj": 0.15}
+        moved, _ = usine_provider.transport_for({"transport": t}, point)
+        got = usine_translate.translate(moved, "n2", (1.0, 10.0))
+        self.assertEqual(got["source"]["gamma"], 2.31)
+        self.assertEqual(got["source"]["alpha_per_z"], {"H": 2.41, "He": 2.35})
+        self.assertEqual(got["source"]["break"], {"R_break_gv": 400.0, "delta_gamma": 0.15, "s": 0.1})
+        for bad in ({"gamma_inj_C": 2.3}, ):
+            with self.subTest(point=bad), self.assertRaises(usine_provider.PointError):
+                usine_provider.transport_for({"transport": t}, bad)
+        with self.assertRaises(usine_provider.PointError):
+            usine_provider.transport_for({"transport": usine_spec(B1X_RUN)["transport"]}, {"R_break_inj_gv": 400.0})
+        refused = {"two default items": [dict(inj[0], species_group="all"), dict(inj[0])],
+                   "different breaks": [inj[0], dict(inj[1], breaks=[{"R_break_gv": 200.0, "delta_gamma": 0.2,
+                                                                       "s": 0.1}])],
+                   "two breaks": [dict(inj[0], breaks=inj[0]["breaks"] * 2)],
+                   "break keys": [dict(inj[0], breaks=[{"R_break_gv": 300.0}])]}
+        for label, items in refused.items():
+            with self.subTest(refused=label), self.assertRaises(usine_translate.SpecError):
+                usine_translate.translate(dict(t, sources=dict(t["sources"], injection=items)), "n2", (1.0, 10.0))
+        with self.assertRaisesRegex(usine_translate.SpecError, "USINE's own cross sections"):
+            d = json.loads(json.dumps(usine_provider.DEFAULT_TRANSPORT))
+            d["sources"]["injection"] = [dict(d["sources"]["injection"][0], breaks=inj[0]["breaks"])]
+            usine_translate.translate(d, "n2", (1.0, 10.0))
+
+    def test_primary_flux_observables(self):
+        decl = usine_provider.declaration()
+        for obs, isos in (("p", ["1H"]), ("He", ["3He", "4He"]), ("C", ["12C", "13C", "14C"]),
+                          ("O", ["16O", "17O", "18O"])):
+            with self.subTest(observable=obs):
+                self.assertIn(obs, decl["observables"])
+                self.assertEqual(decl["observable_semantics"][obs]["quantity"], "flux")
+                self.assertEqual(usine_reader.FLUXES[obs][0], isos)
+        request_obs = [{"id": "He", "axis": "rigidity", "unit": "GV", "bins": [[10.0, 20.0], [20.0, 50.0]]},
+                       {"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[10.0, 20.0]]}]
+        self.assertEqual(usine_provider.flux_isotopes(request_obs), ["3He", "4He"])
+        spec = usine_provider.point_spec(usine_spec(B1X_RUN)["transport"], "n2", request_obs)
+        self.assertEqual(spec["species"][-2:], ["3He", "4He"])
+        # the bin average sums the element's isotopes, each mapped with its own Z and A (synthetic tables)
+        xs = [0.5 * 1.3 ** k for k in range(40)]
+        tables = {"3He": (xs, [1e3 * x ** -2.7 for x in xs]), "4He": (xs, [1e4 * x ** -2.7 for x in xs])}
+        edges = [10.0, 20.0, 50.0]
+        got = usine_reader.flux_bin_averages(tables, "He", edges, "rigidity")
+        want = [(usine_reader.bin_integral(tables, "3He", lo, hi, "rigidity")
+                 + usine_reader.bin_integral(tables, "4He", lo, hi, "rigidity")) / (hi - lo)
+                for lo, hi in zip(edges, edges[1:])]
+        self.assertEqual(got, want)
+        pred = usine_reader.prediction("He", "rigidity", edges, got, {}, dict(spec, solar_modulation=None))
+        self.assertEqual(pred["observable"]["quantity"], "flux")
+        self.assertEqual(pred["observable"]["species"], [{"name": "helium", "charge_sign": "pos"}])
+        self.assertEqual(pred["values"]["unit"], "m^-2 s^-1 sr^-1 GV^-1")
+
+
+class N2Dragon2IsotopicLis(unittest.TestCase):
+    """N2-6 offline: DRAGON2's isotopic_lis block from a recorded run (D1_isotopic) summed into elements reproduces
+    the provider's element outputs (B/C and the C and O fluxes) within 1e-6, and the block passes the protocol."""
+
+    def test_isotopic_lis_sums_to_the_element_outputs(self):
+        from core.provider.protocol import _isotopic_lis_problems
+        energies, cols = conv.read_output(D1_FIX / "outputs" / "D1_isotopic.txt")
+        for axis, edges in (("ekn", [1.0, 3.0, 10.0, 30.0, 100.0]), ("rigidity", [5.0, 10.0, 30.0, 100.0])):
+            obs = [{"id": i, "axis": axis, "unit": "GeV/n" if axis == "ekn" else "GV",
+                    "bins": [[a, b] for a, b in zip(edges, edges[1:])]} for i in ("B/C", "C", "O")]
+            block = dragon2_provider.isotopic_lis(obs, energies, cols)
+            self.assertEqual(_isotopic_lis_problems("r", block, obs), [])
+            iso_cols = {}
+            for nuc, t in block["isotopes"].items():
+                col = f"NUC_{1000 * t['charge'] + t['mass_number']}"
+                iso_cols[col] = [f / t["mass_number"] for f in t["flux"]]   # back to DRAGON2's column (per E/n / A)
+                self.assertEqual(t["ekn"], energies)
+            for term in block["observables"]:
+                with self.subTest(axis=axis, observable=term["id"]):
+                    cols_of = {n: f"NUC_{1000 * block['isotopes'][n]['charge'] + block['isotopes'][n]['mass_number']}"
+                               for n in term["numerator"] + term["denominator"]}
+                    num = conv.isotope_bin_integrals(energies, iso_cols, [cols_of[n] for n in term["numerator"]],
+                                                     edges, axis)
+                    if term["denominator"]:
+                        den = conv.isotope_bin_integrals(energies, iso_cols, [cols_of[n] for n in term["denominator"]],
+                                                         edges, axis)
+                        summed = [n / d for n, d in zip(num, den)]
+                        direct = conv.ratio_of_bin_integrals(energies, cols, *dragon2_provider.terms(term["id"]),
+                                                             edges, axis)
+                    else:
+                        summed = [v / (b - a) for v, a, b in zip(num, edges, edges[1:])]
+                        direct = dragon2_provider.flux_bin_averages(energies, cols, term["id"], edges, axis)
+                    self.assertTrue(all(abs(s / d - 1.0) <= 1e-6 for s, d in zip(summed, direct)), (summed, direct))
+
+    def test_declaration(self):
+        decl = dragon2_provider.declaration()
+        self.assertEqual(decl["version"], "0.4.0")
+        self.assertIn("isotopic-lis", decl["wants"])
+        self.assertEqual(set(decl["observable_semantics"]), set(decl["observables"]))
+        self.assertFalse([n for n in decl["domain"] if n.startswith("abund_")])   # an abund_<X> point is refused
+        from core.provider.protocol import check_declaration
+        self.assertEqual(check_declaration(decl), [])
+
+
+# ---- cr-flux-fits E2: DRAGON2 lepton provider (assets/dragon2_leptons.py) ----
+import dragon2_leptons  # noqa: E402
+
+E2L_FIX = FIX / "e2l"
+LEPTON_FAKE_DRAGON2 = r"""#!{python}
+# SYNTHETIC stand-in for the DRAGON2 binary (E2 offline tests only): reads the XML named on the command line and
+# writes output/<name>.txt in DRAGON2's ASCII layout (dragon.cc 538-572) with power-law columns; not physics. It also
+# writes the XML's eloss_flag to output/<name>.flags.
+import math
+import re
+import sys
+from pathlib import Path
+
+xml = Path(sys.argv[1])
+text = xml.read_text(encoding="utf-8")
+name = xml.stem
+
+
+def val(tag):
+    return float(re.search(rf'<{{tag}} value="([^"]+)"', text).group(1))
+
+
+ek = []
+e = val("Ekmin")
+while e <= val("Ekmax") * (1 + 1e-9):
+    ek.append(e)
+    e *= val("Ekfactor")
+cols = {{"Pri_p": lambda x: 1e4 * x ** -2.8, "Sec_e-": lambda x: 2e-3 * x ** -3.5,
+        "Sec_e+": lambda x: 5e-3 * x ** -3.4, "Pri_e-": lambda x: 1e-1 * x ** -3.2}}
+if "<PropExtraComponent />" in text:
+    norm = val("ElNormFluxExtra") / (val("ElNormEnExtra_GeV") ** -2.5)
+    cols["Extra_e+"] = lambda x, n=norm: n * x ** -2.5
+if "<DarkMatter" in text:
+    m = val("Mass")
+    cols["DM_e-"] = cols["DM_e+"] = lambda x, m=m, s=val("SigmaV"): s / 3e-26 * 1e-6 * (x / m) * math.exp(-x / m)
+out = xml.parent / "output"
+out.mkdir(exist_ok=True)
+names = list(cols)
+lines = ["Energy [GeV] " + " ".join(names)]
+lines += [f"{{x:.6e}} " + " ".join(f"{{cols[n](x):.6e}}" for n in names) for x in ek]
+(out / f"{{name}}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+(out / f"{{name}}.flags").write_text(re.search(r'<eloss_flag value="([0-9])"', text).group(1), encoding="utf-8")
+"""
+LEPTON_POINT = {"D0_cm2_s": 3.7e28, "delta": 0.45, "L_kpc": 4.0, "C_s": 2.0e-6, "gamma_s": -2.3,
+                "inv_E_s_per_gev": 1.0e-3, "dm_mass_gev": 500.0, "sigma_v_cm3_s": 1.0e-25}
+
+
+def lepton_request(points, bins=((0.5, 2.0), (2.0, 10.0), (10.0, 100.0), (100.0, 1000.0))):
+    return {"protocol": "cr-provider/1", "provider": "dragon2-leptons",
+            "provider_version": dragon2_leptons.declaration()["version"], "points": points,
+            "observables": [{"id": oid, "axis": "energy", "unit": "GeV", "bins": [list(b) for b in bins]}
+                            for oid in ("e+", "e-", "e+/(e++e-)")], "want": ["lis"], "seed": None}
+
+
+class Dragon2LeptonsOffline(unittest.TestCase):
+    """E2-1 and E2-2 evidence that needs no DRAGON2: losses are always on and cannot be switched off (P20), the
+    declaration passes core/provider, every template of the family table maps to the provider's point names or is
+    refused, and with a synthetic DRAGON2 the fraction is the bin-integrated one and the amplitudes scale linearly
+    without a second run."""
+
+    def test_declaration_is_valid_and_names_are_canonical(self):
+        from core.provider.protocol import check_declaration
+        decl = dragon2_leptons.declaration()
+        self.assertEqual(check_declaration(decl), [])
+        self.assertEqual(set(decl["observables"]), set(dragon2_leptons.OBSERVABLES))
+        self.assertEqual(set(decl["domain"]), set(dragon2_leptons.TRANSPORT_POINT) | set(dragon2_leptons.EXTRA_POINT)
+                         | set(dragon2_leptons.DM_POINT))
+
+    def test_losses_are_on_and_required(self):
+        t = dragon2_leptons.transport_for({}, {})
+        xml = dragon2_leptons.render_xml(dragon2_leptons.lepton_spec(t, {}, "x", 2000.0))
+        self.assertIn('<eloss_flag value="1" />', xml)
+        self.assertIn("<PropLepton />", xml)
+        self.assertIn('<Gas type="Galprop" />', xml)
+        for losses in ([], ["ionization", "coulomb"], ["synchrotron"], ["inverse-compton", "bremsstrahlung"]):
+            with self.assertRaisesRegex(dragon2_run.SpecError, "P20"):
+                dragon2_leptons.transport_for({"transport": dict(dragon2_leptons.DEFAULT_TRANSPORT, losses=losses)}, {})
+        thin = dict(dragon2_leptons.DEFAULT_TRANSPORT, reacceleration={"V_A_kms": 20.0, "zone": "thin-disc"})
+        with self.assertRaisesRegex(dragon2_run.SpecError, "whole-halo"):
+            dragon2_leptons.transport_for({"transport": thin}, {})
+
+    def test_family_table_templates_map_to_the_provider(self):
+        table = json.loads((E2L_FIX / "family-table.json").read_text(encoding="utf-8"))
+        decl = dragon2_leptons.declaration()
+        names = set(decl["domain"])
+        self.assertEqual({f["template"] for f in table["families"]},
+                         {"secondary-only", "pulsar-population", "single-pulsar", "dm-annihilation-ee"})
+        for fam in table["families"]:
+            used = set(fam.get("free", [])) | set(fam.get("fixed", {}))
+            if fam["status"] == "refused":
+                self.assertTrue(fam["reason"])
+                self.assertFalse(used)
+            else:
+                self.assertLessEqual(used, names, fam["name"])
+        xml = dragon2_leptons.render_xml(dragon2_leptons.lepton_spec(dragon2_leptons.transport_for({}, {}),
+                                                                     dragon2_leptons.run_key({}, LEPTON_POINT),
+                                                                     "y", 2000.0))
+        self.assertIn('<alpha_0 value="2.3" />', xml)
+        self.assertIn('<CutoffRigExtra value="1000.0" />', xml)
+        self.assertIn('<EkDelta value="500.0" />', xml)
+
+    def test_synthetic_run_fraction_and_linear_amplitudes(self):
+        from core.provider.protocol import check_semantics
+        with tempfile.TemporaryDirectory() as td:
+            fake = Path(td) / "bin" / "DRAGON"
+            fake.parent.mkdir()
+            fake.write_text(LEPTON_FAKE_DRAGON2.format(python=sys.executable))
+            fake.chmod(0o755)
+            dragon_data = Path(td) / "dragon" / "data"
+            dragon_data.mkdir(parents=True)
+            (dragon_data / "README").write_text("synthetic")
+            (dragon_data.parent / "examples").mkdir()
+            (dragon_data.parent / "examples" / "BaseModel_DRAGONxsec.source.param").write_text("synthetic")
+            runs = Path(td) / "runs"
+            double = dict(LEPTON_POINT, C_s=4.0e-6, sigma_v_cm3_s=2.0e-25)
+            off = dict(LEPTON_POINT, C_s=0.0, sigma_v_cm3_s=0.0)
+            req, resp = Path(td) / "req.json", Path(td) / "resp.json"
+            request = lepton_request([LEPTON_POINT, double, off])
+            req.write_text(json.dumps(request))
+            env = dict(os.environ, HEP_DRAGON2_BIN=str(fake), HEP_DRAGON2_DATA=str(dragon_data), PYTHONDONTWRITEBYTECODE="1")
+            proc = subprocess.run([sys.executable, str(ADAPTER / "assets" / "dragon2_leptons.py"), "--request",
+                                   str(req), "--response", str(resp), "--run-dir", str(runs)],
+                                  capture_output=True, text=True, timeout=300, env=env)
+            doc = json.loads(resp.read_text())
+            self.assertEqual(proc.returncode, 0, json.dumps(doc)[:1500])
+            run_dirs = sorted(p.name for p in runs.iterdir())
+            flags = {p.read_text() for p in runs.glob("*/output/*.flags")}
+        self.assertEqual(len(run_dirs), 2)          # the doubled amplitudes reuse the first run
+        self.assertEqual(flags, {"1"})
+        decl = dragon2_leptons.declaration()
+        res = doc["results"]
+        for r in res:
+            self.assertEqual(r["status"], "ok")
+            self.assertEqual(check_semantics(r, request, decl), [])
+        pos = [r["predictions"][0]["values"]["values"] for r in res]
+        # e+ = secondary + extra + DM: doubling both amplitudes doubles (base - off) exactly
+        for a, b, c in zip(pos[0], pos[1], pos[2]):
+            self.assertAlmostEqual((b - c) / (a - c), 2.0, places=9)
+        frac = res[0]["predictions"][2]["values"]["values"]
+        widths = [hi - lo for lo, hi in request["observables"][0]["bins"]]
+        for f, p, e, w in zip(frac, pos[0], res[0]["predictions"][1]["values"]["values"], widths):
+            self.assertAlmostEqual(f, p * w / (p * w + e * w), places=12)
+
+    def test_request_list_item_with_study_numerics(self):
+        """e2l-grid chunks: item K of grid-requests.json, its grid numerics in the run (and in the run name)."""
+        grid = json.loads((E2L_FIX / "grid-requests.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(grid["items"]), 38)
+        # the committed list was run at 0.1.0 (e2l-grid); the current provider refuses another version, so the
+        # items are replayed with the current version stamped in
+        for item in grid["items"]:
+            item["request"]["provider_version"] = dragon2_leptons.declaration()["version"]
+        with tempfile.TemporaryDirectory() as td:
+            listing = Path(td) / "grid-requests.json"
+            listing.write_text(json.dumps(grid), encoding="utf-8")
+            fake = Path(td) / "bin" / "DRAGON"
+            fake.parent.mkdir()
+            fake.write_text(LEPTON_FAKE_DRAGON2.format(python=sys.executable))
+            fake.chmod(0o755)
+            dragon_data = Path(td) / "dragon" / "data"
+            dragon_data.mkdir(parents=True)
+            (dragon_data / "README").write_text("synthetic")
+            (dragon_data.parent / "examples").mkdir()
+            (dragon_data.parent / "examples" / "BaseModel_DRAGONxsec.source.param").write_text("synthetic")
+            env = dict(os.environ, HEP_DRAGON2_BIN=str(fake), HEP_DRAGON2_DATA=str(dragon_data),
+                       PYTHONDONTWRITEBYTECODE="1")
+            names = {}
+            for item in (36, 37):
+                work = Path(td) / f"w{item}"
+                proc = subprocess.run([sys.executable, str(ADAPTER / "assets" / "dragon2_leptons.py"), "--request-list",
+                                       str(listing), "--item", str(item), "--work", str(work)],
+                                      capture_output=True, text=True, timeout=300, env=env)
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertEqual(json.loads((work / "response.json").read_text())["status"], "ok")
+                run = next((work / "runs").iterdir())
+                names[item] = run.name
+                xml = (run / f"{run.name}.xml").read_text()
+                spec = json.loads((run / f"{run.name}.spec.json").read_text())
+                self.assertTrue(any("numerical study grid" in s for s in spec["substitutes"]))
+                if item == 36:
+                    self.assertIn('<DimZ value="161" />', xml)
+                else:
+                    self.assertIn('<Ekfactor value="1.1" />', xml)
+        self.assertNotEqual(names[36], names[37])

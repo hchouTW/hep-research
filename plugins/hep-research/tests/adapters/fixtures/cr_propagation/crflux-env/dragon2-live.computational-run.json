@@ -1,0 +1,152 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "crflux-env-dragon2-cd588707-live-env-slurm",
+ "artifact_type": "computational-run",
+ "objective": "cr-flux-fits ENV (plan 0.4 step 3, ENV-3): the 5 DRAGON2 live test cases of tests.adapters.test_cr_propagation (HEP_DRAGON2_LIVE_TEST=1) with the env-slurm DRAGON2 cd588707 build, one chunk per case, compared with the env-E2 fixtures under the tests' own tolerances",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-computing",
+  "created": "2026-11-23",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "unresolved_inputs": [],
+ "status": [
+  "unvalidated"
+ ],
+ "extension": {
+  "input_manifest": [
+   {
+    "path": "<DRAGON2_PREFIX>/bin/DRAGON",
+    "sha256": "bd65de408c795d0f0fc0fd3c3dfeed8050fe3040fbcb70822d814f3a87f42680"
+   }
+  ],
+  "tools": [
+   {
+    "name": "DRAGON2",
+    "version": "cd588707, env-slurm build crflux-env-dragon2-cd588707-env-slurm"
+   },
+   {
+    "name": "tools/crflux_job.py",
+    "version": "commit 9e5c9c015 (run worktree crflux-env-run11)"
+   },
+   {
+    "name": "Slurm",
+    "version": "24.05.1"
+   }
+  ],
+  "commands": [
+   "crflux_job.py live-test dragon2 --case {start} --offset K --out {out}  (python -m unittest -v <id>, HEP_DRAGON2_LIVE_TEST=1)",
+   "batch_campaign.py merge --rule records=concat --rule status=first"
+  ],
+  "environment": {
+   "label": "env-slurm",
+   "modules": [
+    {
+     "name": "gcc/13.1.0",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/gcc/13.1.0",
+     "sha256": "6373b257d08bfafe1dfff9b02120a2d3becdd79c1aaa363993221ef1f42644a3"
+    },
+    {
+     "name": "root/v6.40.02",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/root/v6.40.02",
+     "sha256": "1a5b894d916147e5db0459a3ec81c37b5a80f213bdd7b703b04fb3b9abd98b97"
+    },
+    {
+     "name": "cmake/3.28",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/cmake/3.28",
+     "sha256": "36f0cfd3b2025341f0178171a9fe11e64f6b8c77191b5ad6f0c0c31f16305196"
+    }
+   ],
+   "modulepath": [
+    "<SITE_MODULES>/general/almalinux9/modulefiles"
+   ],
+   "ld_library_path": "<DEPS_PREFIX>/lib first",
+   "guard": "dragon2_guard: DRAGON2 prefix and data folder snapshotted before and after each chunk; TMPDIR <chunk output>/crflux-*/scratch"
+  },
+  "seeds": {
+   "note": "not applicable: DRAGON2 runs are deterministic"
+  },
+  "tolerances": {
+   "LiveDragon2": "relative 1e-6 per output column against the env-E2 X1 output (test's own, unchanged)",
+   "Dragon2ProviderConformance": "tests/core/provider_conformance.py checks (unchanged)"
+  },
+  "results": [
+   {
+    "name": "LiveDragon2.test_rerun_x1_reproduces_the_recorded_output",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 94.7,
+    "max_rss": "454 MB",
+    "slurm": "7871971",
+    "partition": "edr2-al9_short_serial",
+    "campaign": "live-dragon2-pilot",
+    "prefix_unchanged": true
+   },
+   {
+    "name": "Dragon2ProviderConformance.test_provider_conformance_checks_pass",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 179.5,
+    "max_rss": "227 MB",
+    "slurm": "7872927",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-dragon2-edr2",
+    "prefix_unchanged": true
+   },
+   {
+    "name": "Dragon2ProviderConformance.test_provider_request_follows_the_schema",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 0.5,
+    "max_rss": "2 MB",
+    "slurm": "7872927",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-dragon2-edr2",
+    "prefix_unchanged": true
+   },
+   {
+    "name": "Dragon2ProviderConformance.test_provider_responses_follow_the_schema",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 433.0,
+    "max_rss": "243 MB",
+    "slurm": "7872927",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-dragon2-edr2",
+    "prefix_unchanged": true
+   },
+   {
+    "name": "Dragon2ProviderConformance.test_provider_single_shot_equals_serve",
+    "status": "passed",
+    "tests_run": 1,
+    "wall_s": 175.0,
+    "max_rss": "226 MB",
+    "slurm": "7872927",
+    "partition": "edr2-al9_moderate_serial",
+    "campaign": "live-dragon2-edr2",
+    "prefix_unchanged": true
+   }
+  ],
+  "summary": {
+   "cases": "5/5 passed",
+   "prefix_unchanged": true,
+   "note": "request_follows_the_schema validates the request document only (tests/core/provider_conformance.py:89-91) and runs no DRAGON2; the other three conformance cases each ran DRAGON2 (175-433 s)"
+  },
+  "resources": {
+   "chunks": 5,
+   "cpus_per_job": 1
+  },
+  "exit_status": 0,
+  "output_hashes": {}
+ }
+}

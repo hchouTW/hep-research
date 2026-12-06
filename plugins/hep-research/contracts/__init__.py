@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.29.0"
+CONTRACTS_VERSION = "3.30.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -233,6 +233,23 @@ CONTRACTS_VERSION = "3.29.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
+# 3.30.0 (minor; cr-flux-fits campaign, work package G3, CV-G3; no rule of it is gated by the version): observables
+# and axes. The cr-provider/1 declaration (cr_provider.json, not an artifact)
+# gains the optional fields observable_semantics (per observable: quantity flux/ratio/fraction, species with an optional
+# charge_sign, the axes and levels it is served on, bin_semantics; a fraction is the bin-integrated num/(sum)) and wants
+# (served items), the axis energy (GeV), the want item isotopic-lis with the result field isotopic_lis, and the period
+# grammar of phi_<period>_gv (time only); core/provider (core 2.2.0, set at the release) checks them. The new
+# requirements apply
+# only to a declaration that uses quantity, axis, level or isotopic-lis (declarations carry no contract_version, so no
+# gating constant can separate old from new ones; the precedent of 3.16.0): it gives bin_semantics for every observable
+# and its predictions must match. observable_spec (common.json) gains the optional axis and species[].charge_sign; the
+# validator errs on an axis whose first variable has another unit (observable.axis_unit) and the comparison gate refuses
+# two sides on different axes (axis, read from the field or from a known variable name and unit). No capability: every
+# 3.29 artifact keeps its outcome (it carries neither field), and a 3.29 reader ignores the optional fields.
+# The same minor 3.30.0 (cr-flux-fits work package M1, which shares CV-G3) adds the tool
+# contract tool_contracts/solar_modulation_models.json (tool solar-modulation-models: operations modulate, inputs,
+# models), the modulation model library that propagation_fit.py's fit-side modulation calls; no schema, rule,
+# vocabulary term or capability changes, so every artifact keeps its outcome.
 # 3.29.0 (minor; detector content T-RING) adds rules/design_geometry/ring-imaging-cherenkov.json, the mapping of the
 # ring-imaging-cherenkov kit (as 3.25.0 added kits); no schema, rule, vocabulary term or capability changes: every 3.28 artifact keeps its outcome.
 # 3.28.0 (minor; detector reconstruction T06) adds eight schemas read by contracts/reconstruction.py and contracts/conditions.py, through contracts/sidecar_reader.py:

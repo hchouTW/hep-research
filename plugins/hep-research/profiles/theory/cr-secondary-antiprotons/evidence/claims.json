@@ -222,5 +222,186 @@
   "verification_strength": "page",
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-10-15"
+ },
+ {
+  "id": "crpb:C12",
+  "claim": "Winkler 2017 provides dsigma/dT of all antiprotons (prompt, antineutron and hyperon decay; f = f0 (2 + Delta_IS + 2 Delta_Lambda)) for pp, pHe, Hep and HeHe in table form in the ancillary files of the arXiv version.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S03"
+  ],
+  "location": "arXiv:1701.04866, eq:contributions and section 'Implications for the Antiproton Flux'",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "Contributions of projectiles heavier than He are described as negligible there, not quantified.",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C13",
+  "claim": "Winkler 2017 prints c1-c4 (Lambda-bar/pbar), c5-c8 (prompt pp, Tsallis form), c9, c10 (low-energy correction R), c11-c13 (sigma_in) and uncertainties for c8, c9, c10, the hyperon branching factor 0.81 +- 0.04 and a 6% normalization; c14-c16 (Delta_IS) are fitted but not printed.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S03"
+  ],
+  "location": "arXiv:1701.04866, eq:lambdapara, eq:convert, eq:scalingcross, eq:lowcorrection, eq:inelasticpar, eq:tsallis, eq:X, eq:isofit",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "The full parameter covariance is not published; the flux-level covariance on the 57 AMS-02 bins is. Winkler's pp table (anc/pp_cross.dat) follows (10 - sqrt(s))^2 in the exponent of R, not the linear form printed in eq:lowcorrection (and in arXiv:1408.0299): at the 20 misses of the committed W17 benchmark the squared reading is within 6.8% of the table and every miss lies inside the linear/squared envelope (physics review D14 of 2026-11-27, finding F2, $CRFLUX_OUT/p1/review/reviewer-checks/w17_env.py; reproduced by the worker the same day). The set is defined by its tables, which P1 uses; the printed R formula alone does not reproduce them below sqrt(s) = 10 GeV.",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-27"
+ },
+ {
+  "id": "crpb:C14",
+  "claim": "Winkler 2017 publishes the relative cross-section uncertainty of the pbar flux and its correlation matrix in the 57 rigidity bins of AMS-02 PRL 117, 091103, and states that both are nearly independent of the propagation parameters.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S03"
+  ],
+  "location": "arXiv:1701.04866, section 'Cross Section Uncertainties'; ancillary relative_uncertainty_AMS02.dat and correlationmatrix_AMS02.dat",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C15",
+  "claim": "Korsmeier, Donato and Di Mauro 2018 Param. II: the Winkler form of the prompt pp invariant cross section with C1-C6 (C4 fixed at 0.038) and their correlation matrix; sigma_in = 30.9 - 1.74 ln sqrt(s) + 0.71 ln^2 sqrt(s) mb.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S01"
+  ],
+  "location": "arXiv:1802.03030v2, eqn::param_Winkler, eqn::param_Winkler_II-IV, tab::Fit_results_pp, tab::Correlation_pp_Winkler",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "As printed, eqn::param_Winkler_III has (10 - sqrt(s))^2 in the exponent of R; evaluated so, the set lies 1.8-2.2 times above Winkler 2017 for 5-20 GeV antiprotons (VALIDATION CRFLUX-P1), which the paper's statement of agreement between Param. II and Winkler does not support: a possible misprint. The authors' Supplemental Material table (crpb:S09), part of the publication of record and older than the code, follows the linear exponent: the physics review's out-of-sample check (2026-11-27, $CRFLUX_OUT/p1/review/reviewer-checks/oos_k18.json) finds 6119 points at sqrt(s) < 10 GeV within 0.29% with it and about 4970 above 5% as printed. That table is the primary evidence; the authors' code CRXS (crpb:S10, claim crpb:C20), which also takes the exponent linear, corroborates it. Since cr-flux-fits P1 dispatch 5 (2026-11-27, maintainer decision, escalation 38) the profile's model does so too; the K18/W17 source-term ratio is then 0.94-1.08 in every prediction bin from 1 to 500 GeV, 1.07 and 1.08 at 5-10 and 10-20 GeV (VALIDATION CRFLUX-P1, dispatch 5). Whether eqn::param_Winkler_III is a misprint is not stated by the authors; the Supplemental table is the evidence, the code its corroboration.",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-27"
+ },
+ {
+  "id": "crpb:C16",
+  "claim": "Korsmeier, Donato and Di Mauro 2018: nuclear factor f^{A1A2} = A1^D1 A2^D1 [A1^D2 (1 + N1/A1 Delta_IS) F_pro(x_F) + A2^D2 (1 + N2/A2 Delta_IS) F_tar(x_F)], with D1 = 0.828 +- 0.012, D2 = 0.145 +- 0.012 for Param. II and data set B, correlation -0.496; F_pro tabulated from NA49.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S01"
+  ],
+  "location": "arXiv:1802.03030v2, eqn::param_pA_II, eqn::param_pA_III, tab::Fit_results_pA, tab::Correlation_pA_Winkler, tab::Overlapfunction",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C17",
+  "claim": "Korsmeier, Donato and Di Mauro 2018 take Delta_IS and Delta_Lambda from Winkler 2017 with c1_IS = 0.114 +- 0.1, c2_IS = (144 GeV)^2, c3_IS = 0.51, b = 0.81 +- 0.04, c1_L = 0.31 +- 0.0375, c2_L = 0.30 +- 0.0125, c3_L = (146 GeV)^2, c4_L = 0.9, and rescale every channel from prompt production by (2 + Delta_IS + 2 Delta_Lambda).",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S01"
+  ],
+  "location": "arXiv:1802.03030v2, eqn::isospin, eqn::hyperon, eqn::XS_galaxy and section 'The total antiproton source term'",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "Whether Delta_IS inside f^{A1A2} and in the Galaxy factor both apply in the nuclear channels is read from the text as written.",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C18",
+  "claim": "Setup 1 of Heisig, Korsmeier and Winkler 2020 uses the antiproton production cross sections of Kappl and Winkler 2014 and Winkler 2017, with production cross-section uncertainties included via covariance matrices (Reinert and Winkler 2018); it fits B/C (63 bins), the AMS-02 pbar flux (57 bins) and the AMS/PAMELA ratio (17 bins) with 7 free parameters (9 with dark matter).",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S07"
+  ],
+  "location": "arXiv:2005.04237, sections on source terms and Setup 1, tab:res",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C19",
+  "claim": "The Param. II-B Supplemental Material table holds, after the columns T_proj/n and T_pbar (GeV), one column per (Z, A) of the cosmic-ray isotope and ISM target in the order of its header: (1,1) on p, (1,1) on He, (1,2) on p, (1,2) on He, (2,3) on p, (2,3) on He, (2,4) on p, (2,4) on He, then (6,12) ... (8,18); each value is CRXS dE_AA_pbar_LAB_incNbarAndHyperon(T_proj/n, T_pbar, A1, N1, A2, N2, 'KORSMEIER_II') times 1e-31 (mb to m^2), i.e. dsigma/dT_pbar of prompt antiprotons, angle-integrated in the LAB frame, times (2 + 2 Delta_Lambda + Delta_IS). The authors' example reads pp, pHe, Hep and HeHe as 0-based full-row columns 2, 3, 8 and 9.",
+  "support_kind": "direct_quote",
+  "source_ids": [
+   "crpb:S09",
+   "crpb:S10"
+  ],
+  "location": "crpb:S09 header (column labels); crpb:S10 write_kdd18_tab/write.py (list_Z1/A1/Z2/A2, the 1e-31 factor), test/KDD18/interpolate_Param_II_B.py (param_II_B[:,2], [:,3], [:,8], [:,9]), cpp/src/xs_pbar.cxx (dE_AA_pbar_LAB_incNbarAndHyperon)",
+  "limitations": "Read from the code, not run. The column order is the table's own; the defect of the earlier authors' entry (column indices counted after the two energy columns) is the profile's, not the table's.",
+  "claim_types": [
+   "published_result"
+  ],
+  "evidence_status": "public-fact",
+  "scope": {
+   "text": "cr-flux-fits P1-1, the Param. II-B benchmark against the authors' table, 2026-11-27"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-27"
+ },
+ {
+  "id": "crpb:C20",
+  "claim": "In the authors' code the Param. II parameter array Korsmeier_II_C1_to_C16 has C0 = 1, and R = (1 + C9 (10 - sqrt(s))^5) exp(C10 (10 - sqrt(s))^C0 (x_R - m_p/E*_max)^2) for sqrt(s) < 10 GeV: the exponent is linear in (10 - sqrt(s)), as in Winkler 2017, not squared as printed in eqn::param_Winkler_III; KORSMEIER_III is the same set with C0 = 2. The array holds C1-C6 = 5.01767e-2, 7.79045, 1.64809e-1, 0.038, 4.74370e-4, 3.70480 and D1, D2 = 0.828, 0.145.",
+  "support_kind": "direct_quote",
+  "source_ids": [
+   "crpb:S10"
+  ],
+  "location": "crpb:S10 cpp/src/xs_definitions.cxx: inv_pp_pbar_CM__Winkler, Korsmeier_II_C1_to_C16, Korsmeier_III_C1_to_C16, Korsmeier_II_D1_to_D2; cpp/src/xs_pbar.cxx: KORSMEIER_II branch of inv_AA_pbar_CM",
+  "limitations": "Bears on the open question of claim crpb:C15 (a possible misprint of eqn::param_Winkler_III). The first commit of the code (aeb3494e9b, 2018-09-11) already has the linear form, written as exp(C10*(10-sqrt(s))*pow(x_R-m_p/E_pbar_Max, 2)) with the same Korsmeier_II parameters; the C0 switch came later (commit diffs read 2026-11-27). Line references at commit beef7269: cpp/src/xs_definitions.cxx line 51 (R) and line 357 (Korsmeier_II_C1_to_C16, C0 = 1), cpp/src/xs_pbar.cxx line 27 (the KORSMEIER_II branch uses that array). Since cr-flux-fits P1 dispatch 5 (2026-11-27) the profile's model file takes this linear exponent (pp.R_exponent = 1, not fitted); the benchmark entries committed before that evaluate the printed exponent explicitly, and every entry's attribution envelope spans both readings. Rechecked 2026-11-27 against the local copies, whose sha256 equal those logged in $CRFLUX_OUT/p1/raw/crxs/access.txt (no new fetch).",
+  "claim_types": [
+   "published_result"
+  ],
+  "evidence_status": "public-fact",
+  "scope": {
+   "text": "cr-flux-fits P1-1, the Param. II-B benchmark against the authors' table, 2026-11-27"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-27"
  }
 ]

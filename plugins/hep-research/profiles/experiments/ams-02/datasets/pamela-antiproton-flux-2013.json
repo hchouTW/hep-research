@@ -1,0 +1,102 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-pamela-antiproton-flux-2013",
+ "artifact_type": "dataset-record",
+ "objective": "Non-AMS metadata record (source label: PAMELA, Adriani et al., JETP Lett. 96, 621, 2013) of the PAMELA antiproton flux that the R2 target (Heisig et al. 2020, Setup 1) uses through the AMS-02/PAMELA antiproton ratio; no values are transcribed",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "evidence_ids": [
+   "ams02:S77",
+   "ams02:C250"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[R2, P2] PAMELA antiproton table (bins, values, errors): not transcribed. The paper has no arXiv version; the one consented read-only fetch (escalation 7, 2026-11-22: https://link.springer.com/content/pdf/10.1134/S002136401222002X.pdf, the PDF link of the publisher page) returned a JavaScript client challenge instead of the article, so the table was not reached; the block was not worked around. CRDB may serve only as a labelled secondary cross-check",
+  "[R2, P2] the 17-bin AMS-02/PAMELA ratio of Heisig et al. 2020 is not tabulated anywhere read: Reinert and Winkler 2018 form it by rebinning the AMS-02 2016 data to the PAMELA bins with a smooth function they do not give numerically (claim ams02:C252); R2 rebuilds it and lists the rebinning as a departure (R-4), or obtains the ratio from the authors",
+  "bin semantics and the PAMELA energy variable (kinetic energy) of the table: not read"
+ ],
+ "extension": {
+  "dataset_id": "ams02:pamela-antiproton-flux-2013",
+  "source_evidence_ids": [
+   "ams02:S77"
+  ],
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "antiproton"
+    }
+   ],
+   "variables": [
+    {
+     "name": "kinetic_energy",
+     "unit": "GeV"
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper (not read)",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location (PAMELA)",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided"
+   },
+   "bin_semantics": "unknown",
+   "unit": "m^-2 sr^-1 s^-1 GeV^-1",
+   "validity_range": {
+    "variable": "kinetic_energy",
+    "min": 0.06,
+    "max": 350,
+    "unit": "GeV",
+    "evidence": "ams02:C250"
+   }
+  },
+  "covariance": {
+   "status": "absent",
+   "note": "not transcribed"
+  },
+  "period": {
+   "start": "2006-06",
+   "end": "2010-01",
+   "evidence": "from the abstract; claim ams02:C250"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:source_label": "PAMELA, Adriani et al., JETP Lett. 96, 621 (2013); DOI 10.1134/S002136401222002X; non-AMS data, tier 5",
+  "ams02:non_ams": true,
+  "ams02:roles": [
+   "R2 reproduction input (AMS/PAMELA antiproton ratio, 17 bins in Heisig et al. 2020 Table II, claim ams02:C251)"
+  ],
+  "ams02:method_module": {
+   "module": "modules/species/antimatter-and-leptons.md",
+   "claims": [],
+   "note": "no analysis-method claim: a non-AMS (PAMELA) record"
+  },
+  "ams02:table_fetch": {
+   "url": "https://link.springer.com/content/pdf/10.1134/S002136401222002X.pdf",
+   "accessed": "2026-11-22",
+   "consent": "escalation 7 (decisions.md addendum 2026-11-22 22:56Z): one read-only fetch",
+   "result": "HTTP 200 with an HTML 'Client Challenge' page (JavaScript required); no article content"
+  }
+ }
+}

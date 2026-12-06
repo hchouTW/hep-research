@@ -1,0 +1,120 @@
+{
+ "schema": "covariance-lengths/1",
+ "title": "Nominal energy correlation lengths of the cr-flux-fits covariance set (plan r15, P22 and P23, WP H2)",
+ "kernel": "log10-gauss",
+ "kernel_formula": "rho_ij = exp(-0.5 * (log10(x_i / x_j) / length)^2), length in decades of the bin variable (rigidity or energy), x the geometric bin centre; length 0: uncorrelated; length \"inf\": fully correlated",
+ "kernel_source": "Derome et al. 2019, A&A 627, A158, arXiv:1904.08210, Sect. 5.2, Eq. (15): (C^alpha_rel)_ij = sigma^alpha_i sigma^alpha_j exp(-1/2 (log(R_i/R_j))^2 / (l^alpha_rho)^2), with l in decades of rigidity (full text read 2026-11-22, PDF from arxiv.org)",
+ "per_source_check": "Derome et al. 2019 uses one correlation length per error source (Sect. 5.2: l_Stat = 0, l_Scale = inf, l_Unf = 0.5, l_Acc scanned over 0.01-3, and l_Acc.res = 0.1 recommended once the acceptance error is split into normalisation, low-energy and residual parts). So the set uses per-source lengths (plan step H2 (1)), not one common length.",
+ "scan": "every length is multiplied by one common scale factor (0 and inf stay as they are); the covariance set holds the factors 0.5, 1 and 2 (H2-2)",
+ "components": {
+  "statistical": {
+   "length": 0,
+   "basis": "Derome et al. 2019 Sect. 5.2: l_Stat = 0, the event counts of different bins are independent"
+  },
+  "rigidity_scale": {
+   "length": "inf",
+   "basis": "Derome et al. 2019 Sect. 5.2: l_Scale = inf, the rigidity-scale uncertainty affects all rigidities similarly",
+   "warning": "double counting: every nominal member keeps rigidity_scale in C; a fit that also carries a rigidity_scale nuisance (N2) must use the @no-rigidity-scale members (or dataset --exclude rigidity_scale), or it counts the rigidity-scale uncertainty twice"
+  },
+  "unfolding": {
+   "length": 0.5,
+   "basis": "Derome et al. 2019 Sect. 5.2: l_Unf = 0.5, unfolding and rigidity-response errors affect intermediate scales"
+  },
+  "acceptance": {
+   "length": 0.1,
+   "basis": "Derome et al. 2019 Sects. 5.2-5.3: l_Acc is scanned over 0.01-3 for the unsplit acceptance error; with the split acceptance error, l = 0.1 for the residual part is called a reasonable choice (chi2/dof ~ 1, conservative errors)",
+   "assumption": "A1: the split of the acceptance error into normalisation (l ~ 1.0), low-energy (l ~ 0.3) and residual parts is given only as curves (Fig. 10), not as numbers, so it is not reproduced; the unsplit acceptance error takes the residual part's length 0.1"
+  },
+  "backgrounds_subtraction": {
+   "length": 0.5,
+   "basis": "Heisig, Korsmeier and Winkler 2020, arXiv:2005.04237, Sect. II B, Eq. (27): l_selection = 0.5 and l_template = 0.5, adopted there from Boudaud et al. 2020 (Phys. Rev. Res. 2, 023022); not a Derome 2019 source",
+   "assumption": "A2: a background-subtraction error is treated like the selection and template errors of that work"
+  },
+  "template_definition": {
+   "length": 0.5,
+   "basis": "Heisig, Korsmeier and Winkler 2020, Eq. (27): l_template = 0.5 (from Boudaud et al. 2020)",
+   "assumption": "A2: applied to a lepton template error"
+  },
+  "charge_confusion": {
+   "length": 0.5,
+   "basis": "no source read gives a length for this error",
+   "assumption": "A3: the intermediate length 0.5 of Derome's unfolding error; a pure assumption, covered only by the scan"
+  },
+  "systematic_total": {
+   "length": 0.1,
+   "basis": "tables that give one total systematic: one common length (plan step H2 (1) fallback); the acceptance length is used because the acceptance error dominates the systematic error in Derome et al. 2019 (Sect. 5.2)",
+   "assumption": "A4: a total systematic carries the acceptance length; for tables with a third-party covariance that matrix is the alternative"
+  },
+  "time_dependent": {
+   "length": 0.5,
+   "basis": "per-period tables: no source read gives an energy length for the time-dependent systematic",
+   "assumption": "A5: the intermediate length 0.5; its cross-period correlation time tau_corr_days is a separate model alternative (P23)"
+  },
+  "time_independent": {
+   "length": 0.1,
+   "basis": "per-period tables: the time-independent part is dominated by the acceptance (interaction cross sections in the detector) in the antiproton paper's breakdown (its Data analysis section)",
+   "assumption": "A6: it carries the acceptance length 0.1; it never enters C (P23), only the nuisances' energy correlation. P22 says absorption cross-section systematics are strongly correlated across rigidity: the variants xs-long-f50 and xs-long-f80 give this part a long-range share (A7)"
+  }
+ },
+ "variants": {
+  "xs-long-f50": {
+   "title": "cross-section-dominated components with a long-range part (P22), half of their variance",
+   "components": {
+    "acceptance": {
+     "split": [{"fraction": 0.5, "length": 1.0}, {"fraction": 0.5, "length": 0.1}],
+     "basis": "P22: absorption cross-section systematics are strongly correlated across rigidity. Derome et al. 2019 Sect. 5.1: the acceptance error includes the survival probability (interaction cross sections) of the nuclei in the detector; Sect. 5.2: its normalisation part has l ~ 1.0 and its residual l = 0.1 (recommended). Heisig et al. 2020 Sect. II B: their antiproton absorption cross-section correlation fits l_xs ~ 0.5-3 (footnote 10), so l = 1 x {0.5, 1, 2} lies inside it"
+    },
+    "systematic_total": {
+     "split": [{"fraction": 0.5, "length": 1.0}, {"fraction": 0.5, "length": 0.1}],
+     "basis": "as for acceptance; applied to the antiproton tables, whose systematic error is dominated by the acceptance from antiproton interaction cross sections (the antiproton paper's Data analysis section; Heisig et al. 2020 Sect. II B: the leading uncertainty derives from the absorption cross sections)"
+    },
+    "time_independent": {
+     "split": [{"fraction": 0.5, "length": 1.0}, {"fraction": 0.5, "length": 0.1}],
+     "basis": "as for acceptance: the time-independent part of the per-rotation tables is the acceptance (interaction cross sections) part (A6)"
+    }
+   },
+   "assumptions": [
+    "A7: the amplitude of the long-range part is not published (Derome gives the acceptance split only as curves, Fig. 10): this variant gives it half the component's variance (fraction 0.5 at l = 1.0, 0.5 at l = 0.1); xs-long-f80 gives it 0.8",
+    "A7b: a fully long-range acceptance (fraction 1) is not a member: for proton-flux-2021-review it fails H2-1 (validator ill_conditioned and rank_deficient warnings at l = 1 and 2), because a Gaussian kernel at long length is nearly singular and the statistical errors are too small to condition it"
+   ]
+  },
+  "xs-long-f80": {
+   "title": "as xs-long-f50, with the long-range part 0.8 of the variance",
+   "components": {
+    "acceptance": {
+     "split": [{"fraction": 0.8, "length": 1.0}, {"fraction": 0.2, "length": 0.1}],
+     "basis": "as in xs-long-f50"
+    },
+    "systematic_total": {
+     "split": [{"fraction": 0.8, "length": 1.0}, {"fraction": 0.2, "length": 0.1}],
+     "basis": "as in xs-long-f50"
+    },
+    "time_independent": {
+     "split": [{"fraction": 0.8, "length": 1.0}, {"fraction": 0.2, "length": 0.1}],
+     "basis": "as in xs-long-f50"
+    }
+   },
+   "assumptions": [
+    "A7: the long-range part carries 0.8 of the component's variance (an assumption; the second value of the amplitude scan)"
+   ]
+  }
+ },
+ "nuisance_prior_rule": {
+  "eigen_fraction_min": 1e-6,
+  "committed": "H2 rework round 2, before any fit (R9)",
+  "applies_to": "the time-independent nuisance priors (energy correlation R_E) whose full form fails H2-1; such a member is given as <record>[@<variant>]@scale<f>@nuisances-eigenmodes and the failing one is marked superseded in manifest.json",
+  "rule": "keep the eigenmodes of R_E with eigenvalue >= 1e-6 x the largest; the prior is diag(kept eigenvalues) on the mode amplitudes a = V_kept^T theta, and the dropped modes are fixed at zero",
+  "basis": "a Gaussian kernel at a length long against the bin spacing is numerically singular (helium: 40 bins over 1.5 decades; at l >= 0.1 the smallest eigenvalues fall to round-off, so the full R_E draws the validator's ill_conditioned or rank_deficient warning or fails Cholesky). A mode with eigenvalue below 1e-6 x the largest has a standard deviation below 1e-3 of the leading mode: per-mille structure in energy that the input cannot carry, since the widths are tabulated to two significant digits and the kernel itself is an assumption (A6, A7). Dropped variance: at most 6.2e-7 of the total for every helium member (VALIDATION CRFLUX-H2, rework round 2)",
+  "assumption": "A8: the time-independent nuisance has no freedom in the energy shapes of the dropped modes; the reduced prior has condition number at most 1e6"
+ },
+ "aliases": {
+  "timedependent": "time_dependent",
+  "systematic_timedependent": "time_dependent"
+ },
+ "assumptions": [
+  "Derome et al. 2019 is a B/C study: applying its lengths to other species and to fluxes is an assumption (P22)",
+  "A1-A6 of the components above",
+  "x is the geometric centre of each bin; the papers use the bin rigidity R_i without a stated definition",
+  "lengths of energy-binned tables are in decades of energy, as those of rigidity-binned tables are in decades of rigidity"
+ ]
+}

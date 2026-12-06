@@ -1,9 +1,9 @@
 """propagation_fit.py (cr-propagation C2): multi-dataset propagation fit through a cr-provider/1 provider.
 
-Uses the closed-form provider of theory:cr-secondary-ratio (B/C bin-averaged in ln(E/n), convention crsr:bin_average)
-on one SYNTHETIC Asimov dataset made here (8 bins, 5% uncorrelated + 3% fully correlated). Checks: Asimov recovery,
-the refusals of C2-5 (missing covariance exit 3, out-of-domain start, bin-integrated data, modulation without isotopic
-LIS), the loop limits of C2-6 (restart cap, toy-failure threshold, chain-step cap, posterior withheld below the ESS
+Uses the closed-form provider of theory:cr-secondary-ratio (B/C as the ratio of bin-integrated fluxes, r3 P2, since
+cr-flux-fits G3) on one SYNTHETIC Asimov dataset made here (8 bins, 5% uncorrelated + 3% fully correlated). Checks:
+Asimov recovery, the refusals of C2-5 (missing covariance exit 3, out-of-domain start, data averaged in ln(E/n),
+modulation without isotopic LIS), the loop limits of C2-6 (restart cap, toy-failure threshold, chain-step cap, posterior withheld below the ESS
 limit), families outside the provider domain listed as not expressible, an exact D0/L degeneracy held for the
 verdict, and the evaluation budget. The provider runs as a subprocess with a cache shared by the tests of this module
 (about 200 provider point evaluations per run). The full end-to-end study is examples/propagation-fit/run.py.
@@ -187,9 +187,13 @@ class PropagationFit(unittest.TestCase):
         code, out = self.cli(cfg)
         self.assertEqual((code, out["reason"]), (1, "out-of-domain"))
 
-    def test_bin_integrated_data_are_refused(self):
+    def test_ln_averaged_data_are_refused(self):
+        """Data declared as the ratio averaged in ln(E/n) (the closed form's values before G3) are another quantity
+        than the provider's ratio of bin integrals (G3, Appendix A item 5)."""
         rec = copy.deepcopy(self.record)
-        rec["extension"]["observable"]["bin_semantics"] = "bin-integrated"
+        rec["extension"]["observable"]["bin_semantics"] = "bin-averaged"
+        rec["extension"]["observable"]["conventions"] = {
+            "crsr:bin_average": "a binned value is the ratio averaged uniformly in ln(E/n) over the bin"}
         code, out = self.cli(self.config(record=rec))
         self.assertEqual((code, out["reason"]), (1, "bin-semantics-mismatch"))
         self.assertIn("P2", out["detail"])
@@ -201,9 +205,9 @@ class PropagationFit(unittest.TestCase):
         self.assertEqual((code, out["reason"]), (1, "not-comparable"))
         self.assertIn("cross_section_set", out["detail"])
 
-    def test_missing_binning_convention_is_refused(self):
+    def test_one_sided_binning_convention_is_refused(self):
         rec = copy.deepcopy(self.record)
-        rec["extension"]["observable"]["conventions"].pop("crsr:bin_average")
+        rec["extension"]["observable"]["conventions"]["crsr:bin_average"] = "ratio averaged uniformly in ln(E/n)"
         code, out = self.cli(self.config(record=rec))
         self.assertEqual((code, out["reason"]), (1, "bin-semantics-mismatch"))
 
@@ -1179,3 +1183,343 @@ class UsineEmulatorFamilies(unittest.TestCase):
                 for i, (a, b) in enumerate(zip(e["values"], u)):
                     rel = study.SIGMA_REL["bc-asimov" if i < nbc else "be-asimov"]
                     self.assertLessEqual(abs(a - b) / (rel * b), 0.05, i)
+
+
+def _f1c_synthetic(n, seed, vif_min=1000.0, kappa=0.3, sigma_f=0.00172):
+    """F1C-3 (VALIDATION.md CRFLUX-F1C, rule F1C-R5): -ln L = t^T F t / 2 with variance inflation >= vif_min in every
+    coordinate (two flat eigen-directions), a cubic kappa w^3 along each of them (w in units of its own sigma), and
+    deterministic white noise sigma_f (K1's BIG floor, 0.00172 in -ln L); the minimum is at t = 0."""
+    import hashlib
+
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    Q, _ = np.linalg.qr(rng.normal(size=(n, n)))
+
+    def build(s):
+        lam = np.array([s, 2 * s] + [1.0] * (n - 2))
+        return lam, Q @ np.diag(lam) @ Q.T
+    s = 1e-2
+    for _ in range(60):   # scale the flat eigenvalues until the smallest variance inflation is vif_min
+        lam, F = build(s)
+        s *= float(np.min(np.diag(F) * np.diag(np.linalg.inv(F)))) / vif_min
+    lam, F = build(s)
+
+    def f(t):
+        t = np.asarray(t, dtype=float)
+        cubic = sum(kappa * (float(Q[:, k] @ t) * math.sqrt(lam[k])) ** 3 for k in (0, 1))
+        h = hashlib.sha256(t.tobytes()).digest()
+        z = np.random.default_rng(int.from_bytes(h[:8], "little") + seed).normal()
+        return 0.5 * float(t @ F @ t) + cubic + sigma_f * z
+    return F, f
+
+
+@unittest.skipUnless(HAVE, "needs numpy and scipy")
+class F1CCampaignVerdict(unittest.TestCase):
+    """F1C (VALIDATION.md CRFLUX-F1C): the whitened verdict (F1C-3), the iteration cap of the campaign verdict, record
+    mode and the option checks; fits without the new options are covered, unchanged, by the classes above."""
+
+    def setUp(self):
+        import numpy as np
+
+        import propagation_fit as pf
+        self.np, self.pf = np, pf
+
+    def judge(self, f, F, coords, t0=None, iterations=1, sigma_f=0.00172):
+        np, pf = self.np, self.pf
+        n = len(F)
+        t0 = np.zeros(n) if t0 is None else np.asarray(t0, dtype=float)
+        bounds = [(-1e6, 1e6)] * n
+        sized = pf._noise_steps(2 * sigma_f, F, t0, bounds, set(), None)
+        return pf._campaign_verdict(f, t0, F, bounds, set(), 2 * sigma_f, sized["steps"],
+                                    {"coordinates": coords, "verdict_iterations": iterations}, lambda stage: None)
+
+    def test_f1c3_axis_verdict_fails_whitened_verdict_passes(self):
+        np = self.np
+        axis_failed, whitened_passed, vif = 0, 0, []
+        for seed in range(1, 21):
+            F, f = _f1c_synthetic(8, seed)
+            vif.append(float(np.min(np.diag(F) * np.diag(np.linalg.inv(F)))))
+            axis = self.judge(f, F, "axis")
+            white = self.judge(f, F, "whitened")
+            axis_failed += axis["status"] == "failed"
+            whitened_passed += white["status"] == "converged"
+            self.assertEqual(white["evaluations"], 2 * 8 ** 2 + 1)
+            self.assertEqual(white["step_factor"], float(f"{2 * math.sqrt(0.00172 * 8):.3g}"))
+        self.assertGreaterEqual(min(vif), 999.0)
+        self.assertEqual(whitened_passed, 20)        # the whitened verdict accepts the true minimum every time
+        self.assertGreaterEqual(axis_failed, 10)     # the axis verdict (K1's, a capped at 1) fails most of them
+        # on a pure quadratic without noise both are exact
+        F, _ = _f1c_synthetic(4, 1)
+        quad = lambda t: 0.5 * float(np.asarray(t) @ F @ np.asarray(t))  # noqa: E731
+        for c in ("axis", "whitened"):
+            self.assertEqual(self.judge(quad, F, c, sigma_f=1e-9)["status"], "converged")
+
+    def test_newton_iterations_and_their_cap(self):
+        np = self.np
+        F, smooth = _f1c_synthetic(4, 3, vif_min=50.0, kappa=0.05, sigma_f=0.0)
+        w, V = np.linalg.eigh(F)
+        off = V[:, 0] / math.sqrt(w[0]) + V[:, 3] / math.sqrt(w[3])   # 1 sigma along the flattest and steepest
+        v = self.judge(smooth, F, "whitened", t0=0.5 * off, iterations=3, sigma_f=1e-9)
+        self.assertEqual(v["status"], "converged", v["reasons"])
+        self.assertEqual(len(v["iterations"]), 3)
+        self.assertEqual([t["accepted"] for t in v["trials"]], [True, True])
+        self.assertLessEqual(v["iterations"][-1]["edm"], 1e-5)
+        capped = self.judge(smooth, F, "whitened", t0=2.0 * off, iterations=3, sigma_f=1e-9)
+        self.assertEqual(capped["status"], "failed")
+        self.assertIn("verdict_iteration_cap", capped["reasons"])
+        self.assertEqual(len(capped["iterations"]), 3)        # never more than the cap
+        one = self.judge(smooth, F, "whitened", t0=2.0 * off, iterations=1, sigma_f=1e-9)
+        self.assertEqual((len(one["iterations"]), one["trials"]), (1, []))
+
+    def test_record_mode_records_and_stops(self):
+        np, pf = self.np, self.pf
+
+        class Entry:
+            declaration = {"deterministic": True}
+
+        class Runner:
+            stats = {"points_sent": 0}
+            entries = {"p": Entry()}
+
+            def __init__(self, cached):
+                self.cached, self.calls = cached, 0
+
+            def _cache_path(self, req, point, entry):
+                return Path(self.cached if point["delta"] == 0.5 else "/nonexistent/f1c/cache.json")
+
+            def evaluate(self, req):
+                self.calls += 1
+                return {"status": "ok", "results": [{"status": "ok", "labels": [], "evaluation": {},
+                                                     "predictions": [{"values": {"values": [2.0, 3.0]}}]}]}
+
+        d = object.__new__(pf.Dataset)
+        d.name, d.observable, d.axis, d.unit, d.edges = "bc", "B/C", "ekn", "GeV/n", [1.0, 2.0, 4.0]
+        d.y = np.ones(2)
+        with tempfile.NamedTemporaryFile() as hit:
+            runner = Runner(hit.name)
+            with self.assertRaises(pf.FitInputError):   # record mode needs a provider that is not decomposable
+                pf.Evaluator(runner, "p", "1", [d], {}, 10, decomposable=True, record=True)
+            ev = pf.Evaluator(runner, "p", "1", [d], {}, 10, decomposable=False, record=True)
+            self.assertEqual(ev.components({"delta": 0.5})["bc"].tolist(), [[2.0, 3.0]])   # cached: answered
+            miss = ev.components({"delta": 0.6})["bc"]
+            self.assertTrue(np.all(np.isnan(miss)))
+            self.assertEqual(runner.calls, 1)            # the missing point was never sent
+            with self.assertRaises(pf.CacheIncomplete) as ctx:
+                ev.barrier("jacobian")
+            self.assertEqual((ctx.exception.stage, len(ctx.exception.requests)), ("jacobian", 1))
+            self.assertEqual(ctx.exception.requests[0]["points"], [{"delta": 0.6}])
+
+    def test_options_are_checked(self):
+        pf = self.pf
+        ok = pf._opt_cfg({"optimizer": {"search": "none", "max_restarts": 0, "coordinates": "whitened",
+                                        "noise": {"mode": "declared", "sigma_m2lnl": 1e-6}, "axis_check": True}})
+        self.assertEqual((ok["search"], ok["coordinates"], ok["verdict_iterations"], ok["axis_check"]),
+                         ("none", "whitened", 3, True))
+        self.assertNotIn("coordinates", pf._opt_cfg({}))   # nothing changes without the options
+        bad = [{"search": "none"},                                           # restarts would search
+               {"coordinates": "polar"}, {"coordinates": "axis", "polish_steps": 1},
+               {"verdict_iterations": 2}, {"diagnosis": {"judged": ["delta"]}},
+               {"search": "none", "max_restarts": 0, "diagnosis": {"judged": []}}]
+        for o in bad:
+            with self.assertRaises(pf.FitInputError, msg=o):
+                pf._opt_cfg({"optimizer": o})
+
+    def test_hold_option(self):
+        """F1C-R10: optimizer.hold needs optimizer.coordinates; a held coordinate keeps its start value and is not
+        judged, so the stencil has 2 (n - 1)^2 + 1 points."""
+        np, pf = self.np, self.pf
+        base = {"search": "none", "max_restarts": 0, "coordinates": "whitened",
+                "noise": {"mode": "declared", "sigma_m2lnl": 1e-6}}
+        self.assertEqual(pf._opt_cfg({"optimizer": dict(base, hold=["V_A_kms"])})["hold"], ["V_A_kms"])
+        self.assertNotIn("hold", pf._opt_cfg({"optimizer": base}))
+        for o in ({"hold": ["V_A_kms"]}, dict(base, hold="V_A_kms"), dict(base, hold=[1])):
+            with self.assertRaises(pf.FitInputError, msg=o):
+                pf._opt_cfg({"optimizer": o})
+        F, f = _f1c_synthetic(4, 2)
+        t0 = np.zeros(4)
+        bounds = [(-1e6, 1e6)] * 4
+        sized = pf._noise_steps(2 * 0.00172, F, t0, bounds, {1}, None)
+        v = pf._campaign_verdict(f, t0, F, bounds, {1}, 2 * 0.00172, sized["steps"],
+                                 {"coordinates": "whitened", "verdict_iterations": 1}, lambda stage: None)
+        self.assertEqual((v["judged"], v["held"], v["evaluations"]), ([0, 2, 3], [1], 2 * 3 ** 2 + 1))
+        self.assertEqual(v["x"][1], 0.0)
+
+    def test_diagnosis_rule_on_synthetic_lines(self):
+        np, pf = self.np, self.pf
+
+        class Ev:
+            def barrier(self, stage):
+                pass
+
+        class Model:
+            ev = Ev()
+
+        A = [[4.0, 1.2, 0.0], [1.2, 1.0, 0.2], [0.0, 0.2, 2.0]]
+        F = np.asarray(A)
+        names = ["a", "b", "c"]
+        fam = {"name": "T", "free": names}
+        bounds = [(-10.0, 10.0)] * 3
+        sig = 5e-4
+        white = _noisy_quadratic(sig, A, [0.0, 0.0, 0.0], 1)
+        cfg = {"mode": "measure", "max_evaluations": 12}
+        false_b = 0
+        for seed in range(1, 41):   # white noise alone: B only by a 3-sigma fluctuation on one of two lines
+            noisy = _noisy_quadratic(sig, A, [0.0, 0.0, 0.0], seed)
+            dn = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, noisy, [0.0] * 3, F, set(), bounds,
+                                      cfg, {"judged": names})["diagnosis"]
+            self.assertFalse(dn["cause_A"], seed)
+            false_b += dn["cause_B"]
+        self.assertLessEqual(false_b, 4)
+        d0 = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, white, [0.0] * 3, F, set(), bounds, cfg,
+                                  {"judged": names})["diagnosis"]
+        self.assertEqual(len(d0["lines"]), 5)                               # 3 coordinates, 2 eigenvectors
+        self.assertEqual(d0["evaluations"], 1 + 5 * 8)
+        def bump(t):   # an error smooth on the 0.25-1 sigma scale and absent within 0.15 sigma (cause A)
+            s = math.sqrt(float(np.asarray(t) @ F @ np.asarray(t)))
+            return white(t) + (0.02 * math.sin(17.0 * s) if s > 0.15 else 0.0)
+        diag_a = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, bump, [0.0] * 3, F, set(), bounds, cfg,
+                                  {"judged": names})["diagnosis"]
+        self.assertTrue(diag_a["cause_A"])
+        w, v = np.linalg.eigh(F)
+        flat = v[:, 0] * math.sqrt(w[0])
+        cubic = lambda t: white(t) + 0.2 * float(flat @ np.asarray(t)) ** 3  # noqa: E731  truncation along flat
+        diag_b = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, cubic, [0.0] * 3, F, set(), bounds, cfg,
+                                  {"judged": names})["diagnosis"]
+        self.assertTrue(diag_b["cause_B"])
+        eig_only = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, cubic, [0.0] * 3, F, set(), bounds,
+                                        cfg, {"judged": names, "coordinate_lines": False})["diagnosis"]
+        self.assertEqual([ln["kind"] for ln in eig_only["lines"]], ["eigenvector", "eigenvector"])
+        self.assertEqual(eig_only["eigenvector_gradient_z"], diag_b["eigenvector_gradient_z"])
+        self.assertFalse(diag_b["cause_A"])
+        self.assertEqual(diag_b["cause"], "B")
+
+
+@unittest.skipUnless(HAVE, "needs numpy and scipy")
+class F1CResponseSurface(unittest.TestCase):
+    """F1C step 4 (rule F1C-R7) and the stencil cap of the campaign verdict (F1C-R6a)."""
+
+    def setUp(self):
+        import numpy as np
+
+        import propagation_fit as pf
+        self.np, self.pf = np, pf
+
+    def surface(self, f, x0, bounds, sigma=1e-6, rounds=3, n=4):
+        np, pf = self.np, self.pf
+        lo = np.array([b[0] for b in bounds])
+        hi = np.array([b[1] for b in bounds])
+        return pf._response_surface(f, np.asarray(x0, dtype=float), np.eye(n), list(range(n)), lo, hi, sigma,
+                                    max(1e-5, 0.5 * sigma), {"rounds": rounds, "seed": 7}, lambda stage: None)
+
+    def test_converges_moves_and_caps(self):
+        np = self.np
+        F, f = _f1c_synthetic(4, 5, vif_min=1.0, kappa=0.0, sigma_f=1e-7)   # unit-like curvature, white noise
+        L = np.linalg.cholesky(F)
+        g = lambda u: f(np.linalg.solve(L.T, u))  # noqa: E731  -ln L in whitened coordinates
+        bounds = [(-50.0, 50.0)] * 4
+        at_min = self.surface(g, [0.0] * 4, bounds, sigma=2e-7)
+        self.assertEqual(at_min["status"], "converged", at_min)
+        self.assertEqual(len(at_min["rounds"]), 1)
+        self.assertEqual(at_min["design_points"], 5 * 6)
+        off = self.surface(g, [0.3, -0.2, 0.1, 0.0], bounds, sigma=2e-7)
+        self.assertEqual(off["status"], "converged", off)
+        self.assertEqual(len(off["rounds"]), 2)                 # moved to the regression minimum once
+        self.assertLess(off["rounds"][0]["mahalanobis"], 0.5)
+        far = self.surface(g, [0.3, -0.2, 0.1, 0.0], bounds, sigma=2e-7, rounds=1)
+        self.assertEqual((far["status"], far["reason"], len(far["rounds"])), ("failed", "round-cap", 1))
+
+    def test_design_outside_the_domain_stops(self):
+        F, f = _f1c_synthetic(4, 5, vif_min=1.0, kappa=0.0, sigma_f=1e-7)
+        res = self.surface(f, [0.0, 0.0, 0.0, 0.2], [(-50.0, 50.0)] * 3 + [(0.0, 50.0)])
+        self.assertEqual((res["status"], res["reason"]), ("failed", "design-outside-domain"))
+        self.assertGreater(res["outside_points"], 0)
+
+    def truncated(self, f, x0, bounds, sigma=2e-7, rounds=3, n=4, barrier=None):
+        np, pf = self.np, self.pf
+        lo = np.array([b[0] for b in bounds])
+        hi = np.array([b[1] for b in bounds])
+        return pf._response_surface_truncated(f, np.asarray(x0, dtype=float), np.eye(n), list(range(n)), lo, hi,
+                                              sigma, max(1e-5, 0.5 * sigma),
+                                              {"rounds": rounds, "seed": 7, "truncate": True, "boundary_step": 0.5},
+                                              barrier or (lambda stage: None))
+
+    def test_truncated_design_interior_and_boundary(self):
+        """F1C-R11: the truncated design stays in the domain and keeps its size; an interior minimum is judged as
+        F1C-R7; a minimum beyond the V_c-like bound is judged on the face, with F1C-R10's sign test."""
+        np = self.np
+        seen = []
+
+        def quad(m):
+            def f(t):
+                t = np.asarray(t, dtype=float)
+                seen.append(t.copy())
+                return 0.5 * float((t - m) @ (t - m))
+            return f
+        bounds = [(-50.0, 50.0)] * 3 + [(0.0, 50.0)]
+        inner = self.truncated(quad(np.array([0.0, 0.0, 0.0, 0.3])), [0.0, 0.0, 0.0, 0.3], bounds)
+        self.assertEqual(inner["status"], "converged", inner)
+        self.assertEqual(inner["rounds"][0]["design_kept"], 5 * 6)
+        self.assertEqual(inner["rounds"][0]["minimum_on"], "interior")
+        self.assertLess(inner["rounds"][0]["checks_kept"], 9)          # the checks below the bound were dropped
+        self.assertTrue(all(p[3] >= 0.0 for p in seen))                  # nothing is ever asked outside the domain
+        seen.clear()
+        face = self.truncated(quad(np.array([0.1, 0.0, 0.0, -0.8])), [0.1, 0.0, 0.0, 0.4], bounds)
+        self.assertEqual(face["status"], "converged", face)
+        self.assertEqual(len(face["rounds"]), 2)                         # moved onto the face once
+        last = face["rounds"][-1]
+        self.assertEqual(last["minimum_on"], {"index": 3, "bound": "lower"})
+        self.assertEqual(face["x"][3], 0.0)
+        self.assertTrue(last["sign_test"]["passed"])
+        self.assertAlmostEqual(last["sign_test"]["gradient_m2lnl"], 2 * 0.8, places=6)   # d(-2 ln L)/dt at 0
+        self.assertTrue(all(p[3] >= 0.0 for p in seen))
+        # the same face, but -2 ln L falls into the domain at the bound (a kink): the surface puts its minimum
+        # beyond the bound, the direct probes do not agree, so the sign test fails
+        def kink(t):
+            t = np.asarray(t, dtype=float)
+            return 0.5 * float(t[:3] @ t[:3]) + (0.5 * (t[3] + 0.8) ** 2 if t[3] > 0.02 else 0.32 + 5.0 * (0.02 - t[3]))
+        bad = self.truncated(kink, [0.0, 0.0, 0.0, 0.0], bounds, rounds=1)
+        self.assertEqual(bad["status"], "failed")
+
+    def test_truncated_record_mode_and_options(self):
+        np, pf = self.np, self.pf
+        stages = []
+
+        def nan_f(t):
+            return math.nan
+        res = None
+        try:
+            res = self.truncated(nan_f, [0.0, 0.0, 0.0, 0.2], [(-50.0, 50.0)] * 3 + [(0.0, 50.0)],
+                                 barrier=lambda s: (stages.append(s), (_ for _ in ()).throw(RuntimeError(s))))
+        except RuntimeError as exc:
+            self.assertEqual(str(exc), "response-surface-1-design")
+        self.assertIsNone(res)
+        ok = pf._opt_cfg({"optimizer": {"search": "none", "max_restarts": 0, "coordinates": "whitened",
+                                        "noise": {"mode": "declared", "sigma_m2lnl": 1e-6},
+                                        "response_surface": {"rounds": 3, "seed": 1, "truncate": True,
+                                                             "boundary_step": 0.5}}})
+        self.assertEqual((ok["response_surface"]["truncate"], ok["response_surface"]["boundary_step"]), (True, 0.5))
+        for rs in ({"truncate": True}, {"truncate": "yes", "boundary_step": 0.5}, {"boundary_step": 0.5}):
+            with self.assertRaises(pf.FitInputError, msg=rs):
+                pf._opt_cfg({"optimizer": {"search": "none", "max_restarts": 0, "coordinates": "whitened",
+                                           "noise": {"mode": "declared", "sigma_m2lnl": 1e-6},
+                                           "response_surface": rs}})
+
+    def test_a_rejected_trial_spends_a_stencil(self):
+        np, pf = self.np, self.pf
+        F = np.eye(3)
+        calls = []
+
+        def f(t):   # a quadratic whose Newton trials all land on a spike: every trial is rejected
+            t = np.asarray(t, dtype=float)
+            calls.append(t)
+            base = 0.5 * float((t - 0.3) @ (t - 0.3))
+            return base + (1.0 if abs(t[0] - 0.3) < 0.05 else 0.0)
+        bounds = [(-10.0, 10.0)] * 3
+        sized = pf._noise_steps(2e-9, F, np.zeros(3), bounds, set(), None)
+        v = pf._campaign_verdict(f, np.zeros(3), F, bounds, set(), 2e-9, sized["steps"],
+                                 {"coordinates": "whitened", "verdict_iterations": 3}, lambda s: None)
+        self.assertEqual(v["status"], "failed")
+        self.assertIn("verdict_stencil_cap", v["reasons"])
+        self.assertEqual(v["stencils_used"], 3)
+        self.assertEqual(len(v["trials"]), 2)
+        self.assertFalse(any(t["accepted"] for t in v["trials"]))

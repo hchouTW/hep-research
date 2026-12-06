@@ -202,14 +202,15 @@
   "provider": {
    "steward": "hep-computing",
    "status": "implemented",
-   "purpose": "Provider protocol cr-provider/1 (cosmic-ray propagation plan r3 5.2): the rules of requests, responses and provider declarations (mirroring contracts/schemas/cr_provider.json), the point hash and its cache, the registry the caller passes in (never a search for providers), the runner that calls a provider as a subprocess (single shot or one --serve JSON Lines session, batches of points, refusals with reasons, out-of-domain unless --allow-outside-validated-range), the provider-side command line of every entrypoint, and the conformance checks PRV-1/PRV-2",
+   "purpose": "Provider protocol cr-provider/1 (cosmic-ray propagation plan r3 5.2): the rules of requests, responses and provider declarations (mirroring contracts/schemas/cr_provider.json), the point hash and its cache, the registry the caller passes in (never a search for providers), the runner that calls a provider as a subprocess (single shot or one --serve JSON Lines session, batches of points, refusals with reasons, out-of-domain unless --allow-outside-validated-range), the provider-side command line of every entrypoint, and the conformance checks PRV-1/PRV-2; the period grammar of phi_<period>_gv and the observable semantics, axes and isotopic-lis want item of the cr-flux-fits plan (G3)",
    "files": [
     "protocol",
     "hashing",
     "registry",
     "entrypoint",
     "runner",
-    "conformance"
+    "conformance",
+    "periods"
    ],
    "consumers": [
     "tools/provider_registry.py",

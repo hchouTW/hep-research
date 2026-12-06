@@ -10,7 +10,8 @@ and are not repeated here. General fitting, covariance and combination rules are
 [combinations](combinations.md).
 
 Status: **documented** (guidance; `periodicity_scan.py` runs a periodogram search against simpler nulls, see
-[Test](#periodicity-in-a-binned-series), and `time_structure.py` finds change points and lags; no shipped tool fits
+[Test](#periodicity-in-a-binned-series), and `time_structure.py` finds change points and lags; `modulation_series_fit.py` fits per-period modulation
+parameters jointly, see [Joint fits](#joint-fits-of-several-periods); no shipped tool fits
 the red-noise null with `C` below). The time-bin covariance
 construction below is **demonstrated-on-synthetic-data** by `tests/skills/hep_statistics/test_time_series_covariance.py`
 (synthetic series only; it shows the recipe is internally consistent, not that any experiment's systematics are
@@ -74,6 +75,37 @@ Checks before the matrix is used:
 
 A missing time correlation stays missing: when only per-bin totals are published, the time correlation is unknown, not
 zero, and a result that depends on it says so.
+
+### Assembling C from a per-period dataset record
+
+`<plugin root>/skills/hep-statistics/scripts/build_covariance.py series` builds the matrix above from a dataset record
+that holds one binned payload per period, each uncertainty column tagged with its time class (statistical,
+time-dependent, time-independent). Bins are (period, energy bin) pairs, period-major, and the time of a period is
+27 days times its Bartels rotation number.
+
+- **Statistical** columns enter diagonally (disjoint periods).
+- **Time-dependent** columns enter as `D (R_T kron R_E) D`: `R_T[p, q] = exp(-|t_p - t_q| / tau)` with `tau` given by
+  `--tau-days` (0 gives no cross-period correlation), and `R_E` the Gaussian kernel in `log10` of the bin centre,
+  `exp(-1/2 (log10(x_i / x_j) / l)^2)` (Derome et al. 2019, A&A 627, A158, Eq. 15), with the source's length `l` from
+  a lengths file. Neither `tau` nor `l` is measured, so a committed set scans both: `l` through one common scale
+  factor (0.5, 1, 2) and `tau` as a list of alternatives.
+- **Time-independent** columns never enter C. They come back as `nuisances` beside it: one set shared by every
+  period, with their per-period widths and energy correlation, to enter the fit as explicit nuisance parameters
+  (Peelle bias, [combinations](combinations.md#multiplicative-uncertainties-peelles-pertinent-puzzle)). Each component
+  of the output carries `time_class` and `in_matrix`, so a test can read that no part of the assembled C is
+  time-independent.
+- When the table gives only a total and the time-dependent part, and the source states that the total adds the two in
+  quadrature, `--derive-time-independent` derives the time-independent width as `sqrt(total^2 - time-dependent^2)`
+  per bin. A negative difference is refused, never clipped. A column whose time class is not stated is refused: the
+  split is a physics input, not something the tool assumes.
+
+Every output is checked with `validate_covariance.py` (default tolerances, no error or warning) and a Cholesky
+factorization; it is labelled `model-supplied` and lists the assumptions of its lengths file. The output omits the
+per-source blocks, because a fully correlated block is rank one on its own and would draw the validator's
+rank warning; the component tags say what each block was. `set` builds every member of a committed manifest
+(time-integrated tables by scale factor, series by scale factor and `tau`, and third-party matrices labelled
+`third-party`) and compares each one with committed fingerprints, so a fit can show that it used a member of a set
+fixed before the fit.
 
 ## Periodicity in a binned series
 
@@ -183,6 +215,15 @@ together rather than one at a time:
   covariance of `(phi_1 .. phi_P, theta)`: differences `phi_p - phi_q` are usually much better constrained than each
   `phi_p`. Report that correlation matrix, and the profile in any parameter that is strongly correlated with `theta`
   or with a nuisance.
+- **Modulation series.** `<plugin root>/skills/hep-statistics/scripts/modulation_series_fit.py fit` fits per-period
+  modulation parameters (a hep-measurement library model) on one shared LIS for several species and
+  periods: an outer loop over the LIS and the shared parameters (at most 50 iterations, LIS calls independent of
+  the number of periods), per-period profiling by block-coordinate sweeps (at most
+  20), then one global Newton step for the full covariance; C from `build_covariance.py series` at each `tau` of a
+  list of at least three, the time-independent parts as explicit nuisances. It reports the period series with the
+  uncertainty of adjacent-period differences beside the single-period one, and residual autocorrelation. A capped
+  loop gives `not-converged`. A provider LIS needs an open Gate F declaration. Charge-sign families, an e+/e- ratio
+  logistic fit, hysteresis: its `--help`. Closures: `<plugin root>/examples/modulation-series-fit/` (synthetic).
 - **Tool.** `<plugin root>/skills/hep-statistics/scripts/covariance_fit.py fit` with a plug-in model
   (`{"plugin": {"path", "function", "n_params"}}`, `n_params` = the shared parameters plus `P`; `x` can be a running
   bin index that the function maps to period and rigidity; the plug-in file runs with your permissions, so only with

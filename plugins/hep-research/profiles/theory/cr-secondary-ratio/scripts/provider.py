@@ -11,14 +11,22 @@ A parameter a point omits keeps its value in benchmarks/bc-benchmark.json; the g
 their observed ratios and the nominal cross-section set (models/xs-illustrative-A.json) are fixed by that file. The
 declared domain is the range the closed form is offered for, not a validated range of physics.
 
-Values: the ratio averaged uniformly in ln(E/n) over each bin (predict.py bin_averaged, Gauss-Legendre, 8 nodes),
-bin_semantics bin-averaged, convention crsr:bin_average. This is the profile's own binning convention, not the ratio
-of bin-integrated fluxes (r3 P2): the profile has no primary spectra. A caller that needs P2 binning must not use it.
-Components (decomposable): the ratio is a sum over production channels j -> B, sigma_jB r_j / (sigma_B + D/(h n_H v L)),
-so each channel is one component of kind channel in the same bins, and the components add up to the prediction. A
-norm-type change of a production cross section multiplies its component; an inelastic change needs a new evaluation.
-Labels: synthetic and unvalidated (ILLUSTRATIVE inputs). numerical_tolerance 1e-6: the 8-node quadrature against a
-32-node one (profile test). No external program; computational_run_ref is null. Never modulates.
+Values (r3 P2; cr-flux-fits work package G3, Appendix A item 5): the ratio of the bin-integrated fluxes of B and C,
+bin_semantics bin-integrated. The fluxes are the model's own at the mid-plane: the reference primary C injected as
+dQ/dE_k/n proportional to R^-INJECTION_GAMMA (gamma 2.3, the sources of harmonized-v1, cr-propagation plan r3
+5.5) gives, in the thin disc,
+N_C = q_C / (n_H v (sigma_C + D/(h n_H v L))), so Phi_C(E/n) is proportional to R_C^-gamma / (sigma_C + D/(h n_H v L))
+(reference_flux); the parents keep their observed ratios r_j to C, so Phi_B = (B/C)(E/n) Phi_C at the same E/n. Each
+bin's integrals of Phi_B and Phi_C over E/n (Gauss-Legendre in ln(E/n), 8 nodes, bin_integrated_fluxes; relative
+normalization, the ratio does not depend on it) give the value Int Phi_B / Int Phi_C, the C-flux weighted mean of
+the ratio, not its uniform ln(E/n) average (predict.py bin_averaged, convention crsr:bin_average, kept for the grid
+fits and the benchmark prediction of the profile).
+Components (decomposable): B/C is a sum over production channels j -> B, sigma_jB r_j / (sigma_B + D/(h n_H v L)),
+so each channel's Int (term_j Phi_C) / Int Phi_C is one component of kind channel in the same bins, and the components
+add up to the prediction. A norm-type change of a production cross section multiplies its component; an inelastic
+change needs a new evaluation. Labels: synthetic and unvalidated (ILLUSTRATIVE inputs). numerical_tolerance 1e-6: the
+8-node quadrature against a 32-node one (profile test). No external program; computational_run_ref is null. Never
+modulates.
 
 Usage:
   python3 provider.py --request REQUEST.json --response RESPONSE.json [--allow-outside-validated-range]
@@ -46,6 +54,7 @@ import predict  # noqa: E402
 CONFIG = PROFILE / "benchmarks" / "bc-benchmark.json"
 NUMERICAL_TOLERANCE = 1e-6
 QUADRATURE_NODES = 8
+INJECTION_GAMMA = 2.3   # harmonized-v1 sources (r3 5.5): dQ/dE_k/n proportional to R^-2.3 for every primary
 # canonical parameter name -> (predict.py key, factor from the canonical unit to predict.py's unit)
 PARAMETER_MAP = {"D0_cm2_s": ("D0_cm2_s", 1.0), "L_kpc": ("L_kpc", 1.0), "delta": ("delta", 1.0),
                  "R0_gv": ("R0_GV", 1.0), "disc_halfwidth_pc": ("h_kpc", 1e-3)}
@@ -75,21 +84,51 @@ def channel_terms(params: dict, e_n: float, cfg: dict, xs: dict) -> dict:
     return {f"{p['name']}->{sec}": s_js * r / (sig_s + escape) for p, s_js, r in predict._production(cfg, xs)}
 
 
-def bin_averaged_channels(params: dict, edges: list[float], cfg: dict, xs: dict,
+def reference_flux(params: dict, e_n: float, cfg: dict, xs: dict) -> float:
+    """The reference primary's (C) interstellar flux at the mid-plane at one E/n, in a relative normalization:
+    R_C^-INJECTION_GAMMA / (sigma_C + D(R_C)/(h n_H v L)), the thin-disc solution N_C = q_C / (n_H v (sigma_C + escape))
+    times v, with q_C proportional to R_C^-gamma per unit E/n (harmonized-v1)."""
+    ref = next(p for p in cfg["parents"] if p["name"] == cfg["reference_primary"])
+    rig, b = predict.kinematics(e_n, ref)
+    h = predict._positive(params, "h_kpc") * predict.KPC_CM
+    big_l = predict._positive(params, "L_kpc") * predict.KPC_CM
+    escape = predict.diffusion_coefficient(params, rig, b) / (
+        h * predict._positive(params, "n_H_cm3") * b * predict.C_CM_S * big_l)
+    return rig ** -INJECTION_GAMMA / (predict._sigma(xs, "inelastic_mb", ref["name"]) + escape)
+
+
+def bin_integrated_fluxes(params: dict, edges: list[float], cfg: dict, xs: dict,
                           nodes: int = QUADRATURE_NODES) -> dict:
-    """Each channel averaged uniformly in ln(E/n) over each bin, with predict.bin_averaged's quadrature."""
+    """Per bin, the integrals over E/n of the reference flux Phi_C and of each channel's B flux term_j Phi_C
+    (Gauss-Legendre in ln(E/n), nodes per bin; dE = E d ln E), in the relative normalization of reference_flux:
+    {"reference": [...], "channels": {"j->B": [...]}, "secondary": [sum of the channels]}."""
     import numpy as np
     x, w = np.polynomial.legendre.leggauss(nodes)
-    out: dict[str, list[float]] = {}
+    ref_int: list[float] = []
+    chan_int: dict[str, list[float]] = {}
     for lo, hi in zip(edges, edges[1:]):
         a, b = math.log(lo), math.log(hi)
-        sums: dict[str, float] = {}
+        ref_sum, sums = 0.0, {}
         for t, wt in zip(x, w):
-            for key, val in channel_terms(params, math.exp(0.5 * (b - a) * t + 0.5 * (a + b)), cfg, xs).items():
-                sums[key] = sums.get(key, 0.0) + 0.5 * float(wt) * val
+            e_n = math.exp(0.5 * (b - a) * t + 0.5 * (a + b))
+            weight = 0.5 * (b - a) * float(wt) * e_n * reference_flux(params, e_n, cfg, xs)
+            ref_sum += weight
+            for key, val in channel_terms(params, e_n, cfg, xs).items():
+                sums[key] = sums.get(key, 0.0) + weight * val
+        ref_int.append(ref_sum)
         for key, val in sums.items():
-            out.setdefault(key, []).append(val)
-    return out
+            chan_int.setdefault(key, []).append(val)
+    secondary = [sum(vals[i] for vals in chan_int.values()) for i in range(len(ref_int))]
+    return {"reference": ref_int, "channels": chan_int, "secondary": secondary}
+
+
+def bin_integral_ratios(params: dict, edges: list[float], cfg: dict, xs: dict,
+                        nodes: int = QUADRATURE_NODES) -> tuple[list[float], dict]:
+    """(B/C per bin as Int Phi_B / Int Phi_C, each channel's Int (term_j Phi_C) / Int Phi_C): r3 P2."""
+    fluxes = bin_integrated_fluxes(params, edges, cfg, xs, nodes)
+    ref = fluxes["reference"]
+    channels = {key: [v / r for v, r in zip(vals, ref)] for key, vals in fluxes["channels"].items()}
+    return [v / r for v, r in zip(fluxes["secondary"], ref)], channels
 
 
 def prediction(obs: dict, edges: list[float], values: list[float], point: dict, params: dict, cfg: dict) -> dict:
@@ -104,11 +143,15 @@ def prediction(obs: dict, edges: list[float], values: list[float], point: dict, 
                                           "modulation", "fiducial": False},
             "level": "crsr:local-interstellar",
             "normalization": {"kind": "exposure", "value": "not-applicable",
-                              "convention": "ratio of two fluxes at the same E/n; the normalization cancels"},
-            "bin_semantics": "bin-averaged",
+                              "convention": "ratio of two bin-integrated fluxes; the normalization cancels"},
+            "bin_semantics": "bin-integrated",
             "unit": "1",
-            "conventions": {"crsr:bin_average": "a binned value is the ratio averaged uniformly in ln(E/n) over the "
-                                                "bin (Gauss-Legendre, 8 nodes), not the ratio of bin-averaged fluxes",
+            "conventions": {"energy_variable": "kinetic_energy_per_nucleon in GeV/n: the ratio of the bin-integrated "
+                                               "fluxes of B and C (r3 P2), integrated over E/n (Gauss-Legendre in "
+                                               "ln(E/n), 8 nodes per bin)",
+                            "crsr:primary_spectrum": "Phi_C proportional to R_C^-2.3 / (sigma_C + D/(h n_H v L)): the "
+                                                     "thin-disc carbon flux for a source dQ/dE_k/n proportional to "
+                                                     "R^-2.3 (harmonized-v1, r3 5.5); Phi_B = (B/C) Phi_C at the same E/n",
                             "crsr:transport_model": "diffusion-1d thin disc, D(R) = D0 beta (R/R0)^delta, no "
                                                     "convection, reacceleration, losses or decay"},
             "validity_range": {"variable": "kinetic_energy_per_nucleon", "min": 1.0, "max": 1000.0, "unit": "GeV/n"},
@@ -121,8 +164,7 @@ def prediction(obs: dict, edges: list[float], values: list[float], point: dict, 
         "values": {"edges": edges, "values": values, "unit": "1"},
         "uncertainties": [],
         "allowed_transformations": ["solar modulation per isotope (outside this provider; force field in "
-                                    "hep-measurement)", "rebin (recompute the ln(E/n) average; never merge averaged "
-                                    "values)"],
+                                    "hep-measurement)", "rebin (recompute the bin integrals; never merge ratios)"],
     }
 
 
@@ -133,8 +175,7 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
     predictions, components = [], []
     for obs in request["observables"]:
         edges = [float(obs["bins"][0][0])] + [float(hi) for _, hi in obs["bins"]]
-        channels = bin_averaged_channels(params, edges, cfg, xs)
-        totals = predict.bin_averaged(cfg, edges, model_overrides(point), n_nodes=QUADRATURE_NODES)
+        totals, channels = bin_integral_ratios(params, edges, cfg, xs)
         predictions.append(prediction(obs, edges, totals, point, params, cfg))
         for key, vals in sorted(channels.items()):
             parent, daughter = key.split("->")

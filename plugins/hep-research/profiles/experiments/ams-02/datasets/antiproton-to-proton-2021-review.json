@@ -1,0 +1,153 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-antiproton-to-proton-2021-review",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Antiproton-to-proton flux ratio 1-525 GV (Phys. Rept. 894, 1, 2021)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S01",
+   "ams02:C222"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[N2, E1, T1] data-taking period of this table: the ledger row of the source gives none; read it from the paper before a modulation fit",
+  "[H2, R2, P2, E1, N2] per-source systematic breakdown: the table gives only the total systematic error; recorded as total, never split by H1 (stop rule)",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:antiproton-to-proton-2021-review",
+  "source_evidence_ids": [
+   "ams02:S01"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": "unknown",
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/antimatter-and-leptons.md",
+   "claims": [
+    "ams02:C74"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C222",
+   "source_url": "https://ams02.space/sites/default/files/publication/202102/table-6.csv",
+   "accessed": "2026-11-22",
+   "sha256": "b59e64d62d62ecadaf93ce03b13a40d856269a8461cc9b2bd3e13f8642213cc4",
+   "file": "table-6.csv",
+   "table": "Table 6 of the review data page (Phys. Rept. 894)",
+   "data_page": "https://ams02.space/publications/202102",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest antiproton-to-proton ratio"
+  ],
+  "ams02:scale_uncertainty": {
+   "kind": "rigidity-scale",
+   "value": 0.034,
+   "unit": "TV^-1",
+   "form": "absolute shift of 1/R (overall accuracy of the rigidity-scale shift, first seven years)",
+   "claim": "ams02:C64"
+  },
+  "observable": {
+   "quantity": "ratio",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "antiproton"
+    },
+    {
+     "name": "proton"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [1.0, 1.16, 1.33, 1.51, 1.71, 1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 93.0, 108.0, 125.0, 147.0, 175.0, 211.0, 250.0, 330.0, 525.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-applicable",
+    "convention": "ratio of exposure-normalized quantities; normalization enters through the numerator and denominator"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 1.0,
+    "max": 525.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C95"
+  },
+  "data": {
+   "edges": [1.0, 1.16, 1.33, 1.51, 1.71, 1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 93.0, 108.0, 125.0, 147.0, 175.0, 211.0, 250.0, 330.0, 525.0],
+   "values": [7.78e-06, 9.7e-06, 1.23e-05, 1.61e-05, 1.99e-05, 2.45e-05, 3.13e-05, 3.8e-05, 4.44e-05, 5.5e-05, 6.2e-05, 6.99e-05, 8.64e-05, 9.52e-05, 0.000103, 0.000115, 0.000123, 0.000135, 0.000146, 0.00015, 0.000158, 0.000167, 0.000177, 0.000176, 0.000185, 0.000191, 0.000191, 0.000193, 0.000196, 0.000199, 0.000199, 0.000203, 0.000202, 0.000199, 0.000201, 0.000205, 0.000201, 0.000208, 0.000202, 0.000193, 0.00019, 0.00019, 0.000193, 0.000197, 0.000186, 0.000189, 0.000175, 0.000187, 0.000187, 0.000189, 0.000176, 0.000169, 0.000179, 0.000197, 0.000153, 0.000186, 0.000181, 0.000151],
+   "unit": "1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [1.04e-06, 8e-07, 8e-07, 6e-07, 6e-07, 7e-07, 8e-07, 8e-07, 8e-07, 9e-07, 1e-06, 1.3e-06, 1.5e-06, 1.4e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 1e-06, 2e-06, 2e-06, 2e-06, 2e-06, 2e-06, 2e-06, 2e-06, 2e-06, 3e-06, 3e-06, 4e-06, 4e-06, 5e-06, 5e-06, 5e-06, 5e-06, 6e-06, 6e-06, 5e-06, 6e-06, 7e-06, 9e-06, 1.1e-05, 1.6e-05, 2.4e-05, 2.9e-05, 4e-05],
+     "correlation": "unknown",
+     "ams02:source_column": "antiproton_to_proton_ratio_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "systematic_total",
+     "kind": "systematic",
+     "values": [5.9e-07, 6.3e-07, 7e-07, 8e-07, 1e-06, 1.2e-06, 1.5e-06, 1.9e-06, 2.1e-06, 2.6e-06, 2.9e-06, 3.1e-06, 3.8e-06, 4.1e-06, 4e-06, 5e-06, 5e-06, 5e-06, 6e-06, 6e-06, 6e-06, 6e-06, 6e-06, 6e-06, 7e-06, 7e-06, 7e-06, 6e-06, 6e-06, 6e-06, 6e-06, 6e-06, 6e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 5e-06, 6e-06, 6e-06, 6e-06, 7e-06, 8e-06, 1.1e-05, 1.3e-05, 1.6e-05, 2.3e-05, 4.4e-05],
+     "correlation": "unknown",
+     "ams02:source_column": "antiproton_to_proton_ratio_error_systematic_total",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)",
+     "ams02:note": "the table gives only the total systematic error for this quantity; no per-source breakdown"
+    }
+   ]
+  },
+  "ams02:systematics": {
+   "per_source": [],
+   "total_column": "antiproton_to_proton_ratio_error_systematic_total"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  }
+ }
+}

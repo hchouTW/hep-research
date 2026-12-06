@@ -11,6 +11,12 @@ whose first column is the top-of-atmosphere E_k/n; with phi > 0 the reader reads
 header's 'SolMod0DFF_phi<value>GV' equals the requested phi within USINE's printed precision (5e-4 GV), so every
 isotope is modulated with its own Z and A before any ratio is formed (r3 P4).
 
+Reading (F1C, VALIDATION.md CRFLUX-F1C): the tables print 6 significant digits (%.5le), which puts a noise of a
+few 1e-6 relative on every value. The same run also writes ROOT plot macros (local_fluxes_<NAME>_Ekn.C) whose model
+graphs hold the same points with 16 significant digits; read_isotope(..., reading="macro") reads those and checks
+that every node and value rounds to the table's printed characters (any mismatch is a ReadError, never a fallback).
+reading="table" (the default here) is the 6-digit reading of provider usine 0.4.0 and earlier.
+
 Values (r3 P2, P3): an element ratio X/Y in a bin is the bin integral of the summed numerator isotopes over the bin
 integral of the summed denominator isotopes, never the bin average of the ratio. On the axis ekn every isotope is
 integrated over the same E_k/n bin; on the axis rigidity each isotope is integrated over the E_k/n interval of the
@@ -50,7 +56,15 @@ OBSERVABLES = {
     "B/C": (["10B", "11B"], ["12C", "13C", "14C"], ["boron", "carbon"]),  # 14C: in USINE's own network (B1X)
     "10Be/9Be": (["10Be"], ["9Be"], ["beryllium-10", "beryllium-9"]),
     "Be/B": (["7Be", "9Be", "10Be"], ["10B", "11B"], ["beryllium", "boron"]),
+    "pbar/p": (["1H-bar"], ["1H"], ["antiproton", "proton"]),  # cr-flux-fits P1; proton = 1H only
 }
+FLUXES = {"pbar": (["1H-bar"], ["antiproton"]),  # cr-flux-fits P1: bin-averaged flux observables
+          # cr-flux-fits N2 step 1: primary fluxes, every isotope of the element summed on the axis (P3); the proton
+          # is 1H only, as in pbar/p (deuterons are a separate isotope of the network)
+          "p": (["1H"], ["proton"]), "He": (["3He", "4He"], ["helium"]),
+          "C": (["12C", "13C", "14C"], ["carbon"]), "O": (["16O", "17O", "18O"], ["oxygen"])}
+PRIMARY_FLUXES = ("p", "He", "C", "O")
+ANTIPROTON = "1H-bar"
 VARIABLE = {"ekn": ("kinetic_energy_per_nucleon", "GeV/n"), "rigidity": ("rigidity", "GV")}
 
 
@@ -59,6 +73,9 @@ class ReadError(ValueError):
 
 
 def charge_and_mass(nuclide: str) -> tuple[int, int]:
+    """'10Be' -> (4, 10); the antiproton '1H-bar' -> (-1, 1) (rigidity and masses use |Z|)."""
+    if nuclide == ANTIPROTON:
+        return -1, 1
     digits = "".join(c for c in nuclide if c.isdigit())
     symbol = nuclide[len(digits):]
     z = {v: k for k, v in ELEMENTS.items()}.get(symbol.capitalize())
@@ -73,7 +90,7 @@ MODULATION_HEADER = re.compile(r"SolMod0DFF_phi([0-9.]+)GV")
 
 def table_name(nuclide_or_ratio: str, model: str, axis: str = "Ekn") -> str:
     """USINE's table name of a quantity per E_k/n ('Ekn') or per rigidity ('R')."""
-    return f"local_fluxes_{nuclide_or_ratio.upper().replace('/', '')}_{axis}_{model}_SolMod0DFF_phi0_00GV.out"
+    return f"local_fluxes_{nuclide_or_ratio.upper().replace('/', '').replace('-', '')}_{axis}_{model}_SolMod0DFF_phi0_00GV.out"
 
 
 def read_table(path: Path, phi_gv: float = 0.0) -> tuple[list[float], list[float], dict]:
@@ -94,7 +111,9 @@ def read_table(path: Path, phi_gv: float = 0.0) -> tuple[list[float], list[float
     if not xs or any(b <= a for a, b in zip(xs, xs[1:])):
         raise ReadError(f"{Path(path).name}: E_k/n nodes must be increasing")
     if any(not math.isfinite(y) or y < 0 for y in ys):
-        raise ReadError(f"{Path(path).name}: negative or non-finite values")
+        bad = [(x, y) for x, y in zip(xs, ys) if not math.isfinite(y) or y < 0]
+        raise ReadError(f"{Path(path).name}: negative or non-finite values at {len(bad)} of {len(ys)} nodes, "
+                        "first (E_k/n GeV/n, value): " + ", ".join(f"({x:.6g}, {y:.6g})" for x, y in bad[:5]))
     meta = {"program": header[0], "model": header[2], "quantity": header[3], "modulation": header[4],
             "columns": header[5]}
     if not meta["columns"].startswith(("Ekn [GeV/n]", "R [GV]")):
@@ -110,14 +129,78 @@ def read_table(path: Path, phi_gv: float = 0.0) -> tuple[list[float], list[float
 
 def modulated_table(out_dir: Path, nuclide: str, model: str) -> Path:
     """The one force-field modulated table of an isotope in a run's output folder (phi > 0)."""
-    hits = [p for p in sorted(Path(out_dir).glob(f"local_fluxes_{nuclide.upper()}_Ekn_{model}_SolMod0DFF_phi*GV.out"))
+    token = nuclide.upper().replace("-", "")
+    hits = [p for p in sorted(Path(out_dir).glob(f"local_fluxes_{token}_Ekn_{model}_SolMod0DFF_phi*GV.out"))
             if not p.name.endswith("_phi0_00GV.out")]
     if len(hits) != 1:
         raise ReadError(f"{nuclide}: {len(hits)} modulated tables in {Path(out_dir).name}, expected one")
     return hits[0]
 
 
-def read_isotope(out_dir: Path, nuclide: str, model: str, phi_gv: float = 0.0) -> tuple[list[float], list[float]]:
+READINGS = ("macro", "table")
+MACRO_VECTOR = re.compile(r"std::vector<Double_t>\s+(\w+)\s*\{([^}]*)\};", re.S)
+MACRO_GRAPH = re.compile(r"new TGraph\(\s*(\d+)\s*,\s*(\w+)\.data\(\)\s*,\s*(\w+)\.data\(\)\s*\);\s*"
+                         r"\w+->SetName\(\"([^\"]*)\"\)")
+
+
+def table_tokens(path: Path) -> list[tuple[str, str]]:
+    """The two printed columns of a USINE table, as the characters USINE wrote (%.5le)."""
+    rows = []
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            a, b = line.split()
+            rows.append((a, b))
+    return rows
+
+
+def macro_graphs(path: Path) -> dict[str, tuple[list[float], list[float]]]:
+    """name -> (x, y) of every TGraph of a ROOT plot macro written by USINE 'usine -l' (ROOT's SavePrimitive, which
+    prints the points with 16 significant digits)."""
+    text = Path(path).read_text(encoding="utf-8")
+    vectors = {m.group(1): [float(v) for v in m.group(2).replace("\n", " ").split(",") if v.strip()]
+               for m in MACRO_VECTOR.finditer(text)}
+    out = {}
+    for m in MACRO_GRAPH.finditer(text):
+        n, xs, ys = int(m.group(1)), vectors.get(m.group(2)), vectors.get(m.group(3))
+        if xs is None or ys is None or len(xs) != n or len(ys) != n:
+            raise ReadError(f"{Path(path).name}: graph {m.group(4)!r} has no readable {n}-point vectors")
+        out[m.group(4)] = (xs, ys)
+    return out
+
+
+def macro_values(table: Path) -> tuple[list[float], list[float]]:
+    """(E_k/n nodes, values) of a USINE table read from the plot macro of the same run (F1C, VALIDATION.md
+    CRFLUX-F1C): 'usine -l' with is_saveinfiles writes, beside local_fluxes_<NAME>_Ekn_<model>_<solmod>.out, the
+    macro local_fluxes_<NAME>_Ekn.C whose graph model_<NAME>_Ekn_<model>_<solmod>_ holds the same points (USINE's
+    TURunPropagation::PlotSpectra, the same TURunOutputs values the table prints) with 16 significant digits.
+    Every node and value, rounded to the table's %.5e, must reproduce the table's printed characters exactly
+    (consistency check at every read); otherwise ReadError, never a fallback to the table."""
+    table = Path(table)
+    stem = table.name[len("local_fluxes_"):-len(".out")]
+    quantity, axis = stem.split("_")[0], stem.split("_")[1]
+    macro = table.parent / f"local_fluxes_{quantity}_{axis}.C"
+    if not macro.is_file():
+        raise ReadError(f"{table.name}: no plot macro {macro.name} in the run's outputs (run with is_saveinfiles 1)")
+    graphs = macro_graphs(macro)
+    graph = graphs.get(f"model_{stem}_")
+    if graph is None:
+        raise ReadError(f"{macro.name}: no graph model_{stem}_ (graphs: {sorted(graphs)[:6]})")
+    rows = table_tokens(table)
+    xs, ys = graph
+    if len(rows) != len(xs):
+        raise ReadError(f"{macro.name}: {len(xs)} points, the table {table.name} has {len(rows)}")
+    for k, ((tx, ty), x, y) in enumerate(zip(rows, xs, ys)):
+        if f"{x:.5e}" != tx or f"{y:.5e}" != ty:
+            raise ReadError(f"{macro.name} point {k}: ({x!r}, {y!r}) does not round to the table's ({tx}, {ty})")
+    return list(xs), list(ys)
+
+
+def read_isotope(out_dir: Path, nuclide: str, model: str, phi_gv: float = 0.0,
+                 reading: str = "table") -> tuple[list[float], list[float]]:
+    """(E_k/n nodes, flux) of one isotope; reading 'table' the 6-digit table, 'macro' the same points with 16
+    significant digits from the run's plot macro, checked against the table (macro_values)."""
+    if reading not in READINGS:
+        raise ReadError(f"reading {reading!r}: one of {READINGS}")
     path = modulated_table(out_dir, nuclide, model) if phi_gv else Path(out_dir) / table_name(nuclide, model)
     xs, ys, meta = read_table(path, phi_gv)
     if not meta["columns"].startswith("Ekn [GeV/n]"):
@@ -126,6 +209,10 @@ def read_isotope(out_dir: Path, nuclide: str, model: str, phi_gv: float = 0.0) -
         raise ReadError(f"table of {nuclide} holds {meta['quantity']}")
     if FLUX_UNIT not in meta["columns"]:
         raise ReadError(f"{nuclide}: flux unit is not {FLUX_UNIT} ({meta['columns']!r}) (r3 P11)")
+    if reading == "macro":
+        xs, ys = macro_values(path)
+        if any(not math.isfinite(y) or y < 0 for y in ys):
+            raise ReadError(f"{nuclide}: negative or non-finite macro values")
     return xs, ys
 
 
@@ -166,11 +253,13 @@ def interpolate(xs: list[float], ys: list[float], x: float) -> float:
 
 
 def ekn_from_rigidity(rigidity_gv: float, z: int, a: int) -> float:
+    z = abs(z)  # an antiparticle has the mass and |Z| of its particle
     mass = nuclear_mass_gev(z, a)
     return (math.sqrt((rigidity_gv * z) ** 2 + mass ** 2) - mass) / a
 
 
 def rigidity_from_ekn(ekn_gev: float, z: int, a: int) -> float:
+    z = abs(z)
     t = ekn_gev * a
     return math.sqrt(t * (t + 2.0 * nuclear_mass_gev(z, a))) / z
 
@@ -183,7 +272,28 @@ def bin_integral(tables: dict, nuclide: str, low: float, high: float, axis: str)
     return integrate(xs, ys, ekn_from_rigidity(low, z, a), ekn_from_rigidity(high, z, a))
 
 
+def flux_bin_averages(tables: dict, observable: str, edges: list[float], axis: str) -> list[float]:
+    """cr-flux-fits P1: the bin average of a flux observable (FLUXES), (1/width) int flux d(axis) over each bin, per
+    GeV/n on the axis ekn and per GV on the axis rigidity (the integral over the mapped E_k/n interval divided by the
+    rigidity width; r3 P2)."""
+    if observable not in FLUXES:
+        raise ReadError(f"flux observable {observable!r}: one of {sorted(FLUXES)}")
+    if axis not in VARIABLE:
+        raise ReadError(f"axis {axis!r}: ekn or rigidity")
+    if len(edges) < 2 or any(b <= a for a, b in zip(edges, edges[1:])):
+        raise ReadError("edges must be increasing, at least two")
+    terms = [s for s in FLUXES[observable][0] if s in tables]
+    if not terms:
+        raise ReadError(f"{observable} needs {FLUXES[observable][0]} in the network")
+    return [sum(bin_integral(tables, s, lo, hi, axis) for s in terms) / (hi - lo) for lo, hi in zip(edges, edges[1:])]
+
+
 def present(observable: str, species) -> tuple[list[str], list[str]]:
+    if observable in FLUXES:
+        terms = [s for s in FLUXES[observable][0] if s in species]
+        if not terms:
+            raise ReadError(f"{observable} needs {FLUXES[observable][0]} in the network {sorted(species)}")
+        return terms, []
     if observable not in OBSERVABLES:
         raise ReadError(f"observable {observable!r}: one of {sorted(OBSERVABLES)}")
     num, den, _ = OBSERVABLES[observable]
@@ -227,13 +337,16 @@ def point_ratio(tables: dict, observable: str, x: float, axis: str) -> float:
     return sum(flux(s) for s in num) / sum(flux(s) for s in den)
 
 
-def read_run(out_dir: Path, model: str, species, phi_gv: float = 0.0) -> dict:
-    """nuclide -> (E_k/n nodes, flux) for every species of the run, modulated at phi_gv (0: unmodulated)."""
-    return {s: read_isotope(out_dir, s, model, phi_gv) for s in species}
+def read_run(out_dir: Path, model: str, species, phi_gv: float = 0.0, reading: str = "table") -> dict:
+    """nuclide -> (E_k/n nodes, flux) for every species of the run, modulated at phi_gv (0: unmodulated); reading as
+    read_isotope."""
+    return {s: read_isotope(out_dir, s, model, phi_gv, reading) for s in species}
 
 
 def prediction(observable: str, axis: str, edges: list[float], values: list[float], point: dict, run: dict) -> dict:
     """A numerical prediction (contracts ext_prediction) of one observable from one USINE run."""
+    if observable in FLUXES:
+        return flux_prediction(observable, axis, edges, values, point, run)
     var_name, unit = VARIABLE[axis]
     num, den = present(observable, run["species"])
     species = OBSERVABLES[observable][2]
@@ -283,6 +396,46 @@ def prediction(observable: str, axis: str, edges: list[float], values: list[floa
                                     ["solar modulation per isotope (outside this reader)",
                                      "rebin (recompute the bin integrals from the run's tables; never merge ratios)"]),
     }
+
+
+FLUX_AXIS_UNIT = {"ekn": "m^-2 s^-1 sr^-1 (GeV/n)^-1", "rigidity": "m^-2 s^-1 sr^-1 GV^-1"}
+
+
+def flux_prediction(observable: str, axis: str, edges: list[float], values: list[float], point: dict,
+                    run: dict) -> dict:
+    """cr-flux-fits P1: the prediction of a flux observable (FLUXES, the antiproton flux) from one USINE run: the bin
+    average of the flux per GeV/n (axis ekn) or per GV (axis rigidity), USINE's flux unit [GeV/n m^2 s sr]^-1."""
+    base = prediction("B/C", axis, edges, [1.0] * (len(edges) - 1), point, dict(run, species=["10B", "12C"]))
+    mod = run.get("solar_modulation")
+    var_name, unit = VARIABLE[axis]
+    terms, _ = present(observable, run["species"])
+    obs = base["observable"]
+    primary = observable in PRIMARY_FLUXES
+    obs.update({"quantity": "flux",
+                "species": [{"name": n, "charge_sign": "pos" if primary else "neg"} for n in FLUXES[observable][1]],
+                "process": ((f"force-field modulated {observable} (USINE SolMod0DFF, phi = {mod['phi_gv']:.10g} GV, "
+                             + ("per isotope)" if primary else "|Z|/A = 1)")) if mod
+                            else f"unmodulated local interstellar {observable}")
+                           + f" from a USINE V3.5 run ({run['model']}): bin average of {'+'.join(terms)} "
+                           + ("(primary and secondary contributions of the element's isotopes, summed at equal "
+                              + ("rigidity" if axis == "rigidity" else "E/n") + ")" if primary else
+                              "(secondary antiprotons with tertiaries and losses, theory:cr-secondary-antiprotons P21)")
+                           + (f"; antiproton production table {prod} (USINE's own table, not a set of "
+                              "theory:cr-secondary-antiprotons)" if not primary and (prod := (run.get("usine_inputs")
+                                                                                              or {})
+                                                                                     .get("pbar_production")) else ""),
+                "unit": FLUX_AXIS_UNIT[axis],
+                "normalization": {"kind": "exposure", "value": "not-applicable",
+                                  "convention": "absolute flux of the run, normalised by USINE to the primary data of "
+                                                "its norm list"}})
+    obs["conventions"]["energy_variable"] = (f"{var_name} in {unit}: the bin integral of the flux divided by the bin "
+                                             "width (r3 P2), "
+                                             + ("each isotope mapped with its own Z and A (P3)" if primary else
+                                                "the antiproton mapped with |Z| = 1 and the proton mass"))
+    base["values"] = {"edges": edges, "values": values, "unit": FLUX_AXIS_UNIT[axis]}
+    base["allowed_transformations"] = ([t for t in base["allowed_transformations"] if not t.startswith("rebin")]
+                                       + ["rebin (recompute the bin integrals from the run's tables)"])
+    return base
 
 
 def main(argv=None) -> int:

@@ -45,17 +45,57 @@ with the other fit_diagnostics conditions unchanged. Without optimizer.noise the
 With polish_steps, a polished point with a higher -ln L than the optimizer's is discarded and the optimizer's point is
 judged. An unconverged fit has reason not-converged (restart-cap when restarts were allowed and all were used); a run
 with no converged fit writes no statistical-result.
-Solar modulation: a dataset with a "period" asks for phi_<period>_gv, applied per isotope through the force-field tool
-contract before ratios are formed (P4). This fit-side isotopic path is the documented default but is not implemented
-yet: a provider that returns only ratios cannot be modulated, so such a dataset is refused (exit 1, reason
-modulation-needs-isotopic-lis), unless the provider's declaration carries a modulation block listing phi_<period>_gv
-(contracts 3.15.0: the declared, checked exception to "providers never modulate", for a provider that modulates each
-isotope in its own run and passed the conformance gate of tools/provider_registry.py --conformance, as the USINE
-provider does with USINE's SolMod0DFF; F1, K2). The declaration decides, not the presence of phi in the domain. Then
-phi_<period>_gv is fitted or fixed like any provider parameter, each request carries only the phi of the periods of
-its datasets, and the result records the modulation as provider-side with the declared model and implementation
-("modulation"). The fit never modulates a provider-modulated prediction again: a top-of-atmosphere prediction for a
-dataset the fit did not ask the provider to modulate is refused (exit 1, reason double-modulation).
+Solar modulation: a dataset with a "period" asks for phi_<period>_gv, applied per isotope with its Z and A before
+the isotopes are summed and ratios formed (P4, P17), on exactly one of two paths, never both. Provider-side: the
+provider's declaration carries a modulation block listing phi_<period>_gv (contracts 3.15.0: the declared, checked
+exception to "providers never modulate", for a provider that modulates each isotope in its own run and passed the
+conformance gate of tools/provider_registry.py --conformance, as the USINE provider does with USINE's SolMod0DFF; F1,
+K2); phi_<period>_gv is then a provider parameter and each request carries only the phi of its datasets' periods.
+Fit-side (cr-flux-fits G1): the provider serves the want item isotopic-lis; each request carries no modulation
+parameter and wants lis and isotopic-lis, and the fit modulates every isotope of the provider's unmodulated isotopic
+LIS through the modulation model tool contract (contracts/tool_contracts/solar_modulation_models.json since M1; G1
+called the force-field contract, and the library's force-field model is that script's force field, so force-field
+results are unchanged; called as a subprocess per isotope table and potential with all its E_k/n nodes since N2,
+escalation 65, per node before, with equal values, --lis-table),
+integrates each isotope over the bins (on the axis rigidity over
+the bin's E_k/n interval for its own Z and A), sums the numerator and the denominator isotopes and forms the ratio
+(for a flux, the sum, over the bin width when bin-averaged); a ratio is never modulated. The provider's own
+unmodulated values must equal the fit's unmodulated sums of its tables within its numerical_tolerance (reason
+isotopic-lis-inconsistent otherwise). phi_<period>_gv is then a parameter of the fit, with the provider's declared range
+if it has one, else modulation.bounds; fit-side modulation serves the axes ekn and rigidity, gives one modulated
+prediction per dataset (no channel components, so no multipliers) and never falls back to provider-side modulation
+(a result without isotopic_lis: exit 1, reason modulation-needs-isotopic-lis). The path: modulation.by "fit" or
+"provider"; by default provider-side when the provider's declared modulation covers every period (as before G1),
+else fit-side when the provider serves isotopic-lis, else refused (exit 1, reason modulation-needs-isotopic-lis).
+Fit-side models (M1, modulation.model; default force-field): force-field (phi_<period>_gv); energy-dependent-ff (Corti
+et al. 2016 Eq. 7: corti_phi_low_<period>_gv, corti_phi_high_<period>_gv); cholis2016 (Cholis et al. 2016 Eq. 12: the
+global phi0_gv, phi1_gv, R0_mod_gv, with each period's |B| in nT, tilt in degrees and polarity A in
+modulation.heliosphere.<period> {"b_tot_nt", "tilt_deg", "polarity"}, for example from the tool's inputs operation);
+cholis2016-per-period (phi_<period>_gv, the drift amplitude cholis_drift_<period>_<s>_gv of the sign s with qA < 0 in
+that period, and R0_mod_gv; modulation.heliosphere.<period> {"polarity"}). The Cholis models need
+modulation.rigidity_side, toa or lis (where R and beta are read: the paper does not say, a P25 model alternative,
+recorded with every result). A period's drift amplitude exists only when one of its terms has the drifting sign;
+without any term with qA < 0, phi1_gv (cholis2016) and R0_mod_gv must be fixed (exit 1, reason
+modulation-parameter-unconstrained). The result's modulation.validity counts the nodes read below R0 at each fit's
+best point (reported, not refused) and lists the isotopes outside the model's validated species (energy-dependent-ff:
+the proton only). Every fit-side parameter other than a provider-declared phi needs modulation.bounds (R0_mod_gv with
+min > 0). A charge-dependent model (cholis2016,
+cholis2016-per-period, declared charge_dependent by the tool) needs the charge_sign of every term of every dataset with
+a period (exit 1, reason charge-sign-missing) and serves a flux or a ratio (a fraction: charge-sign-unsupported); a
+model other than the force field needs modulation.by "fit".
+Either way the modulation parameters must be fitted or fixed, and the result records the path, the model and the
+implementation
+("modulation"; fit-side also the tool calls and the largest unmodulated deviation per dataset). The fit never
+modulates a modulated prediction again: a top-of-atmosphere prediction for a dataset the fit did not ask the provider
+to modulate, or any top-of-atmosphere prediction on the fit-side path, is refused (exit 1, reason double-modulation).
+Periods and charge sign (cr-flux-fits G3): a dataset's period is a time label only, checked by the period grammar of
+core/provider/periods.py before either modulation path (provider-side or fit-side) is chosen: a Bartels rotation
+br<NNNN>, a year, a year range YYYY_YYYY, a date range YYYY_MM[_DD]_to_YYYY_MM[_DD], or p<N> for a dataset with
+status synthetic; anything else (2013_pos, 2013pos, 2013_plus) is refused (exit 1, reason invalid-period). The charge
+sign of each charged term goes in the dataset entry's optional charge_sign (one of pos, neg for a flux, one per term
+for a ratio or a fraction), recorded in the result; a model that depends on it requires it (M1). When the provider's
+declaration uses the G3 fields (quantity, axis, level or the want item isotopic-lis), bin_semantics must be given on
+both sides, the dataset's and the prediction's (exit 1, reason bin-semantics-missing), and then compared as above.
 Parameter priors (F1): parameters.<name>.prior {"mean", "sigma"} adds ((p - mean) / sigma)^2 in the parameter's own
 units to -2 ln L of the provider fits and profile intervals (for example a modulation potential or a provider
 cross-section parameter with an external constraint); the Fisher matrix and the dof count them. Response-model
@@ -112,12 +152,22 @@ p is unchanged; the main fits, profile intervals and posterior never use w. Toy 
 
 Input (fit --input CONFIG.json; relative paths are read from the config's folder):
  {"provider": {"id", "version"},
-  "datasets": [{"name", "measurement": "record.json" | {dataset-record}, "observable": "B/C", "period": optional}],
+  "datasets": [{"name", "measurement": "record.json" | {dataset-record}, "observable": "B/C", "period": optional,
+                "charge_sign": optional ("pos" | "neg" for a flux, a list with one per term for a ratio or fraction)}],
   "gate_plan": {"measurement_conditions", "mappings", "transformations"} (optional, contracts/comparison/gate.py),
   "parameters": {name: {"start": x, "scale": "log" | "linear", "step": optional,
                         "prior": {"mean": m, "sigma": s} optional, "enters_squared": false}}, "fixed": {name: value},
   "nuisances": [{"name", "kind": "production-norm" | "parent-abundance", "channel": "C->B" | "parent": "O",
-                 "prior_sigma": 0.1 | null, "aux": 1.0}],
+                 "prior_sigma": 0.1 | null, "aux": 1.0}
+                | {"name": "rigidity_scale", "kind": "rigidity-scale", "widths_tv": {dataset name: w in TV^-1},
+                   "tabulated": {dataset name: the measurement's own dataset record with its rigidity_scale column}}
+                  (cr-flux-fits N2 step 4, escalation 58: one standardised shift nu, prior N(0, 1), shared by every
+                  dataset it names; dataset d is read at 1/R_true = 1/R_meas + nu w_d, to first order a bin moves by
+                  -(g + k) nu w_d R~ (g the local d ln mu / d ln R of the prediction, k 2 for a flux, 0 for a
+                  ratio, R~ the bin's geometric centre); rigidity-axis datasets only. Escalation 60: the part of
+                  the tabulated rigidity_scale column the shift does not carry, sqrt(max(tab^2 - shift^2, 0)) at the
+                  data, is restored to that dataset's covariance as one fully correlated block; the dataset's own
+                  covariance must leave rigidity_scale out (an H2 @no-rigidity-scale member), which is checked)],
   "families": [{"name", "free": [...], "fixed": {...}}]   (default: one family, every parameter free),
   "optimizer": {"max_iterations": 100, "max_restarts": 5, "seed": 0, "polish_steps": 0 (F1: Newton steps of the
                 verdict before judging the provider fit),
@@ -131,6 +181,12 @@ Input (fit --input CONFIG.json; relative paths are read from the config's folder
                      "layout": "union" | "joint" | "per-center"},
   "provider_requests": "per-dataset" (default) | "per-point" (one request and one provider run per point for every
                        dataset; distinct observable ids, a provider that is not decomposable),
+  "modulation": {"by": "fit" | "provider", "bounds": {"phi_<period>_gv": [min, max]}, "model": "force-field",
+                 "heliosphere": {period: {"b_tot_nt", "tilt_deg", "polarity"}}, "rigidity_side": "toa" | "lis",
+                 "force_field_nodes": "lis" (default) | "moving" (N2, escalation 68: fit-side force field C1 in phi)}
+                (optional, cr-flux-fits G1: the
+                modulation path; bounds in GV for a fit-side parameter the provider declares no range for; M1: the
+                fit-side model and the heliospheric inputs per period of a model that takes them),
   "transport": {transport block} | "transport.json", "run_record_keys": [parameter_point keys],
   "computational_runs": "folder holding the provider's computational-run artifacts" (optional),
   "toys": {"family", "n", "seed", "truth": {name: value}, "test": [names | "flattest"]},
@@ -142,13 +198,53 @@ with --out DIR also result.json, statistical-result.json and, when a base theory
 validated with contracts/validate.py; the toy seeds are in extension.seeds and coverage.seed). Labels of the data and of the provider (synthetic, unvalidated, user-supplied,
 outside-validated-range) carry to the result.
 
+Spline LIS (cr-flux-fits N1, P16; subcommand spline-lis, no provider): the LIS of each species is a natural cubic
+spline of ln J (flux per GV) in ln R through knots lis_<s>_knot_<k> (the knot count is a model alternative), never
+extrapolated (reason lis-range); every dataset with a period is modulated fit-side by the force field re-implemented in
+process, checked against solar_modulation_force_field.py to 1e-10 (E' = E + Z phi on the nucleus' total kinetic
+energy, Z and A of the species' nuclide; M1's modulation switch does not reach this path), and a dataset marked
+unmodulated (a Voyager 1 record from outside the heliosphere, the anchor) is compared
+with the LIS itself; bins are integrated over R with Gauss-Legendre nodes in ln R fixed at load time (no file access
+per evaluation). The covariance of each dataset is the sum of its components, each given a correlation
+(uncorrelated or fully-correlated) in the configuration; none is assumed (exit 3). With "closure" (status synthetic)
+it runs a toy study: the data become the truth prediction, the components keep their relative size, toys are drawn
+from that covariance (toy_seed per index; first and n select a chunk), each is fitted from the truth and its
+estimates and errors are reported. A dataset whose record species is an element (hydrogen, helium, ...), not one
+nuclide, is fitted with the species' single-nuclide LIS: the result then carries the label
+single-nuclide-approximation and lists each such dataset under "approximations" (no isotopic split here).
+Configuration: {"lis": {"form": "spline", "species": {s: {"z", "a",
+"knots_gv": [...]}}}, "datasets": [{"name", "measurement", "payload_path": optional, "species", "period" |
+"unmodulated": true, "covariance": {component: correlation}, "range": [lo, hi] optional}], "modulation":
+{"bounds": {"phi_<period>_gv": [min, max]}}, "fixed": {name: value}, "optimizer": {"start": {...},
+"max_evaluations"}, "closure": {"truth", "n", "seed", "first"}, "status"}.
+
+Break-presence toys (cr-flux-fits N2-2; subcommand break-toys; rule in VALIDATION.md CRFLUX-N2): at a stated null point
+of a fit that fixes a break slope at 0 (the null fit's configuration, named by "fit"), fixed break templates (the
+slope set to each of break.slopes at each of break.positions_gv; one provider point each) are projected off the null
+fit's linear design (the whitened Jacobian of its free coordinates by central differences with jacobian_steps, the
+null fit's Fisher points, and the multiplier design with its prior rows); each template has its own amplitude >= 0;
+T = max over the templates of max(0, z)^2 (Davies: the break position is not identified under the null). Toys: e ~
+N(0, I) in the whitened space, n >= 1000 (default 10000) with numpy default_rng(seed); p = (1 + #{T_i >= T_obs}) / (n
++ 1); T_obs from the profiled residual at the point. A stated observed_fit_delta (a refitted Delta -2 ln L) gets its
+toy p-value as a cross-check. Record mode stops at break-templates, then break-jacobian. A template in the span of
+the null design (for example the slope -> 0 limit of a smooth break) is refused (break-template-degenerate).
+Configuration: {"fit", "family", "point_coordinates": {name: fit coordinate}, "jacobian_steps": {name: step},
+"break": {"slope", "position", "slopes", "positions_gv"}, "toys": {"n", "seed"}, "observed_fit_delta": {"value",
+"jitter"}}.
+
 Usage:
   python3 propagation_fit.py fit --input CONFIG.json --provider-registry REGISTRY.json [--cache-dir DIR]
-      [--out DIR] [--max-evaluations 2000] [--allow-outside-validated-range]
+      [--out DIR] [--max-evaluations 2000] [--allow-outside-validated-range] [--modulation-cache DIR]
+  python3 propagation_fit.py spline-lis --input CONFIG.json [--out RESULT.json]
+  python3 propagation_fit.py break-toys --input TOYS.json --provider-registry REGISTRY.json [--cache-dir DIR]
+      [--out RESULT.json] [--modulation-cache DIR] [--record-missing FILE]
 The registry comes from tools/provider_registry.py --write; the cache (core/provider) keeps provider results between
-runs; --max-evaluations caps the provider point evaluations of the run (status failed, reason evaluation-budget).
+runs; --modulation-cache keeps the fit-side force-field tables between runs (escalation 69; same values);
+--max-evaluations caps the provider point evaluations of the run (status failed, reason evaluation-budget).
 Exit codes: 0 done; 1 refused or failed (gate, bin semantics, out-of-domain start, restart cap, toy-failure threshold,
-response model above tolerance, evaluation budget, modulation without isotopic LIS, double modulation); 2 bad input or NumPy/SciPy
+response model above tolerance, evaluation budget, modulation without isotopic LIS, double modulation, fit-side
+modulation failures: isotopic-lis-range, isotopic-lis-inconsistent, fit-side-axis, modulation-tool-failed,
+charge-sign-missing, charge-sign-unsupported, modulation-parameter-unconstrained); 2 bad input or NumPy/SciPy
 missing; 3 incomplete (a dataset covariance is missing). Output JSON labelled [General method].
 """
 from __future__ import annotations
@@ -170,6 +266,7 @@ import argparse
 import copy
 import json
 import math
+import os
 import re
 import sys
 import warnings
@@ -206,16 +303,65 @@ NOISE_EDM_FACTOR = 0.5      # k: the EDM may not exceed the noise of one -ln L e
 NOISE_STENCIL = 0.02        # stencil spacing of the noise measurement, in conditional sigma (1 / sqrt(F_ii))
 NOISE_STEP_RANGE = (0.1, 1.0)   # the step factor a of the verdict's differences, in conditional sigma
 NOISE_BUDGET = 40           # default per-fit evaluation budget of the noise measurement (4 per coordinate)
-AXES = {"kinetic_energy_per_nucleon": ("ekn", "GeV/n"), "rigidity": ("rigidity", "GV")}
-SUPPORTED_NUISANCES = ("production-norm", "parent-abundance")
+# staged Levenberg-Marquardt start search (optimizer.search 'staged-lm'; N2, escalation 66, VALIDATION.md CRFLUX-N2)
+SEARCH_DAMPING_START = 1e-3           # Marquardt damping lambda of the first trial: (A + lambda diag(A)) step = -g
+SEARCH_DAMPING_DOWN, SEARCH_DAMPING_UP = 0.1, 10.0   # lambda after an accepted / a rejected trial
+SEARCH_DAMPING_RANGE = (1e-7, 1e7)
+SEARCH_STOP_DECREASE = 0.1         # stop: the Gauss-Newton predicted decrease of -2 ln L, g^T A^-1 g, at or below this
+SEARCH_MAX_REJECTIONS = 6       # stop (failed): this many trials rejected in a row
+SEARCH_MAX_STAGES = 20          # cap on search stages (escalation 66: at most 20, about 200 provider points)
+AXES = {"kinetic_energy_per_nucleon": ("ekn", "GeV/n"), "rigidity": ("rigidity", "GV"), "energy": ("energy", "GeV")}
+SUPPORTED_NUISANCES = ("production-norm", "parent-abundance", "rigidity-scale")
+RIGIDITY_SCALE = "rigidity-scale"   # N2 step 4: an additive shift of the measured rigidity, not a component multiplier
+RIGIDITY_SHIFT_BOUNDS = (-10.0, 10.0)   # the standardised rigidity shift nu (prior N(0, 1)), in prior sigmas
+# k of -(g + k) nu w R~: a flux carries the factor dR_true/dR_meas; a ratio or fraction of fluxes on one rigidity loses it
+RIGIDITY_SHIFT_JACOBIAN = {"flux": 2.0, "differential-flux": 2.0, "ratio": 0.0, "fraction": 0.0}
 REFUSED_NUISANCES = {"inelastic-norm": "an inelastic cross-section change needs a new propagation (P5)",
                      "inelastic-scale": "an inelastic cross-section change needs a new propagation (P5)",
                      "production-slope": "an energy-dependent production change needs energy-basis components or a "
                                          "new propagation (P5)"}
 CONFIG_KEYS = {"provider", "datasets", "gate_plan", "parameters", "fixed", "nuisances", "families", "optimizer",
                "degeneracy_scan", "theory_spec", "covariance_alternatives", "response_model", "toys", "family_toys",
-               "posterior", "intervals", "transport", "computational_runs", "run_record_keys", "provider_requests"}
+               "posterior", "intervals", "transport", "computational_runs", "run_record_keys", "provider_requests",
+               "modulation"}
 TOTAL_COMPONENT = "total"   # the one pseudo-component of a provider that is not decomposable
+# fit-side isotopic modulation (cr-flux-fits G1): a modulation tool contract, called per isotope as a subprocess; since
+# M1 the model library's contract (its force-field model calls the force-field script, so force-field results are
+# unchanged; G1 called contracts/tool_contracts/solar_modulation_force_field.json directly)
+MODULATION_TOOL_REL = "skills/hep-measurement/scripts/solar_modulation_models.py"
+MODULATION_CONTRACT = "contracts/tool_contracts/solar_modulation_models.json"
+FORCE_FIELD_MODEL = "force-field"
+# fit-side force-field node scheme (modulation.force_field_nodes; N2, escalation 68, VALIDATION.md CRFLUX-N2):
+# "lis" (default, G1's: TOA nodes at the LIS nodes, the LIS read between nodes at E_k/n + |Z| phi / A, C0 in phi) or
+# "moving" (TOA nodes at E_LIS - |Z| phi / A, the LIS read at its own nodes, C1 in phi)
+FORCE_FIELD_NODES = ("lis", "moving")
+# on-disk cache of fit-side force-field tables across runs (fit --modulation-cache; N2, escalation 69): one file per
+# tool call, keyed by everything its values depend on; an entry that does not verify is recomputed
+MODULATION_CACHE_FORMAT = "fit-side-force-field-cache/1"
+MODULATION_TOOL_SOURCES = ("skills/hep-measurement/scripts/solar_modulation_models.py",
+                           "skills/hep-measurement/scripts/solar_modulation_force_field.py",
+                           "core/kinematics/relativistic.py", "core/interpreter_guard.py", "core/constants")
+
+
+def modulation_tool_digest() -> str:
+    """sha256 of the modulation tool's code (the tool, its force field, the kinematics and constants it imports, the
+    interpreter guard) and of the Python version: a changed tool misses every cached table."""
+    import hashlib
+    h = hashlib.sha256(sys.version.encode())
+    for rel in MODULATION_TOOL_SOURCES:
+        root = PLUGIN / rel
+        for f in (sorted(root.rglob("*.py")) if root.is_dir() else [root]):
+            h.update(str(f.relative_to(PLUGIN)).encode())
+            h.update(f.read_bytes())
+    return h.hexdigest()
+# the heliospheric inputs per period (modulation.heliosphere) that each model of the library takes (M1)
+HELIOSPHERE_INPUTS = {"cholis2016": ("b_tot_nt", "tilt_deg", "polarity"), "cholis2016-per-period": ("polarity",)}
+HELIOSPHERE_FLAGS = {"b_tot_nt": "--field-strength", "tilt_deg": "--tilt-deg", "polarity": "--polarity",
+                     "rigidity_side": "--rigidity-side"}   # tool options
+RIGIDITY_SIDES = ("toa", "lis")   # where the Cholis models read R and beta (the tool's rigidity_side; P25 alternatives)
+FIT_SIDE_AXES = ("ekn", "rigidity")
+MODULATION_PATHS = ("fit", "provider")
+ISOTOPIC_LIS_WANT = "isotopic-lis"   # core.provider.protocol.ISOTOPIC_LIS
 # a ratio declared bin-averaged whose conventions state the ratio of bin-integrated fluxes is the P2 quantity
 P2_STATEMENT = re.compile(r"ratio of (the )?bin-integrated", re.IGNORECASE)
 
@@ -239,6 +385,15 @@ class FitIncomplete(RuntimeError):
     def __init__(self, detail: str, missing):
         super().__init__(detail)
         self.missing = missing
+
+
+class CacheIncomplete(RuntimeError):
+    """Record mode (--record-missing, F1C): a stage needs provider results that are not in the cache; the requests
+    are returned so that a batch campaign can evaluate them, and nothing was sent to the provider (exit 3)."""
+
+    def __init__(self, stage: str, requests: list):
+        super().__init__(f"stage {stage}: {len(requests)} provider point(s) not in the cache")
+        self.stage, self.requests = stage, requests
 
 
 # --------------------------------------------------------------------------- small helpers
@@ -289,9 +444,11 @@ def _r(x):
 
 # --------------------------------------------------------------------------- datasets
 class Dataset:
-    def __init__(self, name, record, observable, base: Path, period=None):
+    def __init__(self, name, record, observable, base: Path, period=None, charge_sign=None):
         from covariance_fit import CovFitIncomplete, CovFitInputError, data_covariance
+        from core.provider.periods import check_charge_sign, period_label_problem
         self.name, self.record, self.observable, self.period = name, record, observable, period
+        self.charge_sign = charge_sign
         if not isinstance(record, dict) or record.get("artifact_type") != "dataset-record":
             raise FitInputError(f"dataset {name}: the measurement must be a dataset-record artifact")
         ext = record.get("extension") or {}
@@ -311,8 +468,18 @@ class Dataset:
         if not np.all(np.isfinite(self.y)) or any(b <= a for a, b in zip(self.edges, self.edges[1:])):
             raise FitInputError(f"dataset {name}: finite values and increasing edges")
         self.bin_semantics = obs.get("bin_semantics")
+        self.quantity = obs.get("quantity")
         self.conventions = obs.get("conventions") or {}
         self.labels = [s for s in (record.get("status") or []) if isinstance(s, str)]
+        if period is not None:   # the period grammar (G3), before either modulation path is chosen
+            why = period_label_problem(period, synthetic="synthetic" in self.labels)
+            if why:
+                raise FitRefused("invalid-period", f"dataset {name}: {why}")
+        if charge_sign is not None:
+            species = obs.get("species") if isinstance(obs.get("species"), list) else []
+            why = check_charge_sign(charge_sign, obs.get("quantity"), len(species) or None)
+            if why:
+                raise FitInputError(f"dataset {name}: {why}")
         try:
             cov, self.cov_info = data_covariance(ext, base, len(self.y))
         except CovFitIncomplete as exc:
@@ -341,10 +508,22 @@ class Evaluator:
     """Components per dataset at one transport point, through core/provider (memo plus the runner's disk cache)."""
 
     def __init__(self, runner, provider_id, version, datasets, fixed, max_evaluations, decomposable=True,
-                 transport=None, per_point=False):
+                 transport=None, per_point=False, fit_side=None, record=False):
         self.runner, self.provider_id, self.version = runner, provider_id, version
+        # record mode (F1C): a point not in the runner's cache is never sent; its request is kept and NaN returned
+        self.record = bool(record)
+        self.missing: dict = {}
+        if self.record and decomposable:
+            raise FitInputError("--record-missing supports a provider that is not decomposable (one component per "
+                                "dataset); the components of an unevaluated point are unknown otherwise")
         self.datasets, self.fixed, self.max_evaluations = datasets, dict(fixed), int(max_evaluations)
         self.decomposable, self.transport = bool(decomposable), transport
+        # fit-side isotopic modulation (G1): the provider is asked for its unmodulated isotopic LIS without any
+        # modulation parameter, and the fit modulates (FitSideModulation); its results are kept per provider point
+        self.fit_side = fit_side
+        self.raw: dict = {}
+        if fit_side is not None:
+            self.decomposable = False
         # provider_requests "per-point": one request names every dataset's observable (distinct ids), one run per point
         self.groups = [list(datasets)] if per_point else [[ds] for ds in datasets]
         self.memo: dict = {}
@@ -365,6 +544,8 @@ class Evaluator:
     def group_point(self, pt: dict, group) -> dict:
         """The point sent for a group of datasets: without the modulation potentials of periods none of them has (a
         provider that modulates reads one period per request; F1)."""
+        if self.fit_side is not None:   # fit-side modulation: the provider gets no modulation parameter at all
+            return {k: v for k, v in pt.items() if k not in self.fit_side.names()}
         mine = {getattr(ds, "period", None) for ds in group} - {None}
         others = {f"phi_{getattr(d, 'period', None)}_gv" for d in self.datasets
                   if getattr(d, "period", None) and getattr(d, "period", None) not in mine}
@@ -377,39 +558,119 @@ class Evaluator:
         if key in self.memo:
             return self.memo[key]
         out = {}
-        for group in self.groups:
+        for gi, group in enumerate(self.groups):
             g_pt = self.group_point(pt, group)
-            if self.points_sent >= self.max_evaluations:
-                raise FitRefused("evaluation-budget", f"the run reached --max-evaluations {self.max_evaluations} "
-                                 "provider point evaluations (decision D7 budget); nothing more is evaluated")
-            req = {"protocol": "cr-provider/1", "provider": self.provider_id, "provider_version": self.version,
-                   "points": [g_pt], "observables": [ds.observable_request() for ds in group],
-                   "want": ["lis", "components"] if self.decomposable else ["lis"], "seed": None}
-            if self.transport is not None:
-                req["transport"] = self.transport
-            resp = self.runner.evaluate(req)
-            res_all = (resp.get("results") or [None])[0]
-            if resp.get("status") != "ok" or not isinstance(res_all, dict) or res_all.get("status") != "ok":
-                reason = (res_all or {}).get("reason") or resp.get("reason") or "provider-failed"
-                detail = (res_all or {}).get("detail") or resp.get("detail") or ""
-                raise FitRefused(reason, f"provider {self.provider_id} at {g_pt}: {reason} {detail}".strip())
-            preds = res_all.get("predictions") or []
-            if len(preds) != len(group) or any(
-                    not np.allclose(p["values"].get("edges", ds.edges), ds.edges, rtol=1e-9, atol=0)
-                    for p, ds in zip(preds, group)):
-                raise FitRefused("invalid-response", f"provider {self.provider_id} at {pt}: the predictions do not "
-                                 f"match the requested observables {[ds.observable for ds in group]} in order")
-            self.labels.update(res_all.get("labels") or [])
-            evaluation = res_all.get("evaluation") or {}
-            self.records.append({**({"dataset": group[0].name} if len(group) == 1 else
-                                    {"datasets": [ds.name for ds in group]}),
-                                 "point": dict(g_pt), "input_hash": evaluation.get("input_hash"),
-                                 "computational_run_ref": evaluation.get("computational_run_ref"),
-                                 "labels": sorted(res_all.get("labels") or [])})
-            for ds, pred in zip(group, preds):
-                out[ds.name] = self._components_of(ds, res_all, pred)
+            raw_key = (gi, tuple(sorted((k, repr(float(v))) for k, v in g_pt.items())))
+            if raw_key in self.raw:   # fit-side: the same provider point at another modulation potential
+                res_all, preds = self.raw[raw_key]
+            else:
+                if self.record:   # record mode (F1C): an uncached point is kept as a request, never sent
+                    req = self._request(g_pt, group)
+                    entry = self.runner.entries[self.provider_id]
+                    path = self.runner._cache_path(req, g_pt, entry)
+                    if path is None:
+                        raise FitInputError("--record-missing needs --cache-dir and a deterministic provider")
+                    if not path.is_file():
+                        self.missing.setdefault(str(path), req)
+                        if self.channels is None:
+                            self.channels = [TOTAL_COMPONENT]
+                        for ds in group:
+                            out[ds.name] = np.full((1, len(ds.y)), np.nan)
+                        continue
+                res_all, preds = self._evaluate(group, g_pt, pt)
+                if self.fit_side is not None:
+                    self.raw[raw_key] = (res_all, preds)
+            for k, (ds, pred) in enumerate(zip(group, preds)):
+                out[ds.name] = (self._components_of(ds, res_all, pred) if self.fit_side is None else
+                                self._fit_side_components(ds, res_all, pred, k, pt))
         self.memo[key] = out
         return out
+
+    def _evaluate(self, group, g_pt, pt):
+        """One provider request for a group of datasets at g_pt: (its result, its predictions)."""
+        if self.points_sent >= self.max_evaluations:
+            raise FitRefused("evaluation-budget", f"the run reached --max-evaluations {self.max_evaluations} "
+                             "provider point evaluations (decision D7 budget); nothing more is evaluated")
+        resp = self.runner.evaluate(self._request(g_pt, group))
+        res_all = (resp.get("results") or [None])[0]
+        if resp.get("status") != "ok" or not isinstance(res_all, dict) or res_all.get("status") != "ok":
+            reason = (res_all or {}).get("reason") or resp.get("reason") or "provider-failed"
+            detail = (res_all or {}).get("detail") or resp.get("detail") or ""
+            raise FitRefused(reason, f"provider {self.provider_id} at {g_pt}: {reason} {detail}".strip())
+        preds = res_all.get("predictions") or []
+        if len(preds) != len(group) or any(
+                not np.allclose(p["values"].get("edges", ds.edges), ds.edges, rtol=1e-9, atol=0)
+                for p, ds in zip(preds, group)):
+            raise FitRefused("invalid-response", f"provider {self.provider_id} at {pt}: the predictions do not "
+                             f"match the requested observables {[ds.observable for ds in group]} in order")
+        if self.fit_side is not None:
+            self._check_fit_side_result(group, res_all, preds)
+        self.labels.update(res_all.get("labels") or [])
+        evaluation = res_all.get("evaluation") or {}
+        self.records.append({**({"dataset": group[0].name} if len(group) == 1 else
+                                {"datasets": [ds.name for ds in group]}),
+                             "point": dict(g_pt), "input_hash": evaluation.get("input_hash"),
+                             "computational_run_ref": evaluation.get("computational_run_ref"),
+                             "labels": sorted(res_all.get("labels") or [])})
+        return res_all, preds
+
+    def _request(self, g_pt: dict, group) -> dict:
+        want = (["lis", ISOTOPIC_LIS_WANT] if self.fit_side is not None else
+                ["lis", "components"] if self.decomposable else ["lis"])
+        req = {"protocol": "cr-provider/1", "provider": self.provider_id, "provider_version": self.version,
+               "points": [g_pt], "observables": [ds.observable_request() for ds in group], "want": want, "seed": None}
+        if self.transport is not None:
+            req["transport"] = self.transport
+        return req
+
+    def barrier(self, stage: str) -> None:
+        """Record mode: stop after a stage whose points are not all cached (CacheIncomplete with their requests).
+        The stages are those whose points do not depend on the values of the stage itself."""
+        if self.missing:
+            raise CacheIncomplete(stage, list(self.missing.values()))
+
+    def _check_fit_side_result(self, group, res_all, preds) -> None:
+        """Fit-side modulation needs the unmodulated isotopic LIS: a top-of-atmosphere prediction is refused
+        (double-modulation, P17), and a result without isotopic_lis stops the fit (never a fall-back to provider-side
+        modulation, card G1 stop rule). The provider's own unmodulated values must equal the fit's unmodulated sums of
+        the same tables within the provider's numerical tolerance (they are the tables behind the prediction)."""
+        from core.provider.protocol import level_class
+        for ds, pred in zip(group, preds):
+            if level_class((pred.get("observable") or {}).get("level")) == "top-of-atmosphere":
+                raise FitRefused("double-modulation", f"provider {self.provider_id} returned a top-of-atmosphere "
+                                 f"prediction for dataset {ds.name} while the fit modulates fit-side: it was asked for "
+                                 "its unmodulated LIS, and the fit never applies a force field to modulated values")
+        block = res_all.get("isotopic_lis")
+        if not isinstance(block, dict) or not isinstance(block.get("isotopes"), dict):
+            raise FitRefused("modulation-needs-isotopic-lis", f"provider {self.provider_id} returned no isotopic_lis "
+                             "for a fit-side modulated fit; the fit stops and never falls back to provider-side "
+                             "modulation")
+        tol = max(1e-9, float((res_all.get("evaluation") or {}).get("numerical_tolerance") or 0.0))
+        for k, (ds, pred) in enumerate(zip(group, preds)):
+            lis = self.fit_side.values(ds, block, k, pred, 0.0)
+            given = np.asarray(pred["values"]["values"], dtype=float)
+            dev = float(np.max(np.abs(lis / given - 1.0))) if np.all(given != 0) else math.inf
+            if not dev <= tol:
+                raise FitRefused("isotopic-lis-inconsistent", f"dataset {ds.name}: the unmodulated sums of the "
+                                 f"isotopic_lis tables differ from provider {self.provider_id}'s own values by "
+                                 f"{dev:.3g} relative (tolerance {tol:.3g}, its numerical_tolerance): the tables are "
+                                 "not the ones behind its prediction")
+            self.fit_side.lis_check[ds.name] = max(dev, self.fit_side.lis_check.get(ds.name, 0.0))
+
+    def _fit_side_components(self, ds, res_all, pred, index, pt):
+        """(1 x bins) of a dataset modulated fit-side at its period's phi (unmodulated without a period)."""
+        if self.channels is None:
+            self.channels = [TOTAL_COMPONENT]
+        setting = self.fit_side.setting(ds.name, pt)
+        if setting is None:
+            values = np.asarray(pred["values"]["values"], dtype=float)
+            kept = pred
+        else:
+            values = self.fit_side.values(ds, res_all["isotopic_lis"], index, pred, setting)
+            kept = self.fit_side.prediction(pred, values, ds.name, pt)
+        if ds.name not in self.first_predictions:
+            self.first_predictions[ds.name] = (kept, sorted(res_all.get("labels") or []))
+        return values[None, :]
 
     def _components_of(self, ds, res, pred):
         """(channels x bins) of one dataset's prediction; FitRefused when they cannot carry the multipliers."""
@@ -447,27 +708,485 @@ def binning_meaning(observable: dict):
     if observable.get("quantity") == "ratio" and not own and (
             sem == "bin-integrated" or (sem == "bin-averaged" and stated)):
         return "ratio of bin integrals (P2)", {}
+    if observable.get("quantity") == "fraction" and not own and sem == "bin-integrated":
+        return "fraction of bin integrals (P2, G3)", {}   # a bin-averaged label is ambiguous for a fraction
     return sem, own
 
 
+def _loglog_integral(xs, ys, a: float, b: float) -> float:
+    """Integral over [a, b] (inside the nodes) of a table interpolated as a power law between nodes (linear where a
+    node value is 0), integrated exactly: the interpolation the USINE reader uses for its bin integrals (r3 P2)."""
+    if not (xs[0] * (1 - 1e-9) <= a < b <= xs[-1] * (1 + 1e-9)):
+        raise FitRefused("isotopic-lis-range", f"the interval [{a:.6g}, {b:.6g}] GeV/n leaves the table's range "
+                         f"[{xs[0]:.6g}, {xs[-1]:.6g}]; nothing is extrapolated")
+    a, b = max(a, xs[0]), min(b, xs[-1])
+    total = 0.0
+    for i in range(len(xs) - 1):
+        lo, hi = max(a, xs[i]), min(b, xs[i + 1])
+        if hi <= lo:
+            continue
+        x0, x1, y0, y1 = xs[i], xs[i + 1], ys[i], ys[i + 1]
+        if y0 <= 0 or y1 <= 0:
+            ya = y0 + (y1 - y0) * (lo - x0) / (x1 - x0)
+            yb = y0 + (y1 - y0) * (hi - x0) / (x1 - x0)
+            total += 0.5 * (ya + yb) * (hi - lo)
+            continue
+        s = math.log(y1 / y0) / math.log(x1 / x0)
+        if abs(s + 1.0) < 1e-12:
+            total += y0 * x0 * math.log(hi / lo)
+        else:
+            total += y0 * x0 / (s + 1.0) * ((hi / x0) ** (s + 1.0) - (lo / x0) ** (s + 1.0))
+    return total
+
+
+class FitSideModulation:
+    """Fit-side isotopic modulation (cr-flux-fits G1, P17, r3 P4): the provider's unmodulated per-isotope LIS (want
+    isotopic-lis) is modulated isotope by isotope, each with its own Z and A, through the force-field tool contract
+    (contracts/tool_contracts/solar_modulation_force_field.json, its command line as a subprocess, --lis-table); then
+    each isotope is integrated over the bin (on the axis rigidity over the E_k/n interval of the bin for that isotope's
+    Z and A), the isotopes of the numerator and of the denominator are summed, and a ratio is formed from the two sums.
+    A ratio is never modulated. An isotope's top-of-atmosphere table is the tool's flux at the LIS table's own E_k/n
+    nodes whose LIS energy E_k/n + |Z| phi / A stays inside the table (nothing is extrapolated), integrated with the
+    same power-law interpolation between nodes as the provider's LIS.
+    Since M1 the tool is the modulation model library (contracts/tool_contracts/solar_modulation_models.json): model
+    force-field (the default, one call per node as in G1, its force field the force-field script's, so its results are
+    unchanged), energy-dependent-ff, cholis2016 or cholis2016-per-period (one call per isotope, table and parameter
+    setting, all nodes at once). bindings map each dataset's tool parameters to fit parameters; a charge-dependent model
+    also takes each dataset's charge_sign per term and the period's heliospheric inputs.
+    nodes (force field only; N2, escalation 68): "lis" (the default above, G1's scheme) reads the LIS between its nodes,
+    so a TOA value is continuous but not differentiable in phi wherever E_k/n + |Z| phi / A crosses an LIS node;
+    "moving" takes the TOA nodes at E_LIS,j - |Z| phi / A, where the tool reads the LIS at its own node j (no
+    interpolation in phi), and the bin integrals run over these moving nodes, which makes them C1 in phi."""
+
+    def __init__(self, parameters: dict, python: str | None = None, workers: int | None = None,
+                 model: str = FORCE_FIELD_MODEL, bindings: dict | None = None, inputs: dict | None = None,
+                 signs: dict | None = None, charge_dependent: bool = False, nodes: str = "lis"):
+        import tempfile
+        if nodes not in FORCE_FIELD_NODES or (nodes != "lis" and model != FORCE_FIELD_MODEL):
+            raise FitInputError(f"force-field nodes must be one of {list(FORCE_FIELD_NODES)}, and 'moving' is for "
+                                f"model {FORCE_FIELD_MODEL!r} only")
+        self.nodes = nodes
+        self.parameters = dict(parameters)   # dataset name -> phi_<period>_gv (force field) or its bindings (M1)
+        self.model, self.charge_dependent = model, bool(charge_dependent)
+        self.bindings = dict(bindings or {})   # dataset name -> {tool parameter: fit parameter} (models other than FF)
+        self.inputs = dict(inputs or {})       # dataset name -> heliospheric inputs of its period
+        self.signs = dict(signs or {})         # dataset name -> charge_sign as given (one per term)
+        self.python = python or sys.executable
+        try:
+            cpus = len(os.sched_getaffinity(0))
+        except (AttributeError, OSError):   # pragma: no cover
+            cpus = os.cpu_count() or 1
+        self.workers = max(1, min(8, cpus)) if workers is None else max(1, int(workers))
+        self._lis_table_dir = tempfile.TemporaryDirectory(prefix="propagation-fit-modulation-")
+        self.memo: dict = {}
+        self.tables: dict = {}
+        self.tool_calls = 0
+        self.lis_check: dict = {}   # dataset -> largest relative deviation of the unmodulated sums from the provider
+        self.unconstrained: list = []   # Cholis parameters no term constrains (review F2), refused when free
+        self.below_r0: dict = {}        # memo key -> (nodes read below R0, nodes) of the Cholis models (review F4)
+        self.outside_species: set = set()   # isotopes the tool flags outside its model's validated species (F3)
+        self.cache_dir: Path | None = None   # fit --modulation-cache (escalation 69): force-field tables on disk
+        self.cache_stats = {"hits": 0, "misses": 0, "recomputed": 0}
+        self._table_digest: dict = {}   # LIS table file -> its digest (the cache key names the table by digest)
+        self._tool_digest: str | None = None
+
+    def close(self) -> None:
+        self._lis_table_dir.cleanup()
+
+    def validity(self, best_points=None) -> dict:
+        """The validity notes of the library's models (physics review F3, F4): the isotopes outside the model's
+        validated species; for the Cholis models, the nodes read below R0 at each fit's best point (the paper applies
+        Eq. (12) for R >~ R0; such nodes are reported, not refused) and the largest count over all evaluations."""
+        out = {}
+        if self.outside_species:
+            out["outside_validated_species"] = {
+                "isotopes": sorted(self.outside_species),
+                "note": "Corti et al. 2016 fit protons only; phi(T) is read at the nucleus's total TOA kinetic energy "
+                        "(their Eq. (1)), an extrapolation"}
+        if self.model in HELIOSPHERE_INPUTS:
+            rows = []
+            for family, pt in best_points or []:
+                below = total = 0
+                found = True
+                for ds_name in self.bindings:
+                    setting = self.setting(ds_name, pt)
+                    hits = [v for k, v in self.below_r0.items() if k[3] == setting]
+                    found &= bool(hits)
+                    below += sum(h[0] for h in hits)
+                    total += sum(h[1] for h in hits)
+                rows.append({"family": family, "nodes_below_R0": below, "nodes": total,
+                             **({} if found else {"note": "the best point was not evaluated exactly"})})
+            out["below_R0"] = {
+                "applicability": "Cholis et al. 2016 expect the rigidity-dependent term to apply for R >~ R0 (after "
+                                 "their Eq. (7)); nodes read below R0 are counted here, not refused",
+                "rigidity_side": sorted({(v or {}).get("rigidity_side") for v in self.inputs.values()} - {None}),
+                "at_best_fit": rows,
+                "max_over_evaluations": max((v[0] for v in self.below_r0.values()), default=0)}
+        return out
+
+    def record(self, best_points=None) -> dict:
+        return {"tool": MODULATION_TOOL_REL, "contract": MODULATION_CONTRACT, "tool_calls": self.tool_calls,
+                **({"validity": self.validity(best_points)} if self.model != FORCE_FIELD_MODEL else {}),
+                **({"force_field_nodes": self.nodes} if self.nodes != "lis" else {}),
+                "isotopic_lis_check": {k: _r(v) for k, v in sorted(self.lis_check.items())}}
+
+    def _lis_file(self, nuclide: str, ekn, flux) -> tuple:
+        import hashlib
+        digest = hashlib.sha256(json.dumps([nuclide, list(ekn), list(flux)]).encode()).hexdigest()
+        path = self.tables.get(digest)
+        if path is None:
+            path = Path(self._lis_table_dir.name) / f"lis-{digest[:24]}.json"
+            path.write_text(json.dumps({"variable": "Ek_per_nucleon",
+                                        "points": [[float(x), float(y)] for x, y in zip(ekn, flux)]}), encoding="utf-8")
+            self.tables[digest] = path
+        self._table_digest[str(path)] = digest
+        return digest, path
+
+    def _tool(self, ekn: float, table: Path, z: int, a: int, phi: float) -> float:
+        """flux_toa of the modulation tool's force-field model (its tool-contract command line) at one
+        top-of-atmosphere E_k/n."""
+        import subprocess
+        from core.constants.physical import nuclear_mass_gev
+        argv = [self.python, "-I", str(PLUGIN / MODULATION_TOOL_REL), "modulate", "--model", FORCE_FIELD_MODEL,
+                "--param", f"phi_gv={float(phi)!r}", "--energy", repr(float(ekn)),
+                "--energy-kind", "Ek_per_nucleon", "--mass", repr(nuclear_mass_gev(z, a)), "--charge", str(abs(z)),
+                "--mass-number", str(a), "--lis-table", str(table)]
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=120,
+                              env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        try:
+            value = float(json.loads(proc.stdout)["flux_toa"])
+        except (ValueError, KeyError, TypeError):
+            raise FitRefused("modulation-tool-failed", f"the modulation tool (exit {proc.returncode}) gave no flux_toa "
+                             f"at E_k/n = {ekn:.6g} GeV/n, Z = {z}, A = {a}, phi = {phi:.6g} GV: "
+                             f"{(proc.stdout or proc.stderr)[-300:]}") from None
+        if proc.returncode != 0 or not math.isfinite(value) or value < 0:
+            raise FitRefused("modulation-tool-failed", f"the modulation tool exited {proc.returncode} with flux_toa "
+                             f"{value!r} at E_k/n = {ekn:.6g} GeV/n, Z = {z}, A = {a}, phi = {phi:.6g} GV")
+        return value
+
+    def toa_table(self, nuclide: str, iso: dict, phi, need_lo: float, need_hi: float, charge_sign=None):
+        """(E_k/n nodes, top-of-atmosphere flux) of one isotope covering [need_lo, need_hi] GeV/n at potential phi (a
+        number: the force field) or at a model setting (a tuple, from setting(); M1)."""
+        ekn, flux = [float(x) for x in iso["ekn"]], [float(y) for y in iso["flux"]]
+        # |Z|: an antinucleus (charge < 0, P2's 1H-bar) has its nucleus' mass and the same force-field shift; the
+        # charge sign reaches a charge-dependent model only through charge_sign (cr-flux-fits P2, rule P2-R6 stage A)
+        z, a = abs(int(iso["charge"])), int(iso["mass_number"])
+        if isinstance(phi, tuple):
+            return self._model_table(nuclide, iso, ekn, flux, z, a, phi, need_lo, need_hi, charge_sign)
+        if phi == 0.0:
+            return ekn, flux
+        shift = abs(z) * phi / a
+        if self.nodes == "moving":
+            return self._moving_table(nuclide, ekn, flux, z, a, phi, shift, need_lo, need_hi)
+        usable = [i for i, e in enumerate(ekn) if e + shift <= ekn[-1] * (1 + 1e-12)]
+        first = max([i for i in usable if ekn[i] <= need_lo * (1 + 1e-9)], default=None)
+        last = min([i for i in usable if ekn[i] >= need_hi * (1 - 1e-9)], default=None)
+        if first is None or last is None:
+            raise FitRefused("isotopic-lis-range", f"isotope {nuclide} (Z = {z}, A = {a}) at phi = {phi:.6g} GV: the "
+                             f"top-of-atmosphere range [{need_lo:.6g}, {need_hi:.6g}] GeV/n needs LIS values from "
+                             f"{need_lo:.6g} to {need_hi + shift:.6g} GeV/n, the provider's table covers "
+                             f"[{ekn[0]:.6g}, {ekn[-1]:.6g}] GeV/n (nothing is extrapolated)")
+        digest, table = self._lis_file(nuclide, ekn, flux)
+        nodes = ekn[first:last + 1]
+        keys = [(digest, z, a, repr(float(phi)), repr(e)) for e in nodes]
+        todo = [(k, e) for k, e in zip(keys, nodes) if k not in self.memo]
+        if todo:
+            values = self._force_field_nodes([e for _, e in todo], table, z, a, phi)
+            self.tool_calls += len(todo)   # force-field node evaluations, as in G1 (not processes)
+            self.memo.update({k: v for (k, _), v in zip(todo, values)})
+        return nodes, [self.memo[k] for k in keys]
+
+    def _moving_table(self, nuclide, ekn, flux, z, a, phi, shift, need_lo, need_hi):
+        """force_field_nodes "moving": the TOA nodes E_LIS,j - shift of the LIS nodes j, so the tool reads the LIS at
+        its own node (E_TOA + shift = E_LIS,j up to rounding) and nothing is interpolated in phi. The first and last LIS
+        nodes are left out, so that rounding never asks the tool for an energy outside the table. The nodes kept run
+        from the last at or below need_lo to the first at or above need_hi (nothing is extrapolated)."""
+        toa = [e - shift for e in ekn]
+        inner = [j for j in range(1, len(ekn) - 1) if toa[j] > 0]
+        first = max([j for j in inner if toa[j] <= need_lo * (1 + 1e-9)], default=None)
+        last = min([j for j in inner if toa[j] >= need_hi * (1 - 1e-9)], default=None)
+        if first is None or last is None:
+            raise FitRefused("isotopic-lis-range", f"isotope {nuclide} (Z = {z}, A = {a}) at phi = {phi:.6g} GV: the "
+                             f"top-of-atmosphere range [{need_lo:.6g}, {need_hi:.6g}] GeV/n needs moving nodes "
+                             f"E_LIS - {shift:.6g} GeV/n around it from inner LIS nodes; the provider's table covers "
+                             f"[{ekn[0]:.6g}, {ekn[-1]:.6g}] GeV/n (nothing is extrapolated)")
+        digest, table = self._lis_file(nuclide, ekn, flux)
+        nodes = toa[first:last + 1]
+        keys = [(digest, z, a, repr(float(phi)), repr(e), "moving") for e in nodes]
+        todo = [(k, e) for k, e in zip(keys, nodes) if k not in self.memo]
+        if todo:
+            values = self._force_field_nodes([e for _, e in todo], table, z, a, phi)
+            self.tool_calls += len(todo)
+            self.memo.update({k: v for (k, _), v in zip(todo, values)})
+        return nodes, [self.memo[k] for k in keys]
+
+    def _force_field_nodes(self, nodes, table: Path, z: int, a: int, phi: float) -> list:
+        """flux_toa of the force field at every node of one isotope table and phi in one tool call (escalation 65,
+        N2): the tool's multi-energy command line, the path the other models use (_tool_grid). The tool evaluates
+        each energy with the same modulate_point as one call per node (_tool, G1), so the values are equal bit for
+        bit (tests/skills/hep_statistics/test_propagation_fit_n2.py); one process per table instead of per node."""
+        if self.cache_dir is not None:
+            return self._cached_force_field(list(nodes), table, z, a, phi)
+        values, _ = self._tool_grid(list(nodes), table, z, a, (FORCE_FIELD_MODEL, (("phi_gv", float(phi)),), ()),
+                                    None)
+        return values
+
+    def _cached_force_field(self, nodes, table: Path, z: int, a: int, phi: float) -> list:
+        """The force-field values of one table and phi through the on-disk cache (escalation 69). The key holds the
+        cache format, the tool digest (modulation_tool_digest), the node scheme, the LIS table digest, Z, A, the mass
+        given to the tool, phi and every node; the entry stores the key, the values and the sha256 of both. An entry is
+        used only when its key equals this key, its checksum verifies and it holds one finite value per node;
+        otherwise (absent, partial, corrupt or another key) the tool is called and the entry rewritten atomically.
+        Values are stored as JSON floats, which read back bit for bit."""
+        import hashlib
+        from core.constants.physical import nuclear_mass_gev
+        if self._tool_digest is None:
+            self._tool_digest = modulation_tool_digest()
+        key = {"format": MODULATION_CACHE_FORMAT, "tool": self._tool_digest, "nodes_scheme": self.nodes,
+               "lis": self._table_digest.get(str(table)), "charge": z, "mass_number": a,
+               "mass_gev": repr(nuclear_mass_gev(z, a)), "phi_gv": repr(float(phi)), "energies": [repr(e) for e in nodes]}
+        if key["lis"] is None:   # a table not written by _lis_file: no digest, no cache
+            values, _ = self._tool_grid(nodes, table, z, a, (FORCE_FIELD_MODEL, (("phi_gv", float(phi)),), ()), None)
+            return values
+        name = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
+        path = Path(self.cache_dir) / name[:2] / f"{name}.json"
+
+        def checksum(k, v):
+            return hashlib.sha256(json.dumps([k, v], sort_keys=True).encode()).hexdigest()
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            values = doc["values"]
+            if (doc.get("key") == key and doc.get("sha256") == checksum(key, values) and len(values) == len(nodes)
+                    and all(isinstance(v, float) and math.isfinite(v) for v in values)):
+                self.cache_stats["hits"] += 1
+                return values
+            self.cache_stats["recomputed"] += 1
+        except FileNotFoundError:
+            self.cache_stats["misses"] += 1
+        except (OSError, ValueError, KeyError, TypeError):
+            self.cache_stats["recomputed"] += 1
+        values, _ = self._tool_grid(nodes, table, z, a, (FORCE_FIELD_MODEL, (("phi_gv", float(phi)),), ()), None)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        partial.write_text(json.dumps({"key": key, "values": values, "sha256": checksum(key, values)}), encoding="utf-8")
+        os.replace(partial, path)
+        return values
+
+    def names(self) -> set:
+        """Every fit parameter of the fit-side modulation (never sent to the provider)."""
+        out = set(v for v in self.parameters.values() if isinstance(v, str))
+        for b in self.bindings.values():
+            out.update(v for v in b.values() if isinstance(v, str))
+        return out
+
+    def setting(self, dataset: str, pt: dict):
+        """The modulation setting of a dataset at point pt: None (no period: unmodulated), its phi (force field) or a
+        hashable (model, parameters, inputs) tuple (M1)."""
+        if self.model == FORCE_FIELD_MODEL:
+            name = self.parameters.get(dataset)
+            return None if name is None else float(pt[name])
+        binding = self.bindings.get(dataset)
+        if binding is None:
+            return None
+        return (self.model, tuple(sorted((k, float(pt[v]) if isinstance(v, str) else float(v))
+                                         for k, v in binding.items())),
+                tuple(sorted((self.inputs.get(dataset) or {}).items())))
+
+    def prediction(self, pred: dict, values, dataset: str, pt: dict) -> dict:
+        """The provider's unmodulated prediction carrying the fit-side modulated values (modulated_prediction)."""
+        if self.model == FORCE_FIELD_MODEL:
+            name = self.parameters[dataset]
+            return modulated_prediction(pred, values, name, float(pt[name]))
+        point = {v: float(pt[v]) for v in self.bindings[dataset].values() if isinstance(v, str)}
+        return modulated_prediction(pred, values, None, None, model=self.model, point=point,
+                                    inputs=self.inputs.get(dataset))
+
+    def _model_table(self, nuclide, iso, ekn, flux, z, a, setting, need_lo, need_hi, charge_sign):
+        """A model other than the force field: the tool at every LIS node from the last at or below need_lo to the
+        first at or above need_hi, in one call; a node whose LIS energy leaves the table is refused by the tool and
+        then here (isotopic-lis-range): nothing is extrapolated."""
+        first = max([i for i, e in enumerate(ekn) if e <= need_lo * (1 + 1e-9)], default=None)
+        last = min([i for i, e in enumerate(ekn) if e >= need_hi * (1 - 1e-9)], default=None)
+        if first is None or last is None:
+            raise FitRefused("isotopic-lis-range", f"isotope {nuclide} (Z = {z}, A = {a}): the top-of-atmosphere range "
+                             f"[{need_lo:.6g}, {need_hi:.6g}] GeV/n leaves the provider's table "
+                             f"[{ekn[0]:.6g}, {ekn[-1]:.6g}] GeV/n (nothing is extrapolated)")
+        digest, table = self._lis_file(nuclide, ekn, flux)
+        nodes = ekn[first:last + 1]
+        key = (digest, z, a, setting, charge_sign, first, last)
+        if key not in self.memo:
+            self.memo[key], notes = self._tool_grid(nodes, table, z, a, setting, charge_sign)
+            self.tool_calls += 1
+            if self.model in HELIOSPHERE_INPUTS:
+                self.below_r0[key] = (sum("below-R0" in n for n in notes), len(nodes))
+            if any("outside-validated-species" in n for n in notes):
+                self.outside_species.add(nuclide)
+        return nodes, self.memo[key]
+
+    def _tool_grid(self, nodes, table: Path, z: int, a: int, setting: tuple, charge_sign) -> tuple:
+        """(flux_toa, note) of the modulation tool (its tool-contract command line) at every node, one model
+        setting."""
+        import subprocess
+        from core.constants.physical import nuclear_mass_gev
+        model, params, inputs = setting
+        argv = [self.python, "-I", str(PLUGIN / MODULATION_TOOL_REL), "modulate", "--model", model,
+                "--energy", *[repr(float(e)) for e in nodes], "--energy-kind", "Ek_per_nucleon",
+                "--mass", repr(nuclear_mass_gev(z, a)), "--charge", str(abs(z)), "--mass-number", str(a),
+                "--lis-table", str(table)]
+        for k, v in params:
+            argv += ["--param", f"{k}={v!r}"]
+        for k, v in inputs:
+            argv += [HELIOSPHERE_FLAGS[k], str(v) if isinstance(v, str) else repr(float(v))]
+        if charge_sign is not None:
+            argv += ["--charge-sign", charge_sign]
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=300,
+                              env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        try:
+            doc = json.loads(proc.stdout)
+        except ValueError:
+            doc = {}
+        where = f"Z = {z}, A = {a}, model {model} {dict(params)}"
+        if proc.returncode == 2 and "outside the table" in str(doc.get("error", "")):
+            raise FitRefused("isotopic-lis-range", f"{where}: {doc['error']} (nothing is extrapolated)")
+        points = doc.get("points") if len(nodes) > 1 else [doc]
+        try:
+            values = [float(pnt["flux_toa"]) for pnt in points]
+        except (KeyError, TypeError, ValueError):
+            raise FitRefused("modulation-tool-failed", f"the modulation tool (exit {proc.returncode}) gave no flux_toa "
+                             f"at {where}: {(proc.stdout or proc.stderr)[-300:]}") from None
+        if proc.returncode != 0 or len(values) != len(nodes) or not all(math.isfinite(v) and v >= 0 for v in values):
+            raise FitRefused("modulation-tool-failed", f"the modulation tool exited {proc.returncode} with "
+                             f"{len(values)} values for {len(nodes)} nodes at {where}")
+        return values, [str(pnt.get("note", "")) for pnt in points]
+
+    def term_signs(self, ds, quantity) -> dict:
+        """charge_sign per side of a dataset for a charge-dependent model: a flux's one sign; a ratio's numerator and
+        denominator signs. A fraction's denominator sums both signs, which one tool call per side cannot carry."""
+        if not self.charge_dependent:
+            return {"numerator": None, "denominator": None}
+        sign = self.signs.get(ds.name)
+        if quantity == "flux":
+            return {"numerator": sign, "denominator": None}
+        if quantity == "ratio" and isinstance(sign, list) and len(sign) == 2:
+            return {"numerator": sign[0], "denominator": sign[1]}
+        raise FitRefused("charge-sign-unsupported", f"dataset {ds.name}: a {quantity} with charge_sign {sign!r}; "
+                         f"fit-side modulation with the charge-dependent model {self.model} serves a flux or a ratio "
+                         "(one sign per side)")
+
+    @staticmethod
+    def ekn_edges(axis: str, edges, z: int, a: int) -> list:
+        """The bin edges as E_k/n (GeV/n) of an isotope (Z, A): R = sqrt(T (T + 2M)) / Z, T = A E_k/n, M the
+        bare-nucleus mass of core.constants.physical (as the USINE reader maps rigidity bins)."""
+        if axis == "ekn":
+            return [float(e) for e in edges]
+        from core.constants.physical import nuclear_mass_gev
+        mass = nuclear_mass_gev(z, a)
+        return [(math.sqrt((float(r) * z) ** 2 + mass ** 2) - mass) / a for r in edges]
+
+    def values(self, ds, block: dict, index: int, pred: dict, phi: float):
+        """The values of dataset ds at potential phi (0: the unmodulated sums) from the isotopic_lis block, entry
+        number index, formed as the provider forms pred, its unmodulated prediction of the same observable: the ratio
+        of the summed bin integrals, or for a flux their sum (bin-integrated) or sum over the bin width
+        (bin-averaged)."""
+        terms = block.get("observables") or []
+        term = terms[index] if index < len(terms) else None
+        if not isinstance(term, dict) or term.get("id") != ds.observable:
+            raise FitRefused("invalid-response", f"isotopic_lis.observables[{index}] is not {ds.observable!r}")
+        if ds.axis not in FIT_SIDE_AXES:
+            raise FitRefused("fit-side-axis", f"dataset {ds.name} is binned in {ds.axis}: the isotopic LIS is per "
+                             "E_k/n, so fit-side modulation serves the axes ekn and rigidity only")
+        obs = pred.get("observable") or {}
+        meaning, _ = binning_meaning(obs)
+        ratio = bool(term["denominator"])
+        if ratio and meaning not in ("ratio of bin integrals (P2)", "fraction of bin integrals (P2, G3)"):
+            raise FitRefused("bin-semantics-mismatch", f"dataset {ds.name}: the provider's prediction is {meaning!r}, "
+                             "not a ratio of bin integrals; fit-side modulation forms only the ratio of the "
+                             "bin-integrated modulated isotopes (P2, P17)")
+        if not ratio and obs.get("bin_semantics") not in ("bin-integrated", "bin-averaged"):
+            raise FitRefused("bin-semantics-mismatch", f"dataset {ds.name}: a flux formed fit-side is a bin integral "
+                             f"or a bin average; the provider declares {obs.get('bin_semantics')!r}")
+        isotopes = block.get("isotopes") or {}
+        pairs = list(zip(ds.edges, ds.edges[1:]))
+        sums = {"numerator": np.zeros(len(pairs)), "denominator": np.zeros(len(pairs))}
+        signs = self.term_signs(ds, obs.get("quantity") or ("ratio" if ratio else "flux")) \
+            if isinstance(phi, tuple) else {}
+        for side in ("numerator", "denominator"):
+            for nuc in term[side]:
+                iso = isotopes.get(nuc)
+                if not isinstance(iso, dict):
+                    raise FitRefused("invalid-response", f"isotopic_lis has no table for {nuc} ({ds.observable})")
+                e_edges = self.ekn_edges(ds.axis, ds.edges, abs(int(iso["charge"])), int(iso["mass_number"]))
+                xs, ys = (self.toa_table(nuc, iso, phi, e_edges[0], e_edges[-1], signs[side]) if signs else
+                          self.toa_table(nuc, iso, phi, e_edges[0], e_edges[-1]))
+                sums[side] += np.array([_loglog_integral(xs, ys, lo, hi) for lo, hi in zip(e_edges, e_edges[1:])])
+        if ratio:
+            if np.any(sums["denominator"] <= 0):
+                raise FitRefused("invalid-response", f"dataset {ds.name}: a denominator bin integral is 0")
+            return sums["numerator"] / sums["denominator"]
+        if obs.get("bin_semantics") == "bin-averaged":
+            return sums["numerator"] / np.array([hi - lo for lo, hi in pairs])
+        return sums["numerator"]
+
+
+def modulated_prediction(pred: dict, values, phi_name: str | None, phi: float | None, model: str = FORCE_FIELD_MODEL,
+                         point: dict | None = None, inputs: dict | None = None) -> dict:
+    """The provider's unmodulated prediction with the fit-side modulated values: level top-of-atmosphere, the
+    potential (or, for another model of the library, M1, its parameters) in its parameter_point, and the modulation
+    stated (for the gate and the result)."""
+    out = copy.deepcopy(pred)
+    obs = out.setdefault("observable", {})
+    obs["level"] = "top-of-atmosphere"
+    if model == FORCE_FIELD_MODEL:
+        obs["process"] = (f"fit-side force-field modulated ({phi_name} = {phi:.10g} GV, per isotope with its Z and A "
+                          "before the sum, propagation_fit.py through the force-field tool contract) "
+                          + str(obs.get("process", "")))
+        stated, point = "force-field", {phi_name: float(phi)}
+    else:
+        given = ", ".join(f"{k} = {v:.10g} GV" for k, v in sorted(point.items()))
+        helio = f"; inputs {dict(sorted(inputs.items()))}" if inputs else ""
+        obs["process"] = (f"fit-side {model} modulated ({given}{helio}, per isotope with its Z and A before the sum, "
+                          "propagation_fit.py through the modulation model tool contract) "
+                          + str(obs.get("process", "")))
+        stated = model
+    if isinstance(obs.get("phase_space"), dict):
+        obs["phase_space"]["definition"] = (f"flux near Earth after fit-side {stated} solar modulation of the "
+                                            "provider's local interstellar isotopes: "
+                                            + str(obs["phase_space"].get("definition", "")))
+    out["parameter_point"] = dict(out.get("parameter_point") or {}, **point)
+    out.setdefault("values", {})["values"] = [float(v) for v in values]
+    out["allowed_transformations"] = [
+        "level-identification",
+        "level-identification: top-of-atmosphere to top-of-instrument for an instrument in space (no atmosphere to "
+        "cross)"] + [t for t in (out.get("allowed_transformations") or []) if isinstance(t, str) and t.startswith("rebin")]
+    return out
+
+
 def _refuse_double_modulation(datasets, first_predictions: dict, provider_modulates: bool, provider_id: str) -> None:
-    """The fit never modulates twice (contracts 3.15.0, K2): a top-of-atmosphere prediction is accepted only for a
-    dataset with a period whose phi_<period>_gv the provider's declared modulation applies; any other modulated
-    prediction would be modulated again by the fit-side path (P4), which is not implemented, so it is refused."""
+    """The fit never modulates twice (contracts 3.15.0, K2, P17): a top-of-atmosphere prediction is accepted only for
+    a dataset with a period whose phi_<period>_gv the provider's declared modulation applies (the provider-side path);
+    any other modulated prediction is refused. On the fit-side path every provider result is checked as it arrives
+    (Evaluator), and the predictions kept for the gate are the fit's own modulated ones."""
     for ds in datasets:
         pred = (first_predictions.get(ds.name) or ({},))[0]
         level = (pred.get("observable") or {}).get("level") if isinstance(pred, dict) else None
         if level == "top-of-atmosphere" and not (provider_modulates and ds.period):
             raise FitRefused("double-modulation", f"provider {provider_id} returned a top-of-atmosphere prediction for "
                              f"dataset {ds.name}, which the fit did not ask it to modulate; the fit never applies a "
-                             "second force field to modulated values (the fit-side isotopic path is not implemented)")
+                             "second force field to modulated values")
 
 
-def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_keys, run_record_keys=()) -> dict:
-    """Explicit bin-semantics check (P2), then contracts/comparison/gate.py, on the provider's prediction."""
+def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_keys, run_record_keys=(),
+          require_bin_semantics: bool = False) -> dict:
+    """Explicit bin-semantics check (P2), then contracts/comparison/gate.py, on the provider's prediction. With
+    require_bin_semantics (a provider declaration that uses the G3 fields) both sides must state bin_semantics."""
     from contracts import CONTRACTS_VERSION
     from contracts.comparison.gate import check as gate_check
     obs = pred.get("observable") or {}
+    if require_bin_semantics and not (ds.bin_semantics and obs.get("bin_semantics")):
+        raise FitRefused("bin-semantics-missing",
+                         f"dataset {ds.name} ({ds.bin_semantics!r}) and provider {registry_entry.provider_id} "
+                         f"({obs.get('bin_semantics')!r}): a provider declaration that uses quantity, axis, level or "
+                         "isotopic-lis needs bin_semantics on both sides (G3-4)")
     p_sem, p_own = binning_meaning(obs)
     d_sem, d_own = binning_meaning(ds.record["extension"].get("observable") or {})
     if p_sem != d_sem:
@@ -521,6 +1240,55 @@ def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_key
 
 
 # --------------------------------------------------------------------------- the model
+def rigidity_shift_at_data(y, edges, width_tv, quantity) -> np.ndarray:
+    """|g + k| w R~ y per bin (escalation 60): the first-order rigidity shift at nu = 1 evaluated at the data, with g
+    from a local quadratic in ln y against ln R~ over the five nearest bins (fewer at the ends, at least three)."""
+    y = np.asarray(y, dtype=float)
+    e = np.asarray(edges, dtype=float)
+    r = np.sqrt(e[:-1] * e[1:])
+    if len(y) < 3 or np.any(y <= 0):
+        raise FitInputError("the shift at the data needs at least three bins of positive values")
+    x, ly, g = np.log(r), np.log(y), np.zeros(len(y))
+    for i in range(len(y)):
+        lo = max(0, min(i - 2, len(y) - 5))
+        sl = slice(lo, min(len(y), lo + 5))
+        c = np.polyfit(x[sl], ly[sl], 2 if len(x[sl]) >= 4 else 1)
+        g[i] = np.polyval(np.polyder(c), x[i])
+    return np.abs(g + RIGIDITY_SHIFT_JACOBIAN[quantity]) * (width_tv / 1000.0) * r * y
+
+
+def rigidity_scale_in_covariance(ds, base: Path) -> str | None:
+    """Why the dataset's covariance holds (or may hold) rigidity_scale, else None: a component of that name, or a
+    covariance file whose component list keeps it in the matrix or has no component list to check."""
+    for c in (ds.cov_info or {}).get("components") or []:
+        if c.get("component") == "rigidity_scale":
+            return "its uncertainty components include rigidity_scale"
+        ref = c.get("ref")
+        if ref:
+            try:
+                doc = json.loads((Path(base) / ref).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                return f"covariance file {ref} cannot be read to check it ({exc})"
+            comps = doc.get("components") if isinstance(doc, dict) else None
+            if not isinstance(comps, list):
+                return f"covariance file {ref} lists no components, so leaving out rigidity_scale cannot be checked"
+            if any(isinstance(x, dict) and x.get("name") == "rigidity_scale" and x.get("in_matrix") is not False
+                   for x in comps):
+                return f"covariance file {ref} keeps rigidity_scale in its matrix"
+    return None
+
+
+def _nu_bounds(model):
+    """(lower, upper) arrays of model's nuisances (n_nu of them): NU_BOUNDS for a component multiplier,
+    RIGIDITY_SHIFT_BOUNDS for the rigidity shift (N2 step 4)."""
+    nus = list(getattr(model, "nuisances", None) or [])
+    b = [RIGIDITY_SHIFT_BOUNDS if n.get("kind") == RIGIDITY_SCALE else NU_BOUNDS for n in nus]
+    n_nu = getattr(model, "n_nu", len(b))   # set by bind_channels; a stand-in model may carry no nuisance records
+    if len(b) != n_nu:
+        b = [NU_BOUNDS] * n_nu
+    return np.array([x[0] for x in b], dtype=float), np.array([x[1] for x in b], dtype=float)
+
+
 class Model:
     """Datasets, parameters, multipliers: chi2 with the multipliers profiled at every transport point."""
 
@@ -558,7 +1326,8 @@ class Model:
                                  "prior": prior, "enters_squared": squared}
         self.nuisances = []
         for k, n in enumerate(cfg.get("nuisances") or []):
-            n = _keys(n, {"name", "kind", "channel", "parent", "prior_sigma", "aux"}, f"nuisances[{k}]")
+            n = _keys(n, {"name", "kind", "channel", "parent", "prior_sigma", "aux", "widths_tv", "tabulated"},
+                      f"nuisances[{k}]")
             if not isinstance(n.get("name"), str) or not n["name"]:
                 raise FitInputError(f"nuisances[{k}].name is required")
             if n.get("kind") in REFUSED_NUISANCES:
@@ -566,20 +1335,137 @@ class Model:
                                  f"{REFUSED_NUISANCES[n['kind']]}; provider {evaluator.provider_id} offers neither")
             if n.get("kind") not in SUPPORTED_NUISANCES:
                 raise FitInputError(f"nuisances[{k}].kind must be one of {list(SUPPORTED_NUISANCES) + list(REFUSED_NUISANCES)}")
+            if n.get("kind") == RIGIDITY_SCALE:
+                self.nuisances.append(self._rigidity_scale(n, k))
+                continue
+            if "widths_tv" in n or "tabulated" in n:
+                raise FitInputError(f"nuisances[{k}].widths_tv and .tabulated belong to kind {RIGIDITY_SCALE} only")
             sig = n.get("prior_sigma")
             if sig is not None and _num(sig, f"nuisances[{k}].prior_sigma") <= 0:
                 raise FitInputError(f"nuisances[{k}].prior_sigma must be > 0 or null (free)")
             self.nuisances.append({"name": n["name"], "kind": n["kind"], "channel": n.get("channel"),
                                    "parent": n.get("parent"), "prior_sigma": None if sig is None else float(sig),
                                    "aux": _num(n.get("aux", 1.0), f"nuisances[{k}].aux")})
+        if sum(1 for n in self.nuisances if n.get("kind") == RIGIDITY_SCALE) > 1:
+            raise FitInputError(f"at most one {RIGIDITY_SCALE} nuisance: the shift is one parameter shared by every "
+                                "dataset (N2-3); give each dataset its width in widths_tv")
         self.mult_of_channel: dict = {}
         self.channels: list = []
+
+    def _rigidity_scale(self, n, k) -> dict:
+        """The one standardised rigidity shift (N2 step 4, escalation 58): prior N(0, 1), aux 0, and the transcribed
+        width of every dataset it acts on; a dataset outside widths_tv is not shifted."""
+        for key, want in (("prior_sigma", 1.0), ("aux", 0.0)):
+            if key in n and (n[key] is None or _num(n[key], f"nuisances[{k}].{key}") != want):
+                raise FitInputError(f"nuisances[{k}] ({RIGIDITY_SCALE}): {key} is {want:g} (the shift is standardised; "
+                                    "each dataset's width goes into widths_tv)")
+        if n.get("channel") is not None or n.get("parent") is not None:
+            raise FitInputError(f"nuisances[{k}] ({RIGIDITY_SCALE}): no channel or parent, it shifts the rigidity")
+        widths = n.get("widths_tv")
+        if not isinstance(widths, dict) or not widths:
+            raise FitInputError(f"nuisances[{k}].widths_tv: one width in TV^-1 per dataset the shift acts on")
+        by_name = {ds.name: ds for ds in self.datasets}
+        out = {}
+        for name, w in widths.items():
+            ds = by_name.get(name)
+            if ds is None:
+                raise FitInputError(f"nuisances[{k}].widths_tv: {name!r} is not a dataset of this fit")
+            w = _num(w, f"nuisances[{k}].widths_tv.{name}")
+            if w <= 0:
+                raise FitInputError(f"nuisances[{k}].widths_tv.{name} must be > 0 (TV^-1)")
+            if ds.axis != "rigidity":
+                raise FitInputError(f"nuisances[{k}].widths_tv.{name}: the dataset is on axis {ds.axis}; the rigidity "
+                                    "shift acts on rigidity-axis datasets only")
+            if ds.quantity not in RIGIDITY_SHIFT_JACOBIAN:
+                raise FitInputError(f"nuisances[{k}].widths_tv.{name}: quantity {ds.quantity!r}; the shift is "
+                                    f"defined for {sorted(RIGIDITY_SHIFT_JACOBIAN)}")
+            if len(ds.y) < 2:
+                raise FitInputError(f"nuisances[{k}].widths_tv.{name}: the local slope needs at least two bins")
+            out[name] = w
+        tab = n.get("tabulated")
+        if not isinstance(tab, dict) or set(tab) != set(out):
+            raise FitInputError(f"nuisances[{k}].tabulated: the record with the tabulated rigidity_scale column of "
+                                f"every dataset in widths_tv ({sorted(out)}), so that the part the shift does not "
+                                "carry is restored to its covariance (escalation 60)")
+        return {"name": n["name"], "kind": RIGIDITY_SCALE, "channel": None, "parent": None, "prior_sigma": 1.0,
+                "aux": 0.0, "widths_tv": out, "tabulated": dict(tab)}
+
+    def restore_rigidity_remainder(self, base: Path) -> dict:
+        """Escalation 60: for every dataset the rigidity shift acts on, add to its covariance the fully correlated block
+        r r^T, r = sqrt(max(tab^2 - shift^2, 0)) per bin, with tab the record's tabulated rigidity_scale column and
+        shift = |g + k| w R~ y evaluated once at the data (g from a local quadratic in ln y against ln R~ over five
+        bins). Refused when the dataset's covariance already holds rigidity_scale, or when that cannot be checked.
+        Returns {dataset: summary}, also kept in the dataset's cov_info."""
+        done = {}
+        for n in self.nuisances:
+            if n.get("kind") != RIGIDITY_SCALE:
+                continue
+            by_name = {ds.name: ds for ds in self.datasets}
+            for name, ref in n["tabulated"].items():
+                ds = by_name[name]
+                why = rigidity_scale_in_covariance(ds, base)
+                if why:
+                    raise FitInputError(f"dataset {name}: {why}; with a rigidity-scale nuisance the covariance must "
+                                        "leave rigidity_scale out (an H2 @no-rigidity-scale member, escalation 18)")
+                rec = _load(ref, base, f"nuisances.{n['name']}.tabulated.{name}")
+                tabulated_record = ((rec or {}).get("extension") or {}).get("data") or {}
+                tabulated_values = np.asarray(tabulated_record.get("values") or [], dtype=float)
+                tabulated_edges = np.asarray(tabulated_record.get("edges") or [], dtype=float)
+                if (tabulated_values.shape != ds.y.shape or tabulated_edges.shape != (len(ds.y) + 1,)
+                        or not np.allclose(tabulated_values, ds.y, rtol=1e-12, atol=0)
+                        or not np.allclose(tabulated_edges, ds.edges, rtol=1e-12, atol=0)):
+                    raise FitInputError(f"nuisances.{n['name']}.tabulated.{name}: the record's values and edges "
+                                        "are not the dataset's")
+                cols = [c for c in tabulated_record.get("uncertainties") or [] if isinstance(c, dict)
+                        and c.get("name") == "rigidity_scale"]
+                if len(cols) != 1 or len(cols[0].get("values") or []) != len(ds.y):
+                    raise FitInputError(f"nuisances.{n['name']}.tabulated.{name}: one rigidity_scale column with "
+                                        f"{len(ds.y)} values is required")
+                tab = np.abs(np.asarray(cols[0]["values"], dtype=float))
+                shift = rigidity_shift_at_data(ds.y, ds.edges, n["widths_tv"][name], ds.quantity)
+                rem = np.sqrt(np.maximum(tab ** 2 - shift ** 2, 0.0))
+                ds.set_covariance(ds.cov + np.outer(rem, rem))
+                summary = {"tabulated": tab.tolist(), "shift_at_data": shift.tolist(), "remainder": rem.tolist(),
+                           "correlation": "fully-correlated within the dataset", "rule": "escalation 60",
+                           "source": ref if isinstance(ref, str) else "inline record"}
+                ds.cov_info = dict(ds.cov_info, rigidity_scale_remainder=summary)
+                done[name] = summary
+        return done
+
+    def nu_bounds(self):
+        """(lower, upper) arrays of the nuisances: NU_BOUNDS for a multiplier, RIGIDITY_SHIFT_BOUNDS for the shift."""
+        return _nu_bounds(self)
+
+    def channel_nuisances(self) -> list:
+        """The nuisances that multiply provider components (every kind but the rigidity shift)."""
+        return [n for n in self.nuisances if n.get("kind") != RIGIDITY_SCALE]
+
+    def rigidity_shift(self, ds, arr) -> np.ndarray:
+        """d mu / d nu of dataset ds at nu = 0, from its components arr (channels x bins) summed with unit multipliers:
+        -(g + k) w R~ mu (N2 step 4). Zero when no rigidity-scale nuisance names ds. The multipliers' own change of
+        mu enters only at second order ((m - 1) nu)."""
+        for n in self.nuisances:
+            if n.get("kind") == RIGIDITY_SCALE and ds.name in n["widths_tv"]:
+                mu = np.asarray(arr, dtype=float).sum(axis=0)
+                edges = np.asarray(ds.edges, dtype=float)
+                r = np.sqrt(edges[:-1] * edges[1:])
+                if not np.all(np.isfinite(mu)):   # record mode (--record-missing): a point not yet in the cache
+                    return np.full(len(ds.y), np.nan)
+                if np.any(mu <= 0):
+                    raise FitRefused("rigidity-scale-undefined", f"dataset {ds.name}: the rigidity shift needs a "
+                                     "positive finite prediction in every bin for its local slope")
+                g = np.gradient(np.log(mu), np.log(r))
+                w_gv = n["widths_tv"][ds.name] / 1000.0
+                return -(g + RIGIDITY_SHIFT_JACOBIAN[ds.quantity]) * w_gv * r * mu
+        return np.zeros(len(ds.y))
 
     def bind_channels(self, channels) -> None:
         """Map each multiplier to its channel(s) once the provider's components are known."""
         self.channels = list(channels)
         owner: dict = {}
         for j, n in enumerate(self.nuisances):
+            if n.get("kind") == RIGIDITY_SCALE:
+                continue
             if n["kind"] == "production-norm":
                 hit = [c for c in channels if c == n["channel"]]
             else:
@@ -646,7 +1532,11 @@ class Model:
             unassigned = arr[self.assign.sum(axis=1) == 0].sum(axis=0) if self.n_nu else arr.sum(axis=0)
             bs.append(np.linalg.solve(chol, y - unassigned))
             if self.n_nu:
-                As.append(np.linalg.solve(chol, arr.T @ self.assign))
+                design = arr.T @ self.assign
+                for j, n in enumerate(self.nuisances):
+                    if n.get("kind") == RIGIDITY_SCALE:
+                        design[:, j] = self.rigidity_shift(ds, arr)
+                As.append(np.linalg.solve(chol, design))
         b = np.concatenate(bs)
         A = np.vstack(As) if self.n_nu else np.zeros((len(b), 0))
         aux = [n["aux"] for n in self.nuisances] if aux is None else aux
@@ -667,10 +1557,13 @@ class Model:
         b, A = self.pieces(comps_by_ds, ys, aux, extra_cov)
         if self.n_nu == 0:
             return b, np.zeros(0)
+        if not (np.all(np.isfinite(A)) and np.all(np.isfinite(b))):   # record mode: a point not yet in the cache
+            return np.full(len(b), np.nan), np.full(self.n_nu, np.nan)
         nu, *_ = np.linalg.lstsq(A, b, rcond=None)
-        if np.any(nu < NU_BOUNDS[0]) or np.any(nu > NU_BOUNDS[1]):
+        lo, hi = self.nu_bounds()
+        if np.any(nu < lo) or np.any(nu > hi):
             # outside the multiplier bounds (a negative norm or abundance is unphysical): the bounded solution
-            nu = optimize.lsq_linear(A, b, bounds=NU_BOUNDS, method="bvls").x
+            nu = optimize.lsq_linear(A, b, bounds=(lo, hi), method="bvls").x
         return b - A @ nu, nu
 
     def residual_at(self, comps_by_ds, nu, ys=None, aux=None, extra_cov=None):
@@ -782,6 +1675,18 @@ def _fisher_full(model, names, scales, t, fixed, nu, step=1e-4, bounds=None, ste
     the provider is never asked outside its domain). The difference step is parameters.<name>.step when stated, or
     steps (a noise-aware fit: the steps sized from the noise floor, the same points as its verdict)."""
     k = len(names)
+    J = _whitened_jacobian(model, names, scales, t, fixed, nu, step, bounds, steps)
+    F = J.T @ J
+    for j, n in enumerate(model.nuisances):
+        if n["prior_sigma"] is not None:
+            F[k + j, k + j] += 1.0 / n["prior_sigma"] ** 2
+    return F
+
+
+def _whitened_jacobian(model, names, scales, t, fixed, nu, step=1e-4, bounds=None, steps=None):
+    """The whitened data-row Jacobian behind _fisher_full: columns (transport fit coordinates, multipliers), rows the
+    datasets' bins whitened by their covariance; the same provider points as _fisher_full (break-toys, N2-2)."""
+    k = len(names)
     bounds = bounds or model.coords(names)[2]
     stated = list(steps) if steps is not None else (model.steps(names) or [None] * k)
     comps0 = model.ev.components(model.values(names, scales, t, fixed))
@@ -802,15 +1707,11 @@ def _fisher_full(model, names, scales, t, fixed, nu, step=1e-4, bounds=None, ste
     for j in range(model.n_nu):
         col = []
         for ds in model.datasets:
-            d = comps0[ds.name].T @ model.assign[:, j]
+            d = (model.rigidity_shift(ds, comps0[ds.name]) if model.nuisances[j].get("kind") == RIGIDITY_SCALE
+                 else comps0[ds.name].T @ model.assign[:, j])
             col.append(np.linalg.solve(ds.chol, d))
         cols.append(np.concatenate(col))
-    J = np.array(cols).T if cols else np.zeros((model.n_points(), 0))
-    F = J.T @ J
-    for j, n in enumerate(model.nuisances):
-        if n["prior_sigma"] is not None:
-            F[k + j, k + j] += 1.0 / n["prior_sigma"] ** 2
-    return F
+    return np.array(cols).T if cols else np.zeros((model.n_points(), 0))
 
 
 def _difference_jacobian(fun, steps, lo, hi):
@@ -858,6 +1759,78 @@ def _central_jacobian(fun, steps, lo, hi):
             cols.append((fun(up) - f0) / h if up[i] <= hi[i] else (f0 - fun(down)) / h)
         return np.array(cols).T
     return jac
+
+
+def _active_bounds(t, g, lo, hi) -> list:
+    """The KKT-active bound coordinates of the staged search (escalation 67): i is active exactly when t_i is on its
+    upper bound (t_i >= hi_i) with g_i < 0, or on its lower bound (t_i <= lo_i) with g_i > 0, g = J^T r the gradient
+    of -ln L; that is, on a bound with the descent direction -g_i pointing out of the domain. Every other coordinate
+    is free; a coordinate on a bound whose gradient is zero or points inward is released (free)."""
+    return [i for i in range(len(t)) if (t[i] >= hi[i] and g[i] < 0) or (t[i] <= lo[i] and g[i] > 0)]
+
+
+def _staged_lm(resid, t0, steps, lo, hi, stages, barrier) -> tuple:
+    """Staged Levenberg-Marquardt start search (optimizer.search 'staged-lm'; N2, escalations 66 and 67). Every point
+    a stage needs is known before the stage's values, so record mode (barrier) can run each stage as one campaign.
+
+    Stage 0: residuals and forward-difference Jacobian J (stated steps, _difference_jacobian) at the start t0.
+    At the current point t (residuals r, J): g = J^T r, A = J^T J (Gauss-Newton; -ln L = r.r / 2). The KKT-active
+    bound coordinates (_active_bounds) are held: the free set F is every other coordinate (projected search,
+    escalation 67). If the predicted decrease of -2 ln L over F, g_F^T A_FF^+ g_F, is at or below SEARCH_STOP_DECREASE
+    the search stops: converged. Else stage k evaluates the trial t_z = clip(t + s), s_F from
+    (A_FF + lambda diag(A_FF)) s_F = -g_F and s = 0 on the held coordinates, together with its own Jacobian (one
+    campaign: the trial and its forward differences). The trial is accepted when -2 ln L falls (lambda x 0.1), else
+    rejected (lambda x 10) and the next trial is taken from t again. The search fails after SEARCH_MAX_REJECTIONS
+    rejected trials in a row and stops at the stage cap. Returns (t, J at t, record); a search that did not converge
+    has record['status'] 'failed' and its reason, and the caller judges nothing at its point. With no coordinate on a
+    bound the search is the unprojected one of escalation 66, point for point."""
+    t = np.asarray(t0, dtype=float).copy()
+    lo, hi = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)
+    jacf = _difference_jacobian(resid, steps, lo, hi)
+    r, J = resid(t), jacf(t)
+    barrier("search-0")
+    lam, rejected, hist = SEARCH_DAMPING_START, 0, []
+    f = float(r @ r)
+    rec = {"method": "staged Levenberg-Marquardt (Marquardt scaling), forward-difference Jacobian with the stated "
+                     "steps; one stage = the trial point and its Jacobian; KKT-active bound coordinates held "
+                     "(projected)", "lambda0": SEARCH_DAMPING_START, "stop_m2lnl": SEARCH_STOP_DECREASE,
+           "max_rejections": SEARCH_MAX_REJECTIONS, "max_stages": stages, "m2lnl_start": f, "stages": hist}
+
+    def projected(J, r):
+        g, A = J.T @ r, J.T @ J
+        held = _active_bounds(t, g, lo, hi)
+        free = [i for i in range(len(t)) if i not in held]
+        g_free, a_free = g[free], A[np.ix_(free, free)]
+        return g, A, held, free, (float(g_free @ np.linalg.pinv(a_free) @ g_free) if free else 0.0)
+    for k in range(1, stages + 1):
+        g, A, held, free, pred = projected(J, r)
+        if pred <= SEARCH_STOP_DECREASE:
+            return t, J, dict(rec, status="converged", stages_used=k - 1, m2lnl=f, predicted_decrease=pred,
+                              held_at_bound=held)
+        AF = A[np.ix_(free, free)]
+        damp = np.diag(lam * np.maximum(np.diag(AF), 1e-12))
+        s = np.zeros(len(t))
+        s[free] = np.linalg.lstsq(AF + damp, -g[free], rcond=None)[0]
+        t_z = np.clip(t + s, lo, hi)
+        r_z, J_z = resid(t_z), jacf(t_z)
+        barrier(f"search-{k}")
+        f_z = float(r_z @ r_z)
+        ok = bool(np.isfinite(f_z) and f_z < f)
+        hist.append({"stage": k, "lambda": lam, "predicted_decrease": pred, "held_at_bound": held,
+                     "m2lnl_trial": f_z, "accepted": ok, "point": t_z.tolist()})
+        if ok:
+            t, r, J, f = t_z, r_z, J_z, f_z
+            lam, rejected = max(lam * SEARCH_DAMPING_DOWN, SEARCH_DAMPING_RANGE[0]), 0
+        else:
+            lam, rejected = min(lam * SEARCH_DAMPING_UP, SEARCH_DAMPING_RANGE[1]), rejected + 1
+            if rejected >= SEARCH_MAX_REJECTIONS:
+                return t, J, dict(rec, status="failed", reason="search-stalled", stages_used=k, m2lnl=f)
+    g, A, held, free, pred = projected(J, r)
+    if pred <= SEARCH_STOP_DECREASE:
+        return t, J, dict(rec, status="converged", stages_used=stages, m2lnl=f, predicted_decrease=pred,
+                          held_at_bound=held)
+    return t, J, dict(rec, status="failed", reason="search-stage-cap", stages_used=stages, m2lnl=f,
+                      predicted_decrease=pred, held_at_bound=held)
 
 
 def _snap_to_bounds(nll, t, steps, lo, hi):
@@ -962,6 +1935,592 @@ def _noise_steps(sigma_m2lnl, F, t, bounds, held, stated) -> dict:
     return {"step_factor": a, "variance_inflation_sum": V if math.isfinite(V) else None, "steps": steps}
 
 
+def _stencil_offsets(n, h):
+    """The points of the verdict's central differences in offset space, in a fixed order: centre, +-h_a e_a, and the
+    four corners (+-h_a, +-h_b) of every pair a < b (2 n^2 + 1 points; core/stats/fit_diagnostics._derivatives)."""
+    pts = [np.zeros(n)]
+    for a in range(n):
+        for s in (1.0, -1.0):
+            d = np.zeros(n)
+            d[a] = s * h[a]
+            pts.append(d)
+    for a in range(n):
+        for b in range(a + 1, n):
+            for sa, sb in ((1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)):
+                d = np.zeros(n)
+                d[a], d[b] = sa * h[a], sb * h[b]
+                pts.append(d)
+    return pts
+
+
+def _stencil_derivatives(vals, h):
+    """(gradient, Hessian) from the values at _stencil_offsets, with fit_diagnostics' formulas."""
+    n = len(h)
+    f0 = vals[0]
+    plus = [vals[1 + 2 * a] for a in range(n)]
+    minus = [vals[2 + 2 * a] for a in range(n)]
+    g = np.array([(plus[a] - minus[a]) / (2 * h[a]) for a in range(n)])
+    H = np.zeros((n, n))
+    k = 1 + 2 * n
+    for a in range(n):
+        H[a, a] = (plus[a] - 2 * f0 + minus[a]) / h[a] ** 2
+    for a in range(n):
+        for b in range(a + 1, n):
+            pp, pm, mp, mm = vals[k:k + 4]
+            k += 4
+            H[a, b] = H[b, a] = (pp - pm - mp + mm) / (4 * h[a] * h[b])
+    return g, H
+
+
+def _edm(g, H):
+    """(EDM = g^T H^-1 g / 2 or None, positive definite, Hessian eigenvalues)."""
+    if not (np.all(np.isfinite(g)) and np.all(np.isfinite(H))):
+        return None, False, None
+    eig = np.linalg.eigvalsh(H)
+    try:
+        np.linalg.cholesky(H)
+    except np.linalg.LinAlgError:
+        return None, False, eig
+    return float(0.5 * g @ np.linalg.solve(H, g)), True, eig
+
+
+def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, opt, barrier):
+    """Iterated convergence verdict for a provider fit run as batch campaigns (F1C, VALIDATION.md CRFLUX-F1C).
+
+    The verdict works in offsets d of the interior, non-held coordinates J: t_J = t_start_J + B d. coordinates
+    "whitened": B = (L^T)^-1 with F_JJ = L L^T (F = J^T J of the least-squares residuals with priors at the start
+    point), so u = L^T (t - t_start) has unit Fisher matrix and every coordinate has variance inflation 1; the steps are
+    h = a in every coordinate, a = clip(2 sqrt(sigma_f n_J), 0.1, 1) (K1's step rule with V = n_J). coordinates
+    "axis": B = 1 and the K1 noise-sized steps (h_i = a / sqrt(F_ii)), i.e. K1's verdict. Each iteration evaluates the
+    2 n_J^2 + 1 stencil points at the current point (a barrier: in record mode the campaign evaluates them), forms
+    the central-difference gradient and Hessian, and accepts when the Hessian is positive definite and
+    EDM = g^T H^-1 g / 2 <= max(1e-5, 0.5 sigma_m2lnl) (K1's threshold; EDM does not depend on the coordinates).
+    Otherwise one damped Newton step (fit_diagnostics.newton_fit's damping, lambda from 1e-3 up by 10, at most 12
+    trials) is tried, kept inside the box; a trial is accepted when -ln L falls, and the next iteration's stencil is
+    centred on it. In record mode a trial point is recorded together with its own stencil, so one campaign evaluates
+    both. At most optimizer.verdict_iterations (default 3) iterations; with optimizer.axis_check (whitened only) the
+    axis verdict (K1's, one stencil, no polish) is also evaluated at the accepted point and recorded beside.
+    optimizer.hold (a list of free parameter names) holds those coordinates for the verdict as well, beside the
+    exactly flat directions: they keep their start values and are not judged (F1C-R10, BIG-Vc0 with V_A held as in
+    K1)."""
+    t_start = np.asarray(t_start, dtype=float)
+    lo = np.array([b[0] for b in bounds])
+    hi = np.array([b[1] for b in bounds])
+    judged = _interior(list(t_start), bounds, held)
+    at_bound = [i for i in range(len(t_start)) if i not in held and i not in judged]
+    thr = max(EDM_TOL_BASE, NOISE_EDM_FACTOR * float(sigma_m2lnl))
+    coords = opt["coordinates"]
+    n = len(judged)
+    out = {"coordinates": coords, "judged": judged, "held": sorted(held), "at_bound": at_bound, "edm_threshold": thr,
+           "iterations": [], "trials": [], "kkt": []}
+    Fj = F[np.ix_(judged, judged)]
+    if coords == "whitened":
+        try:
+            L = np.linalg.cholesky(Fj)
+        except np.linalg.LinAlgError:
+            return dict(out, status="failed", reasons=["fisher_not_positive_definite"], edm=None, x=list(t_start))
+        B = np.linalg.inv(L.T)
+        lo_a, hi_a = NOISE_STEP_RANGE
+        a = float(f"{min(max(2.0 * math.sqrt(0.5 * float(sigma_m2lnl) * n), lo_a), hi_a):.3g}")
+        h = np.full(n, a)
+        out.update(step_factor=a, variance_inflation_sum=float(n), basis="(L^T)^-1, F_JJ = L L^T at the start point")
+    else:
+        B = np.eye(n)
+        h = np.array([axis_steps[i] for i in judged], dtype=float)
+        out.update(basis="identity (fit coordinates)")
+    out["steps"] = h.tolist()
+
+    def t_of(d, base=t_start, basis=B):
+        t = base.copy()
+        t[judged] = base[judged] + basis @ np.asarray(d, dtype=float)
+        return t
+
+    def stencil(center, hh, base=t_start, basis=B):
+        return [t_of(center + d, base, basis) for d in _stencil_offsets(n, hh)]
+
+    def d_of(t):
+        return np.linalg.solve(B, np.asarray(t, dtype=float)[judged] - t_start[judged])
+
+    iterations = opt.get("verdict_iterations", 3)
+    # F1C-R6a: every Newton trial is evaluated with its own stencil (one campaign), so a rejected trial spends a
+    # stencil too; at most `iterations` stencils (gradient and Hessian evaluations) per family, accepted or not
+    stencils_used = 1
+    d_c = np.zeros(n)
+    status, reasons, edm = "failed", ["not_judged"], None
+    for it in range(iterations):
+        pts = stencil(d_c, h)
+        vals = [nll(p) for p in pts]
+        barrier(f"verdict-iteration-{it + 1}")
+        g, H = _stencil_derivatives(vals, h)
+        edm, pd, eig = _edm(g, H)
+        ok = pd and edm is not None and edm <= thr
+        rec = {"iteration": it + 1, "point": t_of(d_c).tolist(), "m2lnl": 2 * vals[0], "edm": edm,
+               "hessian_positive_definite": pd, "hessian_eigenvalues": None if eig is None else eig.tolist(),
+               "gradient": g.tolist(), "evaluations": len(pts)}
+        out["iterations"].append(rec)
+        if ok:
+            status, reasons = "converged", []
+            break
+        reasons = (["hessian_not_positive_definite"] if not pd else ["gradient_not_small"])
+        if it == iterations - 1 or not (np.all(np.isfinite(g)) and np.all(np.isfinite(H))):
+            reasons.append("verdict_iteration_cap" if it == iterations - 1 else "invalid_values")
+            break
+        lam, moved = 1e-3, False
+        for trial in range(12):
+            if stencils_used >= iterations:
+                break
+            try:
+                step = np.linalg.solve(H + np.diag(lam * (1.0 + np.abs(np.diag(H)))), -g)
+            except np.linalg.LinAlgError:
+                lam *= 10.0
+                continue
+            t_z = np.clip(t_of(d_c + step), lo, hi)
+            d_z = d_of(t_z)
+            f_z = nll(t_z)
+            stencils_used += 1
+            if not np.isfinite(f_z):   # record mode: the trial and its own stencil go to one campaign
+                for p in stencil(d_z, h):
+                    nll(p)
+            barrier(f"newton-trial-{it + 1}.{trial + 1}")
+            out["trials"].append({"iteration": it + 1, "trial": trial + 1, "lambda": lam, "point": t_z.tolist(),
+                                  "m2lnl": 2 * f_z, "predicted_change_m2lnl": float(2 * (g @ step + 0.5 * step @ H @ step)),
+                                  "accepted": bool(f_z < vals[0])})
+            if f_z < vals[0]:
+                d_c, moved = d_z, True
+                break
+            lam *= 10.0
+        if not moved:
+            reasons.append("verdict_stencil_cap" if stencils_used >= iterations else "line_search_stalled")
+            break
+    x = t_of(d_c)
+    out["stencils_used"] = stencils_used
+    if status != "converged" and opt.get("response_surface") and coords == "whitened":   # F1C step 4
+        method = (_response_surface_truncated if opt["response_surface"].get("truncate") else _response_surface)
+        rs = method(nll, x, B, judged, lo, hi, float(sigma_m2lnl), thr, opt["response_surface"], barrier)
+        out["response_surface"] = rs
+        if rs["status"] == "converged":
+            status, reasons, x = "converged", [], np.asarray(rs["x"], dtype=float)
+            out["converged_by"] = "response-surface"
+        else:
+            reasons = reasons + [f"response_surface_{rs['reason']}"]
+    for i in at_bound:   # boundary_kkt at the accepted point, as _verdict does
+        from core.stats.fit_diagnostics import boundary_kkt
+        lower = x[i] <= lo[i] + 1e-9 * (hi[i] - lo[i])
+        if lower:
+            okk, dd = boundary_kkt(lambda z: nll(np.asarray(z, dtype=float)), list(x), i, lo[i])
+        else:
+            def flipped(z, i=i):
+                w = np.asarray(z, dtype=float).copy()
+                w[i] = -w[i]
+                return nll(w)
+            z = x.copy()
+            z[i] = -z[i]
+            okk, dd = boundary_kkt(flipped, list(z), i, -hi[i])
+        out["kkt"].append({"index": i, "bound": "lower" if lower else "upper", "ok": bool(okk), "derivative": _r(dd)})
+    barrier("boundary-kkt")
+    if any(not k["ok"] for k in out["kkt"]):
+        status = "failed"
+        reasons = reasons + [f"kkt_{k['bound']}_{k['index']}" for k in out["kkt"] if not k["ok"]]
+    if status == "converged" and coords == "whitened" and opt.get("axis_check") and "converged_by" not in out:
+        ha = np.array([axis_steps[i] for i in judged], dtype=float)
+        vals = [nll(p) for p in stencil(np.zeros(n), ha, base=x, basis=np.eye(n))]
+        barrier("axis-check")
+        g, H = _stencil_derivatives(vals, ha)
+        e2, pd2, eig2 = _edm(g, H)
+        out["axis_check"] = {"edm": e2, "hessian_positive_definite": pd2, "steps": ha.tolist(),
+                             "status": "converged" if (pd2 and e2 is not None and e2 <= thr) else "failed",
+                             "rule": "K1's axis-aligned verdict (noise-sized steps, same threshold) at the accepted "
+                                     "point, one stencil, no polish"}
+    out.update(status=status, reasons=reasons, edm=edm, x=x.tolist(),
+               evaluations=sum(r["evaluations"] for r in out["iterations"]) + len(out["trials"]))
+    return out
+
+
+RESPONSE_SURFACE_MAHALANOBIS_MAX = 0.055   # F1C-R7: the regression minimum within 0.055 Mahalanobis sigma of the judged point
+RESPONSE_SURFACE_CHECK_QUANTILE = 0.99     # F1C-R7: chi^2 of the direct checks below its 99% quantile
+RESPONSE_SURFACE_CHECK_OFFSET = 0.5        # F1C-R7: direct checks at the regression minimum and +-0.5 whitened sigma per axis
+
+
+def _quad_features(U):
+    """Rows (1, u_i, u_i u_j for i <= j) of a full quadratic in u."""
+    U = np.atleast_2d(np.asarray(U, dtype=float))
+    n = U.shape[1]
+    cols = [np.ones(len(U))] + [U[:, i] for i in range(n)]
+    cols += [U[:, i] * U[:, j] for i in range(n) for j in range(i, n)]
+    return np.column_stack(cols)
+
+
+def _quad_parts(beta, n):
+    """(b, A) of q(u) = c + b.u + u^T A u / 2 from the coefficients of _quad_features."""
+    b = np.asarray(beta[1:1 + n], dtype=float)
+    A = np.zeros((n, n))
+    k = 1 + n
+    for i in range(n):
+        for j in range(i, n):
+            if i == j:
+                A[i, i] = 2 * beta[k]
+            else:
+                A[i, j] = A[j, i] = beta[k]
+            k += 1
+    return b, A
+
+
+def _rs_edm(beta, n):
+    """EDM on -ln L of the regression of -2 ln L at u = 0: g = b/2, H = A/2, EDM = g^T H^-1 g / 2 = b^T A^-1 b / 4."""
+    b, A = _quad_parts(beta, n)
+    return float(b @ np.linalg.solve(A, b) / 4.0)
+
+
+def _response_surface(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier):
+    """F1C step 4 (VALIDATION.md CRFLUX-F1C, rule F1C-R7): quadratic regression of -2 ln L on 2 (n+1)(n+2)/2
+    scrambled Sobol points in the cube of +-1 whitened sigma around the judged point (u = 0, the same basis as the
+    whitened verdict), the centre included. Accepted when the regression is positive definite, its minimum lies within
+    0.055 Mahalanobis sigma (metric: the regression's -ln L Hessian) of the judged point, its EDM on -ln L is at most
+    the threshold with a standard error (white noise sigma_m2lnl per point) below half of it, and the 2n + 1 direct
+    evaluations at the minimum and +-0.5 whitened sigma along each axis agree: sum r^2 / (sigma_m2lnl^2 + prediction
+    variance) below the chi^2 99% quantile. Otherwise the next round is centred on the regression minimum; at most
+    cfg["rounds"] rounds. A design point outside the provider domain stops the method (reason design-outside-domain):
+    the fit's -ln L would be evaluated at the clipped point, not at the design point, so the regression would not
+    describe -2 ln L. In record mode the checks of a round and the design of the next go to one campaign."""
+    from scipy.stats import chi2 as chi2d
+    from scipy.stats import qmc
+    n = len(judged)
+    rounds, seed = int(cfg.get("rounds", 3)), int(cfg.get("seed", 0))
+    n_design = (n + 1) * (n + 2)
+    out = {"rounds": [], "design_points": n_design, "checks": 2 * n + 1, "threshold": thr,
+           "mahalanobis_max": RESPONSE_SURFACE_MAHALANOBIS_MAX, "check_quantile": RESPONSE_SURFACE_CHECK_QUANTILE}
+    centre = np.asarray(x0, dtype=float)
+
+    def t_at(c, u):
+        t = c.copy()
+        t[judged] = c[judged] + B @ np.asarray(u, dtype=float)
+        return t
+
+    def design(r):
+        with warnings.catch_warnings():   # the card fixes the design size, not a power of 2
+            warnings.simplefilter("ignore", UserWarning)
+            return qmc.Sobol(n, scramble=True, seed=seed + r).random(n_design) * 2.0 - 1.0
+
+    def inside(t):
+        return bool(np.all(t >= lo) and np.all(t <= hi))
+
+    for r in range(1, rounds + 1):
+        U = design(r)
+        pts = [t_at(centre, u) for u in U]
+        outside = sum(not inside(p) for p in pts)
+        if outside:
+            return dict(out, status="failed", reason="design-outside-domain", x=centre.tolist(),
+                        outside_points=outside, round=r,
+                        detail=f"{outside} of {n_design} design points of round {r} leave the provider domain")
+        y = np.array([2 * nll(centre)] + [2 * nll(p) for p in pts])
+        barrier(f"response-surface-{r}-design")
+        X = _quad_features(np.vstack([np.zeros(n), U]))
+        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        cov = sigma_m2lnl ** 2 * np.linalg.pinv(X.T @ X)
+        b, A = _quad_parts(beta, n)
+        rec = {"round": r, "centre": centre.tolist(), "residual_rms_m2lnl": float(np.sqrt(np.mean((y - X @ beta) ** 2)))}
+        try:
+            np.linalg.cholesky(A)
+        except np.linalg.LinAlgError:
+            out["rounds"].append(dict(rec, status="failed", reason="regression-not-positive-definite"))
+            return dict(out, status="failed", reason="regression-not-positive-definite", x=centre.tolist())
+        u_min = -np.linalg.solve(A, b)
+        edm = _rs_edm(beta, n)
+        grad = np.zeros(len(beta))
+        for k in range(len(beta)):   # delta method for the standard error of the EDM
+            e = np.zeros(len(beta))
+            e[k] = 1e-6 * max(1.0, abs(beta[k]))
+            grad[k] = (_rs_edm(beta + e, n) - _rs_edm(beta - e, n)) / (2 * e[k])
+        se = float(math.sqrt(max(grad @ cov @ grad, 0.0)))
+        maha = float(math.sqrt(max(u_min @ (A / 2.0) @ u_min, 0.0)))
+        checks_u = [u_min] + [u_min + sg * RESPONSE_SURFACE_CHECK_OFFSET * np.eye(n)[i] for i in range(n) for sg in (1.0, -1.0)]
+        checks = [t_at(centre, u) for u in checks_u]
+        if not all(inside(p) for p in checks):
+            out["rounds"].append(dict(rec, status="failed", reason="design-outside-domain"))
+            return dict(out, status="failed", reason="design-outside-domain", x=centre.tolist(),
+                        detail=f"a direct check of round {r} leaves the provider domain")
+        yc = np.array([2 * nll(p) for p in checks])
+        if r < rounds and not np.all(np.isfinite(yc)):   # record mode: the next design goes with these checks
+            nxt = t_at(centre, u_min)
+            for u in design(r + 1):
+                p = t_at(nxt, u)
+                if inside(p):
+                    nll(p)
+        barrier(f"response-surface-{r}-checks")
+        Xc = _quad_features(np.vstack(checks_u))
+        var = np.einsum("ij,jk,ik->i", Xc, cov, Xc)
+        chi2v = float(np.sum((yc - Xc @ beta) ** 2 / (sigma_m2lnl ** 2 + var)))
+        q99 = float(chi2d.ppf(RESPONSE_SURFACE_CHECK_QUANTILE, len(checks)))
+        ok = maha <= RESPONSE_SURFACE_MAHALANOBIS_MAX and edm <= thr and se < 0.5 * thr and chi2v < q99
+        out["rounds"].append(dict(rec, status="converged" if ok else "failed", edm=edm, edm_se=se, mahalanobis=maha,
+                                  checks_chi2=chi2v, checks_q99=q99, minimum=t_at(centre, u_min).tolist()))
+        if ok:
+            return dict(out, status="converged", x=centre.tolist())
+        centre = t_at(centre, u_min)
+    return dict(out, status="failed", reason="round-cap", x=centre.tolist())
+
+
+RESPONSE_SURFACE_CANDIDATES = 4096   # F1C-R11: Sobol candidates drawn per round to fill the truncated design
+
+
+def _response_surface_truncated(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier):
+    """F1C step 4 restricted to the provider domain (VALIDATION.md CRFLUX-F1C, rule F1C-R11; option (b) of
+    escalation 21). As _response_surface (F1C-R7), except: the design is truncated, not reflected: the scrambled Sobol
+    sequence (seed + round) in the cube of +-1 whitened sigma is taken in order and a point is kept only when it lies
+    in the provider domain, until (n+1)(n+2) points are kept (at most RESPONSE_SURFACE_CANDIDATES drawn, else the
+    method stops, design-cannot-fill); direct checks outside the domain are dropped and the chi^2 quantile counts the
+    checks kept. The surface minimum is taken over the domain: the unconstrained minimum when it lies inside
+    (interior, F1C-R7's criteria), else the minimum on the one domain face it crosses (boundary; a lower bound only,
+    else minimum-outside-domain). On the face the criteria are the same with the constrained minimum u* in place of
+    u_min (EDM = (q(0) - q(u*)) / 2 on -ln L, the expected decrease from the centre), and the face's coordinate is
+    judged by F1C-R10's sign test from direct probes at the face value + h and + 2h (h = cfg["boundary_step"]) with
+    every other value at u*: D1 >= 0 and g >= 0, no noise allowance. The next round is centred on the minimum (on the
+    face for a boundary minimum). In record mode the checks and probes of a round and the design of the next go to
+    one campaign."""
+    from scipy.stats import chi2 as chi2d
+    from scipy.stats import qmc
+    n = len(judged)
+    rounds, seed, h = int(cfg.get("rounds", 3)), int(cfg.get("seed", 0)), float(cfg["boundary_step"])
+    n_design = (n + 1) * (n + 2)
+    out = {"rounds": [], "design_points": n_design, "checks": 2 * n + 1, "threshold": thr, "truncated": True,
+           "boundary_step": h, "mahalanobis_max": RESPONSE_SURFACE_MAHALANOBIS_MAX,
+           "check_quantile": RESPONSE_SURFACE_CHECK_QUANTILE, "rule": "VALIDATION.md CRFLUX-F1C F1C-R11"}
+    centre = np.asarray(x0, dtype=float)
+
+    def t_at(c, u):
+        t = c.copy()
+        t[judged] = c[judged] + B @ np.asarray(u, dtype=float)
+        return t
+
+    def inside(t):
+        return bool(np.all(t >= lo) and np.all(t <= hi))
+
+    def design(c, r):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            cand = qmc.Sobol(n, scramble=True, seed=seed + r).random(RESPONSE_SURFACE_CANDIDATES) * 2.0 - 1.0
+        kept = [u for u in cand if inside(t_at(c, u))][:n_design]
+        return np.array(kept), len(cand)
+
+    def face_minimum(beta, c):
+        """(u, face) of the regression minimum over the domain: face None inside, else (coordinate, bound)."""
+        b, A = _quad_parts(beta, n)
+        u = -np.linalg.solve(A, b)
+        t = t_at(c, u)
+        if inside(t):
+            return u, None
+        crossed = [(i, "lower") for i in range(len(t)) if t[i] < lo[i]] + \
+                  [(i, "upper") for i in range(len(t)) if t[i] > hi[i]]
+        if len(crossed) != 1 or crossed[0][1] != "lower" or crossed[0][0] not in judged:
+            return u, ("outside", crossed)
+        i = crossed[0][0]
+        a = B[judged.index(i), :]
+        a_solved = np.linalg.solve(A, a)
+        u_star = u + a_solved * ((lo[i] - c[i]) - a @ u) / (a @ a_solved)
+        return u_star, (i, "lower")
+
+    def edm_of(beta, c):
+        b, A = _quad_parts(beta, n)
+        u, _ = face_minimum(beta, c)
+        return float(-(b @ u + 0.5 * u @ A @ u) / 2.0)
+
+    def on_face(t, face):
+        if face is not None and face[0] != "outside":
+            t = t.copy()
+            t[face[0]] = lo[face[0]]   # exactly on the bound
+        return t
+
+    U, drawn = design(centre, 1)
+    for r in range(1, rounds + 1):
+        if len(U) < n_design:
+            return dict(out, status="failed", reason="design-cannot-fill", x=centre.tolist(), round=r,
+                        detail=f"{len(U)} of {drawn} Sobol candidates of round {r} lie in the provider domain")
+        pts = [t_at(centre, u) for u in U]
+        y = np.array([2 * nll(centre)] + [2 * nll(p) for p in pts])
+        barrier(f"response-surface-{r}-design")
+        X = _quad_features(np.vstack([np.zeros(n), U]))
+        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        cov = sigma_m2lnl ** 2 * np.linalg.pinv(X.T @ X)
+        b, A = _quad_parts(beta, n)
+        rec = {"round": r, "centre": centre.tolist(), "design_kept": len(U), "candidates_drawn": drawn,
+               "residual_rms_m2lnl": float(np.sqrt(np.mean((y - X @ beta) ** 2)))}
+        try:
+            np.linalg.cholesky(A)
+        except np.linalg.LinAlgError:
+            out["rounds"].append(dict(rec, status="failed", reason="regression-not-positive-definite"))
+            return dict(out, status="failed", reason="regression-not-positive-definite", x=centre.tolist())
+        u_min, face = face_minimum(beta, centre)
+        if face is not None and face[0] == "outside":
+            out["rounds"].append(dict(rec, status="failed", reason="minimum-outside-domain", crossed=face[1]))
+            return dict(out, status="failed", reason="minimum-outside-domain", x=centre.tolist())
+        edm = edm_of(beta, centre)
+        grad = np.zeros(len(beta))
+        for k in range(len(beta)):   # delta method for the standard error of the EDM
+            e = np.zeros(len(beta))
+            e[k] = 1e-6 * max(1.0, abs(beta[k]))
+            grad[k] = (edm_of(beta + e, centre) - edm_of(beta - e, centre)) / (2 * e[k])
+        se = float(math.sqrt(max(grad @ cov @ grad, 0.0)))
+        maha = float(math.sqrt(max(u_min @ (A / 2.0) @ u_min, 0.0)))
+        t_min = on_face(t_at(centre, u_min), face)
+        checks_u = [u_min] + [u_min + sg * RESPONSE_SURFACE_CHECK_OFFSET * np.eye(n)[i] for i in range(n)
+                              for sg in (1.0, -1.0)]
+        kept_u = [u for k, u in enumerate(checks_u) if k == 0 or inside(t_at(centre, u))]
+        checks = [t_min] + [t_at(centre, u) for u in kept_u[1:]]
+        yc = np.array([2 * nll(p) for p in checks])
+        probes = []
+        if face is not None:   # F1C-R10's sign test on the face: the face value + h, + 2h, all else at u*
+            for k in (1, 2):
+                p = t_min.copy()
+                p[face[0]] = lo[face[0]] + k * h
+                probes.append(2 * nll(p))
+        nxt = t_min
+        if r < rounds:   # record mode: the next design goes with these checks
+            U_next, drawn_next = design(nxt, r + 1)
+            if not (np.all(np.isfinite(yc)) and np.all(np.isfinite(probes))):
+                for u in U_next:
+                    nll(t_at(nxt, u))
+        barrier(f"response-surface-{r}-checks")
+        Xc = _quad_features(np.vstack(kept_u))
+        var = np.einsum("ij,jk,ik->i", Xc, cov, Xc)
+        chi2v = float(np.sum((yc - Xc @ beta) ** 2 / (sigma_m2lnl ** 2 + var)))
+        q99 = float(chi2d.ppf(RESPONSE_SURFACE_CHECK_QUANTILE, len(checks)))
+        ok = maha <= RESPONSE_SURFACE_MAHALANOBIS_MAX and edm <= thr and se < 0.5 * thr and chi2v < q99
+        rr = dict(rec, edm=edm, edm_se=se, mahalanobis=maha, checks_kept=len(checks), checks_chi2=chi2v,
+                  checks_q99=q99, minimum=t_min.tolist(),
+                  minimum_on=("interior" if face is None else {"index": face[0], "bound": face[1]}))
+        if face is not None:
+            m0, m1, m2 = yc[0], probes[0], probes[1]
+            d1, g = float(m1 - m0), float((-3.0 * m0 + 4.0 * m1 - m2) / (2.0 * h))
+            sign = {"m2lnl": [float(m0), float(m1), float(m2)], "h": h, "D1": d1, "gradient_m2lnl": g,
+                    "passed": bool(d1 >= 0.0 and g >= 0.0), "se_D1": sigma_m2lnl * math.sqrt(2.0),
+                    "se_gradient": sigma_m2lnl * math.sqrt(26.0) / (2.0 * h)}
+            rr["sign_test"] = sign
+            ok = ok and sign["passed"]
+        out["rounds"].append(dict(rr, status="converged" if ok else "failed"))
+        if ok:
+            return dict(out, status="converged", x=centre.tolist(),
+                        **({"bound_index": face[0]} if face is not None else {}))
+        centre = nxt
+        if r < rounds:
+            U, drawn = U_next, drawn_next
+    return dict(out, status="failed", reason="round-cap", x=centre.tolist())
+
+
+DIAGNOSIS_SCALES = (0.25, 0.5, 1.0)   # F1C step 1: the line points beyond the white-noise stencil (conditional sigma)
+DIAGNOSIS_RATIO = 3.0                 # cause A: smooth RMS > 3 x white RMS; cause B: |g_cd - g_reg| > 3 x SE(g_cd)
+
+
+def _line_fit(cs, ys):
+    """Cubic least-squares fit of y(c) (y(0) = 0 included); (coefficients b0..b3, residuals)."""
+    X = np.vander(np.asarray(cs, dtype=float), 4, increasing=True)
+    coef = np.linalg.lstsq(X, np.asarray(ys, dtype=float), rcond=None)[0]
+    return coef, np.asarray(ys, dtype=float) - X @ coef
+
+
+def _diagnosis_record(model, family, names, scales, fixed, nll, t0, F, held, bounds, noise_cfg, dcfg):
+    """F1C step 1 (VALIDATION.md CRFLUX-F1C): -2 ln L along every judged coordinate and the two flattest
+    eigenvectors of F (judged block) at c = +-{0.04, 0.25, 0.5, 1} conditional sigma, a cubic in c fitted to each
+    line, the residual scatter split into the white part (+-0.04) and the smooth part (larger scales), and the
+    central-difference gradient at +-1 sigma compared with the cubic's slope at 0; K1's noise stencil measured at the
+    same point (optimizer.noise). The +-0.04 points of a coordinate line are K1's stencil points j = +-2 of that
+    coordinate. With diagnosis.plan_from (the result.json of an earlier diagnosis of the same family) its F, held
+    set and points are used, so the same runs can be judged with another reading of the provider's output."""
+    t0 = np.asarray(t0, dtype=float)
+    if dcfg.get("plan_from"):
+        doc = json.loads(Path(dcfg["plan_from"]).read_text(encoding="utf-8"))
+        plan = next(f["diagnosis"]["plan"] for f in doc["fits"] if f["family"] == family["name"])
+        if plan["names"] != names or not np.allclose(plan["t0"], t0, rtol=0, atol=0):
+            raise FitInputError("diagnosis.plan_from: another family, parameter list or start point")
+        F = np.asarray(plan["F"], dtype=float)
+        held = set(plan["held"])
+    judged_names = list(dcfg["judged"])
+    bad = [n for n in judged_names if n not in names]
+    if bad:
+        raise FitInputError(f"diagnosis.judged: {bad} are not free parameters of family {family['name']}")
+    idx = [names.index(n) for n in judged_names]
+    noise = _noise_floor(nll, t0, F, held, bounds, noise_cfg) if noise_cfg is not None else None
+    f0 = nll(t0)
+    lines = []
+    for i in (idx if dcfg.get("coordinate_lines", True) else []):   # F1C card: coordinate lines for BIG only
+        sig = 1.0 / math.sqrt(F[i, i])
+        s = float(f"{NOISE_STENCIL * sig:.3g}")
+        offs = [_offset(2 * s * sg, True) for sg in (-1, 1)] + [_offset(c * sig * sg, True)
+                                                               for c in DIAGNOSIS_SCALES for sg in (-1, 1)]
+        pts = []
+        for o in offs:
+            w = t0.copy()
+            w[i] = t0[i] + o
+            pts.append(w)
+        lines.append({"kind": "coordinate", "name": names[i], "conditional_sigma": sig,
+                      "c": [o / sig for o in offs], "points": pts})
+    Fj = F[np.ix_(idx, idx)]
+    w_eig, v_eig = np.linalg.eigh(Fj)
+    for k in range(min(2, len(idx))):
+        v, lam = v_eig[:, k], float(w_eig[k])
+        sig = 1.0 / math.sqrt(lam)
+        cs = [0.04 * sg for sg in (-1, 1)] + [c * sg for c in DIAGNOSIS_SCALES for sg in (-1, 1)]
+        pts = []
+        for c in cs:
+            w = t0.copy()
+            for j, i in enumerate(idx):
+                w[i] = t0[i] + _offset(c * sig * v[j], True)
+            pts.append(w)
+        lines.append({"kind": "eigenvector", "rank": k + 1, "eigenvalue": lam, "vector": v.tolist(),
+                      "conditional_sigma": sig, "c": cs, "points": pts})
+    for ln in lines:
+        ln["m2lnl"] = [2 * nll(p) for p in ln["points"]]
+    model.ev.barrier("diagnosis")
+    sigma_noise = None if noise is None else noise.get("sigma_m2lnl")
+    white, smooth = [], []
+    for ln in lines:
+        cs = [0.0] + ln["c"]
+        ys = [0.0] + [m - 2 * f0 for m in ln["m2lnl"]]
+        coef, res = _line_fit(cs, ys)
+        ln["delta_m2lnl"] = ys[1:]
+        ln["cubic"] = coef.tolist()
+        ln["residuals"] = res[1:].tolist()
+        ln["residual_white"] = [r for c, r in zip(cs[1:], res[1:]) if abs(c) < 0.1]
+        ln["residual_smooth"] = [r for c, r in zip(cs[1:], res[1:]) if abs(c) >= 0.1]
+        white += ln["residual_white"]
+        smooth += ln["residual_smooth"]
+        y_p = ys[1 + ln["c"].index(max(ln["c"]))]
+        y_m = ys[1 + ln["c"].index(min(ln["c"]))]
+        c_max = max(ln["c"])
+        ln["gradient_central_1sigma"] = (y_p - y_m) / (2 * c_max)
+        ln["gradient_regression"] = float(coef[1])
+        if sigma_noise:
+            # the difference g_cd - g_reg is a linear functional w of the 9 values; white noise sigma_noise per
+            # value gives it the standard error sigma_noise ||w|| (y(0) = 0 shifts every value equally, which the
+            # cubic's intercept absorbs and g_cd cancels)
+            X = np.vander(np.asarray(cs, dtype=float), 4, increasing=True)
+            w = -np.linalg.pinv(X)[1]
+            w[1 + ln["c"].index(max(ln["c"]))] += 1.0 / (2 * c_max)
+            w[1 + ln["c"].index(min(ln["c"]))] -= 1.0 / (2 * c_max)
+            se = sigma_noise * float(np.linalg.norm(w))
+            ln["gradient_se_noise"] = se
+            ln["gradient_se_central_only"] = sigma_noise / (math.sqrt(2) * c_max)
+            ln["gradient_z"] = abs(ln["gradient_central_1sigma"] - ln["gradient_regression"]) / se
+        ln["points"] = [p.tolist() for p in ln["points"]]
+    rms_w = math.sqrt(sum(r * r for r in white) / len(white)) if white else None
+    rms_s = math.sqrt(sum(r * r for r in smooth) / len(smooth)) if smooth else None
+    cause_a = bool(rms_w is not None and rms_s is not None and rms_s > DIAGNOSIS_RATIO * rms_w)
+    eig_z = [ln.get("gradient_z") for ln in lines if ln["kind"] == "eigenvector"]
+    cause_b = bool(eig_z and all(z is not None for z in eig_z) and max(eig_z) > DIAGNOSIS_RATIO)
+    cause = "C" if (cause_a and cause_b) else "A" if cause_a else "B" if cause_b else "neither"
+    plan = {"names": names, "t0": t0.tolist(), "F": F.tolist(), "held": sorted(held), "judged": judged_names}
+    diag = {"rule": "A: RMS of the cubic residuals at +-{0.25, 0.5, 1} sigma > 3 x RMS at +-0.04 sigma; B: along a "
+                    "flat eigenvector |g_cd(1 sigma) - g_regression| > 3 x its noise standard error sigma_noise ||w||; "
+                    "C: both",
+            "m2lnl_center": 2 * f0, "sigma_noise_m2lnl": sigma_noise, "rms_white_m2lnl": rms_w,
+            "rms_smooth_m2lnl": rms_s, "smooth_over_white": (rms_s / rms_w) if rms_w else None,
+            "eigenvector_gradient_z": eig_z, "cause_A": cause_a, "cause_B": cause_b, "cause": cause,
+            "lines": lines, "plan": plan, "evaluations": 1 + sum(len(ln["c"]) for ln in lines)}
+    return {"family": family["name"], "free": names, "fixed": fixed, "status": "not-judged", "reason": "diagnosis",
+            "restarts": 0, "attempts": [], "convergence": {"status": "not-judged", "reasons": ["diagnosis"]},
+            "chi2": 2 * f0, "best_fit_coordinates": t0.tolist(), "noise": noise, "diagnosis": diag,
+            "parameters": [], "nuisances": [], "degenerate_directions": [], "dof": None, "p_value": None}
+
+
 def _multipliers(model, nu):
     m = np.ones(len(model.channels))
     for c, j in model.mult_of_channel.items():
@@ -996,11 +2555,33 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
     t_start = t0.copy()
     noise_cfg = opt.get("noise")
     noise, jac_steps = None, steps   # noise-aware fit: a later attempt's Jacobian uses the noise-sized steps
+    search_rec = None   # optimizer.search 'staged-lm' (N2): the start search's record
     for attempt in range(opt["max_restarts"] + 1):
         if not names:
             t_hat = t0
             jac = np.zeros((len(resid(t0)), 0))
             stop = "no free parameter"
+        elif opt.get("search") == "none":   # F1C: judge the start point; F from its forward-difference Jacobian
+            if steps is None or any(h is None for h in steps):
+                raise FitInputError("optimizer.search 'none' needs parameters.<name>.step for every free parameter "
+                                    "(the forward-difference Jacobian at the start point)")
+            t_hat = t0.copy()
+            jac = _difference_jacobian(resid, steps, lo, hi)(t0)
+            stop = "no search (optimizer.search none): the start point is judged"
+            model.ev.barrier("jacobian")
+        elif opt.get("search") == "staged-lm":   # N2, escalation 66: staged LM search, then the same verdict
+            if steps is None or any(h is None for h in steps):
+                raise FitInputError("optimizer.search 'staged-lm' needs parameters.<name>.step for every free "
+                                    "parameter (the forward-difference Jacobian of every stage)")
+            t_hat, jac, search_rec = _staged_lm(resid, t0, steps, lo, hi, opt["search_stages"], model.ev.barrier)
+            if search_rec["status"] != "converged":
+                raise FitRefused(search_rec["reason"], f"family {family['name']!r}: the staged LM start search did not "
+                                 f"reach its stop rule (-2 ln L {search_rec['m2lnl']:.6g} after "
+                                 f"{search_rec['stages_used']} stage(s)); no verdict is judged at its point: "
+                                 + json.dumps(search_rec["stages"][-3:]))
+            stop = (f"staged LM search converged after {search_rec['stages_used']} stage(s): predicted decrease of "
+                    f"-2 ln L {search_rec['predicted_decrease']:.3g} <= {SEARCH_STOP_DECREASE}; the verdict judges its "
+                    "point")
         else:
             res = optimize.least_squares(resid, t_start, jac=_difference_jacobian(resid, jac_steps, lo, hi),
                                          bounds=(lo, hi), method="trf", x_scale="jac",
@@ -1016,17 +2597,34 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
         if names:
             cond, eig, degenerate, keep = fisher_screen(F, names, span)
             held = _exactly_flat(F)
+            for n in opt.get("hold") or ():   # F1C-R10: coordinates held for the verdict by declaration
+                if n not in names:
+                    raise FitInputError(f"optimizer.hold: {n!r} is not a free parameter of family {family['name']!r}")
+                held.add(names.index(n))
+        if opt.get("diagnosis") is not None and names:   # F1C step 1: line scans, no verdict
+            return _diagnosis_record(model, family, names, scales, fixed, nll, t_hat, F, held, bounds, noise_cfg,
+                                     opt["diagnosis"])
         polish = opt.get("polish_steps", 0)
         v_steps, v_kw, sized = steps, {}, None
         if noise_cfg is not None and names:   # optimizer.noise (K1): noise floor, sized steps, threshold
             if noise is None or noise.get("sigma_m2lnl") is None:
                 noise = _noise_floor(nll, t_hat, F, held, bounds, noise_cfg)
+                model.ev.barrier("noise-floor")
             if noise.get("sigma_m2lnl") is not None:
                 sized = _noise_steps(noise["sigma_m2lnl"], F, t_hat, bounds, held, steps)
                 v_steps = jac_steps = sized["steps"]
                 v_kw = {"edm_tol": max(EDM_TOL_BASE, NOISE_EDM_FACTOR * noise["sigma_m2lnl"]), "grid": True}
-        verdict = _verdict(nll, t_hat, bounds, held, v_steps, polish, **v_kw) if names else {
-            "status": "converged", "reasons": [], "judged": [], "held": [], "at_bound": [], "kkt": []}
+        if opt.get("coordinates") and names:   # F1C: iterated verdict in whitened (or axis) coordinates
+            if sized is None:
+                raise FitInputError("optimizer.coordinates needs optimizer.noise with a measured or declared noise "
+                                    "floor (the steps and the threshold come from it)")
+            verdict = _campaign_verdict(nll, t_hat, F, bounds, held, noise["sigma_m2lnl"], sized["steps"], opt,
+                                        model.ev.barrier)
+            t_hat = np.asarray(verdict.pop("x"), dtype=float)
+            polish = 0
+        else:
+            verdict = _verdict(nll, t_hat, bounds, held, v_steps, polish, **v_kw) if names else {
+                "status": "converged", "reasons": [], "judged": [], "held": [], "at_bound": [], "kkt": []}
         if polish and "x" in verdict:   # optimizer.polish_steps (F1): the verdict judged the polished point
             moved = np.clip(np.asarray(verdict.pop("x"), dtype=float), lo, hi)
             if nll(moved) <= nll(t_hat):
@@ -1054,6 +2652,8 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
            "chi2": chi2, "best_fit_coordinates": [float(x) for x in t_hat]}
     if len(r_prior):
         out["chi2_parameter_priors"] = float(r_prior @ r_prior)
+    if search_rec is not None:
+        out["start_search"] = search_rec
     if noise is not None:
         out["noise"] = dict(noise, k=NOISE_EDM_FACTOR, edm_threshold=verdict.get("edm_threshold", EDM_TOL_BASE),
                             **(sized or {}))
@@ -1063,6 +2663,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
     k = len(names)
     Ffull = (_fisher_full(model, names, scales, list(t_hat), fixed, nu, steps=(sized or {}).get("steps"))
              if (k or model.n_nu) else np.zeros((0, 0)))
+    model.ev.barrier("fisher")
     if k and model.has_priors():
         Ffull[:k, :k] += model.prior_fisher(names, scales, t_hat)
     cov_full, flat_mask = _pinv_kept(Ffull)
@@ -1088,7 +2689,8 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
                          "sigma": float(math.sqrt(max(cov_full[k + j, k + j], 0.0))),
                          "prior_sigma": n["prior_sigma"], "aux": (n["aux"] if aux is None else float(aux[j])),
                          "pull": None if n["prior_sigma"] is None else
-                         float((nu[j] - (n["aux"] if aux is None else aux[j])) / n["prior_sigma"])}
+                         float((nu[j] - (n["aux"] if aux is None else aux[j])) / n["prior_sigma"]),
+                         **({"widths_tv": dict(n["widths_tv"])} if n.get("kind") == RIGIDITY_SCALE else {})}
                         for j, n in enumerate(model.nuisances)]
     if k:
         cond, eig, degenerate, keep = fisher_screen(F, names, hi - lo)
@@ -1102,6 +2704,183 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
                           "matrix": Ffull.tolist()}
     out["_internal"] = {"names": names, "scales": scales, "bounds": bounds, "t_hat": t_hat, "nu": nu, "fixed": fixed,
                         "degenerate": degenerate, "cov_full": cov_full, "nll": nll, "Ffull": Ffull}
+    return out
+
+
+# --------------------------------------------------------------------------- break-presence toys (N2-2)
+BREAK_TOYS_DEFAULT_N = 10000         # VALIDATION.md CRFLUX-N2, N2-2 toy rule (N2-2 needs n >= 1000)
+BREAK_TOYS_MIN_N = 1000
+BREAK_RANK_RTOL = 1e-10              # singular values below this x the largest span no direction of the null design
+BREAK_DEGENERATE_RTOL = 1e-8         # a template whose projected norm is below this x its norm lies in the span
+
+
+def break_projection(X, templates):
+    """Templates projected off the column space of the null design X (rows: whitened residuals and prior rows).
+    Returns (unit projected templates as columns, projected norms, raw norms). A template inside the span (projected
+    norm <= BREAK_DEGENERATE_RTOL x its norm, or not finite) cannot be tested: FitRefused
+    break-template-degenerate."""
+    X = np.atleast_2d(np.asarray(X, dtype=float))
+    C = np.column_stack([np.asarray(c, dtype=float) for c in templates])
+    if X.shape[1]:
+        U, s, _ = np.linalg.svd(X, full_matrices=False)
+        Q = U[:, s > BREAK_RANK_RTOL * s[0]] if s.size and s[0] > 0 else np.zeros((X.shape[0], 0))
+        Ct = C - Q @ (Q.T @ C)
+    else:
+        Ct = C.copy()
+    raw = np.linalg.norm(C, axis=0)
+    proj = np.linalg.norm(Ct, axis=0)
+    bad = [i for i, (v, w) in enumerate(zip(proj, raw)) if not np.isfinite(v) or v <= BREAK_DEGENERATE_RTOL * w]
+    if bad:
+        raise FitRefused("break-template-degenerate", f"break templates {bad} lie in the span of the null design: "
+                         "they cannot be told from a null-parameter change and test nothing")
+    return Ct / proj, proj, raw
+
+
+def break_statistic(units, E):
+    """q_k = max(0, z_k)^2, z_k = u_k . e (each template's amplitude >= 0), and T = max_k q_k, for rows of E."""
+    Z = np.atleast_2d(np.asarray(E, dtype=float)) @ units
+    Q = np.maximum(Z, 0.0) ** 2
+    return Q.max(axis=1), Q, Z
+
+
+def break_toys_core(X, templates, e_obs, n, seed, batch=2000):
+    """N2-2 linear-Gaussian Davies test (VALIDATION.md CRFLUX-N2 toy rule). Under the null the whitened residual is
+    e ~ N(0, I) and the null parameters are refitted linearly (the projection off X); each template has its own
+    amplitude >= 0; T = max over templates of q. Toys: n draws of e from numpy default_rng(seed), in batches. p = (1 +
+    #{T_i >= T_obs}) / (n + 1). Returns the record and the sorted toy T values."""
+    units, proj, raw = break_projection(X, templates)
+    T_obs, Q_obs, Z_obs = break_statistic(units, np.asarray(e_obs, dtype=float)[None, :])
+    rng = np.random.default_rng(int(seed))
+    m = units.shape[0]
+    toys = []
+    left = int(n)
+    while left > 0:
+        k = min(batch, left)
+        toys.append(break_statistic(units, rng.standard_normal((k, m)))[0])
+        left -= k
+    T = np.sort(np.concatenate(toys))
+    t_obs = float(T_obs[0])
+    rec = {"T_obs": t_obs, "argmax": int(np.argmax(Q_obs[0])), "q_obs": Q_obs[0].tolist(), "z_obs": Z_obs[0].tolist(),
+           "p_value": break_p_value(T, t_obs), "projected_norm": proj.tolist(), "raw_norm": raw.tolist(),
+           "projected_fraction": (proj / raw).tolist(), "template_correlation": (units.T @ units).tolist(),
+           "toys": {"n": int(n), "seed": int(seed), "mean": float(T.mean()), "fraction_zero": float(np.mean(T == 0.0)),
+                    "quantiles": {q: float(np.quantile(T, float(q))) for q in ("0.5", "0.9", "0.95", "0.99", "0.999")}}}
+    return rec, T
+
+
+def break_p_value(T_sorted, t):
+    """p = (1 + #{T_i >= t}) / (n + 1) on the sorted toy values."""
+    n = len(T_sorted)
+    k = n - int(np.searchsorted(T_sorted, float(t), side="left"))
+    return (1 + k) / (n + 1)
+
+
+def _break_toys_cfg(doc, model, family, fixed_global) -> dict:
+    """Checks the break-toys configuration against the fit (names, domain, family)."""
+    d = _keys(doc, {"fit", "family", "point_coordinates", "jacobian_steps", "break", "toys", "observed_fit_delta",
+                    "note"}, "break-toys")
+    names, scales, bounds = model.coords(family["free"])
+    pc = _keys(d.get("point_coordinates"), names, "break-toys.point_coordinates")
+    js = _keys(d.get("jacobian_steps"), names, "break-toys.jacobian_steps")
+    if sorted(pc) != sorted(names) or sorted(js) != sorted(names):
+        raise FitInputError(f"break-toys: point_coordinates and jacobian_steps need every free parameter {names}")
+    t = [_num(pc[n], f"point_coordinates.{n}") for n in names]
+    for n, v, (lo, hi) in zip(names, t, bounds):
+        if not lo <= v <= hi:
+            raise FitInputError(f"break-toys: point_coordinates.{n} {v} is outside the provider domain")
+    steps = [_num(js[n], f"jacobian_steps.{n}") for n in names]
+    if any(h <= 0 for h in steps):
+        raise FitInputError("break-toys: jacobian_steps must be > 0")
+    b = _keys(d.get("break"), {"slope", "position", "slopes", "positions_gv"}, "break-toys.break")
+    slope, pos = b.get("slope"), b.get("position")
+    for nm in (slope, pos):
+        if nm not in model.domain or nm in names:
+            raise FitInputError(f"break-toys: {nm!r} must be a provider parameter fixed in the null fit (not free)")
+        if nm not in fixed_global and nm not in (family.get("fixed") or {}):
+            raise FitInputError(f"break-toys: {nm!r} must be fixed in the null fit")
+    slopes = [_num(v, "break.slopes") for v in (b.get("slopes") or [])]
+    positions = [_num(v, "break.positions_gv") for v in (b.get("positions_gv") or [])]
+    if not slopes or not positions or any(v == 0 for v in slopes):
+        raise FitInputError("break-toys: break.slopes (non-zero) and break.positions_gv must be non-empty")
+    for nm, vals in ((slope, slopes), (pos, positions)):
+        dom = model.domain[nm]
+        if any(not dom["min"] <= v <= dom["max"] for v in vals):
+            raise FitInputError(f"break-toys: a {nm} value is outside the provider domain [{dom['min']}, {dom['max']}]")
+    tc = _keys(d.get("toys") or {}, {"n", "seed"}, "break-toys.toys")
+    out = {"names": names, "scales": scales, "bounds": bounds, "t": t, "steps": steps, "slope": slope, "position": pos,
+           "slopes": slopes, "positions_gv": positions,
+           "n": _int(tc.get("n", BREAK_TOYS_DEFAULT_N), "toys.n", BREAK_TOYS_MIN_N, 10_000_000),
+           "seed": _int(tc.get("seed", 1), "toys.seed", 0, 2 ** 31), "observed_fit_delta": None}
+    if d.get("observed_fit_delta") is not None:
+        ofd = _keys(d["observed_fit_delta"], {"value", "jitter", "note"}, "break-toys.observed_fit_delta")
+        out["observed_fit_delta"] = {"value": _num(ofd.get("value"), "observed_fit_delta.value"),
+                                     "jitter": _num(ofd.get("jitter", 0.0), "observed_fit_delta.jitter"),
+                                     "note": ofd.get("note")}
+    return out
+
+
+def break_toys(model, family, fixed_global, doc) -> dict:
+    """N2-2 break-presence test, calibrated by linear-Gaussian toys (VALIDATION.md CRFLUX-N2 toy rule; not Wilks).
+
+    At the null point t (fit coordinates of the null family) with the break slope 0: templates c_{b,s} = the whitened
+    change of the prediction when the fixed break parameters are set to slope s and position R_b (one provider point
+    each), projected off the null linear design X = [J_theta | multiplier design; prior rows] (J_theta: central
+    differences with the stated steps, the points of the null fit's _fisher_full). Record mode stops at the barrier
+    break-templates (the templates' points), then break-jacobian (J_theta's points). The observed statistic uses the
+    profiled residual at t."""
+    cfg = _break_toys_cfg(doc, model, family, fixed_global)
+    if model.has_priors():
+        raise FitRefused("parameter-priors-not-supported", "break-toys: the null fit has parameter priors; the linear "
+                         "design would need their rows (not implemented)")
+    names, scales, t = cfg["names"], cfg["scales"], cfg["t"]
+    fixed = dict(fixed_global)
+    fixed.update(family.get("fixed") or {})
+    if float(fixed[cfg["slope"]]) != 0.0:
+        raise FitInputError(f"break-toys: the null fit must fix {cfg['slope']} at 0 (it fixes {fixed[cfg['slope']]})")
+    comps0 = model.ev.components(model.values(names, scales, t, fixed))
+    alts = []
+    for R in cfg["positions_gv"]:
+        for s in cfg["slopes"]:
+            f2 = dict(fixed)
+            f2.update({cfg["slope"]: s, cfg["position"]: R})
+            alts.append((R, s, model.ev.components(model.values(names, scales, t, f2))))
+    model.ev.barrier("break-templates")
+    r0, nu = model.profiled(comps0)
+    J = _whitened_jacobian(model, names, scales, list(t), fixed, nu, bounds=cfg["bounds"], steps=cfg["steps"])
+    model.ev.barrier("break-jacobian")
+    b, A = model.pieces(comps0)
+    rows = len(b)
+    mult = _multipliers(model, nu)
+    Jt = np.vstack([J[:, :len(names)], np.zeros((rows - J.shape[0], len(names)))])
+    X = np.hstack([Jt, A]) if model.n_nu else Jt
+    templates = []
+    for R, s, comps in alts:
+        col = [np.linalg.solve(ds.chol, (comps[ds.name] - comps0[ds.name]).T @ mult) for ds in model.datasets]
+        templates.append(np.concatenate(col + [np.zeros(rows - model.n_points())]))
+    rec, T = break_toys_core(X, templates, r0, cfg["n"], cfg["seed"])
+    out = {"status": "ok", "test": "N2-2 break presence: Davies maximum over fixed break templates, linear-Gaussian "
+                                   "toys (not Wilks)",
+           "family": family["name"], "null_point": dict(zip(names, map(float, t))),
+           "null_m2lnl_at_point": float(r0 @ r0), "nuisances_at_point": [float(v) for v in nu],
+           "break": {"slope": cfg["slope"], "position": cfg["position"], "slopes": cfg["slopes"],
+                     "positions_gv": cfg["positions_gv"]},
+           "templates": [{"position_gv": R, "slope": s, "q_obs": q, "z_obs": z, "projected_fraction": f}
+                         for (R, s, _), q, z, f in zip(alts, rec["q_obs"], rec["z_obs"], rec["projected_fraction"])],
+           "T_obs": rec["T_obs"], "T_obs_template": {"position_gv": alts[rec["argmax"]][0],
+                                                       "slope": alts[rec["argmax"]][1]},
+           "p_value": rec["p_value"], "z_one_sided": float(norm_dist.isf(rec["p_value"])),
+           "p_value_rule": "(1 + #{T_i >= T_obs}) / (n + 1)", "toys": rec["toys"],
+           "template_correlation": rec["template_correlation"], "design_rank_columns": int(X.shape[1]),
+           "wilks_local_reference": {"p": float(0.5 * chi2_dist.sf(rec["T_obs"], 1)),
+                                     "note": "1/2 chi2_1 at the best template only; NOT the test (Davies), shown for "
+                                             "comparison"}}
+    ofd = cfg["observed_fit_delta"]
+    if ofd is not None:
+        v, j = ofd["value"], ofd["jitter"]
+        out["observed_fit_delta"] = {"value": v, "jitter": j, "note": ofd["note"],
+                                     "p_value": break_p_value(T, v),
+                                     "p_band": [break_p_value(T, v + j), break_p_value(T, max(v - j, 0.0))],
+                                     "role": "cross-check of the primary linear-model T_obs"}
     return out
 
 
@@ -1400,8 +3179,9 @@ class SurrogateFit:
         self.chol = rm.chol_with_error()
         lo = np.array([rm.lo[i] for i in self.idx])
         hi = np.array([rm.hi[i] for i in self.idx])
-        self.lo = np.concatenate([lo, np.full(model.n_nu, NU_BOUNDS[0])])
-        self.hi = np.concatenate([hi, np.full(model.n_nu, NU_BOUNDS[1])])
+        nlo, nhi = _nu_bounds(model)
+        self.lo = np.concatenate([lo, nlo])
+        self.hi = np.concatenate([hi, nhi])
         dom = {n: b for n, b in zip(*domain_bounds)}
         self.domain_edge = [(abs(self.lo[i] - dom[n][0]) < 1e-9 * (dom[n][1] - dom[n][0]),
                              abs(self.hi[i] - dom[n][1]) < 1e-9 * (dom[n][1] - dom[n][0])) for i, n in enumerate(names)]
@@ -1601,7 +3381,9 @@ def _toy_data(model, mu_true, aux_true, rng):
 def _mu_exact(model, names, scales, t, fixed, nu):
     comps = model.ev.components(model.values(names, scales, t, fixed))
     m = _multipliers(model, nu)
-    return {ds.name: comps[ds.name].T @ m for ds in model.datasets}
+    shift = [(j, n) for j, n in enumerate(model.nuisances) if n.get("kind") == RIGIDITY_SCALE]
+    return {ds.name: comps[ds.name].T @ m + sum(nu[j] * model.rigidity_shift(ds, comps[ds.name]) for j, _ in shift)
+            for ds in model.datasets}
 
 
 def coverage_band(n, m):
@@ -2138,7 +3920,9 @@ def statistical_result_artifact(result: dict, labels) -> dict:
 
 # --------------------------------------------------------------------------- driver
 def _opt_cfg(cfg) -> dict:
-    o = _keys(cfg.get("optimizer") or {}, {"max_iterations", "max_restarts", "seed", "polish_steps", "noise"},
+    o = _keys(cfg.get("optimizer") or {}, {"max_iterations", "max_restarts", "seed", "polish_steps", "noise", "search",
+                                           "coordinates", "verdict_iterations", "axis_check", "diagnosis", "response_surface",
+                                           "hold", "search_stages"},
               "optimizer")
     out = {"max_iterations": _int(o.get("max_iterations", 100), "optimizer.max_iterations", 1, 10000),
            "max_restarts": _int(o.get("max_restarts", MAX_RESTARTS), "optimizer.max_restarts", 0, MAX_RESTARTS),
@@ -2156,6 +3940,60 @@ def _opt_cfg(cfg) -> dict:
             out["noise"] = {"mode": "declared", "sigma_m2lnl": sig}
         else:
             raise FitInputError("optimizer.noise.mode must be 'measure' or 'declared'")
+    # F1C (VALIDATION.md CRFLUX-F1C): opt-in; without these keys the fit is unchanged
+    search = o.get("search", "least-squares")
+    if search not in ("least-squares", "none", "staged-lm"):
+        raise FitInputError("optimizer.search must be 'least-squares', 'none' or 'staged-lm'")
+    if search in ("none", "staged-lm"):
+        if out["max_restarts"] != 0:
+            raise FitInputError(f"optimizer.search {search!r} needs optimizer.max_restarts 0 (no search is restarted)")
+        out["search"] = search
+    if search == "staged-lm":   # N2, escalation 66: at most SEARCH_MAX_STAGES stages
+        out["search_stages"] = _int(o.get("search_stages", SEARCH_MAX_STAGES), "optimizer.search_stages", 1,
+                                    SEARCH_MAX_STAGES)
+    elif "search_stages" in o:
+        raise FitInputError("optimizer.search_stages needs optimizer.search 'staged-lm'")
+    if o.get("coordinates") is not None:
+        if o["coordinates"] not in ("whitened", "axis"):
+            raise FitInputError("optimizer.coordinates must be 'whitened' or 'axis'")
+        if out["polish_steps"]:
+            raise FitInputError("optimizer.coordinates replaces polish_steps (its iterations polish); set polish_steps 0")
+        out["coordinates"] = o["coordinates"]
+        out["verdict_iterations"] = _int(o.get("verdict_iterations", 3), "optimizer.verdict_iterations", 1, 5)
+        ac = o.get("axis_check", False)
+        if not isinstance(ac, bool):
+            raise FitInputError("optimizer.axis_check must be true or false")
+        out["axis_check"] = ac
+        if o.get("response_surface") is not None:
+            rs = _keys(o["response_surface"], {"rounds", "seed", "truncate", "boundary_step"},
+                       "optimizer.response_surface")
+            if o["coordinates"] != "whitened":
+                raise FitInputError("optimizer.response_surface needs optimizer.coordinates 'whitened'")
+            out["response_surface"] = {"rounds": _int(rs.get("rounds", 3), "optimizer.response_surface.rounds", 1, 3),
+                                       "seed": _int(rs.get("seed", 0), "optimizer.response_surface.seed", 0, 2 ** 31)}
+            if rs.get("truncate") is not None:   # F1C-R11 (option b): the design truncated to the provider domain
+                if not isinstance(rs["truncate"], bool):
+                    raise FitInputError("optimizer.response_surface.truncate must be true or false")
+                step = _num(rs.get("boundary_step"), "optimizer.response_surface.boundary_step")
+                if rs["truncate"] and not step > 0:
+                    raise FitInputError("optimizer.response_surface.boundary_step must be > 0 (the boundary probes)")
+                out["response_surface"].update(truncate=rs["truncate"], boundary_step=step)
+            elif rs.get("boundary_step") is not None:
+                raise FitInputError("optimizer.response_surface.boundary_step needs truncate true")
+        if o.get("hold") is not None:   # F1C-R10: held for the verdict in addition to the exactly flat directions
+            if not isinstance(o["hold"], list) or not all(isinstance(x, str) for x in o["hold"]):
+                raise FitInputError("optimizer.hold must be a list of parameter names")
+            out["hold"] = list(o["hold"])
+    elif "verdict_iterations" in o or "axis_check" in o or "response_surface" in o or "hold" in o:
+        raise FitInputError("optimizer.verdict_iterations, axis_check and hold need optimizer.coordinates")
+    if o.get("diagnosis") is not None:
+        d = _keys(o["diagnosis"], {"judged", "plan_from", "coordinate_lines"}, "optimizer.diagnosis")
+        if search != "none" or not isinstance(d.get("judged"), list) or not d["judged"]:
+            raise FitInputError("optimizer.diagnosis needs optimizer.search 'none' and a non-empty judged list")
+        if not isinstance(d.get("coordinate_lines", True), bool):
+            raise FitInputError("optimizer.diagnosis.coordinate_lines must be true or false")
+        out["diagnosis"] = {"judged": [str(x) for x in d["judged"]], "plan_from": d.get("plan_from"),
+                            "coordinate_lines": d.get("coordinate_lines", True)}
     return out
 
 
@@ -2202,8 +4040,9 @@ def _family(fams, name, what):
 
 
 def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, allow_outside=False,
-        out_dir: Path | None = None, cfg_ref="config") -> dict:
-    from core.provider.protocol import modulation_parameters
+        out_dir: Path | None = None, cfg_ref="config", record_missing=False, modulation_cache=None,
+        break_toys_cfg=None) -> dict:
+    from core.provider.protocol import modulation_parameters, served_wants, uses_new_fields
     from core.provider.registry import RegistryError, load_registry, parse_registry
     from core.provider.runner import ProviderRunner
     _keys(cfg, CONFIG_KEYS, "the configuration")
@@ -2229,25 +4068,20 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
         raise FitInputError("datasets must be a non-empty list")
     datasets = []
     for k, d in enumerate(ds_cfg):
-        d = _keys(d, {"name", "measurement", "observable", "period"}, f"datasets[{k}]")
+        d = _keys(d, {"name", "measurement", "observable", "period", "charge_sign"}, f"datasets[{k}]")
         if not isinstance(d.get("name"), str) or not isinstance(d.get("observable"), str):
             raise FitInputError(f"datasets[{k}] needs a name and an observable id")
         datasets.append(Dataset(d["name"], _load(d.get("measurement"), base, f"datasets[{k}].measurement"),
-                                d["observable"], base, d.get("period")))
+                                d["observable"], base, d.get("period"), d.get("charge_sign")))
     if len({ds.name for ds in datasets}) != len(datasets):
         raise FitInputError("dataset names must be unique")
     periods = sorted({ds.period for ds in datasets if ds.period})
     declared = entry.declaration.get("modulation") if isinstance(entry.declaration.get("modulation"), dict) else None
     declared_phi = modulation_parameters(entry.declaration)
     provider_modulates = bool(periods) and all(f"phi_{p}_gv" in declared_phi for p in periods)
-    if periods and not provider_modulates:
-        raise FitRefused("modulation-needs-isotopic-lis",
-                         f"datasets with periods {periods} need phi_<period>_gv ({[f'phi_{p}_gv' for p in periods]}) "
-                         "applied per isotope before ratios are formed (P4); provider "
-                         f"{entry.provider_id} returns only {entry.declaration['observables']}, no isotopic LIS, and "
-                         + (f"its declared modulation covers only {declared_phi}" if declared else
-                            "declares no modulation block (contracts 3.15.0)")
-                         + "; the fit-side isotopic path is not implemented")
+    path, domain = _modulation_path(cfg.get("modulation"), periods, provider_modulates, declared, declared_phi,
+                                    ISOTOPIC_LIS_WANT in served_wants(entry.declaration), entry, domain, datasets)
+    provider_modulates = path == "provider"
     fixed_global = {k: _num(v, f"fixed.{k}") for k, v in _keys(cfg.get("fixed") or {}, list(domain), "fixed").items()}
     transport = None
     if cfg.get("transport") is not None:
@@ -2256,35 +4090,313 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
             raise FitInputError("transport must be a JSON object (contracts ext_theory_spec transport block) or a path")
     opt = _opt_cfg(cfg)
     rm_cfg = _rm_cfg(cfg)
+    fit_side = _fit_side_modulation(cfg.get("modulation"), datasets) if path == "fit" else None
+    if fit_side is not None and modulation_cache is not None:
+        fit_side.cache_dir = Path(modulation_cache)
+    if fit_side is not None and getattr(fit_side, "unconstrained", None):
+        free = set(cfg.get("parameters") or {})
+        for fam in cfg.get("families") or []:
+            free |= set((fam or {}).get("free") or []) if isinstance(fam, dict) else set()
+        loose = sorted(free & set(fit_side.unconstrained))
+        if loose:
+            fit_side.close()
+            raise FitRefused("modulation-parameter-unconstrained",
+                             f"{loose} would be fitted, but no term of any dataset has qA < 0, so they do not "
+                             f"enter the {fit_side.model} prediction (H(-qA) = 0 everywhere): fix them instead")
+    try:
+        return _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outside, out_dir, cfg_ref,
+                                entry, domain, datasets, periods, declared, provider_modulates, fit_side,
+                                fixed_global, transport, opt, rm_cfg, ProviderRunner, uses_new_fields,
+                                record_missing=record_missing, break_toys_cfg=break_toys_cfg)
+    finally:
+        if fit_side is not None:
+            fit_side.close()
+
+
+def modulation_models(python: str | None = None) -> dict:
+    """The model declarations of the modulation tool (its models operation, run once as a subprocess): each model's
+    parameters, inputs and charge_dependent (M1)."""
+    import subprocess
+    if "models" not in _MODEL_DECLARATIONS:
+        proc = subprocess.run([python or sys.executable, "-I", str(PLUGIN / MODULATION_TOOL_REL), "models"],
+                              capture_output=True, text=True, timeout=120,
+                              env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        try:
+            _MODEL_DECLARATIONS["models"] = json.loads(proc.stdout)["models"]
+        except (ValueError, KeyError, TypeError):
+            raise FitRefused("modulation-tool-failed", f"the modulation tool's models operation exited "
+                             f"{proc.returncode}: {(proc.stdout or proc.stderr)[-300:]}") from None
+    return _MODEL_DECLARATIONS["models"]
+
+
+_MODEL_DECLARATIONS: dict = {}
+
+
+def drift_sign(polarity: str) -> str:
+    """The charge sign whose particles drift in a period of field polarity A (qA < 0; cholis2016, P18)."""
+    return "neg" if polarity == "pos" else "pos"
+
+
+def term_signs_of(ds) -> list:
+    """The charge_sign of every term of a dataset (none when it gives none)."""
+    sign = getattr(ds, "charge_sign", None)
+    return [] if sign is None else (list(sign) if isinstance(sign, list) else [sign])
+
+
+def drift_periods(helio: dict, datasets) -> set:
+    """The periods in which some term of some dataset has the drifting sign (qA < 0) of the period's polarity."""
+    return {ds.period for ds in datasets if ds.period in helio
+            and drift_sign(helio[ds.period]["polarity"]) in term_signs_of(ds)}
+
+
+def unconstrained_parameters(model: str, helio: dict, datasets) -> list:
+    """Fit parameters of a Cholis model that no datum constrains (review F2): without any term with qA < 0, phi1_gv
+    (cholis2016) and R0_mod_gv (both) do not enter the prediction; they must be fixed, never fitted."""
+    if model not in HELIOSPHERE_INPUTS or drift_periods(helio, datasets):
+        return []
+    return ["phi1_gv", "R0_mod_gv"] if model == "cholis2016" else ["R0_mod_gv"]
+
+
+def fit_side_bindings(model: str, period: str, helio: dict | None, drifts: bool = True) -> dict:
+    """{tool parameter: fit parameter} of one period's datasets for a model of the library (names N13, M1): the force
+    field phi_<period>_gv; energy-dependent-ff corti_phi_low_<period>_gv and corti_phi_high_<period>_gv; cholis2016 the
+    global phi0_gv, phi1_gv and R0_mod_gv (the period enters through its heliospheric inputs); cholis2016-per-period
+    phi_<period>_gv (here the drift-free part phi0 |B| / 4 nT, not the force-field potential of every species), the
+    drift amplitude of the drifting sign s, cholis_drift_<period>_<s>_gv, and the global R0_mod_gv. The drift amplitude
+    exists only when some term of the period has the drifting sign (drifts; else the tool gets 0, which H(-qA) = 0
+    makes irrelevant). A charge sign is never encoded in the period slot."""
+    if model == FORCE_FIELD_MODEL:
+        return {"phi_gv": f"phi_{period}_gv"}
+    if model == "energy-dependent-ff":
+        return {"low_energy_phi_gv": f"corti_phi_low_{period}_gv", "high_energy_phi_gv": f"corti_phi_high_{period}_gv"}
+    if model == "cholis2016":
+        return {"phi0_gv": "phi0_gv", "phi1_gv": "phi1_gv", "R0_mod_gv": "R0_mod_gv"}
+    if model == "cholis2016-per-period":
+        return {"phi_gv": f"phi_{period}_gv",
+                "drift_gv": f"cholis_drift_{period}_{drift_sign(helio['polarity'])}_gv" if drifts else 0.0,
+                "R0_mod_gv": "R0_mod_gv"}
+    raise FitInputError(f"modulation.model {model!r} has no fit-side parameter names")
+
+
+def _model_spec(spec, periods):
+    """(model, its declaration, heliosphere per period) of modulation.model and modulation.heliosphere, checked
+    against the tool's declarations: every period of a model with heliospheric inputs has exactly those inputs."""
+    model = spec.get("model", FORCE_FIELD_MODEL)
+    models = modulation_models() if model != FORCE_FIELD_MODEL or spec.get("heliosphere") else \
+        {FORCE_FIELD_MODEL: {"parameters": {"phi_gv": "GV"}, "inputs": [], "charge_dependent": False}}
+    if model not in models:
+        raise FitInputError(f"modulation.model must be one of {sorted(models)}")
+    wanted = HELIOSPHERE_INPUTS.get(model, ())
+    helio_cfg = spec.get("heliosphere")
+    side = spec.get("rigidity_side")
+    if not wanted:
+        if helio_cfg:
+            raise FitInputError(f"modulation.heliosphere given, but model {model} takes no heliospheric inputs")
+        if side is not None:
+            raise FitInputError(f"modulation.rigidity_side given, but model {model} reads no rigidity")
+        return model, models[model], {}
+    if side not in RIGIDITY_SIDES:
+        raise FitInputError(f"modulation.rigidity_side must be one of {list(RIGIDITY_SIDES)} for model {model}: the "
+                            "paper does not say whether R and beta are read at TOA or at the LIS, so the side is a "
+                            "stated model alternative (P25), never a default")
+    helio = _keys(helio_cfg or {}, list(periods), "modulation.heliosphere")
+    out = {}
+    for p in periods:
+        entry = helio.get(p)
+        if not isinstance(entry, dict) or set(entry) != set(wanted):
+            raise FitInputError(f"modulation.heliosphere.{p} must give exactly {sorted(wanted)} for model {model} "
+                                "(the inputs of the period; nothing is left at a default)")
+        row = {}
+        for k in wanted:
+            if k == "polarity":
+                if entry[k] not in ("pos", "neg"):
+                    raise FitInputError(f"modulation.heliosphere.{p}.polarity must be pos or neg")
+                row[k] = entry[k]
+            else:
+                row[k] = _num(entry[k], f"modulation.heliosphere.{p}.{k}")
+        if "b_tot_nt" in row and not row["b_tot_nt"] > 0:
+            raise FitInputError(f"modulation.heliosphere.{p}.b_tot_nt must be > 0 nT")
+        if "tilt_deg" in row and not 0.0 <= row["tilt_deg"] <= 90.0:
+            raise FitInputError(f"modulation.heliosphere.{p}.tilt_deg must lie in [0, 90] degrees")
+        row["rigidity_side"] = side
+        out[p] = row
+    return model, models[model], out
+
+
+def _fit_side_modulation(spec, datasets) -> "FitSideModulation":
+    """The FitSideModulation of modulation.model (default force-field, exactly G1's). A charge-dependent model needs
+    each modulated dataset's charge_sign for every term (M1-6): a dataset with a period and without it is refused."""
+    spec = spec or {}
+    periods = sorted({ds.period for ds in datasets if ds.period})
+    model, decl, helio = _model_spec(spec, periods)
+    nodes = spec.get("force_field_nodes", "lis")
+    if nodes not in FORCE_FIELD_NODES:
+        raise FitInputError(f"modulation.force_field_nodes must be one of {list(FORCE_FIELD_NODES)}")
+    if model == FORCE_FIELD_MODEL:
+        return FitSideModulation({ds.name: f"phi_{ds.period}_gv" for ds in datasets if ds.period}, nodes=nodes)
+    if "force_field_nodes" in spec:
+        raise FitInputError(f"modulation.force_field_nodes is for model {FORCE_FIELD_MODEL!r}, not {model!r}")
+    charge_dependent = bool(decl.get("charge_dependent"))
+    if charge_dependent:
+        lacking = [ds.name for ds in datasets if ds.period and ds.charge_sign is None]
+        if lacking:
+            raise FitRefused("charge-sign-missing", f"datasets {lacking} have a period but no charge_sign, and model "
+                             f"{model} is charge_dependent: it needs the charge sign of every term (G3 field "
+                             "charge_sign, one per term), never a default")
+    drifting = drift_periods(helio, datasets)
+    bindings = {ds.name: fit_side_bindings(model, ds.period, helio.get(ds.period), ds.period in drifting)
+                for ds in datasets if ds.period}
+    inputs = {ds.name: dict(helio[ds.period]) for ds in datasets if ds.period and ds.period in helio}
+    fs = FitSideModulation(bindings, model=model, bindings=bindings, inputs=inputs,
+                           signs={ds.name: ds.charge_sign for ds in datasets if ds.period},
+                           charge_dependent=charge_dependent)
+    fs.unconstrained = unconstrained_parameters(model, helio, datasets)
+    return fs
+
+
+def fit_side_names(spec, periods, datasets=None) -> list:
+    """The fit-side modulation parameters of the periods for modulation.model (sorted, each once); with datasets, a
+    period's drift amplitude only when one of its terms drifts (review F2)."""
+    model, _, helio = _model_spec(spec or {}, periods)
+    drifting = drift_periods(helio, datasets) if datasets is not None else set(helio)
+    names = set()
+    for p in periods:
+        names.update(v for v in fit_side_bindings(model, p, helio.get(p), p in drifting).values() if isinstance(v, str))
+    return sorted(names)
+
+
+def _modulation_path(spec, periods, provider_modulates, declared, declared_phi, serves_isotopic, entry, domain,
+                     datasets=None):
+    """(path, domain) of the solar modulation (P17: fit-side or provider-side, never both). modulation.by "fit" asks
+    for fit-side isotopic modulation, "provider" for the provider's declared modulation; without it, the provider's
+    declared modulation when it covers every period (as before G1), else fit-side when the provider serves
+    isotopic-lis, else refused. Fit-side, each phi_<period>_gv is a parameter of the fit, not of the provider: its range
+    is the provider's domain entry when it declares one (a provider with a modulation block), else
+    modulation.bounds.<name> [min, max] with 0 <= min < max; the domain returned holds these ranges."""
+    spec = _keys(spec or {}, {"by", "bounds", "model", "heliosphere", "rigidity_side", "force_field_nodes"},
+                 "modulation")
+    by = spec.get("by")
+    if by is not None and by not in MODULATION_PATHS:
+        raise FitInputError(f"modulation.by must be one of {list(MODULATION_PATHS)}")
+    if not periods:
+        if spec.get("bounds") or spec.get("model") or spec.get("heliosphere") or spec.get("rigidity_side") \
+                or "force_field_nodes" in spec:
+            raise FitInputError("modulation.bounds, model, heliosphere or force_field_nodes given, but no dataset has "
+                                "a period")
+        return None, domain
+    model = spec.get("model", FORCE_FIELD_MODEL)
+    if model != FORCE_FIELD_MODEL and by != "fit":
+        raise FitInputError(f"modulation.model {model!r} is a fit-side model: give modulation.by \"fit\" (a provider's "
+                            "declared modulation is its own force field)")
+    if by == "provider" or (by is None and provider_modulates):
+        if not provider_modulates:
+            raise FitRefused("modulation-needs-isotopic-lis",
+                             f"modulation.by provider, but provider {entry.provider_id} "
+                             + (f"declares modulation for {declared_phi} only" if declared else
+                                "declares no modulation block (contracts 3.15.0)")
+                             + f"; the periods {periods} need phi_<period>_gv")
+        if spec.get("bounds"):
+            raise FitInputError("modulation.bounds is for fit-side modulation; provider-side, phi ranges are the "
+                                "provider's domain")
+        if "force_field_nodes" in spec:
+            raise FitInputError("modulation.force_field_nodes is for fit-side modulation (modulation.by \"fit\")")
+        return "provider", domain
+    if not serves_isotopic:
+        raise FitRefused("modulation-needs-isotopic-lis",
+                         f"datasets with periods {periods} need phi_<period>_gv ({[f'phi_{p}_gv' for p in periods]}) "
+                         "applied per isotope before ratios are formed (P4, P17); provider "
+                         f"{entry.provider_id} serves no isotopic LIS (its wants do not list isotopic-lis), so the fit "
+                         "cannot modulate fit-side, and "
+                         + (f"its declared modulation covers only {declared_phi}" if declared else
+                            "it declares no modulation block (contracts 3.15.0)"))
+    names = fit_side_names(spec, periods, datasets)
+    bounds = _keys(spec.get("bounds") or {}, names, "modulation.bounds")
+    out = dict(domain)
+    for name in names:
+        if name in bounds:
+            b = bounds[name]
+            if not (isinstance(b, list) and len(b) == 2):
+                raise FitInputError(f"modulation.bounds.{name} must be [min, max] in GV")
+            lo, hi = _num(b[0], f"modulation.bounds.{name}[0]"), _num(b[1], f"modulation.bounds.{name}[1]")
+            if not 0.0 <= lo < hi:
+                raise FitInputError(f"modulation.bounds.{name} must satisfy 0 <= min < max (GV)")
+            if name == "R0_mod_gv" and not lo > 0.0:
+                raise FitInputError("modulation.bounds.R0_mod_gv must satisfy 0 < min (the reference rigidity, GV)")
+            if name in domain and (lo < domain[name]["min"] or hi > domain[name]["max"]):
+                raise FitInputError(f"modulation.bounds.{name} leaves the provider's declared range "
+                                    f"[{domain[name]['min']:g}, {domain[name]['max']:g}] GV")
+            out[name] = {"min": lo, "max": hi}
+        elif name not in domain:
+            raise FitInputError(f"fit-side modulation: give modulation.bounds.{name} [min, max] in GV (the provider "
+                                "declares no range for it; nothing is left at a default)")
+    return "fit", out
+
+
+def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outside, out_dir, cfg_ref, entry, domain,
+                     datasets, periods, declared, provider_modulates, fit_side, fixed_global, transport, opt, rm_cfg,
+                     ProviderRunner, uses_new_fields, record_missing=False, break_toys_cfg=None) -> dict:
     warnings = []
     labels = set()
     for ds in datasets:
         labels.update(ds.labels)
     with ProviderRunner(registry, cache_dir=cache_dir, allow_outside=allow_outside, session="serve") as runner:
-        decomposable = bool(entry.declaration.get("decomposable"))
+        decomposable = bool(entry.declaration.get("decomposable")) and fit_side is None
         ev = Evaluator(runner, entry.provider_id, entry.version, datasets, fixed_global, max_evaluations,
                        decomposable=decomposable, transport=transport,
-                       per_point=_per_point_requests(cfg, datasets, decomposable))
+                       per_point=_per_point_requests(cfg, datasets, decomposable), fit_side=fit_side,
+                       record=record_missing)
         model = Model(cfg, datasets, ev, domain)
+        model.restore_rigidity_remainder(base)
         modulation = None
-        if provider_modulates:
+        if periods:
             stated_phi = set(model.params) | set(fixed_global)
             for f in cfg.get("families") or []:
                 stated_phi |= set((f or {}).get("fixed") or {}) if isinstance(f, dict) else set()
-            unstated = [f"phi_{p}_gv" for p in periods if f"phi_{p}_gv" not in stated_phi]
+            wanted = sorted(fit_side.names()) if fit_side is not None else [f"phi_{p}_gv" for p in periods]
+            unstated = [n for n in wanted if n not in stated_phi]
             if unstated:
-                raise FitInputError(f"datasets with periods need {unstated} fitted or fixed (the provider modulates; "
-                                    "nothing is left at a default)")
+                raise FitInputError(f"datasets with periods need {unstated} fitted or fixed (modulated "
+                                    f"{'by the provider' if provider_modulates else 'fit-side'}; nothing is left at a "
+                                    "default)")
+        if fit_side is not None:
+            modulation = {"by": "fit", "model": fit_side.model, "provider": entry.provider_id,
+                          "implementation": "propagation_fit.py FitSideModulation: the modulation model tool contract "
+                                            f"({MODULATION_CONTRACT}, model {fit_side.model}) per isotope, its command "
+                                            "line as a subprocess",
+                          "parameters": dict(fit_side.parameters),
+                          "bounds_gv": {n: [domain[n]["min"], domain[n]["max"]] for n in sorted(fit_side.names())},
+                          "note": "the provider is asked for its unmodulated isotopic LIS (want isotopic-lis) without "
+                                  "any modulation parameter; the fit modulates each isotope with its Z and A, then "
+                                  "integrates over the bins, sums the isotopes and forms ratios (P17); a ratio is "
+                                  "never modulated"}
+            if fit_side.model == "cholis2016-per-period":
+                modulation["parameter_meaning"] = {
+                    "phi_<period>_gv": "the drift-free part phi0 |B| / 4 nT of Cholis et al. Eq. (12), shared by both "
+                                       "charge signs; not the force-field potential of every species (compare across "
+                                       "models with care, P25)",
+                    "cholis_drift_<period>_<s>_gv": "phi1 (|B| / 4 nT) (alpha / (pi/2))^4 for the drifting sign s "
+                                                    "(qA < 0) of the period"}
+            if fit_side.model != FORCE_FIELD_MODEL:
+                modulation.update(charge_dependent=fit_side.charge_dependent,
+                                  heliosphere={k: dict(v) for k, v in sorted(fit_side.inputs.items())},
+                                  charge_sign={k: v for k, v in sorted(fit_side.signs.items())})
+        elif provider_modulates:
             modulation = {"by": "provider", "provider": entry.provider_id, "model": (declared or {}).get("model"),
                           "implementation": (declared or {}).get("implementation"),
                           "parameters": {ds.name: f"phi_{ds.period}_gv" for ds in datasets if ds.period},
                           "note": "the provider applies the force field to each isotope in its own run before forming "
                                   "ratios (P4); each request carries only the phi of its datasets' periods"}
-        if model.nuisances and not decomposable:
+        if model.channel_nuisances() and fit_side is not None:
+            raise FitRefused("not-decomposable", f"fit-side modulation gives one modulated prediction per dataset, no "
+                             "channel components, so the multipliers "
+                             f"{[n['name'] for n in model.channel_nuisances()]} cannot act on it "
+                             "(a modulated ratio is not linear in the LIS components)")
+        if model.channel_nuisances() and not decomposable:
             raise FitRefused("not-decomposable", f"provider {entry.provider_id} declares decomposable: false, so its "
                              "predictions have no channel components for the multipliers "
-                             f"{[n['name'] for n in model.nuisances]}; a cross-section change needs a provider "
-                             "parameter or a separate run (a model alternative, R8)")
+                             f"{[n['name'] for n in model.channel_nuisances()]}; "
+                             "a cross-section change needs a provider parameter or a separate run "
+                             "(a model alternative, R8)")
         bad = sorted(set(model.params) - set(domain))
         if bad:
             raise FitRefused("unknown-parameter", f"parameters {bad} are not in the domain of provider "
@@ -2311,14 +4423,23 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
                                  f"[{domain[n]['min']:.6g}, {domain[n]['max']:.6g}]; the fit starts only inside it")
         start_fixed = dict(f0.get("fixed") or {})
         ev.components({**start_fixed, **start_vals})
-        _refuse_double_modulation(datasets, ev.first_predictions, provider_modulates, entry.provider_id)
+        start_missing = bool(ev.missing)   # record mode, start not cached: gate at a later, complete pass
+        if fit_side is None and not start_missing:   # fit-side: each provider result was checked as it arrived
+            _refuse_double_modulation(datasets, ev.first_predictions, provider_modulates, entry.provider_id)
         model.bind_channels(ev.channels)
         point_keys = ev.point({**start_fixed, **start_vals})
         run_ids = cfg.get("run_record_keys") or []
         if not isinstance(run_ids, list) or not all(isinstance(k, str) for k in run_ids):
             raise FitInputError("run_record_keys must be a list of parameter_point keys")
-        gates = [_gate(ds, *ev.first_predictions[ds.name], cfg.get("gate_plan") or {}, entry, point_keys, run_ids)
-                 for ds in datasets]
+        gates = [] if start_missing else [
+            _gate(ds, *ev.first_predictions[ds.name], cfg.get("gate_plan") or {}, entry, point_keys, run_ids,
+                  uses_new_fields(entry.declaration))
+            for ds in datasets]
+        if break_toys_cfg is not None:   # N2-2: the break-presence toys at a stated null point, no fit
+            fam = _family(families, break_toys_cfg.get("family", families[0]["name"]), "break-toys")
+            bt = break_toys(model, fam, fixed_global, break_toys_cfg)
+            return {"label": LABEL, "status": "ok", "provider": {"id": entry.provider_id, "version": entry.version},
+                    "gate": gates, "break_toys": bt, "warnings": warnings}
         fits = []
         for fam in families:
             fits.append(fit_family(model, fam, opt, fixed_global))
@@ -2335,7 +4456,9 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
                                                "component": entry.component, "user_supplied": entry.user_supplied,
                                                "decomposable": decomposable, "transport": transport},
                   "datasets": [{"name": ds.name, "observable": ds.observable, "axis": ds.axis, "bins": len(ds.y),
-                                "bin_semantics": ds.bin_semantics, "covariance": ds.cov_info} for ds in datasets],
+                                "bin_semantics": ds.bin_semantics, "covariance": ds.cov_info,
+                                **({"charge_sign": ds.charge_sign} if ds.charge_sign is not None else {})}
+                               for ds in datasets],
                   "gate": gates, "channels": ev.channels, "families_not_expressible": not_expressible,
                   "modulation": modulation,
                   "fits": fits, "warnings": warnings,
@@ -2416,6 +4539,11 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
             if result["posterior"]["status"] != "ok":
                 labels.add("unvalidated")
         labels.update(ev.labels)
+        if fit_side is not None:
+            best_points = [(f["family"], ev.point(model.values(f["_internal"]["names"], f["_internal"]["scales"],
+                                                               f["_internal"]["t_hat"], f["_internal"]["fixed"])))
+                           for f in result.get("fits") or [] if isinstance(f, dict) and "_internal" in f]
+            modulation.update(fit_side.record(best_points))
         result["provider_evaluations"] = dict(runner.stats, points_sent=ev.points_sent,
                                               max_evaluations=max_evaluations,
                                               **evaluation_records(ev.records, cfg.get("computational_runs"), base))
@@ -2550,6 +4678,487 @@ def _jsonable(x):
     return x
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Shared spline LIS with fit-side force-field modulation (cr-flux-fits N1, rule P16; subcommand spline-lis)
+# ---------------------------------------------------------------------------------------------------------------
+SPLINE_LIS_KEYS = {"lis", "datasets", "modulation", "fixed", "optimizer", "closure", "status"}
+SPLINE_AXES = {"rigidity": "GV", "kinetic_energy": "GeV", "kinetic_energy_per_nucleon": "GeV/n"}
+SPLINE_UNIT_TO_GEV = {"GV": 1.0, "GeV": 1.0, "GeV/n": 1.0, "MeV": 1e-3, "MeV/n": 1e-3}
+SPLINE_GAUSS_LEGENDRE_NODES = 8          # Gauss-Legendre nodes per bin, in ln R
+SPLINE_CORRELATIONS = ("uncorrelated", "fully-correlated")
+SPLINE_NAME = re.compile(r"^[a-z][a-z0-9]*$")
+# a record species that is one nuclide (or one particle); any other name (hydrogen, helium, carbon, ...) is an element,
+# whose isotopes a single-nuclide LIS does not separate: such a fit carries SINGLE_NUCLIDE_LABEL (N1 review F3)
+SPLINE_SINGLE_NUCLIDE_SPECIES = re.compile(r"^(proton|antiproton|electron|positron|\d+[A-Z][a-z]?|[a-z]+-\d+)$")
+SINGLE_NUCLIDE_LABEL = "single-nuclide-approximation"
+
+
+def _flux_unit_ok(unit: str, var_unit: str) -> bool:
+    """A differential-flux unit per m^2 s sr per unit of the axis: 'm^-2 sr^-1 s^-1 GV^-1' or '... (MeV/n)^-1'."""
+    parts = unit.replace("(", "").replace(")", "").split()
+    want = {"m^-2", "s^-1", "sr^-1", f"{var_unit}^-1"}
+    return len(parts) == 4 and set(parts) == want
+
+
+class SplineLIS:
+    """ln J_LIS(R) (flux per GV) as a natural cubic spline in ln R through the knots; never extrapolated."""
+
+    def __init__(self, species: str, z: int, a: int, knots_gv):
+        from core.constants.physical import nuclear_mass_gev
+        if not SPLINE_NAME.match(species):
+            raise FitInputError(f"lis species {species!r} must be lower-case letters and digits (lis_<s>_knot_<k>)")
+        ks = [_num(k, f"lis.species.{species}.knots_gv") for k in knots_gv or []]
+        if len(ks) < 4 or any(k <= 0 for k in ks) or any(b <= a_ for a_, b in zip(ks, ks[1:])):
+            raise FitInputError(f"lis.species.{species}.knots_gv needs at least 4 increasing positive rigidities")
+        self.species, self.z, self.a = species, int(z), int(a)
+        if self.z < 1 or self.a < 1:
+            raise FitInputError(f"lis.species.{species}: z and a must be positive integers")
+        self.mass = nuclear_mass_gev(self.z, self.a)
+        self.x = np.log(np.array(ks))
+        self.names = [f"lis_{species}_knot_{k}" for k in range(len(ks))]
+
+    def spline(self, y):
+        from scipy.interpolate import CubicSpline
+        return CubicSpline(self.x, np.asarray(y, dtype=float), bc_type="natural")
+
+    def ln_flux(self, y, ln_r, spline=None):
+        lo, hi = self.x[0], self.x[-1]
+        if np.min(ln_r) < lo - 1e-12 or np.max(ln_r) > hi + 1e-12:
+            raise FitRefused("lis-range", f"species {self.species}: the LIS is needed at R = "
+                             f"[{math.exp(np.min(ln_r)):.6g}, {math.exp(np.max(ln_r)):.6g}] GV, outside its knots "
+                             f"[{math.exp(lo):.6g}, {math.exp(hi):.6g}] GV (never extrapolated)")
+        return (spline or self.spline(y))(ln_r)
+
+    # kinematics of the nucleus (Z, A, bare-nucleus mass m): E total kinetic energy (GeV), p = sqrt(E (E + 2m)),
+    # R = p / Z (GV); the same relations as core/kinematics/relativistic.py (checked in the tests)
+    def rigidity_from_kinetic_energy(self, ek):
+        return np.sqrt(ek * (ek + 2.0 * self.mass)) / self.z
+
+    def kinetic_energy_from_rigidity(self, r):
+        p = r * self.z
+        return np.sqrt(p * p + self.mass ** 2) - self.mass
+
+    def kinetic_energy_from_axis(self, x, axis):
+        if axis == "rigidity":
+            return self.kinetic_energy_from_rigidity(x)
+        return x * (self.a if axis == "kinetic_energy_per_nucleon" else 1.0)
+
+    def toa_flux_r(self, y, r, phi, spline=None):
+        """Force field (Gleeson & Axford 1968, as skills/hep-measurement/scripts/solar_modulation_force_field.py):
+        E' = E + Z phi, J_TOA,E(E) = E (E + 2m) / (E' (E' + 2m)) J_LIS,E(E'); per GV, J_R = J_E Z beta, so
+        J_TOA,R(R) = E (E + 2m) / (E' (E' + 2m)) (beta / beta') J_LIS,R(R'). phi = 0 returns the LIS."""
+        if phi == 0.0:
+            return np.exp(self.ln_flux(y, np.log(r), spline))
+        ek = self.kinetic_energy_from_rigidity(r)
+        ek2 = ek + self.z * phi
+        r2 = self.rigidity_from_kinetic_energy(ek2)
+        beta = np.sqrt(ek * (ek + 2 * self.mass)) / (ek + self.mass)
+        beta2 = np.sqrt(ek2 * (ek2 + 2 * self.mass)) / (ek2 + self.mass)
+        jac = ek * (ek + 2 * self.mass) / (ek2 * (ek2 + 2 * self.mass))
+        return jac * beta / beta2 * np.exp(self.ln_flux(y, np.log(r2), spline))
+
+
+class SplineDataset:
+    """One binned payload: bin edges and values in the record's units, the covariance assembled from its components
+    with the correlation each is given in the configuration (never assumed), and the fixed integration nodes."""
+
+    def __init__(self, entry: dict, base: Path, lis: dict, status_synthetic: bool):
+        from core.provider.periods import period_label_problem
+        entry = _keys(entry, ["name", "measurement", "payload_path", "species", "period", "unmodulated", "covariance",
+                              "range"], "datasets[]")
+        self.name = entry.get("name")
+        if not isinstance(self.name, str) or not self.name:
+            raise FitInputError("datasets[].name is required")
+        doc = _load(entry.get("measurement"), base, f"datasets[{self.name}].measurement")
+        ext = doc.get("extension") or {}
+        payload = ext
+        for k in entry.get("payload_path") or ["data"]:
+            try:
+                payload = payload[k]
+            except (KeyError, IndexError, TypeError):
+                raise FitInputError(f"datasets[{self.name}].payload_path {entry.get('payload_path')} not in the record")
+        obs = ext.get("observable") or {}
+        if obs.get("bin_semantics") != "bin-averaged" or obs.get("quantity") != "differential-flux":
+            raise FitRefused("bin-semantics", f"dataset {self.name}: spline-lis fits bin-averaged differential fluxes")
+        var = (obs.get("variables") or [{}])[0]
+        self.axis, unit = var.get("name"), var.get("unit")
+        if self.axis not in SPLINE_AXES or unit not in SPLINE_UNIT_TO_GEV:
+            raise FitInputError(f"dataset {self.name}: axis {self.axis!r} in {unit!r} is not supported "
+                                f"(axes {sorted(SPLINE_AXES)}, units {sorted(SPLINE_UNIT_TO_GEV)})")
+        if not _flux_unit_ok(payload.get("unit", ""), unit):
+            raise FitInputError(f"dataset {self.name}: flux unit {payload.get('unit')!r} is not m^-2 s^-1 sr^-1 {unit}^-1")
+        self.unit_factor = SPLINE_UNIT_TO_GEV[unit]
+        edges = [_num(e, f"{self.name}.edges") for e in payload.get("edges") or []]
+        values = [_num(v, f"{self.name}.values") for v in payload.get("values") or []]
+        if len(edges) != len(values) + 1 or not values:
+            raise FitInputError(f"dataset {self.name}: edges and values do not match")
+        comps = payload.get("uncertainties") or []
+        corr = entry.get("covariance")
+        if not isinstance(corr, dict) or set(corr) != {u.get("name") for u in comps}:
+            raise FitIncomplete(f"dataset {self.name}: covariance must give the correlation of every uncertainty "
+                                f"component {[u.get('name') for u in comps]} (none is assumed)", [self.name])
+        rng = entry.get("range")
+        keep = np.ones(len(values), dtype=bool)
+        if rng is not None:
+            lo, hi = (_num(v, f"{self.name}.range") for v in rng)
+            keep = np.array([lo <= a and b <= hi for a, b in zip(edges, edges[1:])])
+        idx = np.flatnonzero(keep)
+        if idx.size == 0:
+            raise FitInputError(f"dataset {self.name}: no bin inside range")
+        self.lo = np.array(edges[:-1])[idx]
+        self.hi = np.array(edges[1:])[idx]
+        self.y = np.array(values)[idx]
+        self.components = []
+        for u in comps:
+            c = corr[u["name"]]
+            if c not in SPLINE_CORRELATIONS:
+                raise FitInputError(f"dataset {self.name}: correlation of {u['name']} must be one of {SPLINE_CORRELATIONS}")
+            s = np.array([_num(v, f"{self.name}.{u['name']}") for v in u.get("values") or []])
+            if s.size != len(values):
+                raise FitInputError(f"dataset {self.name}: component {u['name']} has the wrong length")
+            self.components.append((u["name"], c, s[idx]))
+        self.species = entry.get("species")
+        if self.species not in lis:
+            raise FitInputError(f"dataset {self.name}: species {self.species!r} has no LIS")
+        self.unmodulated = entry.get("unmodulated") is True
+        self.period = entry.get("period")
+        if self.unmodulated == (self.period is not None):
+            raise FitInputError(f"dataset {self.name}: give exactly one of period (modulated) or unmodulated: true")
+        if self.period is not None:
+            why = period_label_problem(self.period, synthetic=status_synthetic)
+            if why:
+                raise FitRefused("invalid-period", f"dataset {self.name}: {why}")
+        self.labels = list(doc.get("status") or [])
+        names = [sp.get("name") for sp in obs.get("species") or [] if isinstance(sp, dict)]
+        self.element = [n for n in names if not (isinstance(n, str) and SPLINE_SINGLE_NUCLIDE_SPECIES.match(n))]
+        sp = lis[self.species]
+        a_gev, b_gev = self.lo * self.unit_factor, self.hi * self.unit_factor
+        ra, rb = (sp.rigidity_from_kinetic_energy(sp.kinetic_energy_from_axis(v, self.axis)) if self.axis != "rigidity" else v
+                  for v in (a_gev, b_gev))
+        t, w = np.polynomial.legendre.leggauss(SPLINE_GAUSS_LEGENDRE_NODES)
+        la, lb = np.log(ra), np.log(rb)
+        half = 0.5 * (lb - la)
+        self.nodes_r = np.exp(0.5 * (la + lb)[:, None] + half[:, None] * t[None, :])
+        self.weights = half[:, None] * w[None, :] * self.nodes_r     # dR = R d(ln R)
+        self.width_gev = b_gev - a_gev
+
+    def relative_components(self):
+        return [(n, c, s / self.y) for n, c, s in self.components]
+
+    def covariance(self, mu=None):
+        """Sum of the components (absolute, or relative times mu for synthetic data scaled to the truth)."""
+        ref = self.y if mu is None else mu
+        cov = np.zeros((self.y.size, self.y.size))
+        for _, c, s in self.components:
+            v = s / self.y * ref
+            cov += np.diag(v * v) if c == "uncorrelated" else np.outer(v, v)
+        return cov
+
+    def predict(self, sp: SplineLIS, y_knots, phi: float, spline=None):
+        flux = sp.toa_flux_r(y_knots, self.nodes_r.ravel(), phi, spline).reshape(self.nodes_r.shape)
+        return (flux * self.weights).sum(axis=1) / self.width_gev * self.unit_factor
+
+
+class SplineModel:
+    def __init__(self, cfg: dict, base: Path):
+        cfg = _keys(cfg, sorted(SPLINE_LIS_KEYS), "spline-lis configuration")
+        lis_cfg = (cfg.get("lis") or {})
+        if lis_cfg.get("form") != "spline":
+            raise FitInputError('lis.form must be "spline" (the provider-propagated LIS needs Gate F; not here)')
+        self.lis = {s: SplineLIS(s, d.get("z"), d.get("a"), d.get("knots_gv"))
+                    for s, d in (lis_cfg.get("species") or {}).items()}
+        if not self.lis:
+            raise FitInputError("lis.species is empty")
+        self.status = cfg.get("status")
+        synthetic = self.status == "synthetic"
+        self.datasets = [SplineDataset(e, base, self.lis, synthetic) for e in cfg.get("datasets") or []]
+        if not self.datasets:
+            raise FitInputError("datasets is empty")
+        if len({d.name for d in self.datasets}) != len(self.datasets):
+            raise FitInputError("dataset names must be distinct")
+        periods = sorted({d.period for d in self.datasets if d.period is not None})
+        bounds = ((cfg.get("modulation") or {}).get("bounds") or {})
+        self.names = [n for s in self.lis.values() for n in s.names] + [f"phi_{p}_gv" for p in periods]
+        self.bounds = {}
+        for p in periods:
+            b = bounds.get(f"phi_{p}_gv")
+            if not isinstance(b, list) or len(b) != 2:
+                raise FitInputError(f"modulation.bounds.phi_{p}_gv = [min, max] in GV is required (the card gives none)")
+            lo, hi = (_num(v, f"phi_{p}_gv bound") for v in b)
+            if not 0 <= lo < hi:
+                raise FitInputError(f"modulation.bounds.phi_{p}_gv must satisfy 0 <= min < max")
+            self.bounds[f"phi_{p}_gv"] = (lo, hi)
+        fixed = cfg.get("fixed") or {}
+        unknown = set(fixed) - set(self.names)
+        if unknown:
+            raise FitInputError(f"fixed names unknown parameters {sorted(unknown)}")
+        self.fixed = {k: _num(v, f"fixed.{k}") for k, v in fixed.items()}
+        self.free = [n for n in self.names if n not in self.fixed]
+        self.y_obs = np.concatenate([d.y for d in self.datasets])
+        self.labels = sorted({lab for d in self.datasets for lab in d.labels} | ({"synthetic"} if synthetic else set())
+                             | ({SINGLE_NUCLIDE_LABEL} if any(d.element for d in self.datasets) else set()))
+        self.approximations = [{"label": SINGLE_NUCLIDE_LABEL, "dataset": d.name, "record_species": d.element,
+                                "modelled_as": f"Z = {self.lis[d.species].z}, A = {self.lis[d.species].a}"}
+                               for d in self.datasets if d.element]
+
+    def full(self, theta_free) -> dict:
+        p = dict(self.fixed)
+        p.update(zip(self.free, (float(v) for v in theta_free)))
+        return p
+
+    def predict(self, params: dict):
+        knots = {s: [params[n] for n in sp.names] for s, sp in self.lis.items()}
+        splines = {s: sp.spline(knots[s]) for s, sp in self.lis.items()}   # one spline per species and evaluation
+        out = []
+        for d in self.datasets:
+            phi = 0.0 if d.unmodulated else params[f"phi_{d.period}_gv"]
+            out.append(d.predict(self.lis[d.species], knots[d.species], phi, splines[d.species]))
+        return np.concatenate(out)
+
+    def covariance(self, mu=None):
+        blocks, i = [], 0
+        for d in self.datasets:
+            blocks.append(d.covariance(None if mu is None else mu[i:i + d.y.size]))
+            i += d.y.size
+        from scipy.linalg import block_diag
+        return block_diag(*blocks)
+
+    def free_bounds(self):
+        lo = [self.bounds.get(n, (-np.inf, np.inf))[0] for n in self.free]
+        hi = [self.bounds.get(n, (-np.inf, np.inf))[1] for n in self.free]
+        return np.array(lo), np.array(hi)
+
+
+def spline_fit(model: SplineModel, y, chol, start: dict, opt: dict) -> dict:
+    """Least squares of the whitened residuals L^-1 (y - mu); converged when least_squares succeeds and the EDM of
+    -ln L (0.5 g^T H^-1 g, g = J^T r, H = J^T J) is at most EDM_TOL_BASE; parameter covariance (J^T J)^-1."""
+    from scipy.linalg import solve_triangular
+    lo, hi = model.free_bounds()
+    x0 = np.clip(np.array([start[n] for n in model.free], dtype=float), lo, hi)
+
+    def res(theta):
+        return solve_triangular(chol, y - model.predict(model.full(theta)), lower=True)
+
+    try:
+        sol = optimize.least_squares(res, x0, bounds=(lo, hi), method="trf", jac="2-point", x_scale="jac",
+                                     ftol=1e-12, xtol=1e-12, gtol=1e-12,
+                                     max_nfev=int(opt.get("max_evaluations", 4000)))
+    except FitRefused as exc:
+        return {"converged": False, "reason": exc.reason, "detail": exc.detail}
+    J, r = sol.jac, sol.fun
+    H = J.T @ J
+    g = J.T @ r
+    try:
+        Hinv = np.linalg.inv(H)
+        edm = float(0.5 * g @ Hinv @ g)
+    except np.linalg.LinAlgError:
+        return {"converged": False, "reason": "singular-fisher", "x": sol.x.tolist()}
+    sig = np.sqrt(np.clip(np.diag(Hinv), 0, None))
+    at_bound = [n for n, v, a, b in zip(model.free, sol.x, lo, hi) if np.isclose(v, a) or np.isclose(v, b)]
+    ok = bool(sol.status > 0 and edm <= EDM_TOL_BASE and not at_bound)
+    corr = Hinv / np.outer(sig, sig) if np.all(sig > 0) else None
+    return {"converged": ok, "reason": None if ok else ("at-bound" if at_bound else "not-converged"),
+            "x": sol.x.tolist(), "sigma": sig.tolist(), "chi2": float(r @ r), "edm": edm, "nfev": int(sol.nfev),
+            "at_bound": at_bound, "correlation": None if corr is None else corr.tolist()}
+
+
+def run_spline_lis(cfg: dict, base: Path) -> dict:
+    """The spline-lis subcommand: one fit of the datasets, or with closure a synthetic toy study (known LIS knots and
+    phi series -> toys drawn from the stated covariance -> fit -> estimates and pulls per toy)."""
+    from core.stats.toy_ensemble import toy_seed
+    if isinstance(cfg, dict) and (cfg.get("closure") is not None) != (cfg.get("status") == "synthetic"):
+        raise FitInputError('a closure study needs "status": "synthetic", and status synthetic needs a closure block')
+    model = SplineModel(cfg, base)
+    opt = cfg.get("optimizer") or {}
+    out = {"tool": "propagation_fit.py spline-lis", "label": LABEL, "parameters": model.free, "fixed": model.fixed,
+           "datasets": [{"name": d.name, "species": d.species, "period": d.period, "unmodulated": d.unmodulated,
+                         "bins": int(d.y.size), "correlations": {n: c for n, c, _ in d.components},
+                         "element_species": d.element}
+                        for d in model.datasets],
+           "lis": {s: {"z": sp.z, "a": sp.a, "mass_gev": sp.mass, "knots_gv": np.exp(sp.x).tolist()}
+                   for s, sp in model.lis.items()},
+           "modulation": {"model": "force-field", "path": "fit-side, in process",
+                          "convention": "E' = E + Z phi on the total kinetic energy (solar_modulation_force_field.py)"}}
+    closure = cfg.get("closure")
+    if closure is None:
+        if model.status == "synthetic":
+            raise FitInputError("status synthetic needs a closure block")
+        start = {n: _num(v, f"start {n}") for n, v in (opt.get("start") or {}).items()}
+        missing = [n for n in model.free if n not in start]
+        if missing:
+            raise FitInputError(f"optimizer.start must give every free parameter; missing {missing}")
+        chol = np.linalg.cholesky(model.covariance())
+        fit = spline_fit(model, model.y_obs, chol, start, opt)
+        out.update({"status": "ok" if fit["converged"] else "failed", "fit": fit, "labels": model.labels,
+                    "approximations": model.approximations})
+        return out
+    closure = _keys(closure, ["truth", "n", "seed", "first"], "closure")
+    if model.status != "synthetic":
+        raise FitInputError('a closure study needs "status": "synthetic"')
+    truth = {n: _num(v, f"closure.truth.{n}") for n, v in (closure.get("truth") or {}).items()}
+    if set(truth) != set(model.names):
+        raise FitInputError(f"closure.truth must give every parameter {model.names}")
+    for n, v in model.fixed.items():
+        if v != truth[n]:
+            raise FitInputError(f"fixed {n} differs from its truth: the closure fixes at the truth")
+    n = _int(closure.get("n"), "closure.n", 1, 100000)
+    first = _int(closure.get("first", 0), "closure.first", 0, 10 ** 9)
+    seed = _int(closure.get("seed"), "closure.seed", 0, 2 ** 31 - 1)
+    mu = model.predict(truth)
+    cov = model.covariance(mu)
+    chol = np.linalg.cholesky(cov)
+    asimov = spline_fit(model, mu, chol, truth, opt)
+    rows = []
+    for i in range(first, first + n):
+        s = toy_seed(seed, i)
+        y = mu + chol @ np.random.default_rng(s).standard_normal(mu.size)
+        fit = spline_fit(model, y, chol, truth, opt)
+        row = {"index": i, "seed": s, "converged": fit["converged"], "reason": fit.get("reason")}
+        if "sigma" in fit:
+            row.update({"x": fit["x"], "sigma": fit["sigma"], "chi2": fit["chi2"], "edm": fit["edm"],
+                        "nfev": fit["nfev"]})
+        rows.append(row)
+    out.update({"status": "ok", "labels": model.labels, "approximations": model.approximations,
+                "closure": {"truth": truth, "n": n, "first": first, "seed": seed, "n_bins": int(mu.size),
+                            "asimov": {k: asimov.get(k) for k in ("converged", "x", "sigma", "chi2", "edm",
+                                                                    "correlation")},
+                            "toys": rows}})
+    return out
+
+
+def _main_spline_lis(args) -> int:
+    path = Path(args.input)
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"status": "rejected", "error": f"cannot read {path}: {exc}"}))
+        return 2
+    try:
+        result = run_spline_lis(cfg, path.resolve().parent)
+    except FitInputError as exc:
+        print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))
+        return 2
+    except FitIncomplete as exc:
+        print(json.dumps({"status": "incomplete", "error": str(exc), "missing": exc.missing, "label": LABEL}))
+        return 3
+    except FitRefused as exc:
+        print(json.dumps({"status": "failed", "reason": exc.reason, "detail": exc.detail, "label": LABEL}))
+        return 1
+    text = json.dumps(_jsonable(result), indent=1)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+    print(text)
+    return 0 if result["status"] == "ok" else 1
+
+
+# ---------------------------------------------------------------- cr-flux-fits P1 step 4: pbar/p, terms modulated apart
+FORCE_FIELD_TOOL = Path(__file__).resolve().parents[2] / "hep-measurement" / "scripts" / "solar_modulation_force_field.py"
+
+
+def _force_field_tool():
+    """The force-field tool contract's implementation (skills/hep-measurement/scripts/solar_modulation_force_field.py,
+    its function force_field), loaded once from its file."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("solar_modulation_force_field", FORCE_FIELD_TOOL)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _powerlaw_integral(xs, ys, a, b) -> float:
+    """int_a^b of the log-log interpolant of (xs, ys) (exact on each power-law segment; linear where a value is 0)."""
+    total = 0.0
+    for x0, x1, y0, y1 in zip(xs, xs[1:], ys, ys[1:]):
+        lo, hi = max(a, x0), min(b, x1)
+        if hi <= lo:
+            continue
+        if y0 <= 0 or y1 <= 0:
+            f = lambda x: y0 + (y1 - y0) * (x - x0) / (x1 - x0)  # noqa: E731
+            total += 0.5 * (f(lo) + f(hi)) * (hi - lo)
+            continue
+        k = math.log(y1 / y0) / math.log(x1 / x0)
+        c = y0 / x0 ** k
+        total += c * (math.log(hi / lo) if abs(k + 1.0) < 1e-12 else (hi ** (k + 1) - lo ** (k + 1)) / (k + 1))
+    if a < xs[0] - 1e-12 * xs[0] or b > xs[-1] * (1 + 1e-12):
+        raise FitRefused("isotopic-lis-range", f"bin [{a:g}, {b:g}] GeV/n outside the modulated table "
+                                                        f"[{xs[0]:g}, {xs[-1]:g}]")
+    return total
+
+
+def modulated_term(iso: dict, phi_gv: float, tool=None) -> tuple[list, list]:
+    """Top-of-atmosphere (E_k/n nodes, flux per E_k/n) of one isotope of an isotopic_lis block, force field with its
+    own |Z| and A (P17): the tool contract's force_field at every LIS node whose shifted energy stays in the table."""
+    tool = tool or _force_field_tool()
+    from core.constants.physical import nuclear_mass_gev
+    z, a = abs(int(iso["charge"])), int(iso["mass_number"])
+    mass = nuclear_mass_gev(z, a)
+    xs, ys = [float(x) for x in iso["ekn"]], [float(y) for y in iso["flux"]]
+    pts = [(x, y) for x, y in zip(xs, ys) if y > 0]
+
+    def lis(x):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            if x0 <= x <= x1:
+                return math.exp(math.log(y0) + math.log(x / x0) / math.log(x1 / x0) * math.log(y1 / y0))
+        raise ValueError(f"LIS evaluated at {x:g} GeV/n, outside the table")
+    shift = z * float(phi_gv) / a
+    nodes = [x for x in xs if pts[0][0] <= x + shift <= pts[-1][0]]
+    toa = [tool.force_field(x, "Ek_per_nucleon", mass, z, float(phi_gv), "modulate", lis=lis, mass_number=a)["flux_toa"]
+           for x in nodes]
+    return nodes, toa
+
+
+def _ekn_edges(edges, axis, iso):
+    if axis == "ekn":
+        return list(edges)
+    from core.constants.physical import nuclear_mass_gev
+    z, a = abs(int(iso["charge"])), int(iso["mass_number"])
+    m = nuclear_mass_gev(z, a)
+    return [(math.sqrt((r * z) ** 2 + m ** 2) - m) / a for r in edges]
+
+
+def pbar_over_p_fit_side(isotopic_lis: dict, edges, axis: str, epochs: list, weights_published: bool = True,
+                         numerator=("1H-bar",), denominator=("1H",), tool=None) -> dict:
+    """cr-flux-fits P1 step 4 (rules P17, P18): a top-of-atmosphere pbar/p as the ratio of the bin integrals of the
+    separately modulated differential fluxes of numerator and denominator. Each isotope of the provider's
+    isotopic_lis block (want isotopic-lis, never a provider-modulated table) is modulated fit-side by the force-field
+    tool contract with its own |Z| and A and with the potential of its own charge sign. epochs: [{"weight": w,
+    "phi_gv": {"pos": phi+, "neg": phi-}}, ...], one per polarity epoch the dataset's period spans; each term is the
+    weight-averaged flux sum_k w_k Phi_k (w normalised; the exposure weights H1 records). A multi-epoch period without
+    published weights is fitted as one era (a single epoch) and the result is flagged as an approximation
+    (weights_published false). Returns {"values", "numerator", "denominator", "approximation", "epochs"}."""
+    tool = tool or _force_field_tool()
+    if not epochs:
+        raise FitRefused("bad-config", "pbar/p fit-side: at least one epoch with phi_gv per charge sign")
+    wsum = sum(float(e.get("weight", 1.0)) for e in epochs)
+    if wsum <= 0:
+        raise FitRefused("bad-config", "pbar/p fit-side: epoch weights must sum to a positive value")
+    isotopes = isotopic_lis["isotopes"]
+
+    def term_integrals(names):
+        out = [0.0] * (len(edges) - 1)
+        for name in names:
+            iso = isotopes.get(name)
+            if iso is None:
+                raise FitRefused("isotopic-lis-missing", f"{name} not in the isotopic_lis block")
+            sign = "neg" if int(iso["charge"]) < 0 else "pos"
+            ek = _ekn_edges(edges, axis, iso)
+            for ep in epochs:
+                phi = float(ep["phi_gv"][sign])
+                xs, ys = modulated_term(iso, phi, tool)
+                w = float(ep.get("weight", 1.0)) / wsum
+                for i in range(len(edges) - 1):
+                    out[i] += w * _powerlaw_integral(xs, ys, ek[i], ek[i + 1])
+        return out
+    num, den = term_integrals(numerator), term_integrals(denominator)
+    if any(d <= 0 for d in den):
+        raise FitRefused("bad-config", "pbar/p fit-side: a denominator bin integral is 0")
+    approx = len(epochs) == 1 and not weights_published
+    return {"values": [n / d for n, d in zip(num, den)], "numerator": num, "denominator": den,
+            "approximation": ("one era for a period across polarity epochs without published exposure weights"
+                              if approx else None),
+            "epochs": [{"weight": float(e.get("weight", 1.0)) / wsum, "phi_gv": dict(e["phi_gv"])} for e in epochs]}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
@@ -2561,20 +5170,61 @@ def main(argv=None) -> int:
     f.add_argument("--max-evaluations", type=int, default=2000, help="cap on provider point evaluations (default 2000)")
     f.add_argument("--allow-outside-validated-range", action="store_true",
                    help="evaluate outside the provider domain; results labelled outside-validated-range")
+    f.add_argument("--modulation-cache", metavar="DIR",
+                   help="folder of the fit-side force-field tables kept across runs (escalation 69; results unchanged)")
+    f.add_argument("--record-missing", metavar="FILE",
+                   help="record mode (F1C): never call the provider; a stage that needs uncached points stops (exit 3, "
+                        "status incomplete-cache) and FILE receives their requests for a batch campaign")
+    bt = sub.add_parser("break-toys", help="N2-2 break-presence test with linear-Gaussian toys at a null point")
+    bt.add_argument("--input", required=True, help="break-toys configuration JSON (its 'fit' names the null fit "
+                                                   "configuration, relative to it)")
+    bt.add_argument("--provider-registry", required=True)
+    bt.add_argument("--cache-dir")
+    bt.add_argument("--out", help="write the result JSON to this file as well")
+    bt.add_argument("--max-evaluations", type=int, default=2000)
+    bt.add_argument("--modulation-cache", metavar="DIR")
+    bt.add_argument("--record-missing", metavar="FILE", help="record mode, as for fit (barriers break-templates, "
+                                                             "then break-jacobian)")
+    sp = sub.add_parser("spline-lis", help="shared spline LIS with fit-side force field, or its closure toys (N1)")
+    sp.add_argument("--input", required=True, help="spline-lis configuration JSON (see the module docstring)")
+    sp.add_argument("--out", help="write the result JSON to this file as well")
     args = ap.parse_args(argv)
     if np is None or optimize is None:
         print(json.dumps({"status": "rejected", "error": "propagation_fit.py needs NumPy and SciPy"}))
         return 2
+    if args.command == "spline-lis":
+        return _main_spline_lis(args)
     path = Path(args.input)
     try:
         cfg = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": f"cannot read {path}: {exc}"}))
         return 2
+    bt_cfg = None
+    if args.command == "break-toys":
+        bt_cfg = cfg
+        if not isinstance(bt_cfg, dict) or not isinstance(bt_cfg.get("fit"), str):
+            print(json.dumps({"status": "rejected", "error": "break-toys: 'fit' must name the null fit configuration"}))
+            return 2
+        path = (path.resolve().parent / bt_cfg["fit"])
+        try:
+            cfg = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(json.dumps({"status": "rejected", "error": f"cannot read {path}: {exc}"}))
+            return 2
     try:
         result = run(cfg, path.resolve().parent, args.provider_registry, cache_dir=args.cache_dir,
-                     max_evaluations=args.max_evaluations, allow_outside=args.allow_outside_validated_range,
-                     out_dir=Path(args.out) if args.out else None, cfg_ref=path.name)
+                     max_evaluations=args.max_evaluations,
+                     allow_outside=getattr(args, "allow_outside_validated_range", False),
+                     out_dir=Path(args.out) if args.out and bt_cfg is None else None, cfg_ref=path.name,
+                     record_missing=bool(args.record_missing), modulation_cache=args.modulation_cache,
+                     break_toys_cfg=bt_cfg)
+    except CacheIncomplete as exc:
+        Path(args.record_missing).write_text(json.dumps({"stage": exc.stage, "requests": exc.requests}, indent=1)
+                                             + "\n", encoding="utf-8")
+        print(json.dumps({"status": "incomplete-cache", "stage": exc.stage, "missing_points": len(exc.requests),
+                          "requests": args.record_missing, "label": LABEL}))
+        return 3
     except FitInputError as exc:
         print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))
         return 2
@@ -2584,6 +5234,8 @@ def main(argv=None) -> int:
     except FitRefused as exc:
         print(json.dumps({"status": "failed", "reason": exc.reason, "detail": exc.detail, "label": LABEL}))
         return 1
+    if bt_cfg is not None and args.out:
+        Path(args.out).write_text(json.dumps(_jsonable(result), indent=1) + "\n", encoding="utf-8")
     print(json.dumps(_jsonable(result), indent=1))
     return 0 if result["status"] == "ok" else 1
 

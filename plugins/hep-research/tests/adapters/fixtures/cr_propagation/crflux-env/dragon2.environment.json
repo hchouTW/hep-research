@@ -1,0 +1,69 @@
+{
+ "environment": {
+  "python": "3.13.18",
+  "implementation": "CPython",
+  "executable": "<VENV>/bin/python3.13",
+  "platform": "Linux-5.14.0-687.49.1.el9_8.x86_64-x86_64-with-glibc2.34",
+  "machine": "x86_64",
+  "system": {
+   "os": "Linux",
+   "arch": "x86_64",
+   "libc": "glibc 2.34",
+   "kernel": "5.14.0-687.49.1.el9_8.x86_64"
+  },
+  "origin": "system",
+  "variables": {
+   "ROOTSYS": "<SITE_SOFTWARE>/hpc/root/alma9/v6.40.02/"
+  },
+  "packages": {
+   "numpy": "2.4.6",
+   "scipy": "1.17.1"
+  },
+  "project": {
+   "path": "<DRAGON2_SRC>",
+   "commit": "cd588707fe03c76f19bda1b8092e136dcbe3fe90",
+   "dirty": false
+  }
+ },
+ "tools": [
+  {
+   "name": "python",
+   "version": "3.13.18"
+  },
+  {
+   "name": "numpy",
+   "version": "2.4.6"
+  },
+  {
+   "name": "scipy",
+   "version": "1.17.1"
+  }
+ ],
+ "input_manifest": [
+  {
+   "path": "<DRAGON2_PREFIX>/bin/DRAGON",
+   "sha256": "bd65de408c795d0f0fc0fd3c3dfeed8050fe3040fbcb70822d814f3a87f42680",
+   "size": 193800
+  },
+  {
+   "path": "<DRAGON2_PREFIX>/lib/libDRAGON.so.0.0.0",
+   "sha256": "b011d43b626ad37a159b6fce090887825f251ebedab4df353bc13a417e250c5a",
+   "size": 9680512
+  },
+  {
+   "path": "<DRAGON2_PREFIX>/lib/libTiXML.so.0.0.0",
+   "sha256": "c1a86ce61446ee2c433576cba73be21988ac03ed56df3eeaabb99ae95fb54095",
+   "size": 609896
+  },
+  {
+   "path": "<DEPS_PREFIX>/lib/libgsl.so.28.0.0",
+   "sha256": "88921e69dd88826241d959ea44d267b6be32485e963bb1f4695b2a45a728f63e",
+   "size": 11974992
+  },
+  {
+   "path": "<DEPS_PREFIX>/lib/libcfitsio.so.10.4.6.4",
+   "sha256": "7275467e319bdc5d6fc98b1de9185a3ad127015baf589a212e4899c76eb6d4e9",
+   "size": 5028472
+  }
+ ]
+}

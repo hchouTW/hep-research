@@ -1,0 +1,168 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "crflux-env-usine-v3.5-fb53006d-env-slurm",
+ "artifact_type": "computational-run",
+ "objective": "cr-flux-fits ENV (plan 0.4 step 2, D5): build USINE V3.5 (gitlab.com/dmaurin/USINE tag V3.5, tag object 7197ddc1, commit fb53006d) on the D2 cluster (NSTCCore, environment env-slurm) against the site ROOT 6.40.02 module, as Slurm job 7866876 through tools/crflux_job.py build usine",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-computing",
+  "created": "2026-11-22",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "unresolved_inputs": [],
+ "status": [
+  "unvalidated"
+ ],
+ "extension": {
+  "input_manifest": [
+   {
+    "path": "<TOOL_HOME>/bin/usine",
+    "sha256": "f34ac96289903917bb55da71245c04f020338c2b1e25bb4f4d2006562161f70f"
+   },
+   {
+    "path": "<TOOL_HOME>/bin/usine_pbar",
+    "sha256": "5c989d3ad632aa58d55a8de54698b2cbdc75893ea9394f9353a1ad4a7f5c2642"
+   },
+   {
+    "path": "<TOOL_HOME>/lib/libTUsine.so",
+    "sha256": "50477c20b4db26005447db32597506f8c3d835f581aac917440608ea37978754"
+   },
+   {
+    "path": "<TOOL_HOME>/lib/libfparser.so",
+    "sha256": "b34b5463a072c18803ce70f281547254f48f56846c0f50e857f525c07d820b88"
+   }
+  ],
+  "tools": [
+   {
+    "name": "USINE",
+    "version": "V3.5 (git tag V3.5, tag object 7197ddc10ce5a3ccb332b1832f6e3c3fff7dcd06, commit fb53006db41d1a640bf1b5af1a4b0f899ca59673); licence GPL-2.0",
+    "source": "https://gitlab.com/dmaurin/USINE.git"
+   },
+   {
+    "name": "fparser",
+    "version": "shipped in USINE FunctionParser/ (built as libfparser)"
+   },
+   {
+    "name": "GCC",
+    "version": "13.1.0 (site module gcc/13.1.0); USINE flags -std=c++0x -O0 -std=c++14, CMAKE_CXX_STANDARD 17"
+   },
+   {
+    "name": "ROOT",
+    "version": "6.40.02 (site module root/v6.40.02, built with GCC 11.5.0)"
+   },
+   {
+    "name": "cmake",
+    "version": "3.28.6 (site module cmake/3.28)"
+   },
+   {
+    "name": "Lmod",
+    "version": "8.7.55"
+   },
+   {
+    "name": "Slurm",
+    "version": "24.05.1"
+   },
+   {
+    "name": "python",
+    "version": "3.13.18"
+   },
+   {
+    "name": "numpy",
+    "version": "2.4.6"
+   },
+   {
+    "name": "scipy",
+    "version": "1.17.1"
+   }
+  ],
+  "commands": [
+   "git clone --depth 1 --branch V3.5 https://gitlab.com/dmaurin/USINE.git <TOOL_HOME>  # login node 2026-11-22T18:30:09Z; HEAD fb53006d, refs/tags/V3.5 = 7197ddc1 (type tag)",
+   "Slurm 7866876 (edr1-al9_short_serial, <NODE>, 1 CPU, 2000 MB): <RUN_WORKTREE>/plugins/hep-research/tools/crflux_job.py build usine --out {out}  # run worktree crflux-env-run4 at 49847eff7, site modules gcc/13.1.0 root/v6.40.02 cmake/3.28, MODULEPATH <SITE_MODULES>/general/almalinux9/modulefiles",
+   "<SITE_SOFTWARE>/compiler/cmake/x86-el9/3.28/bin/cmake ../ -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_STANDARD=17 -DCMAKE_C_COMPILER=<SITE_SOFTWARE>/compiler/gcc/13.1.0/x86_64-el9/bin/gcc -DCMAKE_CXX_COMPILER=<SITE_SOFTWARE>/compiler/gcc/13.1.0/x86_64-el9/bin/g++ -Wno-dev  # cwd <TOOL_HOME>/build, exit 0, 11.3 s",
+   "/usr/bin/make -j1  # cwd <TOOL_HOME>/build, exit 0, 92.0 s",
+   "ldd <TOOL_HOME>/bin/usine with the site modules: no unresolved library; links libTUsine, libfparser, libCore and the ROOT libraries of root-config --glibs; no libMathMore, no libFITSIO (out/env/records/usine.ldd.txt)",
+   "python3 skills/hep-computing/scripts/environment_manifest.py record --packages numpy,scipy --project <TOOL_HOME> --inputs <TOOL_HOME>/bin/usine <TOOL_HOME>/bin/usine_pbar <TOOL_HOME>/lib/libTUsine.so <TOOL_HOME>/lib/libfparser.so --out out/env/records/usine.environment.json  # login node, same site modules"
+  ],
+  "environment": {
+   "python": "3.13.18",
+   "implementation": "CPython",
+   "executable": "<VENV>/bin/python3.13",
+   "platform": "Linux-5.14.0-687.49.1.el9_8.x86_64-x86_64-with-glibc2.34",
+   "machine": "x86_64",
+   "system": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "libc": "glibc 2.34",
+    "kernel": "5.14.0-687.49.1.el9_8.x86_64"
+   },
+   "origin": "system",
+   "variables": {
+    "ROOTSYS": "<SITE_SOFTWARE>/hpc/root/alma9/v6.40.02/"
+   },
+   "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.17.1"
+   },
+   "project": {
+    "path": "<TOOL_HOME>",
+    "commit": "fb53006db41d1a640bf1b5af1a4b0f899ca59673",
+    "dirty": false
+   },
+   "label": "env-slurm",
+   "build_notes": "Built per USINE's README/doc/install.rst (out-of-source cmake in <TOOL_HOME>/build, make; products in <TOOL_HOME>/bin and <TOOL_HOME>/lib), no source change. Host adaptations as r3 (tests/adapters/fixtures/cr_propagation/env/usine-build.computational-run.json), none in the source tree: -DCMAKE_POLICY_VERSION_MINIMUM=3.5; ROOTSYS points to a root-config shim (<TOOL_HOME>/.crflux-build/usine-shim/bin/root-config, sha256 2e11b7ee2504500e454d872a140625ee36e6f8123441e4f04d95c7c5fd632468) that prints 6.40/02 for --version (FindROOT.cmake parses only X.YY/ZZ) and passes every other option to the module's root-config; -DCMAKE_CXX_STANDARD=17; ROOT_INCLUDE_PATH unset during the build; compilers given as absolute paths of the gcc/13.1.0 module. Batch shells do not run the login profile, so tools/crflux_job.py sets MODULEPATH from the site file. Earlier attempts: Slurm 7866746 (module load refused, MODULEPATH) and 7866817 (no cmake on the node: preflight), no step ran in either. ROOT's libMathMore and libFITSIO do not resolve on the nodes (no GSL, CFITSIO) but USINE does not link them.",
+   "modules": [
+    {
+     "name": "gcc/13.1.0",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/gcc/13.1.0",
+     "sha256": "6373b257d08bfafe1dfff9b02120a2d3becdd79c1aaa363993221ef1f42644a3"
+    },
+    {
+     "name": "root/v6.40.02",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/root/v6.40.02",
+     "sha256": "1a5b894d916147e5db0459a3ec81c37b5a80f213bdd7b703b04fb3b9abd98b97"
+    },
+    {
+     "name": "cmake/3.28",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/cmake/3.28",
+     "sha256": "36f0cfd3b2025341f0178171a9fe11e64f6b8c77191b5ad6f0c0c31f16305196"
+    }
+   ],
+   "slurm": {
+    "job_id": "7866876",
+    "node": "<NODE>",
+    "partition": "edr1-al9_short_serial",
+    "start": "2026-11-22T19:38:35Z",
+    "end": "2026-11-22T19:40:19Z"
+   }
+  },
+  "seeds": {
+   "note": "not applicable: a compilation"
+  },
+  "tolerances": {
+   "note": "not applicable: a compilation; the run checks are the post-build pilot and the live tests (B1-2 relative 1e-6)"
+  },
+  "resources": {
+   "build_wall_s": 103.3,
+   "parallel_jobs": 1,
+   "cpus": 1,
+   "memory_mb": 2000
+  },
+  "exit_status": 0,
+  "output_hashes": {
+   "bin/usine": "f34ac96289903917bb55da71245c04f020338c2b1e25bb4f4d2006562161f70f",
+   "bin/usine_pbar": "5c989d3ad632aa58d55a8de54698b2cbdc75893ea9394f9353a1ad4a7f5c2642",
+   "lib/libTUsine.so": "50477c20b4db26005447db32597506f8c3d835f581aac917440608ea37978754",
+   "lib/libfparser.so": "b34b5463a072c18803ce70f281547254f48f56846c0f50e857f525c07d820b88"
+  }
+ }
+}

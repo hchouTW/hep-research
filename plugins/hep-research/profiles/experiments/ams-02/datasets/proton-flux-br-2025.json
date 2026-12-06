@@ -1,0 +1,3867 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-proton-flux-br-2025",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Proton flux per Bartels rotation, May 2011-June 2022 (PRL 134, 051002, 2025)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S09",
+   "ams02:C238"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[T1, T2, H2] time-independent systematic part: not tabulated; derivable only as total minus time-dependent in quadrature (paper's statement), which H1 does not compute (stop rule)",
+  "[T1, P1] exposure per period: not published in this table",
+  "[H2, T1] bin-to-bin and cross-period correlations of every systematic component (P22, P23)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:proton-flux-br-2025",
+  "source_evidence_ids": [
+   "ams02:S09"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": {
+   "start": "2011-05",
+   "end": "2022-06",
+   "evidence": "139 Bartels rotations; claims C07, C120, C175-C180"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/periods/time-dependent-analysis.md",
+   "claims": [
+    "ams02:C120"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C238",
+   "source_url": "https://ams02.space/sites/default/files/publication/202402/p-table-BR.csv",
+   "accessed": "2026-11-22",
+   "sha256": "cc0fbab3f144a71e3627692a316bcc83226a1e69790f6f50199e45aebf0ee31b",
+   "file": "p-table-BR.csv",
+   "table": "proton per-Bartels-rotation tables (PRL 134, 051002 data page)",
+   "data_page": "https://ams02.space/publications/202402",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "Q7 per-rotation series (T1/T2): proton"
+  ],
+  "ams02:scale_uncertainty": {
+   "kind": "rigidity-scale",
+   "value": "below 0.5% of the flux up to 41.9 GV",
+   "unit": "relative flux error",
+   "form": "flux error from the absolute rigidity scale (residual misalignment, field map, temperature); the 1/R shift itself is not in C121",
+   "claim": "ams02:C121"
+  },
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "proton"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided",
+    "convention": "flux = counts / (exposure x bin width); exposure values are not published in this table"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 1.0,
+    "max": 41.9,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C120"
+  },
+  "ams02:periods": [
+   {
+    "period": "br2426",
+    "bartels_rotation": 2426,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [844.3, 482.0, 262.8, 162.2, 107.8, 70.61, 46.02, 26.86, 11.39, 4.306, 1.24],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.5, 0.3, 0.2, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.8, 0.8, 0.5, 0.4, 0.3, 0.17, 0.11, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [16.2, 5.8, 2.8, 1.7, 1.1, 0.75, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2427",
+    "bartels_rotation": 2427,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [775.8, 453.8, 250.1, 155.7, 104.1, 68.59, 44.9, 26.32, 11.25, 4.263, 1.234],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.5, 1.3, 0.8, 0.6, 0.4, 0.25, 0.16, 0.08, 0.03, 0.011, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.0, 5.6, 2.8, 1.7, 1.1, 0.75, 0.5, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2428",
+    "bartels_rotation": 2428,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [794.3, 469.5, 259.4, 161.7, 107.8, 70.93, 46.29, 27.04, 11.48, 4.332, 1.25],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [3.0, 1.3, 0.7, 0.5, 0.3, 0.21, 0.14, 0.07, 0.02, 0.009, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.4, 5.8, 2.8, 1.7, 1.2, 0.76, 0.5, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2429",
+    "bartels_rotation": 2429,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [793.0, 469.1, 260.0, 161.8, 108.1, 71.12, 46.47, 27.15, 11.52, 4.364, 1.257],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [3.3, 1.6, 0.9, 0.7, 0.4, 0.29, 0.19, 0.09, 0.03, 0.013, 0.003],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.4, 5.8, 2.9, 1.8, 1.2, 0.79, 0.52, 0.3, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2430",
+    "bartels_rotation": 2430,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [805.0, 474.0, 261.7, 162.9, 108.8, 71.47, 46.58, 27.22, 11.58, 4.373, 1.257],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [3.1, 1.4, 0.7, 0.5, 0.4, 0.23, 0.15, 0.07, 0.02, 0.01, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.6, 5.8, 2.9, 1.8, 1.2, 0.78, 0.51, 0.3, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2431",
+    "bartels_rotation": 2431,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [723.7, 441.0, 248.4, 156.0, 104.8, 69.28, 45.43, 26.68, 11.39, 4.325, 1.252],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.6, 1.1, 0.6, 0.4, 0.3, 0.18, 0.12, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [13.9, 5.4, 2.7, 1.7, 1.1, 0.74, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2432",
+    "bartels_rotation": 2432,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [776.9, 465.2, 258.3, 161.0, 107.7, 70.89, 46.27, 27.02, 11.5, 4.352, 1.253],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.9, 1.3, 0.7, 0.5, 0.3, 0.22, 0.14, 0.07, 0.02, 0.009, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.0, 5.7, 2.8, 1.7, 1.2, 0.77, 0.5, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2433",
+    "bartels_rotation": 2433,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [808.1, 484.5, 267.7, 165.8, 110.5, 72.44, 47.06, 27.46, 11.61, 4.379, 1.257],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.7, 1.1, 0.5, 0.4, 0.2, 0.16, 0.1, 0.05, 0.02, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.5, 5.9, 2.9, 1.8, 1.2, 0.77, 0.5, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2434",
+    "bartels_rotation": 2434,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [818.9, 487.5, 268.6, 166.3, 110.7, 72.65, 47.24, 27.54, 11.65, 4.378, 1.253],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.7, 1.1, 0.5, 0.3, 0.2, 0.14, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.7, 5.9, 2.9, 1.8, 1.2, 0.77, 0.5, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2435",
+    "bartels_rotation": 2435,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [787.4, 467.7, 259.0, 161.1, 107.4, 70.58, 46.04, 26.9, 11.43, 4.324, 1.245],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.6, 1.0, 0.5, 0.3, 0.2, 0.13, 0.09, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.2, 5.7, 2.8, 1.7, 1.1, 0.74, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2436",
+    "bartels_rotation": 2436,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [772.0, 460.3, 255.7, 159.1, 106.2, 69.98, 45.67, 26.77, 11.39, 4.318, 1.245],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.6, 1.0, 0.5, 0.3, 0.2, 0.14, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [14.9, 5.6, 2.8, 1.7, 1.1, 0.74, 0.48, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2437",
+    "bartels_rotation": 2437,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [630.4, 392.4, 225.9, 144.3, 98.03, 65.33, 43.15, 25.6, 11.06, 4.233, 1.235],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.1, 0.8, 0.4, 0.3, 0.2, 0.13, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [12.1, 4.8, 2.4, 1.5, 1.03, 0.69, 0.46, 0.27, 0.12, 0.049, 0.015]
+   },
+   {
+    "period": "br2438",
+    "bartels_rotation": 2438,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [709.3, 444.2, 252.9, 159.1, 107.0, 70.67, 46.22, 27.07, 11.5, 4.343, 1.25],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.5, 1.0, 0.6, 0.4, 0.3, 0.18, 0.12, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [13.6, 5.4, 2.7, 1.7, 1.1, 0.75, 0.5, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2439",
+    "bartels_rotation": 2439,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [745.0, 456.5, 257.5, 161.4, 108.3, 71.35, 46.48, 27.19, 11.52, 4.342, 1.25],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.6, 1.0, 0.5, 0.4, 0.2, 0.16, 0.11, 0.05, 0.02, 0.007, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [14.3, 5.5, 2.8, 1.7, 1.1, 0.76, 0.5, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2440",
+    "bartels_rotation": 2440,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [692.7, 429.9, 245.0, 154.7, 104.1, 68.94, 45.22, 26.59, 11.35, 4.296, 1.241],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.4, 0.9, 0.5, 0.3, 0.2, 0.15, 0.1, 0.05, 0.02, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [13.3, 5.2, 2.6, 1.6, 1.1, 0.73, 0.48, 0.29, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2441",
+    "bartels_rotation": 2441,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [674.1, 420.3, 240.2, 151.7, 102.4, 67.87, 44.54, 26.17, 11.21, 4.267, 1.236],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.7, 1.3, 0.7, 0.6, 0.4, 0.25, 0.16, 0.08, 0.03, 0.011, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [13.0, 5.2, 2.7, 1.7, 1.1, 0.74, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2442",
+    "bartels_rotation": 2442,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [569.9, 367.7, 216.4, 139.9, 95.78, 64.38, 42.75, 25.47, 11.03, 4.229, 1.23],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.17, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.9, 4.4, 2.3, 1.5, 1.0, 0.68, 0.45, 0.27, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2443",
+    "bartels_rotation": 2443,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [554.2, 370.1, 221.9, 144.4, 98.94, 66.49, 44.1, 26.15, 11.26, 4.297, 1.244],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.2, 1.0, 0.6, 0.5, 0.35, 0.23, 0.15, 0.07, 0.03, 0.011, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.6, 4.5, 2.4, 1.6, 1.07, 0.73, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2444",
+    "bartels_rotation": 2444,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [583.1, 391.0, 233.3, 150.5, 102.4, 68.47, 45.13, 26.61, 11.39, 4.313, 1.246],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.1, 0.9, 0.5, 0.4, 0.3, 0.18, 0.12, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [11.1, 4.7, 2.5, 1.6, 1.1, 0.73, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2445",
+    "bartels_rotation": 2445,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [554.4, 378.5, 227.5, 147.4, 100.7, 67.47, 44.61, 26.37, 11.32, 4.299, 1.24],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.3, 1.2, 0.8, 0.6, 0.4, 0.27, 0.18, 0.09, 0.03, 0.012, 0.003],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.7, 4.7, 2.5, 1.6, 1.1, 0.75, 0.5, 0.29, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2446",
+    "bartels_rotation": 2446,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [555.7, 381.5, 229.4, 148.7, 101.4, 67.77, 44.79, 26.47, 11.34, 4.303, 1.245],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.1, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.13, 0.08, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.6, 4.6, 2.5, 1.6, 1.1, 0.71, 0.47, 0.28, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2447",
+    "bartels_rotation": 2447,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [561.1, 390.2, 234.8, 151.7, 103.2, 68.85, 45.33, 26.71, 11.41, 4.321, 1.247],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.13, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.7, 4.7, 2.5, 1.6, 1.1, 0.72, 0.48, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2448",
+    "bartels_rotation": 2448,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [592.9, 406.8, 242.1, 155.6, 105.6, 70.23, 46.06, 27.07, 11.51, 4.343, 1.25],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.2, 0.8, 0.4, 0.3, 0.2, 0.14, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [11.3, 4.9, 2.6, 1.6, 1.1, 0.74, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2449",
+    "bartels_rotation": 2449,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [617.1, 418.8, 247.0, 157.7, 106.3, 70.47, 46.11, 27.01, 11.48, 4.33, 1.248],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.4, 0.8, 0.4, 0.3, 0.2, 0.13, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [11.8, 5.0, 2.7, 1.7, 1.1, 0.74, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2450",
+    "bartels_rotation": 2450,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [621.9, 415.6, 243.3, 154.8, 104.5, 69.32, 45.44, 26.7, 11.38, 4.31, 1.246],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.5, 0.8, 0.4, 0.3, 0.2, 0.13, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [11.9, 5.0, 2.6, 1.6, 1.1, 0.73, 0.48, 0.29, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2451",
+    "bartels_rotation": 2451,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [585.5, 396.6, 235.0, 150.6, 102.3, 68.19, 44.87, 26.48, 11.33, 4.3, 1.243],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.3, 0.7, 0.3, 0.2, 0.2, 0.11, 0.07, 0.03, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [11.2, 4.8, 2.5, 1.6, 1.1, 0.71, 0.47, 0.28, 0.12, 0.049, 0.015]
+   },
+   {
+    "period": "br2452",
+    "bartels_rotation": 2452,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [584.4, 393.6, 233.0, 149.6, 101.8, 67.81, 44.61, 26.27, 11.24, 4.276, 1.237],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.4, 0.8, 0.4, 0.3, 0.2, 0.13, 0.08, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [11.2, 4.8, 2.5, 1.6, 1.1, 0.71, 0.47, 0.28, 0.12, 0.049, 0.015]
+   },
+   {
+    "period": "br2453",
+    "bartels_rotation": 2453,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [490.6, 336.8, 205.3, 134.7, 93.0, 62.86, 41.97, 25.14, 10.95, 4.225, 1.235],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.1, 0.6, 0.3, 0.2, 0.15, 0.1, 0.07, 0.03, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [9.4, 4.1, 2.2, 1.4, 0.97, 0.66, 0.44, 0.27, 0.12, 0.048, 0.015]
+   },
+   {
+    "period": "br2454",
+    "bartels_rotation": 2454,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [475.7, 338.6, 209.8, 138.7, 95.78, 64.78, 43.16, 25.71, 11.14, 4.27, 1.239],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.4, 1.2, 0.8, 0.6, 0.45, 0.3, 0.2, 0.1, 0.03, 0.014, 0.003],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [9.2, 4.2, 2.4, 1.6, 1.08, 0.74, 0.49, 0.29, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2455",
+    "bartels_rotation": 2455,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [474.5, 342.2, 212.8, 140.5, 97.17, 65.72, 43.76, 26.0, 11.19, 4.273, 1.24],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.1, 0.7, 0.4, 0.3, 0.21, 0.14, 0.09, 0.04, 0.02, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [9.1, 4.1, 2.3, 1.5, 1.02, 0.69, 0.47, 0.28, 0.12, 0.049, 0.015]
+   },
+   {
+    "period": "br2456",
+    "bartels_rotation": 2456,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [469.7, 342.2, 214.0, 141.5, 97.84, 66.18, 44.0, 26.14, 11.27, 4.307, 1.245],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.3, 0.9, 0.6, 0.5, 0.32, 0.21, 0.14, 0.07, 0.02, 0.01, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [9.0, 4.2, 2.4, 1.5, 1.05, 0.72, 0.48, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2457",
+    "bartels_rotation": 2457,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [437.1, 328.7, 209.9, 140.3, 97.59, 66.32, 44.21, 26.32, 11.35, 4.33, 1.253],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.8, 0.4, 0.3, 0.23, 0.15, 0.1, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.4, 4.0, 2.3, 1.5, 1.03, 0.7, 0.47, 0.28, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2458",
+    "bartels_rotation": 2458,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [447.2, 340.1, 218.0, 145.5, 101.1, 68.17, 45.23, 26.84, 11.49, 4.359, 1.256],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.1, 0.8, 0.5, 0.4, 0.3, 0.17, 0.11, 0.05, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.6, 4.1, 2.4, 1.6, 1.1, 0.73, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2459",
+    "bartels_rotation": 2459,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [443.1, 339.7, 217.6, 145.1, 100.4, 67.7, 44.91, 26.61, 11.43, 4.346, 1.254],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.1, 0.7, 0.4, 0.3, 0.2, 0.13, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.5, 4.1, 2.3, 1.5, 1.0, 0.71, 0.48, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2460",
+    "bartels_rotation": 2460,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [431.5, 335.6, 214.9, 143.2, 99.3, 67.12, 44.6, 26.47, 11.38, 4.332, 1.25],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.1, 0.8, 0.5, 0.3, 0.24, 0.16, 0.11, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.3, 4.1, 2.3, 1.5, 1.05, 0.71, 0.48, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2461",
+    "bartels_rotation": 2461,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [427.2, 332.3, 214.1, 142.7, 98.94, 66.75, 44.39, 26.33, 11.33, 4.308, 1.244],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.3, 1.0, 0.6, 0.5, 0.35, 0.24, 0.16, 0.08, 0.03, 0.011, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.2, 4.1, 2.4, 1.6, 1.08, 0.73, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2462",
+    "bartels_rotation": 2462,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [426.9, 337.6, 216.0, 143.2, 98.98, 66.72, 44.28, 26.26, 11.28, 4.285, 1.24],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.2, 0.9, 0.6, 0.4, 0.3, 0.2, 0.14, 0.07, 0.02, 0.009, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.2, 4.1, 2.4, 1.5, 1.06, 0.72, 0.48, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2463",
+    "bartels_rotation": 2463,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [408.0, 312.8, 200.3, 133.7, 93.17, 63.27, 42.35, 25.34, 11.02, 4.238, 1.23],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.1, 0.8, 0.4, 0.3, 0.23, 0.15, 0.1, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [7.9, 3.8, 2.2, 1.4, 0.98, 0.67, 0.45, 0.27, 0.12, 0.049, 0.015]
+   },
+   {
+    "period": "br2464",
+    "bartels_rotation": 2464,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [409.9, 323.2, 207.8, 138.9, 96.67, 65.56, 43.78, 26.09, 11.27, 4.301, 1.244],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.2, 0.8, 0.5, 0.4, 0.25, 0.17, 0.11, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [7.9, 3.9, 2.3, 1.5, 1.02, 0.7, 0.47, 0.28, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2465",
+    "bartels_rotation": 2465,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [420.9, 328.2, 209.5, 139.4, 96.78, 65.53, 43.62, 25.96, 11.21, 4.28, 1.239],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.3, 0.9, 0.5, 0.4, 0.27, 0.18, 0.12, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.1, 4.0, 2.3, 1.5, 1.03, 0.7, 0.47, 0.28, 0.12, 0.05, 0.015]
+   },
+   {
+    "period": "br2466",
+    "bartels_rotation": 2466,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [453.1, 349.9, 221.0, 146.0, 100.8, 67.82, 44.86, 26.53, 11.36, 4.304, 1.242],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.5, 1.0, 0.6, 0.4, 0.3, 0.2, 0.13, 0.06, 0.02, 0.009, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.8, 4.3, 2.4, 1.6, 1.1, 0.73, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2467",
+    "bartels_rotation": 2467,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [449.8, 343.3, 215.9, 142.7, 98.33, 66.25, 43.93, 26.06, 11.2, 4.261, 1.235],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.6, 1.2, 0.8, 0.6, 0.42, 0.29, 0.19, 0.09, 0.03, 0.013, 0.003],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.7, 4.3, 2.4, 1.6, 1.09, 0.74, 0.5, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2468",
+    "bartels_rotation": 2468,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [431.5, 330.2, 209.5, 139.1, 96.49, 65.38, 43.51, 25.9, 11.18, 4.269, 1.234],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.3, 0.8, 0.4, 0.3, 0.23, 0.16, 0.1, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.3, 4.0, 2.3, 1.5, 1.02, 0.69, 0.47, 0.28, 0.12, 0.049, 0.015]
+   },
+   {
+    "period": "br2469",
+    "bartels_rotation": 2469,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [471.6, 358.1, 223.5, 147.0, 101.1, 67.94, 44.96, 26.6, 11.37, 4.297, 1.237],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.5, 1.0, 0.6, 0.5, 0.3, 0.21, 0.14, 0.07, 0.02, 0.009, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [9.1, 4.4, 2.5, 1.6, 1.1, 0.73, 0.49, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2470",
+    "bartels_rotation": 2470,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [531.8, 379.7, 231.4, 150.2, 102.4, 68.43, 45.04, 26.5, 11.29, 4.276, 1.232],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.8, 0.9, 0.5, 0.4, 0.2, 0.17, 0.11, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.3, 4.6, 2.5, 1.6, 1.1, 0.73, 0.48, 0.29, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2471",
+    "bartels_rotation": 2471,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [522.3, 377.2, 229.0, 148.1, 100.8, 67.12, 44.14, 26.0, 11.11, 4.213, 1.223],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.7, 1.1, 0.6, 0.5, 0.3, 0.21, 0.14, 0.07, 0.02, 0.009, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.1, 4.6, 2.5, 1.6, 1.1, 0.73, 0.48, 0.28, 0.12, 0.049, 0.014]
+   },
+   {
+    "period": "br2474",
+    "bartels_rotation": 2474,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [548.8, 371.1, 219.1, 140.6, 95.62, 63.92, 42.21, 25.01, 10.79, 4.138, 1.204],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.6, 0.7, 0.3, 0.2, 0.15, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.6, 4.5, 2.4, 1.5, 0.99, 0.67, 0.45, 0.27, 0.12, 0.047, 0.014]
+   },
+   {
+    "period": "br2475",
+    "bartels_rotation": 2475,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [536.6, 366.9, 219.6, 142.3, 97.43, 65.29, 43.14, 25.53, 10.96, 4.164, 1.212],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.5, 0.7, 0.4, 0.3, 0.17, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.3, 4.4, 2.4, 1.5, 1.01, 0.69, 0.46, 0.27, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2476",
+    "bartels_rotation": 2476,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [536.3, 366.8, 219.9, 142.2, 97.11, 65.05, 42.99, 25.42, 10.94, 4.173, 1.212],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.4, 0.7, 0.3, 0.2, 0.15, 0.1, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.3, 4.4, 2.4, 1.5, 1.01, 0.68, 0.45, 0.27, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2477",
+    "bartels_rotation": 2477,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [503.1, 351.1, 213.1, 139.0, 95.29, 64.08, 42.49, 25.24, 10.91, 4.184, 1.218],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.2, 0.6, 0.3, 0.2, 0.14, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [9.7, 4.2, 2.3, 1.5, 0.99, 0.67, 0.45, 0.27, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2478",
+    "bartels_rotation": 2478,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [459.2, 327.9, 202.7, 133.6, 92.47, 62.7, 41.82, 24.98, 10.86, 4.168, 1.217],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.9, 0.6, 0.3, 0.2, 0.16, 0.11, 0.07, 0.03, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.8, 4.0, 2.2, 1.4, 0.96, 0.66, 0.44, 0.27, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2479",
+    "bartels_rotation": 2479,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [460.0, 335.5, 209.3, 138.2, 95.53, 64.5, 42.87, 25.53, 11.03, 4.217, 1.225],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.9, 0.7, 0.3, 0.3, 0.18, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [8.8, 4.0, 2.3, 1.5, 1.0, 0.68, 0.45, 0.27, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2480",
+    "bartels_rotation": 2480,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [513.0, 372.1, 227.5, 147.7, 100.9, 67.41, 44.45, 26.21, 11.19, 4.246, 1.227],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.2, 0.1, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.1, 0.7, 0.4, 0.3, 0.2, 0.13, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [9.8, 4.5, 2.5, 1.6, 1.1, 0.71, 0.47, 0.28, 0.12, 0.049, 0.014]
+   },
+   {
+    "period": "br2481",
+    "bartels_rotation": 2481,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [533.1, 374.5, 225.2, 145.6, 99.04, 66.05, 43.51, 25.65, 10.97, 4.187, 1.218],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.1, 0.8, 0.4, 0.3, 0.21, 0.14, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.2, 4.5, 2.4, 1.5, 1.04, 0.7, 0.46, 0.28, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2482",
+    "bartels_rotation": 2482,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [572.1, 393.1, 233.9, 150.7, 102.2, 67.93, 44.62, 26.22, 11.19, 4.248, 1.229],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.2, 0.8, 0.4, 0.3, 0.2, 0.14, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [10.9, 4.7, 2.5, 1.6, 1.1, 0.72, 0.47, 0.28, 0.12, 0.049, 0.014]
+   },
+   {
+    "period": "br2483",
+    "bartels_rotation": 2483,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [598.1, 406.5, 240.5, 153.4, 103.7, 68.61, 44.88, 26.28, 11.16, 4.23, 1.223],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.4, 0.9, 0.5, 0.4, 0.3, 0.18, 0.12, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [11.5, 4.9, 2.6, 1.6, 1.1, 0.73, 0.48, 0.28, 0.12, 0.049, 0.014]
+   },
+   {
+    "period": "br2484",
+    "bartels_rotation": 2484,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [607.6, 411.0, 240.9, 153.0, 103.2, 68.19, 44.57, 26.13, 11.14, 4.22, 1.222],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.5, 0.7, 0.4, 0.3, 0.2, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [11.6, 4.9, 2.6, 1.6, 1.1, 0.72, 0.47, 0.28, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2485",
+    "bartels_rotation": 2485,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [623.7, 417.1, 242.6, 153.7, 103.4, 68.28, 44.61, 26.15, 11.12, 4.217, 1.221],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.4, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [11.9, 5.0, 2.6, 1.6, 1.1, 0.72, 0.47, 0.28, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2486",
+    "bartels_rotation": 2486,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [638.8, 420.9, 242.9, 153.2, 102.9, 67.96, 44.51, 26.14, 11.16, 4.235, 1.227],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.4, 0.6, 0.3, 0.2, 0.2, 0.1, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [12.2, 5.1, 2.6, 1.6, 1.1, 0.71, 0.47, 0.28, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2487",
+    "bartels_rotation": 2487,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [696.2, 446.2, 252.9, 158.1, 105.7, 69.5, 45.31, 26.48, 11.22, 4.239, 1.226],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.0, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.6, 0.7, 0.4, 0.3, 0.2, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [13.3, 5.4, 2.7, 1.7, 1.1, 0.73, 0.48, 0.28, 0.12, 0.049, 0.014]
+   },
+   {
+    "period": "br2488",
+    "bartels_rotation": 2488,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [734.6, 458.2, 257.5, 160.6, 107.1, 70.22, 45.65, 26.59, 11.23, 4.24, 1.226],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.6, 0.6, 0.3, 0.2, 0.2, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [14.1, 5.5, 2.8, 1.7, 1.1, 0.73, 0.48, 0.28, 0.12, 0.048, 0.014]
+   },
+   {
+    "period": "br2489",
+    "bartels_rotation": 2489,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [783.2, 481.8, 268.5, 166.3, 110.4, 72.07, 46.72, 27.1, 11.41, 4.288, 1.233],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.7, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.0, 5.8, 2.9, 1.7, 1.1, 0.75, 0.49, 0.29, 0.13, 0.049, 0.014]
+   },
+   {
+    "period": "br2490",
+    "bartels_rotation": 2490,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [808.8, 495.0, 274.6, 169.6, 112.2, 73.09, 47.24, 27.34, 11.48, 4.304, 1.233],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.7, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.5, 5.9, 2.9, 1.8, 1.2, 0.76, 0.5, 0.29, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2491",
+    "bartels_rotation": 2491,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [824.4, 500.2, 275.7, 169.7, 112.0, 72.92, 47.08, 27.23, 11.42, 4.287, 1.231],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.7, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.8, 6.0, 3.0, 1.8, 1.2, 0.76, 0.5, 0.29, 0.13, 0.049, 0.014]
+   },
+   {
+    "period": "br2492",
+    "bartels_rotation": 2492,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [831.1, 502.9, 276.5, 169.7, 112.0, 72.82, 46.94, 27.15, 11.36, 4.266, 1.228],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.6, 0.7, 0.4, 0.3, 0.2, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [15.9, 6.0, 3.0, 1.8, 1.2, 0.76, 0.5, 0.29, 0.13, 0.049, 0.014]
+   },
+   {
+    "period": "br2493",
+    "bartels_rotation": 2493,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [857.7, 512.5, 279.3, 171.1, 112.6, 73.18, 47.11, 27.26, 11.43, 4.288, 1.236],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.4, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.6, 0.8, 0.4, 0.3, 0.2, 0.13, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [16.4, 6.2, 3.0, 1.8, 1.2, 0.77, 0.5, 0.29, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2494",
+    "bartels_rotation": 2494,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [894.3, 528.5, 285.9, 174.0, 114.1, 74.02, 47.59, 27.46, 11.49, 4.3, 1.235],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [3.1, 1.3, 0.8, 0.6, 0.4, 0.24, 0.15, 0.07, 0.02, 0.01, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [17.2, 6.4, 3.1, 1.9, 1.2, 0.8, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2495",
+    "bartels_rotation": 2495,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [888.2, 521.6, 281.8, 172.0, 113.3, 73.52, 47.39, 27.39, 11.48, 4.297, 1.237],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.03, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.4, 0.7, 0.4, 0.3, 0.2, 0.1, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [17.0, 6.3, 3.0, 1.8, 1.2, 0.77, 0.5, 0.29, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2496",
+    "bartels_rotation": 2496,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [896.7, 525.7, 283.4, 172.6, 113.5, 73.58, 47.37, 27.39, 11.47, 4.304, 1.236],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.3, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.5, 0.9, 0.5, 0.4, 0.3, 0.16, 0.1, 0.05, 0.02, 0.007, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [17.2, 6.3, 3.1, 1.8, 1.2, 0.78, 0.5, 0.29, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2497",
+    "bartels_rotation": 2497,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [923.0, 539.0, 288.8, 175.3, 114.9, 74.34, 47.86, 27.6, 11.54, 4.318, 1.24],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.4, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.3, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [17.7, 6.5, 3.1, 1.8, 1.2, 0.78, 0.5, 0.29, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2498",
+    "bartels_rotation": 2498,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [963.8, 551.9, 293.2, 177.0, 115.9, 74.8, 48.03, 27.69, 11.56, 4.328, 1.244],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.4, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.5, 1.0, 0.6, 0.4, 0.3, 0.17, 0.11, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [18.5, 6.7, 3.2, 1.9, 1.2, 0.79, 0.51, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2499",
+    "bartels_rotation": 2499,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1014.0, 569.0, 298.7, 179.6, 117.1, 75.48, 48.36, 27.82, 11.61, 4.331, 1.241],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [19.0, 6.8, 3.2, 1.9, 1.2, 0.79, 0.51, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2500",
+    "bartels_rotation": 2500,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1060.0, 583.5, 303.5, 181.7, 118.2, 76.03, 48.61, 27.93, 11.63, 4.335, 1.243],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [20.0, 7.0, 3.2, 1.9, 1.2, 0.79, 0.51, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2501",
+    "bartels_rotation": 2501,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1074.0, 587.7, 305.0, 182.3, 118.6, 76.35, 48.85, 28.05, 11.68, 4.349, 1.243],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [21.0, 7.1, 3.3, 1.9, 1.2, 0.8, 0.51, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2502",
+    "bartels_rotation": 2502,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1101.0, 595.3, 307.1, 183.6, 119.2, 76.71, 49.03, 28.14, 11.71, 4.357, 1.247],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [21.0, 7.1, 3.3, 1.9, 1.2, 0.8, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2503",
+    "bartels_rotation": 2503,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1131.0, 604.5, 310.6, 184.8, 120.0, 77.1, 49.35, 28.29, 11.75, 4.374, 1.249],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.0, 0.6, 0.4, 0.3, 0.18, 0.11, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [22.0, 7.3, 3.4, 2.0, 1.3, 0.82, 0.53, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2504",
+    "bartels_rotation": 2504,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1151.0, 608.9, 311.8, 185.7, 120.5, 77.3, 49.45, 28.34, 11.77, 4.375, 1.248],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.1, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [22.0, 7.3, 3.3, 1.9, 1.2, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2505",
+    "bartels_rotation": 2505,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1155.0, 605.2, 309.4, 183.9, 119.4, 76.64, 49.1, 28.17, 11.72, 4.361, 1.243],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [22.0, 7.3, 3.3, 1.9, 1.2, 0.8, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2506",
+    "bartels_rotation": 2506,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1154.0, 600.7, 306.5, 182.2, 118.2, 76.05, 48.7, 28.01, 11.67, 4.357, 1.245],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.6, 0.3, 0.2, 0.2, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [22.0, 7.2, 3.3, 1.9, 1.2, 0.79, 0.51, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2507",
+    "bartels_rotation": 2507,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1187.0, 611.9, 310.7, 184.1, 119.3, 76.45, 48.9, 28.08, 11.68, 4.354, 1.245],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [3.0, 1.2, 0.7, 0.5, 0.3, 0.21, 0.13, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [23.0, 7.4, 3.4, 2.0, 1.3, 0.82, 0.53, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2508",
+    "bartels_rotation": 2508,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1194.0, 614.5, 311.8, 185.0, 119.9, 76.92, 49.15, 28.21, 11.73, 4.37, 1.245],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [23.0, 7.4, 3.3, 1.9, 1.2, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2509",
+    "bartels_rotation": 2509,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1164.0, 600.6, 306.1, 181.9, 118.1, 75.98, 48.7, 27.95, 11.65, 4.344, 1.242],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.8, 0.5, 0.3, 0.2, 0.14, 0.09, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [22.0, 7.2, 3.3, 1.9, 1.2, 0.8, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2510",
+    "bartels_rotation": 2510,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1066.0, 565.8, 293.5, 176.2, 115.2, 74.44, 47.81, 27.57, 11.53, 4.318, 1.238],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.0, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.13, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [20.0, 6.8, 3.2, 1.9, 1.2, 0.78, 0.51, 0.3, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2511",
+    "bartels_rotation": 2511,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1056.0, 562.0, 291.8, 175.5, 114.8, 74.17, 47.75, 27.52, 11.54, 4.319, 1.242],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.6, 0.3, 0.2, 0.2, 0.1, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [20.0, 6.7, 3.1, 1.8, 1.2, 0.77, 0.5, 0.29, 0.13, 0.049, 0.015]
+   },
+   {
+    "period": "br2512",
+    "bartels_rotation": 2512,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1018.0, 551.0, 288.5, 174.1, 114.1, 73.9, 47.55, 27.5, 11.53, 4.332, 1.242],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.5, 0.3, 0.2, 0.1, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [20.0, 6.6, 3.1, 1.8, 1.2, 0.77, 0.5, 0.29, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2513",
+    "bartels_rotation": 2513,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1087.0, 577.7, 299.4, 179.6, 116.9, 75.42, 48.36, 27.83, 11.63, 4.343, 1.244],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.6, 0.3, 0.2, 0.2, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [21.0, 6.9, 3.2, 1.9, 1.2, 0.79, 0.51, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2514",
+    "bartels_rotation": 2514,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1171.0, 605.5, 308.6, 183.6, 119.2, 76.63, 48.97, 28.12, 11.7, 4.358, 1.245],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.6, 0.3, 0.2, 0.2, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [23.0, 7.3, 3.3, 1.9, 1.2, 0.8, 0.51, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2515",
+    "bartels_rotation": 2515,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1201.0, 616.7, 312.7, 185.6, 120.3, 77.21, 49.35, 28.28, 11.74, 4.362, 1.247],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.12, 0.07, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [23.0, 7.4, 3.3, 1.9, 1.2, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2516",
+    "bartels_rotation": 2516,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1235.0, 628.2, 316.7, 187.4, 121.0, 77.58, 49.5, 28.35, 11.76, 4.372, 1.246],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.6, 0.3, 0.2, 0.2, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [24.0, 7.5, 3.4, 2.0, 1.3, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2517",
+    "bartels_rotation": 2517,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1247.0, 630.2, 316.7, 187.2, 121.1, 77.59, 49.49, 28.34, 11.78, 4.38, 1.249],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [24.0, 7.6, 3.4, 2.0, 1.3, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2518",
+    "bartels_rotation": 2518,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1261.0, 631.7, 316.9, 187.1, 120.9, 77.43, 49.43, 28.29, 11.76, 4.375, 1.248],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [24.0, 7.6, 3.4, 2.0, 1.3, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2519",
+    "bartels_rotation": 2519,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1260.0, 630.3, 316.4, 187.0, 121.0, 77.66, 49.62, 28.45, 11.8, 4.389, 1.25],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.0, 0.5, 0.4, 0.3, 0.16, 0.1, 0.05, 0.02, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [24.0, 7.6, 3.4, 2.0, 1.3, 0.82, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2520",
+    "bartels_rotation": 2520,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1257.0, 629.8, 316.4, 187.1, 120.9, 77.6, 49.54, 28.38, 11.78, 4.381, 1.25],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [24.0, 7.6, 3.4, 2.0, 1.3, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2521",
+    "bartels_rotation": 2521,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1292.0, 643.1, 321.5, 189.6, 122.2, 78.2, 49.82, 28.49, 11.82, 4.39, 1.253],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.2, 0.7, 0.5, 0.3, 0.2, 0.12, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [25.0, 7.8, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2522",
+    "bartels_rotation": 2522,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1281.0, 637.8, 319.2, 188.4, 121.7, 77.93, 49.71, 28.45, 11.81, 4.393, 1.254],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.6, 0.3, 0.2, 0.2, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [25.0, 7.6, 3.4, 2.0, 1.3, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2523",
+    "bartels_rotation": 2523,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1311.0, 646.5, 322.5, 189.8, 122.4, 78.31, 49.94, 28.54, 11.83, 4.407, 1.257],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.2, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [25.0, 7.8, 3.5, 2.0, 1.3, 0.82, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2524",
+    "bartels_rotation": 2524,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1320.0, 650.0, 324.1, 190.9, 123.1, 78.81, 50.19, 28.67, 11.89, 4.415, 1.259],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.4, 0.2, 0.2, 0.1, 0.07, 0.05, 0.03, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.6, 0.3, 0.2, 0.2, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [25.0, 7.8, 3.5, 2.0, 1.3, 0.82, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2525",
+    "bartels_rotation": 2525,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1317.0, 648.9, 324.0, 190.4, 122.7, 78.41, 49.94, 28.56, 11.82, 4.392, 1.254],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.8, 0.5, 0.3, 0.2, 0.14, 0.09, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [25.0, 7.8, 3.5, 2.0, 1.3, 0.82, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2526",
+    "bartels_rotation": 2526,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1345.0, 658.5, 327.3, 192.2, 123.7, 78.97, 50.41, 28.64, 11.86, 4.416, 1.258],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [2.0, 0.7, 0.4, 0.3, 0.2, 0.12, 0.08, 0.04, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.1, 0.6, 0.4, 0.3, 0.18, 0.11, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.9, 3.5, 2.0, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2527",
+    "bartels_rotation": 2527,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1303.0, 644.3, 321.0, 189.2, 122.0, 78.11, 49.77, 28.46, 11.82, 4.395, 1.251],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.9, 0.5, 0.4, 0.2, 0.15, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [25.0, 7.8, 3.5, 2.0, 1.3, 0.82, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2528",
+    "bartels_rotation": 2528,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1322.0, 648.9, 322.9, 189.9, 122.5, 78.33, 49.89, 28.52, 11.82, 4.398, 1.254],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.9, 0.5, 0.4, 0.3, 0.16, 0.1, 0.05, 0.02, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.8, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2529",
+    "bartels_rotation": 2529,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1333.0, 651.0, 322.9, 189.8, 122.3, 78.23, 49.85, 28.5, 11.83, 4.399, 1.253],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.6, 0.3, 0.2, 0.2, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.8, 3.5, 2.0, 1.3, 0.82, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2530",
+    "bartels_rotation": 2530,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1357.0, 660.6, 327.3, 192.0, 123.6, 78.97, 50.37, 28.71, 11.88, 4.41, 1.258],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.2, 0.1, 0.1, 0.06, 0.04, 0.02, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.6, 0.4, 0.3, 0.2, 0.1, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.9, 3.5, 2.0, 1.3, 0.82, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2531",
+    "bartels_rotation": 2531,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1376.0, 663.5, 327.2, 191.9, 123.3, 78.82, 50.17, 28.67, 11.88, 4.405, 1.255],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.4, 0.2, 0.1, 0.1, 0.06, 0.04, 0.02, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.8, 0.4, 0.3, 0.2, 0.13, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.0, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2532",
+    "bartels_rotation": 2532,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1370.0, 660.6, 326.6, 191.5, 123.3, 78.72, 50.11, 28.64, 11.85, 4.395, 1.252],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.7, 0.4, 0.3, 0.2, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.9, 3.5, 2.0, 1.3, 0.82, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2533",
+    "bartels_rotation": 2533,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1353.0, 652.5, 323.0, 189.7, 121.8, 77.99, 49.67, 28.44, 11.77, 4.382, 1.249],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.5, 0.3, 0.2, 0.1, 0.08, 0.05, 0.03, 0.01, 0.005, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.2, 0.7, 0.5, 0.3, 0.2, 0.13, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.9, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2534",
+    "bartels_rotation": 2534,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1324.0, 642.8, 318.8, 187.4, 120.9, 77.29, 49.32, 28.28, 11.74, 4.369, 1.248],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [3.0, 1.6, 0.9, 0.7, 0.4, 0.28, 0.18, 0.08, 0.03, 0.011, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.9, 3.5, 2.1, 1.3, 0.85, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2535",
+    "bartels_rotation": 2535,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1359.0, 656.5, 325.5, 191.5, 123.4, 78.5, 50.19, 28.58, 11.84, 4.377, 1.252],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [2.0, 1.0, 0.6, 0.4, 0.3, 0.18, 0.12, 0.07, 0.03, 0.012, 0.003],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [3.0, 1.4, 0.8, 0.6, 0.4, 0.22, 0.14, 0.07, 0.02, 0.009, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 8.0, 3.6, 2.1, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2536",
+    "bartels_rotation": 2536,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1379.0, 663.9, 327.7, 192.1, 123.5, 78.89, 50.18, 28.63, 11.86, 4.409, 1.257],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.2, 0.7, 0.5, 0.3, 0.21, 0.13, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.0, 3.6, 2.1, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2537",
+    "bartels_rotation": 2537,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1372.0, 661.5, 327.3, 191.7, 123.4, 78.73, 50.11, 28.6, 11.83, 4.398, 1.25],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.5, 0.3, 0.2, 0.1, 0.08, 0.06, 0.03, 0.01, 0.006, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.8, 0.5, 0.3, 0.2, 0.13, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.0, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2538",
+    "bartels_rotation": 2538,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1391.0, 666.9, 328.5, 192.6, 123.7, 78.91, 50.25, 28.65, 11.87, 4.408, 1.254],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.1, 0.6, 0.5, 0.3, 0.19, 0.12, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.1, 3.6, 2.0, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2539",
+    "bartels_rotation": 2539,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1386.0, 667.2, 329.3, 192.8, 124.2, 79.17, 50.38, 28.77, 11.92, 4.415, 1.26],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.0, 0.6, 0.4, 0.3, 0.17, 0.11, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.0, 3.6, 2.0, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2540",
+    "bartels_rotation": 2540,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1380.0, 665.3, 328.9, 192.7, 124.2, 79.36, 50.48, 28.77, 11.91, 4.425, 1.259],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.2, 0.1, 0.1, 0.06, 0.04, 0.02, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.8, 0.4, 0.3, 0.2, 0.13, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.0, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2543",
+    "bartels_rotation": 2543,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1395.0, 666.3, 327.8, 192.2, 123.7, 79.05, 50.37, 28.75, 11.92, 4.425, 1.257],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.4, 0.2, 0.2, 0.1, 0.07, 0.05, 0.03, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.6, 0.3, 0.2, 0.1, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.0, 3.5, 2.0, 1.3, 0.82, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2544",
+    "bartels_rotation": 2544,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1411.0, 673.8, 332.2, 194.5, 125.0, 79.76, 50.7, 28.94, 11.98, 4.435, 1.26],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.1, 3.6, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2545",
+    "bartels_rotation": 2545,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1428.0, 680.7, 334.2, 195.4, 125.5, 80.05, 50.82, 28.95, 11.97, 4.432, 1.26],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.2, 0.7, 0.5, 0.3, 0.19, 0.12, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [28.0, 8.2, 3.6, 2.1, 1.3, 0.85, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2546",
+    "bartels_rotation": 2546,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1435.0, 681.0, 334.0, 195.2, 125.5, 79.99, 50.85, 28.99, 11.97, 4.43, 1.26],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.9, 0.5, 0.3, 0.2, 0.14, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [28.0, 8.2, 3.6, 2.1, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2547",
+    "bartels_rotation": 2547,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1435.0, 680.5, 334.2, 195.4, 125.6, 80.05, 50.86, 29.01, 11.97, 4.44, 1.259],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.9, 0.5, 0.4, 0.2, 0.15, 0.1, 0.05, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [28.0, 8.2, 3.6, 2.1, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2548",
+    "bartels_rotation": 2548,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1438.0, 678.6, 332.8, 194.5, 124.8, 79.62, 50.55, 28.82, 11.91, 4.413, 1.255],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.2, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [3.0, 1.7, 0.9, 0.7, 0.4, 0.27, 0.17, 0.08, 0.03, 0.011, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [28.0, 8.3, 3.7, 2.1, 1.4, 0.87, 0.56, 0.32, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2552",
+    "bartels_rotation": 2552,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1444.0, 681.2, 334.0, 195.0, 125.2, 79.77, 50.69, 28.85, 11.95, 4.426, 1.257],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.2, 0.1, 0.1, 0.06, 0.04, 0.02, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [28.0, 8.2, 3.6, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2553",
+    "bartels_rotation": 2553,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1386.0, 660.1, 325.6, 190.9, 123.0, 78.52, 50.01, 28.58, 11.85, 4.4, 1.251],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.1, 0.1, 0.1, 0.04, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.6, 0.3, 0.2, 0.2, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 7.9, 3.5, 2.0, 1.3, 0.82, 0.53, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2554",
+    "bartels_rotation": 2554,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1410.0, 666.9, 328.2, 192.2, 123.8, 78.99, 50.33, 28.74, 11.89, 4.415, 1.254],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.1, 0.1, 0.1, 0.04, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.9, 0.5, 0.4, 0.2, 0.15, 0.09, 0.04, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.0, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2555",
+    "bartels_rotation": 2555,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1366.0, 652.8, 323.5, 190.2, 122.6, 78.53, 49.97, 28.62, 11.86, 4.399, 1.252],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.7, 0.4, 0.3, 0.2, 0.12, 0.07, 0.03, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.8, 3.5, 2.0, 1.3, 0.82, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2556",
+    "bartels_rotation": 2556,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1362.0, 652.6, 323.2, 189.9, 122.4, 78.28, 49.86, 28.53, 11.82, 4.392, 1.251],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.0, 0.6, 0.4, 0.3, 0.17, 0.11, 0.05, 0.02, 0.007, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.9, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2557",
+    "bartels_rotation": 2557,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1352.0, 649.1, 322.0, 189.5, 122.3, 78.26, 49.93, 28.56, 11.84, 4.398, 1.252],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.7, 0.4, 0.3, 0.2, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.8, 3.4, 2.0, 1.3, 0.82, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2558",
+    "bartels_rotation": 2558,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1338.0, 643.2, 319.2, 188.1, 121.3, 77.65, 49.53, 28.36, 11.77, 4.378, 1.247],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.1, 0.1, 0.1, 0.04, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.6, 0.3, 0.2, 0.2, 0.1, 0.06, 0.03, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.7, 3.4, 2.0, 1.3, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2559",
+    "bartels_rotation": 2559,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1346.0, 648.1, 321.6, 189.2, 121.9, 77.97, 49.71, 28.47, 11.8, 4.381, 1.248],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.1, 0.1, 0.1, 0.04, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.7, 0.4, 0.3, 0.2, 0.11, 0.07, 0.03, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.8, 3.4, 2.0, 1.3, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2560",
+    "bartels_rotation": 2560,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1337.0, 648.6, 321.8, 189.4, 122.2, 78.18, 49.82, 28.46, 11.8, 4.385, 1.249],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.1, 0.1, 0.1, 0.04, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.7, 0.4, 0.3, 0.2, 0.12, 0.08, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.8, 3.4, 2.0, 1.3, 0.82, 0.53, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2561",
+    "bartels_rotation": 2561,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1377.0, 663.3, 327.4, 192.1, 123.5, 78.96, 50.17, 28.69, 11.85, 4.389, 1.252],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.2, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.1, 0.6, 0.4, 0.3, 0.18, 0.11, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.0, 3.5, 2.0, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2562",
+    "bartels_rotation": 2562,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1366.0, 658.0, 325.6, 191.4, 123.3, 78.78, 50.19, 28.69, 11.88, 4.412, 1.252],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.2, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.1, 0.6, 0.4, 0.3, 0.18, 0.12, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.9, 3.5, 2.0, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2563",
+    "bartels_rotation": 2563,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1364.0, 652.8, 322.9, 189.8, 122.3, 78.18, 49.81, 28.47, 11.81, 4.388, 1.25],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.2, 0.1, 0.1, 0.06, 0.04, 0.02, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.1, 0.6, 0.5, 0.3, 0.19, 0.12, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.9, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2564",
+    "bartels_rotation": 2564,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1370.0, 657.7, 325.1, 190.9, 122.9, 78.57, 50.08, 28.59, 11.84, 4.409, 1.252],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.2, 0.7, 0.5, 0.3, 0.2, 0.12, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.0, 3.5, 2.0, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2565",
+    "bartels_rotation": 2565,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1399.0, 664.4, 327.5, 192.1, 123.6, 79.06, 50.38, 28.76, 11.91, 4.42, 1.257],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.1, 0.1, 0.1, 0.05, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.2, 0.7, 0.5, 0.3, 0.21, 0.13, 0.06, 0.02, 0.008, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [27.0, 8.0, 3.6, 2.1, 1.3, 0.84, 0.54, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2566",
+    "bartels_rotation": 2566,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1342.0, 647.7, 321.5, 189.3, 121.9, 78.17, 49.78, 28.52, 11.84, 4.4, 1.249],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.2, 0.1, 0.1, 0.06, 0.04, 0.02, 0.01, 0.004, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.1, 0.6, 0.4, 0.3, 0.17, 0.11, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.8, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.051, 0.015]
+   },
+   {
+    "period": "br2567",
+    "bartels_rotation": 2567,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1251.0, 616.5, 310.1, 183.3, 118.9, 76.4, 48.89, 28.11, 11.71, 4.364, 1.245],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.3, 0.2, 0.1, 0.1, 0.05, 0.04, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.0, 0.5, 0.4, 0.3, 0.16, 0.1, 0.05, 0.02, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [24.0, 7.4, 3.3, 1.9, 1.2, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2568",
+    "bartels_rotation": 2568,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1302.0, 636.2, 317.7, 187.4, 121.1, 77.52, 49.5, 28.32, 11.76, 4.363, 1.248],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.02, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [1.0, 0.7, 0.4, 0.3, 0.2, 0.12, 0.07, 0.03, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [25.0, 7.6, 3.4, 2.0, 1.3, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2569",
+    "bartels_rotation": 2569,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1330.0, 644.2, 320.2, 188.6, 121.7, 77.98, 49.66, 28.43, 11.78, 4.367, 1.246],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.1, 0.6, 0.4, 0.3, 0.18, 0.12, 0.05, 0.02, 0.007, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [26.0, 7.8, 3.5, 2.0, 1.3, 0.83, 0.53, 0.31, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2570",
+    "bartels_rotation": 2570,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1307.0, 633.8, 316.2, 186.5, 120.6, 77.23, 49.32, 28.25, 11.73, 4.363, 1.244],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.9, 0.5, 0.4, 0.2, 0.16, 0.1, 0.05, 0.02, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [25.0, 7.6, 3.4, 2.0, 1.3, 0.81, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2571",
+    "bartels_rotation": 2571,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1262.0, 619.4, 310.8, 183.9, 119.1, 76.41, 48.86, 28.01, 11.65, 4.341, 1.243],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.8, 0.5, 0.3, 0.2, 0.13, 0.09, 0.04, 0.01, 0.005, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [24.0, 7.4, 3.3, 1.9, 1.2, 0.8, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2572",
+    "bartels_rotation": 2572,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1240.0, 612.4, 308.6, 182.8, 118.5, 76.17, 48.67, 27.98, 11.64, 4.328, 1.238],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [1.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.9, 0.5, 0.4, 0.2, 0.15, 0.1, 0.05, 0.01, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [24.0, 7.4, 3.3, 1.9, 1.2, 0.8, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2573",
+    "bartels_rotation": 2573,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1172.0, 592.0, 301.6, 179.7, 117.0, 75.42, 48.29, 27.81, 11.61, 4.334, 1.242],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.03, 0.01, 0.01, 0.003, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.9, 0.5, 0.4, 0.2, 0.16, 0.1, 0.05, 0.02, 0.007, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [23.0, 7.1, 3.3, 1.9, 1.2, 0.8, 0.51, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2574",
+    "bartels_rotation": 2574,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1130.0, 573.0, 293.5, 175.8, 114.7, 74.1, 47.67, 27.46, 11.51, 4.306, 1.234],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 1.3, 0.7, 0.5, 0.3, 0.22, 0.14, 0.07, 0.02, 0.009, 0.002],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [22.0, 7.0, 3.2, 1.9, 1.2, 0.8, 0.52, 0.3, 0.13, 0.05, 0.015]
+   },
+   {
+    "period": "br2575",
+    "bartels_rotation": 2575,
+    "data": {
+     "edges": [1.0, 1.92, 2.97, 4.02, 4.88, 5.9, 7.09, 8.48, 11.0, 16.6, 22.8, 41.9],
+     "values": [1038.0, 541.6, 282.6, 171.0, 112.4, 72.99, 47.02, 27.18, 11.4, 4.273, 1.226],
+     "unit": "m^-2 sr^-1 s^-1 GV^-1",
+     "uncertainties": [
+      {
+       "name": "statistical",
+       "kind": "statistical",
+       "values": [0.0, 0.2, 0.1, 0.1, 0.1, 0.04, 0.02, 0.01, 0.01, 0.002, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "statistical (per period)"
+      },
+      {
+       "name": "timedependent",
+       "kind": "systematic",
+       "values": [2.0, 0.8, 0.5, 0.4, 0.2, 0.15, 0.1, 0.05, 0.02, 0.006, 0.001],
+       "correlation": "unknown",
+       "ams02:time_class": "time-dependent"
+      }
+     ]
+    },
+    "ams02:systematic_total": [20.0, 6.5, 3.0, 1.8, 1.2, 0.77, 0.5, 0.29, 0.13, 0.049, 0.014]
+   }
+  ],
+  "ams02:rotations": {
+   "present": [2426, 2427, 2428, 2429, 2430, 2431, 2432, 2433, 2434, 2435, 2436, 2437, 2438, 2439, 2440, 2441, 2442, 2443, 2444, 2445, 2446, 2447, 2448, 2449, 2450, 2451, 2452, 2453, 2454, 2455, 2456, 2457, 2458, 2459, 2460, 2461, 2462, 2463, 2464, 2465, 2466, 2467, 2468, 2469, 2470, 2471, 2474, 2475, 2476, 2477, 2478, 2479, 2480, 2481, 2482, 2483, 2484, 2485, 2486, 2487, 2488, 2489, 2490, 2491, 2492, 2493, 2494, 2495, 2496, 2497, 2498, 2499, 2500, 2501, 2502, 2503, 2504, 2505, 2506, 2507, 2508, 2509, 2510, 2511, 2512, 2513, 2514, 2515, 2516, 2517, 2518, 2519, 2520, 2521, 2522, 2523, 2524, 2525, 2526, 2527, 2528, 2529, 2530, 2531, 2532, 2533, 2534, 2535, 2536, 2537, 2538, 2539, 2540, 2543, 2544, 2545, 2546, 2547, 2548, 2552, 2553, 2554, 2555, 2556, 2557, 2558, 2559, 2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567, 2568, 2569, 2570, 2571, 2572, 2573, 2574, 2575],
+   "count": 143,
+   "first": 2426,
+   "last": 2575,
+   "missing_inside_span": [2472, 2473, 2541, 2542, 2549, 2550, 2551],
+   "claim": "ams02:C238"
+  },
+  "ams02:series_layout": "one binned payload per Bartels rotation in ams02:periods (same edges for every rotation); the top-level 'data' field is absent because the contracts' binned payload has no axis for a rotation list with gaps; a consumer builds one dataset-record per period from each entry",
+  "ams02:systematics": {
+   "components_per_period": [
+    "statistical",
+    "timedependent"
+   ],
+   "total_column": "proton_flux_error_systematic_total",
+   "time_classes": {
+    "statistical": "statistical (per period)",
+    "timedependent": "time-dependent"
+   }
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  },
+  "ams02:systematic_total_note": "each period carries the tabulated total systematic error in ams02:systematic_total; the time-independent part is not a column of this table (the paper states the total is the quadrature sum of the time-dependent and time-independent terms; H1 does not subtract)"
+ }
+}

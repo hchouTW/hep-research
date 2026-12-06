@@ -20,6 +20,10 @@ This README is for people. The skills route through [index.md](index.md); the ma
 - **Model** (`models/heliospheric-modulation-models.md`): force field, validity and limits table, other models.
 - **Derivation** (`scripts/derive.py`, recorded in `derivations/`): the force-field solution, the flux relation and
   the closed forms with their limits; the theory-spec is written by `scripts/make_artifacts.py`.
+- **Model library derivations** (`scripts/derive_models.py`, recorded in `derivations/models-derivation-record.md`,
+  cr-flux-fits M1): the energy-dependent force field (Corti et al. 2016, Eq. 7) and the charge-sign- and
+  rigidity-dependent potential (Cholis et al. 2016, Eq. 12) of
+  `skills/hep-measurement/scripts/solar_modulation_models.py`, with their units and force-field limits.
 - **Benchmark** (`scripts/predict.py --benchmark`, settings in `benchmarks/`): 90 synthetic points, the script against
   the closed forms to a relative 1e-10 (achieved about 2e-15); stored output `predictions/power-law-benchmark.json`.
 - **References** (`evidence/`, namespace `helmod`).

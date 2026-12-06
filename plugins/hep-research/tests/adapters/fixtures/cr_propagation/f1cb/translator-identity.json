@@ -1,0 +1,1579 @@
+{
+ "configs": {
+  "usine-0.5.0/BIG-Vc0-whitened.json": {
+   "edges": [
+    1.92,
+    2.15,
+    2.4,
+    2.67,
+    2.97,
+    3.29,
+    3.64,
+    4.02,
+    4.43,
+    4.88,
+    5.37,
+    5.9,
+    6.47,
+    7.09,
+    7.76,
+    8.48,
+    9.26,
+    10.1,
+    11.0,
+    12.0,
+    13.0,
+    14.1,
+    15.3,
+    16.6,
+    18.0,
+    19.5,
+    21.1,
+    22.8,
+    24.7,
+    26.7,
+    28.8,
+    31.1,
+    33.5,
+    36.1,
+    38.9,
+    41.9,
+    45.1,
+    48.5,
+    52.2,
+    56.1,
+    60.3,
+    64.8,
+    69.7,
+    74.9,
+    80.5,
+    86.5,
+    93.0,
+    100.0,
+    108.0,
+    116.0,
+    125.0,
+    135.0,
+    147.0,
+    160.0,
+    175.0,
+    192.0,
+    211.0,
+    233.0,
+    259.0,
+    291.0,
+    330.0,
+    379.0,
+    441.0,
+    525.0,
+    660.0,
+    880.0,
+    1300.0,
+    2600.0
+   ],
+   "files_sha256": {
+    "usine.init.par": "95a5d56e2abc2f5a57e23b794503b8edac99c42f46185acc3f23fcbb1539112c"
+   },
+   "point": {
+    "D0_cm2_s": 2.751536121310632e+28,
+    "L_kpc": 10.0,
+    "R_break_gv": 3.587877651612898,
+    "V_A_kms": 69.13808760138936,
+    "V_c_kms": 0.0,
+    "delta": 0.49862510318152753,
+    "delta_below": -0.212787759591176,
+    "eta": 1.0,
+    "phi_2011_2016_gv": 0.7678726344953007,
+    "xs_norm_12C_H_11B": 1.1331470038731706,
+    "xs_slope_12C_H_11B": 0.18173929941255815,
+    "xs_threshold_12C_H_11B_gev": 8.0
+   },
+   "point_hash_0.6.0": "f1026b345c7d76542755ac8301c2f7bd60b7c3ca14166042ae4f2af3c8386033",
+   "spec_sha256": "4f8e7e50d87f278bd3f35e1b9cd74aae3ddfa7970f56672177669d7140ebd1fc",
+   "transport": {
+    "convection": {
+     "V_c_kms": 0.01168883,
+     "dVc_dz_kms_per_kpc": 0.0
+    },
+    "cross_sections": {
+     "inelastic_set": "usine:XS_NUCLEI/sigInelTripathi99+Coste12.dat",
+     "production_set": "usine:XS_NUCLEI/sigProdGALPROP17_OPT12.dat"
+    },
+    "decay": {
+     "ec_treatment": "fully-stripped",
+     "enabled": true,
+     "lorentz_dilation": true
+    },
+    "diffusion": {
+     "D0_cm2_s": 3.016672215752367e+28,
+     "R0_gv": 1.0,
+     "breaks": [
+      {
+       "R_break_gv": 3.452812,
+       "delta_below": -0.6911,
+       "kind": "low",
+       "s": 0.05,
+       "s_convention": "usine"
+      },
+      {
+       "R_break_gv": 246.66413068280858,
+       "delta_above": 0.2974254,
+       "kind": "high",
+       "s": 0.04073533,
+       "s_convention": "usine"
+      }
+     ],
+     "delta": 0.4823171,
+     "eta": 1.0,
+     "form": "beta^eta (R/R0)^delta with smooth breaks"
+    },
+    "family": "BIG (Genolini et al. 2019)",
+    "free": [
+     "D0_cm2_s",
+     "delta",
+     "V_A_kms",
+     "V_c_kms",
+     "R_break_gv",
+     "delta_below"
+    ],
+    "gas": {
+     "He_to_H_number": 0.11111111111111112,
+     "model": "uniform in the thin disc, n_HI = 0.867 cm^-3, n_HII = 0.033 cm^-3, n_H2 = 0 cm^-3"
+    },
+    "geometry": {
+     "L_kpc": 10.0,
+     "disc_halfwidth_pc": 100.0,
+     "kind": "slab-1d",
+     "local_bubble_radius_kpc": 0.0
+    },
+    "losses": [
+     "ionization",
+     "coulomb",
+     "adiabatic"
+    ],
+    "reacceleration": {
+     "V_A_kms": 66.78604,
+     "relation": "Seo-Ptuskin 1994",
+     "w": 1.0,
+     "zone": "thin-disc"
+    },
+    "sources": {
+     "abundances": "data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,Ca,Sc,Ti,V,Cr,Mn,Fe:HEAO@10.6 pure:13C,15N,17O,18O",
+     "injection": [
+      {
+       "breaks": [],
+       "eta": -1.0,
+       "gamma": 2.348466,
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
+      }
+     ],
+     "spatial": "thin disc (1D model)"
+    },
+    "species": {
+     "isotopic": true,
+     "network_top": "Fe-58"
+    }
+   }
+  },
+  "usine-0.5.0/BIG-whitened.json": {
+   "edges": [
+    1.92,
+    2.15,
+    2.4,
+    2.67,
+    2.97,
+    3.29,
+    3.64,
+    4.02,
+    4.43,
+    4.88,
+    5.37,
+    5.9,
+    6.47,
+    7.09,
+    7.76,
+    8.48,
+    9.26,
+    10.1,
+    11.0,
+    12.0,
+    13.0,
+    14.1,
+    15.3,
+    16.6,
+    18.0,
+    19.5,
+    21.1,
+    22.8,
+    24.7,
+    26.7,
+    28.8,
+    31.1,
+    33.5,
+    36.1,
+    38.9,
+    41.9,
+    45.1,
+    48.5,
+    52.2,
+    56.1,
+    60.3,
+    64.8,
+    69.7,
+    74.9,
+    80.5,
+    86.5,
+    93.0,
+    100.0,
+    108.0,
+    116.0,
+    125.0,
+    135.0,
+    147.0,
+    160.0,
+    175.0,
+    192.0,
+    211.0,
+    233.0,
+    259.0,
+    291.0,
+    330.0,
+    379.0,
+    441.0,
+    525.0,
+    660.0,
+    880.0,
+    1300.0,
+    2600.0
+   ],
+   "files_sha256": {
+    "usine.init.par": "1112a6d959f85014b408bce34aa8bf44c8b834ea9006b192ec410c028101db90"
+   },
+   "point": {
+    "D0_cm2_s": 2.727818640108127e+28,
+    "L_kpc": 10.0,
+    "R_break_gv": 3.5840327345481824,
+    "V_A_kms": 69.13808760138936,
+    "V_c_kms": 1.503621223312174,
+    "delta": 0.49999945385034217,
+    "delta_below": -0.2139668588545819,
+    "eta": 1.0,
+    "phi_2011_2016_gv": 0.7653319159679697,
+    "xs_norm_12C_H_11B": 1.1323027632136053,
+    "xs_slope_12C_H_11B": 0.18061430145029253,
+    "xs_threshold_12C_H_11B_gev": 8.0
+   },
+   "point_hash_0.6.0": "0f37e7ff7abdf29c64a60a3ccdccb403fdf1b67df60b66425c74e829f61114fa",
+   "spec_sha256": "bc612a4b20de34bd7c0f3ccedd16d5c8c7acf72b783f584d400d8ad4396bf7c3",
+   "transport": {
+    "convection": {
+     "V_c_kms": 0.01168883,
+     "dVc_dz_kms_per_kpc": 0.0
+    },
+    "cross_sections": {
+     "inelastic_set": "usine:XS_NUCLEI/sigInelTripathi99+Coste12.dat",
+     "production_set": "usine:XS_NUCLEI/sigProdGALPROP17_OPT12.dat"
+    },
+    "decay": {
+     "ec_treatment": "fully-stripped",
+     "enabled": true,
+     "lorentz_dilation": true
+    },
+    "diffusion": {
+     "D0_cm2_s": 3.016672215752367e+28,
+     "R0_gv": 1.0,
+     "breaks": [
+      {
+       "R_break_gv": 3.452812,
+       "delta_below": -0.6911,
+       "kind": "low",
+       "s": 0.05,
+       "s_convention": "usine"
+      },
+      {
+       "R_break_gv": 246.66413068280858,
+       "delta_above": 0.2974254,
+       "kind": "high",
+       "s": 0.04073533,
+       "s_convention": "usine"
+      }
+     ],
+     "delta": 0.4823171,
+     "eta": 1.0,
+     "form": "beta^eta (R/R0)^delta with smooth breaks"
+    },
+    "family": "BIG (Genolini et al. 2019)",
+    "free": [
+     "D0_cm2_s",
+     "delta",
+     "V_A_kms",
+     "V_c_kms",
+     "R_break_gv",
+     "delta_below"
+    ],
+    "gas": {
+     "He_to_H_number": 0.11111111111111112,
+     "model": "uniform in the thin disc, n_HI = 0.867 cm^-3, n_HII = 0.033 cm^-3, n_H2 = 0 cm^-3"
+    },
+    "geometry": {
+     "L_kpc": 10.0,
+     "disc_halfwidth_pc": 100.0,
+     "kind": "slab-1d",
+     "local_bubble_radius_kpc": 0.0
+    },
+    "losses": [
+     "ionization",
+     "coulomb",
+     "adiabatic"
+    ],
+    "reacceleration": {
+     "V_A_kms": 66.78604,
+     "relation": "Seo-Ptuskin 1994",
+     "w": 1.0,
+     "zone": "thin-disc"
+    },
+    "sources": {
+     "abundances": "data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,Ca,Sc,Ti,V,Cr,Mn,Fe:HEAO@10.6 pure:13C,15N,17O,18O",
+     "injection": [
+      {
+       "breaks": [],
+       "eta": -1.0,
+       "gamma": 2.348466,
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
+      }
+     ],
+     "spatial": "thin disc (1D model)"
+    },
+    "species": {
+     "isotopic": true,
+     "network_top": "Fe-58"
+    }
+   }
+  },
+  "usine-0.5.0/QUAINT-Vc0-whitened.json": {
+   "edges": [
+    1.92,
+    2.15,
+    2.4,
+    2.67,
+    2.97,
+    3.29,
+    3.64,
+    4.02,
+    4.43,
+    4.88,
+    5.37,
+    5.9,
+    6.47,
+    7.09,
+    7.76,
+    8.48,
+    9.26,
+    10.1,
+    11.0,
+    12.0,
+    13.0,
+    14.1,
+    15.3,
+    16.6,
+    18.0,
+    19.5,
+    21.1,
+    22.8,
+    24.7,
+    26.7,
+    28.8,
+    31.1,
+    33.5,
+    36.1,
+    38.9,
+    41.9,
+    45.1,
+    48.5,
+    52.2,
+    56.1,
+    60.3,
+    64.8,
+    69.7,
+    74.9,
+    80.5,
+    86.5,
+    93.0,
+    100.0,
+    108.0,
+    116.0,
+    125.0,
+    135.0,
+    147.0,
+    160.0,
+    175.0,
+    192.0,
+    211.0,
+    233.0,
+    259.0,
+    291.0,
+    330.0,
+    379.0,
+    441.0,
+    525.0,
+    660.0,
+    880.0,
+    1300.0,
+    2600.0
+   ],
+   "files_sha256": {
+    "usine.init.par": "2a8acac966992123bab46ca2ca5ef4ebcafe9fb6fd170399db497f77e8caad97"
+   },
+   "point": {
+    "D0_cm2_s": 3.387993502380425e+28,
+    "L_kpc": 10.0,
+    "V_A_kms": 94.58534201091953,
+    "V_c_kms": 0.0,
+    "delta": 0.459335060849594,
+    "eta": 0.0798791285803335,
+    "phi_2011_2016_gv": 0.7831205591550172,
+    "xs_norm_12C_H_11B": 1.1067663117565831,
+    "xs_slope_12C_H_11B": 0.23333659549507133,
+    "xs_threshold_12C_H_11B_gev": 8.0
+   },
+   "point_hash_0.6.0": "503a5afd9b285e73c2e2410e8a14e1966043b7a064b943f24ff074b4d25ed860",
+   "spec_sha256": "c916059220863079718e4acf9ad9a680e8547df1be02e7726c3c0665ab613ea1",
+   "transport": {
+    "convection": {
+     "V_c_kms": 0.1034788,
+     "dVc_dz_kms_per_kpc": 0.0
+    },
+    "cross_sections": {
+     "inelastic_set": "usine:XS_NUCLEI/sigInelTripathi99+Coste12.dat",
+     "production_set": "usine:XS_NUCLEI/sigProdGALPROP17_OPT12.dat"
+    },
+    "decay": {
+     "ec_treatment": "fully-stripped",
+     "enabled": true,
+     "lorentz_dilation": true
+    },
+    "diffusion": {
+     "D0_cm2_s": 3.5595592258669555e+28,
+     "R0_gv": 1.0,
+     "breaks": [
+      {
+       "R_break_gv": 270.3864974308319,
+       "delta_above": 0.27947829999999996,
+       "kind": "high",
+       "s": 0.03604498,
+       "s_convention": "usine"
+      }
+     ],
+     "delta": 0.4503136,
+     "eta": -0.09120126,
+     "form": "beta^eta (R/R0)^delta with smooth breaks"
+    },
+    "family": "QUAINT (Genolini et al. 2019)",
+    "free": [
+     "D0_cm2_s",
+     "delta",
+     "V_A_kms",
+     "V_c_kms",
+     "eta"
+    ],
+    "gas": {
+     "He_to_H_number": 0.11111111111111112,
+     "model": "uniform in the thin disc, n_HI = 0.867 cm^-3, n_HII = 0.033 cm^-3, n_H2 = 0 cm^-3"
+    },
+    "geometry": {
+     "L_kpc": 10.0,
+     "disc_halfwidth_pc": 100.0,
+     "kind": "slab-1d",
+     "local_bubble_radius_kpc": 0.0
+    },
+    "losses": [
+     "ionization",
+     "coulomb",
+     "adiabatic"
+    ],
+    "reacceleration": {
+     "V_A_kms": 101.294,
+     "relation": "Seo-Ptuskin 1994",
+     "w": 1.0,
+     "zone": "thin-disc"
+    },
+    "sources": {
+     "abundances": "data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,Ca,Sc,Ti,V,Cr,Mn,Fe:HEAO@10.6 pure:13C,15N,17O,18O",
+     "injection": [
+      {
+       "breaks": [],
+       "eta": -1.0,
+       "gamma": 2.360299,
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
+      }
+     ],
+     "spatial": "thin disc (1D model)"
+    },
+    "species": {
+     "isotopic": true,
+     "network_top": "Fe-58"
+    }
+   }
+  },
+  "usine-0.5.0/SLIM-whitened.json": {
+   "edges": [
+    1.92,
+    2.15,
+    2.4,
+    2.67,
+    2.97,
+    3.29,
+    3.64,
+    4.02,
+    4.43,
+    4.88,
+    5.37,
+    5.9,
+    6.47,
+    7.09,
+    7.76,
+    8.48,
+    9.26,
+    10.1,
+    11.0,
+    12.0,
+    13.0,
+    14.1,
+    15.3,
+    16.6,
+    18.0,
+    19.5,
+    21.1,
+    22.8,
+    24.7,
+    26.7,
+    28.8,
+    31.1,
+    33.5,
+    36.1,
+    38.9,
+    41.9,
+    45.1,
+    48.5,
+    52.2,
+    56.1,
+    60.3,
+    64.8,
+    69.7,
+    74.9,
+    80.5,
+    86.5,
+    93.0,
+    100.0,
+    108.0,
+    116.0,
+    125.0,
+    135.0,
+    147.0,
+    160.0,
+    175.0,
+    192.0,
+    211.0,
+    233.0,
+    259.0,
+    291.0,
+    330.0,
+    379.0,
+    441.0,
+    525.0,
+    660.0,
+    880.0,
+    1300.0,
+    2600.0
+   ],
+   "files_sha256": {
+    "usine.init.par": "0af10f7c8eff3affdfac18ccbb85e29bcbeaf3320bc79eb132bfa3263c2b2ca8"
+   },
+   "point": {
+    "D0_cm2_s": 2.660570358814541e+28,
+    "L_kpc": 10.0,
+    "R_break_gv": 4.3731916036829075,
+    "V_A_kms": 0.0,
+    "V_c_kms": 0.0,
+    "delta": 0.5159699711502207,
+    "delta_below": -0.4451563537619418,
+    "eta": 1.0,
+    "phi_2011_2016_gv": 0.7928892418586021,
+    "xs_norm_12C_H_11B": 1.188550145868923,
+    "xs_slope_12C_H_11B": 0.09564398910864155,
+    "xs_threshold_12C_H_11B_gev": 8.0
+   },
+   "point_hash_0.6.0": "b5f3c37b2b0029b46af983da9e07ec69c0c7ad92f0f09ab316b65d24faa56cb1",
+   "spec_sha256": "3691d4b82018c3af5503871d50233a04a745356db879062cea1c924ce5accc5b",
+   "transport": {
+    "convection": {
+     "V_c_kms": 0.0,
+     "dVc_dz_kms_per_kpc": 0.0
+    },
+    "cross_sections": {
+     "inelastic_set": "usine:XS_NUCLEI/sigInelTripathi99+Coste12.dat",
+     "production_set": "usine:XS_NUCLEI/sigProdGALPROP17_OPT12.dat"
+    },
+    "decay": {
+     "ec_treatment": "fully-stripped",
+     "enabled": true,
+     "lorentz_dilation": true
+    },
+    "diffusion": {
+     "D0_cm2_s": 2.6290819489850195e+28,
+     "R0_gv": 1.0,
+     "breaks": [
+      {
+       "R_break_gv": 4.40674,
+       "delta_below": -0.8701146,
+       "kind": "low",
+       "s": 0.05,
+       "s_convention": "usine"
+      },
+      {
+       "R_break_gv": 237.39960936572632,
+       "delta_above": 0.31934049999999997,
+       "kind": "high",
+       "s": 0.04043187,
+       "s_convention": "usine"
+      }
+     ],
+     "delta": 0.5089642,
+     "eta": 1.0,
+     "form": "beta^eta (R/R0)^delta with smooth breaks"
+    },
+    "family": "SLIM (Genolini et al. 2019)",
+    "free": [
+     "D0_cm2_s",
+     "delta",
+     "R_break_gv",
+     "delta_below"
+    ],
+    "gas": {
+     "He_to_H_number": 0.11111111111111112,
+     "model": "uniform in the thin disc, n_HI = 0.867 cm^-3, n_HII = 0.033 cm^-3, n_H2 = 0 cm^-3"
+    },
+    "geometry": {
+     "L_kpc": 10.0,
+     "disc_halfwidth_pc": 100.0,
+     "kind": "slab-1d",
+     "local_bubble_radius_kpc": 0.0
+    },
+    "losses": [
+     "ionization",
+     "coulomb",
+     "adiabatic"
+    ],
+    "reacceleration": {
+     "V_A_kms": 0.0,
+     "relation": "Seo-Ptuskin 1994",
+     "w": 1.0,
+     "zone": "thin-disc"
+    },
+    "sources": {
+     "abundances": "data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,Ca,Sc,Ti,V,Cr,Mn,Fe:HEAO@10.6 pure:13C,15N,17O,18O",
+     "injection": [
+      {
+       "breaks": [],
+       "eta": -1.0,
+       "gamma": 2.33381,
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
+      }
+     ],
+     "spatial": "thin disc (1D model)"
+    },
+    "species": {
+     "isotopic": true,
+     "network_top": "Fe-58"
+    }
+   }
+  },
+  "usine-0.6.0-raised/BIG-whitened.json": {
+   "edges": [
+    1.92,
+    2.15,
+    2.4,
+    2.67,
+    2.97,
+    3.29,
+    3.64,
+    4.02,
+    4.43,
+    4.88,
+    5.37,
+    5.9,
+    6.47,
+    7.09,
+    7.76,
+    8.48,
+    9.26,
+    10.1,
+    11.0,
+    12.0,
+    13.0,
+    14.1,
+    15.3,
+    16.6,
+    18.0,
+    19.5,
+    21.1,
+    22.8,
+    24.7,
+    26.7,
+    28.8,
+    31.1,
+    33.5,
+    36.1,
+    38.9,
+    41.9,
+    45.1,
+    48.5,
+    52.2,
+    56.1,
+    60.3,
+    64.8,
+    69.7,
+    74.9,
+    80.5,
+    86.5,
+    93.0,
+    100.0,
+    108.0,
+    116.0,
+    125.0,
+    135.0,
+    147.0,
+    160.0,
+    175.0,
+    192.0,
+    211.0,
+    233.0,
+    259.0,
+    291.0,
+    330.0,
+    379.0,
+    441.0,
+    525.0,
+    660.0,
+    880.0,
+    1300.0,
+    2600.0
+   ],
+   "files_sha256": {
+    "usine.init.par": "bdfe5b32882e13c7e0dc8d0da5fd9176475666303c47f62687edbb6e1d60675c"
+   },
+   "point": {
+    "D0_cm2_s": 2.751536121310632e+28,
+    "L_kpc": 10.0,
+    "R_break_gv": 3.587877651612898,
+    "V_A_kms": 69.13808760138936,
+    "V_c_kms": 1.3618956103757751,
+    "delta": 0.49862510318152753,
+    "delta_below": -0.212787759591176,
+    "eta": 1.0,
+    "numerics_eps_integr": 1e-07,
+    "numerics_eps_iterconv": 1e-09,
+    "numerics_eps_normdata": 1e-12,
+    "numerics_points_per_decade": 80,
+    "numerics_write_digits": 17,
+    "phi_2011_2016_gv": 0.7678726344953007,
+    "xs_norm_12C_H_11B": 1.1331470038731706,
+    "xs_slope_12C_H_11B": 0.18173929941255815,
+    "xs_threshold_12C_H_11B_gev": 8.0
+   },
+   "point_hash_0.6.0": "e4e3442b75dc5bcf41e18b2be3bf1962b4309a29ff925c3822f09427aa68aabb",
+   "spec_sha256": "ad0e36361e7e3f782c99dea30335c3bb05028ecd5e328b67a4a2b3ccb2e87af0",
+   "transport": {
+    "convection": {
+     "V_c_kms": 0.01168883,
+     "dVc_dz_kms_per_kpc": 0.0
+    },
+    "cross_sections": {
+     "inelastic_set": "usine:XS_NUCLEI/sigInelTripathi99+Coste12.dat",
+     "production_set": "usine:XS_NUCLEI/sigProdGALPROP17_OPT12.dat"
+    },
+    "decay": {
+     "ec_treatment": "fully-stripped",
+     "enabled": true,
+     "lorentz_dilation": true
+    },
+    "diffusion": {
+     "D0_cm2_s": 3.016672215752367e+28,
+     "R0_gv": 1.0,
+     "breaks": [
+      {
+       "R_break_gv": 3.452812,
+       "delta_below": -0.6911,
+       "kind": "low",
+       "s": 0.05,
+       "s_convention": "usine"
+      },
+      {
+       "R_break_gv": 246.66413068280858,
+       "delta_above": 0.2974254,
+       "kind": "high",
+       "s": 0.04073533,
+       "s_convention": "usine"
+      }
+     ],
+     "delta": 0.4823171,
+     "eta": 1.0,
+     "form": "beta^eta (R/R0)^delta with smooth breaks"
+    },
+    "family": "BIG (Genolini et al. 2019)",
+    "free": [
+     "D0_cm2_s",
+     "delta",
+     "V_A_kms",
+     "V_c_kms",
+     "R_break_gv",
+     "delta_below"
+    ],
+    "gas": {
+     "He_to_H_number": 0.11111111111111112,
+     "model": "uniform in the thin disc, n_HI = 0.867 cm^-3, n_HII = 0.033 cm^-3, n_H2 = 0 cm^-3"
+    },
+    "geometry": {
+     "L_kpc": 10.0,
+     "disc_halfwidth_pc": 100.0,
+     "kind": "slab-1d",
+     "local_bubble_radius_kpc": 0.0
+    },
+    "losses": [
+     "ionization",
+     "coulomb",
+     "adiabatic"
+    ],
+    "reacceleration": {
+     "V_A_kms": 66.78604,
+     "relation": "Seo-Ptuskin 1994",
+     "w": 1.0,
+     "zone": "thin-disc"
+    },
+    "sources": {
+     "abundances": "data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,Ca,Sc,Ti,V,Cr,Mn,Fe:HEAO@10.6 pure:13C,15N,17O,18O",
+     "injection": [
+      {
+       "breaks": [],
+       "eta": -1.0,
+       "gamma": 2.348466,
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
+      }
+     ],
+     "spatial": "thin disc (1D model)"
+    },
+    "species": {
+     "isotopic": true,
+     "network_top": "Fe-58"
+    }
+   }
+  },
+  "usine-0.6.0-raised/QUAINT-Vc0-check.json": {
+   "edges": [
+    1.92,
+    2.15,
+    2.4,
+    2.67,
+    2.97,
+    3.29,
+    3.64,
+    4.02,
+    4.43,
+    4.88,
+    5.37,
+    5.9,
+    6.47,
+    7.09,
+    7.76,
+    8.48,
+    9.26,
+    10.1,
+    11.0,
+    12.0,
+    13.0,
+    14.1,
+    15.3,
+    16.6,
+    18.0,
+    19.5,
+    21.1,
+    22.8,
+    24.7,
+    26.7,
+    28.8,
+    31.1,
+    33.5,
+    36.1,
+    38.9,
+    41.9,
+    45.1,
+    48.5,
+    52.2,
+    56.1,
+    60.3,
+    64.8,
+    69.7,
+    74.9,
+    80.5,
+    86.5,
+    93.0,
+    100.0,
+    108.0,
+    116.0,
+    125.0,
+    135.0,
+    147.0,
+    160.0,
+    175.0,
+    192.0,
+    211.0,
+    233.0,
+    259.0,
+    291.0,
+    330.0,
+    379.0,
+    441.0,
+    525.0,
+    660.0,
+    880.0,
+    1300.0,
+    2600.0
+   ],
+   "files_sha256": {
+    "usine.init.par": "ca740c056ee0dab2963dfc095f33e96bdda6960284ade721660ba5bca3cb5370"
+   },
+   "point": {
+    "D0_cm2_s": 3.399864148246613e+28,
+    "L_kpc": 10.0,
+    "V_A_kms": 94.79999773543838,
+    "V_c_kms": 0.0,
+    "delta": 0.45886770577424085,
+    "eta": 0.07817354903992144,
+    "numerics_eps_integr": 1e-07,
+    "numerics_eps_iterconv": 1e-09,
+    "numerics_eps_normdata": 1e-12,
+    "numerics_points_per_decade": 80,
+    "numerics_write_digits": 17,
+    "phi_2011_2016_gv": 0.7836307822651121,
+    "xs_norm_12C_H_11B": 1.10939782524917,
+    "xs_slope_12C_H_11B": 0.23340950937780067,
+    "xs_threshold_12C_H_11B_gev": 8.0
+   },
+   "point_hash_0.6.0": "3f14662b0c8c71431e0d9e1739dd8e0936ce3574b0d960d03e73d5be4a3c88b2",
+   "spec_sha256": "3746da61cdac224b128a2b4e518325baff41c7d66229b9d4a6eef2246c9fa1b8",
+   "transport": {
+    "convection": {
+     "V_c_kms": 0.1034788,
+     "dVc_dz_kms_per_kpc": 0.0
+    },
+    "cross_sections": {
+     "inelastic_set": "usine:XS_NUCLEI/sigInelTripathi99+Coste12.dat",
+     "production_set": "usine:XS_NUCLEI/sigProdGALPROP17_OPT12.dat"
+    },
+    "decay": {
+     "ec_treatment": "fully-stripped",
+     "enabled": true,
+     "lorentz_dilation": true
+    },
+    "diffusion": {
+     "D0_cm2_s": 3.5595592258669555e+28,
+     "R0_gv": 1.0,
+     "breaks": [
+      {
+       "R_break_gv": 270.3864974308319,
+       "delta_above": 0.27947829999999996,
+       "kind": "high",
+       "s": 0.03604498,
+       "s_convention": "usine"
+      }
+     ],
+     "delta": 0.4503136,
+     "eta": -0.09120126,
+     "form": "beta^eta (R/R0)^delta with smooth breaks"
+    },
+    "family": "QUAINT (Genolini et al. 2019)",
+    "free": [
+     "D0_cm2_s",
+     "delta",
+     "V_A_kms",
+     "V_c_kms",
+     "eta"
+    ],
+    "gas": {
+     "He_to_H_number": 0.11111111111111112,
+     "model": "uniform in the thin disc, n_HI = 0.867 cm^-3, n_HII = 0.033 cm^-3, n_H2 = 0 cm^-3"
+    },
+    "geometry": {
+     "L_kpc": 10.0,
+     "disc_halfwidth_pc": 100.0,
+     "kind": "slab-1d",
+     "local_bubble_radius_kpc": 0.0
+    },
+    "losses": [
+     "ionization",
+     "coulomb",
+     "adiabatic"
+    ],
+    "reacceleration": {
+     "V_A_kms": 101.294,
+     "relation": "Seo-Ptuskin 1994",
+     "w": 1.0,
+     "zone": "thin-disc"
+    },
+    "sources": {
+     "abundances": "data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,Ca,Sc,Ti,V,Cr,Mn,Fe:HEAO@10.6 pure:13C,15N,17O,18O",
+     "injection": [
+      {
+       "breaks": [],
+       "eta": -1.0,
+       "gamma": 2.360299,
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
+      }
+     ],
+     "spatial": "thin disc (1D model)"
+    },
+    "species": {
+     "isotopic": true,
+     "network_top": "Fe-58"
+    }
+   }
+  },
+  "usine-0.6.0-raised/QUAINT-Vc0-whitened.json": {
+   "edges": [
+    1.92,
+    2.15,
+    2.4,
+    2.67,
+    2.97,
+    3.29,
+    3.64,
+    4.02,
+    4.43,
+    4.88,
+    5.37,
+    5.9,
+    6.47,
+    7.09,
+    7.76,
+    8.48,
+    9.26,
+    10.1,
+    11.0,
+    12.0,
+    13.0,
+    14.1,
+    15.3,
+    16.6,
+    18.0,
+    19.5,
+    21.1,
+    22.8,
+    24.7,
+    26.7,
+    28.8,
+    31.1,
+    33.5,
+    36.1,
+    38.9,
+    41.9,
+    45.1,
+    48.5,
+    52.2,
+    56.1,
+    60.3,
+    64.8,
+    69.7,
+    74.9,
+    80.5,
+    86.5,
+    93.0,
+    100.0,
+    108.0,
+    116.0,
+    125.0,
+    135.0,
+    147.0,
+    160.0,
+    175.0,
+    192.0,
+    211.0,
+    233.0,
+    259.0,
+    291.0,
+    330.0,
+    379.0,
+    441.0,
+    525.0,
+    660.0,
+    880.0,
+    1300.0,
+    2600.0
+   ],
+   "files_sha256": {
+    "usine.init.par": "ca740c056ee0dab2963dfc095f33e96bdda6960284ade721660ba5bca3cb5370"
+   },
+   "point": {
+    "D0_cm2_s": 3.399864148246613e+28,
+    "L_kpc": 10.0,
+    "V_A_kms": 94.79999773543838,
+    "V_c_kms": 0.0,
+    "delta": 0.45886770577424085,
+    "eta": 0.07817354903992144,
+    "numerics_eps_integr": 1e-07,
+    "numerics_eps_iterconv": 1e-09,
+    "numerics_eps_normdata": 1e-12,
+    "numerics_points_per_decade": 80,
+    "numerics_write_digits": 17,
+    "phi_2011_2016_gv": 0.7836307822651121,
+    "xs_norm_12C_H_11B": 1.10939782524917,
+    "xs_slope_12C_H_11B": 0.23340950937780067,
+    "xs_threshold_12C_H_11B_gev": 8.0
+   },
+   "point_hash_0.6.0": "3f14662b0c8c71431e0d9e1739dd8e0936ce3574b0d960d03e73d5be4a3c88b2",
+   "spec_sha256": "3746da61cdac224b128a2b4e518325baff41c7d66229b9d4a6eef2246c9fa1b8",
+   "transport": {
+    "convection": {
+     "V_c_kms": 0.1034788,
+     "dVc_dz_kms_per_kpc": 0.0
+    },
+    "cross_sections": {
+     "inelastic_set": "usine:XS_NUCLEI/sigInelTripathi99+Coste12.dat",
+     "production_set": "usine:XS_NUCLEI/sigProdGALPROP17_OPT12.dat"
+    },
+    "decay": {
+     "ec_treatment": "fully-stripped",
+     "enabled": true,
+     "lorentz_dilation": true
+    },
+    "diffusion": {
+     "D0_cm2_s": 3.5595592258669555e+28,
+     "R0_gv": 1.0,
+     "breaks": [
+      {
+       "R_break_gv": 270.3864974308319,
+       "delta_above": 0.27947829999999996,
+       "kind": "high",
+       "s": 0.03604498,
+       "s_convention": "usine"
+      }
+     ],
+     "delta": 0.4503136,
+     "eta": -0.09120126,
+     "form": "beta^eta (R/R0)^delta with smooth breaks"
+    },
+    "family": "QUAINT (Genolini et al. 2019)",
+    "free": [
+     "D0_cm2_s",
+     "delta",
+     "V_A_kms",
+     "V_c_kms",
+     "eta"
+    ],
+    "gas": {
+     "He_to_H_number": 0.11111111111111112,
+     "model": "uniform in the thin disc, n_HI = 0.867 cm^-3, n_HII = 0.033 cm^-3, n_H2 = 0 cm^-3"
+    },
+    "geometry": {
+     "L_kpc": 10.0,
+     "disc_halfwidth_pc": 100.0,
+     "kind": "slab-1d",
+     "local_bubble_radius_kpc": 0.0
+    },
+    "losses": [
+     "ionization",
+     "coulomb",
+     "adiabatic"
+    ],
+    "reacceleration": {
+     "V_A_kms": 101.294,
+     "relation": "Seo-Ptuskin 1994",
+     "w": 1.0,
+     "zone": "thin-disc"
+    },
+    "sources": {
+     "abundances": "data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,Ca,Sc,Ti,V,Cr,Mn,Fe:HEAO@10.6 pure:13C,15N,17O,18O",
+     "injection": [
+      {
+       "breaks": [],
+       "eta": -1.0,
+       "gamma": 2.360299,
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
+      }
+     ],
+     "spatial": "thin disc (1D model)"
+    },
+    "species": {
+     "isotopic": true,
+     "network_top": "Fe-58"
+    }
+   }
+  },
+  "usine-0.6.0-raised/SLIM-check.json": {
+   "edges": [
+    1.92,
+    2.15,
+    2.4,
+    2.67,
+    2.97,
+    3.29,
+    3.64,
+    4.02,
+    4.43,
+    4.88,
+    5.37,
+    5.9,
+    6.47,
+    7.09,
+    7.76,
+    8.48,
+    9.26,
+    10.1,
+    11.0,
+    12.0,
+    13.0,
+    14.1,
+    15.3,
+    16.6,
+    18.0,
+    19.5,
+    21.1,
+    22.8,
+    24.7,
+    26.7,
+    28.8,
+    31.1,
+    33.5,
+    36.1,
+    38.9,
+    41.9,
+    45.1,
+    48.5,
+    52.2,
+    56.1,
+    60.3,
+    64.8,
+    69.7,
+    74.9,
+    80.5,
+    86.5,
+    93.0,
+    100.0,
+    108.0,
+    116.0,
+    125.0,
+    135.0,
+    147.0,
+    160.0,
+    175.0,
+    192.0,
+    211.0,
+    233.0,
+    259.0,
+    291.0,
+    330.0,
+    379.0,
+    441.0,
+    525.0,
+    660.0,
+    880.0,
+    1300.0,
+    2600.0
+   ],
+   "files_sha256": {
+    "usine.init.par": "d030bae503c8f6a19be166b239110b3e196e33f3a0b859248964d5837478426f"
+   },
+   "point": {
+    "D0_cm2_s": 2.6651813252391008e+28,
+    "L_kpc": 10.0,
+    "R_break_gv": 4.376893493620736,
+    "V_A_kms": 0.0,
+    "V_c_kms": 0.0,
+    "delta": 0.5157367565988191,
+    "delta_below": -0.4466278352387454,
+    "eta": 1.0,
+    "numerics_eps_integr": 1e-07,
+    "numerics_eps_iterconv": 1e-09,
+    "numerics_eps_normdata": 1e-12,
+    "numerics_points_per_decade": 80,
+    "numerics_write_digits": 17,
+    "phi_2011_2016_gv": 0.7988388174043356,
+    "xs_norm_12C_H_11B": 1.1910182388438093,
+    "xs_slope_12C_H_11B": 0.09497009353757656,
+    "xs_threshold_12C_H_11B_gev": 8.0
+   },
+   "point_hash_0.6.0": "cc8b3f5075907b306ab8872a98423314d960edacef9a021655cfd2911d7f07ce",
+   "spec_sha256": "dea0b470d3bc3449de8372e8d82b048cf94fe78ee2ebda9694fc28d9874afd7c",
+   "transport": {
+    "convection": {
+     "V_c_kms": 0.0,
+     "dVc_dz_kms_per_kpc": 0.0
+    },
+    "cross_sections": {
+     "inelastic_set": "usine:XS_NUCLEI/sigInelTripathi99+Coste12.dat",
+     "production_set": "usine:XS_NUCLEI/sigProdGALPROP17_OPT12.dat"
+    },
+    "decay": {
+     "ec_treatment": "fully-stripped",
+     "enabled": true,
+     "lorentz_dilation": true
+    },
+    "diffusion": {
+     "D0_cm2_s": 2.6290819489850195e+28,
+     "R0_gv": 1.0,
+     "breaks": [
+      {
+       "R_break_gv": 4.40674,
+       "delta_below": -0.8701146,
+       "kind": "low",
+       "s": 0.05,
+       "s_convention": "usine"
+      },
+      {
+       "R_break_gv": 237.39960936572632,
+       "delta_above": 0.31934049999999997,
+       "kind": "high",
+       "s": 0.04043187,
+       "s_convention": "usine"
+      }
+     ],
+     "delta": 0.5089642,
+     "eta": 1.0,
+     "form": "beta^eta (R/R0)^delta with smooth breaks"
+    },
+    "family": "SLIM (Genolini et al. 2019)",
+    "free": [
+     "D0_cm2_s",
+     "delta",
+     "R_break_gv",
+     "delta_below"
+    ],
+    "gas": {
+     "He_to_H_number": 0.11111111111111112,
+     "model": "uniform in the thin disc, n_HI = 0.867 cm^-3, n_HII = 0.033 cm^-3, n_H2 = 0 cm^-3"
+    },
+    "geometry": {
+     "L_kpc": 10.0,
+     "disc_halfwidth_pc": 100.0,
+     "kind": "slab-1d",
+     "local_bubble_radius_kpc": 0.0
+    },
+    "losses": [
+     "ionization",
+     "coulomb",
+     "adiabatic"
+    ],
+    "reacceleration": {
+     "V_A_kms": 0.0,
+     "relation": "Seo-Ptuskin 1994",
+     "w": 1.0,
+     "zone": "thin-disc"
+    },
+    "sources": {
+     "abundances": "data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,Ca,Sc,Ti,V,Cr,Mn,Fe:HEAO@10.6 pure:13C,15N,17O,18O",
+     "injection": [
+      {
+       "breaks": [],
+       "eta": -1.0,
+       "gamma": 2.33381,
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
+      }
+     ],
+     "spatial": "thin disc (1D model)"
+    },
+    "species": {
+     "isotopic": true,
+     "network_top": "Fe-58"
+    }
+   }
+  },
+  "usine-0.6.0-raised/SLIM-whitened.json": {
+   "edges": [
+    1.92,
+    2.15,
+    2.4,
+    2.67,
+    2.97,
+    3.29,
+    3.64,
+    4.02,
+    4.43,
+    4.88,
+    5.37,
+    5.9,
+    6.47,
+    7.09,
+    7.76,
+    8.48,
+    9.26,
+    10.1,
+    11.0,
+    12.0,
+    13.0,
+    14.1,
+    15.3,
+    16.6,
+    18.0,
+    19.5,
+    21.1,
+    22.8,
+    24.7,
+    26.7,
+    28.8,
+    31.1,
+    33.5,
+    36.1,
+    38.9,
+    41.9,
+    45.1,
+    48.5,
+    52.2,
+    56.1,
+    60.3,
+    64.8,
+    69.7,
+    74.9,
+    80.5,
+    86.5,
+    93.0,
+    100.0,
+    108.0,
+    116.0,
+    125.0,
+    135.0,
+    147.0,
+    160.0,
+    175.0,
+    192.0,
+    211.0,
+    233.0,
+    259.0,
+    291.0,
+    330.0,
+    379.0,
+    441.0,
+    525.0,
+    660.0,
+    880.0,
+    1300.0,
+    2600.0
+   ],
+   "files_sha256": {
+    "usine.init.par": "d030bae503c8f6a19be166b239110b3e196e33f3a0b859248964d5837478426f"
+   },
+   "point": {
+    "D0_cm2_s": 2.6651813252391008e+28,
+    "L_kpc": 10.0,
+    "R_break_gv": 4.376893493620736,
+    "V_A_kms": 0.0,
+    "V_c_kms": 0.0,
+    "delta": 0.5157367565988191,
+    "delta_below": -0.4466278352387454,
+    "eta": 1.0,
+    "numerics_eps_integr": 1e-07,
+    "numerics_eps_iterconv": 1e-09,
+    "numerics_eps_normdata": 1e-12,
+    "numerics_points_per_decade": 80,
+    "numerics_write_digits": 17,
+    "phi_2011_2016_gv": 0.7988388174043356,
+    "xs_norm_12C_H_11B": 1.1910182388438093,
+    "xs_slope_12C_H_11B": 0.09497009353757656,
+    "xs_threshold_12C_H_11B_gev": 8.0
+   },
+   "point_hash_0.6.0": "cc8b3f5075907b306ab8872a98423314d960edacef9a021655cfd2911d7f07ce",
+   "spec_sha256": "dea0b470d3bc3449de8372e8d82b048cf94fe78ee2ebda9694fc28d9874afd7c",
+   "transport": {
+    "convection": {
+     "V_c_kms": 0.0,
+     "dVc_dz_kms_per_kpc": 0.0
+    },
+    "cross_sections": {
+     "inelastic_set": "usine:XS_NUCLEI/sigInelTripathi99+Coste12.dat",
+     "production_set": "usine:XS_NUCLEI/sigProdGALPROP17_OPT12.dat"
+    },
+    "decay": {
+     "ec_treatment": "fully-stripped",
+     "enabled": true,
+     "lorentz_dilation": true
+    },
+    "diffusion": {
+     "D0_cm2_s": 2.6290819489850195e+28,
+     "R0_gv": 1.0,
+     "breaks": [
+      {
+       "R_break_gv": 4.40674,
+       "delta_below": -0.8701146,
+       "kind": "low",
+       "s": 0.05,
+       "s_convention": "usine"
+      },
+      {
+       "R_break_gv": 237.39960936572632,
+       "delta_above": 0.31934049999999997,
+       "kind": "high",
+       "s": 0.04043187,
+       "s_convention": "usine"
+      }
+     ],
+     "delta": 0.5089642,
+     "eta": 1.0,
+     "form": "beta^eta (R/R0)^delta with smooth breaks"
+    },
+    "family": "SLIM (Genolini et al. 2019)",
+    "free": [
+     "D0_cm2_s",
+     "delta",
+     "R_break_gv",
+     "delta_below"
+    ],
+    "gas": {
+     "He_to_H_number": 0.11111111111111112,
+     "model": "uniform in the thin disc, n_HI = 0.867 cm^-3, n_HII = 0.033 cm^-3, n_H2 = 0 cm^-3"
+    },
+    "geometry": {
+     "L_kpc": 10.0,
+     "disc_halfwidth_pc": 100.0,
+     "kind": "slab-1d",
+     "local_bubble_radius_kpc": 0.0
+    },
+    "losses": [
+     "ionization",
+     "coulomb",
+     "adiabatic"
+    ],
+    "reacceleration": {
+     "V_A_kms": 0.0,
+     "relation": "Seo-Ptuskin 1994",
+     "w": 1.0,
+     "zone": "thin-disc"
+    },
+    "sources": {
+     "abundances": "data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,Ca,Sc,Ti,V,Cr,Mn,Fe:HEAO@10.6 pure:13C,15N,17O,18O",
+     "injection": [
+      {
+       "breaks": [],
+       "eta": -1.0,
+       "gamma": 2.33381,
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
+      }
+     ],
+     "spatial": "thin disc (1D model)"
+    },
+    "species": {
+     "isotopic": true,
+     "network_top": "Fe-58"
+    }
+   }
+  }
+ },
+ "format": "f1cb-translator-identity/1",
+ "note": "written by f1cb_campaign.py identity-record with the translator as merged at F1C (integration 005320e9a), before F1Cb's sources.abundances change; F1C's configurations from $CRFLUX_OUT/f1c/configs (start point of each, dataset bins only)"
+}

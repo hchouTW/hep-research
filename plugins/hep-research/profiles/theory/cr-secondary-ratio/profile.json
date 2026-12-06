@@ -41,7 +41,8 @@
    "crsr:observable",
    "crsr:cross_sections",
    "crsr:bin_average",
-   "crsr:transport_model"
+   "crsr:transport_model",
+   "crsr:primary_spectrum"
   ]
  },
  "adapters": {
@@ -76,7 +77,8 @@
    "tests": [
     "tests/test_prediction.py",
     "tests/test_artifacts.py",
-    "tests/test_convention_mismatch.py"
+    "tests/test_convention_mismatch.py",
+    "tests/test_bin_integrals.py"
    ]
   },
   {
@@ -93,7 +95,7 @@
   "version": "0.1.0",
   "entrypoint": "scripts/provider.py",
   "protocol": "cr-provider/1",
-  "description": "closed-form B/C of the 1D thin-disc diffusion model (ILLUSTRATIVE inputs), bin-averaged in ln(E/n) (crsr:bin_average), with one component per production channel",
+  "description": "closed-form B/C of the 1D thin-disc diffusion model (ILLUSTRATIVE inputs) as the ratio of the bin-integrated fluxes of B and C (r3 P2; the model's own carbon flux for an R^-2.3 source per E_k/n, harmonized-v1, crsr:primary_spectrum), with one component per production channel",
   "domain": {
    "D0_cm2_s": {
     "min": 1e+27,

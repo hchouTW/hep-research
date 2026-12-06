@@ -1,0 +1,175 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-helium-flux-2021-review",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Helium flux 1.9 GV-3 TV (Phys. Rept. 894, 1, 2021)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S01",
+   "ams02:C219"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[N2, E1, T1] data-taking period of this table: the ledger row of the source gives none; read it from the paper before a modulation fit",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:helium-flux-2021-review",
+  "source_evidence_ids": [
+   "ams02:S01"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": "unknown",
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/charged-cosmic-rays.md",
+   "claims": [
+    "ams02:C79",
+    "ams02:C85"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C219",
+   "source_url": "https://ams02.space/sites/default/files/publication/202102/table-7.csv",
+   "accessed": "2026-11-22",
+   "sha256": "1cb78f171026739d9f247b105d6337c58d1bb58790daea3e148490a447478b8d",
+   "file": "table-7.csv",
+   "table": "Table 7 of the review data page (Phys. Rept. 894)",
+   "data_page": "https://ams02.space/publications/202102",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest full-range helium flux"
+  ],
+  "ams02:scale_uncertainty": {
+   "kind": "rigidity-scale",
+   "value": 0.034,
+   "unit": "TV^-1",
+   "form": "absolute shift of 1/R (overall accuracy of the rigidity-scale shift, first seven years)",
+   "claim": "ams02:C64"
+  },
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "helium"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 86.5, 93.0, 100.0, 108.0, 116.0, 125.0, 135.0, 147.0, 160.0, 175.0, 192.0, 211.0, 233.0, 259.0, 291.0, 330.0, 379.0, 441.0, 525.0, 643.0, 822.0, 1130.0, 1800.0, 3000.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided",
+    "convention": "flux = counts / (exposure x bin width); exposure values are not published in this table"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 1.92,
+    "max": 3000.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C95"
+  },
+  "data": {
+   "edges": [1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 86.5, 93.0, 100.0, 108.0, 116.0, 125.0, 135.0, 147.0, 160.0, 175.0, 192.0, 211.0, 233.0, 259.0, 291.0, 330.0, 379.0, 441.0, 525.0, 643.0, 822.0, 1130.0, 1800.0, 3000.0],
+   "values": [69.47, 64.11, 57.51, 51.12, 44.9, 38.9, 33.29, 28.22, 23.68, 19.68, 16.24, 13.34, 10.92, 8.92, 7.278, 5.927, 4.828, 3.927, 3.186, 2.597, 2.122, 1.73, 1.406, 1.141, 0.9268, 0.753, 0.6131, 0.4986, 0.4049, 0.3302, 0.2694, 0.2201, 0.1802, 0.1475, 0.1203, 0.09861, 0.08092, 0.06627, 0.05446, 0.04481, 0.03685, 0.03036, 0.02496, 0.02051, 0.01681, 0.01387, 0.0114, 0.009311, 0.007597, 0.006186, 0.005029, 0.004036, 0.003187, 0.002521, 0.001972, 0.001532, 0.00117, 0.0008895, 0.0006552, 0.0004758, 0.0003339, 0.0002274, 0.0001473, 9.095e-05, 4.983e-05, 2.412e-05, 8.831e-06, 2.518e-06],
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.04, 0.04, 0.03, 0.03, 0.02, 0.02, 0.02, 0.01, 0.01, 0.01, 0.01, 0.01, 0.0, 0.004, 0.003, 0.003, 0.002, 0.002, 0.002, 0.001, 0.001, 0.001, 0.001, 0.001, 0.0006, 0.0005, 0.0004, 0.0004, 0.0003, 0.0003, 0.0002, 0.0002, 0.0002, 0.0001, 0.0001, 0.00011, 9e-05, 8e-05, 7e-05, 6e-05, 5e-05, 5e-05, 4e-05, 4e-05, 3e-05, 3e-05, 2e-05, 2e-05, 1.8e-05, 1.6e-05, 1.3e-05, 1.1e-05, 9e-06, 8e-06, 6e-06, 5e-06, 4e-06, 3.4e-06, 2.6e-06, 2e-06, 1.5e-06, 1.1e-06, 8e-07, 5e-07, 3e-07, 1.6e-07, 6.5e-08, 2.6e-08],
+     "correlation": "unknown",
+     "ams02:source_column": "helium_flux_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "acceptance",
+     "kind": "systematic",
+     "values": [1.1, 0.89, 0.74, 0.64, 0.57, 0.5, 0.44, 0.38, 0.32, 0.27, 0.22, 0.18, 0.15, 0.117, 0.094, 0.075, 0.061, 0.049, 0.039, 0.032, 0.026, 0.021, 0.017, 0.014, 0.0114, 0.0092, 0.0075, 0.0061, 0.005, 0.0041, 0.0033, 0.0027, 0.0022, 0.0018, 0.0015, 0.00121, 0.00099, 0.00081, 0.00067, 0.00055, 0.00045, 0.00037, 0.00031, 0.00025, 0.00021, 0.00017, 0.00014, 0.000116, 9.5e-05, 7.8e-05, 6.4e-05, 5.1e-05, 4.1e-05, 3.3e-05, 2.6e-05, 2.1e-05, 1.6e-05, 1.24e-05, 9.4e-06, 7e-06, 5.1e-06, 3.6e-06, 2.4e-06, 1.58e-06, 9.2e-07, 4.7e-07, 1.84e-07, 5.5e-08],
+     "correlation": "unknown",
+     "ams02:source_column": "helium_flux_error_acceptance",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "unfolding",
+     "kind": "systematic",
+     "values": [1.12, 0.49, 0.34, 0.27, 0.21, 0.16, 0.12, 0.09, 0.07, 0.05, 0.04, 0.03, 0.02, 0.019, 0.015, 0.012, 0.01, 0.008, 0.007, 0.006, 0.005, 0.004, 0.004, 0.003, 0.0027, 0.0023, 0.0019, 0.0017, 0.0014, 0.0012, 0.001, 0.0009, 0.0007, 0.0006, 0.0005, 0.00044, 0.00037, 0.00031, 0.00026, 0.00022, 0.00018, 0.00015, 0.00012, 0.0001, 8e-05, 7e-05, 6e-05, 4.5e-05, 3.7e-05, 3e-05, 2.4e-05, 1.9e-05, 1.5e-05, 1.2e-05, 9e-06, 7e-06, 6e-06, 4.4e-06, 3.5e-06, 2.7e-06, 2.1e-06, 1.7e-06, 1.3e-06, 9.3e-07, 6.3e-07, 4e-07, 2.16e-07, 1.01e-07],
+     "correlation": "unknown",
+     "ams02:source_column": "helium_flux_error_unfolding",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "rigidity_scale",
+     "kind": "systematic",
+     "values": [0.18, 0.1, 0.04, 0.01, 0.02, 0.04, 0.05, 0.05, 0.05, 0.04, 0.04, 0.03, 0.03, 0.026, 0.022, 0.019, 0.016, 0.014, 0.011, 0.009, 0.008, 0.007, 0.005, 0.004, 0.0036, 0.003, 0.0024, 0.002, 0.0016, 0.0013, 0.0011, 0.0009, 0.0007, 0.0006, 0.0005, 0.00041, 0.00034, 0.00028, 0.00023, 0.00019, 0.00016, 0.00013, 0.00011, 9e-05, 8e-05, 6e-05, 5e-05, 4.5e-05, 3.7e-05, 3.1e-05, 2.6e-05, 2.2e-05, 1.8e-05, 1.5e-05, 1.2e-05, 1e-05, 8e-06, 6.2e-06, 4.8e-06, 3.8e-06, 3e-06, 2.3e-06, 1.7e-06, 1.25e-06, 8.7e-07, 5.7e-07, 3.26e-07, 1.62e-07],
+     "correlation": "unknown",
+     "ams02:source_column": "helium_flux_error_rigidity_scale",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    }
+   ]
+  },
+  "ams02:systematic_total": {
+   "source_column": "helium_flux_error_systematic_total",
+   "values": [1.58, 1.02, 0.81, 0.69, 0.6, 0.53, 0.46, 0.4, 0.33, 0.28, 0.23, 0.19, 0.15, 0.121, 0.097, 0.079, 0.064, 0.051, 0.042, 0.034, 0.028, 0.023, 0.018, 0.015, 0.0122, 0.01, 0.0081, 0.0066, 0.0054, 0.0044, 0.0036, 0.003, 0.0024, 0.002, 0.0016, 0.00135, 0.00111, 0.00091, 0.00075, 0.00062, 0.00051, 0.00042, 0.00035, 0.00029, 0.00024, 0.0002, 0.00016, 0.000132, 0.000108, 8.9e-05, 7.3e-05, 5.9e-05, 4.7e-05, 3.8e-05, 3e-05, 2.4e-05, 1.9e-05, 1.46e-05, 1.11e-05, 8.4e-06, 6.3e-06, 4.6e-06, 3.2e-06, 2.22e-06, 1.41e-06, 8.4e-07, 4.32e-07, 1.99e-07],
+   "note": "total systematic error as tabulated; the per-source components above combine to it in quadrature within the rounding shown in max_relative_difference",
+   "max_relative_difference": 0.0364
+  },
+  "ams02:systematics": {
+   "per_source": [
+    "acceptance",
+    "unfolding",
+    "rigidity_scale"
+   ],
+   "total_column": "helium_flux_error_systematic_total"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  }
+ }
+}

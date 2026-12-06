@@ -1,0 +1,30 @@
+{
+ "id": "g1-isotopic-toy-modulating",
+ "entrypoint": "isotopic_toy_provider.py",
+ "protocol": "cr-provider/1",
+ "version": "1.0.0",
+ "description": "SYNTHETIC isotopic toy of cr-flux-fits G1 with a declared modulation block, a test double of USINE: with phi_2011_2016_gv in the point it modulates each isotope itself (the force-field function of the plugin's tool, in process) and returns top-of-atmosphere values; without it the unmodulated LIS and, wanted, the isotopic LIS",
+ "domain": {"delta": {"min": 0.2, "max": 0.9}, "phi_2011_2016_gv": {"min": 0.2, "max": 1.2}},
+ "axis_ranges": {"ekn": {"min": 0.05, "max": 2000.0}, "rigidity": {"min": 0.5, "max": 5000.0}},
+ "observables": ["B/C", "C"],
+ "axes": ["ekn", "rigidity"],
+ "decomposable": false,
+ "deterministic": true,
+ "output_units": {"ratio": "1", "flux": "(GeV/n m^2 s sr)^-1 on ekn, (GV m^2 s sr)^-1 on rigidity (bin-averaged)"},
+ "wants": ["lis", "isotopic-lis"],
+ "observable_semantics": {
+  "B/C": {"quantity": "ratio", "species": [{"name": "boron", "charge_sign": "pos"}, {"name": "carbon", "charge_sign": "pos"}], "axis": ["ekn", "rigidity"], "level": ["lis", "top-of-atmosphere"], "bin_semantics": "bin-averaged"},
+  "C": {"quantity": "flux", "species": [{"name": "carbon", "charge_sign": "pos"}], "axis": ["ekn", "rigidity"], "level": ["lis", "top-of-atmosphere"], "bin_semantics": "bin-averaged"}
+ },
+ "modulation": {
+  "model": "force-field",
+  "implementation": "SYNTHETIC: the plugin's force-field function (skills/hep-measurement/scripts/solar_modulation_force_field.py force_field) per isotope at the toy's own E_k/n nodes, in process",
+  "parameters": ["phi_2011_2016_gv"],
+  "conformance": {
+   "reference_point": {"delta": 0.5, "phi_2011_2016_gv": 0.7},
+   "observables": [{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 5.0], [5.0, 20.0]]}],
+   "tolerance": 0.001,
+   "result": {"status": "passed", "max_relative_deviation": 0.0, "nodes_compared": 10, "isotopes": ["10B", "11B", "12C"], "tool": "SYNTHETIC (the same function)", "provider_version": "1.0.0"}
+  }
+ }
+}

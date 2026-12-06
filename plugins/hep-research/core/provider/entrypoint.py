@@ -4,6 +4,7 @@ A provider script declares itself (its 'provider' declaration, with the version 
 evaluate_point(request, point, context) -> dict, that returns for one parameter point:
   {"predictions": [<prediction extension, one per requested observable, in order>],   # when "lis" is wanted
    "components": [<component>, ...],                                                    # when "components" is wanted
+   "isotopic_lis": {<per-isotope LIS tables>},                                          # when "isotopic-lis" is wanted
    "labels": [<artifact status labels of the inputs>], "numerical_tolerance": <relative or None>,
    "computational_run_ref": <reference of the run's computational-run artifact, or None>}
 context = {"want": set of wanted items, "outside": True when the point is evaluated beyond the declared domain}.
@@ -12,7 +13,8 @@ provider_main() then gives the script its command line:
   SCRIPT --serve [--allow-outside-validated-range]   (JSON Lines: one request per stdin line, one response per stdout
                                                      line, until end of input)
 and applies the protocol before evaluate_point is called: a malformed request (invalid-request), another provider id
-or version, a wanted item other than lis/components (unsupported-want), components from a non-decomposable provider,
+or version, a wanted item the declaration does not serve (unsupported-want; isotopic-lis only when listed in
+its wants), a phi_<period>_gv whose period fails the grammar or isotopic-lis at a modulated point (invalid-request), components from a non-decomposable provider,
 an undeclared observable or axis, and points outside the declared domain (out-of-domain, unless
 --allow-outside-validated-range; the result is then labelled outside-validated-range) are refused without
 evaluating. An exception in evaluate_point fails that point with reason provider-error and the message (R4); nothing
@@ -65,7 +67,7 @@ def respond(request, declaration: dict, evaluate_point, allow_outside: bool = Fa
     want = set(request["want"])
     results = []
     for index, point in enumerate(request["points"]):
-        reason, detail, outside = point_refusal(point, declaration, allow_outside)
+        reason, detail, outside = point_refusal(point, declaration, allow_outside, request["want"])
         if reason:
             results.append(failed_result(index, point, reason, detail))
             continue
@@ -85,6 +87,8 @@ def respond(request, declaration: dict, evaluate_point, allow_outside: bool = Fa
             res["predictions"] = value.get("predictions")
         if "components" in want:
             res["components"] = value.get("components")
+        if "isotopic-lis" in want:
+            res["isotopic_lis"] = value.get("isotopic_lis")
         res["evaluation"] = {
             "computational_run_ref": value.get("computational_run_ref"),
             "input_hash": point_hash(request.get("transport"), request["provider"], request["provider_version"], point),

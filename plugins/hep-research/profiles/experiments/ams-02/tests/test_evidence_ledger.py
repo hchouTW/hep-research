@@ -30,7 +30,7 @@ def q(*ids):
     out = [f"{NS}:{i}" for i in ids]
     return out[0] if len(ids) == 1 else out
 
-TODAY = date(2026, 11, 8)
+TODAY = date(2026, 11, 27)  # N1 (cr-flux-fits) read source S81 on 2026-11-27 (H1 read S77-S80 on 2026-11-22)
 
 
 def ledger():
@@ -54,7 +54,7 @@ class ShippedLedgerTests(unittest.TestCase):
     def test_shipped_ledger_is_valid(self):
         report = run(*ledger())
         self.assertEqual(report["status"], "pass", report["errors"] + report["warnings"])
-        self.assertEqual(report["counts"], {"sources": 76, "claims": 212})
+        self.assertEqual(report["counts"], {"sources": 81, "claims": 254})
 
     def test_c184_is_the_s06_break_fit(self):
         # transcribed from the cached S06 PDF, page 171103-6
@@ -94,8 +94,8 @@ class ShippedLedgerTests(unittest.TestCase):
 
     def test_ledger_ids_are_contiguous(self):
         sources, claims = ledger()
-        self.assertEqual([s["id"] for s in sources], [q(f"S{n:02d}") for n in range(1, 77)])
-        self.assertEqual(sorted(c["id"] for c in claims), sorted(q(f"C{n:02d}") for n in range(1, 213)))
+        self.assertEqual([s["id"] for s in sources], [q(f"S{n:02d}") for n in range(1, 82)])
+        self.assertEqual(sorted(c["id"] for c in claims), sorted(q(f"C{n:02d}") for n in range(1, 255)))
 
     def test_scope_and_limitation_text_are_kept(self):
         _, claims = ledger()
@@ -331,7 +331,7 @@ class CliTests(unittest.TestCase):
 
     def test_validator_exit_codes(self):
         ledger_args = ("--sources", str(SOURCES), "--namespace", NS)
-        self.assertEqual(self.cli(vel, *ledger_args, "--claims", str(CLAIMS), "--today", "2026-11-08")[0], 0)
+        self.assertEqual(self.cli(vel, *ledger_args, "--claims", str(CLAIMS), "--today", "2026-11-27")[0], 0)
         sources, claims = ledger()
         claims.append(copy.deepcopy(claims[0]))
         with tempfile.TemporaryDirectory() as tmp:

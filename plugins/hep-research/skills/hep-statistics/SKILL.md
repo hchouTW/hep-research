@@ -61,7 +61,7 @@ A handed-over artifact, even for one number: first `contracts/validate.py <file>
 | PDF/nPDF/FF fits: chi2 forms, t0, reweighting, profiling | [PDF fits](references/pdf-fit-statistics.md); `pdf_reweighting.py`, `hessian_profiling.py` |
 | Covariance from declared correlation models (length, AR(1), time), with a scan | `build_covariance.py` (labeled [Proposal]) |
 | ON/OFF counting, trials, exposure | [astroparticle statistics](references/astroparticle-statistics.md); `li_ma_significance.py`, `look_elsewhere.py` |
-| Time series: periodicity, change points, lags, split consistency | [time-series inference](references/time-series-inference.md); `split_consistency.py`, `periodicity_scan.py`, `time_structure.py` |
+| Time series: periodicity, change points, lags | [time-series inference](references/time-series-inference.md); `periodicity_scan.py`, `time_structure.py` |
 | ML-assisted inference, SBC | [ML-assisted inference](references/ml-assisted-inference.md); `bayes_calibration.py` |
 | MCMC convergence, prior reweighting | `bayes_diagnostics.py` |
 | RooFit/RooStats: status, weights, pulls, calculators | [RooFit and RooStats](references/roofit-and-roostats-methods.md); `roofit_fit_check.py` |

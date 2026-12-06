@@ -14,6 +14,7 @@ profile. Paths are relative to this folder. The shipped cross sections are a TOY
 | Benchmark: numerical integration vs the closed form | `scripts/predict.py --benchmark`; settings `benchmarks/source-term-benchmark.json` |
 | Cross-section sets (inputs, model alternatives) | `models/xs-toy-A.json`, `models/xs-toy-B.json` |
 | External benchmark (B2): published pp source term, di Mauro et al. 2014 Table VI | `scripts/published_benchmark.py`; reference values `benchmarks/published-source-term-dimauro2014.json`; published closed forms `models/xs-dimauro2014-pp.json` |
+| Published cross-section sets (cr-flux-fits P1): Winkler 2017 tables (Setup 1), Korsmeier 2018 Param. II-B closed form; nuisances, benchmarks, predictions | `scripts/published_sets.py --help`; `models/xs-winkler2017.json`, `models/xs-korsmeier2018-IIB.json`; `benchmarks/published-xs-winkler2017.json`, `published-xs-korsmeier2018-IIB.json`, `published-xs-korsmeier2018-IIB-authors.json`, `published-xs-korsmeier2018-IIB-authors-header-columns.json`, `published-xs-korsmeier2018-IIB-authors-linear-R.json` (tolerances), `published-xs-results.json` (results); `predictions/source-term-winkler2017.prediction.json`, `source-term-korsmeier2018-iib.prediction.json` |
 | References and what is attributed to them (read levels per source) | `evidence/sources.json`, `evidence/claims.json` |
 
 Conventions: `conventions.json`; they follow `skills/hep-theory/references/cosmic-ray-propagation.md`, section

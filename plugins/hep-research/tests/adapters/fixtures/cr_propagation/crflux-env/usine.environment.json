@@ -1,0 +1,64 @@
+{
+ "environment": {
+  "python": "3.13.18",
+  "implementation": "CPython",
+  "executable": "<VENV>/bin/python3.13",
+  "platform": "Linux-5.14.0-687.49.1.el9_8.x86_64-x86_64-with-glibc2.34",
+  "machine": "x86_64",
+  "system": {
+   "os": "Linux",
+   "arch": "x86_64",
+   "libc": "glibc 2.34",
+   "kernel": "5.14.0-687.49.1.el9_8.x86_64"
+  },
+  "origin": "system",
+  "variables": {
+   "ROOTSYS": "<SITE_SOFTWARE>/hpc/root/alma9/v6.40.02/"
+  },
+  "packages": {
+   "numpy": "2.4.6",
+   "scipy": "1.17.1"
+  },
+  "project": {
+   "path": "<TOOL_HOME>",
+   "commit": "fb53006db41d1a640bf1b5af1a4b0f899ca59673",
+   "dirty": false
+  }
+ },
+ "tools": [
+  {
+   "name": "python",
+   "version": "3.13.18"
+  },
+  {
+   "name": "numpy",
+   "version": "2.4.6"
+  },
+  {
+   "name": "scipy",
+   "version": "1.17.1"
+  }
+ ],
+ "input_manifest": [
+  {
+   "path": "<TOOL_HOME>/bin/usine",
+   "sha256": "f34ac96289903917bb55da71245c04f020338c2b1e25bb4f4d2006562161f70f",
+   "size": 417680
+  },
+  {
+   "path": "<TOOL_HOME>/bin/usine_pbar",
+   "sha256": "5c989d3ad632aa58d55a8de54698b2cbdc75893ea9394f9353a1ad4a7f5c2642",
+   "size": 187128
+  },
+  {
+   "path": "<TOOL_HOME>/lib/libTUsine.so",
+   "sha256": "50477c20b4db26005447db32597506f8c3d835f581aac917440608ea37978754",
+   "size": 5321208
+  },
+  {
+   "path": "<TOOL_HOME>/lib/libfparser.so",
+   "sha256": "b34b5463a072c18803ce70f281547254f48f56846c0f50e857f525c07d820b88",
+   "size": 396744
+  }
+ ]
+}

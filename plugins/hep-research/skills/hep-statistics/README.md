@@ -67,7 +67,7 @@ hep-statistics/
 | `SKILL.md` | entry point: invariants, Step 0 for a quick question and the task-to-tool table (default tool, fallback, or "no shipped tool"), workflow, context resolution |
 | `references/` | fourteen references: PDF, nPDF and FF fit statistics (chi2 forms, t0, tolerances, reweighting, profiling), the `core/stats` decision guide and its command reference, combinations (BLUE, Peelle, likelihood-level), nuisance modeling, likelihood fitting (including sWeights and weighted unbinned fits), unfolding, inference recipes, statistical tools (pyhf, Combine), astroparticle statistics, binned time series (documented; its time-bin covariance recipe demonstrated on synthetic data by `test_time_series_covariance.py`), ML-assisted inference, RooFit and RooStats methods, inference reasoning |
 | `assets/` | `combine.example.json`: SYNTHETIC input for `combine_measurements.py` (two experiments, shared luminosity) |
-| `scripts/` | forty-five helpers (listed below); the executable checks themselves (limits, template fits, unfolding diagnostics, Poisson diagnostics, toys, covariance and response validation) live in `core/stats/` |
+| `scripts/` | forty-six helpers (listed below); the executable checks themselves (limits, template fits, unfolding diagnostics, Poisson diagnostics, toys, covariance and response validation) live in `core/stats/` |
 
 Scripts:
 
@@ -83,6 +83,7 @@ Scripts:
 - `degeneracy.py`: two-level degeneracy diagnostics (a Fisher screen, then profile-likelihood scans that record the range where a degeneracy holds).
 - `propagation_fit.py`: multi-dataset propagation fits through a registered provider.
 - `build_covariance.py`: a `[Proposal]` covariance from declared correlation models, each block checked for positive semi-definiteness, with a scan of the length.
+- `modulation_series_fit.py`: per-period modulation parameters on one shared LIS over many periods and species (outer LIS loop, per-period profiling, tau alternatives, time-independent nuisances, full covariance); provider mode only with an open Gate F declaration.
 - `periodicity_scan.py`: weighted generalized Lomb-Scargle on unevenly sampled series; band-maximum global p-value from white, AR(1) or Ornstein-Uhlenbeck surrogates, the red-noise null refitted on every surrogate by default; caps on points, frequencies and surrogates.
 - `time_structure.py`: `changepoint` (binary segmentation or PELT, threshold or penalty calibrated by toys to a declared false-alarm rate) and `lag` (cross-correlation with phase-randomized surrogates and a look-elsewhere correction over lags, hysteresis between rising and falling branches).
 - `pdf_reweighting.py`, `hessian_profiling.py`: updating published PDF sets.
