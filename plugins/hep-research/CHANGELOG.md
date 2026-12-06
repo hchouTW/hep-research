@@ -6,6 +6,10 @@ Software checks establish contract consistency only, not physical validity.
 ## Unreleased
 
 - **ams-02 profile: the reconstruction page no longer links to a missing software module.** `modules/methods/reconstruction-and-data-quality.md` pointed to `../software/api-usage.md`, which this profile has never held; the sentence now names the companion profile `experiment:ams-02-private` (plugin `ams02-research`) as the source of AMS Offline library usage, as the working rules and `profile.json` already say. Profile version unchanged (2.2.1): no fact, claim or rule changes. `tests/tools/test_shipped_links.py` has no known-broken links left.
+- crflux g3 (escalation 29): `tests/core/test_provider_g3.py` splits the AMS-02 dataset half of
+  `test_labels_in_use_are_admitted` into `test_ams02_dataset_periods_are_admitted`, skipped when the AMS-02 profile is
+  absent, so `check_ams_optional` no longer fails on an empty label set. The USINE modulation label is still checked
+  in every copy.
 - crflux v1: two capability-map rows for the reproduction tracks that passed (cr-flux-fits V1, D12), both owner
   hep-statistics and outside v1 until CP1: `positron-flux-source-term-fits` (R3, PRL 122, 041102) and
   `lepton-charge-sign-transition-fits` (R4, C90), each with English and Traditional Chinese limited-support routing
@@ -167,7 +171,8 @@ Software checks establish contract consistency only, not physical validity.
   (S42 Fig. 4a; its chi2 is the energy-independence test), Eq. (18) is fitted by GLS on the per-bin t_half, and stage 3
   is unchanged with the Delta t error propagated. The joint form stays the default and its outputs are unchanged (a
   test compares them with outputs recorded before the change). Known issue: the per-bin weighted constant is biased by
-  -0.72 sigma (-16 d) at the C90 truth and about -1 sigma (-28 d) at the observed fit (synthetic closures), because each
+  -0.72 sigma (-16 d; mean bias over sigma(Delta t); the mean pull is -0.745) at the C90 truth and about -1 sigma
+  (-28 d) at the observed fit (synthetic closures), because each
   bin's Hessian error grows with its own Delta t estimate; the joint form, which does not weight by each bin's own
   error, is biased by about -0.14 sigma at the observed fit. R4 (C90 e+/e- transition) is reproduced on the joint
   form (escalation 55): Delta t = 836 +- 31 d, rho = -0.334 +- 0.042, tau = 582 +- 19 d from the S42 79-rotation table,

@@ -14910,8 +14910,9 @@ The failures show no parameter pattern:
 - Item 7 differs from the passing e2l-pilot run only by its DM mass, and item 37 passes with item 36's point.
 - One compute node ran both failing and passing chunks.
 
-So the crash is intermittent, at about 1 in 3 of the DRAGON2 invocations (15 of 41, counting c0036 and the two other
-pilots). It does not follow the vertical step. This withdraws the dz-0.05 attribution in the escalation-57 note above,
+So the crash is intermittent, at about 1 in 3 of the DRAGON2 invocations (14 of 39: the 14 failed grid chunks, c0036
+among them, in 38 grid chunks plus the passing e2l-pilot; corrected at CP1 from "15 of 41", E2 verifier m1).
+It does not follow the vertical step. This withdraws the dz-0.05 attribution in the escalation-57 note above,
 which was drawn from one failure. The cause is not identified; recorded for CP1.
 
 Item 36 is recorded as the DRAGON2 failure of escalation 57. Under E2-R2 (i) the other 13 failed items are recorded

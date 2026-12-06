@@ -34,6 +34,7 @@ G3 = ROOT / "tests" / "adapters" / "fixtures" / "cr_propagation" / "g3"
 LABELS = json.loads((G3 / "period-labels.json").read_text(encoding="utf-8"))
 TOY = G3 / "lepton_toy_provider.py"
 TOY_DECL = json.loads((G3 / "lepton-toy-declaration.json").read_text(encoding="utf-8"))
+AMS_DATASETS = ROOT / "profiles" / "experiments" / "ams-02" / "datasets"   # absent in the AMS-optional copy
 ADAPTER = json.loads((ROOT / "adapters" / "cr-propagation" / "adapter.json").read_text(encoding="utf-8"))
 FRACTION = "e+/(e++e-)"
 FRACTION_TOLERANCE = 1e-12   # frozen G3-3: the fraction equals Int e+ / (Int e+ + Int e-) within 1e-12
@@ -105,12 +106,15 @@ class PeriodGrammar(unittest.TestCase):
             self.assertIn("charge sign", periods.period_label_problem(label))
 
     def test_labels_in_use_are_admitted(self):
-        """The label of USINE's declared modulation (phi_2011_2016_gv) and every Bartels-rotation period of the AMS-02
-        dataset records pass the grammar."""
+        """The label of USINE's declared modulation (phi_2011_2016_gv) passes the grammar."""
         for name in decl_of("usine")["modulation"]["parameters"]:
             self.assertIsNone(periods.period_label_problem(periods.modulation_period(name), synthetic=False), name)
+
+    @unittest.skipUnless(AMS_DATASETS.is_dir(), "the AMS-02 profile is not in this copy")   # escalation 29
+    def test_ams02_dataset_periods_are_admitted(self):
+        """Every Bartels-rotation period of the AMS-02 dataset records passes the grammar."""
         seen = set()
-        for path in sorted((ROOT / "profiles" / "experiments" / "ams-02" / "datasets").glob("*.json")):
+        for path in sorted(AMS_DATASETS.glob("*.json")):
             text = path.read_text(encoding="utf-8")
             seen |= {m for m in __import__("re").findall(r'"period": "(br\d+)"', text)}
         self.assertTrue(seen)
