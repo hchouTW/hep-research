@@ -1,7 +1,7 @@
 {
   "schema": "crflux-status/1",
   "cycle": 91,
-  "updated": "2026-12-05T07:00:00Z",
+  "updated": "2026-12-06T03:30Z",
   "mode": "B",
   "totals": {
     "external_runs": {
@@ -2318,7 +2318,7 @@
         }
       },
       "branch": "worktree-crflux-r2 (575bee361)",
-      "merge_commit": null,
+      "merge_commit": "19a94574d",
       "runs_used": 930,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -2442,7 +2442,8 @@
         "2026-11-29 back to pending: N2, P2, E2, V1, R1-R4 reopened by the maintainer",
         "2026-12-05 rc3 started: all WPs merged; post-V1 static 30/2 skip; fetched origin/main f744e72b0 (655 commits, PRs #421-#458, CORE_VERSION 2.0.0); trial merge 16 conflicts; merge worker on worktree-crflux-rc3 (out/rc3/assignment-merge.md)",
         "2026-12-06 rc3 merge worker done: worktree-crflux-rc3 50f5e33aa (merge a4e242ee6 + 5 fix-ups); checks pass except escalation 29 and B1 (escalation 119, maintainer decision pending); VALIDATION 2,005,767 B",
-        "2026-12-06 escalation 119 fix fc083fbdf (physics digests unchanged; static 32/0, pbar 35 OK, adapters 187 OK); RC3 merged into integration 575e7af64; workflow dag/acceptance ok. Next: campaign-report.md and pr-draft.md (drafted in out/rc3/), then CP1 notice. Main's own VALIDATION sections carry private worktree paths (main content, CP1 note)"
+        "2026-12-06 escalation 119 fix fc083fbdf (physics digests unchanged; static 32/0, pbar 35 OK, adapters 187 OK); RC3 merged into integration 575e7af64; workflow dag/acceptance ok. Next: campaign-report.md and pr-draft.md (drafted in out/rc3/), then CP1 notice. Main's own VALIDATION sections carry private worktree paths (main content, CP1 note)",
+        "2026-12-06 correction: the private absolute paths noted at the RC3 merge are in main's own docs/dev/ records (simulator-calibration, geant4-architecture, detector-reconstruction; export-ignored, not shipped), not in VALIDATION.md; CP1 note only. R2 merge_commit recorded (19a94574d)"
       ]
     }
   },
