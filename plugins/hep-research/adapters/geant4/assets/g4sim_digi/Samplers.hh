@@ -16,6 +16,7 @@
 // Compile with -ffp-contract=off and without -ffast-math.
 #pragma once
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <stdexcept>
@@ -71,6 +72,14 @@ inline double LanczosSum(double x) {
 }
 }  // namespace cpython
 
+// Python's x ** 2 for a float x: CPython's float_pow calls the C library's pow on |x| (it flips a negative base and fixes the sign for odd
+// integer exponents). glibc's pow is not correctly rounded, while g++ and clang fold a constant std::pow(x, 2.0) into x * x, so the
+// exponent is volatile and the library's pow is always called: about 0.09% of doubles in [0.5, 3] give pow(x, 2) != x * x.
+inline double PythonSquare(double x) {
+  volatile double two = 2.0;
+  return std::pow(std::fabs(x), two);
+}
+
 inline double LogGamma(double x) {
   if (!(x > 0.0) || !std::isfinite(x)) throw StreamError("lgamma-argument", "LogGamma takes positive finite arguments here");
   if (x == std::floor(x) && x <= 2.0) return 0.0;
@@ -87,7 +96,19 @@ class SubStream {
     if (subIndex >= (1u << 16)) throw StreamError("sub-index", "sub-index " + std::to_string(subIndex) + " needs more than 16 bits");
   }
 
+#ifdef G4SIM_DIGI_TEST_HOOKS
+  // A test-only build (never set by CMake): the output groups come from a list instead of Philox, as a stub stream gives them to
+  // rng._poisson_ptrs, so draws that need uniforms within 2^-52 of 0 or 1 can be compared with Python.
+  void Inject(std::vector<std::array<double, 2>> groups) { fInjected = std::move(groups); }
+#endif
+
   std::array<double, 2> Group() {
+#ifdef G4SIM_DIGI_TEST_HOOKS
+    if (!fInjected.empty()) {
+      if (fUsed >= fInjected.size()) throw StreamError("injected", "the injected output groups ran out");
+      return fInjected[fUsed++];
+    }
+#endif
     if (fUsed >= kGroupsPerSubStream) throw StreamError("sub-stream-exhausted", "the output-group index reached 2^16");
     const std::uint32_t word3 = (fSub << 16) | fUsed;
     ++fUsed;
@@ -164,6 +185,12 @@ class SubStream {
     return count;
   }
 
+  // a floored double as int64: Python's math.floor gives an exact int, so a value outside int64 is refused, never cast (class (b))
+  static long long Int64(double value, const char* what) {
+    if (!(value >= -0x1p63 && value < 0x1p63)) throw StreamError("int64-range", std::string(what) + " leaves int64 (Python keeps it exact)");
+    return static_cast<long long>(value);
+  }
+
   long long PoissonPtrs(double mean) {
     const double root = std::sqrt(mean), logMean = std::log(mean);
     const double b = 0.931 + 2.53 * root;
@@ -174,10 +201,12 @@ class SubStream {
       const auto g = Group();
       const double u = g[0] - 0.5, v = g[1];
       const double us = 0.5 - std::fabs(u);
-      const long long count = static_cast<long long>(std::floor((2.0 * a / us + b) * u + mean + 0.43));
-      if (us >= 0.07 && v <= vLimit) return count;
+      // the candidate stays a double through every test, as Python's float(count) enters them: with us down to 2^-53 it reaches about
+      // a 2^53, beyond int64 for means above about 2.7e8, and is then rejected; only an accepted value is cast
+      const double count = std::floor((2.0 * a / us + b) * u + mean + 0.43);
+      if (us >= 0.07 && v <= vLimit) return Int64(count, "a PTRS count");
       if (count < 0 || (us < 0.013 && v > us)) continue;
-      if (std::log(v) + std::log(inverseAlpha) - std::log(a / (us * us) + b) <= -mean + static_cast<double>(count) * logMean - LogGamma(static_cast<double>(count) + 1.0)) return count;
+      if (std::log(v) + std::log(inverseAlpha) - std::log(a / (us * us) + b) <= -mean + count * logMean - LogGamma(count + 1.0)) return Int64(count, "a PTRS count");
     }
   }
 
@@ -242,7 +271,7 @@ class SubStream {
       const double kd = static_cast<double>(k);
       if (k <= 20 || kd >= nrq / 2.0 - 1.0) {
         const double s = r / q;
-        const double aa = s * static_cast<double>(n + 1);
+        const double aa = s * (n == INT64_MAX ? 0x1p63 : static_cast<double>(n + 1));  // Python's float(n + 1), without an int64 overflow
         double f = 1.0;
         for (long long i = m + 1; i <= y; ++i) f *= aa / static_cast<double>(i) - s;
         for (long long i = y + 1; i <= m; ++i) f /= aa / static_cast<double>(i) - s;
@@ -250,7 +279,9 @@ class SubStream {
         continue;
       }
       const double rho = (kd / nrq) * ((kd * (kd / 3.0 + 0.625) + 0.16666666666666666) / nrq + 0.5);
-      const double t = static_cast<double>(-k * k) / (2.0 * nrq);
+      const double t = -(kd * kd) / (2.0 * nrq);  // Python's float(-k * k): kd is exact, so one rounding of k^2; -k * k in int64 overflows past k = 3.04e9
+      // Python's math.log raises on v <= 0 (reachable in the p2 region, where rounding of x takes v below 0); std::log would give NaN or -inf
+      if (!(v > 0.0)) throw StreamError("btpe-log-domain", "BTPE needs log(v) of v <= 0, where Python's math.log raises");
       const double logV = std::log(v);
       if (logV < t - rho) return y;
       if (logV > t + rho) continue;
@@ -264,6 +295,9 @@ class SubStream {
   StreamKey fKey;
   std::uint64_t fEvent, fIdentity;
   std::uint32_t fSub, fUsed = 0;
+#ifdef G4SIM_DIGI_TEST_HOOKS
+  std::vector<std::array<double, 2>> fInjected;
+#endif
 };
 
 }  // namespace g4sim

@@ -15,7 +15,8 @@ the response-pipeline/1 table names, so the order of events, volumes and bins do
 Conditions (S9, Section 17): a job may carry `conditions`, a condition-snapshot/1 of its readout whose cells are {volume, channel}, and
 `event_time_ns`, each event's time. A channel then takes the conditions of its cell at its event's time: gain_factor multiplies the sensor
 gain, threshold replaces the electronics threshold, and a dead channel reads no code. Every draw is still made, so a condition changes no
-other channel's numbers. g4sim_digi does not read conditions: job_with_keys refuses such a job.
+other channel's numbers. g4sim_digi reads them through a side table its caller resolves in Python (the canonical job's marker
+`conditions_table`, see canonical_job): it never parses a snapshot or an event time.
 """
 from __future__ import annotations
 
@@ -84,15 +85,282 @@ TIME_BLOCKS = 64  # keys for 64 blocks of 2^15 photons: 2^21 detected photons in
 
 def job_with_keys(job: dict, blocks: int = TIME_BLOCKS) -> dict:
     """The job for g4sim_digi: the same job with the two key words of every stream it draws from, computed here with canonical/1, so the
-    C++ side needs no canonical encoder (g4sim/Philox.hh)."""
-    if "conditions" in job:
-        raise DigiError("conditions-python-only", "g4sim_digi does not read conditions: digitize the job in Python")
+    C++ side needs no canonical encoder (g4sim/Philox.hh). A job with conditions gets its keys too (A67)."""
     seed, replica, stage = job["run_seed"], job["replica"], job["stage"]["name"]
     keys = {"stage": list(rng.volume_key(seed, stage, replica)), "yield": list(rng.volume_key(seed, response.YIELD_STAGE, replica)),
             "sensor": list(rng.channel_key(seed, job["readout"], job["sensor"]["name"], replica)),
             "electronics": list(rng.channel_key(seed, job["readout"], job["electronics"]["name"], replica)),
             "time_blocks": [list(rng.volume_key(seed, f"{stage}/time/{block}", replica)) for block in range(blocks)]}
     return {**job, "keys": keys}
+
+
+INT_REAL_BOUND = 2 ** 53          # an int in a real field (above it C++ would round where Python stays exact)
+INT_SCALE_BOUND = 2 ** 26        # an int resolution_scale: rs * rs * ly is the one chain of three int factors
+INT64 = 2 ** 63
+STAGE_REALS = ("light_yield_per_MeV", "resolution_scale")
+SENSOR_REALS = ("gain", "excess_noise", "dark_rate_per_ns", "gate_ns")
+ELECTRONICS_REALS = ("noise_sigma", "threshold", "lsb")
+INTEGER_FIELDS = {"electronics.bits": (1, 62)}  # integer fields a binding can reach, with their ranges (`bounds`)
+
+
+def _real(value, where: str, reasons: list, bound: int = INT_REAL_BOUND):
+    """A real field as C++ reads it: an int (not bool) with |v| <= bound, or a finite float; float(v), else None."""
+    if type(value) is float:
+        if math.isfinite(value):
+            return value
+        reasons.append(f"{where}: not finite ({value!r})")
+        return None
+    if type(value) is int:
+        if abs(value) <= bound:
+            return float(value)
+        reasons.append(f"{where}: the int {value} is beyond {bound}")
+        return None
+    reasons.append(f"{where}: {type(value).__name__} is not a JSON number")
+    return None
+
+
+def _integer(value, where: str, reasons: list, low: int = 0, high: int = INT_REAL_BOUND):
+    if type(value) is int and low <= value <= high:
+        return value
+    reasons.append(f"{where}: {value!r} is not an integer in [{low}, {high}]")
+    return None
+
+
+def _key(key, where: str, reasons: list) -> bool:
+    try:
+        ok = isinstance(key, str) and str(int(key)) == key and -INT64 <= int(key) < INT64
+    except ValueError:
+        ok = False
+    if not ok:
+        reasons.append(f"{where}: the key {key!r} is not a canonical int64")
+    return ok
+
+
+def _threshold_ok(value) -> bool:
+    """Eligibility of a threshold: an int or float, not bool, with threshold >= 0 (which excludes NaN). A threshold
+    below 0 would collide with g4sim_digi's code -1 for "below threshold"."""
+    return type(value) in (int, float) and value >= 0
+
+
+def canonical_job(job: dict, bounds: dict | None = None, *, route: str | None = None) -> tuple:
+    """(the job g4sim_digi reads, written in one fixed form, or None; the reasons it cannot be). Pure, never raises.
+
+    Eligibility (task g4sim-digi WP1a item 7): every threshold an int or float >= 0, the snapshot's defaults and rows
+    included; not PDE route 1; a `conditions` key (even null) needs a snapshot object. Canonical form (item 3): every
+    field ReadJob reads present with the JSON type it needs, real fields as float (an int real field within 2^53, 2^26
+    for resolution_scale; finite floats), integer fields true ints in [0, 2^53], keys of efficiencies and transit counts
+    canonical int64, stage.name copied, the `keys` of job_with_keys copied; run_seed, replica, readout, the stage names
+    and event_time_ns dropped; `conditions` replaced by the marker `conditions_table`, written here as None for the
+    caller to fill with the side table's {id, cells, bytes} (WP3: the side table depends on the call's bin rows, and
+    g4sim_digi refuses a null marker). `bounds` ({field: (low, high)} of a theta-bound field over its declared range
+    after the binding, e.g. "electronics.threshold") adds the design-time range checks. Call it on the job that runs
+    (Python's reference runs on the original job)."""
+    reasons: list = []
+    try:
+        out = _canonical(job, bounds or {}, route, reasons)
+    except Exception as exc:              # a malformed document: a refusal, never an exception
+        reasons.append(f"job: {type(exc).__name__}: {exc}")
+        out = None
+    if reasons:
+        return None, reasons
+    _assert_preserved(job, out)                  # a canonicalizer defect, not a refusal: it is raised
+    return out, reasons
+
+
+def _canonical(job, bounds, route, reasons):
+    if not isinstance(job, dict):
+        reasons.append("job: not an object")
+        return None
+    if route == "1":
+        reasons.append("pde: route 1 thins per photon in Python only")
+    out: dict = {"schema": job.get("schema")}
+    if "conditions" in job:
+        _conditions_thresholds(job["conditions"], reasons)
+        out["conditions_table"] = None
+    if job.get("schema") != SCHEMA:
+        reasons.append(f"schema: {job.get('schema')!r}")
+    stage = job.get("stage")
+    if not isinstance(stage, dict) or "name" not in stage:
+        reasons.append("stage: an object with a name")
+        return None
+    st = {"name": stage["name"]}
+    for f in STAGE_REALS:
+        if f not in stage:
+            reasons.append(f"stage.{f}: missing")
+            continue
+        st[f] = _real(stage[f], f"stage.{f}", reasons, INT_SCALE_BOUND if f == "resolution_scale" else INT_REAL_BOUND)
+    if "yield_relative_width" in stage:
+        st["yield_relative_width"] = _real(stage["yield_relative_width"], "stage.yield_relative_width", reasons)
+    out["stage"] = st
+    channels = job.get("channels")
+    if not isinstance(channels, list) or not channels:
+        reasons.append("channels: a non-empty list")
+        return None
+    out["channels"] = list(channels)
+    eff = job.get("efficiencies")
+    if not isinstance(eff, dict):
+        reasons.append("efficiencies: an object")
+        return None
+    out["efficiencies"] = {}
+    for k, values in eff.items():
+        if not _key(k, "efficiencies", reasons):
+            continue
+        if not isinstance(values, list) or len(values) != len(channels):
+            reasons.append(f"efficiencies[{k}]: one value per channel")
+            continue
+        out["efficiencies"][k] = [_real(v, f"efficiencies[{k}]", reasons) for v in values]
+    timing = job.get("timing")
+    if timing is not None:
+        out["timing"] = _canonical_timing(timing, reasons)
+    for name, fields in (("sensor", SENSOR_REALS), ("electronics", ELECTRONICS_REALS)):
+        doc = job.get(name)
+        if not isinstance(doc, dict):
+            reasons.append(f"{name}: an object")
+            return None
+        out[name] = {}
+        for f in fields:
+            if f not in doc:
+                reasons.append(f"{name}.{f}: missing")
+                continue
+            out[name][f] = _real(doc[f], f"{name}.{f}", reasons)
+    el = job["electronics"]
+    if "threshold" in el and not _threshold_ok(el["threshold"]):
+        reasons.append(f"electronics.threshold: {el['threshold']!r} is not a number >= 0 (code -1 collision)")
+    if "bits" not in el:
+        reasons.append("electronics.bits: missing")
+    else:
+        out["electronics"]["bits"] = _integer(el["bits"], "electronics.bits", reasons, 1, 62)
+    for field, (low, high) in sorted(bounds.items()):
+        if field.endswith("threshold") and not (_threshold_ok(low) and _threshold_ok(high)):
+            reasons.append(f"{field}: its range [{low!r}, {high!r}] reaches below 0 (code -1 collision)")
+        if field in INTEGER_FIELDS:                  # an integer field bound as theta: the integer rule over its range
+            for v in (low, high):
+                _integer(v, f"{field} range", reasons, *INTEGER_FIELDS[field])
+            continue
+        bound = INT_SCALE_BOUND if field.endswith("resolution_scale") else INT_REAL_BOUND
+        for v in (low, high):
+            _real(v, f"{field} range", reasons, bound)
+    if "keys" in job:
+        out["keys"] = _canonical_keys(job["keys"], reasons)
+    else:
+        reasons.append("keys: missing (digitize.job_with_keys)")
+    return out
+
+
+def _conditions_thresholds(snapshot, reasons):
+    """Eligibility of a snapshot, checked statically over its defaults and every row (WP1a item 7): each threshold an
+    int or float >= 0. The cell values themselves are checked when the side table is built."""
+    if not isinstance(snapshot, dict):
+        reasons.append("conditions: a condition-snapshot/1 object")
+        return
+    places = [("conditions.defaults", snapshot.get("defaults") or {})]
+    for at, iov in enumerate(snapshot.get("iovs") or []):
+        places += [(f"conditions.iovs[{at}].rows[{k}]", row) for k, row in enumerate(iov.get("rows") or [])]
+    for where, values in places:
+        if isinstance(values, dict) and "threshold" in values and not _threshold_ok(values["threshold"]):
+            reasons.append(f"{where}.threshold: {values['threshold']!r} is not a number >= 0 (code -1 collision)")
+
+
+def real_field(value, where: str, bound: int = INT_REAL_BOUND) -> list:
+    """The reasons a real value cannot be written for g4sim_digi ([] when it can): an int (not bool) with |v| <= bound,
+    or a finite float (WP1a item 3). Used for the cell values of the conditions side table."""
+    reasons: list = []
+    _real(value, where, reasons, bound)
+    return reasons
+
+
+def _canonical_timing(timing, reasons):
+    if not isinstance(timing, dict):
+        reasons.append("timing: null or an object")
+        return None
+    out = {}
+    for f in ("decay_ns", "rise_ns"):
+        if f in timing or f == "decay_ns":
+            if f not in timing:
+                reasons.append("timing.decay_ns: missing")
+                continue
+            out[f] = _real(timing[f], f"timing.{f}", reasons)
+    transit = timing.get("transit")
+    if not isinstance(transit, dict) or transit.get("kind") not in TRANSIT_KINDS:
+        reasons.append("timing.transit: exponential or mapped")
+        return out
+    t = {"kind": transit["kind"]}
+    if transit["kind"] == "exponential":
+        if "transit_ns" not in transit:
+            reasons.append("timing.transit.transit_ns: missing")
+        else:
+            t["transit_ns"] = _real(transit["transit_ns"], "timing.transit.transit_ns", reasons)
+    else:
+        edges, counts = transit.get("edges_ns"), transit.get("counts")
+        if not isinstance(edges, list) or not isinstance(counts, dict):
+            reasons.append("timing.transit: mapped needs edges_ns and counts")
+            return out
+        t["edges_ns"] = [_real(v, "timing.transit.edges_ns", reasons) for v in edges]
+        t["counts"] = {}
+        for k, row in counts.items():
+            if not _key(k, "timing.transit.counts", reasons):
+                continue
+            if not isinstance(row, list):
+                reasons.append(f"timing.transit.counts[{k}]: a list")
+                continue
+            t["counts"][k] = [_integer(v, f"timing.transit.counts[{k}]", reasons) for v in row]
+    out["transit"] = t
+    return out
+
+
+def _canonical_keys(keys, reasons):
+    def pair(v, where):
+        if isinstance(v, list) and len(v) == 2 and all(type(x) is int and 0 <= x < 2 ** 32 for x in v):
+            return list(v)
+        reasons.append(f"keys.{where}: two 32-bit words")
+        return None
+    if not isinstance(keys, dict):
+        reasons.append("keys: an object")
+        return None
+    out = {k: pair(keys.get(k), k) for k in ("stage", "yield", "sensor", "electronics")}
+    blocks = keys.get("time_blocks")
+    if isinstance(blocks, list):
+        out["time_blocks"] = [pair(v, "time_blocks") for v in blocks]
+    else:
+        reasons.append("keys.time_blocks: a list")
+    return out
+
+
+def _assert_preserved(job, out):
+    """Every value written for a field C++ reads equals the original numerically (task g4sim-digi WP1a item 3)."""
+    def same(a, b):
+        assert type(b) in (float, int) and float(repr(b)) == b and a == b, (a, b)
+    for f, v in out["stage"].items():
+        if f != "name":
+            same(job["stage"][f], v)
+    for k, row in out["efficiencies"].items():
+        for a, b in zip(job["efficiencies"][k], row):
+            same(a, b)
+    for name in ("sensor", "electronics"):
+        for f, v in out[name].items():
+            same(job[name][f], v)
+
+
+def canonical_bins(rows) -> list:
+    """The reasons bin rows (event, volume, bin, E^L, E^S, n^L) cannot go to g4sim_digi, [] when they can: the energies
+    Python floats (written as hex floats; an int or bool energy would be evaluated exactly by Python), n^L a true int in
+    [0, 2^53], and event, volume and bin true ints within int64. Pure, never raises."""
+    reasons = []
+    for r in rows:
+        try:
+            e, v, b, large, small, n = r
+        except (TypeError, ValueError):
+            reasons.append(f"bin row {r!r}: six fields")
+            continue
+        if not all(type(x) is int and -INT64 <= x < INT64 for x in (e, v, b)):
+            reasons.append(f"bin row {r!r}: event, volume and bin are int64 integers")
+        if type(large) is not float or type(small) is not float:
+            reasons.append(f"bin row {r!r}: the energies are floats")
+        if type(n) is not int or not 0 <= n <= INT_REAL_BOUND:
+            reasons.append(f"bin row {r!r}: n^L is an integer in [0, 2^53]")
+        if len(reasons) >= 5:
+            break
+    return reasons
 
 
 def _transit_document(job: dict) -> dict | None:

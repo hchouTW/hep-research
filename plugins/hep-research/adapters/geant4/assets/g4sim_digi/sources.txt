@@ -1,0 +1,6 @@
+# The files the g4sim_digi target compiles or includes, relative to adapters/geant4/assets/, one per line; read by CMakeLists.txt and
+# by Python to compute the source hash (lines starting with # are comments).
+g4sim_digi/g4sim_digi.cc
+g4sim_digi/Samplers.hh
+g4sim/MiniJson.hh
+g4sim/Philox.hh

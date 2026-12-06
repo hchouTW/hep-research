@@ -1,0 +1,97 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-068",
+ "published": "2026-12-05T23:30:00Z",
+ "modified": "2026-12-05T23:30:00Z",
+ "severity": "S1",
+ "ledger": [
+  "G4SIM-DIGI-BTPE-K-SQUARED",
+  "G4SIM-DIGI-INT64-RANGE",
+  "G4SIM-DIGI-SQUARES-LIBM-POW"
+ ],
+ "summary": "Silently wrong numbers from the released g4sim_digi (adapters/geant4/assets/g4sim_digi), the C++ digitization of scintillation bins, against its normative Python reference core/simulation/digitize.py (task g4sim-digi; A68: one advisory for the task's three S1 entries). (1) G4SIM-DIGI-BTPE-K-SQUARED: the BTPE binomial computed -k * k in int64, which overflows for k > 3.04e9, so photoelectron counts for photon numbers N_b of about 6e18 or more were drawn from a distribution with excess tails (variance 8 to 19 % too large in the oracle's cases); now -(kd * kd), as Python's float(-k * k). (2) G4SIM-DIGI-INT64-RANGE: a photon draw of 2^63 or more, photoelectron sums, photoelectrons plus dark counts, the PTRS Poisson candidate, a code below -2^63 and transit counts above 2^53 were cast or summed in int64 without range checks (undefined or wrapped values, for example three bins of 7e18 photoelectrons gave 2.6e18 with exit 0) where Python keeps exact integers; they now exit 2 (int64-range). (3) G4SIM-DIGI-SQUARES-LIBM-POW: resolution_scale ** 2 and yield_relative_width ** 2 were folded into x * x, while Python calls the C library's pow, which differs by 1 ulp for about 0.09 % of doubles; N_b changed on rare events (near a rounding boundary); both squares now call pow with an exponent the compiler cannot fold.",
+ "affected": [
+  {
+   "paths": [
+    "adapters/geant4/assets/g4sim_digi/Samplers.hh"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.64.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "44c6688d2be4701547b5ea5262bd797e4b3e2dea",
+    "fixed_commit": "c436c03c297b0570b2654afa9d62ea6c1b7a83cd"
+   }
+  },
+  {
+   "paths": [
+    "adapters/geant4/assets/g4sim_digi/g4sim_digi.cc",
+    "adapters/geant4/assets/g4sim_digi/Samplers.hh"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.64.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "44c6688d2be4701547b5ea5262bd797e4b3e2dea",
+    "fixed_commit": "51a22c719ad80db2eab454ed8c2cc8c4edd2f17a"
+   }
+  },
+  {
+   "paths": [
+    "adapters/geant4/assets/g4sim_digi/g4sim_digi.cc"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.64.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "44c6688d2be4701547b5ea5262bd797e4b3e2dea",
+    "fixed_commit": "4681941080bd48366e516fd3cdb69cddf65caf87"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "g4sim_digi channel CSV rows: photoelectrons, charge and ADC code per (event, volume, channel)",
+   "g4sim_digi time rows of the affected photoelectrons"
+  ],
+  "bias": "(1) for N_b of about 6e18 or more, binomial channel counts with excess tails (a variance too large by up to about 20 %); (2) undefined, wrapped or clamped counts and codes beyond int64, now a refusal (exit 2) where Python gives a value; (3) N_b off by one on rare events, unbiased in sign, for a float resolution_scale or yield_relative_width whose pow square differs from x * x",
+  "trigger": "a job run directly through g4sim_digi (the simcal evaluator calls it only from this task on) with (1) bins of about 6e18 photons or more split between channels with efficiencies below one; (2) photon numbers, sums, dark-count means or transit counts near or beyond 2^63 (or 2^53 for transit counts), or a code below -2^63 at a negative threshold; (3) a float resolution_scale or yield_relative_width (about 0.09 % of values; only events near a rounding boundary of N_b change)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "adapters/geant4/assets/g4sim_digi/g4sim_digi.cc",
+    "adapters/geant4/assets/g4sim_digi/Samplers.hh"
+   ],
+   "how_to_recognize": "a g4sim_digi channel CSV produced by a binary built from a release from 0.64.0 on: (1) and (2) when some bin's photon number reached about 6e18 (photoelectron counts of that size) or a count or code lies near the int64 limits; (3) any job with a float resolution_scale or yield_relative_width; the same job digitized with core/simulation/digitize.py gives the reference rows"
+  }
+ },
+ "remedy": "rebuild g4sim_digi from the fixed sources and rerun affected jobs, or digitize them with core/simulation/digitize.py; for (3) differences are confined to rare single-photon shifts and rarely matter, but rows are no longer bit-identical to Python's without the rerun",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/c436c03c297b0570b2654afa9d62ea6c1b7a83cd",
+  "https://github.com/hchouTW/hep-research/commit/51a22c719ad80db2eab454ed8c2cc8c4edd2f17a",
+  "https://github.com/hchouTW/hep-research/commit/4681941080bd48366e516fd3cdb69cddf65caf87"
+ ]
+}
