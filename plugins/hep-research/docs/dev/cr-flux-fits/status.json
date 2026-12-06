@@ -1,7 +1,7 @@
 {
   "schema": "crflux-status/1",
   "cycle": 91,
-  "updated": "2026-12-06T04:20Z",
+  "updated": "2026-12-06T06:00Z",
   "mode": "B",
   "totals": {
     "external_runs": {
@@ -9,7 +9,7 @@
       "P2+R2": 2918
     },
     "jobs_submitted": 6065,
-    "core_hours": 329.21,
+    "core_hours": 550.33,
     "reservations": [],
     "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
     "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
@@ -32,7 +32,8 @@
     "note_2026_12_02": "+6 jobs (P2: 8099222, 8099635, 8099650 x2, 8099779; E2 none)",
     "external_runs_cap_P2+R2": 5000,
     "note_2026_12_02b": "+137 jobs (P2: 8100040 x135, 8100049, conformance-0.8.1)",
-    "note_2026_12_02c": "+8 jobs (P2: 8100328 DM pilot, P2-r11 x7)"
+    "note_2026_12_02c": "+8 jobs (P2: 8100328 DM pilot, P2-r11 x7)",
+    "note_cp1_recount": "CP1 sacct recount 2026-12-06 (sacct -X, CPUTimeRAW, over the 142 N2/E2/P2/R2 job ids of approvals.md): N2 23.43, E2 0.23, P2 144.16, R2 53.29 core-h (221.12) added to 329.21 = 550.33. E2 pilot 8046826 (0.008 core-h) may already be in 329.21. Failed or timed-out P2 elements (8117299, 8154733, 8155325, 8155771) included. 14 hepr-* jobs 8036733-8038852 (2026-11-29) are in no approval row and are not counted. Proposal: $CRFLUX_OUT/rc3/cp1-records/."
   },
   "work_packages": {
     "P0": {
@@ -379,7 +380,7 @@
       "base": "956779871",
       "dispatched_at": "2026-11-22",
       "head": "e2c6dbcbd",
-      "resume_note": "/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/out/env/resume.json",
+      "resume_note": "$CRFLUX_OUT/env/resume.json",
       "pending_requests": [],
       "rejections": {
         "live-usine (r4/r5, before escalation 6)": 2,
@@ -1846,6 +1847,134 @@
             "submission": {
               "slurm_job": "8074292"
             }
+          },
+          "N2-r33-dprime-joint-mrs2": {
+            "label": "APPR-N2-r33-dprime-joint-mrs2",
+            "agent_id": "a275d411210611c2c",
+            "dispatched_at": "2026-12-01T08:43:06Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8085248"
+            },
+            "outcome": "153 jobs ok (status N2 note 2026-12-01); sacct: 153/153 COMPLETED"
+          },
+          "N2-r33-dprime-null-search0": {
+            "label": "APPR-N2-r33-dprime-null-search0",
+            "agent_id": "a560bdcad20b70aba",
+            "dispatched_at": "2026-12-01T08:43:06Z",
+            "verdict": "REJECT (item 8: rule commit 2cb25046e after freeze)",
+            "submission": null,
+            "outcome": "rejected (Gate F order), not submitted (status N2 note 2026-12-01)"
+          },
+          "N2-r34-dprime-null-search0-r2": {
+            "label": "APPR-N2-r34-dprime-null-search0-r2",
+            "agent_id": "abe1bb484f6db0337",
+            "dispatched_at": "2026-12-01T08:56:21Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8085461"
+            },
+            "outcome": "8 jobs ok (status N2 note 2026-12-01); sacct: 8/8 COMPLETED"
+          },
+          "N2-r35-dprime-null-search1": {
+            "label": "APPR-N2-r35-dprime-null-search1",
+            "agent_id": "a1b79ed25d9e943da",
+            "dispatched_at": "2026-12-01T09:25:49Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8085881"
+            },
+            "outcome": "sacct: 8/8 COMPLETED"
+          },
+          "N2-r35-dprime-joint-mrs3": {
+            "label": "APPR-N2-r35-dprime-joint-mrs3",
+            "agent_id": "a1351c48e0c64b1c8",
+            "dispatched_at": "2026-12-01T09:25:49Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8085891"
+            },
+            "outcome": "joint RS failed at round cap -> escalation 70 (status N2 note 2026-12-01; covers mrs3/mrs4); sacct: 153/153 COMPLETED"
+          },
+          "N2-r36-dprime-joint-mrs4": {
+            "label": "APPR-N2-r36-dprime-joint-mrs4",
+            "agent_id": "adad6f7fb9bf2db8b",
+            "dispatched_at": "2026-12-01T11:59:24Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8087057"
+            },
+            "outcome": "sacct: 21/21 COMPLETED"
+          },
+          "N2-r36-dprime-null-noise": {
+            "label": "APPR-N2-r36-dprime-null-noise",
+            "agent_id": "ab189b2bd47525786",
+            "dispatched_at": "2026-12-01T11:59:24Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8087026"
+            },
+            "outcome": "sacct: 28/28 COMPLETED"
+          },
+          "N2-r37-dprime-null-mverdict1": {
+            "label": "APPR-N2-r37-dprime-null-mverdict1",
+            "agent_id": "a012c474d4c790b92",
+            "dispatched_at": "2026-12-01T13:04:04Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8088202"
+            },
+            "outcome": "sacct: 162/162 COMPLETED"
+          },
+          "N2-r37-dprime-joint-kkt": {
+            "label": "APPR-N2-r37-dprime-joint-kkt",
+            "agent_id": "ac97970bad81601df",
+            "dispatched_at": "2026-12-01T13:04:04Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8088719"
+            },
+            "outcome": "sacct: 1/1 COMPLETED"
+          },
+          "N2-r38-dprime-null-mnewton11": {
+            "label": "APPR-N2-r38-dprime-null-mnewton11",
+            "agent_id": "a6e1143b4d09969af",
+            "dispatched_at": "2026-12-01T14:18:46Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8090211"
+            },
+            "outcome": "163 jobs; trial rejected -> escalation 72 (status N2 note 2026-12-01); sacct: 163/163 COMPLETED"
+          },
+          "N2-r38-dprime-joint-fisher": {
+            "label": "APPR-N2-r38-dprime-joint-fisher",
+            "agent_id": "a37ad126cfeed8ce9",
+            "dispatched_at": "2026-12-01T14:18:46Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8091602"
+            },
+            "outcome": "sacct: 17/17 COMPLETED"
+          },
+          "N2-r40-dprime-null-fisher": {
+            "label": "APPR-N2-r40-dprime-null-fisher",
+            "agent_id": "a6acabb91741d908d",
+            "dispatched_at": "2026-12-01T17:01:47Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8093234"
+            },
+            "outcome": "sacct: 14/14 COMPLETED"
+          },
+          "N2-r41-dprime-null-break-templates": {
+            "label": "APPR-N2-r41-dprime-null-break-templates",
+            "agent_id": "a03d917ab12744fa3",
+            "dispatched_at": "2026-12-01T17:27:15Z",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8093397"
+            },
+            "outcome": "sacct: 20/20 COMPLETED"
           }
         },
         "worker_previous": "ad39fcf5d1e25409b (retired ~570k); a8055e5ea0b90ccb1 (retired 2026-11-30 ~390k after resumption 22 handover)"
@@ -2100,9 +2229,1110 @@
     "P2": {
       "state": "merged",
       "dispatches": 1,
-      "rework_rounds": 0,
-      "resumptions": 0,
-      "agents": {},
+      "rework_rounds": 2,
+      "resumptions": 37,
+      "agents": {
+        "worker": {
+          "agent_id": "a68308b9ff9988521",
+          "dispatched_at": "2026-12-01T21:47:13Z"
+        },
+        "worker_resumptions": {
+          "resumption_1": {
+            "agent_id": "aef6f119ea7ed3fce",
+            "dispatched_at": "2026-12-01T22:14:52Z"
+          },
+          "resumption_2": {
+            "agent_id": "a63436b4822fbc871",
+            "dispatched_at": "2026-12-01T23:56:46Z"
+          },
+          "resumption_3": {
+            "agent_id": "a36ea9b9ead445d3a",
+            "dispatched_at": "2026-12-02T00:28:38Z"
+          },
+          "resumption_4": {
+            "agent_id": "a6e83ffb7857d306a",
+            "dispatched_at": "2026-12-02T00:56:19Z"
+          },
+          "resumption_5": {
+            "agent_id": "aa6778131a3afefdb",
+            "dispatched_at": "2026-12-02T02:08:19Z"
+          },
+          "resumption_6": {
+            "agent_id": "a22dce19d7b55d13f",
+            "dispatched_at": "2026-12-02T02:29:58Z"
+          },
+          "resumption_7": {
+            "agent_id": "ada57f0f223796f5a",
+            "dispatched_at": "2026-12-02T02:57:44Z"
+          },
+          "resumption_8": {
+            "agent_id": "a7d485707d2bb90c5",
+            "dispatched_at": "2026-12-02T09:51:54Z"
+          },
+          "resumption_9": {
+            "agent_id": "abb8476935cf4b7af",
+            "dispatched_at": "2026-12-02T10:24:07Z"
+          },
+          "resumption_10": {
+            "agent_id": "aab0e0d74367648b4",
+            "dispatched_at": "2026-12-02T10:44:36Z"
+          }
+        },
+        "worker_subagents_spawned_by_worker": {
+          "note": "spawnDepth 2, parentAgentId a6e83ffb7857d306a (resumption 4) in meta.json; the orchestrator stopped one (SendMessage 2026-12-02T01:28:19Z)",
+          "agents": [
+            {
+              "agent_id": "afa3738b7a8f1a0d1",
+              "dispatched_at": "2026-12-02T01:02:27Z"
+            },
+            {
+              "agent_id": "a3567a3b058b6bbe7",
+              "dispatched_at": "2026-12-02T01:02:27Z"
+            },
+            {
+              "agent_id": "ae06e4f5dac9c11a8",
+              "dispatched_at": "2026-12-02T01:25:12Z"
+            }
+          ]
+        },
+        "aux_helper": {
+          "agent_id": "a15c6fed80e6e4648",
+          "dispatched_at": "2026-12-02T01:26:26Z"
+        },
+        "lane_workers": {
+          "big": [
+            {
+              "agent_id": "a055d59fe5c49d595",
+              "dispatched_at": "2026-12-03T21:51:43Z"
+            }
+          ],
+          "xs2": [
+            {
+              "agent_id": "aab02920028241b63",
+              "dispatched_at": "2026-12-03T21:51:43Z"
+            }
+          ],
+          "dm": [
+            {
+              "agent_id": "aab7d0cb0f383fbbc",
+              "dispatched_at": "2026-12-03T21:51:43Z"
+            },
+            {
+              "agent_id": "a3bc460e975d4bdd2",
+              "dispatched_at": "2026-12-03T22:35:28Z"
+            },
+            {
+              "agent_id": "aa7aeba8f31c19a4c",
+              "dispatched_at": "2026-12-03T23:32:58Z"
+            },
+            {
+              "agent_id": "a9f0b9334e3acaab6",
+              "dispatched_at": "2026-12-04T00:03:20Z"
+            },
+            {
+              "agent_id": "a56082e378b83e55c",
+              "dispatched_at": "2026-12-04T00:41:35Z"
+            },
+            {
+              "agent_id": "a32a580877daf73a3",
+              "dispatched_at": "2026-12-04T00:58:53Z"
+            },
+            {
+              "agent_id": "aeb8849c72c9cffc3",
+              "dispatched_at": "2026-12-04T01:35:42Z"
+            },
+            {
+              "agent_id": "af5a0d82a574a4825",
+              "dispatched_at": "2026-12-04T01:44:28Z"
+            },
+            {
+              "agent_id": "afbfec1c17b465ba6",
+              "dispatched_at": "2026-12-04T04:22:51Z"
+            },
+            {
+              "agent_id": "a826b3aa4f21d4cb1",
+              "dispatched_at": "2026-12-04T06:25:48Z"
+            },
+            {
+              "agent_id": "ac7278842ecd0ec38",
+              "dispatched_at": "2026-12-04T07:14:34Z"
+            },
+            {
+              "agent_id": "a2dc7ebadbb90cb09",
+              "dispatched_at": "2026-12-04T08:40:32Z"
+            },
+            {
+              "agent_id": "a2b1f1dbb64f1b258",
+              "dispatched_at": "2026-12-04T10:19:06Z"
+            },
+            {
+              "agent_id": "ae25e6f6ec325a436",
+              "dispatched_at": "2026-12-04T16:47:06Z"
+            }
+          ],
+          "bigdm": [
+            {
+              "agent_id": "a934b70fe31f41dd7",
+              "dispatched_at": "2026-12-03T22:26:59Z"
+            },
+            {
+              "agent_id": "a1ac6be4ceaf0c677",
+              "dispatched_at": "2026-12-03T22:52:38Z"
+            },
+            {
+              "agent_id": "af233b3d81827f3a6",
+              "dispatched_at": "2026-12-03T23:48:50Z"
+            },
+            {
+              "agent_id": "af0e7ea5b0296b074",
+              "dispatched_at": "2026-12-04T00:15:55Z"
+            },
+            {
+              "agent_id": "a79c823a456bf2e3f",
+              "dispatched_at": "2026-12-04T01:17:36Z"
+            },
+            {
+              "agent_id": "a37098c3f8a80a7aa",
+              "dispatched_at": "2026-12-04T01:45:07Z"
+            },
+            {
+              "agent_id": "a80e75a3623a58411",
+              "dispatched_at": "2026-12-04T04:22:51Z"
+            },
+            {
+              "agent_id": "a10f940d1361c4328",
+              "dispatched_at": "2026-12-04T06:25:04Z"
+            },
+            {
+              "agent_id": "ac5905fc02f4da115",
+              "dispatched_at": "2026-12-04T06:47:09Z"
+            },
+            {
+              "agent_id": "a89d7d8e72a5a2f3f",
+              "dispatched_at": "2026-12-04T07:06:41Z"
+            },
+            {
+              "agent_id": "a2e4ebc91fa391f19",
+              "dispatched_at": "2026-12-04T15:27:14Z"
+            }
+          ]
+        },
+        "merge_prep_worker": {
+          "agent_id": "a48595cf74a300a07",
+          "dispatched_at": "2026-12-04T23:54:34Z",
+          "also": "did verifier rework round 2"
+        },
+        "fix_worker_physics_review": {
+          "agent_id": "a796249f275fe7772",
+          "dispatched_at": "2026-12-05T01:19:24Z"
+        },
+        "verifier": {
+          "agent_id": "ad1732017f6a5e42e",
+          "dispatched_at": "2026-12-05T01:41:45Z",
+          "verdict": "FAIL (rework B1-B3, S1-S3) at 9f8ec4228; re-check PASS at eb5d06469",
+          "report": "$CRFLUX_OUT/merge-p2/verify.md"
+        },
+        "verifier_early": {
+          "agent_id": "ae0b99f41b3419faa",
+          "dispatched_at": "2026-12-02T09:56:12Z",
+          "verdict": "NOT mergeable as is, 3 blocking (merge-p2/preverify.md:6) at b3f3a5cde",
+          "report": "$CRFLUX_OUT/merge-p2/preverify.md"
+        },
+        "physics_reviewer": {
+          "agent_id": "af888b416090b4c45",
+          "dispatched_at": "2026-12-05T01:02:34Z",
+          "verdict": "FAIL as found (escalation 112) at 783e14427; re-check PASS with stated limits at 9f8ec4228",
+          "report": "$CRFLUX_OUT/merge-p2/physics-review.md"
+        },
+        "physics_reviewer_early": {
+          "agent_id": "a1938ee5b38c7786c",
+          "dispatched_at": "2026-12-03T21:51:43Z",
+          "verdict": "pre-review at c08d3a988, blocking B1-B4 (escalations 88/89)",
+          "report": "$CRFLUX_OUT/merge-p2/physics-prereview.md"
+        },
+        "approvers": {
+          "P2-r1-p2-bench-pbar-pilot": {
+            "label": "APPR-P2-r1-p2-bench-pbar-pilot",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8099222"
+            },
+            "approvals_md_line": 163,
+            "agent_id": "ae8a2032681041ee1",
+            "dispatched_at": "2026-12-01T22:01:43Z"
+          },
+          "P2-r4-conformance-0.8.0-pilot": {
+            "label": "APPR-P2-r4-conformance-0.8.0-pilot",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8099635"
+            },
+            "approvals_md_line": 164,
+            "agent_id": "a3f04600b952fe029",
+            "dispatched_at": "2026-12-01T22:45:44Z"
+          },
+          "P2-r2-p2-bench-pbar-full-1d": {
+            "label": "APPR-P2-r2-p2-bench-pbar-full-1d",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8099650"
+            },
+            "approvals_md_line": 165,
+            "agent_id": "a3f04600b952fe029",
+            "dispatched_at": "2026-12-01T22:45:44Z"
+          },
+          "P2-r3-p2-bench-pbar-full-2d": {
+            "label": "APPR-P2-r3-p2-bench-pbar-full-2d",
+            "verdict": "REJECT (item 5: resources not from a pilot; request c0003 as a pilot)",
+            "submission": "—",
+            "approvals_md_line": 166,
+            "agent_id": "a3f04600b952fe029",
+            "dispatched_at": "2026-12-01T22:45:44Z"
+          },
+          "P2-r5-p2-bench-pbar-2d-pilot": {
+            "label": "APPR-P2-r5-p2-bench-pbar-2d-pilot",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8099779"
+            },
+            "approvals_md_line": 167,
+            "agent_id": "a24aa0f22de95308d",
+            "dispatched_at": "2026-12-02T00:25:38Z"
+          },
+          "P2-r6-p2-r3-dm-check-pilot": {
+            "label": "APPR-P2-r6-p2-r3-dm-check-pilot",
+            "verdict": "REJECT (item 3: requests say provider_version 0.7.0, registry 0.8.0)",
+            "submission": "—",
+            "approvals_md_line": 168,
+            "agent_id": "a7cafe30fb274f482",
+            "dispatched_at": "2026-12-02T00:50:23Z"
+          },
+          "P2-r8-p2-bg-design-1-full": {
+            "label": "APPR-P2-r8-p2-bg-design-1-full",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8100040"
+            },
+            "approvals_md_line": 169,
+            "agent_id": "a5b4621a965b5b728",
+            "dispatched_at": "2026-12-02T01:27:55Z"
+          },
+          "P2-r7-p2-r3-dm-check-r2-pilot": {
+            "label": "APPR-P2-r7-p2-r3-dm-check-r2-pilot",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8100049"
+            },
+            "approvals_md_line": 170,
+            "agent_id": "a5b4621a965b5b728",
+            "dispatched_at": "2026-12-02T01:27:55Z"
+          },
+          "P2-r9-conformance-0.8.1-pilot": {
+            "label": "APPR-P2-r9-conformance-0.8.1-pilot",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8100274"
+            },
+            "approvals_md_line": 172,
+            "agent_id": "a9061a1a863c941b5",
+            "dispatched_at": "2026-12-02T01:59:38Z"
+          },
+          "P2-r10-p2-r3-dm-check-r3-pilot": {
+            "label": "APPR-P2-r10-p2-r3-dm-check-r3-pilot",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8100328"
+            },
+            "approvals_md_line": 173,
+            "agent_id": "aa018248a43cf9abd",
+            "dispatched_at": "2026-12-02T02:07:06Z"
+          },
+          "P2-r11-p2-r3-dm-check-r3-full": {
+            "label": "APPR-P2-r11-p2-r3-dm-check-r3-full",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8100422"
+            },
+            "approvals_md_line": 174,
+            "agent_id": "ac0d321e02dd42030",
+            "dispatched_at": "2026-12-02T02:29:12Z"
+          },
+          "P2-r12-p2-sa-slim1-s0": {
+            "label": "APPR-P2-r12-p2-sa-slim1-s0",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8100861"
+            },
+            "approvals_md_line": 175,
+            "agent_id": "aa0a0f286c161b333",
+            "dispatched_at": "2026-12-02T02:56:50Z"
+          },
+          "P2-r13-p2-sa-slim1-s1": {
+            "label": "APPR-P2-r13-p2-sa-slim1-s1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8103458"
+            },
+            "approvals_md_line": 176,
+            "agent_id": "a6ab76d334d0b3b82",
+            "dispatched_at": "2026-12-02T04:34:56Z"
+          },
+          "P2-r14-p2-sa-slim1-s2": {
+            "label": "APPR-P2-r14-p2-sa-slim1-s2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8103626"
+            },
+            "approvals_md_line": 177,
+            "agent_id": "a35c225440ea0dc80",
+            "dispatched_at": "2026-12-02T04:39:50Z"
+          },
+          "P2-r15-p2-sa-slim1-s3": {
+            "label": "APPR-P2-r15-p2-sa-slim1-s3",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8103871"
+            },
+            "approvals_md_line": 178,
+            "agent_id": "a7ef884cddad09142",
+            "dispatched_at": "2026-12-02T04:44:52Z"
+          },
+          "P2-r16-p2-sa-slim1-s4": {
+            "label": "APPR-P2-r16-p2-sa-slim1-s4",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8104091"
+            },
+            "approvals_md_line": 179,
+            "agent_id": "a96c881c4be02cf05",
+            "dispatched_at": "2026-12-02T04:49:30Z"
+          },
+          "P2-r17-p2-sa-slim1-s5": {
+            "label": "APPR-P2-r17-p2-sa-slim1-s5",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8104330"
+            },
+            "approvals_md_line": 180,
+            "agent_id": "aacc1a6d2cefa7247",
+            "dispatched_at": "2026-12-02T04:54:49Z"
+          },
+          "P2-r18-p2-sb-slim1": {
+            "label": "APPR-P2-r18-p2-sb-slim1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8104846"
+            },
+            "approvals_md_line": 181,
+            "agent_id": "a5935d0bfab032ba8",
+            "dispatched_at": "2026-12-02T05:04:50Z"
+          },
+          "P2-r19-p2-sb-slim1x": {
+            "label": "APPR-P2-r19-p2-sb-slim1x",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8116662"
+            },
+            "approvals_md_line": 182,
+            "agent_id": "adbc70eb5478c4700",
+            "dispatched_at": "2026-12-02T10:15:55Z"
+          },
+          "P2-r20-p2-sa-slim2-s0": {
+            "label": "APPR-P2-r20-p2-sa-slim2-s0",
+            "verdict": "REJECT (item 5: pilot not at D16 pilot defaults; re-request on edr2-al9_short_serial 01:00:00)",
+            "submission": "—",
+            "approvals_md_line": 183,
+            "agent_id": "a923c113322b01976",
+            "dispatched_at": "2026-12-02T10:34:13Z"
+          },
+          "P2-r21-p2-sa-big1-s0": {
+            "label": "APPR-P2-r21-p2-sa-big1-s0",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8117263"
+            },
+            "approvals_md_line": 184,
+            "agent_id": "a923c113322b01976",
+            "dispatched_at": "2026-12-02T10:34:29Z"
+          },
+          "P2-r22-p2-sa-big2-s0": {
+            "label": "APPR-P2-r22-p2-sa-big2-s0",
+            "verdict": "REJECT (item 5: no conditional approval; re-request after the xs2 pilot passes)",
+            "submission": "—",
+            "approvals_md_line": 185,
+            "agent_id": "a923c113322b01976",
+            "dispatched_at": "2026-12-02T10:34:29Z"
+          },
+          "P2-r23-p2-dm-slim1": {
+            "label": "APPR-P2-r23-p2-dm-slim1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8117299"
+            },
+            "approvals_md_line": 186,
+            "agent_id": "a90691dbece408500",
+            "dispatched_at": "2026-12-02T10:43:18Z"
+          },
+          "P2-r24-p2-sa-slim2-s0-pilot": {
+            "label": "APPR-P2-r24-p2-sa-slim2-s0-pilot",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8117295"
+            },
+            "approvals_md_line": 187,
+            "agent_id": "a90691dbece408500",
+            "dispatched_at": "2026-12-02T10:45:42Z"
+          },
+          "P2-r25-p2-sa-big1-s1": {
+            "label": "APPR-P2-r25-p2-sa-big1-s1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8117289"
+            },
+            "approvals_md_line": 188,
+            "agent_id": "a90691dbece408500",
+            "dispatched_at": "2026-12-02T10:46:46Z"
+          },
+          "P2-r26-p2-sa-big1-s2": {
+            "label": "APPR-P2-r26-p2-sa-big1-s2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8117581"
+            },
+            "approvals_md_line": 189,
+            "agent_id": "a8b7f735a7af656e6",
+            "dispatched_at": "2026-12-02T10:54:33Z"
+          },
+          "P2-r27-p2-sa-slim2x-s0-pilot": {
+            "label": "APPR-P2-r27-p2-sa-slim2x-s0-pilot",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8117692"
+            },
+            "approvals_md_line": 190,
+            "agent_id": "aebf4414d6ce205be",
+            "dispatched_at": "2026-12-02T11:02:02Z"
+          },
+          "P2-r28-p2-sb-big1": {
+            "label": "APPR-P2-r28-p2-sb-big1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8117837"
+            },
+            "approvals_md_line": 191,
+            "agent_id": "a6bae5ca36b7ce3fc",
+            "dispatched_at": "2026-12-02T11:10:48Z"
+          },
+          "P2-r29-p2-sa-slim2y-s0-pilot": {
+            "label": "APPR-P2-r29-p2-sa-slim2y-s0-pilot",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8153244"
+            },
+            "approvals_md_line": 192,
+            "agent_id": "a8a1bca4e29453f08",
+            "dispatched_at": "2026-12-02T11:17:22Z"
+          },
+          "P2-r30-xs2-p2-sa-slim2y-s0-full": {
+            "label": "APPR-P2-r30-xs2-p2-sa-slim2y-s0-full",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8154305"
+            },
+            "approvals_md_line": 193,
+            "agent_id": "a2cd4319d3ea1e816",
+            "dispatched_at": "2026-12-03T22:05:02Z"
+          },
+          "P2-r32-dm-p2-dm-slim1-retry1": {
+            "label": "APPR-P2-r32-dm-p2-dm-slim1-retry1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8154733"
+            },
+            "approvals_md_line": 194,
+            "agent_id": "a8679b0ac631fca20",
+            "dispatched_at": "2026-12-03T22:26:23Z"
+          },
+          "P2-r33-xs2-p2-sa-slim2y-s1": {
+            "label": "APPR-P2-r33-xs2-p2-sa-slim2y-s1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8154651"
+            },
+            "approvals_md_line": 195,
+            "agent_id": "aae0e2734eda13747",
+            "dispatched_at": "2026-12-03T22:28:34Z"
+          },
+          "P2-r37-xs2-p2-sa-slim2y-s2": {
+            "label": "APPR-P2-r37-xs2-p2-sa-slim2y-s2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8155166"
+            },
+            "approvals_md_line": 196,
+            "agent_id": "ac5d44f37dc9910be",
+            "dispatched_at": "2026-12-03T22:41:10Z"
+          },
+          "P2-r41-xs2-p2-sa-slim2y-s3": {
+            "label": "APPR-P2-r41-xs2-p2-sa-slim2y-s3",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8155376"
+            },
+            "approvals_md_line": 197,
+            "agent_id": "a3f83d4e704644e69",
+            "dispatched_at": "2026-12-03T22:51:18Z"
+          },
+          "P2-r43-xs2-p2-sb-slim2y": {
+            "label": "APPR-P2-r43-xs2-p2-sb-slim2y",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8155771"
+            },
+            "approvals_md_line": 198,
+            "agent_id": "a0d9aac4d1deb03e1",
+            "dispatched_at": "2026-12-03T23:05:46Z"
+          },
+          "P2-r47-xs2-p2-sb-slim2y-r2": {
+            "label": "APPR-P2-r47-xs2-p2-sb-slim2y-r2",
+            "verdict": "APPROVE (plan_digest from orchestrator dry run)",
+            "submission": {
+              "slurm_job": "8156505"
+            },
+            "approvals_md_line": 199,
+            "agent_id": "aabcc02c1b0b54cab",
+            "dispatched_at": "2026-12-03T23:19:42Z"
+          },
+          "P2-r42-xs2-p2-sa-big2y-s3-resubmit": {
+            "label": "APPR-P2-r42-xs2-p2-sa-big2y-s3-resubmit",
+            "verdict": "REJECT (item 5: failed chunks need a reset; max_resets 0)",
+            "submission": "—",
+            "approvals_md_line": 200,
+            "agent_id": "a673c681452a25363",
+            "dispatched_at": "2026-12-03T23:04:48Z"
+          },
+          "P2-r44-xs2-p2-sa-big2y-s3-r2": {
+            "label": "APPR-P2-r44-xs2-p2-sa-big2y-s3-r2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8155684"
+            },
+            "approvals_md_line": 201,
+            "agent_id": "a46bc30792d9e341c",
+            "dispatched_at": "2026-12-03T23:08:07Z"
+          },
+          "P2-r36-bigdm-p2-dm-big1d": {
+            "label": "APPR-P2-r36-bigdm-p2-dm-big1d",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8155375"
+            },
+            "approvals_md_line": 202,
+            "agent_id": "a35a3f84b6179a18e",
+            "dispatched_at": "2026-12-03T22:40:24Z"
+          },
+          "P2-r45-bigdm-p2-dm-big1d-full": {
+            "label": "APPR-P2-r45-bigdm-p2-dm-big1d-full",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8156170"
+            },
+            "approvals_md_line": 203,
+            "agent_id": "a8b6bc0930531bf89",
+            "dispatched_at": "2026-12-03T23:14:28Z"
+          },
+          "P2-r46-bigdm-p2-bigdm-xs2-start": {
+            "label": "APPR-P2-r46-bigdm-p2-bigdm-xs2-start",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8156507"
+            },
+            "approvals_md_line": 204,
+            "agent_id": "a88ce6d64d450205a",
+            "dispatched_at": "2026-12-03T23:19:16Z"
+          },
+          "P2-r48-bigdm-p2-bigdm-null1-s2": {
+            "label": "APPR-P2-r48-bigdm-p2-bigdm-null1-s2",
+            "verdict": "REJECT (item 5: pilot not at D16 pilot defaults; pass condition lacks 'no task on hpa-wn30')",
+            "submission": "—",
+            "approvals_md_line": 205,
+            "agent_id": "a32a4ca49faa22760",
+            "dispatched_at": "2026-12-04T00:07:32Z"
+          },
+          "P2-r50-dm-p2-sb-slim1rc": {
+            "label": "APPR-P2-r50-dm-p2-sb-slim1rc",
+            "verdict": "APPROVE (pass condition per 7ec5cd18b wording)",
+            "submission": {
+              "slurm_job": "8158075"
+            },
+            "approvals_md_line": 206,
+            "agent_id": "a976ce8d1c879d7ba",
+            "dispatched_at": "2026-12-04T00:19:42Z"
+          },
+          "P2-r54-dm-p2-sb-slim1rc-full": {
+            "label": "APPR-P2-r54-dm-p2-sb-slim1rc-full",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8158897"
+            },
+            "approvals_md_line": 207,
+            "agent_id": "a814cd7a3cbdc2fcf",
+            "dispatched_at": "2026-12-04T00:48:07Z"
+          },
+          "P2-r57-dm-p2-slimdm-xs1-s1": {
+            "label": "APPR-P2-r57-dm-p2-slimdm-xs1-s1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8159406"
+            },
+            "approvals_md_line": 208,
+            "agent_id": "afbc853215d5acc72",
+            "dispatched_at": "2026-12-04T01:14:01Z"
+          },
+          "P2-r58-dm-p2-slimdm-xs2-s1": {
+            "label": "APPR-P2-r58-dm-p2-slimdm-xs2-s1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8159419"
+            },
+            "approvals_md_line": 209,
+            "agent_id": "afbc853215d5acc72",
+            "dispatched_at": "2026-12-04T01:14:01Z"
+          },
+          "P2-r61-dm-p2-slimdm-xs1-s2": {
+            "label": "APPR-P2-r61-dm-p2-slimdm-xs1-s2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8159545"
+            },
+            "approvals_md_line": 210,
+            "agent_id": "a1d50e5e6386d052b",
+            "dispatched_at": "2026-12-04T01:22:36Z"
+          },
+          "P2-r62-dm-p2-slimdm-xs2-s2": {
+            "label": "APPR-P2-r62-dm-p2-slimdm-xs2-s2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8159551"
+            },
+            "approvals_md_line": 211,
+            "agent_id": "a1d50e5e6386d052b",
+            "dispatched_at": "2026-12-04T01:22:36Z"
+          },
+          "P2-r65-dm-p2-slimdm-xs1-st1": {
+            "label": "APPR-P2-r65-dm-p2-slimdm-xs1-st1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8159582"
+            },
+            "approvals_md_line": 212,
+            "agent_id": "a30202528997a9f8f",
+            "dispatched_at": "2026-12-04T01:35:33Z"
+          },
+          "P2-r66-dm-p2-slimdm-xs2-st1": {
+            "label": "APPR-P2-r66-dm-p2-slimdm-xs2-st1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8159591"
+            },
+            "approvals_md_line": 213,
+            "agent_id": "a30202528997a9f8f",
+            "dispatched_at": "2026-12-04T01:35:33Z"
+          },
+          "P2-r70-dm-p2-slimdm-xs1-chk1": {
+            "label": "APPR-P2-r70-dm-p2-slimdm-xs1-chk1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8168875"
+            },
+            "approvals_md_line": 214,
+            "agent_id": "a42afb69ce9d24001",
+            "dispatched_at": "2026-12-04T05:50:34Z"
+          },
+          "P2-r71-dm-p2-slimdm-xs2-chk1": {
+            "label": "APPR-P2-r71-dm-p2-slimdm-xs2-chk1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8168900"
+            },
+            "approvals_md_line": 215,
+            "agent_id": "a42afb69ce9d24001",
+            "dispatched_at": "2026-12-04T05:50:34Z"
+          },
+          "P2-r76-dm-p2-slimdm-xs1-anc1": {
+            "label": "APPR-P2-r76-dm-p2-slimdm-xs1-anc1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8170945"
+            },
+            "approvals_md_line": 216,
+            "agent_id": "a704f0588ca331892",
+            "dispatched_at": "2026-12-04T06:48:58Z"
+          },
+          "P2-r77-dm-p2-slimdm-xs2-anc1": {
+            "label": "APPR-P2-r77-dm-p2-slimdm-xs2-anc1",
+            "verdict": "REJECT (item 2: anchor file made by bigdm_anchor c64e985f, record names 964f8913)",
+            "submission": "—",
+            "approvals_md_line": 217,
+            "agent_id": "a387cbe25956b3aa7",
+            "dispatched_at": "2026-12-04T07:11:54Z"
+          },
+          "P2-r79-dm-p2-slimdm-xs2-anc1-r2": {
+            "label": "APPR-P2-r79-dm-p2-slimdm-xs2-anc1-r2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8171802"
+            },
+            "approvals_md_line": 218,
+            "agent_id": "ab9b0193fa2a69f31",
+            "dispatched_at": "2026-12-04T07:29:24Z"
+          },
+          "P2-r80-dm-p2-slimdm-xs1-anc1chk": {
+            "label": "APPR-P2-r80-dm-p2-slimdm-xs1-anc1chk",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8174316"
+            },
+            "approvals_md_line": 219,
+            "agent_id": "a0a74bce3ea494f8e",
+            "dispatched_at": "2026-12-04T08:09:15Z"
+          },
+          "P2-r81-dm-p2-slimdm-xs2-anc1chk": {
+            "label": "APPR-P2-r81-dm-p2-slimdm-xs2-anc1chk",
+            "verdict": "APPROVE (held, not submitted: superseded by esc. 104)",
+            "submission": "—",
+            "approvals_md_line": 220,
+            "agent_id": "ad58b91d528e47dda",
+            "dispatched_at": "2026-12-04T08:18:30Z"
+          },
+          "P2-r82-dm-p2-slimdm-xs1-a2b": {
+            "label": "APPR-P2-r82-dm-p2-slimdm-xs1-a2b",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8176719"
+            },
+            "approvals_md_line": 221,
+            "agent_id": "a7d191c1a54ad2644",
+            "dispatched_at": "2026-12-04T08:48:55Z"
+          },
+          "P2-r83-dm-p2-slimdm-xs2-a2b": {
+            "label": "APPR-P2-r83-dm-p2-slimdm-xs2-a2b",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8176726"
+            },
+            "approvals_md_line": 222,
+            "agent_id": "a7d191c1a54ad2644",
+            "dispatched_at": "2026-12-04T08:48:55Z"
+          },
+          "P2-r84-dm-p2-slimdm-xs1-anc2chk": {
+            "label": "APPR-P2-r84-dm-p2-slimdm-xs1-anc2chk",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8178762"
+            },
+            "approvals_md_line": 223,
+            "agent_id": "a1814c2793478236c",
+            "dispatched_at": "2026-12-04T09:36:30Z"
+          },
+          "P2-r85-dm-p2-slimdm-xs2-anc2chk": {
+            "label": "APPR-P2-r85-dm-p2-slimdm-xs2-anc2chk",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8178772"
+            },
+            "approvals_md_line": 224,
+            "agent_id": "a1814c2793478236c",
+            "dispatched_at": "2026-12-04T09:36:30Z"
+          },
+          "P2-r72-dm-p2-slimdm-xs1d-toys": {
+            "label": "APPR-P2-r72-dm-p2-slimdm-xs1d-toys",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8180828"
+            },
+            "approvals_md_line": 225,
+            "agent_id": "afdd2cdebdf8e56fb",
+            "dispatched_at": "2026-12-04T14:14:49Z"
+          },
+          "P2-r73-dm-p2-slimdm-xs2d-toys": {
+            "label": "APPR-P2-r73-dm-p2-slimdm-xs2d-toys",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8180829"
+            },
+            "approvals_md_line": 226,
+            "agent_id": "afdd2cdebdf8e56fb",
+            "dispatched_at": "2026-12-04T14:14:49Z"
+          },
+          "P2-r52-bigdm-p2-bigdm-null1-s2": {
+            "label": "APPR-P2-r52-bigdm-p2-bigdm-null1-s2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8158079"
+            },
+            "approvals_md_line": 227,
+            "agent_id": "a5206e05a32ac3410",
+            "dispatched_at": "2026-12-04T00:23:26Z"
+          },
+          "P2-r51-dm-p2-sb-slim2rc": {
+            "label": "APPR-P2-r51-dm-p2-sb-slim2rc",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8158740"
+            },
+            "approvals_md_line": 228,
+            "agent_id": "a374bc56eddfd0559",
+            "dispatched_at": "2026-12-04T00:41:35Z"
+          },
+          "P2-r53-bigdm-p2-bigdm-null1-s2": {
+            "label": "APPR-P2-r53-bigdm-p2-bigdm-null1-s2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8158881"
+            },
+            "approvals_md_line": 229,
+            "agent_id": "adc5c9284f5fa63be",
+            "dispatched_at": "2026-12-04T00:41:35Z"
+          },
+          "P2-r49-bigdm-p2-bigdm-xs2-s2": {
+            "label": "APPR-P2-r49-bigdm-p2-bigdm-xs2-s2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8158891"
+            },
+            "approvals_md_line": 230,
+            "agent_id": "adc5c9284f5fa63be",
+            "dispatched_at": "2026-12-04T00:41:35Z"
+          },
+          "P2-r55-bigdm-p2-bigdm-null1-st1": {
+            "label": "APPR-P2-r55-bigdm-p2-bigdm-null1-st1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8159291"
+            },
+            "approvals_md_line": 231,
+            "agent_id": "a446b29e3f320ae71",
+            "dispatched_at": "2026-12-04T00:59:10Z"
+          },
+          "P2-r56-bigdm-p2-bigdm-xs2-st1": {
+            "label": "APPR-P2-r56-bigdm-p2-bigdm-xs2-st1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8159302"
+            },
+            "approvals_md_line": 232,
+            "agent_id": "a446b29e3f320ae71",
+            "dispatched_at": "2026-12-04T00:59:10Z"
+          },
+          "P2-r59-bigdm-p2-bigdm-null1-s3": {
+            "label": "APPR-P2-r59-bigdm-p2-bigdm-null1-s3",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8159460"
+            },
+            "approvals_md_line": 233,
+            "agent_id": "a0524b6353a53a3eb",
+            "dispatched_at": "2026-12-04T01:13:37Z"
+          },
+          "P2-r60-bigdm-p2-bigdm-xs2-s3": {
+            "label": "APPR-P2-r60-bigdm-p2-bigdm-xs2-s3",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8159466"
+            },
+            "approvals_md_line": 234,
+            "agent_id": "a0524b6353a53a3eb",
+            "dispatched_at": "2026-12-04T01:13:37Z"
+          },
+          "P2-r63-bigdm-p2-bigdm-null1-st2": {
+            "label": "APPR-P2-r63-bigdm-p2-bigdm-null1-st2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8160557"
+            },
+            "approvals_md_line": 235,
+            "agent_id": "af37d8d82843d7412",
+            "dispatched_at": "2026-12-04T01:35:18Z"
+          },
+          "P2-r64-bigdm-p2-bigdm-xs2-st2": {
+            "label": "APPR-P2-r64-bigdm-p2-bigdm-xs2-st2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8160567"
+            },
+            "approvals_md_line": 236,
+            "agent_id": "af37d8d82843d7412",
+            "dispatched_at": "2026-12-04T01:35:18Z"
+          },
+          "P2-r67-bigdm-p2-bigdm-xs2-s4": {
+            "label": "APPR-P2-r67-bigdm-p2-bigdm-xs2-s4",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8165959"
+            },
+            "approvals_md_line": 237,
+            "agent_id": "acdf0ab5fea9928ba",
+            "dispatched_at": "2026-12-04T04:27:59Z"
+          },
+          "P2-r68-bigdm-p2-bigdm-xs2-st3": {
+            "label": "APPR-P2-r68-bigdm-p2-bigdm-xs2-st3",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8166893"
+            },
+            "approvals_md_line": 238,
+            "agent_id": "a59288a25ec5d614d",
+            "dispatched_at": "2026-12-04T04:54:33Z"
+          },
+          "P2-r69-bigdm-p2-bigdm-xs1-chk1": {
+            "label": "APPR-P2-r69-bigdm-p2-bigdm-xs1-chk1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8168806"
+            },
+            "approvals_md_line": 239,
+            "agent_id": "a27cfeb2d07f3c5e6",
+            "dispatched_at": "2026-12-04T05:32:13Z"
+          },
+          "P2-r74-bigdm-p2-bigdm-xs2-chk1": {
+            "label": "APPR-P2-r74-bigdm-p2-bigdm-xs2-chk1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8169979"
+            },
+            "approvals_md_line": 240,
+            "agent_id": "a3ab26aaed27ec4bb",
+            "dispatched_at": "2026-12-04T06:17:29Z"
+          },
+          "P2-r75-bigdm-p2-bigdm-xs1-anc1": {
+            "label": "APPR-P2-r75-bigdm-p2-bigdm-xs1-anc1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8170239"
+            },
+            "approvals_md_line": 241,
+            "agent_id": "a0aa7e2e2c5fccb81",
+            "dispatched_at": "2026-12-04T06:39:11Z"
+          },
+          "P2-r78-bigdm-p2-bigdm-xs2-anc1": {
+            "label": "APPR-P2-r78-bigdm-p2-bigdm-xs2-anc1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8171579"
+            },
+            "approvals_md_line": 242,
+            "agent_id": "afb777f63a834390a",
+            "dispatched_at": "2026-12-04T07:17:52Z"
+          },
+          "P2-r86-bigdm-p2-bigdm-xs1-anck1": {
+            "label": "APPR-P2-r86-bigdm-p2-bigdm-xs1-anck1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8180798"
+            },
+            "approvals_md_line": 243,
+            "agent_id": "ab10eb96952fc526d",
+            "dispatched_at": "2026-12-04T14:14:50Z"
+          },
+          "P2-r87-bigdm-p2-bigdm-xs2-anck1": {
+            "label": "APPR-P2-r87-bigdm-p2-bigdm-xs2-anck1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8180831"
+            },
+            "approvals_md_line": 244,
+            "agent_id": "a925c1d50d72c3540",
+            "dispatched_at": "2026-12-04T14:17:05Z"
+          },
+          "P2-r88-bigdm-p2-bigdm-xs1b-toys": {
+            "label": "APPR-P2-r88-bigdm-p2-bigdm-xs1b-toys",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8182084"
+            },
+            "approvals_md_line": 245,
+            "agent_id": "a5c04e4a832271291",
+            "dispatched_at": "2026-12-04T15:54:12Z"
+          },
+          "P2-r89-bigdm-p2-bigdm-xs2b-toys": {
+            "label": "APPR-P2-r89-bigdm-p2-bigdm-xs2b-toys",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8182086"
+            },
+            "approvals_md_line": 246,
+            "agent_id": "a5c04e4a832271291",
+            "dispatched_at": "2026-12-04T15:54:12Z"
+          },
+          "P2-r38-bigdm-p2-bigdm-null1-s1": {
+            "label": "APPR-P2-r38-bigdm-p2-bigdm-null1-s1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8155215"
+            },
+            "approvals_md_line": 247,
+            "agent_id": "ad59881e74011fce2",
+            "dispatched_at": "2026-12-03T22:41:31Z"
+          },
+          "P2-r39-dm-p2-dm-slim1-r2": {
+            "label": "APPR-P2-r39-dm-p2-dm-slim1-r2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8155438"
+            },
+            "approvals_md_line": 248,
+            "agent_id": "af0e69a6ef7b2276a",
+            "dispatched_at": "2026-12-03T22:49:39Z"
+          },
+          "P2-r31-xs2-p2-sa-big2y-s0": {
+            "label": "APPR-P2-r31-xs2-p2-sa-big2y-s0",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8154306"
+            },
+            "approvals_md_line": 249,
+            "agent_id": "ade9757a4c9097cae",
+            "dispatched_at": "2026-12-03T22:05:02Z"
+          },
+          "P2-r34-xs2-p2-sa-big2y-s1": {
+            "label": "APPR-P2-r34-xs2-p2-sa-big2y-s1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8154621"
+            },
+            "approvals_md_line": 250,
+            "agent_id": "ac9de90dbc22c5711",
+            "dispatched_at": "2026-12-03T22:29:01Z"
+          },
+          "P2-r35-xs2-p2-sa-big2y-s2": {
+            "label": "APPR-P2-r35-xs2-p2-sa-big2y-s2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8155096"
+            },
+            "approvals_md_line": 251,
+            "agent_id": "a49c0585a9a92d020",
+            "dispatched_at": "2026-12-03T22:40:24Z"
+          },
+          "P2-r40-xs2-p2-sa-big2y-s3": {
+            "label": "APPR-P2-r40-xs2-p2-sa-big2y-s3",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8155325"
+            },
+            "approvals_md_line": 252,
+            "agent_id": "a648a489c5c977175",
+            "dispatched_at": "2026-12-03T22:50:00Z"
+          }
+        },
+        "other": {
+          "PPPC4DMID convention check": {
+            "agent_id": "a15ad0ccd2a7e2945",
+            "dispatched_at": "2026-12-01T22:23:24Z"
+          }
+        }
+      },
       "branch": "worktree-crflux-p2 (eb5d06469)",
       "merge_commit": "90f78147f",
       "runs_used": 1988,
@@ -2120,7 +3350,8 @@
         "2026-12-02: c0003 2D bench collected (343 s, 382 MB); budget escalation 76 answered by the maintainer: option B, P2+R2 cap 5000 (exp 2752, worst 4869); P2-r6 DM-check pilot rejected (provider_version 0.7.0 in requests)",
         "2026-12-02: speed-up (agent limit 3; aux helper P2-1/4/5 tests merged eda43e435); bg-design-1 8100040 135/135 ok; DM pilot 8100049 no DM component -> esc 78, usine 0.8.1 (afdee85b8), 0.8.1 gate submitted; 144/5000 incl. gate",
         "2026-12-02: 0.8.1 gate PASS (3e00811ed); DM pilot 8100328 PASS (DM=1); emulator fails P2-R5 -> esc 79 (d) local emulators, SLIM XS1 pilot first; P2-R3 full submitted; 152 incl. submitted",
-        "2026-12-05: merged 90f78147f (PARTIAL: P2-3, P2-6 as found; all other criteria met; final verifier FAIL -> rework B1-B3/S1-S3 (db7951009, f3dcb3298) -> re-check PASS, $CRFLUX_OUT/merge-p2/verify.md); physics review PASS with stated limits (escalation 112); merge-time test edit 7d6505f0; inventory regenerated cffcc356a; runs 1988/5000"
+        "2026-12-05: merged 90f78147f (PARTIAL: P2-3, P2-6 as found; all other criteria met; final verifier FAIL -> rework B1-B3/S1-S3 (db7951009, f3dcb3298) -> re-check PASS, $CRFLUX_OUT/merge-p2/verify.md); physics review PASS with stated limits (escalation 112); merge-time test edit 7d6505f0; inventory regenerated cffcc356a; runs 1988/5000",
+        "2026-12-06 CP1 records: resumptions 37 and rework_rounds 2 counted from the reports and the orchestrator's dispatches (rework counts should-fix rounds after a PASS, as R3); agent ids filled from the orchestrator session (WF-3 holds: no verifier or physics-reviewer id is a worker id). CP1 notice: worker resumption 4 spawned three sub-agents, against the rule that workers spawn none."
       ],
       "reason": null
     },
@@ -2292,29 +3523,209 @@
     "R2": {
       "state": "merged",
       "dispatches": 1,
-      "rework_rounds": 0,
-      "resumptions": 0,
+      "rework_rounds": 2,
+      "resumptions": 16,
       "agents": {
-        "worker": "a1a4ee1fe30490062",
+        "worker": {
+          "agent_id": "a1a4ee1fe30490062",
+          "dispatched_at": "2026-12-05T06:40:42Z"
+        },
+        "verifier": {
+          "agent_id": "a13e5e855ab4f12cf",
+          "dispatched_at": "2026-12-05T14:57:54Z",
+          "verdict": "PASS at 89912d333, no blocking items (merge-r2/verify.md; decisions.md:293)"
+        },
+        "physics_reviewer": {
+          "agent_id": "a2284397fccf52fce",
+          "dispatched_at": "2026-12-05T14:57:54Z",
+          "verdict": "FAIL as found (escalation 117) at 575bee361; re-check PASS with stated limits at 3d05984a8 (merge-r2/physics-review.md)"
+        },
         "approvers": {
-          "R2-r1": "APPR-R2-r1-r2-bench",
-          "R2-r2": "APPR-R2-r2-r2-s0",
-          "R2-r3": "APPR-R2-r3-r2-s1",
-          "R2-r4": "APPR-R2-r4-r2-s2",
-          "R2-r5": "APPR-R2-r5-r2-v1-with",
-          "R2-r6": "APPR-R2-r6-r2-s3 (dry run blocked by permission check, no verdict); maintainer chose a fresh approver: APPR-R2-r6b-r2-s3",
-          "R2-r7": "APPR-R2-r7-r2-v2-with",
-          "R2-r8": "APPR-R2-r8-r2-v1-without",
-          "R2-r9": "APPR-R2-r9-r2-dmw",
-          "R2-r10": "APPR-R2-r10-r2-v2-without",
-          "R2-r11": "APPR-R2-r11-r2-dv1",
-          "R2-r12": "APPR-R2-r12-r2-anc",
-          "R2-r13": "APPR-R2-r13-r2-toys-pilot2",
-          "R2-r14": "APPR-R2-r14-r2-dv2",
-          "R2-r15": "APPR-R2-r15-r2-var1",
-          "R2-r16": "APPR-R2-r16-r2-var2",
-          "R2-r17": "APPR-R2-r17-r2-var3",
-          "R2-r18": "APPR-R2-r18-r2-var4"
+          "R2-r1-r2-bench": {
+            "label": "APPR-R2-r1-r2-bench",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8199552"
+            },
+            "approvals_md_line": 253,
+            "agent_id": "ac6c0bd72e9b3a595",
+            "dispatched_at": "2026-12-05T07:04:12Z"
+          },
+          "R2-r2-r2-s0": {
+            "label": "APPR-R2-r2-r2-s0",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8199754"
+            },
+            "approvals_md_line": 254,
+            "agent_id": "a8b1fe463086045c6",
+            "dispatched_at": "2026-12-05T07:57:36Z"
+          },
+          "R2-r3-r2-s1": {
+            "label": "APPR-R2-r3-r2-s1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8199843"
+            },
+            "approvals_md_line": 255,
+            "agent_id": "ab106eaa085af8f0e",
+            "dispatched_at": "2026-12-05T08:05:34Z"
+          },
+          "R2-r4-r2-s2": {
+            "label": "APPR-R2-r4-r2-s2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8200207"
+            },
+            "approvals_md_line": 256,
+            "agent_id": "a64a4d97d52872f11",
+            "dispatched_at": "2026-12-05T08:39:02Z"
+          },
+          "R2-r5-r2-v1-with": {
+            "label": "APPR-R2-r5-r2-v1-with",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8203978"
+            },
+            "approvals_md_line": 257,
+            "agent_id": "a150c97343b213359",
+            "dispatched_at": "2026-12-05T08:47:05Z"
+          },
+          "R2-r6-r2-s3": {
+            "label": "APPR-R2-r6b-r2-s3 (first approver: dry run blocked)",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8204065"
+            },
+            "approvals_md_line": 258,
+            "agent_id": "aab74a9c5b1facf7c",
+            "dispatched_at": "2026-12-05T11:59:33Z",
+            "first_approver": {
+              "agent_id": "a8d8a40f7ee1099da",
+              "dispatched_at": "2026-12-05T08:47:05Z",
+              "outcome": "dry run refused by permission check, no verdict (decisions.md:287)"
+            }
+          },
+          "R2-r7-r2-v2-with": {
+            "label": "APPR-R2-r7-r2-v2-with",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8204218"
+            },
+            "approvals_md_line": 259,
+            "agent_id": "a8eaebd3671a2df22",
+            "dispatched_at": "2026-12-05T12:04:41Z"
+          },
+          "R2-r8-r2-v1-without": {
+            "label": "APPR-R2-r8-r2-v1-without",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8204283"
+            },
+            "approvals_md_line": 260,
+            "agent_id": "af7f357e1c0cf9c97",
+            "dispatched_at": "2026-12-05T12:15:20Z"
+          },
+          "R2-r9-r2-dmw": {
+            "label": "APPR-R2-r9-r2-dmw",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8204317"
+            },
+            "approvals_md_line": 261,
+            "agent_id": "a443fbf18d4004fc6",
+            "dispatched_at": "2026-12-05T12:15:20Z"
+          },
+          "R2-r10-r2-v2-without": {
+            "label": "APPR-R2-r10-r2-v2-without",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8204611"
+            },
+            "approvals_md_line": 262,
+            "agent_id": "ac94c9587394fa1b8",
+            "dispatched_at": "2026-12-05T12:34:25Z"
+          },
+          "R2-r11-r2-dv1": {
+            "label": "APPR-R2-r11-r2-dv1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8204942"
+            },
+            "approvals_md_line": 263,
+            "agent_id": "a78a63eb6afe135cb",
+            "dispatched_at": "2026-12-05T13:17:18Z"
+          },
+          "R2-r12-r2-anc": {
+            "label": "APPR-R2-r12-r2-anc",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8205010"
+            },
+            "approvals_md_line": 264,
+            "agent_id": "ab4ff7709583721d6",
+            "dispatched_at": "2026-12-05T13:17:19Z"
+          },
+          "R2-r13-r2-toys-pilot2": {
+            "label": "APPR-R2-r13-r2-toys-pilot2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8205030"
+            },
+            "approvals_md_line": 265,
+            "agent_id": "a057c4f0000688efb",
+            "dispatched_at": "2026-12-05T13:17:19Z"
+          },
+          "R2-r14-r2-dv2": {
+            "label": "APPR-R2-r14-r2-dv2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8205075"
+            },
+            "approvals_md_line": 266,
+            "agent_id": "ab2bbf2bb21dd404a",
+            "dispatched_at": "2026-12-05T13:46:26Z"
+          },
+          "R2-r15-r2-var1": {
+            "label": "APPR-R2-r15-r2-var1",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8205177"
+            },
+            "approvals_md_line": 267,
+            "agent_id": "ac6f94b448f21c194",
+            "dispatched_at": "2026-12-05T14:06:23Z"
+          },
+          "R2-r16-r2-var2": {
+            "label": "APPR-R2-r16-r2-var2",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8205223"
+            },
+            "approvals_md_line": 268,
+            "agent_id": "a9a8eaf4cebd282db",
+            "dispatched_at": "2026-12-05T14:15:33Z"
+          },
+          "R2-r17-r2-var3": {
+            "label": "APPR-R2-r17-r2-var3",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8205316"
+            },
+            "approvals_md_line": 269,
+            "agent_id": "a3874b25c0a71d1b7",
+            "dispatched_at": "2026-12-05T14:24:50Z"
+          },
+          "R2-r18-r2-var4": {
+            "label": "APPR-R2-r18-r2-var4",
+            "verdict": "APPROVE",
+            "submission": {
+              "slurm_job": "8205423"
+            },
+            "approvals_md_line": 270,
+            "agent_id": "aee1c1d3007f1a50b",
+            "dispatched_at": "2026-12-05T14:41:15Z"
+          }
         }
       },
       "branch": "worktree-crflux-r2 (575bee361)",
@@ -2347,7 +3758,8 @@
         "2026-12-05: variant without complete (Δχ² 2.78 at 80 GeV, 1.67σ); R2-r17 r2-var3 APPROVE, submitted Slurm 8205316 (85; R2 896 incl. submitted; past 798 expected, inside 2285 worst)",
         "2026-12-05: variant with null converged (χ² 124.305); R2-r18 r2-var4 APPROVE, submitted Slurm 8205423 (34; R2 930 incl. submitted); wrap-up checks pass early (static 30/2 skipped/0, tests 70 OK, inventory)",
         "2026-12-05: crflux(r2): done 575bee361, PARTIAL (escalation 113; R-1 not met by construction; R-2..R-4, ALL-1..7 met per worker); 930 provider runs; verifier and physics reviewer dispatched",
-        "2026-12-05: final verifier PASS (out/merge-r2/verify.md); record fixes a01d96b14; MERGED into integration 19a94574d (PARTIAL: R-1 not met by construction, escalation 113; no V1 credit). Post-merge: 223 tests OK (py3.13), reference_inventory pass, naming pass, packaging ok, VALIDATION 1,870,508 B"
+        "2026-12-05: final verifier PASS (out/merge-r2/verify.md); record fixes a01d96b14; MERGED into integration 19a94574d (PARTIAL: R-1 not met by construction, escalation 113; no V1 credit). Post-merge: 223 tests OK (py3.13), reference_inventory pass, naming pass, packaging ok, VALIDATION 1,870,508 B",
+        "2026-12-06 CP1 records: resumptions 16 and rework_rounds 2 counted from the reports and the orchestrator's dispatches (rework counts should-fix rounds after a PASS, as R3); agent ids filled from the orchestrator session (WF-3 holds: no verifier or physics-reviewer id is a worker id)."
       ],
       "reason": null
     },
