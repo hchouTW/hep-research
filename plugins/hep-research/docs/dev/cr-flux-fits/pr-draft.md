@@ -59,6 +59,8 @@ The frozen list has 103 entries (sha256 0f368a3f…3381, unchanged; none added).
 - **Escalation 29, fixed at CP1** (16b33653a): the AMS-02 dataset half of `test_provider_g3` is its own test, skipped when the AMS-02 profile is absent (20 OK with it; 19 OK and 1 skipped without).
 - **Final checks at the PR head:** `run_all_checks.py` (full) at c2c9ef02c: **34 pass, 0 fail**; unittest 12,356 run, 0 failures, 0 errors, 593 skipped, 753 modules, none failed to finish. `check_relocation.py` at c2c9ef02c: **33 pass, 0 fail, 1 skip** (`codex-plugin-load`, as in rc2); relocated unittest 12,356 run, 0 failures (path with spaces, outside the repository). Records: `$CRFLUX_OUT/rc3/cp1-final/`.
 - **After merging `main` c13704dd1 (0.76.0), at 873bbcb60:** `run_all_checks.py` (full) **34 pass, 0 fail**; unittest 12,534 run, 0 failures, 0 errors, 600 skipped, 768 modules, none failed to finish. `check_relocation.py` 32 pass, 1 fail, 1 skip (`codex-plugin-load`): the one failure is one error in the relocated unittest, `test_ci_plan` (`RunnerRecord.test_check_ams_optional_shard_runs_its_part_of_the_planned_modules_and_every_fixed_step`), whose `shutil.copytree` met a temporary `profiles/.pyc-test-*` folder that a concurrent test was removing (the known race); the module passes alone in a relocated copy with spaces in its path (26 tests OK). Static checks (naming, routing, packaging, capability map, reference inventory) pass. Records: `$CRFLUX_OUT/rc3/cp1-pr/`.
+- **First CI run on PR #463, and its fixes** (none changes a fit result): mypy annotations in `core/provider/protocol.py` and `contracts/comparison/gate.py`; the ROOT wrapper of `tools/crflux_job.py` quotes the install path (`shlex.quote`; paths with spaces) and counts CPUs with `usable_cpus()` (`os.sched_getaffinity` exists only on Linux); `tests/tools/test_crflux_job.py` resolves its temporary root (symlinked `TMPDIR`); the N2 break-toy tests check the break position only, since at a given break the +s and −s templates are identical after the fitted normalisation and slope are projected out, so the reported slope sign of the best break is a rounding tie; R4's golden test (`test_modulation_series_fit_t2.py`) keeps 1e-12 on Linux and Windows and allows 1e-6 relative plus 1e-3 absolute on macOS, where the closure toys' fits (stopping rule: profiled EDM ≤ 1e-5) stop at a slightly different point. `main` b665ab15d (PR #462, `g4sim_digi` only on Linux x86_64) was merged in at 2bd59ebcd without conflicts. CI at the final head 06b7727a7: 38 pass, 3 skipped.
+- **Merged** into `main` at 53d72b746 (merge commit, 2026-12-06); released as 0.77.0 (PR #465).
 - Records: `$CRFLUX_OUT/rc3/` (`merge-report.md`, `checks/`, `reloc/`, `static-esc119/`, `final/`).
 
 ## Decided at CP1 (maintainer, 2026-12-06)
@@ -75,7 +77,7 @@ Recorded in `docs/dev/cr-flux-fits/decisions.md` ("CP1") and the campaign report
 
 ## Still open after this PR
 
-- Registering `theory:cr-positron-phenomenology` (escalation 27) and the closed-form provider version (escalation 17), at the release.
+- Registering `theory:cr-positron-phenomenology` (escalation 27; its `profile.json` declares `core` `>=1.0,<2.0`, so it needs its own fix and bump first) and the closed-form provider version (escalation 17): not in 0.77.0, follow-ups.
 - The other limits, notices and process exceptions of the campaign report §6.1 items 9–10 (unchanged by this PR).
 - New notice from the CP1 recount: one P2 worker resumption spawned three sub-agents, against the campaign rule that workers spawn none.
 

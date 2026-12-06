@@ -1,7 +1,7 @@
 {
   "schema": "crflux-status/1",
   "cycle": 91,
-  "updated": "2026-12-06T06:00Z",
+  "updated": "2026-12-06T18:51Z",
   "mode": "B",
   "totals": {
     "external_runs": {
@@ -3831,7 +3831,7 @@
       "head": "db8fc2365"
     },
     "RC": {
-      "state": "dispatched",
+      "state": "merged",
       "dispatches": 1,
       "rework_rounds": 0,
       "resumptions": 0,
@@ -3839,7 +3839,7 @@
         "merge_worker": "aa70d0b33ccc1c2a6"
       },
       "branch": null,
-      "merge_commit": "07b6b5d52",
+      "merge_commit": "53d72b746",
       "runs_used": 0,
       "notes": [
         "2026-11-28 RC paused: F1C reopened; origin/main cd4827533 merged at c60532864; interim RC checks at c60532864 in $CRFLUX_OUT/rc/ (naming pass; full run_all_checks 2 failures + timeouts, reruns alone pass so far; relocation 0 failures, 5 module timeouts); drafts $CRFLUX_OUT/rc/*.draft.md",
@@ -3856,7 +3856,8 @@
         "2026-12-06 rc3 merge worker done: worktree-crflux-rc3 50f5e33aa (merge a4e242ee6 + 5 fix-ups); checks pass except escalation 29 and B1 (escalation 119, maintainer decision pending); VALIDATION 2,005,767 B",
         "2026-12-06 escalation 119 fix fc083fbdf (physics digests unchanged; static 32/0, pbar 35 OK, adapters 187 OK); RC3 merged into integration 575e7af64; workflow dag/acceptance ok. Next: campaign-report.md and pr-draft.md (drafted in out/rc3/), then CP1 notice. Main's own VALIDATION sections carry private worktree paths (main content, CP1 note)",
         "2026-12-06 correction: the private absolute paths noted at the RC3 merge are in main's own docs/dev/ records (simulator-calibration, geant4-architecture, detector-reconstruction; export-ignored, not shipped), not in VALIDATION.md; CP1 note only. R2 merge_commit recorded (19a94574d)",
-        "2026-12-06 RC3 closed for CP1: final full checks at 4a029a8e0 (check_relocation 32 pass/1 fail esc 29/1 skip; run_all_checks 31/3: esc 29 plus stale git-ignored core/calibration bytecode and a test_ci_plan race, which pass when rerun after the stale bytecode was deleted by exact path; records out/rc3/final/). campaign-report.md and pr-draft.md amended and committed at 07b6b5d52. State kept 'dispatched' until CP1, as after rc2. Maintainer notified (D13)."
+        "2026-12-06 RC3 closed for CP1: final full checks at 4a029a8e0 (check_relocation 32 pass/1 fail esc 29/1 skip; run_all_checks 31/3: esc 29 plus stale git-ignored core/calibration bytecode and a test_ci_plan race, which pass when rerun after the stale bytecode was deleted by exact path; records out/rc3/final/). campaign-report.md and pr-draft.md amended and committed at 07b6b5d52. State kept 'dispatched' until CP1, as after rc2. Maintainer notified (D13).",
+        "2026-12-06 CP1 PR #463 merged into main at 53d72b746 (merge commit; maintainer: \"allow you push, merge, release\") after CI green at 06b7727a7 (38 pass, 3 skipped); release 0.77.0 on release/0.77.0 (PR #465)"
       ]
     }
   },
