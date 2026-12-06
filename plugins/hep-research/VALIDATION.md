@@ -17604,6 +17604,40 @@ Correction (2026-12-05, after the release): the window of 0.75.0 is 0.49.1..0.75
 0.49.0 is dropped; this section and the CHANGELOG first said 0.50.0..0.75.0. The `.gitattributes` block, the tag's
 archive (30 manifests, 0.49.1 to 0.75.0) and the release manifest were right; only the prose was wrong.
 
+## 0.77.0 release check (2026-12-06, CI)
+
+Release commit `94f6c0d0` on `release/0.77.0`, based on main `53d72b74` (PR #463 merged); main `a46235a5` (PR #464)
+merged into the branch at `e0626c86`. Minor release (maintainer, 2026-12-06: "allow you push, merge, release"; the
+renumbering from 0.76.0 to 0.77.0: "Renumber, continue"):
+- PRs #461 (task g4sim-digi: G5 confirmed), #462 (`g4sim_digi` only on Linux x86_64), #463 (the cr-flux-fits campaign,
+  plan r15, CP1) and #464 (simcal phase-3 Geant4 products, development records only);
+- contracts 3.30.0 (from 3.29.0, PR #463); `CORE_VERSION` 2.2.0 (from 2.1.0, minor: `core/provider/periods.py` and the
+  observables and axes of a provider declaration); profiles `experiment:ams-02` 2.3.0, `theory:heliospheric-modulation`
+  0.2.0, `theory:cr-secondary-antiprotons` 0.2.0; adapters `cr-propagation` 0.5.0 and `batch-schedulers` 0.2.0 (PR
+  #463), others unchanged. `theory:cr-positron-phenomenology` 0.1.0 ships unregistered (`core` `>=1.0,<2.0`;
+  escalation 27, a follow-up).
+
+What changed on the release branch: version 0.77.0 in the same 14 files as 0.76.0; `CORE_VERSION` 2.2.0; the three
+profile versions in their `profile.json`, README, the registry, the root README pin, one profile test pin and the
+behaviour-eval pins; a CHANGELOG `0.77.0` section made from the former `Unreleased` entries; no sci-fix entry or
+advisory changes; the manifest window of the plugin's `.gitattributes` moves to 0.51.0..0.77.0 (0.50.0 dropped; the
+30 newest versions); the reference inventory (one `last_commit` value); the cr-flux-fits development records (RC
+merged). The release commit regenerates no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on PR #463 at `06b7727a` (the campaign head) | success (38 pass, 3 skipped) |
+| CI on the release PR #465 at `417e633d` | success (33 pass, 3 skipped) |
+| local checks at `94f6c0d0` (login host): `check_packaging.py` (manifest window included), `check_naming.py`, `capability_map.py --check`, `check_routing_static.py`, `reference_inventory.py --check`, and the 38 test files that read versions, the registry or plugin metadata | pass |
+| full checks on the campaign branch after merging main `c13704dd` (0.76.0), at `873bbcb6`: `run_all_checks.py` (full) and `check_relocation.py` | 34 pass, 0 fail; relocation 32 pass, 1 skip, 1 fail (the known `test_ci_plan` copy race; the module passes alone in a relocated copy) |
+
+No Slurm release-check jobs were run for this release; the full-suite evidence is the CI above and the campaign
+branch's full checks. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.77.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and
+verified on that export.
+
 ## 0.76.0 release check (2026-12-06, CI and Slurm)
 
 Release commit `d08a4618` on `release/0.76.0`, based on main `0da392e5` (PR #459 merged). Minor release (author
