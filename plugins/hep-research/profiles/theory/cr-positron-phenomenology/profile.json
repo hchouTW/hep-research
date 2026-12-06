@@ -1,7 +1,7 @@
 {
  "id": "theory:cr-positron-phenomenology",
  "kind": "theory-domain",
- "version": "0.1.0",
+ "version": "0.1.1",
  "scope": "Phenomenological description of the cosmic-ray positron flux at the top of the atmosphere: the diffuse-plus-source parametrization with an exponential cutoff of the source term and a built-in energy shift (closed form, six parameters, fit coordinate 1/E_s >= 0), its bin averages for fits on bin integrals through the hep-statistics covariance_fit.py plugin interface, its conventions and limits, and the start-point prediction the comparison gate checks before a fit. It is not a propagation model and is never modulated again.",
  "exclusions": [
   "Propagation, energy losses and source models (pulsars, dark matter): the parametrization describes, it does not explain",
@@ -10,7 +10,7 @@
   "Electron flux, positron fraction and time-dependent fluxes"
  ],
  "compatible": {
-  "core": ">=1.0,<2.0",
+  "core": ">=1.0,<3.0",
   "contracts": ">=3.0,<4.0"
  },
  "related_skills": [

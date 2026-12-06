@@ -109,6 +109,7 @@ is the folder that holds this README (in an install, the host's copy of the plug
 | `theory:cr-secondary-ratio` | B/C in weighted-slab and 1D thin-disc diffusion models; illustrative cross sections |
 | `theory:cr-secondary-antiprotons` | the antiproton source term; illustrative toy cross sections |
 | `theory:heliospheric-modulation` | force-field solar modulation: validity, limits, a power-law benchmark |
+| `theory:cr-positron-phenomenology` | the diffuse-plus-source positron flux parametrization: bin averages, start-point prediction, fit plugin |
 | `theory:dis-parton-model` | LO parton-model F_2 and the O(alpha_s) longitudinal structure function F_L; synthetic only |
 | `theory:drell-yan-lo` | LO Drell-Yan cross section and lepton angular coefficients at O(alpha_s) |
 | `theory:tmd-gaussian-lo` | Gaussian-ansatz TMD distributions and fragmentation functions at LO, without evolution |

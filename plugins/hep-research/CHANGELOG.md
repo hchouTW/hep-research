@@ -5,6 +5,15 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **`theory:cr-positron-phenomenology` 0.1.1 is registered (cr-flux-fits escalation 27)**: the profile declares `core`
+  `>=1.0,<3.0` (it declared `>=1.0,<2.0`, which core 2.x does not satisfy) with a patch version, as the other profiles did
+  in A54, and `profiles/registry.json` lists it, so registry-driven checks now run its 10 profile tests. Its
+  `make_artifacts.py` writer constants follow the release (0.77.0, contracts 3.30.0; committed outputs not regenerated,
+  `--check` ignores writer versions), and a release now bumps them in seven theory scripts. To stay within the
+  3,072-byte registry budget (now 3,061 B), the registry `scope` strings of `experiment:ams-02`,
+  `reference:detector-atlas`, `theory:qcd-r-ratio` and `theory:higgs-bb-width` are shorter (wording only; no version
+  change). README profile table and capability matrix gain the profile.
+
 ## 0.77.0 (2026-12-06)
 
 Minor release (PRs #461 to #464); contracts 3.30.0 (from 3.29.0, bumped in PR #463: the `cr_provider` observables
