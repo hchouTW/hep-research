@@ -527,7 +527,7 @@ Every escalation number below was checked against `escalations.md`. §0.11 leave
 
 ### 6.0 CP1 outcome (maintainer, 2026-12-06)
 
-The maintainer adopted the recommendations below (decisions.md, "CP1"): R3 and R4 enter v1 (a620b62b7) and the F1C-7 reading (A) stands; contracts 3.30.0, core 2.1.0, ams-02 2.3.0, heliospheric-modulation 0.2.0, cr-secondary-antiprotons 0.2.0, plugin 0.76.0 (contracts before the merge; the others in the release commit); escalation 29 fixed before the merge (16b33653a); escalation 119 (B) ratified; R2 and P2 stated limits accepted (R2 presented as partial, with a follow-up refit noted); module timings refreshed from CI after the merge; main's private paths cleaned in a separate PR; the cheap record items fixed (items 3–5, 8–10, 12 below). The merge goes through a PR with a merge commit.
+The maintainer adopted the recommendations below (decisions.md, "CP1"): R3 and R4 enter v1 (a620b62b7) and the F1C-7 reading (A) stands; contracts 3.30.0, core 2.1.0 (renumbered 2.2.0 at the PR step, since main's 0.76.0 took 2.1.0; the release is 0.77.0), ams-02 2.3.0, heliospheric-modulation 0.2.0, cr-secondary-antiprotons 0.2.0, plugin 0.76.0 (contracts before the merge; the others in the release commit); escalation 29 fixed before the merge (16b33653a); escalation 119 (B) ratified; R2 and P2 stated limits accepted (R2 presented as partial, with a follow-up refit noted); module timings refreshed from CI after the merge; main's private paths cleaned in a separate PR; the cheap record items fixed (items 3–5, 8–10, 12 below). The merge goes through a PR with a merge commit.
 
 ### 6.1 Decisions for CP1
 

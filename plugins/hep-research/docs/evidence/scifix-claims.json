@@ -3061,5 +3061,24 @@
   "verification_strength": "page",
   "numeric_quotation_allowed": true,
   "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2536",
+  "claim": "Table 39.1: the binomial distribution f(r; N, p), r = 0, 1, ..., N, q = 1 - p, has mean Np and variance Npq.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2519"
+  ],
+  "location": "RPP 2026 Probability Table 39.1, p. 8 (row Binomial: mean Np, variance Npq); sec. 39.4.1, pp. 5-6",
+  "scope": {
+   "text": "g4sim_digi binomial draws at N_b in [6e18, 2^63): moment oracle of the BTPE fix (G4SIM-DIGI-BTPE-K-SQUARED)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-05"
  }
 ]

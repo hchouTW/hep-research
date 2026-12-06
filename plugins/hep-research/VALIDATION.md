@@ -17603,3 +17603,273 @@ on that export.
 Correction (2026-12-05, after the release): the window of 0.75.0 is 0.49.1..0.75.0, the 30 newest versions once
 0.49.0 is dropped; this section and the CHANGELOG first said 0.50.0..0.75.0. The `.gitattributes` block, the tag's
 archive (30 manifests, 0.49.1 to 0.75.0) and the release manifest were right; only the prose was wrong.
+
+## 0.76.0 release check (2026-12-06, CI and Slurm)
+
+Release commit `d08a4618` on `release/0.76.0`, based on main `0da392e5` (PR #459 merged). Minor release (author
+decision 2026-12-06, "all you push, merge, release"; the release-check Slurm jobs: "allow release check Slurm jobs"):
+- PRs #456 (the 0.75.0 manifest-window prose), #457 (CI optional jobs on main may run 120 min), #458 (ams-02: the
+  reconstruction page names the companion profile) and #459 (task g4sim-digi: `g4sim_digi` as the evaluator's
+  digitizer, bit-identical to Python, condition snapshots, the quantile hybrid, guarded toy inverse CDFs; sci-fixes
+  G4SIM-EFFMAP-ROW-BY-BIN, G4SIM-DIGI-PYTHON-REFUSALS, G4SIM-DIGI-BTPE-K-SQUARED, G4SIM-DIGI-INT64-RANGE,
+  G4SIM-DIGI-SQUARES-LIBM-POW; advisories SFA-2026-067, SFA-2026-068; gates in G4SIM-DIGI-GATES);
+- contracts 3.29.0 unchanged; `CORE_VERSION` 2.1.0 (from 2.0.0, minor: new functions in `core/simulation/digitize.py`,
+  `core/simcal/design_g4sim.py` and `core/simcal/toy.py`); the `geant4` adapter 0.21.0 (PR #459), other adapters
+  unchanged.
+- Pending at the release, by the author's decision: G5 for `g4sim_digi` (the maintainer's confirmation; until then the
+  binary runs only through `HEP_G4SIM_DIGI_BIN`, labelled "G5 not confirmed"). The task's final review ran before the
+  release (six fresh-context reviewers, R2): no code finding; its record findings are corrected on this branch
+  (CHANGELOG, VALIDATION G4SIM-DIGI-GATES, advisory SFA-2026-067, one parent record of G4SIM-DIGI-PYTHON-REFUSALS) after
+  the checks below, which ran at `d08a4618`; the sci-fix tool tests and the evidence-ledger tests rerun on them pass.
+
+What changed on the release branch: version 0.76.0 in the same 14 files as 0.75.0; `CORE_VERSION` 2.1.0; a CHANGELOG
+`0.76.0` section made from the former `Unreleased` entries; the five g4sim-digi sci-fix entries name release 0.76.0 and
+advisories SFA-2026-067 and SFA-2026-068 carry their `fixed` 0.76.0 events; the manifest window of the plugin's
+`.gitattributes` moves to 0.50.0..0.76.0 (0.49.1 dropped; the 30 newest versions); the reference inventory (one
+`last_commit` value). The release commit regenerates no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on PR #459 at `7d988a99` | success (33 pass, 3 skipped) |
+| CI on the release PR #460 at `d08a4618` | success (33 pass, 3 skipped) |
+| local checks at `d08a4618` (login host): static checks, version and identity tests, sci-fix tools and tests, `release_manifest.py check-published`, `check_packaging.py` (manifest window included), `check_wiring.py` | pass |
+| Slurm array 8208162 at `d08a4618` (AMD EPYC 9654), `run_all_checks.py --part units --shard K/4 --jobs 8 --no-cli` (env/py313: Python 3.13.18; worktree on CephFS, `TMPDIR` on node-local xfs) | units 11,924 run, 2 failures, 0 errors, 585 skipped; no module timed out |
+| Slurm job 8208163 at `d08a4618`, same node, `--part checks --jobs 8 --no-cli`, `HEP_AMS_OPTIONAL_TIMEOUT=3600` | 31 pass, 2 skipped (`claude-plugin-validate`, `codex-plugin-load`: host CLIs, not passed) |
+| Slurm job 8208164 at `d08a4618`, same node, `check_relocation.py --jobs 8` (copy in a path with spaces, outside the repository) | 33 pass, 1 skipped (`codex-plugin-load`); exit 0 |
+| the failures: two script tests that did not finish within their limit while the six jobs above shared one node (48 CPUs busy): `test_hep_detector_audit` (`test_invalid_input_is_exit_2_with_a_json_error`) and `test_t04_evaluation_tasks` (`test_a_script_past_the_deadline_is_stopped_and_incomplete`) | load timeouts, as at 0.75.0 |
+| Slurm job 8208301 at `d08a4618`, another node, the two modules alone | `test_hep_detector_audit` 32 s OK; `test_t04_evaluation_tasks` 10 s OK |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.76.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export.
+
+## G4SIM-EFFMAP-ROW-BY-BIN (2026-12-05, E6): efficiency_map._row finds a bin's row by its value (task g4sim-digi WP6, D-5; sci-fix, S2)
+
+Environment: the E6 login node, conda `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1, glibc 2.34, x86_64), g++ 11.5.0,
+one BLAS thread, `TMPDIR` on a private local folder under `/var/tmp`. Task card
+`docs/dev/simulator-calibration/simcal-tasks/g4sim-digi.md` (WP6); D-5 in A67, the class and the advisory in A68.
+
+`core/simulation/efficiency_map.py` `_row` read a bin's row at its position and raised `map-bin` unless that row's
+`bin` was the bin. Every map `efficiency_map.build` writes has one row per bin in order, but the skeleton
+`digitize._transit_document` builds from a job's mapped transit (since g4sim S8, 44c6688d2, 0.64.0) holds only the
+job's bins, and `design_g4sim.job_from_documents` builds a job of a batch's bins: with a gap, every bin above it was
+refused ("bin b is not in the map"), where `g4sim_digi` finds the row by key. The fix keeps the positional path and
+otherwise finds the one row whose `bin` is b (`map-bin` "not in the map" or "appears n times"), with a one-slot memo
+that holds the bins list by strong reference. Parent records: the evidence test file copied into a clean detached
+worktree of the parent 13c818e5a; fix records: the task worktree at 13c818e5a with the fix and the test uncommitted
+(`efficiency_map.py` sha256 d1e480f1..., test file c8b068b9...).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/core/test_simulation_efficiency_map_rows.py::Exhaustive::test_every_bin_list_and_query` | exhaustive (every bin list of length 0 to 5 over 0..4, 3,906 lists, x queries -1..6, each twice: 62,496 lookups against a reference rule written from D-5) | fail (error: the defect, map-bin "bin 1 is not in the map") | pass | no | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_a_memo_hit_is_rechecked_and_a_new_length_looks_again` | behavioral | fail (error: the defect, map-bin "bin 5 is not in the map") | pass | no | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::AgainstG4simDigi::test_fixture_b_with_dropped_bins_equals_g4sim_digi` | behavioral (consistency with `g4sim_digi`, written by the same AI assistant: not an independent kind; channel and time rows bit for bit, S8 fixture B, bins none, 0, 0 and 3, 5-7 dropped) | fail (error: the defect, `MapError` map-bin "bin 2 is not in the map" from `_row` through `transit_ns`) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_gaps_find_rows_by_bin` | behavioral | fail (error: the defect, map-bin "bin 1 is not in the map") | pass | no | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_missing_and_duplicated_bins` | behavioral | error (not counted: assertion on the message "bin 3 appears 2 times in the map", new in the fix; the parent refused the same input as "not in the map"; the missing-bin cases passed) | pass | no | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_memo_strong_reference_and_no_foreign_rows` | behavioral | error (not counted: stopped by the defect's map-bin at line 75, but the test reads `_ROW_MEMO`, new in the fix) | pass | no | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_positional_rows_unchanged` | behavioral (control: complete maps keep the positional row) | pass | pass | no | E6 |
+
+The oracle test also fails with the same map-bin error at 44c6688d2 (the commit that introduced
+`digitize._transit_document`), with the test file copied in.
+
+Local mutants of `_row` on the fix, run against the test module: revert (the parent's `_row`) killed by the exhaustive
+test and five others (all but the positional control); the duplicate check removed killed by
+`test_missing_and_duplicated_bins`; the memo keyed by `id(rows)` killed by
+`test_memo_strong_reference_and_no_foreign_rows` (its assertion that the memo holds the list); the in-place recheck of a
+memo hit removed, and the memo's length check removed, both killed by
+`test_a_memo_hit_is_rechecked_and_a_new_length_looks_again` (added after a first mutant run in which these two
+survived). Grades: C2 (one exhaustive record; `g4sim_digi` was written by the same assistant as a draw-for-draw port of
+`digitize.py`, and G4SIM-S8-G5 confirms provenance, not values, so its comparison is consistency evidence, not an
+independent kind) and D3 (parent failures by the defect plus killed mutants, the revert among them). Logs are kept
+with the task's working notes, not in the repository.
+
+## G4SIM-DIGI-WP1A-SCIFIXES (2026-12-05, E6): the WP1a sci-fixes of g4sim_digi (task g4sim-digi; S1 x3, S2)
+
+Environment: the E6 login node, conda `ml` (Python 3.13.2, NumPy 2.2.2, glibc 2.34, x86_64), g++ 11.5.0 (`-O2 -std=c++17
+-ffp-contract=off`, as `tests/adapters/g4sim_digi_support.py` builds), one BLAS thread, a private local temporary folder. Classes and
+advisories approved in A68 (rule 13 of the task card); the author allowed the S1 entries at the evidence obtained on 2026-12-05
+("allow S1 evidence"), which is not a per-entry sign-off. Ledger entries G4SIM-DIGI-PYTHON-REFUSALS (S2, C2 D3, advisory
+SFA-2026-067), G4SIM-DIGI-BTPE-K-SQUARED (S1, C2 D3), G4SIM-DIGI-INT64-RANGE (S1, C2 D3) and G4SIM-DIGI-SQUARES-LIBM-POW (S1, C2 D3),
+the three S1 in SFA-2026-068. All three S1 entries are below the S1 minimum (C3): each has one counted independent kind.
+
+Method. Each parent record ran in a clean detached worktree of the fix's parent with the evidence test files copied in (the
+equivalence test and its helper as at the fix commit; the oracle file `tests/adapters/test_g4sim_digi_scifix_oracles.py`, new in the
+records commit, sha256 05167d00...); each fix record in a clean worktree of the fix commit, the same way, and every test also passes
+at the records commit. No parent was adapted. The released binary's sources (f744e72b0) equal those of f5b9b0b63 (the S2 fix's
+parent); the later parents also hold the earlier WP1a fixes, the build identity (d905dde97) and `--no-times` (656aca897), so a few
+results differ from the C++ author's notes against f744e72b0 (noted below). Local mutants ran on a worktree of the records commit's
+parent tree with the oracle file copied in, one source edit at a time.
+
+Oracles that do not use g4sim_digi's output as expected values: the exhaustive key oracle (CPython's `int()` and `str()`), the
+binomial moment oracle (PDG RPP 2026, 39. Probability, Table 39.1, p. 8: mean Np, variance Npq; scifix:S2519, claim scifix:C2536,
+read 2026-12-05), the exhaustive int64 boundary oracle (CPython's exact integer sum) and the squares oracle (CPython's float `**`,
+float_pow on the C library's pow). The Python reference `core/simulation/digitize.py` is not counted as an independent kind: it and
+g4sim_digi were written by the same AI assistant (g4sim S4 and S8), the binary being its port, and no person checked its values.
+
+### G4SIM-DIGI-PYTHON-REFUSALS (S2): fix 4d5698c55 (parent f5b9b0b63), follow-up ff22ee412 (parent 656aca897)
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_job_with_conditions_exits_2_even_when_null` | behavioral | fail (assertion: C++ exit 0 != 2; parent f5b9b0b63) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_job_with_event_time_ns_alone_is_accepted` | behavioral (control) | pass (f5b9b0b63) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_non_finite_signal_over_lsb_at_or_above_the_threshold_is_rejected` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_an_infinite_signal_raises_above_the_threshold_and_reads_none_below_it` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_mismatched_transit_arrays_are_rejected_at_load` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_non_canonical_bin_keys_are_rejected` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_non_finite_gaussian_photon_draw_is_rejected` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_nan_yield_width_fails_in_both` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_resolution_scale_whose_square_overflows_in_both_branches` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_negative_photon_draw_far_below_int64_is_clamped_to_zero` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind); passes on the parent (x86 INT64_MIN hidden by max) | pass (656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_scifix_oracles.py::CanonicalKeys::test_every_short_key_is_accepted_exactly_when_cpython_reads_it_back` | exhaustive (818 keys of 1 to 3 characters over '019-+ _x.', accepted exactly when str(int(k)) == k: 34 accepted, 784 refused) | fail (assertion: 337 non-canonical keys accepted with exit 0, 447 refused for the wrong reason, std::stoll; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+
+The follow-up's records ran on its own parent 656aca897: their helper builds with the source hash of `sources.txt`, which f5b9b0b63
+lacks; between the two parents g4sim_digi.cc changed only by the conditions refusal, the build identity and `--no-times`. Mutants:
+the conditions refusal removed from `ReadJob` (revert of 4d5698c55) killed by the conditions test; the canonical test of `BinKey`
+dropped (std::from_chars alone) killed by the key oracle (16 keys such as "01", "-0", "010") and the key regression test.
+Grades C2 (one exhaustive record, the key part only; the other parts are behavioural) and D3.
+
+### G4SIM-DIGI-BTPE-K-SQUARED (S1): fix c436c03c2 (parent ff22ee412)
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_binomial_counts_have_the_table_39_1_mean_and_variance` | analytic (locator: RPP 2026 Table 39.1; 40,000 events per case, five standard errors) | fail (assertion: variance of z 1.148, 1.191, 1.077, 1.193 for 8e18/0.3, 9e18/0.5, 6.00001e18/0.2, 9.2e18/0.45; tolerance 0.0354) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_at_photon_numbers_from_6e18_to_2_63` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: 7, 12, 1 and 12 of 400 events differ in the same order) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_negative_control_numpy_binomial_fails_the_same_moments` | negative control (NumPy 2.2.2's binomial fails the moment test at these N) | pass | pass | no (needs g++ or clang++; skips without one) | E6 |
+
+Exploratory runs before the moment test was written (seed 401, 20,000 events): parent variances 1.06 to 1.17, fix 1.002; the test
+uses seed 402. Third-party samplers checked and not usable as a basis: NumPy shows the parent's excess tails at these N (tail
+fraction 0.034 against 0.019 at 8e18/0.3), consistent with an int64 k * k in its BTPE (source not read); `scipy.stats.binom.cdf`
+returns 0 or 1 at N ~ 8e18; CPython 3.13's `random.binomialvariate` gives standardized standard deviations of 1.6 to 5. Mutant: the
+revert (`static_cast<double>(-k * k)`) killed by both tests. Grades C2 (one locator kind, transcribed formula) and D3.
+
+### G4SIM-DIGI-INT64-RANGE (S1): fix 51a22c719 (parent c436c03c2)
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_every_pair_of_boundary_photon_numbers` | exhaustive (36 ordered pairs of 0, 2^53, 2^62 - 512, 2^62, 2^63 - 1024, 2^63) | fail (assertion: all 19 pairs reaching 2^63 fail, 11 by binomial-parameters after the INT64_MIN cast, 8 by signal-nan after a wrapped sum; the 17 others pass) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_photon_draw_of_2_63_or_more_exits_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: exit 2 for binomial-parameters, not int64-range; at f744e72b0, before ff22ee412 moved the clamp, exit 0 with 0 photons) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_photoelectron_sums_beyond_int64_exit_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_photoelectrons_plus_dark_counts_beyond_int64_exit_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: exit 2 for signal-nan, not the int64 range) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_an_accepted_poisson_dark_count_outside_int64_exits_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: exit 2 for signal-nan, not the int64 range) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_code_below_minus_2_63_exits_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_transit_count_above_2_53_exits_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_poisson_candidates_outside_int64_are_rejected_as_in_python` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind); test-hook build | error (not counted: --test-poisson is new in the fix; usage, exit 2) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_poisson_on_injected_uniforms_matches_python` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind); test-hook build | error (not counted: --test-poisson is new in the fix) | pass | no (needs g++ or clang++; skips without one) | E6 |
+
+Mutants: `CheckedSum` without its range test (the parent's plain sums) killed by the boundary oracle and the photoelectron-sum,
+dark-count and transit-count tests; the photon-draw range check removed (the parent's cast) killed by the boundary oracle and the
+photon-draw test. Grades C2 (one exhaustive record over a stated boundary set; C4 not claimed) and D3.
+
+### G4SIM-DIGI-SQUARES-LIBM-POW (S1): fix 468194108 (parent 51a22c719)
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_g4sim_digi_scifix_oracles.py::PythonSquares::test_rows_follow_cpython_squares_where_pow_differs_from_the_product` | independent-implementation (third-party: CPython float_pow; 80 production jobs from seeded searches; in-test negative control with a folded square) | fail (assertion: 16 of 80 jobs differ, 14 widths and 2 scales) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_squares_give_the_variance_and_shape_bits_of_python` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind); test-hook build, 360 cases | error (not counted: --test-moments is new in the fix; usage, exit 2) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_the_source_has_no_foldable_square` | behavioral (static check of the source) | fail (assertion: std::pow(..., 2.0) in g4sim_digi.cc) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_cmake_never_builds_the_test_hooks` | behavioral (control) | pass | pass | no (needs g++ or clang++; skips without one) | E6 |
+
+Mutant: `PythonSquare` reverted to the foldable `std::pow(x, 2.0)` killed by the production oracle (16 jobs) and the hook test (the C++
+author's run reverting to a foldable exponent found 347 of 360 hook cases different). The oracle and the fix call the same glibc pow;
+the target is Python's x ** 2 by definition, so no second definition of the square exists. Grades C2 and D3. Logs are kept with the
+task's working notes, not in the repository.
+
+## G4SIM-DIGI-BTPE-LOG-DOMAIN (2026-12-06, E6): BTPE refuses log(v) of v <= 0 (task g4sim-digi; follow-up of G4SIM-DIGI-PYTHON-REFUSALS, S2)
+
+Found by the task's C++ review (hep-review/1, context `g4sim-digi-cxx-r2`, achieved R2: two fresh-context reviewers, static
+reading of the g4sim_digi diff against the Python reference; obligation O3, finding F1, minor; the other reviewer noted the same
+path as a suggested obligation). In `SubStream::BinomialBtpe` (`Samplers.hh`) the p2-region update `v = v * c + 1 - |m - x + 0.5| / p1`
+can round to 0 or below once `xl` is coarse (N_b of order 2^53 and above). `core/simulation/rng._binomial_btpe` then calls
+`math.log(v)`, which raises `ValueError`; the released binary called `std::log`, got NaN (drew again) or -inf (returned y), and so
+gave a count where Python raises. Follow-up `22754e999` refuses with `btpe-log-domain` (exit 2) at the same place, before the log;
+for v > 0 nothing changes (no draw added, no value changed). A third fresh-context reviewer verified the fix (context
+`g4sim-digi-cxx-r2-fix1`, R2, supported, no findings).
+
+| Test | Kind | Parent `f39206124` | Fix `22754e999` | Notes | Env |
+|---|---|---|---|---|---|
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_log_of_a_non_positive_v_exits_2_where_python_raises` | behavioral | fail (assertion: the parent has no `--test-binomial` hook) | pass | ledger parent record (unadapted) | E6 |
+| same test, parent with the fix's hook and without the check (not a ledger adaptation kind; recorded as the mutant) | behavioral | fail (assertion: C++ printed 576460752535677440 for N = 2^60, Python raises ValueError) | pass | shows the defect | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_on_injected_uniforms_matches_python` | behavioral (control, not in the ledger) | pass (parent with the fix's hook) | pass | 200 random (N, p, pairs) draws, identical counts | E6 |
+
+The constructed pairs are the first u of the 2^-52 grid past p1 with the smallest v, for N = 2^60 and N = 2^53 (the canonical bound);
+the test asserts both that Python raises and that C++ exits 2. The oracle is the Python reference (not independent: same AI author),
+so this part adds behavioural evidence only; the entry's grade C2 still rests on its exhaustive key record. Runs in clean detached
+worktrees of `f39206124` and `22754e999`, login host (nice, one process). Logs are kept with the task's working notes.
+
+## G4SIM-DIGI-GATES (2026-12-06, E6 and Slurm compute nodes): the gates of task g4sim-digi at the frozen commit 5bcd52e49, and the geant4 adapter 0.21.0 run of record (G5 pending)
+
+Environment: the E6 login host (Intel Cascadelake; AlmaLinux 9, glibc 2.34, x86_64), `nice`, at most 4
+processes, one BLAS thread, conda `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1: the golden-case capture
+environment), g++ 11.5.0. Slurm compute nodes of the same cluster, of mixed CPU models with no feature that selects one
+(the jobs below ran on AMD EPYC 9654 nodes), with the same conda `ml` interpreter, CMake 3.31.10 (PyPI `cmake` wheel),
+g++ 11.5.0, and a second interpreter `NODE_PY` (Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1, the CI pin). Frozen commit
+5bcd52e49 (5bcd52e4921da20644de85964ce4aae7742285df) on branch `perf/simcal-g4sim-digi` from main f744e72b0 (release
+0.75.0); earlier freezes 1b56e1739, 8b4b251d3 and 21e8cb4db are superseded (21e8cb4db: the CI fixes; 5bcd52e49: the
+benchmark script measures the toy's scipy, 1-worker and 4-worker variants). The C++ is unchanged since 8b4b251d3;
+`g4sim_digi` source hash 60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a (`fp_contract` off, gcc
+11.5.0). Only record-only commits follow the freeze (facf364e6 card log, e0c46cf6a performance record, 5683c02f0 approval
+A69, and the records of this entry); the S1 sign-off 4b5c80f73 and the card log e44424ef8 precede it. Task card
+`docs/dev/simulator-calibration/simcal-tasks/g4sim-digi.md`, gate record `simcal-gates/g4sim-digi.md`, performance
+record `simcal-performance.md` (development records, source repository only). Approvals A67 and A68.
+
+Task g4sim-digi (WP2 batch-table cache, WP6 row by bin, WP1a coupling `g4sim` through `g4sim_digi`, WP1b quantile
+hybrid, WP3 conditions in `g4sim_digi`, WP5 `evaluator.digitizer` and `digi-assess`, WP4 guarded inverse CDFs; see
+CHANGELOG `Unreleased`) is judged by the phase-5 items T1 (`prior_gates_static`, item 2), T2 (`default_off_identity`,
+item 4) and T8 (`prior_gates_rerun`, item 3) at the frozen commit, and by its own equivalence tests in the end-of-package
+job. The author allowed the T1, T2, T8 and end-of-package submissions without asking each ("T1, T2, T8 allow you submit
+without my approval"; "End-of-package Slurm jobs, allow you submit without my approval").
+
+Commands (from the plugin root):
+- T1 (login host): `tests/core/simcal_phase5_gates.py` `static_item()` at 5bcd52e49 and `judge_static` on the base
+  f744e72b0's changes and registry, read by A45 (unchanged from base); `python -m unittest
+  tests.core.test_simcal_phase5_gates.Static` (A38 form).
+- T2 (login host, capture environment): `identity_item()` at 5bcd52e49 and in a worktree of f744e72b0, one CPU each,
+  rows compared (A45); `python -m unittest tests.core.test_simcal_migrate.GoldenAttestation` (A52) and
+  `tests.core.test_simcal_phase5_gates.Identity` (A38 form).
+- T8: `tests/core/simcal_phase5_gates.py --dispatch` in a clean worktree of 5bcd52e49, its six Slurm submissions
+  8207262-8207267 and the `login.sh` merge, with `NODE_PY`.
+- End-of-package job 8207252: the WP4 adversarial test (`tests/core/test_simcal_toy_ppf.py`, full tier) with conda
+  `ml` and with `NODE_PY`; its `Workers` class on 5 CPUs; the CMake build of `adapters/geant4/assets/g4sim_digi` as
+  shipped and `g4sim_digi --source-sha256`; `tools/run_all_checks.py --jobs 4` at 5bcd52e49 and at f744e72b0 on the
+  same node, concurrently, compared (the author's pass rule of 2026-12-05: no failure at the commit that the base
+  lacks); `tools/check_packaging.py`; `python -m unittest tests.tools.test_shipped_links`; the must-run patterns
+  (`test_g4sim_digi`, `test_simcal_g4sim_eval_base`, `follow_cpython_squares`) ran and did not skip; then
+  `tools/bench/simcal_speed.py --out ...` at the benchmark commit 16599628c (the base code, 1 CPU) and at 5bcd52e49
+  (5 CPUs), 3 repetitions, full sizes.
+
+| Check | Result | Reading |
+|---|---|---|
+| T1 `prior_gates_static` (login host, at 5bcd52e49) | pass | A45: unchanged from base; registry entries base/head 70/70, none differing; no protected file changed by the task; A38 `Static` OK |
+| T2 `default_off_identity` (login host, capture environment, at 5bcd52e49, after WP4's version list was final) | pass (A70) | the author's reading A70 (the 5 inherited `p5base_*` new-id cases differ at the base as at HEAD; T2 judged unchanged from base), as A45: 55 cases, 28 differing at both 5bcd52e49 and the base, none differing at only one; rows identical to the base; the other item fields equal; A52 (`GoldenAttestation`, 2 tests) OK; A38 `Identity` (7 tests) OK |
+| T8 `prior_gates_rerun` (Slurm 8207262-8207267 and the `login.sh` merge, `NODE_PY`) | pass with the A45, A49/A53, A59/A61 and A69 readings | p0 Appendix C, p0 named, p0 fixtures, p1 gates 1-2 and p2 gates 1-3 pass. p3 part E fails only by the 10 `zdc_fit_g4` tasks (`simcal.legacy_schema_id_removed`; A59/A61). p4 `contrib_negatives` and `g4sim_binding` pass; `generic_layer` fails by its literal commit clause only, its 11 tests passing, through 342c0ded3 (A49/A53), 53f6129bb (on the base before the task) and 1f93d59a2 (this task's WP3 commit, a doc edit of `muon-detector.md` committed with core changes): approved reading A69 (author, 2026-12-06: "Approve as a reading") |
+| T8 limits | recorded | The recorded files of p1_gate2, p2_gate2 and p2_gate3 were missing: differences from recorded evidence are reported, not judged (author: "Proceed without"). No `--constraint`: the nodes offer no CPU-model feature, so T8 is recorded as exempt from it. T8 gives no evidence on the g4sim evaluator or digitizer; on WP4 only because ('1.17.1', 'x86_64') is listed and job 8206412 ran the adversarial test with `NODE_PY` (passed). The T8 submissions at 8b4b251d3 (8206911-8206916) were cancelled by the author ("Cancel all stale"), not judged |
+| End-of-package job 8207252 (AMD EPYC 9654, COMPLETED) | JOB RESULT PASS | No failure new at 5bcd52e49. Failing at both the commit and the base (pre-existing): `test_photon_likelihood_time` vertex-edge fit, `test_simcal_phase5_gates` `test_base_tree_cases` (unit and `ams_optional`), `test_bc_fragmentation` committed output, `hep_ml` `test_assets_smoke` DDP gloo smoke. Packaging (rule 11) and shipped links OK; must-run OK; the adversarial test (full) passed with conda `ml` and with `NODE_PY`; `Workers` (5 CPUs, `HEP_SIMCAL_PPF_WORKERS` 1, 4 and 16) passed; built source hash 60a8ab25..., `fp_contract` off |
+| WP4 version list (job 8206412 at f39206124, AMD EPYC 9654; full tier, fast path forced by the test hook) | passed, SciPy 1.16.1 and 1.17.1 | Poisson 4,442,273 and binomial 4,608,004 points all equal to scipy's ppf bit for bit; no injected wrong candidate (shift +1 and -1) accepted; every in-band point recomputed; points just outside the band accepted (positive control). Hence ('1.16.1', 'x86_64') and ('1.17.1', 'x86_64') in `PPF_FAST_PAIRS` |
+| Benchmark (job 8207252; not a gate) | recorded | Same node, base code against task code: `evaluate` at 10^4 events warm, coupling g4sim 9.04 s -> 6.51 s (Python, WP2) and 1.27 s (`g4sim_digi`), coupling quantile 13.99 s -> 11.47 s (Python) and 1.78 s (hybrid); `digitize` on 2,000 events 0.682 -> 0.0483 ms/event (timing off) and 0.666 -> 0.0520 (on), binary run only; toy `reference` at exposure 2,000 22.24 s -> 11.38 s (1 worker) and 7.36 s (4 workers), `V_std` bit-identical across base scipy, scipy, 1 and 4 workers. The `g4sim_digi` rows are labelled "G5 not confirmed" |
+| CI on pull request #459 (after 21e8cb4db) | pass | all checks pass (33 pass, 3 skipped) |
+| C++ review (rule 8; author: "C++ review, allow you run without my approval") | R2 achieved, supported after fixes | hep-review/1, context `g4sim-digi-cxx-r2` (two fresh-context reviewers, static reading against the Python reference; materials at f39206124): O1 draw order, O2 int64 sites and O4 floating-point identity supported, O3 refusal classes violated by F1 (BTPE log of v <= 0), fixed in 22754e999 (VALIDATION G4SIM-DIGI-BTPE-LOG-DOMAIN); context `g4sim-digi-cxx-r2-fix1` (R2, supported); context `g4sim-digi-cxx-r2-fix2` on the `--uniforms` check bcb56914c (R2, supported). Checkpoints seq=7 digest 9c80a398b0567de16bdf525e169bec317818748df0d2cb5fa0965e897ed92ed1; seq=5 digest 9dea898ffb70e34ee924caf582df70e1c9828fa16fcab6a3bcc0d2012df0d8c2; seq=5 digest e5f5e00765757ccdccc009e2733a68f8aa712bff196ea4aef011dc8917e88ca8 |
+| S1 sign-off | signed | The maintainer signed G4SIM-DIGI-BTPE-K-SQUARED, G4SIM-DIGI-INT64-RANGE and G4SIM-DIGI-SQUARES-LIBM-POW on 2026-12-06 (4b5c80f73); no S1 entry in the ledger is unsigned |
+| G5 (provenance of the new C++) | pending | `adapters/geant4/assets/g4sim_digi/g5_confirmed.txt` is empty (author: "note that G5"). A plan with `evaluator.digitizer` `g4sim_digi` does not build (`evaluator.digitizer_unconfirmed`); `g4sim_digi` runs only through `HEP_G4SIM_DIGI_BIN` in `digi-assess`, the tests and the benchmark, labelled "G5 not confirmed", until the maintainer confirms G5 for source hash 60a8ab25... (an entry like G4SIM-S8-G5 follows then) |
+| Final review (rule 12) | done, findings corrected | Six fresh-context reviewers on the frozen commit, hep-review/1, achieved R2 per obligation: bit-identity claims (O3) and shipped text (O4) supported, no finding; the gate, record, ledger and deliverable obligations violated by record findings only (T2's reading, commit order, the benchmark's CPU count, the advisory's scope, one parent record), each corrected or decided by the author (A70); no code change |
+
+**geant4 adapter 0.21.0, run of record** (`docs/adapter-authoring.md`, "Changing an adapter"). Date 2026-12-06;
+commit 5bcd52e49; environment: an AMD EPYC 9654 compute node, conda `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1),
+g++ 11.5.0, CMake 3.31.10, one BLAS thread; Geant4 not run (0.21.0 changes only `g4sim_digi/` and
+`g4sim_simcal_eval.py`, which need no Geant4). Command: in job 8207252, the CMake build of
+`adapters/geant4/assets/g4sim_digi` and `g4sim_digi --source-sha256`, then `tools/run_all_checks.py --jobs 4` at
+5bcd52e49 and at f744e72b0 (adapter 0.20.0) on the same node, which runs the adapter's tests
+(`tests/adapters/test_geant4.py` and the `test_g4sim_digi_*` modules among them). Result: build identity 60a8ab25...,
+`fp_contract` off, gcc 11.5.0; no failure at 5bcd52e49 that 0.20.0 lacks; the `test_g4sim_digi` must-run tests ran on
+the node. Status unchanged: `demonstrated-on-synthetic-data`.
+
+Passing checks show software consistency, not physical validity.
+
+## G4SIM-DIGI-G5 (2026-12-06, E5 for the scan; confirmation by the maintainer)
+
+G5 for task g4sim-digi (rule 8), at the frozen commit `5bcd52e4`: the changes since `f744e72b` to `adapters/geant4/assets/g4sim_digi/g4sim_digi.cc`, `Samplers.hh`, `CMakeLists.txt` and the new `sources.txt`. The shared `g4sim/` headers are unchanged. Source hash `60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a` (gcc 11.5.0, `fp_contract` off); no C++ change since `8b4b251d`.
+
+**Evidence**: `adapters/geant4/tests/g4proto/g5_scan.py` at `5bcd52e4`, on `g4sim_digi.cc` and `Samplers.hh` at that commit, against all 5,657 `.cc`, `.hh` and `.icc` files of the Geant4 11.4.3 examples tree: 0 shared runs of 3 and of 4 consecutive lines; the positive control found 863 and 880 (`g4sim-references/g4sim-digi/g5/scan-5bcd52e4-len*.json`). The correctness review of the C++ against the Python reference (hep-review/1 context `g4sim-digi-cxx-r2`, two fresh-context reviewers, R2; its one finding, BTPE taking the log of v <= 0, fixed in `22754e99`; the fix and the `--uniforms` check `bcb56914` each verified by a further fresh-context reviewer, R2) is recorded in G4SIM-DIGI-GATES; it is not part of G5. Known outside sources: `g4sim::PythonSquare` reproduces CPython's `float_pow` for an exponent of 2, written from that behaviour; the BTPE and PTRS samplers and `LogGamma` (adapted from CPython 3.13.2, PSF License) were in G4SIM-S8-G5's scope and are only edited.
+
+**Confirmation** (hsinyichou, maintainer, 2026-12-06, in the Claude Code session, written directly to the task agent): chose "Confirm, after 0.76.0 (Recommended)" in answer to the wording: "G5 for task g4sim-digi: the g4sim_digi C++ changes at commit 5bcd52e49 (g4sim_digi.cc, Samplers.hh, CMakeLists.txt, sources.txt) are written from the Python reference and the C++ standard library, with no Geant4 example code copied or adapted; PythonSquare mirrors CPython's float_pow for x ** 2. Source hash 60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a." The task agent recommended the confirmation after the scan, under the maintainer's words "allow you auto do "G5 confirmation" with your recommandation"; the maintainer then gave it. `adapters/geant4/assets/g4sim_digi/g5_confirmed.txt` now holds the hash; it is outside `sources.txt`, the self-check cache key and every harness's file list, so no hashed file changed. A `g4sim_digi` built from other sources still fails `evaluator.digitizer_unconfirmed`. This record does not cover physical validity.

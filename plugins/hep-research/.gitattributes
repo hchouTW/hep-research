@@ -57,7 +57,6 @@
 /contracts/fixtures export-ignore
 /adapters/geant4/tests export-ignore
 /release-manifests/** export-ignore
-/release-manifests/0.49.1.json -export-ignore
 /release-manifests/0.50.0.json -export-ignore
 /release-manifests/0.51.0.json -export-ignore
 /release-manifests/0.52.0.json -export-ignore
@@ -87,6 +86,7 @@
 /release-manifests/0.73.1.json -export-ignore
 /release-manifests/0.74.0.json -export-ignore
 /release-manifests/0.75.0.json -export-ignore
+/release-manifests/0.76.0.json -export-ignore
 # Developer-only campaign records (maintainer decision 2026-11-26, cr-flux-fits escalation 26: "export-ignore docs/dev/**"):
 # every path under docs/dev/ stays in git but leaves the uploaded zip. Main's whole-folder rule above (/docs/dev export-ignore)
 # already covers it; the line is kept so the campaign's rule stays explicit. The files under docs/dev/ that shipped references

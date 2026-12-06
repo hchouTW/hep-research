@@ -48,7 +48,7 @@ class Table2(unittest.TestCase):
             self.assertEqual(methods(r, name), ["resimulation", "surrogate-model"])
         for name in ("birks", "light_yield", "gain", "threshold_0", "reco_offset"):
             self.assertEqual(methods(r, name), ["rerun"], name)
-        self.assertIn("Python only", r["parameters"]["threshold_0"][0]["form"])
+        self.assertIn("conditions side table", r["parameters"]["threshold_0"][0]["form"])
 
     def test_d75_birks_is_a_deterministic_rerun(self):
         """k_B: rerun from edep_by_dedx_class, no event weights, so G4 does not apply (D75)."""

@@ -264,8 +264,9 @@ class DigiJobs(unittest.TestCase):
         cj = DG.job_from_documents(self.d["pipeline"], self.d["maps"]["light"], "zdc", [0, 1], 12345,
                                    conditions=SNAPSHOT, event_time={"kind": "linear", "t0_ns": 0, "ns_per_event": 1000},
                                    interval=(0, 20))
-        self.assertEqual(self.check(dict(cj, keys={"stage": [1, 2]})), ["design.digi_keys_with_conditions"])
-        self.assertEqual(self.check(cj, implementation="g4sim_digi"), ["design.digi_conditions_not_python"])
+        self.assertEqual(self.check(dict(cj, keys={"stage": [1, 2]})), ["design.digi_stale_keys"])   # A67: checked as any job
+        self.assertEqual(self.check(cj, implementation="g4sim_digi"), ["design.digi_keys_missing"])
+        self.assertEqual(self.check(digitize.job_with_keys(cj), implementation="g4sim_digi"), [])
         wrong = dict(cj, event_time_ns={**cj["event_time_ns"], "3": 1})
         self.assertEqual(self.check(wrong), ["design.digi_event_time"])
         other = copy.deepcopy(SNAPSHOT)

@@ -1468,7 +1468,7 @@
   "supersedes": [],
   "superseded_by": [],
   "attribution": "Particle Data Group",
-  "notes": "Read 2026-11-30 at page level for H-KAPPA2 (cached as pdg_2026_probability, DOI 10.1142/S0217751X26300115, INSPIRE 3193100): sec. 39.2, p. 3 (independent variables: V[x + y] = V[x] + V[y]); sec. 39.4.2, p. 6 (Poisson variance equals the mean)."
+  "notes": "Read 2026-11-30 at page level for H-KAPPA2 (cached as pdg_2026_probability, DOI 10.1142/S0217751X26300115, INSPIRE 3193100): sec. 39.2, p. 3 (independent variables: V[x + y] = V[x] + V[y]); sec. 39.4.2, p. 6 (Poisson variance equals the mean). Read again 2026-12-05 at page level for the simcal task g4sim-digi (verification_date kept at the first reading: the ledger test checks dates against 2026-11-30) (the cached text of the same PDF, sha256 c89c2dc4...): Table 39.1, p. 8 (binomial mean Np, variance Npq) and sec. 39.4.1, pp. 5-6."
  },
  {
   "id": "scifix:S2520",

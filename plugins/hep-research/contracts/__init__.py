@@ -238,7 +238,7 @@ CONTRACTS_VERSION = "3.30.0"
 # gains the optional fields observable_semantics (per observable: quantity flux/ratio/fraction, species with an optional
 # charge_sign, the axes and levels it is served on, bin_semantics; a fraction is the bin-integrated num/(sum)) and wants
 # (served items), the axis energy (GeV), the want item isotopic-lis with the result field isotopic_lis, and the period
-# grammar of phi_<period>_gv (time only); core/provider (core 2.1.0, set at the release) checks them. The new
+# grammar of phi_<period>_gv (time only); core/provider (core 2.2.0, set at the release) checks them. The new
 # requirements apply
 # only to a declaration that uses quantity, axis, level or isotopic-lis (declarations carry no contract_version, so no
 # gating constant can separate old from new ones; the precedent of 3.16.0): it gives bin_semantics for every observable

@@ -124,11 +124,36 @@ def map_sha256(document: dict) -> str:
     return hashlib.sha256(canonical_json(document).encode("utf-8")).hexdigest()
 
 
+# One slot [rows, {bin: [positions]}, len(rows)]: the bins list held by strong reference (a list built per call can
+# reuse a dropped list's id), hit only when it is the same list of the same length.
+_ROW_MEMO: list = [None, None, -1]
+
+
 def _row(document: dict, bin_index: int) -> dict:
+    """The row of a bin: at its own position when it is there (a complete map), otherwise the one row whose `bin` is
+    bin_index (a compact map of some bins, as digitize's transit skeleton); map-bin when there is none or several."""
     rows = document["form"]["bins"]
-    if not 0 <= bin_index < len(rows) or rows[bin_index]["bin"] != bin_index:
+    if 0 <= bin_index < len(rows) and rows[bin_index]["bin"] == bin_index:
+        return rows[bin_index]
+    found = None
+    if _ROW_MEMO[0] is rows and _ROW_MEMO[2] == len(rows):
+        found = _ROW_MEMO[1].get(bin_index)
+        if found is not None and (len(found) != 1 or rows[found[0]]["bin"] != bin_index):
+            found = None                                   # changed in place, or not a single row: look again
+    if found is None:
+        found = [at for at, row in enumerate(rows) if row["bin"] == bin_index]
+        try:
+            index: dict = {}
+            for at, row in enumerate(rows):
+                index.setdefault(row["bin"], []).append(at)
+            _ROW_MEMO[:] = [rows, index, len(rows)]
+        except TypeError:                                  # an unhashable bin value: no memo
+            _ROW_MEMO[:] = [None, None, -1]
+    if not found:
         raise MapError("map-bin", f"bin {bin_index} is not in the map")
-    return rows[bin_index]
+    if len(found) > 1:
+        raise MapError("map-bin", f"bin {bin_index} appears {len(found)} times in the map")
+    return rows[found[0]]
 
 
 def _gamma(stream: rng.SubStream, shape: float) -> float:

@@ -2,7 +2,7 @@
 
 ## Summary
 
-This PR merges the integration branch of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`, r15). The campaign started from `main` 3eda9d2a8 (0.70.0). RC3 merged `origin/main` f744e72b0 (0.75.0, `CORE_VERSION` 2.0.0, `CONTRACTS_VERSION` 3.29.0) into the branch at 575e7af64, so the branch is up to date with `main` as of that commit (still `main`'s head on 2026-12-06). At CP1 the branch also took the maintainer's decisions: contracts **3.30.0** (bumped here, as `main` bumps contracts), the escalation-29 fix, and the two V1 rows in v1.
+This PR merges the integration branch of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`, r15). The campaign started from `main` 3eda9d2a8 (0.70.0). RC3 merged `origin/main` f744e72b0 (0.75.0) into the branch at 575e7af64, and CP1 merged `origin/main` c13704dd1 (0.76.0, `CORE_VERSION` 2.1.0, `CONTRACTS_VERSION` 3.29.0) at the PR step; the conflicts were only version lines and generated files, and the crflux CHANGELOG entries stay under Unreleased. At CP1 the branch also took the maintainer's decisions: contracts **3.30.0** (bumped here, as `main` bumps contracts), the escalation-29 fix, and the two V1 rows in v1.
 
 All 24 work packages are terminal, and every one except RC is merged:
 - **Before rc2 (15):** P0, ENV, G2, G3, H1, G1, H2, P1, M1, N1, E1, T1, T2, F1C, F1Cb. F1C merged under D10, "Gate F on BIG+SLIM" (escalation 51).
@@ -64,7 +64,7 @@ The frozen list has 103 entries (sha256 0f368a3f…3381, unchanged; none added).
 
 Recorded in `docs/dev/cr-flux-fits/decisions.md` ("CP1") and the campaign report §6.0.
 1. **v1 entry:** R3 and R4 rows enter v1; the F1C-7 reading (A) stands.
-2. **Versions:** contracts **3.30.0** (in this PR); at the release: `CORE_VERSION` **2.1.0**, `experiment:ams-02` **2.3.0**, `theory:heliospheric-modulation` **0.2.0**, `theory:cr-secondary-antiprotons` **0.2.0**, plugin **0.76.0**.
+2. **Versions:** contracts **3.30.0** (in this PR); at the release: `CORE_VERSION` **2.2.0**, `experiment:ams-02` **2.3.0**, `theory:heliospheric-modulation` **0.2.0**, `theory:cr-secondary-antiprotons` **0.2.0**, plugin **0.77.0** (renumbered from 0.76.0 and core 2.1.0, which main's 0.76.0 release took; maintainer, 2026-12-06).
 3. **Escalation 29:** fixed before the merge.
 4. **Escalation 119 (B):** ratified (release metadata, not physics; every translation and rendered-file digest unchanged).
 5. **R2 and P2 stated limits:** accepted. R2 is a partial reproduction with stated limits, never plain agreement; a refit with the φ0 bound widened and the primaries varied is a follow-up.

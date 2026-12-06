@@ -5,6 +5,11 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **G5 confirmed for `g4sim_digi` (task g4sim-digi)**: the maintainer confirmed G5 for the source hash of 0.76.0's
+  `g4sim_digi` (`60a8ab25…`); `g4sim_digi/g5_confirmed.txt` holds it, so a plan may now choose `evaluator.digitizer:
+  g4sim_digi` (still through `HEP_G4SIM_DIGI_BIN`, after the host self-check) and `digi-assess` no longer stops at G5
+  for that build. Python stays the default and the normative reference. Evidence: VALIDATION G4SIM-DIGI-G5.
+
 - **ams-02 profile: the reconstruction page no longer links to a missing software module.** `modules/methods/reconstruction-and-data-quality.md` pointed to `../software/api-usage.md`, which this profile has never held; the sentence now names the companion profile `experiment:ams-02-private` (plugin `ams02-research`) as the source of AMS Offline library usage, as the working rules and `profile.json` already say. Profile version unchanged (2.2.1): no fact, claim or rule changes. `tests/tools/test_shipped_links.py` has no known-broken links left.
 - crflux CP1: the capability-map rows `positron-flux-source-term-fits` (R3) and `lepton-charge-sign-transition-fits`
   (R4) enter v1 (maintainer, 2026-12-06), each with the stated limits of its VALIDATION section; their four routing
@@ -273,9 +278,9 @@ Software checks establish contract consistency only, not physical validity.
   `tests/skills/hep_statistics/test_propagation_fit_g1.py` (SYNTHETIC isotopic toy provider in
   `tests/adapters/fixtures/cr_propagation/g1/`, and USINE replayed offline); the live USINE comparison (G1-1) is
   `tests/skills/hep_statistics/g1_fit_side_consistency.py`; VALIDATION CRFLUX-G1.
-- crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts 3.30.0 (`CV-G3`), core 2.1.0 (set at the
-  release; the G3 core minor read 1.17.0 before the RC merge of main f744e72b0, whose released 1.17.0 is a
-  different change), provider
+- crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts 3.30.0 (`CV-G3`), core 2.2.0 (set at the
+  release; the G3 core minor read 1.17.0 before the RC merge of main f744e72b0 and 2.1.0 before the CP1 merge of
+  main c13704dd1, whose released 1.17.0 and 2.1.0 are different changes), provider
   `usine` 0.4.0). The cr-provider/1 declaration gains the optional `observable_semantics` (per observable: `quantity`
   flux/ratio/fraction, `species` with `charge_sign` pos/neg, the `axis` and `level` it is served on, `bin_semantics`)
   and `wants`; the axis `energy` (GeV); the want item `isotopic-lis` (result field `isotopic_lis`, the unmodulated
@@ -389,6 +394,69 @@ Software checks establish contract consistency only, not physical validity.
   Cholesky). The helium priors at scale 1 and 2 fail in full form and are superseded, with their fingerprint entries
   kept and marked, by six `@nuisances-eigenmodes` members built with the committed truncation (modes with eigenvalue
   >= 1e-6 x the largest; `series --nuisance-basis eigenmodes`).
+- crflux n1: shared spline LIS and the Voyager 1 anchor (cr-flux-fits plan r15 §N1, P16). New subcommand
+  `propagation_fit.py spline-lis`. The LIS of each species is a natural cubic spline of ln J in ln R through the
+  knots `lis_<s>_knot_<k>`, never extrapolated. Datasets with a period are modulated fit-side by the force field,
+  re-implemented in process and checked against `solar_modulation_force_field.py` to 1e-10, and datasets marked
+  `unmodulated` are compared with the LIS itself. Every uncertainty component needs a stated correlation (exit 3
+  otherwise), and a `closure` block runs synthetic toys. An element dataset fitted with a single-nuclide LIS
+  carries the label `single-nuclide-approximation`. In the closure the Voyager anchor makes phi identifiable
+  (sigma(phi) about 0.012 GV), but a residual |corr| of about 0.99 remains with the knots inside the AMS range,
+  so N1-2 fails (escalation 36). New non-AMS records `voyager1-proton-lis-2016.json` and `voyager1-helium-lis-2016.json`
+  (Cummings et al. 2016, Tables 7 and 8, held as contiguous segments in `ams02:segments`), with ledger source S81,
+  claims C253 and C254 and their tests. The H1 value-record test keeps its AMS-only assertions for AMS records.
+- crflux t2: charge sign and polarity reversal (cr-flux-fits plan r15 §T2). `modulation_series_fit.py` gains
+  `modulation.polarity` for `cholis2016-per-period`: each period's polarity epoch from dates committed before the fit,
+  three families (segmented with a transition segment as the reference, where each sign has its own potential through
+  `ffsign_dphi_<period>_neg_gv`; two eras; a logistic transition with shared `t_half_days` and `transition_days`), the
+  charge-sign gate (`gate`; opposite charges share periods, axis, edges and exposure definition, T2-1), the parameter
+  count periods x signs plus the listed shared parameters with per-epoch sets refused (T2-5), `families` (Delta chi2
+  table at every tau) and `family-toys` (toys under one family, fitted by all three) with `calibrate_families`; the C90
+  ratio logistic fit (`c90-fit`, `c90-closure`, `c90-predict`: three stages, stage-3 errors propagated) and a
+  hysteresis diagnostic from a fit result only (`hysteresis`). Campaign driver
+  `examples/modulation-series-fit/t2_campaigns.py`; tests `tests/skills/hep_statistics/test_modulation_series_fit_t2.py`.
+  Also: the bounded per-period profiling of `modulation_series_fit.py` takes projected (reduced) Newton steps and its
+  outer variable projection uses only the free per-period parameters (a drift amplitude held at 0 no longer stalls
+  the fit; interior fits equal the old ones within convergence tolerance, not identically); families take a committed
+  `start_scan`; non-object inputs exit 2. The driver's synthetic supplement (`supplement-data-chunk`,
+  `supplement-toys-chunk`, `supplement-calibrate` with a generating-point and completeness gate) is labelled
+  SUPPLEMENTARY. Post-review fix round: `calibrate_families` enforces the committed failed-toy rule from the toy pilot
+  (`--pilot` required; a set above the threshold gets `calibrated: false`, null p-values and a `partial` status) and
+  gives each p its count, the bracket over the failed toys, the Monte Carlo error and "< 1/n" at zero; `hysteresis`
+  refuses a loop whose slot changes parameter between periods (`slot-changes-meaning`; polarity epochs) or segments it
+  (`--segment-by-epoch`); fits record `edm_free_subspace`. Limits carried with T2-2: no e+/e- family fit (the spline
+  LIS has no lepton species), and p/pbar, with pbar errors of 4-16%, has little sensitivity to charge sign.
+
+## 0.76.0 (2026-12-06)
+
+Minor release (PRs #456, #457, #458, #459); contracts 3.29.0 unchanged (no file under `contracts/` changed),
+`CORE_VERSION` 2.1.0 (from 2.0.0, minor: `core/simulation/digitize.py` gains `canonical_job` and `canonical_bins`,
+`core/simcal/design_g4sim.py` the digitizer plan findings, and `core/simcal/toy.py` the guarded inverse CDFs with
+`ppf_fast_listed`, `ppf_workers` and `ppf_guard`), the `geant4` adapter 0.21.0 (from 0.20.0: the `g4sim_digi` assets
+changed), other adapters unchanged. **simcal evaluation on the g4sim path and the toy bootstrap are faster with the same
+numbers (task g4sim-digi)**: the Python evaluator about 1.2 to 1.4 times, the toy reference about 2 times with one worker
+and 3 times with four on SciPy 1.16.1 and 1.17.1 on x86_64, bit-identical; the C++ digitization `g4sim_digi` (7 to 14
+times) runs only through `HEP_G4SIM_DIGI_BIN`, labelled "G5 not confirmed", until the maintainer confirms G5, which is
+pending in this release. The task's final review (six fresh-context reviewers) found no defect in the code or its bit-identity; its record
+findings are corrected in this release (advisory SFA-2026-067 now also covers g4sim_digi rows written directly for a job
+with conditions, and the BTPE log fix). The
+sci-fix entries G4SIM-EFFMAP-ROW-BY-BIN and G4SIM-DIGI-PYTHON-REFUSALS (S2) and G4SIM-DIGI-BTPE-K-SQUARED,
+G4SIM-DIGI-INT64-RANGE and G4SIM-DIGI-SQUARES-LIBM-POW (S1, signed off by the maintainer) name 0.76.0, and advisories
+SFA-2026-067 and SFA-2026-068 are fixed in 0.76.0. The upload package ships the newest 30 release manifests (0.50.0 to
+0.76.0 in this release). No committed output is regenerated.
+
+- **simcal g4sim-digi: g4sim_digi matches the Python digitization on large counts and squares, and refuses what Python refuses, including a BTPE log of a non-positive v found by the C++ review (sci-fixes G4SIM-DIGI-BTPE-K-SQUARED, G4SIM-DIGI-INT64-RANGE, G4SIM-DIGI-SQUARES-LIBM-POW, S1, advisory SFA-2026-068; G4SIM-DIGI-PYTHON-REFUSALS, S2, advisory SFA-2026-067).** The released `adapters/geant4/assets/g4sim_digi` drew binomial channel counts with excess tails for photon numbers of about 6e18 or more (`-k * k` overflowed int64 in BTPE; now `-(kd * kd)`), cast and summed counts in int64 without range checks (now exit 2, `int64-range`, where Python's exact integers leave int64; the PTRS candidate stays a double), and folded `resolution_scale ** 2` and `yield_relative_width ** 2` into `x * x` where Python calls the C library's `pow` (1 ulp apart for about 0.09 % of values; now `pow` with an exponent the compiler cannot fold). It also gave numbers for jobs `core/simulation/digitize.py` refuses: a job with conditions, a non-finite signal/lsb, mapped-transit rows of the wrong length, non-canonical bin keys, a non-finite photon draw, a NaN yield width and an overflowing square; it now exits 2 on each. The three S1 entries are graded C2, below the S1 minimum, as the author allowed for this task.
+- **simcal g4sim-digi: a compact mapped-transit job with a missing bin digitizes (sci-fix G4SIM-EFFMAP-ROW-BY-BIN, S2, advisory SFA-2026-067).** `core/simulation/efficiency_map._row` read a bin's row at its position, so the transit skeleton of a job holding only some bins (`digitize._transit_document`, since 0.64.0) was refused with `map-bin` for every bin above a gap, where `g4sim_digi` finds the row by key. `_row` now keeps the positional path and otherwise finds the one row whose `bin` is the bin (`map-bin` when there is none or several). Inputs accepted before give the same rows.
+- **simcal g4sim-digi: faster simcal evaluation on the g4sim path and a faster toy bootstrap, with the same numbers; the C++ digitizer waits for G5 (task g4sim-digi, approvals A67 and A68; `CORE_VERSION` 2.1.0 and the `geant4` adapter 0.21.0 with the 0.76.0 release).** Python stays the default and the normative reference. At the same seeds, every number that feeds a fit, a gate, a hash, a record or an export is bit-identical to the Python code before the task (float.hex or integer equality in every equivalence test, never a tolerance); WP6 above is the only change in results. The gains below come from `tools/bench/simcal_speed.py` in one Slurm job at the frozen commit 5bcd52e49 on one node (AMD EPYC 9654, BLAS and OpenMP threads 1, 3 repetitions, full sizes): first the base code (the benchmark's own commit 16599628c, whose simcal code is that of f744e72b0, release 0.75.0) on 1 CPU, then the task's code on 5 CPUs (only the toy's 4-worker variant uses more than one). The development record is `docs/dev/simulator-calibration/simcal-performance.md` (source repository only). **G5 is pending:** `adapters/geant4/assets/g4sim_digi/g5_confirmed.txt` ships empty, so a plan with `evaluator.digitizer` `g4sim_digi` does not build (`evaluator.digitizer_unconfirmed`), and `g4sim_digi` runs only through `HEP_G4SIM_DIGI_BIN` where `digi-assess`, the tests and the benchmark measure it, labelled "G5 not confirmed", until the maintainer confirms G5 for its source hash. The `g4sim_digi` and hybrid gains below hold for that use only until then.
+- **simcal g4sim-digi WP2: the g4sim evaluator caches its batch tables and sums with NumPy, bit for bit (1.39x on coupling g4sim, 1.22x on quantile, Python path).** `G4simEvaluator` in `adapters/geant4/assets/g4sim_simcal_eval.py` builds a batch's tables once per evaluator, on the batch's first use (a bad batch still fails where it did, and is never cached), and keeps unwriteable NumPy columns next to them; the observable sums use `np.add.at` in row order, and the Birks rerun computes each term by the same IEEE operations and sums each (event, volume) with `math.fsum`, memoized per k_B. `evaluate` (two batches), `birks_bound_shift` +/-1, `resample` and `evaluate_from` equal a copy of the evaluator at f744e72b0 by float.hex (couplings quantile and g4sim, timing on, light yield by analytic reweighting, PDE routes 2_1 and 3, moved theta). One `evaluate` at 10^4 events, timing off, warm (median of the calls at moved theta): coupling g4sim 9.04 s -> 6.51 s, coupling quantile 13.99 s -> 11.47 s.
+- **simcal g4sim-digi WP1b: coupling quantile through a Python/C++ hybrid (7.9x against the base Python path; G5 not confirmed).** `g4sim_digi --quantile-draws` draws, per (event, volume), the yield factor and, per bin (N_b = 0 included), N_b and the channel uniforms on the sub-streams `coupled_digitize` uses; Python computes the counts with scipy's binomial quantile function (`quantile_counts`, now the one copy shared with `coupled_digitize`) and sums them per channel with an exact int64 range check; `g4sim_digi --quantile-channels` runs the sensor and the electronics. The exchange files are little-endian int64/float64 with JSON headers checked against their sizes (a big-endian host refuses both modes); timing stays refused, as in `coupled_digitize`. Its output equals `coupled_digitize`'s. One `evaluate` at 10^4 events, timing off, warm: 13.99 s (base) -> 1.78 s (first call 3.56 s).
+- **simcal g4sim-digi WP3: `g4sim_digi` reads condition snapshots through a side table; the "Python only" rule for conditions is lifted (D-1; Part B C24).** Python resolves the snapshot as `digitize.digitize` and `coupled_digitize` do: the canonical job replaces `conditions` by a marker `conditions_table` {id, cells, bytes} (id a fresh random token per call) and the evaluator writes the side table (per event its IOV segment; per segment, volume and channel the gain `sensor gain * gain_factor`, the threshold and the dead flag, floats as `float.hex`), read by `g4sim_digi --conditions TABLE` in all three modes. `g4sim_digi` exits 2 on a missing, foreign or truncated table, a table without the marker, or a raw `conditions` block, and on photoelectrons plus dark counts above 2^53 in a conditions job; a gain or threshold it cannot carry (or a threshold below 0) is `evaluator.digitizer_ineligible`, and what the snapshot lookup raises keeps Python's error with C++ not run. `digitize.job_with_keys` now keys conditions jobs; `core/simcal/design_g4sim.py` no longer gives `design.digi_keys_with_conditions` or `design.digi_conditions_not_python` and applies the stale-key and missing-key checks to every job; the reason text of the conditions row in `core/simcal/chain.py`, the docstrings and the hep-detector page `simulation-calibration/muon-detector.md` say so. Checks change, results do not.
+- **simcal g4sim-digi WP5 (with the WP1a coupling): the plan chooses its digitizer, `evaluator.digitizer` `python` or `g4sim_digi` (D-2, D-3; 7.1x on coupling g4sim, 14.1x and 12.8x on digitization; G5 not confirmed).** The g4sim evaluator can digitize through `g4sim_digi`, located only by `HEP_G4SIM_DIGI_BIN` (never a plan field or a PATH search), on the canonical job of `digitize.canonical_job` and `digitize.canonical_bins` (the one copy of the eligibility rules; an int in a real field at most 2^53, an int `resolution_scale` at most 2^26) with `--no-times`; a call that cannot run there is `evaluator.digitizer_ineligible`, and where C++ fails but Python gives a value, `evaluator.digitizer_divergence`; it never falls back to Python. Build identity: `g4sim_digi --source-sha256` prints the source hash of the files listed in `g4sim_digi/sources.txt` (computed by CMake at configure time), the compiler and its version, and the declared FP contraction (`off` for GCC and Clang builds of `CMakeLists.txt`). A plan with `g4sim_digi` builds only with that binary (`evaluator.digitizer_binary`), with G5 confirmed for its source hash (`evaluator.digitizer_unconfirmed`), with a nominal batch (`evaluator.batch`), and after a self-check (`evaluator.digitizer_self_check`): the build identity (never cached), a grid of cases against Python (cached per host under the `core.hostcaps` state folder) and the nominal batch's first 2,000 events (never cached). Any other value of `evaluator.digitizer` is `evaluator.digitizer_unknown`. Evaluation outputs gain a `digitizer` field (implementation and the binary's SHA-256). `simcal_design.py digi-jobs` reports, when the plan has `evaluator.digitizer`, `design.digi_unknown_digitizer`, `design.digi_implementation_mismatch` (a `digi_jobs[].implementation`, absent read as python, other than the plan's) and `design.digi_ineligible` (with a contract, over the bound parameters' declared ranges). New `g4sim_simcal_eval.py digi-assess --plan --contract --batch --evaluations [--threshold-core-min M] [--apply OUT]` measures Python and `g4sim_digi` on the batch's first min(2,000, events) events at the nominal theta, runs the self-check, projects the core-minutes over the declared evaluations and recommends `g4sim_digi` only when the plan is eligible, a binary is set, the self-check passes, the projected Python time exceeds M (default 10 core-minutes) and G5 is confirmed; otherwise `python`, naming every failed condition; `--apply` writes the plan set to `g4sim_digi` only on that recommendation. Measured: one `evaluate` (coupling g4sim, 10^4 events, timing off, warm) 9.04 s (base) -> 1.27 s (first call 2.98 s); `digitize` on 2,000 events against the binary run only, 0.682 -> 0.0483 ms/event (timing off) and 0.666 -> 0.0520 ms/event (timing on).
+- **simcal g4sim-digi WP4: guarded exact inverse CDFs in the toy chain (about 1.95x with one worker, about 3.0x with four; same values as scipy).** `core/simcal/toy.py` computes `poisson.ppf` and `binom.ppf` (every `ChainEvaluator`: MC predictions, generated data, the bootstrap, validation and closure runs) from a Cornish-Fisher candidate refined by unit steps and accepted only where scipy's own CDF puts it strictly inside its step, outside a relative 1e-6 band of the CDF values, the 1e-12 tails and the tested argument range (mu in [1e-300, 1e4], n in [0, 1e6]); every other element is recomputed with scipy's ppf. The path runs only when (scipy version, machine) is in `PPF_FAST_PAIRS`, which lists ('1.16.1', 'x86_64') and ('1.17.1', 'x86_64') after their full adversarial runs (every point equal to scipy's ppf bit for bit, no injected wrong candidate accepted); any other pair calls scipy as before. `HEP_SIMCAL_PPF_WORKERS` (default 1) splits arrays of at least 100,000 elements across that many spawned worker processes, capped at the CPUs the process may use. Toy `reference` (B = 500, 5,000 MC events) at exposures 500, 1,000 and 2,000: 5.62/11.11/22.24 s (base scipy) -> 2.86/5.72/11.38 s (1 worker) and 1.91/3.63/7.36 s (4 workers); `V_std` bit-identical across base scipy, plain scipy, 1 and 4 workers. The plain scipy call at the task's commit was 4 to 7 % slower than at the base in the same job, not explained.
+- **simcal g4sim-digi: `g4sim_digi --uniforms` reads its decimal arguments exactly or exits 2 (C++ review suggestion; author decision "allow g4sim_digi --uniforms").** The keys and the sub-index were read with `std::stoul` and narrowed to uint32 without a check (KEY0 = 2^32 gave the uniforms of key 0; " 7", "+5", "1x" and "-1" were accepted); each argument now takes digits only, no leading zero, within its word (uint32 keys and sub-index, uint64 event and identity, int64 count), else `uniforms-argument`, exit 2. Valid arguments give the same output.
+- **geant4 adapter 0.21.0 (from 0.20.0).** Changed assets: `g4sim_digi/g4sim_digi.cc`, `Samplers.hh` and `CMakeLists.txt` (the sci-fixes above, the build identity, `--no-times`, `--conditions`, the quantile modes, `--uniforms`; test-only hooks that CMake never builds), the new `g4sim_digi/sources.txt` and the empty `g4sim_digi/g5_confirmed.txt` (outside the source hash), and `g4sim_simcal_eval.py` (WP2, the `g4sim_digi` coupling, the self-check, `digi-assess`, the `digitizer` output field). Status unchanged (`demonstrated-on-synthetic-data`); Geant4 itself was not run for this version. Run of record: VALIDATION G4SIM-DIGI-GATES.
+- **tools/bench/simcal_speed.py: wall-time benchmark of simcal on the g4sim path and of the toy bootstrap (task g4sim-digi).** `python3 tools/bench/simcal_speed.py --out RESULT.json [--cases NAME,...] [--reps N] [--quick]` makes its own synthetic inputs (no Geant4, no test fixture) and writes only the file named by `--out`. Cases: `eval-g4sim-10k`, `eval-quantile-10k` (one `evaluate` at 10^4 events, first and warm calls; Python, and `g4sim_digi` when `HEP_G4SIM_DIGI_BIN` names a binary, labelled "G5 not confirmed" while G5 is pending), `digitize-2k-off`, `digitize-2k-on` (2,000 events; Python against the binary run only) and `toy-reference-500`, `-1000`, `-2000` (scipy, and the guarded path with 1 and 4 workers). A variant the code under test lacks is recorded as "not available". Figures are measurements, not a gate.
+- **ams-02 profile: the reconstruction page no longer links to a missing software module.** `modules/methods/reconstruction-and-data-quality.md` pointed to `../software/api-usage.md`, which this profile has never held; the sentence now names the companion profile `experiment:ams-02-private` (plugin `ams02-research`) as the source of AMS Offline library usage, as the working rules and `profile.json` already say. Profile version unchanged (2.2.1): no fact, claim or rule changes. `tests/tools/test_shipped_links.py` has no known-broken links left.
 
 ## 0.75.0 (2026-12-05)
 
@@ -811,38 +879,6 @@ in 0.71.0. No committed output is regenerated.
   that own its noble-liquid, water/scintillator, bolometer, rare-event and air-shower/IACT/neutrino-telescope rows,
   fills two "—" cells of Table 7 with links, and says that the forward-proton, beam-monitor and luminosity rows of
   Table 9 are stated for a collider only.
-- crflux n1: shared spline LIS and the Voyager 1 anchor (cr-flux-fits plan r15 §N1, P16). New subcommand
-  `propagation_fit.py spline-lis`. The LIS of each species is a natural cubic spline of ln J in ln R through the
-  knots `lis_<s>_knot_<k>`, never extrapolated. Datasets with a period are modulated fit-side by the force field,
-  re-implemented in process and checked against `solar_modulation_force_field.py` to 1e-10, and datasets marked
-  `unmodulated` are compared with the LIS itself. Every uncertainty component needs a stated correlation (exit 3
-  otherwise), and a `closure` block runs synthetic toys. An element dataset fitted with a single-nuclide LIS
-  carries the label `single-nuclide-approximation`. In the closure the Voyager anchor makes phi identifiable
-  (sigma(phi) about 0.012 GV), but a residual |corr| of about 0.99 remains with the knots inside the AMS range,
-  so N1-2 fails (escalation 36). New non-AMS records `voyager1-proton-lis-2016.json` and `voyager1-helium-lis-2016.json`
-  (Cummings et al. 2016, Tables 7 and 8, held as contiguous segments in `ams02:segments`), with ledger source S81,
-  claims C253 and C254 and their tests. The H1 value-record test keeps its AMS-only assertions for AMS records.
-- crflux t2: charge sign and polarity reversal (cr-flux-fits plan r15 §T2). `modulation_series_fit.py` gains
-  `modulation.polarity` for `cholis2016-per-period`: each period's polarity epoch from dates committed before the fit,
-  three families (segmented with a transition segment as the reference, where each sign has its own potential through
-  `ffsign_dphi_<period>_neg_gv`; two eras; a logistic transition with shared `t_half_days` and `transition_days`), the
-  charge-sign gate (`gate`; opposite charges share periods, axis, edges and exposure definition, T2-1), the parameter
-  count periods x signs plus the listed shared parameters with per-epoch sets refused (T2-5), `families` (Delta chi2
-  table at every tau) and `family-toys` (toys under one family, fitted by all three) with `calibrate_families`; the C90
-  ratio logistic fit (`c90-fit`, `c90-closure`, `c90-predict`: three stages, stage-3 errors propagated) and a
-  hysteresis diagnostic from a fit result only (`hysteresis`). Campaign driver
-  `examples/modulation-series-fit/t2_campaigns.py`; tests `tests/skills/hep_statistics/test_modulation_series_fit_t2.py`.
-  Also: the bounded per-period profiling of `modulation_series_fit.py` takes projected (reduced) Newton steps and its
-  outer variable projection uses only the free per-period parameters (a drift amplitude held at 0 no longer stalls
-  the fit; interior fits equal the old ones within convergence tolerance, not identically); families take a committed
-  `start_scan`; non-object inputs exit 2. The driver's synthetic supplement (`supplement-data-chunk`,
-  `supplement-toys-chunk`, `supplement-calibrate` with a generating-point and completeness gate) is labelled
-  SUPPLEMENTARY. Post-review fix round: `calibrate_families` enforces the committed failed-toy rule from the toy pilot
-  (`--pilot` required; a set above the threshold gets `calibrated: false`, null p-values and a `partial` status) and
-  gives each p its count, the bracket over the failed toys, the Monte Carlo error and "< 1/n" at zero; `hysteresis`
-  refuses a loop whose slot changes parameter between periods (`slot-changes-meaning`; polarity epochs) or segments it
-  (`--segment-by-epoch`); fits record `edm_free_subspace`. Limits carried with T2-2: no e+/e- family fit (the spline
-  LIS has no lepton species), and p/pbar, with pbar errors of 4-16%, has little sensitivity to charge sign.
 - **hep-detector: in-situ calibration methods** (Stage C unit A1). New `in-situ-calibration-methods.md` states how
   detector constants are solved from data: unknowns, reference sample and residual; per-channel iteration, global
   least squares with Millepede-type reduction and iterative minimisation; unconstrained modes and their external

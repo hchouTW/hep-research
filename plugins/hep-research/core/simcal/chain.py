@@ -447,8 +447,8 @@ def _row_methods(row, par, nb, contract, plan) -> tuple[list, list]:
             excl.append({"method": "rerun", "reason": "no hit file or stage hand-off recorded"})
     elif row == "conditions":
         if "hits" in stored:
-            need_record("rerun", "re-digitization (Python only: g4sim_digi ignores conditions, C24, D83 (9))", None,
-                        ["exact common random numbers"])
+            need_record("rerun", "re-digitization (in the plan's digitizer: Python, or g4sim_digi through its "
+                        "conditions side table; C24)", None, ["exact common random numbers"])
         else:
             excl.append({"method": "rerun", "reason": "no hit file recorded"})
     elif row == "reconstruction":
