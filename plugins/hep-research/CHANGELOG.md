@@ -5,6 +5,11 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **G5 confirmed for `g4sim_digi` (task g4sim-digi)**: the maintainer confirmed G5 for the source hash of 0.76.0's
+  `g4sim_digi` (`60a8ab25…`); `g4sim_digi/g5_confirmed.txt` holds it, so a plan may now choose `evaluator.digitizer:
+  g4sim_digi` (still through `HEP_G4SIM_DIGI_BIN`, after the host self-check) and `digi-assess` no longer stops at G5
+  for that build. Python stays the default and the normative reference. Evidence: VALIDATION G4SIM-DIGI-G5.
+
 ## 0.76.0 (2026-12-06)
 
 Minor release (PRs #456, #457, #458, #459); contracts 3.29.0 unchanged (no file under `contracts/` changed),
