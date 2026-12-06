@@ -4,11 +4,13 @@ no C++17 compiler (or, for the CMake cases, no cmake) is found."""
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -99,6 +101,8 @@ class CmakeBuild(unittest.TestCase):
                 before = support.source_sha256(assets)
                 with open(assets / edited, "a", encoding="utf-8") as handle:
                     handle.write("// an edit\n")
+                later = time.time() + 2      # make compares whole seconds on some hosts: the edit must look newer
+                os.utime(assets / edited, (later, later))
                 subprocess.run([CMAKE, "--build", str(build)], check=True, capture_output=True, timeout=600)
                 after = support.source_sha256(assets)
                 self.assertNotEqual(after, before, edited)

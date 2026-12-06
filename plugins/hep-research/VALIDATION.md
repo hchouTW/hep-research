@@ -11452,3 +11452,31 @@ G5 for task g4sim-digi (rule 8), at the frozen commit `5bcd52e4`: the changes si
 **Evidence**: `adapters/geant4/tests/g4proto/g5_scan.py` at `5bcd52e4`, on `g4sim_digi.cc` and `Samplers.hh` at that commit, against all 5,657 `.cc`, `.hh` and `.icc` files of the Geant4 11.4.3 examples tree: 0 shared runs of 3 and of 4 consecutive lines; the positive control found 863 and 880 (`g4sim-references/g4sim-digi/g5/scan-5bcd52e4-len*.json`). The correctness review of the C++ against the Python reference (hep-review/1 context `g4sim-digi-cxx-r2`, two fresh-context reviewers, R2; its one finding, BTPE taking the log of v <= 0, fixed in `22754e99`; the fix and the `--uniforms` check `bcb56914` each verified by a further fresh-context reviewer, R2) is recorded in G4SIM-DIGI-GATES; it is not part of G5. Known outside sources: `g4sim::PythonSquare` reproduces CPython's `float_pow` for an exponent of 2, written from that behaviour; the BTPE and PTRS samplers and `LogGamma` (adapted from CPython 3.13.2, PSF License) were in G4SIM-S8-G5's scope and are only edited.
 
 **Confirmation** (hsinyichou, maintainer, 2026-12-06, in the Claude Code session, written directly to the task agent): chose "Confirm, after 0.76.0 (Recommended)" in answer to the wording: "G5 for task g4sim-digi: the g4sim_digi C++ changes at commit 5bcd52e49 (g4sim_digi.cc, Samplers.hh, CMakeLists.txt, sources.txt) are written from the Python reference and the C++ standard library, with no Geant4 example code copied or adapted; PythonSquare mirrors CPython's float_pow for x ** 2. Source hash 60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a." The task agent recommended the confirmation after the scan, under the maintainer's words "allow you auto do "G5 confirmation" with your recommandation"; the maintainer then gave it. `adapters/geant4/assets/g4sim_digi/g5_confirmed.txt` now holds the hash; it is outside `sources.txt`, the self-check cache key and every harness's file list, so no hashed file changed. A `g4sim_digi` built from other sources still fails `evaluator.digitizer_unconfirmed`. This record does not cover physical validity.
+
+## G4SIM-DIGI-PLATFORM (2026-12-06, E6, CI macOS arm64 and Slurm compute nodes): g4sim_digi only on Linux x86_64
+
+**Finding**: the nightly `platforms` workflow (macOS arm64, Apple clang 21, Python 3.13.17) failed four `g4sim_digi`
+tests at main `c13704dd`, the first macOS run of task g4sim-digi's code (the pull-request checks run on Linux only).
+A diagnostic run on a macOS arm64 runner (throwaway branch, deleted) found:
+- `math.lgamma` differs from an unfused transcription of CPython's own algorithm (`lanczos_sum`, `m_lgamma`) in 45,246
+  of 204,999 arguments on macOS; on the Linux x86_64 capture environment the same transcription agrees in all of them.
+  CPython there is compiled by clang with fused multiply-adds. `g4sim_digi`'s `LogGamma` follows the unfused algorithm.
+- In the injected-uniform Poisson test, 1 of 200 PTRS draws differs (mean 4.48e13: Python 44,790,245,624,520, C++
+  44,790,244,241,140); with the unfused `lgamma`, macOS Python gives the C++ count.
+- The other three failures were in the tests: the hybrid damage scripts used `sed -i` (BSD `sed` rejected it, so two
+  damage cases never damaged their file), and the CMake rebuild and digi-assess saving checks did not reproduce alone
+  (whole-second `make` timestamps and timing on a loaded three-CPU runner).
+
+**Change** (no C++ change; the `g4sim_digi` source hash stays `60a8ab25…`, G4SIM-DIGI-G5): `build()` refuses
+`evaluator.digitizer: g4sim_digi` on hosts other than Linux x86_64 (`evaluator.digitizer_platform`), before the binary
+and G5 checks, and `digi-assess` lists such a host among the eligibility reasons. Tests check the guard on simulated
+hosts; the `WithBinary` assessments and the injected-uniform Poisson test skip on unvalidated hosts; the damage
+scripts use POSIX `sed`; the CMake rebuild test sets the edited file's time two seconds ahead.
+
+**Checks** at `448852dc`: the macOS `platforms` workflow on the branch passed (three shards); CI passed; T1 and T2 on
+the login host as at the frozen commit `5bcd52e4` (T1 unchanged from base, A45; T2 the same 28 of 55 cases differing
+at HEAD and base, rows identical, A70); T8 (Slurm 8211755-8211760) with the same results as at `5bcd52e4` (phase-3
+part E fails only by the 10 `zdc_fit_g4` tasks, each refused with `simcal.legacy_schema_id_removed`, A59/A61;
+phase-4 `generic_layer` by its commit clause only, its 11 tests passing, A69; every other item passes); the
+end-of-package job 8211750 against main `c13704dd` on one node: no failure new at HEAD, packaging and must-run OK.
+Passing checks show software consistency, not physical validity.
