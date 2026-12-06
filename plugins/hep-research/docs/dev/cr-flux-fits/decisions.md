@@ -4,7 +4,7 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 
 | # | Decision | Answer | Date | Basis |
 |---|---|---|---|---|
-| D1 | Source repo | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/hep-research`, a fresh clone of `hchouTW/hep-research` (remote `https://github.com/hchouTW/hep-research`, cloned over SSH); worktrees under its `.claude/worktrees/` | 2026-11-22 | maintainer, CP0 |
+| D1 | Source repo | `$CRFLUX_ROOT/hep-research`, a fresh clone of `hchouTW/hep-research` (remote `https://github.com/hchouTW/hep-research`, cloned over SSH); worktrees under its `.claude/worktrees/` | 2026-11-22 | maintainer, CP0 |
 | D2 | Execution host | NSTCCore (ASGC/TWGrid), environment label env-slurm; login node `slurm-ui-asiop.twgrid.org`; AlmaLinux 9; Ceph `/ceph/sharedfs`; site modules `gcc/13.1.0`, `root/v6.40.02` (module list probed by ENV) | 2026-11-22 | maintainer confirmed the default, CP0 |
 | D3 | Standing grant | As written in the plan §0.2 D3 | 2026-11-22 | default, reviewed at CP0 |
 | D4 | Network reads | As written in the plan §0.2 D4 | 2026-11-22 | default, reviewed at CP0 |
@@ -36,11 +36,11 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 | `limits.max_total_jobs` (whole run) | 20000 |
 | `limits.max_core_hours` (whole run) | 50000 |
 | Mode A allocation | not applicable (mode B) |
-| Repo checkout | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/hep-research` |
-| `CRFLUX_OUT` | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/out` |
-| USINE prefix | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/sw/usine-V3.5` |
-| F1C patched-USINE prefix | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/sw/usine-V3.5-f1c` |
-| DRAGON2 prefix | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/sw/dragon2-cd588707` |
+| Repo checkout | `$CRFLUX_ROOT/hep-research` |
+| `CRFLUX_OUT` | `$CRFLUX_ROOT/out` |
+| USINE prefix | `$CRFLUX_ROOT/sw/usine-V3.5` |
+| F1C patched-USINE prefix | `$CRFLUX_ROOT/sw/usine-V3.5-f1c` |
+| DRAGON2 prefix | `$CRFLUX_ROOT/sw/dragon2-cd588707` |
 | SSH public key for signed early answers | none given: no early answer can verify, so every open escalation waits for CP1 (§0.6) |
 
 ## Addenda after CP0
