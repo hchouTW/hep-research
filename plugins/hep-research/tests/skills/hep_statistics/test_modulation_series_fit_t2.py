@@ -617,16 +617,25 @@ class C90PerBin(unittest.TestCase):
         k = int(np.where(self.table.low)[0][0])
         y[:, k] = y[0, k]                     # no transition in one bin: its Delta t and t_half are undetermined
         f = tool.c90_fit(self.d, y, {"transition_days": 600.0, "t_half_days": 0.0}, stage1="per-bin")
-        self.assertEqual(f["stage1"]["bins"], 14)                      # no bin is dropped ...
-        if not f["converged"]:
-            # Known limit (CHANGELOG 0.77.0, VALIDATION 0.77.0 release check): whether the undetermined bin's own fit
-            # meets the EDM rule depends on the BLAS kernels (it does under OpenBLAS SkylakeX, not under Haswell or
-            # Zen); when it does not, the fit stops as a non-converged bin stops it, and never drops the bin.
-            self.assertEqual(f["reason"], "stage-1-not-converged")
-            self.assertLess(f["stage1"]["bins_converged"], 14)
-            return
-        self.assertLess(f["stage1"]["constant_fit"]["weights"][0], 1e-20)   # ... it enters with its own weight
-        self.assertAlmostEqual(f["stage1"]["transition_days"], 830.0, delta=1e-3)
+        # on every BLAS kernel (0.77.0 known limit: under OpenBLAS Haswell, Zen this stopped with stage-1-not-converged)
+        self.assertTrue(f["converged"], f.get("reason"))
+        s1 = f["stage1"]
+        self.assertEqual((s1["bins"], s1["bins_converged"], s1["bins_undetermined"]), (14, 14, 1))  # no bin dropped ...
+        self.assertEqual(s1["constant_fit"]["weights"][0], 0.0)              # ... it enters with its own weight
+        self.assertEqual(s1["constant_fit"]["ndf"], 12)
+        self.assertAlmostEqual(s1["transition_days"], 830.0, delta=1e-3)
+        self.assertEqual(f["stage2"]["ndf"], 11)
+        self.assertAlmostEqual(f["stage2"]["tau_days"], 580.0, delta=1e-3)
+        b = f["bins"][0]
+        self.assertEqual((b["t_half_days"], b["transition_days"], b["ndf_bin"]), (0.0, 600.0, 77))   # held at starts
+        self.assertEqual((b["sigma"]["t_half_days"], b["sigma"]["transition_days"]), (math.inf, math.inf))
+        self.assertAlmostEqual(b["r0"], y[0, k], delta=1e-12)
+        self.assertLess(abs(b["c"]), 1e-12)
+        self.assertIn("undetermined", b["transition"])
+        C = tool.c90_covariance_of_pulls(f)
+        self.assertEqual(C[2, 2], math.inf)                          # the bin's t_half: no error
+        keep = np.delete(np.arange(78), 2)
+        self.assertTrue(np.all(np.isfinite(C[np.ix_(keep, keep)])))
 
     def test_a_bin_that_does_not_converge_stops_the_fit(self):
         saved = pf_tool.EDM_TOL_BASE
