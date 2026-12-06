@@ -2441,7 +2441,8 @@
         "2026-11-29 rc2 complete at a9fda48a3: origin/main unchanged; naming pass; dag/acceptance ok; run_all_checks 32/2 (unittest 11104, 1 load failure; ams_optional esc 29 + 2 load failures), check_relocation 32/1/1 (relocated unittest 0 failures; ams_optional esc 29 only); failures pass alone ($CRFLUX_OUT/rc2/reruns); report and PR draft updated (d92cbd4ae, f2cd90621); final static 32/0 ($CRFLUX_OUT/rc2/static-final)",
         "2026-11-29 back to pending: N2, P2, E2, V1, R1-R4 reopened by the maintainer",
         "2026-12-05 rc3 started: all WPs merged; post-V1 static 30/2 skip; fetched origin/main f744e72b0 (655 commits, PRs #421-#458, CORE_VERSION 2.0.0); trial merge 16 conflicts; merge worker on worktree-crflux-rc3 (out/rc3/assignment-merge.md)",
-        "2026-12-06 rc3 merge worker done: worktree-crflux-rc3 50f5e33aa (merge a4e242ee6 + 5 fix-ups); checks pass except escalation 29 and B1 (escalation 119, maintainer decision pending); VALIDATION 2,005,767 B"
+        "2026-12-06 rc3 merge worker done: worktree-crflux-rc3 50f5e33aa (merge a4e242ee6 + 5 fix-ups); checks pass except escalation 29 and B1 (escalation 119, maintainer decision pending); VALIDATION 2,005,767 B",
+        "2026-12-06 escalation 119 fix fc083fbdf (physics digests unchanged; static 32/0, pbar 35 OK, adapters 187 OK); RC3 merged into integration 575e7af64; workflow dag/acceptance ok. Next: campaign-report.md and pr-draft.md (drafted in out/rc3/), then CP1 notice. Main's own VALIDATION sections carry private worktree paths (main content, CP1 note)"
       ]
     }
   },
