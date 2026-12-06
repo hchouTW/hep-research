@@ -11313,3 +11313,25 @@ Mutant: `PythonSquare` reverted to the foldable `std::pow(x, 2.0)` killed by the
 author's run reverting to a foldable exponent found 347 of 360 hook cases different). The oracle and the fix call the same glibc pow;
 the target is Python's x ** 2 by definition, so no second definition of the square exists. Grades C2 and D3. Logs are kept with the
 task's working notes, not in the repository.
+
+## G4SIM-DIGI-BTPE-LOG-DOMAIN (2026-12-06, E6): BTPE refuses log(v) of v <= 0 (task g4sim-digi; follow-up of G4SIM-DIGI-PYTHON-REFUSALS, S2)
+
+Found by the task's C++ review (hep-review/1, context `g4sim-digi-cxx-r2`, achieved R2: two fresh-context reviewers, static
+reading of the g4sim_digi diff against the Python reference; obligation O3, finding F1, minor; the other reviewer noted the same
+path as a suggested obligation). In `SubStream::BinomialBtpe` (`Samplers.hh`) the p2-region update `v = v * c + 1 - |m - x + 0.5| / p1`
+can round to 0 or below once `xl` is coarse (N_b of order 2^53 and above). `core/simulation/rng._binomial_btpe` then calls
+`math.log(v)`, which raises `ValueError`; the released binary called `std::log`, got NaN (drew again) or -inf (returned y), and so
+gave a count where Python raises. Follow-up `22754e999` refuses with `btpe-log-domain` (exit 2) at the same place, before the log;
+for v > 0 nothing changes (no draw added, no value changed). A third fresh-context reviewer verified the fix (context
+`g4sim-digi-cxx-r2-fix1`, R2, supported, no findings).
+
+| Test | Kind | Parent `f39206124` | Fix `22754e999` | Notes | Env |
+|---|---|---|---|---|---|
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_log_of_a_non_positive_v_exits_2_where_python_raises` | behavioral | fail (assertion: the parent has no `--test-binomial` hook) | pass | ledger parent record (unadapted) | E6 |
+| same test, parent with the fix's hook and without the check (not a ledger adaptation kind; recorded as the mutant) | behavioral | fail (assertion: C++ printed 576460752535677440 for N = 2^60, Python raises ValueError) | pass | shows the defect | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_on_injected_uniforms_matches_python` | behavioral (control, not in the ledger) | pass (parent with the fix's hook) | pass | 200 random (N, p, pairs) draws, identical counts | E6 |
+
+The constructed pairs are the first u of the 2^-52 grid past p1 with the smallest v, for N = 2^60 and N = 2^53 (the canonical bound);
+the test asserts both that Python raises and that C++ exits 2. The oracle is the Python reference (not independent: same AI author),
+so this part adds behavioural evidence only; the entry's grade C2 still rests on its exhaustive key record. Runs in clean detached
+worktrees of `f39206124` and `22754e999`, login host (nice, one process). Logs are kept with the task's working notes.

@@ -11775,7 +11775,7 @@
   },
   {
    "id": "G4SIM-DIGI-PYTHON-REFUSALS",
-   "title": "g4sim_digi gave status ok with numbers for jobs the normative core/simulation/digitize.py refuses: a job with conditions (digitized without them, even 'conditions': null), a non-finite signal/lsb at or above the threshold (code capped), a mapped transit whose count rows do not have len(edges_ns) - 1 entries (edges read out of bounds), non-canonical bin keys ('01', ' 1', '+1', '1x', read by std::stoll), a non-finite Gaussian photon draw, a NaN yield_relative_width (Gamma skipped) and a finite resolution_scale or width whose square overflows; it now exits 2 on each (task g4sim-digi WP1a items 1 and 5)",
+   "title": "g4sim_digi gave status ok with numbers for jobs the normative core/simulation/digitize.py refuses: a job with conditions (digitized without them, even 'conditions': null), a non-finite signal/lsb at or above the threshold (code capped), a mapped transit whose count rows do not have len(edges_ns) - 1 entries (edges read out of bounds), non-canonical bin keys ('01', ' 1', '+1', '1x', read by std::stoll), a non-finite Gaussian photon draw, a NaN yield_relative_width (Gamma skipped), a finite resolution_scale or width whose square overflows and a BTPE acceptance test on log(v) of v <= 0 (math.log raises; std::log gave NaN or -inf); it now exits 2 on each (task g4sim-digi WP1a items 1 and 5)",
    "changelog": {
     "kind": "unreleased"
    },
@@ -11794,9 +11794,10 @@
     "on the parent 656aca897, 447 of the 784 non-canonical keys already exited 2, for the wrong reason (std::stoll threw: 'stoll'), and 337 were accepted with exit 0; the test fails there by assertion on both",
     "a job with real conditions is digitized by Python with them (status ok); g4sim_digi now refuses it (C++ stricter, interim D83 (9)): the defect was numbers without the conditions' gain factors, thresholds and dead channels when the binary was called directly (the canonical job of the simcal evaluator never sends conditions)",
     "test_a_negative_photon_draw_far_below_int64_is_clamped_to_zero passes on the parent too (x86 turns the undefined cast into INT64_MIN, which max(..., 0) hid): supporting only",
+    "the BTPE log-domain part (follow-up 22754e999, from the task's C++ R2 review, finding O3 F1) rests on one behavioural test against the Python reference on injected output groups. Its parent record (f39206124, unadapted) is a failure by assertion for the missing test hook --test-binomial only, not the defect itself; the defect is shown by a run outside the ledger's adaptation kinds (the fix's hook copied into the parent, the check removed): C++ printed 576460752535677440 for N = 2^60 where Python raises ValueError (VALIDATION G4SIM-DIGI-BTPE-LOG-DOMAIN), and the reverted check is recorded as a killed mutant. Reachable only for N_b of order 2^53 and above, at a rate the reviewers estimated statically (not measured)",
     "agent work only: no review of this entry yet; the task's final review (rule 12) is run by a lead session the user starts"
    ],
-   "note": "Task g4sim-digi WP1a items 1 and 5 ('Python raises, C++ must too'; rule 13, S2 class approved in A68: inputs Python refuses that the released g4sim_digi accepted; one advisory for the task's two S2 entries, SFA-2026-067). Fix 4d5698c55 (conditions, the first WP1a commit) and follow-up ff22ee412 (the other inputs). The released binary (g4sim S8, 44c6688d2, 0.64.0; key parsing changed in 70af0c20e) exited 0 with channel rows on each case; Python raises (int() of a non-finite float, math.floor of a non-finite draw, float ** overflow, IndexError past the edges, the lookup of str(bin), check_job on 'conditions': null, RngError after a NaN shape), or for the stricter cases gives a value that C++ now refuses (class (a), edge length; non-canonical keys Python never reads). Parent records: VALIDATION G4SIM-DIGI-WP1A-SCIFIXES (evidence test files copied into clean detached worktrees of each parent). Local mutants on the records commit's tree: the conditions refusal removed (revert of 4d5698c55's ReadJob change) killed by the conditions test; the canonical check of bin keys dropped (std::from_chars alone) killed by the exhaustive key oracle and the key regression test.",
+   "note": "Task g4sim-digi WP1a items 1 and 5 ('Python raises, C++ must too'; rule 13, S2 class approved in A68: inputs Python refuses that the released g4sim_digi accepted; one advisory for the task's two S2 entries, SFA-2026-067). Fix 4d5698c55 (conditions, the first WP1a commit) and follow-up ff22ee412 (the other inputs). The released binary (g4sim S8, 44c6688d2, 0.64.0; key parsing changed in 70af0c20e) exited 0 with channel rows on each case; Python raises (int() of a non-finite float, math.floor of a non-finite draw, float ** overflow, IndexError past the edges, the lookup of str(bin), check_job on 'conditions': null, RngError after a NaN shape), or for the stricter cases gives a value that C++ now refuses (class (a), edge length; non-canonical keys Python never reads). Parent records: VALIDATION G4SIM-DIGI-WP1A-SCIFIXES (evidence test files copied into clean detached worktrees of each parent). Local mutants on the records commit's tree: the conditions refusal removed (revert of 4d5698c55's ReadJob change) killed by the conditions test; the canonical check of bin keys dropped (std::from_chars alone) killed by the exhaustive key oracle and the key regression test. Follow-up 22754e999 (2026-12-06, from the task's C++ R2 review, hep-review context g4sim-digi-cxx-r2, finding O3 F1, verified in g4sim-digi-cxx-r2-fix1): BTPE's p2-region update can round v to 0 or below; Python's math.log(v) raises, the released binary went on with NaN (draw again) or -inf (return y). Parent records: VALIDATION G4SIM-DIGI-BTPE-LOG-DOMAIN.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -11814,7 +11815,8 @@
     "parent": "f5b9b0b635fe69f55c76df3d2f6674a45b163a20",
     "fix": "4d5698c555db674b379bf09d3c442aa84cfa9fb1",
     "follow_up": [
-     "ff22ee4126e652ab0c1efe8cc05be4681c8038d6"
+     "ff22ee4126e652ab0c1efe8cc05be4681c8038d6",
+     "22754e9998d0dfeab7896cc91741739e3cd19af5"
     ]
    },
    "parent_records": [
@@ -11960,6 +11962,19 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_log_of_a_non_positive_v_exits_2_where_python_raises",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "G4SIM-DIGI-BTPE-LOG-DOMAIN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -11979,6 +11994,14 @@
       "tests/adapters/test_g4sim_digi_scifix_oracles.py::CanonicalKeys::test_every_short_key_is_accepted_exactly_when_cpython_reads_it_back",
       "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_non_canonical_bin_keys_are_rejected"
      ]
+    },
+    {
+     "function": "adapters/geant4/assets/g4sim_digi/Samplers.hh::SubStream::BinomialBtpe",
+     "mutation": "revert",
+     "detail": "the refusal of log(v) for v <= 0 removed (the parent's loop)",
+     "killed_by": [
+      "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_log_of_a_non_positive_v_exits_2_where_python_raises"
+     ]
     }
    ],
    "evidence_tests": [
@@ -11992,7 +12015,8 @@
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_non_finite_gaussian_photon_draw_is_rejected",
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_nan_yield_width_fails_in_both",
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_resolution_scale_whose_square_overflows_in_both_branches",
-    "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_negative_photon_draw_far_below_int64_is_clamped_to_zero"
+    "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_negative_photon_draw_far_below_int64_is_clamped_to_zero",
+    "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_log_of_a_non_positive_v_exits_2_where_python_raises"
    ]
   },
   {
