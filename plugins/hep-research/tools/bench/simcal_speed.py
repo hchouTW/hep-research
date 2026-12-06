@@ -199,8 +199,9 @@ def toy_problem(exposure: int):
 
 
 def _toy_fast_path():
+    """The toy module when it has the guarded fast path (its PpfTestHook switch), else None (the benchmark commit)."""
     from core.simcal import toy
-    return getattr(toy, "PPF_TEST_HOOK", None)
+    return toy if hasattr(toy, "PpfTestHook") else None
 
 
 def case_toy(exposure: int, reps: int) -> dict:
@@ -209,16 +210,19 @@ def case_toy(exposure: int, reps: int) -> dict:
     p = toy_problem(exposure)
     beta = p.initial_beta()
     tp = beta
+    toy = _toy_fast_path()
+    saved = (toy.PPF_TEST_HOOK, toy.PPF_FAST_PAIRS) if toy is not None else None
     for label in ("scipy", "fast-1", "fast-4"):
-        hook = _toy_fast_path()
-        if label != "scipy" and hook is None:
+        if label != "scipy" and toy is None:
             out[label] = {"status": "not available", "reason": "core/simcal/toy has no guarded fast path"}
             continue
         env = dict(os.environ)
         try:
-            if label != "scipy":
-                hook.force = True
-                os.environ["HEP_SIMCAL_PPF_WORKERS"] = label.split("-")[1]
+            os.environ["HEP_SIMCAL_PPF_WORKERS"] = "1" if label == "scipy" else label.split("-")[1]
+            if toy is not None:
+                # scipy: the plain call whatever the version list says; fast-N: the guarded path forced, N workers
+                toy.PPF_FAST_PAIRS = frozenset() if label == "scipy" else saved[1]
+                toy.PPF_TEST_HOOK = None if label == "scipy" else toy.PpfTestHook(force=True)
             secs, refs = [], []
             for _ in range(reps):
                 s, ref = _timed(lambda: p.reference(tp, beta))
@@ -227,8 +231,8 @@ def case_toy(exposure: int, reps: int) -> dict:
             out[label] = {"status": "ok", "seconds": secs, "median_s": statistics.median(secs),
                           "V_std_sha_first": __import__("hashlib").sha256(refs[0].tobytes()).hexdigest()}
         finally:
-            if label != "scipy" and hook is not None:
-                hook.force = False
+            if toy is not None:
+                toy.PPF_TEST_HOOK, toy.PPF_FAST_PAIRS = saved
             os.environ.clear()
             os.environ.update(env)
     return out
