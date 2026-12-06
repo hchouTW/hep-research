@@ -8,7 +8,9 @@ in the same job.
 ## Environment
 
 - Partition nodes mix CPU models and offer no feature that selects one (login host Intel Cascadelake; the jobs below ran on
-  AMD EPYC 9654 nodes). One CPU per benchmark run (`taskset`, affinity 1).
+  AMD EPYC 9654 nodes). The baseline run and the base half of each before/after job had one CPU (affinity 1). The commit-under-test half of job
+  8207252 had five (affinity 5, for fast-4); its other variants are single-threaded (BLAS and OpenMP threads 1), but the
+  card's one-CPU design was not kept for that half (found by the final review).
 - Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1 (the site's conda env, the golden-case capture environment), x86_64; second
   interpreter for the adversarial test: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (the CI pin).
 

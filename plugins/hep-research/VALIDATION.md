@@ -11183,6 +11183,47 @@ Correction (2026-12-05, after the release): the window of 0.75.0 is 0.49.1..0.75
 0.49.0 is dropped; this section and the CHANGELOG first said 0.50.0..0.75.0. The `.gitattributes` block, the tag's
 archive (30 manifests, 0.49.1 to 0.75.0) and the release manifest were right; only the prose was wrong.
 
+## 0.76.0 release check (2026-12-06, CI and Slurm)
+
+Release commit `d08a4618` on `release/0.76.0`, based on main `0da392e5` (PR #459 merged). Minor release (author
+decision 2026-12-06, "all you push, merge, release"; the release-check Slurm jobs: "allow release check Slurm jobs"):
+- PRs #456 (the 0.75.0 manifest-window prose), #457 (CI optional jobs on main may run 120 min), #458 (ams-02: the
+  reconstruction page names the companion profile) and #459 (task g4sim-digi: `g4sim_digi` as the evaluator's
+  digitizer, bit-identical to Python, condition snapshots, the quantile hybrid, guarded toy inverse CDFs; sci-fixes
+  G4SIM-EFFMAP-ROW-BY-BIN, G4SIM-DIGI-PYTHON-REFUSALS, G4SIM-DIGI-BTPE-K-SQUARED, G4SIM-DIGI-INT64-RANGE,
+  G4SIM-DIGI-SQUARES-LIBM-POW; advisories SFA-2026-067, SFA-2026-068; gates in G4SIM-DIGI-GATES);
+- contracts 3.29.0 unchanged; `CORE_VERSION` 2.1.0 (from 2.0.0, minor: new functions in `core/simulation/digitize.py`,
+  `core/simcal/design_g4sim.py` and `core/simcal/toy.py`); the `geant4` adapter 0.21.0 (PR #459), other adapters
+  unchanged.
+- Pending at the release, by the author's decision: G5 for `g4sim_digi` (the maintainer's confirmation; until then the
+  binary runs only through `HEP_G4SIM_DIGI_BIN`, labelled "G5 not confirmed"). The task's final review ran before the
+  release (six fresh-context reviewers, R2): no code finding; its record findings are corrected on this branch
+  (CHANGELOG, VALIDATION G4SIM-DIGI-GATES, advisory SFA-2026-067, one parent record of G4SIM-DIGI-PYTHON-REFUSALS) after
+  the checks below, which ran at `d08a4618`; the sci-fix tool tests and the evidence-ledger tests rerun on them pass.
+
+What changed on the release branch: version 0.76.0 in the same 14 files as 0.75.0; `CORE_VERSION` 2.1.0; a CHANGELOG
+`0.76.0` section made from the former `Unreleased` entries; the five g4sim-digi sci-fix entries name release 0.76.0 and
+advisories SFA-2026-067 and SFA-2026-068 carry their `fixed` 0.76.0 events; the manifest window of the plugin's
+`.gitattributes` moves to 0.50.0..0.76.0 (0.49.1 dropped; the 30 newest versions); the reference inventory (one
+`last_commit` value). The release commit regenerates no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on PR #459 at `7d988a99` | success (33 pass, 3 skipped) |
+| CI on the release PR #460 at `d08a4618` | success (33 pass, 3 skipped) |
+| local checks at `d08a4618` (login host): static checks, version and identity tests, sci-fix tools and tests, `release_manifest.py check-published`, `check_packaging.py` (manifest window included), `check_wiring.py` | pass |
+| Slurm array 8208162 at `d08a4618` (AMD EPYC 9654), `run_all_checks.py --part units --shard K/4 --jobs 8 --no-cli` (env/py313: Python 3.13.18; worktree on CephFS, `TMPDIR` on node-local xfs) | units 11,924 run, 2 failures, 0 errors, 585 skipped; no module timed out |
+| Slurm job 8208163 at `d08a4618`, same node, `--part checks --jobs 8 --no-cli`, `HEP_AMS_OPTIONAL_TIMEOUT=3600` | 31 pass, 2 skipped (`claude-plugin-validate`, `codex-plugin-load`: host CLIs, not passed) |
+| Slurm job 8208164 at `d08a4618`, same node, `check_relocation.py --jobs 8` (copy in a path with spaces, outside the repository) | 33 pass, 1 skipped (`codex-plugin-load`); exit 0 |
+| the failures: two script tests that did not finish within their limit while the six jobs above shared one node (48 CPUs busy): `test_hep_detector_audit` (`test_invalid_input_is_exit_2_with_a_json_error`) and `test_t04_evaluation_tasks` (`test_a_script_past_the_deadline_is_stopped_and_incomplete`) | load timeouts, as at 0.75.0 |
+| Slurm job 8208301 at `d08a4618`, another node, the two modules alone | `test_hep_detector_audit` 32 s OK; `test_t04_evaluation_tasks` 10 s OK |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.76.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export.
+
 ## G4SIM-EFFMAP-ROW-BY-BIN (2026-12-05, E6): efficiency_map._row finds a bin's row by its value (task g4sim-digi WP6, D-5; sci-fix, S2)
 
 Environment: the E6 login node, conda `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1, glibc 2.34, x86_64), g++ 11.5.0,
@@ -11347,8 +11388,8 @@ g++ 11.5.0, and a second interpreter `NODE_PY` (Python 3.13.18, NumPy 2.4.6, Sci
 0.75.0); earlier freezes 1b56e1739, 8b4b251d3 and 21e8cb4db are superseded (21e8cb4db: the CI fixes; 5bcd52e49: the
 benchmark script measures the toy's scipy, 1-worker and 4-worker variants). The C++ is unchanged since 8b4b251d3;
 `g4sim_digi` source hash 60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a (`fp_contract` off, gcc
-11.5.0). Only record-only commits follow the freeze (4b5c80f73 S1 sign-off, e44424ef8 and facf364e6 card log, e0c46cf6a
-performance record, 5683c02f0 approval A69, and the records of this entry). Task card
+11.5.0). Only record-only commits follow the freeze (facf364e6 card log, e0c46cf6a performance record, 5683c02f0 approval
+A69, and the records of this entry); the S1 sign-off 4b5c80f73 and the card log e44424ef8 precede it. Task card
 `docs/dev/simulator-calibration/simcal-tasks/g4sim-digi.md`, gate record `simcal-gates/g4sim-digi.md`, performance
 record `simcal-performance.md` (development records, source repository only). Approvals A67 and A68.
 
@@ -11380,7 +11421,7 @@ Commands (from the plugin root):
 | Check | Result | Reading |
 |---|---|---|
 | T1 `prior_gates_static` (login host, at 5bcd52e49) | pass | A45: unchanged from base; registry entries base/head 70/70, none differing; no protected file changed by the task; A38 `Static` OK |
-| T2 `default_off_identity` (login host, capture environment, at 5bcd52e49, after WP4's version list was final) | pass | A45: 55 cases, 28 differing at both 5bcd52e49 and the base, none differing at only one; rows identical to the base; the other item fields equal; A52 (`GoldenAttestation`, 2 tests) OK; A38 `Identity` (7 tests) OK |
+| T2 `default_off_identity` (login host, capture environment, at 5bcd52e49, after WP4's version list was final) | pass (A70) | the author's reading A70 (the 5 inherited `p5base_*` new-id cases differ at the base as at HEAD; T2 judged unchanged from base), as A45: 55 cases, 28 differing at both 5bcd52e49 and the base, none differing at only one; rows identical to the base; the other item fields equal; A52 (`GoldenAttestation`, 2 tests) OK; A38 `Identity` (7 tests) OK |
 | T8 `prior_gates_rerun` (Slurm 8207262-8207267 and the `login.sh` merge, `NODE_PY`) | pass with the A45, A49/A53, A59/A61 and A69 readings | p0 Appendix C, p0 named, p0 fixtures, p1 gates 1-2 and p2 gates 1-3 pass. p3 part E fails only by the 10 `zdc_fit_g4` tasks (`simcal.legacy_schema_id_removed`; A59/A61). p4 `contrib_negatives` and `g4sim_binding` pass; `generic_layer` fails by its literal commit clause only, its 11 tests passing, through 342c0ded3 (A49/A53), 53f6129bb (on the base before the task) and 1f93d59a2 (this task's WP3 commit, a doc edit of `muon-detector.md` committed with core changes): approved reading A69 (author, 2026-12-06: "Approve as a reading") |
 | T8 limits | recorded | The recorded files of p1_gate2, p2_gate2 and p2_gate3 were missing: differences from recorded evidence are reported, not judged (author: "Proceed without"). No `--constraint`: the nodes offer no CPU-model feature, so T8 is recorded as exempt from it. T8 gives no evidence on the g4sim evaluator or digitizer; on WP4 only because ('1.17.1', 'x86_64') is listed and job 8206412 ran the adversarial test with `NODE_PY` (passed). The T8 submissions at 8b4b251d3 (8206911-8206916) were cancelled by the author ("Cancel all stale"), not judged |
 | End-of-package job 8207252 (AMD EPYC 9654, COMPLETED) | JOB RESULT PASS | No failure new at 5bcd52e49. Failing at both the commit and the base (pre-existing): `test_photon_likelihood_time` vertex-edge fit, `test_simcal_phase5_gates` `test_base_tree_cases` (unit and `ams_optional`), `test_bc_fragmentation` committed output, `hep_ml` `test_assets_smoke` DDP gloo smoke. Packaging (rule 11) and shipped links OK; must-run OK; the adversarial test (full) passed with conda `ml` and with `NODE_PY`; `Workers` (5 CPUs, `HEP_SIMCAL_PPF_WORKERS` 1, 4 and 16) passed; built source hash 60a8ab25..., `fp_contract` off |
@@ -11390,7 +11431,7 @@ Commands (from the plugin root):
 | C++ review (rule 8; author: "C++ review, allow you run without my approval") | R2 achieved, supported after fixes | hep-review/1, context `g4sim-digi-cxx-r2` (two fresh-context reviewers, static reading against the Python reference; materials at f39206124): O1 draw order, O2 int64 sites and O4 floating-point identity supported, O3 refusal classes violated by F1 (BTPE log of v <= 0), fixed in 22754e999 (VALIDATION G4SIM-DIGI-BTPE-LOG-DOMAIN); context `g4sim-digi-cxx-r2-fix1` (R2, supported); context `g4sim-digi-cxx-r2-fix2` on the `--uniforms` check bcb56914c (R2, supported). Checkpoints seq=7 digest 9c80a398b0567de16bdf525e169bec317818748df0d2cb5fa0965e897ed92ed1; seq=5 digest 9dea898ffb70e34ee924caf582df70e1c9828fa16fcab6a3bcc0d2012df0d8c2; seq=5 digest e5f5e00765757ccdccc009e2733a68f8aa712bff196ea4aef011dc8917e88ca8 |
 | S1 sign-off | signed | The maintainer signed G4SIM-DIGI-BTPE-K-SQUARED, G4SIM-DIGI-INT64-RANGE and G4SIM-DIGI-SQUARES-LIBM-POW on 2026-12-06 (4b5c80f73); no S1 entry in the ledger is unsigned |
 | G5 (provenance of the new C++) | pending | `adapters/geant4/assets/g4sim_digi/g5_confirmed.txt` is empty (author: "note that G5"). A plan with `evaluator.digitizer` `g4sim_digi` does not build (`evaluator.digitizer_unconfirmed`); `g4sim_digi` runs only through `HEP_G4SIM_DIGI_BIN` in `digi-assess`, the tests and the benchmark, labelled "G5 not confirmed", until the maintainer confirms G5 for source hash 60a8ab25... (an entry like G4SIM-S8-G5 follows then) |
-| Final review (rule 12) | pending | A review by fresh-context reviewers on the frozen commit, run by a lead session the user starts |
+| Final review (rule 12) | done, findings corrected | Six fresh-context reviewers on the frozen commit, hep-review/1, achieved R2 per obligation: bit-identity claims (O3) and shipped text (O4) supported, no finding; the gate, record, ledger and deliverable obligations violated by record findings only (T2's reading, commit order, the benchmark's CPU count, the advisory's scope, one parent record), each corrected or decided by the author (A70); no code change |
 
 **geant4 adapter 0.21.0, run of record** (`docs/adapter-authoring.md`, "Changing an adapter"). Date 2026-12-06;
 commit 5bcd52e49; environment: an AMD EPYC 9654 compute node, conda `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1),
