@@ -518,16 +518,20 @@ class C90Fit(unittest.TestCase):
 R4_GOLDEN = PLUGIN / "tests" / "adapters" / "fixtures" / "cr_propagation" / "r4" / "c90_joint_golden.json"
 
 
+# The golden values are exact on the host that wrote them (VALIDATION CRFLUX-R4) and equal to 1e-12 relative on the
+# Linux and Windows CI runners. On macOS (another libm and BLAS) the closure toys' fits stop at a slightly different
+# point inside the outer stopping rule (profiled EDM <= 1e-5, about 4.5e-3 sigma), so there the floats are compared to
+# 1e-3 absolute plus 1e-6 relative (observed: 5.4e-9 on a pull, 3.2e-11 relative on a chi2_total, 8.8e-29 for a
+# noise-free chi2 of 0.0); a change of the joint form moves these values by far more.
+GOLDEN_REL, GOLDEN_ABS = (1e-6, 1e-3) if sys.platform == "darwin" else (1e-12, 0.0)
+
+
 def _same(a, b, path="$"):
-    """Equal structure and non-float values; floats equal to 1e-6 relative or 1e-9 absolute (exactly equal on the host
-    that wrote the fixture, VALIDATION CRFLUX-R4). The tolerance only absorbs a different BLAS and libm on another host,
-    where the closure toys' fits converge to a slightly different point within the optimizer's tolerance (macOS: 4e-8
-    relative on a pull, 3.2e-11 on a chi2_total, 8.8e-29 for a noise-free chi2 of 0.0); a change of the joint form
-    moves these values by far more."""
+    """Equal structure and non-float values; floats equal within GOLDEN_REL relative or GOLDEN_ABS absolute."""
     if isinstance(a, float) or isinstance(b, float):
         if not (isinstance(a, (int, float)) and isinstance(b, (int, float))):
             return f"{path}: {a!r} vs {b!r}"
-        return None if a == b or abs(a - b) <= max(1e-6 * max(abs(a), abs(b)), 1e-9) else f"{path}: {a!r} vs {b!r}"
+        return None if a == b or abs(a - b) <= max(GOLDEN_REL * max(abs(a), abs(b)), GOLDEN_ABS) else f"{path}: {a!r} vs {b!r}"
     if isinstance(a, dict) and isinstance(b, dict):
         if set(a) != set(b):
             return f"{path}: keys {sorted(set(a) ^ set(b))}"
