@@ -1,5 +1,7 @@
 # Simulator calibration gate record: re-digitization through `g4sim_digi`, conditions in C++, guarded toy inverse CDFs (task g4sim-digi)
 
+Placeholders: `$AMS_SHARED` is the maintainer's folder in the site's shared Ceph work area (also reached as `~/AMS/<user>`).
+
 **State: gates recorded, the final review of rule 12 done (record findings corrected, A70); G5 confirmed by the
 maintainer after 0.76.0 (G4SIM-DIGI-G5).** T1 and T2 pass at the frozen commit
 5bcd52e49 (login host): unchanged from the f744e72b0 base under the A45 reading, the old-id cases as A52 reads them. T8
@@ -30,7 +32,7 @@ Passing checks show software consistency, not physical validity.
 | Field | Value |
 | --- | --- |
 | Task | task card `simcal-tasks/g4sim-digi.md` (a named task under Part A, not a section 17 phase; A67, A68) |
-| Worktree | `/ceph/sharedfs/work/AMS/hsinyichou/simcal-g4sim-digi/wt` (separate worktree; T8 on a detached worktree `.simcal-work/t8-5bcd52e4921da20644de85964ce4aae7742285df` created for the dispatch) |
+| Worktree | `$AMS_SHARED/simcal-g4sim-digi/wt` (separate worktree; T8 on a detached worktree `.simcal-work/t8-5bcd52e4921da20644de85964ce4aae7742285df` created for the dispatch) |
 | Branch | `perf/simcal-g4sim-digi`, from `main` f744e72b0 (release 0.75.0); WP0 records bf8b6cc52; A67 Where applied (the author's approval of the Part B text) ea8fe91bb; pull request #459 |
 | Frozen commit | **5bcd52e49** (5bcd52e4921da20644de85964ce4aae7742285df). Earlier freezes, superseded: 1b56e1739, 8b4b251d3, 21e8cb4db (21e8cb4db: CI fixes, mypy annotations in `core/simcal/design_g4sim.py` and the hybrid test's wrapper script quoting the path and writing UTF-8, found by the hostile-paths CI job; 5bcd52e49: `tools/bench/simcal_speed.py` measures the toy's scipy, fast-1 and fast-4 variants, where it had looked for a hook object the shipped module leaves None). C++ unchanged since 8b4b251d3 |
 | Gate commits | baseline (benchmark script, rule 2) 16599628c, base-output hash f5b9b0b63; WP2 13c818e5a; WP6 sci-fix 26fcf20b0, records 4b9c89153; WP1a C++ 4d5698c55..468194108, Python b210486e2, d8d2f4f5d, fuzz 87134e445, records eb7673c1a; WP1b 65316ae38; WP3 1f93d59a2; WP5 d633c228f, c4c145411, d9245edc0; WP4 f39206124 (materials of the C++ review); review fix 22754e999, records 9028e21c9; test fixes 54c2580f1; WP4 version list ce748a7c3; `--uniforms` bcb56914c, its test edges 1b56e1739; packaging scan test 8540cfd81; geant4 adapter 0.21.0 8b4b251d3; CI fixes 21e8cb4db; benchmark fix and freeze 5bcd52e49. Record-only commits after the 21e8cb4db freeze: 4b5c80f73 (S1 sign-off), e44424ef8 (card log); after 5bcd52e49: facf364e6 (card log), e0c46cf6a (performance record), 5683c02f0 (approval A69) |

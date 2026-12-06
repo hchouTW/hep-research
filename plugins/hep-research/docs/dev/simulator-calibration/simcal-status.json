@@ -1,9 +1,10 @@
 {
  "schema": "simcal-status/1",
+ "placeholders": "`$AMS_SHARED` is the maintainer's folder in the site's shared Ceph work area (also reached as `~/AMS/<user>`); `$AMS_WORK` is the maintainer's folder in the site's Ceph work area; `$HOME` is the maintainer's home folder on the login node.",
  "phases": {
   "phase-0": {
    "state": "merged",
-   "worktree": "/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-0",
+   "worktree": "$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-0",
    "branch": "simcal/phase-0",
    "task_card_sha256": "0fb07dcdb0f3988d114aa1db060fc3d600a583d0529f80eeb229bb063354019e",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/phase-0.md",
@@ -16,7 +17,7 @@
   },
   "phase-1": {
    "state": "merged",
-   "worktree": "/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-1",
+   "worktree": "$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-1",
    "branch": "simcal/phase-1",
    "task_card_sha256": "f05cb219cfe3e7b077a2ec33f948fb941728ef04ca7a8cccf5f7484bae414b75",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/phase-1.md",
@@ -30,7 +31,7 @@
   },
   "phase-2": {
    "state": "merged",
-   "worktree": "/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-2",
+   "worktree": "$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-2",
    "branch": "simcal/phase-2",
    "task_card_sha256": "e1bdba1360e51e1d392b1c39803eac9eef1eb0649963151ff3cc8084077e8447",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/phase-2.md",
@@ -44,7 +45,7 @@
   },
   "phase-3": {
    "state": "merged",
-   "worktree": "/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-3",
+   "worktree": "$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-3",
    "branch": "simcal/phase-3",
    "task_card_sha256": "6671aa5af3b0a49beeca253fcd55fb576e959631009fe149f53778eadbedec62",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/phase-3.md",
@@ -53,7 +54,7 @@
   },
   "phase-4": {
    "state": "merged",
-   "worktree": "/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-4",
+   "worktree": "$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-4",
    "branch": "simcal/phase-4",
    "task_card_sha256": "f9b17983ea31a37060a50f71a92a8430edb60d7463c9de5e854f77c45c407e87",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/phase-4.md",
@@ -62,7 +63,7 @@
   },
   "phase-5": {
    "state": "merged",
-   "worktree": "/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-5",
+   "worktree": "$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-5",
    "branch": "simcal/phase-5",
    "task_card_sha256": "f73fe69fa41dd33ff1fc9ef2d6aa11266d440f2b8f7fa266e0ed3fb4365cc41e",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/phase-5.md",
@@ -91,7 +92,7 @@
  "tasks": {
   "id-migration": {
    "state": "gates-recorded",
-   "worktree": "/dicos_ui_home/hsinyichou/hep-research-simcal-idmig",
+   "worktree": "$HOME/hep-research-simcal-idmig",
    "branch": "simcal/id-migration",
    "task_card_sha256": "910010d45ba20018e3b7b3e922cf0d58e01b03b18b49cb2988bd56835e41aea6",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md",
@@ -102,7 +103,7 @@
   },
   "4b-single-pe": {
    "state": "gates-recorded",
-   "worktree": "/dicos_ui_home/hsinyichou/hep-research-dc/h-simcal-4b",
+   "worktree": "$HOME/hep-research-dc/h-simcal-4b",
    "branch": "detector-content/h-unit/H-SIMCAL-4B",
    "task_card_sha256": "24faac89d30a3c0972f4a16bfa47fac9845b6d551d596bf777e4213a963e9a94",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/4b-single-pe.md",
@@ -111,7 +112,7 @@
   },
   "id-removal": {
    "state": "gates-recorded",
-   "worktree": "/dicos_ui_home/hsinyichou/hep-research-dc/h-remove074",
+   "worktree": "$HOME/hep-research-dc/h-remove074",
    "branch": "detector-content/h-unit/H-REMOVE074",
    "task_card_sha256": "b423a796ed40abb3b1b57e53d5cb5db6e6c1c4210e4d83dda5bdedf90712b428",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-removal-0.74.md",
@@ -120,7 +121,7 @@
   },
   "simcal-edges": {
    "state": "gates-recorded",
-   "worktree": "/dicos_ui_home/hsinyichou/hep-research-dc/h-simcal-edges",
+   "worktree": "$HOME/hep-research-dc/h-simcal-edges",
    "branch": "detector-content/h-unit/H-SIMCAL-EDGES",
    "task_card_sha256": "0ef57eefb95118481b9a66d96e97cd5049e87deeef856cfaf6f9b51de6d4d676",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/simcal-edges.md",
@@ -129,7 +130,7 @@
   },
   "g4sim-digi": {
    "state": "gates-recorded",
-   "worktree": "/ceph/sharedfs/work/AMS/hsinyichou/simcal-g4sim-digi/wt",
+   "worktree": "$AMS_SHARED/simcal-g4sim-digi/wt",
    "branch": "perf/simcal-g4sim-digi",
    "task_card_sha256": "089421c9426b99f6234ec94208b7469b613bb0fc5fded132a15ad732b8ffdf2b",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/g4sim-digi.md",
