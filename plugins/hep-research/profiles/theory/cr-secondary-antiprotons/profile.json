@@ -1,7 +1,7 @@
 {
  "id": "theory:cr-secondary-antiprotons",
  "kind": "theory-domain",
- "version": "0.1.1",
+ "version": "0.2.0",
  "scope": "Narrow cosmic-ray theory domain: the secondary antiproton source term q(T_pbar) = sum_ij 4 pi n_j int phi_i dsigma_ij/dT dT_i for the channels pp, pHe, Hep and HeHe, with the antineutron and hyperon factor (2 + Delta_IS + 2 Delta_Lambda) and alternative cross-section sets as model alternatives, following the conventions of the hep-theory cosmic-ray reference. The shipped cross sections are a TOY x-scaling form with ILLUSTRATIVE values, chosen because the source integral then has a closed form (incomplete beta functions) that benchmarks the profile's numerical integration; an external benchmark (B2) reproduces the pp source term of Table VI of di Mauro et al. 2014 with that paper's own closed-form parametrizations, which are used for the benchmark only. model.family is a source term, not a propagation family.",
  "exclusions": [
   "Fitted nuclear rescaling functions beyond the published sets; published sets other than Winkler 2017 (tables, Setup 1 of Heisig et al. 2020) and Korsmeier, Donato and Di Mauro 2018 Param. II-B (closed form); the di Mauro et al. 2014 pp forms serve the external benchmark only",

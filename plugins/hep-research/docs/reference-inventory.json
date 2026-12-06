@@ -3496,7 +3496,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "1f93d59a2 2026-12-05"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/rich.md",

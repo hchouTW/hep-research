@@ -5,6 +5,21 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+## 0.77.0 (2026-12-06)
+
+Minor release (PRs #461, #462, #463); contracts 3.30.0 (from 3.29.0, bumped in PR #463: the `cr_provider` observables
+and axes and the `solar_modulation_models` tool contract), `CORE_VERSION` 2.2.0 (from 2.1.0, minor: `core/provider`
+gains the period grammar of `periods.py` and the observables and axes of a provider declaration), profiles
+`experiment:ams-02` 2.3.0 (from 2.2.1), `theory:heliospheric-modulation` 0.2.0 and `theory:cr-secondary-antiprotons`
+0.2.0 (from 0.1.1), the `cr-propagation` adapter 0.5.0 and the `batch-schedulers` adapter 0.2.0 (bumped in PR #463),
+other adapters unchanged. **The AMS-02 cosmic-ray flux fits campaign (`crflux` entries below, plan r15)**: solar
+modulation series fits, covariance sets, provider fits with USINE and DRAGON2, the p̄/p and dark-matter tooling, and two
+capability-map rows in v1 (`positron-flux-source-term-fits`, `lepton-charge-sign-transition-fits`, each with the stated
+limits of its VALIDATION section). The profile `theory:cr-positron-phenomenology` 0.1.0 ships but is not registered: it
+declares `core` `>=1.0,<2.0`. **G5 is confirmed for `g4sim_digi`**, which now runs only on Linux x86_64. No sci-fix
+entry or advisory changes. The upload package ships the newest 30 release manifests (0.51.0 to 0.77.0 in this release).
+No committed output is regenerated.
+
 - **`g4sim_digi` runs only on Linux x86_64 (task g4sim-digi)**: a plan with `evaluator.digitizer: g4sim_digi` is refused
   on any other host (`evaluator.digitizer_platform`), and `digi-assess` finds such a host ineligible. On macOS arm64,
   Python's `math.lgamma` is compiled with fused multiply-adds and differs in its last bit from the unfused algorithm that

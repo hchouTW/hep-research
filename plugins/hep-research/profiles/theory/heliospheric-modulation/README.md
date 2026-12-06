@@ -1,6 +1,6 @@
 # Heliospheric modulation profile
 
-Profile `theory:heliospheric-modulation`, version 0.1.1. Solar modulation of galactic cosmic rays in the force-field
+Profile `theory:heliospheric-modulation`, version 0.2.0. Solar modulation of galactic cosmic rays in the force-field
 approximation (Gleeson and Axford 1968). The force field is computed by the hep-measurement script
 `skills/hep-measurement/scripts/solar_modulation_force_field.py`; this profile does not reimplement it. It adds the
 derivation of the force-field solution (SymPy), its validity range and known limits with their sources, and a
@@ -36,7 +36,7 @@ python3 scripts/predict.py --benchmark
 python3 scripts/predict.py --point --kind rigidity --x 2 --mass 0.938272 --charge 1 --phi 0.6 --norm 1e4 --index 2.7
 ```
 
-Or pin it in `hep-research.project.json` (`"theory": [{"profile": "theory:heliospheric-modulation", "version": "0.1.1"}]`).
+Or pin it in `hep-research.project.json` (`"theory": [{"profile": "theory:heliospheric-modulation", "version": "0.2.0"}]`).
 
 ## Tests
 
