@@ -424,7 +424,8 @@ class Equivalence(unittest.TestCase):
         self.assertEqual([tuple(float.fromhex(x) for x in line.split(",")) for line in good.stdout.split()], [stream.group() for _ in range(3)])
         self.assertEqual(run(1, 2, 0, 0, 0, 0).stdout, "")
         base = ["1", "2", "7", "5", "3", "1"]
-        for at, bad in ((0, str(2 ** 32)), (1, "-1"), (2, " 7"), (3, "+5"), (4, str(2 ** 32 + 3)), (5, "1x"), (0, "01"), (3, str(2 ** 64)),
+        self.assertEqual(run(1, 2 ** 32 - 1, 0, 0, 0, 1).returncode, 0)
+        for at, bad in ((0, str(2 ** 32)), (1, str(2 ** 32)), (2, str(2 ** 64)), (5, str(2 ** 63)), (1, "-1"), (2, " 7"), (3, "+5"), (4, str(2 ** 32 + 3)), (5, "1x"), (0, "01"), (3, str(2 ** 64)),
                         (5, "-1"), (2, ""), (4, "3.0")):
             args = list(base)
             args[at] = bad
