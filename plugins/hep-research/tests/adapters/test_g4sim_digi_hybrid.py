@@ -244,14 +244,15 @@ class Hybrid(unittest.TestCase):
 
     def test_a_truncated_or_inconsistent_exchange_takes_the_error_rule(self):
         job, rows = GS.base_job(seed=720), EQ.bin_rows(4, 721)
+        # the damage uses only POSIX sed (no -i, which BSD sed reads differently) and truncate
         damage = {
             "uniforms": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-draws ] && truncate -s -8 "$6"; exit $rc',
             "photons": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-draws ] && truncate -s -1 "$5"; exit $rc',
-            "header": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-draws ] && sed -i "s/\\"bins\\": /\\"bins\\": 1/" "$4"; exit $rc',
+            "header": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-draws ] && sed "s/\\"bins\\": /\\"bins\\": 1/" "$4" > "$4.x" && mv "$4.x" "$4"; exit $rc',
             "no-header": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-draws ] && rm -f "$4"; exit $rc',
             "pe": '[ "$1" = --quantile-channels ] && truncate -s -8 "$5"; exec "$REAL" "$@"',
-            "pe-header": '[ "$1" = --quantile-channels ] && sed -i "s/\\"pairs\\": /\\"pairs\\": 1/" "$4"; exec "$REAL" "$@"',
-            "channels": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-channels ] && sed -i "1d" "$6"; exit $rc',
+            "pe-header": '[ "$1" = --quantile-channels ] && sed "s/\\"pairs\\": /\\"pairs\\": 1/" "$4" > "$4.x" && mv "$4.x" "$4"; exec "$REAL" "$@"',
+            "channels": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-channels ] && sed "1d" "$6" > "$6.x" && mv "$6.x" "$6"; exit $rc',
             "killed": '[ "$1" = --quantile-channels ] && kill -9 $$; exec "$REAL" "$@"'}
         for name, script in damage.items():
             self.assert_code(job, rows, "evaluator.digitizer_divergence", wrapper(self.folder, self.program, f"damaged-{name}", script))

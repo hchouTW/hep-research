@@ -398,6 +398,8 @@ class Equivalence(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn("int64-range", done.stderr)
 
+    @unittest.skipIf((platform.system(), platform.machine()) != ("Linux", "x86_64"), "Python's math.lgamma differs from CPython's unfused algorithm on "
+                     "hosts other than Linux x86_64 (G4SIM-DIGI-PLATFORM)")
     def test_poisson_on_injected_uniforms_matches_python(self):
         chooser = random.Random(560)
         for _ in range(200):
