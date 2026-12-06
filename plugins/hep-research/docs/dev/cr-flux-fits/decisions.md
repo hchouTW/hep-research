@@ -300,3 +300,5 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
   - Rows added: `positron-flux-source-term-fits` (R3) and `lepton-charge-sign-transition-fits` (R4). Both are owned by hep-statistics, are `v1: false` until CP1, and have English and zh-Hant routing cases. R1 and R2 get no rows (PARTIAL).
   - V1-1 is met, except for the `ams_optional` failure (escalation 29), which fails identically on integration.
   - CP1 decides: v1 entry (D12, Q9), and whether F1C-7 reading (A) stands; if it is overruled, V1 reverts to skipped.
+
+- 2026-12-06: escalation 119, maintainer decision (B). P2's no-DM identity check (`no_dm_identity.py`) excludes the release metadata `versions.plugin` from the record digest, and the fixture `p2/no-dm-identity-0.7.0.json` is re-frozen. The translation and rendered-file digests (the physics identity of escalation 74) must stay byte-identical. This is a rule change after a result, decided by the maintainer, and it is listed at CP1. The fix goes on worktree-crflux-rc3 as a fix-up.
