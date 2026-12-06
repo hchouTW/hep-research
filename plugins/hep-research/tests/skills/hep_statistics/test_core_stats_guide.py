@@ -17,11 +17,28 @@ def guide_and_commands() -> str:
     return GUIDE.read_text(encoding="utf-8") + "\n" + COMMANDS.read_text(encoding="utf-8")
 sys.path.insert(0, str(PLUGIN))
 
-SUBCOMMAND_MODULES = ("likelihood_limits", "poisson_diagnostics", "statistical_toys", "template_fit",
-                      "unfolding_diagnostics")
-VALIDATORS = ("validate_covariance", "validate_response")
-HELPERS = ("batch_means", "broken_power_law", "change_point", "decisions", "distributions", "fit_diagnostics",
-           "tail_estimation", "toy_ensemble")  # importable helpers without a CLI, documented under the conventions
+SUBCOMMAND_MODULES = (
+    "likelihood_limits",
+    "poisson_diagnostics",
+    "statistical_toys",
+    "template_fit",
+    "unfolding_diagnostics",
+)
+VALIDATORS = (
+    "validate_covariance",
+    "validate_response",
+)
+# importable helpers without a CLI, documented under the conventions
+HELPERS = (
+    "batch_means",
+    "broken_power_law",
+    "change_point",
+    "decisions",
+    "distributions",
+    "fit_diagnostics",
+    "tail_estimation",
+    "toy_ensemble",
+)
 
 
 def subcommands(module):
@@ -388,6 +405,20 @@ class DependencyMarkers(unittest.TestCase):
                 claimed = {"numpy"} if "NumPy" in marker else set()
                 claimed |= {"scipy"} if "SciPy" in marker else set()
                 self.assertEqual(claimed, need, (path.name, marker))
+
+
+class CommandsContentsNumbering(unittest.TestCase):
+    """The Contents list of core-stats-commands.md is numbered 1 to n without gaps or duplicates. Numbering only:
+    the list does not yet cover every section, and new entries are appended as n + 1, so a merge of two packages
+    that both appended an entry shows up here until the list is renumbered."""
+
+    def test_contents_numbered_consecutively(self):
+        text = COMMANDS.read_text(encoding="utf-8")
+        start = text.index("## Contents")
+        end = text.index("\n## ", start + 1)
+        numbers = [int(m.group(1)) for m in re.finditer(r"^(\d+)\. ", text[start:end], re.M)]
+        self.assertTrue(numbers, "no numbered Contents entries")
+        self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
 
 
 if __name__ == "__main__":
