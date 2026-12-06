@@ -279,8 +279,10 @@ class ArgumentsAndGate(unittest.TestCase):
         self.assertEqual(h.recomputed["binom"], int(guarded("binom", u, (n, 0.25)).sum()))
         self.assertGreater(h.accepted["binom"], 0)
 
-    def test_the_version_list_starts_empty(self):
-        self.assertEqual(toy.PPF_FAST_PAIRS, frozenset())
+    def test_the_version_list_holds_only_the_recorded_pairs(self):
+        """Task g4sim-digi WP4: a pair is listed only after its adversarial run is recorded in simcal-performance.md (full
+        tier, Slurm job 8206412: scipy 1.16.1 and 1.17.1 on x86_64)."""
+        self.assertEqual(toy.PPF_FAST_PAIRS, frozenset({("1.16.1", "x86_64"), ("1.17.1", "x86_64")}))
 
     def test_an_unlisted_pair_takes_the_plain_path(self):
         u = np.random.default_rng(6).random(2000)

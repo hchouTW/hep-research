@@ -55,7 +55,7 @@ def _norm(u):
 #
 # Version gate. The fast path runs only when (scipy.__version__, platform.machine()) is in PPF_FAST_PAIRS, a pair the
 # adversarial test (test_simcal_toy_ppf of the development test suite, source repository only) passed on and whose
-# run is recorded in the development record simcal-performance.md. The list starts empty: until a pair is added, every
+# run is recorded in the development record simcal-performance.md. The list started empty; for any pair not in it, every
 # call is the plain scipy call. The in-process test hook (PPF_TEST_HOOK, a PpfTestHook; never an environment variable
 # or a plan field) force-enables the path whatever the version, injects a wrong candidate and counts the accepted and
 # recomputed elements.
@@ -105,7 +105,8 @@ def _norm(u):
 # process. One pool per process (spawn start method: no reliance on fork), at most len(os.sched_getaffinity(0))
 # workers. The parent decides once per call whether the fast path applies and sends that decision (and the hook's
 # injected shift) with each slice; workers never read the gate or the hook, and return their counts with their slices.
-PPF_FAST_PAIRS: frozenset = frozenset()      # (scipy.__version__, platform.machine()) pairs; the lead adds recorded ones
+# (scipy.__version__, platform.machine()) pairs whose adversarial run (full tier) is recorded in simcal-performance.md
+PPF_FAST_PAIRS: frozenset = frozenset({("1.16.1", "x86_64"), ("1.17.1", "x86_64")})
 PPF_TEST_HOOK = None                         # test-only: a PpfTestHook (in-process module attribute)
 PPF_WORKERS_ENV = "HEP_SIMCAL_PPF_WORKERS"
 PPF_WORKER_MIN = 100_000                     # arrays below this many elements are never split
