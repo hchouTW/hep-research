@@ -17613,7 +17613,9 @@ are not identified: their Jacobian columns are proportional to C_i. Reproduced a
 fit ends at C_i = 0.0 exactly, the 4 x 4 Hessian is singular (Cholesky fails, EDM inf) and the fit stops with
 `stage-1-not-converged`; under SkylakeX (C_i = 1.1e-16) and, on this host, Sandybridge (C_i = -9.0e-17, Delta t_i
 2265 d) the Hessian is positive definite by roundoff only (sigma(t_half_i) 1.2e17 and 1.3e18 d) and the fit converges
-with weights 2.4e-33 and 1.1e-35. Which outcome occurs is a rounding accident, not a property of the data.
+with weights 2.4e-33 and 1.1e-35. Which outcome occurs is a rounding accident, not a property of the data. Correction to the 0.77.0 release check: its
+row "the cause" lists Sandybridge with Haswell and Zen; under Sandybridge only the golden values differ, and the
+undetermined-bin fit converged by roundoff, as above.
 
 **Change** (`modulation_series_fit.py`, per-bin form only): after each low bin's fit, the bin is undetermined when no
 (t_half_i, Delta t_i) anywhere changes its -ln L by more than `EDM_TOL_BASE` (1e-5): moving them changes each
