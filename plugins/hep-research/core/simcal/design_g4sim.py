@@ -576,7 +576,8 @@ def theta_bounds(plan: dict, documents: dict, contract: dict | None, build, thet
     other parameters at `theta`. `build(documents) -> job` builds the job. The field's values at the two ends bound it
     (the mapping is monotone in theta). An end that cannot be written is a reason. Pure."""
     theta = dict(theta or {})
-    bounds, reasons = {}, []
+    bounds: dict = {}
+    reasons: list[str] = []
     if not contract:
         return bounds, reasons
     base = _leaves(build(apply_theta(documents, plan, theta)))
@@ -598,7 +599,7 @@ def theta_bounds(plan: dict, documents: dict, contract: dict | None, build, thet
             low, high, nominal = ends[0].get(field), ends[1].get(field), base.get(field)
             if low == nominal and high == nominal and type(low) is type(nominal) is type(high):
                 continue
-            if all(type(x) in (int, float) for x in (low, high)) and high < low:
+            if low is not None and high is not None and all(type(x) in (int, float) for x in (low, high)) and high < low:
                 low, high = high, low
             bounds[field] = (low, high)
     return bounds, reasons
@@ -693,7 +694,7 @@ def plan_eligibility(plan: dict, documents: dict, contract: dict | None, jobs=()
 def digi_projection(ms_per_event: dict, events: int, evaluations: int) -> dict:
     """The projected digitization cost in core-minutes, ms/event x events per evaluate x evaluations, per
     implementation ({implementation: measured ms/event, or None when not measured}), and the saving when both are."""
-    out = {"events_per_evaluate": int(events), "evaluations": int(evaluations)}
+    out: dict[str, float | int | None] = {"events_per_evaluate": int(events), "evaluations": int(evaluations)}
     for impl, ms in ms_per_event.items():
         out[f"{impl}_core_minutes"] = None if ms is None else ms * events * evaluations / 60000.0
     py, cc = out.get("python_core_minutes"), out.get("g4sim_digi_core_minutes")

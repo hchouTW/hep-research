@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import shlex
 import stat
 import sys
 import tempfile
@@ -52,7 +53,7 @@ def hybrid(program, job: dict, rows: list):
 def wrapper(folder: Path, program: Path, name: str, script: str) -> Path:
     """A shell script standing in for g4sim_digi: `script` runs around the real binary ($REAL), e.g. to damage a file."""
     path = folder / name
-    path.write_text(f'#!/bin/sh\nREAL="{program}"\n{script}\n', encoding="ascii")
+    path.write_text(f'#!/bin/sh\nREAL={shlex.quote(str(program))}\n{script}\n', encoding="utf-8")  # hostile paths: any characters
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
     return path
 
