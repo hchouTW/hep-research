@@ -35,7 +35,7 @@ class Site:
 
     def __init__(self):
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp_dir.name)
+        self.root = Path(self.temp_dir.name).resolve()   # log_dir resolves; a TMPDIR behind a symlink must compare equal
         self.src = self.root / "usine"
         (self.src / "bin").mkdir(parents=True)
         (self.src / ".git").mkdir()

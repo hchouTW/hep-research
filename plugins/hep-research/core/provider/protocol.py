@@ -231,8 +231,9 @@ def _semantics_problems(declaration: dict) -> list[str]:
             if ("components" in wants) != bool(declaration.get("decomposable")):
                 problems.append("wants: components is listed exactly when the provider is decomposable")
     semantics = declaration.get("observable_semantics")
-    observables = declaration.get("observables") if isinstance(declaration.get("observables"), list) else []
-    axes = declaration.get("axes") if isinstance(declaration.get("axes"), list) else []
+    declared_observables, declared_axes = declaration.get("observables"), declaration.get("axes")
+    observables: list = declared_observables if isinstance(declared_observables, list) else []
+    axes: list = declared_axes if isinstance(declared_axes, list) else []
     if "observable_semantics" in declaration and not isinstance(semantics, dict):
         return problems + ["observable_semantics: observable id -> {quantity, species, axis, level, bin_semantics}"]
     for obs_id, entry in (semantics or {}).items():
@@ -768,7 +769,7 @@ def check_semantics(result: dict, request: dict, declaration: dict) -> list[str]
         entry = observable_semantics(declaration, obs_id)
         if entry.get("quantity") != "fraction" or not isinstance(entry.get("species"), list):
             continue
-        integrals = []
+        integrals: list = []
         for sp in entry["species"]:
             match = [oid for oid, (o2, _) in by_id.items() if oid != obs_id
                      and observable_semantics(declaration, oid).get("quantity") == "flux"

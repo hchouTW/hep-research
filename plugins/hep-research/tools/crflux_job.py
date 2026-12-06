@@ -99,6 +99,7 @@ import json
 import math
 import os
 import platform
+import shlex
 import re
 import shutil
 import socket
@@ -504,7 +505,7 @@ def root_config_shim(real: str) -> str:
     """root-config wrapper that prints the version as X.YY/ZZ, the only form USINE's FindROOT.cmake parses (r3 record,
     host adaptation 2); every other option goes to the real root-config."""
     return ("#!/bin/bash\n"
-            f"real={real}\n"
+            f"real={shlex.quote(real)}\n"
             'if [ "$#" -eq 1 ] && [ "$1" = "--version" ]; then\n'
             '  v=$("$real" --version) || exit $?\n'
             '  IFS=. read -r a b c <<< "$v"\n'

@@ -81,7 +81,7 @@ STICKY = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-s
 QUANTITY_AFTER_INTEGRATION = {"differential-cross-section": "cross-section", "differential-flux": "flux"}
 EDGE_TOL = 1e-12
 # contracts 3.30.0: the axis of a side, from observable.axis or from a known (variable name, unit) pair
-AXIS_OF_VARIABLE = {("rigidity", "GV"): "rigidity", ("kinetic_energy_per_nucleon", "GeV/n"): "ekn",
+AXIS_OF_VARIABLE: dict[tuple, str] = {("rigidity", "GV"): "rigidity", ("kinetic_energy_per_nucleon", "GeV/n"): "ekn",
                     ("energy", "GeV"): "energy"}
 # Fields a transformation must declare before it can be applied (see the kinds in the module docstring).
 AXIS_KINDS = {"fiducial-restriction", "rebin", "variable-change", "forward-fold"}
