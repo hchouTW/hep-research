@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **`g4sim_digi` runs only on Linux x86_64 (task g4sim-digi)**: a plan with `evaluator.digitizer: g4sim_digi` is refused
+  on any other host (`evaluator.digitizer_platform`), and `digi-assess` finds such a host ineligible. On macOS arm64,
+  Python's `math.lgamma` is compiled with fused multiply-adds and differs in its last bit from the unfused algorithm that
+  `g4sim_digi` follows, so a large-mean Poisson draw can differ from Python; the host self-check does not catch it.
+  The C++ is unchanged (G5's source hash stands). 0.76.0 is not affected: it refuses unconfirmed `g4sim_digi` on every
+  host. Evidence: VALIDATION G4SIM-DIGI-PLATFORM.
 - **G5 confirmed for `g4sim_digi` (task g4sim-digi)**: the maintainer confirmed G5 for the source hash of 0.76.0's
   `g4sim_digi` (`60a8ab25…`); `g4sim_digi/g5_confirmed.txt` holds it, so a plan may now choose `evaluator.digitizer:
   g4sim_digi` (still through `HEP_G4SIM_DIGI_BIN`, after the host self-check) and `digi-assess` no longer stops at G5

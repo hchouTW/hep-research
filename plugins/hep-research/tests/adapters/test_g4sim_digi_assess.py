@@ -97,6 +97,21 @@ class Static(Isolated):
         self.assertNotIn("g4sim_digi/g5_confirmed.txt", listed)
         self.assertFalse(any("g5_confirmed" in f for f in E.HOST_KEY_FILES))
 
+    def test_build_refuses_g4sim_digi_on_an_unvalidated_host(self):
+        # G4SIM-DIGI-PLATFORM: only Linux x86_64 is validated; the check comes before the binary, G5 and the batch
+        for host in (("Darwin", "arm64"), ("Linux", "aarch64"), ("Windows", "AMD64")):
+            with mock.patch.object(E, "host_platform", return_value=host):
+                self.assertIn(f"host {host[0]} {host[1]}", E.platform_reason())
+                with self.assertRaises(DG.CheckError) as cm:
+                    E.build(g4sim_plan("g4sim_digi")["evaluator"], g4sim_plan("g4sim_digi"))
+                self.assertEqual(cm.exception.code, "evaluator.digitizer_platform", host)
+                self.assertIn("set evaluator.digitizer to python", str(cm.exception))
+                plan = g4sim_plan("python")
+                self.assertIsInstance(E.build(plan["evaluator"], plan), E.G4simEvaluator)
+        with mock.patch.object(E, "host_platform", return_value=("Linux", "x86_64")):
+            self.assertIsNone(E.platform_reason())
+        self.assertEqual(E.platform_reason() is None, E.host_platform() == ("Linux", "x86_64"))   # this host
+
     def test_the_source_hash_is_the_test_support_definition(self):
         self.assertEqual(E.source_sha256(), GS.source_sha256())
         self.assertEqual(E.DIGITIZERS, DG.DIGITIZERS)
@@ -158,6 +173,7 @@ class Static(Isolated):
 
 
 @unittest.skipIf(GS.COMPILER is None, "no C++ compiler: g4sim_digi is not built")
+@unittest.skipIf(E.platform_reason() is not None, "g4sim_digi is validated only on Linux x86_64 (G4SIM-DIGI-PLATFORM)")
 class WithBinary(Isolated):
     @classmethod
     def setUpClass(cls):
@@ -356,6 +372,14 @@ class WithBinary(Isolated):
         self.assertEqual((code, out["status"], out["recommendation"], out["first_failed"]), (0, "ok", "python", "binary"))
         self.assertGreater(out["projection"]["python_core_minutes"], 0)
         self.assertIn("at most the projected Python", out["reasons"][0]["reason"])
+
+    def test_an_unvalidated_host_is_ineligible(self):
+        E.G5_CONFIRMED_SOURCE_SHA256 = self.hash
+        with mock.patch.object(E, "host_platform", return_value=("Darwin", "arm64")):
+            code, out, _ = self.assess(self.with_jobs(g4sim_plan()), extra=("--threshold-core-min", "0"))
+        self.assertEqual((code, out["recommendation"], out["first_failed"]), (0, "python", "eligible"))
+        self.assertIn("validated bit-identical to Python only on Linux x86_64", " ".join(out["eligibility"]["reasons"]))
+        self.assertEqual(out["self_check"], {"passed": False, "reason": "not run: the plan is not eligible"})
 
     def test_recommends_python_for_an_ineligible_plan(self):
         plan = g4sim_plan()

@@ -161,6 +161,17 @@ task notes. Checkpoint seq=15 digest=`f6dd78fd6cbcf5587a9c4fcfbd4a99b8de43f6ed38
 No fix touches code, a file a phase gate hashes or the C++: T1, T2, T8 and the end-of-package job are not rerun; the
 ledger and advisory tests (73) pass on the corrected records.
 
+## Follow-up: Linux x86_64 only (2026-12-06, PR #462)
+
+The nightly macOS run at c13704dd1 found `g4sim_digi` differing from macOS Python in a large-mean PTRS draw: CPython
+there computes `math.lgamma` with fused multiply-adds (diagnosis run 47659112457; notes `run/macos-diag/` of the task
+notes). Fix 448852dca (no C++ change): `build()` refuses `g4sim_digi` off Linux x86_64
+(`evaluator.digitizer_platform`); `digi-assess` finds such a host ineligible; test portability fixes. Gates at
+448852dca, all as at 5bcd52e49: T1 (A45), T2 (A70), T8 8211755-8211760 (A59/A61, A69; the same `generic_layer`
+commit list, 11/11 tests), end-of-package job 8211750 against main (no new failure); macOS `platforms` on the branch
+passed. VALIDATION G4SIM-DIGI-PLATFORM. A separate task, approved by the author on 2026-12-06, migrates the phase-3
+Geant4 products so that the 10 `zdc_fit_g4` tasks pass again.
+
 ## Open items
 
 - The S1 entries' pre-sign-off gap sentences and the INT64-RANGE scope wording (Review, O5): the maintainer's word.

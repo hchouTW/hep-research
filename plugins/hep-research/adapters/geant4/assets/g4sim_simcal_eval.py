@@ -640,6 +640,26 @@ def _g5_confirmed() -> str:
 # The source hash the maintainer confirmed G5 for, read from g5_confirmed.txt (empty until G5 is recorded). The one
 # test hook: tests set this module attribute after importing the module; no variable, plan field or flag reaches it.
 G5_CONFIRMED_SOURCE_SHA256 = _g5_confirmed()
+# The hosts on which g4sim_digi is validated bit-identical to Python: Linux x86_64. CPython's math.lgamma is its own
+# algorithm, which g4sim_digi follows; where CPython is compiled with fused multiply-adds (measured: Python 3.13 on
+# macOS arm64, Apple clang) math.lgamma differs from that algorithm in its last bit, and PTRS can accept another count
+# (VALIDATION G4SIM-DIGI-PLATFORM). Other hosts are not validated: build() refuses g4sim_digi there and digi-assess
+# finds it ineligible.
+VALIDATED_PLATFORMS = (("Linux", "x86_64"),)
+
+
+def host_platform() -> tuple:
+    return platform.system(), platform.machine()
+
+
+def platform_reason() -> str | None:
+    """None on a validated host; otherwise why g4sim_digi cannot run here."""
+    system, machine = host_platform()
+    if (system, machine) in VALIDATED_PLATFORMS:
+        return None
+    return (f"host {system} {machine}: g4sim_digi is validated bit-identical to Python only on Linux x86_64 (on other "
+            "hosts Python's math.lgamma may be compiled with fused multiply-adds and differ from the algorithm "
+            "g4sim_digi follows)")
 CPP_COUPLINGS = ("g4sim", "quantile")   # couplings g4sim_digi runs (quantile through the WP1b hybrid)
 SLICE_EVENTS = 2000               # the plan part of the self-check and the digi-assess measurement: the first events
 SELF_CHECK_SCHEMA = "g4sim-digi-self-check/1"
@@ -1610,13 +1630,16 @@ def _load_state(path) -> dict:
 def build(spec: dict, plan: dict) -> G4simEvaluator:
     """The builder registered with core/simcal/evaluator.py under the plan's evaluator kind `g4sim`. evaluator.digitizer
     is checked before anything else (evaluator.digitizer_unknown). A plan with digitizer g4sim_digi requires (WP5
-    item 4), in this order: the binary named by HEP_G4SIM_DIGI_BIN (evaluator.digitizer_binary); G5 confirmed for its
+    item 4), in this order: a validated host, Linux x86_64 (evaluator.digitizer_platform); the binary named by HEP_G4SIM_DIGI_BIN (evaluator.digitizer_binary); G5 confirmed for its
     source hash, G5_CONFIRMED_SOURCE_SHA256 (evaluator.digitizer_unconfirmed); the nominal batch (evaluator.batch); and
     a passing self-check, the build identity, the host grid (cached per host) and the nominal batch's slice at the
     nominal theta (evaluator.digitizer_self_check). It never falls back to python."""
     check_digitizer(spec)
     if spec.get("digitizer") != "g4sim_digi":
         return G4simEvaluator(spec, plan)
+    unsupported = platform_reason()
+    if unsupported:
+        raise DG.CheckError("evaluator.digitizer_platform", f"{unsupported} (set evaluator.digitizer to python)")
     binary = digitizer_binary()
     found = binary_identity(binary).get("source_sha256")
     if not G5_CONFIRMED_SOURCE_SHA256 or found != G5_CONFIRMED_SOURCE_SHA256:
@@ -1722,6 +1745,9 @@ def digi_assess(plan: dict, base: Path, contract: dict, batch: str, evaluations:
         whole, documents, contract, [("the evaluator's job", job, lambda d: py._job(d, rows, tab, part, values))]))
     if py.coupling not in CPP_COUPLINGS:
         eligible.append(f"coupling {py.coupling}: g4sim_digi runs the couplings {list(CPP_COUPLINGS)} in this build")
+    unsupported = platform_reason()
+    if unsupported:
+        eligible.append(unsupported)
     # 2-3. the C++ measurement on the same slice, the self-check (its plan part is that slice)
     path = os.environ.get(DIGI_BIN_ENV)
     try:
