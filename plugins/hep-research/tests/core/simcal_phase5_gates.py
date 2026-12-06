@@ -282,8 +282,11 @@ UNIT_LISTS = {"p0_named": ("phase 0 card item 2: the named cases of section 15.3
 CAMPAIGNS = "/ceph/work/AMS/hsinyichou/hep-research-simcal-private/campaigns/"
 PRIVATE = "/ceph/work/AMS/hsinyichou/hep-research-simcal-private/"
 NODE_PY = "/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313/bin/python3.13"
-G4_PRODUCTS = "/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3"
-G4_TELL_SHA256_PREFIX = "cefc811d"         # the p3-g4 tell.json of the phase-3 gate record
+# A71 (2026-12-06): the phase-3 products with their 71 state files regenerated under the current schema id by the
+# phase-3 tool (cards byte-identical, told runs and product hashes identical); the 0.69.0-id originals (tell.json
+# cefc811d...) stay, unchanged, as the phase-3 gate record's evidence.
+G4_PRODUCTS = "/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3-v2"
+G4_TELL_SHA256_PREFIX = "40aae312"         # tell.json of simcal-p3-v2 (A71); the phase-3 gate record's was cefc811d
 RECORDED = {"p0_appendix_c": CAMPAIGNS + "phase0-appendix-c-2/gate-summary.json",
             "p1_gate2": PRIVATE + "hep-research-simcal-phase-1/.simcal-work/gates/agreement-2.json",
             "p2_gate1": CAMPAIGNS + "p2-gate1-toy/gate1-toy-merged.json",

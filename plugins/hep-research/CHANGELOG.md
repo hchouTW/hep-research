@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **Phase-3 Geant4 products with the current state ids (development records, A71)**: T8's phase-3 part E reads a copy of
+  the phase-3 Geant4 products whose 71 state files the phase-3 tool regenerated under the current schema id (the
+  Geant4 output and every told record unchanged), so its 10 `zdc_fit_g4` tasks pass again instead of being refused
+  with `simcal.legacy_schema_id_removed` (A59, A61). No shipped code changes. Evidence: VALIDATION SIMCAL-P3-PRODUCTS.
 - **`g4sim_digi` runs only on Linux x86_64 (task g4sim-digi)**: a plan with `evaluator.digitizer: g4sim_digi` is refused
   on any other host (`evaluator.digitizer_platform`), and `digi-assess` finds such a host ineligible. On macOS arm64,
   Python's `math.lgamma` is compiled with fused multiply-adds and differs in its last bit from the unfused algorithm that

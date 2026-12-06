@@ -172,6 +172,13 @@ commit list, 11/11 tests), end-of-package job 8211750 against main (no new failu
 passed. VALIDATION G4SIM-DIGI-PLATFORM. A separate task, approved by the author on 2026-12-06, migrates the phase-3
 Geant4 products so that the 10 `zdc_fit_g4` tasks pass again.
 
+## Follow-up: phase-3 Geant4 products migrated (2026-12-06, A71)
+
+The 10 `zdc_fit_g4` T8 tasks read a copy of the phase-3 products whose 71 state files the phase-3 tool regenerated under
+the current schema id (Slurm 8212774, 8212781; tell.json `40aae312`, equal to the recorded `cefc811d` except
+provenance). T8 at 0a2fbe38b (8212823-8212828): phase-3 part E passes; phase 4 as A69. T1 (A45), T2 (A70), end-of-package
+job 8212829: as before. VALIDATION SIMCAL-P3-PRODUCTS. The A59/A61 readings no longer apply from this commit on.
+
 ## Open items
 
 - The S1 entries' pre-sign-off gap sentences and the INT64-RANGE scope wording (Review, O5): the maintainer's word.
