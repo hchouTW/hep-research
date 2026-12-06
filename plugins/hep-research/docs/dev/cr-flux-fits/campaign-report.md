@@ -691,6 +691,8 @@ No WP exceeded its cap as last set by the maintainer. The two `budget` escalatio
 - **VALIDATION.md size:** 2,005,767 bytes after the merge (limit 2 MiB = 2,097,152; 91,385 bytes left). No content cut.
 - **WF judgments at rc3:** see section 3.1.
 
+**CP1 (2026-12-06), at c2c9ef02c** (after the escalation-29 fix 16b33653a, R3 and R4 in v1 a620b62b7, the records fixes and the contracts 3.30.0 merge): `run_all_checks.py` (full) at c2c9ef02c: **34 pass, 0 fail**; unittest 12,356 run, 0 failures, 0 errors, 593 skipped, 753 modules, none failed to finish. `check_relocation.py` at c2c9ef02c: **33 pass, 0 fail, 1 skip** (`codex-plugin-load`, as in rc2); relocated unittest 12,356 run, 0 failures (path with spaces, outside the repository). Records: `$CRFLUX_OUT/rc3/cp1-final/`. Escalation 29 no longer fails; WF-10 is met without exception.
+
 **rc2 (kept from the rc2 report; at a9fda48a3).** The §0.11 checks ran in `$CRFLUX_OUT/rc2/` at the commit in `rc2/commit.txt`, a9fda48a3 (status RC notes; orchestrator). Later integration commits touch only status.json. `origin/main` cd4827533 was already merged at c60532864, so no new merge is needed (orchestrator).
 - `git fetch origin main`: `origin/main` is still cd4827533, already an ancestor of integration; nothing to merge.
 - `python3 tools/check_naming.py`: **pass** (`$CRFLUX_OUT/rc2/check_naming.log`).
