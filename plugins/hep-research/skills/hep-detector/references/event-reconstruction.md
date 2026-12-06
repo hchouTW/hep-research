@@ -32,7 +32,7 @@ Reconstruction proceeds roughly as: raw readout -> calibrated digits -> hits ->
 clusters, track or image candidates -> fitted objects (tracks, showers, vertices, shower
 axes) -> identified particles -> event-level quantities. At a collider the composite stage
 adds jets and missing transverse momentum; a LArTPC goes from signal processing to pattern
-recognition to calorimetry and PID (PDG RPP 2025 sec. 35.7.6, p. 61); an imaging Cherenkov
+recognition to calorimetry and PID (PDG RPP 2026 sec. 35.7.6, pp. 60-61); an imaging Cherenkov
 telescope parametrizes images by ellipses and intersects their axes (sec. 36.2.2, p. 8;
 [imaging atmospheric cherenkov](imaging-atmospheric-cherenkov.md)).
 
@@ -165,7 +165,7 @@ suppresses out-of-time contributions - cosmic-ray tracks and, at a collider, pil
 adjacent bunch crossings and cavern background. Timing association is an efficiency-versus-
 purity trade like any other, with the added subtlety that a timing window is only as
 good as the time calibration, the start-time source (an accelerator clock, the scintillation
-light of the interaction in a LArTPC, PDG RPP 2025 sec. 35.7.4, pp. 59-60, or the instrument's
+light of the interaction in a LArTPC, PDG RPP 2026 sec. 35.7.4, pp. 59-60, or the instrument's
 own timing layers) and the assumed time of flight to the measurement point - which depends on
 the assumed velocity, and therefore on the species hypothesis, and on the assumed direction.
 In a space instrument albedo (upward-going) particles are separated by the sign of the
@@ -186,7 +186,7 @@ association, and an event-by-event estimate of the pileup energy density used to
 correct object energies. Elsewhere: in slow cryogenic and germanium detectors two pulses
 merge within the resolving time and are rejected by pulse-shape tests
 ([noble liquid neutrino and rare event detectors](noble-liquid-neutrino-and-rare-event-detectors.md#pileup-and-position-in-cryogenic-and-germanium-detectors);
-low-temperature calorimeters keep a low rate per device, PDG RPP 2025 sec. 36.5.3, p. 46); in a
+low-temperature calorimeters keep a low rate per device, PDG RPP 2026 sec. 36.5.3, p. 46); in a
 surface LArTPC cosmic tracks share the drift window
 ([single-phase LArTPCs](noble-liquid-neutrino-and-rare-event-detectors.md#imaging-reconstruction-in-single-phase-lartpcs));
 in surface arrays random muons enter station traces
@@ -276,8 +276,9 @@ its routing table and representative cases, is in [reconstruction method contrac
 - [Muon systems](muon-systems.md): muon chambers and the muon reconstruction chain, muon types, chamber alignment and momentum scale, energy loss in iron and other absorbers, and charge-sign quality
 - [Non-collider muon detection](non-collider-muon-detection.md): muon vetoes and veto-efficiency measurement, cosmogenic tagging, muon counting in air-shower arrays, and muons and albedo in orbit
 - [References: muon systems](detector-principles-bibliography-muon-systems.md): annotated sources of the muon systems and non-collider muon detection pages
-- [Transition radiation detectors](transition-radiation-detectors.md): TR emission and radiators, X-ray absorption, signal time profile, clusters and tracklets, identification estimators, response calibration, and reporting rejection versus gamma; hadron separation, the Lorentz factor of nuclei and silicon TR detection
-- [References: transition radiation detectors](detector-principles-bibliography-transition-radiation.md): annotated sources of the transition radiation detectors page
+- [Transition radiation detectors](transition-radiation-detectors.md): signal time profile, clusters and tracklets, identification estimators, response calibration, and reporting rejection versus gamma
+- [Transition radiation physics and detector design](transition-radiation-physics-and-design.md): TR emission and radiators, X-ray absorption and architectures; hadron separation, the Lorentz factor of nuclei and silicon TR detection
+- [References: transition radiation detectors](detector-principles-bibliography-transition-radiation.md): annotated sources of the transition radiation detectors pages
 - [Cherenkov ring reconstruction](cherenkov-ring-reconstruction.md): per-photon likelihood under mass or velocity hypotheses, proximity-focused, mirror-focused and multi-radiator RICH, ring finding, track association, global event likelihood and background
 - [DIRC and time-of-propagation reconstruction](dirc-and-time-of-propagation-reconstruction.md): total-internal-reflection imaging in (pixel, time), photon-path peaks, analytic time PDFs, track-free background, start time as a parameter
 - [Track-fit extensions and material mapping](track-fit-extensions-and-material-mapping.md): Gaussian-sum and annealing filters, broken lines, propagation in non-uniform fields (including permanent magnets), material maps for the fit, and track resolution measured in data

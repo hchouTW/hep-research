@@ -16,12 +16,12 @@ sys.path.insert(0, str(PLUGIN))
 from contracts import geometry  # noqa: E402
 
 LABEL = "an approximate reconstruction from the cited claims, not the experiment's geometry"
-GATE = PLUGIN / "adapters/geant4/tests/g4proto/s6_gates/cases_gate.py"
-S7_GATE = PLUGIN / "adapters/geant4/tests/g4proto/s7_gates/cases_gate.py"
+GATE = PLUGIN / "adapters/geant4/assets/g4sim_cases_gate_s6.py"
+S7_GATE = PLUGIN / "adapters/geant4/assets/g4sim_cases_gate_s7.py"
 
 
 def gate(path: Path = GATE):
-    spec = importlib.util.spec_from_file_location(path.parent.name + "_cases_gate", path)
+    spec = importlib.util.spec_from_file_location(path.stem, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

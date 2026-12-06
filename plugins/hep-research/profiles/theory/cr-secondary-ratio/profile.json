@@ -1,7 +1,7 @@
 {
  "id": "theory:cr-secondary-ratio",
  "kind": "theory-domain",
- "version": "0.1.0",
+ "version": "0.1.1",
  "scope": "First narrow cosmic-ray propagation domain: the stable secondary-to-primary ratio B/C (from C and O) in a weighted-slab (leaky-box) model and in a 1D diffusion-halo model with a thin disc (pure diffusion, plus closed forms with constant convection and with radioactive decay of 10Be including the 10Be->10B gain), with the closed forms derived and checked in SymPy, their equivalence lambda_esc = n_H m_H h v L / D (so in pure diffusion the ratio constrains only D0/L), a benchmark against the profile's own numerical solutions (slab ODEs averaged over the path-length distribution; finite-thickness disc solved exactly and by finite volumes), a theory-spec with degenerate_directions [D0/L], and a prediction callable at any parameter point for grids. Cross-section sets are inputs and model alternatives; the shipped sets and transport values are ILLUSTRATIVE.",
  "exclusions": [
   "Reacceleration (no closed form), energy losses and the adiabatic term of the wind, a convective gradient, decay inside the disc, electron-capture nuclei and clocks other than 10Be (fully stripped 7Be is treated as stable)",
@@ -11,7 +11,7 @@
   "Claims that the illustrative parameter values describe the Galaxy"
  ],
  "compatible": {
-  "core": ">=1.0,<2.0",
+  "core": ">=1.0,<3.0",
   "contracts": ">=2.6,<4.0"
  },
  "related_skills": [
@@ -92,6 +92,7 @@
  ],
  "provider": {
   "id": "cr-secondary-ratio-closed-form",
+  "version": "0.1.0",
   "entrypoint": "scripts/provider.py",
   "protocol": "cr-provider/1",
   "description": "closed-form B/C of the 1D thin-disc diffusion model (ILLUSTRATIVE inputs) as the ratio of the bin-integrated fluxes of B and C (r3 P2; the model's own carbon flux for an R^-2.3 source per E_k/n, harmonized-v1, crsr:primary_spectrum), with one component per production channel",

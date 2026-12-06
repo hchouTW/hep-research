@@ -6,7 +6,9 @@ dm_sigmav_cm3_s), in USINE's 2D model only, refused in 1D; (2) declared per-set 
 either translates, renders and records bit-identically to provider 0.7.0 (reference digests written from the 0.7.0
 tree, tests/adapters/fixtures/cr_propagation/p2/no-dm-identity-0.7.0.json). Offline: no USINE run. The rendering
 digests of transports with source abundances need USINE's inputs folder (HEP_USINE_DATA); without it only their
-translation digests are compared, and the test says so in its subTest names."""
+translation digests are compared, and the test says so in its subTest names.
+The record digest leaves out versions.plugin (release metadata); its references were re-frozen at the RC3 merge,
+translation and file digests unchanged (escalation 119, maintainer decision B)."""
 import copy
 import hashlib
 import json

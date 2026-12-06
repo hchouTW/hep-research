@@ -2,7 +2,7 @@
   "format": "hep-research-scifix-advisory/2",
   "id": "SFA-2026-047",
   "published": "2026-11-17T14:38:52Z",
-  "modified": "2026-11-17T14:38:52Z",
+  "modified": "2026-11-29T12:00:00Z",
   "severity": "S1",
   "ledger": [
     "CHARGECONF-CONTROL-MC-SIGN"
@@ -19,6 +19,9 @@
           "events": [
             {
               "introduced": "0.14.0"
+            },
+            {
+              "fixed": "0.71.0"
             }
           ]
         }

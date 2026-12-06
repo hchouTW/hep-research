@@ -19,17 +19,18 @@ design guidelines (P1), move only the web, sprint, feature-flag and accessibilit
   were removed. The four files went from 4,573 to about 1,030 lines; file names and the anchors other skills link
   to are unchanged.
 - **P2, in part (2026-10-13, CMP-26).** `product-framing.md` moved (with `git mv`) to
-  [dev/engineering/product-framing.md](dev/engineering/product-framing.md); the playbook's New Endpoint, UI Feature,
+  [engineering/product-framing.md](engineering/product-framing.md); the playbook's New Endpoint, UI Feature,
   Database Migration and Incident Response sections, the Sprint planning and Feature flags sections of
   `design-and-estimation.md` and the Accessibility section of `risk-and-quality.md` moved to
-  [dev/engineering/web-and-delivery-practices.md](dev/engineering/web-and-delivery-practices.md). Each old place keeps
+  [engineering/web-and-delivery-practices.md](engineering/web-and-delivery-practices.md). Each old place keeps
   a one-line pointer; the skill's links point to the new paths. Kept in the skill: `agile-development-guide.md`
   (cited by hep-ml), `prompt-engineering-and-token-optimization.md` and `loop-engineering.md` (required by
   the bundle check and the task guide), and the task-authoring scripts. Since the restructuring plan step 0
   (2026-10-19) the example-authoring tools (`generate_skill_example.py`, `validate_skill_example.py`,
   `check_example_diversity.py`) and the bundle check `validate_skill_bundle.py` are maintenance tools in `tools/`,
-  `example-authoring.md` is [dev/example-authoring.md](dev/example-authoring.md), and the task section contract
-  (`check_template_sections()`) lives in `lint_task.py`.
+  `example-authoring.md` is [example-authoring.md](example-authoring.md), and the task section contract
+  (`check_template_sections()`) lives in `lint_task.py`. These three files moved again, from `docs/dev/` to `docs/`,
+  on 2026-12-05, when `docs/dev/` left the upload package.
 
 ## What the inventory shows
 

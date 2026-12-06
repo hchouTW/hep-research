@@ -1,7 +1,7 @@
 {
  "id": "experiment:ams-02",
  "kind": "experiment",
- "version": "2.2.0",
+ "version": "2.2.1",
  "scope": "Alpha Magnetic Spectrometer (AMS-02) on the ISS: subsystems and observables, charged cosmic-ray fluxes and ratios, leptons, antimatter searches, isotopes, time-dependent analyses, and the public-evidence ledger (80 sources, 252 claims; last full verification 2026-09-20, some rows 2026-10-02, 2026-10-05 and 2026-11-22), and dataset records with values transcribed from the official AMS data tables (2026-11-22; claims C213-C243). Public-domain reasoning only: no AMS internal data, software or production listings. Access-controlled AMS-02 software and data knowledge is not part of this profile; it is supplied by the separate, access-restricted companion plugin ams02-research as profile experiment:ams-02-private, which depends on this one.",
  "exclusions": [
   "AMS Collaboration internal data, notes, calibration constants, conditions databases, pass names, trigger bits, good-run rules and cuts, never invented or completed from memory, and not accepted from the user unless the project's agent_policy allows that content on this host and destination (no configuration is qualified for it yet)",
@@ -11,7 +11,7 @@
   "Other experiments' methods presented as AMS practice"
  ],
  "compatible": {
-  "core": ">=1.0,<2.0",
+  "core": ">=1.0,<3.0",
   "contracts": ">=2.0,<4.0"
  },
  "related_skills": [

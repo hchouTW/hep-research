@@ -1,6 +1,6 @@
 # DIS parton-model profile
 
-Profile `theory:dis-parton-model`, version 0.1.0. It holds LO quark-parton-model F_2 for photon exchange (PDG
+Profile `theory:dis-parton-model`, version 0.1.1. It holds LO quark-parton-model F_2 for photon exchange (PDG
 Eq. 18.18) and the O(alpha_s) longitudinal structure function F_L. F_L is built from the LO coefficient functions of
 Moch, Vermaseren and Vogt (Eqs. 1-3) and rewritten in SymPy into the Altarelli-Martinelli form
 F_L = (alpha_s/(4 pi)) x^2 int_x^1 dz/z^3 [ (16/3) F_2(z) + 8 sum e_q^2 (1 - x/z) z g(z) ]. The profile needs no

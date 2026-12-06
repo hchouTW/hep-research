@@ -11,7 +11,7 @@ how to obtain, build and run the tools and the `detsim` command is in the hep-co
 **Status (2026-11-01).** Usable with no simulator installed: everything in this page is read from sources, nothing
 from a run. Both backends have run their task cards' acceptance checks on one macOS arm64 environment (section 10);
 every statement about another version, platform or configuration is **unverified**, and no example result is given. Source IDs in
-brackets (`[GF-03]`) refer to the source index `docs/dev/detector-simulation/SOURCES.md` (plugin root), which gives
+brackets (`[GF-03]`) refer to the source index `docs/detector-simulation/SOURCES.md` (plugin root), which gives
 the commit, file, lines, retrieval time and content hash of each.
 
 ## 1. Problem and scope
@@ -233,7 +233,7 @@ The status values and error codes behind these classes are in the [operations gu
 
 - Both capabilities ran their acceptance checks on one environment only (macOS 27.2 arm64; Allpix Squared `df69a6a4`
   with a C++20 Geant4 11.4.3, Garfield++ `e2e58ea`, ROOT 6.40.04); their state is `tested-in-declared-environment`
-  for exactly that environment (support matrix `docs/dev/detector-simulation/SUPPORT-MATRIX.md`); any other version
+  for exactly that environment (support matrix `docs/detector-simulation/SUPPORT-MATRIX.md`); any other version
   or environment is untested. The adapter's guarantees are measured on macOS only; on Linux they are
   declared unsupported until measured on a Linux host [H-02], so a capability that requires them is refused there.
 - First batch only: no waveforms, gas-table generation, microscopic tracking, avalanche, TCAD field maps, user
@@ -249,7 +249,7 @@ The status values and error codes behind these classes are in the [operations gu
 
 ## 11. Citations
 
-All sources, with commit, lines, retrieval time, content hash, licence and review status: `docs/dev/detector-simulation/SOURCES.md`.
+All sources, with commit, lines, retrieval time, content hash, licence and review status: `docs/detector-simulation/SOURCES.md`.
 Main ones: Allpix Squared master `df69a6a4` example, model, module documentation and manual sources [AP-02 … AP-16];
 Garfield++ master `e2e58ea7` `MediumGas.cc`, `Medium.cc`, `Numerics.cc`, `Medium.hh`, `MediumGas.hh`, the example gas
 table and the user guide source [GF-02 … GF-08]; Garfield++ User Guide 2026.1 [GW-01] and gas-files tutorial

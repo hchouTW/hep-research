@@ -254,6 +254,8 @@ MISSING_FILE_ARGS = {
     "adapters/geant4/assets/geant4_examples.py": ["extract", "--example", "B1", "--out-file", M],
     "adapters/geant4/assets/g4sim_inventory.py": [["check-work", "--facts", M, "--work-root", OUT, "--out", OUT]],
     "adapters/geant4/assets/g4sim_translate.py": [["check", M]],
+    "adapters/geant4/assets/g4sim_cases_gate_s6.py": ["--program", M, "--work", OUT],
+    "adapters/geant4/assets/g4sim_cases_gate_s7.py": ["--program", M, "--work", OUT],
     "adapters/geant4/assets/g4sim_run.py": [["check-spec", "--run", M]],
     "adapters/geant4/assets/g4sim_efficiency_map.py": [["build", "--work", M, "--template", "t", "--material", "m", "--segmentation", M, "--out", OUT]],
     "adapters/geant4/assets/g4sim_simcal_eval.py": [["evaluate", "--plan", M, "--theta", M],
@@ -287,10 +289,17 @@ MISSING_FILE_ARGS = {
     "adapters/root-uproot/assets/coffea_dijet_processor.py": [M],
     "adapters/root-uproot/assets/root_to_parquet.py": ["--input", M, "--out", OUT],
     "adapters/unbinned-fit/assets/unbinned_fit.py": ["fit", "--data", M, "--config", M],
+    "skills/hep-detector/scripts/software_compensation.py": ["fit", "--cells", M, "--events", M, "--config", M],
+    "skills/hep-detector/scripts/transition_radiation.py": ["score", M, "--references", M],
+    "skills/hep-detector/scripts/alignment_solver.py": ["solve", "--input", M],
+    "skills/hep-detector/scripts/split_track_resolution.py": ["--input", M],
+    "skills/hep-detector/scripts/calibration_solver.py": [["scale", "--peaks", M, "--reference", "relative", "--chain-position", "x", "--period", "p", "--min-entries", "1", "--tolerance", "0.01", "--offset-threshold", "0.1", "--target-precision", "0.01"], ["timing", "--hits", M, "--ends", "1", "--reference", "absolute", "--period", "p", "--min-entries", "1", "--tolerance", "0.01", "--offset-threshold", "0.1", "--target-precision", "0.05", "--time-sigma", "0.05"]],
+    "skills/hep-detector/scripts/calorimeter_cluster_shapes.py": [["shapes", "--clusters", M, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"], ["shapes", "--product", M, "--cell-size-mm", "10", "--noise-mev", "1", "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"], ["derive-scurve", "--scan", M], ["closure", "--scan", M, "--method", "linear", "--resolution-mm", "1", "--max-fraction", "0.2"], ["noise-check", "--random-trigger", M, "--reference", M, "--seed-threshold", "4", "--growth-threshold", "2", "--boundary-threshold", "0", "--rms-tolerance", "0.1"]],
+    "skills/hep-detector/scripts/silicon_hits.py": ["reconstruct", M, "--config", M],
+    "skills/hep-detector/scripts/momentum_scale_fit.py": [["resonance", M, "--reference-mass", "91.1876", "--mass-source", "x", "--scale-tolerance", "1e-4", "--sagitta-tolerance", "0.05", "--threshold-fraction", "1e-4"], ["cosmics", M, "--template", M, "--edges", "-2", "-1", "0", "1", "2", "--kappa-grid", "-0.2", "-0.1", "0", "0.1", "0.2"]],
+    "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py": ["reconstruct", "--input", M, "--out", OUT],
+    "skills/hep-detector/scripts/cherenkov_time_imaging.py": ["reconstruct", "--input", M, "--out", OUT],
 }
-# the deprecated aliases of hep-research 0.70.0 (removed in 0.72.0) forward to their targets: the same arguments
-MISSING_FILE_ARGS.update({k.replace("/simcal_", "/calib_").replace("/g4sim_simcal_eval", "/g4sim_calib_eval"): v
-                          for k, v in list(MISSING_FILE_ARGS.items()) if "/simcal_" in k or "/g4sim_simcal_eval" in k})
 NO_INPUT_FILE = {  # script: why the missing-file check does not apply
     "adapters/geant4/assets/g4sim_physics_check.py": "a library of g4sim_run.py; only --help",
     "adapters/geant4/assets/g4sim_simulate.py": "a library of g4sim_run.py; only --help",

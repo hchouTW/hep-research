@@ -51,7 +51,7 @@ only listed entrypoints run, a cache under a caller-given folder is keyed by the
 as `failed` with the reason. The closed-form provider of the `cr-secondary-ratio` theory profile
 (`scripts/provider.py`) is the worked example.
 
-Observables, axes and the isotopic LIS (CV-G3, planned contracts 3.29.0; `CORE_VERSION` 1.17.0; cr-flux-fits work package
+Observables, axes and the isotopic LIS (CV-G3, planned as the contracts minor after 3.29.0; the core minor on top of `CORE_VERSION` 2.0.0; numbers set at CP1; cr-flux-fits work package
 G3). A declaration may describe each observable in `observable_semantics`: `quantity` (`flux`, `ratio` or `fraction`),
 `species` (`[{name, charge_sign}]`, `charge_sign` `pos` or `neg`; one species for a flux, numerator and denominator for a
 ratio, the numerator's species then the other terms of the sum for a fraction), `axis` (the axes it is served on, among

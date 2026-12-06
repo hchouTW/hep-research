@@ -1,11 +1,11 @@
 {
- "contract_version": "3.23.0",
+ "contract_version": "3.29.0",
  "artifact_id": "j15-v1-CALC-MDR-intrinsic-N6",
  "artifact_type": "design-evaluation",
  "objective": "detector system design: design-evaluation written by evaluate_design.py",
  "versions": {
-  "plugin": "0.60.0",
-  "contracts": "3.23.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-N6.json",
-   "sha256": "66f480302b5acb5c0fc575ea3a7eb67424ae91a1b80031fd812d43db2ff882c9",
+   "sha256": "6e6440c7f5346e04544c8030ed635918cfd78206881bd7285fb84c838560c7e5",
    "artifact_type": "design-candidate",
    "artifact_id": "j15-v1-cand-N6",
    "status": [
@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-MDR-intrinsic-N6.computational-run.json",
-   "sha256": "a030eb342f488df98c728982ff7b856e947da0910a80c4c264c9d51351147bd3",
+   "sha256": "f708e27216920b077da133ac42ce71e6025478fbe46902865e3ee413e001dad3",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-MDR-intrinsic-N6-run",
    "status": [
@@ -51,7 +51,7 @@
   },
   "bound": "estimate",
   "fidelity": "F1",
-  "value": 1130.5881600020443,
+  "value": 1130.58816,
   "unit": "GV",
   "run_ref": "runs/CALC-MDR-intrinsic-N6.computational-run.json",
   "parameter_refs": [
@@ -71,8 +71,8 @@
    "in_domain": true
   },
   "uncertainty": {
-   "minus": 135.67057920024533,
-   "plus": 135.67057920024533,
+   "minus": 135.6705792,
+   "plus": 135.6705792,
    "coverage": 0.6827,
    "interval": "central",
    "distribution": "gaussian"

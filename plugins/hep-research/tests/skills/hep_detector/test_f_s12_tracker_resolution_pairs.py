@@ -5,8 +5,8 @@ positions with unequal resolutions every resolution was attached to a different 
 that of another layout (a factor 2.2 too small on the layout below).
 
 Oracles (none imports the module under test; no expected value is copied from its output):
-- the weighted least-squares curvature error of PDG RPP 2025, 35. Particle Detectors at Accelerators, sec. 35.12,
-  eq. (35.69), p. 112 (read 2026-11-17): (delta k_res)^2 = (4/w) V_ss / (V_ss V_s2s2 - V_ss2^2), with
+- the weighted least-squares curvature error of PDG RPP 2026, 35. Particle Detectors at Accelerators, sec. 35.12,
+  eq. (35.69), p. 112 (read 2026-11-29): (delta k_res)^2 = (4/w) V_ss / (V_ss V_s2s2 - V_ss2^2), with
   V_{s^m s^n} = <s^m s^n> - <s^m><s^n>, <s^m> = w^-1 sum(s_i^m / eps_i^2), w = sum(eps_i^-2), transcribed in
   `pdg_curvature_sigma` below and evaluated on the (position, resolution) pairs as given;
 - exhaustive: all 24 orders of the same four (position, resolution) pairs give one curvature error (the fit depends
@@ -40,7 +40,7 @@ FIXED = ["--field-tesla", "1.0", "--x-over-x0", "0.01", "--charge", "1", "--beta
 
 
 def pdg_curvature_sigma(positions, sigmas):
-    """PDG RPP 2025 eq. (35.69), transcribed: sigma of k = 1/R from points s_i with errors eps_i."""
+    """PDG RPP 2026 eq. (35.69), transcribed: sigma of k = 1/R from points s_i with errors eps_i."""
     w = sum(1.0 / e ** 2 for e in sigmas)
 
     def mean(m):

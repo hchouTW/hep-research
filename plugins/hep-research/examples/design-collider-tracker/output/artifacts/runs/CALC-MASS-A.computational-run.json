@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "collider-tracker-v1-CALC-MASS-A-run",
  "artifact_type": "computational-run",
  "objective": "detector system design: computational-run written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-A.json",
-   "sha256": "7e5d393da1a5edb23e8760eec233d83c1cdedc0cb8534ada8b75257f04435bc2",
+   "sha256": "35bb63a9ff9d2811d3c0a4bf85cb70ecc2c2bf3ed2f38e55f0c80be31e302d57",
    "artifact_type": "design-candidate",
    "artifact_id": "collider-tracker-v1-cand-A",
    "status": [
@@ -40,21 +40,21 @@
   "input_manifest": [
    {
     "path": "candidates/cand-A.json",
-    "sha256": "7e5d393da1a5edb23e8760eec233d83c1cdedc0cb8534ada8b75257f04435bc2"
+    "sha256": "35bb63a9ff9d2811d3c0a4bf85cb70ecc2c2bf3ed2f38e55f0c80be31e302d57"
    }
   ],
   "tools": [
    {
     "name": "design-estimates",
-    "version": "0.54.0"
+    "version": "0.73.0"
    }
   ],
   "commands": [
    "python3 skills/hep-detector/scripts/design_estimates.py budget-sum --estimates 9000.0 12000.0 1500.0 --uncertainties 450.0 600.0 75.0 --rule linear --status synthetic"
   ],
   "environment": {
-   "python": "3.13.2",
-   "platform": "macOS-27.2"
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
   },
   "seeds": {},
   "tolerances": {},
@@ -80,7 +80,7 @@
    "synthetic"
   ],
   "script_sha256": {
-   "skills/hep-detector/scripts/design_estimates.py": "d19bdd515e4e646f6e139c36b69e3e5bd26effcb0de6f64786795e2dce1ba1a5"
+   "skills/hep-detector/scripts/design_estimates.py": "0ae70da9589dbb5ee963c6366f3e10065fa1f8bec0d330e319707c71b85a025b"
   }
  }
 }

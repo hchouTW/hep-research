@@ -13,6 +13,7 @@ and the directed reachability condition (P4). Standard library only.
 from __future__ import annotations
 
 import re
+from typing import cast
 
 KERNELS = ("density", "deterministic", "black-box")
 NODE_KINDS = ("stage", "observation", "comparison")
@@ -285,6 +286,13 @@ DISCRETE_RUN_FIELDS = ("/physics/reference_list", "/physics/em_option", "/physic
                        # phase-4 WP-P finding): a discrete model M, never a continuous theta
                        "/physics/pai", "/physics/xtr", "/physics/optical", "/physics/decay")
 _PIPE_VALUE = re.compile(r"^/stages/(\d+)/parameters/([^/]+)/value$")
+# A44 Q1: the stage parameters g4sim's digitization reads (design_g4sim.job_from_documents; response.sensor_response
+# reads only the four sensor fields). Keyed by the Table 1 row of the parameter's nodes: 4b is a `sensor` stage, and a
+# node bound to row 2 with stage "scintillation" is the scintillation stage. Row 5e is not checked: an
+# `electronics_external` stage passes any parameter to its program.
+STAGE_READS = {"4b": ("gain", "excess_noise", "dark_rate_per_ns", "gate_ns"),
+               "2:scintillation": ("light_yield_per_MeV", "resolution_scale", "yield_relative_width", "decay_ns",
+                                   "rise_ns", "transit_ns")}
 _SNAPSHOT = re.compile(r"^/iovs/\d+/rows/\d+/([^/]+)$")
 _OVERLAY = re.compile(r"^/shifts/\d+/(delta_mm|rotation/zyx_deg)/[0-2]$")
 _MATERIAL = re.compile(r"^/materials/([^/]+)/(.*)$")
@@ -452,12 +460,40 @@ def _binding(par, document):
     return next(b["pointer"] for b in par.get("bindings", []) if b.get("document") == document)
 
 
+def _optical_pde_unmet(split: bool, decl: dict, plan: dict) -> str | None:
+    """Why the Q3 condition (A44) is not met at plan level, or None. The detector spec is not an input here, so the
+    efficiency is read from the plan's statement node_binding.sensor_efficiency {surface: [values]}; simcal_contract.py
+    check --model-documents reads the production detector spec itself (pde_split.optical_injection_findings)."""
+    sensors = decl.get("sensor_surfaces") or []
+    if not (split and sensors):
+        return ("declare the PDE split on the sensor surfaces (contract pde_split.sensor_surfaces, plan "
+                "node_binding.pde_split)")
+    stated = (plan.get("node_binding") or {}).get("sensor_efficiency")
+    stated = stated if isinstance(stated, dict) else {}
+    for s in sensors:
+        vals = stated.get(s)
+        if not isinstance(vals, list) or not vals:
+            return (f"the plan states no efficiency for sensor surface {s!r} (node_binding.sensor_efficiency), and "
+                    "the detector spec is not read at this level")
+        try:
+            bad = [v for v in vals if float(v) != 1.0]
+        except (TypeError, ValueError):
+            bad = vals
+        if bad:
+            return f"sensor surface {s!r} has efficiency {vals}, not 1"
+    return None
+
+
 def g4sim_findings(contract: dict, plan: dict) -> list[dict]:
     """Plan-level rules of section 11.4: Table 1 objects and kernel properties of the bound nodes; no injection
     reference with a known photon count between light collection and PDE (edge 3/4a) unless the PDE split of section
-    6.7 is declared, and no single-photoelectron injection (edge into 4b: no hand-off before stage 3, section 19);
+    6.7 is declared, and no single-photoelectron injection (any edge into 4b, A58: no hand-off before or inside
+    stage 3, section 19); A66: an injection into node 5 only on a hand-off, 4b -> 5e or 5e -> 5r (stages 3->4 and
+    4->5, section 11.4, section 19 C5), and none with an endpoint the plan binds to no Table 1 row (section 3.1);
     a misaligned geometry has no recorded run (D83 (7)), and a plan that varies alignment applies an overlay at every
-    design point, the nominal one included (D86)."""
+    design point, the nominal one included (D86). A44: a pipeline binding names a parameter its stage reads (Q1); no
+    mid-chain injection before response stage 3 (Q2); a known-photon-count injection after full optical tracking (row
+    1 to 4a) only with the sensor surfaces at efficiency 1 under a declared PDE split (Q3)."""
     out = []
     if contract.get("simulator") != "g4sim":
         out.append(_bf("simulator", "$.plan.node_binding", "a g4sim node binding needs a contract with simulator g4sim"))
@@ -477,19 +513,53 @@ def g4sim_findings(contract: dict, plan: dict) -> list[dict]:
         if row is not None and b.get("table1") in NO_HANDOFF_BEFORE and "handoff_inputs" in b.get("stored", []):
             out.append(_bf("no_handoff", path, "no stage hand-off exists before stage 3, so the inputs of nodes 2-4b "
                            "cannot be stored (section 19)"))
+    for i, par in enumerate(contract.get("parameters", [])):     # A44 Q1: a stage parameter the stage never reads
+        if par.get("role") not in ("theta", "phi"):
+            continue
+        keys = set()
+        for n in par.get("nodes", []):
+            row_s = str((nb.get(n) or {}).get("table1"))
+            keys.add(f"{row_s}:{(nb.get(n) or {}).get('stage')}" if row_s == "2" else row_s)
+        reads = STAGE_READS.get(keys.pop()) if len(keys) == 1 else None
+        for j, bd in enumerate(par.get("bindings") or []):
+            m = _PIPE_VALUE.match(str(bd.get("pointer", ""))) if bd.get("document") == "response-pipeline" else None
+            if reads is not None and m and m.group(2) not in reads:
+                out.append(_bf("parameter_not_read", f"$.parameters[{i}].bindings[{j}]", f"{m.group(2)!r} is not a "
+                               f"parameter g4sim's digitization reads from this stage ({', '.join(reads)}): the value "
+                               "would be dropped, so the binding cannot constrain anything (section 11.4 Table 2)"))
     split = bool((plan.get("node_binding") or {}).get("pde_split"))
+    decl = cast(dict, contract.get("pde_split") if isinstance(contract.get("pde_split"), dict) else {})
     for i, r in enumerate(contract.get("references", [])):
         e = r.get("edge") or {}
         if r.get("type") != "mid-chain-injection" or edge_kind(e) != "between":
             continue
         a, b = (str((nb.get(e["from"]) or {}).get("table1")), str((nb.get(e["to"]) or {}).get("table1")))
+        if b == "3" or (b == "4a" and a not in ("1", "3")):          # A44 Q2
+            out.append(_bf("injection_before_stage3", f"$.references[{i}]", "a mid-chain injection before response "
+                           "stage 3: stages 1 and 2 are drawn from one volume sub-stream, so no hand-off exists there "
+                           "and the evaluator cannot inject on this edge (section 11.4)"))
+        if (a, b) == ("1", "4a"):                                    # A44 Q3
+            why = _optical_pde_unmet(split, decl, plan)
+            if why:
+                out.append(_bf("injection_optical_pde", f"$.references[{i}]", "a reference with a known photon count "
+                               "between full optical tracking and the PDE requires the sensor surfaces' efficiency "
+                               f"to be 1 in the production run and the PDE applied by this workflow from photons.csv "
+                               f"(section 11.4, full optical tracking path): {why}"))
         if (a, b) == ("3", "4a") and not split:
             out.append(_bf("injection_light_pde", f"$.references[{i}]", "an injection reference with a known photon "
                            "count between light collection and PDE needs the PDE split of section 6.7: on the "
                            "efficiency-map path epsilon_c combines them (section 11.4)"))
-        if b == "4b" and a in ("2", "3", "4a"):
+        if b == "4b":                                                # A58: from every row
             out.append(_bf("injection_single_pe", f"$.references[{i}]", "no single-photoelectron injection reference: "
-                           "no hand-off exists before response stage 3 (section 11.4, section 19)"))
+                           "no hand-off exists before or inside response stage 3 (section 11.4, section 19)"))
+        if (b == "5e" and a != "4b") or (b == "5r" and a != "5e"):  # A66 Q1: the 3->4 and 4->5 hand-offs only
+            out.append(_bf("injection_without_handoff", f"$.references[{i}]", "an injection into node 5 lies on a "
+                           "stage hand-off: 4b -> 5e (stage 3->4) or 5e -> 5r (stage 4->5); no other edge into "
+                           "electronics or readout has one (section 11.4, section 19)"))
+        if a not in TABLE1 or b not in TABLE1:                       # A66 Q2: both endpoints, any kind
+            out.append(_bf("injection_node_unbound", f"$.references[{i}]", "an injection endpoint the plan binds to "
+                           "no Table 1 row (no node_binding entry or table1): the evaluator has no g4sim object to "
+                           "inject at (section 3.1, section 11.4 Table 1)"))
     aligned = [p["name"] for p in contract.get("parameters", []) if p.get("role") in ("theta", "phi")
                and any(b.get("document") == "alignment-overlay" for b in p.get("bindings", []))]
     if aligned:

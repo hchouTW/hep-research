@@ -21,10 +21,15 @@ ASSETS = PLUGIN / "skills" / "hep-detector" / "assets"
 J14 = PLUGIN / "examples" / "geant4-thin-silicon"
 
 
+def _refuse_constant(c):
+    raise ValueError(f"non-strict JSON constant {c}")
+
+
 def run(*args, cwd=None):
+    """The script's exit code and its stdout, parsed as strict JSON (NaN or Infinity fail the test)."""
     p = subprocess.run([sys.executable, "-B", str(SCRIPT), *map(str, args)], capture_output=True, text=True,
                        timeout=600, cwd=cwd)
-    return p.returncode, json.loads(p.stdout)
+    return p.returncode, json.loads(p.stdout, parse_constant=_refuse_constant)
 
 
 def contract(tool, *args, cwd=None):
@@ -251,6 +256,96 @@ class RunGate(_Tmp):
             self.assertIn(word, text)
 
 
+
+class RunSummaryLabels(_Tmp):
+    """T-LBL-HADBENCH (H/2, input-label rule item 1): run and variations carry the sticky labels of each summary and
+    of the files it names (its run record through run_record.ref, its CSV through csv.name, both resolved next to the
+    summary and read only with the recorded sha256) into stdout and the --out file; label then reads them from the
+    convergence file. Unlabelled summaries leave the file without label fields (negative control)."""
+
+    def scan(self, change=None):
+        """The converged three-point scan; change(doc) edits the nominal summary."""
+        paths = [self.summary("n", 0.01, 0.1050, 0.0001), self.summary("a", 0.03, 0.1052, 0.0001),
+                 self.summary("b", 0.1, 0.1056, 0.0001)]
+        if change:
+            doc = json.loads(paths[0].read_text(encoding="utf-8"))
+            change(doc)
+            paths[0].write_text(json.dumps(doc), encoding="utf-8")
+        return [a for path in paths for a in ("--summary", f"scan={path}")]
+
+    def go(self, change=None, *extra):
+        out_file = self.d / "conv.json"
+        if out_file.exists():
+            out_file.unlink()
+        code, out = run("run", "--spec", self.study(), *self.scan(change), "--out", out_file, *extra)
+        written = json.loads(out_file.read_text(encoding="utf-8")) if out_file.exists() else None
+        return code, out, written
+
+    def test_negative_control_unlabelled_summaries(self):
+        code, out, written = self.go()
+        self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "unvalidated", ["unvalidated"]), out)
+        self.assertFalse({"status_label", "status_labels", "not_observed"} & set(written))
+        self.assertEqual(len(out["label_sources_not_read"]), 3)  # the CSVs are not next to the summaries
+
+    def test_a_synthetic_summary(self):
+        code, out, written = self.go(lambda d: d.update(status_label="synthetic"))
+        self.assertEqual((code, out["status_label"]), (0, "synthetic"), out)
+        self.assertEqual((written["status_label"], written["status_labels"], written["not_observed"]),
+                         ("synthetic", ["synthetic"], True))
+
+    def test_a_labelled_run_record_reached_through_the_summary(self):
+        rec = self.write("run-n.json", {"artifact_type": "computational-run", "status": ["unvalidated", "failed"]})
+        sha = hashlib.sha256(rec.read_bytes()).hexdigest()
+        code, out, written = self.go(lambda d: d["run_record"].update(ref="run-n.json", sha256=sha))
+        self.assertEqual(written["status_labels"], ["unvalidated", "failed"], out)
+        self.assertEqual(out["status_label"], "failed")
+        code, out, written = self.go(lambda d: d["run_record"].update(ref="run-n.json", sha256="1" * 64))
+        self.assertNotIn("status_labels", written)  # another file under that name: not read, listed
+        self.assertTrue(any(u.get("run_record") == "run-n.json" and u["reason"] == "sha256 differs"
+                            for u in out["label_sources_not_read"]), out)
+
+    def test_a_synthetic_csv_reached_through_the_summary(self):
+        csv = self.d / "n.csv"
+        csv.write_text("# SYNTHETIC events for the test\nevent,edep\n0,0.1\n", encoding="utf-8")
+        sha = hashlib.sha256(csv.read_bytes()).hexdigest()
+        code, out, written = self.go(lambda d: d["csv"].update(sha256=sha))
+        self.assertEqual((written["status_label"], written["not_observed"]), ("synthetic", True), out)
+
+    def test_an_upgrading_status_with_a_sticky_summary_is_refused(self):
+        code, out, written = self.go(lambda d: d.update(status="failed"), "--status", "observed")
+        self.assertEqual((code, out["status"], written), (2, "rejected", None), out)
+        self.assertNotIn("observed", out["status_labels"])
+        code, out, written = self.go(None, "--status", "observed")  # negative control: nothing sticky carried
+        self.assertEqual((code, written["status_label"]), (0, "observed"), out)
+
+    def test_variations_carry_the_labels(self):
+        sp = self.study()
+        nominal = self.summary("n", 0.01, 0.105, 0.0003)
+        other = self.summary("opt0", 0.01, 0.106, 0.0003, em_constructor="G4EmStandardPhysics", mpv=0.085)
+        doc = json.loads(other.read_text(encoding="utf-8"))
+        doc["status"] = "Synthetic"
+        other.write_text(json.dumps(doc), encoding="utf-8")
+        code, out = run("variations", "--spec", sp, "--nominal", nominal, "--variation", f"opt0={other}", "--out",
+                        self.d / "var.json")
+        written = json.loads((self.d / "var.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, out["status_label"], written["status_labels"]), (0, "synthetic", ["synthetic"]), out)
+
+    def test_negative_control_unlabelled_variations(self):
+        """The documented exception (G-LBL-MINOR item 1; hadronic page, Tool hooks, Statuses): with unlabelled
+        summaries the variations file has no label fields, while stdout still says unvalidated. geant4_benchmarks.py
+        writes its fields always, also when unvalidated is the only label; both read as unvalidated. The scripts'
+        docstrings are left unchanged: the E2-recorded examples pin both scripts' SHA-256 as their tool version."""
+        sp = self.study()
+        nominal = self.summary("n", 0.01, 0.105, 0.0003)
+        other = self.summary("opt0", 0.01, 0.106, 0.0003, em_constructor="G4EmStandardPhysics", mpv=0.085)
+        code, out = run("variations", "--spec", sp, "--nominal", nominal, "--variation", f"opt0={other}", "--out",
+                        self.d / "var.json")
+        written = json.loads((self.d / "var.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "unvalidated", ["unvalidated"]), out)
+        self.assertFalse({"status_label", "status_labels", "not_observed"} & set(written))
+        self.assertIn("variations", written)
+
+
 class Variations(_Tmp):
     def test_same_model_is_excluded_and_a_new_model_listed(self):
         sp = self.study()
@@ -343,6 +438,209 @@ class StudyRecord(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(out["labels"], ["unvalidated", "user-supplied"])
         self.assertEqual(out["highest_usable_label"], "unvalidated")
+
+
+class UpgradeLabels(unittest.TestCase):
+    """T-HADBENCH-4 (V/1): label reads the sticky labels of the benchmarks file (and the other JSON inputs); --upgrade
+    refuses (exit 2, nothing written) when an evidence input is synthetic, failed, ... ; the J14 inputs, unchanged,
+    are re-issued validated-in-scope (negative control)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._t = tempfile.TemporaryDirectory()
+        cls.root = Path(cls._t.name) / "project"
+        shutil.copytree(J14 / "output", cls.root / "output")
+        for name in ("study-mpv.json", "specs", "recorded/specs"):
+            src = J14 / name
+            (shutil.copytree if src.is_dir() else shutil.copyfile)(src, cls.root / name)
+        cls.bench = json.loads((cls.root / "output" / "benchmarks-mpv.json").read_text(encoding="utf-8"))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._t.cleanup()
+
+    def label(self, bench, *extra, write="out.json"):
+        (self.root / "bench.json").write_text(json.dumps(bench), encoding="utf-8")
+        target = self.root / write
+        if target.exists():
+            target.unlink()
+        o = "output"
+        runs = [a for r in ("nominal", "control", "control-minus", "cut-0.1", "cut-0.03", "em-option0", "em-option3",
+                            "pai", "ftfp-bert-emz")
+                for a in ("--run-record", f"{o}/artifacts/runs/mpv-{r}.computational-run.json")]
+        code, out = run("label", "--spec", "study-mpv.json", "--benchmarks", "bench.json", "--convergence",
+                        f"{o}/convergence-mpv.json", "--variations", f"{o}/variations-mpv.json", *runs,
+                        "--project-root", ".", "--write", write, "--created", "2026-01-01", *extra, cwd=self.root)
+        return code, out, target.exists()
+
+    def test_unchanged_inputs_upgrade(self):
+        code, out, written = self.label(self.bench, "--upgrade")
+        self.assertEqual((code, out["labels"], written), (0, ["validated-in-scope"], True), out.get("upgrade"))
+
+    def test_sticky_benchmark_labels_refuse_the_upgrade(self):
+        cases = {"synthetic": dict(self.bench, status_label="synthetic", status_labels=["synthetic"]),
+                 "failed status": dict(self.bench, status="failed"),
+                 "preliminary": dict(self.bench, status_labels=["unvalidated", "preliminary"])}
+        for name, bench in cases.items():
+            with self.subTest(name):
+                code, out, written = self.label(bench, "--upgrade")
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+                self.assertIn("--upgrade refused", out["error"])
+
+    def test_sticky_benchmark_labels_enter_the_record(self):
+        bench = dict(self.bench, status_label="synthetic", status_labels=["synthetic"])
+        code, out, written = self.label(bench)
+        self.assertEqual((code, out["labels"], written), (0, ["unvalidated", "synthetic"], True), out)
+        code, out, _ = self.label(dict(self.bench, status="incomplete"))
+        self.assertEqual(out["labels"], ["unvalidated"])
+
+    def test_unknown_or_no_artifact_status_is_refused(self):
+        for bad in ("bogus", "rejected"):
+            with self.subTest(bad):
+                code, out, written = self.label(dict(self.bench, status=bad))
+                self.assertEqual((code, written), (2, False), out)
+
+
+class RunRecordLabels(UpgradeLabels):
+    """T-HADBENCH-5 (V/1, V/2, V/4): run and reference records are read through the same input-label reader as the
+    other inputs (string status, status_label, mixed case); stdout carries the record's labels; --status is added to
+    the record, and an upgrading --status, or --upgrade on a benchmarks file whose status is not ok, or a preliminary
+    reference record, is refused with nothing written. The unchanged J14 inputs upgrade (negative control,
+    test_unchanged_inputs_upgrade)."""
+
+    NOMINAL = Path("output") / "artifacts" / "runs" / "mpv-nominal.computational-run.json"
+
+    def with_nominal(self, change, *extra, bench=None):
+        """label with the nominal run record changed by `change` (a dict update; None removes a key), restored after."""
+        path = self.root / self.NOMINAL
+        original = path.read_bytes()
+        doc = json.loads(original)
+        for k, v in change.items():
+            if v is None:
+                doc.pop(k, None)
+            else:
+                doc[k] = v
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        try:
+            return self.label(self.bench if bench is None else bench, *extra)
+        finally:
+            path.write_bytes(original)
+
+    def test_sticky_run_record_labels_in_any_form(self):
+        cases = {"string status": {"status": "synthetic"}, "status_label": {"status_label": "synthetic"},
+                 "mixed case": {"status": ["Synthetic"]}, "comma list": {"status": "unvalidated, SYNTHETIC"}}
+        for name, change in cases.items():
+            with self.subTest(name):
+                code, out, written = self.with_nominal(change, "--upgrade")
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+                self.assertIn("--upgrade refused", out["error"])
+                self.assertEqual(out["status_label"], "synthetic", out)
+                code, out, written = self.with_nominal(change)
+                self.assertEqual((code, written), (0, True), out)
+                self.assertIn("synthetic", out["labels"])
+                record = json.loads((self.root / "out.json").read_text(encoding="utf-8"))
+                self.assertIn("synthetic", record["status"])
+
+    def test_a_string_status_is_not_read_letter_by_letter(self):
+        """negative control for the string form: 'unvalidated' as a string carries unvalidated only, and upgrades."""
+        code, out, written = self.with_nominal({"status": "unvalidated"}, "--upgrade")
+        self.assertEqual((code, out["labels"], written), (0, ["validated-in-scope"], True), out)
+
+    def test_a_bad_run_record_status_is_refused(self):
+        for bad in ({"status": "bogus"}, {"status": "rejected"}, {"status_label": "ok"}, {"status": 3}):
+            with self.subTest(bad):
+                code, out, written = self.with_nominal(bad)
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+
+    def test_stdout_labels_are_the_record_labels(self):
+        bench = dict(self.bench, status_label="synthetic", status_labels=["synthetic"])
+        code, out, written = self.label(bench)
+        record = json.loads((self.root / "out.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, written), (0, True), out)
+        self.assertEqual((out["status_label"], out["status_labels"], record["status"]),
+                         ("synthetic", ["unvalidated", "synthetic"], ["unvalidated", "synthetic"]))
+        code, out, written = self.label(bench, "--status", "unvalidated")
+        self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "synthetic",
+                                                                             ["unvalidated", "synthetic"]))
+
+    def test_an_upgrading_status_is_refused_and_never_printed(self):
+        bench = dict(self.bench, status_label="synthetic", status_labels=["synthetic"])
+        for given, extra in (("observed", ()), ("validated-in-scope", ("--upgrade",)), ("observed", ("--upgrade",))):
+            with self.subTest((given, extra)):
+                code, out, written = self.label(bench, "--status", given, *extra)
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+                self.assertEqual(out["status_label"], "synthetic", out)
+                self.assertNotIn(given, out["status_labels"])
+        code, out, written = self.label(self.bench, "--status", "observed")  # phase 1: the record is unvalidated
+        self.assertEqual((code, written, out["status_label"]), (2, False, "unvalidated"), out)
+
+    def test_status_is_added_to_the_record(self):
+        code, out, written = self.label(self.bench, "--status", "projection")
+        record = json.loads((self.root / "out.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, record["status"], out["status_labels"]),
+                         (0, ["unvalidated", "projection"], ["unvalidated", "projection"]), out)
+        code, out, written = self.label(self.bench, "--upgrade", "--status", "validated-in-scope")
+        self.assertEqual((code, out["labels"], out["status_label"]), (0, ["validated-in-scope"], "validated-in-scope"),
+                         out)  # negative control: an upgrade that holds may be confirmed by --status
+
+    def test_a_sticky_status_with_a_holding_upgrade_is_refused(self):
+        """H/1 (input-label rule item 3): the upgrade conditions hold, but --status adds a sticky label: refused,
+        exit 2, strict JSON, nothing written. Negative controls: a non-sticky --status is kept on the upgraded record,
+        and a sticky --status without --upgrade is added to the unvalidated record."""
+        for given in ("synthetic", "unvalidated", "failed", "preliminary"):
+            with self.subTest(given):
+                code, out, written = self.label(self.bench, "--upgrade", "--status", given)
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+                self.assertIn("sticky", out["error"])
+                self.assertNotIn("validated-in-scope", out["status_labels"])
+        code, out, written = self.label(self.bench, "--upgrade", "--status", "projection")
+        self.assertEqual((code, out["labels"], written), (0, ["validated-in-scope", "projection"], True), out)
+        code, out, written = self.label(self.bench, "--status", "synthetic")
+        record = json.loads((self.root / "out.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, written, record["status"]), (0, True, ["unvalidated", "synthetic"]), out)
+
+    def test_upgrade_needs_a_benchmarks_status_of_ok(self):
+        for name, bench in {"incomplete": dict(self.bench, status="incomplete"),
+                            "no status": {k: v for k, v in self.bench.items() if k != "status"}}.items():
+            with self.subTest(name):
+                code, out, written = self.label(bench, "--upgrade")
+                # R6-1: a refused upgrade, not a rejected input: exit 3, the record written unvalidated
+                self.assertEqual((code, out["status"], written), (3, "incomplete", True), out)
+                self.assertNotIn("error", out)
+                self.assertEqual(out["highest_usable_label"], "unvalidated", out)
+                self.assertNotIn("validated-in-scope", out["labels"])
+                self.assertTrue(any("not ok" in r for r in out["upgrade"]["refused"]), out["upgrade"])
+                rec = json.loads((self.root / "out.json").read_text(encoding="utf-8"))
+                self.assertNotIn("validated-in-scope", rec["status"])
+                self.assertFalse(rec["artifact_id"].endswith("-study-validated"), rec["artifact_id"])
+                self.assertTrue(rec["extension"]["study"]["upgrade_refused"])
+
+    def test_an_incomplete_benchmarks_file_with_gaps_keeps_its_refusal(self):
+        """R6-1 (J15 N6-CC500): an incomplete benchmarks file whose failed benchmarks already refuse the upgrade
+        gives exit 3 and the same refusal list as before (no extra reason), so evaluate_design.py f4 reports
+        upgrade-refused."""
+        bench = dict(self.bench, status="incomplete",
+                     benchmarks=[dict(b, verdict="fail") for b in self.bench["benchmarks"]])
+        code, out, written = self.label(bench, "--upgrade")
+        self.assertEqual((code, out["status"], written), (3, "incomplete", True), out)
+        self.assertNotIn("validated-in-scope", out["labels"])
+        self.assertFalse(any("not ok" in r for r in out["upgrade"]["refused"]), out["upgrade"])
+        code, out, written = self.label(bench)  # negative control: no --upgrade requested, exit 0
+        self.assertEqual((code, out["status"], out["upgrade"], written), (0, "ok", "not requested", True), out)
+        code, out, written = self.label(self.bench, "--upgrade")  # negative control: status ok upgrades, exit 0
+        self.assertEqual((code, out["labels"]), (0, ["validated-in-scope"]), out.get("upgrade"))
+
+    def test_a_preliminary_reference_record_refuses_the_upgrade(self):
+        def ref(status):
+            (self.root / "ref.json").write_text(json.dumps({
+                "artifact_type": "dataset-record", "artifact_id": "ref", "contract_version": "3.1.0",
+                "status": status}), encoding="utf-8")
+            return self.label(self.bench, "--upgrade", "--reference-record", "ref.json")
+        code, out, written = ref(["preliminary"])
+        self.assertEqual((code, written), (2, False), out)
+        self.assertNotIn("validated-in-scope", out["status_labels"])
+        code, out, written = ref(["unvalidated"])  # negative control
+        self.assertEqual((code, out["labels"], written), (0, ["validated-in-scope"], True), out)
 
 
 class EffectiveConfigInputs(unittest.TestCase):

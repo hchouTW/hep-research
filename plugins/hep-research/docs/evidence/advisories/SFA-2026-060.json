@@ -1,0 +1,67 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-060",
+ "published": "2026-11-30T00:00:00Z",
+ "modified": "2026-12-03T12:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "MUSCALE-COSMICS-TEMPLATE-STEP-NOISE"
+ ],
+ "summary": "momentum_scale_fit.py cosmics with a template of single entries (no weights, one common weight, or a weighted simulated sample of unequal weights at random positions) returned kappa and an error that the template's finite entries had moved: chi2 is a step function of kappa, so the error was wrong by tens of per cent and kappa scattered beyond it, with status converged and no warning for templates of 10 or more times the data. The fix predicts that scatter and refuses the fit; weighted random templates are checked from a follow-up on (sum of squared weights), and every lattice template from the follow-up 84b9f7def on (cell variances from the cells' second differences); from the follow-ups 414eb40cf and f097df807 every fit that passes is also checked on chi2 itself (block chi2_roughness), which refuses most, not all, samples smoothed, interpolated or rebinned onto a finer lattice.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/momentum_scale_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.71.0"
+      },
+      {
+       "fixed": "0.73.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "ac0edb7713ae97da62e500ded1c76fbc7e3f8d07",
+    "fixed_commit": "b7c1e6fcaf46e4018f0c1ba0b1b675c6bb90591a"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "cosmics kappa_per_tev and kappa_uncertainty_per_tev",
+   "parabola",
+   "sagitta_constraint_argv",
+   "propagate.inverse_offset",
+   "a resonance fit that took --sagitta-constraint from these (its common sagitta)"
+  ],
+  "bias": "synthetic toys, fresh template each: pull widths 2.4 (template 10 times the data) and 1.5 (50 times) for 2000 muons at a 0.01/TeV grid; 20000 muons against a 200k template: error median 0.0049 against 0.009/TeV, pull width 2.2; the sign of each shift is random; weighted templates with random unequal weights (100k entries, weights in [0.5, 1.5]): pull widths about 1.5 on a 0.01/TeV grid and, at steps 0.1 to 1.0/TeV, 7 of 1193 converged fits more than 3 reported errors from a dense scan (refused by the follow-up); after the follow-up, fits that pass the check are not better covered: a 1M template of such weights (500 times the data) gives pull widths about 1.21 to 1.22 for the passing fits at steps 0.1 to 1.0/TeV against 1.04 to 1.06 for an exact template; a lattice of cells filled from a random sample (100k samples in 0.001/TeV cells, weighted or unweighted) was not checked and gave pull widths 1.55 and 1.72 on a 0.01/TeV grid (about 1.4 to 3.0 at grid steps 0.1 to 1.0); intermediate H-KAPPA-SL versions (e8e1da3d2 to d14b5d99c) skipped the check for lattices that a sign-change classification called smooth, which sparse samples on zero, floor, pedestal or smooth underlays passed (toy pull widths 2.8 to 4.9); from 84b9f7def every lattice is checked: on the verifier's toys 1694 of the 1695 previously converged fits of the binned samples are refused (the one accepted 0.15 of its error from a dense scan) and none of 1080 fits of the underlay cases converges",
+  "trigger": "momentum_scale_fit.py cosmics with a --template of single entries (no weight column, all weights equal, or unequal weights at random positions, a weighted simulated sample) and fewer than about 1000 template muons (effective entries, (sum w)^2 / sum w^2) per data muon in 0.25/TeV bins with fit points about 0.35 of the error apart; the fixed version reports template_step_noise and refuses when the predicted scatter is too large, but fits that pass near 500 times the data are still under-covered, and the check is lenient for weights falling with |q/pT|. Also a template on a regular q/pT lattice whose cell weights were filled from a random sample (a fine histogram of simulated muons, weighted or unweighted, sparse or written with zeros, floors, pedestals or a smooth underlay): versions before e8e1da3d2 do not check it; e8e1da3d2 to d14b5d99c skip the check when a sign-change classification calls the cells smooth, which sparse histograms on zero, floor, pedestal or smooth underlays pass; from 84b9f7def every lattice is checked with cell variances from second differences. Only a lattice of expected-value cells is not affected. Before 414eb40cf not detected by any version, and from it detected only in part: a sample smoothed, interpolated or rebinned onto a finer lattice before it is written (the lattice check assumes independent cell scatter; one 100k sample at 2000 muons gives pull widths 1.16 to 1.61 against 1.02 for an exact template). From 414eb40cf chi2 itself is checked (second differences at the fit-point spacing against the template's model; the upper bound held against the same limits); 414eb40cf to a2a5ab800 scanned up to 12 grid steps and also refused 2 to 32% of good random templates on grids that are not refined; from f097df807 the scan is limited to 3 errors and referred to the minimum (1 of 1129 good random fits refused). On five smoothed, interpolated or rebinned samples (15 variants, three grids, 2000 muons) 80 to 83% of the previously converged fits are refused (76 to 83% on a verifier's own samples); still not detected: smoothing longer than the fit-point spacing (0.2 of the error after a refinement; kept fits have pull widths 1.17 to 2.6, 0 to 3 per sample more than 3 errors from a dense scan; at 20000 muons three quarters are kept), and rows off a lattice with 0.01/TeV jitter (about half kept) or more (nearly all kept at 0.02/TeV or more). From 414eb40cf exact templates are also refused when their cells are coarse for the resolution, their sites lie on the bin edges (no q/pT = 0 site, a fraction of fits), or they contain a hard cut or a hole"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/momentum_scale_fit.py"
+   ],
+   "how_to_recognize": "JSON of momentum_scale_fit.py cosmics (stdout or --out), status converged, whose template is finite: equal weights or unequal weights at random positions (without a 'template_step_noise' block before the fix; with one, passing, still under-covered near 500 times the data), or a q/pT lattice whose cell weights were filled from a sample (no block before e8e1da3d2, nor in e8e1da3d2 to d14b5d99c when the classification called the cells smooth; from 84b9f7def every converged lattice fit carries a block with weights 'lattice'; check how the template CSV was made: only expected-value cells are unaffected); a passing lattice block whose effective_entries is far above the sample's own (sum w)^2 / sum w^2 marks a smoothed, interpolated or rebinned sample, which versions before 414eb40cf do not detect (from it a converged fit carries a 'chi2_roughness' block; model_excluded true with a passing upper bound, or such a sample smoothed on the scale of the fit-point spacing, is still suspect); also resonance outputs whose constraint_used.source names a cosmics endpoint fit of such a run; no artifact records the run"
+  }
+ },
+ "remedy": "rerun cosmics with a version that has the fix (for a weighted simulated template of unequal weights, one with the follow-up 34f30b1b2) and an exact (expected-value) template, or a template of several thousand times the data (passing the check near 500 times still leaves pull widths about 1.2); a simulated sample binned into a fine lattice needs 84b9f7def or later (earlier versions may take it as exact) and is checked like the sample itself, so binning gains nothing; write the raw cells of a sample, never a smoothed, interpolated or rebinned-to-finer version (f097df807 or later refuses most such templates, but not smoothing longer than the fit-point spacing; 414eb40cf to a2a5ab800 can also refuse good random templates on grids that are not refined: rerun those with f097df807 or later); when a coarse exact template is refused, use finer cells; then rerun any resonance fit that took the old kappa as --sagitta-constraint",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/b7c1e6fcaf46e4018f0c1ba0b1b675c6bb90591a",
+  "https://github.com/hchouTW/hep-research/commit/701916c2bb1d8a6bb907c70a0a8d19b89af5122d",
+  "https://github.com/hchouTW/hep-research/commit/34f30b1b24ba55967267831d39a175d989dd0bf6",
+  "https://github.com/hchouTW/hep-research/commit/e8e1da3d22e5a2a36b28ea4565252c14dd40ec28",
+  "https://github.com/hchouTW/hep-research/commit/cdfac4a0fa0f67ebf9158cc4b1d8ac9528a0aae7",
+  "https://github.com/hchouTW/hep-research/commit/f22d368b861290f5aa7396dcf8c93d058bd8a1a1",
+  "https://github.com/hchouTW/hep-research/commit/84b9f7def7c1d7c3222e79fa346abdee877af422",
+  "https://github.com/hchouTW/hep-research/commit/414eb40cf6b519de0e795b83432689dd4896ad47",
+  "https://github.com/hchouTW/hep-research/commit/f097df807892f6f7cf0c655c47fa93b81f248035"
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-058",
+ "published": "2026-11-29T00:00:00Z",
+ "modified": "2026-11-30T12:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "MUSCALE-COSMICS-KAPPA-GRID-STEP"
+ ],
+ "summary": "momentum_scale_fit.py cosmics fitted its parabola to five --kappa-grid points whatever their step, so a step wider than the fitted error biased kappa (about -0.3 standard deviations at a step of 1.8 errors, more at coarser steps) and its error, with status converged and no warning.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/momentum_scale_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.71.0"
+      },
+      {
+       "fixed": "0.72.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "ac0edb7713ae97da62e500ded1c76fbc7e3f8d07",
+    "fixed_commit": "08012627ef23b723ea28ba1beaef06bd4abfdf64"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "cosmics kappa_per_tev and kappa_uncertainty_per_tev",
+   "parabola",
+   "sagitta_constraint_argv",
+   "propagate.inverse_offset",
+   "a resonance fit that took --sagitta-constraint from these (its common sagitta)"
+  ],
+  "bias": "kappa shifted by -0.32 standard deviations on average at a grid step of 0.05/TeV with a fitted error of 0.028/TeV (240 synthetic toys, pull mean -0.301 +- 0.064 instead of 0); with 20000 data muons (error 0.006/TeV) at the same step kappa moved by -1.6 standard deviations and the error was 1.38 times too large; the sign and size depend on the chi2's asymmetry, so other samples can differ; steps at most half the error are unaffected",
+  "trigger": "momentum_scale_fit.py cosmics where the largest step among the five grid points around the lowest chi2 exceeds half the reported kappa_uncertainty_per_tev"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/momentum_scale_fit.py"
+   ],
+   "how_to_recognize": "JSON of momentum_scale_fit.py cosmics (stdout or --out) without a 'refinement' block, status converged, where the largest spacing of parabola.points exceeds 0.5 x kappa_uncertainty_per_tev; also resonance outputs whose constraint_used.source names a cosmics endpoint fit of such a run; no artifact records the run"
+  }
+ },
+ "remedy": "rerun cosmics with a version that has the fix (it refines a coarse grid and reports the refinement block, or refuses with coarse-kappa-grid; a refusal that names the template asks for a larger or weighted template first), or with a --kappa-grid whose step near the minimum is at most half the error; then rerun any resonance fit that took the old kappa as --sagitta-constraint",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/86934c73429a8ba3cfc4e02daff8d99bdd6a024a",
+  "https://github.com/hchouTW/hep-research/commit/08012627ef23b723ea28ba1beaef06bd4abfdf64"
+ ]
+}

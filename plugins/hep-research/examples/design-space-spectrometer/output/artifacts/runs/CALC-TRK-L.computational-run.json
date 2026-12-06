@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "ams-like-v1-CALC-TRK-L-run",
  "artifact_type": "computational-run",
  "objective": "detector system design: computational-run written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-L.json",
-   "sha256": "b8b77fc447b90c9de96a9f564e0b94d74c45f32cb6aa76d6d1e508b7ef9641e1",
+   "sha256": "a654ca2ba1afd8568ef8c0bcd93cf784941d119c014dc57739abb748540c6a4c",
    "artifact_type": "design-candidate",
    "artifact_id": "ams-like-v1-cand-L",
    "status": [
@@ -40,27 +40,27 @@
   "input_manifest": [
    {
     "path": "candidates/cand-L.json",
-    "sha256": "b8b77fc447b90c9de96a9f564e0b94d74c45f32cb6aa76d6d1e508b7ef9641e1"
+    "sha256": "a654ca2ba1afd8568ef8c0bcd93cf784941d119c014dc57739abb748540c6a4c"
    }
   ],
   "tools": [
    {
     "name": "tracker-resolution",
-    "version": "0.54.0"
+    "version": "0.73.0"
    }
   ],
   "commands": [
    "python3 skills/hep-detector/scripts/tracker_resolution.py momentum --positions-m 0.0 0.75 1.5 2.25 3.0 --point-resolution-um 10.0 --field-tesla 0.14 --x-over-x0 0.08 --charge 1 --mass-gev 0.93827208816 --pt 1000.0 --status synthetic"
   ],
   "environment": {
-   "python": "3.13.2",
-   "platform": "macOS-27.2"
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
   },
   "seeds": {},
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "outputs/CALC-TRK-L.json": "803ff58636c99aba27553f90c83d1f7b2266c55c5f89405178618b89f3d0845b"
+   "outputs/CALC-TRK-L.json": "5118354c2fa1f69f5b8468cb90eba02920ac719ed54923b62baa8efc1f07b315"
   },
   "argv": [
    "python3",
@@ -88,7 +88,7 @@
    "synthetic"
   ],
   "script_sha256": {
-   "skills/hep-detector/scripts/tracker_resolution.py": "58d9ee5e7e674e399b9f9e9b7e37935aedd11db9f219f76272227d6e04ad2e4d"
+   "skills/hep-detector/scripts/tracker_resolution.py": "b608c424c30e189a14d9d3ad3990467a638f8669a91c5ae828c67c20f09c9740"
   }
  }
 }

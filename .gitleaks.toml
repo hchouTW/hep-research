@@ -11,6 +11,7 @@ regexes = [
   '''sha256[:=]?\s*[0-9a-f]{64}''',    # checksum tables
   '''PhysRevLett\.\d+\.\d+''',         # journal article keys in the papers manifest and its tests
   '''inspire-\d+''',                    # INSPIRE record keys
+  '''^(?:H|CHK|DC|SFA)-[A-Z0-9]+(?:-[A-Z0-9]+)+$''',  # a whole match that is a ledger, issue or advisory id (H-E2-G4BENCH-TOF-SIGMA-T)
 ]
 paths = [
   '''checksums-.*\.txt$''',

@@ -26,7 +26,7 @@ estimators, Lorentz shift and angle dependence: [silicon hit reconstruction](sil
 Sharing also lowers the charge per channel, so hit efficiency at a threshold depends on the position in the cell; the efficiency-occupancy
 window is in [front-end electronics](front-end-electronics-and-signal-processing.md#thresholds-fake-hits-and-zero-suppression).
 
-**Silicon response and radiation damage** (approximate; PDG RPP 2025, sec. 35.8). A
+**Silicon response and radiation damage** (approximate; PDG RPP 2026, sec. 35.8). A
 pair costs `w_i ≈ 3.65 eV`; a minimum-ionizing particle deposits most probably about
 23 000 electrons (3.7 fC) in 300 um. The depletion depth is
 `d = sqrt(2 eps (V + V_bi)/(N e))`, so full depletion of a thickness `d` needs about
@@ -107,8 +107,8 @@ of the efficiency definition. Four families are common in hit-based trackers:
   reconstruction ([event reconstruction](event-reconstruction.md#validating-a-learned-reconstruction));
   the parameters and covariance still come from the classical fit.
 
-Wire-readout TPCs match 2D plane views or image in 3D tomographically (PDG RPP 2025, sec. 35.7.6,
-p. 61; [noble-liquid TPCs](noble-liquid-neutrino-and-rare-event-detectors.md#imaging-reconstruction-in-single-phase-lartpcs));
+Wire-readout TPCs match 2D plane views or image in 3D tomographically (PDG RPP 2026, sec. 35.7.6,
+pp. 60-61; [noble-liquid TPCs](noble-liquid-neutrino-and-rare-event-detectors.md#imaging-reconstruction-in-single-phase-lartpcs));
 fits to a photon arrival pattern are in [photon likelihood reconstruction](photon-likelihood-reconstruction.md).
 
 Detectors with few measurement planes (a space-borne spectrometer, a cosmic-ray
@@ -203,7 +203,7 @@ The intrinsic term scales as `sigma_x * R / (B * L^2)`, i.e. with the sensor res
 and inversely with the product of the field integral (`~ B*L`) and the lever arm `L`.
 For `N` equally spaced points in a uniform field the Gluckstern estimates (approximate;
 PDG Review of Particle Physics, "Particle detectors at accelerators", momentum
-measurement: eq. (35.68), p. 112, RPP 2025, eq. (35.61), p. 109, RPP 2024, read 2026-10-21) are, with `p_T` in GeV/c, `B` in T and lengths in m, for unit charge:
+measurement: eq. (35.68), p. 112, RPP 2026, read 2026-11-29) are, with `p_T` in GeV/c, `B` in T and lengths in m, for unit charge:
 
     measurement: sigma(p_T)/p_T ~= sigma_x * p_T / (0.3 * B * L^2) * sqrt(720/(N+4))
     scattering:  sigma(p_T)/p_T ~= 0.016 / (0.3 * beta * B * L) * sqrt(L/X0)
@@ -216,11 +216,15 @@ measurement term is the track length projected onto the bending plane, and `X0` 
 length (the radiation length in g/cm^2 divided by the density, here in m). The
 scattering term carries `beta` to the first power: PDG eq. 35.70 gives
 `delta k_ms ~= 0.016 z / (L p beta cos^2 lambda) * sqrt(L/X0)`, and dividing by
-`k = 0.3 z B / p_T` gives the line above at `lambda = 0` (PDG RPP 2025, sec. 35.12).
+`k = 0.3 z B / p_T` gives the line above at `lambda = 0` (PDG RPP 2026, sec. 35.12, pp. 111-112).
+`multiple_scattering.py` counts the first and last measuring planes whole in this uniform-medium form over the full
+span: for N equally spaced thin planes that is `sqrt(N(N-2))/(N-1)` of the exact thin-plane fit (about 1% or better for
+N >= 8, 1.03% low at N = 8; computed, not from PDG), while leaving them out gives `(N-2)/(N-1)`; where passive material sits inside the
+span moves the exact value by a few percent.
 
 The scattering coefficient 0.016 GeV/c is the PDG value for this fit term; it differs
 from the Highland 13.6 MeV coefficient (without its log factor; Highland is eq. (34.16), p. 16, of "Passage of
-Particles Through Matter", RPP 2024) that `multiple_scattering.py` uses for its scattering term. The `1/L^2` dependence is why
+Particles Through Matter", RPP 2026) that `multiple_scattering.py` uses for its scattering term. The `1/L^2` dependence is why
 lever arm is the most valuable quantity in a spectrometer design and why tracks that
 fail to reach the outermost layer have sharply worse resolution. Selections requiring a full-span
 track are therefore selecting on resolution, which correlates with the physics being
@@ -275,7 +279,7 @@ model against data.
 vertex. Seeds come from the expected interaction region: where tracks come from a beam line, from
 clustering the tracks' longitudinal positions (and times, where measured) along it; otherwise from
 pairs of compatible tracks. In a large homogeneous volume read out by photosensors the vertex is
-fitted from the relative timing and charge of the photosensors (PDG RPP 2025, sec. 36.3.1), and in
+fitted from the relative timing and charge of the photosensors (PDG RPP 2026, sec. 36.3.1, p. 12), and in
 liquid-argon TPC images vertices are found in pattern recognition together with tracks and showers
 (sec. 35.7.6; [noble-liquid TPC imaging](noble-liquid-neutrino-and-rare-event-detectors.md#imaging-reconstruction-in-single-phase-lartpcs)). Iterative finding fits
 all candidate tracks, removes the least compatible, refits, and repeats for the next

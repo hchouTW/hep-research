@@ -12,6 +12,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests._outputs import json_file_differences
+
 PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPT = PLUGIN / "examples" / "multi-era-fit" / "run.py"
 try:
@@ -55,8 +57,9 @@ class MultiEraFitExample(unittest.TestCase):
             self.assertLessEqual(abs(ratio - 1.0), 0.10)
 
     def test_reproduces_committed_output(self):
-        committed = (SCRIPT.parent / "output" / "results.json").read_bytes()
-        self.assertEqual((Path(self.tmp.name) / "results.json").read_bytes(), committed)
+        """Numerically (tests/_outputs.py: structure and words exact, numbers within 1e-12 relative)."""
+        self.assertEqual(json_file_differences(Path(self.tmp.name) / "results.json",
+                                               SCRIPT.parent / "output" / "results.json"), [])
 
     def test_synthetic_everywhere(self):
         self.assertIn("SYNTHETIC", self.r["label"])

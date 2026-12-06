@@ -224,13 +224,13 @@ but no second source was read).
 
 ## Tool hooks
 
-No script yet. A tool takes paired estimates of one quantity from two halves (`q/p` in c/GeV or positions in mm),
+`scripts/split_track_resolution.py` implements these hooks (synthetic toys only; the statuses below are its `verdict`, and its run `status` is `ok`, `failed`, `incomplete`, `rejected` (unusable input) or `written` (`--example-out`)). It takes paired estimates of one quantity from two halves (`q/p` in c/GeV or positions in mm),
 their fit errors, shared hits per pair, shared-seed and common-constraint flags, and the hit counts, lever arm, field
 region and material of each half, for data pairs and for simulation pairs with truth; the binning variable; and, fixed
 before the fit, the core-fit range, truncation level, declared fraction and split-width tolerance (relative to the
 smaller; at most 0.1, 0.2), correlation bound (at most 0.1), pull band (within 1 ± 0.1), tails ratio (at most 1.5) and
 minimum numbers of data and of simulation pairs (at least 200 each: a 5% error on a width); bounds are tool
-conventions. Under every status it returns per bin, as diagnostics, `sigma_diff/sqrt(2)`, the pull width with its
+conventions. Under every status it returns per bin of at least 10 pairs (fewer: pair counts only), as diagnostics, `sigma_diff/sqrt(2)`, the pull width with its
 uncertainty, the truncated RMS and, given simulation pairs, the factor `sigma_truth/sigma_split` per variable
 (`sigma_truth` from reconstructed minus generated values of the full simulated track), the corrected resolution of
 that sample, both split widths and, given simulated physics-sample tracks, the ratio to that sample (relation 7;
@@ -269,7 +269,7 @@ resolution.
 | material measured in data | arxiv_1405.6569, arxiv_1807.03289 | arxiv_2407.13721; arxiv_2011.12730 (method only, no measurement) | gap | gap | gap | gap |
 | split-track, two-turn, split-vertex resolution | arxiv_1206.4071, arxiv_1405.6569 | arxiv_2310.12865 | gap | gap | gap | gap |
 | unbiased residuals, beam-test decomposition | gap | gap | arxiv_1712.02739, arxiv_astro-ph_0608697 | gap | gap | gap |
-| sensor positions without tracks | gap | gap | gap | pdg_2025_particle-detectors-for-non-accelerator-physics, arxiv_1202.3894 ([neutrino astronomy](neutrino-astronomy.md)) | gap | gap |
+| sensor positions without tracks | gap | gap | gap | pdg_2026_particle-detectors-for-non-accelerator-physics, arxiv_1202.3894 ([neutrino astronomy](neutrino-astronomy.md)) | gap | gap |
 
 ## Citations
 

@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "collider-tracker-v1-CALC-ECAL-A-run",
  "artifact_type": "computational-run",
  "objective": "detector system design: computational-run written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-A.json",
-   "sha256": "7e5d393da1a5edb23e8760eec233d83c1cdedc0cb8534ada8b75257f04435bc2",
+   "sha256": "35bb63a9ff9d2811d3c0a4bf85cb70ecc2c2bf3ed2f38e55f0c80be31e302d57",
    "artifact_type": "design-candidate",
    "artifact_id": "collider-tracker-v1-cand-A",
    "status": [
@@ -40,27 +40,27 @@
   "input_manifest": [
    {
     "path": "candidates/cand-A.json",
-    "sha256": "7e5d393da1a5edb23e8760eec233d83c1cdedc0cb8534ada8b75257f04435bc2"
+    "sha256": "35bb63a9ff9d2811d3c0a4bf85cb70ecc2c2bf3ed2f38e55f0c80be31e302d57"
    }
   ],
   "tools": [
    {
     "name": "calorimeter-resolution",
-    "version": "0.54.0"
+    "version": "0.73.0"
    }
   ],
   "commands": [
    "python3 skills/hep-detector/scripts/calorimeter_resolution.py --evaluate --stochastic 0.03 --noise 0.12 --constant 0.003 --energy 50.0 --status synthetic"
   ],
   "environment": {
-   "python": "3.13.2",
-   "platform": "macOS-27.2"
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
   },
   "seeds": {},
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "outputs/CALC-ECAL-A.json": "82bf21eab1e804191709a1d2b352e1a7862a118390ce6d7b3f04ec96b85c6c6e"
+   "outputs/CALC-ECAL-A.json": "51f75d3ec546cb79c47e2c7a11b855097614d58fe32e910e0aab523ab4633d2c"
   },
   "argv": [
    "python3",
@@ -78,7 +78,7 @@
    "synthetic"
   ],
   "script_sha256": {
-   "skills/hep-detector/scripts/calorimeter_resolution.py": "72953ec410ec762c7eead904ffeeeecd41da170fc7b0b9634c7c36398d25958c"
+   "skills/hep-detector/scripts/calorimeter_resolution.py": "bf363a0133b262cf6737fe795653d31295a4253898269004ffb0e9c880345ea3"
   }
  }
 }

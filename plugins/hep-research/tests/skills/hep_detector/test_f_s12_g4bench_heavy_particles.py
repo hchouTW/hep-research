@@ -6,9 +6,10 @@ e- and e+ as well (W_max from the heavy-particle kinematics), so a correct Geant
 benchmark: the transmitted electron's energy loss includes bremsstrahlung, and the collision stopping power of e- and
 e+ is a different formula (eqs. 34.23-34.24).
 
-Oracle (published, located): PDG RPP 2024 (the ledger's scifix:S01) states eq. (34.5) for "moderately relativistic
-charged heavy particles" (sec. 34.2.3, p. 4; claim scifix:C01), in section 34.2 "Electronic energy loss by heavy
-particles", which also holds eq. (34.12) (sec. 34.2.9, pp. 11-13); sec. 34.4.1 (pp. 17-18) says that the stopping power
+Oracle (published, located): PDG RPP 2026 (the same text, sections, equations and pages as the 2024 edition, the
+ledger's scifix:S01) states eq. (34.5) for "moderately relativistic charged heavy particles" (sec. 34.2.3, p. 4;
+claim scifix:C01), in section 34.2 "Electronic energy loss by heavy particles", which also holds eq. (34.12)
+(sec. 34.2.9, pp. 11-13); sec. 34.4.1 (pp. 17-18) says that the stopping power
 "differs somewhat for electrons and positrons, and both differ from stopping power for heavy particles" and prints
 different minima in silicon (e- 1.50, e+ 1.46, mu 1.66 MeV cm2/g). Expected behaviour from that printed scope: for e-
 and e+ the stopping-power, thin-layer-mpv and thin-layer-width benchmarks and the reference command refuse the input

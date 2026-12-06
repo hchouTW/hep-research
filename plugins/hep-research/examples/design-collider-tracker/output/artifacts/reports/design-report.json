@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "collider-tracker-v1-design-report",
  "artifact_type": "communication",
  "objective": "detector system design: communication written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "design-spec.v1.json",
-   "sha256": "25dbcc77f3b1f9ef247fd25feb49b8a5f5ff584fce395cf09f0e55f5c9cc8e14",
+   "sha256": "8d989f0735945bde35c81561be603722c5678db10c01a5d3864bc81ee5a17edc",
    "artifact_type": "design-spec",
    "artifact_id": "collider-tracker-v1-spec-v1",
    "status": [
@@ -27,7 +27,7 @@
   },
   {
    "ref": "evaluations/CALC-ECAL-A.json",
-   "sha256": "e8bb5b993a79c21cc6d6082558f5e5926c3ec02a3a07e943d438b35790fd3d41",
+   "sha256": "e6fc2c7314488b625df5fb5243c2531499957e3993666ca8bff18c8405325ed7",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-ECAL-A",
    "status": [
@@ -36,7 +36,7 @@
   },
   {
    "ref": "evaluations/CALC-ECAL-B.json",
-   "sha256": "e26f77c33c59cbbd74fff332a35ef8ccb70bea2219bf324c0f444ca7b277a033",
+   "sha256": "e7043a5e97a321a5f2ce4165461f16be3e14fe8cd683276bbcfca8d3a8ff54dc",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-ECAL-B",
    "status": [
@@ -45,7 +45,7 @@
   },
   {
    "ref": "evaluations/CALC-ECAL-P.json",
-   "sha256": "f3939c5c04e72d60e9c8d84020cf938d1d81a188e9bf9fa544ecc4b8d7a38427",
+   "sha256": "d5617e460973b056da8a63c46935f9cea928ed2398f8ed93f7a6ad0b6e4f8c77",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-ECAL-P",
    "status": [
@@ -54,7 +54,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-A.json",
-   "sha256": "819ec75cf8a43141903fde0bed0b8fc8f44a1f47f8c2d12a313e0f5fefbe973a",
+   "sha256": "8dcde23c3e85f9c3090c713bc9b5225b857d131f9d79d438e623b08f911ef6d1",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-MASS-A",
    "status": [
@@ -63,7 +63,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-B.json",
-   "sha256": "758758f08edbfd3440bd0a853ac56d5b8b0a425399a4da99d700350a07947411",
+   "sha256": "96f3da6cb5878e48a9db745e695abdf40629cbc3c100b209e420bbec5317e481",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-MASS-B",
    "status": [
@@ -72,7 +72,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-P.json",
-   "sha256": "d1aa0f23502fcc5a0b81f2521bad09b4e524de56ae5f9e3d56cc71bc3bf0a5be",
+   "sha256": "6c9430fa7b8e3144512614ac148f8c8388f156c345c28ef74eba4a05e96f4f3c",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-MASS-P",
    "status": [
@@ -81,7 +81,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-A.json",
-   "sha256": "b6b9121145f416fc894fda3f7b772303548a5d7f6968a941d74e8fdfe41373e1",
+   "sha256": "f80907682b576f014bb980ce3ef8760bb025ca4d9441fcdfb7dacb619a83c32f",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-TRK-A",
    "status": [
@@ -90,7 +90,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-B.json",
-   "sha256": "710a39ca496ab8011c1dbc79022fe805fc9f8f952884706faef65dc9caac081b",
+   "sha256": "e1697266f3d5fe2b1ebfa47b7673b1f341b071bdd5741c86de111ec77c6fada3",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-TRK-B",
    "status": [
@@ -99,7 +99,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-P.json",
-   "sha256": "c1d45918dde310301e0d61a38796952998f62077498522cfea6d0abf81573c04",
+   "sha256": "557790d85b38c478b63bd9ac7b359b49ab4949dd632c03b9b18d3577b85b8f19",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-TRK-P",
    "status": [
@@ -1608,7 +1608,7 @@
        "collider-tracker-v1:CALC-MASS-A"
       ],
       "difference": 5020.0,
-      "uncertainty_one_sided": 2343.267621427414,
+      "uncertainty_one_sided": 2343.26762143,
       "item_level": true,
       "shared_items": [],
       "tolerance": 999.5,

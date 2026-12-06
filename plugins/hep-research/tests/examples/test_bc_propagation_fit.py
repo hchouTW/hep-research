@@ -23,6 +23,9 @@ PLUGIN = Path(__file__).resolve().parents[2]
 EXAMPLE = PLUGIN / "examples" / "bc-propagation-fit"
 SCRIPT = EXAMPLE / "run.py"
 COMMITTED = EXAMPLE / "output" / "results.json"
+# the project pin follows the profile version
+PROFILE_JSON = PLUGIN / "profiles" / "theory" / "cr-secondary-ratio" / "profile.json"
+PROFILE_VERSION = json.loads(PROFILE_JSON.read_text())["version"]
 NOT_COMPARED = {"environment"}
 
 try:
@@ -165,7 +168,8 @@ class BCPropagationFitTests(unittest.TestCase):
         import subprocess
         project = Path(self.tmp.name) / "hep-research.project.json"
         project.write_text(json.dumps({"schema_version": "1.0.0", "plugin_version": ">=0.10,<1.0", "experiments": [],
-                                       "theory": [{"profile": "theory:cr-secondary-ratio", "version": "0.1.0"}]}))
+                                       "theory": [{"profile": "theory:cr-secondary-ratio",
+                                                   "version": PROFILE_VERSION}]}))
         paths = [self.work / n for n in ("measurement.json", "theory-spec-xs-A.json", "theory-spec-xs-B.json")]
         paths.append(next((self.work / "grid").glob("node-xsB-*.json")))
         for p in paths:

@@ -1,7 +1,7 @@
 # Host capabilities, independence and submissions
 
 Spec v9 sections 4.3, 12. Measured host profile: `assets/host_profile.json` (from the T0S measurements of
-2026-10-29, Claude Code CLI on macOS; development record `docs/dev/hep-review/host-profile.md`).
+2026-10-29, Claude Code CLI on macOS; `docs/dev/hep-review/host-profile.md`, development record; source repository only).
 
 ## What this host provides (observed)
 

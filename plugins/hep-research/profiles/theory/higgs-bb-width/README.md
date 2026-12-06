@@ -1,6 +1,6 @@
 # Higgs to b bbar width profile
 
-Profile `theory:higgs-bb-width`, version 0.1.0. The third theory domain and the first with a running mass:
+Profile `theory:higgs-bb-width`, version 0.1.1. The third theory domain and the first with a running mass:
 Gamma(H -> b bbar) = 3 G_F M_H / (4 sqrt 2 pi) mbar_b(mu)^2 R, with R through alpha_s^4 in the MS-bar scheme
 (s_1..s_3 exact from Chetyrkin, hep-ph/9608318, s_4 at n_f = 5 from Baikov, Chetyrkin and Kuhn, hep-ph/0511063), the
 running of alpha_s and of mbar_b at four loops, and PDG 2026 inputs. It needs no experiment profile and holds no

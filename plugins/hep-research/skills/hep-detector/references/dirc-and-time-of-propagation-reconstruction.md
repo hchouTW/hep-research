@@ -17,7 +17,7 @@ background rate and the start-time source are parameters. Source IDs as in the r
 ## Relations (with source locators)
 
 - **Transport** (exact for a flat, rectangular radiator made to optical precision;
-  pdg_2025_particle-detectors-at-accelerators sec. 35.5, p. 23; arXiv:hep-ex/0010068 p. 3): reflections at the
+  pdg_2026_particle-detectors-at-accelerators sec. 35.5, p. 23; arXiv:hep-ex/0010068 p. 3): reflections at the
   bar faces conserve the magnitude of the Cherenkov angle, so the photons can be imaged outside the particle's
   path in up to three dimensions, two in space and, from the long paths, one in time. For `n^2 > n0^2 + 1/beta^2`, `n0` the index outside the bar faces (with gas, `n > sqrt(2)` at `beta = 1`,
   and `beta > 0.93` for fused silica, derived, not in the source: at normal incidence trapping needs
@@ -51,7 +51,7 @@ background rate and the start-time source are parameters. Source IDs as in the r
 | Compact imaging, ring folded on itself | Analytic `(pixel, time)` PDF per hypothesis and path, extended likelihood | Per-tube transit-time spread and efficiency; electronics resolution; start time | `beta` from a ring radius is impossible here (arXiv:2504.19090 sec. 8.1, p. 33); wrong start time shifts all hypotheses | COL only in the sources read (arXiv:2504.19090 secs. 8.1-8.2) |
 | Background yield | Event by event from hits in other modules with no associated track | At least one other module with no associated track in the same event (else a fallback, such as a run-averaged rate, flagged by the track status `background-fallback`); pixel efficiencies; uniform-in-time model | Light of other tracks in the track's module is missing from the yield (track-free modules exclude it) and is not uniform in time; the rate in track-free modules is assumed to hold in the track's module (both inferred; not tested in the source) | COL only in the sources read (arXiv:2504.19090 sec. 8.2: yield p. 33, uniform shape eq. 14, p. 34) |
 | Module time offsets | Maximize muon likelihoods over a per-module offset, after a pairwise least-squares start | Dimuon (`e+e- -> mu+mu-`) events, each muon crossing a different module | A start-time error absorbed into module offsets (inferred) | COL only in the sources read (arXiv:2504.19090 sec. 7.3, p. 33) |
-| Chromatic dispersion | Photon timing: time imaging, or timing added to lens or mirror focusing; in some designs this allows correcting it (pdg_2025_particle-detectors-at-accelerators p. 23). Focusing alone reduces the bar-size part of the geometric term only (inferred: the pixel-size part remains, and it does not act on `n(lambda)`) | Time imaging: fast pixelated photosensors (multi-anode or microchannel-plate PMTs); focusing: the focusing geometry and its alignment | Uncorrected, it enters `sigma_C,gamma` (arXiv:hep-ex/0010068 p. 3) | COL and FXT: next-generation designs of both are listed with time imaging or focused optics, without saying which correct it (pdg_2025_particle-detectors-at-accelerators pp. 23-24) |
+| Chromatic dispersion | Photon timing: time imaging, or timing added to lens or mirror focusing; in some designs this allows correcting it (pdg_2026_particle-detectors-at-accelerators p. 23). Focusing alone reduces the bar-size part of the geometric term only (inferred: the pixel-size part remains, and it does not act on `n(lambda)`) | Time imaging: fast pixelated photosensors (multi-anode or microchannel-plate PMTs); focusing: the focusing geometry and its alignment | Uncorrected, it enters `sigma_C,gamma` (arXiv:hep-ex/0010068 p. 3) | COL and FXT: next-generation designs of both are listed with time imaging or focused optics, without saying which correct it (pdg_2026_particle-detectors-at-accelerators p. 23) |
 
 <!-- example: named apparatus and their numbers -->
 - BaBar DIRC (COL): 4.9 m fused-silica bars (`n ≈ 1.473`), pin-hole imaging through 6000 l of water onto 10752
@@ -101,9 +101,12 @@ background rate and the start-time source are parameters. Source IDs as in the r
 
 ## Tool hooks
 
-- **Inputs**: tracks at the bar (position, direction, momentum, covariance); hypotheses; bar and optics geometry;
-  pixel map with efficiency; per-tube transit-time spread (fractions, offsets, widths in ps); hits (pixel, time in
-  ns, amplitude); start time with its source and uncertainty; window `[t_1, t_2]`.
+- **Tool**: `cherenkov_time_imaging.py` (`reconstruct` in modes `angle-imaging` and `time-imaging`, path peaks of a
+  rectangular bar or a supplied peak table; `check-time`); outputs `unvalidated` or `synthetic`.
+- **Inputs**: tracks at the bar (position, direction, momentum, covariance, whose direction part widens the
+  per-photon angle width in angle imaging and is carried, not propagated, in time imaging); hypotheses; bar and
+  optics geometry; pixel map with efficiency; per-tube transit-time spread (fractions, offsets, widths in ps); hits
+  (pixel, time in ns, amplitude); start time with its source and uncertainty; window `[t_1, t_2]`.
 - **Outputs**: per track `ln L` per hypothesis, `Delta ln L`, `N_h`, `N_B`, the fitted offset if fitted;
   per photon the most likely path.
 - **Closure and negative control** (required): on tracks identified without the DIRC/TOP likelihood (dE/dx,
@@ -126,8 +129,9 @@ background rate and the start-time source are parameters. Source IDs as in the r
   at least `3 s` while the shift stays below half the smallest peak spacing of the group, which must fail. A group
   below a count fixed in advance is `below-count`: listed, neither in the closure nor the control group;
   a group above it is `failed` if its closure fails, else `passed`;
-  the check is `failed` if any group fails or the control passes, else `inconclusive` if no control group or `k`
-  exists or the groups above the count cover less than a share of the pixels fixed in advance, else `passed`, and
+  the check is `failed` if any group fails or the control passes, else `inconclusive` if the count misses that rule,
+  no control group or `k` exists, or the groups above the count cover less than a share of the pixels fixed in
+  advance, else `passed`, and
   `inconclusive` is not a pass.
 - **Statuses**: per track `ok`, `no-photons`, `start-time-missing`, `out-of-acceptance`, flag `background-fallback`;
   per pixel group `passed`, `failed` or `below-count`, and per check `passed`, `failed` or `inconclusive`, with the
@@ -137,7 +141,7 @@ background rate and the start-time source are parameters. Source IDs as in the r
 
 | Technique | COL | FXT | SPC | UGD | GND | NUC |
 |---|---|---|---|---|---|---|
-| DIRC angle imaging | arxiv_hep-ex_0010068, pdg_2025_particle-detectors-at-accelerators | arxiv_2002.07990 | gap | gap | gap | gap |
+| DIRC angle imaging | arxiv_hep-ex_0010068, pdg_2026_particle-detectors-at-accelerators | arxiv_2002.07990 | gap | gap | gap | gap |
 | Time-imaging (TOP) likelihood | arxiv_2504.19090 | gap | gap | gap | gap | gap |
 | Start time as a parameter | arxiv_2504.19090 (bunch crossing) | gap: [event time](event-time-and-timing-association.md) | gap: [event time](event-time-and-timing-association.md) | gap | gap | gap |
 | Track-free background yield | arxiv_2504.19090 | gap | gap | gap | gap | gap |
@@ -147,6 +151,6 @@ sourced in one environment (COL) only.
 
 ## Citations
 
-Read in arXiv e-prints (PDG: 2025 review PDF), 2026-11-17 to 22. Entries: the
+Read in arXiv e-prints, 2026-11-17 to 22 (PDG: 2026 review PDF, read 2026-11-29). Entries: the
 [particle identification bibliography](detector-principles-bibliography-particle-identification.md), section
-"Cherenkov ring and DIRC reconstruction"; PDG RPP 2025: main [bibliography](detector-principles-bibliography.md).
+"Cherenkov ring and DIRC reconstruction"; PDG RPP 2026: main [bibliography](detector-principles-bibliography.md).

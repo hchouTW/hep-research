@@ -240,7 +240,7 @@
   ],
   "location": "arXiv:1903.08008v5 eqs. (1)-(4)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -259,7 +259,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (10)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "limitations": "as printed, the lag term is scaled by N/(N-1); the code follows Stan/ArviZ (biased autocovariance)",
   "verification_strength": "full-text",
@@ -279,7 +279,7 @@
   ],
   "location": "arXiv:1903.08008v5 eqs. (12)-(13)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -298,7 +298,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (14)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -317,7 +317,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (15)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -336,7 +336,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (16)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "limitations": "the code takes the 95% indicator as x >= q95 (equal unless draws tie at q95)",
   "verification_strength": "full-text",
@@ -356,7 +356,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (20)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -432,7 +432,7 @@
   ],
   "location": "arXiv:1011.0175v1 eq. (4)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -451,7 +451,7 @@
   ],
   "location": "arXiv:1011.0175v1 eq. (7), p. 2",
   "scope": {
-   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24)"
+   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -470,7 +470,7 @@
   ],
   "location": "arXiv:1011.0175v1 p. 3",
   "scope": {
-   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24)"
+   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -2909,5 +2909,157 @@
   "verification_strength": "full-text",
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-11-18"
+ },
+ {
+  "id": "scifix:C2530",
+  "claim": "The minimum of the chi-square function defines the least-squares estimators; the contour chi2(theta) = chi2_min + 1 has tangent planes at plus or minus one standard deviation from the estimates (approximately, for a fit function nonlinear in the parameters).",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2518"
+  ],
+  "location": "RPP 2026 Statistics sec. 40.2.3, eq. (40.20), p. 8, and eq. (40.30), p. 9",
+  "scope": {
+   "text": "momentum_scale_fit.py cosmics dense-scan oracle (MUSCALE-COSMICS-KAPPA-GRID-STEP)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-29"
+ },
+ {
+  "id": "scifix:C2528",
+  "claim": "In the cosmics endpoint method the chi2 is the sum over bins of the squared data-minus-simulation difference divided by the simulated bin, the simulation normalised to the data separately for q/pT < 0 and q/pT > 0; the chi2 values against the introduced bias are fitted with a polynomial whose minimum is the bias estimate, and the one standard deviation uncertainty is the shift that raises the function by delta chi2 = 1.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2515"
+  ],
+  "location": "arXiv:1206.4071v2 sec. 6.2.2, PDF p. 39 (printed p. 37)",
+  "scope": {
+   "text": "momentum_scale_fit.py cosmics dense-scan oracle (MUSCALE-COSMICS-KAPPA-GRID-STEP)"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-11-29"
+ },
+ {
+  "id": "scifix:C2529",
+  "claim": "Pseudo-experiments with injected biases give pull distributions of the endpoint estimate consistent with a Gaussian of zero mean and unit width.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2515"
+  ],
+  "location": "arXiv:1206.4071v2 sec. 6.2.2, PDF p. 39 (printed p. 37)",
+  "scope": {
+   "text": "momentum_scale_fit.py cosmics toy pull oracle (MUSCALE-COSMICS-KAPPA-GRID-STEP)"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-11-29"
+ },
+ {
+  "id": "scifix:C2531",
+  "claim": "If x and y are independent, V[x + y] = V[x] + V[y]; the variance of a Poisson variable equals its mean.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2519"
+  ],
+  "location": "RPP 2026 Probability sec. 39.2, p. 3, and sec. 39.4.2, p. 6",
+  "scope": {
+   "text": "momentum_scale_fit.py cosmics template step-noise oracle (MUSCALE-COSMICS-TEMPLATE-STEP-NOISE)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2532",
+  "claim": "General broken lines parametrize the trajectory by offsets at thin scatterers and a common correction of q/p; multiple-scattering kinks are defined by triplets of thin scatterers, and the fit minimizes a chi2 of measurement residuals plus kink terms for the interior scatterers i = 2 .. n_scat - 1 (eq. (2)).",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2520"
+  ],
+  "location": "arXiv:1201.4320v1 sec. 2, PDF p. 2; sec. 2.6, eq. (2), PDF p. 3",
+  "scope": {
+   "text": "multiple_scattering.py broken-lines oracle (CHK-AT-03-02)"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2533",
+  "claim": "The compound Poisson sum of weights is set up for positive weights (w > 0) and approximated by a scaled Poisson distribution fixed by its first two moments: equivalent mean lambda~ = lambda E(w)^2/E(w^2) and scale s = E(w^2)/E(w), the SPD coinciding with the CPD when all weights are equal.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2521"
+  ],
+  "location": "arXiv:1309.1287v1 sec. 2.1, p. 3; sec. 3, eqs. (12)-(14), p. 5",
+  "scope": {
+   "text": "template_fit.py wbb signed-weight refusal (BAYES-T24-WBB)"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2534",
+  "claim": "For positive weights the skewness ratio of the compound Poisson sum to its scaled Poisson approximation is E(w^3)E(w)/E(w^2)^2 >= 1 (eq. (19)), proved with Hoelder's inequality for non-negative terms, whose p = 2 case is the Cauchy-Schwarz inequality; Table 1 prints gamma1, gamma2, gamma1~, gamma2~ for lambda = 50 and several positive weight laws.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2521"
+  ],
+  "location": "arXiv:1309.1287v1 sec. 3, eqs. (15)-(20), p. 6; Table 1, p. 8; Appendix, pp. 13-14",
+  "scope": {
+   "text": "template_fit.py wbb signed-weight refusal (BAYES-T24-WBB)"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2535",
+  "claim": "The PDG 2025 muon table for iron (muE_iron_Fe, Groom-Mokhov-Striganov tables) prints, for a muon of mass M = 105.65839 MeV, the momentum p [MeV/c] (4 significant figures) and beta (5 decimals) at each kinetic energy T of its grid; e.g. T = 10 MeV: p = 47.04 MeV/c, beta = 0.40675; T = 3 GeV: p = 3104 MeV/c, beta = 0.99942.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2522"
+  ],
+  "location": "pdg_muE_iron_Fe.txt (PDG 2025 muE table for iron, cached with doi:10.1006/adnd.2001.0861): header line 1 (M), column header line 9, rows T = 1.000E+01 - 3.000E+03 MeV, columns T, p and beta",
+  "scope": {
+   "text": "multiple_scattering.py printed beta(R), crossover and MDR oracle (DR-WP2-06-MS)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-30"
  }
 ]

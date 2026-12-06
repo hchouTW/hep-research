@@ -1,0 +1,62 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-062",
+ "published": "2026-12-01T00:00:00Z",
+ "modified": "2026-12-03T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ",
+  "SIMCAL-CHAIN-INJECTION-BEFORE-STAGE3",
+  "SIMCAL-CHAIN-OPTICAL-PDE-EFFICIENCY-ONE"
+ ],
+ "summary": "simcal_chain.py candidates (core/simcal/chain.py g4sim_findings, through g4sim_candidates) accepted three g4sim bindings that Part B section 11.4 rules out: a response-pipeline binding to a stage parameter g4sim never reads (given a rerun candidate), a mid-chain injection before response stage 3, and a known-photon-count injection after full optical tracking without the sensor surfaces at efficiency 1. simcal_chain.py p4 does not read the plan or call g4sim_findings (P4 is decided from the DAG) and was not affected (corrected 2026-12-03; the first text named p4 too).",
+ "affected": [
+  {
+   "paths": [
+    "core/simcal/chain.py",
+    "skills/hep-statistics/scripts/simcal_chain.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.67.0"
+      },
+      {
+       "fixed": "0.73.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f4603c8cf1157b2fd92e48013c019c13919dfc46",
+    "fixed_commit": "6dd17d8f019024b86ae3e3e593e3d29928ac6f19",
+    "fixed_basis": "Q1 and Q2 are fixed in 17910504046cb514c322cc218570deae9902382c; Q3 there enforced only a declared PDE split, efficiency 1 is enforced from b0bfbef26d796dcae093b50a96e020d51e51c424 (review V1) and the model-documents rule narrowed in 6dd17d8f019024b86ae3e3e593e3d29928ac6f19 (review V9), the last fix commit of the three"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "simcal_chain.py candidates parameters and status"
+  ],
+  "bias": "a verdict, not a number: passed/ok where the binding should be refused; a rerun candidate for a parameter whose value is dropped",
+  "trigger": "a g4sim contract with such a binding or reference; none of the shipped binding examples has one"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/simcal/chain.py",
+    "skills/hep-statistics/scripts/simcal_chain.py"
+   ],
+   "how_to_recognize": "simcal_chain.py candidates output (status ok) of a g4sim contract with a pipeline binding naming a sensor parameter outside gain, excess_noise, dark_rate_per_ns, gate_ns, or a mid-chain-injection reference into a row-3 node, into row 4a from row 2, or from row 1 to 4a without a declared PDE split, or a known-photon-count mid-chain-injection reference from row 1 to row 4a (for example tir -> pde) whose plan does not state node_binding.sensor_efficiency 1 on every sensor surface"
+  }
+ },
+ "remedy": "rerun simcal_chain.py candidates with the fixed version; correct the binding or remove the reference it reports",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/17910504046cb514c322cc218570deae9902382c",
+  "https://github.com/hchouTW/hep-research/commit/b0bfbef26d796dcae093b50a96e020d51e51c424",
+  "https://github.com/hchouTW/hep-research/commit/6dd17d8f019024b86ae3e3e593e3d29928ac6f19"
+ ]
+}

@@ -37,12 +37,37 @@ Subcommands:
   the PDF edges contributes no term (it is skipped and counted in a warning), so the edges must cover the full range
   of the layer signal, including its high amplitudes. With --label-column (1 signal, 0 background): the efficiency -
   mis-identification curve over LLR thresholds with Clopper-Pearson intervals, and the rejection 1/misid.
+- build-pdfs CONTROL.csv: the --pdfs file likelihood reads, from a control sample whose species is known without the
+  variable (--label-column 0/1; --signal-value names the signal label, default 1), binned in the user's --edges (JSON
+  {"edges": [...]} or {"layers": {column: {"edges": [...]}}}; bins [e_i, e_i+1), no automatic binning). Every
+  --layers column gets its own entry in the written file; --pooled writes one layer-averaged PDF (a stated
+  simplification) under every column. Contents are summed --weight-column weights (sWeights allowed) or counts;
+  reported per layer and species: entries per bin, n_eff = (sum w)^2 / sum w^2, empty bins (which likelihood floors)
+  and bins under --min-entries (default 10; thin tails). Status failed (exit 1, no file written): a value outside the
+  edges in any track, held out or not (they must cover the high-amplitude tail), a negative summed bin, or a species sum <= 0.
+  --independence-check --holdout-fraction f --seed S builds from the tracks not held out and compares, on the
+  held-out ones at signal efficiency --efficiency (default 0.9), the measured n-layer mis-identification with the one
+  predicted from the single-layer distributions (each layer column shuffled within a species; arXiv:physics/0402131
+  sec. 4); the ROC is interpolated between thresholds, the intervals are Clopper-Pearson, and intervals at
+  --verdict-cl (default 0.9545) that do not overlap give verdict inconsistent and status failed. Agreement shows
+  independence only to the precision of the comparison.
 A layer correlation can be declared only for charge --method weighted-mean (--correlation); otherwise the output
 says "independence assumed".
 
 Input CSV: one row per particle, one column per layer (--layers a,b,c); lines starting with # are skipped.
-Output: JSON with status, status_label (--status, default unvalidated), inputs, defaults_used, warnings, the results
-and "label": "[General method]". Exit codes: 0 ok; 2 invalid input or arguments (status rejected).
+Output: JSON with status, status_label, status_labels, not_observed, inputs, defaults_used, warnings, the results
+and "label": "[General method]". Exit codes: 0 ok; 1 failed (build-pdfs only); 2 invalid input or arguments
+(status rejected).
+Input labels (the Stage D input-label rule): every input file (events CSV, --response, --pdfs, --edges) gives labels
+from its JSON keys status_label, status_labels and status (an artifact label, or a run status mapped by
+core.status.artifact_labels; a run status that allows no artifact, an unknown token or a non-string value is
+rejected), or, in a CSV, from a status_label/status_labels/status column, a "# status_label: ..." or "# status: ..."
+comment, or a comment whose first word is SYNTHETIC or ASIMOV. Only the sticky labels (contracts.validate
+STICKY_STATUSES) are carried; an input's observed or validated-in-scope is never adopted. --status (default none:
+unvalidated when nothing is carried) is added to them; observed or validated-in-scope with a carried label is
+rejected (exit 2, nothing written). status_labels is ordered failed, synthetic, asimov, user-supplied, preliminary,
+unvalidated, then the --status value; status_label is its first entry; not_observed is true when synthetic or asimov
+is among them. The build-pdfs file carries the same three keys.
 Run: python3 <plugin root>/skills/hep-detector/scripts/multisample_pid.py charge events.csv --layers l1,l2,l3,l4 \\
          --response response.json --method truncated-mean --truncate-high 0.25 --no-path-correction --true-z-column z
 Standard library only.
@@ -64,9 +89,11 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 import argparse
 import bisect
 import csv
+import hashlib
 import json
 import math
 import random
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -74,7 +101,9 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.stats.tail_estimation import clopper_pearson  # noqa: E402
-from core.status import add_status_argument, exit_code  # noqa: E402
+from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED  # noqa: E402
+from core.status import (ARTIFACT_LABELS, DEFAULT_LABEL, RUN_STATUSES, add_status_argument,  # noqa: E402
+                         artifact_labels, exit_code)
 
 LABEL = "[General method]"
 CL = 0.6827
@@ -89,7 +118,7 @@ class InputError(ValueError):
 
 class JsonArgumentParser(argparse.ArgumentParser):
     def error(self, message):
-        print(json.dumps({"status": "rejected", "error": message}, indent=2))
+        print(json.dumps({"status": "rejected", **label_block([], None), "error": message}, indent=2))
         self.print_usage(sys.stderr)
         self.exit(exit_code("rejected"), f"{self.prog}: error: {message}\n")
 
@@ -125,6 +154,126 @@ def load_json(path, what):
         return json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise InputError(f"cannot read {what} {path}: {exc}") from None
+
+
+# ---------------------------------------------------------------- input labels
+
+# status_labels order (the documented precedence): status_label is the first entry
+PRECEDENCE = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "unvalidated")
+LABEL_KEYS = ("status_label", "status_labels")
+COMMENT_KEY = re.compile(r"^\s*(status_labels?|status)\s*[:=]\s*(.*)$", re.I)
+
+
+class LabelError(InputError):
+    """An input label that cannot be read or would be upgraded (status rejected, exit 2)."""
+
+
+def _tokens(value, where):
+    values = value if isinstance(value, list) else [value]
+    out = []
+    for v in values:
+        if not isinstance(v, str):
+            raise LabelError(f"{where}: label value {v!r} is not a string")
+        out += [t for t in re.split(r"[,;\s]+", v.strip().lower()) if t]
+    return out
+
+
+def _carry(carried, tokens, where, run_status_allowed):
+    for t in tokens:
+        if t in ARTIFACT_LABELS:
+            found = [t]
+        elif run_status_allowed and t in RUN_STATUSES:
+            found = artifact_labels(t, ())
+            if found is None:
+                raise LabelError(f"{where}: run status {t!r} allows no artifact; the input cannot be used")
+        else:
+            raise LabelError(f"{where}: {t!r} is not an artifact status label"
+                             + (" or a run status" if run_status_allowed else ""))
+        for x in found:
+            if x in STICKY_STATUSES and x not in carried:
+                carried.append(x)
+
+
+def _carry_keyed(carried, key, value, where):
+    key = key.strip().lower()
+    if key in LABEL_KEYS:
+        _carry(carried, _tokens(value, f"{where} {key}"), f"{where} {key}", False)
+    elif key == "status":
+        _carry(carried, _tokens(value, f"{where} status"), f"{where} status", True)
+
+
+def json_labels(path, carried):
+    """Labels of a JSON input (its top-level status_label, status_labels, status). An unreadable file is left to the
+    subcommand, which rejects it with its own message."""
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if isinstance(doc, dict):
+        for k, v in doc.items():
+            if isinstance(k, str):
+                _carry_keyed(carried, k, v, str(path))
+
+
+def csv_labels(path, carried, used_columns):
+    """Labels of a CSV input: '# status_label: ...' / '# status: ...' comments, a comment whose first word is
+    SYNTHETIC or ASIMOV, and a status_label, status_labels or status column the run does not use otherwise."""
+    try:
+        with open(path, newline="", encoding="utf-8") as fh:
+            text = fh.read()
+    except (OSError, UnicodeDecodeError):
+        return
+    table_lines = []
+    for ln in text.splitlines(True):
+        if not ln.startswith("#"):
+            table_lines.append(ln)
+            continue
+        body = ln.lstrip("#").strip()
+        m = COMMENT_KEY.match(body)
+        if m:
+            _carry_keyed(carried, m.group(1), m.group(2), f"{path} comment")
+            continue
+        first = re.split(r"[\s:,;=]+", body, maxsplit=1)[0].upper() if body else ""
+        if first in ("SYNTHETIC", "ASIMOV"):
+            _carry(carried, [first.lower()], f"{path} header", False)
+    try:
+        reader = csv.DictReader(table_lines)
+        cols = [c for c in (reader.fieldnames or []) if isinstance(c, str) and c not in used_columns
+                and c.strip().lower() in LABEL_KEYS + ("status",)]
+        rows = list(reader) if cols else []
+    except csv.Error:  # left to the subcommand's reader
+        return
+    for row in rows:
+        for c in cols:
+            if isinstance(row.get(c), str) and row[c]:
+                _carry_keyed(carried, c, row[c], f"{path} column {c}")
+
+
+def resolve_labels(carried, status):
+    """status_labels: the carried sticky labels in PRECEDENCE order, then --status; unvalidated when both are empty."""
+    out = [x for x in PRECEDENCE if x in carried] + [x for x in carried if x not in PRECEDENCE]
+    if status is not None and status not in out:
+        out.append(status)
+    return out or [DEFAULT_LABEL]
+
+
+def label_block(carried, status):
+    labels = resolve_labels(carried, status)
+    return {"status_label": labels[0], "status_labels": labels,
+            "not_observed": any(x in NOT_OBSERVED_STATUSES for x in labels)}
+
+
+def collect_labels(args, carried):
+    """Read the labels of every input of the run into carried (in place, so a rejection reports what was found)."""
+    used = set(c for c in (getattr(args, "layers", "") or "").split(",") if c)
+    used |= {getattr(args, k, None) for k in ("label_column", "weight_column", "path_column", "true_z_column")}
+    csv_labels(args.events, carried, used)
+    for key in ("response", "pdfs", "edges"):
+        if getattr(args, key, None) is not None:
+            json_labels(getattr(args, key), carried)
+    if args.status in UPGRADED and carried:
+        raise LabelError(f"--status {args.status} would upgrade inputs labelled {resolve_labels(carried, None)}; "
+                         "an input's sticky label is carried, never replaced")
 
 
 # ---------------------------------------------------------------- response curve
@@ -387,6 +536,23 @@ def _pdf(doc, what):
     return edges, out["signal"], out["background"]
 
 
+def event_log_ratio(values, pdfs, tally):
+    """sum_l ln(p_s,l / p_b,l) over the layers; pdfs[l] = (edges, signal densities, background densities). A value
+    outside the edges adds no term (tally["outside"]); an empty bin takes the floor (tally["floored"])."""
+    llr = 0.0
+    for x, (edges, ps, pb) in zip(values, pdfs):
+        i = bisect.bisect_right(edges, x) - 1
+        if i < 0 or i >= len(ps):
+            tally["outside"] += 1
+            continue
+        s, b = ps[i], pb[i]
+        if s <= 0 or b <= 0:
+            tally["floored"] += 1
+        floor = PDF_FLOOR * max(max(ps), max(pb))
+        llr += math.log(max(s, floor)) - math.log(max(b, floor))
+    return llr
+
+
 def run_likelihood(args, warnings, defaults):
     layers = [c for c in args.layers.split(",") if c]
     if not layers:
@@ -397,22 +563,10 @@ def run_likelihood(args, warnings, defaults):
         spec = doc.get("layers", {}).get(c, doc) if isinstance(doc.get("layers"), dict) else doc
         per_layer[c] = _pdf(spec, f"PDF of layer {c}")
     rows = read_rows(args.events, layers + ([args.label_column] if args.label_column else []))
-    floored = outside = 0
+    tally = {"floored": 0, "outside": 0}
     llrs = []
     for r in rows:
-        llr = 0.0
-        for c in layers:
-            x = _num(r[c], c)
-            edges, ps, pb = per_layer[c]
-            i = bisect.bisect_right(edges, x) - 1
-            if i < 0 or i >= len(ps):
-                outside += 1
-                continue
-            s, b = ps[i], pb[i]
-            if s <= 0 or b <= 0:
-                floored += 1
-            floor = PDF_FLOOR * max(max(ps), max(pb))
-            llr += math.log(max(s, floor)) - math.log(max(b, floor))
+        llr = event_log_ratio([_num(r[c], c) for c in layers], [per_layer[c] for c in layers], tally)
         lab = None
         if args.label_column:
             v = _num(r[args.label_column], args.label_column)
@@ -420,10 +574,11 @@ def run_likelihood(args, warnings, defaults):
                 raise InputError(f"{args.label_column} must be 0 or 1, got {v:g}")
             lab = int(v)
         llrs.append((lab, llr))
-    if floored:
-        warnings.append(f"{floored} layer values fell in an empty PDF bin (floor {PDF_FLOOR:g} of the PDF maximum)")
-    if outside:
-        warnings.append(f"{outside} layer values fell outside the PDF edges and were skipped")
+    if tally["floored"]:
+        warnings.append(f"{tally['floored']} layer values fell in an empty PDF bin (floor {PDF_FLOOR:g} of the PDF "
+                        "maximum)")
+    if tally["outside"]:
+        warnings.append(f"{tally['outside']} layer values fell outside the PDF edges and were skipped")
     result = {"layers": layers, "events": len(llrs),
               "correlations": "independence assumed (the LLR sums per-layer terms; no layer correlations declared)",
               "llr_summary": summarize([v for _, v in llrs])}
@@ -446,6 +601,273 @@ def run_likelihood(args, warnings, defaults):
         result["interval"] = "Clopper-Pearson, central 68.27%"
         defaults.append(f"{args.points} thresholds at signal LLR quantiles")
     return result
+
+
+# ---------------------------------------------------------------- build-pdfs
+
+POOLED_NOTE = "layer-averaged PDF (a stated simplification): one PDF from every layer's values, shared by all layers"
+
+
+class RunFailed(Exception):
+    """A negative verdict (status failed, exit 1): the result block is still reported, no PDF file is written."""
+
+    def __init__(self, message, result):
+        super().__init__(message)
+        self.result = result
+
+
+def _edges(values, what):
+    if not isinstance(values, list):
+        raise InputError(f"{what}: 'edges' must be a list")
+    edges = [_num(x, f"{what} edges") for x in values]
+    if len(edges) < 2 or any(b <= a for a, b in zip(edges, edges[1:])):
+        raise InputError(f"{what}: 'edges' must hold at least two strictly increasing values")
+    return edges
+
+
+def read_edges(doc, layers, pooled):
+    """Per-layer edges from {"edges": [...]} (every layer) or {"layers": {column: {"edges": [...]}}} (no fallback)."""
+    if not isinstance(doc, dict):
+        raise InputError("the edges file must be a JSON object")
+    if isinstance(doc.get("layers"), dict):
+        out = {}
+        for c in layers:
+            spec = doc["layers"].get(c)
+            if not isinstance(spec, dict):
+                raise InputError(f"the edges file has no entry for layer {c!r} under 'layers'")
+            out[c] = _edges(spec.get("edges"), f"edges of layer {c}")
+        if pooled and any(out[c] != out[layers[0]] for c in layers):
+            raise InputError("--pooled needs the same edges for every layer")
+        return out
+    if "edges" not in doc:
+        raise InputError("the edges file needs 'edges' or 'layers'")
+    edges = _edges(doc["edges"], "edges")
+    return {c: edges for c in layers}
+
+
+def _histogram(values, weights, edges):
+    """Weighted contents, entries per bin, and the values below the first edge and at or above the last one. Bins are
+    [e_i, e_i+1), the lookup likelihood uses, so a value on the last edge is outside."""
+    nb = len(edges) - 1
+    contents, entries, below, above = [0.0] * nb, [0] * nb, 0, 0
+    for x, w in zip(values, weights):
+        if x < edges[0]:
+            below += 1
+            continue
+        if x >= edges[-1]:
+            above += 1
+            continue
+        i = bisect.bisect_right(edges, x) - 1
+        contents[i] += w
+        entries[i] += 1
+    return contents, entries, below, above
+
+
+def _misid_at(sig, bkg, efficiency):
+    """Mis-identification at the stated signal efficiency on the ROC of LLR thresholds, linearly interpolated between
+    adjacent thresholds (a randomized threshold, so tied LLR values from binned PDFs do not move the working point).
+    Returns (misid, its value in background counts, threshold, the two bracketing points)."""
+    ns, nb = len(sig), len(bkg)
+    s_sorted, b_sorted = sorted(sig), sorted(bkg)
+    points = [(0.0, 0.0, math.inf)]
+    for t in sorted(set(sig) | set(bkg), reverse=True):
+        ks = ns - bisect.bisect_left(s_sorted, t)
+        kb = nb - bisect.bisect_left(b_sorted, t)
+        points.append((ks / ns, kb, t))
+    for (e0, k0, t0), (e1, k1, t1) in zip(points, points[1:]):
+        if e1 >= efficiency:
+            f = 0.0 if e1 == e0 else (efficiency - e0) / (e1 - e0)
+            k = k0 + f * (k1 - k0)
+            return k / nb, k, t1, (k0, k1)
+    raise InputError("the stated signal efficiency is not reached")  # unreachable: the last point has efficiency 1
+
+
+def independence_check(holdout, layers, pdfs, efficiency, check_cl, rng):
+    """arXiv:physics/0402131 sec. 4: the measured n-layer mis-identification at the stated signal efficiency against
+    the one predicted from the single-layer distributions (the held-out tracks with each layer column shuffled
+    independently within each species, which keeps every per-layer marginal and removes correlations)."""
+    tally = {"floored": 0, "outside": 0}
+    block = {"method": "measured n-layer LLR against the shuffled-layer prediction (arXiv:physics/0402131 sec. 4)",
+             "n_layers": len(layers), "signal_efficiency": efficiency, "verdict_cl": check_cl,
+             "interval": "Clopper-Pearson, central; an interpolated count k uses floor(k) for the lower and ceil(k) "
+                         "for the upper limit. Binomial on the held-out background count only: the prediction also "
+                         "carries the sampling fluctuation of the held-out marginals, which it shares across layers, "
+                         "so the intervals understate its uncertainty for small held-out samples"}
+    llr = {}
+    for species in ("signal", "background"):
+        rows = holdout[species]
+        measured = [event_log_ratio(r, pdfs, tally) for r in rows]
+        cols = [[r[j] for r in rows] for j in range(len(layers))]
+        for col in cols:
+            rng.shuffle(col)
+        shuffled = [event_log_ratio([col[i] for col in cols], pdfs, tally) for i in range(len(rows))]
+        llr[species] = (measured, shuffled)
+        block[f"holdout_{species}"] = len(rows)
+    nb = len(holdout["background"])
+    ranges = {}
+    for key, idx in (("measured", 0), ("predicted", 1)):
+        misid, k, threshold, _ = _misid_at(llr["signal"][idx], llr["background"][idx], efficiency)
+        lo68 = clopper_pearson(int(math.floor(k)), nb, CL)[0]
+        hi68 = clopper_pearson(int(math.ceil(k)), nb, CL)[1]
+        lo = clopper_pearson(int(math.floor(k)), nb, check_cl)[0]
+        hi = clopper_pearson(int(math.ceil(k)), nb, check_cl)[1]
+        ranges[key] = (lo, hi)
+        block[key] = {"misid": misid, "background_count": k, "threshold": threshold,
+                      "misid_interval_68": [lo68, hi68], "misid_interval_verdict_cl": [lo, hi]}
+    (m_lo, m_hi), (p_lo, p_hi) = ranges["measured"], ranges["predicted"]
+    consistent = m_lo <= p_hi and p_lo <= m_hi
+    block["difference"] = block["measured"]["misid"] - block["predicted"]["misid"]
+    block["verdict"] = "consistent" if consistent else "inconsistent"
+    block["meaning"] = ("agreement shows layer independence only to the precision of this comparison (the interval "
+                        "widths); quote it in the uncertainty of the rejection" if consistent else
+                        "the n-layer performance differs from the single-layer prediction: layer correlations or "
+                        "mis-modelled single-layer PDFs; the LLR sum is not the likelihood ratio")
+    return block, tally
+
+
+def run_build_pdfs(args, warnings, defaults):
+    layers = [c for c in args.layers.split(",") if c]
+    if not layers or len(set(layers)) != len(layers):
+        raise InputError("--layers must name distinct columns")
+    if args.signal_value not in (0, 1):
+        raise InputError("--signal-value must be 0 or 1")
+    if args.min_entries < 0:
+        raise InputError("--min-entries must be >= 0")
+    if args.independence_check:
+        if args.holdout_fraction is None or args.seed is None:
+            raise InputError("--independence-check needs --holdout-fraction and --seed")
+        if not 0.0 < args.holdout_fraction < 1.0:
+            raise InputError("--holdout-fraction must be in (0, 1)")
+        if not 0.0 < args.efficiency < 1.0:
+            raise InputError("--efficiency must be in (0, 1)")
+        if not 0.0 < args.verdict_cl < 1.0:
+            raise InputError("--verdict-cl must be in (0, 1)")
+        if args.weight_column:
+            raise InputError("--independence-check counts tracks; it does not take --weight-column")
+        if args.pooled:
+            raise InputError("--independence-check tests per-layer PDFs; it does not take --pooled")
+    elif args.holdout_fraction is not None:
+        raise InputError("--holdout-fraction applies to --independence-check only")
+    if Path(args.out).resolve() in (Path(args.events).resolve(), Path(args.edges).resolve()):
+        raise InputError("--out must not be the control sample or the edges file")
+    edges = read_edges(load_json(args.edges, "edges file"), layers, args.pooled)
+    cols = layers + [args.label_column] + ([args.weight_column] if args.weight_column else [])
+    rows = read_rows(args.events, cols)
+    tracks = {"signal": [], "background": []}
+    for r in rows:
+        v = _num(r[args.label_column], args.label_column)
+        if v not in (0.0, 1.0):
+            raise InputError(f"{args.label_column} must be 0 or 1, got {v:g}")
+        w = _num(r[args.weight_column], args.weight_column) if args.weight_column else 1.0
+        species = "signal" if int(v) == args.signal_value else "background"
+        tracks[species].append(([_num(r[c], c) for c in layers], w))
+    for species, got in tracks.items():
+        if not got:
+            raise InputError(f"the control sample has no {species} track (label "
+                             f"{args.signal_value if species == 'signal' else 1 - args.signal_value})")
+    holdout = None
+    if args.independence_check:
+        # string seeds (hashed): the split does not follow a generator seeded with the same integer
+        rng = random.Random(f"build-pdfs holdout {args.seed}")
+        build, holdout = {}, {}
+        for species, got in tracks.items():
+            build[species], holdout[species] = [], []
+            for t in got:
+                (holdout if rng.random() < args.holdout_fraction else build)[species].append(t)
+            if not build[species] or not holdout[species]:
+                raise InputError(f"--holdout-fraction leaves no {species} track to build or to check")
+        tracks = build
+    report, failures, pdf_layers, densities = {}, [], {}, {}
+    for j, c in enumerate(layers):
+        report[c] = {"edges": edges[c]}
+        for species, got in tracks.items():
+            if args.pooled:
+                vals = [x[k] for x, _ in got for k in range(len(layers))]
+                wts = [w for _, w in got for _ in layers]
+            else:
+                vals, wts = [x[j] for x, _ in got], [w for _, w in got]
+            contents, entries, below, above = _histogram(vals, wts, edges[c])
+            sw, sw2 = sum(contents), sum(w * w for w, x in zip(wts, vals) if edges[c][0] <= x < edges[c][-1])
+            negative = [i for i, v in enumerate(contents) if v < 0]
+            report[c][species] = {
+                "entries_total": sum(entries), "sum_weights": sw, "n_eff": (sw * sw / sw2) if sw2 > 0 else 0.0,
+                "entries_per_bin": entries, "contents": contents,
+                "empty_bins": [i for i, v in enumerate(contents) if v == 0],
+                "thin_bins": [i for i, n in enumerate(entries) if 0 < n < args.min_entries],
+                "out_of_edges": {"below": below, "above": above}}
+            if below or above:
+                failures.append(f"layer {c} {species}: {below} values below the first edge, {above} at or above the last "
+                                "(the edges must cover the full range, including the high-amplitude tail)")
+            if holdout is not None:  # the coverage check runs on every control track, held out or not
+                hvals = [x[j] for x, _ in holdout[species]]
+                _, _, hbelow, habove = _histogram(hvals, [1.0] * len(hvals), edges[c])
+                report[c][species]["out_of_edges_holdout"] = {"below": hbelow, "above": habove}
+                if hbelow or habove:
+                    failures.append(f"layer {c} {species} (held out): {hbelow} values below the first edge, {habove} "
+                                    "at or above the last (the edges must cover the full range, including the "
+                                    "high-amplitude tail)")
+            if negative:
+                failures.append(f"layer {c} {species}: negative summed weight in bin(s) {negative}")
+            elif sw <= 0:
+                failures.append(f"layer {c} {species}: the summed weight is not positive")
+            pdf_layers.setdefault(c, {"edges": edges[c]})[species] = contents
+        if args.pooled:  # the pooled histogram is the same for every layer: count its values once
+            break
+    if args.pooled:
+        for c in layers[1:]:
+            report[c] = report[layers[0]]
+            pdf_layers[c] = pdf_layers[layers[0]]
+    for c, rep in report.items():
+        for species in ("signal", "background"):
+            r = rep[species]
+            if r["empty_bins"] and not failures:
+                warnings.append(f"layer {c} {species}: {len(r['empty_bins'])} empty bin(s) {r['empty_bins']}; "
+                                f"likelihood floors them at {PDF_FLOOR:g} of the PDF maximum")
+            if r["thin_bins"]:
+                warnings.append(f"layer {c} {species}: bin(s) {r['thin_bins']} hold fewer than {args.min_entries} "
+                                "entries (thin tails: smooth, merge bins or quote the binning systematic)")
+        if args.pooled:
+            break
+    result = {"layers": layers, "signal_value": args.signal_value,
+              "pdf_mode": POOLED_NOTE if args.pooled else "per-layer PDFs (one per --layers column)",
+              "binning": "the user's edges (no automatic binning); vary them and rerun likelihood for the binning "
+                         "systematic",
+              "pdf_layers": report if not args.pooled else {"pooled": report[layers[0]]},
+              "correlations": "independence assumed (no layer correlations tested)", "pdf_file": None}
+    if args.weight_column:
+        defaults.append("weights summed per bin; signed weights (sWeights) allowed while every bin sum is >= 0")
+    if failures:
+        raise RunFailed("; ".join(failures), result)
+    if args.independence_check:
+        for c in layers:
+            densities[c] = _pdf(pdf_layers[c], f"built PDF of layer {c}")
+        block, tally = independence_check({s: [x for x, _ in got] for s, got in holdout.items()}, layers,
+                                          [densities[c] for c in layers], args.efficiency, args.verdict_cl,
+                                          random.Random(f"build-pdfs shuffle {args.seed}"))
+        if tally["outside"]:
+            raise RunFailed(f"{tally['outside']} held-out values fell outside the PDF edges", result)
+        result["independence_check"] = block
+        result["pdfs_built_from"] = "the tracks not held out (the held-out tracks only check)"
+        if block["verdict"] == "inconsistent":
+            result["correlations"] = "independence rejected by the n-layer test"
+            raise RunFailed("the n-layer test rejects layer independence at the stated signal efficiency", result)
+        result["correlations"] = "independence consistent with the n-layer test, to its stated precision"
+    payload = {"built_by": "multisample_pid.py build-pdfs", **args.labels,
+               "pdf_mode": result["pdf_mode"], "layers": pdf_layers}
+    text = json.dumps(payload, indent=1, allow_nan=False) + "\n"
+    out_path = Path(args.out)
+    try:
+        out_path.write_text(text, encoding="utf-8")
+    except OSError as exc:
+        raise InputError(f"cannot write {out_path}: {exc}") from None
+    result["pdf_file"] = str(out_path)
+    result["pdf_sha256"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return result
+
+
+def rejected_labels(carried, status):
+    """Labels of a rejected run: what was carried so far, plus --status unless it is the refused upgrade."""
+    return label_block(carried, None if status in UPGRADED and carried else status)
 
 
 def main(argv=None):
@@ -475,27 +897,53 @@ def main(argv=None):
     lk.add_argument("--pdfs", required=True, help="JSON with edges, signal, background (or per-layer under 'layers')")
     lk.add_argument("--label-column", help="1 signal, 0 background: efficiency - mis-identification curve")
     lk.add_argument("--points", type=int, default=200, help="number of thresholds on the curve (default 200)")
-    for sp in (ch, lk):
-        add_status_argument(sp)
+    bp = sub.add_parser("build-pdfs", help="per-layer reference PDFs from a labelled control sample")
+    bp.add_argument("events", help="control-sample CSV: one row per track, one column per layer, a label column")
+    bp.add_argument("--layers", required=True)
+    bp.add_argument("--label-column", required=True, help="species label, 0 or 1")
+    bp.add_argument("--signal-value", type=int, default=1, help="label of the signal species (default 1)")
+    bp.add_argument("--edges", required=True, help="JSON {edges: [...]} or {layers: {column: {edges: [...]}}}")
+    bp.add_argument("--out", required=True, help="PDF file written for likelihood --pdfs (only on status ok)")
+    bp.add_argument("--weight-column", help="per-track weight (sWeights allowed; a negative bin sum fails)")
+    bp.add_argument("--pooled", action="store_true", help="one layer-averaged PDF for all layers")
+    bp.add_argument("--min-entries", type=int, default=10, help="warn on bins with fewer entries (default 10)")
+    bp.add_argument("--independence-check", action="store_true", help="n-layer test on held-out tracks")
+    bp.add_argument("--holdout-fraction", type=float, help="fraction of tracks held out for the n-layer test")
+    bp.add_argument("--efficiency", type=float, default=0.9, help="signal efficiency of the test (default 0.9)")
+    bp.add_argument("--verdict-cl", type=float, default=0.9545,
+                    help="CL of the intervals whose overlap decides the test (default 0.9545)")
+    bp.add_argument("--seed", type=int)
+    for sp in (ch, lk, bp):
+        add_status_argument(sp, default=None, help_text="artifact status label added to the labels carried from the "
+                            "inputs (default: none; unvalidated when nothing is carried)")
     args = parser.parse_args(argv)
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
-    defaults = [k for k in ("--status", "--truncate-low", "--points") if k in
+    defaults = (["--status"] if args.status is None else []) + [k for k in (
+        "--truncate-low", "--points", "--signal-value", "--min-entries") +
+                (("--efficiency", "--verdict-cl") if getattr(args, "independence_check", False) else ()) if k in
                 {f"--{a.replace('_', '-')}" for a in vars(args)} and k not in given]
     warnings = []
     inputs = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items() if k != "status"}
+    carried = []
     try:
-        result = run_charge(args, warnings, defaults) if args.command == "charge" else \
-            run_likelihood(args, warnings, defaults)
-        out = {"status": "ok", "status_label": args.status, "label": LABEL, "inputs": inputs,
+        collect_labels(args, carried)
+        args.labels = label_block(carried, args.status)
+        runner = {"charge": run_charge, "likelihood": run_likelihood, "build-pdfs": run_build_pdfs}[args.command]
+        result = runner(args, warnings, defaults)
+        out = {"status": "ok", **args.labels, "label": LABEL, "inputs": inputs,
                "defaults_used": defaults, "warnings": warnings, **result}
+    except RunFailed as exc:
+        out = {"status": "failed", **args.labels, "label": LABEL, "inputs": inputs,
+               "defaults_used": defaults, "warnings": warnings, "error": str(exc), **exc.result}
     except InputError as exc:
-        out = {"status": "rejected", "status_label": args.status, "inputs": inputs, "error": str(exc)}
+        out = {"status": "rejected", **rejected_labels(carried, args.status), "inputs": inputs, "error": str(exc)}
     except (OverflowError, ZeroDivisionError, ValueError) as exc:
-        out = {"status": "rejected", "status_label": args.status, "inputs": inputs, "error": f"numerical range: {exc}"}
+        out = {"status": "rejected", **rejected_labels(carried, args.status), "inputs": inputs,
+               "error": f"numerical range: {exc}"}
     try:
         text = json.dumps(out, indent=2, allow_nan=False)
     except ValueError:
-        out = {"status": "rejected", "status_label": args.status, "error": "a result is not finite"}
+        out = {"status": "rejected", **rejected_labels(carried, args.status), "error": "a result is not finite"}
         text = json.dumps(out, indent=2)
     print(text)
     return exit_code(out["status"])

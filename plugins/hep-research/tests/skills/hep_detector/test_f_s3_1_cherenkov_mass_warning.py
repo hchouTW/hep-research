@@ -1,6 +1,6 @@
 """CHK-AT-01-04 (S3): cherenkov_angle.py warns when its first-order relative mass resolution is not reliable.
 
-relative_mass_resolution = gamma^2 dbeta/beta is the first-order propagation of m = p sqrt(1/beta^2 - 1). PDG RPP 2025,
+relative_mass_resolution = gamma^2 dbeta/beta is the first-order propagation of m = p sqrt(1/beta^2 - 1). PDG RPP 2026,
 Probability, sec. 39.2.1 (eqs. 39.18-39.19): the linear approximation can break down when the function is
 significantly nonlinear within a region comparable to the standard deviation. Near beta = 1 the mass is nonlinear in
 beta (and undefined for beta >= 1) once the beta error is not small against 1 - beta. Before the fix the tool printed
@@ -8,7 +8,7 @@ dm/m = 2.08 for pions at 10 GeV/c in n = 1.05 with no warning; it warned only fo
 
 Expected behaviour (the threshold 0.1 is the one the script already uses for dbeta/beta): a species whose
 gamma^2 dbeta/beta exceeds 0.1 gets one warning naming the species and "relative mass resolution"; a species below
-it gets none. Which species exceed 0.1 is decided here from the closed forms (PDG RPP 2025, Particle detectors at
+it gets none. Which species exceed 0.1 is decided here from the closed forms (PDG RPP 2026, Particle detectors at
 accelerators, eqs. 35.8, 35.11, 35.12: N = L N0 sin^2(theta_c), sigma = sqrt(sigma_photon^2/N + sigma_track^2),
 dbeta/beta = tan(theta_c) sigma), not from the tool's output.
 Negative control: a case where both species are below 0.1 (pi and K at 2 GeV/c in n = 1.05) has no such warning.

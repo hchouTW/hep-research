@@ -372,9 +372,9 @@
      }
     ]
    },
-   "read": "TestEm3 TrackingAction (leakage definition) and RPP 2024 Eqs. 34.34-34.36; layered_sim leak_rear_MeV, leak_front_MeV, leak_lateral_MeV",
+   "read": "TestEm3 TrackingAction (leakage definition) and RPP 2026 Eqs. 34.34-34.36 (pp. 27-28); layered_sim leak_rear_MeV, leak_front_MeV, leak_lateral_MeV",
    "source": {
-    "document": "geant4:examples/extended/electromagnetic/TestEm3/src/TrackingAction.cc (leakage, 2 m_e c^2 added for an escaping e+); PDG RPP 2024, Passage of particles through matter, Eqs. 34.34-34.36",
+    "document": "geant4:examples/extended/electromagnetic/TestEm3/src/TrackingAction.cc (leakage, 2 m_e c^2 added for an escaping e+); PDG RPP 2026, Passage of particles through matter (pdg.lbl.gov/2026/reviews/rpp2026-rev-passage-particles-matter.pdf), Eqs. 34.34-34.36, pp. 27-28",
     "version": "11.4.3",
     "section": "energy leakage; longitudinal shower profile"
    },

@@ -85,7 +85,7 @@ Practical points that dominate real TOF performance:
 - **Time-walk and charge dependence.** Signal amplitude affects the measured time in
   most discriminator schemes; the correction depends on the signal amplitude. The energy
   deposit scales as `Z^2`, but a scintillator's light output saturates at large `dE/dx`
-  (Birks' law, PDG RPP 2025 eq. 35.2), so the walk correction is a function of the
+  (Birks' law, PDG RPP 2026 eq. 35.2, p. 11), so the walk correction is a function of the
   measured amplitude, calibrated over the charges in use. A TOF calibrated on singly-charged particles is not
   automatically valid for heavier ones.
 - **TOF also measures direction of travel.** The sign of the time difference between
@@ -113,12 +113,12 @@ a thin layer is not Gaussian but **Landau-distributed**, with a long high-side t
 from rare large energy transfers. Consequently the *mean* of a few samples is a poor
 estimator - it is dominated by the tail and has large variance. The standard remedy is
 a **truncated mean**: discard the highest-loss fraction of samples (commonly the top
-30-50%: the mean of the 50-70% smallest values, PDG RPP 2025 secs. 34.2.3 and 35.6.4)
+30-50%: the mean of the 50-70% smallest values, PDG RPP 2026 secs. 34.2.3 and 35.6.4)
 and average the rest. This is why detectors with many samples (a TPC with
 hundreds of measurements) achieve far better dE/dx resolution than a few silicon
 layers, and why quoting "dE/dx resolution" without stating the number of samples and the truncation
 fraction is meaningless. Empirically `sigma_dE/dx ≈ 0.41 N^-0.43 (t P)^-0.32` for `N` samples of
-thickness `t` (cm) at pressure `P` (bar), 4.5-7.5% for typical TPCs (PDG RPP 2024, eq. 35.17).
+thickness `t` (cm) at pressure `P` (bar), 4.5-7.5% for typical TPCs (PDG RPP 2026, eq. 35.17, p. 43).
 
 The relativistic rise gives some separation power above the minimum-ionizing region,
 and its size depends on the medium. In gases (for example argon-based mixtures) the
@@ -135,12 +135,13 @@ Transition radiation (X-rays emitted when a relativistic charged particle crosse
 constant) depends on the Lorentz factor `gamma`, not on velocity: `beta` saturates at 1, while `gamma = E/m` keeps
 growing, so a TRD keeps separating species after TOF and dE/dx have stopped. The signal is a statistical excess of
 large deposits over many radiator-detector layers, so identification is a likelihood (or a neural network) across
-layers with per-layer responses measured on data control samples (PDG RPP 2025, sec. 35.6.5). Performance is the
+layers with per-layer responses measured on data control samples (PDG RPP 2026, sec. 35.6.5). Performance is the
 rejection of the heavier species (1 / its efficiency) at a stated electron efficiency (90 % by convention), versus
 momentum: it holds while the electron is above the TR onset and the heavier species below it. TR is absorbed in the
 same gas as the particle's ionization, so the TRD signal and its dE/dx are correlated; combining them as
-independent overstates the separation. Emission and radiators, X-ray absorption, the time profile, clusters and
-tracklets, estimators, calibration and reporting are in
+independent overstates the separation. Emission and radiators and X-ray absorption are in
+[transition radiation physics and design](transition-radiation-physics-and-design.md); the time profile, clusters
+and tracklets, estimators, calibration and reporting are in
 [transition radiation detectors](transition-radiation-detectors.md).
 
 ## Ring-imaging Cherenkov detectors (RICH)
@@ -170,12 +171,12 @@ Key behaviors:
   granularity, and by the emission-point uncertainty along the track. The per-photon part
   of the per-track resolution falls as `1/sqrt(N_pe)`; terms common to all photons of the
   track (track direction, alignment, multiple scattering) do not average down, so
-  `sigma(theta_c) = sigma_photon/sqrt(N_pe) (+) C` (PDG RPP 2025, sec. 35.5, eq. 35.12), as in
+  `sigma(theta_c) = sigma_photon/sqrt(N_pe) (+) C` (PDG RPP 2026, sec. 35.5, eq. 35.12, p. 21), as in
   [Cherenkov imaging variants](cherenkov-imaging-variants-and-photosensors.md). Photon
   yield is itself proportional to `sin^2(theta_c)`, so rings are dimmest exactly at
   threshold, where the angle is most sensitive to velocity. For a fixed single-photon
   resolution the `sin theta_c` factors cancel in `dbeta/beta = tan(theta_c) sigma_theta`,
-  which becomes `n beta sigma_photon / sqrt(N_0 L)` (no track term; PDG RPP 2025, eqs.
+  which becomes `n beta sigma_photon / sqrt(N_0 L)` (no track term; PDG RPP 2026, eqs.
   35.8, 35.11, 35.12): it still grows by the factor `n beta = 1/cos(theta_c)`, from 1 at
   threshold to `n` at saturation (nearly constant for a gas, up to a factor `n` for a
   solid radiator). The chromatic term (`dtheta = dn/(n tan theta_c)`) and few-photon
@@ -205,7 +206,7 @@ inner track, identifies a muon. This is not a velocity measurement and the
 identification quality is set by the amount of absorber and by the matching criterion.
 Without such an absorber the muon is identified by its pattern: a sharp Cherenkov ring
 against the fuzzy ring of an electron shower in a water Cherenkov detector (`UGD`; PDG
-RPP 2025, sec. 36.3.1.2), a track against a cascade in a neutrino telescope (`UGD`;
+RPP 2026, sec. 36.3.1.2), a track against a cascade in a neutrino telescope (`UGD`;
 sec. 36.3.2), or `dE/dx` versus residual range for stopping particles in a liquid-argon
 TPC; see [noble-liquid, neutrino and rare-event detectors](noble-liquid-neutrino-and-rare-event-detectors.md)
 and [neutrino astronomy](neutrino-astronomy.md).

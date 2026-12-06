@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,20 @@ try:  # the templates need these; the plugin itself does not
     HAVE_DEPS = True
 except ImportError:
     HAVE_DEPS = False
+
+# The pipeline needs the floors of the root-uproot extra (pyproject.toml: uproot>=5.7, awkward>=2.14). uproot 5.7
+# writes a record field of make_demo_data.py as the branches "hit.x", "hit.y", ... that mapping.example.json names;
+# uproot 5.6 and older write flat "hit_x" plus a counter "nhit", and export_events.py rightly reports "hit.x" not found
+# (login-host environment with uproot 5.5.2, 2026-11-30; passes with uproot 5.7.7, awkward 2.14.0).
+FLOORS = {"uproot": (5, 7), "awkward": (2, 14)}
+
+
+def _version(text: str) -> tuple:
+    return tuple(int(p) for p in re.findall(r"\d+", text)[:2])
+
+
+BELOW_FLOOR = [f"{m.__name__} {m.__version__} < {'.'.join(map(str, FLOORS[m.__name__]))}"
+               for m in ((uproot, awkward) if HAVE_DEPS else ()) if _version(m.__version__) < FLOORS[m.__name__]]
 
 
 def run(args, cwd):
@@ -37,6 +52,8 @@ class SelfTest(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_DEPS, "uproot/awkward not installed")
+@unittest.skipIf(BELOW_FLOOR, f"below the root-uproot extra's floor ({', '.join(BELOW_FLOOR)}): uproot before 5.7 "
+                              "writes the demo's record fields as hit_x, not the hit.x the mapping names")
 class PythonPipeline(unittest.TestCase):
     """run_demo.sh steps 1-3 and 5, with a stub page instead of the npm build."""
 

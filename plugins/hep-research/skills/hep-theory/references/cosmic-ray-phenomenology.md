@@ -201,7 +201,7 @@ source and its correlation across species, periods and charge signs:
   `covariance` and a `covariance_ref`, or a separate prediction per set with kind `model-alternative`; modulation and
   LIS choices are `model-alternative` unless fitted. Never fold a set choice into a Gaussian without a stated
   prescription. The same nuisance shared by several species or periods keeps one name in all of them.
-- Scans use emulators in practice (for example a neural-network emulator of the antiproton flux with propagation
+- Scans use emulators (e.g. a neural-network emulator of the antiproton flux with propagation
   nuisances marginalized; Balan et al. 2023, abstract). An emulator is a surrogate with a validity domain: hep-ml, and
   its use inside a likelihood is hep-statistics.
 - In v1, a fit to tabulated predictions on a grid is supported (`covariance_fit.py`, model `tabulated-grid`, in
@@ -272,8 +272,8 @@ confirmed at arXiv, INSPIRE-HEP and Crossref (2026-10-23).
 - A. Cuoco, M. Kramer, M. Korsmeier, arXiv:1610.03071 (PRL 118 (2017) 191102); M.-Y. Cui et al., arXiv:1610.03840v2
   (PRL 118 (2017) 191101); F. Calore et al., arXiv:2202.03076 (SciPost Phys. 12 (2022) 163), Secs. 3, 4, 5.1-5.4.
 - M. Cirelli et al., arXiv:1012.4515v4 (JCAP 03 (2011) 051); S. Balan et al., arXiv:2303.07362v1.
-- D. Hooper, P. Blasi, P.D. Serpico, arXiv:0810.1527 (JCAP 01 (2009) 025); HAWC Collaboration, arXiv:1711.06223
-  (Science, DOI 10.1126/science.aan4880); D. Hooper, I. Cholis, T. Linden, K. Fang, arXiv:1702.08436 (PRD 96 (2017)
+- D. Hooper, P. Blasi, P.D. Serpico, arXiv:0810.1527 (JCAP 01 (2009) 025); <!--example-->HAWC Coll., arXiv:1711.06223
+  (Science, DOI 10.1126/science.aan4880)<!--/example-->; D. Hooper, I. Cholis, T. Linden, K. Fang, arXiv:1702.08436 (PRD 96 (2017)
   103013); S. Profumo et al., arXiv:1803.09731 (PRD 97 (2018) 123008).
 - M. Di Mauro, S. Manconi, F. Donato, arXiv:1903.05647 (PRD 100 (2019) 123015); S. Manconi, M. Di Mauro, F. Donato,
   arXiv:2001.09985 (PRD 102 (2020) 023015); L. Orusa et al., arXiv:2107.06300 (JCAP, DOI

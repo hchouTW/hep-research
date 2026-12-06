@@ -22,7 +22,7 @@ PROFILE = HERE.parent
 sys.path.insert(0, str(HERE))
 
 PROFILE_ID, PROFILE_VERSION = "theory:cr-secondary-ratio", "0.1.0"
-PLUGIN_VERSION, CONTRACTS = "0.70.0", "3.28.0"
+PLUGIN_VERSION, CONTRACTS = "0.75.0", "3.29.0"
 CREATED = "2026-10-15"
 SPEC_PATH = PROFILE / "derivations" / "theory-spec.json"
 PRED_PATH = PROFILE / "predictions" / "bc-benchmark.prediction.json"
@@ -187,6 +187,8 @@ def main(argv=None) -> int:
         return 2
     stale = []
     for path, doc in arts.items():
+        # full precision even under HEP_RESEARCH_REPRODUCIBLE=1 (H-XPLAT, author decision 2026-12-02):
+        # tests/test_provider.py pins bc-benchmark.prediction.json at rel 1e-12 against a full-precision recomputation
         text = json.dumps(doc, indent=1) + "\n"
         target = (opts.out_dir / path.name) if opts.out_dir else path
         if opts.check:

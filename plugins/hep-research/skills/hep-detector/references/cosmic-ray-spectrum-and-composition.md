@@ -21,13 +21,14 @@ The cosmic-ray flux falls as a power law spanning more than ten decades in energ
 `dN/dE ~ E^-gamma`, with `gamma` around 2.7 below the knee and steepening above it. Below the knee the spectrum is
 not one power law: direct measurements find a hardening of proton, helium and heavier spectra at a few hundred GV
 and a softening at a few tens of TeV, and ground arrays now resolve a proton knee below the all-particle knee
-(LHAASO reports it at about 3 PeV, arXiv:2505.14447, read 2026-10-14). Take break positions and indices from the
+(<!-- example: named apparatus -->LHAASO (GND) reports it at about 3 PeV, arXiv:2505.14447, read 2026-10-14<!-- /example -->). Take break positions and indices from the
 primary papers or the experiment profile, not from this file.
 Three named features mark changes in the underlying physics and are the primary
 targets of composition and origin measurements:
 
 Feature energies and indices below were checked 2026-09-25 against the PDG 2026
-cosmic-ray review (revised March 2026); see the latest-results policy in
+cosmic-ray review (revised March 2026; indices sec. 30.1, p. 1, feature energies sec. 30.2.2, p. 14, re-read
+2026-11-29); see the latest-results policy in
 [sources](../../hep-citations/references/primary-sources-and-version-checks.md).
 
 - **The knee** (a few PeV): the spectrum steepens from `gamma ~ 2.7` to `gamma ~ 3`.
@@ -39,8 +40,18 @@ cosmic-ray review (revised March 2026); see the latest-results policy in
   a "second knee" (~100 PeV, steepening to `gamma ~ 3.3`) as iron's cutoff is reached.
 <!-- example: experiment-specific illustration -->
 - **The ankle** (~5 EeV): the spectrum flattens back toward `gamma ~ 2.5`. A further
-  feature, the "instep" (a steepening that starts around 10 EeV, established above 5
-  sigma by Auger), sits between the ankle and the suppression. The
+  feature, the "instep", sits between the ankle and the suppression. In the Auger
+  surface-detector fit (four power laws with smooth breaks) the index rises, i.e. the
+  spectrum steepens, from `gamma_2 = 2.51 +- 0.03 (stat) +- 0.05 (sys)` to
+  `gamma_3 = 3.05 +- 0.05 +- 0.10` at `E_23 = (13 +- 1 +- 2) EeV`, before the suppression
+  at `E_34 = (46 +- 3 +- 6) EeV` (Phys. Rev. Lett. 125 (2020) 121106, arXiv:2008.06488v2,
+  p. 6; Phys. Rev. D 102 (2020) 062005, arXiv:2008.06486v2, Table III, p. 14). A later
+  data set rejects a model without the instep at 5.5 sigma and finds `gamma_3 = 2.99 +- 0.03`
+  (stat) at `E_23 = 13 +- 1 EeV` (Phys. Rev. Lett. 135 (2025) 241002, arXiv:2506.11688v2,
+  Table I, p. 6, reference declination band; full-range fit Fig. 3, p. 7; sec. IV, p. 7).
+  PDG 2026 (sec. 30.2.2, p. 14) cites that paper and
+  words the instep as "a further flattening beginning at 10 EeV"; take the direction of
+  the index change from the Auger fits, not from that phrase. The
   standard interpretation is a transition from a steep Galactic component to a
   harder, extragalactic component that has overtaken it - though a purely propagation-
   driven "dip" scenario (pair-production energy losses of extragalactic protons on the
@@ -50,7 +61,7 @@ cosmic-ray review (revised March 2026); see the latest-results policy in
 - **The GZK suppression** (starting around 5*10^19 eV = 50 EeV; whether it is a
   propagation (GZK) cutoff or the sources' maximum energy is still open): a cutoff from photopion production,
   `p + gamma_CMB -> Delta -> p/n + pi`, once a proton's energy exceeds the pion-
-  production threshold in the CMB rest frame; for nuclei, photodisintegration on the CMB and the extragalactic background light shapes the spectrum in a similar way (PDG RPP 2024, Cosmic rays), which matters because the composition becomes heavier above the ankle. This limits the horizon from which the
+  production threshold in the CMB rest frame; for nuclei, photodisintegration on the CMB and the extragalactic background light shapes the spectrum in a similar way (PDG RPP 2026, Cosmic rays, sec. 30.1, p. 4, and sec. 30.2.2, p. 18), which matters because the composition becomes heavier above the ankle. This limits the horizon from which the
   highest-energy cosmic rays can reach Earth to roughly 100 Mpc (the "GZK horizon"),
   making UHECR arrival directions a probe of the local (not cosmological) source
   distribution - and making source identification a matter of nearby-source

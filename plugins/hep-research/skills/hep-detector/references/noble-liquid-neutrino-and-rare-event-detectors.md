@@ -24,17 +24,17 @@ electron/nuclear recoil discrimination in the charge-to-light ratio; in argon th
 stronger discriminant is the scintillation pulse shape (singlet about 6 ns, triplet about
 1500 ns; in xenon 2.2 ns and 27 ns are too close for the same power). The scintillation is
 vacuum ultraviolet (about 128 nm in argon, 175 nm in xenon), so argon detectors use a
-wavelength shifter such as TPB (PDG RPP 2025, sec. 36.4; the anticorrelation and the
+wavelength shifter such as TPB (PDG RPP 2026, sec. 36.4; the anticorrelation and the
 combined resolution: Aprile and Doke, Rev. Mod. Phys. 82 (2010) 2053, arXiv:0910.4956v1, sec. II.E).
 
 **Reconstruction.**
 - **Pulse finding** in the waveform (`S1`, `S2`, multiple scatters, single-electron
-  tails); pairing `S1`-`S2` in the presence of pileup. In XENON1T (Aprile et al., Phys. Rev.
+  tails); pairing `S1`-`S2` in the presence of pileup. <!-- example: named apparatus -->In XENON1T (UGD; Aprile et al., Phys. Rev.
   D 100 (2019) 052014, arXiv:1906.04717v2, secs. III, VI.C-D) the largest `S2` and the `S1` with the most
   sensors before it form the interaction; the pairing is tested by the `S2` width against
   the diffusion expected at that drift time, and by the `S1` hit pattern and top-array
   fraction against the position; a second `S1` within one maximum drift time that also fits,
-  or a second large `S2`, removes the event.
+  or a second large `S2`, removes the event.<!-- /example -->
 - **3D position**: `xy` from the light pattern (dual phase) or charge pattern; `z` from
   the `S1`-`S2` drift time (`z = v_d Delta t`). In single-phase detectors the
   wire/pad readout and the charge-arrival time give 3D once the interaction time `t0`
@@ -62,7 +62,7 @@ fiducial volume.
 energy scale of one argon cell, and pulse-shape discrimination, are in
 [front-end waveform processing](front-end-waveform-processing.md#pulse-shape-discrimination).
 Where an entry below says 'no method text, no source read', no source read for this skill gives that method; it is a recorded gap, not a claim that no method exists. Position from the light
-pattern: no method text, no source read (PDG RPP 2025, sec. 36.4 opening, covers TPCs).
+pattern: no method text, no source read (PDG RPP 2026, sec. 36.4 opening, covers TPCs).
 
 ### Imaging reconstruction in single-phase LArTPCs
 

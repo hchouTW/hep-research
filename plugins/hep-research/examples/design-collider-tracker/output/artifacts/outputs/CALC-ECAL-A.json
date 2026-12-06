@@ -2,11 +2,11 @@
   "status": "synthetic",
   "method": "direct evaluation of a^2/E + b^2/E^2 + c^2",
   "energy_gev": 50.0,
-  "relative_resolution": 0.005723635208501674,
-  "absolute_resolution_gev": 0.2861817604250837,
+  "relative_resolution": 0.0057236352085,
+  "absolute_resolution_gev": 0.286181760425,
   "term_contributions_squared": {
     "stochastic": 1.8e-05,
-    "noise": 5.759999999999999e-06,
+    "noise": 5.76e-06,
     "constant": 9e-06
   },
   "dominant_term": "stochastic",

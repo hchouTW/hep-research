@@ -67,6 +67,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pid_separation_power import MASSES_GEV, kinematics, resolve_species  # noqa: E402
+from core import repro  # noqa: E402
 
 DEFAULTS = {'radiator_length': 2.0, 'figure_of_merit': 100.0, 'single_photon_resolution': 5.0,
             'track_resolution': 0.0, 'convention': 'single'}
@@ -310,7 +311,7 @@ def main(argv=None):
                 if rec.get('relative_beta_resolution') is not None and rec['relative_beta_resolution'] > 0.1]
     # CHK-AT-01-04: gamma^2 dbeta/beta is the first-order propagation of m = p sqrt(1/beta^2 - 1); once it exceeds
     # 0.1 the beta error is no longer small against 1 - beta, m is nonlinear (undefined for beta >= 1) within the error, and the
-    # value is not a Gaussian resolution (PDG RPP 2025, Probability, sec. 39.2.1).
+    # value is not a Gaussian resolution (PDG RPP 2026, Probability, sec. 39.2.1, p. 4).
     warnings += [f'species {label}: relative mass resolution {rec["relative_mass_resolution"]:.3g} exceeds 0.1; the '
                  'first-order propagation dm/m = gamma^2 dbeta/beta is not reliable there: the beta error is not small '
                  'against 1 - beta, so the mass is not Gaussian'
@@ -358,7 +359,7 @@ def main(argv=None):
         payload['note'] = ('At least one species has too few expected photons (photon_regime '
                            'none or few) for a Gaussian angular separation.')
     try:
-        text = json.dumps(payload, indent=2, allow_nan=False)
+        text = json.dumps(repro.maybe_round(payload), indent=2, allow_nan=False)
     except ValueError:
         return _fail('result contains a non-finite number; the inputs are out of range')
     print(text)

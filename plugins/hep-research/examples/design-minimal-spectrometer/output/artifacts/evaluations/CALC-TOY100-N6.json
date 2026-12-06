@@ -1,11 +1,11 @@
 {
- "contract_version": "3.23.0",
+ "contract_version": "3.29.0",
  "artifact_id": "j15-v1-CALC-TOY100-N6",
  "artifact_type": "design-evaluation",
  "objective": "detector system design: design-evaluation written by evaluate_design.py",
  "versions": {
-  "plugin": "0.60.0",
-  "contracts": "3.23.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-N6.json",
-   "sha256": "66f480302b5acb5c0fc575ea3a7eb67424ae91a1b80031fd812d43db2ff882c9",
+   "sha256": "6e6440c7f5346e04544c8030ed635918cfd78206881bd7285fb84c838560c7e5",
    "artifact_type": "design-candidate",
    "artifact_id": "j15-v1-cand-N6",
    "status": [
@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-TOY100-N6.computational-run.json",
-   "sha256": "4ac7c83caa82a7a0ca181c0b3235453ab4076a39d03910a2801122641bb5f0d8",
+   "sha256": "8b803fffe287fbdc695da6c494a8508c864d77fab5945dd53d1fc12814db9a18",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-TOY100-N6-run",
    "status": [
@@ -51,7 +51,7 @@
   },
   "bound": "estimate",
   "fidelity": "F2",
-  "value": 0.08983556725385114,
+  "value": 0.0898355672539,
   "unit": "1",
   "run_ref": "runs/CALC-TOY100-N6.computational-run.json",
   "parameter_refs": [
@@ -72,8 +72,8 @@
    "in_domain": true
   },
   "uncertainty": {
-   "minus": 0.022458891813462785,
-   "plus": 0.022458891813462785,
+   "minus": 0.022458891813475,
+   "plus": 0.022458891813475,
    "coverage": 0.6827,
    "interval": "central",
    "distribution": "gaussian"

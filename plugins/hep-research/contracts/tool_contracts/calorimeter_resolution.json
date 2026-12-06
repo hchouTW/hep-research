@@ -5,7 +5,7 @@
  "operations": [
   {
    "operation_id": "resolution",
-   "summary": "Fit (sigma_E/E)^2 = a^2/E + b^2/E^2 + c^2 to (E, sigma_E/E[, uncertainty]) points by exact linear least squares (weighted by the input uncertainties, else by a constant relative uncertainty), or evaluate given a, b, c; reports the per-term breakdown, the dominant term and the crossover energies",
+   "summary": "Fit (sigma_E/E)^2 = a^2/E + b^2/E^2 + c^2 to (E, sigma_E/E[, uncertainty]) points by exact linear least squares (weighted by the input uncertainties, else by a constant relative uncertainty), or evaluate given a, b, c; reports the per-term breakdown, the dominant term and the crossover energies; or (--shape-fit) fit a parametric line shape (gauss, cb_low, cb_high, dscb, gaussexp, expgaussexp, gauss_plus_const, gauss_late_tail_const) to a weighted sample or histogram with the statuses of resolution-shape-models.md (Tool hooks). Outputs: status and method in every mode; status is the echoed artifact label for --fit and --evaluate, and the run status (ok, failed, rejected) for --shape-fit, whose labels are the further outputs status_label (label), status_labels (labels) and not_observed (true with synthetic or asimov), with ok",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
@@ -17,6 +17,10 @@
      {
       "flag": "--evaluate",
       "input": "evaluate"
+     },
+     {
+      "flag": "--shape-fit",
+      "input": "shape_fit"
      },
      {
       "flag": "--stochastic",
@@ -58,6 +62,13 @@
      "unit": "n/a",
      "required": false,
      "constraint": "evaluate the given coefficients instead of fitting; excludes --fit"
+    },
+    {
+     "name": "shape_fit",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object: unit, model, sample {values(, weights)} or histogram {edges, counts(, sumw2)}, optional fixed (with fixed_sources), bounds, start, fit_range, alternatives, gof, minimizer, n_scan and n_grid, thresholds within their limits, floor, bootstrap; excludes --fit and --evaluate"
     },
     {
      "name": "stochastic",
@@ -103,7 +114,7 @@
      "kind": "parameter",
      "unit": "n/a",
      "required": false,
-     "constraint": "one of the core artifact_statuses; echoed as status (default: the --fit file's status, else unvalidated)",
+     "constraint": "one of the core artifact_statuses; --fit, --evaluate: echoed as status (default: the --fit file's status, else unvalidated); --shape-fit: added to the labels carried from the input (status, status_label, status_labels, a SYNTHETIC or ASIMOV note prefix), never replacing them, and an upgrading value (observed, validated-in-scope) with a sticky label carried is rejected; status is then the run status (ok, failed, rejected) and the labels are reported as status_label, status_labels and not_observed",
      "default": "unvalidated"
     }
    ],
@@ -123,12 +134,12 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "the fit input's content is invalid, or a squared coefficient fitted negative (all roots null, ok false, the reason in warnings), or the result is not representable"
+     "meaning": "the fit input's content is invalid, or a squared coefficient fitted negative (all roots null, ok false, the reason in warnings), or the result is not representable; --shape-fit: the fit does not pass (the full result with its status set, ok false, status failed and failed added to status_labels), or the input is not valid JSON"
     },
     {
      "exit_code": 2,
      "status": "invalid-input",
-     "meaning": "an argument is missing, malformed or out of range, or the fit input file is missing or unreadable; stdout carries {\"status\": \"failed\", \"ok\": false, \"error_kind\": \"invalid-input\", \"error\": ...} and stderr the usage and one error line"
+     "meaning": "an argument is missing, malformed or out of range, or the fit input file is missing or unreadable; stdout carries {\"status\": \"failed\", \"ok\": false, \"error_kind\": \"invalid-input\", \"error\": ...} and stderr the usage and one error line; --shape-fit: a specification outside what the tool accepts (a threshold beyond its limit, an unknown key or model, a histogram coarser than half the central sigma_68) or a label the input-label rule rejects (an unknown label or run status, a run status that leaves no artifact, a non-string label, an upgrading --status on a sticky input); stdout then also carries status rejected, status_label, status_labels and not_observed"
     }
    ],
    "required_capabilities": [],

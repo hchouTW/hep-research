@@ -22,7 +22,8 @@ Chain (skills/hep-detector/scripts/evaluate_design.py; verdicts only from contra
 The F4 studies (Geant4, stage B3.6) are added from recorded/ by the same script (see the README).
 
 Usage (from the plugin root): python3 examples/design-minimal-spectrometer/run.py [--out DIR]
-Exit 0 when every pre-declared criterion passes, 1 otherwise. Standard library only.
+Exit 0 when every pre-declared criterion passes, 1 when one fails, 2 when recorded/ lacks F4 study records (prints
+JSON with "status": "refused"; argparse's usage error is also 2, without that JSON). Standard library only.
 """
 from __future__ import annotations
 
@@ -41,6 +42,7 @@ PLUGIN = HERE.parents[1]
 sys.path.insert(0, str(PLUGIN))
 from contracts import CONTRACTS_VERSION  # noqa: E402
 from contracts.design import derive  # noqa: E402
+from core import repro  # noqa: E402
 
 PLUGIN_VERSION = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
 EVAL = PLUGIN / "skills" / "hep-detector" / "scripts" / "evaluate_design.py"
@@ -52,6 +54,9 @@ EPOCH = "1792800000"  # 2026-10-24T00:00:00Z: SOURCE_DATE_EPOCH for reproducible
 LABEL = "SYNTHETIC design study (journey J15, minimal spectrometer; names no experiment)"
 X0_SI_MM, X0_PB_MM, X0_PVT_MM = 93.7, 5.612, 425.4  # PDG 2024 Atomic and Nuclear Properties (silicon, lead, PVT)
 LEVER_M = 0.80
+# The F4 evaluations f4_criteria() reads, written out: not derived from the records, where a lost record drops its id.
+REQUIRED_F4 = ("SIM-N4-TRK1", "SIM-N6-TRK1", "SIM-N8-TRK1", "SIM-N6-TRK1-notails", "SIM-N4-TRK100", "SIM-N6-TRK100",
+               "SIM-N8-TRK100", "SIM-N6-CC500", "SIM-N6-CAL10")
 
 
 def param(value, unit, source="example proposal (SYNTHETIC)", status="proposal"):
@@ -302,17 +307,32 @@ def f12(art: Path) -> dict:
     return evals
 
 
+def label_refs(live: dict) -> list[str]:
+    """The run records a study names, as label() passes them: evidence records, then computational-run inputs."""
+    refs = [r["ref"] for r in (live.get("extension") or {}).get("evidence_records") or []]
+    refs += [i["ref"] for i in live.get("inputs") or [] if i.get("artifact_type") == "computational-run"]
+    return list(dict.fromkeys(refs))
+
+
+def label_inputs_missing(art: Path, sid: str, results: str, write: str) -> list[str]:
+    """The files label() would pass that do not exist, relative to the artifacts folder (write must exist)."""
+    sdir = art / "studies" / sid
+    live = json.loads((sdir / write).read_text(encoding="utf-8"))
+    paths = [art / r for r in label_refs(live)]
+    paths += [sdir / n for n in ("study.json", "bench.results.json", "convergence.json", results)]
+    paths.append(art / "studies" / f"G-{sid}.geometry.json")
+    return [p.relative_to(art).as_posix() for p in paths if not p.is_file()]
+
+
 def label(art: Path, sid: str, results: str, write: str) -> dict:
     """check_geant4_study.py label --upgrade on the recorded inputs of one study (the run records the live record
     named as evidence or inputs), offline."""
     sdir = art / "studies" / sid
-    live = json.loads((sdir / write).read_text(encoding="utf-8"))
-    refs = [r["ref"] for r in (live.get("extension") or {}).get("evidence_records") or []]
-    refs += [i["ref"] for i in live.get("inputs") or [] if i.get("artifact_type") == "computational-run"]
+    refs = label_refs(json.loads((sdir / write).read_text(encoding="utf-8")))
     var = ["--variations", str(sdir / "variations.json")] if (sdir / "variations.json").is_file() else []
     p = subprocess.run([sys.executable, "-B", str(CHECK), "label", "--spec", str(sdir / "study.json"), "--benchmarks",
                         str(sdir / "bench.results.json"), "--convergence", str(sdir / "convergence.json"), *var,
-                        *[a for r in dict.fromkeys(refs) for a in ("--run-record", str(art / r))],
+                        *[a for r in refs for a in ("--run-record", str(art / r))],
                         "--project-root", str(art), "--results", str(sdir / results), "--geometry",
                         str(art / "studies" / f"G-{sid}.geometry.json"), "--upgrade", "--write", str(sdir / write),
                         "--created", CREATED], capture_output=True, text=True, timeout=600,
@@ -326,7 +346,8 @@ def label(art: Path, sid: str, results: str, write: str) -> dict:
 def replay_f4(art: Path) -> dict:
     """The F4 studies (B3.6) from recorded/ (written by live.py): run records unpacked, every study re-labelled
     offline (qualification path, D0-c uncertainty) and its F4 evaluation written; a study whose upgrade is refused
-    gets none (f4 is incomplete, exit 3: it would decide nothing); nothing is simulated here."""
+    gets none (f4 is incomplete, exit 3: it would decide nothing); a study whose label inputs are missing gets
+    {"missing_inputs": [...]} instead (_main refuses); nothing is simulated here."""
     if not (RECORDED / "runs").is_dir():
         return {}
     (art / "runs").mkdir(exist_ok=True)
@@ -343,6 +364,10 @@ def replay_f4(art: Path) -> dict:
             records.append(("study-notails.computational-run.json", "f4-results-notails.json", f"SIM-{sid}-notails"))
         for write, results, eid in records:
             if not (art / "studies" / sid / write).is_file():
+                continue
+            missing = label_inputs_missing(art, sid, results, write)
+            if missing:
+                out[eid] = {"missing_inputs": missing}
                 continue
             lab = label(art, sid, results, write)
             res = json.loads((art / "studies" / sid / results).read_text(encoding="utf-8"))["results"][fom]
@@ -430,17 +455,23 @@ def criteria(evals: dict, rows: dict, full: dict) -> dict:
     }
 
 
-def main(argv=None) -> int:
+def _main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=HERE / "output")
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     built = build(args.out)
+    missing = [e for e in REQUIRED_F4 if e not in built["f4"] or "missing_inputs" in built["f4"][e]]
+    if missing:
+        print(json.dumps({"status": "refused", "reason": "recorded/ lacks F4 studies: run live.py to record them",
+                          "missing": missing,
+                          "missing_inputs": {e: v["missing_inputs"] for e, v in built["f4"].items()
+                                             if "missing_inputs" in v}}, indent=1))
+        return 2
     full = derive(args.out / "artifacts", args.out / "decisions")
     rows = summarize(full)
     passed = criteria(built["evaluations"], rows, full)
-    if built["f4"]:
-        passed.update(f4_criteria(built["f4"], rows))
+    passed.update(f4_criteria(built["f4"], rows))
     results = {"label": LABEL, "design_id": NS, "evaluations": built["evaluations"], "f4": built["f4"],
                "verdicts": rows,
                "comparison_basis": {k: full["comparison_basis"].get(k) for k in ("declared", "holds", "reason")},
@@ -449,6 +480,13 @@ def main(argv=None) -> int:
     (args.out / "results.json").write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"pass": passed, "out": str(args.out)}, indent=1))
     return 0 if all(passed.values()) else 1
+
+
+def main(argv=None) -> int:
+    """_main under HEP_RESEARCH_REPRODUCIBLE=1 (core/repro.py): floats rounded to 12 significant digits and no host
+    details in what the run writes, so the committed output regenerates on any platform; restored afterwards."""
+    with repro.on():
+        return _main(argv)
 
 
 if __name__ == "__main__":

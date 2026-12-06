@@ -57,7 +57,7 @@ estimators and the calibration of model outputs, hep-ml
 
 A reference PDF is measured on a sample whose species is known **without** the variable being calibrated, in the
 trigger and pre-selection as well as in the offline selection (arXiv:1803.00824 secs. 2 and 4; arXiv:1706.10182
-sec. 3). The likelihood rests on detailed knowledge of the response to each species (PDG RPP 2025 *Particle
+sec. 3). The likelihood rests on detailed knowledge of the response to each species (PDG RPP 2026 *Particle
 detectors at accelerators*, sec. 35.6.5); PDFs derived in data improve on simulated ones (arXiv:1908.00005 sec. 6.2).
 
 - **Decay and conversion topology (`COL`; fixed-target `FXT` not sourced).** Pions from `K0S -> pi+ pi-`, protons
@@ -141,10 +141,10 @@ detectors at accelerators*, sec. 35.6.5); PDFs derived in data improve on simula
 ## Layer correlations
 
 The product of per-layer PDFs assumes independent layers. Thick-module detectors respond nearly independently (PDG
-RPP 2025 *Particle detectors at accelerators*, sec. 35.6.5); layers differ or correlate through:
+RPP 2026 *Particle detectors at accelerators*, sec. 35.6.5); layers differ or correlate through:
 
 - **Signal build-up with depth.** In a fine-grained TRD, TR photons pass several layers before absorption, so the
-  electron response rises with depth while the hadron response stays flat (PDG RPP 2025 sec. 35.6.5;
+  electron response rises with depth while the hadron response stays flat (PDG RPP 2026 sec. 35.6.5;
   arXiv:1706.10182 sec. 3); per-layer performance improves with depth (arXiv:physics/0402131 sec. 4). Layers are then
   not identical and may not be independent: use per-layer PDFs, and check independence with the `n`-layer test
   above.
@@ -214,8 +214,8 @@ RPP 2025 *Particle detectors at accelerators*, sec. 35.6.5); layers differ or co
 - **One PDF for all layers** where the response changes with depth; **correlated slices or layers summed** as
   independent.
 - **One LLR threshold across tracks with different numbers of layers**, unstated.
-- **PDF edges that cut the high-amplitude tail**: the tool skips such values with only a warning (Tool hooks). Close
-  the top with an overflow bin and treat any out-of-edge count as a failure.
+- **PDF edges that cut the high-amplitude tail**: `likelihood` skips such values with only a warning (`build-pdfs`
+  fails). Close the top with an overflow bin and treat any out-of-edge count as a failure.
 - **Binning or smoothing never varied.**
 - **PDFs kept after a gain recalibration** that changed the response.
 
@@ -231,7 +231,7 @@ RPP 2025 *Particle detectors at accelerators*, sec. 35.6.5); layers differ or co
 ## Tool hooks
 
 `multisample_pid.py` (standard library only) does two combinations, `charge` and `likelihood` (LLR not normalised
-by `n`), stating its choices except the four silent cases under Limits.
+by `n`), stating its choices except the four silent cases under Limits, and builds the PDFs (`build-pdfs`).
 
 **Input format.** Events CSV: one row per particle, one column per layer (`--layers a,b,c`); `#` lines are skipped;
 every named cell must be finite (empty or `nan` is rejected). No missing-layer marker: run each layer set
@@ -248,7 +248,7 @@ keys: give each `--layers` column its own entry for per-layer PDFs.
 - **Charge from many dE/dx samples** (`charge`): path-length correction (signal x cos(theta); skipping it must be
   said), inversion through the response curve Z^2 -> signal, strictly increasing (a plateau is rejected; the tool
   cannot tell a measured curve from a pure Z^2 law, so supply a measured one spanning the signal range), giving the
-  most probable signal, the Moyal location, not the larger mean (PDG RPP 2025 secs. 34.2.3 and 35.6.4). Combination by
+  most probable signal, the Moyal location, not the larger mean (PDG RPP 2026 secs. 34.2.3 and 35.6.4). Combination by
   truncated mean, weighted mean (1/sigma^2, or generalized least squares with a common correlation) or likelihood
   (Moyal densities; a maximum at the scan edge is counted, at_z_range_edge, and left out). Only truncated-mean and
   weighted-mean count and leave out out-of-table events (out_of_range); likelihood extrapolates the response linearly
@@ -261,19 +261,28 @@ keys: give each `--layers` column its own entry for per-layer PDFs.
   mis-identification curve and Clopper-Pearson central 68.27 % intervals; `rejection` is null where no background
   passes (use the misid interval for a limit). A value outside the PDF edges contributes no term (skipped, counted in
   a warning, status still `ok`); an empty bin gets a floor of 1e-12 of the largest density.
+- **Reference PDFs from a control sample** (`build-pdfs`): a labelled control CSV (`--label-column` 0/1) and the
+  user's `--edges` give the `--pdfs` file, one entry per `--layers` column (`--pooled`: one layer-averaged PDF, a
+  stated simplification), with entries, `n_eff` and thin or empty bins per layer; `--weight-column` takes sWeights.
+  Status `failed` (exit 1, no file): a value outside the edges (held-out tracks included), or a negative summed bin. `--independence-check`
+  runs the `n`-layer test above on held-out tracks against layer-shuffled ones; non-overlapping intervals fail.
 - **Correlations.** Only `charge --method weighted-mean` takes one (`--correlation`); every other mode says
   "independence assumed".
 
 **Limits of the current tool** (requirements for a revision): one-dimensional PDFs per layer (binned PDFs need one run
 per bin); `likelihood` models no layer correlation (run the `n`-layer test); the four silent cases above
-(likelihood-mode range, PDF fallback, leakage denominators, zero-background rejection) should warn or count.
+(likelihood-mode range, PDF fallback in hand-written files, leakage denominators, zero-background rejection) should
+warn or count.
 
 **Negative control.** `likelihood` with identical signal and background PDFs gives LLR = 0 for every event and
 efficiency = mis-identification at every threshold. It passes whatever the lookup does; add a positive control
-(known per-bin log ratios give the known LLR) and a swap control (exchanging the PDFs flips every sign).
+(known per-bin log ratios give the known LLR) and a swap control (exchanging the PDFs flips every sign). For
+`build-pdfs`: fully correlated layers must fail `--independence-check`.
 
-**Statuses.** JSON `status` (`ok`, or `rejected`, exit 2, for invalid input), `status_label` (`--status`, default
-`unvalidated`), `label: "[General method]"`, `defaults_used`, and `warnings`, which must be read.
+**Statuses.** JSON `status` (`ok`; `failed`, exit 1, `build-pdfs` only; `rejected`, exit 2, for invalid input),
+`status_label`, `status_labels` and `not_observed` (also in the written PDF file: the inputs' sticky labels plus
+`--status`, which cannot upgrade them; the docstring states the rule), `label: "[General method]"`, `defaults_used`,
+and `warnings`, which must be read.
 
 <!-- example: source citation -->
 Assigning samples to the track. In the ALICE TRD (arXiv:1709.02743v2, secs. 8-8.2), a TPC seed track is propagated to
@@ -291,7 +300,7 @@ imperfect ion-tail cancellation gives positive and negative tracks different tra
 | Charge- and velocity-selected cosmic-ray data | gap (analogue only: flight-direction-selected cosmic muons, MPV curve, arxiv_1709.02743) | n/a: beam is tagged | arxiv_1706.10182, arxiv_hep-ex_9805001 (sea level), arxiv_1407.1657, arxiv_0808.1718 | gap | n/a: as above | n/a: beams are tagged |
 | Tagged beams and transfer to the instrument | arxiv_1709.02743 (test beam) | arxiv_astro-ph_0608641, arxiv_physics_0402131 | gap | gap | n/a: as above | gap |
 | Binning and parameterisation | arxiv_1803.00824, arxiv_1908.00005, arxiv_1709.02743 (momentum bins) | arxiv_astro-ph_0608641 | arxiv_1706.10182 | gap | n/a: as above | gap |
-| Layer correlations | arxiv_1709.02743, arxiv_1803.00824, pdg_2025_particle-detectors-at-accelerators | arxiv_physics_0402131 | arxiv_1706.10182 | gap | n/a: as above | gap |
+| Layer correlations | arxiv_1709.02743, arxiv_1803.00824, pdg_2026_particle-detectors-at-accelerators | arxiv_physics_0402131 | arxiv_1706.10182 | gap | n/a: as above | gap |
 | Variable number of layers | arxiv_1709.02743 | arxiv_astro-ph_0608641 | arxiv_1706.10182 | gap | n/a: as above | gap |
 | Control-sample contamination | arxiv_1709.02743 (purity), arxiv_1803.00824, arxiv_1908.00005 | arxiv_astro-ph_0608641 (veto may be inefficient) | arxiv_1407.1657, arxiv_hep-ex_9805001 | gap | n/a: as above | gap |
 | `multisample_pid.py` input format | n/a: plugin format | n/a | n/a | n/a | n/a | n/a |
@@ -315,5 +324,5 @@ Full titles and annotations are in the bibliography.
 - Y. Asaoka et al. (BESS), NIM A 416 (1998) 236 (arXiv:hep-ex/9805001).
 - O. Adriani et al. (PAMELA), ApJ 791 (2014) 93 (arXiv:1407.1657).
 - H. S. Ahn et al. (CREAM), Astropart. Phys. 30 (2008) 133 (arXiv:0808.1718).
-- PDG RPP 2025, *Particle detectors at accelerators* (general section of the bibliography).
+- PDG RPP 2026, *Particle detectors at accelerators* (general section of the bibliography).
 <!-- /example -->

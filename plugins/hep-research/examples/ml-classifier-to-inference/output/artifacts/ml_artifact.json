@@ -1,5 +1,5 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "synthetic-j9-classifier",
  "artifact_type": "ml-artifact",
  "objective": "SYNTHETIC J9: event classifier whose (prior-corrected, temperature-scaled) score feeds a template fit",
@@ -7,20 +7,20 @@
   "experiments": [
    {
     "profile": "experiment:synthetic-collider",
-    "version": "1.0.0"
+    "version": "1.0.1"
    }
   ],
   "theory": []
  },
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
   },
   "profiles": {
-   "experiment:synthetic-collider": "1.0.0"
+   "experiment:synthetic-collider": "1.0.1"
   }
  },
  "provenance": {
@@ -125,7 +125,7 @@
     "terms": "1, z_i, z_i^2, z_i z_j"
    }
   ],
-  "model_hash": "sha256:fe1963379857c83e5958676735e193f3e083328fa6dd5a5c8db16a6b86601b5d",
+  "model_hash": "sha256:d325bae1f031ba57e012787d8a1a23a7cec0812abfc62e9de32a0869a1b06668",
   "units": {
    "m_ll": "GeV",
    "acop": "rad",
@@ -157,7 +157,7 @@
    }
   },
   "environment": {
-   "framework": "numpy 2.5.3",
+   "framework": "numpy reproducible run (not recorded)",
    "device": "cpu",
    "precision": "fp64",
    "seeds": {
@@ -202,17 +202,17 @@
   "calibration": {
    "method": "temperature",
    "params": {
-    "temperature": 0.9773254276736743
+    "temperature": 0.977325430974
    },
    "fit_sample": "work/val_scores.csv",
    "validation": {
     "metric": "ece",
     "sample": "work/test_scores.csv",
-    "before": 0.015895708046126413,
-    "after": 0.017558563686100273,
+    "before": 0.0158957080461,
+    "after": 0.0175585635859,
     "bins": 10,
     "binning": "equal-width",
-    "floor": 0.01584552894170525
+    "floor": 0.0158455289674
    },
    "sample_check": {
     "fit_sample": "work/val_scores.csv",
@@ -224,7 +224,7 @@
     ],
     "disjoint": true,
     "same_sample_allowed": false,
-    "fit_sha256": "707af439a24957293f878c5bd25154f4816298b594345856ab17d6cb2bda7aed",
+    "fit_sha256": "d7b0708430c71efffc034d7ee3b5eae4fa4bdcd4828bd9a8d34e072391b93207",
     "eval_sha256": "04e73e0b8f3d1665a6e59488eeba374e725e6cd1274d1b983f490890770f5d8b",
     "id_overlap": 0,
     "id_check": "column id"
@@ -346,7 +346,7 @@
   "source_files": [
    {
     "ref": "work/run_summary.json",
-    "sha256": "2d64af19198cb47373e6d21f7284f727cbf4562171aeb6e77fb86123b579ca7c",
+    "sha256": "77a6eb2b19e5832b13a136412cb44f59059de3317cbc392657aa5b401964bf57",
     "role": "run-summary"
    },
    {
@@ -356,7 +356,7 @@
    },
    {
     "ref": "work/calibration.json",
-    "sha256": "79ca7a4a3ee85e26f2cef07416da20f8a84ffb6f6259447d923c69b7eee07721",
+    "sha256": "a312e043b05174074b3ede45282c3690bb71a4e0ca3b8871319af2ea9bf5178a",
     "role": "calibration"
    },
    {

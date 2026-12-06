@@ -165,7 +165,8 @@ specific to specialized detectors.
 ## Table 9: Specialized and auxiliary detectors
 
 The forward-proton, beam-monitor and luminosity rows are accelerator instruments; this page states them for a collider
-(COL) only.
+(COL) only. Start-time counters, including a fixed-target one (FXT), are in [timing
+detectors](timing-detectors.md#technologies).
 
 | Detector | Signal | Reconstructs | Distinctive concern |
 |---|---|---|---|

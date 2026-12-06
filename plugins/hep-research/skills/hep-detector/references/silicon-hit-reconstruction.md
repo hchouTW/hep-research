@@ -14,7 +14,7 @@ Simcal of the Lorentz angle or charge sharing is hep-statistics'
 
 Environments: COL collider; FXT fixed target, test beam; SPC space, balloon; UGD underground; GND ground arrays;
 NUC nuclear. Pitch, thickness, floating strips, field, noise, occupancy, fluence and angle are parameters.
-Source IDs: `arxiv_<id>` is arXiv:<id> (`/` as `_`); `pdg_2025_<review>` a PDG 2025 review.
+Source IDs: `arxiv_<id>` is arXiv:<id> (`/` as `_`); `pdg_2026_<review>` a PDG 2026 review.
 
 ## Relations (with source locators)
 
@@ -48,7 +48,7 @@ Source IDs: `arxiv_<id>` is arXiv:<id> (`/` as `_`); `pdg_2025_<review>` a PDG 2
   `chi2(j) = sum_i ((P_i - N_j S_ij) / Delta P_i)^2`, `N_j = sum_i (P_i / Delta P_i^2) / sum_i (S_ij / Delta P_i^2)`,
   `S_ij` the simulated mean projected charge for intercept bin `j`, `Delta P_i` its expected spread.
 - **Lorentz angle** (approximate: `r_H` about 1.15 for electrons, 0.8 for holes at room temperature
-  and small `B`, about 1 at large `B`; pdg_2025_particle-detectors-at-accelerators sec. 35.8.1.2, p. 65;
+  and small `B`, about 1 at large `B`; pdg_2026_particle-detectors-at-accelerators sec. 35.8.1.2, p. 65;
   arXiv:physics/0012050 sec. 2, eq. 1): `tan(theta_L) = r_H mu B`, `r_H` the Hall factor. Through the mobility,
   `theta_L` changes with bias, depletion depth, temperature and fluence, and with depth in the sensor
   (arXiv:physics/0012050 secs. 2-3): a conditions quantity.
@@ -75,7 +75,7 @@ Source IDs: `arxiv_<id>` is arXiv:<id> (`/` as `_`); `pdg_2025_<review>` a PDG 2
 | Wide strip clusters (large angle) | Head-tail; choose it by the width expected from the track angle; before the fit, by size and shape (arXiv:hep-ex/0212037 sec. 7.3), redone after it | Threshold for the edge channels | Eta used on wide clusters; noise on the edges | FXT (arXiv:hep-ex/0212037 secs. 7.1-7.3, angle rule 7.3); COL, chosen by observed size above two strips, not by expected width (arXiv:2201.09824 sec. 8.2.2, eq. 8.9) |
 | Pixel position with a track angle | End-pixel estimator with the expected charge width | Track or vertex direction | Wrong angle before the fit; biases after irradiation | COL only (sources read) (arXiv:1405.6569 secs. 3.1.1-3.1.2; arXiv:1406.7690 sec. 2) |
 | Irradiated pixels | Simulated charge templates per angle range, chi2 to the observed profile | A sensor simulation validated per fluence | Templates from the wrong fluence; delta-ray clusters | COL only (arXiv:1405.6569 sec. 3.1.2), though not collider-specific |
-| Sensor in a magnetic field | Lorentz shift correction; `theta_L` at the minimum of mean cluster size versus angle (parabola fit), with a `B = 0` scan as control: `failed` if its minimum, bracketed by scan points on both sides, is incompatible with zero within a tolerance fixed in advance and below half the expected `theta_L`; else `inconclusive` if either minimum is unbracketed; else `passed` | Angle scan with field on and off at the same angles, else `inconclusive` | One `theta_L` kept after bias, temperature or fluence changes | Shift correction: COL (arXiv:1405.6569 secs. 3.1.1, 3.2); `theta_L` formula: pdg_2025_particle-detectors-at-accelerators sec. 35.8.1.2; `theta_L` from the size minimum: FXT test beam only (arXiv:physics/0012050 sec. 2) |
+| Sensor in a magnetic field | Lorentz shift correction; `theta_L` at the minimum of mean cluster size versus angle (parabola fit), with a `B = 0` scan as control: `failed` if its minimum, bracketed by scan points on both sides, is incompatible with zero within a tolerance fixed in advance and below half the expected `theta_L`; else `inconclusive` if either minimum is unbracketed; else `passed` | Angle scan with field on and off at the same angles, else `inconclusive` | One `theta_L` kept after bias, temperature or fluence changes | Shift correction: COL (arXiv:1405.6569 secs. 3.1.1, 3.2); `theta_L` formula: pdg_2026_particle-detectors-at-accelerators sec. 35.8.1.2; `theta_L` from the size minimum: FXT test beam only (arXiv:physics/0012050 sec. 2) |
 | Saturated channels (high `Z`) | Treat saturated channels as digital and take the geometric centre, or reject saturated seeds | Saturation threshold from charge injection or the response curve | Eta loses sensitivity when the seed sits at saturation | SPC (arXiv:1407.1657 sec. 3.1); FXT (arXiv:1705.09791 sec. 3.3; arXiv:2603.25080 sec. 5.2) |
 | Nuclear charge from one cluster | Correct the cluster charge for path length and for impact position and angle: binned tables from known-`Z` samples, a linear charge-sharing model, or a data-driven regressor (normal incidence only in the source read; add the angle as an input) | Known-`Z` reference (beam tag, other detector); angle known | Wrong impact bin biases silently; tables thin at large angle; non-linear electronics | FXT, ion beams on space-instrument ladders (arXiv:1712.08011 secs. 3.1-3.2, 4; arXiv:1705.09791 sec. 3.4 with 3.2.3) or single-sensor telescope boards (arXiv:2603.25080 secs. 2, 3.1-3.4, 6, `eta` dependence sec. 4.2); SPC, path-length part only, flight `Z = 1, 2` (arXiv:1712.02739 secs. 6.1-6.2) |
 | Charge from many layers | Truncated mean over layers (drop the highest values), or a per-layer likelihood | Per-layer gain equalized | Landau tail; fragments after an interaction | FXT (arXiv:2603.25080 sec. 5.1); SPC ([multisample PID](multisample-pid-and-reference-pdfs.md#control-samples-by-environment)) |
@@ -185,6 +185,8 @@ Across the rows:
 
 ## Tool hooks
 
+- **Tool**: `silicon_hits.py` (`reconstruct`, `build-feta`, `closure`, `lorentz-check`, `pull-check`; `export-acts`
+  writes 2D hits for `acts-tracking`); outputs `unvalidated`.
 - **Inputs**: per-channel signals after pedestal and common mode (ADC or electrons), noise, gain (ADC to
   electrons), saturation threshold (ADC) and bad, dead or noisy flags; channel positions and pitch (um), thickness
   (um), view orientation and readout regions; track angle per view (degrees) where known, field (T); `f(eta)` or charge
@@ -218,7 +220,7 @@ Across the rows:
 | Two-coordinate readout | arxiv_2209.03006 | arxiv_2603.25085, arxiv_physics_0012050 (telescopes) | arxiv_1407.1657, arxiv_1712.02739 | gap | gap | gap |
 | Centre of gravity and eta correction | arxiv_2209.03006, arxiv_2201.09824 (centre of gravity only; eta: gap) | arxiv_hep-ex_0212037, arxiv_2603.25080, arxiv_1712.08011 (eta for impact) | arxiv_1712.02739 (noise-weighted centre of gravity only; eta: gap) | gap | gap | gap |
 | Head-tail and end-pixel estimators | arxiv_2201.09824, arxiv_1405.6569, arxiv_1406.7690 | arxiv_hep-ex_0212037 | gap | gap | gap | gap |
-| Lorentz shift and `theta_L` | arxiv_1405.6569 (shift), pdg_2025_particle-detectors-at-accelerators (`theta_L` formula, Hall factor) | arxiv_physics_0012050 | gap: not sought | gap | gap | gap |
+| Lorentz shift and `theta_L` | arxiv_1405.6569 (shift), pdg_2026_particle-detectors-at-accelerators (`theta_L` formula, Hall factor) | arxiv_physics_0012050 | gap: not sought | gap | gap | gap |
 | Templates | arxiv_1405.6569 | gap | gap | gap | gap | gap |
 | Cluster size and resolution versus angle | arxiv_2209.03006, arxiv_2201.09824, arxiv_1405.6569 | arxiv_physics_0012050, arxiv_2603.25085, arxiv_hep-ex_0212037 | arxiv_1712.02739 | gap | gap | gap |
 | Nuclear charge from cluster charge | gap: not sought; see [dE/dx](particle-identification.md#ionization-energy-loss-dedx) | arxiv_1705.09791, arxiv_1712.08011, arxiv_2603.25080 | arxiv_1712.02739 (path-length part, `Z = 1, 2`) | gap | gap | gap |
@@ -228,4 +230,4 @@ looked for in that environment. Templates were sought in COL, FXT and SPC, found
 
 ## Citations
 
-Read in arXiv e-prints (PDG: 2025 review PDF), 2026-11-17 to 21; pages are PDF pages unless marked printed.
+Read in arXiv e-prints (PDG: 2026 review PDF, read 2026-11-29), 2026-11-17 to 21; pages are PDF pages unless marked printed.

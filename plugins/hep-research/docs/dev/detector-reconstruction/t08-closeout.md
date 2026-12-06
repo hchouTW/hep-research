@@ -28,6 +28,8 @@ all 233 comparisons equal job 7555555's outputs". Unless a row names another job
 record for adapter 0.2.0: job 7557963 (VALIDATION CALO-CLUSTER-T08). That job ran the adapter's code and tests as 0.2.0 ships them; its
 `adapter.json` then declared 0.1.0, `proposed`. Version 0.2.0 changes records only, so no new job ran in this stage.
 
+**Adapter record (recorded post-freeze changes, 2026-11-30).** Adapter 0.2.1, status `demonstrated-on-synthetic-data` unchanged; job of record for adapter 0.2.1: job 8062865, the post-freeze job A (VALIDATION CALO-CLUSTER-T08; hpa-wn25, 21 min 51 s, JOB RESULT PASS). It ran the recorded post-freeze changes (decisions.md, "Recorded post-freeze changes, Job A": CHK-AT-10-01, -02, -04, CHK-AT-11-05's calo part, and the record's citation of evaluation attempt 1, issue H-JOR-T08-STALE-VERDICT) and showed the 15 development strata equal to job 7557963's (product id aside). No row of this close-out changes: T08 was evaluated at the Freeze B bytes (freeze-b.md), where its outcome stays final (pass, 8 of 8 gates, summary of record 7620411).
+
 ## Summary
 
 The sheet table and the scenario table have 41 rows. The scenario-pointer row has no status of its own, which leaves 40.

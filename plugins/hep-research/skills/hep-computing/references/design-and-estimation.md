@@ -7,7 +7,7 @@ in a sprint.
 
 ## When a change needs a design doc first
 
-Most changes this skill handles (see [product framing](../../../docs/dev/engineering/product-framing.md)'s
+Most changes this skill handles (see [product framing](../../../docs/engineering/product-framing.md)'s
 slicing guidance) don't need one - go straight to acceptance criteria and
 implementation. Write a short design doc first when at least one of these is true:
 the change affects a shared interface or data model other teams/consumers depend
@@ -61,7 +61,7 @@ erodes trust the first time it's wrong for a reason nobody flagged in advance.
   guess about *effort*, not a guess about *scope* - "implement the feature" is
   usually a scope guess in disguise; "add the validated input field," "wire it to
   the existing save endpoint," "add the empty/error states" are effort guesses.
-  See [product framing](../../../docs/dev/engineering/product-framing.md)'s Slicing section for
+  See [product framing](../../../docs/engineering/product-framing.md)'s Slicing section for
   the same breakdown applied to user-visible value instead of estimation.
 - When genuine uncertainty about the *approach* (not just the effort) dominates
   the estimate, timebox a **spike**: a short, explicitly throwaway investigation
@@ -80,4 +80,4 @@ erodes trust the first time it's wrong for a reason nobody flagged in advance.
   latency that differ between people and periods - use whichever unit the team
   already has calibration data for.
 
-Sprint planning and feature flags with progressive rollout moved to [web and delivery practices](../../../docs/dev/engineering/web-and-delivery-practices.md) in the plugin's developer documentation.
+Sprint planning and feature flags with progressive rollout moved to [web and delivery practices](../../../docs/engineering/web-and-delivery-practices.md) in the plugin's developer documentation.

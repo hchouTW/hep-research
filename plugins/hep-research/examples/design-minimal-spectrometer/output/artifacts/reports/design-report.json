@@ -1,11 +1,11 @@
 {
- "contract_version": "3.23.0",
+ "contract_version": "3.29.0",
  "artifact_id": "j15-v1-design-report",
  "artifact_type": "communication",
  "objective": "detector system design: communication written by evaluate_design.py",
  "versions": {
-  "plugin": "0.60.0",
-  "contracts": "3.23.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "design-spec.v1.json",
-   "sha256": "fbbc69145be5455a39a77f6fe2d6538ff4b3e23d617b3e5e263fee2ed2bb5e2a",
+   "sha256": "adb1d1090b7ac05bd6d870844cbca6e0eee0eaf0fb239be2158003b3b117972e",
    "artifact_type": "design-spec",
    "artifact_id": "j15-v1-spec-v1",
    "status": [
@@ -27,7 +27,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-N4.json",
-   "sha256": "4d179a977bf0cfd87976e561d61c18d0a2571356da2ea3dec76b82416caf578a",
+   "sha256": "db7ebecc43756d91b820442108920d4e552f6f5a27c864905873dc2d8fd2830b",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CC-N4",
    "status": [
@@ -36,7 +36,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-N6.json",
-   "sha256": "cef8cbf72722d53eba582d201579c9ef7fe0f1d085a5cdc84d26cbc9716426c4",
+   "sha256": "5ad25ab262bb421ed59f0eae210b46e01a06f6c2541edc4301e294c43f13cbf0",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CC-N6",
    "status": [
@@ -45,7 +45,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-N8.json",
-   "sha256": "aee6a8202c204221b5e5828ae898eaa438eddffe95bedd07a227bff0d142fbd9",
+   "sha256": "7626258c66c591f138335cd628bd66e788f786fe2e1d3eb3e50e0ea6dab3cede",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CC-N8",
    "status": [
@@ -54,7 +54,7 @@
   },
   {
    "ref": "evaluations/CALC-CHAN-N4.json",
-   "sha256": "b7bcd5d24c948c26d2cdd50f20536ee3cb93d3e42c2172060834191e1964f3de",
+   "sha256": "dc20e76aae810ae513c2741aa9ecdecc3f6011e85b7d97670a50259d7a633ea2",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CHAN-N4",
    "status": [
@@ -63,7 +63,7 @@
   },
   {
    "ref": "evaluations/CALC-CHAN-N6.json",
-   "sha256": "b3eb9e86506ea94c75ddcf80380bfde11b574052238d1d5b9c74df59c4e5f12f",
+   "sha256": "7fffd9c4b12b0c597e2a56285fd57f545034271bc57f84aaa89fabcc22e14eaa",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CHAN-N6",
    "status": [
@@ -72,7 +72,7 @@
   },
   {
    "ref": "evaluations/CALC-CHAN-N8.json",
-   "sha256": "3e607f35b2ce9b17f7ca3fbb9e7b307982c064e263398d92480b2182fc7bd933",
+   "sha256": "d19bb571366ef9718ef0ec7dd6a3b5550bdec528c6c48262677a13d8762f5728",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CHAN-N8",
    "status": [
@@ -81,7 +81,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-N4.json",
-   "sha256": "f480e04578c83849164189c2c98960a6a1e333d4196e34263854d463004e2e76",
+   "sha256": "af7f321e2833a90d18c873514e651bc3f445b4dd8e320d8eb3d19341ed3f91f2",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-MASS-N4",
    "status": [
@@ -90,7 +90,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-N6.json",
-   "sha256": "b6841a665ea08e8421979263cc7ba20effdda8e1299c3fde78c26fd947ac20f2",
+   "sha256": "f73b268443abf9cbdf6d190f9ee1c31e5a289f92da6c62070b1fca73748c4220",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-MASS-N6",
    "status": [
@@ -99,7 +99,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-N8.json",
-   "sha256": "0edda7055d62051dc47c9b1a2476075524fed8f9b159644dde36f86ea42d8c9e",
+   "sha256": "3c97f1330cd2746300d485f5924284a291405568f1d89b9176af4b3340d1999a",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-MASS-N8",
    "status": [
@@ -108,7 +108,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY1-N4.json",
-   "sha256": "feb1b35a9c5bb4338e207c5f7dd8910a4cc9b721b75a9a827a2c07384e084d91",
+   "sha256": "55bcc2d4c98ef116452111f90435390148769a633d69237572f830f1fc58a646",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY1-N4",
    "status": [
@@ -117,7 +117,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY1-N6.json",
-   "sha256": "b40bb527b73dcaf0dacd50ecd54fa82b63e2d88b85f2d82d0560ba41f35782cd",
+   "sha256": "36f1a89324c2e9fb11ef7504cd81fece6fc8bd7e4d9116785e363c8fe5d7e6c4",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY1-N6",
    "status": [
@@ -126,7 +126,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY1-N8.json",
-   "sha256": "64201e808ad5311c551319d2ee3ad11d2d10e4f88cb1c1593b32886c99cd65e5",
+   "sha256": "01a6e5805e20c05418794fe82c64d7e2a369504206e2ebd8e73559ce750c2f08",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY1-N8",
    "status": [
@@ -135,7 +135,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY100-N4.json",
-   "sha256": "0d5797637dec26403365cfe00006dea2ef1c789468035be88254f385b0f7f476",
+   "sha256": "83e30ed48b96d76905286d3f70b31ea3e128986bfeab44a48679c9058f7bc23f",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY100-N4",
    "status": [
@@ -144,7 +144,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY100-N6.json",
-   "sha256": "0af8593359c1c4ca7ba7ccbed308fd18d7ced21719a0487626079a0a601371e4",
+   "sha256": "c1398ff3620414472d90d3801bdb3a4a560842fd903f1cf3f3c403cc7c31f577",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY100-N6",
    "status": [
@@ -153,7 +153,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY100-N8.json",
-   "sha256": "0937b40982b8c275aad1ca86a81b9b915a0973336e25d8c677896567813e8c3f",
+   "sha256": "65567d7391c2ba43b0d5c532b205d2558bcbf747ec49f5861014c56b782c5017",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY100-N8",
    "status": [
@@ -162,7 +162,7 @@
   },
   {
    "ref": "evaluations/CALC-TR1-N4.json",
-   "sha256": "bec19b6f5391edc417178cec84e296bb58c6d07e56a4fa7170349b96d712e1a6",
+   "sha256": "30479b370b3a4583c83352eb49560e0d8a97334de9f95c1e7c42c926a461b31b",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR1-N4",
    "status": [
@@ -171,7 +171,7 @@
   },
   {
    "ref": "evaluations/CALC-TR1-N6.json",
-   "sha256": "22ad6783a4da75404393f0360b89848e984fe3e4561d38166f8de7bd252ee6ca",
+   "sha256": "59feff7145a139fc6922e41a52fa9b0994736730eed9239476e1696387ca52d5",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR1-N6",
    "status": [
@@ -180,7 +180,7 @@
   },
   {
    "ref": "evaluations/CALC-TR1-N8.json",
-   "sha256": "b5c3c2bee9bac9b89d00ad97a73246369cfdca345d3d907175258b3804844657",
+   "sha256": "95e5c854ba59033d2419c78eb71af81ee855ab2a8fc7bdad1dfa4a9c439dfd0e",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR1-N8",
    "status": [
@@ -189,7 +189,7 @@
   },
   {
    "ref": "evaluations/CALC-TR100-N4.json",
-   "sha256": "ee30eafbb945565b0c3c0d7fc4090384c1273f72189fc2536ffc29bf42d2cd0a",
+   "sha256": "095b7aeb486241d25df91f022f95665ba4140e4fedf1bab5effa7c618be311e7",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR100-N4",
    "status": [
@@ -198,7 +198,7 @@
   },
   {
    "ref": "evaluations/CALC-TR100-N6.json",
-   "sha256": "b9912bd6a5f87f159d9f13d70c9401c6054a33d6c3817c0e65389d255e96559e",
+   "sha256": "baba1c0eaad3433b12f6e21e4d0b16169a3cc8be0a94619348c8186bae0db685",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR100-N6",
    "status": [
@@ -207,7 +207,7 @@
   },
   {
    "ref": "evaluations/CALC-TR100-N8.json",
-   "sha256": "d62d94c4e3ff11b9886e32a9c158471b905c242ef981b44b6f29c91311aab302",
+   "sha256": "534d356e3d6f913f1527303f74585aac980950acbe98b6f40d4765196654f34d",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR100-N8",
    "status": [
@@ -216,7 +216,7 @@
   },
   {
    "ref": "evaluations/SIM-N4-TRK1.json",
-   "sha256": "524197a6605db2e20dddce9f7c9befbe3557a21d7344680136c0371470d5422e",
+   "sha256": "f7088650a314a06eceff253374f9001f51c601441620ec794fd52e92b6d3d2b9",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-SIM-N4-TRK1",
    "status": [
@@ -226,7 +226,7 @@
   },
   {
    "ref": "evaluations/SIM-N6-TRK1-notails.json",
-   "sha256": "8298421e642d5d74084b2479f2547a04e9230729555660df7cbe9510ee50035d",
+   "sha256": "1b2b7fa0bf04cc1f3b322bb961062e435f4c4990821d366e9a245b9ffad9ffe1",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-SIM-N6-TRK1-notails",
    "status": [
@@ -236,7 +236,7 @@
   },
   {
    "ref": "evaluations/SIM-N6-TRK1.json",
-   "sha256": "a1f7e3864283ea15861fec443a8ba2ac88def2a22922005b4a28c5e29f65f75b",
+   "sha256": "57fcb8b0f4d16a24cf2709554b159428b2a90aff164ab62e5b5d03349569a32d",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-SIM-N6-TRK1",
    "status": [
@@ -246,7 +246,7 @@
   },
   {
    "ref": "evaluations/SIM-N8-TRK1.json",
-   "sha256": "87620f8ac1ee1105d03ac8365d872ac3d95a72d721c900f80718bab202e26397",
+   "sha256": "25a58c61295d5bf9fb3897d6929283f1f285837cc70a54dd0900c568692b7f58",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-SIM-N8-TRK1",
    "status": [
@@ -2237,7 +2237,7 @@
        "j15-v1:CALC-MASS-N4"
       ],
       "difference": 6.0,
-      "uncertainty_one_sided": 7.1167249111277355,
+      "uncertainty_one_sided": 7.11672491113,
       "item_level": true,
       "shared_items": [
        "DES-CAL-001",
@@ -2261,7 +2261,7 @@
        "j15-v1:CALC-MASS-N8"
       ],
       "difference": 6.0,
-      "uncertainty_one_sided": 9.86912176170883,
+      "uncertainty_one_sided": 9.86912176171,
       "item_level": true,
       "shared_items": [
        "DES-CAL-001",
@@ -2285,7 +2285,7 @@
        "j15-v1:CALC-MASS-N8"
       ],
       "difference": 12.0,
-      "uncertainty_one_sided": 8.82721085496137,
+      "uncertainty_one_sided": 8.82721085496,
       "item_level": true,
       "shared_items": [
        "DES-CAL-001",

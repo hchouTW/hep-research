@@ -191,7 +191,7 @@ def unfolded_target(obs: dict, vocab: Vocabulary) -> str | None:
     return None
 
 
-# CV-G3 (planned contracts 3.29.0): the optional observable axis and the unit of its first variable
+# CV-G3 (planned as the contracts minor after 3.29.0, number set at CP1): the optional observable axis and the unit of its first variable
 OBSERVABLE_AXIS_UNITS = {"rigidity": "GV", "ekn": "GeV/n", "energy": "GeV"}
 
 
@@ -399,6 +399,10 @@ GEANT4_BENCHMARKS: dict[str, dict[str, Any]] = {
     "longitudinal-profile": {"class": "setup-matched", "kinds": ("shower-maximum",),
                              "scope": (("particle", "categorical"), ("energy_MeV", "interval"),
                                        ("target_geometry_sha256", "target-hash"))},
+    # T-HADBENCH: the mean response of a sampling calorimeter against a published parametrisation of the same setup
+    "hadronic-response": {"class": "setup-matched", "kinds": ("hadronic-response",),
+                          "scope": (("particle", "categorical"), ("energy_MeV", "interval"),
+                                    ("target_geometry_sha256", "target-hash"))},
     "published-data": {"class": "interface", "kinds": (), "scope": ()},
     # CV-B2 (B2.7): verification benchmarks are conditions of the F4 qualification path, never upgrade evidence on
     # their own; each covers the declared-scope key it is matched by (a hash: equality)

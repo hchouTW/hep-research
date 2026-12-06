@@ -67,7 +67,7 @@ Do not add comments that merely repeat the code. Prefer clearer names and simple
 6. Explain why the refactor improves delivery or reduces risk.
 
 Web and service work (new endpoints, UI features, database migrations, incident response) moved to
-[web and delivery practices](../../../docs/dev/engineering/web-and-delivery-practices.md) in the plugin's developer documentation.
+[web and delivery practices](../../../docs/engineering/web-and-delivery-practices.md) in the plugin's developer documentation.
 
 ## Dependency Update
 
@@ -153,7 +153,9 @@ prints text only. The per-script table is in the skill's `README.md`.
   advisory whose range is still open), run `python3 <plugin root>/tools/scifix_advisories.py scan <project dir>` and
   tell the user its three classes with each `remedy`: `affected` (the release and the artifact's fields show the
   corrected code ran), `possibly affected` (no trace, an unknown release, or an unreleased build), and
-  `outputs_not_artifacts` (script output the scan cannot see: ask whether they used it). The scan is read-only and
+  `outputs_not_artifacts` (script output the scan cannot see: ask whether they used it). When an advisory shows
+  `before_first_manifest: true`, tell the user that releases before its `first_manifest` in the advisory's range may be
+  affected and are not listed in `releases_affected`. The scan is read-only and
   blocks nothing; never recompute results or edit the project on its findings without the user's request.
 
 

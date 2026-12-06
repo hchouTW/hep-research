@@ -105,7 +105,10 @@ jobs:
   checks:
     name: checks (Python ${{ matrix.python }}, ${{ matrix.part.name }})
     needs: plan
-    runs-on: ubuntu-24.04  # pinned: on ubuntu-26.04 test_design_space_spectrometer differs in one last digit (PR #404)
+    # pinned in PR #404 for test_design_space_spectrometer, whose byte pin differed in one last digit on ubuntu-26.04;
+    # it compares numerically since H-XPLAT (2026-12-02). Kept: test_photon_likelihood_topology runs only where
+    # tests/_platform.recording_erfc() holds (glibc 2.34 / 2.39), so on ubuntu-26.04 it would be skipped silently.
+    runs-on: ubuntu-24.04
     # AMS optional: check_ams_optional.py on the full plan took 1189 s and over 1200 s on main (runs 43657072905,
     # 43653363099); its legs allow 1800 s for the check and 40 min for the job (main full-run fix round). Each of the
     # two shards should take about half; the limits stay until shard times are measured here.
@@ -391,8 +394,9 @@ jobs:
   optional-python:
     name: optional (${{ matrix.extra }})
     runs-on: ubuntu-latest
-    # full suite on main, weekly and manual runs: 24-39 min, and hepdata and root-uproot hit 40 min in run 43653363099
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 40 || 60 }}
+    # full suite on main, weekly and manual runs: 24-39 min, and hepdata and root-uproot hit 40 min in run 43653363099;
+    # by 0.75.0 it took 36-44 min and pyhf/torch-cpu hit 60 min on main (runs 47483939738, 47496305702)
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 40 || 120 }}
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -432,7 +436,7 @@ jobs:
   optional-root:
     name: optional (ROOT)
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 40 || 60 }}  # the full suite took 22-29 min on main
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 40 || 120 }}  # the full suite took 22-29 min on main, later up to 44 min
     continue-on-error: true
     container: rootproject/root:6.38.00-ubuntu25.10
     steps:

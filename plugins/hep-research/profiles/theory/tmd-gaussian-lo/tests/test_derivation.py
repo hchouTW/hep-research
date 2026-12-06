@@ -1,10 +1,14 @@
 """theory:tmd-gaussian-lo derivation tests: every SymPy check passes, versions are recorded, and the checks catch a
 wrong width combination and a missing z^2 in the Bacchetta D_1 width."""
 import json
+import os
 import sys
 import unittest
 from importlib.util import find_spec
 from pathlib import Path
+
+# the recorded versions are a normal run's; a caller's HEP_RESEARCH_REPRODUCIBLE=1 (core/repro.py) would hide them
+os.environ.pop("HEP_RESEARCH_REPRODUCIBLE", None)
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))

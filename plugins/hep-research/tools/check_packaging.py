@@ -21,12 +21,20 @@ content rules below apply to every text file (a known text suffix, or no NUL byt
 - the README's stated package size ("about N files, X MB uncompressed") within 10% of the file count and byte total
   of the upload zip it describes, `git archive --format=zip HEAD:plugins/hep-research`: the scanned files minus every
   path that git archive leaves out because it or one of its folders is marked export-ignore in a .gitattributes inside
-  the plugin (git archive of a subtree reads only the attributes in that tree; tests/ is left out except the files
-  shipped code reads at run time, maintainer decision 2026-11-14; docs/dev/ is kept); and that zip inside the documented upload limits, 5,000 entries (files plus the
-  folder entries git archive writes, the stricter reading of "5,000 files") and 200 MB (10^6 bytes per MB) uncompressed
-- every runtime reference from a shipped file into tests/ or docs/dev/ resolves inside that zip: the tests a profile
-  capability cites, plugin-root path constants and "tests/..." path strings in Python files, and relative Markdown links
-  (maintainer tools that run the test suite, MAINTAINER_TOOLS, and code below a folder named tests are not checked)
+  the plugin (git archive of a subtree reads only the attributes in that tree); and that zip inside the documented
+  upload limits, 5,000 entries (files plus the folder entries git archive writes, the stricter reading of "5,000 files")
+  and 200 MB (10^6 bytes per MB) uncompressed. Left out of the zip: tests/ except the files shipped code reads at run
+  time (maintainer decision 2026-11-14), and docs/dev/, contracts/fixtures/, adapters/geant4/tests/ whole and every
+  release manifest outside the window (author decisions 2026-12-01)
+- the manifest window: the plugin's .gitattributes holds `/release-manifests/** export-ignore` followed by one
+  `/release-manifests/<v>.json -export-ignore` line per version of the window, in version order, where the window is
+  the WINDOW largest versions (X.Y.Z) among the recorded manifests and the version in .claude-plugin/plugin.json; the
+  manifests of the window ship and no other does. The finding prints the expected lines. Skipped when plugin.json,
+  release-manifests/ or the .gitattributes is absent
+- every runtime reference from a shipped file into a left-out tree (LEFT_OUT_PREFIXES) resolves inside that zip: the
+  tests a profile capability cites, plugin-root path constants and path strings into those trees in Python files, and
+  relative Markdown links (maintainer tools that run the test suite, MAINTAINER_TOOLS, and the kept test files of the
+  top-level tests/ are not checked; code below a profile's own tests/ folder is)
 Usage: python3 tools/check_packaging.py [--root PLUGIN_ROOT]   Exit 0 clean, 1 findings. Output: JSON.
 """
 from __future__ import annotations
@@ -203,19 +211,21 @@ def zip_entries(files_kept: list[Path]) -> int:
     return len(files_kept) + len(folders)
 
 
-# Files that may lose their tests in the upload zip: maintainer tools that run or list the test suite. Test and gate code
-# (any file below a folder named tests) is not checked either; everything else that ships is.
+# Files that may lose their tests in the upload zip: maintainer tools that run or list the test suite, and the kept files
+# of the top-level tests/ (test and gate code that only the test suite runs). Everything else that ships is checked,
+# including code below a profile's or adapter's own tests/ folder.
 MAINTAINER_TOOLS = {"tools/run_all_checks.py", "tools/check_routing_static.py", "tools/check_ams_optional.py",
                     "tools/ci_plan.py", "tools/check_host_neutral.py"}
-LEFT_OUT_PREFIXES = ("tests", "docs/dev")   # the trees export-ignore may thin out; a reference into them must resolve
+# the trees export-ignore leaves out or thins out; a reference into them must resolve
+LEFT_OUT_PREFIXES = ("tests", "docs/dev", "contracts/fixtures", "release-manifests", "adapters/geant4/tests")
 PATH_VAR = re.compile(r"^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(Path\(__file__\)\.resolve\(\)|[A-Z_][A-Z0-9_]*)((?:\.parent\b|\.parents\[\d+\])*)\s*(?:#.*)?$", re.M)
 PATH_JOIN = re.compile(r"\b([A-Z_][A-Z0-9_]*)((?:\s*/\s*(?:\"[^\"\n]+\"|'[^'\n]+'))+)")
-PATH_LITERAL = re.compile(r"[\"']((?:tests|docs/dev)/[\w./*-]+)[\"']")
+PATH_LITERAL = re.compile(r"[\"']((?:tests|docs/dev|contracts/fixtures|release-manifests|adapters/geant4/tests)/[\w./*-]+)[\"']")
 MD_LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 
 def _checked(rel: str) -> bool:
-    return rel not in MAINTAINER_TOOLS and "tests" not in rel.split("/")[:-1]
+    return rel not in MAINTAINER_TOOLS and not rel.startswith("tests/")
 
 
 def _under_left_out(rel: str) -> bool:
@@ -233,8 +243,8 @@ def _relative(path: str) -> str | None:
 
 def _python_targets(p: Path, text: str) -> list[tuple[str, str]]:
     """Plugin-relative paths a Python file builds: NAME / "a" / "b" where NAME is Path(__file__).resolve() moved up by
-    .parent / .parents[k] (directly or through another such name), and whole string literals "tests/..." (read
-    against the plugin root, as glob patterns are)."""
+    .parent / .parents[k] (directly or through another such name), and whole string literals that start with a left-out
+    tree, such as "tests/..." or "contracts/fixtures/..." (read against the plugin root, as glob patterns are)."""
     bases: dict[str, str] = {}
     for m in PATH_VAR.finditer(text):
         name, start, steps = m.groups()
@@ -256,7 +266,7 @@ def _python_targets(p: Path, text: str) -> list[tuple[str, str]]:
 
 
 def unresolved_references(fl: list[Path], kept: list[Path]) -> list[tuple[str, str]]:
-    """Runtime references from shipped files into tests/ or docs/dev/ that do not resolve inside the upload zip:
+    """Runtime references from shipped files into the left-out trees (LEFT_OUT_PREFIXES) that do not resolve inside the upload zip:
     the tests a profile capability cites (contracts/registry.py requires them), plugin-root path constants and path
     strings in Python files, and relative Markdown links. A folder or glob resolves when a kept file lies below or
     matches it. Only targets the scanned tree holds are judged: the finding is a reference export-ignore broke.
@@ -331,6 +341,61 @@ def size_drift(fl: list[Path]) -> list[str]:
     return out
 
 
+WINDOW = 30                        # release manifests that ship (author decision 2026-12-01)
+VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+
+
+def manifest_window(fl: list[Path], kept: list[Path]) -> list[tuple[str, str]]:
+    """Problems with the release-manifest window: the release-manifest lines of the plugin's .gitattributes not exactly
+    `/release-manifests/** export-ignore` followed by one `-export-ignore` line per window version in version order (the
+    detail prints the expected lines), window manifests that do not ship, and other manifests that do. The window
+    is the WINDOW largest X.Y.Z versions among the recorded manifests and plugin.json's version, so the current version
+    is in it also before its manifest is written. Nothing is checked when .claude-plugin/plugin.json, release-manifests/
+    or the plugin's .gitattributes is absent. Returns (file, detail)."""
+    rels = {p.relative_to(ROOT).as_posix(): p for p in fl if p.is_file() and not p.is_symlink()}
+    manifests = {}
+    for rel in rels:
+        folder, _, name = rel.partition("/")
+        if folder == "release-manifests" and "/" not in name and name.endswith(".json"):
+            m = VERSION.match(name[:-5])
+            if m:
+                manifests[rel] = tuple(int(x) for x in m.groups())
+    if ".claude-plugin/plugin.json" not in rels or ".gitattributes" not in rels or not manifests:
+        return []
+    try:
+        version = json.loads(rels[".claude-plugin/plugin.json"].read_text(encoding="utf-8")).get("version")
+    except (ValueError, AttributeError):
+        version = None
+    m = VERSION.match(version) if isinstance(version, str) else None
+    versions = set(manifests.values()) | ({tuple(int(x) for x in m.groups())} if m else set())
+    window = sorted(versions)[-WINDOW:]
+    names = [".".join(map(str, v)) for v in window]
+    expected = ["/release-manifests/** export-ignore"] + [f"/release-manifests/{n}.json -export-ignore" for n in names]
+    actual = []
+    for line in rels[".gitattributes"].read_text(encoding="utf-8", errors="replace").splitlines():
+        parts = line.split()
+        if parts and not parts[0].startswith("#") and "release-manifests" in parts[0]:
+            actual.append(" ".join(parts))
+    out = []
+    if not m:
+        out.append((".claude-plugin/plugin.json", f"version {version!r} is not X.Y.Z, so the manifest window cannot "
+                                                  "include the current version"))
+    if actual != expected:
+        out.append((".gitattributes", f"the release-manifest lines are not the window of the newest {WINDOW} versions "
+                                      f"({names[0]} to {names[-1]}); expected, in this order:\n" + "\n".join(expected)))
+    kept_rels = {p.relative_to(ROOT).as_posix() for p in kept}
+    by_version = sorted(manifests.items(), key=lambda kv: kv[1])
+    dropped = [rel for rel, v in by_version if v in window and rel not in kept_rels]
+    extra = [rel for rel, v in by_version if v not in window and rel in kept_rels]
+    if dropped:
+        out.append(("release-manifests", f"{len(dropped)} manifest(s) of the window left out of the upload zip: "
+                                         + ", ".join(dropped)))
+    if extra:
+        out.append(("release-manifests", f"{len(extra)} manifest(s) outside the window in the upload zip: "
+                                         + ", ".join(extra)))
+    return out
+
+
 def main(argv=None) -> int:
     global ROOT
     args = list(sys.argv[1:] if argv is None else argv)
@@ -384,8 +449,11 @@ def main(argv=None) -> int:
                     break
     for problem in size_drift(fl):
         add("README.md", "size-statement-drift", problem)
-    for path, problem in unresolved_references(fl, upload_files(fl)):
+    kept = upload_files(fl)
+    for path, problem in unresolved_references(fl, kept):
         add(path, "shipped-reference-unresolved", problem)
+    for path, problem in manifest_window(fl, kept):
+        add(path, "manifest-window", problem)
     rep = {"files_scanned": len(fl), "findings": findings, "ok": not findings}
     print(json.dumps(rep, indent=1))
     return 0 if rep["ok"] else 1

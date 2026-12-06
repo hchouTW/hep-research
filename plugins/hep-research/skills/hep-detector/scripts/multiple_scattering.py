@@ -8,7 +8,21 @@ cross, and the maximum detectable rigidity (MDR).
 
 What it does: sums x/X0 over the layers of a JSON stack description, evaluates the PDG
 Highland formula, and combines the multiple-scattering and intrinsic (Gluckstern)
-contributions to sigma(R)/R. See <plugin root>/skills/hep-detector/references/detector-systems-overview.md and
+contributions to sigma(R)/R. Measured span: a kink before the first or after the last
+measured point does not change the fitted curvature (PDG eq. 35.70 takes the medium along
+the measured track length L), so when every layer gives its position "z_m" (m, along the
+track) the scattering term, the crossover and the MDR use only the layers from the first to
+the last measuring layer, both included; the excluded budget is reported as
+outside_span_x_over_x0 (with scattering_x_over_x0) and a warning. The first and last measuring
+layers count whole although a kink at an end plane changes no fitted curvature: the term is the
+uniform-medium form over the full span L, and for N equally spaced thin planes it is
+sqrt(N(N-2))/(N-1) of the exact broken-lines value (about 1% or better for N >= 8: 1.03% low at N = 8); leaving the end planes
+out would give (N-2)/(N-1) of it, too low, because the interior kinks' lever is L - d (d the spacing).
+Where passive material sits inside the span moves the exact value at the few-percent level, which
+this form does not resolve. total_x_over_x0 and scattering_angle_rad stay on the whole stack. Without positions the list order is not
+taken as geometry: every layer is summed, and a warning names non-measuring material
+listed before the first or after the last measuring layer, which should be left out or
+given positions if it lies outside the measured span. See <plugin root>/skills/hep-detector/references/detector-systems-overview.md and
 <plugin root>/skills/hep-detector/references/tracking-and-vertexing.md for the physics.
 
 Usage notes / assumptions: standard library only. Rigidity/momentum in GV or GeV/c,
@@ -24,7 +38,7 @@ beta(R) = zR / sqrt((zR)^2 + m^2), and the crossover and the MDR are solved with
 contradicts the mass); without either, beta = 1 (relativistic). The scattering term grows
 as 1/beta for slow particles.
 Measuring layers: layers with "measuring": true are the points of the curvature fit; the
-flag must be a boolean. With no layer flagged, every layer is used and a warning says so.
+flag must be a boolean. "z_m", when given, is a finite number on every layer or on none. With no layer flagged, every layer is used and a warning says so.
 MDR: the rigidity where the total sigma(R)/R reaches 1 (mdr_definition); the intrinsic-only
 value 1/k is reported as mdr_intrinsic_only_gv.
 
@@ -85,6 +99,7 @@ class JsonArgumentParser(argparse.ArgumentParser):
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pid_separation_power import resolve_species  # noqa: E402
+from core import repro  # noqa: E402
 
 # PDG Highland constant, in GeV; see <plugin root>/skills/hep-citations/references/primary-sources-and-version-checks.md.
 HIGHLAND_MEV = 13.6
@@ -268,7 +283,35 @@ def load_stack(path):
             raise ValueError(f'layer {index} x_over_x0 must be finite and nonnegative')
         if 'measuring' in layer and not isinstance(layer['measuring'], bool):
             raise ValueError(f'layer {index} measuring must be true or false, not {layer["measuring"]!r}')
+        if 'z_m' in layer and (isinstance(layer['z_m'], bool) or not isinstance(layer['z_m'], (int, float))
+                               or not math.isfinite(layer['z_m'])):
+            raise ValueError(f'layer {index} z_m must be a finite number (m)')
+    positioned = sum('z_m' in layer for layer in layers)
+    if positioned not in (0, len(layers)):
+        raise ValueError(f'z_m is given on {positioned} of {len(layers)} layers: give it on every layer or on none')
     return stack
+
+
+def span_budget(layers):
+    """(x/X0 inside the measured span, x/X0 outside it, x/X0 of non-measuring layers listed outside the measuring
+    ones). The span is from the first to the last measuring layer, both included, by z_m when every layer has one;
+    without positions (or measuring flags) every layer counts. The end planes count whole on purpose: with the
+    uniform-medium term over the full span this is about 1% or better of the exact thin-plane value for N >= 8
+    equally spaced planes (ratio sqrt(N(N-2))/(N-1)); excluding them would understate it (ratio (N-2)/(N-1))."""
+    measuring = [layer for layer in layers if layer.get('measuring', False)]
+    everything = math.fsum(layer['x_over_x0'] for layer in layers)
+    if not measuring:
+        return everything, 0.0, 0.0
+    if all('z_m' in layer for layer in layers):
+        low = min(layer['z_m'] for layer in measuring)
+        high = max(layer['z_m'] for layer in measuring)
+        inside = math.fsum(layer['x_over_x0'] for layer in layers if low <= layer['z_m'] <= high)
+        outside = math.fsum(layer['x_over_x0'] for layer in layers if not low <= layer['z_m'] <= high)
+        return inside, outside, 0.0
+    flags = [layer.get('measuring', False) for layer in layers]
+    first, last = flags.index(True), len(flags) - 1 - flags[::-1].index(True)
+    listed = math.fsum(layer['x_over_x0'] for layer in layers[:first] + layers[last + 1:])
+    return everything, 0.0, listed
 
 
 def highland_validity(x_over_x0):
@@ -287,6 +330,7 @@ def summarize(stack, rigidity_gv, beta=1.0, charge=1, mass_gev=None, beta_source
         raise ValueError('the summed x/X0 overflows; the layer budgets are not physical') from None
     measuring = [layer for layer in layers if layer.get('measuring', False)]
     n_points = len(measuring) if measuring else len(layers)
+    scattering_budget, outside_budget, listed_outside = span_budget(layers)
 
     if mass_gev is not None:
         def beta_of(rigidity):
@@ -300,7 +344,7 @@ def summarize(stack, rigidity_gv, beta=1.0, charge=1, mass_gev=None, beta_source
             return beta
         beta_source = beta_source or ('fixed: assumed at every rigidity' if beta != 1.0
                                       else 'default 1 (relativistic)')
-    ms1 = scattering_resolution_term(total_budget, stack['field_tesla'], stack['lever_arm_m'], 1.0)
+    ms1 = scattering_resolution_term(scattering_budget, stack['field_tesla'], stack['lever_arm_m'], 1.0)
     ms_term = ms1 / beta
     slope = intrinsic_resolution_slope(
         stack['point_resolution_um'], n_points, stack['field_tesla'], stack['lever_arm_m'])
@@ -315,6 +359,17 @@ def summarize(stack, rigidity_gv, beta=1.0, charge=1, mass_gev=None, beta_source
     if not measuring:
         warnings.append(f'no layer is marked measuring: all {len(layers)} layers, passive ones included, are used '
                         'as measuring points')
+    if outside_budget > 0:
+        warnings.append(f'x/X0 = {outside_budget:.4g} lies outside the measured span (z_m before the first or after '
+                        'the last measuring layer) and is left out of the scattering term, the crossover and the MDR: '
+                        'a kink there does not change the fitted curvature')
+    if listed_outside > 0:
+        rest = scattering_budget - listed_outside
+        high = f'{100 * (math.sqrt(scattering_budget / rest) - 1):.2g}%' if rest > 0 else 'entirely'
+        warnings.append(f'x/X0 = {listed_outside:.4g} of non-measuring layers is listed before the first or after '
+                        'the last measuring layer; without z_m positions it is counted in the scattering term. If it '
+                        f'lies outside the measured span, the scattering term is {high} too high (and the crossover '
+                        'and MDR are off): give z_m on every layer, or leave that material out')
     exact = exact_equal_spacing_coefficient(n_points)
     gluckstern = math.sqrt(720.0 / (n_points + 4.0))
     if n_points < GLUCKSTERN_MIN_POINTS:
@@ -328,11 +383,14 @@ def summarize(stack, rigidity_gv, beta=1.0, charge=1, mass_gev=None, beta_source
             f'{HIGHLAND_RANGE[0]:g}-{HIGHLAND_RANGE[1]:g}; the scattering angle and the '
             'scattering term are extrapolations')
 
+    span = ({'scattering_x_over_x0': scattering_budget, 'outside_span_x_over_x0': outside_budget}
+            if outside_budget > 0 else {})
     return {
         'name': stack.get('name'),
         'layers': len(layers),
         'measuring_layers': n_points,
         'total_x_over_x0': total_budget,
+        **span,
         'highland_validity': validity,
         'beta': beta,
         'beta_source': beta_source,
@@ -384,7 +442,9 @@ def _unreadable(path, exc):
 def main(argv=None):
     parser = JsonArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('stack', help='JSON stack description (see <plugin root>/skills/hep-detector/assets/detector-stack.example.json)')
+    parser.add_argument('stack', help='JSON stack description (see <plugin root>/skills/hep-detector/assets/'
+                        'detector-stack.example.json); with z_m on every layer, the scattering term counts only the '
+                        'material from the first to the last measuring layer')
     parser.add_argument('--rigidity', type=float, default=100.0,
                         help='rigidity in GV at which to evaluate the resolution (default 100)')
     parser.add_argument('--beta', type=float, default=None,
@@ -427,13 +487,13 @@ def main(argv=None):
     except (ValueError, TypeError, OverflowError, ZeroDivisionError) as exc:
         return _fail(str(exc))
     try:
-        text = json.dumps({
+        text = json.dumps(repro.maybe_round({
             'status': status,
             'method': 'PDG Highland scattering with Gluckstern intrinsic term',
             **result,
             'note': ('Design-level estimate assuming equally spaced measuring layers and a '
                      'uniform field; it does not replace a full track fit.'),
-        }, indent=2, allow_nan=False)
+        }), indent=2, allow_nan=False)
     except ValueError:
         return _fail('result contains a non-finite number; the inputs are outside the range '
                      'where this estimate is representable in floating point')

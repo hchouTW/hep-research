@@ -6,6 +6,7 @@ fixtures, derives a candidate for every parameter)."""
 from __future__ import annotations
 
 import copy
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -155,6 +156,164 @@ class Refusals(unittest.TestCase):
         c["references"].append({"id": "spe", "type": "mid-chain-injection", "edge": {"from": "pde", "to": "sensor"},
                                 "observation": "module", "conversion": {"relation": "spe charge", "parameters": []}})
         self.assert_refused(c, "binding.injection_single_pe")
+
+    def test_a58_every_injection_into_the_sensor_row_is_refused(self):
+        """A58 (issue H-SIMCAL-4B-SINGLE-PE): no hand-off exists before or inside response stage 3 (Part B section
+        11.4, section 19 C5), so a mid-chain injection into a row-4b node is refused from every source row: 0, 1
+        (also with the PDE split and sensor efficiency 1), 4b and the backward edges; 2, 3 and 4a -> 4b stay
+        refused; 4b -> 5e (the 3->4 hand-off) stays legal."""
+        c = G.contract()
+        c["stage_graph"]["nodes"].append({"id": "sensor_b", "kernel": "density", "kind": "stage"})
+        p = G.plan()
+        p["node_binding"]["nodes"]["sensor_b"] = dict(p["node_binding"]["nodes"]["sensor"])
+        pairs = [(a, "sensor") for a in ("source", "transport", "quanta", "collection", "pde", "sensor_b",
+                                          "electronics", "readout", "reco")] + [("sensor", "electronics")]
+        c["references"] = [{"id": f"r{i}", "type": "mid-chain-injection", "edge": {"from": a, "to": b},
+                            "observation": "module"} for i, (a, b) in enumerate(pairs)]
+
+        def single_pe(contract, plan):
+            return {f["path"] for f in chain.g4sim_findings(contract, plan)
+                    if f["code"] == "binding.injection_single_pe"}
+        want = {f"$.references[{i}]" for i, (_, b) in enumerate(pairs) if b == "sensor"}
+        self.assertEqual(single_pe(c, p), want)
+        p["node_binding"]["pde_split"] = True                     # the A44 Q3 conditions do not admit 1 -> 4b
+        p["node_binding"]["sensor_efficiency"] = {"pc": ["1"]}
+        c["pde_split"] = {"parameters": [], "sensor_surfaces": ["pc"], "model": "scale"}
+        self.assertEqual(single_pe(c, p), want)
+        self.assertNotIn(f"$.references[{len(pairs) - 1}]", single_pe(c, p))   # control: 4b -> 5e
+
+    def test_a58_injection_from_an_unbound_source_into_the_sensor_row_is_refused(self):
+        """A58 refuses on the target row alone: a source node the plan does not bind (no node_binding entry, so no
+        Table 1 row) -> sensor (row 4b) is refused as well (SFA-2026-065 trigger; review V-H-SIMCAL-4B round 2,
+        N1)."""
+        c = G.contract()
+        c["stage_graph"]["nodes"].append({"id": "unbound_src", "kernel": "density", "kind": "stage"})
+        p = G.plan()
+        self.assertNotIn("unbound_src", p["node_binding"]["nodes"])
+        c["references"] = [{"id": "r0", "type": "mid-chain-injection", "edge": {"from": "unbound_src", "to": "sensor"},
+                            "observation": "module"}]
+        self.assertIn("$.references[0]", {f["path"] for f in chain.g4sim_findings(c, p)
+                                          if f["code"] == "binding.injection_single_pe"})
+
+    def test_a58_rich_radiator_to_sensor_is_refused(self):
+        """The RICH binding example (full optical tracking): a single-photoelectron reference on its radiator
+        (row 1) -> sensor (row 4b) edge is refused (A58); the example as shipped has no finding (control)."""
+        d = json.loads((ROOT / "skills/hep-detector/assets/simulation-calibration/rich.binding.example.json")
+                       .read_text())
+        c, p = copy.deepcopy(d["contract_fragment"]), d["plan"]
+        self.assertNotIn("binding.injection_single_pe", {f["code"] for f in chain.g4sim_findings(c, p)})
+        c.setdefault("references", []).append({"id": "spe", "type": "mid-chain-injection",
+                                               "edge": {"from": "radiator", "to": "sensor"}, "observation": "ring"})
+        self.assertIn("binding.injection_single_pe", {f["code"] for f in chain.g4sim_findings(c, p)})
+
+    def test_a66_injection_into_node5_only_on_the_hand_offs(self):
+        """A66 Q1 (issue H-SIMCAL-EDGES): the only stage hand-offs are 3->4 and 4->5 (Part B line 2802, section 19
+        C5), rows 4b -> 5e and 5e -> 5r. Every other mid-chain injection into electronics (5e) or readout (5r) is
+        refused: from rows 0, 1, 2, 3, 4a, the same row, and the backward edges; the two hand-offs stay legal and get
+        no injection finding at all (controls)."""
+        c = G.contract()
+        into_e = [(a, "electronics") for a in ("source", "transport", "quanta", "collection", "pde", "electronics",
+                                               "readout", "reco")]
+        into_r = [(a, "readout") for a in ("source", "transport", "quanta", "collection", "pde", "sensor", "readout",
+                                           "reco")]
+        legal = [("sensor", "electronics"), ("electronics", "readout")]
+        pairs = into_e + into_r + legal
+        c["references"] = [{"id": f"r{i}", "type": "mid-chain-injection", "edge": {"from": a, "to": b},
+                            "observation": "module"} for i, (a, b) in enumerate(pairs)]
+        found = chain.g4sim_findings(c, G.plan())
+        got = {f["path"] for f in found if f["code"] == "binding.injection_without_handoff"}
+        self.assertEqual(got, {f"$.references[{i}]" for i in range(len(into_e) + len(into_r))})
+        for i in range(len(pairs) - len(legal), len(pairs)):
+            self.assertEqual([f for f in found if f["path"] == f"$.references[{i}]"], [], pairs[i])
+        p = G.plan()
+        p["node_binding"]["pde_split"] = True                     # the PDE split does not open an edge into node 5
+        c["pde_split"] = {"parameters": [], "sensor_surfaces": ["pc"], "model": "scale"}
+        self.assertEqual({f["path"] for f in chain.g4sim_findings(c, p)
+                          if f["code"] == "binding.injection_without_handoff"}, got)
+
+    def test_a66_same_row_between_distinct_nodes_is_refused(self):
+        """A66 Q1, 5e -> 5e and 5r -> 5r between two distinct nodes bound to the same row (the form a plan can
+        declare; self-loops do not pass check_graph): refused. A second 5e and a second 5r node on the hand-offs,
+        4b -> 5e and 5e -> 5r, stay legal (controls; review V-H-SIMCAL-EDGES r1 F1)."""
+        c = G.contract()
+        p = G.plan()
+        for nid, like in (("electronics_b", "electronics"), ("readout_b", "readout")):
+            c["stage_graph"]["nodes"].append({"id": nid, "kernel": "density", "kind": "stage"})
+            p["node_binding"]["nodes"][nid] = dict(p["node_binding"]["nodes"][like])
+        refused = [("electronics", "electronics_b"), ("electronics_b", "electronics"), ("readout", "readout_b"),
+                   ("readout_b", "readout")]
+        legal = [("sensor", "electronics_b"), ("electronics_b", "readout_b"), ("electronics_b", "readout")]
+        pairs = refused + legal
+        c["references"] = [{"id": f"r{i}", "type": "mid-chain-injection", "edge": {"from": a, "to": b},
+                            "observation": "module"} for i, (a, b) in enumerate(pairs)]
+        found = chain.g4sim_findings(c, p)
+        self.assertEqual({f["path"] for f in found if f["code"] == "binding.injection_without_handoff"},
+                         {f"$.references[{i}]" for i in range(len(refused))})
+        for i in range(len(refused), len(pairs)):
+            self.assertEqual([f for f in found if f["path"] == f"$.references[{i}]"], [], pairs[i])
+
+    def test_a66_tracker_test_pulse_stays_legal(self):
+        """The tracker binding example: the canonical test pulse preamp (4b) -> electronics (5e) and electronics ->
+        hits (5e -> 5r) get no finding; sharing (3) -> electronics skips stage 3's sensor and is refused (A66 Q1)."""
+        d = json.loads((ROOT / "skills/hep-detector/assets/simulation-calibration/tracker.binding.example.json")
+                       .read_text())
+        c, p = copy.deepcopy(d["contract_fragment"]), d["plan"]
+        base = chain.g4sim_findings(c, p)
+        refs = c.setdefault("references", [])
+        k = len(refs)
+        for a, b in (("preamp", "electronics"), ("electronics", "hits"), ("sharing", "electronics")):
+            refs.append({"id": f"inj_{a}", "type": "mid-chain-injection", "edge": {"from": a, "to": b},
+                         "observation": "hits"})
+        added = [f for f in chain.g4sim_findings(c, p) if f not in base]
+        self.assertEqual([(f["code"], f["path"]) for f in added],
+                         [("binding.injection_without_handoff", f"$.references[{k + 2}]")])
+
+    def test_a66_unbound_endpoint_is_refused(self):
+        """A66 Q2: a mid-chain injection whose from or to node has no Table 1 row (no node_binding entry, an entry
+        without table1, or a table1 that is not a row) gets binding.injection_node_unbound, whatever the node kind
+        (stage, observation, comparison: review V-H-SIMCAL-EDGES r1 F2); a bound pair does not (control)."""
+        c = G.contract()
+        for nid, kind in (("free", "stage"), ("notable", "stage"), ("bad", "stage"), ("obs", "observation"),
+                          ("cmp", "comparison")):
+            c["stage_graph"]["nodes"].append({"id": nid, "kernel": "density", "kind": kind})
+        p = G.plan()
+        p["node_binding"]["nodes"]["notable"] = {"recording": "column", "stored": ["hits"]}
+        p["node_binding"]["nodes"]["bad"] = {"table1": "9", "recording": "column", "stored": ["hits"]}
+        pairs = [("free", "collection"), ("collection", "free"), ("notable", "pde"), ("pde", "bad"),
+                 ("sensor", "obs"), ("cmp", "collection"), ("free", "free"), ("quanta", "collection")]
+        c["references"] = [{"id": f"r{i}", "type": "mid-chain-injection", "edge": {"from": a, "to": b},
+                            "observation": "module"} for i, (a, b) in enumerate(pairs)]
+        got = {f["path"] for f in chain.g4sim_findings(c, p) if f["code"] == "binding.injection_node_unbound"}
+        self.assertEqual(got, {f"$.references[{i}]" for i in range(len(pairs) - 1)})
+
+    def test_a66_rich_sensor_binding_removed_is_refused(self):
+        """Review V-H-SIMCAL-4B round 2 N3: the RICH binding example with the sensor's node_binding entry removed and
+        a radiator -> sensor injection: the sensor has no Table 1 row, so A58 cannot see the 4b target; A66 Q2 refuses
+        the reference. Controls: the example as shipped, and radiator -> sensor with the sensor bound, get no
+        binding.injection_node_unbound."""
+        d = json.loads((ROOT / "skills/hep-detector/assets/simulation-calibration/rich.binding.example.json")
+                       .read_text())
+        c, p = copy.deepcopy(d["contract_fragment"]), copy.deepcopy(d["plan"])
+
+        def unbound(contract, plan):
+            return {f["path"] for f in chain.g4sim_findings(contract, plan)
+                    if f["code"] == "binding.injection_node_unbound"}
+        self.assertEqual(unbound(c, p), set())
+        refs = c.setdefault("references", [])
+        refs.append({"id": "spe", "type": "mid-chain-injection", "edge": {"from": "radiator", "to": "sensor"},
+                     "observation": "ring"})
+        self.assertEqual(unbound(c, p), set())
+        del p["node_binding"]["nodes"]["sensor"]
+        self.assertEqual(unbound(c, p), {f"$.references[{len(refs) - 1}]"})
+
+    def test_a66_shipped_binding_examples_unchanged(self):
+        """No hep-detector binding example gets either A66 finding (control: their references are not mid-chain
+        injections, and their unbound nodes are observation or comparison nodes)."""
+        for f in sorted((ROOT / "skills/hep-detector/assets/simulation-calibration").glob("*.binding.example.json")):
+            d = json.loads(f.read_text())
+            codes_ = {x["code"] for x in chain.g4sim_findings(copy.deepcopy(d["contract_fragment"]), d["plan"])}
+            with self.subTest(f.name):
+                self.assertFalse(codes_ & {"binding.injection_without_handoff", "binding.injection_node_unbound"})
 
     def test_misalignment(self):
         """D86 and D83 (7): an overlay at every design point, the nominal included; a misaligned geometry has no

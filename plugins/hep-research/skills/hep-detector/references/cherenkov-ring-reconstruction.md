@@ -17,11 +17,11 @@ hep-statistics' ([RICH simcal](simulation-calibration/rich.md)); learned PID com
 Environments: COL collider; FXT fixed target, test beam; SPC space, balloon; UGD underground; GND ground arrays;
 NUC nuclear. Refractive index `n(lambda)` per radiator tile, radiator thickness, expansion gap, mirror geometry,
 pixel size, track multiplicity, background rate and start-time source are parameters. Source IDs: `arxiv_<id>` is
-arXiv:<id> (`/` as `_`); `pdg_2025_<review>` a PDG 2025 review. Pages are PDF pages.
+arXiv:<id> (`/` as `_`); `pdg_2026_<review>` a PDG 2026 review. Pages are PDF pages.
 
 ## Relations (with source locators)
 
-- **Cherenkov angle** (exact; pdg_2025_particle-detectors-at-accelerators sec. 35.5, eq. 35.5):
+- **Cherenkov angle** (exact; pdg_2026_particle-detectors-at-accelerators sec. 35.5, eq. 35.5, p. 19):
   `cos theta_c = 1 / (n(E) beta)`.
 - **Yield** (exact for the stated efficiency `eps(E)`; sec. 35.5, eqs. 35.6-35.8, p. 19):
   `N_pe = L (alpha^2 z^2 / (r_e m_e c^2)) integral eps(E) sin^2 theta_c dE`, with
@@ -54,7 +54,7 @@ arXiv:<id> (`/` as `_`); `pdg_2025_<review>` a PDG 2025 review. Pages are PDF pa
   `theta_th`) need an explicit rule, and a count term `P(N | expected yield plus background)`, if used, multiplies
   every hypothesis's term for every `N`, so that `N = 0` is its limit (not in the source);
   radiator likelihoods are multiplied.
-- **Per-track resolution** (approximate; pdg_2025_particle-detectors-at-accelerators sec. 35.5, eqs. 35.11-35.12,
+- **Per-track resolution** (approximate; pdg_2026_particle-detectors-at-accelerators sec. 35.5, eqs. 35.11-35.12,
   p. 21): `sigma(theta_c) = <sigma(theta_i)>/sqrt(N_pe) (+) C`, `C` collecting tracking, alignment, scattering, hit
   ambiguities, random background and other tracks; `delta beta = sigma(beta)/beta = tan theta_c sigma(theta_c)`, the
   source's fractional error. The `1/sqrt(N)`
@@ -160,11 +160,14 @@ its Askaryan paragraph, air-shower radio in
 
 ## Tool hooks
 
-- **Inputs**: tracks at the radiator (position, direction, momentum, covariance); hypotheses (masses, `Z`);
-  radiators (`n(lambda)` per tile with its temperature, pressure or monitoring dependence, thickness, transmission
-  per tile as absorption and scattering lengths, emission-point model); optics (mirror centres, radii, alignment,
-  planes); pixel map (position, size, live flag, efficiency); hits (pixel, photoelectrons, time and window);
-  background model or rate per pixel.
+- **Tool**: `cherenkov_ring_reconstruction.py` (`reconstruct`, `check-discrete`, `check-velocity`; proximity and
+  one-mirror optics); kit `ring-imaging-cherenkov` of `g4kit.py` (proximity only); outputs `unvalidated` or `synthetic`.
+- **Inputs**: tracks at the radiator (position, direction, momentum, covariance, whose direction part widens the
+  per-photon width in quadrature); hypotheses (masses, `Z`);
+  radiators (`n(lambda)` per tile with its temperature, pressure or monitoring dependence, thickness, absorption
+  and scattering lengths per tile, emission-point model); optics (mirror centres, radii, alignment, planes); pixel
+  map (position, size, live flag, efficiency; sub-cells well below `sigma`, error `~1/m^2`); hits (pixel,
+  photoelectrons, time, window); background model or rate per pixel.
 - **Outputs**: per track and radiator: `ln L` per hypothesis, `Delta ln L`, `theta_c` and `sigma`, expected and
   observed counts, background estimate, `Z^2` with `eps_tot`; per hit: angle per radiator hypothesis.
 - **Conventions**: rad; natural log; `Delta ln L = ln L_h - ln L_ref`.
@@ -191,8 +194,8 @@ its Askaryan paragraph, air-shower radio in
   A bin below a count fixed in advance is `inconclusive` first;
   otherwise `failed` if the check fails or the control for any `h` or perturbed input passes, else `passed`.
   The check takes the worst bin (failed, then inconclusive, then passed), and is `inconclusive` if no bin
-  qualifies or the qualifying bins miss the momentum range in use. Count, margins and threshold are recorded before
-  the check runs; `inconclusive` is not a pass.
+  qualifies or the qualifying bins miss the momentum range in use. Count and margins are fixed first; `inconclusive`
+  is not a pass.
 - **Statuses**: per track `ok`, `below-threshold` (no hypothesis radiates), `no-ring`, `overlap`,
   `out-of-acceptance`; per check `passed`, `failed`, `inconclusive`.
 
@@ -201,14 +204,14 @@ its Askaryan paragraph, air-shower radio in
 | Technique | COL | FXT | SPC | UGD | GND | NUC |
 |---|---|---|---|---|---|---|
 | Per-pixel or per-hit likelihood | arxiv_2008.06251, arxiv_2603.13000 | gap for a RICH per hit: arxiv_physics_0104033 is per track (average angle), arxiv_2002.07990 a DIRC | arxiv_hep-ex_0210044, arxiv_0709.2154 | [photon-counting likelihood](photon-likelihood-reconstruction.md) | [photon-counting likelihood](photon-likelihood-reconstruction.md) | gap |
-| Proximity focusing | arxiv_2008.06251, arxiv_0805.0737 | gap | arxiv_hep-ex_0210044, arxiv_0709.2154 | n/a: imaged by correlated tracking (pdg_2025_particle-detectors-at-accelerators p. 21), [photon-counting likelihood](photon-likelihood-reconstruction.md) | n/a: telescope optics, [imaging atmospheric Cherenkov](imaging-atmospheric-cherenkov.md) | gap |
+| Proximity focusing | arxiv_2008.06251, arxiv_0805.0737 | gap | arxiv_hep-ex_0210044, arxiv_0709.2154 | n/a: imaged by correlated tracking (pdg_2026_particle-detectors-at-accelerators p. 21), [photon-counting likelihood](photon-likelihood-reconstruction.md) | n/a: telescope optics, [imaging atmospheric Cherenkov](imaging-atmospheric-cherenkov.md) | gap |
 | Mirror inverse ray tracing | arxiv_1611.00296 | arxiv_physics_0104033 | arxiv_0709.2154 p. 2, arxiv_hep-ex_0210044 Fig. 4 (conical reflector, not focusing: branches per hit) | n/a: no mirror | [imaging atmospheric Cherenkov](imaging-atmospheric-cherenkov.md): not used, images parametrized, muon rings calibrate optics | gap |
 | Several radiators | arxiv_1211.6759 | arxiv_physics_0104033 | arxiv_0709.2154 (tiled only: the track picks one radiator) | gap | gap | gap |
 | Ring finding and association | arxiv_nucl-ex_0211028, arxiv_2603.13000 | arxiv_1809.04026, arxiv_physics_0104033 | arxiv_0709.2154 | [photon-counting likelihood](photon-likelihood-reconstruction.md#topologies-and-hypothesis-comparison) (ring patterns, ring counting in water) | [imaging atmospheric Cherenkov](imaging-atmospheric-cherenkov.md): not used, images parametrized, muon rings for optics only | gap |
 | Global event likelihood | arxiv_1211.6759, arxiv_2603.13000 | gap (low multiplicity simplified association in arxiv_physics_0104033) | gap | gap | gap | gap |
-| Background model | arxiv_2008.06251, arxiv_1211.6759 | gap (sources listed, no level model: arxiv_physics_0104033) | arxiv_hep-ex_0210044 | gap | pdg_2025_particle-detectors-for-non-accelerator-physics (night sky) | gap |
+| Background model | arxiv_2008.06251, arxiv_1211.6759 | gap (sources listed, no level model: arxiv_physics_0104033) | arxiv_hep-ex_0210044 | gap | pdg_2026_particle-detectors-for-non-accelerator-physics (night sky) | gap |
 | Yield and charge from yield | arxiv_2008.06251 (yield only) | gap | arxiv_hep-ex_0210044, arxiv_0709.2154 | gap | gap | gap |
-| Resolution budget | arxiv_hep-ex_0010068, arxiv_2008.06251, pdg_2025_particle-detectors-at-accelerators | gap | arxiv_0709.2154 | gap | gap | gap |
+| Resolution budget | arxiv_hep-ex_0010068, arxiv_2008.06251, pdg_2026_particle-detectors-at-accelerators | gap | arxiv_0709.2154 | gap | gap | gap |
 | DIRC and TOP | [DIRC and TOP](dirc-and-time-of-propagation-reconstruction.md) | [DIRC and TOP](dirc-and-time-of-propagation-reconstruction.md) | gap | gap | gap | gap |
 
 `gap`: none in the sources read (COL, FXT, SPC) or not surveyed (UGD, GND, NUC). `n/a`: the device has no such
@@ -216,10 +219,10 @@ part; the reason is in the cell.
 
 ## Citations
 
-Read in arXiv e-prints (PDG: 2025 review PDF, 1 December 2025 update), 2026-11-17 to 22. Full entries are in the
+Read in arXiv e-prints (PDG: 2026 review PDFs, 1 June 2026, re-read 2026-11-29), 2026-11-17 to 22. Full entries are in the
 split file [particle identification bibliography](detector-principles-bibliography-particle-identification.md),
 section "Cherenkov ring and DIRC reconstruction"; arXiv:1211.6759 and arXiv:1809.04026 in the
 [calibration bibliography](detector-principles-bibliography-calibration.md); arXiv:physics/0104033 in the
 [calorimetry bibliography](detector-principles-bibliography-calorimetry.md) (its existing entry in section "Calorimeter cluster reconstruction", first cited there for lepton identification, kept
-there as a duplicate key is a merge conflict; not duplicated); PDG RPP 2025 in the main
+there as a duplicate key is a merge conflict; not duplicated); PDG RPP 2026 in the main
 [bibliography](detector-principles-bibliography.md).

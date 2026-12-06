@@ -3,7 +3,7 @@
 In --evaluate mode --stochastic, --noise and --constant all default to 0. Before the fix, --evaluate --energy 10 alone
 exited 0 with relative_resolution 0 and no warning, and --evaluate --stochastic 0.1 gave a stochastic-only resolution
 with no high-energy floor, the extrapolation that calorimetry-ecal-hcal.md calls the most common analysis error. PDG
-RPP 2025, Particle detectors at accelerators, sec. 35.10.1.1, p. 92: the resolution at high energies is limited by the
+RPP 2026, Particle detectors at accelerators, sec. 35.10.1.1, p. 92: the resolution at high energies is limited by the
 constant term; the noise term (sigma_N = B) is not energy-dependent, so its relative part dominates at low energy.
 
 Expected behaviour (from the fixed docstring, not from the script's output):

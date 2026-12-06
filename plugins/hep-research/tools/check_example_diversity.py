@@ -4,7 +4,7 @@
 Purpose: enforce the diversity rule for a batch of canonical examples - no two
 files sharing an `archetype:` frontmatter value should also share a `skill:`
 value, so a 3-example batch is guaranteed to span 3 different skills. See
-docs/dev/example-authoring.md's "Diversity rule" for what this does and does
+docs/example-authoring.md's "Diversity rule" for what this does and does
 not guarantee.
 
 What it does: reads the `archetype:`/`skill:` frontmatter fields from each

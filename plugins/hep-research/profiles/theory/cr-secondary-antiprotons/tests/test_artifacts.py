@@ -12,6 +12,8 @@ from importlib.util import find_spec
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# the project pin follows the profile version
+PROFILE_VERSION = json.loads((ROOT / "profile.json").read_text(encoding="utf-8"))["version"]
 PLUGIN = ROOT.parents[2]
 VALIDATE = PLUGIN / "contracts" / "validate.py"
 SPEC = ROOT / "derivations" / "theory-spec.json"
@@ -37,7 +39,8 @@ class ArtifactTests(unittest.TestCase):
         cls.project = Path(cls.tmp.name) / "hep-research.project.json"
         cls.project.write_text(json.dumps({"schema_version": "1.0.0", "plugin_version": ">=0.10,<1.0",
                                            "experiments": [], "theory": [{"profile": "theory:cr-secondary-antiprotons",
-                                                                          "version": "0.1.0"}]}), encoding="utf-8")
+                                                                          "version": PROFILE_VERSION}]}),
+                            encoding="utf-8")
 
     @classmethod
     def tearDownClass(cls):

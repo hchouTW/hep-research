@@ -66,10 +66,16 @@ performance and mission status are superseded by later publications. Rules:
     [PDG 2026 cosmic-ray review](https://pdg.lbl.gov/2026/reviews/rpp2026-rev-cosmic-rays.pdf)
     (revised March 2026). Reference 30 corrected to match: knee at a few PeV, `gamma`
     ~2.7 -> ~3; second knee ~100 PeV, -> ~3.3; ankle ~5 EeV, -> ~2.5; instep from ~10 EeV;
-    suppression from ~50 EeV. Note: PDG 2026 (section 30.6) words the instep as "a further
-    flattening beginning at 10 EeV", but the Auger fit it cites (PRL 125 (2020) 121106)
-    has `gamma` rising from ~2.5 to ~3.0 near 13 EeV, i.e. a steepening. Reference 30
-    follows Auger.
+    suppression from ~50 EeV. Note (re-checked 2026-11-29 against the cached PDFs): PDG 2026
+    (sec. 30.2.2, p. 14) words the instep as "a further flattening beginning at 10 EeV" and
+    cites for it ref. [167], PRL 135 (2025) 241002 (arXiv:2506.11688), not the 2020 paper.
+    The Auger fits have `gamma` rising, i.e. the spectrum steepening: from 2.51 +- 0.03 +- 0.05
+    to 3.05 +- 0.05 +- 0.10 at E_23 = (13 +- 1 +- 2) EeV (PRL 125 (2020) 121106,
+    arXiv:2008.06488v2, p. 6; PRD 102 (2020) 062005, arXiv:2008.06486v2, Table III, p. 14), and
+    from 2.51 +- 0.03 to 2.99 +- 0.03 (stat) at 13 +- 1 EeV, with the instep at 5.5 sigma
+    (the 2025 paper, arXiv:2506.11688v2, Table I, p. 6, reference declination band;
+    full-range fit Fig. 3, p. 7; sec. IV, p. 7). Reference 30 quotes the Auger numbers
+    and states the PDG wording separately.
   - IACT energy-scale systematic ([IACTs](../../hep-detector/references/imaging-atmospheric-cherenkov.md)): checked 2026-09-25, re-read in full text
     2026-10-02. MAGIC: energy-scale systematic <15% (abstract of arXiv:1508.04575). CTA
     (arXiv:1508.07225): the **requirement** is <10% on the energy scale, and the baseline

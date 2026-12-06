@@ -34,6 +34,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[1]
+sys.path.insert(0, str(PLUGIN))
+from core import repro  # noqa: E402
 EVAL = PLUGIN / "skills" / "hep-detector" / "scripts" / "evaluate_design.py"
 CHECK = PLUGIN / "skills" / "hep-detector" / "scripts" / "check_geant4_study.py"
 RECORDED = HERE / "recorded"
@@ -228,7 +230,6 @@ def run_example(name: str, src: Path, out: Path, spec_fn, ns: str, sid: str, req
     rep_args = ["report", "--name", f"j16-{name.lower()}"] + (["--decisions", str(dec)] if dec.is_dir() else [])
     _, rep = ev(art, *rep_args, ok=(0, 1, 3))
     _, diag = ev(art, "search", "--diagnose", f"runs/{sid}.computational-run.json")
-    sys.path.insert(0, str(PLUGIN))
     from contracts import design
     full = design.derive(art, dec if dec.is_dir() else None)
     summ = json.loads((art / f"runs/{sid}.computational-run.json").read_text(encoding="utf-8"))["extension"][
@@ -244,8 +245,9 @@ def run_example(name: str, src: Path, out: Path, spec_fn, ns: str, sid: str, req
             "comparison_basis": {k: full["comparison_basis"].get(k) for k in ("declared", "holds", "reason")},
             "ranking": {"status": full["ranking"]["status"], "reasons": full["ranking"].get("reasons", [])},
             "gate_flags": full["gate_flags"], "errors": [(e["code"], e["path"]) for e in full["errors"]],
-            "diagnostic": [{k: r[k] for k in ("candidate", "search_level", "fidelity", "search_minus_official",
-                                              "f4_qualified") if k in r} for r in diag["rows"]],
+            "diagnostic": [{k: r[k] for k in ("candidate", "figure_of_merit", "search_level", "fidelity",
+                                              "official_value", "search_minus_official", "f4_qualified") if k in r}
+                           for r in diag["rows"]],
             "report": rep.get("report")}
 
 
@@ -274,7 +276,7 @@ def criteria(a: dict, b: dict) -> dict:
     }
 
 
-def main(argv=None) -> int:
+def _main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=HERE / "output")
     ap.add_argument("--live-search", action="store_true", help="rerun both searches and rewrite recorded/search/")
@@ -290,6 +292,13 @@ def main(argv=None) -> int:
     (out / "results.json").write_text(json.dumps(results, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({"pass": passed, "out": str(out)}, indent=1))
     return 0 if all(passed.values()) else 1
+
+
+def main(argv=None) -> int:
+    """_main under HEP_RESEARCH_REPRODUCIBLE=1 (core/repro.py): floats rounded to 12 significant digits and no host
+    details in what the run writes, so the committed output regenerates on any platform; restored afterwards."""
+    with repro.on():
+        return _main(argv)
 
 
 if __name__ == "__main__":

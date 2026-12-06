@@ -1,11 +1,11 @@
 {
- "contract_version": "3.23.0",
+ "contract_version": "3.29.0",
  "artifact_id": "j15-v1-CALC-TR500-N8",
  "artifact_type": "design-evaluation",
  "objective": "detector system design: design-evaluation written by evaluate_design.py",
  "versions": {
-  "plugin": "0.60.0",
-  "contracts": "3.23.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-N8.json",
-   "sha256": "a3b2fcf065af39da0d448e1d09d1671f4479e4e827805aee23c7086ef3a3f1f4",
+   "sha256": "217d5b738f9454cba5b78490158649cbcf3ed427d70e7e404da7b80253d8e299",
    "artifact_type": "design-candidate",
    "artifact_id": "j15-v1-cand-N8",
    "status": [
@@ -28,7 +28,7 @@
   },
   {
    "ref": "candidates/cand-N6.json",
-   "sha256": "66f480302b5acb5c0fc575ea3a7eb67424ae91a1b80031fd812d43db2ff882c9",
+   "sha256": "6e6440c7f5346e04544c8030ed635918cfd78206881bd7285fb84c838560c7e5",
    "artifact_type": "design-candidate",
    "artifact_id": "j15-v1-cand-N6",
    "status": [
@@ -38,7 +38,7 @@
   },
   {
    "ref": "runs/CALC-TR500-N8.computational-run.json",
-   "sha256": "3f072176ec56c89175bae8893d4d60b92b13c7d7e6ff03ab355d18bc152eab43",
+   "sha256": "d95b300de26b6c96fdc41b78ce7bfd74435735f1679f7247412f640d2b0eb675",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-TR500-N8-run",
    "status": [
@@ -61,7 +61,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.3946460116240801,
+  "value": 0.394646011624,
   "unit": "1",
   "run_ref": "runs/CALC-TR500-N8.computational-run.json",
   "parameter_refs": [
