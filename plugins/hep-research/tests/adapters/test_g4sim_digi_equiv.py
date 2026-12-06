@@ -412,6 +412,30 @@ class Equivalence(unittest.TestCase):
             else:
                 self.assertEqual((done.returncode, int(done.stdout)), (0, expected), done.stderr)
 
+    def test_uniforms_arguments_are_canonical_decimals_within_their_words(self):
+        """The --uniforms gate entry (C++ review g4sim-digi-cxx-r2, suggested obligation): its six decimal arguments are read
+        exactly or refused (exit 2, uniforms-argument), never wrapped by std::stoul or narrowed to uint32; the stream itself
+        still refuses an event of 2^32 or more and a sub-index of 2^16 or more."""
+        def run(*args):
+            return subprocess.run([str(self.program), "--uniforms", *map(str, args)], capture_output=True, text=True, timeout=60, check=False)
+        good = run(2 ** 32 - 1, 0, 2 ** 32 - 1, 2 ** 64 - 1, 2 ** 16 - 1, 3)
+        self.assertEqual(good.returncode, 0, good.stderr)
+        stream = rng.SubStream((2 ** 32 - 1, 0), 2 ** 32 - 1, 2 ** 64 - 1, 2 ** 16 - 1)
+        self.assertEqual([tuple(float.fromhex(x) for x in line.split(",")) for line in good.stdout.split()], [stream.group() for _ in range(3)])
+        self.assertEqual(run(1, 2, 0, 0, 0, 0).stdout, "")
+        base = ["1", "2", "7", "5", "3", "1"]
+        for at, bad in ((0, str(2 ** 32)), (1, "-1"), (2, " 7"), (3, "+5"), (4, str(2 ** 32 + 3)), (5, "1x"), (0, "01"), (3, str(2 ** 64)),
+                        (5, "-1"), (2, ""), (4, "3.0")):
+            args = list(base)
+            args[at] = bad
+            done = run(*args)
+            self.assertEqual(done.returncode, 2, (at, bad, done.stdout[:80]))
+            self.assertIn("uniforms-argument", done.stderr, (at, bad))
+        for args, code in (((1, 2, 2 ** 32, 0, 0, 1), "event-range"), ((1, 2, 0, 0, 2 ** 16, 1), "sub-index")):
+            done = run(*args)
+            self.assertEqual(done.returncode, 2)
+            self.assertIn(code, done.stderr)
+
     def binomial_both(self, trials: int, probability: float, pairs: list):
         """(Python's count or exception, C++'s exit code and output) for one BTPE draw on injected output groups."""
         try:

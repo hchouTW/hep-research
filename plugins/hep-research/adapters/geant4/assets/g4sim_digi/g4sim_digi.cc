@@ -655,10 +655,24 @@ int QuantileChannels(const std::string& jobPath, const std::string& binsPath, co
 }  // namespace
 
 // --uniforms KEY0 KEY1 EVENT IDENTITY SUB N: the first N output groups of one sub-stream, two variates per line as %a (gate 2, level 1)
+// A decimal argument of --uniforms: digits only, no leading zero, at most `limit`. std::stoul read " 1", "+1", "-1" (wrapped), "1x"
+// and narrowed past 2^32 to uint32 without a check (C++ review g4sim-digi-cxx-r2, suggested obligation).
+std::uint64_t UniformsArgument(const std::string& text, std::uint64_t limit, const std::string& what) {
+  bool canonical = !text.empty() && (text[0] != '0' || text.size() == 1);
+  for (const char c : text) canonical = canonical && c >= '0' && c <= '9';
+  std::uint64_t value = 0;
+  const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+  if (!canonical || error != std::errc() || end != text.data() + text.size() || value > limit)
+    throw g4sim::StreamError("uniforms-argument", what + " \"" + text + "\" is not a decimal integer in [0, " + std::to_string(limit) + "]");
+  return value;
+}
+
 int Uniforms(char** argv) {
-  g4sim::SubStream stream({static_cast<std::uint32_t>(std::stoul(argv[2])), static_cast<std::uint32_t>(std::stoul(argv[3]))}, std::stoull(argv[4]), std::stoull(argv[5]),
-                          static_cast<std::uint32_t>(std::stoul(argv[6])));
-  for (long long at = 0, n = std::stoll(argv[7]); at < n; ++at) {
+  constexpr std::uint64_t kWord = 0xFFFFFFFFull;
+  g4sim::SubStream stream({static_cast<std::uint32_t>(UniformsArgument(argv[2], kWord, "KEY0")), static_cast<std::uint32_t>(UniformsArgument(argv[3], kWord, "KEY1"))},
+                          UniformsArgument(argv[4], UINT64_MAX, "EVENT"), UniformsArgument(argv[5], UINT64_MAX, "IDENTITY"),
+                          static_cast<std::uint32_t>(UniformsArgument(argv[6], kWord, "SUB")));
+  for (long long at = 0, n = static_cast<long long>(UniformsArgument(argv[7], INT64_MAX, "N")); at < n; ++at) {
     const auto g = stream.Group();
     std::printf("%a,%a\n", g[0], g[1]);
   }
