@@ -47,7 +47,29 @@ control that the guard is not simply always on). Figures are the same on the thr
 (`'1.16.1', 'x86_64'`) and (`'1.17.1', 'x86_64'`) were added to `PPF_FAST_PAIRS`. The workers test (5 CPUs,
 `HEP_SIMCAL_PPF_WORKERS` 1, 4 and 16) passed in the same job.
 
-## After: the task's commit against the baseline
+## After: the task's commit against the baseline (job 8207252)
 
-Pending: the addendum job runs `tools/bench/simcal_speed.py` at 16599628c (one CPU) and at the task's commit (one and five
-CPUs) in the same job; its figures go here.
+hpa-wn20, AMD EPYC 9654, one job: the benchmark commit 16599628c (the base code) and the frozen commit 5bcd52e49, run one
+after the other on the same node, 3 repetitions, full sizes; BLAS and OpenMP threads 1. The base run had one CPU; the run at
+5bcd52e49 had five (for fast-4; every other variant is single-threaded). The same job's end-of-package steps passed (no
+failure at 5bcd52e49 that the base lacks).
+
+| Case | Base (Python / scipy) | 5bcd52e49 Python / scipy | 5bcd52e49 fast path or g4sim_digi | Speed-up against base |
+|---|---|---|---|---|
+| digitize-2k-off | 0.682 ms/event | 0.664 ms/event | g4sim_digi 0.0483 ms/event | 14.1x |
+| digitize-2k-on | 0.666 ms/event | 0.724 ms/event | g4sim_digi 0.0520 ms/event | 12.8x |
+| eval-g4sim-10k (warm median) | 9.04 s | 6.51 s (WP2) | g4sim_digi 1.27 s (first 2.98 s) | 1.39x Python; 7.1x g4sim_digi |
+| eval-quantile-10k (warm median) | 13.99 s | 11.47 s (WP2) | hybrid 1.78 s (first 3.56 s) | 1.22x Python; 7.9x hybrid |
+| toy-reference-500 | 5.62 s | 5.95 s | fast-1 2.86 s, fast-4 1.91 s | 1.96x fast-1; 2.94x fast-4 |
+| toy-reference-1000 | 11.11 s | 11.85 s | fast-1 5.72 s, fast-4 3.63 s | 1.94x fast-1; 3.06x fast-4 |
+| toy-reference-2000 | 22.24 s | 23.19 s | fast-1 11.38 s, fast-4 7.36 s | 1.95x fast-1; 3.02x fast-4 |
+
+- The toy's `V_std` (sha256 of the first repetition) is the same for base scipy, scipy, fast-1 and fast-4 at each B
+  (b15c7ff5, 0f1b5a20, b6d631a1): the fast path changes the time only. The scipy row at 5bcd52e49 forces the plain call
+  (empty version list); it is 4 to 7 % slower than the base, which is not explained here. On a listed pair the default is
+  the fast path with `HEP_SIMCAL_PPF_WORKERS` workers (default 1).
+- The g4sim_digi rows carry the label "G5 not confirmed": the evaluator runs the binary only through
+  `HEP_G4SIM_DIGI_BIN` until the maintainer confirms G5. The digitize rows time the binary run only (job and bin files are
+  written outside the timing).
+- Supporting run, not judged: job 8206563 (hpa-wn23, commit f6cf66ee5, before the benchmark fix) gave the same picture
+  (digitize 12x and 11x, evaluation 6.9x and 7.9x, toy 2.1x through the listed default path).
