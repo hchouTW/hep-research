@@ -16,7 +16,11 @@ other adapters unchanged. **The AMS-02 cosmic-ray flux fits campaign (`crflux` e
 modulation series fits, covariance sets, provider fits with USINE and DRAGON2, the p̄/p and dark-matter tooling, and two
 capability-map rows in v1 (`positron-flux-source-term-fits`, `lepton-charge-sign-transition-fits`, each with the stated
 limits of its VALIDATION section). The profile `theory:cr-positron-phenomenology` 0.1.0 ships but is not registered: it
-declares `core` `>=1.0,<2.0`. **G5 is confirmed for `g4sim_digi`**, which now runs only on Linux x86_64. No sci-fix
+declares `core` `>=1.0,<2.0`. **Known limit of the opt-in C90 `stage1: "per-bin"` mode**: when one bin's transition
+is undetermined, whether that bin's own fit meets the EDM rule depends on the BLAS kernels (it does under OpenBLAS's
+SkylakeX kernels, not under Haswell or Zen, as on CPUs without AVX-512); where it does not, the fit stops with
+`stage-1-not-converged` instead of entering the bin with its near-zero weight (the default joint form is not affected;
+a tool fix is a follow-up). R4's golden test compares to 1e-3 absolute plus 1e-6 relative on every platform. **G5 is confirmed for `g4sim_digi`**, which now runs only on Linux x86_64. No sci-fix
 entry or advisory changes. The upload package ships the newest 30 release manifests (0.51.0 to 0.77.0 in this release).
 No committed output is regenerated.
 
