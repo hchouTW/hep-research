@@ -15,7 +15,9 @@ changed), other adapters unchanged. **simcal evaluation on the g4sim path and th
 numbers (task g4sim-digi)**: the Python evaluator about 1.2 to 1.4 times, the toy reference about 2 times with one worker
 and 3 times with four on SciPy 1.16.1 and 1.17.1 on x86_64, bit-identical; the C++ digitization `g4sim_digi` (7 to 14
 times) runs only through `HEP_G4SIM_DIGI_BIN`, labelled "G5 not confirmed", until the maintainer confirms G5, which is
-pending in this release. The task's final review is pending too; fixes it asks for come in a later release. The
+pending in this release. The task's final review (six fresh-context reviewers) found no defect in the code or its bit-identity; its record
+findings are corrected in this release (advisory SFA-2026-067 now also covers g4sim_digi rows written directly for a job
+with conditions, and the BTPE log fix). The
 sci-fix entries G4SIM-EFFMAP-ROW-BY-BIN and G4SIM-DIGI-PYTHON-REFUSALS (S2) and G4SIM-DIGI-BTPE-K-SQUARED,
 G4SIM-DIGI-INT64-RANGE and G4SIM-DIGI-SQUARES-LIBM-POW (S1, signed off by the maintainer) name 0.76.0, and advisories
 SFA-2026-067 and SFA-2026-068 are fixed in 0.76.0. The upload package ships the newest 30 release manifests (0.50.0 to

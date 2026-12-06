@@ -11967,9 +11967,9 @@
     },
     {
      "test": "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_log_of_a_non_positive_v_exits_2_where_python_raises",
-     "parent": "fail",
+     "parent": "error",
      "fix": "pass",
-     "failure": "assertion",
+     "failure": "error",
      "env": "E6",
      "adapted_parent": false,
      "validation": "G4SIM-DIGI-BTPE-LOG-DOMAIN",

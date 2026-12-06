@@ -1,13 +1,13 @@
 # Simulator calibration gate record: re-digitization through `g4sim_digi`, conditions in C++, guarded toy inverse CDFs (task g4sim-digi)
 
-**State: gates recorded, G5 pending; the final review of rule 12 pending.** T1 and T2 pass at the frozen commit
+**State: gates recorded, the final review of rule 12 done (record findings corrected, A70); G5 confirmed by the
+maintainer after 0.76.0 (follow-up record).** T1 and T2 pass at the frozen commit
 5bcd52e49 (login host): unchanged from the f744e72b0 base under the A45 reading, the old-id cases as A52 reads them. T8
 (item 3, Slurm 8207262-8207267 and the `login.sh` merge, at 5bcd52e49) passes with the A45, A49/A53, A59/A61 and A69
 readings. The end-of-package job 8207252 at 5bcd52e49 passes under the author's pass rule of 2026-12-05 (no failure the
 base lacks). The C++ review of rule 8 achieved R2, its one finding fixed and verified. The maintainer signed off the
 three S1 entries. G5 is pending: the evaluator runs `g4sim_digi` only through `HEP_G4SIM_DIGI_BIN`, labelled "G5 not
-confirmed", until the maintainer confirms. The final review by fresh-context reviewers (rule 12) is pending; a lead
-session the user starts runs it.
+confirmed", until the maintainer confirms. The final review by fresh-context reviewers (rule 12) ran on 2026-12-06 (Review, below).
 
 - **Bit identity is the gate; speed is reported, not gated.** Every equivalence test asserts float.hex or integer
   equality. Job 8207252 ran `run_all_checks` at 5bcd52e49 and at f744e72b0 on the same node: no failure new at
@@ -57,12 +57,12 @@ Passing checks show software consistency, not physical validity.
 | WP5 | Validation "WP5": recommendations, input handling, slice errors, `--apply`, the three findings, build errors, the self-check cache | d633c228f, c4c145411, d9245edc0. `g5_confirmed.txt` ships empty, so `g4sim_digi` plans cannot build until G5. Job 8207252 at 5bcd52e49: no failure new at HEAD | pass | `tests/adapters/test_g4sim_digi_assess.py`; `wp4/8207252/checks-head/` |
 | WP4 | Version list empty until an adversarial run is recorded in `simcal-performance.md`; guarded path identical to scipy `ppf`; a wrong candidate always caught; band points recomputed, at least one point just outside accepted; 1 and 4 workers identical, 16 capped at the allocation | job 8206412 (f39206124, AMD EPYC 9654), full tier, SciPy 1.16.1 and 1.17.1: Poisson 4,442,273 and binomial 4,608,004 points all identical, 0 wrong candidates accepted, all in-band points recomputed, Poisson 1,876 of 3,896 and binomial 1,987 of 4,037 out-of-band points accepted; workers test (5 CPUs) passed. Pairs (`1.16.1`, `x86_64`) and (`1.17.1`, `x86_64`) added to `PPF_FAST_PAIRS` in ce748a7c3. Job 8207252 at 5bcd52e49: the adversarial test (full) passed on the `ml` env and on `NODE_PY` (3.13.18, NumPy 2.4.6, SciPy 1.17.1), the workers test (5 CPUs) passed | pass | `simcal-performance.md` "WP4 adversarial runs"; `wp4/8206412/`; `wp4/8207252/adv-ml.json`, `adv-node-py.json`, `8207252.log` |
 | T1 | `prior_gates_static` (phase-5 item 2), login host: this task changes no protected file; judged against the inherited base as A45 reads it | at 5bcd52e49: no protected file changed by this task; the 5 rename-era protected harness files flagged at the head are flagged at f744e72b0 too; registry phase-0..4 entries base/head 70/70, none differing; the A38 Static test passes | fail by rule as at base; **unchanged from base (A45 reading): pass** | `t1/login-t1-20261206T022445/item2.json`, `a38-static.log`, `commit` (5bcd52e49) |
-| T2 | `default_off_identity` (phase-5 item 4), capture environment (conda `ml`, Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1, one BLAS thread): the 32 new-id golden cases byte-identical, the old-id cases as A52 reads them; judged after WP4's version list is final | WP4's list final at ce748a7c3 (contains the capture pair, so the toy cases took the fast path). At 5bcd52e49: 55 cases, 28 differing at both HEAD and base (the 23 old-id cases and the 5 inherited `p5base_*` cases), none differing at only one; the rows identical to the base's, the other fields of the item equal; A52 (`GoldenAttestation`, 2 tests) OK; A38 Identity (7 tests) OK | fail by rule as at base; **unchanged from base (A45 reading; old-id cases as A52): pass** | `t2/login-t2-20261206T022445/item4-head.json`, `item4-base.json`, `a52.log`, `a38-identity.log`, `commit` (5bcd52e49) |
+| T2 | `default_off_identity` (phase-5 item 4), capture environment (conda `ml`, Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1, one BLAS thread): the 32 new-id golden cases byte-identical, the old-id cases as A52 reads them; judged after WP4's version list is final | WP4's list final at ce748a7c3 (contains the capture pair, so the toy cases took the fast path). At 5bcd52e49: 55 cases, 28 differing at both HEAD and base (the 23 old-id cases and the 5 inherited `p5base_*` cases), none differing at only one; the rows identical to the base's, the other fields of the item equal; A52 (`GoldenAttestation`, 2 tests) OK; A38 Identity (7 tests) OK | fail by rule (5 new-id cases not byte-identical, at the base too); **unchanged from base (A70, the author's reading after the final review; A45; old-id cases as A52): pass** | `t2/login-t2-20261206T022445/item4-head.json`, `item4-base.json`, `a52.log`, `a38-identity.log`, `commit` (5bcd52e49) |
 | T8 | `prior_gates_rerun` (phase-5 item 3), frozen commit, Slurm, each submission approved: every earlier item passes by its own rule with A49/A53 (phase-4 `generic_layer`) and A59/A61 (phase-3 part E). T8 gives no evidence on the g4sim evaluator or digitizer | at 5bcd52e49 (detached worktree created fresh for the dispatch; every merged item records `dirty` false), Slurm 8207262-8207267 and the `login.sh` merge under `NODE_PY` Python 3.13.18. p0 Appendix C, p0 named, p0 fixtures, p1 gates 1-2, p2 gates 1-3 pass. Phase-3 part E fails only by the 10 `zdc_fit_g4` tasks (`simcal.legacy_schema_id_removed`; A59/A61 reading). Phase 4: `contrib_negatives` and `g4sim_binding` pass; `generic_layer` fails by its literal commit clause only, its 11 tests passing, through 342c0ded3 (A49/A53), 53f6129bb (on the base before the task) and 1f93d59a2 (this task's WP3 commit, a `muon-detector.md` doc edit committed with core changes to `core/simcal/chain.py`, `core/simcal/design_g4sim.py` and `core/simulation/digitize.py`): **reading A69** (the author, 2026-12-06: "Approve as a reading"). The three recorded files for p1_gate2, p2_gate2 and p2_gate3 were missing: differences from recorded evidence reported, not judged (the author: "Proceed without"). No `--constraint`: the partition offers no CPU-model feature, so T8 is recorded as exempt (rule 2). WP4: `NODE_PY`'s pair (1.17.1, x86_64) is listed and job 8206412 ran the adversarial test with `NODE_PY` (passed), so T8's toy-chain gates ran on the fast path. Earlier T8 submissions at 8b4b251d3 (8206911-8206916) were cancelled by the author's decision ("Cancel all stale"), not judged | **pass with the A45, A49/A53, A59/A61 and A69 readings** | `t8-dispatch/rerun-merged.json` (SHA-256 `32a4bbb44e5614832533efda0fd0fb2048d5e2fba3f13a9dd882e3687a36a121`), `t8-dispatch/p4/gate.json` (SHA-256 `5532fcdbc97496a1001942ff12c83d902788271c0f96a883a0d246f3518ca1d8`), `t8-dispatch/login.log`, `submitted.txt`, `dispatch.json`, `submit.sh`, `p3/` |
 | EOP | End-of-package job at the frozen commit (rule 3), the author's pass rule of 2026-12-05: `run_all_checks` at the commit and at f744e72b0 on the same node in the same job, passing when the commit has no failure the base lacks | job 8207252 (hpa-wn20, AMD EPYC 9654, COMPLETED) at 5bcd52e49 and at the base: no failure new at HEAD; pre-existing at both: `test_photon_likelihood_time` vertex edge, phase-5 `test_base_tree_cases` (unit and `ams_optional`), `test_bc_fragmentation` committed output, hep_ml DDP gloo smoke; packaging (rule 11) OK; must-run OK; adversarial test full on `ml` and `NODE_PY` passed; workers test (5 CPUs) passed. JOB RESULT PASS | pass | `wp4/8207252.log`, `wp4/8207252/checks-head/`, `checks-base/`, `packaging.json`, `head.log`, `base.log` |
 | CI | CI on pull request #459 | all checks pass (33 pass, 3 skipped) after 21e8cb4db | pass | pull request #459 |
 | SP | Speed (indicative, not a gate; Slurm, one CPU): `evaluate` at 10^4 events, timing off, `g4sim_digi`, warm cache: ≥ 5x (coupling g4sim), ≥ 4x (quantile); toy `reference` at exposure 2,000: about 1.8x on one core, 2x or more with workers | job 8207252 (base code 16599628c on 1 CPU, 5bcd52e49 on 5 CPUs; 3 reps; threads 1): eval-g4sim-10k warm 9.04 s -> `g4sim_digi` 1.27 s (7.1x; Python 6.51 s, 1.39x, WP2); eval-quantile-10k warm 13.99 s -> hybrid 1.78 s (7.9x; Python 11.47 s, 1.22x); digitize-2k-off 0.682 -> 0.0483 ms/event (14.1x), -on 0.666 -> 0.0520 ms/event (12.8x); toy-reference-2000 22.24 s -> fast-1 11.38 s (~1.95x), fast-4 7.36 s (~3.0x). Toy `V_std` bit-identical across base scipy, scipy, fast-1, fast-4. scipy at 5bcd52e49 is 4-7 % slower than base, not explained. The `g4sim_digi` rows carry "G5 not confirmed" | reported (not a gate) | `simcal-performance.md` "After"; `wp4/8207252/bench-base.json`, `bench-head.json` |
-| BM | Benchmark design (rule 2), fixed in the card: cases, sizes, 3 repetitions, one CPU, before/after in one job on two detached worktrees; unavailable variants recorded as "not available" at the baseline | baseline job 8206273 at 16599628c ran every case, `g4sim_digi` and the fast path recorded as not available at the base; job 8207252 ran the base code and 5bcd52e49 one after the other on the same node (fast-4 with 5 CPUs). Job 8206563 (f6cf66ee5) showed the benchmark never measured the toy fast path; fixed in 5bcd52e49 | pass | `simcal-performance.md`; `baseline/8206273/bench.json`; `wp4/8207252/` |
+| BM | Benchmark design (rule 2), fixed in the card: cases, sizes, 3 repetitions, one CPU, before/after in one job on two detached worktrees; unavailable variants recorded as "not available" at the baseline | baseline job 8206273 at 16599628c ran every case, `g4sim_digi` and the fast path recorded as not available at the base; job 8207252 ran the base code and 5bcd52e49 one after the other on the same node (fast-4 with 5 CPUs). Job 8206563 (f6cf66ee5) showed the benchmark never measured the toy fast path; fixed in 5bcd52e49. Deviation (final review): the 5bcd52e49 half ran on five CPUs, not one; its other variants are single-threaded | pass, deviation recorded in `simcal-performance.md` | `simcal-performance.md`; `baseline/8206273/bench.json`; `wp4/8207252/` |
 
 ## Acceptance criteria of the specification (common checks, records, packaging, ledger)
 
@@ -136,14 +136,33 @@ where a must-run pattern names it, was not skipped.
 
 ## Review (rule 12, E4.10)
 
-**Pending.** The final review by fresh-context reviewers runs on the frozen commit 5bcd52e49, started by a lead session
-the user starts (A68); separate from the C++ review above. If it asks for changes, they land in new commits, with T1,
-T2 and the common checks of rule 3 rerun (an approved Slurm job); T8 is rerun only if a fix touches a file a phase gate
-hashes or the C++, otherwise this record says why not.
+**Done, 2026-12-06.** hep-review/1 context `g4sim-digi-final-r12`, materials at 7d988a991 (code diffs to 5bcd52e49,
+records, evidence, rules), six fresh-context reviewers dispatched by the task agent under the author's words "allow you
+auto do rule-12 final review", two per obligation pair, achieved R2 on each obligation; export `run/review-final` of the
+task notes. Checkpoint seq=15 digest=`f6dd78fd6cbcf5587a9c4fcfbd4a99b8de43f6ed385caa62a113cbf506c8f004`.
+- O3 bit-identity carriers, O4 shipped text and post-freeze files: supported, no finding.
+- O1 gates: T2's 5 `p5base_*` new-id cases had no approval naming them (both reviewers, major) -> the author's reading
+  A70; T1 and T8 (A69) judged correctly; A69 is recorded in `simcal-approvals.md`, where the simcal readings live.
+- O2 records: the S1 sign-off 4b5c80f73 and e44424ef8 precede the freeze (VALIDATION corrected); the benchmark's head
+  half had five CPUs (`simcal-performance.md` corrected, BM row above); the card's "Intel Xeon, Cascadelake" for the nodes
+  is wrong, every job ran on AMD EPYC 9654 (the card is registered and is not edited; corrected here); the gate record
+  was committed in 7d988a991, not df6fdd460.
+- O5 ledger: SFA-2026-067 now names the BTPE log fix and tells how to recognize g4sim_digi rows of a job with conditions
+  (Python does not raise there); the BTPE log-domain parent record is `error` (the parent lacks `--test-binomial`,
+  maintenance rule), the computed grades unchanged. Left as signed: the three S1 entries' gaps still carry the
+  pre-sign-off sentences ("no review record", "no review of this entry yet", "the user to the lead"; the author wrote
+  to the task agent) and the INT64-RANGE sign-off scope mentions follow-ups the entry does not record; the maintainer's
+  sign-off covers that text, so it changes only at the maintainer's word (open item).
+- O6 deliverables: not reported in a record: WP4's worker threshold with its break-even, the accepted/recomputed share
+  and the self-check cost per evaluator build, the `digi-assess` output with the projections for M, the provenance
+  hashes that change, the zip entry count and the fuzz slow tier's outcome histogram (open items).
+No fix touches code, a file a phase gate hashes or the C++: T1, T2, T8 and the end-of-package job are not rerun; the
+ledger and advisory tests (73) pass on the corrected records.
 
 ## Open items
 
 - G5: the maintainer's confirmation for the `g4sim_digi` C++ at 5bcd52e49 (source hash `60a8ab25…`).
-- The rule-12 final review (above).
+- The S1 entries' pre-sign-off gap sentences and the INT64-RANGE scope wording (Review, O5): the maintainer's word.
+- The O6 items not yet reported (Review, above).
 - Proposed version bumps (geant4 adapter 0.21.0 is on the branch; `CORE_VERSION` 2.0.0 unchanged); version numbers are
   assigned at merge.
