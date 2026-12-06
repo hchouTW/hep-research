@@ -84,7 +84,10 @@ class BreakToysCore(unittest.TestCase):
         rng = np.random.default_rng(5)
         e = rng.standard_normal(len(LN_RIGIDITY)) + (break_term(0.35, 577) - break_term(0.0, 577)) / SIGMA + X @ [3.0, -0.2]
         rec, _ = pf.break_toys_core(X, c, e, 10000, 7)
-        self.assertEqual(keys[rec["argmax"]], (577, 0.2))
+        # the break position is recovered; the slope sign is not identifiable here: after the projection off the null
+        # design the -0.2 and +0.2 templates at one position are the same unit vector (u.u = 1), so the argmax between
+        # them is a rounding tie (+0.2 on Linux x86_64, -0.2 on the hostile-paths runner)
+        self.assertEqual(keys[rec["argmax"]][0], 577)
         self.assertLess(rec["p_value"], 1e-3)
         self.assertGreater(rec["T_obs"], 25.0)
 
@@ -210,7 +213,10 @@ class BreakToysRecordMode(unittest.TestCase):
             except pf.CacheIncomplete as stop:
                 stages.append((stop.stage, len(stop.requests)))
         self.assertEqual(stages, [("break-templates", 1 + 6), ("break-jacobian", 4)])
-        self.assertEqual(out["T_obs_template"], {"position_gv": 256.0, "slope": 0.2})
+        # position only: the +s and -s templates differ by s (ln R - ln R_b), which is in the null span, so the slope
+        # sign of the maximum is a rounding tie (see test_injected_break_is_recovered)
+        self.assertEqual(out["T_obs_template"]["position_gv"], 256.0)
+        self.assertIn(out["T_obs_template"]["slope"], (-0.2, 0.2))
         self.assertLess(out["p_value"], 1e-2)
         self.assertEqual(out["toys"]["n"], 2000)
         self.assertEqual(len(out["templates"]), 6)

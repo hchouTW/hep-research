@@ -341,6 +341,13 @@ def job_environment(site: dict, scratch: Path) -> tuple[dict, str]:
     return env, log
 
 
+def usable_cpus() -> int:
+    """CPUs this process may use: the affinity mask where the OS has one (Linux), else os.cpu_count(); at least 1."""
+    if hasattr(os, "sched_getaffinity"):
+        return len(os.sched_getaffinity(0)) or 1
+    return os.cpu_count() or 1
+
+
 def scratch_dir(logs: Path) -> Path:
     """The private (0700) TMPDIR of the job: logs/scratch, inside the chunk's output folder in the campaign directory,
     so every temporary file a tool or test writes stays under the campaign (approval item 4), never on the node's
@@ -629,7 +636,7 @@ def mode_build_deps(args, site: dict) -> dict:
     logs = log_dir(Path(args.out))
     env, modlog = job_environment(site, scratch_dir(logs))
     (logs / "00-modules.log").write_text(modlog, encoding="utf-8")
-    cpus = int(os.environ.get("SLURM_CPUS_ON_NODE") or len(os.sched_getaffinity(0)) or 1)
+    cpus = int(os.environ.get("SLURM_CPUS_ON_NODE") or usable_cpus())
     base = {"prefix": str(prefix), "log_dir": str(logs), "host": socket.gethostname(), "start": now(),
             "modules": (site.get("modules") or {}).get("load"), "packages": {}}
     missing = [t for t in ("gcc", "make", "tar") if not which(t, env)]
@@ -687,7 +694,7 @@ def mode_build(args, site: dict) -> dict:
             "modules": (site.get("modules") or {}).get("load")}
     if head != code["commit"]:
         return dict(base, status="failed", stage="source", notes=[f"source HEAD {head} is not the recorded {code['commit']}"])
-    cpus = int(os.environ.get("SLURM_CPUS_ON_NODE") or len(os.sched_getaffinity(0)) or 1)
+    cpus = int(os.environ.get("SLURM_CPUS_ON_NODE") or usable_cpus())
     family = "dragon2" if args.code == "dragon2" else "usine"
     rep = (build_dragon2 if family == "dragon2" else build_usine)(code, env, logs, cpus)
     tools = {t: (capture([which(t, env), "--version"], env) or "").splitlines()[:1] for t in ("gcc", "g++", "cmake")

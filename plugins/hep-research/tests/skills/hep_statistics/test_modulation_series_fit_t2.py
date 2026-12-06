@@ -520,11 +520,12 @@ R4_GOLDEN = PLUGIN / "tests" / "adapters" / "fixtures" / "cr_propagation" / "r4"
 
 def _same(a, b, path="$"):
     """Equal structure and non-float values; floats equal to 1e-12 relative (exactly equal on the host that wrote
-    the fixture, VALIDATION CRFLUX-R4; the tolerance only absorbs a different BLAS on another host)."""
+    the fixture, VALIDATION CRFLUX-R4; the tolerance only absorbs a different BLAS on another host). A value that is
+    zero up to rounding (a noise-free chi2) may differ by 1e-20 absolute: 0.0 on one host, 8.8e-29 on macOS."""
     if isinstance(a, float) or isinstance(b, float):
         if not (isinstance(a, (int, float)) and isinstance(b, (int, float))):
             return f"{path}: {a!r} vs {b!r}"
-        return None if a == b or abs(a - b) <= 1e-12 * max(abs(a), abs(b)) else f"{path}: {a!r} vs {b!r}"
+        return None if a == b or abs(a - b) <= max(1e-12 * max(abs(a), abs(b)), 1e-20) else f"{path}: {a!r} vs {b!r}"
     if isinstance(a, dict) and isinstance(b, dict):
         if set(a) != set(b):
             return f"{path}: keys {sorted(set(a) ^ set(b))}"
