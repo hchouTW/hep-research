@@ -75,7 +75,7 @@ class PropagationFitG3(unittest.TestCase):
         ds = {"name": "set", "measurement": rec or record(), "observable": "B/C", **entry}
         if period is not None:
             ds["period"] = period
-        return {"provider": {"id": PROVIDER, "version": "0.1.0"}, "datasets": [ds],
+        return {"provider": {"id": PROVIDER, "version": "0.2.0"}, "datasets": [ds],
                 "parameters": {"delta": {"start": 0.5}}, "fixed": {"D0_cm2_s": 3e28, "L_kpc": 4.0}}
 
     def registry_with_block(self, phi: str) -> dict:

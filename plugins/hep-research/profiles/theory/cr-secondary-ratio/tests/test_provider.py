@@ -83,7 +83,7 @@ class ClosedFormProviderTests(unittest.TestCase):
 
     def test_declaration_is_the_profile_field(self):
         self.assertEqual(provider.declaration()["version"], PROVIDER_VERSION)
-        self.assertEqual(PROVIDER_VERSION, "0.1.0")      # A63: a profile metadata release does not move it
+        self.assertEqual(PROVIDER_VERSION, "0.2.0")      # A63: its own version; 0.2.0 for G3's bin integrals (escalation 17)
         self.assertTrue(validate(PROFILE, "profile.json").ok)
 
     def test_values_are_the_closed_form(self):
