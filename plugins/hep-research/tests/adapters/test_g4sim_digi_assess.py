@@ -86,10 +86,13 @@ class Isolated(unittest.TestCase):
 
 
 class Static(Isolated):
-    def test_g5_file_ships_empty_and_is_read_into_the_constant(self):
-        self.assertEqual(E.G5_FILE.read_text(encoding="utf-8"), "")
-        self.assertEqual(E._g5_confirmed(), "")
-        self.assertEqual(E.G5_CONFIRMED_SOURCE_SHA256, "")
+    def test_g5_file_holds_the_confirmed_hash_and_is_read_into_the_constant(self):
+        # The maintainer confirmed G5 for the source hash of the frozen commit 5bcd52e49 (VALIDATION G4SIM-DIGI-G5);
+        # the file is one line, outside sources.txt, so confirming changed no hashed file.
+        confirmed = "60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a"
+        self.assertEqual(E.G5_FILE.read_text(encoding="utf-8"), confirmed + "\n")
+        self.assertEqual(E._g5_confirmed(), confirmed)
+        self.assertEqual(E.G5_CONFIRMED_SOURCE_SHA256, confirmed)
         listed = E.source_paths()
         self.assertNotIn("g4sim_digi/g5_confirmed.txt", listed)
         self.assertFalse(any("g5_confirmed" in f for f in E.HOST_KEY_FILES))
@@ -253,6 +256,7 @@ class WithBinary(Isolated):
             plan = g4sim_plan(bad)
             plan["evaluator"]["coupling"] = "nonsense"            # digitizer_unknown comes before any other check
             self.assertEqual(self.code(plan), "evaluator.digitizer_unknown", bad)
+        E.G5_CONFIRMED_SOURCE_SHA256 = ""
         self.assertEqual(self.code(g4sim_plan("g4sim_digi")), "evaluator.digitizer_unconfirmed")   # empty constant
         E.G5_CONFIRMED_SOURCE_SHA256 = "2" * 64
         self.assertEqual(self.code(g4sim_plan("g4sim_digi")), "evaluator.digitizer_unconfirmed")   # another source
@@ -267,6 +271,7 @@ class WithBinary(Isolated):
         self.assertIsInstance(self.build(g4sim_plan("python")), E.G4simEvaluator)
 
     def test_hook_works_through_build_and_nothing_else_reaches_it(self):
+        E.G5_CONFIRMED_SOURCE_SHA256 = ""                       # as before G5: only the hook confirms
         plan = g4sim_plan("g4sim_digi")
         plan["evaluator"]["G5_CONFIRMED_SOURCE_SHA256"] = self.hash             # a plan field does not reach it
         with mock.patch.dict(os.environ, {"G5_CONFIRMED_SOURCE_SHA256": self.hash}):  # nor a variable

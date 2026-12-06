@@ -149,7 +149,7 @@ class Evaluator(unittest.TestCase):
                 E.G4simEvaluator(plan["evaluator"], plan)
             self.assertEqual(cm.exception.code, "evaluator.digitizer_unknown")
         plan["evaluator"]["digitizer"] = "g4sim_digi"
-        with self.assertRaises(DG.CheckError) as cm:
+        with mock.patch.object(E, "G5_CONFIRMED_SOURCE_SHA256", ""), self.assertRaises(DG.CheckError) as cm:
             E.build(plan["evaluator"], plan)
         self.assertEqual(cm.exception.code, "evaluator.digitizer_unconfirmed")
 

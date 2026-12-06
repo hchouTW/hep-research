@@ -1,13 +1,13 @@
 # Simulator calibration gate record: re-digitization through `g4sim_digi`, conditions in C++, guarded toy inverse CDFs (task g4sim-digi)
 
 **State: gates recorded, the final review of rule 12 done (record findings corrected, A70); G5 confirmed by the
-maintainer after 0.76.0 (follow-up record).** T1 and T2 pass at the frozen commit
+maintainer after 0.76.0 (G4SIM-DIGI-G5).** T1 and T2 pass at the frozen commit
 5bcd52e49 (login host): unchanged from the f744e72b0 base under the A45 reading, the old-id cases as A52 reads them. T8
 (item 3, Slurm 8207262-8207267 and the `login.sh` merge, at 5bcd52e49) passes with the A45, A49/A53, A59/A61 and A69
 readings. The end-of-package job 8207252 at 5bcd52e49 passes under the author's pass rule of 2026-12-05 (no failure the
 base lacks). The C++ review of rule 8 achieved R2, its one finding fixed and verified. The maintainer signed off the
-three S1 entries. G5 is pending: the evaluator runs `g4sim_digi` only through `HEP_G4SIM_DIGI_BIN`, labelled "G5 not
-confirmed", until the maintainer confirms. The final review by fresh-context reviewers (rule 12) ran on 2026-12-06 (Review, below).
+three S1 entries. G5 was pending at 0.76.0 and the maintainer confirmed it afterwards (G5 section below). The final
+review by fresh-context reviewers (rule 12) ran on 2026-12-06 (Review, below).
 
 - **Bit identity is the gate; speed is reported, not gated.** Every equivalence test asserts float.hex or integer
   equality. Job 8207252 ran `run_all_checks` at 5bcd52e49 and at f744e72b0 on the same node: no failure new at
@@ -129,10 +129,12 @@ where a must-run pattern names it, was not skipped.
   Checkpoint seq=5 digest=`e5f5e00765757ccdccc009e2733a68f8aa712bff196ea4aef011dc8917e88ca8`.
 - No C++ change since 8b4b251d3; source hash at 5bcd52e49
   `60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a` (gcc 11.5.0, `fp_contract` off).
-- **G5: pending.** `g4sim_digi/g5_confirmed.txt` ships empty; the author decided the release notes G5 as pending ("note
-  that G5"). The evaluator runs `g4sim_digi` only through `HEP_G4SIM_DIGI_BIN`, labelled "G5 not confirmed", until the
-  maintainer confirms G5 for the source hash above (recorded in `g4sim-approvals.md`, `g5_confirmed.txt` written only
-  at the maintainer's own instruction). The request is prepared with the task's working notes (not shipped).
+- **G5: confirmed** by the maintainer on 2026-12-06 for the source hash above, after 0.76.0 (VALIDATION G4SIM-DIGI-G5,
+  `g4sim-approvals.md` row "G5 of the g4sim-digi C++"): the scan of `g4sim_digi.cc` and `Samplers.hh` at 5bcd52e49
+  against the Geant4 11.4.3 examples tree found 0 shared runs of 3 and of 4 lines (control 863 and 880); the
+  maintainer chose "Confirm, after 0.76.0 (Recommended)" on the task agent's recommendation. `g5_confirmed.txt`
+  holds the hash; three tests that took the empty file for granted now set the hook to "" themselves.
+  0.76.0 shipped with the file empty ("note that G5").
 
 ## Review (rule 12, E4.10)
 
@@ -161,7 +163,6 @@ ledger and advisory tests (73) pass on the corrected records.
 
 ## Open items
 
-- G5: the maintainer's confirmation for the `g4sim_digi` C++ at 5bcd52e49 (source hash `60a8ab25…`).
 - The S1 entries' pre-sign-off gap sentences and the INT64-RANGE scope wording (Review, O5): the maintainer's word.
 - The O6 items not yet reported (Review, above).
 - Proposed version bumps (geant4 adapter 0.21.0 is on the branch; `CORE_VERSION` 2.0.0 unchanged); version numbers are
