@@ -128,15 +128,16 @@
    "note": "named task (A66), not a section 17 phase; issue H-SIMCAL-EDGES: injections into 5e/5r only on the 4b -> 5e and 5e -> 5r hand-offs, every injection endpoint bound; T1/T2 unchanged from the 0.74.0 base (A45 reading); T5, T7 pass; T8 at 4773b4e8e (jobs 8172450-8172455) passes under A66 (phase-4 generic_layer as A49/A53, phase-3 part E as A59/A61); fresh review V-H-SIMCAL-EDGES round 1 pass, findings F1-F4 fixed in session 3 (tests, advisory example, reruns at c0a9f65e0)"
   },
   "g4sim-digi": {
-   "state": "in-progress",
+   "state": "gates-recorded",
    "worktree": "/ceph/sharedfs/work/AMS/hsinyichou/simcal-g4sim-digi/wt",
    "branch": "perf/simcal-g4sim-digi",
-   "task_card_sha256": "e5f493129b0c0c8e8a445a014b45b5ca93713bebdd3cfc7838481f7ca7848a6a",
+   "task_card_sha256": "089421c9426b99f6234ec94208b7469b613bb0fc5fded132a15ad732b8ffdf2b",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/g4sim-digi.md",
    "blocked_on": [
-    "the author's approval of the WP0 Part B text (A67)"
+    "rule 8 G5: the maintainer's confirmation for the g4sim_digi C++ at the frozen commit 5bcd52e49 (source hash 60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a, gcc 11.5.0, fp_contract off), recorded in g4sim-approvals.md, g5_confirmed.txt written only at the maintainer's own instruction; until then the evaluator runs g4sim_digi only through HEP_G4SIM_DIGI_BIN, labelled G5 not confirmed",
+    "rule 12 final review by fresh-context reviewers on the frozen commit 5bcd52e49, run by a lead session the user starts"
    ],
-   "note": "named task (A67, A68), not a section 17 phase: re-digitization through g4sim_digi, conditions in C++, digi-assess, guarded toy inverse CDFs; bit identity to the Python reference"
+   "note": "named task (A67, A68, A69), not a section 17 phase: re-digitization through g4sim_digi, conditions in C++, digi-assess, guarded toy inverse CDFs; bit identity to the Python reference; Part B text approved (A67, ea8fe91bb); sci-fixes three S1 and two S2 (C2 D3), advisories SFA-2026-067 and SFA-2026-068, the three S1 entries signed off by the maintainer (4b5c80f73); WP4 version list (1.16.1, x86_64) and (1.17.1, x86_64) after job 8206412; frozen commit 5bcd52e49; end-of-package job 8207252 at 5bcd52e49 passes (no failure the base lacks, pass rule of 2026-12-05; packaging and must-run OK); T1 unchanged from the f744e72b0 base (A45 reading); T2 unchanged from base, 28 of 55 cases differing at both, rows identical (A45, old-id cases as A52); T8 at 5bcd52e49 (jobs 8207262-8207267) passes with the A45, A49/A53, A59/A61 and A69 readings (phase-4 generic_layer fails by its literal commit clause only, 342c0ded3, 53f6129bb, 1f93d59a2, its 11 tests passing; phase-3 part E only the 10 zdc_fit_g4 tasks), three missing recorded files reported not judged, no --constraint (exempt); T8 gives no evidence on the g4sim evaluator or digitizer; C++ review g4sim-digi-cxx-r2 R2 (O3 F1 fixed in 22754e999), -fix1 and -fix2 (--uniforms, bcb56914c) R2 supported; G5 pending; final review pending"
   }
  }
 }

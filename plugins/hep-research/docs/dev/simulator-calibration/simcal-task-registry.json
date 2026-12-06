@@ -757,6 +757,13 @@
    "registered_at": "2026-12-06T01:30:00Z",
    "card_commit": "f6cf66ee5",
    "reason": "third registration: execution log only (end-of-package jobs 8206334, 8206355, 8206412, the C++ R2 review and its fix 22754e999, the addendum with the test fixes and WP4's version list); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/g4sim-digi.md",
+   "sha256": "089421c9426b99f6234ec94208b7469b613bb0fc5fded132a15ad732b8ffdf2b",
+   "registered_at": "2026-12-06T04:50:30Z",
+   "card_commit": "df6fdd460",
+   "reason": "fourth registration: execution log and checklist only (log entries of 847371caa, e44424ef8, facf364e6 and df6fdd460: freezes at 1b56e1739, 21e8cb4db and 5bcd52e49, CI fixes, T1/T2 passes, T8 at 5bcd52e49 with A69, S1 sign-off, G5 pending, end-of-package job 8207252, benchmark, CI; WP0-WP4 ticked, Records open); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
