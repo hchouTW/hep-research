@@ -12120,7 +12120,12 @@
     "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_binomial_counts_have_the_table_39_1_mean_and_variance",
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_at_photon_numbers_from_6e18_to_2_63",
     "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_negative_control_numpy_binomial_fails_the_same_moments"
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-06",
+    "scope": "whole entry, with the stated gaps: C2 D3, below the S1 minimum C3 D2, accepted; one counted independent kind, the analytic moment oracle (binomial mean Np and variance Npq, PDG RPP Table 39.1), statistical at five standard errors on 40,000 events per case; the Python reference is the same assistant's code and not counted; NumPy's binomial shows the parent's tails and serves only as the negative control; no person checked the step-52 term against the published algorithm"
+   }
   },
   {
    "id": "G4SIM-DIGI-INT64-RANGE",
@@ -12314,7 +12319,12 @@
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_transit_count_above_2_53_exits_2",
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_poisson_candidates_outside_int64_are_rejected_as_in_python",
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_poisson_on_injected_uniforms_matches_python"
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-06",
+    "scope": "whole entry, with the stated gaps: C2 D3, below the S1 minimum C3 D2, accepted; one counted independent kind, the exhaustive boundary oracle over pairs of photon numbers around 2^53, 2^62 and 2^63 (a boundary set, C4 not claimed); the PTRS part is evidenced only through the test-hook build; on the parent several cases already exit 2 for another reason; includes the follow-ups recorded in the entry"
+   }
   },
   {
    "id": "G4SIM-DIGI-SQUARES-LIBM-POW",
@@ -12427,7 +12437,12 @@
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_squares_give_the_variance_and_shape_bits_of_python",
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_the_source_has_no_foldable_square",
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_cmake_never_builds_the_test_hooks"
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-06",
+    "scope": "whole entry, with the stated gaps: C2 D3, below the S1 minimum C3 D2, accepted; one counted independent kind, the production-path comparison against CPython's own float ** (the target is Python's x ** 2 by definition, and oracle and fix call the same glibc pow, glibc 2.34); the oracle discriminates on 16 of its 80 jobs on the parent; the 360-case bit comparison runs only in the test-hook build (supporting)"
+   }
   }
  ],
  "documentation_fixes": [
