@@ -1,4 +1,4 @@
-"""core/provider, cr-flux-fits plan r15 work package G3 (the core minor on top of CORE_VERSION 2.0.0, CV-G3 planned as the contracts minor after 3.29.0; numbers set at CP1): observable
+"""core/provider, cr-flux-fits plan r15 work package G3 (core 2.1.0, set at the release; contracts 3.30.0): observable
 semantics and axes, the want item isotopic-lis, the period grammar of phi_<period>_gv and charge_sign.
 
 G3-3: a fraction is the bin-integrated e+/(e+ + e-): the SYNTHETIC lepton toy (tests/adapters/fixtures/cr_propagation/

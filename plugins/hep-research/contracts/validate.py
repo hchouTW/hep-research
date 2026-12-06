@@ -191,7 +191,7 @@ def unfolded_target(obs: dict, vocab: Vocabulary) -> str | None:
     return None
 
 
-# CV-G3 (planned as the contracts minor after 3.29.0, number set at CP1): the optional observable axis and the unit of its first variable
+# contracts 3.30.0: the optional observable axis and the unit of its first variable
 OBSERVABLE_AXIS_UNITS = {"rigidity": "GV", "ekn": "GeV/n", "energy": "GeV"}
 
 
@@ -205,7 +205,7 @@ def check_observable(obs: dict, vocab: Vocabulary, rep: Report, path: str) -> No
     for i, v in enumerate(obs.get("variables", [])):
         if "edges" in v and "points" in v:
             rep.add("error", f"{path}.variables[{i}]", "observable.edges_and_points", "give edges or points, not both")
-    if obs.get("axis") in OBSERVABLE_AXIS_UNITS:  # CV-G3: a declared axis and its variable's unit agree
+    if obs.get("axis") in OBSERVABLE_AXIS_UNITS:  # contracts 3.30.0: a declared axis and its variable's unit agree
         first = (obs.get("variables") or [{}])[0]
         unit = first.get("unit") if isinstance(first, dict) else None
         if unit != OBSERVABLE_AXIS_UNITS[obs["axis"]]:
