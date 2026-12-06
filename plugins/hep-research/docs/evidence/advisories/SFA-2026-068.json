@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-068",
  "published": "2026-12-05T23:30:00Z",
- "modified": "2026-12-05T23:30:00Z",
+ "modified": "2026-12-06T12:00:00Z",
  "severity": "S1",
  "ledger": [
   "G4SIM-DIGI-BTPE-K-SQUARED",
@@ -21,13 +21,17 @@
      "events": [
       {
        "introduced": "0.64.0"
+      },
+      {
+       "fixed": "0.76.0"
       }
      ]
     }
    ],
    "database_specific": {
     "introduced_commit": "44c6688d2be4701547b5ea5262bd797e4b3e2dea",
-    "fixed_commit": "c436c03c297b0570b2654afa9d62ea6c1b7a83cd"
+    "fixed_commit": "c436c03c297b0570b2654afa9d62ea6c1b7a83cd",
+    "fixed_basis": "fixed in c436c03c297b0570b2654afa9d62ea6c1b7a83cd on perf/simcal-g4sim-digi (PR #459), released in 0.76.0"
    }
   },
   {
@@ -41,13 +45,17 @@
      "events": [
       {
        "introduced": "0.64.0"
+      },
+      {
+       "fixed": "0.76.0"
       }
      ]
     }
    ],
    "database_specific": {
     "introduced_commit": "44c6688d2be4701547b5ea5262bd797e4b3e2dea",
-    "fixed_commit": "51a22c719ad80db2eab454ed8c2cc8c4edd2f17a"
+    "fixed_commit": "51a22c719ad80db2eab454ed8c2cc8c4edd2f17a",
+    "fixed_basis": "fixed in 51a22c719ad80db2eab454ed8c2cc8c4edd2f17a on perf/simcal-g4sim-digi (PR #459), released in 0.76.0"
    }
   },
   {
@@ -60,13 +68,17 @@
      "events": [
       {
        "introduced": "0.64.0"
+      },
+      {
+       "fixed": "0.76.0"
       }
      ]
     }
    ],
    "database_specific": {
     "introduced_commit": "44c6688d2be4701547b5ea5262bd797e4b3e2dea",
-    "fixed_commit": "4681941080bd48366e516fd3cdb69cddf65caf87"
+    "fixed_commit": "4681941080bd48366e516fd3cdb69cddf65caf87",
+    "fixed_basis": "fixed in 4681941080bd48366e516fd3cdb69cddf65caf87 on perf/simcal-g4sim-digi (PR #459), released in 0.76.0"
    }
   }
  ],

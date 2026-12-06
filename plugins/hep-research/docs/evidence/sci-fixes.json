@@ -11588,7 +11588,8 @@
    "id": "G4SIM-EFFMAP-ROW-BY-BIN",
    "title": "digitize.digitize with a mapped transit refused a compact job with a missing bin: efficiency_map._row read a bin's row at its position, so the transit skeleton of a job holding only some bins (digitize._transit_document of a job as design_g4sim.job_from_documents builds it for a batch's bins) raised map-bin 'bin b is not in the map' for every bin above the gap, where the released g4sim_digi finds the row by key and digitizes; _row now keeps the positional path and otherwise finds the one row whose bin is b (map-bin when there is none or several) (D-5, A67; task g4sim-digi WP6)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.76.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -11777,7 +11778,8 @@
    "id": "G4SIM-DIGI-PYTHON-REFUSALS",
    "title": "g4sim_digi gave status ok with numbers for jobs the normative core/simulation/digitize.py refuses: a job with conditions (digitized without them, even 'conditions': null), a non-finite signal/lsb at or above the threshold (code capped), a mapped transit whose count rows do not have len(edges_ns) - 1 entries (edges read out of bounds), non-canonical bin keys ('01', ' 1', '+1', '1x', read by std::stoll), a non-finite Gaussian photon draw, a NaN yield_relative_width (Gamma skipped), a finite resolution_scale or width whose square overflows and a BTPE acceptance test on log(v) of v <= 0 (math.log raises; std::log gave NaN or -inf); it now exits 2 on each (task g4sim-digi WP1a items 1 and 5)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.76.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -12023,7 +12025,8 @@
    "id": "G4SIM-DIGI-BTPE-K-SQUARED",
    "title": "g4sim_digi's BTPE binomial (Samplers.hh) computed -k * k in int64, which overflows for k = |y - m| > 3.04e9, so for N_b >~ 6e18 the squeeze test used a wrong t and accepted draws Python rejects: silently wrong photoelectron counts (variance of the standardized counts 1.08 to 1.19 instead of 1); t is now -(kd * kd) with kd the exact double of k, Python's float(-k * k) (task g4sim-digi WP1a item 5)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.76.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -12131,7 +12134,8 @@
    "id": "G4SIM-DIGI-INT64-RANGE",
    "title": "g4sim_digi cast doubles to int64 and summed int64 counts without range checks where Python's integers stay exact: a Gaussian photon draw of 2^63 or more (undefined cast; on x86 INT64_MIN), a channel's photoelectron sum and photoelectrons plus dark counts (wrapped: three bins of 7e18 gave a positive 2.6e18 with exit 0), the PoissonPtrs candidate (floored and cast before its tests), a code below -2^63 (clamped to -9e18) and transit counts above 2^53; each now exits 2 (int64-range, class (b) of WP1a item 5), and PTRS keeps its candidate as a double as Python's float(count) (task g4sim-digi WP1a item 5)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.76.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -12330,7 +12334,8 @@
    "id": "G4SIM-DIGI-SQUARES-LIBM-POW",
    "title": "g4sim_digi squared resolution_scale and yield_relative_width with std::pow(x, 2.0), which g++ folds into x * x at -O2, while Python's x ** 2 calls the C library's pow (CPython float_pow), which glibc does not round correctly: for about 0.09 % of doubles the variance of N_b or the Gamma shape differed by 1 ulp and N_b changed silently on some events; both squares now go through g4sim::PythonSquare, pow(|x|, 2) with a volatile exponent (task g4sim-digi WP1a item 5)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.76.0"
    },
    "severity": "S1",
    "oracle_kinds": [
