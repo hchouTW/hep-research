@@ -518,12 +518,13 @@ class C90Fit(unittest.TestCase):
 R4_GOLDEN = PLUGIN / "tests" / "adapters" / "fixtures" / "cr_propagation" / "r4" / "c90_joint_golden.json"
 
 
-# The golden values are exact on the host that wrote them (VALIDATION CRFLUX-R4) and equal to 1e-12 relative on the
-# Linux and Windows CI runners. On macOS (another libm and BLAS) the closure toys' fits stop at a slightly different
-# point inside the outer stopping rule (profiled EDM <= 1e-5, about 4.5e-3 sigma), so there the floats are compared to
-# 1e-3 absolute plus 1e-6 relative (observed: 5.4e-9 on a pull, 3.2e-11 relative on a chi2_total, 8.8e-29 for a
-# noise-free chi2 of 0.0); a change of the joint form moves these values by far more.
-GOLDEN_REL, GOLDEN_ABS = (1e-6, 1e-3) if sys.platform == "darwin" else (1e-12, 0.0)
+# The golden values are exact on the host that wrote them (VALIDATION CRFLUX-R4), whose OpenBLAS ran its SkylakeX
+# (AVX-512) kernels. Under other BLAS kernels (OpenBLAS Haswell or Zen, on CI runners without AVX-512) and on macOS
+# (another libm and BLAS) the fits stop at a slightly different point inside the stopping rules (the closure toys' outer
+# rule is profiled EDM <= 1e-5, about 4.5e-3 sigma), so the floats are compared to 1e-3 absolute plus 1e-6 relative on
+# every platform (observed: 3.0e-8 absolute at most under the Zen kernels, 5.4e-9 on a pull on macOS, and noise-free
+# chi2 and EDM of 0.0 against up to 3.3e-28); a change of the joint form moves these values by far more.
+GOLDEN_REL, GOLDEN_ABS = 1e-6, 1e-3
 
 
 def _same(a, b, path="$"):
@@ -617,6 +618,13 @@ class C90PerBin(unittest.TestCase):
         y[:, k] = y[0, k]                     # no transition in one bin: its Delta t and t_half are undetermined
         f = tool.c90_fit(self.d, y, {"transition_days": 600.0, "t_half_days": 0.0}, stage1="per-bin")
         self.assertEqual(f["stage1"]["bins"], 14)                      # no bin is dropped ...
+        if not f["converged"]:
+            # Known limit (CHANGELOG 0.77.0, VALIDATION 0.77.0 release check): whether the undetermined bin's own fit
+            # meets the EDM rule depends on the BLAS kernels (it does under OpenBLAS SkylakeX, not under Haswell or
+            # Zen); when it does not, the fit stops as a non-converged bin stops it, and never drops the bin.
+            self.assertEqual(f["reason"], "stage-1-not-converged")
+            self.assertLess(f["stage1"]["bins_converged"], 14)
+            return
         self.assertLess(f["stage1"]["constant_fit"]["weights"][0], 1e-20)   # ... it enters with its own weight
         self.assertAlmostEqual(f["stage1"]["transition_days"], 830.0, delta=1e-3)
 

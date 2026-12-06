@@ -2,7 +2,7 @@
 
 Claude Code and Codex plugin for experimental and theoretical high-energy and astroparticle physics research.
 
-Version 0.76.0, licensed under Apache-2.0 (see [LICENSE](LICENSE)). Not endorsed by AMS or any collaboration. Example data is synthetic and labeled synthetic in file names and metadata.
+Version 0.77.0, licensed under Apache-2.0 (see [LICENSE](LICENSE)). Not endorsed by AMS or any collaboration. Example data is synthetic and labeled synthetic in file names and metadata.
 Validation status: [docs/capability-matrix.md](docs/capability-matrix.md). Test evidence: [VALIDATION.md](VALIDATION.md).
 
 ## Core capabilities
@@ -91,7 +91,7 @@ is the folder that holds this README (in an install, the host's copy of the plug
 {
  "schema_version": "1.0.0",
  "plugin_version": ">=0.3,<1.0",
- "experiments": [{"profile": "experiment:ams-02", "version": "2.2.1"}],
+ "experiments": [{"profile": "experiment:ams-02", "version": "2.3.0"}],
  "theory": [{"profile": "theory:qed-benchmark", "version": "1.0.1"}]
 }
 ```

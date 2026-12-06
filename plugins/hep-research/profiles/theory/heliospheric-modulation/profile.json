@@ -1,7 +1,7 @@
 {
  "id": "theory:heliospheric-modulation",
  "kind": "theory-domain",
- "version": "0.1.1",
+ "version": "0.2.0",
  "scope": "Solar (heliospheric) modulation of galactic cosmic rays in the force-field approximation, by reference to the hep-measurement force-field script (not reimplemented): the force-field solution derived and checked in SymPy, its validity range and known limits with sources, and a closed-form benchmark of a power-law local interstellar spectrum modulated in total kinetic energy, kinetic energy per nucleon and rigidity against the script. Convection-diffusion, drift and 1D-3D numerical models, the neutron-monitor link and multi-period phi fits are documented only. Since cr-flux-fits M1 also the derivation records, unit checks and limit tests of the modulation model library (skills/hep-measurement/scripts/solar_modulation_models.py, by reference): the energy-dependent force field of Corti et al. 2016 (Eq. 7) and the charge-sign- and rigidity-dependent potential of Cholis, Hooper and Linden 2016 (Eq. 12).",
  "exclusions": [
   "Any numerical heliospheric transport or drift model (documented, not run); the analytic charge-sign-dependent potential of Cholis et al. 2016 is checked here only by reference to the hep-measurement library",
