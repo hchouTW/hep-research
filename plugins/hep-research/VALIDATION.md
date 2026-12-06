@@ -11183,6 +11183,44 @@ Correction (2026-12-05, after the release): the window of 0.75.0 is 0.49.1..0.75
 0.49.0 is dropped; this section and the CHANGELOG first said 0.50.0..0.75.0. The `.gitattributes` block, the tag's
 archive (30 manifests, 0.49.1 to 0.75.0) and the release manifest were right; only the prose was wrong.
 
+## 0.76.0 release check (2026-12-06, CI and Slurm)
+
+Release commit `d08a4618` on `release/0.76.0`, based on main `0da392e5` (PR #459 merged). Minor release (author
+decision 2026-12-06, "all you push, merge, release"; the release-check Slurm jobs: "allow release check Slurm jobs"):
+- PRs #456 (the 0.75.0 manifest-window prose), #457 (CI optional jobs on main may run 120 min), #458 (ams-02: the
+  reconstruction page names the companion profile) and #459 (task g4sim-digi: `g4sim_digi` as the evaluator's
+  digitizer, bit-identical to Python, condition snapshots, the quantile hybrid, guarded toy inverse CDFs; sci-fixes
+  G4SIM-EFFMAP-ROW-BY-BIN, G4SIM-DIGI-PYTHON-REFUSALS, G4SIM-DIGI-BTPE-K-SQUARED, G4SIM-DIGI-INT64-RANGE,
+  G4SIM-DIGI-SQUARES-LIBM-POW; advisories SFA-2026-067, SFA-2026-068; gates in G4SIM-DIGI-GATES);
+- contracts 3.29.0 unchanged; `CORE_VERSION` 2.1.0 (from 2.0.0, minor: new functions in `core/simulation/digitize.py`,
+  `core/simcal/design_g4sim.py` and `core/simcal/toy.py`); the `geant4` adapter 0.21.0 (PR #459), other adapters
+  unchanged.
+- Pending at the release, by the author's decision: G5 for `g4sim_digi` (the maintainer's confirmation; until then the
+  binary runs only through `HEP_G4SIM_DIGI_BIN`, labelled "G5 not confirmed") and the task's final review.
+
+What changed on the release branch: version 0.76.0 in the same 14 files as 0.75.0; `CORE_VERSION` 2.1.0; a CHANGELOG
+`0.76.0` section made from the former `Unreleased` entries; the five g4sim-digi sci-fix entries name release 0.76.0 and
+advisories SFA-2026-067 and SFA-2026-068 carry their `fixed` 0.76.0 events; the manifest window of the plugin's
+`.gitattributes` moves to 0.50.0..0.76.0 (0.49.1 dropped; the 30 newest versions); the reference inventory (one
+`last_commit` value). The release commit regenerates no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on PR #459 at `7d988a99` | success (33 pass, 3 skipped) |
+| CI on the release PR #460 at `d08a4618` | success (33 pass, 3 skipped) |
+| local checks at `d08a4618` (login host): static checks, version and identity tests, sci-fix tools and tests, `release_manifest.py check-published`, `check_packaging.py` (manifest window included), `check_wiring.py` | pass |
+| Slurm array 8208162 at `d08a4618` (AMD EPYC 9654), `run_all_checks.py --part units --shard K/4 --jobs 8 --no-cli` (env/py313: Python 3.13.18; worktree on CephFS, `TMPDIR` on node-local xfs) | units 11,924 run, 2 failures, 0 errors, 585 skipped; no module timed out |
+| Slurm job 8208163 at `d08a4618`, same node, `--part checks --jobs 8 --no-cli`, `HEP_AMS_OPTIONAL_TIMEOUT=3600` | 31 pass, 2 skipped (`claude-plugin-validate`, `codex-plugin-load`: host CLIs, not passed) |
+| Slurm job 8208164 at `d08a4618`, same node, `check_relocation.py --jobs 8` (copy in a path with spaces, outside the repository) | 33 pass, 1 skipped (`codex-plugin-load`); exit 0 |
+| the failures: two script tests that did not finish within their limit while the six jobs above shared one node (48 CPUs busy): `test_hep_detector_audit` (`test_invalid_input_is_exit_2_with_a_json_error`) and `test_t04_evaluation_tasks` (`test_a_script_past_the_deadline_is_stopped_and_incomplete`) | load timeouts, as at 0.75.0 |
+| Slurm job 8208301 at `d08a4618`, another node, the two modules alone | `test_hep_detector_audit` 32 s OK; `test_t04_evaluation_tasks` 10 s OK |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.76.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export.
+
 ## G4SIM-EFFMAP-ROW-BY-BIN (2026-12-05, E6): efficiency_map._row finds a bin's row by its value (task g4sim-digi WP6, D-5; sci-fix, S2)
 
 Environment: the E6 login node, conda `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1, glibc 2.34, x86_64), g++ 11.5.0,
