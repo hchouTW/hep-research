@@ -10,6 +10,9 @@ from it); tests/examples/test_pbar_dm_search.py runs it against the current tree
 (fill_source_q reads the solar-system and atomic tables); without --data-dir those cases give the translation digest
 only.
 
+The record digest leaves out the run date and versions.plugin, the plugin release that wrote the record
+(escalation 119, maintainer decision B, 2026-12-06); the reference was re-frozen with this script at the RC3 merge.
+
 usage: no_dm_identity.py --plugin-root ROOT [--data-dir USINE_INPUTS] [--out FILE]
 """
 import argparse
@@ -51,6 +54,7 @@ def digests(root: Path, data_dir) -> dict:
                       "usine_inputs": {}, "derived_inputs": {}}
             rec = tr.record(spec, result, Path("/nonexistent/usine"))
             rec["provenance"].pop("created")
+            rec["versions"].pop("plugin")   # release metadata, not translation (escalation 119, maintainer B)
             row["record"] = _h(json.dumps(rec, sort_keys=True))
         out[case["name"]] = row
     return out
