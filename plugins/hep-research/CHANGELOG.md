@@ -5,7 +5,7 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
-- Development records: private absolute paths replaced by placeholders (cr-flux-fits CP1 decision); not shipped.
+- Development records: private absolute paths replaced by placeholders (cr-flux-fits CP1 decision), including the registered task cards and protected gate records, registered again with their status files (A72); the phase-5 static-item test accepts the placeholder form; not shipped.
 
 ## 0.77.0 (2026-12-06)
 

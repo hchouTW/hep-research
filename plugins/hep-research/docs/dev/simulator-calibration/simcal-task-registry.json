@@ -764,6 +764,62 @@
    "registered_at": "2026-12-06T04:50:30Z",
    "card_commit": "df6fdd460",
    "reason": "fourth registration: execution log and checklist only (log entries of 847371caa, e44424ef8, facf364e6 and df6fdd460: freezes at 1b56e1739, 21e8cb4db and 5bcd52e49, CI fixes, T1/T2 passes, T8 at 5bcd52e49 with A69, S1 sign-off, G5 pending, end-of-package job 8207252, benchmark, CI; WP0-WP4 ticked, Records open); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "6b9f655bff2198aa03d57fdc90f625a6d8ccc41c02c99f951de6de87457cfb28",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration 24faac89 with no change to scope, thresholds, test designs or the execution log's content"
+  },
+  {
+   "card": "simcal-tasks/g4sim-digi.md",
+   "sha256": "65dc0804a01dc3f29f093be974273d98b3051f7b9984e59268adee675c229533",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration 089421c9 with no change to scope, thresholds, test designs or the execution log's content"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "820423e9095b1b32f130d7847ff84b99e27392272608b5f36fc2fd9ef030bf38",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration 910010d4 with no change to scope, thresholds, test designs or the execution log's content"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "9a9704a9e201db665fbe21d265c57c89e3beb8fbffde6b781a42f105642b4202",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration b423a796 with no change to scope, thresholds, test designs or the execution log's content"
+  },
+  {
+   "card": "simcal-tasks/phase-0.md",
+   "sha256": "4b9052b78e1808ba85aeee50d49ddbef75931190551c2c0de438730ea41ab3ee",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration 0fb07dcd with no change to scope, thresholds, test designs or the execution log's content"
+  },
+  {
+   "card": "simcal-tasks/phase-1.md",
+   "sha256": "c47607b5a84302528ff76c1415fa840a2fdbe2815c9e02821765d09a2f5a1aae",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration f05cb219 with no change to scope, thresholds, test designs or the execution log's content"
+  },
+  {
+   "card": "simcal-tasks/phase-2.md",
+   "sha256": "f4f3c2524e28e01d56b2a36c307875b049d55e02e8ad0302e490189075895d60",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration e1bdba13 with no change to scope, thresholds, test designs or the execution log's content"
+  },
+  {
+   "card": "simcal-tasks/simcal-edges.md",
+   "sha256": "3655a5edc61e9657be9c5884fddea0041ab8ba3318644e4ea06417fa7fb1b793",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration 0ef57eef with no change to scope, thresholds, test designs or the execution log's content"
   }
  ]
 }

@@ -1,5 +1,7 @@
 # Simulator calibration gate record: phase 4
 
+Placeholders: `$AMS_WORK` is the maintainer's folder in the site's Ceph work area.
+
 **Phase 4 (Dependency graph and specialization): every gate item passes** (gate run 3, one clean commit `4f668d3a`).
 - **Negative tests of the contribution decomposition (§15.3.18):** 15 tests pass; the 7 negatives (a subset below G4's ESS threshold in three forms, the sampling path, the object declaration, effect declarations, an evaluator that cannot remove effects) are caught and their positive controls pass.
 - **Negative tests of the g4sim binding (§15.3.19) and the A21 cases:** all 19 cases pass (85 tests): every §15.3.19 bullet, including "scintillation `log_density` switched to the normal density → P0 fails" on the Poisson-interval light-yield reweighting (A24), plus the T2 carry-over, upstream invalidation and the discrete run-card fields.
@@ -10,7 +12,7 @@
 | Field | Value |
 | --- | --- |
 | Phase | 4 (Dependency graph and specialization) |
-| Worktree | `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-4` (private ceph folder) |
+| Worktree | `$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-4` (private ceph folder) |
 | Branch | `simcal/phase-4`, from `origin/main` 307a364d (phases 0–3 merged) |
 | Commit | Gate run 3 at `4f668d3a` from the clean worktree `tmp/wt-p4-gates-3` (`campaigns/p4-gates/gate-3.json`, SHA-256 `b478c62d…`; not dirty); later commits change this record, the card and the changelog only |
 | Task-card SHA-256 (as registered) | the last phase-4 registration in `simcal-task-registry.json` (`f9b17983…`, gate run 3, before its run) |
@@ -57,7 +59,7 @@ Earlier gate runs are kept as records, not evidence: gate run 1 at `4ef75ef7` pa
 
 ## Review (Section E4, step 10)
 
-- **Reviewer:** one fresh-context subagent, approved by the user (A23 record). Report: `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/review/phase-4-review.md` (on gate run 1, `4ef75ef7`).
+- **Reviewer:** one fresh-context subagent, approved by the user (A23 record). Report: `$AMS_WORK/hep-research-simcal-private/review/phase-4-review.md` (on gate run 1, `4ef75ef7`).
 - **Verdicts:** contribution decomposition supported (minor reservations); g4sim binding supported with reservations; generic layer supported with reservations.
 - **Findings and resolution:** F1 major (the T2 check trusted its inputs) — fixed with A24 (basis from the result, σ and A_θ from its design stage); F2 (generic check looked at one commit) — fixed (every specialization commit); F3 (export value check trusted the record's map) — fixed; F4 (stale binding text) — fixed; F5 (exit code) — fixed; F6 (untested alternative-hypothesis branch) — test added; F7 (bootstrap covariance) — calibration test added; F8 (export wrote disallowed uses) — fixed; F9 (harness self-test) — every mapped test now loads; F10, F11 — disclosed; F12 (invalidation bookkeeping) — fixed.
 - The achieved review tier is stated by the coordinator of the record, not by this gate record.
@@ -71,4 +73,4 @@ Earlier gate runs are kept as records, not evidence: gate run 1 at `4ef75ef7` pa
 ## Open items carried to the next phase
 
 - **For the author:** A21–A24 (Part B write-back); the T2 margin and power condition (provisional; a calibration is proposed: false-redo rate and power on toy or ZDC pairs, about 1–5 core-hours); the overlay misalignment without a recorded run (D83 (7)); the g4sim binding limits found by WP-P (no Table 2 row for charge-sharing and drift-table parameters, a gas-avalanche stage, TTS / effective light speed / emission time, SiPM saturation, the TR yield factor); the g4sim use-matrix enforcement (raised upstream, A21 §19-g6).
-- **Phase 5:** the draft decision sheet and card in the private folder `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/phase-5-prep/`: §19-9 second half (classifier vs SBI), §19-15, §19-12, §19-14, §19-g8 reconsidered; Part B gaps P1 (partial pooling unspecified) and V6 (no negative test named for the inferred V_model).
+- **Phase 5:** the draft decision sheet and card in the private folder `$AMS_WORK/hep-research-simcal-private/phase-5-prep/`: §19-9 second half (classifier vs SBI), §19-15, §19-12, §19-14, §19-g8 reconsidered; Part B gaps P1 (partial pooling unspecified) and V6 (no negative test named for the inferred V_model).

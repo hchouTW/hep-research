@@ -6,23 +6,24 @@
    "state": "merged",
    "worktree": "$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-0",
    "branch": "simcal/phase-0",
-   "task_card_sha256": "0fb07dcdb0f3988d114aa1db060fc3d600a583d0529f80eeb229bb063354019e",
+   "task_card_sha256": "4b9052b78e1808ba85aeee50d49ddbef75931190551c2c0de438730ea41ab3ee",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/phase-0.md",
    "blocked_on": [],
    "merged": {
     "pr": 385,
     "merge_commit": "af8ebf1b",
     "date": "2026-11-12"
-   }
+   },
+   "note": "task_card_sha256 updated 2026-12-06 from 0fb07dcd to 4b9052b7: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)"
   },
   "phase-1": {
    "state": "merged",
    "worktree": "$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-1",
    "branch": "simcal/phase-1",
-   "task_card_sha256": "f05cb219cfe3e7b077a2ec33f948fb941728ef04ca7a8cccf5f7484bae414b75",
+   "task_card_sha256": "c47607b5a84302528ff76c1415fa840a2fdbe2815c9e02821765d09a2f5a1aae",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/phase-1.md",
    "blocked_on": [],
-   "note": "started on top of the unmerged simcal/phase-0 (PR #385) on the user's word, 2026-11-10",
+   "note": "started on top of the unmerged simcal/phase-0 (PR #385) on the user's word, 2026-11-10; task_card_sha256 updated 2026-12-06 from f05cb219 to c47607b5: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)",
    "merged": {
     "pr": 386,
     "merge_commit": "3c7f9835",
@@ -33,10 +34,10 @@
    "state": "merged",
    "worktree": "$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-2",
    "branch": "simcal/phase-2",
-   "task_card_sha256": "e1bdba1360e51e1d392b1c39803eac9eef1eb0649963151ff3cc8084077e8447",
+   "task_card_sha256": "f4f3c2524e28e01d56b2a36c307875b049d55e02e8ad0302e490189075895d60",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/phase-2.md",
    "blocked_on": [],
-   "note": "started on top of the unmerged simcal/phase-1 (PR #386) on the user's word, 2026-11-10; unblocked by approval A8 (the 25 author items), 2026-11-10",
+   "note": "started on top of the unmerged simcal/phase-1 (PR #386) on the user's word, 2026-11-10; unblocked by approval A8 (the 25 author items), 2026-11-10; task_card_sha256 updated 2026-12-06 from e1bdba13 to f4f3c252: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)",
    "merged": {
     "pr": 396,
     "merge_commit": "ca70a606",
@@ -94,48 +95,48 @@
    "state": "gates-recorded",
    "worktree": "$HOME/hep-research-simcal-idmig",
    "branch": "simcal/id-migration",
-   "task_card_sha256": "910010d45ba20018e3b7b3e922cf0d58e01b03b18b49cb2988bd56835e41aea6",
+   "task_card_sha256": "820423e9095b1b32f130d7847ff84b99e27392272608b5f36fc2fd9ef030bf38",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md",
    "blocked_on": [
     "tools/reference_inventory.py regeneration (hep-detector simulation-calibration/index.md changed; a generator, run by the lead)"
    ],
-   "note": "named task (A40-A49), not a section 17 phase; reviews V-H-SIMCAL-MIG-1 (V1-V8) and -2 (V9-V13) addressed, -3 pass with V14-V16 addressed by the follow-up H-SIMCAL-FOLLOW; H-SIMCAL-FLIP part A joined (legacy-0.69 attestation, A48), the flip itself (part B) held for the 0.73.0 release; T1/T2 unchanged from the 0.72.0 base under A45; T3-T5, T7 pass at 342c0ded3; T8 at the rework-4 head ac2ed5603: every Slurm item passes, the phase-4 gate fails only by the literal generic_layer rule (342c0ded3, description-only schema edit), judged pass under A49; item 3 not due for the follow-up or FLIP part A"
+   "note": "named task (A40-A49), not a section 17 phase; reviews V-H-SIMCAL-MIG-1 (V1-V8) and -2 (V9-V13) addressed, -3 pass with V14-V16 addressed by the follow-up H-SIMCAL-FOLLOW; H-SIMCAL-FLIP part A joined (legacy-0.69 attestation, A48), the flip itself (part B) held for the 0.73.0 release; T1/T2 unchanged from the 0.72.0 base under A45; T3-T5, T7 pass at 342c0ded3; T8 at the rework-4 head ac2ed5603: every Slurm item passes, the phase-4 gate fails only by the literal generic_layer rule (342c0ded3, description-only schema edit), judged pass under A49; item 3 not due for the follow-up or FLIP part A; task_card_sha256 updated 2026-12-06 from 910010d4 to 820423e9: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)"
   },
   "4b-single-pe": {
    "state": "gates-recorded",
    "worktree": "$HOME/hep-research-dc/h-simcal-4b",
    "branch": "detector-content/h-unit/H-SIMCAL-4B",
-   "task_card_sha256": "24faac89d30a3c0972f4a16bfa47fac9845b6d551d596bf777e4213a963e9a94",
+   "task_card_sha256": "6b9f655bff2198aa03d57fdc90f625a6d8ccc41c02c99f951de6de87457cfb28",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/4b-single-pe.md",
    "blocked_on": [],
-   "note": "named task (A58, A60), not a section 17 phase; issue H-SIMCAL-4B-SINGLE-PE; T1/T2 unchanged from the 0.73.1 base (A45 reading); T5, T7 pass; T8 at dead2ba60: every item passes except the phase-4 generic_layer literal rule (inherited 342c0ded3, A49), judged unchanged from base; phase-3 Geant4 tasks under the opt-out (A60); fresh review pending; Appendix E part for Part B line 2807 written on the author's behalf (2026-12-03), its verification pending; review V-H-SIMCAL-4B round 1 stopped incomplete, F2-F6 fixed (session 4), F1 (approval row) closed by the author's approval A64 (2026-12-03); review V-H-SIMCAL-4B round 2 CONFIRMED (F1 not counted), its N1 (test) and N2 (CHANGELOG) done in session 5; A64 recorded and the card registered again in session 6"
+   "note": "named task (A58, A60), not a section 17 phase; issue H-SIMCAL-4B-SINGLE-PE; T1/T2 unchanged from the 0.73.1 base (A45 reading); T5, T7 pass; T8 at dead2ba60: every item passes except the phase-4 generic_layer literal rule (inherited 342c0ded3, A49), judged unchanged from base; phase-3 Geant4 tasks under the opt-out (A60); fresh review pending; Appendix E part for Part B line 2807 written on the author's behalf (2026-12-03), its verification pending; review V-H-SIMCAL-4B round 1 stopped incomplete, F2-F6 fixed (session 4), F1 (approval row) closed by the author's approval A64 (2026-12-03); review V-H-SIMCAL-4B round 2 CONFIRMED (F1 not counted), its N1 (test) and N2 (CHANGELOG) done in session 5; A64 recorded and the card registered again in session 6; task_card_sha256 updated 2026-12-06 from 24faac89 to 6b9f655b: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)"
   },
   "id-removal": {
    "state": "gates-recorded",
    "worktree": "$HOME/hep-research-dc/h-remove074",
    "branch": "detector-content/h-unit/H-REMOVE074",
-   "task_card_sha256": "b423a796ed40abb3b1b57e53d5cb5db6e6c1c4210e4d83dda5bdedf90712b428",
+   "task_card_sha256": "9a9704a9e201db665fbe21d265c57c89e3beb8fbffde6b781a42f105642b4202",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-removal-0.74.md",
    "blocked_on": [],
-   "note": "named task (A46, A47, A50-A57, A59, A61, A62, A63, A65), not a section 17 phase: the 0.74.0 removal of the old simcal ids, the opt-out, the core.calibration shim and the stubs; CORE_VERSION 2.0.0 at the release (A55); R1, R2 unchanged from base (A52, A53); R3, R4, R6 pass; R5 item 3 at 0c0e3b277 (jobs 8131810-8131815) passes under A53, A59 and A61; fresh review 1 (V-H-REMOVE074) rework done (A62, A63; full unit suite and static checks recorded); fresh review 2 (V-H-REMOVE074 round 2) CONFIRMED, minor findings N1-N4 addressed (N3 by A65)"
+   "note": "named task (A46, A47, A50-A57, A59, A61, A62, A63, A65), not a section 17 phase: the 0.74.0 removal of the old simcal ids, the opt-out, the core.calibration shim and the stubs; CORE_VERSION 2.0.0 at the release (A55); R1, R2 unchanged from base (A52, A53); R3, R4, R6 pass; R5 item 3 at 0c0e3b277 (jobs 8131810-8131815) passes under A53, A59 and A61; fresh review 1 (V-H-REMOVE074) rework done (A62, A63; full unit suite and static checks recorded); fresh review 2 (V-H-REMOVE074 round 2) CONFIRMED, minor findings N1-N4 addressed (N3 by A65); task_card_sha256 updated 2026-12-06 from b423a796 to 9a9704a9: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)"
   },
   "simcal-edges": {
    "state": "gates-recorded",
    "worktree": "$HOME/hep-research-dc/h-simcal-edges",
    "branch": "detector-content/h-unit/H-SIMCAL-EDGES",
-   "task_card_sha256": "0ef57eefb95118481b9a66d96e97cd5049e87deeef856cfaf6f9b51de6d4d676",
+   "task_card_sha256": "3655a5edc61e9657be9c5884fddea0041ab8ba3318644e4ea06417fa7fb1b793",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/simcal-edges.md",
    "blocked_on": [],
-   "note": "named task (A66), not a section 17 phase; issue H-SIMCAL-EDGES: injections into 5e/5r only on the 4b -> 5e and 5e -> 5r hand-offs, every injection endpoint bound; T1/T2 unchanged from the 0.74.0 base (A45 reading); T5, T7 pass; T8 at 4773b4e8e (jobs 8172450-8172455) passes under A66 (phase-4 generic_layer as A49/A53, phase-3 part E as A59/A61); fresh review V-H-SIMCAL-EDGES round 1 pass, findings F1-F4 fixed in session 3 (tests, advisory example, reruns at c0a9f65e0)"
+   "note": "named task (A66), not a section 17 phase; issue H-SIMCAL-EDGES: injections into 5e/5r only on the 4b -> 5e and 5e -> 5r hand-offs, every injection endpoint bound; T1/T2 unchanged from the 0.74.0 base (A45 reading); T5, T7 pass; T8 at 4773b4e8e (jobs 8172450-8172455) passes under A66 (phase-4 generic_layer as A49/A53, phase-3 part E as A59/A61); fresh review V-H-SIMCAL-EDGES round 1 pass, findings F1-F4 fixed in session 3 (tests, advisory example, reruns at c0a9f65e0); task_card_sha256 updated 2026-12-06 from 0ef57eef to 3655a5ed: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)"
   },
   "g4sim-digi": {
    "state": "gates-recorded",
    "worktree": "$AMS_SHARED/simcal-g4sim-digi/wt",
    "branch": "perf/simcal-g4sim-digi",
-   "task_card_sha256": "089421c9426b99f6234ec94208b7469b613bb0fc5fded132a15ad732b8ffdf2b",
+   "task_card_sha256": "65dc0804a01dc3f29f093be974273d98b3051f7b9984e59268adee675c229533",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/g4sim-digi.md",
    "blocked_on": [],
-   "note": "named task (A67, A68, A69), not a section 17 phase: re-digitization through g4sim_digi, conditions in C++, digi-assess, guarded toy inverse CDFs; bit identity to the Python reference; Part B text approved (A67, ea8fe91bb); sci-fixes three S1 and two S2 (C2 D3), advisories SFA-2026-067 and SFA-2026-068, the three S1 entries signed off by the maintainer (4b5c80f73); WP4 version list (1.16.1, x86_64) and (1.17.1, x86_64) after job 8206412; frozen commit 5bcd52e49; end-of-package job 8207252 at 5bcd52e49 passes (no failure the base lacks, pass rule of 2026-12-05; packaging and must-run OK); T1 unchanged from the f744e72b0 base (A45 reading); T2 unchanged from base, 28 of 55 cases differing at both, rows identical (A70 after the final review; A45, old-id cases as A52); T8 at 5bcd52e49 (jobs 8207262-8207267) passes with the A45, A49/A53, A59/A61 and A69 readings (phase-4 generic_layer fails by its literal commit clause only, 342c0ded3, 53f6129bb, 1f93d59a2, its 11 tests passing; phase-3 part E only the 10 zdc_fit_g4 tasks), three missing recorded files reported not judged, no --constraint (exempt); T8 gives no evidence on the g4sim evaluator or digitizer; C++ review g4sim-digi-cxx-r2 R2 (O3 F1 fixed in 22754e999), -fix1 and -fix2 (--uniforms, bcb56914c) R2 supported; final review g4sim-digi-final-r12 (six reviewers, R2; record findings corrected, A70; no code finding); G5 confirmed by the maintainer 2026-12-06 after 0.76.0 (VALIDATION G4SIM-DIGI-G5, g5_confirmed.txt)"
+   "note": "named task (A67, A68, A69), not a section 17 phase: re-digitization through g4sim_digi, conditions in C++, digi-assess, guarded toy inverse CDFs; bit identity to the Python reference; Part B text approved (A67, ea8fe91bb); sci-fixes three S1 and two S2 (C2 D3), advisories SFA-2026-067 and SFA-2026-068, the three S1 entries signed off by the maintainer (4b5c80f73); WP4 version list (1.16.1, x86_64) and (1.17.1, x86_64) after job 8206412; frozen commit 5bcd52e49; end-of-package job 8207252 at 5bcd52e49 passes (no failure the base lacks, pass rule of 2026-12-05; packaging and must-run OK); T1 unchanged from the f744e72b0 base (A45 reading); T2 unchanged from base, 28 of 55 cases differing at both, rows identical (A70 after the final review; A45, old-id cases as A52); T8 at 5bcd52e49 (jobs 8207262-8207267) passes with the A45, A49/A53, A59/A61 and A69 readings (phase-4 generic_layer fails by its literal commit clause only, 342c0ded3, 53f6129bb, 1f93d59a2, its 11 tests passing; phase-3 part E only the 10 zdc_fit_g4 tasks), three missing recorded files reported not judged, no --constraint (exempt); T8 gives no evidence on the g4sim evaluator or digitizer; C++ review g4sim-digi-cxx-r2 R2 (O3 F1 fixed in 22754e999), -fix1 and -fix2 (--uniforms, bcb56914c) R2 supported; final review g4sim-digi-final-r12 (six reviewers, R2; record findings corrected, A70; no code finding); G5 confirmed by the maintainer 2026-12-06 after 0.76.0 (VALIDATION G4SIM-DIGI-G5, g5_confirmed.txt); task_card_sha256 updated 2026-12-06 from 089421c9 to 65dc0804: placeholder edit of private paths, content unchanged (maintainer, 2026-12-06)"
   }
  }
 }
