@@ -304,3 +304,17 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 - 2026-12-06: escalation 119, maintainer decision (B). P2's no-DM identity check (`no_dm_identity.py`) excludes the release metadata `versions.plugin` from the record digest, and the fixture `p2/no-dm-identity-0.7.0.json` is re-frozen. The translation and rendered-file digests (the physics identity of escalation 74) must stay byte-identical. This is a rule change after a result, decided by the maintainer, and it is listed at CP1. The fix goes on worktree-crflux-rc3 as a fix-up.
 
 - 2026-12-06 (orchestrator, RC3 close): final full checks on 4a029a8e0 left only escalation 29. Three other failures came from a stale, git-ignored `core/calibration/__pycache__/` in the integration worktree (main removed `core.calibration`) and the known `test_ci_plan` race. They passed when rerun after the one `.pyc` and its two empty directories were deleted by exact path. Campaign report and PR draft committed at 07b6b5d52. RC stays `dispatched` until CP1, as after rc2. The maintainer is notified for CP1.
+
+## CP1 (maintainer, 2026-12-06)
+
+The maintainer adopted the orchestrator's recommendations ("go ahead with your suggestion"; items 3 and 8a: "yes, do items 3 and 8a"):
+- **v1 entry (D12):** R3 `positron-flux-source-term-fits` and R4 `lepton-charge-sign-transition-fits` enter v1 with their stated limits (a620b62b7). The F1C-7 reading (A) stands.
+- **Versions:** CV-G3 is contracts **3.30.0** (bumped before the merge, as main bumps contracts); the G3 core minor is **CORE_VERSION 2.1.0**. Profiles: ams-02 **2.3.0**, heliospheric-modulation **0.2.0**, cr-secondary-antiprotons **0.2.0**; plugin **0.76.0**. Core, profiles and plugin are set in the release commit, as on main.
+- **Escalation 29:** fixed before the merge (16b33653a).
+- **Escalation 119 (B):** ratified. The plugin version is release metadata, and every translation and rendered-file digest is unchanged.
+- **R2 limits** (escalations 113–117, φ0 at its bound, sensitivity to the primaries): accepted. R2 is presented as partial with stated limits, never as plain agreement. A follow-up refit with the φ0 bound widened and the primaries varied is noted.
+- **P2 limits** (escalation 112, run count 1,988): accepted.
+- **Module timings:** refreshed from the first CI run after the merge, not blocking.
+- **Main's private paths in docs/dev:** a separate small PR to main replaces them with placeholders; no history rewrite.
+- **Records not reconciled:** the cheap items are fixed before the merge (8a); the rest stay as recorded notes.
+- **Merge:** integration to main through a PR with a merge commit (no squash, no rebase). The orchestrator opens the PR; the merge and the release wait for the maintainer's go-ahead.
