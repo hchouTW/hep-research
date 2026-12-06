@@ -6,6 +6,10 @@ Software checks establish contract consistency only, not physical validity.
 ## Unreleased
 
 - **ams-02 profile: the reconstruction page no longer links to a missing software module.** `modules/methods/reconstruction-and-data-quality.md` pointed to `../software/api-usage.md`, which this profile has never held; the sentence now names the companion profile `experiment:ams-02-private` (plugin `ams02-research`) as the source of AMS Offline library usage, as the working rules and `profile.json` already say. Profile version unchanged (2.2.1): no fact, claim or rule changes. `tests/tools/test_shipped_links.py` has no known-broken links left.
+- crflux CP1: the capability-map rows `positron-flux-source-term-fits` (R3) and `lepton-charge-sign-transition-fits`
+  (R4) enter v1 (maintainer, 2026-12-06), each with the stated limits of its VALIDATION section; their four routing
+  cases (`v1-r3-positron-1/2`, `v1-r4-transition-1/2`) become direct hep-statistics cases instead of limited-support
+  ones. The CRFLUX-V1 entry below records the rows as added outside v1.
 - crflux g3 (escalation 29): `tests/core/test_provider_g3.py` splits the AMS-02 dataset half of
   `test_labels_in_use_are_admitted` into `test_ams02_dataset_periods_are_admitted`, skipped when the AMS-02 profile is
   absent, so `check_ams_optional` no longer fails on an empty label set. The USINE modulation label is still checked
