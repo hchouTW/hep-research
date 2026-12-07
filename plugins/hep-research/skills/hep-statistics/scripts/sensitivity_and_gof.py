@@ -86,10 +86,78 @@ def z_asimov(s, b, sigma_b=None):
     return math.sqrt(max(2 * (t1 - t2), 0.0))
 
 
-def fit_yields(n, A, em_iters=30, newton_iters=100, tol=1e-10):
+def chi2_value(n, nu, form):
+    """Pearson sum (n - nu)^2/nu or Neyman sum (n - nu)^2/n over the last axis (Neyman needs every n > 0)."""
+    return np.sum((n - nu) ** 2 / (nu if form == "pearson" else n), axis=-1)
+
+
+_ACTIVE_REL = 1e-12  # a yield at or below this fraction of (1 + total) whose gradient pushes it down is held there
+_KKT_ABS = 1e-6      # KKT tolerance in units of the objective (-ln L or chi2), plus a floating-point allowance
+
+
+def _objective(n, nu, form):
+    """The objective minimized: Poisson sum(nu - n ln nu) (= -ln L up to a constant; zero-count terms nu), or
+    Pearson's or Neyman's chi2."""
+    if form == "poisson":
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return np.sum(nu - np.where(n > 0, n * np.log(np.where(n > 0, nu, 1.0)), 0.0), axis=-1)
+    return chi2_value(n, nu, form)
+
+
+def _grad_hess(n, A, y, form):
+    nu = np.maximum(y @ A.T, 1e-300)
+    if form == "poisson":
+        g, w = (1.0 - n / nu) @ A, n / nu ** 2
+    elif form == "pearson":
+        g, w = (1.0 - n ** 2 / nu ** 2) @ A, 2.0 * n ** 2 / nu ** 3
+    else:
+        g, w = -2.0 * ((n - nu) / n) @ A, 2.0 / n
+    return g, np.einsum("ti,ij,ik->tjk", w, A, A)
+
+
+def _projected_newton(n, A, y, form, iters, tol):
+    """Minimize the convex objective over yields y >= 0, each row of n separately. Newton steps on the free yields:
+    a yield at (numerically) zero whose gradient pushes it below zero is held there (active set); the step is
+    shortened so that no free yield falls below a tenth of its value, then halved until the objective does not
+    increase. Converged: the relative step is below tol and the KKT conditions hold (|y_j g_j| for the free yields
+    and the negative part of g_j * total for the held ones within 1e-6 objective units). Returns (y, converged)."""
+    T, J = y.shape
+    eye = np.eye(J)
+    f = _objective(n, y @ A.T, form)
+    small = np.zeros(T, bool)
+    for it in range(iters + 1):
+        g, h = _grad_hess(n, A, y, form)
+        total = y.sum(axis=1, keepdims=True)
+        floor = _ACTIVE_REL * (1.0 + total)
+        held = (y <= floor) & (g > 0)
+        scale = (_KKT_ABS + 1e-12 * (np.abs(f) + n.sum(axis=1)))[:, None]
+        kkt = np.where(y <= floor, g * total >= -scale, np.abs(y * g) <= scale).all(axis=1)
+        if it == iters or (it > 0 and np.all(small & kkt)):
+            break
+        free = ~held
+        hm = h * free[:, :, None] * free[:, None, :] + eye * held[:, :, None] + 1e-12 * eye
+        step = -np.linalg.solve(hm, np.where(free, g, 0.0)[..., None])[..., 0]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            limit = np.where(step < 0, 0.9 * y / -step, np.inf).min(axis=1)
+        t = np.minimum(1.0, limit)
+        for _ in range(60):
+            y_new = y + t[:, None] * step
+            f_new = _objective(n, y_new @ A.T, form)
+            worse = ~(f_new <= f + 1e-14 * np.abs(f) + 1e-300)
+            if not worse.any():
+                break
+            t = np.where(worse, t / 2, t)
+        else:
+            y_new, f_new = np.where(worse[:, None], y, y_new), np.where(worse, f, f_new)
+        small = np.max(np.abs(y_new - y) / (1.0 + y), axis=1) < tol
+        y, f = y_new, f_new
+    return y, small & kkt
+
+
+def fit_yields(n, A, em_iters=30, newton_iters=200, tol=1e-10):
     """Poisson ML of nonnegative yields y (columns of A are unit-normalized shapes) for each row of n.
-    A few multiplicative (EM) updates, which keep y >= 0, then damped Newton steps on the concave log-likelihood
-    that stop short of the y = 0 boundary (a yield whose optimum is 0 shrinks geometrically towards it).
+    A few multiplicative (EM) updates, which keep y >= 0, then projected Newton steps on the convex -ln L
+    (_projected_newton: yields whose optimum is 0 are held at the boundary, so they do not stall the others).
     Returns (y [T, J], converged [T])."""
     n = np.atleast_2d(np.asarray(n, float))
     col = A.sum(axis=0)
@@ -98,22 +166,7 @@ def fit_yields(n, A, em_iters=30, newton_iters=100, tol=1e-10):
         nu = y @ A.T
         ratio = np.where(nu > 0, n / np.where(nu > 0, nu, 1.0), 0.0)
         y = y * (ratio @ A) / col
-    conv = np.zeros(n.shape[0], bool)
-    for _ in range(newton_iters):
-        nu = np.maximum(y @ A.T, 1e-300)
-        grad = (n / nu - 1.0) @ A                                           # [T, J]
-        hess = -np.einsum("ti,ij,ik->tjk", n / nu ** 2, A, A)               # [T, J, J]
-        hess -= 1e-12 * np.eye(A.shape[1])
-        step = -np.linalg.solve(hess, grad[..., None])[..., 0]
-        with np.errstate(divide="ignore", invalid="ignore"):
-            limit = np.where(step < 0, 0.9 * y / -step, np.inf).min(axis=1)
-        t = np.minimum(1.0, limit)[:, None]
-        y_new = y + t * step
-        conv = np.max(np.abs(y_new - y) / (1.0 + y), axis=1) < tol
-        y = y_new
-        if np.all(conv):
-            break
-    return y, conv
+    return _projected_newton(n, A, y, "poisson", newton_iters, tol)
 
 
 def deviance(n, nu):
