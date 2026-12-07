@@ -18906,3 +18906,41 @@ first try, and both campaigns merged complete.
 | coverage-rerun | UNC-1-coverage-rerun-15 | 8224710 | s001 | hpa-wn24 | 0.072 | 258 s / 90 MB | b2e02ce2e6b8... | 998162035efb... |
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-T1 (2026-12-07, Slurm E6): property and metamorphic test frameworks (task hep-statistics T1)
+
+At `ea53873da` against FORK `87ccb5b97` (partition edr1-al9_short_serial; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1,
+hypothesis 6.155.7). New: the §7.2 properties in `tests/core/test_properties.py` (FC interval holds the constrained
+MLE; CLs limit at least the CLs+b limit, exact and asymptotic; a tight nuisance approaches the fixed one; a
+`build_covariance` result is PSD or refused, checked with the independent Jacobi solver; seed reproducibility and the
+binomial spread of 40 fixed seeds), and the metamorphic suite `tests/core/metamorphic.py`,
+`tests/core/metamorphic_cases_t1.py`, `tests/core/test_metamorphic.py` (17 cases over the §7.3 rows and the deferred
+R1b and R7a tests; adjacent-cut-swap and the cutflow property pending for R10b and SEL-2/SEL-3).
+- static-head (job 8222981) = static-fork (job 8222971): 30 pass, 0 fail, 2 skip (`claude-plugin-validate`,
+  `codex-plugin-load`), identical per check.
+- units-head (pilot 8222993, full 8223120) against units-fork (pilot 8222974, full 8223110), 24 modules each, 8/8
+  chunks merged: HEAD 23 OK and 704 tests, FORK 22 OK and 675 tests. The differences are the new
+  `tests.core.test_metamorphic` (21 tests; absent at FORK) and `tests.core.test_properties` (22 tests, 1 skip; 13 at
+  FORK). `tests.skills.hep_detector.test_hep_detector_audit` fails identically on both sides (`build_response.py`
+  exceeds its 60 s subprocess limit; 149 s on the login node): not caused by T1.
+- `tests/__init__.py` points the Hypothesis home at the temporary directory: the HEAD run worktree stays clean and
+  both HEAD requests carry the same bundle digest, while the FORK worktree gained `.hypothesis/` after its pilot.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-T1-FINAL (2026-12-07, Slurm E6): final campaigns after the step-8 review fixes (task hep-statistics T1)
+
+At `a6375920d` (review fixes: covariance property checks every block against sum sigma sigma^T R and has explicit
+examples 1e-6 either side of the PSD boundary; the tight-nuisance property requires an effect at sigma_b/b = 0.3;
+multistart tie-break, profile_scan reparametrization), partition edr1-al9_short_serial, Python 3.13.18, NumPy 2.4.6,
+SciPy 1.17.1, hypothesis 6.155.7.
+- static-final (job 8224728): 30 pass, 0 fail, 2 skip (`claude-plugin-validate`, `codex-plugin-load`), identical per
+  check to static-head (job 8222981) and static-fork (job 8222971).
+- units-final (job 8224732, 8/8 chunks merged, no problems): 24 modules, 23 OK, per module identical to units-head
+  (jobs 8222993, 8223120); `tests.core.test_properties` 22 tests (1 skip, cutflow pending) in 67.4 s on the node,
+  `tests.core.test_metamorphic` 21 tests. `tests.skills.hep_detector.test_hep_detector_audit` fails as at FORK
+  (`build_response.py` over its 60 s subprocess limit), not caused by T1.
+- Scratch-copy mutations (outside the worktree): a loosened PSD threshold (-1e-2 x scale), silent clipping of block
+  eigenvalues, an ignored sigma_b in the CLs limit and an unsorted multistart tie-break each make a T1 test fail.
+
+Passing checks show software consistency, not physical validity.
