@@ -185,7 +185,41 @@ class Checks(unittest.TestCase):
         g = SC.gaussianity(rng.exponential(size=(400, 5)))
         self.assertLess(g["bonferroni_p"], 1e-6)
         with self.assertRaises(SC.SampleCovarianceError):
-            SC.gaussianity(np.ones((3, 2)))
+            SC.gaussianity(np.ones((9, 2)))
+
+    def test_skewness_and_kurtosis_tests_match_scipy(self):
+        from scipy import stats
+        rng = np.random.default_rng(81)
+        for n in (5, 8, 9, 20, 30, 200):
+            x = rng.standard_normal((n, 4)) ** np.array([1, 2, 3, 1])
+            xc = x - x.mean(axis=0)
+            m2 = np.mean(xc ** 2, axis=0)
+            if n >= 8:
+                np.testing.assert_allclose(SC.skewness_test_z(np.mean(xc ** 3, axis=0) / m2 ** 1.5, n),
+                                           stats.skewtest(x).statistic, rtol=1e-10, atol=1e-12)
+            np.testing.assert_allclose(SC.kurtosis_test_z(np.mean(xc ** 4, axis=0) / m2 ** 2, n),
+                                       stats.kurtosistest(x).statistic, rtol=1e-10, atol=1e-12)
+            g = SC.gaussianity(x)
+            ps = ([stats.skewtest(x).pvalue] if n >= 8 else []) + [stats.kurtosistest(x).pvalue]
+            pmin = float(np.min(np.concatenate(ps)))
+            self.assertAlmostEqual(g["bonferroni_p"], min(1.0, pmin * g["tests"]), places=12)
+
+    def test_gaussianity_not_checked_for_small_n(self):
+        rng = np.random.default_rng(82)
+        g = SC.gaussianity(rng.standard_normal((4, 3)))
+        self.assertEqual((g["tests"], g["bonferroni_p"]), (0, None))
+        self.assertEqual(len(g["not_checked"]), 2)
+        g = SC.gaussianity(rng.standard_normal((6, 3)))   # kurtosis only below N = 8
+        self.assertEqual((g["tests"], g["kurtosis_test"]), (3, "Anscombe-Glynn"))
+        self.assertNotIn("skewness_test", g)
+
+    def test_exact_factor_vs_uncorrected(self):
+        h = SC.hartlap_factor(30, 20, "estimated")
+        self.assertAlmostEqual(SC.exact_factor_vs_uncorrected(30, 20, 2, "estimated"),
+                               SC.exact_factor_vs_hartlap(30, 20, 2, "estimated") / h, places=12)
+        self.assertAlmostEqual(SC.exact_factor_vs_uncorrected(10, 8, 2, "estimated"), 8 * 9 / (2 * 3))  # nu = p + 1
+        with self.assertRaises(SC.SampleCovarianceError):
+            SC.exact_factor_vs_uncorrected(8, 8, 2, "estimated")   # nu - 1 = dof: no finite variance
 
     def test_data_is_a_replica(self):
         x = np.array([[1.0, 2.0], [3.0, 1.0], [2.0, 6.0]])

@@ -2,7 +2,7 @@
 
 Four-part set (spec Part B section 7.1) for the CLI: oracle (the GLS fit with the sample covariance, the Hartlap,
 exact, Dodelson-Schneider, Percival and Sellentin-Heavens scalings and the Hotelling p-value recomputed by hand),
-negative benchmarks (refuse, route and reject for each declared condition), ledger propagation (to the statistical
+negative benchmarks (refuse, route, warn and reject for each declared condition), ledger propagation (to the statistical
 result and the publication gate) and metamorphic tests (bin reordering, the amplitude scaling of section 7.3). The
 toy acceptance comparisons are test_sample_covariance_acceptance.py (slow tier).
 """
@@ -151,6 +151,11 @@ class Oracle(Base):
         self.assertAlmostEqual(out["sellentin_heavens_deviance"], (nu + 1) * math.log1p(chi2 / nu), places=6)
         np.testing.assert_allclose(out["theta_errors"], err * math.sqrt((nu + chi2) / (nu + 1)), rtol=1e-3)
         self.assertEqual(out["sample_covariance"]["correction"], "sellentin-heavens")
+        pe = out["sample_covariance"]["parameter_errors"]
+        self.assertFalse(pe["frequentist"])
+        self.assertIn("Bayesian curvature", pe["note"])
+        ex = (nu - 1) * nu / ((nu - 8 + 2 - 1) * (nu - 8 + 2))   # exact factor on the uncorrected covariance
+        np.testing.assert_allclose(out["theta_errors_frequentist"], err * math.sqrt(ex), rtol=1e-3)
         self.assertNotIn("hartlap-defined", [i["name"] for i in out["assumption_ledger"]])
 
     def test_known_mean_and_cov_input(self):
@@ -169,6 +174,7 @@ class Oracle(Base):
         _, out1 = self.run_cli(doc, ["fit", "--covariance-from-samples", "60"])
         self.assertAlmostEqual(out2["chi2"], out1["chi2"], places=6)
         self.assert_item(out2, "samples-gaussian", "not-checked", "none")   # no replicas: not checked
+        self.assert_item(out2, "data-not-a-replica", "not-checked", "none")
 
     def test_ledoit_wolf(self):
         doc = self.problem(n_samples=6)        # N < p: only shrinkage gives an invertible estimate
@@ -206,12 +212,25 @@ class Negative(Base):
         it = self.assert_item(out, "hartlap-defined", "fail", "method-switched")
         self.assertEqual(it["method_switched_to"], "fit-sellentin-heavens")
         self.assertEqual(out["sample_covariance"]["correction"], "sellentin-heavens")
+        self.assertFalse(out["sample_covariance"]["parameter_errors"]["frequentist"])
+        nu, dof = 9, 6                         # nu - 1 > dof: the exact frequentist errors exist
+        err = np.array(out["theta_errors_uncorrected"])
+        np.testing.assert_allclose(out["theta_errors_frequentist"],
+                                   err * math.sqrt((nu - 1) * nu / ((nu - dof - 1) * (nu - dof))), rtol=1e-9)
 
     def test_few_samples_per_dimension_routes_and_the_override_is_recorded(self):
         doc = self.problem(n_samples=20)       # N / p = 2.5 < 3
         code, out = self.run_cli(doc, ["fit", "--covariance-from-samples", "20"])
         self.assert_item(out, "hartlap-samples-sufficient", "fail", "method-switched")
-        self.assertEqual(out["sample_covariance"]["correction"], "sellentin-heavens")
+        self.assertEqual(out["sample_covariance"]["correction"], "sellentin-heavens")   # chi2 report only
+        pe = out["sample_covariance"]["parameter_errors"]
+        self.assertTrue(pe["frequentist"])
+        self.assertEqual(pe["method"], "exact")
+        nu, dof = 19, 6                        # the errors keep the exact frequentist factor, not the SH curvature
+        err = np.array(out["theta_errors_uncorrected"])
+        np.testing.assert_allclose(out["theta_errors"],
+                                   err * math.sqrt((nu - 1) * nu / ((nu - dof - 1) * (nu - dof))), rtol=1e-9)
+        self.assertNotIn("theta_errors_frequentist", out)
         (self.dir / "app.json").write_text(json.dumps(dict(DECLARE, overrides=[
             {"condition": "hartlap-samples-sufficient", "value": 2, "justification": "only the mean chi2 is used"}])))
         code, out = self.run_cli(doc, ["fit", "--covariance-from-samples", "20"])
@@ -219,33 +238,42 @@ class Negative(Base):
         self.assertEqual(it["override"]["value"], 2)
         self.assertEqual(out["sample_covariance"]["correction"], "hartlap")
 
-    def test_approximation_outside_its_domain_routes(self):
-        doc = self.problem(n_samples=28)       # N - p = 20: DS defined but far from exact? check both regimes
+    def test_approximation_outside_its_tolerance_uses_the_exact_factor(self):
+        doc = self.problem(n_samples=28)       # p = 8: Dodelson-Schneider 1.355 against the exact 1.300, 4.2% off
         code, out = self.run_cli(doc, ["fit", "--covariance-from-samples", "28", "--parameter-errors",
                                        "dodelson-schneider"])
-        it = self.item(out, "parameter-error-approximation")
         self.assertEqual(code, 0, out)
-        dev = abs(self.SC.dodelson_schneider_factor(28, 8, 2, "estimated")
-                  / self.SC.exact_factor_vs_true(28, 8, 2, "estimated") - 1)
-        self.assertAlmostEqual(it["evidence"]["value"], dev)
-        self.assertEqual(it["action"], "method-switched" if dev > 0.1 else "none")
-        doc = dict(self.problem(n_samples=30, p=26))   # N = p + 4: undefined
+        it = self.assert_item(out, "parameter-error-approximation", "pass", "none")
+        self.assertAlmostEqual(it["evidence"]["value"], (1 + 6 * 18 / (19 * 16)) / 1.3 - 1, places=9)
+        self.assertEqual(out["sample_covariance"]["parameter_errors"]["method"], "dodelson-schneider")
+        doc = self.problem(n_samples=30, p=20)  # 3.667 against 2.80: 31% off
+        code, out = self.run_cli(doc, ["fit", "--covariance-from-samples", "30", "--parameter-errors",
+                                       "dodelson-schneider"])
+        self.assertEqual((code, out["status"]), (0, "ok"), out)
+        self.assert_item(out, "parameter-error-approximation", "fail", "warned")
+        pe = out["sample_covariance"]["parameter_errors"]
+        self.assertEqual((pe["method"], pe["requested"]), ("exact", "dodelson-schneider"))
+        err = np.array(out["theta_errors_uncorrected"])
+        ex = self.SC.exact_factor_vs_uncorrected(30, 20, 2, "estimated")
+        np.testing.assert_allclose(out["theta_errors"], err * math.sqrt(ex), rtol=1e-9)
+        doc = self.problem(n_samples=30, p=26)  # N = p + 4: Percival undefined
         (self.dir / "app.json").write_text(json.dumps(dict(DECLARE, overrides=[
             {"condition": "hartlap-samples-sufficient", "value": 1, "justification": "probe"}])))
         code, out = self.run_cli(doc, ["fit", "--covariance-from-samples", "30", "--parameter-errors", "percival"])
         self.assertEqual(code, 0, out)
-        self.assert_item(out, "parameter-error-approximation", "fail", "method-switched")
-        self.assertEqual(out["sample_covariance"]["correction"], "sellentin-heavens")
+        self.assert_item(out, "parameter-error-approximation", "fail", "warned")
+        self.assertEqual(out["sample_covariance"]["correction"], "hartlap")
+        self.assertEqual(out["sample_covariance"]["parameter_errors"]["method"], "exact")
 
-    def test_dependent_data_refused(self):
+    def test_dependent_data_refused_and_undeclared_independence_warns(self):
         doc = self.problem()
         for y in (doc["cov_samples"][3], np.mean(doc["cov_samples"], axis=0).tolist()):
             code, out = self.run_cli(dict(doc, y=y), ["fit", "--covariance-from-samples", "60"])
             self.assertEqual((code, out["status"]), (1, "refused"), out)
             self.assert_item(out, "data-not-a-replica", "fail", "none")
         code, out = self.run_cli(doc, ["fit-sellentin-heavens", "--covariance-from-samples", "60"], declare=False)
-        self.assertEqual((code, out["status"]), (1, "refused"), out)
-        self.assert_item(out, "data-independent-of-samples", "fail", "none")
+        self.assertEqual((code, out["status"]), (0, "ok"), out)   # not certainly wrong: a warning, not a refusal
+        self.assert_item(out, "data-independent-of-samples", "fail", "warned")
 
     def test_non_gaussian_replicas_warn(self):
         doc = self.problem(n_samples=300, skew=True)

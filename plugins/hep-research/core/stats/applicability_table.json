@@ -548,8 +548,8 @@
       "check": {
        "declared": "data-independent-of-samples"
       },
-      "on_fail": "refuse",
-      "reason": "the Hartlap and Sellentin-Heavens corrections need a data vector independent of the replicas the covariance was estimated from (replicas generated from the model, never resampled from the data in the fit); only the user can declare it (--applicability declarations)"
+      "on_fail": "warn",
+      "reason": "the Hartlap and Sellentin-Heavens corrections need a data vector independent of the replicas the covariance was estimated from (replicas generated from the model, never resampled from the data in the fit); only the user can declare it (--applicability declarations); undeclared, the result is not certainly wrong (replicas generated from the model are independent of y), so the tool warns (refuse is for certainly wrong results, spec Part B section 3.5)"
      },
      {
       "id": "samples-exceed-dimension",
@@ -572,7 +572,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "the Wishart premise needs approximately multivariate Gaussian replicas: the smallest two-sided p-value of the marginal skewness and kurtosis z-scores, times their number 2p, must not fall below the threshold; otherwise the correction is approximate (not checked without cov_samples)"
+      "reason": "the Wishart premise needs approximately multivariate Gaussian replicas: the smallest two-sided p-value of the marginal D'Agostino skewness tests (N >= 8) and Anscombe-Glynn kurtosis tests (N >= 5), times the number of tests run, must not fall below the threshold; otherwise the correction is approximate (not checked without cov_samples or for N < 5)"
      },
      {
       "id": "model-linear-in-parameters",
@@ -591,7 +591,7 @@
       },
       "on_fail": "route",
       "route_to": "fit-sellentin-heavens",
-      "reason": "the Hartlap factor (nu - p - 1) / nu needs nu > p + 1; for p <= nu <= p + 1 the Sellentin-Heavens likelihood, which needs only an invertible covariance, is used"
+      "reason": "the Hartlap factor (nu - p - 1) / nu needs nu > p + 1; for p <= nu <= p + 1 the Sellentin-Heavens likelihood, which needs only an invertible covariance, is used: theta_errors are its Bayesian curvature, theta_errors_frequentist the exact frequentist errors where they exist"
      },
      {
       "id": "hartlap-samples-sufficient",
@@ -606,7 +606,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "with few replicas per dimension (N / p small) the Hartlap-corrected chi2, though unbiased in mean, is far from chi2-distributed (its variance about 1.6 times that of chi2 at N / p = 3, more than twice at N / p = 2): the Sellentin-Heavens likelihood is used"
+      "reason": "with few replicas per dimension (N / p small) the Hartlap-corrected chi2, though unbiased in mean, is far from chi2-distributed (its variance about 1.6 times that of chi2 at N / p = 3, more than twice at N / p = 2): chi2 is reported with the Sellentin-Heavens likelihood; the parameter errors keep the exact frequentist factor (the Sellentin-Heavens curvature undercovers there)"
      },
      {
       "id": "parameter-error-approximation",
@@ -614,14 +614,13 @@
        "computed": "approximation_relative_deviation",
        "op": "<="
       },
-      "on_fail": "route",
-      "route_to": "fit-sellentin-heavens",
+      "on_fail": "warn",
       "threshold": {
        "value": 0.1,
        "proposal": true,
        "overridable": true
       },
-      "reason": "the Dodelson-Schneider factor needs N > p + 4 and, like Percival's m1, is first order in 1 / (N - p): when its relative deviation from the exact linear-Gaussian factor exceeds the threshold (or it is undefined), the Sellentin-Heavens likelihood is used (checked only with --parameter-errors dodelson-schneider or percival)"
+      "reason": "the Dodelson-Schneider factor needs N > p + 4 and, like Percival's m1, is first order in 1 / (N - p): when its relative deviation from the exact linear-Gaussian factor exceeds the threshold (or it is undefined), the parameter errors use the exact factor instead, with this warning (the exact factor is an option of the same operation, so no route; checked only with --parameter-errors dodelson-schneider or percival)"
      },
      {
       "id": "shrinkage-not-bias-corrected",
@@ -703,8 +702,8 @@
       "check": {
        "declared": "data-independent-of-samples"
       },
-      "on_fail": "refuse",
-      "reason": "the Hartlap and Sellentin-Heavens corrections need a data vector independent of the replicas the covariance was estimated from (replicas generated from the model, never resampled from the data in the fit); only the user can declare it (--applicability declarations)"
+      "on_fail": "warn",
+      "reason": "the Hartlap and Sellentin-Heavens corrections need a data vector independent of the replicas the covariance was estimated from (replicas generated from the model, never resampled from the data in the fit); only the user can declare it (--applicability declarations); undeclared, the result is not certainly wrong (replicas generated from the model are independent of y), so the tool warns (refuse is for certainly wrong results, spec Part B section 3.5)"
      },
      {
       "id": "samples-exceed-dimension",
@@ -727,7 +726,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "the Wishart premise needs approximately multivariate Gaussian replicas: the smallest two-sided p-value of the marginal skewness and kurtosis z-scores, times their number 2p, must not fall below the threshold; otherwise the correction is approximate (not checked without cov_samples)"
+      "reason": "the Wishart premise needs approximately multivariate Gaussian replicas: the smallest two-sided p-value of the marginal D'Agostino skewness tests (N >= 8) and Anscombe-Glynn kurtosis tests (N >= 5), times the number of tests run, must not fall below the threshold; otherwise the correction is approximate (not checked without cov_samples or for N < 5)"
      },
      {
       "id": "model-linear-in-parameters",
