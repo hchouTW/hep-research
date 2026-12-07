@@ -5,6 +5,7 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- Development records: private absolute paths replaced by placeholders (cr-flux-fits CP1 decision), including the registered task cards and protected gate records, registered again with their status files (A72); the phase-5 static-item test accepts the placeholder form; not shipped.
 - **crflux: the C90 `stage1: "per-bin"` fit keeps an undetermined bin with zero weight on every BLAS kernel (lifts the
   0.77.0 known limit)**: a low bin whose transition no data can see (C_i = 0 to the convergence tolerance: no
   (t_half_i, Delta t_i) anywhere in their bounds changes the bin's -ln L by more than `EDM_TOL_BASE`, a bound from

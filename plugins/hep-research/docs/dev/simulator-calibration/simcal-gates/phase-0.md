@@ -1,15 +1,17 @@
 # Simulator calibration gate record: phase 0
 
+Placeholders: `$AMS_WORK` is the maintainer's folder in the site's Ceph work area.
+
 **Phase 0 (Abstract model and contracts): both gates pass.** The exhaustive Appendix C tests ran as a registered Slurm campaign at the fixed code. The named cases of §15.3 and the P4 negative test pass in the unit suite. The three fixtures derive candidate methods and reachability. An independent review found 4 major and 11 minor defects; all were fixed before the gate run, without a change to Part B.
 
 | Field | Value |
 | --- | --- |
 | Phase | 0 (Abstract model and contracts) |
-| Worktree | `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-0` (moved from `../hep-research-simcal-phase-0` at the user's choice; execution log) |
+| Worktree | `$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-0` (moved from `../hep-research-simcal-phase-0` at the user's choice; execution log) |
 | Branch | `simcal/phase-0`, from `origin/main` 5c2d1c7c (hep-research 0.65.1) |
 | Commit | Gate campaign at `c3b8eeae`; unit tests and repository checks at `652d0ddf`. Between the two only documentation changed (`core-stats-guide.md`, `docs/reference-inventory.*`). Every campaign item records the SHA-256 of the files that decide it, and these equal the files at `652d0ddf` |
 | Task-card SHA-256 (as registered) | `06fb186030ea143b53c413514f81c35a69d97baf379e84e234f2c136fe47f5ee` (registered before the gate run; later registrations change the execution log only) |
-| Environment | Login host: Python 3.13.2 (conda env `ml`), `TMPDIR` on the private ceph folder. Batch: NSTCCore Slurm, partition `edr1-al9_short_serial`, account `ams`, interpreter `/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313/bin/python3.13` (3.13.18). Phase 0 code uses the standard library only |
+| Environment | Login host: Python 3.13.2 (conda env `ml`), `TMPDIR` on the private ceph folder. Batch: NSTCCore Slurm, partition `edr1-al9_short_serial`, account `ams`, interpreter `$AMS_WORK/hep-detector-reco/env/py313/bin/python3.13` (3.13.18). Phase 0 code uses the standard library only |
 | hep-research and g4sim versions | hep-research 0.65.1 base (`CORE_VERSION` 1.13.0, contracts 3.27.0); g4sim not used (§17: phases 0–2 do not depend on g4sim) |
 | Date | 2026-11-10 |
 
@@ -48,7 +50,7 @@ Cases that §17 or the owning script place in a later phase are listed with thei
 
 ## Review (Section E4, step 10)
 
-- **Reviewer:** one fresh-context subagent, approved by the user ("Yes, one reviewer"), working under hep-review/1 and aiming at tier R2. It read the diff at `24a8bf6a` and Part B, and ran the unit tests read-only. Date 2026-11-10. Report: `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/review/phase-0-review.md` (SHA-256 `1e6ebf7c119ae4199e7d41197a615937e070c3168ac0176a3a71b19b3121ff94`).
+- **Reviewer:** one fresh-context subagent, approved by the user ("Yes, one reviewer"), working under hep-review/1 and aiming at tier R2. It read the diff at `24a8bf6a` and Part B, and ran the unit tests read-only. Date 2026-11-10. Report: `$AMS_WORK/hep-research-simcal-private/review/phase-0-review.md` (SHA-256 `1e6ebf7c119ae4199e7d41197a615937e070c3168ac0176a3a71b19b3121ff94`).
 - **Findings:** 4 major, 11 minor, 5 notes.
   - Majors: F1, the "outcome already determined" lookup accepted inconsistent undecided inputs. F2, the rule-0 `incomplete` aggregation was missing. F3, the D5 rule could be bypassed and its test was inconsistent with §2.1. F4, the §15.3 named cases were not enumerated, and some tests were missing or could not fail.
   - Minors: F5, no sharing recheck before opening. F6, the mutant evidence was outside the campaign. F7, nested fields were dropped from version payloads. F8, ownership of the N_decl and has-value decisions. F9, recomputation was refused. F10, no provenance or totals in campaign items. F11, variation flags not compared. F12, a declared release hash was trusted. F13, lineage was not derived in a §15.3a test. F14, ECAL and tracker lacked per-module parameters. F15, the result schema allowed a missing own grade without its resolutions.
