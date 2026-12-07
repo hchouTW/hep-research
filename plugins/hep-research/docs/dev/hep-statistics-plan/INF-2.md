@@ -102,7 +102,7 @@ tier tests oracles, conditions and ledger only and never claims the coverage cri
   Ĉ < 0.92; 14000 toys per configuration from z_{1−α/m} σ <= 0.01; ρ = 0.3 (68%), 0.5 and n = 500 recorded). Two
   partial runs merge to the one-run counts (checked on the login node).
 - Full checks: static-head and units-head prepared at `b9f44c53d` (requests INF-2-static-head-2, INF-2-units-head-4);
-  static-head is withdrawn; static-final runs at the guide-row commit. The guide row is documentation only, so the
+  static-head is withdrawn; static-final runs at the guide-row commit `1e3e86d8d` (INF-2-static-final-7). The guide row is documentation only, so the
   study pilots and units-head at `b9f44c53d` stay valid; units-head-4 (the same 35 modules as the final set) is the
   pilot that sizes units-final (A9.5). check_naming --base BASE_COMMIT rerun on the login node: pass, 0 new findings.
 
@@ -125,6 +125,7 @@ of the permutation statistic when the samples are swapped).
 | INF-2-units-head-4 | pilot | b9f44c53d | units-head (35 modules, 9 chunks of 4) | | | prepared | | | |
 | INF-2-bca-coverage-5 | pilot | b9f44c53d | bca-coverage (36000 toys, 12 chunks of 3000) | | | prepared | | | |
 | INF-2-block-coverage-6 | pilot | b9f44c53d | block-coverage (74000 toys, 74 chunks of 1000) | | | prepared | | | |
+| INF-2-static-final-7 | full | 1e3e86d8d | static-final | | | prepared | | | |
 
 ## Open issues
 - A4 2.1 resolved (orchestrator decision 2026-12-07, option b): the 52-byte row
