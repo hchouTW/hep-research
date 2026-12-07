@@ -2,7 +2,7 @@
 
 - Spec: orchestrator fix package (no Part B section); follows FIX-STATUSES (TIMEOUT_S = 60)
 - Branch / FORK: hepstats/fix-audit-timeout / 4b061a209
-- Status: done-ready-for-review (user approved option 1 on 2026-12-07; batch evidence recorded)
+- Status: done (user approved option 1 on 2026-12-07; batch evidence recorded; independent review ACCEPT)
 
 ## Current state check
 - Failure: `StatusLabelTests.test_f04_scripts_report_a_run_status_and_a_label`, subtest `build_response.py`,
@@ -129,6 +129,20 @@ at HEAD none does. Chunk peaks: FORK up to 259 MB, HEAD up to 249 MB (request 10
 limit). Run worktrees `run-FIX-AUDIT-TIMEOUT-{static-fork,static-head,units-fork,units-head}` can be removed.
 
 ## Independent review
+2026-12-07, run by the orchestrator (step 8): ACCEPT, no required fixes. Findings: the pre-check cannot report
+"different" falsely (same bundle_files, lstat and mode rule as verify(); every True path gives UNKNOWN in the full
+path too); a `git archive` of v0.77.0 (the upload-zip case) is still identified as 0.77.0; no path to a positive
+identity skips the hash; mutants are caught (always-True 6 failures, always-False 4, no mode check 1, no count
+check 1); scope clean, no protected-checksum registry covers core/protected; batch evidence consistent.
+Optional notes and handling:
+- O1 (bundle_files runs twice for a matching tree): left as is; follow-up if the listing cost ever matters.
+- O2 (the symlink case was caught by size, so the regular-file branch was not isolated): added
+  `test_symlink_of_the_same_size_and_mode_is_caught_by_the_file_type` (an executable 5-byte file replaced by a
+  symlink with a 5-character target: same lstat size and 100755 mode; 0 files hashed, result equals the full
+  verify()). Dropping the S_ISREG check makes it fail (1 failure); with it, test_identity_and_versions 23 OK (0.4 s,
+  login node). Test-only change, no new batch campaign.
+- O3 (CHANGELOG said every mismatch made verify() report "different"; non-regular files raised RefusedFile): the
+  entry, added after FORK, now says so; `git diff 4b061a209 -- CHANGELOG.md VALIDATION.md` removes 0 lines.
 
 ## Open issues
 - 2026-12-07 A4 #2 (cross-owner change). Options:

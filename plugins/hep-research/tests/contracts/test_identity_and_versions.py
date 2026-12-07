@@ -197,6 +197,19 @@ class ReleaseIdentityPrecheck(unittest.TestCase):
         self.assertEqual(rel, identity.UNKNOWN)
         self.assertEqual(hashed, len(self.man["files"]))
 
+    def test_symlink_of_the_same_size_and_mode_is_caught_by_the_file_type(self):
+        """Only the regular-file check differs: an executable 5-byte file replaced by a symlink with a 5-character
+        target (lstat size 5, mode bits 0o777, so 100755 as recorded); verify() would raise RefusedFile."""
+        self.build()
+        (self.root / "sub" / "b.txt").chmod(0o755)
+        self.man = identity.generate(self.root)
+        self.manifest.write_text(json.dumps(self.man))
+        (self.root / "sub" / "b.txt").unlink()
+        (self.root / "sub" / "b.txt").symlink_to("../ab")
+        self.assertEqual((self.root / "sub" / "b.txt").lstat().st_size, 5)
+        self.assertEqual(self.full_verify(), identity.UNKNOWN)
+        self.assertEqual(self.release_counting_hashes(), (identity.UNKNOWN, 0))
+
     def test_same_result_as_the_full_verify(self):
         def edit_manifest(**kw):
             self.manifest.write_text(json.dumps({**self.man, **kw}))

@@ -280,10 +280,11 @@ Software checks establish contract consistency only, not physical validity.
   the last release, which never matches, and hashed about 5,800 files first: about 130 s on a fresh worktree of a
   shared file system, so `build_response.py` exceeded the 60 s hang guard of `test_hep_detector_audit` in batch
   runs. The pre-check takes about 1 s there. Results are unchanged: a matching tree is still fully hashed by
-  `verify()` and keeps its release and digest, and every mismatch the pre-check finds also made `verify()` report
-  "different". `verify()` and `generate()` are unchanged. New tests in `tests/contracts/test_identity_and_versions.py`
-  (`ReleaseIdentityPrecheck`): no file is hashed for a mismatching tree, and the result equals the full `verify()`
-  in 12 cases.
+  `verify()` and keeps its release and digest, and every mismatch the pre-check finds also gave unreleased/unknown
+  before (`verify()` reported "different", or refused a symlink or other non-regular file with `RefusedFile`).
+  `verify()` and `generate()` are unchanged. New tests in `tests/contracts/test_identity_and_versions.py`
+  (`ReleaseIdentityPrecheck`): no file is hashed for a mismatching tree (including a symlink of the same size and
+  mode, caught only by the file type), and the result equals the full `verify()` in 12 cases.
 
 ## 0.77.0 (2026-12-06)
 
