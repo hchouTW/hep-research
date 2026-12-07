@@ -178,7 +178,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `bash-balanced-design-guidelines.md` | hep-computing | 7.6 | yes | 3 | - | 8eefac0ff 2026-10-13 |
 | `batch-scheduling.md` | hep-computing | 33.0 | yes | 17 | - | 8f04914b2 2026-12-03 |
 | `batch-site-cern-htcondor.md` | hep-computing | 11.2 | no | 2 | - | 6815df4ba 2026-10-10 |
-| `batch-site-nstccore-slurm.md` | hep-computing | 11.7 | no | 1 | - | 746f13aad 2026-10-15 |
+| `batch-site-nstccore-slurm.md` | hep-computing | 11.7 | no | 1 | - | 62b306645 2026-12-07 |
 | `cmake-and-build.md` | hep-computing | 2.9 | yes | 6 | - | fe8f71ef3 2026-10-13 |
 | `columnar-and-large-scale-data.md` | hep-computing | 4.5 | yes | 4 | - | 63d310622 2026-10-17 |
 | `cpp-balanced-design-guidelines.md` | hep-computing | 6.6 | yes | 4 | hep-ml | 8eefac0ff 2026-10-13 |

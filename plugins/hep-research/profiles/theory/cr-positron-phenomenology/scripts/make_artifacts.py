@@ -26,7 +26,7 @@ sys.path.insert(0, str(HERE))
 import positron_model as pm  # noqa: E402
 
 PROFILE_ID, PROFILE_VERSION = "theory:cr-positron-phenomenology", "0.1.0"
-PLUGIN_VERSION, CONTRACTS = "0.78.0", "3.30.0"
+PLUGIN_VERSION, CONTRACTS = "0.79.0", "3.30.0"
 CREATED = "2026-11-23"
 SPEC_PATH = PROFILE / "derivations" / "theory-spec.json"
 PRED_PATH = PROFILE / "predictions" / "start-point.prediction.json"
