@@ -2,8 +2,8 @@
 
 - Spec: Part B §3.3, §4 R1 (phase 2, order 2.1; depends on R1a); design `R1a-design.md` (confirmed by the user 2026-12-07)
 - Branch / FORK: hepstats/r1b / 6c25a9488f55eb42dbb9ec8921ff75a41c1ea7b9
-- Status: WAITING_JOBS (step-8 review fixes committed at f59005c32; FORK campaigns valid; HEAD campaigns and the
-  toy-CLs study re-prepared at f59005c32; requests under Batch runs)
+- Status: WAITING_JOBS (step-8 review fixes at f59005c32, NaN-parameter revert at 9e457c6b0; FORK campaigns complete;
+  static-head3, units-head3 and toy-cls3 requested at 3c678cb36; requests under Batch runs)
 
 ## Current state check
 
@@ -170,7 +170,7 @@ preregistration sound). Probes: `/var/tmp/hepstats-59527/r1b-review/chk1-3.py`. 
 | 7 | Why toy CLs only on `likelihood_limits` | Stated (deviation 5): the only CLs tool among the acceptance models |
 | 8 | Profile interval only for M1 | M4 slope interval added (endpoints within 0.01 sigma) |
 | 9 | M5 twin MLE started at the old MLE | Every twin starts at its own init; M5 within 1.2e-5 sigma |
-| 10 | -inf NLL, NaN theta, family vs builtin | -inf and NaN theta raise `ModelEvaluationError`; `nll.family` must match the builtin's family; tests |
+| 10 | -inf NLL, NaN theta, family vs builtin | -inf NLL raises `ModelEvaluationError`; `nll.family` must match the builtin's family; tests. NaN theta: raising was tried and reverted (9e457c6b0): `newton_fit` reaches NaN points and needs +inf to reject them (toy-CLs pilot job 8219187: 48 failed fits); a NaN parameter is +inf, documented and tested |
 | 11 | Re-registration compared only `__qualname__` | Compares (`__module__`, `__qualname__`); test |
 | 12 | Finding order from `check_model_form` | Noted (deviation 6, contracts history) |
 | 13 | `core.json` | Noted: only `contracts_version` changed |
@@ -204,10 +204,13 @@ Found while fixing: three `Binding(...)` calls (the `binned-poisson-bb` builtin,
 | R1b-static-head-3 | static-head (`MODE=check`, step 7) | full | 993d5fb3e | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | completed (job 8218283); superseded by static-head2 (code changed after step 8) |
 | R1b-units-head-4 | units-head (`MODE=modules`, after) | pilot (c0000) | 993d5fb3e | the same 146 plus `tests.core.test_model_spec`, `tests.core.test_model_spec_consistency`, `tests.contracts.test_model_spec_contract` (149; 38 chunks of 4; `units-head.list`) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8218287, about 283 s); superseded by units-head2, no full run |
 | R1b-toy-cls-5 | toy-cls (`MODE=study`, `studies/R1b/toy_cls.py` with `toy_cls.prereg.json`) | pilot (c0000) | 993d5fb3e | toy indices 0-60,211 (61 chunks of 1,000; a chunk runs every point whose count exceeds its start) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8218288, 71 s); superseded by toy-cls2, no full run |
-| R1b-units-fork-6 | units-fork | full, chunks c0001-c0036 | FORK 6c25a9488 | the remaining 142 modules | 1 CPU, 2000 MB, 00:30:00 (pilot 289 s for the largest chunk: about 6x headroom), all at once | prepared |
-| R1b-static-head2-7 | static-head2 (`MODE=check`, step 7 after the step-8 fixes) | full | f59005c32 | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | prepared |
-| R1b-units-head2-8 | units-head2 (`MODE=modules`, after the fixes) | pilot (c0000) | f59005c32 | the 149 modules of `units-head.list` (38 chunks of 4) | 1 CPU, 2000 MB, 01:00:00 | prepared |
-| R1b-toy-cls2-9 | toy-cls2 (`MODE=study`, the same preregistration) | pilot (c0000) | f59005c32 | toy indices 0-60,211 (61 chunks of 1,000) | 1 CPU, 2000 MB, 01:00:00 | prepared |
+| R1b-units-fork-6 | units-fork | full, chunks c0001-c0036 | FORK 6c25a9488 | the remaining 142 modules | 1 CPU, 2000 MB, 00:30:00 (pilot 289 s for the largest chunk: about 6x headroom), all at once | completed (job 8219133) |
+| R1b-static-head2-7 | static-head2 (`MODE=check`, step 7 after the step-8 fixes) | full | f59005c32 | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | completed (job 8219173) |
+| R1b-units-head2-8 | units-head2 (`MODE=modules`, after the fixes) | pilot (c0000) | f59005c32 | the 149 modules of `units-head.list` (38 chunks of 4) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8219177, 294 s, max RSS 96 MB); superseded by units-head3 (NaN fix), no full run |
+| R1b-toy-cls2-9 | toy-cls2 (`MODE=study`, the same preregistration) | pilot (c0000) | f59005c32 | toy indices 0-60,211 (61 chunks of 1,000) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8219187, 75 s, max RSS 37 MB): 48 failed twin fits (NaN parameters, see below); superseded by toy-cls3, no full run |
+| R1b-static-head3-10 | static-head3 (`MODE=check`, final code) | full | 3c678cb36 | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | prepared |
+| R1b-units-head3-11 | units-head3 (`MODE=modules`) | full, all chunks c0000-c0037 (the same module set piloted twice: 283 s and 294 s) | 3c678cb36 | the 149 modules of `units-head.list` | 1 CPU, 2000 MB, 00:30:00, all at once | prepared |
+| R1b-toy-cls3-12 | toy-cls3 (`MODE=study`, the same preregistration) | full, all chunks c0000-c0060 (study piloted twice: 71 s and 75 s, max RSS 37 MB) | 3c678cb36 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | prepared |
 
 The module list: every test module that imports a changed file (`contracts`, `validate`, `covariance_fit`,
 `unbinned_fit`, `model_card`, the coverage-grid example, `likelihood_limits`, `template_fit`) or reads a moved fixture,
@@ -225,6 +228,25 @@ adapter's count handling changed (identical for the integer counts the study use
 `ModelEvaluationError` inside a fit as a failed fit (the preregistered failure policy). A 5-toy smoke run gives counts
 identical to the pre-fix code, but bit-identity of the whole run is not guaranteed, so the 993d5fb3e pilot (job
 8218288) is kept only as a timing reference.
+
+Evidence (A9.6), 2026-12-07:
+- static-fork (job 8218282, FORK 6c25a9488; `batch-campaign-R1b-static-fork-978dc789eab1`) and static-head2 (job
+  8219173, f59005c32; `batch-campaign-R1b-static-head2-0a0a64558870`): `run_all_checks.py --layout static` 30 pass,
+  0 fail, 2 skip on both sides; every check has the same status. The only code change after f59005c32 is the
+  NaN-parameter line of `ModelSpec.nll` (and its test, reference sentence, CHANGELOG and VALIDATION notes);
+  static-head3 reruns the checks at 3c678cb36.
+- units-fork (pilot job 8218286, full job 8219133; `batch-campaign-R1b-units-fork-0714c64f573c`): collected by block
+  7, 37/37 chunks; `units-fork.merged.json` status complete, modules 146, modules_ok 146, modules_failed 0,
+  modules_timed_out 0, no problems; 2,559 tests in the module logs; largest chunk 289 s, max RSS 315 MB. This is the
+  FORK baseline for the per-module comparison with units-head3.
+- toy-cls2 pilot (job 8219187, f59005c32): 48 failed twin fits in the M1 b ensembles (7 to 12 of 1,000 per point,
+  above the preregistered 0.001; none in the 993d5fb3e pilot, job 8218288). Cause: the step-8 change that made
+  `ModelSpec.nll` raise for a NaN parameter; `newton_fit` reaches NaN points through inf arithmetic in a step and
+  rejects them as +inf. Reverted in 9e457c6b0 (a NaN parameter is +inf again; a NaN or -inf NLL still raises); chunk
+  c0000 rerun on the login node gives counts identical to the 993d5fb3e pilot in all 120 fields, 0 failed. Hence new
+  campaigns at 3c678cb36: static-head3, units-head3 and toy-cls3, the last two as full requests without another
+  pilot because the module set and the study are unchanged and were each piloted twice. The superseded pilots are kept
+  as timing references.
 
 ## Open issues
 
