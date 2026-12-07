@@ -17,6 +17,13 @@ Software checks establish contract consistency only, not physical validity.
   and semantics unchanged). Not done here: `crsr:primary_spectrum` in `conventions.json` and the theory-spec, and the
   `predict.py` docstring (R4 parts that would change committed outputs or a recorded code hash).
 
+- CI: the `optional (ROOT)` job (container `rootproject/root:6.38.00-ubuntu25.10`) has failed on every push to main
+  since 0.76.0 in `tests/adapters/test_g4sim_digi_hybrid.py`
+  (`test_a_truncated_or_inconsistent_exchange_takes_the_error_rule`: "CheckError not raised"). The test damaged the
+  g4sim_digi exchange files with shell `truncate`, `sed` and `rm`, which differ between GNU, BSD and the uutils of
+  Ubuntu 25.10, so a damage could change nothing. Each damage now runs through a small Python helper using the test's
+  own interpreter. The helper logs whether the file changed, and the test requires a change for every file damage. Each
+  damage is its own subtest, so a failure names it. Test only; the g4sim_digi checks are unchanged.
 ## 0.78.0 (2026-12-07)
 
 Minor release (PRs #466 to #470: the cr-flux-fits follow-ups); contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no
