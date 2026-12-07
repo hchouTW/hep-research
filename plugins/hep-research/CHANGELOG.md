@@ -54,6 +54,38 @@ Software checks establish contract consistency only, not physical validity.
   ratios, with a link to the new section "Efficiencies and ratios" of hep-statistics `core-stats-commands.md`;
   `applicability.md` names the new operations.
 
+- hep-statistics INF-2 (resampling): new `core/stats/resample.py` (standard library) with `bootstrap` (percentile
+  and BCa; BCa endpoints equal `scipy.stats.bootstrap(method="BCa")` on identical replicates), `block-bootstrap`
+  (moving block and stationary, block length and rule recorded), `m-out-of-n`, `parametric-bootstrap` (gaussian,
+  exponential, uniform), `jackknife` (t interval; for the mean the Student-t interval of hep-ml's
+  `compare_model_runs.py`) and `permutation` (exact up to 200000 arrangements, else p = (1 + k)/(B + 1)). Its six
+  operations declare applicability conditions in the new tool contract `contracts/tool_contracts/resample.json`
+  (regenerated `core/stats/applicability_table.json`) and write the `assumption_ledger`; `bootstrap` routes
+  in-process to `block-bootstrap` (serial correlation of a sequential sample), `parametric-bootstrap` (maximum,
+  minimum), `m-out-of-n` (estimate near a declared bound) and `jackknife` (mean of fewer than 10 values). New
+  reference `skills/hep-statistics/references/resampling.md` (linked from `core-stats-commands.md`, section
+  `resample.py`; caps row added). New tests `tests/core/test_stats_resample.py` and
+  `tests/core/test_resample_applicability.py`; the capability-matrix applicability table lists the six operations
+  (its test now requires the R4 first ten among the rows). No existing tool's output changes.
+- hep-statistics INF-2, coverage studies: the pre-registered studies pass (BCa for the mean within ±0.02 of nominal
+  for Gaussian n = 100 and exponential n = 200; moving-block percentile at least nominal − 0.03 for AR(1) n = 2000 up
+  to rho 0.2 at 68% and 0.3 at 95%; the i.i.d. bootstrap undercovers, 0.853 at rho 0.3, 95% CL). The measured coverage
+  replaces "pending" in the applicability notes of `resample.json` (`bootstrap`, `block-bootstrap`) and fills the
+  validated-range table of `resampling.md` (VALIDATION HEPSTATS-INF2-STUDIES). The `core-stats-guide.md` Exit-codes
+  table gains the `resample.py` row; reference inventory regenerated.
+- hep-statistics INF-2, independent-review fixes (amends the two entries above): `resample.py bootstrap` no longer
+  routes to `m-out-of-n` near a declared parameter bound; `interior-parameter` now warns (status unchanged), naming the
+  Neyman or Feldman-Cousins construction, and the clipped interval is reported. The equal-tailed m-out-of-n interval
+  undercovers there (0.53 to 0.77 at 95% CL for the mean of 400 Gaussian values, true value 0.5 to 3 standard errors
+  from the bound, against 0.92 to 0.96 for the clipped percentile interval); `m-out-of-n` runs only when asked for and
+  then warns through the new condition `boundary-coverage`. `bootstrap --m` is removed (it only served the route).
+  Operations that ignore declared `parameter_bounds` (a route to `block-bootstrap`, `parametric-bootstrap`,
+  `jackknife`) say so in a warning. The `validated-dependence` reason states that 68% CL is validated only to lag-1
+  autocorrelation 0.2. The study `verdict` subcommands read the merge file directly. New slow test
+  `tests/core/test_resample_boundary_coverage.py` (VALIDATION HEPSTATS-INF2-REVIEW-FIXES).
+- hep-statistics INF-2, near-bound coverage measured by the new slow test (1000 toys per point; amends the entry above):
+  clipped percentile 0.946 to 0.949, m-out-of-n 0.519 to 0.763 at 0.5 to 3 standard errors from the bound;
+  `resampling.md` and the contract notes now give these values (VALIDATION HEPSTATS-INF2-BOUNDARY).
 - hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
   gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
   unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary

@@ -18541,5 +18541,170 @@ Per module, units-final and units-fork (jobs 8222323, 8222588) agree in test cou
 `tests.skills.hep_statistics.test_efficiency` has 49 tests, OK. The one failure, `tests.skills.hep_measurement.test_cli_contract`
 (12 failures, identical at FORK), is pre-existing and not caused by SEL-1. Core-hours: about 1.4 for the two campaigns,
 4.2 for all SEL-1 campaigns.
+## HEPSTATS-INF2 (2026-12-07, E6 for the unit tests; studies pending): resampling tool `core/stats/resample.py` (task hep-statistics INF-2)
+
+Unit tests (login node): `tests/core/test_stats_resample.py`, 17 tests. BCa and percentile endpoints equal
+`scipy.stats.bootstrap` (method BCa and percentile, `n_resamples=0`, `bootstrap_result` with the same replicates) to
+1e-10 (|endpoint| + SE) for the mean of a Gaussian and of an exponential sample and the standard deviation of the exponential sample (percentile endpoints to 1e-12); the type-7 quantile equals NumPy's default; the
+Student-t quantile equals SciPy's to 1e-9; z0 with ties uses SciPy's convention; the acceleration equals the closed
+form; exact permutation p-values equal hep-ml `compare_model_runs.permutation_p_value`, and the jackknife t interval of
+a mean equals its Student-t interval below 10 seeds; Monte Carlo p-values use (1 + k)/(B + 1); moving blocks are
+contiguous and the stationary bootstrap's mean block length is l; percentile and BCa intervals are equivariant under
+x -> a x + b (a > 0), and swapping the two samples reverses the permutation statistic. `tests/core/test_resample_applicability.py`,
+24 tests: every route (to block-bootstrap, m-out-of-n, parametric-bootstrap, jackknife) runs the target in-process
+and carries both ledgers; every condition fires on an input outside it; overrides reach routed-to operations and an
+override naming no executed condition is rejected; caps refuse or exceed as declared; the contract, the generated table
+and the `--help` text agree; the ledger reaches the publication gate through `result_artifact.py`.
+
+Coverage studies (pre-registered in `docs/dev/hep-statistics-plan/studies/INF-2/`, committed before any request):
+`bca_coverage` (BCa for the mean, Gaussian n = 100 and exponential n = 200 at 68% and 95% CL, |C − C0| <= 0.02, 9000
+toys, B = 2000; lognormal n = 100 and Gaussian n = 20 recorded) and `block_coverage` (moving-block percentile for AR(1),
+n = 2000, l = 19, rho 0.05 to 0.3, C >= C0 − 0.03, 14000 toys, B = 1000; the i.i.d. bootstrap at rho = 0.3 as the
+negative test; rho = 0.5 and n = 500 recorded). Results are appended in a later section when the campaigns finish;
+until then the contract's applicability note says the measured coverage is pending.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-INF2-STUDIES (2026-12-07, Slurm E6): coverage studies and FORK-versus-HEAD module runs of the resampling tool (task hep-statistics INF-2)
+
+Pre-registered studies (`docs/dev/hep-statistics-plan/studies/INF-2/`, committed in `b9f44c53d` before the first
+request), run at `b9f44c53d`; every chunk merged once (`batch_campaign.py merge`), verdicts by each study's `verdict`
+subcommand on the merged counts, criteria as pre-registered.
+
+`bca_coverage` (request INF-2-bca-coverage-5 pilot, -10 full; 12 chunks; 9000 toys per configuration, B = 2000, BCa
+for the mean): verdict **pass** (4/4 tests, |C − C0| <= 0.02; no undefined interval).
+
+| Configuration | 68% CL | 95% CL | Role |
+|---|---|---|---|
+| Gaussian, n = 100 | 0.6777 ± 0.0049 | 0.9456 ± 0.0024 | tested, pass |
+| exponential, n = 200 | 0.6722 ± 0.0049 | 0.9468 ± 0.0024 | tested, pass |
+| lognormal, n = 100 | 0.6444 ± 0.0050 | 0.9141 ± 0.0030 | recorded |
+| Gaussian, n = 20 | 0.6574 ± 0.0050 | 0.9272 ± 0.0027 | recorded |
+
+`block_coverage` (request INF-2-block-coverage-6 pilot, -11 full; 74 chunks; AR(1) with stationary start, moving
+blocks l = ceil(1.5 n^(1/3)), percentile interval of the mean, B = 1000): verdict **pass** (8/8 tests).
+
+| Test | rho | CL | Method | Coverage | Rule |
+|---|---|---|---|---|---|
+| T1 | 0.05 | 68% | moving block | 0.6712 ± 0.0040 | >= 0.65 pass |
+| T2 | 0.1 | 68% | moving block | 0.6699 ± 0.0040 | >= 0.65 pass |
+| T3 | 0.2 | 68% | moving block | 0.6639 ± 0.0040 | >= 0.65 pass |
+| T4 | 0.05 | 95% | moving block | 0.9436 ± 0.0020 | >= 0.92 pass |
+| T5 | 0.1 | 95% | moving block | 0.9424 ± 0.0020 | >= 0.92 pass |
+| T6 | 0.2 | 95% | moving block | 0.9415 ± 0.0020 | >= 0.92 pass |
+| T7 | 0.3 | 95% | moving block | 0.9434 ± 0.0020 | >= 0.92 pass |
+| T8 | 0.3 | 95% | i.i.d. (negative test) | 0.8531 ± 0.0030 | < 0.92 pass |
+
+Recorded (n = 2000 unless stated, 14000 toys): rho = 0.3 moving block 68% 0.6711; rho = 0.5 moving block 0.6547
+(68%), 0.9352 (95%); n = 500, rho = 0.5 (4000 toys, l = 12) 0.6300 ± 0.0076, 0.9243 ± 0.0042; i.i.d. at rho = 0.3
+68% 0.5402. The measured values are in the contract's applicability notes (`bootstrap`, `block-bootstrap`) and in
+`resampling.md`, Validated range.
+
+Module runs: units-fork (FORK `9f95ea549`, 33 targeted modules, 9 chunks) 33/33 OK; units-final (`1e3e86d8d`, the 33
+plus `test_stats_resample` 17 OK and `test_resample_applicability` 24 OK) 34/35 OK. Per module, test counts and
+status agree except `tests.tools.test_reference_soft_budget` (OK at FORK, 1 failure at `1e3e86d8d`): its CLI case
+runs `reference_inventory.py --check`, which failed because the committed inventory predated the guide row; the
+inventory was regenerated in `32ad8b823` and the module passes on the login node at the closing commit (record
+`docs/dev/hep-statistics-plan/INF-2.md`). Static checks: static-fork 30 pass, 0 fail, 2 skip; static-final
+(`1e3e86d8d`) differs only in `reference_inventory` (same cause).
+
+Passing checks show software consistency, not physical validity. The coverage figures are for the stated synthetic
+parents and the mean; other statistics and parents are not covered by these studies.
+
+## HEPSTATS-INF2-REVIEW-FIXES (2026-12-07, E6): independent-review fixes of the resampling tool (task hep-statistics INF-2)
+
+Step-8 independent review: accept with fixes. The reviewer reproduced the BCa endpoints against
+`scipy.stats.bootstrap` (4 datasets x 3 statistics x 2 CLs, ties included, to 1e-10), the block, jackknife,
+permutation and routing behaviour, and both study verdicts from the merged counts. One statistical defect: the
+automatic route of `bootstrap` to `m-out-of-n` near a declared bound undercovered where it fired. Reviewer's
+measurement (mean of 400 Gaussian values, bound theta >= 0, 95% CL; confirmed through `main()`):
+
+| True value, standard errors from the bound | 0.5 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| m-out-of-n (the former route), m = ceil(n^(2/3)) | 0.56 | 0.53 | 0.70 | 0.77 |
+| clipped percentile bootstrap | 0.96 | 0.92 | 0.95 | 0.95 |
+
+Fix (orchestrator decision at step 8): `interior-parameter` warns instead of routing and names the Neyman or
+Feldman-Cousins construction; `m-out-of-n` runs only on request and warns through `boundary-coverage`. The equal-tailed
+m-out-of-n interval is not uniformly valid near a boundary (Andrews and Guggenberger 2009). Regression test
+`tests/core/test_resample_boundary_coverage.py` (slow tier, 1000 toys per point; criterion in its header, fixed before
+the first run: clipped percentile >= 0.935 at 1, 2 and 3 standard errors; m-out-of-n recorded, not asserted); its
+measured numbers are appended in a later section when its Slurm run finishes.
+
+Evidence of the INF-2 campaigns (`$HUB/.hepstats/jobs/INF-2/<campaign>.run.json`; partition `edr1-al9_short_serial`,
+1 CPU, 2000 MB, 1 h per chunk; every attempt COMPLETED, none retried; worker Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1
+from `env.lock`; Slurm 24.05.1):
+
+| Campaign | Commit | Slurm jobs (submissions) | Nodes | Core-hours | Config sha256 | Bundle digest |
+|---|---|---|---|---|---|---|
+| static-fork | 9f95ea549 | 8222424 (s001) | hpa-wn23 | 0.96 | 1ce67ed61cea... | 63e5f6035ddd... |
+| static-final | 1e3e86d8d | 8222643 (s001) | hpa-wn19 | 0.90 | 93ece460def7... | b508b4e133fd... |
+| static-final2 | 32ad8b823 | 8222873 (s001) | hpa-wn19 | 0.99 | ee10dc68558c... | 05b4bf644c9a... |
+| units-fork | 9f95ea549 | 8222426 pilot (s001), 8222697 full (s002) | hpa-wn20 | 0.17 | 9a9dd5132f0d... | 22a8adadb206..., 3474f5b4b0d6... |
+| units-final | 1e3e86d8d | 8222707 (s001) | hpa-wn20 | 0.21 | d81ad0b311d4... | d010ae03ca17... |
+| bca-coverage | b9f44c53d | 8222437 pilot (s001), 8222717 full (s002) | hpa-wn20, hpa-wn21 | 0.20 | 1b3520ae0ad8... | 1a9d6b0aeead... |
+| block-coverage | b9f44c53d | 8222448 pilot (s001), 8222732 full (s002) | hpa-wn19, -wn20, -wn21 | 2.52 | d45f9dbe3cd1... | b448404bc3bb... |
+
+static-final2 (`32ad8b823`, after the inventory regeneration): 30 pass, 0 fail, 2 skip, every check as at FORK.
+Peak memory: 1.9 GB (static), 131 MB (modules), 37 MB (studies); longest chunk 446 s.
+
+Further step-8 findings, recorded without change of a value: the `moderate-skewness` threshold |g1| <= 2 ([Proposal])
+warns on about 32% of exponential samples of n = 200 (inside the validated range) and stays silent on about 15% of
+lognormal samples of n = 100 (outside it); it is kept as declared and noted in the record.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-INF2-BOUNDARY (2026-12-07, Slurm E6): near-bound coverage test and closing campaigns of the step-8 fixes (task hep-statistics INF-2)
+
+`tests/core/test_resample_boundary_coverage.py` (slow tier) at `0a92be4c1`, campaign boundary-cov (request
+INF-2-boundary-cov-15, job 8223186, `--slow`, 295 s): **pass** as pre-registered in its header (clipped percentile
+>= 0.935 at 1, 2 and 3 standard errors from the bound). Mean of 400 Gaussian values, bound theta >= 0, 95% CL,
+B = 1000, 1000 toys per point:
+
+| True value, standard errors from the bound | 0.5 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| clipped percentile (`bootstrap`) | 0.949 ± 0.007 | 0.946 ± 0.007 | 0.948 ± 0.007 | 0.949 ± 0.007 |
+| `m-out-of-n` (recorded) | 0.519 ± 0.016 | 0.586 ± 0.016 | 0.673 ± 0.015 | 0.763 ± 0.013 |
+
+The m-out-of-n undercoverage confirms the reviewer's (0.56/0.53/0.70/0.77); the clipped percentile interval covers at
+all four points (the reviewer's 0.92 at 1 standard error is not reproduced with 1000 toys: 0.946 ± 0.007). These
+numbers replace the reviewer's in `resampling.md` and the contract notes.
+
+Closing campaigns at `0a92be4c1` (partition `edr1-al9_short_serial`, 1 CPU, 2000 MB, 1 h; every attempt COMPLETED, none
+retried; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1):
+
+| Campaign | Slurm job (submission) | Nodes | Core-hours | Config sha256 | Bundle digest | Result |
+|---|---|---|---|---|---|---|
+| static-final3 | 8223147 (s001) | hpa-wn23 | 1.08 | a2e638580456... | 3c2b9096ca9f... | 29 pass, 1 fail, 2 skip |
+| units-final2 | 8223148 (s001) | hpa-wn06, hpa-wn23 | 0.21 | 45bffd366550... | 8eff12ea0ce5... | 35/35 modules OK |
+| boundary-cov | 8223186 (s001) | hpa-wn06 | 0.08 | 4acb14729213... | 50b4766c79d2... | pass |
+
+units-final2 vs units-fork: per module the test counts and status agree; the two new modules exist only at HEAD
+(`test_stats_resample` 17 OK, `test_resample_applicability` 26 OK). static-final3 vs static-fork: one check differs,
+`naming` (new vocabulary finding: the constant `SE` in the new slow test); renamed to `STANDARD_ERROR` (no change of
+behaviour; the header criterion is unchanged), and a further static campaign runs at the fix commit.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-INF2-STATIC-FINAL4 (2026-12-07, Slurm E6): closing static checks of the resampling package (task hep-statistics INF-2)
+
+static-final4 at `ac8e0c769` (request INF-2-static-final4-16, job 8224551, submission s001, node hpa-wn21, partition
+`edr1-al9_short_serial`, 0.96 core-hours, 432 s, peak 1.6 GB; config sha256 5008eca0c3bb..., bundle digest
+1d00d8ec35ab...; Python 3.13.18): 32 checks, 30 pass, 0 fail, 2 skip (`claude-plugin-validate`, `codex-plugin-load`,
+`--no-cli`); every check has the same status as static-fork at FORK `9f95ea549`. It closes the `naming` finding of
+static-final3 (HEPSTATS-INF2-BOUNDARY). Commits after `ac8e0c769` change only the record and this file.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-INF2-EVIDENCE-UNITS-HEAD (2026-12-07, Slurm E6): A9.6 evidence of the units-head pilot (task hep-statistics INF-2)
+
+| Campaign | Commit | Slurm job (submission) | Node | Core-hours | Config sha256 | Bundle digest | Result |
+|---|---|---|---|---|---|---|---|
+| units-head (pilot, INF-2-units-head-4) | b9f44c53d | 8222427 (s001) | hpa-wn20 | 0.085 (306 CPU-s, 5:06 elapsed) | d16f12c74081... | 588ab6843f08... | chunk c0000: 4/4 modules OK; sized units-final |
+
+Partition `edr1-al9_short_serial`, 1 CPU, 2000 MB, 1 h, state COMPLETED. The campaign has no `.run.json` (a pilot
+not followed by a full request): the values come from `units-head.batch.json`, `units-head.freeze.json`,
+`requests.jsonl` and sacct. Focused re-review of the step-8 fixes: accept; follow-ups recorded in
+`docs/dev/hep-statistics-plan/INF-2.md` (wording of the `boundary-coverage` range, `allow_abbrev=False`).
 
 Passing checks show software consistency, not physical validity.

@@ -292,6 +292,637 @@
     ]
    }
   },
+  "core/stats/resample.py": {
+   "bootstrap": {
+    "method": "bootstrap-interval",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "smooth-statistic",
+      "check": {
+       "computed": "statistic_is_not_extreme_value",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "parametric-bootstrap",
+      "reason": "the nonparametric bootstrap is inconsistent for extreme-value statistics (maximum, minimum): the parametric bootstrap of a declared family replaces it"
+     },
+     {
+      "id": "small-sample-mean",
+      "check": {
+       "computed": "sample_size",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "jackknife",
+      "threshold": {
+       "value": 10,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "below 10 values the percentile bootstrap of a mean undercovers (hep-ml compare_model_runs.py); the jackknife t interval, for the mean the Student-t interval, replaces it"
+     },
+     {
+      "id": "small-sample",
+      "check": {
+       "computed": "sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "below 10 values bootstrap intervals of any statistic undercover"
+     },
+     {
+      "id": "serial-correlation",
+      "check": {
+       "computed": "lag1_autocorrelation_p_value",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "block-bootstrap",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "assumption_overridable": true,
+      "reason": "a significant lag-1 autocorrelation of a sequential sample: the i.i.d. bootstrap misstates the error (underestimates it for positive correlation); the moving-block bootstrap with a recorded block length replaces it"
+     },
+     {
+      "id": "independent-draws",
+      "check": {
+       "declared": "independent-draws"
+      },
+      "on_fail": "warn",
+      "reason": "the values are assumed to be independent draws from one distribution; a non-significant autocorrelation does not establish it, so the assumption is declared"
+     },
+     {
+      "id": "interior-parameter",
+      "check": {
+       "computed": "distance_to_bound_in_bootstrap_se",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 3,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "an estimate within a few standard errors of a declared parameter bound: the bootstrap is inconsistent at a boundary (Andrews 2000) and no resampling interval is uniformly valid there (the equal-tailed m-out-of-n interval undercovers, Andrews and Guggenberger 2009); use a Neyman or Feldman-Cousins construction with toys at the hypothesized value (poisson_diagnostics.py fc-interval, likelihood_limits.py) when a likelihood exists; the clipped interval is reported with this warning"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 1000 resamples: the Monte Carlo error of the interval endpoints is not small"
+     },
+     {
+      "id": "validated-sample-size",
+      "check": {
+       "computed": "sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 100,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "the coverage was validated at n >= 100 (Gaussian) and n >= 200 (exponential); below, BCa undercovers by order 1/n (about -0.03 at n = 20 for a Gaussian mean)"
+     },
+     {
+      "id": "moderate-skewness",
+      "check": {
+       "computed": "abs_sample_skewness",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 2.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "strongly skewed parents (for example lognormal) undercover at moderate n (about -0.025 at n = 100)"
+     },
+     {
+      "id": "nondegenerate-distribution",
+      "check": {
+       "computed": "replicates_take_two_values",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every bootstrap replicate is equal: the percentile interval is a point, not a confidence interval"
+     },
+     {
+      "id": "bca-defined",
+      "check": {
+       "computed": "bca_correction_finite",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the BCa bias correction or acceleration is not finite (every replicate on one side of the estimate, or equal jackknife values)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null and no extremum over a scan: the operation resamples the data"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "resamples are drawn from the empirical distribution of the data, not toys generated from a fitted model with nuisances: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided equal-tailed interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bootstrap draws",
+      "limit": 50000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "resamples x sample size: the validated runtime"
+     },
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py",
+     "tests/core/test_resample_boundary_coverage.py"
+    ],
+    "note": "measured coverage (INF-2 study bca_coverage, 9000 toys each, B = 2000, BCa for the mean; VALIDATION.md HEPSTATS-INF2-STUDIES): Gaussian n = 100: 0.678 (68% CL), 0.946 (95% CL); exponential n = 200: 0.672, 0.947 (validated range, within 0.02 of nominal); recorded outside it: lognormal n = 100: 0.644, 0.914; Gaussian n = 20: 0.657, 0.927; near a declared bound (interior-parameter warns; mean of 400 Gaussian values, bound theta >= 0, 95% CL, 1000 toys per point): clipped percentile 0.949/0.946/0.948/0.949 at 0.5/1/2/3 standard errors from the bound (VALIDATION.md HEPSTATS-INF2-BOUNDARY)"
+   },
+   "block-bootstrap": {
+    "method": "block-bootstrap-interval",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "smooth-statistic",
+      "check": {
+       "computed": "statistic_is_not_extreme_value",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the block bootstrap is inconsistent for extreme-value statistics, and an i.i.d. parametric family ignores the serial dependence"
+     },
+     {
+      "id": "blocks-per-sample",
+      "check": {
+       "computed": "blocks_per_sample",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 5 blocks: too few independent pieces for the resampling distribution"
+     },
+     {
+      "id": "stationary-series",
+      "check": {
+       "declared": "stationary-series"
+      },
+      "on_fail": "warn",
+      "reason": "the block bootstrap assumes a stationary, weakly dependent series; the assumption is declared"
+     },
+     {
+      "id": "validated-dependence",
+      "check": {
+       "computed": "lag1_autocorrelation",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.3,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "coverage of the moving-block percentile interval was validated for lag-1 autocorrelation up to 0.3 at 95% CL and only up to 0.2 at 68% CL (INF-2 study block_coverage); it undercovers at stronger dependence"
+     },
+     {
+      "id": "validated-sample-size",
+      "check": {
+       "computed": "sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 2000,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "the block-bootstrap coverage was validated at n >= 2000; at n = 500 and rho = 0.5 the moving-block percentile interval undercovers by up to 0.06"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 1000 resamples: the Monte Carlo error of the interval endpoints is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null and no extremum over a scan: the operation resamples the data"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "resamples are drawn from the empirical distribution of the data, not toys generated from a fitted model with nuisances: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided equal-tailed interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "block-bootstrap draws",
+      "limit": 50000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "resamples x sample size: the validated runtime"
+     },
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py"
+    ],
+    "note": "measured coverage (INF-2 study block_coverage, moving blocks l = ceil(1.5 n^(1/3)), percentile interval, mean of AR(1), B = 1000; VALIDATION.md HEPSTATS-INF2-STUDIES): n = 2000, 14000 toys: rho 0.05/0.1/0.2/0.3: 0.671/0.670/0.664/0.671 (68% CL), 0.944/0.942/0.942/0.943 (95% CL) (validated range: rho <= 0.2 at 68%, rho <= 0.3 at 95%, at least nominal - 0.03); recorded outside it: rho 0.5: 0.655, 0.935; n = 500, rho 0.5 (4000 toys): 0.630, 0.924; the i.i.d. bootstrap at rho 0.3: 0.540, 0.853"
+   },
+   "m-out-of-n": {
+    "method": "m-out-of-n-bootstrap",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "m-fraction",
+      "check": {
+       "computed": "m_over_n",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the m-out-of-n bootstrap is consistent only for m small against n (m -> infinity, m/n -> 0)"
+     },
+     {
+      "id": "boundary-coverage",
+      "check": {
+       "computed": "distance_to_bound_in_m_scaled_se",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 3,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "evaluated only with declared parameter_bounds: within a few standard errors of a bound the equal-tailed m-out-of-n interval is not uniformly valid and undercovers (Andrews and Guggenberger 2009; measured for the mean of 400 Gaussian values at 95% CL: about 0.53 to 0.77 for a true value 0.5 to 3 standard errors from the bound, resampling.md); a Neyman or Feldman-Cousins construction is the alternative"
+     },
+     {
+      "id": "root-n-rate",
+      "check": {
+       "declared": "root-n-rate"
+      },
+      "on_fail": "warn",
+      "reason": "the root is scaled by 1/sqrt(n): the estimator is assumed to converge at rate sqrt(n); the assumption is declared"
+     },
+     {
+      "id": "independent-draws",
+      "check": {
+       "declared": "independent-draws"
+      },
+      "on_fail": "warn",
+      "reason": "the values are assumed to be independent draws from one distribution; a non-significant autocorrelation does not establish it, so the assumption is declared"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 1000 resamples: the Monte Carlo error of the interval endpoints is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null and no extremum over a scan: the operation resamples the data"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "resamples are drawn from the empirical distribution of the data, not toys generated from a fitted model with nuisances: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided equal-tailed interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "m-out-of-n draws",
+      "limit": 50000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "resamples x sample size: the validated runtime"
+     },
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py",
+     "tests/core/test_resample_boundary_coverage.py"
+    ],
+    "note": "measured near-bound coverage (mean of 400 Gaussian values, bound theta >= 0, 95% CL, B = 1000, 1000 toys per point; tests/core/test_resample_boundary_coverage.py, VALIDATION.md HEPSTATS-INF2-BOUNDARY): true value 0.5/1/2/3 standard errors from the bound: 0.519/0.586/0.673/0.763; the clipped percentile bootstrap at the same points 0.949/0.946/0.948/0.949"
+   },
+   "parametric-bootstrap": {
+    "method": "parametric-bootstrap-interval",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "independent-draws",
+      "check": {
+       "declared": "independent-draws"
+      },
+      "on_fail": "warn",
+      "reason": "the values are assumed to be independent draws from one distribution; a non-significant autocorrelation does not establish it, so the assumption is declared"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 1000 resamples: the Monte Carlo error of the interval endpoints is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null and no extremum over a scan: the operation resamples the data"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "draws are generated at the family parameters fitted to the sample (plug-in) by construction: there are no nuisances to profile or fluctuate, so no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided equal-tailed interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "parametric-bootstrap draws",
+      "limit": 50000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "resamples x sample size: the validated runtime"
+     },
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py"
+    ]
+   },
+   "jackknife": {
+    "method": "jackknife-interval",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "smooth-statistic",
+      "check": {
+       "computed": "statistic_is_smooth",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the jackknife standard error is inconsistent for non-smooth statistics (median, quantiles, maximum, minimum): use bootstrap"
+     },
+     {
+      "id": "serial-correlation",
+      "check": {
+       "computed": "lag1_autocorrelation_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "assumption_overridable": true,
+      "reason": "a significant lag-1 autocorrelation of a sequential sample: the leave-one-out jackknife misstates the error; use block-bootstrap"
+     },
+     {
+      "id": "independent-draws",
+      "check": {
+       "declared": "independent-draws"
+      },
+      "on_fail": "warn",
+      "reason": "the values are assumed to be independent draws from one distribution; a non-significant autocorrelation does not establish it, so the assumption is declared"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null and no extremum over a scan: the operation resamples the data"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the jackknife is deterministic: no toys and no ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided equal-tailed interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py"
+    ]
+   },
+   "permutation": {
+    "method": "permutation-test",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "serial-correlation",
+      "check": {
+       "computed": "lag1_autocorrelation_p_value",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "assumption_overridable": true,
+      "reason": "serially correlated values are not exchangeable: permuting them breaks the dependence and the null distribution is wrong; use surrogate series (time_structure.py lag, periodicity_scan.py)"
+     },
+     {
+      "id": "exchangeable-under-null",
+      "check": {
+       "declared": "exchangeable-under-null"
+      },
+      "on_fail": "warn",
+      "reason": "the permutation null is exchangeability (two samples: the same distribution, not only the same mean; paired: differences symmetric about zero); the assumption is declared"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 1000 resamples: the Monte Carlo error of the p-value is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no nuisance or scan parameter: no extremum over parameters undefined under the null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "arrangements of the observed values, not toys generated from a fitted model: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py"
+    ]
+   }
+  },
   "core/stats/statistical_toys.py": {
    "unfold-scan": {
     "method": "iterative-unfolding-scan",

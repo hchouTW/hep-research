@@ -30,6 +30,9 @@ checker `core/stats/applicability.py` reads them from the generated `core/stats/
 
 Later packages add their operations to the same table: since SEL-1, every subcommand of `efficiency.py` (efficiencies
 and ratios; [command reference](core-stats-commands.md#efficiencies-and-ratios-efficiencypy)).
+Beyond the first ten, the six operations of `core/stats/resample.py` (`bootstrap`, `block-bootstrap`, `m-out-of-n`,
+`parametric-bootstrap`, `jackknife`, `permutation`; hep-statistics INF-2) are declared the same way; `bootstrap`
+routes in-process to three of them ([resampling](resampling.md)).
 
 ## What happens when a condition fails
 

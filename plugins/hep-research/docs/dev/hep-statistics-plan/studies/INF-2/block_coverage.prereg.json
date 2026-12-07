@@ -1,0 +1,137 @@
+{
+ "study": "INF-2 block_coverage",
+ "package": "INF-2",
+ "date": "2026-12-07",
+ "criterion_part_b_6_2_inf2_verbatim": "On AR(1) data with positive correlation (ρ > 0), the ordinary bootstrap underestimates the error and the block version (moving-block, percentile interval, declared) reaches nominal coverage within a one-sided tolerance of 0.03 (coverage ≥ nominal − 0.03) for pre-registered ρ ≤ 0.5, n ≥ 2000 and a declared block-length rule (for example l ≈ 1.5·n^{1/3}, or Politis–White), with toy counts pre-registered so that z_{1−α/m}·σ_binom ≤ 0.01, where m counts the pre-registered CLs × ρ values (about 14,000 toys at 68% CL for m ≈ 8); the expected bias at ρ = 0.5 is about −0.025 at 68% and about −0.015 to −0.025 at 95%, so the test uses ρ ≤ 0.2 at 68% CL (about 0.667 in simulation) and ρ ≤ 0.3 at 95% CL (about 0.938), with the pass rule Ĉ ≥ nominal − 0.03, and the coverage at ρ = 0.3 (68% CL, about 0.660, too close to the 0.653 line) and ρ = 0.5 (both CLs) is recorded in `validated_range`; at smaller n or larger ρ (at n = 500 the moving-block percentile interval undercovers by up to 0.06 at ρ = 0.5 and far more at ρ ≥ 0.8) the measured coverage is recorded in `validated_range`; the undercoverage of the ordinary bootstrap (95% coverage about 0.85 at ρ = 0.3) is the negative test; both are written as tests.",
+ "implementation": "core/stats/resample.py: block_replicates(scheme moving) and percentile_interval; the negative control bootstrap_replicates (i.i.d.) and percentile_interval",
+ "process": "AR(1) x_t = rho x_(t-1) + e_t, e_t ~ N(0, 1), x_0 ~ N(0, 1/(1 - rho^2)) (stationary start); statistic the mean; true value 0",
+ "block_length_rule": "l = ceil(1.5 n^(1/3)) (resample.default_block_length): 19 at n = 2000, 12 at n = 500",
+ "resamples_per_toy": 1000,
+ "cls": [
+  0.68,
+  0.95
+ ],
+ "cover_rule": "a toy covers when low <= 0 <= high",
+ "configurations": [
+  {
+   "name": "R005",
+   "rho": 0.05,
+   "n": 2000,
+   "toys": 14000,
+   "iid_control": false
+  },
+  {
+   "name": "R01",
+   "rho": 0.1,
+   "n": 2000,
+   "toys": 14000,
+   "iid_control": false
+  },
+  {
+   "name": "R02",
+   "rho": 0.2,
+   "n": 2000,
+   "toys": 14000,
+   "iid_control": false
+  },
+  {
+   "name": "R03",
+   "rho": 0.3,
+   "n": 2000,
+   "toys": 14000,
+   "iid_control": true
+  },
+  {
+   "name": "R05",
+   "rho": 0.5,
+   "n": 2000,
+   "toys": 14000,
+   "iid_control": false
+  },
+  {
+   "name": "S05",
+   "rho": 0.5,
+   "n": 500,
+   "toys": 4000,
+   "iid_control": false
+  }
+ ],
+ "tests": [
+  {
+   "id": "T1",
+   "config": "R005",
+   "cl": 0.68,
+   "method": "moving-block",
+   "rule": "C_hat >= 0.65"
+  },
+  {
+   "id": "T2",
+   "config": "R01",
+   "cl": 0.68,
+   "method": "moving-block",
+   "rule": "C_hat >= 0.65"
+  },
+  {
+   "id": "T3",
+   "config": "R02",
+   "cl": 0.68,
+   "method": "moving-block",
+   "rule": "C_hat >= 0.65"
+  },
+  {
+   "id": "T4",
+   "config": "R005",
+   "cl": 0.95,
+   "method": "moving-block",
+   "rule": "C_hat >= 0.92"
+  },
+  {
+   "id": "T5",
+   "config": "R01",
+   "cl": 0.95,
+   "method": "moving-block",
+   "rule": "C_hat >= 0.92"
+  },
+  {
+   "id": "T6",
+   "config": "R02",
+   "cl": 0.95,
+   "method": "moving-block",
+   "rule": "C_hat >= 0.92"
+  },
+  {
+   "id": "T7",
+   "config": "R03",
+   "cl": 0.95,
+   "method": "moving-block",
+   "rule": "C_hat >= 0.92"
+  },
+  {
+   "id": "T8",
+   "config": "R03",
+   "cl": 0.95,
+   "method": "iid",
+   "rule": "C_hat < 0.92 (negative test: the ordinary bootstrap undercovers)"
+  }
+ ],
+ "recorded": [
+  "R03 moving-block 0.68",
+  "R05 moving-block 0.68 and 0.95",
+  "S05 moving-block 0.68 and 0.95",
+  "R03 iid 0.68"
+ ],
+ "alpha": 0.05,
+ "m": 8,
+ "z_1_minus_alpha_over_m": 2.4977054744123737,
+ "sigma_binom_max": 0.0040036746135381175,
+ "toy_count": "z_(1-alpha/m) sigma_binom <= 0.01 with m = 8: sigma <= 0.004004; N >= 13576 at C = 0.68 and N >= 2964 at C = 0.95; 14000 toys per tested configuration (each toy gives both CLs); S05 (recorded only) 4000",
+ "study_rule": "pass when all 8 tests pass",
+ "ensemble": "not applicable: nonparametric block bootstrap of a simulated stationary series",
+ "seed": 20261208,
+ "seed_rule": "configuration k (order of configurations), toy j: random.Random(toy_ensemble.toy_seed(seed + k, j)) draws the series, then the block resamples, then (iid_control) the i.i.d. resamples",
+ "items": 74000,
+ "item_map": "items in configuration order: R005 [0, 14000), R01, R02, R03, R05, then S05 [70000, 74000)",
+ "chunk_size": 1000,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "tested_rho_note": "the criterion is for positive correlation (rho > 0): the tested values are 0.05, 0.1, 0.2 at 68% CL and 0.05, 0.1, 0.2, 0.3 at 95% CL (m = 7 coverage tests plus the negative test = 8)"
+}

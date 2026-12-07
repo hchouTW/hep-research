@@ -19,6 +19,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 13. [Applicability and the assumption ledger](#applicability-and-the-assumption-ledger)
 14. [Multiple testing](#multiple-testing)
 15. [Efficiencies and ratios (`efficiency.py`)](#efficiencies-and-ratios-efficiencypy)
+16. [`resample.py`: bootstrap, jackknife, permutation](#resamplepy-bootstrap-jackknife-permutation)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -597,6 +598,7 @@ Each module refuses inputs beyond its own range (exit 2); the ranges differ by s
 | `unfolding_diagnostics.py` Jacobian diagnostics (response-covariance, response-measured) with `tsvd` | bins <= 15 (o) | `tikhonov` |
 | `unfolding_diagnostics.py dagostini-unfold` (`UNFOLD_MAX_COUNTS`, `UNFOLD_MAX_MC_EVENTS`) | data <= 1e9, mc_events <= 1e12 | a dedicated framework |
 | `template_fit.py` (`MAX_TEMPLATES`, `MAX_BINS`) | templates <= 6 (o), bins <= 60 (o), nuisances <= 8 (o) | the pyhf adapter |
+| `resample.py` (`MAX_RESAMPLES`, `MAX_DRAWS`) | resamples 100 to 100000, resamples x sample size <= 5e7 (o) | partition the resamples and merge; more draws only with the override |
 
 (o): overridable with `--allow-outside-validated-range` (`_caps.py`): the run goes ahead, lists each cap exceeded and is labeled `outside-validated-range`, which the publication gate refuses without a validation record. The other caps protect numerical accuracy or are handled by partitioning; a toy loop estimated above 10 s prints the estimate to stderr first.
 
@@ -739,3 +741,36 @@ The default level is 0.6827.
 - `poisson-ratio --n1 --n2 [--exposure1 --exposure2]`: the conditional binomial interval of a ratio of Poisson rates.
 
 Exit codes: 0 ok; 1 refused or failed; 2 bad input; 3 incomplete (applicability declaration missing).
+
+## `resample.py`: bootstrap, jackknife, permutation
+
+Resampling of one sample (or two, for `permutation`) with a built-in `--statistic` (`mean`, `median`, `std`, `var`,
+`quantile` with `--quantile Q`, `max`, `min`); hep-statistics INF-2. Input `--input` JSON: `{"sample": [...], "order":
+"sequential" | "exchangeable"}` (no default; `sequential` tests the lag-1 autocorrelation), optional
+`"parameter_bounds": {"lower", "upper"}`; for `permutation` `{"a", "b", "paired", "order"}`. Every subcommand takes
+`--applicability FILE` and `--allow-outside-validated-range`, prints the `assumption_ledger`, and on a route runs the
+operation switched to (output field `method_switched_from`). Seeded (`--seed`, required except `jackknife`);
+`--resamples` B (default 2000, permutation 9999); `--cl` (default 0.95). Method, conditions and the validated range:
+[resampling](resampling.md).
+
+- `bootstrap --method percentile|bca`: estimate, bootstrap standard error and bias, interval. BCa endpoints equal
+  SciPy's on the same replicates (type-7 quantiles, z0 tie convention of SciPy, jackknife acceleration). Routes:
+  serial correlation of a sequential sample to `block-bootstrap` (`--scheme`, `--block-length` apply), a `max` or
+  `min` to `parametric-bootstrap` (needs `--family`), the mean of fewer than 10 values to `jackknife`. An estimate
+  within 3 standard errors of a declared bound warns (`interior-parameter`): no resampling interval is uniformly
+  valid there; use a Neyman or Feldman-Cousins construction.
+- `block-bootstrap --scheme moving|stationary [--block-length L|auto]`: percentile interval of an ordered series; the
+  block length and its rule (`auto`: ceil(1.5 n^(1/3))) are in the output field `block`.
+- `m-out-of-n [--m M|auto]`: resamples of size m (auto ceil(n^(2/3))); interval from the root sqrt(m)(theta*_m -
+  theta_hat), scaled by 1/sqrt(n), intersected with the declared bounds. On explicit request only: near a declared
+  bound it undercovers (`boundary-coverage` warns; measured coverage in [resampling](resampling.md)).
+- `parametric-bootstrap --family gaussian|exponential|uniform`: resamples from the family fitted to the sample; basic
+  interval, `percentile_interval` beside it.
+- `jackknife`: leave-one-out bias, standard error and t interval (the Student-t interval for the mean); refused for a
+  non-smooth statistic.
+- `permutation [--alternative two-sided|greater|less]`: difference of mean or median (paired: sign flips of the
+  differences); exact up to 200000 arrangements (p = k/N), else p = (1 + k)/(B + 1); refused for serially correlated
+  sequential values (surrogates: `time_structure.py lag`, `periodicity_scan.py`).
+
+Exit codes: 0 ok; 1 refused or failed (an applicability condition); 2 rejected input; 3 incomplete (a missing
+declaration). Standard library only.

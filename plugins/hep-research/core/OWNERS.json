@@ -38,7 +38,8 @@
     "model_spec",
     "model_adapters",
     "applicability",
-    "multiplicity"
+    "multiplicity",
+    "resample"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },
