@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- Tests: `tests/adapters/test_t04_evaluation_layout.py` `test_without_a_task_the_longest_limit_applies` failed on about 0.16 %
+  of hosts' clock values (`5280.000000000001 not less than or equal to 5280` in the optional ROOT CI job on main): with
+  no task deadline, `(now + L) - now` rounds above `L` for some `time.monotonic()` values. The test now uses a fixed clock,
+  as the deadline test beside it does; the frozen evaluation layout `t04_evaluation_layout.py` is unchanged.
 - crflux escalation 17 review, recommendations R1-R6 (`docs/dev/cr-flux-fits/reviews/esc17-primary-spectrum-review.md`),
   documentation only; no computed value changes. The closed-form provider's `crsr:primary_spectrum` text and its
   `profile.json` description say that only carbon is propagated with the model's source (O at its fixed observed
