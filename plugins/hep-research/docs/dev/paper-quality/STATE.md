@@ -122,7 +122,10 @@ steps:
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T9: 0}
 stops: []
-next_action: "T4: user starts author sessions (WR/T4/start-authors.sh); then ceiling check (user), replacement pass, sealing (H1(b2))"
+next_action: "T4: user starts the ceiling check (WR/T4/start-ceiling.sh); then replacement pass, protocols, sealing (H1(b2))"
+T4_authoring: {jobs: [8229804, 8229806, 8229805], node: hpa-wn30, author: "fresh-context Claude opus (author mode)", cost_usd: {open: 8.08, card: 12.00, quality: 3.52}, structure_counts_only: {quality: "14 cases, 127 items, calibration 11 files + key", review: "26 instances (16 defect, 8 control, 2 missing-input), 4 long, 10 LaTeX (6 macros/siunitx), 10 Traditional Chinese, 6 PNG, 37 planted defects, calibration 26 files + key, control checklist, brief map"}, deviation: "one review instance between 3,000 and 6,000 words (brief: 800-3,000 or 6,000-12,000); kept, recorded"}
+RV3_measurement: {jobs: [8230494, 8230495], cost_usd: 1.25, result: "11 capabilities observed inside E0 bwrap; kernel computes R2 achieved for recorded review with fresh-context reviewers; R3 unreachable", evidence: WR/RV3/result.json}
+stage1_spent_usd: 24.85   # authoring 23.60 + RV3 1.25, of the USD 222 staged cap
 H1_b1: {decided: 2026-12-07, budget: "staged: USD 222 cap (authoring, ceiling check, M1-interim E-R dry run, RV3, T9); T10 needs a second approval", cuts: none, blind_pairs: 8, case_author: "Claude only (Codex needs a non-refreshing key; user declined)", runs: slurm}
 T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0.095", review_trials: "2/2 ok, mean USD 1.09", spike_usd: 4.267, behavioural: "GA3, GA7, GA8, GA9 deficit observed; GA1, GA2, GA4 not observed (GA2, GA4 borderline); GA5, GA6, GA10 not testable"}
 ```
@@ -134,6 +137,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 2026-12-07 | T1 | baseline: static gates pass except check_example_diversity (base failure); units 12536 run, 1 base failure (g4sim_digi_assess WithBinary); V-02,03,04,08,10,13 resolved; V-01 partial (user chose access-token-from-login) | this commit
 2026-12-07 | T2 | E0 built by a worker (33 tests pass, untracked in WT); fresh-context E0 review started; M1 code prepared UNCOMMITTED in WT-A/WT-C/WT-R (user: high parallel, max 4 agents; commits only after T4 protocol commits) | none
 2026-12-07 | T2 | dry run on Slurm, kill/sweep/retry cycle; TERM forwarding and socket move fixed; D-02..D-04 decided (standing instruction); E0 done | this commit
+2026-12-07 | T4 | authors done (counts-only structure check), RV3 measured (R2) | this commit
 2026-12-07 | T4 | H1(b1) answered (staged budget, no cuts, 8 pairs, Claude authors); E0 round 3; briefs committed before authoring | this commit
 2026-12-07 | T3 | text-audit draft: 9 confirmed, 10 partial, 0 covered; H2 D-01 (manifest rendering field) decided by the user's standing instruction 'auto continue with your recommendation' | none
 ```
