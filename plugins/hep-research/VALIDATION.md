@@ -18020,3 +18020,164 @@ The node also passes at the package's fork `1e951bbe` (6.3 s). F03 is now C2 D2,
 report` no longer lists it under `below_minimum`. Passing checks show software consistency, not physical validity.
 
 Maintainer confirmation (2026-12-07): the plugin maintainer accepted the reading of the D-scope rule recorded above (the counted independent oracle of F03 replaced rather than added; the `newton_fit` oracle stays evidence and runs in the normal suite). This note does not write the `review` field of F03.
+
+## HEPSTATS-R7A-GUARDS (2026-12-07, E6): numerical-guard core and fault injection on the existing tools (task hep-statistics R7a)
+
+**Change**: `core/stats/fit_diagnostics.py` gains Hessian rules, second-order boundary conditions
+(`boundary_minimum`), a standard-library multistart and the identifiability profile scan; `core/stats/_caps.py` gains
+`refuse` for caps that are not overridable; `likelihood_limits.py` (`mu = 0`) and `covariance_fit.py` (active bounds)
+check the second-order conditions; `isotope_fraction.py` uses the three Barlow-Beeston starts of `template_fit`;
+contracts 3.31.0 type the `identified` result field. Login node, Python 3.13.18.
+
+**Fault injection** (plan section 7.4, the classes that need no toy harness; `tests/core/test_fault_injection.py`,
+`tests/core/test_numerical_guards.py`; outcome at the fork bd0d795e and after R7a):
+
+| Class | Tool and input (synthetic) | Fork | After R7a |
+|---|---|---|---|
+| boundary | `likelihood_limits` shape fit, n below b in both bins | caught: mu = 0, KKT holds, profile rises into mu > 0 | caught (first and second order) |
+| boundary | `template_fit bb-fit`, a template absent from the data | caught: `converged-with-warnings` | caught |
+| boundary, weakly active | `fit_diagnostics`, f = x0^2 + x1^2 - 3 x0 x1 at x0 = 0 | first-order test accepts it | refused, `boundary_second_order_violated` |
+| degeneracy | `template_fit bb-fit`, two identical templates | caught: `covariance-warning`, errors null | caught |
+| degeneracy | `likelihood_limits contour`, s1 = s2 in every bin | caught: `incomplete` (open contour); fit `converged` on rounding noise | caught; fit warned `hessian_ill_conditioned` |
+| degeneracy | `isotope_fraction fit`, two isotopes of equal mass | escape: status ok, no warning; bin 1 fraction 1.0000 +- 0.0004 at a boundary | warned; still no profile scan (escape E2) |
+| non-positive-definite Hessian | `newton_fit` from a saddle point | caught: `failed` | caught, reason `hessian_negative_eigenvalue` |
+| multiple minima | `template_fit bb-fit`, SFA-2026-063 toy (5e5, 1e-2, seed 4) | caught (three starts) | caught |
+| multiple minima | `isotope_fraction` per-bin fit, the same toy | escape: rate 1.4e-6 against the oracle 6.89e-3 (-4.2 sigma), status ok | fixed: 6.870e-3 (-0.01 sigma) |
+| near-singular covariance | `covariance_fit fit`, eigenvalue 1e-11 | caught: `near_singular`, condition number | caught |
+| near-singular covariance | `combine_measurements`, rho = 1 - 1e-12 | escape: combined, no conditioning warning | escape E1 (R7b) |
+| extreme p-value | `likelihood_limits profile-significance`, n = 100, b = 10 | caught: exact tail 5.3986e-63 = log-space oracle; asymptotic `unresolved` | caught |
+
+The other three SFA-2026-063 reproducer toys give, through `isotope_fraction`'s per-bin fit, -7.7, -32.0 and -28.5
+sigma at the fork and -0.004, +0.013 and +0.029 sigma after R7a (oracle: the CHK-AT-08-01 profile scan). Not
+exercised, listed for R7b: the single-start `newton_fit` of `calorimeter_resolution.py --shape-fit` (multiple minima;
+its `_minimize` also drops the new warnings), the first-order-only `boundary_kkt` of `propagation_fit.py` and
+`examples/pbar-r2-setup1/r2_driver.py` (outside v1, unchanged), and the bound rule of `modulation_series_fit.py`
+(a parameter on a bound is not converged: conservative, no escape). In the shape and contour models of
+`likelihood_limits.py` a weakly active `mu = 0` has a zero cross term with every nuisance (the derivative that makes
+the bound weak multiplies it), so the new second-order refusal is not reachable there; it is reachable in
+`covariance_fit.py`'s nonlinear models.
+
+**Reproductions kept** (condition of the user's pre-approval, 2026-12-07): CRFLUX-R3, `r3_campaign.py data` after R7a
+(50.8 s): all eight tolerance rows pass with the recorded values (C_d -0.158 sigma, gamma_d -0.039, C_s -0.012,
+gamma_s +0.003, phi 1.0945 GeV -0.183, 1/E_s -0.036, chi2 50.505 for 68 dof, Z_contour 4.003; null chi2 66.533; no
+parameter at a bound in either fit). CRFLUX-R4: `tests.skills.hep_statistics.test_modulation_series_fit_t2`
+(including `C90PerBin.test_joint_form_is_unchanged`, the golden joint form) passes; `modulation_series_fit.py` does not
+call the changed code. Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7A-GUARDS-REVIEW (2026-12-07, E6): corrections after the independent review of task hep-statistics R7a
+
+**Corrects HEPSTATS-R7A-GUARDS above.** That section says that in the shape and contour models of
+`likelihood_limits.py` a weakly active `mu = 0` "has a zero cross term with every nuisance". That is false: one bin
+with n = b = 50, s = 10 and a background normalization of sigma 0.3 gives a cross term of about 3 (reviewer probe p3).
+The correct statement is narrower. When every expected count is affine in the parameters (signal strength,
+`background_norm` with a normal constraint, linear shape interpolation), the negative log-likelihood is convex: a
+Poisson term of an affine mean plus Gaussian constraints. Its Hessian is then positive semidefinite everywhere, so the
+second-order refusal cannot occur for that model class. With a `signal_norm` nuisance (mean bilinear in mu and the
+nuisance) or a log-normal constraint, convexity is not guaranteed and the refusal is reachable in principle. No such
+case was found in the sweep below.
+
+**Changes after the review**:
+- The zero tolerance of the Hessian is three times the noise measured as the difference of the finite-difference
+  estimates at steps h and 2h. Before, it was ten times a worst case 4 eps |f| / h^2, which classed a well-conditioned
+  Hessian at |f| = 1e6 as singular (min eigenvalue 0.5, tolerance 0.887).
+- The ill-conditioned limit is a condition number of 1e6 (was 1e8, which lay below the resolution of the numerical
+  Hessian).
+- `boundary_minimum` checks several bounds jointly: positive definite, or a positive-definite free block with a
+  copositive Schur complement (Kaplan's criterion).
+- The bound step is 1e-4 / min(scale, 1).
+- `covariance_fit.py` checks all active bounds in one call.
+- `profile_scan` counts only converged points and measures the rise from the profile minimum.
+
+**FORK against HEAD sweep** (`likelihood_limits.py shape-limit` and `shape-gof` on 18 synthetic inputs, `contour` on
+9, and `calorimeter_resolution.py --shape-fit` on its shipped example; 46 runs, login node; outputs
+`$HUB/.hepstats/R7a/review/sweep2.jsonl`, development record):
+- No status or exit code changed.
+- Differences besides the criterion text:
+  - the event `boundary_weakly_active` in 10 runs;
+  - the warning `hessian_ill_conditioned` in one run. One bin, n = 411, b = 420.5, s = 0.0179: the finite-difference
+    curvature in mu is 4.5e-5, the true one about 7.8e-7, so the Hessian error of mu at the fork was rounding noise;
+  - the reason `hessian_singular` added to an already failed contour;
+  - `minimizer.calls` 257 -> 297 in `calorimeter_resolution.py` (the second Hessian of the noise estimate). Its fit
+    values are identical.
+- The reviewer's inputs with n and b near 1e4 no longer carry a warning.
+
+**Fixed in R7a after the review** (`tests/core/test_fault_injection.py`): `covariance_fit.py` with chi2 =
+(1 - 1.5 a b)^2 + a^2 + b^2 and a, b >= 0. Each bound passes alone, and both the fork and the first R7a version accepted
+(0, 0) with chi2 1.0, although a = b = (2/9)^(1/2) gives 8/9. It is now refused (exit 1). The non-positive-definite
+Hessian fault class now runs on a tool: a `likelihood_limits.py contour` whose inner fit stops on a singular Hessian.
+That run is failed at both commits; since R7a it also names `hessian_singular`.
+
+**Reproductions kept**: CRFLUX-R3 `r3_campaign.py data` rerun after the fixes (52.8 s): output identical to the
+recorded run in every field except wall and CPU time. CRFLUX-R4: `modulation_series_fit.py` does not call the changed
+code. Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7A-GUARDS-REREVIEW (2026-12-07, E6): after the re-review of task hep-statistics R7a
+
+**Change**: the measured noise of a finite-difference Hessian, |H(h) - H(2h)|, is floored at one evaluation's
+rounding, eps max(1, |f|) / (h_i h_j). Without the floor, an exactly flat direction (rank 2 in 3 dimensions) was
+classed positive definite in 1 of 200 random cases at |f| = 1e3 and in 3 of 200 at |f| = 1e6. With it, none of these
+400 cases is. A non-finite entry at the doubled step falls back to 4 eps |f| / h^2. Copositivity is not decided above
+12 weakly active bounds or with non-finite input; the case goes to the profile scan. The Schur-path tolerance uses
+|S(h) - S(2h)| with the floor. The point-estimate rule is restricted to the named parameters.
+
+**Checks at commit 57c958acd** (login node, Python 3.13.18):
+- `tests.core.test_numerical_guards` and `tests.core.test_fault_injection`: 43 OK, 2 expected failures (E1, E2).
+- The 45 targeted local modules plus these two: 745 tests OK, 31 skipped.
+- FORK-against-HEAD sweep, the same 46 runs as HEPSTATS-R7A-GUARDS-REVIEW: no status or exit code changed, and the
+  differences are identical to that sweep's. Inputs and scripts are kept in the development area
+  (`$HUB/.hepstats/R7a/review/sweep3/`, seed 20261207).
+- CRFLUX-R3 `r3_campaign.py data`: identical to the recorded run in all 596 fields except wall and CPU time.
+- New visible change: a quadratic with correlation 0.99 at |f| = 1e6 converges with `hessian_ill_conditioned`. Its
+  smallest eigenvalue (0.01) is below three times one evaluation's rounding (0.022), so the finite differences do not
+  resolve it.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7A-GUARDS-VERIFY (2026-12-07, E6): corrections after the verification review of task hep-statistics R7a
+
+**Corrections to HEPSTATS-R7A-GUARDS-REREVIEW** (code unchanged since 57c958acd):
+- The fallback for a Hessian entry not defined at the doubled step is 4 eps max(1, |f|) / h^2, not 4 eps |f| / h^2.
+- The new `hessian_ill_conditioned` warning is wider than the one example given there. It fires on a converged fit
+  when the smallest eigenvalue of the unit-diagonal Hessian is below about 3 eps max(1, |f|) / h^2. Quadratic
+  1/2 (x0^2 + x1^2 + 2 rho x0 x1) + |f|, `newton_fit` from (0.3, -0.2), rho 0.5, 0.8, 0.9, 0.95, 0.99:
+
+| abs(f) | FORK bd0d795e | after step 8 (fe87fa21d) | 57c958acd |
+|---|---|---|---|
+| 1 and 1e3 | converged, no warning | converged, no warning | converged, no warning |
+| 1e6 | converged, no warning | converged, no warning | converged; warning from rho 0.95 |
+| 1e7 | converged; rho 0.99 failed | converged, warning from rho 0.9; rho 0.99 failed | converged, warning from rho 0.5; rho 0.99 failed |
+
+  The status is the FORK's in every case.
+- The rounding floor is relative to |f|, not to the size of the summands: an NLL formed as a difference of large sums
+  with |f| near 0 can round above it; then only the measured difference |H(h) - H(2h)| covers that noise (docstring
+  of `_fd_noise`).
+
+**New test** `tests/core/test_numerical_guards.py::BoundaryMinimum::test_schur_noise_is_measured_on_the_complement`:
+two free and two weakly active coordinates whose Schur complement is exactly singular, its null direction (1, 1)
+inside the cone; 900 seeded draws (seed 7; rho 0, 0.9, 0.999; |f| = 1e3) are never `boundary_second_order_violated`.
+It passes at 57c958acd's code and fails on the mutant that uses the W-block noise alone as the Schur tolerance
+(`hessian_report(schur, floor)`).
+
+**Module campaign at 25aa72a55** (units-head3, Slurm jobs 8215698 and 8215708): 148 of 148 modules OK, 3,077 tests,
+the same test count and status line in every module as at FORK (units-fork).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7A-SCIFIX-ISOTOPE (2026-12-07, E6): sci-fix ISOTOPE-FRACTION-TRAPPED-START
+
+`isotope_fraction.py fit_bin` ran one Barlow-Beeston fit from the naive yields, the start pattern that SFA-2026-063
+removed from `template_fit.bb_fit`. Fix 32e26cfd2 calls `template_fit._fit_bb` (the deepest of its starts). Oracle:
+the CHARGECONF-TEMPLATE-MAXIMUM profile scan (`oracle_scan`, loaded unchanged) on the SFA-2026-063 toy (5e5 events,
+rate 1e-2, seed 4) as two isotopes; tolerance 0.35 sigma, as in `tests/core/test_stats_bb_fit_maximum.py`. Parent
+record: the evidence test file of the fix copied into the parent tree 351950bf0 (no adaptation). Python 3.13.18,
+NumPy 2.4.6, SciPy 1.17.1.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/core/test_fault_injection.py::MultipleMinima::test_isotope_fraction_uses_the_three_starts` | independent implementation (profile scan, locator) | fail (assertion: fraction 1.37e-6 against the oracle's 6.89e-3, sigma 1.64e-3) | pass | no | E6 |
+
+Revert mutant: `fit_bin`'s single `_fit_yields_full(..., "bb", ...)` call restored on the branch head: killed by the
+same test (fraction 1.37e-6). Grade C2 (one independent kind) and D3, below the S1 minimum; the gaps are in the ledger
+entry. Advisory SFA-2026-069 (affected from 0.14.0, no fixed release yet).
+
+Passing checks show software consistency, not physical validity.

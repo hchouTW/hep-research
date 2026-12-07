@@ -520,6 +520,28 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   reasons for the observed data and for toys) and `status`: `failed` (exit 1) when a fit on the data failed,
   `incomplete` (exit 3) when only toy fits failed; failed toys are counted, never dropped, and toy p-values then
   carry the range `[k/N, (k+F)/N]`.
+- **Numerical guards** (`fit_diagnostics.py`, hep-statistics R7a). Hessian rules: the free-parameter Hessian is
+  classified on its unit-diagonal form, so parameter units do not matter: a negative eigenvalue (a saddle, or not yet
+  at the minimum) adds the reason `hessian_negative_eigenvalue`, a zero one (within three times the noise of the
+  finite differences, measured from the estimates at steps h and 2h and floored at the rounding of one evaluation: a
+  flat direction) `hessian_singular`, both beside `hessian_not_positive_definite`; a fit that converges with a
+  condition number above 1e6, or a near-zero eigenvalue the factorization still accepts (also a parameter whose
+  curvature the step cannot resolve), carries the warning `hessian_ill_conditioned` (counted under `warnings` in
+  `fit_diagnostics`): use profile intervals there, not Hessian errors. Boundary minima (`boundary_minimum`, one or
+  several bounds): after the first-order KKT sign test, weakly active bounds (outward derivative within the EDM
+  tolerance of zero) need the Hessian over them and the free parameters (one-sided differences from the allowed side)
+  positive on every feasible direction (positive definite, or a copositive Schur complement; above 12 weakly active
+  bounds not decided, sent to the profile scan); strictly active ones need the free-parameter Hessian positive
+  definite; checking the blocks separately, or the bounds one at a time, is not enough. `shape-limit`, `shape-gof` and
+  `contour` at `mu = 0`, and `covariance_fit.py` at its active bounds (jointly), use it (failure reasons
+  `boundary_second_order_violated`, `boundary_hessian_singular`; event `boundary_weakly_active`). Multistart
+  (`multistart`, `start_points`, `n_starts` = max(2d, 16)): the standard-library form of simcal's section 7.4 starts,
+  basins separated by an NLL barrier of 0.05 on the segment between endpoints, ties within 0.005 broken in the
+  lexicographic order of x, flags `multimodal` and `tie`. Identifiability (`profile_scan`): a parameter whose profile
+  (converged points only, measured from its minimum) rises by less than 0.5 over its declared range is not identified:
+  no point estimate, the scan is the result, and a statistical-result carries `identified: false` with
+  `identifiability.method` (contracts 3.31.0). Caps that are not overridable go through `_caps.refuse` with their kind
+  (`numerical-accuracy`, `partitioning`).
 - **Toy tails** (`tail_estimation.py`, helper, no CLI). A toy p-value is k exceedances of N toys. Outputs carry
   `toy_tail`: k, N, the estimate k/N (None at k = 0), the Clopper-Pearson interval at 68.27%, and at k = 0 a one-sided
   95% upper bound `1 - 0.05^(1/N)` (0.0295 for N = 100); the legacy `p_value_toys` and binomial-error fields are None

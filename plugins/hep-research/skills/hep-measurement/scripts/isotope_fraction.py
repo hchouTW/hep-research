@@ -197,7 +197,10 @@ def fit_bin(data: list[float], tmpl: dict, generated: dict, backgrounds: dict) -
     total = sum(data)
     start = [max(total / len(names), 1.0)] * len(names)
     y0 = template_fit._fit_yields_full(data, m, mc, "naive", start)[0]
-    y, cov, _, diag = template_fit._fit_yields_full(data, m, mc, "bb", [max(v, 1.0) for v in y0])
+    # the Barlow-Beeston fit from the naive point and from template_fit's further starts (a start that reaches a
+    # deeper maximum replaces it, SFA-2026-063): one start can stop where a trapped naive fit left it
+    # (hep-statistics R7a)
+    y, cov, _, diag = template_fit._fit_bb(data, m, mc, [max(v, 1.0) for v in y0])
     iso = list(tmpl)
     s = sum(y[i] for i in range(len(iso)))
     fr = {}
@@ -325,6 +328,11 @@ def main(argv=None) -> int:
                 result = fit_all(cfg, data, args.seed, not args.no_nuisances)
                 if any(r["fit_outcome"] in template_fit.FAILED_OUTCOMES for r in result["bins"]):
                     status = "failed"
+                for k, r in enumerate(result["bins"]):   # as template_fit._overall and charge_confusion_rate (R7a)
+                    if r["fit_outcome"] not in template_fit.FAILED_OUTCOMES and r["fit_outcome"] != "converged":
+                        warnings.append(f"bin {k + 1}: the fit is {r['fit_outcome']}; its Hessian fraction errors are "
+                                        "unreliable there (a yield at its boundary, or a covariance that does not "
+                                        "separate the isotopes): judge the fractions by a profile scan")
             if not cfg.get("tails_validated_on_data"):
                 warnings.append("MC-only templates: the resolution tails are not validated on data, so the output is "
                                 "labelled unvalidated")

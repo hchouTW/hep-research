@@ -5,6 +5,67 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
+  gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
+  unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary
+  conditions (`boundary_minimum`: a weakly active bound needs the full Hessian, the bounded parameter included,
+  positive definite), a standard-library multistart (`multistart`, `start_points`, `n_starts`, the form of simcal's
+  section 7.4 starts and basins) and the identifiability profile scan (`profile_scan`); `core/stats/_caps.py` gains
+  `refuse` for caps that are not overridable (kinds `numerical-accuracy`, `partitioning`), used by the Poisson mean
+  cap of `likelihood_limits.py`. Visible output changes: a failed fit's reasons (also those hep-detector's
+  `calorimeter_resolution.py --shape-fit` reports) add `hessian_negative_eigenvalue` or `hessian_singular` beside
+  `hessian_not_positive_definite`; `fit_diagnostics` of `likelihood_limits.py` and of
+  `adapters/pyhf-combine/assets/backend_comparison.py` lists converged fits with the warning
+  `hessian_ill_conditioned` under `warnings` (absent when none), the new events `boundary_weakly_active` and
+  `boundary_hessian_singular`, the failure reasons `boundary_second_order_violated` and `boundary_hessian_singular`
+  at `mu = 0`, and its criterion text names the second-order check; `FitResult.as_dict` adds `warnings` and
+  `hessian`; the mean-cap refusal names its kind. Changed verdicts: hep-measurement's `isotope_fraction.py fit` now
+  fits each bin from the three Barlow-Beeston starts of `template_fit` (it used one start and could stop where a
+  trapped naive fit left it, the SFA-2026-063 class: 4.2 to 32 sigma below the maximum with status ok on the
+  reproducer toys; unchanged bit for bit where no other start is deeper by more than 0.05 in ln L) and warns for every
+  bin whose fit outcome is `converged-at-boundary` or `covariance-warning`; `covariance_fit.py` refuses (exit 1) a
+  parameter on a weakly active bound whose full Hessian is not positive definite. The statistical-result gains the
+  optional `identified` and `identifiability` fields (overlay `contracts/schemas/ext_statistical_result_v3_31.json`;
+  `identified: false` without `identifiability.method` is unresolved, `stats.identifiability_untyped`), copied by
+  `result_artifact.py`; current fixtures, templates and `make_artifacts.py` constants move to 3.31.0. New test
+  modules `tests/core/test_numerical_guards.py` and `tests/core/test_fault_injection.py` (the plan's fault classes on
+  the existing tools; two escapes left for R7b, listed there).
+- hep-statistics R7a, after the independent review (amends the entry above): the Hessian's zero tolerance is three
+  times the noise measured from the finite-difference estimates at steps h and 2h (it was ten times a worst case
+  4 eps |f| / h^2, which classed well-conditioned Hessians at large |f| as singular), and the ill-conditioned limit
+  is a condition number of 1e6 (was 1e8, below the resolution of the numerical Hessian). `boundary_minimum` checks
+  several bounds jointly (positive definite, or a copositive Schur complement over the weakly active bounds), with a
+  bound step 1e-4 / min(scale, 1); `covariance_fit.py` checks all its active bounds in one call (two weakly active
+  bounds that pass one at a time, chi2 = (1 - 1.5 a b)^2 + a^2 + b^2 at a = b = 0, are now refused; the message
+  names every bound). `profile_scan` counts converged points only, measures the rise from the profile minimum and
+  reports `below_x_hat`. A statistical-result with `identified: false` and a numeric point estimate or error in
+  `results` is unresolved (`stats.unidentified_point_estimate`). Visible output changes besides: `fit_diagnostics`
+  of `likelihood_limits.py` gains the event `boundary_weakly_active` where `mu = 0` is weakly active, and the warning
+  `hessian_ill_conditioned` where the step cannot resolve a parameter's curvature (a signal much below the
+  background's fluctuation); the reasons of failed fits in `propagation_fit.py` (and the examples that call it:
+  `pbar-r2-setup1/r2_driver.py`, `pbar-dm-search/p2_likelihood.py`, `propagation-fit`, `bc-propagation-fit`,
+  `bc-usine-reproduction`) also gain `hessian_negative_eigenvalue` or `hessian_singular`; hep-detector's
+  `calorimeter_resolution.py --shape-fit` reports more `minimizer.calls` (the noise estimate evaluates the Hessian a
+  second time: 297 instead of 257 on the shipped example), its fit unchanged.
+- hep-statistics R7a, after the re-review (amends the two entries above): the measured Hessian noise is floored at
+  the rounding of one evaluation, eps max(1, |f|) / (h_i h_j), so an exactly flat direction is never classed
+  positive definite because one draw of |H(h) - H(2h)| was small; an entry not defined at the doubled step falls back
+  to 4 eps |f| / h^2. A converged fit whose smallest eigenvalue is below three times that floor now carries
+  `hessian_ill_conditioned` (for example correlation 0.99 at |f| = 1e6). `boundary_minimum` does not decide
+  copositivity above 12 weakly active bounds or with a non-finite entry (reason `boundary_hessian_singular`, profile
+  scan). `stats.unidentified_point_estimate` applies only to the parameters of interest and
+  `identifiability.parameters` (their name, or with `best_fit_`, `hat_`, `_hat`, `_err`, `_error`, `_uncertainty`,
+  `_sigma`).
+- hep-statistics R7a, after the verification review (amends and corrects the three entries above): the
+  `hessian_ill_conditioned` warning fires on a converged fit whenever the smallest eigenvalue of the unit-diagonal
+  Hessian is below about 3 eps max(1, |f|) / h^2, which is wider than the one example given above: a correlation of
+  0.95 at |f| = 1e6, and every correlation from 0.5 up at |f| = 1e7, now warn (after the step-8 amendment only 0.9 and
+  above at |f| = 1e7 warned); the status is the FORK's in every case (converged, or failed for correlation 0.99 at
+  |f| = 1e7). Correction: a Hessian entry not defined at the doubled step falls back to 4 eps max(1, |f|) / h^2, not
+  4 eps |f| / h^2. Sci-fix `ISOTOPE-FRACTION-TRAPPED-START` (S1, C2, D3; `docs/evidence/sci-fixes.json`) registers
+  the `isotope_fraction.py` single-start fix of the first entry, with the new advisory
+  `docs/evidence/advisories/SFA-2026-069.json` (affected from 0.14.0; no fixed release yet).
+
 - hep-statistics R4 (decision tree): the Step 0 table of `skills/hep-statistics/SKILL.md` reads as a decision tree
   (question type, then construction, then tool) in the same table format, with new routes for goodness of fit
   (`sensitivity_and_gof.py gof`, `likelihood_limits.py shape-gof`), model comparison, simulator parameter calibration

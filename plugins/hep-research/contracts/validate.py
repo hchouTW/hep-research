@@ -2362,10 +2362,40 @@ def _stat_semantics(doc: dict, ext: dict, rep: Report, strict: bool) -> None:
 
 
 STAT_HARDENING_FROM = "2.6.0"  # hep-statistics hardening rules (STH-T1) apply natively from this contract version
+IDENTIFIED_FROM = "3.31.0"     # the identified result field (hep-statistics R7a) is typed and checked from this version
+
+
+def _identifiability_rules(ext: dict, rep: Report) -> None:
+    """identified: false is a valid result (the profile scan over the declared range is the result, no point
+    estimate) but only with its method: without identifiability.method it is unresolved (stats.identifiability_untyped).
+    A fit_diagnostics.status ok beside identified: false is not a contradiction (the scan converged); a point estimate
+    or its Hessian error in results for a parameter of interest or of identifiability.parameters is
+    (stats.unidentified_point_estimate, unresolved)."""
+    if ext.get("identified") is False:
+        ident: Any = ext.get("identifiability")
+        if not (isinstance(ident, dict) and ident.get("method")):
+            rep.add("unresolved", "$.extension.identifiability", "stats.identifiability_untyped",
+                    "identified: false needs identifiability.method (profile-scan or prior-width): how the "
+                    "parameters of interest were found not identified")
+        results = ext.get("results")
+        names = {p for p in ext.get("parameters_of_interest") or [] if isinstance(p, str)}
+        if isinstance(ident, dict) and isinstance(ident.get("parameters"), list):
+            names |= {p for p in ident["parameters"] if isinstance(p, str)}
+        if isinstance(results, dict) and names:
+            point = sorted(k for k, v in results.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
+                           and POINT_ESTIMATE_KEY.sub("", k) in names)
+            if point:
+                rep.add("unresolved", "$.extension.results", "stats.unidentified_point_estimate",
+                        f"identified: false but results carry a point estimate or its error ({', '.join(point)}): an "
+                        "unidentified parameter has no point estimate; report the scan (identifiability) instead")
 COVERAGE_MIN_TOYS = 200        # below this a toy coverage claim is unresolved (binomial sigma <= 0.035 at any level)
 COVERAGE_TOLERANCE = 0.01      # undercoverage fails when the Clopper-Pearson upper end is below nominal - 0.01
 COVERAGE_INTERVAL_CL = 0.6827  # the central Clopper-Pearson interval the gate computes from the toy counts
 COVERAGE_INTERVAL_MAX_CL = 0.9973  # a recorded interval wider than this exact interval does not describe the counts
+# Decorations of a results key that names a point estimate or its error (mu, mu_hat, best_fit_mu, mu_err, ...): a key
+# that is a parameter of interest or of identifiability.parameters once they are removed is refused beside
+# identified: false.
+POINT_ESTIMATE_KEY = re.compile(r"^(best_?fit_|hat_)|_(hat|err|error|uncertainty|sigma)$", re.I)
 Z_P_TOLERANCE = 0.01           # |z - Phi^-1(1 - p)| allowed between a reported z and its p (one-sided)
 SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 # Probability-like results keys: exact names, and prefixes (a key that names a limit, bound or band is not one).
@@ -2965,8 +2995,12 @@ def validate_artifact(doc, vocab: Vocabulary | None = None, protected: bool = Fa
                     validate(ext, "ext_statistical_result_v2_2.json", vocab, rep, "$.extension")
                 if strict or _at_least(doc.get("contract_version"), STAT_HARDENING_FROM):
                     validate(ext, "ext_statistical_result_v2_6.json", vocab, rep, "$.extension")
+                if strict or _at_least(doc.get("contract_version"), IDENTIFIED_FROM):
+                    validate(ext, "ext_statistical_result_v3_31.json", vocab, rep, "$.extension")
                 if not any(f.code in SHAPE_ERRORS for f in rep.errors):
                     _stat_semantics(doc, ext, rep, strict)
+                    if strict or _at_least(doc.get("contract_version"), IDENTIFIED_FROM):
+                        _identifiability_rules(ext, rep)
                     if strict or _at_least(doc.get("contract_version"), ML_SEMANTICS_V2_FROM):
                         _observable_source(doc, ext, rep)
     if any(f.code == "ml.handoff_unknown" for f in rep.findings):  # the ml rule already reports the unknown handoff

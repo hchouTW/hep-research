@@ -3,7 +3,8 @@
 
 The CLI's status decides the artifact's (audit T04): ok -> fit_status converged; incomplete (only toy fits failed)
 -> converged-with-warnings; failed (a fit on the observed or Asimov data failed) -> fit_status failed and the
-'failed' status label; rejected -> no artifact. The CLI's fit_diagnostics block is copied. A toy p-value with no
+'failed' status label; rejected -> no artifact. The CLI's fit_diagnostics block is copied, and its identified verdict
+with identifiability (contracts 3.31.0). A toy p-value with no
 exceedance is written as a typed bound (significance.local_p_bound), never as p = 0. The model file, when given, is
 hashed into likelihood.model_sha256 with likelihood.backend naming the CLI. Coverage is written only as declared
 (--coverage-check, default not-checked): this script never claims coverage it did not see, and refuses a coverage
@@ -192,6 +193,10 @@ def build(cli: dict, a: argparse.Namespace, model_bytes: bytes | None) -> dict:
         ext["coverage"]["coverage"] = a.coverage_value
     if isinstance(cli.get("fit_diagnostics"), dict):
         ext["fit_diagnostics"] = cli["fit_diagnostics"]
+    if isinstance(cli.get("identified"), bool):   # R7a: the identifiability verdict and how it was decided
+        ext["identified"] = cli["identified"]
+        if isinstance(cli.get("identifiability"), dict):
+            ext["identifiability"] = cli["identifiability"]
     tail = cli.get("toy_tail")
     if "q0_observed" in cli and isinstance(tail, dict):
         if tail.get("estimate") is None and "upper_bound" in tail:
