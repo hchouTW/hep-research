@@ -1207,6 +1207,13 @@
    ]
   },
   {
+   "path": "skills/hep-statistics/scripts/expected_bands.py",
+   "depth": 3,
+   "skills": [
+    "hep-statistics"
+   ]
+  },
+  {
    "path": "skills/hep-statistics/scripts/extract_names.py",
    "depth": 3,
    "skills": [
@@ -2020,7 +2027,7 @@
   {
    "skill": "hep-statistics",
    "name": "counting_reference.py",
-   "source": "skills/hep-statistics/references/inference-recipes.md:203",
+   "source": "skills/hep-statistics/references/inference-recipes.md:220",
    "matches": []
   },
   {
@@ -2205,7 +2212,7 @@
   }
  ],
  "counts": {
-  "scripts": 234,
+  "scripts": 235,
   "unresolved": 76,
   "named_without_main": 34
  }

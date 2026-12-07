@@ -1,0 +1,1235 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "expected-bands",
+ "entry": "skills/hep-statistics/scripts/expected_bands.py",
+ "operations": [
+  {
+   "operation_id": "asymptotic-limit-bands",
+   "summary": "median and 1/2-sigma expected CLs limits from the background-only Asimov data set (counting, multibin-limit or shape-limit model), routed to toy-limit-bands at low counts",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--b",
+      "input": "b"
+     },
+     {
+      "flag": "--sigma-b",
+      "input": "sigma_b"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--n",
+      "input": "n"
+     },
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "expected background count, 0 < b <= 200 (known, or the centre of its constraint with --sigma-b)"
+    },
+    {
+     "name": "sigma_b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "absolute background uncertainty >= 0 (0: known background)",
+     "default": 0.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "n",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "observed count of the counting form, integer >= 0 (default round(b))"
+    },
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "multibin-limit or shape-limit JSON (core/stats likelihood_limits.py --help); instead of --b"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys for the route to toy-limit-bands (needed when asymptotic-band-counts fires)"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "bands",
+     "kind": "signal-strength",
+     "unit": "1"
+    },
+    {
+     "name": "clsb_bands",
+     "kind": "signal-strength",
+     "unit": "1"
+    },
+    {
+     "name": "band_definition",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fit on the observed or Asimov data failed, or a limit could not be bracketed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a backend rejected the input; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "asimov-expected-limit-bands",
+    "conditions": [
+     {
+      "id": "asymptotic-band-counts",
+      "check": {
+       "computed": "min_background_count",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "toy-limit-bands",
+      "reason": "the Asimov bands rely on q-tilde ~ half-chi2, which fails at small expected counts (at b = 0.5 the -2 sigma band is about 62% below the toy value 2.996, where the lower toy bands collapse onto the n = 0 limit); below the threshold the bands come from toy-limit-bands (method switched)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a profile fit on the observed or Asimov data failed (fit_diagnostics status failed): the bands are not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the bands come from the Asimov data set (a routed run records the toy ensemble in toy_assumption_ledger)"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "toy-limit-bands",
+   "summary": "toy expected CLs bands: known background (exact CLs per pseudo-experiment, with the exact enumerated band), profiled background (profile-cls) or a shape-limit model (shape-limit --cls-toys)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--b",
+      "input": "b"
+     },
+     {
+      "flag": "--sigma-b",
+      "input": "sigma_b"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--n",
+      "input": "n"
+     },
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "expected background count, 0 < b <= 200 (known, or the centre of its constraint with --sigma-b)"
+    },
+    {
+     "name": "sigma_b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "absolute background uncertainty >= 0 (0: known background)",
+     "default": 0.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "n",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "observed count, integer >= 0 (needed with --sigma-b)"
+    },
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "shape-limit JSON (core/stats likelihood_limits.py --help); instead of --b"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "pseudo-experiments: 100..1e6 for a known background, 10..2000 with --sigma-b, toys per hypothesis and grid point with --input"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "bands",
+     "kind": "signal-strength",
+     "unit": "1"
+    },
+    {
+     "name": "mc_sigma",
+     "kind": "signal-strength",
+     "unit": "1"
+    },
+    {
+     "name": "bands_at_n0_limit",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "exact",
+     "kind": "signal-strength",
+     "unit": "1"
+    },
+    {
+     "name": "band_definition",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fit on the observed data failed, the ensemble-consistency check found toys not generated as declared, or a limit could not be bracketed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a backend rejected the input; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "toy fits failed (toy quantities are bounded, not estimated), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "toy-expected-limit-bands",
+    "conditions": [
+     {
+      "id": "toys-in-lower-band",
+      "check": {
+       "computed": "expected_toys_below_minus_2sigma",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the -2 sigma band is the Phi(-2) = 0.02275 quantile: with fewer than about 10 toys expected below it, the band edge rests on a handful of toys (toys * 0.02275 >= 10 needs toys >= 440)"
+     },
+     {
+      "id": "gaussian-constraint-width",
+      "check": {
+       "computed": "relative_background_uncertainty",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Gaussian background constraint is symmetric and unbounded: a poor model for a large sigma_b / b (use a gamma or log-normal constraint, for example a shape-limit document)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a profile fit on the observed or Asimov data failed (fit_diagnostics status failed): the bands are not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "compare-bands",
+   "summary": "asymptotic against toy and exact expected CLs bands of a known-background counting experiment, with the bands that collapse onto the n = 0 limit",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--b",
+      "input": "b"
+     },
+     {
+      "flag": "--sigma-b",
+      "input": "sigma_b"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "b",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "expected background count, 0 < b <= 200 (known, or the centre of its constraint with --sigma-b)"
+    },
+    {
+     "name": "sigma_b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "must be 0 (known background)",
+     "default": 0.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "background-only pseudo-experiments, 100..1e6"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "comparison",
+     "kind": "signal-strength",
+     "unit": "1"
+    },
+    {
+     "name": "bands_at_n0_limit",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "band_definitions",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a limit could not be bracketed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a backend rejected the input; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "asymptotic-toy-band-comparison",
+    "conditions": [
+     {
+      "id": "asymptotic-band-counts",
+      "check": {
+       "computed": "min_background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "below the threshold the asymptotic bands are outside their domain; the comparison shows by how much"
+     },
+     {
+      "id": "toys-in-lower-band",
+      "check": {
+       "computed": "expected_toys_below_minus_2sigma",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the -2 sigma band is the Phi(-2) = 0.02275 quantile: with fewer than about 10 toys expected below it, the band edge rests on a handful of toys (toys * 0.02275 >= 10 needs toys >= 440)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "background-only pseudo-experiments at the stated known background: no nuisance, no auxiliary measurement, no ensemble kind to choose"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a comparison of two constructions of the same one-sided band, not a reported limit"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "significance-bands",
+   "summary": "expected discovery significance under signal plus background: median Asimov Z and toy (and, with a known background, exact) quantiles of Z",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--s",
+      "input": "s"
+     },
+     {
+      "flag": "--b",
+      "input": "b"
+     },
+     {
+      "flag": "--sigma-b",
+      "input": "sigma_b"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "s",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "expected signal count, 0 < s <= 200"
+    },
+    {
+     "name": "b",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "expected background count, 0 < b <= 200 (known, or the centre of its constraint with --sigma-b)"
+    },
+    {
+     "name": "sigma_b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "absolute background uncertainty >= 0 (0: known background)",
+     "default": 0.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "not used (accepted for a uniform interface)",
+     "default": 0.95
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "pseudo-experiments, 100..1e6"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "bands",
+     "kind": "significance",
+     "unit": "sigma"
+    },
+    {
+     "name": "mc_sigma",
+     "kind": "significance",
+     "unit": "sigma"
+    },
+    {
+     "name": "exact_bands",
+     "kind": "significance",
+     "unit": "sigma"
+    },
+    {
+     "name": "z_asimov",
+     "kind": "significance",
+     "unit": "sigma"
+    },
+    {
+     "name": "band_definition",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "not used (the enumeration did not reach the +2 sigma quantile)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a backend rejected the input; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "toy-expected-significance-bands",
+    "conditions": [
+     {
+      "id": "toys-in-lower-band",
+      "check": {
+       "computed": "expected_toys_below_minus_2sigma",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the -2 sigma band is the Phi(-2) = 0.02275 quantile: with fewer than about 10 toys expected below it, the band edge rests on a handful of toys (toys * 0.02275 >= 10 needs toys >= 440)"
+     },
+     {
+      "id": "gaussian-constraint-width",
+      "check": {
+       "computed": "relative_background_uncertainty",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Gaussian background constraint is symmetric and unbounded: a poor model for a large sigma_b / b (use a gamma or log-normal constraint, for example a shape-limit document)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "expected-result toys are generated at the stated hypothesis (s, b), not at a fit to observed data: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a discovery significance, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "power-curve",
+   "summary": "discovery probability P(Z >= z | s + b) against the signal: exact Poisson tail with a known background, toys with Wilson intervals with --sigma-b",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--s-values",
+      "input": "s_values"
+     },
+     {
+      "flag": "--b",
+      "input": "b"
+     },
+     {
+      "flag": "--sigma-b",
+      "input": "sigma_b"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--z",
+      "input": "z"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "s_values",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "comma-separated signal counts, 1..200 values in [0, 200]"
+    },
+    {
+     "name": "b",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "expected background count, 0 < b <= 200 (known, or the centre of its constraint with --sigma-b)"
+    },
+    {
+     "name": "sigma_b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "absolute background uncertainty >= 0 (0: known background)",
+     "default": 0.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "not used (accepted for a uniform interface)",
+     "default": 0.95
+    },
+    {
+     "name": "z",
+     "kind": "parameter",
+     "unit": "sigma",
+     "required": false,
+     "constraint": "discovery threshold in sigma, 0 < z <= 30",
+     "default": 3.0
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "pseudo-experiments per signal value with --sigma-b, 100..1e6"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "curve",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "n_critical",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "not used"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a backend rejected the input; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "discovery-power-curve",
+    "conditions": [
+     {
+      "id": "gaussian-constraint-width",
+      "check": {
+       "computed": "relative_background_uncertainty",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Gaussian background constraint is symmetric and unbounded: a poor model for a large sigma_b / b (use a gamma or log-normal constraint, for example a shape-limit document)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "expected-result toys are generated at the stated hypothesis (s, b), not at a fit to observed data: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a discovery probability, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "sensitivity",
+   "summary": "sensitivity definitions side by side: median expected CLs limit, Feldman-Cousins average upper limit, discovery potential (exact and Asimov) and the Punzi figure of merit",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--b",
+      "input": "b"
+     },
+     {
+      "flag": "--sigma-b",
+      "input": "sigma_b"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--fc-cl",
+      "input": "fc_cl"
+     },
+     {
+      "flag": "--z",
+      "input": "z"
+     },
+     {
+      "flag": "--power",
+      "input": "power"
+     },
+     {
+      "flag": "--efficiency",
+      "input": "efficiency"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "b",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "expected background count, 0 < b <= 200 (known, or the centre of its constraint with --sigma-b)"
+    },
+    {
+     "name": "sigma_b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "absolute background uncertainty >= 0 (0: known background)",
+     "default": 0.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "fc_cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level of the Feldman-Cousins intervals in (0, 1)",
+     "default": 0.9
+    },
+    {
+     "name": "z",
+     "kind": "parameter",
+     "unit": "sigma",
+     "required": false,
+     "constraint": "discovery significance of the discovery potential, also the Punzi a, 0 < z <= 30",
+     "default": 5.0
+    },
+    {
+     "name": "power",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "discovery probability of the discovery potential in (0, 1)",
+     "default": 0.5
+    },
+    {
+     "name": "efficiency",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "signal efficiency in (0, 1] for the Punzi figure of merit"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "median_expected_cls_limit",
+     "kind": "signal-mean",
+     "unit": "1"
+    },
+    {
+     "name": "fc_average_upper_limit",
+     "kind": "signal-mean",
+     "unit": "1"
+    },
+    {
+     "name": "discovery_potential",
+     "kind": "signal-mean",
+     "unit": "1"
+    },
+    {
+     "name": "punzi_fom",
+     "kind": "figure-of-merit",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a limit or the discovery potential could not be bracketed, or the FC average did not converge"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a backend rejected the input; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "sensitivity-definitions",
+    "conditions": [
+     {
+      "id": "background-known",
+      "check": {
+       "computed": "background_marginalized",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "with --sigma-b the median expected limit and the FC upper ends marginalize the background over a truncated normal prior (Cousins-Highland), a prior-predictive approximation; the discovery potential is computed for a known background only"
+     },
+     {
+      "id": "punzi-background",
+      "check": {
+       "computed": "background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Punzi figure eps / (a/2 + sqrt(b)) comes from a Gaussian approximation of the counting tails; at b below about 1 it is a rough ranking only (compare selections with the exact discovery potential)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: exact Poisson sums (and deterministic prior-quantile nodes with --sigma-b)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a summary of sensitivity definitions, each with its declared construction (CLs, Feldman-Cousins unified): no sidedness decision to bind"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  }
+ ]
+}

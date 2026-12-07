@@ -185,6 +185,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-statistics/scripts/hessian_profiling.py": [M],
     "skills/hep-statistics/scripts/look_elsewhere.py": ["brute", "--input", M, "--seed", "1"],
     "skills/hep-statistics/scripts/sensitivity_and_gof.py": ["gof", "--input", M, "--seed", "1"],
+    "skills/hep-statistics/scripts/expected_bands.py": ["asymptotic-limit-bands", "--input", M],
     "skills/hep-statistics/scripts/multiple_testing.py": ["holm", "--input", M],
     "skills/hep-statistics/scripts/efficiency.py": ["turn-on", "--input", M],
     "skills/hep-theory/scripts/eft_truncation.py": [M],

@@ -1843,6 +1843,303 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/expected_bands.py": {
+   "asymptotic-limit-bands": {
+    "method": "asimov-expected-limit-bands",
+    "conditions": [
+     {
+      "id": "asymptotic-band-counts",
+      "check": {
+       "computed": "min_background_count",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "toy-limit-bands",
+      "reason": "the Asimov bands rely on q-tilde ~ half-chi2, which fails at small expected counts (at b = 0.5 the -2 sigma band is about 62% below the toy value 2.996, where the lower toy bands collapse onto the n = 0 limit); below the threshold the bands come from toy-limit-bands (method switched)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a profile fit on the observed or Asimov data failed (fit_diagnostics status failed): the bands are not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the bands come from the Asimov data set (a routed run records the toy ensemble in toy_assumption_ledger)"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   },
+   "toy-limit-bands": {
+    "method": "toy-expected-limit-bands",
+    "conditions": [
+     {
+      "id": "toys-in-lower-band",
+      "check": {
+       "computed": "expected_toys_below_minus_2sigma",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the -2 sigma band is the Phi(-2) = 0.02275 quantile: with fewer than about 10 toys expected below it, the band edge rests on a handful of toys (toys * 0.02275 >= 10 needs toys >= 440)"
+     },
+     {
+      "id": "gaussian-constraint-width",
+      "check": {
+       "computed": "relative_background_uncertainty",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Gaussian background constraint is symmetric and unbounded: a poor model for a large sigma_b / b (use a gamma or log-normal constraint, for example a shape-limit document)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a profile fit on the observed or Asimov data failed (fit_diagnostics status failed): the bands are not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   },
+   "compare-bands": {
+    "method": "asymptotic-toy-band-comparison",
+    "conditions": [
+     {
+      "id": "asymptotic-band-counts",
+      "check": {
+       "computed": "min_background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "below the threshold the asymptotic bands are outside their domain; the comparison shows by how much"
+     },
+     {
+      "id": "toys-in-lower-band",
+      "check": {
+       "computed": "expected_toys_below_minus_2sigma",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the -2 sigma band is the Phi(-2) = 0.02275 quantile: with fewer than about 10 toys expected below it, the band edge rests on a handful of toys (toys * 0.02275 >= 10 needs toys >= 440)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "background-only pseudo-experiments at the stated known background: no nuisance, no auxiliary measurement, no ensemble kind to choose"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a comparison of two constructions of the same one-sided band, not a reported limit"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   },
+   "significance-bands": {
+    "method": "toy-expected-significance-bands",
+    "conditions": [
+     {
+      "id": "toys-in-lower-band",
+      "check": {
+       "computed": "expected_toys_below_minus_2sigma",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the -2 sigma band is the Phi(-2) = 0.02275 quantile: with fewer than about 10 toys expected below it, the band edge rests on a handful of toys (toys * 0.02275 >= 10 needs toys >= 440)"
+     },
+     {
+      "id": "gaussian-constraint-width",
+      "check": {
+       "computed": "relative_background_uncertainty",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Gaussian background constraint is symmetric and unbounded: a poor model for a large sigma_b / b (use a gamma or log-normal constraint, for example a shape-limit document)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "expected-result toys are generated at the stated hypothesis (s, b), not at a fit to observed data: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a discovery significance, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   },
+   "power-curve": {
+    "method": "discovery-power-curve",
+    "conditions": [
+     {
+      "id": "gaussian-constraint-width",
+      "check": {
+       "computed": "relative_background_uncertainty",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Gaussian background constraint is symmetric and unbounded: a poor model for a large sigma_b / b (use a gamma or log-normal constraint, for example a shape-limit document)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "expected-result toys are generated at the stated hypothesis (s, b), not at a fit to observed data: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a discovery probability, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   },
+   "sensitivity": {
+    "method": "sensitivity-definitions",
+    "conditions": [
+     {
+      "id": "background-known",
+      "check": {
+       "computed": "background_marginalized",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "with --sigma-b the median expected limit and the FC upper ends marginalize the background over a truncated normal prior (Cousins-Highland), a prior-predictive approximation; the discovery potential is computed for a known background only"
+     },
+     {
+      "id": "punzi-background",
+      "check": {
+       "computed": "background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Punzi figure eps / (a/2 + sqrt(b)) comes from a Gaussian approximation of the counting tails; at b below about 1 it is a rough ranking only (compare selections with the exact discovery potential)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal strength whose nuisances are defined under the background-only hypothesis; no extremum over a parameter undefined under the null is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: exact Poisson sums (and deterministic prior-quantile nodes with --sigma-b)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a summary of sensitivity definitions, each with its declared construction (CLs, Feldman-Cousins unified): no sidedness decision to bind"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_expected_bands.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/multiple_testing.py": {
    "bonferroni": {
     "method": "bonferroni",
