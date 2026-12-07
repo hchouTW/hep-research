@@ -18263,3 +18263,25 @@ static-final at `acb946c64` (job 8219569, the commit with the old-recipe classif
 as static-fork at FORK `6c25a9488`.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-2 (2026-12-07, E6): multiple testing (task hep-statistics TST-2)
+
+`skills/hep-statistics/scripts/multiple_testing.py` (Bonferroni, Holm, Sidak, Benjamini-Hochberg, Benjamini-Yekutieli)
+over the shared helper `core/stats/multiplicity.py`, with the applicability declarations of
+`contracts/tool_contracts/multiple_testing.json`. Login node, Python 3.13 (the S3 interpreter), NumPy 2.4.6, SciPy
+1.17.1, Hypothesis 6.155.7; branch `hepstats/tst-2`.
+
+| Check | Result |
+|---|---|
+| BH and BY adjusted p-values against SciPy `false_discovery_control` (100 random families, m = 1 to 200, with ties) | equal within 1e-12; rejections equal `adjusted <= q` |
+| BH false discovery rate in toys (m = 20 one-sided Gaussian tests, 16 nulls, 4 shifted by 2.5, q = 0.10, 20000 toys each; bound q + z_{1-0.05/4} sigma) | independent 0.0804 +- 0.0011 (q m0/m = 0.080 within z_{1-0.05/8} sigma); equicorrelated rho 0.5: 0.0703 +- 0.0012; Toeplitz 0.8^abs(i-j): 0.0683 +- 0.0012; all below the bound (about 0.103) |
+| Negative control: uncorrected p <= q in the independent toys | exceeds the bound |
+| Reported, not asserted: BH with two-sided p-values, equicorrelated rho 0.5 | 0.0689 +- 0.0014 |
+| Routes and rejections (`test_multiple_testing.py`) | an undeclared, arbitrary, two-sided PRDS or Gaussian, or negatively correlated dependence routes BH to BY; Sidak routes to Bonferroni unless independent or Gaussian with Sidak's or Slepian's condition; 15 malformed inputs exit 2; a missing declaration exits 3 |
+| Shared code | the helper's `holm` equals the former `core/simcal/closure.py` loop on 500 random families; `check_definitions.py` per-bin levels and cross-round cap equal the helper's |
+| `tests/skills/hep_statistics/test_multiple_testing.py` | 23 tests OK, about 4 s |
+
+The static check campaigns at FORK and HEAD and the targeted-module campaigns run on Slurm (record
+`docs/dev/hep-statistics-plan/TST-2.md`, Batch runs); their results are appended in a later section.
+
+Passing checks show software consistency, not physical validity.

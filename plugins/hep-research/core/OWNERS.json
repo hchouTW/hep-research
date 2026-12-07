@@ -35,7 +35,8 @@
     "distributions",
     "batch_means",
     "decisions",
-    "applicability"
+    "applicability",
+    "multiplicity"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },

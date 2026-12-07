@@ -29,6 +29,8 @@ from functools import cache
 import numpy as np
 from scipy import stats
 
+from core.stats import multiplicity
+
 from . import fit as F
 
 ALPHA_G8 = 0.05
@@ -85,17 +87,8 @@ def n_c(d: int, level: str) -> dict:
 
 
 def holm(pvals: dict, alpha: float = ALPHA_G8) -> dict:
-    """Holm step-down: {test: significant}."""
-    items = sorted(pvals.items(), key=lambda kv: kv[1])
-    m = len(items)
-    out, stop = {}, False
-    for i, (k, p) in enumerate(items):
-        if not stop and p <= alpha / (m - i):
-            out[k] = True
-        else:
-            stop = True
-            out[k] = False
-    return out
+    """Holm step-down: {test: significant} (the shared implementation in core/stats/multiplicity.py, TST-2)."""
+    return multiplicity.holm(pvals, alpha)
 
 
 def decide(level: str, names: list, interior: dict, boundary: dict, sigma_design: np.ndarray) -> dict:

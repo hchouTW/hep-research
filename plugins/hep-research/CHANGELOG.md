@@ -5,6 +5,22 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics TST-2 (multiple testing): new `skills/hep-statistics/scripts/multiple_testing.py`
+  (subcommands `bonferroni`, `holm`, `sidak`, `bh`, `by`; adjusted p-values, and rejections with `--level`; the error
+  rate controlled, FWER or FDR, is in the output) with its tool contract `contracts/tool_contracts/multiple_testing.json`
+  (1.2.0, applicability declared: `p-values-in-unit-interval` reject; `bh-dependence` routes Benjamini-Hochberg to
+  Benjamini-Yekutieli unless the input declares independent tests, PRDS of one-sided tests, or one-sided Gaussian
+  statistics with non-negative correlations; `sidak-dependence` routes Sidak to Bonferroni unless the tests are
+  independent or Gaussian as Sidak's and Slepian's inequalities need), new shared helper `core/stats/multiplicity.py`
+  (one implementation of the five procedures, the Bonferroni, Sidak and intersection-union levels and the familywise
+  rate) and new reference `skills/hep-statistics/references/multiple-testing.md` (which question FWER, FDR and the
+  look-elsewhere correction each answer). `core/simcal/closure.py` `holm()` and hep-computing's `check_definitions.py`
+  (`per_bin_alpha`, the cap option of `rounds_check`) now call the shared helper: same decisions; the Sidak level and
+  the independent-rounds rate are computed without cancellation (differences at the last floating-point digit). New
+  test module `tests/skills/hep_statistics/test_multiple_testing.py` (oracle against SciPy, BH false-discovery-rate
+  toys, routes, ledger propagation, properties). `docs/capability-matrix.md` lists the five declared operations; the
+  R6b check of that table now requires the R4 first ten among its rows instead of exactly them.
+
 - hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
   gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
   unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary

@@ -112,7 +112,7 @@ Other checks:
   explicit argument for why none is needed (e.g. a single pre-registered
   channel). A HEP discovery claim uses a familywise global p-value (look-elsewhere [Gross & Vitells 2010]:
   toys or upcrossings); a false-discovery rate controls a different error and does not
-  replace it.
+  replace it ([multiple testing](multiple-testing.md)).
 
 ## Bayesian inference
 

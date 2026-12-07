@@ -1,0 +1,147 @@
+# TST-2 Multiple testing
+
+- Spec: Part B §6.3 TST-2 (phase 2, order 2.2; depends on R6b)
+- Branch / FORK: hepstats/tst-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
+- Status: waiting for user (A4: one line in `core-stats-guide.md`), with the FORK and HEAD check campaigns prepared
+
+## Current state check
+- Search commands: `rg -n -il 'bonferroni|sidak|holm|benjamini|hochberg|yekutieli|false.discovery|\bFDR\b|FWER|family.wise'`
+  over the plugin (docs/dev excluded); `rg -n -i 'def holm|def .*sidak|def .*bonferroni|intersection.union|cross.round'`;
+  `rg -n -i 'multiple.testing|multiple_testing'`.
+- Existing implementations found:
+  - `core/simcal/closure.py:87` `holm()` (step-down, dict in, dict out keyed in ascending p), used by the G8 decision.
+  - `skills/hep-computing/scripts/check_definitions.py:153` `per_bin_alpha` (intersection-union keeps alpha;
+    Bonferroni alpha/n; Sidak 1-(1-alpha)^(1/n)) and `rounds_check` cap option (1-(1-alpha)^R for fresh samples,
+    min(1, R alpha) otherwise).
+  - Bonferroni/Sidak written inline with their own semantics (z quantiles, bands, verdict rules), not a correction of
+    a p-value family: `core/simcal/validate.py:242` `bonferroni_levels`, `core/simcal/emulator.py:457` `bonferroni_z`,
+    `core/stats/toy_ensemble.py` coverage gate, `split_consistency.py:161` `p_sidak`, `sweighted_fit.py:141`,
+    `discrete_profile.py`, `propagation_fit.py:3500`, hep-detector `transition_radiation.py`, `calorimeter_resolution.py`,
+    hep-ml `domain_shift_report.py:15`.
+  - FDR: only text (`statistical-inference-for-physics.md:110`, hep-authoring `scientific-style.md:121`); no tool.
+  - `core-stats-guide.md:39` question table: "N hypotheses, no scan data | Bonferroni or Sidak bound (conservative),
+    worked by hand and labeled".
+- Differences from the spec's "Current state": none in substance. The inline Bonferroni/Sidak uses listed above are
+  not p-value-family corrections (quantiles of tolerance bands, two-slicing tests); they stay as they are (changing
+  them would change verdicts of other tools, A4 #8, with no gain). Only `holm()` and the `check_definitions.py`
+  formulas are the shared implementations the spec names.
+
+## Scope
+As specified. Deliverables: `multiple_testing.py` (Bonferroni, Holm, Sidak, BH, BY) and
+`references/multiple-testing.md`. Shared code moves into a new `core/stats` helper used by the script, by
+`core/simcal/closure.py` and by `check_definitions.py` (hep-computing; pre-approved coordination Q2). No contract,
+schema, vocabulary or version change (a new tool-contract instance only; 1.2.0 schema of R6b).
+Not done here (needs the user, A4 below): the Skill scripts line in `core-stats-guide.md` that
+`test_core_stats_guide.DependencyMarkers.test_markers_match_imports` requires for every skill script.
+
+## Design
+Files:
+- `core/stats/multiplicity.py` (new helper, standard library, no CLI): `adjust(p, method)`, `reject(p, method, level)`,
+  `holm(dict, alpha)` (the former closure semantics: the same comparisons `p <= alpha/(m-i)`, the same key order),
+  `bonferroni_level`, `sidak_level` (`-expm1(log1p(-alpha)/m)`), `intersection_union_level`, `familywise_rate`
+  (independent `-expm1(n log1p(-alpha))`, else `min(1, n alpha)`), `by_constant`, `METHODS`, `ERROR_RATE`. The BH
+  threshold is written `q / (m / (rank+1))` so that rank 0 and rank m-1 give exactly Holm's `q/m` and `q`
+  (the nesting Holm ⊆ BH then also holds in floating point).
+- `core/simcal/closure.py`: `holm()` delegates (same decisions and order; tested against the former code verbatim).
+- `skills/hep-computing/scripts/check_definitions.py`: `per_bin_alpha` and the cap option of `rounds_check` call the
+  helper (same rules; the Sidak level and the independent rate now avoid cancellation, last-digit differences only;
+  the existing tests use assertAlmostEqual and pass).
+- `skills/hep-statistics/scripts/multiple_testing.py` (new, standard library): subcommands = methods = tool-contract
+  operations; `--input` JSON `{pvalues (list or {name: p}), dependence (independent | prds | gaussian | arbitrary,
+  default arbitrary), sidedness, correlation (gaussian only; unit diagonal, symmetric, positive semidefinite by a
+  stdlib Cholesky that admits zero pivots; never repaired)}`; `--level` optional (without it adjusted p-values only;
+  no default level invented); `--applicability`. Exit 0 / 2 / 3.
+- `contracts/tool_contracts/multiple_testing.json` (1.2.0, five operations) and the regenerated
+  `core/stats/applicability_table.json`.
+- `skills/hep-statistics/references/multiple-testing.md` (new; FWER vs FDR vs LEE, choice, dependence rules, the
+  intersection-union/cross-round link to hep-computing, links `time-series-inference.md#trials-across-periods-and-energy-bins`),
+  reachable through the registered hub `core-stats-commands.md` (new section 13 "Multiple testing", which also
+  documents the helper) and from `statistical-inference-for-physics.md`. No SKILL.md change.
+- Registries: `HELPERS` (+multiplicity), `NO_CLI` (+multiplicity.py), `MISSING_FILE_ARGS` (+multiple_testing.py),
+  `core/OWNERS.json` `modules.stats.files` (+multiplicity), `LATER_CONTRACTS` of
+  `test_reconstruction_old_recipes.py` (+multiple_testing.json, as a new line), `docs/capability-matrix.md`
+  (capability row; five rows in "Applicability declarations"), README counts and script line, CHANGELOG,
+  `tools/skill_scripts.json`, reference inventory.
+- `tests/contracts/test_applicability_contracts.py` T14: the matrix rows must now include the R4 first ten (was:
+  equal them), still two-way with the declared operations; `FIRST_TEN ⊆ resolved` (was equal). Every later package
+  that declares an operation needs this; see Open issues.
+
+Applicability conditions (tool contract; ledger items with these names):
+- every operation: `p-values-in-unit-interval` (computed `p_values_in_unit_interval`, op true, `reject`, exit 2).
+- `bh`: `bh-dependence` (computed `dependence_supports_bh`, op true, `route` to `by`, `assumption_overridable`):
+  holds for `independent`; `prds` with `one-sided`; `gaussian` with `one-sided` and every correlation >= 0 (BY 2001
+  case 3.1). Fails for two-sided PRDS/Gaussian (PRDS cannot be assumed directly), negative correlation, `arbitrary`
+  or no declaration. Evidence: dependence, sidedness, min_correlation, basis ("declared ... not checked" or "checked
+  from the declared correlation matrix").
+- `sidak`: `sidak-dependence` (route to `bonferroni`, overridable): `independent`; `gaussian` two-sided (Sidak 1967,
+  any correlation) or one-sided with correlations >= 0 (Slepian 1962). `prds` alone does not suffice.
+- shared: davies, ensemble-consistency, flip-flopping all `applies: false` with reasons (corrections of given
+  p-values; no toys; no interval).
+A route keeps status ok (the routed method's status), ledger `result: fail, action: method-switched,
+method_switched_to`; `holds: true` override keeps the requested method, `result: fail, action: none` (gate holds it).
+
+Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
+- Oracle: closed forms (Bonferroni, Holm, Sidak, c(5) = 137/60, step-up example); BH and BY adjusted p-values equal
+  SciPy 1.17 `false_discovery_control` to 1e-12 over 100 random families (m = 1..200, ties), rejections equal
+  `adjusted <= q`; tiny p-values keep precision; familywise rate and levels.
+- Coverage (toys; parameters fixed here before the first run, module docstring): m = 20 one-sided Gaussian tests,
+  m0 = 16 nulls, 4 alternatives shifted by 2.5, q = 0.10, N = 20000 toys per configuration, seeds 20261207 + k.
+  Asserted: FDR_hat <= q + z_{1-0.05/4} sigma (z = 2.2414; m_a = 4 pre-registered comparisons) for independent,
+  equicorrelated rho = 0.5, Toeplitz 0.8^|i-j|; independence oracle |FDR_hat - q m0/m| <= z_{1-0.05/8} sigma
+  (2.4977). §7.1 count with C = q, delta = min(0.03, 0.3 q) = 0.03: N >= 502, binomial error <= 0.01: N >= 900;
+  20000 used. Negative control: uncorrected p <= q exceeds the bound. Reported, not asserted: two-sided p-values of
+  equicorrelated rho = 0.5. Tier: fast (login node, the whole module about 4 s), so no Slurm study.
+- Negative benchmarks: 15 malformed inputs (exit 2) for two methods, bad `--level`, p > 1 through the declared reject,
+  each route of bh (5 inputs) and sidak (3), the non-routes (3 + 2), missing declaration exit 3.
+- Ledger: route item reaches `result_artifact.py` output unchanged, artifact validates, gate `ledger_summary` lists
+  `bh-dependence`; `holds` override recorded and held; p-range override refused (not overridable); contract equals
+  table and passes `tool_contract.check`.
+- Shared code: `mt.holm` equals the former closure loop (500 random families, ties); closure calls it;
+  `check_definitions` levels equal the helper's.
+- Properties (Hypothesis): permutation equivariance of adjusted p and rejections; adjusted in [p, 1]; nesting
+  Bonferroni ⊆ Holm ⊆ BH, BY ⊆ BH, Bonferroni ⊆ Sidak; rejected p never above a kept one.
+
+## Verification
+- Baseline: campaigns `TST-2-static-fork` (static checks at FORK) and `TST-2-units-fork` (targeted modules at FORK,
+  list `$HUB/.hepstats/TST-2/units-fork.txt`); results pending (Batch runs).
+- Tests (login node, S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1, Hypothesis 6.155.7):
+  `tests.skills.hep_statistics.test_multiple_testing` 23 tests OK, about 4 s. Measured FDR: independent 0.0804 ±
+  0.0011 (oracle 0.080; bound 0.1024), equicorrelated 0.5 0.0703 ± 0.0012 (bound 0.1027), Toeplitz 0.8 0.0683 ±
+  0.0012 (bound 0.1028); reported two-sided equicorrelated 0.5: 0.0689 ± 0.0014. `test_check_definitions`,
+  `test_simcal_closure`, `test_applicability_contracts`, `test_applicability_tools`,
+  `test_reconstruction_old_recipes`: OK after the registry edits. `contracts/tool_contract.py` on the new contract
+  with the help check: pass. check_layering, check_wiring `--since FORK`, skill_scripts, insert_interpreter_guard
+  `--check`, build_applicability_table: pass.
+- Full checks: `TST-2-static-head` and `TST-2-units-head` at the HEAD commit; pending. Expected one failure until the
+  A4 question is answered: `test_core_stats_guide` `test_markers_match_imports` (multiple_testing.py not listed).
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+- `tests.skills.hep_statistics.test_multiple_testing`: about 4 s (login node). Needs neither pyhf nor ROOT (NumPy for
+  the toys, SciPy for one oracle, Hypothesis for the property tests; each skips cleanly without).
+
+## Deferred metamorphic tests
+- For T1: input-order permutation (done here as a property test); appending a test with p = 1 never adds a BH or Holm
+  rejection; scaling every p-value by c < 1 never removes a rejection (monotonicity in p).
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+
+## Open issues
+- A4 (load budget, A2.1; orchestrator instruction "ask before adding to SKILL.md or core-stats-guide.md"): every skill
+  script must be named in the guide's Skill scripts section (`test_markers_match_imports`). Proposed append (one new
+  line, placed before `- Inference scripts elsewhere`), 82 bytes with the newline:
+  `- \`multiple_testing.py\`: FWER and FDR corrections ([guide](multiple-testing.md)).`
+  Options: (a) append it as is (headroom 98 B: 21,402 of 21,500 → 21,484); (b) the orchestrator makes room first in `$IT`
+  (block 3/4), then this package appends; (c) also re-point the question-table row "N hypotheses, no scan data"
+  (`core-stats-guide.md:39`, "worked by hand") to `multiple_testing.py`: an edit of an existing line, more bytes,
+  only after the siblings are integrated. Recommendation: (a) now, (c) later by the orchestrator. Without (a) the
+  HEAD static check fails `test_core_stats_guide`.
+- Coordination with siblings: T14 of `test_applicability_contracts.py` (two lines), the capability-matrix sentence on
+  the applicability table, the last line of `core/OWNERS.json` `modules.stats.files` and of `HELPERS`/`NO_CLI` are
+  lines every phase-2 package that adds a declared tool or helper also touches (INF-2, UNC-1, SEL-1); expect
+  identical or adjacent edits at block 3.
