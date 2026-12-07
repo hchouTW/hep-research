@@ -18316,3 +18316,23 @@ checks: static-fork (job 8222456_0) and static-head (job 8222462_0) both 30 pass
 later section.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1-UNITS (2026-12-07, Slurm E6): targeted test modules at FORK and HEAD (task hep-statistics UNC-1)
+
+Follows HEPSTATS-UNC1-CAMPAIGNS. The 58 targeted modules at FORK 9f95ea549 (campaign `units-fork`, Slurm jobs
+8222457 and 8222805, 0.52 core-hours) and the same 58 plus the 3 new modules at f67181ce1 (`units-head`, jobs 8222504
+and 8222819, 0.56 core-hours), partition `edr1-al9_short_serial`, one module per `unittest` process, 4 per chunk; both
+campaigns merged complete.
+
+| Campaign | Modules | OK | Failed | Timed out | Tests run |
+|---|---|---|---|---|---|
+| units-fork | 58 | 57 | 1 | 0 | 1327 |
+| units-head | 61 | 60 | 1 | 0 | 1364 |
+
+Every module common to both campaigns has the same test count and outcome. The one failure,
+`tests.skills.hep_measurement.test_cli_contract` (12 subtest failures of `test_status_lists_match_the_core_vocabulary`),
+is pre-existing at FORK, with the identical failing-subtest list in both campaigns, and lies outside this package (fixed
+on another branch of the task). The 3 new modules: `test_sample_covariance` 14 OK, `test_sample_covariance_fit` 17 OK,
+`test_sample_covariance_acceptance` skipped in this tier by design (its slow-tier run is HEPSTATS-UNC1-CAMPAIGNS).
+
+Passing checks show software consistency, not physical validity.

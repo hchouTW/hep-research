@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-1 (A5.2 row 2.2, depends on R6b, P1); rules: §4 R2 (R1 agreement and approximation rules),
   §3.5–§3.8 (applicability, ledger), §7.1–§7.3
 - Branch / FORK: hepstats/unc-1 / 9f95ea54925ce21803ba8892405864fdac22b8fd (hepstats/integration after R6b)
-- Status: waiting for jobs (UNC-1-units-fork-6, UNC-1-units-head-7: the full targeted-module campaigns)
+- Status: done-ready-for-review (steps 1-7 complete; step 8 by the orchestrator)
 
 ## Current state check
 - Search commands: `rg -n -i 'hartlap|sellentin|dodelson|percival|ledoit|shrinkage|covariance.from.samples|bootstrap_report_factor'`
@@ -105,6 +105,10 @@ Files:
   (bound tau + z sigma about 0.15): pass by the approximation rule; the negative control (-0.378) is rejected; A8 KS
   p = 0.088 >= 0.00625, its control p = 0: pass. All power requirements held with the measured sigma. The run is the
   pre-registered one (no rerun, nothing changed after seeing it).
+- Targeted modules (VALIDATION HEPSTATS-UNC1-UNITS): units-fork 57/58 OK (1327 tests), units-head 60/61 OK (1364
+  tests); every common module has the same test count and outcome; the only failure,
+  `tests.skills.hep_measurement.test_cli_contract` (12 subtests), is pre-existing at FORK with identical failing
+  subtests. No new failure. The record's step-7 comparison is complete.
 - Static: static-head equals static-fork check by check (32 checks: 30 pass, 2 skip, 0 fail).
 - Full checks: at f67181ce1, UNC-1-static-head-3 (static checks), UNC-1-units-head-4 (pilot of 61 modules: the
   58 FORK modules plus the 3 new ones, list `$HUB/.hepstats/UNC-1/modules-head.txt`, chunk 4) and
@@ -136,8 +140,8 @@ Files:
 | UNC-1-static-head-3 | full | f67181ce1 | static-head | orchestrator | 8222462_0 | COMPLETED | 0.92 | c0000 | 30 pass, 0 fail, 2 skip; no check differs from static-fork |
 | UNC-1-units-head-4 | pilot | f67181ce1 | units-head | orchestrator | 8222504_0 | COMPLETED | | c0000 (not merged) | 4/4 modules OK (incl. the 2 new fast modules; acceptance module skipped by design without --slow), 155 s, 179 MB RSS |
 | UNC-1-acceptance-slow-5 | pilot | f67181ce1 | acceptance-slow | orchestrator | 8222506_0 | COMPLETED | 0.005 | c0000 | 6/6 tests ran (log: 7.4 s, none skipped); A1-A8 pass, both negative controls rejected |
-| UNC-1-units-fork-6 | full | 9f95ea549 | units-fork | | | | | | |
-| UNC-1-units-head-7 | full | f67181ce1 | units-head | | | | | | |
+| UNC-1-units-fork-6 | full | 9f95ea549 | units-fork | orchestrator | 8222805 | COMPLETED (14/14) | 0.52 (campaign) | c0000-c0014 (merged) | with the pilot: 57/58 modules OK, 1327 tests; test_cli_contract (hep-measurement) fails, pre-existing |
+| UNC-1-units-head-7 | full | f67181ce1 | units-head | orchestrator | 8222819 | COMPLETED (15/15) | 0.56 (campaign) | c0000-c0015 (merged) | with the pilot: 60/61 modules OK, 1364 tests; same single pre-existing failure, identical subtests |
 
 ## Open issues
 - Merge notes for the orchestrator: `core/OWNERS.json` (comma added to the last `stats.files` entry),
