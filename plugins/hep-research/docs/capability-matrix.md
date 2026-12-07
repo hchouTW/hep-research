@@ -15,7 +15,7 @@ rows, tested-in-declared-environment and above also need the operation's applica
 Each row carries its own environment and date; the title carries no plugin version, so a release does not make it stale (hep-measurement rows checked as of the audit branch of 2026-10-13 (VALIDATION.md, HEP-ANALYSIS-AUDIT), contracts 2.6.0).
 
 Environment E1 (all "tested" rows): Claude Code cloud container, Linux 6.18 x86_64, Python 3.11.15, NumPy 2.4.6,
-SciPy 1.17.1, Matplotlib 3.11.2, SymPy 1.14.0, Claude Code CLI 2.1.287, 2026-10-02. Evidence: [VALIDATION.md](../VALIDATION.md).
+SciPy 1.17.1, Matplotlib 3.11.2, SymPy 1.14.0, Claude Code CLI 2.1.287, 2026-10-02. Evidence: [VALIDATION-vol1.md](validation/VALIDATION-vol1.md).
 
 Environment E2 (rows marked "E2" below): macOS 26.5 arm64 (Apple M3), Python 3.13.2, NumPy 2.5.3, SciPy 1.18.1,
 Matplotlib 3.11.2, SymPy 1.14.0, Claude Code CLI 2.1.288, 2026-10-04 at `dd9b940`. E2 results do not replace E1
