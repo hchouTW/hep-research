@@ -17604,6 +17604,39 @@ Correction (2026-12-05, after the release): the window of 0.75.0 is 0.49.1..0.75
 0.49.0 is dropped; this section and the CHANGELOG first said 0.50.0..0.75.0. The `.gitattributes` block, the tag's
 archive (30 manifests, 0.49.1 to 0.75.0) and the release manifest were right; only the prose was wrong.
 
+## CRFLUX-C90-PERBIN-UNDETERMINED (2026-12-06, E6): the per-bin C90 fit keeps an undetermined bin on every BLAS kernel
+
+**Finding** (the 0.77.0 known limit, 0.77.0 release check): in `test_an_undetermined_bin_is_kept_with_its_weight` one
+low bin of the noise-free R4 truth table is made flat (no transition), so its C_i = 0 and its t_half_i and Delta t_i
+are not identified: their Jacobian columns are proportional to C_i. Reproduced at main `f687d642` with
+`OPENBLAS_CORETYPE` (NumPy 2.4.6, SciPy 1.17.1, scipy-openblas 0.3.31, DYNAMIC_ARCH): under Haswell and Zen the bin's
+fit ends at C_i = 0.0 exactly, the 4 x 4 Hessian is singular (Cholesky fails, EDM inf) and the fit stops with
+`stage-1-not-converged`; under SkylakeX (C_i = 1.1e-16) and, on this host, Sandybridge (C_i = -9.0e-17, Delta t_i
+2265 d) the Hessian is positive definite by roundoff only (sigma(t_half_i) 1.2e17 and 1.3e18 d) and the fit converges
+with weights 2.4e-33 and 1.1e-35. Which outcome occurs is a rounding accident, not a property of the data. Correction to the 0.77.0 release check: its
+row "the cause" lists Sandybridge with Haswell and Zen; under Sandybridge only the golden values differ, and the
+undetermined-bin fit converged by roundoff, as above.
+
+**Change** (`modulation_series_fit.py`, per-bin form only): after each low bin's fit, the bin is undetermined when no
+(t_half_i, Delta t_i) anywhere changes its -ln L by more than `EDM_TOL_BASE` (1e-5): moving them changes each
+whitened residual r_t by at most b_t = |R0_i C_i| / sigma_t, so the bound is 0.5 sum (2 |r_t| b_t + b_t^2). Such a
+bin's t_half_i and Delta t_i are held at their starts with infinite variance; (R0_i, C_i) are the linear least squares
+at that shape, and the EDM, positive-definiteness and bound rules apply to them alone. The bin enters the Delta t
+constant fit and Eq. (18) with weight exactly 0 and no degree of freedom (`constant_fit.ndf`, `stage2.ndf`), its pull
+covariance carries an infinite t_half variance, and it is marked (`stage1.bins_undetermined`, the bin's `transition`).
+Fewer than three determined bins stop the fit with `stage-1-undetermined`. A bin with a transition fails the bound by
+orders of magnitude and takes the former path unchanged; the joint form and `_c90_stages_2_3` for it are unchanged
+(products with non-finite covariances are restricted only when such entries exist).
+
+| Check | Result |
+|---|---|
+| the undetermined-bin fit, Haswell / Zen / SkylakeX / Sandybridge | converged on all four; 14 bins kept, 1 undetermined; weight 0.0; Delta t 830.000 d; constant-fit ndf 12, stage-2 ndf 11; tau 580.000 d, rho -0.330; bin R0 and sigma(R0) = 1.0179e-3, sigma(C) = 1.9286e-2 the same on all four to 1e-15 relative |
+| per-bin fit of the S42 record (released 828 d, CHANGELOG 0.77.0 crflux r4) | output JSON byte-identical before and after the change |
+| `test_modulation_series_fit_t2` (strict undetermined-bin assertion restored), `test_modulation_series_fit`, `test_cli_robustness`, each kernel (login host, AVX-512 CPU, `OPENBLAS_CORETYPE` forced) | Haswell, Zen, SkylakeX, Sandybridge: 64 tests OK, 0 skipped, on each; `test_joint_form_is_unchanged` and `test_per_bin_recovers_the_noise_free_truth` pass on each |
+| ruff on the changed files | no new finding (5 findings before and after, all in untouched code) |
+
+Passing checks show software consistency, not physical validity.
+
 ## 0.77.0 release check (2026-12-06, CI)
 
 Release commit `94f6c0d0` on `release/0.77.0`, based on main `53d72b74` (PR #463 merged); main `a46235a5` (PR #464)

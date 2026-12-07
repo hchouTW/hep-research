@@ -2235,6 +2235,25 @@ def _edm(g, H):
         return float("inf")
 
 
+def _sandwich(M, cov):
+    """M cov M^T. A per-bin stage 1 with an undetermined bin has infinite variances in cov where M is zero (the bin's
+    zero weight); only the columns M uses enter then. A finite cov (every joint-form fit) takes the plain product."""
+    if np.all(np.isfinite(cov)):
+        return M @ cov @ M.T
+    nz = np.flatnonzero(np.any(M != 0, axis=0))
+    return M[:, nz] @ cov[np.ix_(nz, nz)] @ M[:, nz].T
+
+
+def _c90_transition_undetermined(r, r0, c, si) -> bool:
+    """True when no (t_half, Delta t) anywhere changes -ln L of the bin by more than EDM_TOL_BASE: moving them changes
+    the model by R0 C (l' - l) with |l' - l| <= 1, so each whitened residual r_t by at most b_t = |R0 C| / sigma_t and
+    |Delta chi2| <= sum (2 |r_t| b_t + b_t^2). Then the bin has no transition the data can see (C = 0 to the
+    convergence tolerance) and its t_half and Delta t are not identified: the Hessian is singular in them, exactly
+    (C = 0) or to roundoff (|C| ~ 1e-16), and whether its EDM can be evaluated depends on the BLAS kernels."""
+    b = abs(r0 * c) / si
+    return bool(0.5 * float(np.sum(2.0 * np.abs(r) * b + b * b)) <= _tools()[0].EDM_TOL_BASE)
+
+
 def c90_fit(table: RatioData, y=None, start: dict | None = None, stage1: str = "joint") -> dict:
     """C90's procedure on one ratio table (values y, default the record's):
     stage 1, the bins below the split jointly: R0_i, C_i, t_half_i per bin and one common Delta t;
@@ -2333,7 +2352,9 @@ def _c90_fit_per_bin(table: RatioData, y=None, start: dict | None = None) -> dic
     the joint form, Eq. (18) by GLS on the per-bin t_half_i (a diagonal covariance: one block per bin) and the
     Delta t error propagated through the constant fit's weights. Converged when every bin's fit succeeded, has
     EDM <= EDM_TOL_BASE, a positive-definite Hessian and no parameter on a bound, and stages 2 and 3 converge; no
-    bin is dropped."""
+    bin is dropped. A bin without a visible transition (_c90_transition_undetermined) is undetermined: its t_half_i
+    and Delta t_i are held at the starts with infinite variance (weight 0 in the constant fit and Eq. (18)), and the
+    rules apply to its (R0_i, C_i) only; fewer than three determined bins stop the fit (stage-1-undetermined)."""
     from scipy.optimize import least_squares
     pf_tool = _tools()[0]
     y = table.y if y is None else y
@@ -2362,76 +2383,102 @@ def _c90_fit_per_bin(table: RatioData, y=None, start: dict | None = None) -> dic
 
         f = least_squares(res, [r0_start[i], c0, th0, dt0], jac=jac, bounds=(lb, ub), method="trf", x_scale="jac",
                           xtol=1e-14, ftol=1e-14, gtol=1e-12, max_nfev=2000)
-        J = jac(f.x)
-        H = J.T @ J
-        edm = _edm(J.T @ res(f.x), H)
+        x = f.x
+        undet = _c90_transition_undetermined(res(x), x[0], x[1], si)
+        if undet:
+            # no transition: t_half_i, Delta t_i held at their starts (any value fits as well); R0_i, C_i the linear
+            # least squares at that shape (R = R0 + (R0 C) l), whose convergence rule is checked on (R0_i, C_i) only
+            ell = logistic_fraction(t, th0, dt0)
+            coef = np.linalg.lstsq(np.column_stack([np.ones_like(t), ell]) / si[:, None], yi / si, rcond=None)[0]
+            x = np.array([coef[0], coef[1] / coef[0], th0, dt0])
+            undet = _c90_transition_undetermined(res(x), x[0], x[1], si)
+        J = jac(x)
+        free = slice(0, 2) if undet else slice(0, 4)
+        H = J[:, free].T @ J[:, free]
+        edm = _edm(J[:, free].T @ res(x), H)
         try:
             np.linalg.cholesky(H)
-            ci = np.linalg.inv(H)
+            ci = np.full((4, 4), np.nan)
+            ci[free, free] = np.linalg.inv(H)
+            if undet:            # not identified: infinite variance, so zero weight in the constant fit and Eq. (18)
+                ci[:2, 2:] = ci[2:, :2] = 0.0
+                ci[2:, 2:] = np.diag([np.inf, np.inf])
             pd = True
         except np.linalg.LinAlgError:
             ci, pd = np.full((4, 4), np.nan), False
-        at_b = bool(np.any(np.isclose(f.x, lb) | np.isclose(f.x, ub)))
+        at_b = bool(np.any(np.isclose(x[free], lb[free]) | np.isclose(x[free], ub[free])))
         conv_i = bool(f.success) and pd and edm <= pf_tool.EDM_TOL_BASE and not at_b
         ok = ok and conv_i
         pd_all = pd_all and pd
         cov1[4 * k:4 * k + 4, 4 * k:4 * k + 4] = ci
-        chi2_low[k] = float(res(f.x) @ res(f.x))
+        chi2_low[k] = float(res(x) @ res(x))
         sig = np.sqrt(np.diag(ci)) if pd else None
         per_bin.append({"success": bool(f.success), "edm": edm, "positive_definite": pd, "at_bound": at_b,
-                        "converged": conv_i})
+                        "converged": conv_i, "undetermined": undet})
         bins.append({"bin": int(i), "e_lo_gev": float(table.edges_lo[i]), "e_hi_gev": float(table.edges_hi[i]),
-                     "stage": 1, "stage1_form": "per-bin", "r0": float(f.x[0]), "c": float(f.x[1]),
-                     "t_half_days": float(f.x[2]), "transition_days": float(f.x[3]),
+                     "stage": 1, "stage1_form": "per-bin", "r0": float(x[0]), "c": float(x[1]),
+                     "t_half_days": float(x[2]), "transition_days": float(x[3]),
                      "sigma": None if sig is None else {"r0": float(sig[0]), "c": float(sig[1]),
                                                         "t_half_days": float(sig[2]),
                                                         "transition_days": float(sig[3])},
-                     "chi2": chi2_low[k], "ndf_bin": int(t.size - 4), "edm": edm, "converged": conv_i})
+                     "chi2": chi2_low[k], "ndf_bin": int(t.size - (2 if undet else 4)), "edm": edm,
+                     "converged": conv_i})
+        if undet:
+            bins[-1]["transition"] = ("undetermined: C_i = 0 to the convergence tolerance, so t_half_i and Delta t_i "
+                                      "are held at their starts with no error and enter with zero weight")
     out = {"stage1": {"form": "per-bin", "success": all(b["success"] for b in per_bin),
                       "edm": max(b["edm"] for b in per_bin), "positive_definite": pd_all,
                       "at_bound": any(b["at_bound"] for b in per_bin), "chi2": float(chi2_low.sum()),
-                      "ndf": int(nl * (t.size - 4)), "bins_converged": int(sum(b["converged"] for b in per_bin)),
-                      "bins": nl}}
+                      "ndf": int(sum(t.size - (2 if b["undetermined"] else 4) for b in per_bin)),
+                      "bins_converged": int(sum(b["converged"] for b in per_bin)), "bins": nl,
+                      "bins_undetermined": int(sum(b["undetermined"] for b in per_bin))}}
     out["bins"] = bins
     if not (ok and pd_all):
         out.update(converged=False, reason="stage-1-not-converged", chi2_total=float(chi2_low.sum()))
         out["stage1"].update(transition_days=None, transition_days_sigma=None)
         return out
+    use = np.array([not b["undetermined"] for b in per_bin])
+    if use.sum() < 3:     # Eq. (18) has two parameters: it needs at least three bins with a transition (ndf >= 1)
+        out.update(converged=False, reason="stage-1-undetermined", chi2_total=float(chi2_low.sum()))
+        out["stage1"].update(transition_days=None, transition_days_sigma=None)
+        return out
     dti = np.array([b["transition_days"] for b in bins])
     vi = np.array([cov1[4 * k + 3, 4 * k + 3] for k in range(nl)])
-    w = (1.0 / vi) / np.sum(1.0 / vi)
+    w = (1.0 / vi) / np.sum(1.0 / vi)            # an undetermined bin: vi = inf, its weight exactly 0
     dt_hat = float(w @ dti)
-    chi2_c = float(np.sum((dti - dt_hat) ** 2 / vi))
+    chi2_c = float(np.sum((dti[use] - dt_hat) ** 2 / vi[use]))
+    ndf_c = int(use.sum() - 1)
     out["stage1"].update(transition_days=dt_hat, transition_days_sigma=float(math.sqrt(1.0 / np.sum(1.0 / vi))),
                          constant_fit={"what": "weighted constant fit to the per-bin Delta t_i (S42 Fig. 4a); its "
                                                "chi2 is the energy-independence test", "chi2": chi2_c,
-                                       "ndf": int(nl - 1), "p_value": float(stats.chi2.sf(chi2_c, nl - 1)),
+                                       "ndf": ndf_c, "p_value": float(stats.chi2.sf(chi2_c, ndf_c)),
                                        "weights": w.tolist()})
     dt_row = np.zeros(4 * nl)
     dt_row[4 * np.arange(nl) + 3] = w
-    th_idx = 4 * np.arange(nl) + 2
-    th = np.array([b["t_half_days"] for b in bins])
-    res = _c90_stages_2_3(table, y, out, bins, cov1, th_idx, th, dt_hat, dt_row)
+    th_idx = (4 * np.arange(nl) + 2)[use]
+    th = np.array([b["t_half_days"] for b in bins])[use]
+    res = _c90_stages_2_3(table, y, out, bins, cov1, th_idx, th, dt_hat, dt_row, use)
     if "linear_map" in res:
         res["linear_map"]["sel1"] = np.array([4 * k + j for k in range(nl) for j in range(3)])
     return res
 
 
-def _c90_stages_2_3(table: RatioData, y, out: dict, bins: list, cov1, th_idx, th, dt_hat, dt_row) -> dict:
+def _c90_stages_2_3(table: RatioData, y, out: dict, bins: list, cov1, th_idx, th, dt_hat, dt_row,
+                    use=None) -> dict:
     """Stages 2 and 3 of C90's procedure after a converged stage 1 (joint or per-bin): cov1 is the stage-1
     covariance, th_idx the indices of the t_half_i in it, th their values, dt_hat the common Delta t and dt_row its
     linear map from the stage-1 parameters (a unit vector for the joint form; the weights of the constant fit for
-    the per-bin form). The arithmetic is the joint form's, moved here unchanged (R4)."""
+    the per-bin form). The arithmetic is the joint form's, moved here unchanged (R4). use (per-bin form) marks the
+    low bins with a determined t_half, those th_idx and th list; an undetermined bin has zero weight in Eq. (18)."""
     pf_tool = _tools()[0]
     from scipy.optimize import least_squares
     s = table.sigma
     t = table.t
     lo_idx = np.where(table.low)[0]
     hi_idx = np.where(~table.low)[0]
-    nl = lo_idx.size
     S = cov1[np.ix_(th_idx, th_idx)]
     Lc = np.linalg.cholesky(S)
-    E = table.energy[lo_idx]
+    E = table.energy[lo_idx] if use is None else table.energy[lo_idx[use]]
 
     def res2(p):
         return solve_triangular(Lc, th - p[0] * E ** p[1], lower=True)
@@ -2456,7 +2503,7 @@ def _c90_stages_2_3(table: RatioData, y, out: dict, bins: list, cov1, th_idx, th
                      "tau_days": float(tau_hat), "rho": float(rho_hat),
                      "sigma": None if cov2 is None else {"tau_days": float(math.sqrt(cov2[0, 0])),
                                                          "rho": float(math.sqrt(cov2[1, 1]))},
-                     "chi2": float(res2(s2.x) @ res2(s2.x)), "ndf": int(nl - 2)}
+                     "chi2": float(res2(s2.x) @ res2(s2.x)), "ndf": int(E.size - 2)}
     if not (s2.success and pd2 and edm2 <= pf_tool.EDM_TOL_BASE):
         out.update(converged=False, reason="stage-2-not-converged")
         return out
@@ -2467,7 +2514,7 @@ def _c90_stages_2_3(table: RatioData, y, out: dict, bins: list, cov1, th_idx, th
     M = np.zeros((3, cov1.shape[0]))
     M[0] = dt_row
     M[1:, th_idx] = A
-    cov_eta = M @ cov1 @ M.T
+    cov_eta = _sandwich(M, cov1)
     out["shared"] = {"names": ["transition_days", "tau_days", "rho"], "values": [float(dt_hat), float(tau_hat),
                                                                                   float(rho_hat)],
                      "covariance": cov_eta.tolist()}
@@ -2544,8 +2591,9 @@ def c90_covariance_of_pulls(fit: dict) -> np.ndarray:
     size = n1 + 2 * nh
     C = np.zeros((size, size))
     C[:n1, :n1] = cov1[np.ix_(sel1, sel1)]
-    cross = M @ cov1[:, sel1]                      # cov(eta, theta_1)
-    cov_eta = M @ cov1 @ M.T
+    nz = np.flatnonzero(np.any(M != 0, axis=0)) if not np.all(np.isfinite(cov1)) else slice(None)
+    cross = M[:, nz] @ cov1[nz][:, sel1]           # cov(eta, theta_1); an undetermined bin: M is zero there
+    cov_eta = _sandwich(M, cov1)
     for a, Ga in enumerate(Gs):
         ia = slice(n1 + 2 * a, n1 + 2 * a + 2)
         C[ia, :n1] = Ga @ cross
