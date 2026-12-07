@@ -7,7 +7,8 @@ Software checks establish contract consistency only, not physical validity.
 
 - hep-statistics SEL-1 (efficiencies and ratios): new script `skills/hep-statistics/scripts/efficiency.py` (needs
   NumPy and SciPy), built on `pcl_efficiency_ratio.py` and `core/stats/batch_means.py`, with nine subcommands:
-  `interval` (Wilson by default, Jeffreys, both with the Brown-Cai-DasGupta boundary modification; Clopper-Pearson;
+  `interval` (Wilson by default, Jeffreys, both with the Brown-Cai-DasGupta boundary modification, Wilson's guarded
+  never to narrow the interval, which matters only below about 85% CL; Clopper-Pearson;
   Wald only on request, with a warning; a labelled one-sided bound at k = 0 or n), `coverage` (exact binomial
   coverage on the pre-registered grid, mean criterion cl - 0.02 `[Proposal]`), `weighted` and `weighted-bootstrap`
   (effective-sample-size method; signed weights or n_eff below 10 route to the event-level bootstrap, never clipped),

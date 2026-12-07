@@ -18292,6 +18292,17 @@ it (negative benchmark). Every applicability condition of the nine operations fi
 
 Passing checks show software consistency, not physical validity.
 
+Correction (step 8, 2026-12-07): the independent review found that below about 85% CL the literal Brown-Cai-DasGupta
+rule narrows Wilson for x = 2, 3 (1947 (n, x) cases at 68.27% CL for n <= 1000; none at CL >= 0.85), which lowers
+coverage (n = 200: minimum 0.366 with the literal rule, 0.552 without). `efficiency.py` now takes lo = min(Wilson,
+chi2 bound) and hi = max(Wilson, mirrored bound), a deviation from the spec's literal rule decided at step 8; at every
+CL >= 0.85 (n <= 1000, x <= x*) the bounds equal the literal rule (tested), so every 95% number above is unchanged.
+With the guard, at 68.27% CL modified Wilson has smallest mean 0.6869 and smallest minimum 0.3681 (both equal to the
+unmodified values; the 0.37 minima near eps ~ 1e-3 are Wilson's own at that level), and the criterion is met at
+every pre-registered n and CL. The row "Wilson, modified" at 68.27% above (0.6842 / 0.3661) and the sentence on the
+68.27% minima describe the literal rule and are superseded by this paragraph. The Jeffreys modification never
+narrows (each replacement widens; tested), so it is unchanged. The pre-registered grid and criterion are unchanged.
+
 ## HEPSTATS-SEL1-CAMPAIGNS (2026-12-07, Slurm E6): FORK-versus-HEAD campaigns of the efficiency package (task hep-statistics SEL-1)
 
 Follows HEPSTATS-SEL1-EFFICIENCY. FORK `9f95ea549`, HEAD `311e476ee` (last code commit); batch nodes of the site,

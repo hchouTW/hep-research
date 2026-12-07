@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.6 SEL-1 (A5.2 row 2.2, P1; owning reference hep-measurement `histograms-efficiencies.md`)
 - Branch / FORK: hepstats/sel-1 / 9f95ea549 (hepstats/integration after R6b)
-- Status: done-ready-for-review (steps 1-7; step 8 by the orchestrator)
+- Status: in progress (step-8 fixes done; waiting for jobs: static-final, units-final)
 
 ## Current state check
 - Search commands: `rg -n -i 'def wilson|def newcombe|wilson\(' --type py`; `rg -n 'def efficiency_with_uncertainty|def scurve_fit|kish|def exact_proportion|def rate_ratio_interval|poisson-ratio' -i --type py`;
@@ -105,6 +105,35 @@ Ledger items: every condition above is recorded per run; routed runs carry the o
   test_reference_soft_budget, test_shipped_links, test_reference_links OK; measure_entrypoints no warnings.
 
 ## Independent review
+Step 8 (orchestrator, 2026-12-07): ACCEPT WITH FIXES. Verified: statistics, contract, registries, docs, evidence
+(endpoints equal closed forms to 1e-12 at four CLs incl. edges; pre-registration order and assertions; campaigns show
+no new failures). Fixes:
+- R1 (required): below about 85% CL the literal Brown-Cai-DasGupta Wilson rule narrows Wilson for x = 2, 3 (1947
+  (n, x) cases at 0.6827, 950 at 0.80, 0 at >= 0.85 for n <= 1000), lowering coverage (n = 200: minimum 0.366 vs 0.552
+  unmodified). Done: lo = min(Wilson, chi2 bound), hi = max(Wilson, mirrored bound). This is a deviation from the
+  spec's literal rule, decided at step 8 (orchestrator, under the user's standing instruction): the rule was derived
+  for 95% and is meant to widen the boundary intervals; at every CL >= 0.85 it changes nothing
+  (`test_guard_changes_nothing_at_cl_0_85_and_above`: exact equality with the literal rule at 0.90, 0.95, 0.99 for
+  n <= 1000, x <= x*), so all 95% acceptance numbers are unchanged. Regression test
+  `test_modified_wilson_never_inside_plain_wilson_at_68`. Jeffreys: checked, every replacement widens (l(1) = 0,
+  u(n-1) = 1, Clopper-Pearson ends at x = 0, n), no case narrows at CL 0.5-0.99 (`test_jeffreys_modification_never_narrows`):
+  no guard added. The pre-registered grid and criterion are unchanged and the acceptance test reruns as is (met; at
+  68.27% modified Wilson now has smallest mean 0.6869, smallest minimum 0.3681). VALIDATION: dated "Correction
+  (step 8)" paragraph appended to HEPSTATS-SEL1-EFFICIENCY; the contract's boundary-modification reason and the
+  run-time warning text are CL-aware (>= 0.85 vs below); command reference and CHANGELOG entry updated.
+- O2: dead `_fisher` removed.
+- O4: bootstrap replicates with total weight <= 0 are counted (`nonpositive_total_weight`, fraction) and left out;
+  new warn condition `bootstrap-total-weight-positive` (threshold 0, not a proposal, overridable); test added.
+- O5: direct tests of turn-on-chi2's own conditions (`test_chi2_own_conditions`: scan-crosses-midpoint reject with
+  large counts; fit-converged fail through `run_turn_on` with the fit forced unconverged, chi2-large-counts passing).
+- O3, O6: record-only notes from the review, acknowledged here; no code change.
+- O1: stays a follow-up (SKILL.md Step 0 row).
+- After the fixes (login node): test_efficiency 49 tests OK (about 48 s); test_applicability_contracts,
+  test_reconstruction_old_recipes, test_core_stats_guide, test_reference_soft_budget, test_reference_links,
+  test_shipped_links, test_skill_scripts, test_python_compat, test_capability_map, test_check_ownership,
+  test_doc_consistency, test_documented_output_claims: 107 tests OK; contract checker (help check), check_layering,
+  check_instruction_text, check_wiring --since FORK, build_applicability_table --check, append-only: pass. Inventories
+  regenerated. Campaigns static-final and units-final at the fix commit (Batch runs).
 
 ## Test timings and optional modules
 - `tests.skills.hep_statistics.test_efficiency`: about 35 s (login node). No pyhf or ROOT.

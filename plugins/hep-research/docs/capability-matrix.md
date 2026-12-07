@@ -370,7 +370,7 @@ resolve to exactly the declared operations of `core/stats/applicability_table.js
 | `skills/hep-statistics/scripts/efficiency.py interval` | declared | binomial-interval | `wald-requested` (warn), `boundary-modification` (warn) | flip-flopping |
 | `skills/hep-statistics/scripts/efficiency.py coverage` | declared | exact-binomial-coverage | `summation-size` (reject) | none |
 | `skills/hep-statistics/scripts/efficiency.py weighted` | declared | weighted-efficiency-ess | `normal-approximation-requested` (warn), `event-weights-positive` (route), `effective-sample-size` (route) | none |
-| `skills/hep-statistics/scripts/efficiency.py weighted-bootstrap` | declared | weighted-efficiency-bootstrap | `bootstrap-replicates` (warn), `interval-inside-unit` (warn) | none |
+| `skills/hep-statistics/scripts/efficiency.py weighted-bootstrap` | declared | weighted-efficiency-bootstrap | `bootstrap-replicates` (warn), `bootstrap-total-weight-positive` (warn), `interval-inside-unit` (warn) | none |
 | `skills/hep-statistics/scripts/efficiency.py turn-on` | declared | turn-on-binomial-likelihood | `scan-crosses-midpoint` (reject), `fit-converged` (fail), `deviance-gof-asymptotic` (warn) | none |
 | `skills/hep-statistics/scripts/efficiency.py turn-on-chi2` | declared | turn-on-neyman-chi2 | `chi2-large-counts` (route), `scan-crosses-midpoint` (reject), `fit-converged` (fail) | none |
 | `skills/hep-statistics/scripts/efficiency.py corrected-yield` | declared | efficiency-corrected-yield | `efficiency-positive` (reject), `efficiency-relative-precision` (warn), `efficiency-variance-positive` (warn), `efficiency-sample-independent` (warn) | none |

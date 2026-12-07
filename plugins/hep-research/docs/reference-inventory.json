@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 16,
-   "bytes": 235824,
+   "bytes": 235959,
    "uncited": 0
   },
   "hep-theory": {
@@ -5238,8 +5238,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 64589,
-   "lines": 685,
+   "bytes": 64724,
+   "lines": 686,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5297,7 +5297,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "abbf1a6e6 2026-12-07"
+   "last_commit": "311e476ee 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",

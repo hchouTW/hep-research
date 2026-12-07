@@ -157,23 +157,27 @@ def wilson_x_star(n: int) -> int:
 
 
 def wilson(k: int, n: int, cl: float, modified: bool = True) -> tuple[float, float]:
-    """Wilson interval; modified: lower bound chi2_{2x}(alpha)/(2n) for x = 1 ... x* and upper bound
-    1 - chi2_{2(n-x)}(alpha)/(2n) for x = n - 1 ... n - x* (alpha = 1 - cl, two-sided; the alpha quantile). When the
-    two ranges overlap (n <= 2 x*), both replacements apply, each to its own bound (as DescTools BinomCI)."""
+    """Wilson interval; modified: lower bound min(Wilson's, chi2_{2x}(alpha)/(2n)) for x = 1 ... x* and upper bound
+    max(Wilson's, 1 - chi2_{2(n-x)}(alpha)/(2n)) for x = n - 1 ... n - x* (alpha = 1 - cl, two-sided; the alpha
+    quantile). When the two ranges overlap (n <= 2 x*), both apply, each to its own bound (as DescTools BinomCI).
+    The min/max guard (hep-statistics SEL-1 step 8) keeps the modification from narrowing Wilson: Brown, Cai and
+    DasGupta derived it for 95%; below about 85% CL the chi2 bound for x = 2, 3 lies inside Wilson's own and would
+    lower coverage. At every CL >= 0.85 (n <= 1000) the guard never acts and the bounds are the literal rule's."""
     lo, hi = wilson_score(k / n, n, cl)
     if modified:
         alpha, xs = 1 - cl, wilson_x_star(n)
         if 1 <= k <= xs:
-            lo = float(stats.chi2.ppf(alpha, 2 * k)) / (2 * n)
+            lo = min(lo, float(stats.chi2.ppf(alpha, 2 * k)) / (2 * n))
         if n - xs <= k <= n - 1:
-            hi = 1 - float(stats.chi2.ppf(alpha, 2 * (n - k))) / (2 * n)
+            hi = max(hi, 1 - float(stats.chi2.ppf(alpha, 2 * (n - k))) / (2 * n))
     return lo, hi
 
 
 def jeffreys(k: int, n: int, cl: float, modified: bool = True) -> tuple[float, float]:
     """Jeffreys interval (Beta(k + 1/2, n - k + 1/2) quantiles, l(0) = 0, u(n) = 1); modified: u(0) = 1 - (alpha/2)^(1/n),
     l(n) = (alpha/2)^(1/n), l(1) = 0 and u(n - 1) = 1. Where they overlap (n <= 2), the x = 0 and x = n rules take
-    precedence over the x = 1 and x = n - 1 rules."""
+    precedence over the x = 1 and x = n - 1 rules. Every replacement widens the interval (l(1) = 0, u(n - 1) = 1, and
+    the x = 0, n values are the Clopper-Pearson ends, outside Jeffreys'), so no min/max guard is needed."""
     alpha = 1 - cl
     lo = 0.0 if k == 0 else float(stats.beta.ppf(alpha / 2, k + 0.5, n - k + 0.5))
     hi = 1.0 if k == n else float(stats.beta.ppf(1 - alpha / 2, k + 0.5, n - k + 0.5))
@@ -336,20 +340,24 @@ def weighted_bootstrap(p, w, cl: float = DEFAULT_CL, n_boot: int = 2000, seed: i
     rng = np.random.default_rng(seed)
     wp = np.where(p, w, 0.0)
     reps = []
+    nonpositive = 0
     for start in range(0, n_boot, 200):
         m = rng.poisson(1.0, size=(min(200, n_boot - start), p.size))
         den = m @ w
         num = m @ wp
-        ok = den != 0
+        ok = den > 0  # a replicate with total weight <= 0 has no efficiency: counted and left out
+        nonpositive += int(np.count_nonzero(~ok))
         reps.extend((num[ok] / den[ok]).tolist())
     if len(reps) < n_boot // 2:
-        raise EfficiencyError("most bootstrap replicates have zero total weight: the efficiency is not defined")
+        raise EfficiencyError("most bootstrap replicates have total weight <= 0: the efficiency is not defined")
     r = np.asarray(reps)
     a = 1 - cl
     s = weighted_summary(p, w)
     lo, hi = float(np.quantile(r, a / 2)), float(np.quantile(r, 1 - a / 2))
     return {"label": LABEL, "cl": cl, **s, "method": "poisson-bootstrap-percentile", "interval": [lo, hi],
-            "bootstrap": {"replicates": n_boot, "used": int(r.size), "seed": seed, "standard_error": float(r.std(ddof=1))},
+            "bootstrap": {"replicates": n_boot, "used": int(r.size), "nonpositive_total_weight": nonpositive,
+                          "nonpositive_fraction": nonpositive / n_boot, "seed": seed,
+                          "standard_error": float(r.std(ddof=1))},
             "binomial_likelihood": False,
             "method_note": "event-level Poisson(1) bootstrap, percentile interval; not clipped to [0, 1] (signed weights)"}
 
@@ -398,15 +406,6 @@ def _start(xs, ks, ns, plateau):
     span = xs[-1] - xs[0]
     s0 = (min(hi) - max(lo)) / 2 if lo and hi and min(hi) > max(lo) else span / 10
     return mu0, max(s0, span * 1e-3)
-
-
-def _fisher(xs, ns, theta, free):
-    mu, sigma = theta[0], theta[1]
-    plateau = theta[2] if free else theta[-1]
-    e = np.clip(_model(xs, mu, sigma, plateau), 1e-15, 1 - 1e-15)
-    g = _grad(xs, mu, sigma, plateau, free)
-    wgt = np.asarray(ns) / (e * (1 - e))
-    return (g * wgt[:, None]).T @ g, e, g
 
 
 def _unpack(u, free, plateau):
@@ -629,7 +628,12 @@ def run_interval(a, opts):
     ctx = _context("interval", opts)
     out = interval(a.k, a.n, a.cl, a.method, not a.no_boundary_modification)
     ctx.check("wald-requested", a.method == "wald")
-    ctx.check("boundary-modification", not (a.no_boundary_modification and a.method in ("wilson", "jeffreys")))
+    ctx.check("boundary-modification", not (a.no_boundary_modification and a.method in ("wilson", "jeffreys")),
+              message=("the boundary modification was dropped; at 95% CL Wilson's pointwise coverage then dips to "
+                       "about 0.84 near eps = 0 and 1 (about 0.92 with it), Jeffreys likewise" if a.cl >= 0.85 else
+                       f"the boundary modification was dropped; at cl = {a.cl} (below 0.85, where Brown-Cai-DasGupta "
+                       "did not derive it) it only widens Wilson at x <= x* and Jeffreys at x = 0, 1, n - 1, n, so "
+                       "dropping it narrows those intervals"))
     ctx.flip_flopping()
     return ctx.finish(out)
 
@@ -653,6 +657,7 @@ def run_weighted_bootstrap(a, opts, p=None, w=None):
         p, w = _weighted_input(_read_json(a.input))
     out = weighted_bootstrap(p, w, a.cl, a.n_boot, a.seed)
     ctx.check("bootstrap-replicates", a.n_boot)
+    ctx.check("bootstrap-total-weight-positive", out["bootstrap"]["nonpositive_fraction"])
     lo, hi = out["interval"]
     ctx.check("interval-inside-unit", bool(lo >= 0 and hi <= 1),
               evidence={"interval": out["interval"]})

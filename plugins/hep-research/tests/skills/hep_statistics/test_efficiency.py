@@ -98,10 +98,46 @@ class Oracles(Base):
                 for k in range(n + 1):
                     lo, hi = self.e.wilson(k, n, cl)
                     ulo, uhi = self.wilson_closed(k, n, cl)
-                    want_lo = stats.chi2.ppf(alpha, 2 * k) / (2 * n) if 1 <= k <= xs else ulo
-                    want_hi = 1 - stats.chi2.ppf(alpha, 2 * (n - k)) / (2 * n) if n - xs <= k <= n - 1 else uhi
+                    want_lo = min(ulo, stats.chi2.ppf(alpha, 2 * k) / (2 * n)) if 1 <= k <= xs else ulo
+                    want_hi = max(uhi, 1 - stats.chi2.ppf(alpha, 2 * (n - k)) / (2 * n)) if n - xs <= k <= n - 1 else uhi
                     self.assertAlmostEqual(lo, want_lo, places=12, msg=(n, k, cl))
                     self.assertAlmostEqual(hi, want_hi, places=12, msg=(n, k, cl))
+
+    def test_guard_changes_nothing_at_cl_0_85_and_above(self):
+        """Step-8 deviation: lo = min(Wilson, chi2 bound), hi = max(Wilson, mirrored bound). At CL 0.90, 0.95, 0.99
+        the modified bounds equal the literal Brown-Cai-DasGupta rule for every n <= 1000 and x <= x* (both ends)."""
+        for cl in (0.90, 0.95, 0.99):
+            alpha = 1 - cl
+            for n in range(1, 1001):
+                xs = 2 if n <= 50 else 3
+                for k in range(1, min(xs, n) + 1):
+                    self.assertEqual(self.e.wilson(k, n, cl)[0], float(stats.chi2.ppf(alpha, 2 * k)) / (2 * n), (cl, n, k))
+                for k in range(max(n - xs, 0), n):
+                    self.assertEqual(self.e.wilson(k, n, cl)[1], 1 - float(stats.chi2.ppf(alpha, 2 * (n - k))) / (2 * n),
+                                     (cl, n, k))
+
+    def test_modified_wilson_never_inside_plain_wilson_at_68(self):
+        """Regression (step 8): the literal rule narrowed Wilson for x = 2, 3 below about 85% CL."""
+        narrowed_literal = 0
+        for n in range(1, 1001):
+            xs = 2 if n <= 50 else 3
+            for k in sorted({*range(0, min(xs, n) + 1), *range(max(n - xs, 0), n + 1)}):
+                lo, hi = self.e.wilson(k, n, 0.6827)
+                plo, phi = self.e.wilson(k, n, 0.6827, modified=False)
+                self.assertLessEqual(lo, plo, (n, k))
+                self.assertGreaterEqual(hi, phi, (n, k))
+                if 1 <= k <= xs and stats.chi2.ppf(0.3173, 2 * k) / (2 * n) > plo:
+                    narrowed_literal += 1
+        self.assertGreater(narrowed_literal, 1000)  # the literal rule would have narrowed (1947 cases, review)
+
+    def test_jeffreys_modification_never_narrows(self):
+        for cl in (0.5, 0.6827, 0.8, 0.95, 0.99):
+            for n in (1, 2, 3, 10, 51, 400):
+                for k in range(n + 1):
+                    lo, hi = self.e.jeffreys(k, n, cl)
+                    plo, phi = self.e.jeffreys(k, n, cl, modified=False)
+                    self.assertLessEqual(lo, plo + 1e-15, (cl, n, k))
+                    self.assertGreaterEqual(hi, phi - 1e-15, (cl, n, k))
 
     def test_wilson_overlap_rule_small_n(self):
         """n <= 2 x*: both replacements apply, each to its own bound (the rule declared in the SEL-1 record)."""
@@ -362,6 +398,44 @@ class LedgerAndRoutes(Base):
         rc, out, _ = cli("weighted", "--input", f, "--method", "normal")
         self.assertEqual(ledger(out)["normal-approximation-requested"]["action"], "warned")
         self.assertFalse(out["binomial_likelihood"])
+
+    def test_bootstrap_counts_nonpositive_total_weight_replicates(self):
+        f = self.write("np.json", {"passed": [1, 0, 0], "weights": [1.0, 1.0, -0.9]})
+        rc, out, _ = cli("weighted-bootstrap", "--input", f, "--n-boot", 1000)
+        self.assertEqual(rc, 0)
+        self.assertGreater(out["bootstrap"]["nonpositive_total_weight"], 0)
+        self.assertEqual(out["bootstrap"]["used"] + out["bootstrap"]["nonpositive_total_weight"], 1000)
+        self.assertEqual(ledger(out)["bootstrap-total-weight-positive"]["action"], "warned")
+        f = self.write("pos.json", {"passed": [1, 0] * 50, "weights": [1.0, 2.0] * 50})
+        rc, out, _ = cli("weighted-bootstrap", "--input", f, "--n-boot", 1000)
+        self.assertEqual(out["bootstrap"]["nonpositive_total_weight"], 0)
+        self.assertEqual(ledger(out)["bootstrap-total-weight-positive"]["result"], "pass")
+
+    def test_chi2_own_conditions(self):
+        """turn-on-chi2 checks scan-crosses-midpoint and fit-converged itself when it does not route."""
+        f = self.write("lowbig.json", {"points": [{"x": x, "k": k, "n": 1000} for x, k in ((1, 50), (2, 100), (3, 200))]})
+        rc, out, _ = cli("turn-on-chi2", "--input", f)
+        self.assertEqual(rc, 2)
+        self.assertIn("scan-crosses-midpoint", out["error"])
+        import argparse
+        from unittest import mock
+        xs = [3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5]
+        big = self.write("big2.json", {"points": [{"x": x, "k": int(round(5000 * stats.norm.cdf((x - 5) / 1.5))),
+                                                   "n": 5000} for x in xs]})
+        args = argparse.Namespace(input=str(big), cl=0.6827, plateau=1.0, free_plateau=False)
+        real = self.e.turn_on
+
+        def unconverged(*a, **k):
+            res = real(*a, **k)
+            res["fit_converged"] = False
+            return res
+        opts = self.e._applicability().read_options(None)
+        with mock.patch.object(self.e, "turn_on", unconverged):
+            out = self.e.run_turn_on(args, opts, "chi2")
+        lg = ledger(out)
+        self.assertEqual(lg["chi2-large-counts"]["result"], "pass")
+        self.assertEqual(lg["fit-converged"]["result"], "fail")
+        self.assertEqual(out["status"], "failed")
 
     def test_bootstrap_interval_outside_unit_is_not_clipped(self):
         f = self.write("neg.json", {"passed": [1] * 10 + [0] * 10, "weights": [1.0] * 10 + [-0.6] * 10})

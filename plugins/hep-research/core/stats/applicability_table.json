@@ -576,7 +576,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "without the Brown-Cai-DasGupta boundary modification the pointwise coverage of Wilson dips to about 0.84 at 95% CL near eps = 0 and 1 (about 0.92 with it); Jeffreys dips likewise"
+      "reason": "without the Brown-Cai-DasGupta boundary modification Wilson's pointwise coverage at CL >= 0.85 dips further near eps = 0 and 1 (at 95%: about 0.84, about 0.92 with it), Jeffreys likewise; below 0.85 CL the modification (guarded never to narrow Wilson) only widens the boundary intervals"
      }
     ],
     "shared": {
@@ -705,6 +705,20 @@
        "overridable": true
       },
       "reason": "a percentile interval from fewer replicates has visible Monte Carlo noise in its endpoints"
+     },
+     {
+      "id": "bootstrap-total-weight-positive",
+      "check": {
+       "computed": "nonpositive_total_weight_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "replicates whose total weight is <= 0 (possible with signed weights) have no efficiency; they are counted and left out, which conditions the percentile interval"
      },
      {
       "id": "interval-inside-unit",

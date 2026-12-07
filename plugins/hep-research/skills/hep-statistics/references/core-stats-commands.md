@@ -660,7 +660,8 @@ The default level is 0.6827.
 
 - `interval --k K --n N`: Wilson by default, or `--method jeffreys|clopper-pearson|wald`. Wilson and Jeffreys carry the
   Brown-Cai-DasGupta boundary modification (Wilson: the lower bound is chi2_{2x}(alpha)/(2n) for x = 1 ... x* and
-  the upper bound mirrors it; x* = 2 for n <= 50, 3 above. Jeffreys: u(0) = 1 - (alpha/2)^(1/n), l(n) = (alpha/2)^(1/n),
+  the upper bound mirrors it; x* = 2 for n <= 50, 3 above; guarded never to narrow Wilson, which matters only below
+  about 85% CL, where the rule, derived for 95%, would raise the lower bound. Jeffreys: u(0) = 1 - (alpha/2)^(1/n), l(n) = (alpha/2)^(1/n),
   l(1) = 0, u(n-1) = 1). `--no-boundary-modification` drops it, with a warning. Wald is given only on request and
   always warns. At k = 0 or n, `one_sided` holds the one-sided bound at the same level, labelled as such.
 - `coverage --n N [--method ...]`: exact coverage, summed over the binomial distribution, on the pre-registered grid of
