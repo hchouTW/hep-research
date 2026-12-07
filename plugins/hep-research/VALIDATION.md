@@ -18304,3 +18304,21 @@ which passes (4 tests) at 28a3f14bf on the login node. `test_multiple_testing` (
 about 4.2 in total. No new failure against FORK.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-2-FINAL (2026-12-07, E6): final campaigns after the independent review (task hep-statistics TST-2)
+
+Follows HEPSTATS-TST-2-CAMPAIGNS. The step-8 independent review (ACCEPT WITH FIXES) led to commit 12c09eaef: repeated
+JSON keys rejected, BH/BY adjusted p-values never below p, the correlation orientation stated, `closure.holm()`
+invalid-input behaviour recorded, TST-2 in the capability map. Partition edr1-al9_short_serial; env.lock Python
+3.13.18, NumPy 2.4.6, SciPy 1.17.1, Hypothesis 6.155.7.
+
+| Campaign | Commit | Slurm job (nodes) | Config hash / bundle digest (12 hex) | Result |
+|---|---|---|---|---|
+| static-final2 | 12c09eaef | 8222997 (hpa-wn06) | ee10dc68558c / 972df66a6bd6 | 30 pass, 0 fail, 2 skip; no check differs from static-fork (8222198) |
+| units-final (82 modules, 21 chunks) | 12c09eaef | 8223007 (hpa-wn06, hpa-wn23) | 78477b890dde / 5dc5d38b983b | 81 ok, 1 failed (`tests.skills.hep_measurement.test_cli_contract`, identical at FORK: pre-existing); 1825 tests |
+
+Every module common to units-final and units-fork (8222206, 8222647) agrees in test count and status;
+`test_multiple_testing` (HEAD only) 24 tests OK. Core-hours of all TST-2 campaigns: about 5.8. No new failure against
+FORK.
+
+Passing checks show software consistency, not physical validity.

@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/tst-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: waiting for jobs (step-8 fixes: static-final2, units-final)
+- Status: done-ready-for-review
 
 ## Current state check
 - Search commands: `rg -n -il 'bonferroni|sidak|holm|benjamini|hochberg|yekutieli|false.discovery|\bFDR\b|FWER|family.wise'`
@@ -134,11 +134,44 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
   `tests.skills.hep_measurement.test_cli_contract` fails identically at FORK and HEAD (12 failures): pre-existing
   (R6b's two new statuses missing from the script STATUSES lists; fixed on hepstats/fix-statuses). The other two known
   failures (test_hep_detector_audit, hep-ml test_audit_cli_contract) are not in this package's module list.
+- After the step-8 fixes (12c09eaef): static-final2 (job 8222997) 30 pass, 0 fail, 2 skip, no check differs from
+  static-fork. units-final (job 8223007, 82 modules, 1825 tests) vs units-fork (81 modules, 1801 tests): every common
+  module agrees in test count and status (the soft-budget module passes again); the only failure is
+  `tests.skills.hep_measurement.test_cli_contract` (12 failures, identical at FORK: pre-existing, FIX-STATUSES);
+  HEAD-only `test_multiple_testing` 24 tests OK.
+- A9.6 evidence (requests in `$HUB/.hepstats/jobs/TST-2/requests.jsonl`; partition edr1-al9_short_serial for all;
+  env.lock Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1, Hypothesis 6.155.7):
+
+  | request | commit | submissions | Slurm jobs | nodes | core-hours | config hash | bundle digest |
+  |---|---|---|---|---|---|---|---|
+  | TST-2-static-fork-1 | 9f95ea549 | s001 | 8222198 | hpa-wn06 | 0.97 | 1ce67ed61cea | caf9b62edd54 |
+  | TST-2-units-fork-3, -7 | 9f95ea549 | s001, s002 | 8222206, 8222647 | hpa-wn19, -wn20, -wn21, -wn24 | 0.57 | 63662e49cdcc | ab84f098f1b8 |
+  | TST-2-static-head2-5 | c36e75425 | s001 | 8222209 | hpa-wn24 | 0.99 | 4664889cf993 | fa7d415efbf0 |
+  | TST-2-units-head2-6, -8 | c36e75425 | s001, s002 | 8222221, 8222670 | hpa-wn16, -wn19, -wn20, -wn21 | 0.75 | 57ab0390d34d | 3b9696e29a51 |
+  | TST-2-static-final-9 | 28a3f14bf | s001 | 8222696 | hpa-wn19 | 0.96 | 93ece460def7 | 9041b6657364 |
+  | TST-2-static-final2-10 | 12c09eaef | s001 | 8222997 | hpa-wn06 | 0.97 | ee10dc68558c | 972df66a6bd6 |
+  | TST-2-units-final-11 | 12c09eaef | s001 | 8223007 | hpa-wn06, -wn23 | 0.56 | 78477b890dde | 5dc5d38b983b |
+
+  Hashes are the first 12 hex digits; static-head-2 and units-head-4 were withdrawn before submission. Total about
+  5.8 core-hours. No campaign has queued or running jobs.
 - No new failures against the baseline.
 - Quick load after the guide line (`tools/measure_entrypoints.py --no-cli`): 21,441 bytes (SKILL.md 11,368 + guide
   10,073), from 21,402; `test_core_stats_guide`, `test_routing_tables`, `test_documented_output_claims` OK.
 
 ## Independent review
+Step 8 (orchestrator, fresh context, 2026-12-07): ACCEPT WITH FIXES. The reviewer hand-checked the statistics
+(including ties and edge values), confirmed that the acceptance is asserted as the spec states it, and verified the
+contract, the T14 change, the `check_definitions.py` delegation, the documentation and the FORK-vs-HEAD evidence.
+Findings and resolutions (fix commit 12c09eaef; details under Open issues, "Step 8 independent review"):
+1. (required) Duplicate names in the `pvalues` object were collapsed by `json.load`: repeated keys now rejected
+   (exit 2, `object_pairs_hook`), negative test added.
+2. Orientation of the declared correlation matrix stated (docstring, `multiple-testing.md`).
+3. BH/BY adjusted p-values computed with the factor of `reject()` and clamped at p (`test_adjusted_never_below_p`).
+4. `closure.holm()` behaviour on invalid input recorded in the record and CHANGELOG; test added.
+5. Tier reading (A9.6, §7.1) of the full-N toy acceptance recorded.
+6. `core-stats-guide.md:39` stale row: deferred (option c), the orchestrator handles it after the siblings integrate.
+7. TST-2 added to the items of `fits-and-limits` in `docs/capability-map.json`.
+Verification after the fixes: static-final2 equals static-fork; units-final equals units-fork per module (below).
 
 ## Step 0 default tools
 
@@ -162,8 +195,8 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
 | TST-2-units-fork-7 | full | 9f95ea549 | units-fork c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | orchestrator | 8222647 | COMPLETED (20/20) | 0.57 (with pilot) | c0000-c0020 | with the pilot: 80/81 modules ok, 1801 tests; hep-measurement test_cli_contract failed (pre-existing) |
 | TST-2-units-head2-8 | full | c36e75425 | units-head2 c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | orchestrator | 8222670 | COMPLETED (20/20) | 0.75 (with pilot) | c0000-c0020 | with the pilot: 80/82 modules ok, 1824 tests; test_cli_contract (pre-existing) and test_reference_soft_budget (stale inventory, fixed in 28a3f14bf) failed |
 | TST-2-static-final-9 | full | 28a3f14bf | static-final | orchestrator | 8222696 | COMPLETED | 0.96 | c0000 | 30 pass, 0 fail, 2 skip; equals static-fork |
-| TST-2-static-final2-10 | full | 12c09eaef | static-final2 (after the step-8 fixes) | prepared | | | | | |
-| TST-2-units-final-11 | full | 12c09eaef | units-final (82 modules, 21 chunks; RES 1 CPU, 2000 MB, 01:00:00 from the units-head2 pilot and module timings) | prepared | | | | | |
+| TST-2-static-final2-10 | full | 12c09eaef | static-final2 (after the step-8 fixes) | orchestrator | 8222997 | COMPLETED | 0.97 | c0000 | 30 pass, 0 fail, 2 skip; equals static-fork |
+| TST-2-units-final-11 | full | 12c09eaef | units-final (82 modules, 21 chunks; RES 1 CPU, 2000 MB, 01:00:00 from the units-head2 pilot and module timings) | orchestrator | 8223007 | COMPLETED (21/21) | 0.56 | c0000-c0020 | 81/82 modules ok, 1825 tests; test_cli_contract failed (pre-existing, as at FORK) |
 
 ## Open issues
 - A4 (load budget, A2.1; orchestrator instruction "ask before adding to SKILL.md or core-stats-guide.md"): every skill
