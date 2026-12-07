@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.6 SEL-1 (A5.2 row 2.2, P1; owning reference hep-measurement `histograms-efficiencies.md`)
 - Branch / FORK: hepstats/sel-1 / 9f95ea549 (hepstats/integration after R6b)
-- Status: in progress (waiting for jobs: SEL-1-static-fork-1, SEL-1-units-fork-2, SEL-1-static-head-3, SEL-1-units-head-4)
+- Status: in progress (waiting for jobs: SEL-1-units-fork-5, SEL-1-units-head-6)
 
 ## Current state check
 - Search commands: `rg -n -i 'def wilson|def newcombe|wilson\(' --type py`; `rg -n 'def efficiency_with_uncertainty|def scurve_fit|kish|def exact_proportion|def rate_ratio_interval|poisson-ratio' -i --type py`;
@@ -113,12 +113,27 @@ equivariance; splitting a bin with fully correlated efficiency).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| SEL-1-static-fork-1 | full | 9f95ea549 | static-fork | pending | | | | | |
-| SEL-1-units-fork-2 | pilot | 9f95ea549 | units-fork | pending | | | | | |
-| SEL-1-static-head-3 | full | 311e476ee | static-head | pending | | | | | |
-| SEL-1-units-head-4 | pilot | 311e476ee | units-head | pending | | | | | |
+| SEL-1-static-fork-1 | full | 9f95ea549 | static-fork | orchestrator | 8222322 | COMPLETED | | c0000 | 32 checks: 30 pass, 0 fail, 2 skip |
+| SEL-1-units-fork-2 | pilot | 9f95ea549 | units-fork | orchestrator | 8222323 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 779 s, 138 MB RSS |
+| SEL-1-static-head-3 | full | 311e476ee | static-head | orchestrator | 8222371 | COMPLETED | | c0000 | 32 checks: 30 pass, 0 fail, 2 skip; no check differs from static-fork |
+| SEL-1-units-head-4 | pilot | 311e476ee | units-head | orchestrator | 8222374 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 734 s, 136 MB RSS |
+| SEL-1-units-fork-5 | full | 9f95ea549 | units-fork | pending | | | | c0001-c0013 | |
+| SEL-1-units-head-6 | full | 311e476ee | units-head | pending | | | | c0001-c0013 | |
 
 ## Open issues
+- Static comparison (A9.6), 2026-12-07: static-fork (FORK 9f95ea549, job 8222322) and static-head (311e476ee, job
+  8222371) agree check by check: 32 checks, 30 pass, 0 fail, 2 skip in both (skipped `claude-plugin-validate`,
+  `codex-plugin-load`, hosts not installed on the batch nodes). No static regression from SEL-1.
+- Units pilots: c0000 (the four longest modules) 4/4 ok at FORK and HEAD; full requests SEL-1-units-fork-5 and
+  SEL-1-units-head-6 (c0001-c0013) keep 1 CPU, 2000 MB, 1 h. Orchestrator note: test_hep_detector_audit,
+  hep-measurement test_cli_contract and hep-ml test_audit_cli_contract fail integration-wide at FORK (R6b statuses
+  missing from script STATUSES lists; fix on hepstats/fix-statuses); if identical at FORK and HEAD they are recorded
+  as pre-existing.
+- Orchestrator decisions (2026-12-07, under the user's standing instruction): Q1 new `efficiency.py` accepted; Q2
+  SKILL.md Step 0 row left as is (follow-up: re-point "efficiency, k of n" to `efficiency.py interval`); Q3 the 68.27%
+  Wilson modification accepted as implemented per spec, VALIDATION note kept, step 8 looks at it; Q4 the coverage
+  grid instantiates spec rules, not A4 #5; Q5 the LATER_CONTRACTS conflict is resolved at integration. GUIDE-SPLIT
+  integrates first; the guide bullet moves to `references/skill-scripts.md` at integration.
 - Resolved (coordinator note, 2026-12-07): the guide line was added as one terse 43-byte line (option (a) of the
   earlier draft, shortened); T14 uses TST-2's exact wording; LATER_CONTRACTS is extended on its own line
   (`LATER_CONTRACTS = LATER_CONTRACTS | {"efficiency.json"}`), next to TST-2's line of the same form.
