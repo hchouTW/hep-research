@@ -3979,7 +3979,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "6284adad3 2026-12-07"
   },
   {
    "path": "skills/hep-measurement/references/measurements-and-unfolding.md",
@@ -5193,7 +5193,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ac1cd854a 2026-12-07"
+   "last_commit": "6284adad3 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5266,7 +5266,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "8adf7238a 2026-12-07"
+   "last_commit": "e42549870 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5486,7 +5486,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "8adf7238a 2026-12-07"
+   "last_commit": "e42549870 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
