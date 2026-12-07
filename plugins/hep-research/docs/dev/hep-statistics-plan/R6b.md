@@ -62,6 +62,14 @@ Deviations from R6a-design (for the reviewer and the user):
   two renames), check_wiring, check_packaging, check_instruction_text, check_ownership, skill_scripts,
   insert_interpreter_guard, reference_inventory, build_applicability_table --check: pass.
 - Full checks: R6b-static-head-3 and R6b-units-head-4 (210 modules) at 3819630f9; pending.
+- Campaigns after the step-8 review (VALIDATION HEPSTATS-R6B-CAMPAIGNS): static-fork = static-head2 (30 pass, 0 fail,
+  2 skip, no check differs); units-fork 208/208 modules OK (3750 tests); units-head2 209/210 (3804 tests): every module
+  common to both agrees in test count and status except `tests.contracts.test_reconstruction_old_recipes` (3
+  failures, HEAD only), and the two R6b modules pass (18 and 36 tests). Cause: the old-recipe comparison classifies
+  every tool contract file and did not know the six new contracts. Fix acb946c64 names them in `LATER_CONTRACTS`
+  (no re-recording; no old contract changed); the module passes on the login node. The only code change after
+  ac1cd854a is that test file, so static-final (R6b-static-final-9) runs at acb946c64; the unit modules need no rerun
+  beyond that module (login node).
 
 ## Independent review
 Step 8, orchestrator review (fresh context; scratch cmp.py, indep.py, mut.py, gate.py; 15 code mutations, 8 survived
@@ -127,7 +135,8 @@ ac1cd854a):
 | R6b-static-head2-5 | full | ac1cd854a | static-head2 | orchestrator | 8219190 | COMPLETED | | c0000 | 30 pass, 0 fail, 2 skip |
 | R6b-units-head2-6 | pilot | ac1cd854a | units-head2 | orchestrator | 8219212 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 679 s, 157 MB RSS |
 | R6b-units-fork-7 | full | 6c25a9488 | units-fork | orchestrator | 8219218 | COMPLETED (51/51) | | c0000-c0051 | with the pilot: 208/208 modules ok, 3750 tests, 0 failed or timed out |
-| R6b-units-head2-8 | full | ac1cd854a | units-head2 | | | | | | |
+| R6b-units-head2-8 | full | ac1cd854a | units-head2 | orchestrator | 8219425 | COMPLETED (52/52) | | c0000-c0052 (merged) | with the pilot: 209/210 modules ok, 3804 tests; test_reconstruction_old_recipes failed (fixed in acb946c64) |
+| R6b-static-final-9 | full | acb946c64 | static-final | | | | | | |
 
 ## Open issues
 - R1b conflict: R6b moved every fixture/template `contract_version` 3.31.0 → 3.32.0 (about 160 files, the same lines
@@ -153,3 +162,4 @@ ac1cd854a):
   2000 MB, 1 h, throttle 50.
 - static-fork, static-head, static-head2 and units-head are closed in the ledger and their run worktrees removed by
   the orchestrator; the records stay in the campaign folders.
+- Integration order (step 10): R6b integrates before R1b; R1b then re-runs its contract version move to 3.33.0.
