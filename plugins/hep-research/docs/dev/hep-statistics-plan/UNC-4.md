@@ -1,0 +1,138 @@
+# UNC-4 Expected results and sensitivity
+
+- Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
+  UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
+- Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
+- Status: WAITING_JOBS (steps 2 and 7 campaigns and the slow-tier acceptance prepared; see Batch runs)
+
+## Current state check
+- Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
+  over the plugin (docs/dev excluded); `grep -n '^def \|add_parser'` in `core/stats/likelihood_limits.py`,
+  `core/stats/poisson_diagnostics.py`, `skills/hep-statistics/scripts/sensitivity_and_gof.py`; the "Expected
+  sensitivity" section of `inference-recipes.md`; `analysis-design.md` of hep-measurement (Punzi).
+- Existing implementations found:
+  - `core/stats/poisson_diagnostics.py:418` `cls_limit`: observed CLs limit and the expected band by exact enumeration
+    of background-only counts (exact Phi(k) quantiles, `cum >= q`), known or Cousins-Highland-marginalized background.
+  - `core/stats/likelihood_limits.py:394` `_asymptotic_cls_results`: Asimov CLs and CLs+b bands (Cowan et al. 2011
+    sec. 4.3), used by `multibin_limit` (:564) and `shape_limit` (:1323).
+  - `likelihood_limits.py:714` `profile_cls --expected-toys` (10..2000 pseudo-experiments, 300 inner toys, element
+    `round(Phi(k) N)`); `:1241` `_toy_cls` (`shape-limit --cls-toys`, background-only toys at the nuisances profiled at
+    mu = 0, quantile index `floor((1 - Phi(k)) N)`).
+  - `sensitivity_and_gof.py:78` `z_asimov` (eq. 97 and the Cowan 2012 Poisson-auxiliary form); not a migrated
+    operation (no ledger), left as is.
+  - Punzi: only text and a worked example in hep-measurement `analysis-design.md:57,83`.
+  - No toy expected-significance bands, no power curve, no FC average upper limit, no discovery-potential solver,
+    no asymptotic-versus-toy comparison anywhere.
+- Differences from the spec's "Current state": none in substance. Repository facts that shape the design: the
+  asymptotic CLs bands at b = 0.5 are 1.150, 1.749, 2.876, 4.909, 8.106 against the exact 2.996, 2.996, 2.996, 4.358,
+  5.816 (the spec's "about -62%" is -61.6%); `contracts/tool_contract.py` allows `route_to` only to another operation
+  of the same contract, so the low-count route needs a separate toy operation; `fc_interval`'s default monotone-in-b
+  construction costs 2-30 s per count (b = 3 to 100), about 100 times the plain construction.
+
+## Scope
+As specified: a new skill script `expected_bands.py` (front end over the existing bands; new code only for the
+known-background toy band, the comparison, toy expected-significance bands, power curves and the sensitivity summary)
+and the extended "Expected sensitivity" section. Out of scope: toy CLs of the pyhf adapter (INF-1, per the spec),
+asimov-z migration (not asked). No contract schema or version change (a new tool-contract instance and the generated
+table only); no SKILL.md or core-stats-guide.md edit (quick load unchanged).
+
+## Design
+Files:
+- `skills/hep-statistics/scripts/expected_bands.py` (standard library; imports `core.stats` poisson_diagnostics,
+  likelihood_limits, _poisson, applicability). Subcommands and their backends:
+  - `asymptotic-limit-bands`: counting form = one bin of `multibin_limit` (kind none, or independent with
+    `--sigma-b`); `--input` multibin-limit JSON, or shape-limit JSON when it has `nuisances`. Route in-process to
+    `toy-limit-bands` (needs `--toys`, `--seed`; else exit 2 naming the route); the routed output keeps the unused
+    asymptotic bands and the toy operation's own ledger (`toy_assumption_ledger`).
+  - `toy-limit-bands`: known b: `counting_toy_bands` (n ~ Pois(b) by CDF inversion of `random.Random(seed)`, exact CLs
+    limit per n, lower empirical quantile = Hyndman-Fan type 1, the same convention as cls_limit's enumeration, Monte
+    Carlo spread = half width of the order-statistic interval at ranks N q -+ sqrt(N q (1 - q))) plus the exact band;
+    `--sigma-b` (needs `--n`): `profile_cls`; `--input` shape-limit JSON: `shape_limit(cls_toys=T)`.
+  - `compare-bands`: known b only: asymptotic, toy and exact bands, relative differences (asymptotic / toy - 1), and
+    `bands_at_n0_limit` per construction (n = 0 limit -ln(1 - CL)).
+  - `significance-bands`: known b: Z = Phi^-1(1 - P(N >= n | b)) clipped at 0, toys and exact enumeration, Asimov
+    eq. 97; `--sigma-b`: Z = sqrt(q0) with the Gaussian-constrained profile (`likelihood_limits._q0`), auxiliary
+    redrawn, Asimov sqrt(q0) of the same model plus the Cowan 2012 Poisson-auxiliary value, both labeled.
+  - `power-curve`: known b exact (n_crit = smallest n with P(N >= n | b) <= Phi(-z)); `--sigma-b` toys with Wilson
+    68% intervals (boundary-safe).
+  - `sensitivity`: median expected CLs limit (cls_limit), FC average upper limit (sum of P(n | b) times the plain
+    FC upper end until the remaining mass < 1e-9; construction stated), discovery potential (exact, bisection on s;
+    Asimov s with Z_A = z), Punzi eps / (a/2 + sqrt(b)) with a = z.
+  - Every band output has `band_definition` (construction, statistic, nuisances, nuisance values pre-fit or
+    background-only post-fit, quantile convention), as the correctness conditions ask.
+- `contracts/tool_contracts/expected_bands.json` (1.2.0, six operations); `core/stats/applicability_table.json`
+  regenerated (`tools/build_applicability_table.py`).
+- Applicability conditions (thresholds `[Proposal]`, overridable):
+  - `asymptotic-band-counts` (smallest expected background of a bin with signal >= 10; route to toy-limit-bands in
+    asymptotic-limit-bands, warn in compare-bands). 10 matches shape-limit's `asymptotic-counts`; at b = 10 the
+    Asimov bands differ from the exact ones by -13.5% to +5.5%, at b = 3 by -26% to +12%.
+  - `toys-in-lower-band` (toys x Phi(-2) >= 10; warn), `gaussian-constraint-width` (sigma_b / b <= 0.5; warn, as
+    profile-cls), `fit-converged` (fail; shape and multibin paths), `background-known` (warn, as cls-limit),
+    `punzi-background` (b >= 1; warn).
+  - Shared: davies does not apply (reason given); ensemble-consistency applies to toy-limit-bands (recorded by the
+    backends' ToyRecord; known b: no auxiliary, generation at mu = 0); flip-flopping applies to the two limit-band
+    operations (not-checked without a decision record, as cls-limit).
+- Ledger: every operation prints `assumption_ledger` (gate.ledger_missing applies to every statistical result);
+  `result_artifact.py` copies it unchanged (test).
+- Registries and docs: `MISSING_FILE_ARGS` (`test_cli_robustness.py`); `skill-scripts.md` line; `inference-recipes.md`
+  "Sensitivity definitions" paragraph (23,897 B, under the 24,576 B soft budget); `applicability.md` paragraph;
+  capability matrix row and six applicability rows; capability map `fits-and-limits` item UNC-4 (generated table
+  regenerated); `tools/skill_scripts.json`, reference inventory regenerated; CHANGELOG.
+- Test plan (four-part set, §7.1):
+  - Oracle (`tests/skills/hep_statistics/test_expected_bands.py`, fast tier, 10 s): exact band equals cls_limit at
+    b = 0.5, 3, 25; Asimov bands equal multibin-limit's; b = 0.5 collapse and -61.6% / -41.6%; toy = exact at b = 3;
+    quantile convention; significance against the exact Poisson tail and eq. 97; Cowan 2012 value 0.9755; power curve
+    against a brute-force sum; discovery potential, Asimov solution, Punzi (hep-measurement worked value 0.0435); FC
+    average at b -> 0 equals the FC table's 2.44.
+  - Coverage / acceptance: `tests/skills/hep_statistics/test_expected_bands_acceptance.py`, slow tier; its header is
+    the pre-registration, committed before any run of the module. Criteria: R1 approximation rule, tau_approx = 0.15
+    relative (within the spec's bound tau <= 0.23 at m >= 10), m = 15 (b = 50, 100, 200 x five bands), alpha = 0.05,
+    beta = 0.2, z = 2.935; sigma_comb = order-statistic spread with the worst-case binomial variance N/4 (boundary-safe,
+    R2 record O1); the spec's negative control (asymptotic -2 sigma band at b = 0.5, error -0.616) must be rejected
+    and meet |Delta_nc| >= tau + (z + 3.1) sigma_nc; toys 100,000 per setting; seeds 64001-64005. Low-count statements
+    L1-L2 (b = 0.5 three bands on the n = 0 limit; b = 3 only the -2 sigma band). Disclosure: before the
+    pre-registration, exploratory runs compared the Asimov bands with the exact enumeration (not with toys) at b = 0.5,
+    3, 10, 25, 50, 100, 200 (largest high-count difference 6.1%, at b = 100, -2 sigma) and timed 20,000 toys; tau = 0.15
+    (stricter than the spec's 0.2 example) and the settings b >= 50 were chosen after that. No toy comparison of the
+    acceptance settings was run before the commit. Micro-benchmark: 20,000 toys take 0.5 s (b = 100) and 0.9 s
+    (b = 200), so the module runs well under the 1800 s slow-tier cap; it is slow tier because it claims the criterion
+    (A9.6).
+  - Negative benchmarks: 11 rejections (exit 2), a non-shape `--input` to toy-limit-bands, an unknown override.
+  - Label and ledger: a ledger in every operation; the route item (fail, method-switched, toy-limit-bands) and the
+    toy ledger; a justified threshold override keeps the Asimov bands; warnings fire; artifact copy and gate summary.
+  - Property / metamorphic (P1; T1 is integrated, so no deferral): Hypothesis property (band ordering, no band below
+    the n = 0 limit, power non-decreasing in s); metamorphic signal scaling (s times c divides every Asimov band by c).
+
+## Verification
+- Baseline: Slurm campaigns prepared (brief: static checks not on the login node): static-fork (check, FORK) and
+  units-fork (93 targeted modules, `$HUB/.hepstats/UNC-4/modules-fork.txt`, about 2,500 s by module_timings, so a
+  modules campaign; pilot first). See Batch runs.
+- Tests (login node): `tests.skills.hep_statistics.test_expected_bands` 19 OK in 10.1 s;
+  `test_expected_bands_acceptance` skips (3) without HEP_SLOW_TESTS. Contract check pass; applicability table,
+  capability map, skill_scripts, interpreter guard and reference inventory current.
+- Full checks: static-head, units-head (the FORK modules plus the two new ones, pilot) and acceptance-slow (the
+  acceptance module with `--slow`, one chunk) prepared at the record commit. Known condition: `packaging_scan` already
+  fails at FORK (VALIDATION.md over 2 MiB; FIX-VALIDATION-VOLUMES), recorded as known in the comparison.
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+- `tests.skills.hep_statistics.test_expected_bands`: 10.1 s (login node, lrun). `test_expected_bands_acceptance`:
+  skipped in the default tier; slow tier measured in the campaign. None needs pyhf or ROOT (Hypothesis optional).
+
+## Deferred metamorphic tests
+- None deferred.
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+
+## Open issues
+- `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
+  gaussian-constraint-width 0.5 (as profile-cls).
+- Merge notes for the orchestrator: `docs/capability-matrix.md` (capability row after UNC-1's; applicability rows at
+  the table end), `docs/capability-map.json` (`fits-and-limits` items), `tests/skills/test_cli_robustness.py`
+  (`MISSING_FILE_ARGS` line after sensitivity_and_gof), `skill-scripts.md` (line before the last bullet),
+  `applicability.md` (paragraph after UNC-1's), `core/stats/applicability_table.json` (regenerate after merging).

@@ -24,5 +24,6 @@ Marked scripts exit 2 with a JSON message without NumPy (and SciPy); all print `
 - `simcal_chain.py`, `simcal_contract.py`, `simcal_data.py`, `simcal_deps.py`, `simcal_emulator.py`, `simcal_kernel_check.py`, `simcal_reweight.py`, `simcal_use.py`, `simcal_contrib.py`; with NumPy: `simcal_closure.py`, `simcal_design.py`, `simcal_fit.py`, `simcal_identify.py`, `simcal_interval.py`, `simcal_likelihood.py`, `simcal_propagate.py`, `simcal_shift.py`, `simcal_validate.py`: [simcal](simcal.md) (simulator parameter calibration); the detector types are hep-detector's ([simcal detector types](../../hep-detector/references/simulation-calibration/index.md)).
 - `multiple_testing.py`: FWER and FDR.
 - `efficiency.py` (needs NumPy and SciPy).
+- `expected_bands.py`: expected-limit bands (Asimov, toys, their comparison and the n = 0 collapse), expected-significance bands, power curves and the sensitivity definitions ([expected sensitivity](inference-recipes.md#expected-sensitivity)).
 - Inference scripts elsewhere (hep-measurement, pyhf/Combine, unbinned fit): [command
   reference](core-stats-commands.md#inference-scripts-outside-hep-statistics).
