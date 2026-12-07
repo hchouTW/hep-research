@@ -5,6 +5,11 @@ compare-weighted. All inputs SYNTHETIC; every random input is seeded, so each ch
 Tolerances, fixed here before the first run (development record TST-3, Design):
   EXACT_REL 1e-9    closed forms and identities evaluated after an iterative fit that stops at a relative step of
                     1e-10 (Baker-Cousins total = observed total; single-template Pearson/Neyman closed forms).
+  EXH_REL 1e-6      exhaustive boundary oracle (BoundaryFit): |fitted yield - profiled maximum| <= 1e-6 sum N on every
+                    small histogram of the stated domains. The oracle's fraction is bisected to adjacent floats, so
+                    its own error is about 1e-16; the defect is 3e-3 to 7e-3 sum N (development record), three orders
+                    above the tolerance. The same bound (1e-9 sum N for permutations, which change only the floating-
+                    point order of the sums) is used by the invariant test.
   OPT_REL 1e-6      agreement of a fitted yield with an independent SciPy minimization (trust-exact with the
                     analytic gradient and Hessian, gtol 1e-10; the first run used L-BFGS-B, whose own error, 7e-6
                     relative with a total off the exact sum N, exceeded the tolerance: the oracle was replaced, the
@@ -27,6 +32,7 @@ Tolerances, fixed here before the first run (development record TST-3, Design):
 """
 import contextlib
 import io
+import itertools
 import json
 import math
 import sys
@@ -55,6 +61,8 @@ except ImportError:  # pragma: no cover
     HAVE_SCIPY = False
 
 EXACT_REL = 1e-9
+EXH_REL = 1e-6
+PERM_REL = 1e-9
 OPT_REL = 1e-6
 Z_4 = 2.2414  # z_{1 - 0.05/4}
 
@@ -243,6 +251,111 @@ class BoundaryFit(unittest.TestCase):
                 np.testing.assert_allclose(y[r], res.x, atol=1e-4)
                 self.assertLessEqual(nll(y[r]), res.fun + 1e-9)
 
+    # Exhaustive oracle: every count vector of each stated domain (all-zero excluded), two fixed templates.
+    DOMAINS = ((5, 2), (4, 3), (3, 8))  # (bins k, counts 0..c per bin): 242, 255 and 728 histograms
+
+    @staticmethod
+    def profiled_maximum(n, a1, a2):
+        """The Poisson maximum over y1, y2 >= 0 for unit-normalized a1, a2, without the module. Write
+        y = T (f, 1 - f), f in [0, 1]: -ln L = T - sum n_i ln(f a1_i + (1 - f) a2_i) - sum n_i ln T, minimized over T
+        at T = sum N for every f; the remaining g(f) = sum n_i ln(f a1_i + (1 - f) a2_i) is concave, so its maximum on
+        [0, 1] is f = 1 if g'(1) >= 0, f = 0 if g'(0) <= 0, and otherwise the root of the decreasing g', found by
+        bisection down to adjacent floating-point numbers."""
+        N, d = n.sum(), a1 - a2
+
+        def dg(f):
+            return float(np.sum(np.where(n > 0, n * d / (f * a1 + (1.0 - f) * a2), 0.0)))
+        if dg(1.0) >= 0:
+            f = 1.0
+        elif dg(0.0) <= 0:
+            f = 0.0
+        else:
+            lo, hi = 0.0, 1.0
+            while True:
+                mid = 0.5 * (lo + hi)
+                if mid in (lo, hi):
+                    break
+                lo, hi = (mid, hi) if dg(mid) > 0 else (lo, mid)
+            f = 0.5 * (lo + hi)
+        return np.array([f * N, (1.0 - f) * N])
+
+    def domain(self, k, c):
+        a1, a2 = falling(k, 2.0), np.full(k, 1.0 / k)
+        n = np.array([v for v in itertools.product(range(c + 1), repeat=k) if sum(v) > 0], float)
+        return n, np.stack([a1, a2], 1), np.array([self.profiled_maximum(r, a1, a2) for r in n])
+
+    def test_every_small_histogram_reaches_the_profiled_maximum(self):
+        """Exhaustive: on every histogram of the domains above (1225 in all; about 60% have the maximum on the
+        boundary y1 = 0 or y2 = 0), fit_yields is flagged converged and every yield is within EXH_REL sum N of the
+        profiled maximum. Before TST-3 the boundary cases stalled up to 7e-3 sum N short, flagged converged."""
+        for k, c in self.DOMAINS:
+            n, A, expect = self.domain(k, c)
+            y, conv = sg.fit_yields(n, A)
+            with self.subTest(bins=k, max_count=c):
+                self.assertGreater(int(np.sum(expect.min(axis=1) == 0.0)), len(n) // 2)
+                self.assertTrue(conv.all(), np.where(~conv)[0][:5])
+                err = np.abs(y - expect).max(axis=1)
+                bad = np.where(err > EXH_REL * n.sum(axis=1))[0]
+                self.assertEqual(len(bad), 0, [(n[i].tolist(), y[i].tolist(), expect[i].tolist()) for i in bad[:3]])
+
+    def test_negative_control_the_pre_fix_fitter_fails_the_exhaustive_oracle(self):
+        """Negative control: the pre-fix fitter, emulated here (EM start, Newton steps all shortened by the yield
+        heading to zero, converged on a relative step below 1e-10), must fail the oracle above on boundary cases
+        while flagged converged, so the oracle and its tolerance can see the defect."""
+        def pre_fix(n, A, em_iters=30, newton_iters=100, tol=1e-10):
+            y = np.tile(n.sum(axis=1, keepdims=True) / A.shape[1], (1, A.shape[1])) + 1e-9
+            for _ in range(em_iters):
+                nu = y @ A.T
+                y = y * ((np.where(nu > 0, n / np.where(nu > 0, nu, 1.0), 0.0)) @ A) / A.sum(axis=0)
+            conv = np.zeros(len(n), bool)
+            for _ in range(newton_iters):
+                nu = np.maximum(y @ A.T, 1e-300)
+                hess = -np.einsum("ti,ij,ik->tjk", n / nu ** 2, A, A) - 1e-12 * np.eye(A.shape[1])
+                step = -np.linalg.solve(hess, ((n / nu - 1.0) @ A)[..., None])[..., 0]
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    t = np.minimum(1.0, np.where(step < 0, 0.9 * y / -step, np.inf).min(axis=1))[:, None]
+                y_new = y + t * step
+                conv = np.max(np.abs(y_new - y) / (1.0 + y), axis=1) < tol
+                y = y_new
+                if conv.all():
+                    break
+            return y, conv
+        for k, c in self.DOMAINS:
+            n, A, expect = self.domain(k, c)
+            y, conv = pre_fix(n, A)
+            caught = conv & (np.abs(y - expect).max(axis=1) > EXH_REL * n.sum(axis=1))
+            with self.subTest(bins=k, max_count=c):
+                self.assertGreater(int(caught.sum()), 10)
+                self.assertTrue(np.all(expect[caught].min(axis=1) == 0.0))  # only boundary maxima are missed
+
+    def test_fit_is_equivariant_under_bin_and_template_permutations(self):
+        """Invariant: the likelihood is a sum over bins and does not depend on the order of the templates, so
+        permuting the bins (rows of n and A together) leaves the fitted yields unchanged and permuting the
+        templates permutes them, within PERM_REL sum N; the score identity fitted total = sum N holds too. 200
+        random problems beyond the exhaustive domain: 2 to 30 bins, 1 to 4 templates (not more than bins), mean
+        counts 0.05 to 50 per bin, many with boundary maxima."""
+        rng = np.random.default_rng(31)
+        boundary = 0
+        for _ in range(200):
+            k = int(rng.integers(2, 31))
+            J = int(rng.integers(1, min(k, 4) + 1))
+            A = rng.uniform(0.0, 1.0, (k, J)) ** 3
+            A /= A.sum(axis=0)
+            n = rng.poisson(rng.uniform(0.05, 50.0) * k * A @ rng.dirichlet(np.ones(J)), size=(10, k)).astype(float)
+            n = n[n.sum(axis=1) > 0]
+            if not len(n):
+                continue
+            pb, pt = rng.permutation(k), rng.permutation(J)
+            y, c = sg.fit_yields(n, A)
+            yb, cb = sg.fit_yields(n[:, pb], A[pb])
+            yt, ct = sg.fit_yields(n, A[:, pt])
+            tol = PERM_REL * n.sum(axis=1, keepdims=True) + 1e-12
+            self.assertTrue(c.all() and cb.all() and ct.all())
+            self.assertTrue(np.all(np.abs(yb - y) <= tol))
+            self.assertTrue(np.all(np.abs(yt - y[:, pt]) <= tol))
+            np.testing.assert_allclose(y.sum(axis=1), n.sum(axis=1), rtol=EXACT_REL)
+            boundary += int(np.sum(y.min(axis=1) < 1e-9 * n.sum(axis=1))) if J > 1 else 0
+        self.assertGreater(boundary, 50)
 
 @unittest.skipUnless(HAVE_NUMPY, "sensitivity_and_gof.py compare-weighted needs numpy")
 class WeightedProperties(unittest.TestCase):
@@ -349,8 +462,8 @@ class ShapeBias(unittest.TestCase):
 class WeightedCalibration(unittest.TestCase):
     """§7.1 coverage: the toy p-value is super-uniform within the binomial bound, the asymptotic chi2(k - 1)
     reference is not when the weight scale differs between bins (each event of bin i has weight wt_i)."""
-    EVENTS = np.array([1000.0, 100.0, 500.0, 50.0, 300.0])
-    WEIGHTS = np.array([1.0, 10.0, 2.0, 20.0, 1.0])
+    EVENTS = np.array([1000.0, 100.0, 500.0, 50.0, 300.0]) if HAVE_NUMPY else None
+    WEIGHTS = np.array([1.0, 10.0, 2.0, 20.0, 1.0]) if HAVE_NUMPY else None
 
     def rates(self, cfg, seed, datasets=1000, toys=199):
         ev1, wt1, ev2, wt2 = cfg

@@ -142,9 +142,11 @@ def _grad_hess(n, A, y, form):
 def _projected_newton(n, A, y, form, iters, tol):
     """Minimize the convex objective over yields y >= 0, each row of n separately. Newton steps on the free yields:
     a yield at (numerically) zero whose gradient pushes it below zero is held there (active set); the step is
-    shortened so that no free yield falls below a tenth of its value, then halved until the objective does not
-    increase. Converged: the relative step is below tol and the KKT conditions hold (|y_j g_j| for the free yields
-    and the negative part of g_j * total for the held ones within 1e-6 objective units). Returns (y, converged)."""
+    shortened so that no free yield above that floor falls below a tenth of its value, a free yield at the floor
+    that the step moves down is projected to 0 (so it cannot shorten the step of the others), and the step is
+    halved until the objective does not increase. Converged: the relative step is below tol and the KKT conditions
+    hold (|y_j g_j| for the free yields and the negative part of g_j * total for the held ones within 1e-6 objective
+    units). Returns (y, converged)."""
     T, J = y.shape
     eye = np.eye(J)
     f = _objective(n, y @ A.T, form)
@@ -162,10 +164,10 @@ def _projected_newton(n, A, y, form, iters, tol):
         hm = h * free[:, :, None] * free[:, None, :] + eye * held[:, :, None] + 1e-12 * eye
         step = -np.linalg.solve(hm, np.where(free, g, 0.0)[..., None])[..., 0]
         with np.errstate(divide="ignore", invalid="ignore"):
-            limit = np.where(step < 0, 0.9 * y / -step, np.inf).min(axis=1)
+            limit = np.where((step < 0) & (y > floor), 0.9 * y / -step, np.inf).min(axis=1)
         t = np.minimum(1.0, limit)
         for _ in range(60):
-            y_new = y + t[:, None] * step
+            y_new = np.maximum(y + t[:, None] * step, 0.0)  # a yield at the floor moving down is projected to 0
             f_new = _objective(n, y_new @ A.T, form)
             worse = ~(f_new <= f + 1e-14 * np.abs(f) + 1e-300)
             if not worse.any():
