@@ -65,8 +65,8 @@ Deviations from R6a-design (for the reviewer and the user):
 
 ## Independent review
 Step 8, orchestrator review (fresh context; scratch cmp.py, indep.py, mut.py, gate.py; 15 code mutations, 8 survived
-the tests at 3819630f9). Nothing blocking; D8 (hub) accepted, D2 not accepted. Findings and resolutions (fix commit:
-the commit after e7bb4c4dc):
+the tests at 3819630f9). Nothing blocking; D8 (hub) accepted, D2 not accepted. Findings and resolutions (fix commit
+ac1cd854a):
 1. D2 not accepted: `shape-limit` `asymptotic-counts` must be `calibrate`. Done: calibrate with
    `calibration_input: toys`; `--toys` (asymptotic_calibration at the limit) is the calibration (consistent or
    not-applicable: calibrated); `--cls-toys` (toy_cls) replaces the asymptotic limit whenever the calibration does not
@@ -124,8 +124,8 @@ the commit after e7bb4c4dc):
 | R6b-units-fork-2 | pilot | 6c25a9488 | units-fork | | | | | | |
 | R6b-static-head-3 | full | 3819630f9 | static-head | | | | | | |
 | R6b-units-head-4 | pilot | 3819630f9 | units-head | | | | | | |
-| R6b-static-head2-5 | full | (fix commit) | static-head2 | | | | | | |
-| R6b-units-head2-6 | pilot | (fix commit) | units-head2 | | | | | | |
+| R6b-static-head2-5 | full | ac1cd854a | static-head2 | | | | | | |
+| R6b-units-head2-6 | pilot | ac1cd854a | units-head2 | | | | | | |
 
 ## Open issues
 - R1b conflict: R6b moved every fixture/template `contract_version` 3.31.0 → 3.32.0 (about 160 files, the same lines
