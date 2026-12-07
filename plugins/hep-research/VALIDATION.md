@@ -18434,3 +18434,33 @@ as written.
   - C4: 0.391 >= 0.077
   - K1: 0.136 >= 0.032
   The rerun of the coverage module at the new commit is appended below once it has run.
+
+## HEPSTATS-UNC1-RERUN (2026-12-07, Slurm E6): coverage module with the pre-registered control bound, and static checks (task hep-statistics UNC-1)
+
+Follows HEPSTATS-UNC1-CORRECTION. Both campaigns ran at 7f3a780a8.
+
+**coverage-rerun:** `test_sample_covariance_coverage` with `--slow`, one chunk. All 8 tests ran, none skipped
+("Ran 8 tests in 252 s, OK").
+- All 13 printed result lines (C1-C5, the four coverage controls, K1-K3 and the K1 control) are identical to
+  slow-final, as expected with the same seeds and code path.
+- Every negative control now passes the pre-registered assertion |Delta_nc| >= tau_approx + (z + 3.1) sigma_comb,
+  z = 2.734:
+  - C1: 0.236 >= 0.081
+  - C2: 0.098 >= 0.081
+  - C3: 0.119 >= 0.081
+  - C4: 0.391 >= 0.077
+  - K1: 0.136 >= 0.032
+
+**static-rerun:** 32 checks: 30 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail. Every check has
+the same outcome as static-final and static-fork.
+
+Batch evidence (A9.6): partition `edr1-al9_short_serial`, Slurm 24.05.1, worker Python 3.13.18, NumPy 2.4.6,
+SciPy 1.17.1, Hypothesis 6.155.7 (env.lock sha256 eeccf7df926e...). Each attempt ended COMPLETED with exit 0 on its
+first try, and both campaigns merged complete.
+
+| Campaign | Request | Slurm job | Submission | Node | Core-hours | Elapsed / peak RSS | Config sha256 | Bundle digest |
+|---|---|---|---|---|---|---|---|---|
+| static-rerun | UNC-1-static-rerun-14 | 8224701 | s001 | hpa-wn21 | 0.91 | 408 s / 1577 MB | ddcfbda76a54... | 3f25423b77ac... |
+| coverage-rerun | UNC-1-coverage-rerun-15 | 8224710 | s001 | hpa-wn24 | 0.072 | 258 s / 90 MB | b2e02ce2e6b8... | 998162035efb... |
+
+Passing checks show software consistency, not physical validity.
