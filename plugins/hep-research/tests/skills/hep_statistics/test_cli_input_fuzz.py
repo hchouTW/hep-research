@@ -29,6 +29,7 @@ VALIDATORS = {
 }
 # Modules without a CLI (helpers) are skipped.
 NO_CLI = {
+    "applicability.py",
     "batch_means.py",
     "broken_power_law.py",
     "change_point.py",

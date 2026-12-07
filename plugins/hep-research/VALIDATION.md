@@ -18181,3 +18181,25 @@ same test (fraction 1.37e-6). Grade C2 (one independent kind) and D3, below the 
 entry. Advisory SFA-2026-069 (affected from 0.14.0, no fixed release yet).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R6B-APPLICABILITY (2026-12-07, E6): applicability declarations, assumption ledger, gate rules (task hep-statistics R6b)
+
+Contracts 3.32.0, tool contract 1.2.0, design `R6a-design.md` (user-confirmed 2026-12-07). The first ten Step 0
+default tools (R4) declare their applicability conditions and write an `assumption_ledger`; the publication gate reads
+it. Login node, Python 3.13 (the S3 interpreter), NumPy 2.4.6, SciPy 1.17.1; branch `hepstats/r6b`.
+
+| Check | Result |
+|---|---|
+| `contracts/tool_contract.py` on the six new 1.2.0 contracts, with the `--help` comparison | pass, no finding |
+| `tools/build_applicability_table.py --check` | current |
+| `tests/core/test_applicability_tools.py` (T3, T4 for every declared condition of the ten operations, T5 every `on_fail`, T7 propagation, T12 shared conditions with the four-kind ensemble metamorphic test, T13 thresholds and caps) | 27 tests OK, about 5 s |
+| `tests/contracts/test_applicability_contracts.py` (T1, T2 one negative per consistency code, T6, T8, T9, T10, T14) | OK, under 1 s |
+| Gate fixtures updated for `gate.ledger_missing` (`test_gate_adversarial`, `test_statistical_semantics`, `test_ml_provenance_gate`) and the related modules (`test_result_artifact`, `test_core_stats_guide`, `test_combine_measurements`, `test_sensitivity_and_gof`, `test_gate_verdict_snapshot`, layering, naming, wiring, skill scripts, Python compatibility, reference inventory, shipped links) | 283 tests OK, 1 skipped |
+
+Every condition of the ten operations fires on a synthetic input outside it with the status and exit of R6a-design
+3.2 (T4), and each of the six `on_fail` values is exercised (T5). The ensemble-consistency check accepts toys of each
+of the four kinds under its own declaration and fails the other three (T12). The static check campaigns at FORK and
+HEAD and the targeted-module campaigns run on Slurm (record `docs/dev/hep-statistics-plan/R6b.md`, Batch runs); their
+results are appended in a later section.
+
+Passing checks show software consistency, not physical validity.

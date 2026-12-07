@@ -131,7 +131,7 @@ from statistics import NormalDist
 from typing import Any
 
 from core import trace
-from core.stats import _caps, _validate
+from core.stats import _caps, _validate, applicability
 from core.stats._linalg import bisect, cholesky, solve
 from core.stats._poisson import MAX_MEAN, ppf
 from core.stats.fit_diagnostics import DNLL_TOL, INVALID, FitLog, boundary_minimum, newton_fit
@@ -219,13 +219,29 @@ def _bisect(f, lo: float, hi: float, iters: int = 80) -> float:
     return bisect(f, lo, hi, iters, increasing=True, error=LikelihoodError, what="the limit")
 
 
+def _aux1(bh: float, sig: float, z: float) -> float:
+    """The auxiliary background measurement of one single-bin toy: redrawn around the profiled background bh with the
+    Gaussian constraint (truncated at 0), or bh itself when there is no constraint (sigma_b = 0)."""
+    return max(bh + sig * z, 0.0) if sig > 0 else bh
+
+
+def ensemble_sample_1(n_obs, b0, sig, s, gauss) -> dict:
+    """The auxiliary observables and generation points of single-bin toys at signal s, generated as _toy_p1, _cls_at
+    and profile_significance generate them (for the ensemble-consistency check of core/stats/applicability.py): the
+    count is drawn at s + b_hat(s) and the auxiliary measurement redrawn around b_hat(s). aux is None without a
+    constraint (sigma_b = 0: no auxiliary measurement)."""
+    bh = _b_hat(n_obs, s, b0, sig)
+    return {"aux": [[_aux1(bh, sig, z)] for z in gauss] if sig > 0 else None,
+            "generation": [[s, bh] for _ in gauss]}
+
+
 def _toy_p1(n_obs, b0, sig, s, uniforms, gauss) -> float:
     q_obs = _q1(n_obs, b0, sig, s)
     bh = _b_hat(n_obs, s, b0, sig)
     hits = 0
     for u, z in zip(uniforms, gauss):
         nn = _ppf(u, s + bh)
-        bb = max(bh + sig * z, 0.0) if sig > 0 else bh
+        bb = _aux1(bh, sig, z)
         hits += _q1(nn, bb, sig, s) >= q_obs - 1e-12
     return hits / len(uniforms)
 
@@ -279,7 +295,7 @@ def profile_significance(n: int, b: float, sigma_b: float, toys: int, seed: int)
     hits = zero = 0
     for _ in _caps.timed_range(toys, "profile-significance toys"):
         nn = _ppf(rng.random(), bh)
-        bb = max(bh + sig * rng.gauss(0.0, 1.0), 0.0) if sig > 0 else bh
+        bb = _aux1(bh, sig, rng.gauss(0.0, 1.0)) if sig > 0 else bh
         q = _q0(nn, bb, sig)
         hits += q >= q_obs - 1e-12
         zero += q == 0.0
@@ -637,9 +653,9 @@ def profile_fc(n: int, b: float, sigma_b: float, cl: float, toys: int, seed: int
 def _cls_at(n_obs, b0, sig, s, q_pool_b_uniforms, q_pool_gauss, uniforms, gauss) -> tuple[float, float, float]:
     q_obs = _q1(n_obs, b0, sig, s)
     bh_s, bh_0 = _b_hat(n_obs, s, b0, sig), _b_hat(n_obs, 0.0, b0, sig)
-    sb = sum(_q1(_ppf(u, s + bh_s), max(bh_s + sig * z, 0.0) if sig > 0 else bh_s, sig, s) >= q_obs - 1e-12
+    sb = sum(_q1(_ppf(u, s + bh_s), _aux1(bh_s, sig, z), sig, s) >= q_obs - 1e-12
              for u, z in zip(uniforms, gauss)) / len(uniforms)
-    bo = sum(_q1(_ppf(u, bh_0), max(bh_0 + sig * z, 0.0) if sig > 0 else bh_0, sig, s) >= q_obs - 1e-12
+    bo = sum(_q1(_ppf(u, bh_0), _aux1(bh_0, sig, z), sig, s) >= q_obs - 1e-12
              for u, z in zip(q_pool_b_uniforms, q_pool_gauss)) / len(q_pool_b_uniforms)
     return sb, bo, (sb / max(bo, 1.0 / len(q_pool_b_uniforms)))
 
@@ -1118,14 +1134,15 @@ def _draw_aux(model, th_c, rng, gam_c=None):
     return aux
 
 
-def shape_toy_generator(model, aux_obs, mu: float, kind: str, theta=None):
+def shape_toy_generator(model, aux_obs, mu: float, kind: str, theta=None, record: list | None = None):
     """generate(rng, index) -> (counts, auxiliary measurements) for a toy_ensemble study of a _ShapeModel at signal
     strength mu, for each ensemble kind of core/stats/toy_ensemble.py (the choice is explicit, there is no default):
     conditional-* use the nuisances profiled on the model's observed counts at mu, with the auxiliary measurements
     redrawn (fluctuated-aux) or fixed at aux_obs; unconditional-prior draws the nuisances from their constraints each
     toy (Gaussian and log-normal: unit normal around aux_obs, correlated if declared; gamma: Gamma(tau, 1/tau);
     MC-statistics factors: normal of width mc_stat / b, truncated at 0) with aux_obs fixed; plug-in fixes the
-    nuisances at theta (default nominal 0) with aux_obs fixed."""
+    nuisances at theta (default nominal 0) with aux_obs fixed. record (optional list): each toy appends its generation
+    point [mu, *nuisances], for the ensemble-consistency check of core/stats/applicability.py (R6b)."""
     from core.stats.toy_ensemble import ENSEMBLES, EnsembleError
     if kind not in ENSEMBLES:
         raise EnsembleError(f"ensemble kind must be one of {ENSEMBLES}")
@@ -1153,6 +1170,8 @@ def shape_toy_generator(model, aux_obs, mu: float, kind: str, theta=None):
             gam = [max(1.0 + d * rng.gauss(0.0, 1.0), 0.0) for d in model.mc_rel] if model.mc_rel else [1.0] * len(model.b)
         else:
             th, gam = th_c, gam_c
+        if record is not None:
+            record.append([mu, *th])
         ss, bs = model.parts(mu, th)
         ns = [_ppf(rng.random(), max(a + g * c, 0.0)) for a, g, c in zip(ss, gam, bs)]
         aux = _draw_aux(model, th, rng, gam) if kind == "conditional-fluctuated-aux" else list(aux_obs)
@@ -1954,13 +1973,106 @@ def build_parser() -> argparse.ArgumentParser:
     common(h, 0)
     for sp in sub.choices.values():
         _caps.add_argument(sp)
+    for name in MIGRATED:
+        applicability.add_argument(sub.choices[name])
     return parser
+
+
+ENTRY = "core/stats/likelihood_limits.py"  # the key of this module's declarations in the applicability table
+MIGRATED = ("profile-cls", "profile-significance", "shape-limit")  # operations with applicability declarations (R6b)
+ENSEMBLE_SAMPLE_TOYS = 50  # toys whose auxiliary observables and generation points the ensemble check inspects
+
+
+def _calibration(gate: dict | None, toy_result: str | None = None) -> dict | None:
+    """The calibration record of an asymptotic-counts condition from an _asymptotic_gate verdict: consistent (the
+    approximation holds), inapplicable (the toy value replaces it, if there is one), unresolved (undecided);
+    not-applicable (no excess: nothing to calibrate) counts as holding."""
+    if gate is None:
+        return None
+    verdict = gate["verdict"]
+    outcome = {"consistent": "holds", "not-applicable": "holds", "inapplicable": "fails"}.get(verdict, "undecided")
+    cal = {"method": "seeded toys (asymptotic calibration gate, Clopper-Pearson at "
+                     f"{gate.get('interval_cl')})", "n_toys": gate.get("toys"), "verdict": verdict, "outcome": outcome,
+           "quantile": gate.get("compared")}
+    if outcome == "fails" and toy_result:
+        cal["method_switched_to"] = toy_result
+    return {k: v for k, v in cal.items() if v is not None}
+
+
+def _pre_applicability(args) -> applicability.Context:
+    """The declared conditions of profile-cls, profile-significance and shape-limit checked before the run (R6b)."""
+    ctx = applicability.Context(applicability.load(ENTRY, args.command),
+                                applicability.read_options(args.applicability, LikelihoodError), error=LikelihoodError)
+    if args.command in ("profile-cls", "profile-significance"):
+        n, b, sig = args.n, args.b, args.sigma_b
+        if all(isinstance(x, (int, float)) and math.isfinite(x) for x in (b, sig)) and b > 0 and sig >= 0:
+            ctx.check("gaussian-constraint-width", sig / b,
+                      message=f"sigma_b / b = {sig / b:.3g}: the Gaussian background constraint is symmetric and "
+                              "unbounded, a poor model for a large relative uncertainty (use a gamma or log-normal "
+                              "constraint, for example shape-limit)")
+        if args.command == "profile-cls" and isinstance(n, int) and n >= 0 and \
+                all(isinstance(x, (int, float)) and math.isfinite(x) and x >= 0 for x in (b, sig)):
+            hi = max(n - b, 0.0) + 8.0 * (math.sqrt(n + 1.0) + sig) + 10.0
+            ctx.check("poisson-mean-accuracy", hi + b + 6.0 * sig)
+    return ctx
+
+
+def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dict | None) -> None:
+    """The declared conditions that need the run's result (R6b)."""
+    if args.command == "profile-significance":
+        ctx.check("asymptotic-counts", result["b"],
+                  calibration=_calibration(result.get("asymptotic_calibration"), "p_value_toys"))
+        rng = random.Random(args.seed)
+        gauss = [rng.gauss(0.0, 1.0) for _ in range(ENSEMBLE_SAMPLE_TOYS)]
+        ctx.ensemble("conditional-fluctuated-aux", **ensemble_sample_1(result["n_obs"], result["b"], result["sigma_b"],
+                                                                     0.0, gauss))
+    elif args.command == "profile-cls":
+        rng = random.Random(args.seed)
+        gauss = [rng.gauss(0.0, 1.0) for _ in range(ENSEMBLE_SAMPLE_TOYS)]
+        ctx.ensemble("conditional-fluctuated-aux", **ensemble_sample_1(result["n_obs"], result["b"], result["sigma_b"],
+                                                                     result["observed_upper_limit"], gauss))
+        ctx.flip_flopping()
+    else:  # shape-limit: asymptotic-counts is warn, not calibrate (R6b record, design deviation D2)
+        gate = result.get("asymptotic_calibration")
+        seen = ("; the toy CLs limit (toy_cls) is reported" if result.get("toy_cls") else "") + \
+            (f"; the toy calibration at the limit says {gate['verdict']}" if gate else "")
+        ctx.check("asymptotic-counts", min(x["b"] for x in doc["bins"]),
+                  evidence={"min_background_count": min(x["b"] for x in doc["bins"]),
+                            "calibration_verdict": gate["verdict"] if gate else None,
+                            "toy_cls": bool(result.get("toy_cls"))},
+                  message="a bin has an expected background below the asymptotic-counts threshold: the asymptotic "
+                          "limit (q-tilde ~ half-chi2) is outside its domain; check it with --toys (calibration at the "
+                          "limit) or use --cls-toys (a toy CLs limit)" + seen)
+        ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
+        if result.get("toys"):
+            ctx.ensemble("conditional-fluctuated-aux", **_shape_ensemble_sample(doc, result, args.seed))
+        ctx.flip_flopping()
+
+
+def _shape_ensemble_sample(doc: dict, result: dict, seed: int) -> dict:
+    """Auxiliary observables and generation points of shape-limit toys at the asymptotic limit, drawn by _draw_aux at
+    the conditional nuisances as the toy loop of shape_limit draws them."""
+    bins, nuis, corr = _load_shape(doc, asymptotic=False)
+    model = _ShapeModel(bins, nuis, corr)
+    aux0, mu = model.aux_obs(), result["asymptotic_observed_upper_limit"]
+    th_c, _ = model.cond(mu, model.n, aux0)
+    gam_c = model.mc_gammas(mu, th_c, model.n, aux0)
+    rng = random.Random(seed)
+    aux = [_draw_aux(model, th_c, rng, gam_c) for _ in range(ENSEMBLE_SAMPLE_TOYS)]
+    return {"aux": aux if aux and aux[0] else None, "generation": [[mu, *th_c] for _ in aux]}
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     _caps.allow_outside(args.allow_outside_validated_range)
+    ctx, doc = None, None
     try:
+        if args.command in MIGRATED:
+            try:
+                ctx = _pre_applicability(args)
+            except applicability.DeclarationMissing as exc:
+                print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=2))
+                return 3
         if args.command == "neyman-limit":
             result = neyman_limit(args.n, args.b, args.sigma_b, args.cl, args.beta, args.toys, args.seed, args.points)
         elif args.command == "neyman-coverage":
@@ -2004,10 +2116,14 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, json.JSONDecodeError) as exc:
                 raise LikelihoodError(f"cannot read {args.input}: {exc}") from None
             result = multibin_limit(doc, args.cl, args.toys, args.seed)
+        if ctx is not None:
+            _post_applicability(args, ctx, result, doc)
     except LikelihoodError as exc:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))
         return 2
     result.setdefault("status", "ok")
+    if ctx is not None:
+        result = ctx.finish(result)
     result.update(_caps.report())
     print(json.dumps({**result, "trace": trace.provenance()}, indent=2))
     return {"ok": 0, "failed": 1, "incomplete": 3}[result["status"]]

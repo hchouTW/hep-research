@@ -110,13 +110,16 @@ Input (fit, "model": "tabulated-grid"): a fit of parameters tabulated on a grid 
   A best fit on the grid edge with chi2 still falling outward (more than 1e-3 per cell) is refused: the minimum is not
   inside the grid and nothing is extrapolated.
 
-Usage: covariance_fit.py fit --input FILE [--allow-plugin]
+Usage: covariance_fit.py fit --input FILE [--allow-plugin] [--applicability FILE]
        covariance_fit.py break-scan --input FILE [--toys 200 --seed 1 --cl 0.6827]
 Exit codes: 0 fitted; 1 refused (covariance singular beyond the declared constraints, a declared constraint that is not a
 null direction, no convergence (a grid fit whose optimizer stopped and whose restart neither succeeds nor passes the EDM
 check: "status": "failed" with "reason"); for a grid: a prediction not gated, not comparable or refused by the gate, a minimum outside the grid);
 2 bad input; 3 incomplete (a data covariance or uncertainty correlation is missing: "status": "incomplete" with
 "missing"). Output JSON labelled [General method].
+Applicability (hep-statistics R6b): fit checks the conditions declared in contracts/tool_contracts/covariance_fit.json
+(through core/stats/applicability_table.json) and prints them as "assumption_ledger", on refusals too; --applicability
+FILE gives overrides and declarations (skills/hep-statistics/references/applicability.md).
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -148,6 +151,7 @@ except ImportError:  # pragma: no cover
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.stats import broken_power_law as _bpl  # noqa: E402
+from core.stats import applicability  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import degeneracy as _deg  # noqa: E402  (same skill: Fisher screen and profile scans, cr-propagation A3)
@@ -1471,6 +1475,40 @@ def grid_fit(doc: dict, base: Path | str = ".") -> dict:
                      "components only; the best-fit position along a degenerate direction is not a measurement")}
 
 
+ENTRY = "skills/hep-statistics/scripts/covariance_fit.py"  # key of the declarations in the applicability table
+REFUSAL_CONDITIONS = (("the covariance is singular beyond", "covariance-nonsingular"),
+                      ("the fit did not converge", "fit-converged"),
+                      ("the Hessian at the fitted point is not positive definite", "fit-converged"))
+
+
+def _condition_numbers(out: dict) -> list[float]:
+    """Condition numbers of the fitted covariances (plain fit, each dataset, each grid alternative)."""
+    infos = [out.get("covariance")] + [d.get("covariance") for d in out.get("datasets") or [] if isinstance(d, dict)] \
+        + [f.get("covariance") for f in out.get("fits") or [] if isinstance(f, dict)]
+    return [float(i["condition_number"]) for i in infos if isinstance(i, dict)
+            and isinstance(i.get("condition_number"), (int, float))]
+
+
+def _ledger_ok(ctx: applicability.Context, out: dict) -> None:
+    conds = _condition_numbers(out)
+    ctx.check("covariance-nonsingular", True, evidence={"checked_covariances": len(conds)})
+    stalled = [f for f in out.get("fits") or [] if not f.get("converged", True)]
+    if "fits" in out:
+        ctx.check("grid-optimizer-converged", not stalled, evidence={"stalled": len(stalled)})
+    else:
+        ctx.check("fit-converged", True)
+    if conds:
+        ctx.check("covariance-conditioning", max(conds),
+                  message=f"the largest covariance condition number is {max(conds):.3g}: chi2 and the parameter "
+                          "errors depend on poorly determined directions; check the covariance model")
+    modes = [out.get("multiplicative_mode")] + [d.get("multiplicative_mode") for d in out.get("datasets") or []
+                                                if isinstance(d, dict)]
+    if any(m is not None for m in modes):
+        ctx.check("multiplicative-mode-not-data", "data" not in modes,
+                  message="multiplicative.mode data scales the normalization uncertainty with the measured values: "
+                          "the fit is biased low (the Peelle effect); use nuisance, model or t0")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="command", required=True)
@@ -1479,6 +1517,7 @@ def main(argv=None) -> int:
     p.add_argument("--allow-plugin", action="store_true",
                    help="run a plugin model (a Python file named in the input, relative to the input's folder); it "
                         "runs with your permissions")
+    applicability.add_argument(p)
     bs = sub.add_parser("break-scan", help="break position of a broken power law with a toy-calibrated interval")
     bs.add_argument("--input", required=True)
     bs.add_argument("--toys", type=int, default=200)
@@ -1495,6 +1534,18 @@ def main(argv=None) -> int:
     except (OSError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": f"cannot read {a.input}: {exc}"}))
         return 2
+    ctx = None
+    if a.command == "fit":
+        try:
+            ctx = applicability.Context(applicability.load(ENTRY, "fit"),
+                                        applicability.read_options(a.applicability, CovFitInputError),
+                                        error=CovFitInputError)
+        except applicability.DeclarationMissing as exc:
+            print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=1))
+            return 3
+        except CovFitInputError as exc:
+            print(json.dumps({"status": "rejected", "error": str(exc)}))
+            return 2
     try:
         if a.command == "break-scan":
             out = break_scan(doc, a.toys, a.seed, a.cl)
@@ -1519,7 +1570,13 @@ def main(argv=None) -> int:
         print(json.dumps({"label": LABEL, "status": "failed", "error": str(exc)}))
         return 1
     except CovFitError as exc:
-        print(json.dumps({"label": LABEL, "status": "refused", "error": str(exc)}))
+        out = {"label": LABEL, "status": "refused", "error": str(exc)}
+        if ctx is not None:
+            for prefix, cond in REFUSAL_CONDITIONS:
+                if str(exc).startswith(prefix):
+                    ctx.check(cond, False, message=str(exc))
+            out = ctx.finish(out, "refused")
+        print(json.dumps(out))
         return 1
     except (TypeError, ValueError, AttributeError) as exc:     # a field of the wrong JSON type
         print(json.dumps({"status": "rejected", "error": f"bad input: {type(exc).__name__}: {exc}"}))
@@ -1527,13 +1584,19 @@ def main(argv=None) -> int:
     # a grid fit whose optimizer stopped before converging is a failed fit, not a result (F-01); the other models
     # refuse non-convergence earlier through the EDM check of _verdict
     stalled = [f for f in out.get("fits") or [] if not f.get("converged", True)]
+    if ctx is not None:
+        _ledger_ok(ctx, out)
     if stalled:
         out["status"] = "failed"
         out["reason"] = ("the grid fit did not converge: " + "; ".join(
             f"cross-section set {f.get('alternative')!r}: {f.get('optimizer_message')}" for f in stalled))
+        if ctx is not None:
+            out = ctx.finish(out, "failed")
         print(json.dumps(out, indent=1))
         return 1
     out["status"] = "ok"
+    if ctx is not None:
+        out = ctx.finish(out)
     print(json.dumps(out, indent=1))
     return 0
 

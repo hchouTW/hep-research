@@ -15,6 +15,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 9. [Broken power law](#broken-power-law)
 10. [Caps](#caps)
 11. [Not implemented](#not-implemented)
+12. [Applicability and the assumption ledger](#applicability-and-the-assumption-ledger)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -50,6 +51,9 @@ available only as a Cousins-Highland marginalization (`--sigma-b`).
 Decision rule: a known background, one bin, no nuisance: use this module. Anything with an uncertain background,
 nuisance parameters or a template fit needs `likelihood_limits.py` or a toy construction. Means above 1e5 (500 for
 `fc-interval`) are outside the validated range.
+
+`cls-limit` and `fc-interval` take `--applicability FILE` and print an `assumption_ledger`
+([applicability](#applicability-and-the-assumption-ledger)).
 
 ## `likelihood_limits.py`: profile-likelihood constructions
 
@@ -133,6 +137,9 @@ or at small counts quote the toy value, not the asymptotic one.
 
 Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](#caps), lists each cap exceeded and labels the output `outside-validated-range`.
 
+`profile-cls`, `profile-significance` and `shape-limit` take `--applicability FILE` and print an `assumption_ledger`
+([applicability](#applicability-and-the-assumption-ledger)).
+
 ## `statistical_toys.py`: narrow toy studies
 
 Each subcommand answers one question under stated simplifications.
@@ -172,6 +179,9 @@ Each subcommand answers one question under stated simplifications.
   separately.
 
 Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](#caps), lists each cap exceeded and labels the output `outside-validated-range`.
+
+`unfold-scan` and `ratio-cov` take `--applicability FILE` and print an `assumption_ledger`
+([applicability](#applicability-and-the-assumption-ledger)).
 
 ## `template_fit.py`: Barlow-Beeston template fits
 
@@ -625,3 +635,12 @@ background (not CLs, no nuisances); the frequentist counting constructions are `
 - Feeding a `failed` template fit into an inference, or applying a script outside its stated range (means above 1e5,
   or 500 for `fc-interval`; more than 60 bins, more than 6 templates or 8 nuisances) without a validated
   approximation.
+
+## Applicability and the assumption ledger
+
+`applicability.py` (helper, no CLI; hep-statistics R6b, contracts 3.32.0) checks, at run time, the statistical
+applicability conditions an operation declares in its tool contract (`contracts/tool_contracts/*.json`, block
+`applicability`, read through the generated `applicability_table.json`) and writes the `assumption_ledger` of the run.
+The migrated operations take `--applicability FILE` (overrides with a justification, declarations, the sidedness
+decision record, label evidence); without it every run behaves as declared. What each `on_fail` does to the run status,
+what the ledger items mean, and how the publication gate reads them: [applicability](applicability.md).

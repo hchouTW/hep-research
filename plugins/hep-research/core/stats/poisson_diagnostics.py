@@ -31,6 +31,10 @@ Usage (from the skill directory):
   python3 core/stats/poisson_diagnostics.py fc-interval --n 3 --b 3 --sigma-b 1 --cl 0.90
   python3 core/stats/poisson_diagnostics.py cls-limit --n 3 --b 3 --sigma-b 0.5 --cl 0.95
   python3 core/stats/poisson_diagnostics.py coverage --mu 2.5 --cl 0.6827 --toys 20000 --seed 1
+Applicability (hep-statistics R6b): fc-interval and cls-limit check the conditions declared in
+contracts/tool_contracts/poisson_diagnostics.json (read through core/stats/applicability_table.json) and print them as
+"assumption_ledger"; --applicability FILE gives overrides, declarations and the sidedness decision record
+(hep-statistics reference applicability.md).
 Exit codes: 0 ok; 1 failed (a limit could not be bracketed below the mean limit, 1e5); 2 rejected input.
 Standard library only.
 Importable: poisson_cdf, poisson_sf, log_poisson_sf, z_from_log_p, upper_limit, central_interval, coverage, fc_interval, cls_limit.
@@ -64,7 +68,7 @@ import sys
 from statistics import NormalDist
 
 from core import trace
-from core.stats import _poisson
+from core.stats import _poisson, applicability
 from core.stats._linalg import bisect
 from core.stats._poisson import MAX_MEAN  # one limit for core/stats; the numerics below stay accurate up to it
 
@@ -490,12 +494,14 @@ def build_parser() -> argparse.ArgumentParser:
     f.add_argument("--nodes", type=int, default=40, help="prior quantile nodes used with --sigma-b")
     f.add_argument("--plain-construction", action="store_true",
                    help="skip the monotonicity adjustment in b (the published tables use it)")
+    applicability.add_argument(f)
     k = sub.add_parser("cls-limit", help="CLs upper limit with expected band")
     k.add_argument("--n", type=int, required=True)
     k.add_argument("--b", type=float, required=True, help="background mean (0 if none)")
     k.add_argument("--cl", type=float, default=0.95)
     k.add_argument("--sigma-b", type=float, default=0.0, help="background uncertainty (Cousins-Highland marginalization)")
     k.add_argument("--nodes", type=int, default=40)
+    applicability.add_argument(k)
     c = sub.add_parser("coverage", help="seeded toy coverage of the interval")
     c.add_argument("--mu", type=float, required=True)
     c.add_argument("--cl", type=float, default=0.6827)
@@ -504,9 +510,36 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+ENTRY = "core/stats/poisson_diagnostics.py"  # the key of this module's declarations in the applicability table
+
+
+def _applicability(args) -> applicability.Context:
+    """The declared conditions of fc-interval and cls-limit that can be checked before the run (R6b)."""
+    ctx = applicability.Context(applicability.load(ENTRY, args.command),
+                                applicability.read_options(args.applicability, DiagnosticsError), error=DiagnosticsError)
+    numeric = all(isinstance(x, (int, float)) and math.isfinite(x) for x in (args.b, args.sigma_b))
+    if numeric:
+        ctx.check("poisson-mean-accuracy", args.b)
+        if args.command == "fc-interval" and isinstance(args.n, int) and args.n >= 0:
+            ctx.check("fc-total-mean", args.b + 3.0 * args.sigma_b + _fc_s_max(args.n) + FC_MONOTONE_WINDOW)
+        ctx.check("background-known", args.sigma_b > 0.0,
+                  message=f"sigma_b = {args.sigma_b:g}: the background is marginalized over a truncated normal prior "
+                          "(Cousins-Highland), a prior-predictive approximation, not a profile-likelihood result and "
+                          "not a validated coverage statement; compare with sigma_b = 0 and a larger sigma_b")
+    ctx.flip_flopping()
+    return ctx
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    ctx = None
     try:
+        if args.command in ("fc-interval", "cls-limit"):
+            try:
+                ctx = _applicability(args)
+            except applicability.DeclarationMissing as exc:
+                print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=2))
+                return 3
         if args.command == "upper-limit":
             result = upper_limit(args.n, args.b, args.cl)
         elif args.command == "fc-interval":
@@ -519,12 +552,17 @@ def main(argv: list[str] | None = None) -> int:
         else:
             result = coverage(args.mu, args.cl, args.toys, args.seed)
     except SolveFailed as exc:
-        print(json.dumps({"label": LABEL, "status": "failed", "error": str(exc)}, indent=2))
+        out = {"label": LABEL, "status": "failed", "error": str(exc)}
+        if ctx is not None:
+            out = ctx.finish(out)
+        print(json.dumps(out, indent=2))
         return 1
     except DiagnosticsError as exc:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))
         return 2
     result["status"] = "ok"
+    if ctx is not None:
+        result = ctx.finish(result)
     print(json.dumps({**result, "trace": trace.provenance()}, indent=2))
     return 0
 

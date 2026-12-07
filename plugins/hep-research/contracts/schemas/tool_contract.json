@@ -1,5 +1,5 @@
 {
- "$comment": "Machine-readable tool contract (AGENTIC-R5 T4.7, F14, F16): a sidecar with its own contract_version, not an artifact envelope type. One file per plugin tool under contracts/tool_contracts/; it states each operation's inputs and outputs with units, its failure states (exit codes), the reader capabilities it needs, the purposes it may serve and its side effects. Help text is not the contract. 1.1.0 (contracts 3.11.0, detector system design spec ART-40..ART-48) adds positional arguments, config-file fields and the optional per-operation design block that sets the fidelity, bound and parameter mapping of design evaluations (read by contracts/design.py); a 1.0.0 contract uses none of them. contracts/tool_contract.py checks a contract against the tool's command line; a valid contract authorizes nothing (HC-05), and formal analysis is not a purpose here: it needs the separate use gate.",
+ "$comment": "Machine-readable tool contract (AGENTIC-R5 T4.7, F14, F16): a sidecar with its own contract_version, not an artifact envelope type. One file per plugin tool under contracts/tool_contracts/; it states each operation's inputs and outputs with units, its failure states (exit codes), the reader capabilities it needs, the purposes it may serve and its side effects. Help text is not the contract. 1.1.0 (contracts 3.11.0, detector system design spec ART-40..ART-48) adds positional arguments, config-file fields and the optional per-operation design block that sets the fidelity, bound and parameter mapping of design evaluations (read by contracts/design.py); a 1.0.0 contract uses none of them. contracts/tool_contract.py checks a contract against the tool's command line; a valid contract authorizes nothing (HC-05), and formal analysis is not a purpose here: it needs the separate use gate. 1.2.0 (contracts 3.32.0, hep-statistics R6b) adds the optional per-operation applicability block: the statistical applicability conditions of the operation, each with one on_fail, the three shared conditions, the validated range and provenance; checked at run time by core/stats/applicability.py from the generated table core/stats/applicability_table.json.",
  "type": "object",
  "required": [
   "contract_version",
@@ -13,7 +13,8 @@
    "type": "string",
    "enum": [
     "1.0.0",
-    "1.1.0"
+    "1.1.0",
+    "1.2.0"
    ]
   },
   "tool_id": {
@@ -315,6 +316,10 @@
        "type": "boolean"
       }
      }
+    },
+    "applicability": {
+     "$comment": "1.2.0 (hep-statistics R6): the statistical applicability conditions of this operation, checked at run time by core/stats/applicability.py from the generated table core/stats/applicability_table.json; each condition names one on_fail; outcomes are written to the assumption ledger of the output",
+     "$ref": "#/$defs/applicability"
     }
    }
   },
@@ -976,6 +981,237 @@
      }
     }
    }
+  },
+  "applicability": {
+   "type": "object",
+   "required": [
+    "method",
+    "conditions",
+    "shared",
+    "validated_range",
+    "validated_by"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "method": {
+     "$ref": "#/$defs/id"
+    },
+    "conditions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/applicability_condition"
+     }
+    },
+    "shared": {
+     "$comment": "the shared conditions of the hep-statistics plan (spec 3.5), which apply to all methods: every operation addresses each of them, as applying (evaluated centrally) or not applying (with the reason)",
+     "type": "object",
+     "required": [
+      "davies",
+      "ensemble-consistency",
+      "flip-flopping"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "davies": {
+       "$ref": "#/$defs/shared_condition"
+      },
+      "ensemble-consistency": {
+       "$ref": "#/$defs/shared_condition"
+      },
+      "flip-flopping": {
+       "$ref": "#/$defs/shared_condition"
+      }
+     }
+    },
+    "validated_range": {
+     "$comment": "the _caps.py caps this operation can hit, under the resolved names its _caps.exceed calls produce, with the limit the code uses; overridable caps go beyond the range with --allow-outside-validated-range (label outside-validated-range), the others are reject",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "cap",
+       "limit",
+       "overridable"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "cap": {
+        "type": "string",
+        "minLength": 1
+       },
+       "limit": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/unit"
+       },
+       "overridable": {
+        "type": "boolean"
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "validated_by": {
+     "$comment": "provenance only: source-repository test paths or VALIDATION.md section ids; never resolved at run time (the upload package leaves tests/ out)",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "note": {
+     "type": "string"
+    }
+   }
+  },
+  "shared_condition": {
+   "type": "object",
+   "required": [
+    "applies"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "applies": {
+     "type": "boolean"
+    },
+    "reason": {
+     "$comment": "required when applies is false (tool.shared_unaddressed)",
+     "type": "string",
+     "minLength": 1
+    },
+    "route_to": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+     "$comment": "davies only, required when it applies: the toy, scrambling or LEE operation of the same contract"
+    }
+   }
+  },
+  "applicability_condition": {
+   "type": "object",
+   "required": [
+    "id",
+    "check",
+    "on_fail",
+    "reason"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "check": {
+     "$ref": "#/$defs/applicability_check"
+    },
+    "on_fail": {
+     "type": "string",
+     "enum": [
+      "reject",
+      "refuse",
+      "fail",
+      "route",
+      "calibrate",
+      "warn"
+     ]
+    },
+    "threshold": {
+     "$comment": "the default threshold of a computed check; proposal true marks a [Proposal] default; overridable false forbids a user override (numerical-accuracy limits)",
+     "type": "object",
+     "required": [
+      "value",
+      "proposal",
+      "overridable"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "proposal": {
+       "type": "boolean"
+      },
+      "overridable": {
+       "type": "boolean"
+      }
+     }
+    },
+    "assumption_overridable": {
+     "$comment": "a computed or declared check whose outcome the user may override with a justification (default false)",
+     "type": "boolean"
+    },
+    "route_to": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+     "$comment": "required with on_fail route: an operation of the same contract (executed in-process by the tool); routing to another script is not executed (tool.route_not_executable)"
+    },
+    "calibration_input": {
+     "$ref": "#/$defs/id",
+     "$comment": "required with on_fail calibrate: the input of this operation that, when given, does the calibration (for example toys)"
+    },
+    "summary": {
+     "$comment": "list the ledger item in the summary even when it passes (for example boundary-minimum)",
+     "type": "boolean"
+    },
+    "reason": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "applicability_check": {
+   "$comment": "what is checked: a static input range (the condition shape of fom_design.validity, reused unchanged), a value the tool computes at run time compared with the threshold (op true or false: a boolean the tool computes), or an assumption that only the user can declare",
+   "anyOf": [
+    {
+     "type": "object",
+     "required": [
+      "static"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "static": {
+       "$ref": "#/$defs/condition"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "computed",
+      "op"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "computed": {
+       "$ref": "#/$defs/id"
+      },
+      "op": {
+       "type": "string",
+       "enum": [
+        ">=",
+        ">",
+        "<=",
+        "<",
+        "true",
+        "false"
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "declared"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "declared": {
+       "$ref": "#/$defs/id"
+      }
+     }
+    }
+   ]
   }
  }
 }

@@ -49,6 +49,7 @@ class ProvenanceGateTests(unittest.TestCase):
         ml_path = self.dir / "artifacts" / "ml_artifact.json"
         ml_path.write_text(json.dumps(ml))
         st = relabel(copy.deepcopy(ST0))
+        st["extension"].setdefault("assumption_ledger", [])  # contracts 3.32.0: the gate needs a ledger (R6b)
         for i in st["inputs"]:
             i["status"] = ["observed"]
             i["sha256"] = hashlib.sha256(ml_path.read_bytes()).hexdigest()

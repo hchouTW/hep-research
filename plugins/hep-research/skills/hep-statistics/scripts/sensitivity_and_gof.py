@@ -27,6 +27,10 @@ fitted, each >= 0). Output: JSON with the statistic, the observed value, the toy
 or a 95% bound with zero exceedances), the asymptotic chi2 reference (labeled as such), the seed and the toy count.
 Needs NumPy (and SciPy for the chi2 reference). Exit codes: 0 ok; 1 the fit did not converge; 2 rejected input, or a
 model that cannot describe the data at all (status 'infeasible': a bin with data where every template is zero).
+Applicability (hep-statistics R6b): gof checks the conditions declared in contracts/tool_contracts/sensitivity_and_gof.json
+(through core/stats/applicability_table.json) and prints them as "assumption_ledger"; --applicability FILE gives
+overrides (skills/hep-statistics/references/applicability.md). A --min-expected other than the declared default is
+recorded as a threshold override of chi2-expected-counts (the publication gate asks for its justification).
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -52,6 +56,14 @@ try:
     import numpy as np
 except ImportError:  # pragma: no cover
     np = None
+
+from pathlib import Path  # noqa: E402
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+from core.stats import applicability  # noqa: E402
+
+ENTRY = "skills/hep-statistics/scripts/sensitivity_and_gof.py"  # key of the declarations in the applicability table
 
 
 def z_asimov(s, b, sigma_b=None):
@@ -151,6 +163,8 @@ def gof(doc, toys, seed, min_expected=5.0):
                                        "label": f"chi2 with {ndof} dof; valid only for large expected counts"}
     except ImportError:
         pass
+    res["min_fitted_expectation"] = float(np.min(nu))
+    res["min_observed_count"] = int(np.min(n))
     if np.all(nu >= min_expected) and np.all(n > 0):
         res["pearson_chi2"] = float(np.sum((n - nu) ** 2 / nu))
         res["neyman_chi2"] = float(np.sum((n - nu) ** 2 / n))
@@ -172,8 +186,41 @@ def build_parser():
     g.add_argument("--input", required=True)
     g.add_argument("--toys", type=int, default=1000)
     g.add_argument("--seed", type=int, required=True)
-    g.add_argument("--min-expected", type=float, default=5.0)
+    g.add_argument("--min-expected", type=float, default=None,
+                   help="fitted expectation below which Pearson/Neyman chi2 are withheld (default: the declared "
+                        "chi2-expected-counts threshold, 5 [Proposal])")
+    applicability.add_argument(g)
     return p
+
+
+def _gof_context(args) -> applicability.Context:
+    """The applicability context of gof; a --min-expected other than the declared default is a threshold override."""
+    ctx = applicability.Context(applicability.load(ENTRY, "gof"), applicability.read_options(args.applicability, ValueError),
+                                error=ValueError)
+    cond = "chi2-expected-counts"
+    if args.min_expected is not None:
+        given = ctx._overrides.get(cond)
+        if given is not None and given.get("value") != args.min_expected:
+            raise ValueError(f"--min-expected {args.min_expected:g} differs from the {cond} override "
+                             f"{given.get('value')!r} in --applicability")
+        if given is None and args.min_expected != ctx.threshold(cond):
+            ctx._overrides[cond] = {"condition": cond, "value": args.min_expected}
+    return ctx
+
+
+def _gof_ledger(ctx: applicability.Context, out: dict) -> None:
+    if out.get("status") == "failed":
+        ctx.check("fit-converged", False, message=out.get("error"))
+        return
+    ctx.check("fit-converged", True)
+    ctx.check("toy-fit-failures", out["toy_fits_not_converged"] / out["toys"],
+              message=f"{out['toy_fits_not_converged']} of {out['toys']} toy fits did not converge and are kept in the "
+                      "count: the toy p-value may be biased; check the model")
+    ctx.check("chi2-expected-counts", out["min_fitted_expectation"] if out["min_observed_count"] > 0 else 0.0,
+              evidence={"min_fitted_expectation": out["min_fitted_expectation"],
+                        "min_observed_count": out["min_observed_count"]},
+              message="Pearson and Neyman chi2 are withheld: a fitted expectation is below the threshold or a count is "
+                      "zero; use the toy-calibrated deviance p-value")
 
 
 def main(argv=None) -> int:
@@ -192,8 +239,16 @@ def main(argv=None) -> int:
                 raise ValueError("NumPy is required for gof")
             if args.toys < 1:
                 raise ValueError("--toys must be positive")
+            try:
+                ctx = _gof_context(args)
+            except applicability.DeclarationMissing as exc:
+                print(json.dumps({"status": "incomplete", "error": str(exc)}))
+                return 3
             with open(args.input, encoding="utf-8") as fh:
-                out, code = gof(json.load(fh), args.toys, args.seed, args.min_expected)
+                out, code = gof(json.load(fh), args.toys, args.seed, ctx.threshold("chi2-expected-counts"))
+            if out.get("status") in ("ok", "failed"):
+                _gof_ledger(ctx, out)
+                out = ctx.finish(out, out["status"])
     except (OSError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": str(exc)}))
         return 2
