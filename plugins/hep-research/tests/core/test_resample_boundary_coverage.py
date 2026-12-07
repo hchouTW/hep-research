@@ -29,7 +29,7 @@ from core.stats import resample as rs
 from core.stats.toy_ensemble import toy_seed
 
 SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
-N, SE, CL, B, TOYS, SEED = 400, 0.05, 0.95, 1000, 1000, 20261209
+N, STANDARD_ERROR, CL, B, TOYS, SEED = 400, 0.05, 0.95, 1000, 1000, 20261209
 POINTS = (0.5, 1.0, 2.0, 3.0)
 TESTED = (1.0, 2.0, 3.0)
 LINE = 0.95 - 0.015
@@ -50,7 +50,7 @@ class BoundaryCoverage(unittest.TestCase):
         path = str(Path(work.name) / "x.json")
         result = {}
         for k, units in enumerate(POINTS):
-            theta0 = units * SE
+            theta0 = units * STANDARD_ERROR
             covered = {"percentile": 0, "m-out-of-n": 0}
             for j in range(TOYS):
                 rng = random.Random(toy_seed(SEED + k, j))

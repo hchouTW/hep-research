@@ -18376,3 +18376,35 @@ warns on about 32% of exponential samples of n = 200 (inside the validated range
 lognormal samples of n = 100 (outside it); it is kept as declared and noted in the record.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-INF2-BOUNDARY (2026-12-07, Slurm E6): near-bound coverage test and closing campaigns of the step-8 fixes (task hep-statistics INF-2)
+
+`tests/core/test_resample_boundary_coverage.py` (slow tier) at `0a92be4c1`, campaign boundary-cov (request
+INF-2-boundary-cov-15, job 8223186, `--slow`, 295 s): **pass** as pre-registered in its header (clipped percentile
+>= 0.935 at 1, 2 and 3 standard errors from the bound). Mean of 400 Gaussian values, bound theta >= 0, 95% CL,
+B = 1000, 1000 toys per point:
+
+| True value, standard errors from the bound | 0.5 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| clipped percentile (`bootstrap`) | 0.949 ± 0.007 | 0.946 ± 0.007 | 0.948 ± 0.007 | 0.949 ± 0.007 |
+| `m-out-of-n` (recorded) | 0.519 ± 0.016 | 0.586 ± 0.016 | 0.673 ± 0.015 | 0.763 ± 0.013 |
+
+The m-out-of-n undercoverage confirms the reviewer's (0.56/0.53/0.70/0.77); the clipped percentile interval covers at
+all four points (the reviewer's 0.92 at 1 standard error is not reproduced with 1000 toys: 0.946 ± 0.007). These
+numbers replace the reviewer's in `resampling.md` and the contract notes.
+
+Closing campaigns at `0a92be4c1` (partition `edr1-al9_short_serial`, 1 CPU, 2000 MB, 1 h; every attempt COMPLETED, none
+retried; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1):
+
+| Campaign | Slurm job (submission) | Nodes | Core-hours | Config sha256 | Bundle digest | Result |
+|---|---|---|---|---|---|---|
+| static-final3 | 8223147 (s001) | hpa-wn23 | 1.08 | a2e638580456... | 3c2b9096ca9f... | 29 pass, 1 fail, 2 skip |
+| units-final2 | 8223148 (s001) | hpa-wn06, hpa-wn23 | 0.21 | 45bffd366550... | 8eff12ea0ce5... | 35/35 modules OK |
+| boundary-cov | 8223186 (s001) | hpa-wn06 | 0.08 | 4acb14729213... | 50b4766c79d2... | pass |
+
+units-final2 vs units-fork: per module the test counts and status agree; the two new modules exist only at HEAD
+(`test_stats_resample` 17 OK, `test_resample_applicability` 26 OK). static-final3 vs static-fork: one check differs,
+`naming` (new vocabulary finding: the constant `SE` in the new slow test); renamed to `STANDARD_ERROR` (no change of
+behaviour; the header criterion is unchanged), and a further static campaign runs at the fix commit.
+
+Passing checks show software consistency, not physical validity.

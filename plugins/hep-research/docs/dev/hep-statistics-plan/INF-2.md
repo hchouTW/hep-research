@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.2 INF-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/inf-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: waiting for jobs (step-8 fixes: static-final3, units-final2, boundary-cov)
+- Status: waiting for jobs (static-final4)
 
 ## Current state check
 - Search commands: `rg -il 'bootstrap' --type py skills/hep-statistics core/stats`; `rg -il
@@ -174,6 +174,14 @@ Fixes decided at step 8 (orchestrator, under the user's standing instruction) an
    `jackknife`, `block-bootstrap` run directly) say so in a warning.
 8. static-final2 is in VALIDATION.
 
+Results of the step-8 campaigns at `0a92be4c1`: boundary-cov passes its header criterion (clipped percentile 0.946 to
+0.949 at 1-3 SE, >= 0.935; m-out-of-n 0.519 to 0.763 recorded); the reviewer's 0.92 at 1 SE is not reproduced, so
+`resampling.md` and the contract notes now carry the test's numbers (VALIDATION HEPSTATS-INF2-BOUNDARY). units-final2
+35/35, per module as units-fork. static-final3: one check differs from FORK, `naming` (the constant `SE` in the new
+test); renamed to `STANDARD_ERROR` (header and behaviour unchanged). The rename and the number updates (docs,
+contract notes, regenerated table and inventory) need a further static run, static-final4; no code of `resample.py`
+changed after units-final2.
+
 ## Test timings and optional modules
 - `tests.core.test_stats_resample`: about 0.5 s; `tests.core.test_resample_applicability`: about 3 s (login node).
   Neither needs pyhf or ROOT (the SciPy oracles skip without NumPy and SciPy).
@@ -200,9 +208,9 @@ campaign: VALIDATION HEPSTATS-INF2-REVIEW-FIXES and `$HUB/.hepstats/jobs/INF-2/<
 | INF-2-bca-coverage-10 | full | b9f44c53d | bca-coverage, chunks c0001-c0011 | s002 | 8222717 | COMPLETED | 0.20 campaign total (hpa-wn20, -wn21) | complete (12/12) | pass (4/4) |
 | INF-2-block-coverage-11 | full | b9f44c53d | block-coverage, chunks c0001-c0073 (R03 chunks about 7 min) | s002 | 8222732 | COMPLETED | 2.52 campaign total (hpa-wn19, -wn20, -wn21) | complete (74/74) | pass (8/8) |
 | INF-2-static-final2-12 | full | 32ad8b823 | static-final2 (after the inventory regeneration) | s001 | 8222873 | COMPLETED | 0.99 (hpa-wn19) | complete (1/1) | 30 pass, 0 fail, 2 skip; every check as at FORK |
-| INF-2-static-final3-13 | full | 0a92be4c1 | static-final3 (after the step-8 fixes) | | | prepared | | | |
-| INF-2-units-final2-14 | full | 0a92be4c1 | units-final2 (same 35 modules; sized by units-head-4) | | | prepared | | | |
-| INF-2-boundary-cov-15 | pilot | 0a92be4c1 | boundary-cov (slow test_resample_boundary_coverage, 1 chunk, --slow; the pilot is the whole run) | | | prepared | | | |
+| INF-2-static-final3-13 | full | 0a92be4c1 | static-final3 (after the step-8 fixes) | s001 | 8223147 | COMPLETED | 1.08 (hpa-wn23) | complete (1/1) | 29 pass, 1 fail (naming: `SE` in the new slow test), 2 skip |
+| INF-2-units-final2-14 | full | 0a92be4c1 | units-final2 (same 35 modules; sized by units-head-4) | s001 | 8223148 | COMPLETED | 0.21 (hpa-wn06, -wn23) | complete (9/9) | 35/35 modules OK; per module as units-fork |
+| INF-2-boundary-cov-15 | pilot | 0a92be4c1 | boundary-cov (slow test_resample_boundary_coverage, 1 chunk, --slow; the pilot is the whole run) | s001 | 8223186 | COMPLETED (295 s) | 0.08 (hpa-wn06) | complete (1/1) | pass: clipped percentile 0.949/0.946/0.948/0.949; m-out-of-n 0.519/0.586/0.673/0.763 (recorded) |
 
 ## Open issues
 - A4 2.1 resolved (orchestrator decision 2026-12-07, option b): the 52-byte row

@@ -129,14 +129,14 @@ statistic; binomial errors about 0.005 at 68% and 0.002 to 0.003 at 95%):
 | moving block, l = 12 | AR(1), n = 500, ρ = 0.5 | 0.630 | 0.924 | outside: undercovers |
 | i.i.d. percentile | AR(1), n = 2000, ρ = 0.3 | 0.540 | 0.853 | wrong method (negative test) |
 
-Near a declared bound (mean of 400 Gaussian values, bound θ ≥ 0, 95% CL, B = 1000; independent review of INF-2,
-2026-12-07; the slow test `tests/core/test_resample_boundary_coverage.py` repeats it with 1000 toys per point and
-`VALIDATION.md` records its numbers):
+Near a declared bound (mean of 400 Gaussian values, bound θ ≥ 0, 95% CL, B = 1000, 1000 toys per point, binomial
+errors 0.007 for the clipped interval and 0.013 to 0.016 for m-out-of-n; slow test
+`tests/core/test_resample_boundary_coverage.py`, `VALIDATION.md` HEPSTATS-INF2-BOUNDARY):
 
 | True value, in standard errors from the bound | 0.5 | 1 | 2 | 3 |
 |---|---|---|---|---|
-| clipped percentile (`bootstrap`, warns `interior-parameter`) | 0.96 | 0.92 | 0.95 | 0.95 |
-| `m-out-of-n`, m = ⌈n^(2/3)⌉ (warns `boundary-coverage`) | 0.56 | 0.53 | 0.70 | 0.77 |
+| clipped percentile (`bootstrap`, warns `interior-parameter`) | 0.949 | 0.946 | 0.948 | 0.949 |
+| `m-out-of-n`, m = ⌈n^(2/3)⌉ (warns `boundary-coverage`) | 0.519 | 0.586 | 0.673 | 0.763 |
 
 Outside the validated rows the run warns (`validated-sample-size`, `moderate-skewness`, `validated-dependence`) and
 the table above, not the nominal level, is the guide to the coverage.

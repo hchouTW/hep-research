@@ -34,6 +34,9 @@ Software checks establish contract consistency only, not physical validity.
   `jackknife`) say so in a warning. The `validated-dependence` reason states that 68% CL is validated only to lag-1
   autocorrelation 0.2. The study `verdict` subcommands read the merge file directly. New slow test
   `tests/core/test_resample_boundary_coverage.py` (VALIDATION HEPSTATS-INF2-REVIEW-FIXES).
+- hep-statistics INF-2, near-bound coverage measured by the new slow test (1000 toys per point; amends the entry above):
+  clipped percentile 0.946 to 0.949, m-out-of-n 0.519 to 0.763 at 0.5 to 3 standard errors from the bound;
+  `resampling.md` and the contract notes now give these values (VALIDATION HEPSTATS-INF2-BOUNDARY).
 - hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
   gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
   unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary

@@ -478,7 +478,7 @@
      "tests/core/test_resample_applicability.py",
      "tests/core/test_resample_boundary_coverage.py"
     ],
-    "note": "measured coverage (INF-2 study bca_coverage, 9000 toys each, B = 2000, BCa for the mean; VALIDATION.md HEPSTATS-INF2-STUDIES): Gaussian n = 100: 0.678 (68% CL), 0.946 (95% CL); exponential n = 200: 0.672, 0.947 (validated range, within 0.02 of nominal); recorded outside it: lognormal n = 100: 0.644, 0.914; Gaussian n = 20: 0.657, 0.927; near a declared bound (interior-parameter warns; mean of 400 Gaussian values, bound theta >= 0, 95% CL, INF-2 independent review): clipped percentile 0.96/0.92/0.95/0.95 at 0.5/1/2/3 standard errors from the bound (VALIDATION.md HEPSTATS-INF2-REVIEW-FIXES)"
+    "note": "measured coverage (INF-2 study bca_coverage, 9000 toys each, B = 2000, BCa for the mean; VALIDATION.md HEPSTATS-INF2-STUDIES): Gaussian n = 100: 0.678 (68% CL), 0.946 (95% CL); exponential n = 200: 0.672, 0.947 (validated range, within 0.02 of nominal); recorded outside it: lognormal n = 100: 0.644, 0.914; Gaussian n = 20: 0.657, 0.927; near a declared bound (interior-parameter warns; mean of 400 Gaussian values, bound theta >= 0, 95% CL, 1000 toys per point): clipped percentile 0.949/0.946/0.948/0.949 at 0.5/1/2/3 standard errors from the bound (VALIDATION.md HEPSTATS-INF2-BOUNDARY)"
    },
    "block-bootstrap": {
     "method": "block-bootstrap-interval",
@@ -708,7 +708,7 @@
      "tests/core/test_resample_applicability.py",
      "tests/core/test_resample_boundary_coverage.py"
     ],
-    "note": "measured near-bound coverage (mean of 400 Gaussian values, bound theta >= 0, 95% CL, B = 1000; INF-2 independent review 2026-12-07, repeated by tests/core/test_resample_boundary_coverage.py, VALIDATION.md HEPSTATS-INF2-REVIEW-FIXES): true value 0.5/1/2/3 standard errors from the bound: 0.56/0.53/0.70/0.77; the clipped percentile bootstrap at the same points 0.96/0.92/0.95/0.95"
+    "note": "measured near-bound coverage (mean of 400 Gaussian values, bound theta >= 0, 95% CL, B = 1000, 1000 toys per point; tests/core/test_resample_boundary_coverage.py, VALIDATION.md HEPSTATS-INF2-BOUNDARY): true value 0.5/1/2/3 standard errors from the bound: 0.519/0.586/0.673/0.763; the clipped percentile bootstrap at the same points 0.949/0.946/0.948/0.949"
    },
    "parametric-bootstrap": {
     "method": "parametric-bootstrap-interval",
