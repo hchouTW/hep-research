@@ -384,14 +384,14 @@ class T14CapabilityMatrix(unittest.TestCase):
         names = [line.split("`")[1] for line in rows]
         for line in rows:
             self.assertIn("| declared |", line)
-        # two-way: the matrix rows include R4's names, and they resolve to exactly the declared operations (later
-        # packages, from SEL-1 on, add rows for the operations they declare)
-        self.assertTrue(set(R4_FIRST_TEN) <= set(names))
+        # two-way: the matrix rows include R4's names (later packages add theirs, TST-2 on), and they resolve to
+        # exactly the declared operations
+        self.assertLessEqual(set(R4_FIRST_TEN), set(names))
         self.assertEqual(len(names), len(set(names)))
         resolved = {_resolve(n, table) for n in names}
         self.assertEqual(resolved, {(e, o) for e, ops in table.items() for o in ops})
         from tests.core.test_applicability_tools import FIRST_TEN
-        self.assertTrue(set(FIRST_TEN) <= resolved)
+        self.assertLessEqual(set(FIRST_TEN), resolved)
         self.assertEqual({_resolve(n, table) for n in R4_FIRST_TEN}, set(FIRST_TEN))
 
 

@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 16,
-   "bytes": 235781,
+   "bytes": 235824,
    "uncited": 0
   },
   "hep-theory": {
@@ -3977,7 +3977,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "6284adad3 2026-12-07"
   },
   {
    "path": "skills/hep-measurement/references/measurements-and-unfolding.md",
@@ -5188,7 +5188,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ac1cd854a 2026-12-07"
+   "last_commit": "6284adad3 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5259,13 +5259,13 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "ac1cd854a 2026-12-07"
+   "last_commit": "6284adad3 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 10034,
-   "lines": 73,
+   "bytes": 10077,
+   "lines": 74,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/methods/inference-and-unfolding.md",

@@ -351,7 +351,7 @@ Operations whose tool contract (1.2.0) declares its statistical applicability co
 prints the `assumption_ledger`, which `result_artifact.py` carries into the statistical result and the publication gate
 reads (`skills/hep-statistics/references/applicability.md`). The first ten Step 0 default tools of the hep-statistics
 plan (R4) are all declared; a phase-2 gate condition. Checked by `tests/contracts/test_applicability_contracts.py`
-(the rows include the R4 first ten and the operations later packages declared, a script without an operation name being its single operation, and they
+(the rows include the R4 first ten, a script without an operation name being its single operation, and they
 resolve to exactly the declared operations of `core/stats/applicability_table.json`) and
 `tests/core/test_applicability_tools.py` (each condition fires on an input outside it).
 

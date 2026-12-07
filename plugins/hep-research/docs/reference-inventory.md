@@ -301,7 +301,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `correction-chain.md` | hep-measurement | 16.0 | yes | 16 | hep-detector, hep-theory | 31ae64d0b 2026-11-19 |
 | `cosmic-ray-measurements.md` | hep-measurement | 23.5 | yes | 5 | - | 3c10ac23f 2026-10-22 |
 | `hep-measurement-guide.md` | hep-measurement | 15.9 | yes | 11 | hep-detector | 81366de8c 2026-11-27 |
-| `histograms-efficiencies.md` | hep-measurement | 5.4 | yes | 12 | hep-computing, hep-detector, hep-statistics | 9257d7b5d 2026-10-15 |
+| `histograms-efficiencies.md` | hep-measurement | 5.4 | yes | 12 | hep-computing, hep-detector, hep-statistics | 6284adad3 2026-12-07 |
 | `measurements-and-unfolding.md` | hep-measurement | 7.5 | yes | 12 | hep-detector, hep-statistics | 7a5849546 2026-10-17 |
 | `rare-event-and-neutrino-measurements.md` | hep-measurement | 7.0 | no | 4 | hep-detector | c4d801c42 2026-10-17 |
 | `review-and-artifacts.md` | hep-measurement | 10.1 | yes | 11 | - | 6a70f37eb 2026-10-29 |
@@ -360,11 +360,11 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `storage-continuity-and-export.md` | hep-review | 2.9 | yes | 2 | - | dbebc92ce 2026-10-29 |
 | `support-matrix.md` | hep-review | 3.2 | yes | 4 | - | 92975d122 2026-10-29 |
 | `workflow-and-tiers.md` | hep-review | 6.1 | yes | 3 | - | 53f6129bb 2026-12-05 |
-| `applicability.md` | hep-statistics | 9.8 | no | 19 | - | ac1cd854a 2026-12-07 |
+| `applicability.md` | hep-statistics | 9.8 | no | 19 | - | 6284adad3 2026-12-07 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 6.0 | yes | 6 | - | 6a70f37eb 2026-10-29 |
-| `core-stats-commands.md` | hep-statistics | 64.6 | yes | 12 | hep-detector, hep-measurement | ac1cd854a 2026-12-07 |
-| `core-stats-guide.md` | hep-statistics | 10.0 | yes | 24 | hep-detector, hep-measurement | abbf1a6e6 2026-12-07 |
+| `core-stats-commands.md` | hep-statistics | 64.6 | yes | 12 | hep-detector, hep-measurement | 6284adad3 2026-12-07 |
+| `core-stats-guide.md` | hep-statistics | 10.1 | yes | 24 | hep-detector, hep-measurement | abbf1a6e6 2026-12-07 |
 | `inference-recipes.md` | hep-statistics | 22.6 | yes | 14 | hep-detector, hep-measurement | 05828e364 2026-12-07 |
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
