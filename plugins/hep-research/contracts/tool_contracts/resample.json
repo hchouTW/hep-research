@@ -1,0 +1,1638 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "resample",
+ "entry": "core/stats/resample.py",
+ "operations": [
+  {
+   "operation_id": "bootstrap",
+   "summary": "i.i.d. bootstrap of a built-in statistic: estimate, bootstrap standard error and bias, percentile or BCa interval; routes serially correlated, extreme-value, boundary and small-sample-mean cases",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--statistic",
+      "input": "statistic"
+     },
+     {
+      "flag": "--quantile",
+      "input": "quantile"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--resamples",
+      "input": "resamples"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--method",
+      "input": "method"
+     },
+     {
+      "flag": "--scheme",
+      "input": "scheme"
+     },
+     {
+      "flag": "--block-length",
+      "input": "block_length"
+     },
+     {
+      "flag": "--m",
+      "input": "m"
+     },
+     {
+      "flag": "--family",
+      "input": "family"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: sample (2 to 1e6 finite numbers), order (\"sequential\" | \"exchangeable\", required), parameter_bounds? {lower?, upper?} (module --help)"
+    },
+    {
+     "name": "statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "one of mean, median, std, var, quantile, max, min"
+    },
+    {
+     "name": "quantile",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "level in (0, 1), only with --statistic quantile"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "resamples",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer resample count B, 100 to 100000 (partition beyond)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "percentile or bca"
+    },
+    {
+     "name": "scheme",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "moving or stationary: the block scheme if serial correlation routes to block-bootstrap",
+     "default": "moving"
+    },
+    {
+     "name": "block_length",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer in [1, n] or auto (ceil(1.5 n^(1/3))) if routed to block-bootstrap",
+     "default": "auto"
+    },
+    {
+     "name": "m",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer in [2, n] or auto (ceil(n^(2/3))) if routed to m-out-of-n",
+     "default": "auto"
+    },
+    {
+     "name": "family",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "gaussian, exponential or uniform: needed if an extreme-value statistic routes to parametric-bootstrap"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "estimate",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "interval",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "standard_error",
+     "kind": "uncertainty",
+     "unit": "n/a"
+    },
+    {
+     "name": "bias",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "an applicability condition with on_fail fail fired (bca-defined, nondegenerate-distribution): status failed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired (sample-varies); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "bootstrap-interval",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "smooth-statistic",
+      "check": {
+       "computed": "statistic_is_not_extreme_value",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "parametric-bootstrap",
+      "reason": "the nonparametric bootstrap is inconsistent for extreme-value statistics (maximum, minimum): the parametric bootstrap of a declared family replaces it"
+     },
+     {
+      "id": "small-sample-mean",
+      "check": {
+       "computed": "sample_size",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "jackknife",
+      "threshold": {
+       "value": 10,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "below 10 values the percentile bootstrap of a mean undercovers (hep-ml compare_model_runs.py); the jackknife t interval, for the mean the Student-t interval, replaces it"
+     },
+     {
+      "id": "small-sample",
+      "check": {
+       "computed": "sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "below 10 values bootstrap intervals of any statistic undercover"
+     },
+     {
+      "id": "serial-correlation",
+      "check": {
+       "computed": "lag1_autocorrelation_p_value",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "block-bootstrap",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "assumption_overridable": true,
+      "reason": "a significant lag-1 autocorrelation of a sequential sample: the i.i.d. bootstrap misstates the error (underestimates it for positive correlation); the moving-block bootstrap with a recorded block length replaces it"
+     },
+     {
+      "id": "independent-draws",
+      "check": {
+       "declared": "independent-draws"
+      },
+      "on_fail": "warn",
+      "reason": "the values are assumed to be independent draws from one distribution; a non-significant autocorrelation does not establish it, so the assumption is declared"
+     },
+     {
+      "id": "interior-parameter",
+      "check": {
+       "computed": "distance_to_bound_in_bootstrap_se",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "m-out-of-n",
+      "threshold": {
+       "value": 3,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "an estimate within a few standard errors of a declared parameter bound: the bootstrap (and the parametric bootstrap) is inconsistent at a boundary (Andrews 2000); the m-out-of-n bootstrap replaces it"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 1000 resamples: the Monte Carlo error of the interval endpoints is not small"
+     },
+     {
+      "id": "validated-sample-size",
+      "check": {
+       "computed": "sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 100,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "the coverage was validated at n >= 100 (Gaussian) and n >= 200 (exponential); below, BCa undercovers by order 1/n (about -0.03 at n = 20 for a Gaussian mean)"
+     },
+     {
+      "id": "moderate-skewness",
+      "check": {
+       "computed": "abs_sample_skewness",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 2.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "strongly skewed parents (for example lognormal) undercover at moderate n (about -0.025 at n = 100)"
+     },
+     {
+      "id": "nondegenerate-distribution",
+      "check": {
+       "computed": "replicates_take_two_values",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every bootstrap replicate is equal: the percentile interval is a point, not a confidence interval"
+     },
+     {
+      "id": "bca-defined",
+      "check": {
+       "computed": "bca_correction_finite",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the BCa bias correction or acceleration is not finite (every replicate on one side of the estimate, or equal jackknife values)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null and no extremum over a scan: the operation resamples the data"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "resamples are drawn from the empirical distribution of the data, not toys generated from a fitted model with nuisances: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided equal-tailed interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bootstrap draws",
+      "limit": 50000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "resamples x sample size: the validated runtime"
+     },
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py"
+    ],
+    "note": "measured coverage (validated range): pending the INF-2 studies (VALIDATION.md HEPSTATS-INF2)"
+   }
+  },
+  {
+   "operation_id": "block-bootstrap",
+   "summary": "moving-block or stationary bootstrap of an ordered series: percentile interval, block length and rule recorded",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--statistic",
+      "input": "statistic"
+     },
+     {
+      "flag": "--quantile",
+      "input": "quantile"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--resamples",
+      "input": "resamples"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--scheme",
+      "input": "scheme"
+     },
+     {
+      "flag": "--block-length",
+      "input": "block_length"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: sample (2 to 1e6 finite numbers), order (\"sequential\" | \"exchangeable\", required), parameter_bounds? {lower?, upper?} (module --help)"
+    },
+    {
+     "name": "statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "one of mean, median, std, var, quantile, max, min"
+    },
+    {
+     "name": "quantile",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "level in (0, 1), only with --statistic quantile"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "resamples",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer resample count B, 100 to 100000 (partition beyond)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "scheme",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "moving (Kuensch) or stationary (Politis-Romano)"
+    },
+    {
+     "name": "block_length",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer in [1, n] or auto: ceil(1.5 n^(1/3))",
+     "default": "auto"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "estimate",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "interval",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "standard_error",
+     "kind": "uncertainty",
+     "unit": "n/a"
+    },
+    {
+     "name": "block",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: an extreme-value statistic (smooth-statistic); status refused"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired (sample-varies); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "block-bootstrap-interval",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "smooth-statistic",
+      "check": {
+       "computed": "statistic_is_not_extreme_value",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the block bootstrap is inconsistent for extreme-value statistics, and an i.i.d. parametric family ignores the serial dependence"
+     },
+     {
+      "id": "blocks-per-sample",
+      "check": {
+       "computed": "blocks_per_sample",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 5 blocks: too few independent pieces for the resampling distribution"
+     },
+     {
+      "id": "stationary-series",
+      "check": {
+       "declared": "stationary-series"
+      },
+      "on_fail": "warn",
+      "reason": "the block bootstrap assumes a stationary, weakly dependent series; the assumption is declared"
+     },
+     {
+      "id": "validated-dependence",
+      "check": {
+       "computed": "lag1_autocorrelation",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.3,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "coverage of the moving-block percentile interval was validated for lag-1 autocorrelation up to 0.3 (95% CL; 0.2 at 68% CL); it undercovers at stronger dependence"
+     },
+     {
+      "id": "validated-sample-size",
+      "check": {
+       "computed": "sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 2000,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "the block-bootstrap coverage was validated at n >= 2000; at n = 500 and rho = 0.5 the moving-block percentile interval undercovers by up to 0.06"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 1000 resamples: the Monte Carlo error of the interval endpoints is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null and no extremum over a scan: the operation resamples the data"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "resamples are drawn from the empirical distribution of the data, not toys generated from a fitted model with nuisances: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided equal-tailed interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "block-bootstrap draws",
+      "limit": 50000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "resamples x sample size: the validated runtime"
+     },
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py"
+    ],
+    "note": "measured coverage (validated range): pending the INF-2 studies (VALIDATION.md HEPSTATS-INF2)"
+   }
+  },
+  {
+   "operation_id": "m-out-of-n",
+   "summary": "m-out-of-n bootstrap: interval from the subsampling root sqrt(m)(theta*_m - theta_hat), for an estimand on a declared parameter bound",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--statistic",
+      "input": "statistic"
+     },
+     {
+      "flag": "--quantile",
+      "input": "quantile"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--resamples",
+      "input": "resamples"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--m",
+      "input": "m"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: sample (2 to 1e6 finite numbers), order (\"sequential\" | \"exchangeable\", required), parameter_bounds? {lower?, upper?} (module --help)"
+    },
+    {
+     "name": "statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "one of mean, median, std, var, quantile, max, min"
+    },
+    {
+     "name": "quantile",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "level in (0, 1), only with --statistic quantile"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "resamples",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer resample count B, 100 to 100000 (partition beyond)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "m",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer in [2, n] or auto: ceil(n^(2/3))",
+     "default": "auto"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "estimate",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "interval",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired (sample-varies); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "m-out-of-n-bootstrap",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "m-fraction",
+      "check": {
+       "computed": "m_over_n",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the m-out-of-n bootstrap is consistent only for m small against n (m -> infinity, m/n -> 0)"
+     },
+     {
+      "id": "root-n-rate",
+      "check": {
+       "declared": "root-n-rate"
+      },
+      "on_fail": "warn",
+      "reason": "the root is scaled by 1/sqrt(n): the estimator is assumed to converge at rate sqrt(n); the assumption is declared"
+     },
+     {
+      "id": "independent-draws",
+      "check": {
+       "declared": "independent-draws"
+      },
+      "on_fail": "warn",
+      "reason": "the values are assumed to be independent draws from one distribution; a non-significant autocorrelation does not establish it, so the assumption is declared"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 1000 resamples: the Monte Carlo error of the interval endpoints is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null and no extremum over a scan: the operation resamples the data"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "resamples are drawn from the empirical distribution of the data, not toys generated from a fitted model with nuisances: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided equal-tailed interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "m-out-of-n draws",
+      "limit": 50000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "resamples x sample size: the validated runtime"
+     },
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "parametric-bootstrap",
+   "summary": "parametric bootstrap from a declared family fitted to the sample: basic interval, percentile interval beside it",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--statistic",
+      "input": "statistic"
+     },
+     {
+      "flag": "--quantile",
+      "input": "quantile"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--resamples",
+      "input": "resamples"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--family",
+      "input": "family"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: sample (2 to 1e6 finite numbers), order (\"sequential\" | \"exchangeable\", required), parameter_bounds? {lower?, upper?} (module --help)"
+    },
+    {
+     "name": "statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "one of mean, median, std, var, quantile, max, min"
+    },
+    {
+     "name": "quantile",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "level in (0, 1), only with --statistic quantile"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "resamples",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer resample count B, 100 to 100000 (partition beyond)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "family",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "gaussian, exponential or uniform (no default)"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "estimate",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "interval",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "standard_error",
+     "kind": "uncertainty",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired (sample-varies); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "parametric-bootstrap-interval",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "independent-draws",
+      "check": {
+       "declared": "independent-draws"
+      },
+      "on_fail": "warn",
+      "reason": "the values are assumed to be independent draws from one distribution; a non-significant autocorrelation does not establish it, so the assumption is declared"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 1000 resamples: the Monte Carlo error of the interval endpoints is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null and no extremum over a scan: the operation resamples the data"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "draws are generated at the family parameters fitted to the sample (plug-in) by construction: there are no nuisances to profile or fluctuate, so no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided equal-tailed interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "parametric-bootstrap draws",
+      "limit": 50000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "resamples x sample size: the validated runtime"
+     },
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "jackknife",
+   "summary": "jackknife bias, standard error and t interval (for the mean the Student-t interval)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--statistic",
+      "input": "statistic"
+     },
+     {
+      "flag": "--quantile",
+      "input": "quantile"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: sample (2 to 1e6 finite numbers), order (\"sequential\" | \"exchangeable\", required), parameter_bounds? {lower?, upper?} (module --help)"
+    },
+    {
+     "name": "statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "one of mean, median, std, var, quantile, max, min"
+    },
+    {
+     "name": "quantile",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "level in (0, 1), only with --statistic quantile"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "estimate",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "interval",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "standard_error",
+     "kind": "uncertainty",
+     "unit": "n/a"
+    },
+    {
+     "name": "bias",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: a non-smooth statistic (smooth-statistic); status refused"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired (sample-varies); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "jackknife-interval",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "smooth-statistic",
+      "check": {
+       "computed": "statistic_is_smooth",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the jackknife standard error is inconsistent for non-smooth statistics (median, quantiles, maximum, minimum): use bootstrap"
+     },
+     {
+      "id": "serial-correlation",
+      "check": {
+       "computed": "lag1_autocorrelation_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "assumption_overridable": true,
+      "reason": "a significant lag-1 autocorrelation of a sequential sample: the leave-one-out jackknife misstates the error; use block-bootstrap"
+     },
+     {
+      "id": "independent-draws",
+      "check": {
+       "declared": "independent-draws"
+      },
+      "on_fail": "warn",
+      "reason": "the values are assumed to be independent draws from one distribution; a non-significant autocorrelation does not establish it, so the assumption is declared"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test with a parameter undefined under the null and no extremum over a scan: the operation resamples the data"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the jackknife is deterministic: no toys and no ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the interval is the two-sided equal-tailed interval at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "permutation",
+   "summary": "two-sample or paired permutation test of a difference of means or medians: exact enumeration up to 200000 arrangements, else (1 + k)/(B + 1)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--statistic",
+      "input": "statistic"
+     },
+     {
+      "flag": "--quantile",
+      "input": "quantile"
+     },
+     {
+      "flag": "--resamples",
+      "input": "resamples"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--alternative",
+      "input": "alternative"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: a, b (2 to 1e6 finite numbers each), paired (true | false), order (\"sequential\" | \"exchangeable\", required) (module --help)"
+    },
+    {
+     "name": "statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "mean or median (the difference b - a; paired: of the differences)"
+    },
+    {
+     "name": "quantile",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "level in (0, 1), only with --statistic quantile"
+    },
+    {
+     "name": "resamples",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer resample count B, 100 to 100000 (partition beyond)",
+     "default": 9999
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "alternative",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "two-sided, greater or less",
+     "default": "two-sided"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "p_value",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "statistic_observed",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: serially correlated sequential values (serial-correlation); status refused"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired (sample-varies); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "permutation-test",
+    "conditions": [
+     {
+      "id": "sample-varies",
+      "check": {
+       "computed": "sample_has_two_distinct_values",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every value is the same: no resampling distribution exists"
+     },
+     {
+      "id": "serial-correlation",
+      "check": {
+       "computed": "lag1_autocorrelation_p_value",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "assumption_overridable": true,
+      "reason": "serially correlated values are not exchangeable: permuting them breaks the dependence and the null distribution is wrong; use surrogate series (time_structure.py lag, periodicity_scan.py)"
+     },
+     {
+      "id": "exchangeable-under-null",
+      "check": {
+       "declared": "exchangeable-under-null"
+      },
+      "on_fail": "warn",
+      "reason": "the permutation null is exchangeability (two samples: the same distribution, not only the same mean; paired: differences symmetric about zero); the assumption is declared"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 1000 resamples: the Monte Carlo error of the p-value is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no nuisance or scan parameter: no extremum over parameters undefined under the null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "arrangements of the observed values, not toys generated from a fitted model: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_stats_resample.py",
+     "tests/core/test_resample_applicability.py"
+    ]
+   }
+  }
+ ]
+}

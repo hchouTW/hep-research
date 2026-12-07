@@ -23,6 +23,7 @@ SUBCOMMAND_MODULES = (
     "statistical_toys",
     "template_fit",
     "unfolding_diagnostics",
+    "resample",
 )
 VALIDATORS = (
     "validate_covariance",

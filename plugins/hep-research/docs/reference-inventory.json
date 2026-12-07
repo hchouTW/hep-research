@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 16,
-   "bytes": 232465,
+   "references": 17,
+   "bytes": 245424,
    "uncited": 0
   },
   "hep-theory": {
@@ -5159,8 +5159,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 9614,
-   "lines": 137,
+   "bytes": 9909,
+   "lines": 141,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5168,14 +5168,17 @@
     "contracts/tool_contracts/covariance_fit.json",
     "contracts/tool_contracts/likelihood_limits.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
+    "contracts/tool_contracts/resample.json",
     "contracts/tool_contracts/sensitivity_and_gof.json",
     "contracts/tool_contracts/statistical_toys.json",
     "contracts/validate.py",
     "core/stats/applicability.py",
     "core/stats/poisson_diagnostics.py",
+    "core/stats/resample.py",
     "core/stats/statistical_toys.py",
     "examples/stats-benchmarks/published-likelihood-sbottom/output/artifact_validation.json",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/scripts/combine_measurements.py",
     "skills/hep-statistics/scripts/covariance_fit.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
@@ -5222,6 +5225,7 @@
     "README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/time-series-inference.md",
     "tests/skills/test_review_question_tables.py",
     "tools/skill_scripts.json"
@@ -5232,8 +5236,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 61487,
-   "lines": 650,
+   "bytes": 64334,
+   "lines": 683,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5243,6 +5247,7 @@
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/core-stats-guide.md",
+    "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/unfolding.md",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
@@ -5410,6 +5415,20 @@
     "hep-theory"
    ],
    "last_commit": "6c7b8ea31 2026-10-23"
+  },
+  {
+   "path": "skills/hep-statistics/references/resampling.md",
+   "owner": "hep-statistics",
+   "bytes": 9817,
+   "lines": 128,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "core/stats/resample.py",
+    "skills/hep-statistics/references/applicability.md",
+    "skills/hep-statistics/references/core-stats-commands.md"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/roofit-and-roostats-methods.md",

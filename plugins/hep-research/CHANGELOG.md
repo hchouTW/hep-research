@@ -5,6 +5,19 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics INF-2 (resampling): new `core/stats/resample.py` (standard library) with `bootstrap` (percentile
+  and BCa; BCa endpoints equal `scipy.stats.bootstrap(method="BCa")` on identical replicates), `block-bootstrap`
+  (moving block and stationary, block length and rule recorded), `m-out-of-n`, `parametric-bootstrap` (gaussian,
+  exponential, uniform), `jackknife` (t interval; for the mean the Student-t interval of hep-ml's
+  `compare_model_runs.py`) and `permutation` (exact up to 200000 arrangements, else p = (1 + k)/(B + 1)). Its six
+  operations declare applicability conditions in the new tool contract `contracts/tool_contracts/resample.json`
+  (regenerated `core/stats/applicability_table.json`) and write the `assumption_ledger`; `bootstrap` routes
+  in-process to `block-bootstrap` (serial correlation of a sequential sample), `parametric-bootstrap` (maximum,
+  minimum), `m-out-of-n` (estimate near a declared bound) and `jackknife` (mean of fewer than 10 values). New
+  reference `skills/hep-statistics/references/resampling.md` (linked from `core-stats-commands.md`, section
+  `resample.py`; caps row added). New tests `tests/core/test_stats_resample.py` and
+  `tests/core/test_resample_applicability.py`; the capability-matrix applicability table lists the six operations
+  (its test now requires the R4 first ten among the rows). No existing tool's output changes.
 - hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
   gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
   unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary

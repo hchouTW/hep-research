@@ -28,6 +28,10 @@ profile-cls`, `profile-significance` and `shape-limit`; `statistical_toys.py unf
 checker `core/stats/applicability.py` reads them from the generated `core/stats/applicability_table.json`
 (`tools/build_applicability_table.py`; never edit the table by hand).
 
+Beyond the first ten, the six operations of `core/stats/resample.py` (`bootstrap`, `block-bootstrap`, `m-out-of-n`,
+`parametric-bootstrap`, `jackknife`, `permutation`; hep-statistics INF-2) are declared the same way; `bootstrap`
+routes in-process to four of them ([resampling](resampling.md)).
+
 ## What happens when a condition fails
 
 Each condition names one `on_fail`:

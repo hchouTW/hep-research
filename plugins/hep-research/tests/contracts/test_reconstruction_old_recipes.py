@@ -26,6 +26,7 @@ LATER_CONTRACTS = frozenset({"solar_modulation_models.json",
                              # hep-statistics R6b: the first ten Step 0 tools with applicability declarations (1.2.0)
                              "poisson_diagnostics.json", "likelihood_limits.json", "statistical_toys.json",
                              "covariance_fit.json", "combine_measurements.json", "sensitivity_and_gof.json"})
+LATER_CONTRACTS = LATER_CONTRACTS | {"resample.json"}  # hep-statistics INF-2 (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

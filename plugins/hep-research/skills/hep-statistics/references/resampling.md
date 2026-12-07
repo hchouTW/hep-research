@@ -1,0 +1,127 @@
+# Resampling: bootstrap, block bootstrap, jackknife, permutation
+
+Resampling estimates the sampling distribution of a statistic from the data themselves. It is the right tool when no
+likelihood is at hand or the statistic has no simple error formula (a median, a ratio of sums, a width), and the wrong
+one in a few well-known situations, which `core/stats/resample.py` checks before it answers. Every run is seeded,
+echoes its seed and resample count, and writes an `assumption_ledger` ([applicability](applicability.md)).
+
+## Contents
+
+1. [Which operation](#which-operation)
+2. [Input and the order of the values](#input-and-the-order-of-the-values)
+3. [Intervals: percentile and BCa](#intervals-percentile-and-bca)
+4. [Serially correlated data: block bootstrap](#serially-correlated-data-block-bootstrap)
+5. [Where the bootstrap fails](#where-the-bootstrap-fails)
+6. [Jackknife](#jackknife)
+7. [Permutation tests and p-values](#permutation-tests-and-p-values)
+8. [Validated range](#validated-range)
+9. [Related tools](#related-tools)
+
+## Which operation
+
+| Question | Run (`<plugin root>/core/stats/resample.py`) | Notes |
+|---|---|---|
+| Error and interval of a statistic of independent values | `bootstrap --method bca` (or `percentile`) | BCa corrects bias and skewness; checked against SciPy |
+| The same for an ordered, serially correlated series | `block-bootstrap --scheme moving` (or `stationary`) | the i.i.d. bootstrap routes here when it detects serial correlation |
+| A parameter on a boundary (estimate clipped to a declared bound) | `m-out-of-n` | the bootstrap routes here near a declared bound |
+| A maximum or minimum | `parametric-bootstrap --family ...` | the bootstrap routes here; the family is the user's model |
+| Bias and standard error of a smooth statistic, few values | `jackknife` | its t interval of a mean is the Student-t interval |
+| Do two samples (or paired values) differ? | `permutation` | exact up to 200000 arrangements, else Monte Carlo |
+
+Statistics: `mean`, `median`, `std`, `var`, `quantile` (with `--quantile`), `max`, `min`. Each operation prints its
+estimate, interval or p-value, the configuration, and the ledger. Subcommands and options are in the
+[command reference](core-stats-commands.md#resamplepy-bootstrap-jackknife-permutation).
+
+## Input and the order of the values
+
+`{"sample": [...], "order": "sequential" | "exchangeable"}`, and for `permutation` `{"a": [...], "b": [...],
+"paired": true | false, "order": ...}`. `order` has no default. With `sequential` (values in recording order: a time
+series, consecutive runs) the lag-1 autocorrelation is tested, z = r1 sqrt(n), two-sided normal p-value; with
+`exchangeable` the order carries no information and is not tested. A non-significant autocorrelation does not
+establish independence, so the data-generating assumption is a declaration: without the declaration
+`independent-draws` (or `stationary-series`, `root-n-rate`, `exchangeable-under-null`) in the `--applicability` file
+the run warns that the assumption is made and not checked. An optional `"parameter_bounds": {"lower": ..., "upper":
+...}` declares that the estimand is restricted; the estimate is then clipped to the bounds.
+
+## Intervals: percentile and BCa
+
+The percentile interval takes the α/2 and 1 − α/2 quantiles of the B bootstrap replicates (linear interpolation,
+Hyndman-Fan type 7, as R, NumPy and SciPy). BCa (Efron and Tibshirani 1993, sections 14.3 and 15.4) shifts those
+levels by the bias correction z0 = Φ⁻¹(mean of the fractions θ* < θ̂ and θ* ≤ θ̂) and the acceleration a = Σd³/(6
+(Σd²)^(3/2)) of the jackknife deviations d; its endpoints equal `scipy.stats.bootstrap(method="BCa")` on the same
+replicates to 1e-10 of the endpoint plus the standard error. BCa is undefined when every replicate lies on one side of
+θ̂ or every jackknife value is equal: the run then fails (`bca-defined`) rather than print a number. Use B ≥ 1000 for
+intervals (`enough-resamples` warns below); 95% endpoints need more than 68% ones.
+
+Coverage is not guaranteed at small n: BCa undercovers by order 1/n for every statistic, the Gaussian mean included
+(about −0.03 at n = 20), and for strongly skewed parents (lognormal: about −0.025 at n = 100). Below 10 values a
+bootstrap of the mean is not used at all: the run routes to the jackknife, whose t interval is the Student-t interval
+(the rule of hep-ml's `compare_model_runs.py`, where the percentile bootstrap of 3 to 10 seeds gave false
+"improvements" in 11% to 26% of trials).
+
+## Serially correlated data: block bootstrap
+
+Resampling single values destroys serial correlation; for a positively correlated series the i.i.d. bootstrap
+underestimates the error of a mean (95% coverage about 0.85 for AR(1) with ρ = 0.3). The block bootstrap resamples
+runs of consecutive values: moving blocks (Künsch 1989: ⌈n/l⌉ overlapping blocks of length l with uniform starts,
+joined and cut to n) or the stationary bootstrap (Politis and Romano 1994: uniform starts on the circle, geometric
+lengths of mean l). The block length is part of the result: `auto` is the declared rule l = ⌈1.5 n^(1/3)⌉ (order
+n^(1/3), Hall, Horowitz and Jing 1995), recorded in the output with the rule; a user length is recorded as declared.
+The interval is the percentile interval; BCa is not offered for blocks (its jackknife acceleration assumes independent
+values). Extreme-value statistics are refused (`smooth-statistic`): neither the block bootstrap nor an i.i.d.
+parametric family handles them under dependence.
+
+## Where the bootstrap fails
+
+- **Parameter on a boundary.** When the estimand is restricted (θ ≥ 0) and the estimate lies near the bound, the
+  bootstrap and the parametric bootstrap are inconsistent (Andrews 2000). Within 3 bootstrap standard errors of a
+  declared bound (`interior-parameter`, a `[Proposal]` threshold) the run routes to the m-out-of-n bootstrap
+  (m = ⌈n^(2/3)⌉ by default; interval from the root √m(θ*_m − θ̂), scaled by 1/√n and intersected with the
+  bounds; it assumes a √n rate, declared as `root-n-rate`). A Neyman or Feldman-Cousins construction with toys at the
+  hypothesized value is the alternative when a likelihood exists (`poisson_diagnostics.py fc-interval`,
+  `likelihood_limits.py`).
+- **Extreme values.** The bootstrap distribution of a maximum or minimum puts mass about 1 − 1/e on θ̂ itself and
+  never exceeds the sample range: the run routes to the parametric bootstrap of a declared family (`--family
+  gaussian | exponential | uniform`), whose basic interval 2θ̂ − q is reported with the percentile interval beside
+  it. Without `--family` the run is rejected rather than bootstrap a maximum.
+- **Degenerate replicates.** A statistic that takes one value on every resample (a median of mostly tied values) has
+  no interval: `nondegenerate-distribution` fails.
+
+## Jackknife
+
+Leave-one-out values θ₍ᵢ₎ give the bias (n − 1)(θ̄₍.₎ − θ̂), the standard error √((n − 1)/n Σ(θ₍ᵢ₎ − θ̄₍.₎)²) and
+the t interval θ̂ ± t₍ₙ₋₁₎ SE. For the mean SE equals s/√n, so the interval is the Student-t interval. The jackknife
+standard error of a non-smooth statistic (median, quantile, maximum, minimum) is inconsistent: the run is refused
+(`smooth-statistic`); use `bootstrap`. Serial correlation in a sequential sample is a warning (use
+`block-bootstrap`).
+
+## Permutation tests and p-values
+
+The statistic is the difference stat(b) − stat(a) (mean or median); paired values use the statistic of the
+differences under random sign flips. Up to 200000 arrangements the test enumerates them all and p = k/N (the observed
+arrangement included, as `compare_model_runs.py` does); beyond, B random arrangements give p = (1 + #{T_b ≥ T_obs}) /
+(B + 1), never k/B, which can be 0. The output gives the smallest p the construction can report. The null is
+exchangeability: the same distribution of the two samples (not only the same mean), or differences symmetric about
+zero; declare it (`exchangeable-under-null`). Permuting serially correlated values breaks their dependence and gives a
+wrong null: the run is refused (`serial-correlation`; its outcome can be overridden with a justification, for example
+blocks of independent runs). For time series use surrogates that keep the autocorrelation: phase-randomized
+surrogates (`time_structure.py lag`) or AR(1) and OU surrogates (`periodicity_scan.py`). A one-sided alternative is a
+sidedness choice: bind it to a decision record (`flip-flopping`), or the publication gate holds the result.
+
+## Validated range
+
+Coverage targets of the INF-2 studies (pre-registered; results in `VALIDATION.md`, section HEPSTATS-INF2): BCa within
+±0.02 of nominal at 68% and 95% CL for the mean of a Gaussian (n = 100) and an exponential parent (n = 200); the
+moving-block percentile interval at least nominal − 0.03 for AR(1) with n = 2000 up to ρ = 0.2 (68% CL) and ρ = 0.3
+(95% CL), with l = ⌈1.5 n^(1/3)⌉. Outside that range the run warns (`validated-sample-size`, `moderate-skewness`,
+`validated-dependence`) and the measured coverage, where the studies recorded it, is the guide: the moving-block
+interval undercovers at stronger dependence or shorter series (by up to 0.06 at n = 500, ρ = 0.5).
+
+## Related tools
+
+- `compare_model_runs.py` (hep-ml): seed-to-seed comparison of training runs, with the same small-sample rule and
+  exact permutation p-value.
+- `core/stats/batch_means.py`: batch means of independent events (not a method for correlated series).
+- `sweighted_fit.py bootstrap`: a bootstrap of an sWeighted fit (refits every resample).
+- Covariances estimated from resamples need the finite-sample corrections of the covariance tools before they enter a
+  χ² ([covariance assembly](combinations.md)).

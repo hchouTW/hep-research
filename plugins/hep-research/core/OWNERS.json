@@ -35,7 +35,8 @@
     "distributions",
     "batch_means",
     "decisions",
-    "applicability"
+    "applicability",
+    "resample"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },
