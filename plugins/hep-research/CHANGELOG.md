@@ -47,6 +47,15 @@ Software checks establish contract consistency only, not physical validity.
   `bc-usine-reproduction`) also gain `hessian_negative_eigenvalue` or `hessian_singular`; hep-detector's
   `calorimeter_resolution.py --shape-fit` reports more `minimizer.calls` (the noise estimate evaluates the Hessian a
   second time: 297 instead of 257 on the shipped example), its fit unchanged.
+- hep-statistics R7a, after the re-review (amends the two entries above): the measured Hessian noise is floored at
+  the rounding of one evaluation, eps max(1, |f|) / (h_i h_j), so an exactly flat direction is never classed
+  positive definite because one draw of |H(h) - H(2h)| was small; an entry not defined at the doubled step falls back
+  to 4 eps |f| / h^2. A converged fit whose smallest eigenvalue is below three times that floor now carries
+  `hessian_ill_conditioned` (for example correlation 0.99 at |f| = 1e6). `boundary_minimum` does not decide
+  copositivity above 12 weakly active bounds or with a non-finite entry (reason `boundary_hessian_singular`, profile
+  scan). `stats.unidentified_point_estimate` applies only to the parameters of interest and
+  `identifiability.parameters` (their name, or with `best_fit_`, `hat_`, `_hat`, `_err`, `_error`, `_uncertainty`,
+  `_sigma`).
 
 - hep-statistics R4 (decision tree): the Step 0 table of `skills/hep-statistics/SKILL.md` reads as a decision tree
   (question type, then construction, then tool) in the same table format, with new routes for goodness of fit

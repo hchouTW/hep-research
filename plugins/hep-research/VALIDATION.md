@@ -18069,3 +18069,25 @@ That run is failed at both commits; since R7a it also names `hessian_singular`.
 **Reproductions kept**: CRFLUX-R3 `r3_campaign.py data` rerun after the fixes (52.8 s): output identical to the
 recorded run in every field except wall and CPU time. CRFLUX-R4: `modulation_series_fit.py` does not call the changed
 code. Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7A-GUARDS-REREVIEW (2026-12-07, E6): after the re-review of task hep-statistics R7a
+
+**Change**: the measured noise of a finite-difference Hessian, |H(h) - H(2h)|, is floored at one evaluation's
+rounding, eps max(1, |f|) / (h_i h_j). Without the floor, an exactly flat direction (rank 2 in 3 dimensions) was
+classed positive definite in 1 of 200 random cases at |f| = 1e3 and in 3 of 200 at |f| = 1e6. With it, none of these
+400 cases is. A non-finite entry at the doubled step falls back to 4 eps |f| / h^2. Copositivity is not decided above
+12 weakly active bounds or with non-finite input; the case goes to the profile scan. The Schur-path tolerance uses
+|S(h) - S(2h)| with the floor. The point-estimate rule is restricted to the named parameters.
+
+**Checks at commit 57c958acd** (login node, Python 3.13.18):
+- `tests.core.test_numerical_guards` and `tests.core.test_fault_injection`: 43 OK, 2 expected failures (E1, E2).
+- The 45 targeted local modules plus these two: 745 tests OK, 31 skipped.
+- FORK-against-HEAD sweep, the same 46 runs as HEPSTATS-R7A-GUARDS-REVIEW: no status or exit code changed, and the
+  differences are identical to that sweep's. Inputs and scripts are kept in the development area
+  (`$HUB/.hepstats/R7a/review/sweep3/`, seed 20261207).
+- CRFLUX-R3 `r3_campaign.py data`: identical to the recorded run in all 596 fields except wall and CPU time.
+- New visible change: a quadratic with correlation 0.99 at |f| = 1e6 converges with `hessian_ill_conditioned`. Its
+  smallest eigenvalue (0.01) is below three times one evaluation's rounding (0.022), so the finite differences do not
+  resolve it.
+
+Passing checks show software consistency, not physical validity.
