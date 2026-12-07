@@ -32,7 +32,7 @@ import pid_separation_power  # noqa: E402
 import xmax_gaisser_hillas  # noqa: E402
 
 # Hang guard for the script subprocesses (E-X1: the unfixed xmax script never finished). It is not a
-# speed requirement: 10 s failed on loaded batch nodes for scripts that take ~3 s alone (2026-12-07,
+# speed requirement: 10 s failed on loaded batch nodes for scripts that take about 1 s alone (2026-12-07,
 # hep-statistics campaigns), so the guard is 60 s; a hang still fails.
 TIMEOUT_S = 60
 

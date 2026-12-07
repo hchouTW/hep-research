@@ -110,7 +110,7 @@ from core.status import ARTIFACT_LABELS, RUN_STATUSES, add_status_argument, arti
 
 STATUSES = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "observed", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range",
-            'optimization-biased', 'component-unclosed')
+            "optimization-biased", "component-unclosed")
 # status_label precedence on stdout (the record's status list keeps its order: unvalidated first, then the carried)
 LABEL_PRECEDENCE = ("failed", "synthetic", "asimov", "preliminary", "user-supplied", "unvalidated")
 _CARRIED: list = []  # label: the sticky labels carried so far (printed on a rejection, rule 5)

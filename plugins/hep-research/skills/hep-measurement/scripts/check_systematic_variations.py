@@ -58,7 +58,7 @@ DIRECTION_NOTE = ("the direction of a variation cannot be inferred from integral
                   "payloads and the generation code")
 STATUSES = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "observed", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range",
-            'optimization-biased', 'component-unclosed')  # contracts/vocab/core.json artifact_statuses
+            "optimization-biased", "component-unclosed")  # contracts/vocab/core.json artifact_statuses
 
 
 class InputError(ValueError):

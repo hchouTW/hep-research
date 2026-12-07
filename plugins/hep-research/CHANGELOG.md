@@ -165,8 +165,10 @@ Software checks establish contract consistency only, not physical validity.
 - Script `STATUSES` lists follow contracts 3.32.0 (hep-statistics task, orchestrator fix FIX-STATUSES): R6b added the
   artifact statuses `optimization-biased` and `component-unclosed` to `contracts/vocab/core.json` but not to the 27
   script-local copies, so `test_hep_detector_audit`, `test_cli_contract` (hep-measurement) and `test_audit_cli_contract`
-  (hep-ml) failed. The two values are now accepted by `--status` in 22 hep-detector and hep-measurement scripts and 4
-  hep-ml scripts (`train_emulator.py` keeps its declared subset). `test_hep_detector_audit` subprocess hang guard
+  (hep-ml) failed. The 26 lists now carry both values: `--status` accepts them in 20 hep-detector and hep-measurement
+  scripts and 4 hep-ml scripts (`check_geant4_study.py` and `geant4_benchmarks.py` already took `--status` from
+  `core/status.py`), and `calorimeter_resolution.py`, `multiple_scattering.py` and `pileup_reweight.py` also accept
+  them as the status of an input file. `train_emulator.py` keeps its 6-value list for training-set records. `test_hep_detector_audit` subprocess hang guard
   raised from 10 s to 60 s: 10 s failed on loaded nodes for scripts that finish in about 1 s alone; a hang still fails.
 
 ## 0.77.0 (2026-12-06)
