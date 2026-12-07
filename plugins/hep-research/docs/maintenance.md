@@ -343,7 +343,7 @@ record the old and new values; a change beyond the declared tolerance is a break
 plugin and contracts versions that wrote it, as provenance, and the comparisons ignore them (`tests/_outputs.py`,
 `make_artifacts.py --check`) while still comparing everything else, numbers within each test's tolerance. An output may be
 older than the contracts within the same major version, never newer. A contracts bump updates fixtures and templates, which
-state the current contract. So a version bump needs no reference machine, and the tests pass on macOS and Linux. Regenerate only when a change alters a committed result: rerun the six
+state the current contract. So a version bump needs no reference machine, and the tests pass on macOS and Linux. Regenerate only when a change alters a committed result: rerun the seven
 `profiles/theory/*/scripts/make_artifacts.py` and the affected examples, in the order of the table above
 (`qed-prediction` before `published-comparison`).
 - Run them on any machine with `HEP_RESEARCH_REPRODUCIBLE=1` (`core/repro.py`; author decision 2026-12-02, H-XPLAT).
