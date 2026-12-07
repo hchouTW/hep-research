@@ -9,11 +9,12 @@ Software checks establish contract consistency only, not physical validity.
   `theory:cr-secondary-ratio` moves to 0.2.0 (from 0.1.0), because G3 (0.77.0) changed its values to ratios of bin
   integrals (r3 P2) without a version change. A request naming 0.1.0 is refused with `provider-version-mismatch`, and
   runner cache entries written at 0.1.0 are not reused (the point hash covers the provider version). The profile
-  version (0.1.1) is unchanged. `examples/propagation-fit/run.py` reads the provider and profile versions from
+  `theory:cr-secondary-ratio` moves to 0.1.2 (patch, for the `profile.json` change; maintainer, 2026-12-07);
+  `examples/bc-propagation-fit/output/results.json` records it in `profile.version` only, as at A54. `examples/propagation-fit/run.py` reads the provider and profile versions from
   `profile.json` instead of hard-coding 0.1.0, and it and its README now describe the provider's values as ratios of
   bin-integrated fluxes (`crsr:primary_spectrum`), not the ln(E/n) bin average `crsr:bin_average`. The cost-record
   request fixtures `tests/adapters/fixtures/cr_propagation/cost/closed-form/hv1-request*.json` keep 0.1.0: the
-  committed computational-run records hold their SHA-256. No committed output is regenerated.
+  committed computational-run records hold their SHA-256. No other committed output changes.
 
 ## 0.77.0 (2026-12-06)
 
