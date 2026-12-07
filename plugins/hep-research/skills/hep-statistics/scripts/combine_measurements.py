@@ -14,7 +14,10 @@ Input JSON: {"datasets": [{"id", "observable", "covariance": "present", "auxilia
 Output: JSON {"status": "combined" | "refused", "plan", "values", "covariance", "chi2", "ndf"}.
 Exit codes: 0 combined, 1 refused by the plan, a matrix contradicting the declared correlations or a
 non-positive-definite matrix, 2 unreadable input or numpy not installed.
-Run: python3 <plugin root>/skills/hep-statistics/scripts/combine_measurements.py input.json
+Run: python3 <plugin root>/skills/hep-statistics/scripts/combine_measurements.py input.json [--applicability FILE]
+Applicability (hep-statistics R6b): the run checks the conditions declared in
+contracts/tool_contracts/combine_measurements.json (through core/stats/applicability_table.json) and prints them as
+"assumption_ledger"; --applicability FILE gives declarations (skills/hep-statistics/references/applicability.md).
 Requires numpy (not needed for --help).
 """
 from __future__ import annotations
@@ -46,6 +49,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from contracts.comparison.combination import plan_combination  # noqa: E402
 from core.protected.guard import guard, protected_main  # noqa: E402
 from contracts import KNOWN_CAPABILITIES  # noqa: E402
+from core.stats import applicability  # noqa: E402
+
+ENTRY = "skills/hep-statistics/scripts/combine_measurements.py"  # key of the declarations in the applicability table
+USAGE = "usage: combine_measurements.py [-h] [--applicability APPLICABILITY] input"
 
 
 def gls(values_list, cov):
@@ -108,10 +115,18 @@ def combine(doc: dict) -> dict:
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args and args[0] in ("-h", "--help"):
-        print(__doc__)
+        print(USAGE + "\n\n" + __doc__)
         return 0
+    appl_path = None
+    if applicability.OPTION in args:
+        k = args.index(applicability.OPTION)
+        if k + 1 >= len(args):
+            print(USAGE + "\n\n" + __doc__)
+            return 2
+        appl_path = args[k + 1]
+        del args[k:k + 2]
     if len(args) != 1:
-        print(__doc__)
+        print(USAGE + "\n\n" + __doc__)
         return 2
     try:
         doc = json.loads(Path(args[0]).read_text(encoding="utf-8"))
@@ -119,12 +134,37 @@ def main(argv=None) -> int:
         print(json.dumps({"error": str(exc)}))
         return 2
     try:
+        ctx = applicability.Context(applicability.load(ENTRY, "combine"), applicability.read_options(appl_path))
+    except applicability.DeclarationMissing as exc:
+        print(json.dumps({"status": "incomplete", "error": str(exc)}))
+        return 3
+    except applicability.ApplicabilityError as exc:
+        print(json.dumps({"error": str(exc)}))
+        return 2
+    try:
         res = combine(doc)
     except ImportError as exc:
         print(json.dumps({"error": str(exc)}))
         return 2
+    _ledger(ctx, res)
+    res = ctx.finish(res, res["status"])
     print(json.dumps(res, indent=1))
     return 0 if res["status"] == "combined" else 1
+
+
+def _ledger(ctx: applicability.Context, res: dict) -> None:
+    """The declared conditions, from the plan and the refusal reason of combine() (R6b)."""
+    plan, reason = res.get("plan") or {}, res.get("reason") or ""
+    ctx.check("combination-plan", bool(plan.get("combinable")), evidence={"combinable": bool(plan.get("combinable"))},
+              message="the combination plan refused the inputs (see plan)")
+    if not plan.get("combinable"):
+        return
+    crossed = reason.startswith("joint_covariance contradicts")
+    ctx.check("cross-blocks-consistent", not crossed, message=reason or None)
+    if crossed:
+        return
+    if res["status"] == "combined" or "positive definite" in reason:
+        ctx.check("joint-covariance-positive-definite", res["status"] == "combined", message=reason or None)
 
 
 if __name__ == "__main__":

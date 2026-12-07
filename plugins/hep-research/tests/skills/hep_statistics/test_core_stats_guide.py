@@ -30,6 +30,7 @@ VALIDATORS = (
 )
 # importable helpers without a CLI, documented under the conventions
 HELPERS = (
+    "applicability",
     "batch_means",
     "broken_power_law",
     "change_point",

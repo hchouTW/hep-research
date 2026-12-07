@@ -1,0 +1,194 @@
+{
+ "$comment": "Owner: hep-statistics. Typed fields of a statistical-result since contracts 3.32.0 (hep-statistics R6b, applicability declarations and the assumption ledger), applied by contracts.validate on top of ext_statistical_result.json, _v2_2, _v2_6 and _v3_31 only to artifacts of contract 3.32.0 or later, or to older ones with --strict. All optional; the publication gate requires assumption_ledger (gate.ledger_missing). Semantic rules: contracts.validate._ledger_rules.",
+ "type": "object",
+ "properties": {
+  "assumption_ledger": {
+   "$comment": "since 3.32.0: one item per applicability condition, shared condition, numerical-guard item or user declaration that applied to the run, with its raw result and what was done about it (skills/hep-statistics/references/applicability.md); written by the migrated tools and copied unchanged by result_artifact.py; an empty list says nothing applied",
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/ledger_item"
+   }
+  }
+ },
+ "$defs": {
+  "file_ref": {
+   "type": "object",
+   "required": [
+    "ref",
+    "sha256"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "ref": {
+     "type": "string",
+     "minLength": 1
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "ledger_item": {
+   "type": "object",
+   "required": [
+    "name",
+    "source",
+    "result",
+    "action"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "source": {
+     "type": "string",
+     "pattern": "^(applicability:[a-z0-9][a-z0-9_-]{0,63}|shared:(davies|ensemble-consistency|flip-flopping)|numerical-guard|user-declaration|model-spec)$"
+    },
+    "result": {
+     "$comment": "the raw outcome of the condition: check_results of contracts/vocab/core.json plus not-checked",
+     "type": "string",
+     "enum": [
+      "pass",
+      "fail",
+      "inconclusive",
+      "not-checked"
+     ]
+    },
+    "action": {
+     "$comment": "what was done about it: ledger_actions of contracts/vocab/core.json (kept equal by a test)",
+     "type": "string",
+     "enum": [
+      "none",
+      "warned",
+      "method-switched",
+      "calibrated",
+      "declared"
+     ]
+    },
+    "evidence": {
+     "type": [
+      "string",
+      "number",
+      "boolean",
+      "object",
+      "null"
+     ]
+    },
+    "evidence_ref": {
+     "$comment": "a resolvable evidence artifact (closure, held-out calibration, decision record), verified by the publication gate",
+     "$ref": "#/$defs/file_ref"
+    },
+    "note": {
+     "type": "string"
+    },
+    "justification": {
+     "type": "string",
+     "minLength": 1
+    },
+    "method_switched_to": {
+     "type": "string",
+     "minLength": 1
+    },
+    "calibration": {
+     "type": "object",
+     "required": [
+      "method"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "method": {
+       "type": "string",
+       "minLength": 1
+      },
+      "n_toys": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "tolerance": {
+       "type": [
+        "string",
+        "number"
+       ]
+      },
+      "quantile": {
+       "type": [
+        "string",
+        "number"
+       ]
+      },
+      "verdict": {
+       "type": "string",
+       "minLength": 1
+      },
+      "tail_method": {
+       "type": "string"
+      }
+     }
+    },
+    "override": {
+     "$comment": "a user override of a threshold (default, value) or of a check's outcome (holds); its justification is required by the publication gate",
+     "type": "object",
+     "required": [
+      "kind"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "kind": {
+       "type": "string",
+       "enum": [
+        "threshold",
+        "assumption"
+       ]
+      },
+      "default": {
+       "type": "number"
+      },
+      "value": {
+       "type": "number"
+      },
+      "holds": {
+       "type": "boolean"
+      },
+      "justification": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    },
+    "review": {
+     "$comment": "the hep-review answer that approved a declared assumption or an outcome override",
+     "type": "object",
+     "required": [
+      "record",
+      "plan",
+      "answer_id"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "record": {
+       "$ref": "#/$defs/file_ref"
+      },
+      "plan": {
+       "$ref": "#/$defs/file_ref"
+      },
+      "answer_id": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    },
+    "optional": {
+     "$comment": "source model-spec only: a check the model cannot support (opaque mode); listed, never blocking",
+     "type": "boolean"
+    },
+    "summary": {
+     "$comment": "list the item in the gate's ledger_summary even when it passes (for example boundary-minimum)",
+     "type": "boolean"
+    }
+   }
+  }
+ }
+}

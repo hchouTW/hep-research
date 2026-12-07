@@ -40,7 +40,11 @@ class ResultArtifactStatus(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             model = Path(tmp) / "model.json"
             model.write_text(json.dumps(DOC))
+            # R6b: below the asymptotic-counts threshold an uncalibrated asymptotic limit is incomplete (exit 3); the
+            # toys at the limit calibrate it, which is the ok run this test maps
             code, cli = run_cli(["shape-limit", "--input", str(model), "--seed", "1"])
+            self.assertEqual((code, cli["status"], cli["incomplete_reasons"]), (3, "incomplete", ["calibration-not-done"]))
+            code, cli = run_cli(["shape-limit", "--input", str(model), "--seed", "1", "--toys", "200"])
             self.assertEqual((code, cli["status"]), (0, "ok"))
             code, art = self.write(tmp, cli, "--model", str(model))
             self.assertEqual(code, 0)
@@ -71,7 +75,9 @@ class ResultArtifactStatus(unittest.TestCase):
     def test_zero_toy_exceedances_become_a_typed_bound(self):
         with tempfile.TemporaryDirectory() as tmp:
             code, cli = run_cli(["profile-significance", "--n", "20", "--b", "1", "--toys", "100", "--seed", "1"])
-            self.assertEqual(code, 0)
+            # R6b: b = 1 is below the asymptotic-counts threshold and 100 toys do not decide the calibration
+            # (verdict unresolved): incomplete, exit 3, and the artifact is still written with the typed bound
+            self.assertEqual((code, cli["incomplete_reasons"]), (3, ["calibration-undecided"]))
             code, art = self.write(tmp, cli)
             sig = art["extension"]["significance"]
             self.assertNotIn("local_p", sig)

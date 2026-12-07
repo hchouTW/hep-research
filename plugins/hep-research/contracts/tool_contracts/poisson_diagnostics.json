@@ -1,0 +1,398 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "poisson-diagnostics",
+ "entry": "core/stats/poisson_diagnostics.py",
+ "operations": [
+  {
+   "operation_id": "cls-limit",
+   "summary": "CLs upper limit on a signal mean for a counting experiment (observed, median and 1/2-sigma expected under background only), known or marginalized background",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--n",
+      "input": "n"
+     },
+     {
+      "flag": "--b",
+      "input": "b"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--sigma-b",
+      "input": "sigma_b"
+     },
+     {
+      "flag": "--nodes",
+      "input": "nodes"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "n",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "observed count, integer >= 0"
+    },
+    {
+     "name": "b",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "background mean, >= 0 (known, or the centre of the prior with --sigma-b)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "sigma_b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "background uncertainty >= 0 (Cousins-Highland marginalization)",
+     "default": 0.0
+    },
+    {
+     "name": "nodes",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "prior quantile nodes used with --sigma-b, integer in [5, 400]",
+     "default": 40
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "observed_upper_limit",
+     "kind": "signal-mean",
+     "unit": "1"
+    },
+    {
+     "name": "expected_under_background_only",
+     "kind": "signal-mean",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a limit could not be bracketed below the mean cap (status failed)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a reject condition fired (poisson-mean-accuracy, fc-total-mean); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cls-counting-limit",
+    "conditions": [
+     {
+      "id": "poisson-mean-accuracy",
+      "check": {
+       "computed": "background_mean",
+       "op": "<="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 100000.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the exact Poisson sums are accurate only up to the core/stats mean cap (_poisson.MAX_MEAN, 1e5); beyond it use a Gaussian-validated method"
+     },
+     {
+      "id": "background-known",
+      "check": {
+       "computed": "background_marginalized",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "with --sigma-b the background is marginalized over a truncated normal prior (Cousins-Highland): a prior-predictive approximation, not a profile-likelihood result and not a validated coverage statement"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal mean with a known (or marginalized) background: no parameter is undefined under the background-only hypothesis and no extremum over a scan is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: exact Poisson sums (and deterministic prior-quantile nodes with --sigma-b), so no ensemble is chosen"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_stats_poisson.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "fc-interval",
+   "summary": "Feldman-Cousins unified interval on a signal mean, known or marginalized background, grid scan",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--n",
+      "input": "n"
+     },
+     {
+      "flag": "--b",
+      "input": "b"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--step",
+      "input": "step"
+     },
+     {
+      "flag": "--sigma-b",
+      "input": "sigma_b"
+     },
+     {
+      "flag": "--nodes",
+      "input": "nodes"
+     },
+     {
+      "flag": "--plain-construction",
+      "input": "plain_construction"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "n",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "observed count, integer >= 0"
+    },
+    {
+     "name": "b",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "background mean, >= 0 (known, or the centre of the prior with --sigma-b)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.9
+    },
+    {
+     "name": "step",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "signal grid step in (0, 0.1] (default 0.005, 0.02 with --sigma-b)"
+    },
+    {
+     "name": "sigma_b",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "background uncertainty >= 0 (Cousins-Highland marginalization)",
+     "default": 0.0
+    },
+    {
+     "name": "nodes",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "prior quantile nodes used with --sigma-b, integer in [5, 400]",
+     "default": 40
+    },
+    {
+     "name": "plain_construction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: skip the monotonicity adjustment in b"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "lower",
+     "kind": "signal-mean",
+     "unit": "1"
+    },
+    {
+     "name": "upper",
+     "kind": "signal-mean",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a limit could not be bracketed below the mean cap (status failed)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a reject condition fired (poisson-mean-accuracy, fc-total-mean); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "feldman-cousins-counting-interval",
+    "conditions": [
+     {
+      "id": "poisson-mean-accuracy",
+      "check": {
+       "computed": "background_mean",
+       "op": "<="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 100000.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the exact Poisson sums are accurate only up to the core/stats mean cap (_poisson.MAX_MEAN, 1e5); beyond it use a Gaussian-validated method"
+     },
+     {
+      "id": "fc-total-mean",
+      "check": {
+       "computed": "scanned_total_mean",
+       "op": "<="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 500.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the grid scan sums from exp(-mu) and is a small-count method (FC_MAX_TOTAL_MEAN, 500); at these counts use likelihood_limits.py profile-fc or an asymptotic construction"
+     },
+     {
+      "id": "background-known",
+      "check": {
+       "computed": "background_marginalized",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "with --sigma-b the background is marginalized over a truncated normal prior (Cousins-Highland): a prior-predictive approximation, not a profile-likelihood result and not a validated coverage statement"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a single signal mean with a known (or marginalized) background: no parameter is undefined under the background-only hypothesis and no extremum over a scan is taken"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: exact Poisson sums (and deterministic prior-quantile nodes with --sigma-b), so no ensemble is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a unified (Feldman-Cousins) construction: the one-sided or two-sided choice follows from the data by construction, so there is no sidedness decision to bind"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_stats_poisson.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  }
+ ]
+}

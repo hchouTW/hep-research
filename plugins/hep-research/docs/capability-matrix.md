@@ -6,6 +6,11 @@ executed; **not in v1** = outside scope, handled by the limited-support response
 executed tool; **demonstrated-on-synthetic-data** = the tool ran and its checks passed on SYNTHETIC inputs only (no
 real data, no physics validation). "Tested" never means qualified for private or blinded data: no host configuration is (Qualified: no, for every row). "Tested" means contract and
 software consistency only, not physical validity, proof, statistical coverage, or authorization to unblind.
+Two higher grades (contracts 3.32.0, `capability_statuses` in `contracts/vocab/core.json`): **robust** =
+tested-in-declared-environment, and property, metamorphic and fault-injection tests pass; **benchmarked** = robust, and
+at least one comparison with a real published record passes at tolerances registered in advance. For hep-statistics
+rows, tested-in-declared-environment and above also need the operation's applicability declaration (see
+"Applicability declarations" at the end).
 
 Each row carries its own environment and date; the title carries no plugin version, so a release does not make it stale (hep-measurement rows checked as of the audit branch of 2026-10-13 (VALIDATION.md, HEP-ANALYSIS-AUDIT), contracts 2.6.0).
 
@@ -338,3 +343,26 @@ the PyROOT tests now refuse an interpreter older than 3.13.
 | Live routing, claude-sonnet-5-5 | tested (E4, CLI 2.1.292, plugin only, 118 cases): 113/118 | en 73/77, zh-Hant 40/41; misses: 2 underspecified cases without a clarifying question, 2 quick questions without a skill, 1 neighbor skill; 0 loading violations |
 | Live routing, claude-haiku-4-5 | tested (E4, same setup): 37/118 | 72 runs loaded no skill; descriptions alone do not route this model reliably |
 | Live routing, Codex | not run (E4) | the user's decision, 2026-10-07 |
+
+## Applicability declarations (hep-statistics R6b, contracts 3.32.0)
+
+Operations whose tool contract (1.2.0) declares its statistical applicability conditions; the run checks them and
+prints the `assumption_ledger`, which `result_artifact.py` carries into the statistical result and the publication gate
+reads (`skills/hep-statistics/references/applicability.md`). The first ten Step 0 default tools of the hep-statistics
+plan (R4) are all declared; a phase-2 gate condition. Checked by `tests/contracts/test_applicability_contracts.py`
+(the rows are exactly the R4 first ten, a script without an operation name being its single operation, and they
+resolve to exactly the declared operations of `core/stats/applicability_table.json`) and
+`tests/core/test_applicability_tools.py` (each condition fires on an input outside it).
+
+| Operation | Declaration | Method | Conditions (on_fail) | Shared conditions that apply |
+|---|---|---|---|---|
+| `core/stats/likelihood_limits.py profile-cls` | declared | profile-cls-limit | `gaussian-constraint-width` (warn), `poisson-mean-accuracy` (reject) | ensemble-consistency, flip-flopping |
+| `core/stats/likelihood_limits.py profile-significance` | declared | profile-discovery-q0 | `gaussian-constraint-width` (warn), `asymptotic-counts` (calibrate) | ensemble-consistency |
+| `core/stats/likelihood_limits.py shape-limit` | declared | shape-profile-limit | `asymptotic-counts` (calibrate), `fit-converged` (fail) | ensemble-consistency, flip-flopping |
+| `core/stats/poisson_diagnostics.py cls-limit` | declared | cls-counting-limit | `poisson-mean-accuracy` (reject), `background-known` (warn) | flip-flopping |
+| `core/stats/poisson_diagnostics.py fc-interval` | declared | feldman-cousins-counting-interval | `poisson-mean-accuracy` (reject), `fc-total-mean` (reject), `background-known` (warn) | none |
+| `core/stats/statistical_toys.py unfold-scan` | declared | iterative-unfolding-scan | `response-probabilities` (reject), `truth-efficiency` (reject), `scan-minimum-interior` (warn) | none |
+| `core/stats/statistical_toys.py ratio-cov` | declared | ratio-toy-covariance | `poisson-mean-accuracy` (reject), `nonzero-denominator-toys` (reject), `zero-denominator-fraction` (warn) | none |
+| `skills/hep-statistics/scripts/combine_measurements.py` | declared | gls-combination | `combination-plan` (refuse), `cross-blocks-consistent` (refuse), `joint-covariance-positive-definite` (refuse) | none |
+| `skills/hep-statistics/scripts/covariance_fit.py fit` | declared | covariance-chi2-fit | `covariance-nonsingular` (refuse), `fit-converged` (refuse), `grid-minimum-inside` (refuse), `grid-optimizer-converged` (fail), `covariance-conditioning` (warn), `multiplicative-mode-not-data` (warn) | none |
+| `skills/hep-statistics/scripts/sensitivity_and_gof.py gof` | declared | saturated-deviance-gof | `model-feasible` (reject), `fit-converged` (fail), `toy-fit-failures` (warn), `chi2-expected-counts` (warn) | none |
