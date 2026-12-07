@@ -39,6 +39,7 @@
     "model_adapters",
     "applicability",
     "multiplicity",
+    "distribution_tests",
     "resample",
     "sample_covariance"
    ],
