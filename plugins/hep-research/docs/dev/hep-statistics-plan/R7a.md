@@ -159,8 +159,13 @@ No other verdict changed in the tests run (see Verification). CRFLUX-R3 and CRFL
 
 | Request | Campaign | Kind | Commit | Items (chunks) | Resources | Status |
 |---|---|---|---|---|---|---|
-| R7a-units-fork-1 | units-fork (`MODE=modules`, baseline) | pilot | FORK bd0d795e | 148 modules of `$HUB/.hepstats/R7a/units-job.list` (15 chunks of 10) | 1 CPU, 2000 MB, 01:00:00, edr1-al9_short_serial | prepared, not submitted |
-| R7a-units-head-2 | units-head (`MODE=modules`, after) | pilot | c5f281a0c | the same list | the same | prepared, not submitted |
+| R7a-units-fork-1 | units-fork (`MODE=modules`, baseline) | pilot | FORK bd0d795e | 148 modules of `$HUB/.hepstats/R7a/units-job.list` (15 chunks of 10) | 1 CPU, 2000 MB, 01:00:00, edr1-al9_short_serial | pilot completed (job 8215481) |
+| R7a-units-head-2 | units-head (`MODE=modules`, after) | pilot | c5f281a0c | the same list | the same | pilot completed (job 8215483) |
+
+| R7a-units-fork-3 | units-fork | full, chunks c0001-c0014 | FORK bd0d795e | the remaining 138 modules | 1 CPU, 2000 MB, 00:30:00, throttle 15 | prepared, not submitted |
+| R7a-units-head-4 | units-head | full, chunks c0001-c0014 | c5f281a0c | the same | the same | prepared, not submitted |
+
+Pilots: units-fork c0000 job 8215481 COMPLETED, 386 s, max RSS 267 MB; units-head c0000 job 8215483 COMPLETED, 378 s, max RSS 181 MB. Full-run sizing: c0000 took 1.47x its `module_timings.json` sum (262 s); the largest chunk sums to 626 s (c0004), so about 920 s expected; 30 min gives about 2x headroom over that. 2000 MB is 7x the pilots' peak. All remaining chunks run at once (throttle 15, user preference). units-head runs at c5f281a0c, before the `FLAT_DELTA_NLL` rename (naming only); the step-10 final rerun covers HEAD 9b82b9e9f or later.
 
 The modules list: every test module that imports a changed file (`fit_diagnostics`, `likelihood_limits`, `_caps`, `covariance_fit`, `isotope_fraction`, `result_artifact`, `contracts`) or reads a moved fixture, minus the 45 run on the login node; about 2,900 s by `tools/module_timings.json` (above the 300 s login-node budget, A9.3). Next steps are in `$HUB/.hepstats/jobs/R7a/resume.json` (full campaigns after the pilots, then a per-module comparison of FORK and HEAD).
 
