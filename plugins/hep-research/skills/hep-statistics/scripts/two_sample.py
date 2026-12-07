@@ -80,6 +80,8 @@ SOURCES = ("external", "fitted-to-this-sample")
 DEFAULT_RESAMPLES = 999
 MIN_RESAMPLES = 99
 MAX_RESAMPLES = 100_000
+MIN_BOOTSTRAP_N_EFF = 100.0  # smallest effective sample size of the centered bootstrap's validated range (o):
+#                              below it only with the override, output labeled outside-validated-range (TST-1, A4 #5)
 MAX_PAIRWISE = 5_000       # pooled events of the matrix statistics (energy, mmd, knn): validated runtime and memory
 MAX_POOLED = 100_000       # pooled events of the 1D statistics and of a goodness-of-fit sample
 
@@ -320,6 +322,11 @@ def op_bootstrap(run: Run, doc: dict) -> dict:
     ctx.check("validated-sample-size", min(n_eff), evidence={"min_n_eff": min(n_eff)},
               message=f"smallest effective sample size {min(n_eff):.4g}: the centered bootstrap is asymptotic and its "
                       "size was validated only above the threshold (two-sample.md)")
+    if min(n_eff) < MIN_BOOTSTRAP_N_EFF:  # a lower bound: the cap is crossed from below
+        _plugin_import("_caps").exceed("bootstrap smallest effective sample size", float(min(n_eff)),
+                                       MIN_BOOTSTRAP_N_EFF, TwoSampleError,
+                                       f"smallest effective sample size {min(n_eff):.4g} is below "
+                                       f"{MIN_BOOTSTRAP_N_EFF:g}, where the centered bootstrap's size is validated")
     _common(run, ctx, b)
     stat = _statistic(run, pooled)
     res = dt.bootstrap_null(stat, b, np.random.default_rng(seed))

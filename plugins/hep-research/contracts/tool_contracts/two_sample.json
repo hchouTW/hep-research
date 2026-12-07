@@ -255,6 +255,13 @@
       "unit": "1",
       "overridable": true,
       "note": "pooled events of ad and ks: the validated runtime"
+     },
+     {
+      "cap": "bootstrap smallest effective sample size",
+      "limit": 100.0,
+      "unit": "1",
+      "overridable": true,
+      "note": "a lower bound (MIN_BOOTSTRAP_N_EFF): a centered bootstrap whose smallest effective sample size is below it is rejected, and runs only with the override (label outside-validated-range); a permutation run that routes to the bootstrap meets the same bound"
      }
     ],
     "validated_by": [
@@ -467,7 +474,7 @@
        "proposal": false,
        "overridable": true
       },
-      "reason": "the centered bootstrap is asymptotic: its p-values are tested for uniformity (TST-1 study uniformity) at smallest effective sample sizes of about 165 (one coordinate, 200 events against 200 weighted events) and about 110 (three coordinates); at an effective size of about 40 the measured size is recorded, not validated (two-sample.md)"
+      "reason": "the centered bootstrap is asymptotic: its p-values are tested for uniformity (TST-1 study uniformity) at smallest effective sample sizes of about 165 (one coordinate, 200 events against 200 weighted events) and about 110 (three coordinates); at an effective size of about 40 the measured size is recorded, not validated (two-sample.md). Below the threshold the run is rejected unless --allow-outside-validated-range is given, and its output is then labeled outside-validated-range (cap 'bootstrap smallest effective sample size')"
      },
      {
       "id": "reference-not-fitted",
@@ -527,6 +534,13 @@
       "unit": "1",
       "overridable": true,
       "note": "pooled events of ad and ks: the validated runtime"
+     },
+     {
+      "cap": "bootstrap smallest effective sample size",
+      "limit": 100.0,
+      "unit": "1",
+      "overridable": true,
+      "note": "a lower bound (MIN_BOOTSTRAP_N_EFF): a centered bootstrap whose smallest effective sample size is below it is rejected, and runs only with the override (label outside-validated-range); a permutation run that routes to the bootstrap meets the same bound"
      }
     ],
     "validated_by": [

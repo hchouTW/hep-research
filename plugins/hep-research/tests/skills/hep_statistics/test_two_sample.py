@@ -244,7 +244,7 @@ class Negative(unittest.TestCase):
             self.assertIn("non-negative-weights", out["error"])
 
     def test_weighted_permutation_routes_to_the_bootstrap(self):
-        doc = samples_doc(np.random.default_rng(3), weights=True)
+        doc = samples_doc(np.random.default_rng(3), n=(130, 140), weights=True)
         code, out = self.run_two("permutation", doc)
         self.assertEqual((code, out["operation"], out["method_switched_from"]), (0, "bootstrap", "permutation"))
         it = item(out, "weight-exchangeability")
@@ -299,6 +299,31 @@ class Negative(unittest.TestCase):
             self.assertTrue(out.get("caps_exceeded") or out.get("outside_validated_range"), out.keys())
         self.ts._plugin_import("_caps").allow_outside(False)
 
+    def test_bootstrap_below_the_validated_effective_size_needs_the_override(self):
+        # user decision A4 #5 (2026-12-07): the validated range n_eff >= 100 is enforced, not only warned about
+        doc = samples_doc(np.random.default_rng(9), n=(40, 50))
+        code, out = self.run_two("bootstrap", doc)
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("--allow-outside-validated-range", out["error"])
+        code, out = self.run_two("bootstrap", doc, "--allow-outside-validated-range")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["range_label"], "outside-validated-range")
+        self.assertIn("bootstrap smallest effective sample size", [e["cap"] for e in out["outside_validated_range"]])
+        self.assertEqual(item(out, "validated-sample-size")["result"], "fail")
+        self.ts._plugin_import("_caps").allow_outside(False)
+        code, out = self.run_two("bootstrap", samples_doc(np.random.default_rng(9), n=(120, 130)))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("range_label", out)
+
+    def test_validated_effective_size_matches_the_contract(self):
+        contract = json.loads((ROOT / "contracts" / "tool_contracts" / "two_sample.json").read_text())
+        boot = next(o for o in contract["operations"] if o["operation_id"] == "bootstrap")
+        cond = next(c for c in boot["applicability"]["conditions"] if c["id"] == "validated-sample-size")
+        self.assertEqual(cond["threshold"]["value"], self.ts.MIN_BOOTSTRAP_N_EFF)
+        caps = {c["cap"]: c for c in boot["applicability"]["validated_range"]}
+        self.assertEqual(caps["bootstrap smallest effective sample size"]["limit"], self.ts.MIN_BOOTSTRAP_N_EFF)
+        self.assertTrue(caps["bootstrap smallest effective sample size"]["overridable"])
+
     def test_override_of_an_unknown_condition_is_rejected(self):
         appl = {"overrides": [{"condition": "bh-dependence", "holds": True, "justification": "x"}]}
         code, out = self.run_two("permutation", samples_doc(np.random.default_rng(8)), appl=appl)
@@ -352,7 +377,7 @@ class Metamorphic(unittest.TestCase):
 
     def test_same_seed_same_p(self):
         ts = load_script("two_sample")
-        doc = samples_doc(np.random.default_rng(31), weights=True)
+        doc = samples_doc(np.random.default_rng(31), n=(130, 140), weights=True)
         outs = [cli(ts, ["bootstrap", "--statistic", "ad", "--seed", "4", "--resamples", "199"],
                     {"samples": [{"id": s["id"], "events": s["events"], "weights": s["weights"]}
                                  for s in doc["samples"]]})[1] for _ in range(2)]
@@ -377,7 +402,7 @@ class Ledger(unittest.TestCase):
 
     def test_route_reaches_the_artifact_and_the_gate_summary(self):
         ts = load_script("two_sample")
-        doc = samples_doc(np.random.default_rng(41), weights=True)
+        doc = samples_doc(np.random.default_rng(41), n=(130, 140), weights=True)
         code, out = cli(ts, ["permutation", "--statistic", "energy", "--seed", "1", "--resamples", "199"], doc)
         art = self.artifact(out)
         self.assertEqual(json.dumps(art["extension"]["assumption_ledger"], sort_keys=True),
@@ -419,6 +444,15 @@ class SplitConsistencyUnbinned(unittest.TestCase):
                         self.splits())
         self.assertEqual((code, out["verdict"]), (0, "consistent"))
         self.assertEqual(len(out["splits"]), 3)
+
+    def test_small_split_bootstrap_needs_the_override(self):
+        args = ["--mode", "unbinned", "--seed", "2", "--calibration", "bootstrap", "--resamples", "199"]
+        code, out = cli(self.sc, args, self.splits())
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("--allow-outside-validated-range", out["error"])
+        code, out = cli(self.sc, args + ["--allow-outside-validated-range"], self.splits())
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["range_label"], "outside-validated-range")
 
     def test_unbinned_inputs_are_checked(self):
         code, out = cli(self.sc, ["--mode", "unbinned", "--alpha", "0.01"], self.splits())

@@ -30,8 +30,8 @@ Unbinned mode (--mode unbinned, hep-statistics TST-1): the splits are event list
 overall test is the k-sample test of two_sample.py (same directory) on them: --statistic energy (default), mmd, knn,
 ad or ks; --calibration permutation (default; labels permuted with the (x, w) pairs, which routes to the centered
 bootstrap for weights that vary within a split) or bootstrap; --resamples B (default 999) and --seed (required);
---scale and --applicability as in two_sample.py. Input: {"splits": [{"id": "era-1", "events": [x, ...] or [[x1, ..,
-xd], ...], "weights": [...] (optional)}, ...]}. Output: status, mode, overall {statistic, statistic_observed, p_value,
+--scale, --applicability and --allow-outside-validated-range as in two_sample.py. Input: {"splits": [{"id": "era-1",
+"events": [x, ...] or [[x1, .., xd], ...], "weights": [...] (optional)}, ...]}. Output: status, mode, overall {statistic, statistic_observed, p_value,
 resamples, exceedances, p_value_rule, operation}, splits [{id, n, n_eff, weighted}], verdict (with --alpha on the
 overall p-value), assumption_ledger and warnings of the two_sample.py operation. Pairwise tests are not run in this
 mode (run two_sample.py on a pair). A large p-value says the splits are not distinguished by this statistic at this
@@ -215,6 +215,9 @@ def main(argv=None) -> int:
                     help="unbinned: coordinate scaling (default pooled-std)")
     ap.add_argument("--applicability", default=None, metavar="FILE",
                     help="unbinned: overrides and declarations for the two_sample.py conditions")
+    ap.add_argument("--allow-outside-validated-range", dest="allow_outside_validated_range", action="store_true",
+                    help="unbinned: run beyond the validated range of two_sample.py (for example a centered bootstrap "
+                         "below its smallest validated effective sample size); output labeled outside-validated-range")
     add_status_argument(ap)
     args = ap.parse_args(argv)
     if args.mode == "unbinned":
@@ -287,7 +290,7 @@ def analyse_unbinned(splits, args, options):
     body = {"overall": overall, "splits": out.get("samples"), "assumption_ledger": out["assumption_ledger"],
             "warnings": out.get("warnings", []), "method_kind": f"unbinned {args.statistic}, {out.get('operation')}",
             "label": LABEL}
-    for k in ("outside_validated_range", "label_outside_validated_range", "caps_exceeded", "incomplete_reasons"):
+    for k in ("range_label", "outside_validated_range", "outside_validated_range_note", "incomplete_reasons"):
         if k in out:
             body[k] = out[k]
     return out["status"], body
@@ -315,7 +318,7 @@ def main_unbinned(args, argv) -> int:
             ts = _two_sample()
             ap_mod = ts._plugin_import("applicability")
             caps = ts._plugin_import("_caps")
-            caps.allow_outside(False)
+            caps.allow_outside(args.allow_outside_validated_range)
             try:
                 options = ap_mod.read_options(args.applicability, InputError)
             except ts.TwoSampleError as exc:
