@@ -375,6 +375,17 @@ def _mad_width(v):
     return 1.4826 * statistics.median([abs(x - med) for x in v])
 
 
+def bb_toy_draw(rng, mc, p, y_true):
+    """One bb-toys draw: the MC counts of every template redrawn, m[j][i] ~ Poisson(mc[j] p[j][i]) (template by
+    template, bin by bin), then the data n[i] ~ Poisson(sum_j y_true[j] p[j][i]), in this order (the stream of every
+    bb_toys output; the model-spec template-fit generator calls it with a per-toy rng). p[j][i] = template count / MC
+    events. Returns (MC counts, data counts)."""
+    k, b = len(p), len(p[0]) if p else 0
+    mt = [[poisson_draw(rng, mc[j] * p[j][i]) for i in range(b)] for j in range(k)]
+    dt = [poisson_draw(rng, sum(y_true[j] * p[j][i] for j in range(k))) for i in range(b)]
+    return mt, dt
+
+
 def bb_toys(doc: dict, toys: int, seed: int) -> dict:
     guard("core.stats.template_fit.bb_toys")
     names, data, m, mc = _load(doc)
@@ -392,8 +403,7 @@ def bb_toys(doc: dict, toys: int, seed: int) -> dict:
     res: dict[str, list[dict[str, list[Any]]]] = {kind: [{"fits": [], "pulls": [], "cov": []} for _ in range(k)] for kind in ("naive", "barlow_beeston")}
     skipped, failed = 0, {"naive": 0, "barlow_beeston": 0}
     for _ in _caps.timed_range(toys, "template_fit toys"):
-        mt = [[poisson_draw(rng, mc[j] * p[j][i]) for i in range(b)] for j in range(k)]
-        dt = [poisson_draw(rng, sum(y_true[j] * p[j][i] for j in range(k))) for i in range(b)]
+        mt, dt = bb_toy_draw(rng, mc, p, y_true)
         if any(sum(row) == 0 for row in mt) or sum(dt) == 0:
             skipped += 1
             continue

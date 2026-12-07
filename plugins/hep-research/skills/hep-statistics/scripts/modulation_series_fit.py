@@ -1436,10 +1436,10 @@ def run_fit(cfg: dict, base: Path) -> dict:
     return out
 
 
-def run_closure(cfg: dict, base: Path) -> dict:
-    """Synthetic closure: truth -> toys from C(tau) scaled to the truth and nuisances b_true ~ N(0, 1) -> fits."""
+def _closure_setup(cfg: dict, base: Path) -> dict:
+    """What a synthetic closure fixes before its toys: the model, the truth (nuisances 0), tau, toy range and seed,
+    the start, the truth prediction per series and C(tau) scaled to it, with its weights and Cholesky factors."""
     pf_tool = _tools()[0]
-    from core.stats.toy_ensemble import toy_seed
     if not isinstance(cfg, dict) or cfg.get("status") != "synthetic" or cfg.get("closure") is None:
         raise pf_tool.FitInputError('closure needs "status": "synthetic" and a closure block')
     closure = pf_tool._keys(cfg["closure"], ["truth", "tau_corr_days", "n", "first", "seed", "start"], "closure")
@@ -1467,30 +1467,55 @@ def run_closure(cfg: dict, base: Path) -> dict:
         c = s.covariance(tau) * np.outer(scale, scale)
         covs.append(c)
     weights = weights_of(covs)
-    chols = [chol for _, chol in weights]
+    return {"model": model, "truth": truth, "tau": tau, "n": n_toys, "first": first, "seed": seed, "start": start,
+            "bases": bases, "weights": weights, "chols": [chol for _, chol in weights]}
+
+
+def closure_draw(rng, model: SeriesModel, bases: list, chols: list) -> tuple:
+    """One closure toy from a NumPy generator: b_true ~ N(0, 1) (one per nuisance), then per series the truth
+    prediction times the nuisance factor plus correlated noise L z, in this order (the stream of every closure
+    output; the model-spec modulation-series generator calls it). Returns (b_true, [y per series])."""
+    b_true = rng.standard_normal(len(model.nuisance_names))
+    ys = []
+    for s, sl, base_mu, ch in zip(model.series, model.nu_slices(), bases, chols):
+        mu = (base_mu * s.nuisance_factor(b_true[sl])).ravel()
+        ys.append((mu + ch @ rng.standard_normal(mu.size)).reshape(base_mu.shape))
+    return b_true, ys
+
+
+def closure_fit(model: SeriesModel, tau: float, ys: list, weights: list, start: dict) -> dict:
+    """The fit of one closure toy as a closure row reports it (converged, reason, chi2, x, sigma, ...)."""
+    pf_tool = _tools()[0]
+    row = {}
+    fitter = Fitter(model, tau, ys, weights)
+    try:
+        res = fitter.fit(start)
+        sig = np.sqrt(np.clip(np.diag(res["cov"]), 0, None)) if res["cov"] is not None else None
+        row.update(converged=res["converged"], reason=res["reason"], chi2=res["chi2"], edm=res["edm"],
+                   x=res["x"].tolist(), sigma=None if sig is None else sig.tolist(),
+                   outer_iterations=res["outer_iterations"], max_sweeps=max(res["sweeps_per_outer_iteration"]),
+                   lis_calls_per_outer_iteration=res["lis_calls_per_outer_iteration"])
+    except SeriesNotConverged as exc:
+        row.update(converged=False, reason=exc.reason, detail=exc.detail, chi2=exc.info.get("chi2"))
+    except pf_tool.FitRefused as exc:
+        row.update(converged=False, reason=exc.reason, detail=exc.detail)
+    return row
+
+
+def run_closure(cfg: dict, base: Path) -> dict:
+    """Synthetic closure: truth -> toys from C(tau) scaled to the truth and nuisances b_true ~ N(0, 1) -> fits."""
+    from core.stats.toy_ensemble import toy_seed
+    st = _closure_setup(cfg, base)
+    model, truth, tau, start = st["model"], st["truth"], st["tau"], st["start"]
+    n_toys, first, seed = st["n"], st["first"], st["seed"]
     s_free = [n for n in model.names]
     rows = []
     for i in range(first, first + n_toys):
         tseed = toy_seed(seed, i)
         rng = np.random.default_rng(tseed)
-        b_true = rng.standard_normal(len(model.nuisance_names))
-        ys = []
-        for s, sl, base_mu, ch in zip(model.series, model.nu_slices(), bases, chols):
-            mu = (base_mu * s.nuisance_factor(b_true[sl])).ravel()
-            ys.append((mu + ch @ rng.standard_normal(mu.size)).reshape(base_mu.shape))
-        fitter = Fitter(model, tau, ys, weights)
+        b_true, ys = closure_draw(rng, model, st["bases"], st["chols"])
         row = {"index": i, "seed": tseed, "b_true": b_true.tolist()}
-        try:
-            res = fitter.fit(start)
-            sig = np.sqrt(np.clip(np.diag(res["cov"]), 0, None)) if res["cov"] is not None else None
-            row.update(converged=res["converged"], reason=res["reason"], chi2=res["chi2"], edm=res["edm"],
-                       x=res["x"].tolist(), sigma=None if sig is None else sig.tolist(),
-                       outer_iterations=res["outer_iterations"], max_sweeps=max(res["sweeps_per_outer_iteration"]),
-                       lis_calls_per_outer_iteration=res["lis_calls_per_outer_iteration"])
-        except SeriesNotConverged as exc:
-            row.update(converged=False, reason=exc.reason, detail=exc.detail, chi2=exc.info.get("chi2"))
-        except pf_tool.FitRefused as exc:
-            row.update(converged=False, reason=exc.reason, detail=exc.detail)
+        row.update(closure_fit(model, tau, ys, st["weights"], start))
         rows.append(row)
     out = _header(model)
     out.update({"status": "ok", "closure": {
@@ -2918,6 +2943,126 @@ def main(argv=None) -> int:
         return 1
     _emit(result, args.out, args.command == "fit")
     return 0 if result["status"] == "ok" else 1
+
+
+# ------------------------------------------------------------------------------- model-spec/1 adapter (R2)
+MODEL_SPEC_ID = "modulation-series"
+MODEL_SPEC_PROVENANCE_KEY = "modulation_series_closure"
+
+
+def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
+    """model-spec adapter of a synthetic closure (hep-statistics R2; design R1a section 6): -ln L = chi2 / 2 + b.b / 2,
+    the closure fit's own objective (Fitter.means, Fitter.nll) with C(tau) scaled to the closure truth, over the
+    parameters model.all_names (the configuration's fixed ones role fixed, the nuisances role nuisance with their unit
+    normal prior centred at 0, the others role poi). The closure configuration (status synthetic, closure block) is
+    metadata.provenance.modulation_series_closure; paths in it resolve against base_dir. Data block observed: the
+    series' values, flattened series by series (default: the records' values). Generator: closure_draw, kind
+    unconditional-prior (each toy draws b_true from the prior, the prior centre stays 0), numpy-pcg64 from
+    toy_seed(seed, index): with theta at the closure truth the toys are the closure's toys. The generator takes the
+    nuisances' values from the prior draw, never from theta: theta must give them as 0 (the prior centre), and a
+    nonzero nuisance in theta is refused rather than silently replaced (a conditional ensemble is not provided).
+    C(tau), and so the toys' noise and the fit's errors, is scaled once to the closure truth's prediction: a toy study
+    at theta away from the truth keeps the truth-scaled errors (it does not rescale C(tau) to theta)."""
+    del allow_plugin
+    from core.stats.model_spec import Binding, ModelSpecError, Toy, parameters_from
+    if np is None:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: needs NumPy and SciPy")
+    pf_tool = _tools()[0]
+    cfg = ((doc.get("metadata") or {}).get("provenance") or {}).get(MODEL_SPEC_PROVENANCE_KEY)
+    if not isinstance(cfg, dict):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: metadata.provenance.{MODEL_SPEC_PROVENANCE_KEY} must be a closure "
+                             "configuration")
+    try:
+        st = _closure_setup(copy.deepcopy(cfg), Path(base_dir) if base_dir is not None else PLUGIN)
+    except (pf_tool.FitInputError, pf_tool.FitRefused) as exc:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: {exc}") from exc
+    model, tau, weights, chols = st["model"], st["tau"], st["weights"], st["chols"]
+    names = list(model.all_names)
+    nuis = set(model.nuisance_names)
+    rows = []
+    for n in names:
+        lo, hi = model.bounds_of(n)
+        role = "fixed" if n in model.fixed else ("nuisance" if n in nuis else "poi")
+        rows.append({"name": n, "role": role, "init": float(model.fixed.get(n, st["truth"][n])),
+                     "lower": float(lo) if np.isfinite(lo) else None, "upper": float(hi) if np.isfinite(hi) else None})
+    params = parameters_from(rows)
+    sizes = [s.n_periods * s.n_bins for s in model.series]
+    flat = {"observed": [float(v) for s in model.series for v in s.y_record.ravel()]}
+    flat.update(blocks)
+    if len(flat["observed"]) != sum(sizes):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: data block observed needs {sum(sizes)} values")
+    shapes = {"observed": [sum(sizes)]}
+
+    def split(obs):
+        out, j = [], 0
+        for s, k in zip(model.series, sizes):
+            out.append(np.asarray(obs[j:j + k], dtype=float).reshape(s.n_periods, s.n_bins))
+            j += k
+        return out
+
+    def state(th):
+        lis_p, glob, V, bvec = model.unpack(dict(zip(names, th)))
+        return model.source.evaluate(lis_p), V, glob, bvec
+
+    def residuals(th, b):
+        curves, V, glob, bvec = state(th)
+        fitter = Fitter(model, tau, split(b["observed"]), weights)
+        return fitter, fitter.means(curves, V, glob, bvec), bvec
+
+    def nll(th, b):
+        fitter, mus, bvec = residuals(th, b)
+        return fitter.nll(mus, bvec)
+
+    def magnitude(th, b):
+        fitter, mus, bvec = residuals(th, b)
+        tot = 0.5 * float(np.sum(bvec * bvec))
+        for y, mu, w in zip(fitter.ys, mus, fitter.W):
+            r = y - mu
+            tot += 0.5 * float(np.sum(np.abs(r * (w @ r))))
+        return tot
+
+    def generator(kind, th, aux_obs):
+        del kind, aux_obs   # unconditional-prior only; the prior centre (the auxiliary observable) is 0
+        nu_index = [names.index(n) for n in model.nuisance_names]
+        moved = [names[i] for i in nu_index if th[i] != 0.0]
+        if moved:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: the unconditional-prior generator draws the nuisances from their "
+                                 f"prior and would replace the values given in theta; give them as 0, not {moved}")
+        curves, V, glob, _ = state(th)
+        bases = [model.base_mean(s, curves, V, glob) for s in model.series]
+
+        def generate(rng, index):
+            b_true, ys = closure_draw(rng, model, bases, chols)
+            th_gen = list(th)
+            for k, i in enumerate(nu_index):
+                th_gen[i] = float(b_true[k])
+            return Toy(ys, tuple(0.0 for _ in nu_index), tuple(th_gen))
+        return generate
+
+    return Binding(nll, flat, shapes, magnitude, generator, None, ("unconditional-prior",), "numpy-pcg64", None,
+                   {"tool": "modulation_series_fit.py closure (Fitter.nll)", "closure": st}), params
+
+
+def closure_model_spec(cfg: dict, base: Path):
+    """The ModelSpec (model-spec/1, adapter modulation-series) of a synthetic closure configuration."""
+    from core.stats.model_spec import from_document
+    doc = {"schema": "model-spec/1",
+           "nll": {"family": "gaussian-chi2", "implementation": {"kind": "adapter", "ref": MODEL_SPEC_ID},
+                   "constants": "theta-free-dropped",
+                   "dropped_terms": ["ln det C(tau) / 2", "n ln(2 pi) / 2", "the normalizations of the unit normal "
+                                     "nuisance priors"]},
+           "generator": {"provides": True, "rng": "numpy-pcg64", "kinds": ["unconditional-prior"]},
+           "metadata": {"provenance": {MODEL_SPEC_PROVENANCE_KEY: cfg}}}
+    return from_document(doc, base_dir=base)
+
+
+def register_model_spec_adapter() -> None:
+    """Register the modulation-series adapter (model-spec/1); idempotent."""
+    from core.stats.model_spec import register_adapter
+    register_adapter(MODEL_SPEC_ID, _model_spec_factory)
+
+
+register_model_spec_adapter()
 
 
 if __name__ == "__main__":

@@ -10,7 +10,10 @@
   template-fit             template_fit._ll_naive (nll.family binned-poisson) and _ll_bb (binned-poisson-bb): +ln L
                            negated, NEG (-1e300) mapped to +inf. A card with one channel and one free-normalization
                            yield per sample (yields = template counts / MC events, so the parameter is the fitted
-                           yield); the raw MC counts come from the data block mc_counts. No generator.
+                           yield); the raw MC counts come from the data block mc_counts. Generator (hep-statistics R2):
+                           plug-in, python-random; with mc_counts it is template_fit.bb_toy_draw (the MC counts redrawn,
+                           then the data, the stream of bb-toys), Toy.main = {"observed", "mc_counts"}; without
+                           mc_counts the templates are exact and only the data are drawn (template_fit's poisson_draw).
 
 The tools are unchanged: the adapters only call them. Standard library only.
 """
@@ -235,7 +238,21 @@ def _template_factory(doc: dict, *, blocks, allow_plugin=False, base_dir=None):
                 tot += sum(m[j][i] * (1.0 + abs(math.log(m[j][i]))) for j in range(len(y)) if m[j][i] > 0)
         return tot
 
-    return Binding(nll, flat, shapes, magnitude, None, None, (), "python-random", None,
+    def generator(kind, th, aux_obs):
+        del kind, aux_obs   # plug-in only: every parameter is a free yield, there is no auxiliary measurement
+        y = yields(th)
+        p = [[m[j][i] / mc[j] for i in range(nbins)] for j in range(len(samples))]
+
+        def generate(rng, index):
+            if "mc_counts" in flat:
+                mt, dt = _tf.bb_toy_draw(rng, mc, p, y)
+                return Toy({"observed": [float(v) for v in dt], "mc_counts": [float(v) for row in mt for v in row]},
+                           (), tuple(th))
+            dt = [_tf.poisson_draw(rng, sum(y[j] * p[j][i] for j in range(len(y)))) for i in range(nbins)]
+            return Toy({"observed": [float(v) for v in dt]}, (), tuple(th))
+        return generate
+
+    return Binding(nll, flat, shapes, magnitude, generator, None, ("plug-in",), "python-random", None,
                    {"tool": f"core/stats/template_fit.py {ll_fn.__name__}"}), params
 
 
