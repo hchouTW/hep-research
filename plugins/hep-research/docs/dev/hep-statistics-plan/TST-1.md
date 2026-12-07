@@ -222,11 +222,26 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   `test_g4sim`, `test_pyhf_shape`, the hep-theory essentials tests) cost about 80 s, so the whole tree is taken instead
   of arguing each one: no test module under `tests/` is left out. Both rejected modules are in
   (`tests.routing.test_routing_static`, `tests.contracts.test_contract_baseline_gaps`).
-  Left out: the profile test modules under hyphenated profile folders (`profiles/*/<name-with-hyphens>/tests/`, 73
-  modules; not importable as dotted module names); the static campaigns' profile-tests checks cover them (user
-  decision, 2026-12-07). Estimated 9864 s by `tools/module_timings.json`; the list is ordered by a longest-first
+  Left out (corrected in the fourth list below): the profile test modules under hyphenated profile folders; the
+  third list's count and reason were incomplete. Estimated 9864 s by `tools/module_timings.json`; the list is ordered by a longest-first
   packing so that the 25 chunks of 32 modules stay short (longest about 760 s); throttle 25 (block 5 sets min(50,
   chunks)).
+- Module list, fourth round (`$HUB/.hepstats/TST-1/units-v4.txt`, 792 modules, the same at FORK and 123eee5b8): the
+  third list plus every test module outside `tests/` that the rule reaches, in the dotted `:` form:
+  `profiles:theory:cr-positron-phenomenology:tests:test_model` and `...:test_artifacts` (the profile is not in
+  `profiles/registry.json`, so `run_all_checks.py` has no profile-tests check for it and the static campaigns do not
+  cover it; the rule reaches both: `test_model` imports the profile's `scripts/positron_model.py`, `test_artifacts`
+  runs `contracts/validate.py`), and `docs:dev:cr-propagation:test_workflow_check` (runs
+  `tools/check_layering.py`, a reader of `core/OWNERS.json`). All three exist at FORK and pass on the login node
+  (`python3 -m unittest <dotted name>` from the plugin root). Every test module outside `tests/`:
+  - the other 71 profile test modules (`profiles/*/*/tests/test_*.py` of profiles listed in `profiles/registry.json`):
+    covered by the 14 profile-tests checks of the static campaigns (static-fork-1, static-head2-7; user decision,
+    2026-12-07);
+  - the 2 cr-positron-phenomenology modules and `docs/dev/cr-propagation/test_workflow_check.py`: in the list;
+  - `skills/hep-computing/assets/event-display/test_page.py`: left out. It is not a unittest module (no TestCase): a
+    command-line browser test of a built event-display bundle (`test_page.py BUNDLE_DIR`, needs Playwright and
+    Chromium), so a unittest run would collect nothing from it; TST-1 changes nothing that it serves or drives.
+  25 chunks of 32 (the last holds the three additions), throttle 25.
 
 ## Independent review
 
@@ -253,8 +268,10 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-head2-9 | pilot | 123eee5b8 | units-head2 | rejected at approval (item 7, second rejection), not run; superseded by units-head3-13 | | | | | |
 | TST-1-uniformity2-10 | pilot | 123eee5b8 | uniformity2 | approved, submitted (coordinator, round 2) | | | | | |
 | TST-1-power2-11 | pilot | 123eee5b8 | power2 | approved, submitted (coordinator, round 2) | | | | | |
-| TST-1-units-fork3-12 | pilot | fa7345440 | units-fork3 | requested | | | | | |
-| TST-1-units-head3-13 | pilot | 123eee5b8 | units-head3 | requested | | | | | |
+| TST-1-units-fork3-12 | pilot | fa7345440 | units-fork3 | withdrawn before approval (profile-module gap), not run; superseded by units-fork4-14 | | | | | |
+| TST-1-units-head3-13 | pilot | 123eee5b8 | units-head3 | withdrawn before approval (profile-module gap), not run; superseded by units-head4-15 | | | | | |
+| TST-1-units-fork4-14 | pilot | fa7345440 | units-fork4 | requested | | | | | |
+| TST-1-units-head4-15 | pilot | 123eee5b8 | units-head4 | requested | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
