@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- Tests: `tests/adapters/test_t04_evaluation_layout.py` `test_without_a_task_the_longest_limit_applies` failed on about 0.16 %
+  of hosts' clock values (`5280.000000000001 not less than or equal to 5280` in the optional ROOT CI job on main): with
+  no task deadline, `(now + L) - now` rounds above `L` for some `time.monotonic()` values. The test now uses a fixed clock,
+  as the deadline test beside it does; the frozen evaluation layout `t04_evaluation_layout.py` is unchanged.
 - Private strings outside development records: the login host and the maintainer's user name in VALIDATION.md and the NSTCCore site reference become `<login node>` and the role, and the user name in the reconstruction-v12 progress notes `<user>`; the simcal phase-3 and phase-5 harnesses read their cluster paths from `HEP_SIMCAL_P3_ROOT`, `HEP_SIMCAL_G4SIM_RUN`, `HEP_SIMCAL_P3G_ROOT`, `HEP_SIMCAL_PRIVATE_ROOT`, `HEP_SIMCAL_NODE_PYTHON` and `SIMCAL_G4_PRODUCTS` (unset: reported missing; `--dispatch` refuses); the T13 harness tests use a generic run root (FROZEN-HARNESS.sha256 re-frozen, `run_holdout.py` unchanged).
 
 - CI: the `optional (ROOT)` job (container `rootproject/root:6.38.00-ubuntu25.10`) has failed on every push to main
