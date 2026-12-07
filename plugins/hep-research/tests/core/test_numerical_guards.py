@@ -81,9 +81,22 @@ class HessianRules(unittest.TestCase):
         self.assertEqual(fd.hessian_report([[-1.0, 0.0], [0.0, 2.0]])["class"], "indefinite")
 
     def test_rounding_noise_counts_as_zero(self):
-        h = [[1.0, 1.0 - 1e-6], [1.0 - 1e-6, 1.0]]
+        h = [[1.0, 1.0 - 1e-5], [1.0 - 1e-5, 1.0]]
         self.assertEqual(fd.hessian_report(h)["class"], "positive-definite")
         self.assertEqual(fd.hessian_report(h, [[1e-5, 1e-5], [1e-5, 1e-5]])["class"], "singular")
+
+    def test_noise_is_measured_not_a_worst_case(self):
+        # step-8 finding 1: a large constant in the NLL (|f| = 1e6) must not make a well-conditioned Hessian look
+        # singular; the noise is measured from the h and 2h estimates, not taken as 4 eps |f| / h^2 times a factor
+        for rho in (0.5, 0.9, 0.99):
+            r = fd.newton_fit(lambda x, rho=rho: 1e6 + 0.5 * (x[0] ** 2 + x[1] ** 2 + 2 * rho * x[0] * x[1]),
+                              [0.3, -0.2])
+            self.assertEqual((r.status, r.warnings, r.hessian["class"]), ("converged", [], "positive-definite"), rho)
+
+    def test_ill_conditioned_is_reachable_from_a_numerical_hessian(self):
+        r = fd.newton_fit(lambda x: (x[0] - x[1]) ** 2 + 1e-6 * (x[0] + x[1]) ** 2, [0.3, 0.1])
+        self.assertEqual((r.status, r.hessian["class"], r.warnings), ("converged", "ill-conditioned",
+                                                                      ["hessian_ill_conditioned"]))
 
     def test_newton_verdict_reasons(self):
         r = fd.newton_fit(lambda x: (x[0] + x[1] - 1.0) ** 2, [0.3, 0.1])
@@ -135,6 +148,34 @@ class BoundaryMinimum(unittest.TestCase):
         self.assertLess(f([0.1, 0.1]), f([0.0, 0.0]))                   # the oracle: a feasible descent direction
         r = fd.boundary_minimum(lambda x: x[0] ** 2 + x[1] ** 2 + 0.5 * x[0] * x[1], [0.0, 0.0], 0, 0.0)
         self.assertEqual((r.ok, r.regime), (True, "weakly-active"))
+
+    def test_weakly_active_bounds_are_checked_jointly(self):
+        # step-8 finding 2: f = x0^2 + x1^2 - 3 x0 x1 with x0, x1 >= 0 at (0, 0): each bound alone (the other
+        # coordinate held) passes, the pair does not (x0 = x1 = t lowers f); with + 3 x0 x1 the negative curvature
+        # points out of the feasible cone (x0 = -x1) and (0, 0) is the minimum (copositive Schur complement)
+        f = lambda x: x[0] ** 2 + x[1] ** 2 - 3 * x[0] * x[1]  # noqa: E731
+        self.assertTrue(fd.boundary_minimum(lambda u: f([u[0], 0.0]), [0.0], 0, 0.0).ok)
+        r = fd.boundary_minimum(f, [0.0, 0.0], [0, 1], [0.0, 0.0])
+        self.assertEqual((r.ok, r.regime, r.reasons), (False, "weakly-active", ["boundary_second_order_violated"]))
+        r = fd.boundary_minimum(lambda x: x[0] ** 2 + x[1] ** 2 + 3 * x[0] * x[1], [0.0, 0.0], [0, 1], [0.0, 0.0])
+        self.assertEqual((r.ok, r.regime), (True, "weakly-active"))
+        # the same with a free third coordinate and the second bound an upper one (mirrored)
+        g = lambda x: x[0] ** 2 + x[1] ** 2 + 3 * x[0] * x[1] + x[2] ** 2 + 0.2 * x[0] * x[2]  # noqa: E731
+        r = fd.boundary_minimum(lambda z: g([z[0], -z[1], z[2]]), [0.0, 0.0, 0.0], [0, 1], [0.0, 0.0],
+                                upper=[False, True])
+        self.assertEqual((r.ok, r.regime), (True, "weakly-active"))
+        r = fd.boundary_minimum(lambda z: f([z[0], -z[1]]) + z[2] ** 2, [0.0, 0.0, 0.0], [0, 1], [0.0, 0.0],
+                                upper=[False, True])
+        self.assertFalse(r.ok)
+        with self.assertRaises(ValueError):
+            fd.boundary_minimum(f, [0.0, 0.0], [0, 1], [0.0])
+
+    def test_bound_step_follows_a_small_scale(self):
+        # step-8 finding 6: a bounded coordinate whose natural unit is large (scale 1e-3: the derivative is small)
+        # gets a step 1e-4 / scale; the quadratic in x0 / 1000 is then resolved, not flat within rounding noise
+        f = lambda x: 5.0 + ((x[0] / 1000.0) ** 2 + x[1] ** 2 + 0.5 * (x[0] / 1000.0) * x[1])  # noqa: E731
+        r = fd.boundary_minimum(f, [0.0, 0.0], 0, 0.0, scale=1e-3)
+        self.assertEqual((r.ok, r.regime, r.warnings, r.needs_profile_scan), (True, "weakly-active", [], False))
 
     def test_zero_eigenvalue_goes_to_the_profile_scan(self):
         r = fd.boundary_minimum(lambda x: (x[0] + x[1]) ** 2, [0.0, 0.0], 0, 0.0)
@@ -205,6 +246,21 @@ class ProfileScan(unittest.TestCase):
         with self.assertRaises(ValueError):
             fd.profile_scan(lambda x: x[0] ** 2, [0.0], 0, 1.0, 0.0)
 
+    def test_failed_points_and_the_profile_minimum(self):
+        # step-8 finding 3: an inner fit that fails is not a rise (its point is None, identified undecided), and the
+        # rise is measured from the lowest converged point, not from f(x_hat)
+        c = lambda x0: 0.0 if x0 < 0.5 else 1 / math.sqrt(2)  # noqa: E731
+        f = lambda x: 4 * ((x[1] - c(x[0])) ** 4 - (x[1] - c(x[0])) ** 2)  # noqa: E731
+        r = fd.profile_scan(f, [0.0, 1 / math.sqrt(2)], 0, 0.0, 1.0, points=5)
+        self.assertGreater(r["failed_points"], 0)
+        self.assertIsNone(r["identified"])
+        self.assertTrue(all(v is None for v, x in zip(r["dnll"], r["grid"]) if x >= 0.5))
+        r = fd.profile_scan(lambda x: 0.3 * x[0] + x[1] ** 2, [1.0, 0.0], 0, 0.0, 1.0, points=5)
+        self.assertEqual(min(r["dnll"]), 0.0)
+        self.assertAlmostEqual(r["below_x_hat"], 0.3, places=6)
+        self.assertIn("x_hat is not the minimum", r["note"])
+        self.assertIs(r["identified"], False)
+
 
 class FixedCaps(unittest.TestCase):
     def test_refuse_ignores_the_override_and_names_the_kind(self):
@@ -273,6 +329,10 @@ class IdentifiedField(unittest.TestCase):
                                                "note": "unconstrained over the whole range"}
         self.assertEqual({c for c in self.codes(doc) if c[1].startswith("stats.ident")}, set())
         self.assertTrue(validate_artifact(doc).ok)
+        for key in ("mu", "mu_hat", "best_fit_mu", "mu_err"):   # a point estimate or its error beside it
+            bad = copy.deepcopy(doc)
+            bad["extension"]["results"][key] = 0.4
+            self.assertIn(("unresolved", "stats.unidentified_point_estimate"), self.codes(bad), key)
 
     def test_types_and_version_gate(self):
         doc = self.base()

@@ -2368,17 +2368,29 @@ IDENTIFIED_FROM = "3.31.0"     # the identified result field (hep-statistics R7a
 def _identifiability_rules(ext: dict, rep: Report) -> None:
     """identified: false is a valid result (the profile scan over the declared range is the result, no point
     estimate) but only with its method: without identifiability.method it is unresolved (stats.identifiability_untyped).
-    A fit_diagnostics.status ok beside identified: false is not a contradiction (the scan converged)."""
+    A fit_diagnostics.status ok beside identified: false is not a contradiction (the scan converged); a point estimate
+    or its Hessian error in results is (stats.unidentified_point_estimate, unresolved)."""
     if ext.get("identified") is False:
         ident: Any = ext.get("identifiability")
         if not (isinstance(ident, dict) and ident.get("method")):
             rep.add("unresolved", "$.extension.identifiability", "stats.identifiability_untyped",
                     "identified: false needs identifiability.method (profile-scan or prior-width): how the "
                     "parameters of interest were found not identified")
+        results = ext.get("results")
+        pois = {p for p in ext.get("parameters_of_interest") or [] if isinstance(p, str)}
+        if isinstance(results, dict):
+            point = sorted(k for k, v in results.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
+                           and (k in pois or POINT_ESTIMATE_KEY.search(k)))
+            if point:
+                rep.add("unresolved", "$.extension.results", "stats.unidentified_point_estimate",
+                        f"identified: false but results carry a point estimate or its error ({', '.join(point)}): an "
+                        "unidentified parameter has no point estimate; report the scan (identifiability) instead")
 COVERAGE_MIN_TOYS = 200        # below this a toy coverage claim is unresolved (binomial sigma <= 0.035 at any level)
 COVERAGE_TOLERANCE = 0.01      # undercoverage fails when the Clopper-Pearson upper end is below nominal - 0.01
 COVERAGE_INTERVAL_CL = 0.6827  # the central Clopper-Pearson interval the gate computes from the toy counts
 COVERAGE_INTERVAL_MAX_CL = 0.9973  # a recorded interval wider than this exact interval does not describe the counts
+# Results keys of a point estimate or its error, refused beside identified: false (best_fit, mu_hat, theta_err, ...).
+POINT_ESTIMATE_KEY = re.compile(r"(^best_?fit|_hat$|^hat_|_err(or)?$|_uncertainty$|^sigma_hat)", re.I)
 Z_P_TOLERANCE = 0.01           # |z - Phi^-1(1 - p)| allowed between a reported z and its p (one-sided)
 SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 # Probability-like results keys: exact names, and prefixes (a key that names a limit, bound or band is not one).

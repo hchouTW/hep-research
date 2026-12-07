@@ -740,22 +740,27 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
                 raise CovFitError("the active set of the bounds did not settle (Karush-Kuhn-Tucker check failed)")
             at_bound = sorted(active)
             # second-order conditions at the active bounds (hep-statistics R7a, core/stats/fit_diagnostics.py
-            # boundary_minimum, in the scaled coordinates p / scale and NLL = chi2 / 2): the parameters off their bounds
-            # are judged by _verdict below (free_verified); a weakly active bound (derivative within the EDM tolerance
-            # of zero) also needs the full Hessian, the bounded parameter included, positive definite
+            # boundary_minimum, in the scaled coordinates p / scale and NLL = chi2 / 2), all bounds jointly: the
+            # parameters off their bounds are judged by _verdict below (free_verified); weakly active bounds
+            # (derivative within the EDM tolerance of zero) need the Hessian over them and the free parameters
+            # positive on every feasible direction (one bound at a time is not enough)
             from core.stats.fit_diagnostics import boundary_minimum
-            inner_set = [i for i in free if i not in active]
-            for i, b in active.items():
-                bset = [i] + inner_set
+            if active:
+                inner_set = [i for i in free if i not in active]
+                on = sorted(active)
+                bset = on + inner_set
 
                 def nll_u(u, bset=bset):
                     z = p.copy()
                     z[bset] = np.asarray(u) * sc[bset]
                     return 0.5 * m2ll(z)
-                bm = boundary_minimum(nll_u, list(p[bset] / sc[bset]), 0, b / sc[i],
-                                      free=list(range(1, len(bset))), upper=(b != bounds[i][0]), free_verified=True)
+                bm = boundary_minimum(nll_u, list(p[bset] / sc[bset]), list(range(len(on))),
+                                      [active[i] / sc[i] for i in on], free=list(range(len(on), len(bset))),
+                                      upper=[active[i] != bounds[i][0] for i in on], scale=[1.0] * len(on),
+                                      free_verified=True)
                 if not bm.ok:
-                    raise CovFitError(f"parameter {i} on its bound {b:g} is not a valid boundary minimum "
+                    names = ", ".join(f"{i} at {active[i]:g}" for i in on)
+                    raise CovFitError(f"parameters on their bounds ({names}) are not a valid boundary minimum "
                                       f"({', '.join(bm.reasons)}; second-order Karush-Kuhn-Tucker conditions)")
         else:
             p = minimize_bfgs(idx, p0)

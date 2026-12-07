@@ -30,14 +30,17 @@ Numerical guards shared by every engine (hep-statistics R7a; the numerical-guard
   Hessian errors); indefinite (an eigenvalue below -ZERO_EIG_REL times the largest: a saddle point or not yet a
   minimum, failed, reason hessian_negative_eigenvalue besides hessian_not_positive_definite); singular (an
   eigenvalue within ZERO_EIG_REL of zero: a flat direction or a non-quadratic minimum, failed, reason
-  hessian_singular; whether the parameters are identified is then decided by a profile scan, profile_scan()).
-- Boundary minima (boundary_minimum). The first-order KKT sign test of boundary_kkt(), then the second-order
-  conditions: under strict complementarity (the outward derivative clearly nonzero) the Hessian of the free
-  parameters must be positive definite; when the bound is weakly active (the derivative within the EDM tolerance of
-  zero) the full Hessian of the free parameters plus the bounded one must be positive definite, its bounded row
+  hessian_singular; whether the parameters are identified is then decided by a profile scan, profile_scan()). The
+  zero tolerance of a finite-difference Hessian is NOISE_FACTOR times its noise measured as the difference of the
+  estimates at steps h and 2h (_fd_noise), so a large |f| alone does not make a well-conditioned Hessian singular.
+- Boundary minima (boundary_minimum, one or several bounds). The first-order KKT sign test of boundary_kkt(), then
+  the second-order conditions: under strict complementarity (the outward derivative clearly nonzero) the Hessian of
+  the free parameters must be positive definite; over the free parameters and the weakly active bounds (derivative
+  within the EDM tolerance of zero) the Hessian must be positive on every feasible direction: positive definite, or
+  a positive-definite free block with a copositive Schur complement over the weak bounds; the bounded rows are
   estimated with one-sided differences from the feasible side (the likelihood need not exist beyond the bound).
-  Checking the two blocks separately is not enough. A zero eigenvalue is not decided here: reason
-  boundary_hessian_singular, and the identifiability profile scan decides.
+  Checking the two blocks separately, or several bounds one at a time, is not enough. A zero eigenvalue is not
+  decided here: reason boundary_hessian_singular, and the identifiability profile scan decides.
 - Multistart (multistart, start_points, n_starts). The standard-library form of the multistart of core/simcal/fit.py
   (section 7.4 there): max(2d, 16) low-discrepancy starts in a box, the converged endpoints grouped into basins by a
   barrier on the straight segment between them (MULTISTART_BARRIER in NLL units, simcal's tau_bar = 0.1 in -2 ln L
@@ -60,13 +63,14 @@ from core.stats._linalg import cholesky, jacobi_eigh, solve
 EDM_TOL = 1e-5
 DNLL_TOL = 1e-4
 INVALID = math.inf
-COND_MAX = 1e8          # [Proposal] condition number above which a positive-definite Hessian is ill-conditioned
+COND_MAX = 1e6          # [Proposal] condition number above which a positive-definite Hessian is ill-conditioned
+#                        (a finite-difference Hessian at h = 1e-4 resolves relative eigenvalues to about 1e-7)
 ZERO_EIG_REL = 1e-9     # [Proposal] an eigenvalue within this fraction of the largest |eigenvalue| counts as zero
 FLAT_DELTA_NLL = 0.5         # [Proposal] profile rise below which a parameter is not identified over its declared range
 MULTISTART_BARRIER = 0.05   # NLL rise on the segment between two endpoints that separates basins (simcal: 0.1 in -2lnL)
 MULTISTART_TIE = 0.005      # basins within this NLL of the lowest are tied (simcal tau_tie 0.01 in -2 ln L)
 SEGMENT_POINTS = 19         # interior points of the segment test (as core/simcal/fit.py)
-NOISE_FACTOR = 10.0         # [Proposal] multiple of a finite-difference Hessian entry's rounding error that counts as 0
+NOISE_FACTOR = 3.0          # [Proposal] multiple of the measured noise of a finite-difference Hessian that counts as 0
 _EPS = 2.220446049250313e-16
 
 
@@ -106,9 +110,10 @@ def hessian_report(hess, noise=None) -> dict:
     ill-conditioned, singular or indefinite, the extreme eigenvalues and the condition number (None unless positive
     definite) of its unit-diagonal form (scaled: True; the raw matrix when a diagonal entry is not positive), and the
     unit eigenvectors of the zero eigenvalues in the original coordinates (null_vectors, the flat directions).
-    noise: optional matrix of the absolute rounding error of each entry (a finite-difference Hessian, see _verdict);
-    an eigenvalue of the unit-diagonal form within NOISE_FACTOR times the largest scaled entry error also counts as
-    zero, so an exactly flat direction is not taken for a tiny positive curvature made of rounding noise."""
+    noise: optional matrix of the absolute error of each entry (a finite-difference Hessian: the difference of the
+    estimates at steps h and 2h, _fd_noise); an eigenvalue of the unit-diagonal form within NOISE_FACTOR times the
+    largest scaled entry error also counts as zero, so an exactly flat direction is not taken for a tiny positive
+    curvature made of rounding noise."""
     n = len(hess)
     if n == 0:
         return {"class": "positive-definite", "min_eigenvalue": None, "max_eigenvalue": None, "condition_number": 1.0,
@@ -153,8 +158,8 @@ def hessian_report(hess, noise=None) -> dict:
             "scaled": cls_forced is None, "zero_tolerance": zero}
 
 
-def _derivatives(f, x, free, fx):
-    h = {i: 1e-4 * max(1.0, abs(x[i])) for i in free}
+def _derivatives(f, x, free, fx, mult: float = 1.0):
+    h = {i: mult * 1e-4 * max(1.0, abs(x[i])) for i in free}
 
     def at(d):
         z = list(x)
@@ -172,6 +177,13 @@ def _derivatives(f, x, free, fx):
     return g, hess
 
 
+def _fd_noise(a, b) -> list:
+    """Entry-wise error estimate of a finite-difference Hessian a (step h) from the same estimate b at step 2h: the
+    rounding error of a second difference scales as 1/h^2 and its truncation error as h^2, so |a - b| measures the
+    error of a from the noise actually present in f (not a worst case of eps |f|)."""
+    return [[abs(u - v) for u, v in zip(ra, rb)] for ra, rb in zip(a, b)]
+
+
 def _verdict(f, x, free, fx, stop, iterations, edm_tol) -> FitResult:
     reasons = []
     if not math.isfinite(fx):
@@ -185,10 +197,9 @@ def _verdict(f, x, free, fx, stop, iterations, edm_tol) -> FitResult:
     report = None
     warnings = []
     if not reasons:
-        # rounding error of the central second differences of _derivatives: about 4 eps |f| / (h_i h_j)
-        h = [1e-4 * max(1.0, abs(x[i])) for i in free]
-        fn = 4.0 * _EPS * max(1.0, abs(fx))
-        report = hessian_report(hess, [[fn / (hi * hj) for hj in h] for hi in h])
+        # the noise of the finite-difference Hessian, measured: the same estimate at the doubled step
+        _, hess2 = _derivatives(f, x, free, fx, 2.0)
+        report = hessian_report(hess, _fd_noise(hess, hess2))
         try:
             cholesky(hess, "Hessian", error=FitError)
         except FitError:
@@ -291,35 +302,76 @@ class BoundaryResult:
         return out
 
 
-def boundary_minimum(f, x, index: int, bound: float, free=None, *, upper: bool = False, scale: float = 1.0,
-                     tol: float = 1e-4, edm_tol: float = EDM_TOL, free_verified: bool = False) -> BoundaryResult:
-    """First- and second-order conditions of a minimum with x[index] on a bound (lower, or upper with upper=True).
+def _as_list(v, k: int) -> list:
+    return list(v) if isinstance(v, (list, tuple)) else [v] * k
 
-    free: the indices of the other free coordinates (default every coordinate but index). First order: boundary_kkt
-    (the outward derivative into the allowed region must not be negative beyond tol * scale). The bound is weakly
-    active when that derivative, estimated to second order from the feasible side, is at most
-    max(sqrt(2 edm_tol H_bb), tol * max(scale, 1)) (the drop the unconstrained quadratic could still give is within
-    the EDM tolerance; H_bb is the one-sided curvature). Second order, strict: the Hessian of the free coordinates
-    must be positive definite (skipped with free_verified=True, when the caller's conditional fit at the bound has
-    already passed newton_fit's verdict there); weakly active: the full Hessian (free coordinates plus the bounded
-    one) must be positive definite. A singular matrix gives reason boundary_hessian_singular and needs_profile_scan;
-    one that factorizes but has an eigenvalue within rounding noise of zero stays ok with that warning and
-    needs_profile_scan (as the interior verdict: the factorization decides the status, the eigenvalues the reasons)."""
+
+def _copositive(m, zero: float) -> str:
+    """Copositivity of a small symmetric matrix m (d^T m d >= 0 for every d >= 0), by Kaplan's criterion: m is
+    copositive unless a principal submatrix has an eigenvector with all entries of one sign and a negative
+    eigenvalue. Returns "violated" (a descent direction inside the cone, eigenvalue below -zero), "singular" (the
+    smallest such eigenvalue within zero of 0: the second-order test cannot decide) or "copositive"."""
+    k = len(m)
+    worst = math.inf
+    for mask in range(1, 1 << k):
+        sub = [i for i in range(k) if mask >> i & 1]
+        vals, vecs = jacobi_eigh([[m[i][j] for j in sub] for i in sub], criterion="frobenius")
+        for c, lam in enumerate(vals):
+            col = [vecs[r][c] for r in range(len(sub))]
+            if all(t > 0 for t in col) or all(t < 0 for t in col):
+                worst = min(worst, lam)
+    if worst < -zero:
+        return "violated"
+    return "singular" if worst <= zero else "copositive"
+
+
+def boundary_minimum(f, x, index, bound, free=None, *, upper=False, scale=1.0, tol: float = 1e-4,
+                     edm_tol: float = EDM_TOL, free_verified: bool = False) -> BoundaryResult:
+    """First- and second-order conditions of a minimum with one or several coordinates on a bound.
+
+    index, bound, upper, scale: one value, or lists of equal length for several bounded coordinates (each lower, or
+    upper with upper=True). free: the indices of the other free coordinates (default every other coordinate). First
+    order: boundary_kkt for each bound (the outward derivative into the allowed region must not be negative beyond
+    tol * scale). A bound is weakly active when that derivative, estimated to second order from the feasible side
+    with a step 1e-4 max(1, |bound|) / min(scale, 1), is at most max(sqrt(2 edm_tol H_bb), tol * max(scale, 1)) (the
+    drop the unconstrained quadratic could still give is within the EDM tolerance; H_bb is the one-sided curvature).
+    Second order: the strictly active coordinates stay on their bounds; over the free coordinates F and the weakly
+    active ones W the Hessian must be positive definite on every direction with d_W >= 0. Without weakly active
+    bounds that is the free-parameter Hessian (skipped with free_verified=True, when the caller's conditional fit at
+    the bound already passed newton_fit's verdict there). With them: the full Hessian over F and W positive definite
+    suffices; otherwise H_FF must be positive definite and the Schur complement H_WW - H_WF H_FF^-1 H_FW copositive
+    (_copositive; for one bound simply positive). The bounded rows use one-sided differences from the feasible side
+    (the likelihood need not exist beyond the bound); the zero tolerance comes from the noise measured at the doubled
+    step. Checking the bounds one at a time is not enough. A matrix the test cannot decide (an eigenvalue within
+    noise of zero) gives reason boundary_hessian_singular and needs_profile_scan; one that factorizes but has such an
+    eigenvalue stays ok with that warning and needs_profile_scan (as the interior verdict)."""
     n = len(x)
-    free = [i for i in (range(n) if free is None else free) if i != index]
-    if upper:
+    idx = _as_list(index, 1)
+    k = len(idx)
+    bnd, upp, scl = _as_list(bound, k), _as_list(upper, k), _as_list(scale, k)
+    if not len(bnd) == len(upp) == len(scl) == k:
+        raise ValueError("boundary_minimum: index, bound, upper and scale need equal lengths")
+    free = [i for i in (range(n) if free is None else free) if i not in idx]
+    flip = [i for i, u in zip(idx, upp) if u]
+    if flip:
         def g(z):
             w = list(z)
-            w[index] = -w[index]
+            for i in flip:
+                w[i] = -w[i]
             return f(w)
         y = list(x)
-        y[index] = -x[index]
-        return boundary_minimum(g, y, index, -bound, free, scale=scale, tol=tol, edm_tol=edm_tol,
-                                free_verified=free_verified)
-    ok1, d = boundary_kkt(f, x, index, bound, scale, tol)
-    if not ok1:
-        return BoundaryResult(False, d, "not-a-minimum", ["boundary_kkt_violated"])
-    hb = 1e-4 * max(1.0, abs(bound))
+        for i in flip:
+            y[i] = -x[i]
+        nb = [-b if u else b for b, u in zip(bnd, upp)]
+        return boundary_minimum(g, y, idx if k > 1 else idx[0], nb if k > 1 else nb[0], free, scale=scl if k > 1
+                                else scl[0], tol=tol, edm_tol=edm_tol, free_verified=free_verified)
+    derivs = []
+    for i, b, sc_i in zip(idx, bnd, scl):
+        ok1, d = boundary_kkt(f, x, i, b, sc_i, tol)
+        derivs.append(d)
+        if not ok1:
+            return BoundaryResult(False, derivs[0] if k == 1 else derivs, "not-a-minimum", ["boundary_kkt_violated"])
+    deriv = derivs[0] if k == 1 else derivs
     f0 = f(x)
 
     def at(shift: dict):
@@ -327,57 +379,100 @@ def boundary_minimum(f, x, index: int, bound: float, free=None, *, upper: bool =
         for i, v in shift.items():
             z[i] += v
         return f(z)
-    f1, f2 = at({index: hb}), at({index: 2 * hb})
-    hbb = (f2 - 2 * f1 + f0) / hb ** 2
-    d2 = (-3 * f0 + 4 * f1 - f2) / (2 * hb)
-    if not (math.isfinite(hbb) and math.isfinite(d2)):
-        return BoundaryResult(False, d, "weakly-active", ["invalid_domain_nearby"])
-    weak = d2 <= max(math.sqrt(2.0 * edm_tol * max(hbb, 0.0)), tol * max(scale, 1.0))
-    if not weak and (free_verified or not free):
-        return BoundaryResult(True, d, "strict")
-    hf = {i: 1e-4 * max(1.0, abs(x[i])) for i in free}
-    block = []
-    if free:
-        _, block = _derivatives(f, x, free, f0)
-    if weak:
-        cross = [((at({index: hb, i: hf[i]}) - at({index: hb, i: -hf[i]})) - (at({i: hf[i]}) - at({i: -hf[i]})))
-                 / (2 * hf[i] * hb) for i in free]
-        k = len(free)
-        mat = [list(block[a]) + [cross[a]] for a in range(k)] + [cross + [hbb]]
-    else:
-        mat = block
-    if any(not math.isfinite(v) for row in mat for v in row):
-        return BoundaryResult(False, d, "weakly-active" if weak else "strict", ["invalid_domain_nearby"])
-    steps = [hf[i] for i in free] + ([hb] if weak else [])
-    fn = 4.0 * _EPS * max(1.0, abs(f0))
-    report = hessian_report(mat, [[fn / (a * b) for b in steps] for a in steps])
+    # the bound step grows when the scale of the derivative is small (a coordinate whose natural unit is large, as
+    # boundary_kkt), and stays at 1e-4 otherwise: a smaller step only adds rounding noise to the second differences
+    hb = {i: 1e-4 * max(1.0, abs(b)) / min(max(s_i, 1e-12), 1.0) for i, b, s_i in zip(idx, bnd, scl)}
+    weak = []
+    for i, s_i in zip(idx, scl):
+        f1, f2 = at({i: hb[i]}), at({i: 2 * hb[i]})
+        hbb = (f2 - 2 * f1 + f0) / hb[i] ** 2
+        d2 = (-3 * f0 + 4 * f1 - f2) / (2 * hb[i])
+        if not (math.isfinite(hbb) and math.isfinite(d2)):
+            return BoundaryResult(False, deriv, "weakly-active", ["invalid_domain_nearby"])
+        if d2 <= max(math.sqrt(2.0 * edm_tol * max(hbb, 0.0)), tol * max(s_i, 1.0)):
+            weak.append(i)
     regime = "weakly-active" if weak else "strict"
+    if not weak and (free_verified or not free):
+        return BoundaryResult(True, deriv, "strict")
+
+    def matrix(mult: float):
+        hf = {i: mult * 1e-4 * max(1.0, abs(x[i])) for i in free}
+        hw = {i: mult * hb[i] for i in weak}
+        block = _derivatives(f, x, free, f0, mult)[1] if free else []
+        nf = len(free)
+        mat = [list(block[a]) + [0.0] * len(weak) for a in range(nf)] + [[0.0] * (nf + len(weak)) for _ in weak]
+        for a, i in enumerate(weak):
+            r = nf + a
+            mat[r][r] = (at({i: 2 * hw[i]}) - 2 * at({i: hw[i]}) + f0) / hw[i] ** 2
+            for c, j in enumerate(free):   # one-sided in the bound, central in the free coordinate
+                v = ((at({i: hw[i], j: hf[j]}) - at({i: hw[i], j: -hf[j]})) - (at({j: hf[j]}) - at({j: -hf[j]}))) \
+                    / (2 * hf[j] * hw[i])
+                mat[r][c] = mat[c][r] = v
+            for c2 in range(a + 1, len(weak)):   # one-sided in both bounds
+                j = weak[c2]
+                v = (at({i: hw[i], j: hw[j]}) - at({i: hw[i]}) - at({j: hw[j]}) + f0) / (hw[i] * hw[j])
+                mat[r][nf + c2] = mat[nf + c2][r] = v
+        return mat
+    mat = matrix(1.0)
+    if any(not math.isfinite(v) for row in mat for v in row):
+        return BoundaryResult(False, deriv, regime, ["invalid_domain_nearby"])
+    noise = _fd_noise(mat, matrix(2.0))
+    report = hessian_report(mat, noise)
     try:
         cholesky(mat, "boundary Hessian", error=FitError)
     except FitError:
-        if report["class"] == "indefinite":
-            return BoundaryResult(False, d, regime, ["boundary_second_order_violated"], report)
-        if report["class"] == "singular":
-            return BoundaryResult(False, d, regime, ["boundary_hessian_singular"], report, True)
-        return BoundaryResult(False, d, regime, ["boundary_second_order_violated"], report)
-    if report["class"] == "singular":   # factorizable, but an eigenvalue within rounding noise of zero
-        return BoundaryResult(True, d, regime, [], report, True, ["boundary_hessian_singular"])
-    return BoundaryResult(True, d, regime, [], report)
+        pass
+    else:
+        if report["class"] == "singular":   # factorizable, but an eigenvalue within noise of zero
+            return BoundaryResult(True, deriv, regime, [], report, True, ["boundary_hessian_singular"])
+        return BoundaryResult(True, deriv, regime, [], report)
+    nf = len(free)
+    if weak and nf:
+        hff = [row[:nf] for row in mat[:nf]]
+        rep_ff = hessian_report(hff, [row[:nf] for row in noise[:nf]])
+        try:
+            cholesky(hff, "free Hessian", error=FitError)
+        except FitError:
+            report = rep_ff   # a descent (or flat) direction among the free coordinates alone
+        else:
+            hwf = [row[:nf] for row in mat[nf:]]
+            sol = solve(hff, [list(col) for col in zip(*hwf)], error=FitError, what="free Hessian")
+            schur = [[mat[nf + a][nf + c] - sum(hwf[a][t] * sol[t][c] for t in range(nf))
+                      for c in range(len(weak))] for a in range(len(weak))]
+            report = hessian_report(schur, [row[nf:] for row in noise[nf:]])
+    elif weak:
+        schur = mat
+    if weak and (not nf or report is not rep_ff):
+        sw = [schur[a][a] for a in range(len(weak))]
+        unit = ([[schur[a][c] / math.sqrt(sw[a] * sw[c]) for c in range(len(weak))] for a in range(len(weak))]
+                if all(v > 0 for v in sw) else schur)
+        verdict = _copositive(unit, report.get("zero_tolerance") or 0.0)
+        if verdict == "copositive":   # the negative curvature points out of the feasible cone: a valid minimum
+            return BoundaryResult(True, deriv, regime, [], report)
+        if verdict == "singular":
+            return BoundaryResult(False, deriv, regime, ["boundary_hessian_singular"], report, True)
+        return BoundaryResult(False, deriv, regime, ["boundary_second_order_violated"], report)
+    if report["class"] == "singular":
+        return BoundaryResult(False, deriv, regime, ["boundary_hessian_singular"], report, True)
+    return BoundaryResult(False, deriv, regime, ["boundary_second_order_violated"], report)
 
 
 def profile_scan(f, x_hat, index: int, lo: float, hi: float, *, points: int = 21, flat_dnll: float = FLAT_DELTA_NLL,
                  max_iter: int = 60) -> dict:
     """Profile of f along coordinate index over [lo, hi] (the other coordinates refitted by newton_fit at each
-    point, warm-started from the previous one) and the identifiability verdict: identified when the profile rises
-    by at least flat_dnll above f(x_hat) somewhere in the range; identified None (inconclusive) when an inner fit
-    failed. Returns {"grid", "dnll", "identified", "flat_dnll", "failed_points", "method": "profile-scan"}."""
+    point, warm-started from the last converged one) and the identifiability verdict. Only converged points count:
+    dnll is measured from the lowest of them (and f(x_hat)), None at a failed or undefined point. identified: True
+    when the converged profile rises by at least flat_dnll; False when every point converged and it does not; None
+    (inconclusive) otherwise. below_x_hat: how far the profile falls below f(x_hat) (more than DNLL_TOL: x_hat was
+    not the minimum, noted). Returns {"method": "profile-scan", "grid", "dnll", "identified", "flat_dnll",
+    "failed_points", "below_x_hat", "note"}."""
     if points < 2 or not hi > lo:
         raise ValueError("profile_scan needs points >= 2 and hi > lo")
     f_hat = f(list(x_hat))
     others = [i for i in range(len(x_hat)) if i != index]
     grid = [lo + (hi - lo) * k / (points - 1) for k in range(points)]
     start = [x_hat[i] for i in others]
-    dnll, failed = [], 0
+    vals, failed = [], 0
     for v in grid:
         def g(z, v=v):
             w = list(x_hat)
@@ -389,21 +484,27 @@ def profile_scan(f, x_hat, index: int, lo: float, hi: float, *, points: int = 21
             r = newton_fit(g, start, max_iter=max_iter)
             if r.ok:
                 start = list(r.x)
+                val = r.fval
             else:
                 failed += 1
-            val = r.fval
+                val = None
         else:
             val = g([])
-        dnll.append(val - f_hat if math.isfinite(val) else None)
-    finite = [v for v in dnll if v is not None]
-    rises = bool(finite) and max(finite) >= flat_dnll
-    identified = True if rises else (None if failed or len(finite) < len(dnll) else False)
+        vals.append(val if val is not None and math.isfinite(val) else None)
+    finite = [v for v in vals if v is not None]
+    base = min(finite + ([f_hat] if math.isfinite(f_hat) else [])) if finite or math.isfinite(f_hat) else 0.0
+    dnll = [None if v is None else v - base for v in vals]
+    below = (f_hat - base) if math.isfinite(f_hat) else None
+    rises = bool(finite) and max(finite) - base >= flat_dnll
+    complete = not failed and len(finite) == len(vals)
+    identified = True if rises else (False if complete else None)
+    note = ("the converged profile rises by at least flat_dnll in the range" if rises else
+            "unconstrained over the whole range: no point estimate; the scan is the result" if identified is False
+            else "an inner fit failed or the likelihood is undefined at a point: identifiability not decided")
+    if below is not None and below > DNLL_TOL:
+        note += f"; the profile falls {below:.3g} below f(x_hat): x_hat is not the minimum"
     return {"method": "profile-scan", "grid": grid, "dnll": dnll, "identified": identified, "flat_dnll": flat_dnll,
-            "failed_points": failed,
-            "note": ("the profile rises by at least flat_dnll in the range" if rises else
-                     "unconstrained over the whole range: no point estimate; the scan is the result"
-                     if identified is False else "an inner fit failed or the likelihood is undefined at a point: "
-                                                 "identifiability not decided")}
+            "failed_points": failed, "below_x_hat": below, "note": note}
 
 
 # ----------------------------------------------------------------------------- multistart

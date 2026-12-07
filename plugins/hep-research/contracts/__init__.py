@@ -238,7 +238,9 @@ CONTRACTS_VERSION = "3.31.0"
 # the profile scan over the declared range is the result) and identifiability (method profile-scan or prior-width,
 # flat_dnll, parameters, flat_parameters, note), typed by the overlay ext_statistical_result_v3_31.json and checked
 # by contracts.validate._identifiability_rules (identified: false without identifiability.method is unresolved,
-# stats.identifiability_untyped), natively from 3.31.0 (IDENTIFIED_FROM) and for older artifacts only in strict mode.
+# stats.identifiability_untyped; a numeric point estimate or error in results beside it, a parameter of interest or a
+# best_fit/_hat/_err key, is unresolved, stats.unidentified_point_estimate), natively from 3.31.0 (IDENTIFIED_FROM)
+# and for older artifacts only in strict mode.
 # No new artifact label, vocabulary term or capability: every 3.30 artifact keeps its outcome, and a 3.30 reader ignores
 # the optional fields. result_artifact.py copies both fields from a CLI output.
 # 3.30.0 (minor; cr-flux-fits campaign, work package G3, CV-G3; no rule of it is gated by the version): observables

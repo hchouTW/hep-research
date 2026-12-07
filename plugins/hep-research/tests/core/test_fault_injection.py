@@ -78,6 +78,74 @@ class Boundary(unittest.TestCase):
         self.assertTrue(r["barlow_beeston"]["a"]["at_boundary"])
 
 
+    def test_weak_bound_in_shape_limit(self):
+        # n = b and a tiny signal (s = 1e-3): mu-hat = 0 with an outward derivative within the EDM tolerance of zero
+        # (weakly active); the full Hessian with the nuisance is positive definite, and the bound step follows the
+        # derivative's scale, so no spurious flat direction (step-8 findings 4 and 6)
+        doc = {"bins": [{"n": 5, "b": 5.0, "s": 1e-3}, {"n": 3, "b": 3.0, "s": 1e-3}],
+               "nuisances": [{"name": "bkg", "kind": "background_norm", "sigma": 0.1}]}
+        model = ll._ShapeModel(*ll._load_shape(doc))
+        mu, th, val = model.glob(model.n, model.aux_obs())
+        self.assertEqual(mu, 0.0)
+        self.assertEqual(model.log.events.get("boundary_weakly_active"), 1)
+        self.assertNotIn("boundary_hessian_singular", model.log.events)
+        self.assertEqual(model.log.failures(), 0)
+
+    def _plugin_fit(self, bounds, start=(0.0, 0.0)):
+        try:
+            import covariance_fit as cf
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("covariance_fit.py needs numpy and scipy")
+        with tempfile.TemporaryDirectory() as workdir:
+            plug = Path(workdir) / "plug.py"
+            plug.write_text("import numpy as np\n\ndef saddle(th, x):\n    a, b = th\n"
+                            "    return np.array([1 - 1.5 * a * b, a, b])\n", encoding="utf-8")
+            doc = {"model": "plugin", "model_options": {"plugin": {"path": str(plug), "function": "saddle",
+                                                                   "n_params": 2}},
+                   "y": [0, 0, 0], "cov": [[1, 0, 0], [0, 1, 0], [0, 0, 1]], "bounds": bounds, "start": list(start)}
+            return cf.fit_datasets(doc, allow_plugin=True), cf
+
+    def test_covariance_fit_weak_bounds_with_a_descent_direction_are_refused(self):
+        # chi2 = (1 - 1.5 a b)^2 + a^2 + b^2: at (0, 0) chi2 = 1 with zero gradient; along a = b = t it falls to
+        # 8/9 at t^2 = 2/9 (the oracle). One bound a >= 0 (b free), and both a, b >= 0 (each bound alone passes):
+        # both are refused by the joint second-order test (step-8 findings 2 and 4)
+        for bounds in ([[0, None], None], [[0, None], [0, None]]):
+            try:
+                self._plugin_fit(bounds)
+            except Exception as err:   # CovFitError of the module under test
+                self.assertIn("second-order Karush-Kuhn-Tucker", str(err), bounds)
+                self.assertIn("boundary_second_order_violated", str(err), bounds)
+            else:
+                self.fail(f"accepted a saddle on the bounds {bounds}")
+        self.assertLess((1 - 1.5 * 2 / 9) ** 2 + 4 / 9, 1.0)
+
+    def test_covariance_fit_strict_bound_is_accepted(self):
+        r, _ = self._plugin_fit([[0.5, None], None], (0.6, 0.0))   # a held at 0.5 by a positive slope: strict
+        self.assertEqual(r["at_bound"], [0])
+
+
+class NonPositiveDefiniteHessian(unittest.TestCase):
+    def test_contour_fit_on_a_flat_direction_is_failed_with_its_reason(self):
+        # a two-POI contour whose rays reach a region where s1 and s2 cannot be separated (s2 about 2.03 s1 in both bins):
+        # an inner fit stops on a singular Hessian; the run is failed (exit 1), never ok, and since R7a the reason
+        # names the zero eigenvalue (hessian_singular) beside hessian_not_positive_definite
+        doc = {"bins": [{"n": 16, "b": 13.3, "s1": 6.5518, "s2": 13.3146},
+                        {"n": 10, "b": 14.6, "s1": 0.3783, "s2": 0.7717}]}
+        r = ll.profile_contour(doc)
+        self.assertEqual(r["status"], "failed")
+        reasons = r["fit_diagnostics"]["observed"]["reasons"]
+        self.assertGreaterEqual(reasons.get("hessian_not_positive_definite", 0), 1)
+        self.assertEqual(reasons.get("hessian_singular"), reasons.get("hessian_not_positive_definite"))
+
+    def test_saddle_start_is_failed_with_a_negative_eigenvalue(self):
+        from core.stats import fit_diagnostics as fd
+        r = fd.newton_fit(lambda x: x[0] ** 2 - x[1] ** 2, [0.0, 0.0])
+        self.assertEqual(r.status, "failed")
+        self.assertIn("hessian_negative_eigenvalue", r.reasons)
+
+
 class Degeneracy(unittest.TestCase):
     def test_identical_templates_are_warned(self):
         t, b = [50, 120, 300, 120, 50], [100, 90, 80, 70, 60]
