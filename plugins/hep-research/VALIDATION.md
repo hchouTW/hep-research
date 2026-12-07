@@ -18018,3 +18018,5 @@ copied in, the node run alone with `python3 -m unittest`; no parent tree was ada
 
 The node also passes at the package's fork `1e951bbe` (6.3 s). F03 is now C2 D2, the S2 minimum; `tools/scifix_ledger.py
 report` no longer lists it under `below_minimum`. Passing checks show software consistency, not physical validity.
+
+Maintainer confirmation (2026-12-07): the plugin maintainer accepted the reading of the D-scope rule recorded above (the counted independent oracle of F03 replaced rather than added; the `newton_fit` oracle stays evidence and runs in the normal suite). This note does not write the `review` field of F03.
