@@ -32,14 +32,14 @@ result here. A fit to published points with a covariance is not simcal: use `cov
 
 ## Order of work
 
-Each step names the scripts that own it. A gate prints one JSON object with its status (`passed`, or `failed` with
-exit 1, and for some gates `not-applicable`); each script's `--help` gives its exit codes.
+Each step names the scripts that own it. A gate prints one JSON object with its status (`passed`; `failed`, exit 1;
+`incomplete`, exit 3; for some gates `not-applicable`, and G8 can record `gap`); each script's `--help` gives its exit codes.
 
 | Step | Scripts and subcommands |
 |---|---|
 | 1. Contract and data: releases, lineage, the contract checker | `simcal_data.py` (`init`, `ingest`, `draft`, ...), `simcal_contract.py preflight`, `check`, `identity` |
 | 2. Stage graph and candidate methods: can each parameter be constrained (P4)? | `simcal_chain.py check`, `p4`, `candidates`; `simcal_deps.py roles` |
-| 3. Design: design points, P2, P5, applicability; P0; weights; the surrogate (P6) | `simcal_design.py points`, `p2`, `p5`, `applicability`; `simcal_kernel_check.py p0`; `simcal_reweight.py weights`; `simcal_emulator.py init`, `ask`, `tell`, `train` |
+| 3. Design: design points, P2, P5, applicability; P0; weights; the surrogate (P6) | `simcal_design.py points`, `p2`, `p5`, `applicability`; `simcal_kernel_check.py p0`; `simcal_reweight.py weights`; `simcal_emulator.py init`, `ask`, `tell`, `train`, `p6` |
 | 4. Likelihood and fit; identifiability (P3, G5); shift mode (P8, G9) | `simcal_likelihood.py layout`, `vmodel`; `simcal_identify.py p3`, `g5`; `simcal_fit.py fit`, `g6`, `g2`, `g7`; `simcal_shift.py p8`, `g9` |
 | 5. Intervals, closure (G8), validation | `simcal_interval.py profile`, `total`; `simcal_closure.py nc`, `decide`; `simcal_validate.py` |
 | 6. Use and propagation: evidence grade, export, versions, contributions | `simcal_use.py judge`, `lookup`, `export`; `simcal_propagate.py export`, `version`, `g4sim`; `simcal_deps.py version`, `finalize`; `simcal_contrib.py decompose` |

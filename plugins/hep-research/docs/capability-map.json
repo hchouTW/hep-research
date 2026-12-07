@@ -829,7 +829,7 @@
    "items": [
     "R4"
    ],
-   "note": "Tools shipped since 0.70.0 (simcal phases 0 to 5); the row was missing until hep-statistics R4 added it with the entry page skills/hep-statistics/references/simcal.md."
+   "note": "The workflow shipped as calib_*.py and was renamed simcal (simcal_*.py, core/simcal) in 0.70.0; phases 0 to 5 are merged (docs/dev/simulator-calibration/simcal-status.json, development record; source repository only). The row was missing until hep-statistics R4 added it with the entry page skills/hep-statistics/references/simcal.md."
   }
  ]
 }

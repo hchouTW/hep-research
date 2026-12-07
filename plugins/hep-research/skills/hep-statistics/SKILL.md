@@ -25,27 +25,27 @@ A handed-over artifact, even for one number: first `contracts/validate.py <file>
 
 | Request | Default | Fallback |
 |---|---|---|
-| **Estimate, interval**: count, known b (exact) | `cs/poisson_diagnostics.py cls-limit`, `fc-interval` | classical: `upper-limit` |
+| **Estimate, interval**: count, known b (exact) | `cs/poisson_diagnostics.py fc-interval`; one-sided by plan: `cls-limit` | classical: `upper-limit` |
 | Count, uncertain b (toys) | `cs/likelihood_limits.py profile-cls --expected-toys N` | `profile-limit`; Berger-Boos `neyman-limit` |
 | Bins with nuisances (asymptotic or toys); two POIs | `cs/likelihood_limits.py shape-limit`; `contour` | beyond the caps: pyhf adapter |
 | Unbinned fit | `<plugin root>/adapters/unbinned-fit/` | sWeights: [likelihood fitting](references/likelihood-fitting.md) |
-| Fit to published points, covariance | `sc/covariance_fit.py fit` (built-in models; plug-in with `--allow-plugin`, e.g. a theory profile's positron model) | break position: `break-scan` |
+| Fit to published points, covariance | `sc/covariance_fit.py fit` (plug-in: `--allow-plugin`, e.g. a theory profile's positron model) | break position: `break-scan` |
 | PDF set and new data | replicas: `sc/pdf_reweighting.py` | Hessian: `sc/hessian_profiling.py` |
 | Flux ratio across a charge-sign reversal | `sc/modulation_series_fit.py c90-fit` | other series: [time series](references/time-series-inference.md) |
 | Ratio with covariance | `cs/statistical_toys.py ratio-cov` (counts <= 1e5) | counts >= 1e4: `ratio-cov-analytic` |
+| Background tail from a control region | `sc/tail_extrapolation.py --input` (validated; envelope kept apart) | then `cls-limit`, `profile-cls` |
 | MCMC posterior (Bayesian) | user's sampler, `sc/bayes_diagnostics.py diagnose`, then `result_artifact.py --paradigm bayesian` | SBC: `sc/bayes_calibration.py sbc` |
 | Simulator parameters (simcal) | [simcal](references/simcal.md): `sc/simcal_chain.py check`, `p4` | detector types: hep-detector |
-| **Test, significance**: discovery | `cs/likelihood_limits.py profile-significance`; bins: `shape-significance` | ON/OFF: `sc/li_ma_significance.py` |
+| **Test, significance**: discovery | `cs/likelihood_limits.py profile-significance`; bins: `shape-significance`; ON/OFF: `sc/li_ma_significance.py` | a scan: next row |
 | Scan look-elsewhere | `sc/look_elsewhere.py brute`, `gross-vitells` | `sc/global_significance.py run` |
 | **Consistency, GoF**: counts vs fitted templates (toys) | `sc/sensitivity_and_gof.py gof` | with nuisances: `cs/likelihood_limits.py shape-gof` |
 | Do split samples agree (eras, halves) | `sc/split_consistency.py --input` (shared blocks subtracted) | toy p-values: `--toys N --seed S` |
-| **Model comparison** | nested: likelihood ratio, Wilks only if its conditions hold ([recipes](references/inference-recipes.md#model-comparison)) | non-nested: toys under each model |
+| **Model comparison** | nested: likelihood ratio, Wilks only if its conditions hold ([recipes](references/inference-recipes.md#model-comparison)) | non-nested: toys per model; break: `sc/covariance_fit.py break-scan` |
 | **Combination** | `sc/combine_measurements.py` | asymmetric errors: `sc/combine_asymmetric.py` |
 | **Inverse problem**: D'Agostini iterations | `cs/statistical_toys.py unfold-scan`, then `cs/unfolding_diagnostics.py closure` | unfold data with covariance: `dagostini-unfold` |
 | **Prediction, design**: reach at k times the exposure | `sc/project_uncertainty.py budget.json --k 2,4` (label `projection`) | Asimov Z: `sc/sensitivity_and_gof.py asimov-z` |
-| Background tail from a control region | `sc/tail_extrapolation.py --input` (validated; envelope kept apart) | then `cls-limit`, `profile-cls` |
 | **Selection, cutflow**: efficiency, k of n pass | `sc/pcl_efficiency_ratio.py efficiency` | tag-and-probe: hep-detector |
-| Cutflow design, yields, step efficiencies | no tool here yet: hep-measurement (`analysis-design.md` N8, `make_yield_table.py`) | counts from files: hep-computing |
+| Cutflow design, yields, step efficiencies | no tool here yet: hep-measurement (`weights-normalization.md` Cutflows, `make_yield_table.py`) | counts from files: hep-computing |
 | **Any type**: write the result (also unfolded) | `sc/result_artifact.py` | then `contracts/validate.py --gate publication` |
 
 ## Resources

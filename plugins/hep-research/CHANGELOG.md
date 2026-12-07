@@ -10,12 +10,14 @@ Software checks establish contract consistency only, not physical validity.
   (`sensitivity_and_gof.py gof`, `likelihood_limits.py shape-gof`), model comparison, simulator parameter calibration
   (`simcal_chain.py check`, `p4`), PDF set updates, unbinned fits, the in-v1 charge-sign transition fit
   (`modulation_series_fit.py c90-fit`), Asimov sensitivity (`sensitivity_and_gof.py asimov-z`), efficiency intervals
-  (`pcl_efficiency_ratio.py efficiency`) and the cutflow handoff to hep-measurement. New reference
+  (`pcl_efficiency_ratio.py efficiency`) and the cutflow handoff to hep-measurement; a count with known
+  background defaults to Feldman-Cousins (`cls-limit` when one-sided by plan). The `--allow-outside-validated-range`
+  help of `core/stats/_caps.py` points to the caps table's new place. New reference
   `skills/hep-statistics/references/simcal.md` (the simcal entry page; the guide's simcal link points to it). The caps
   table, helper notes and "Not implemented" moved from `core-stats-guide.md` to `core-stats-commands.md` (`## Caps`,
   Conventions in detail, `## Not implemented`), and the Workflow and Handoffs of `SKILL.md` to `inference-recipes.md`
-  ("Workflow for a new model"): the quick-question load falls from 25,599 to 21303 bytes, the description from
-  1,020 to 991 characters. Capability-map row `simulator-parameter-calibration` and its capability-matrix row; 20
+  ("Workflow for a new model"): the quick-question load falls from 25,599 to 21,402 bytes, the description from
+  1,020 to 991 characters. Capability-map row `simulator-parameter-calibration` and its capability-matrix row; 25
   routing cases `r4-*`; new test module `tests/skills/hep_statistics/test_step0_decision_tree.py`.
 
 ## 0.77.0 (2026-12-06)

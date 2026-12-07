@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 15,
-   "bytes": 218682,
+   "bytes": 218760,
    "uncited": 0
   },
   "hep-theory": {
@@ -3813,15 +3813,13 @@
     "skills/hep-measurement/references/histograms-efficiencies.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-measurement/references/review-and-artifacts.md",
-    "skills/hep-statistics/SKILL.md",
     "tests/skills/hep_measurement/test_method_references.py",
     "tests/skills/hep_measurement/test_review_eras_m3.py",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-computing",
-    "hep-detector",
-    "hep-statistics"
+    "hep-detector"
    ],
    "last_commit": "16214af17 2026-10-26"
   },
@@ -4116,12 +4114,14 @@
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
+    "skills/hep-statistics/SKILL.md",
     "skills/hep-theory/references/event-generation.md"
    ],
    "cited_by_other_skills": [
     "hep-computing",
     "hep-detector",
     "hep-ml",
+    "hep-statistics",
     "hep-theory"
    ],
    "last_commit": "9257d7b5d 2026-10-15"
@@ -5208,6 +5208,7 @@
    "lines": 606,
    "linked_from_skill_md": true,
    "cited_by": [
+    "core/stats/_caps.py",
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-statistics/README.md",
@@ -5222,12 +5223,12 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "f453828b2 2026-10-29"
+   "last_commit": "05828e364 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 9998,
+   "bytes": 10034,
    "lines": 73,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5260,7 +5261,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "58df71e6c 2026-12-05"
+   "last_commit": "05828e364 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
@@ -5288,7 +5289,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "2b221f928 2026-10-22"
+   "last_commit": "05828e364 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/likelihood-fitting.md",
@@ -5401,7 +5402,7 @@
   {
    "path": "skills/hep-statistics/references/simcal.md",
    "owner": "hep-statistics",
-   "bytes": 3985,
+   "bytes": 4027,
    "lines": 53,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5410,7 +5411,7 @@
     "skills/hep-statistics/references/core-stats-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "05828e364 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",

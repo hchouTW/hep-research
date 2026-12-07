@@ -6362,6 +6362,83 @@
    "set": "R4"
   },
   {
+   "id": "r4-shape-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Set a 95% CL upper limit on the signal strength from these 12 bins, with three shape systematics as nuisance parameters.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "intervals and limits",
+    "nuisance parameters"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-shape-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "這 12 個 bin 有三個形狀系統誤差，請把它們當成 nuisance parameters，給出訊號強度的上限。",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "nuisance parameters"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-unbinned-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Fit the signal yield in my unbinned mass distribution with an extended likelihood and give its uncertainty.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "unbinned fits"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-pdf-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Update the PDF replicas with my new W charge-asymmetry data by PDF reweighting and report the effective number of replicas.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "PDF reweighting"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-asimov-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Before unblinding, what median discovery significance do I expect for 8 signal over 30 background events, from the Asimov dataset?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "toys and Asimov datasets"
+   ],
+   "set": "R4"
+  },
+  {
+   "id": "r4-disc-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "預期背景 12 ± 2 個事件，觀測到 25 個，發現的顯著性是多少？",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "set": "R4",
+   "natural": true
+  },
+  {
+   "id": "r4-result-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "請把這個 CLs 上限寫成 statistical-result artifact，並通過發表前的檢查。",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "CLs"
+   ],
+   "set": "R4"
+  },
+  {
    "id": "r4-result-1",
    "lang": "en",
    "kind": "direct",

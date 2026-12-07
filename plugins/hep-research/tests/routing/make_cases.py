@@ -678,6 +678,13 @@ C = [
  ("r4-cutflow-4", "zh-Hant", "direct", "我的 cutflow 每一步的條件效率要怎麼給出信賴區間，並考慮步驟之間的相關性？", "hep-statistics", [], None, None, {"set": "R4", "natural": True}),
  ("r4-cls-unc-1", "en", "direct", "I observe 4 events over an expected background of 2.1 plus or minus 0.6; give the CLs upper limit on the signal.", "hep-statistics", ["CLs", "low or zero counts"], None, None, {"set": "R4"}),
  ("r4-disc-1", "en", "direct", "I see 25 events where 12 plus or minus 2 background events are expected; what is the discovery significance?", "hep-statistics", ["significance"], None, None, {"set": "R4"}),
+ ("r4-shape-1", "en", "direct", "Set a 95% CL upper limit on the signal strength from these 12 bins, with three shape systematics as nuisance parameters.", "hep-statistics", ["intervals and limits", "nuisance parameters"], None, None, {"set": "R4"}),
+ ("r4-shape-2", "zh-Hant", "direct", "這 12 個 bin 有三個形狀系統誤差，請把它們當成 nuisance parameters，給出訊號強度的上限。", "hep-statistics", ["nuisance parameters"], None, None, {"set": "R4"}),
+ ("r4-unbinned-1", "en", "direct", "Fit the signal yield in my unbinned mass distribution with an extended likelihood and give its uncertainty.", "hep-statistics", ["unbinned fits"], None, None, {"set": "R4"}),
+ ("r4-pdf-1", "en", "direct", "Update the PDF replicas with my new W charge-asymmetry data by PDF reweighting and report the effective number of replicas.", "hep-statistics", ["PDF reweighting"], None, None, {"set": "R4"}),
+ ("r4-asimov-1", "en", "direct", "Before unblinding, what median discovery significance do I expect for 8 signal over 30 background events, from the Asimov dataset?", "hep-statistics", ["toys and Asimov datasets"], None, None, {"set": "R4"}),
+ ("r4-disc-2", "zh-Hant", "direct", "預期背景 12 ± 2 個事件，觀測到 25 個，發現的顯著性是多少？", "hep-statistics", [], None, None, {"set": "R4", "natural": True}),
+ ("r4-result-2", "zh-Hant", "direct", "請把這個 CLs 上限寫成 statistical-result artifact，並通過發表前的檢查。", "hep-statistics", ["CLs"], None, None, {"set": "R4"}),
  ("r4-result-1", "en", "direct", "Write the statistical-result artifact for my CLs limit so that it passes the publication gate.", "hep-statistics", ["CLs"], None, None, {"set": "R4"}),
 ]
 
