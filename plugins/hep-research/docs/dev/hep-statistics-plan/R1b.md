@@ -3,7 +3,7 @@
 - Spec: Part B §3.3, §4 R1 (phase 2, order 2.1; depends on R1a); design `R1a-design.md` (confirmed by the user 2026-12-07)
 - Branch / FORK: hepstats/r1b / 6c25a9488f55eb42dbb9ec8921ff75a41c1ea7b9
 - Status: WAITING_JOBS (step-8 review fixes at f59005c32, NaN-parameter revert at 9e457c6b0; FORK campaigns complete;
-  static-head3, units-head3 and toy-cls3 requested at 3c678cb36; requests under Batch runs)
+  static-head3 and units-head3 complete at 3c678cb36; toy-cls4 requested at 8187183892; requests under Batch runs)
 
 ## Current state check
 
@@ -209,8 +209,9 @@ Found while fixing: three `Binding(...)` calls (the `binned-poisson-bb` builtin,
 | R1b-units-head2-8 | units-head2 (`MODE=modules`, after the fixes) | pilot (c0000) | f59005c32 | the 149 modules of `units-head.list` (38 chunks of 4) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8219177, 294 s, max RSS 96 MB); superseded by units-head3 (NaN fix), no full run |
 | R1b-toy-cls2-9 | toy-cls2 (`MODE=study`, the same preregistration) | pilot (c0000) | f59005c32 | toy indices 0-60,211 (61 chunks of 1,000) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8219187, 75 s, max RSS 37 MB): 48 failed twin fits (NaN parameters, see below); superseded by toy-cls3, no full run |
 | R1b-static-head3-10 | static-head3 (`MODE=check`, final code) | full | 3c678cb36 | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | completed (job 8219279): 29 pass, 1 fail (reference_inventory, stale), 2 skip; see below |
-| R1b-units-head3-11 | units-head3 (`MODE=modules`) | full, all chunks c0000-c0037 (the same module set piloted twice: 283 s and 294 s) | 3c678cb36 | the 149 modules of `units-head.list` | 1 CPU, 2000 MB, 00:30:00, all at once | submitted (job 8219315), running |
-| R1b-toy-cls3-12 | toy-cls3 (`MODE=study`, the same preregistration) | full, all chunks c0000-c0060 (study piloted twice: 71 s and 75 s, max RSS 37 MB) | 3c678cb36 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | submitted (job 8219353), running |
+| R1b-units-head3-11 | units-head3 (`MODE=modules`) | full, all chunks c0000-c0037 (the same module set piloted twice: 283 s and 294 s) | 3c678cb36 | the 149 modules of `units-head.list` | 1 CPU, 2000 MB, 00:30:00, all at once | completed (job 8219315): 148/149 OK; one timeout-only failure, see below |
+| R1b-toy-cls3-12 | toy-cls3 (`MODE=study`, the same preregistration) | full, all chunks c0000-c0060 (study piloted twice: 71 s and 75 s, max RSS 37 MB) | 3c678cb36 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | 61/61 chunks done (job 8219353); merge refused (chunks with different keys, A4 #14), superseded by toy-cls4 |
+| R1b-toy-cls4-13 | toy-cls4 (`MODE=study`, the same preregistration; the study writes the full key set) | full, all chunks c0000-c0060 (piloted three times) | 8187183892 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | prepared |
 
 The module list: every test module that imports a changed file (`contracts`, `validate`, `covariance_fit`,
 `unbinned_fit`, `model_card`, the coverage-grid example, `likelihood_limits`, `template_fit`) or reads a moved fixture,
@@ -259,6 +260,33 @@ Evidence (A9.6), 2026-12-07:
   reference inventory (documentation), two comments in `studies/R1b/toy_cls.py` (lines 75 and 91 said a NaN
   parameter raises; now "a NaN or -inf NLL inside the fit") and this record. The running campaigns stay valid for the
   branch head.
+
+- units-head3 (job 8219315, 3c678cb36; `batch-campaign-R1b-units-head3-4983f753c7cf`), merged: status complete, 149
+  modules, 148 OK, 1 failed, 0 timed out. Per module against units-fork (last "Ran N tests" and final status line
+  of every log): the 146 common modules have the same test counts (2,559 tests); 145 have the same status. The three
+  new modules exist only at HEAD (`test_model_spec_contract` 15 OK, `test_model_spec` 35 OK 1 skipped,
+  `test_model_spec_consistency` 11 OK; 2,620 tests in all). `tests.skills.hep_detector.test_hep_detector_audit`:
+  51 tests at both commits, OK at FORK, two failures at HEAD. Both are the 10 s subprocess limit
+  (`TIMEOUT_S = 10`) of `test_f04_scripts_report_a_run_status_and_a_label`, for `build_response.py` and
+  `cherenkov_time_imaging.py`, which are unchanged between FORK and HEAD (the second takes 2.7 s on the login node).
+  Login-node reruns of the module at HEAD with lrun: the first had one failure (output not kept), the next two were
+  OK. Classified as a load-dependent timeout, not an R1b change.
+- The study script is imported by no test module except `tests/core/test_model_spec_consistency.py` (StudyScript;
+  `rg 'studies/R1b'` over tests, core, skills, adapters, examples and tools). units-head3 and static-head3 at
+  3c678cb36 therefore stay valid for the model code. The study change in 8187183892 is rechecked by that module on
+  the login node (11 OK, with the new disjoint-chunk check).
+- toy-cls3 (job 8219353): all 61 chunks finished on the first attempt, but block 7 refused the merge
+  (`merge.combine_failed: chunk results have different keys`, A4 #14). Each chunk wrote only the keys of the points
+  its toy range covers, and `batch_campaign.py` sums keys only over identical key sets (`hepstats_job.py`: "the result
+  is additive"; no key-union combine is documented). The orchestrator decided by recommendation: fix the study's
+  output shape, no hand merge. 8187183892: `run()` starts from all keys of the grid at 0. Toy generation, seeds,
+  counts, failure policy and verdict rule are unchanged, and the preregistration is byte-identical. A rerun of the
+  range of c0060 gives the same 12 covered counts as toy-cls3 and 0 for the other 108 keys. toy-cls4 reruns the study
+  at 8187183892.
+- Cross-check only; the verdict comes from toy-cls4's merged file: summing the toy-cls3 chunk outputs key by key on
+  the login node (`$HUB/.hepstats/R1b/evidence/xsum3.json`, verdict `xverdict3.json`) gives every point its
+  preregistered toy count. The verdict would be pass (z = 2.807): every |dCLs| is below its bound, the largest ratio
+  is 0.33 (M1 mu = 2.1: 0.0020 against 0.0060), every q_obs check holds and no fit failed.
 
 ## Open issues
 
