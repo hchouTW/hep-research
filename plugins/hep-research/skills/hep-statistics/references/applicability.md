@@ -102,6 +102,8 @@ Every migrated operation addresses three conditions; its contract says why one d
   cap 1e5, the Feldman-Cousins scan limit 500) are never overridable.
 - `sensitivity_and_gof.py gof --min-expected E` with E other than the declared default is recorded as a threshold
   override of `chi2-expected-counts`.
+- Likewise `sensitivity_and_gof.py fit --min-expected E` (`chi2-expected-counts`) and `chi2-fit --min-expected E`
+  (`chi2-fit-counts`); `fit`, `chi2-fit` and `compare-weighted` are declared too (hep-statistics TST-3).
 - Validated-range caps stay on `--allow-outside-validated-range` (see the [command reference](core-stats-commands.md#caps)).
 
 ## At the publication gate

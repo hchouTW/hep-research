@@ -12549,6 +12549,92 @@
      ]
     }
    ]
+  },
+  {
+   "id": "GOF-YIELD-FIT-STALLED-BOUNDARY",
+   "title": "sensitivity_and_gof.py fit_yields (the Poisson yield fit of gof) shortened every yield's Newton step when one yield headed to zero and declared convergence on the small relative step, short of the maximum: at about 0.5 events per bin the fitted total was up to 0.3% below the observed total and gof deviances were too high by up to about 1e-4, with status ok; it now holds boundary yields (projected Newton) and requires the KKT conditions (hep-statistics TST-3)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics TST-3"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_fit_yields_reaches_the_maximum_with_a_yield_at_zero",
+    "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_boundary_fits_match_scipy_bounded_minimization"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "below the S1 minimum (C3 and D2): one counted independent kind, SciPy L-BFGS-B's bounded minimization (its own algorithm) of the Poisson -ln L written out in the test; the score identity fitted total = observed total is a behavioral assertion (no located source recorded); no negative control",
+    "one configuration only (20 bins, two templates, about 0.5 events per bin, 300 seeded data sets); the gof deviance difference (at most 1.3e-4 on 15000 background-only inputs of 20, 200 and 2000 events) was measured once during development (docs/dev/hep-statistics-plan/TST-3.md, development record; source repository only) and is not a test",
+    "no revert mutant recorded (D3 not claimed)",
+    "the fix commit is on the hepstats/tst-3 branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics TST-3 (choice of the chi2 form and goodness of fit). Found when the TST-3 acceptance test 'the Baker-Cousins normalization equals sum N exactly' failed at low counts: fit_yields scaled the whole Newton step by 0.9 y_j/|step_j| of the yield heading to zero, so every other yield barely moved and the relative-step criterion fired. The fixed fitter is shared by gof and the new fit and chi2-fit subcommands. Parent records: the parent tree (fa7345440) with the new test module tests/skills/hep_statistics/test_chi2_forms.py added (it calls only fit_yields, which the parent has); both tests fail by assertion there (122 subtests of the SciPy oracle and the total check) and pass on the fix.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_boundary_fits_match_scipy_bounded_minimization",
+     "basis": "third-party",
+     "detail": "scipy.optimize.minimize L-BFGS-B with the bound y >= 0 (ftol 1e-15, gtol 1e-12) on the boundary data sets: yields within 1e-4 events, -ln L of fit_yields not above SciPy's by more than 1e-9; the objective is written in the test and does not import the module's helpers",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
+    "fix": "38dc2d7c30e5230a8a87a586f22145878775a9cf",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_fit_yields_reaches_the_maximum_with_a_yield_at_zero",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "HEPSTATS-TST-3",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_boundary_fits_match_scipy_bounded_minimization",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "HEPSTATS-TST-3",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [

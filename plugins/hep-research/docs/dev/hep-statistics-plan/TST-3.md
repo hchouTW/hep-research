@@ -1,0 +1,163 @@
+# TST-3 Choice of χ² form and GoF
+
+- Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
+- Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
+- Status: in progress (WAITING_JOBS: static check campaigns at FORK and HEAD)
+
+## Current state check
+- Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
+  `rg -n -i 'chi2.form|least.squares|min.expected|gagunashvili|weighted hist|binned_chi2|sumw2'`,
+  `rg -n 'shape.gof|shape_gof|def gof|fit_yields'`; capability-map/matrix rows for goodness of fit.
+- Existing implementations found:
+  - `skills/hep-statistics/scripts/sensitivity_and_gof.py` `gof` (FORK lines 104-161): Poisson ML yields of fixed
+    templates (`fit_yields`: EM then damped Newton), saturated deviance (Baker-Cousins likelihood chi2), parametric
+    bootstrap with refits, Pearson/Neyman only when every fitted expectation >= `--min-expected` (5 [Proposal]) and
+    every count > 0; R6b applicability declaration (`model-feasible`, `fit-converged`, `toy-fit-failures`,
+    `chi2-expected-counts`).
+  - `core/stats/likelihood_limits.py:1503` `shape_gof`: saturated GoF with nuisances and constraint terms, toys
+    redraw the auxiliaries; chi2 reference labeled approximate. Not declared (not among R6b's first ten).
+  - `skills/hep-ml/scripts/domain_shift_report.py:105` `binned_chi2`: chi2 = sum (w_r/W_r - w_t/W_t)^2 /
+    (s_r/W_r^2 + s_t/W_t^2) with chi2(k - 1) reference (`chi2_sf`), on quantile bins of the pooled sample.
+  - `skills/hep-statistics/scripts/efficiency.py turn-on-chi2`: Neyman chi2 on efficiency points, routes to the
+    binomial likelihood below 10 [Proposal] passing/failing events (a precedent for the route pattern).
+  - `skills/hep-statistics/references/inference-recipes.md:136-141` (Goodness of fit): the sentence the spec names
+    ("biases the fitted normalization at small counts").
+- Differences from the spec's "Current state":
+  - As stated, with one finding the spec does not mention: `fit_yields` (the fit of `gof`) shortened the Newton step
+    of every yield when one yield headed to the y = 0 boundary and then declared convergence on the small relative
+    step, before the other yields reached the maximum. On 15000 background-only gof inputs (20 bins, a signal
+    template at zero yield) the reported deviance was too high by up to 1.3e-4; at about 0.5 events per bin the
+    fitted total was up to 0.3% below the observed total while flagged converged. Fixed here (in scope: TST-3's
+    acceptance "the Baker-Cousins normalization equals sum N exactly" fails without it); registered as a sci-fix.
+  - The weighted chi2 of `domain_shift_report.py` is algebraically the statistic (W1 w2 - W2 w1)^2 /
+    (W1^2 s2_2 + W2^2 s2_1) (the same expression multiplied out). The spec's "replaced by Gagunashvili's statistic"
+    is not taken: I could not verify the reference from the repository (no record cites it; citations are never
+    made from memory), so the spec's other option, toy calibration, is implemented.
+
+## Scope
+As specified, narrowed in two places (reasons above and under Open issues):
+- `sensitivity_and_gof.py` extended (no new script): `fit` (Baker-Cousins default for fits to unweighted histograms),
+  `chi2-fit --form pearson|neyman` (display or high-count use, with the spec's route/refuse rules), `compare-weighted`
+  (toy-calibrated weighted-histogram chi2). The weighted chi2 is calibrated with toys; Gagunashvili's statistic is not
+  implemented (unverified citation).
+- `domain_shift_report.py` (hep-ml) code is not changed (cross-owner); its reference page gets an appended paragraph
+  pointing to the calibrated comparison (pre-approved coordination Q4).
+- `likelihood_limits.py shape-gof` is unchanged ("align"): it already uses the Poisson likelihood with toy
+  calibration; its applicability declaration belongs to T2 (beyond R6b's first ten).
+- `inference-recipes.md` sentence corrected as the spec states.
+No contract schema, vocabulary or version change; the tool contract instance gains three operations (1.2.0).
+
+## Design
+Files:
+- `skills/hep-statistics/scripts/sensitivity_and_gof.py`
+  - `_template_model(doc, purpose)`: the input checks of `gof` (unchanged messages) shared with `fit`/`chi2-fit`;
+    `fit` additionally rejects all-zero counts, more templates than bins, and non-integer counts with a pointer to
+    `compare-weighted` (the Poisson likelihood does not apply to weighted histograms); non-finite counts are now
+    rejected for `gof` too (an `inf` passed the old integer check).
+  - `_projected_newton(n, A, y, form, iters, tol)` minimizes the convex objective (Poisson sum(nu - n ln nu),
+    Pearson, Neyman) over y >= 0: Newton on the free yields; a yield at or below 1e-12 (1 + total) whose gradient
+    pushes it down is held (active set); step shortened so no free yield falls below a tenth of its value, then
+    halved until the objective does not increase; converged only when the relative step < 1e-10 AND the KKT
+    conditions hold (|y_j g_j| and the negative part of g_j * total within 1e-6 objective units plus 1e-12 of
+    |objective| + N). `fit_yields` = EM start + this (the sci-fix); `fit_yields_chi2` = this from the Poisson yields.
+  - `fit_counts` (`fit`): yields, fitted and observed totals, deviance, ndof, display Pearson/Neyman under the gof rule.
+  - `chi2_fit` (`chi2-fit`): yields, totals, chi2, `expected_normalization_bias` (+k/2 or -k, labeled asymptotic).
+  - `compare_weighted` (`compare-weighted`): X2 over bins not empty in both; r_ji = s2/w (empty bin: the histogram's
+    total s2/W); pooled p_i = (w1/r1 + w2/r2)/(W1/r1 + W2/r2), normalized; toys m ~ Poisson(W_j p_i / r_ji), w = r m,
+    s2 = r^2 m, in chunks of 20000; p = (1 + exceedances)/(toys + 1); a toy with an empty histogram counts as an
+    exceedance (reported). Asymptotic chi2(k_used - 1) only when neither warn condition fires (`chi2_sf` of
+    `core/stats/statistical_toys.py`, standard library).
+  - `gof` output gains `fit_statistic` (additive, Q6).
+- `contracts/tool_contracts/sensitivity_and_gof.json` (+ regenerated `core/stats/applicability_table.json`):
+  - `fit` (method `poisson-likelihood-template-fit`): `model-feasible` (reject), `fit-converged` (fail),
+    `chi2-expected-counts` (warn, 5 [Proposal], overridable; `--min-expected` is its override).
+  - `chi2-fit` (method `pearson-neyman-chi2-template-fit`): `model-feasible` (reject); `neyman-zero-count` (computed
+    `neyman_defined`, refuse: the form was asked for explicitly, so the spec's "refuse if the user explicitly asked
+    for Neyman" applies; the implicit case, Neyman shown for display in `gof`/`fit`, is withheld and the deviance is
+    used, the route half of the rule); `chi2-fit-counts` (min(count, Poisson-fitted expectation) >= 5 [Proposal],
+    route to `fit`); `chi2-normalization-bias` (computed (k/2 or k)/sqrt(N) <= 0.1 [Proposal], route to `fit`): the
+    spec's "k/N not negligible" made concrete as the bias against the Poisson error sqrt(N) of the total, i.e.
+    relative bias k/N against relative error 1/sqrt(N); 0.1 sigma inflates the mean squared error of the total by 1%;
+    `fit-converged` (fail).
+  - `compare-weighted` (method `weighted-histogram-chi2-homogeneity`): `nonnegative-weights` (reject: sumw >= 0,
+    sumw2 >= 0, both zero or both positive, sumw2 <= sumw^2; sums from mixed-sign weights that still satisfy these
+    cannot be detected from histograms, stated in the reason); `weights-uniform-across-bins` (max_j max_i r/min_i r - 1
+    <= 1e-6, not a proposal, overridable; warn: asymptotic withheld); `effective-counts` (min over used bins of both
+    histograms of w^2/s2 >= 5 [Proposal], warn).
+  - shared conditions: none apply (reasons in the contract).
+- Ledger items: the condition ids above; a route gives `result: fail, action: method-switched, method_switched_to: fit`
+  followed by the `fit` ledger (as `efficiency.py`'s `_merge`), `requested_form` in the output.
+- Documentation: `inference-recipes.md` Goodness of fit (corrected sentence; new bullets for `fit`, `chi2-fit`,
+  weighted histograms; inserted before the "A good GoF p-value" bullet, not at the section end, where TST-1 appends);
+  `applicability.md` (override bullet); hep-ml `robustness-and-distribution-shift.md` (appended paragraph and link);
+  `docs/capability-matrix.md` (capability row after the sensitivity row; three declaration rows after the `gof` row,
+  not at the table end where siblings append); `docs/capability-map.json` (TST-3 inserted after TST-2 in
+  `fits-and-limits` items; md regenerated); CHANGELOG; VALIDATION; reference inventory regenerated. No SKILL.md or
+  `core-stats-guide.md` change (the Step 0 GoF row already routes to `sensitivity_and_gof.py gof`); no new script or
+  helper, so no registry or README count change.
+- Tests (written before running the implementation on them; tolerances in the module docstring, fixed before the
+  first run):
+  - `tests/skills/hep_statistics/test_chi2_forms.py` (fast tier, about 4 s): oracle (closed forms; SciPy
+    trust-exact; Baker-Cousins total exact at 0.5-50 events per bin; weighted formula equals the domain-shift form and
+    the classic equal-total form; unweighted toy p equals chi2 p); `BoundaryFit` (sci-fix regression: total and
+    convergence at the boundary; SciPy L-BFGS-B bounded oracle); acceptance (`NormalizationBias`, `ShapeBias`);
+    coverage (`WeightedCalibration`, §7.1 one-sided rule for discrete p-values, m = 4); negative benchmarks
+    (12 rejected inputs, refusal, routes, infeasible, missing declaration); ledger and labels (route and warning reach
+    `result_artifact.py` and the gate summary; overrides recorded; contract equals table).
+  - Metamorphic (T1 integrated, so added here): `tests/core/metamorphic_cases_tst3.py` (bin reordering of the three
+    fit forms and of the weighted chi2; template-label swap), registered with one line in `tests/core/metamorphic.py`
+    `CASE_MODULES`; property tests in `test_chi2_forms.py` (histogram swap and weight-scale invariance).
+  - Tier (A9.6): every criterion fits the fast tier at its full count (whole module about 4 s on the login node), so no
+    Slurm study and no preregistration file. The fixed seeds make each check deterministic.
+  - Pre-registration (A4 #5): the test tolerances are those required by Part B (acceptance) and §7.1 (coverage rule),
+    fixed in the test docstring; no decision rule beyond the spec's criteria. The two [Proposal] thresholds of
+    `chi2-fit` (5, 0.1) are overridable defaults (§3.5 convention), not pre-registered criteria.
+
+## Verification
+- Baseline: static checks at FORK as Slurm campaign `static-fork` (pending, Batch runs). Targeted unit modules
+  (FORK side): run on the login node with `lrun` (recorded times sum below 300 s), output
+  `$HUB/.hepstats/TST-3/baseline/units.txt`; results below.
+- Tests (login node, S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1): `test_chi2_forms` OK; measured values in
+  VALIDATION `HEPSTATS-TST-3`.
+- Full checks: static checks at HEAD as Slurm campaign `static-head` (pending); targeted modules at HEAD on the
+  login node, output `$HUB/.hepstats/TST-3/after/units.txt`.
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+- `tests.skills.hep_statistics.test_chi2_forms`: about 4 s (login node). Needs NumPy (SciPy for two oracles); neither
+  pyhf nor ROOT.
+- `tests.core.test_metamorphic` gains three cases (well under 1 s).
+
+## Deferred metamorphic tests
+- none (T1 is integrated; the cases are registered here).
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+
+## Open issues
+- Gagunashvili's statistic (spec: "calibrated with toys, or replaced by Gagunashvili's statistic"): not implemented;
+  the toy-calibrated option is. Adding it later needs a verified citation (hep-citations), not a statistic from
+  memory.
+- `gof` (FORK behavior, unchanged) reports the toy p-value as k/toys, with a 95% bound at k = 0; the new
+  `compare-weighted` uses (1 + k)/(toys + 1), the rule TST-1's spec states for permutation and bootstrap p-values.
+  Changing `gof` would change an existing output value (A4 #8); left for the orchestrator/user to decide with TST-1.
+- Coordination with TST-1 (parallel): TST-3 owns the binned weighted-histogram comparison (`compare-weighted`) in
+  `sensitivity_and_gof.py`; no shared GoF helper was created. If TST-1's `two_sample.py` needs the binned weighted
+  chi2, it can import `sensitivity_and_gof.weighted_chi2` or the helper can move to `core/stats` later (orchestrator
+  decision). Both packages edit the Goodness of fit section of `inference-recipes.md`; TST-3 inserts before the
+  "A good GoF p-value" bullet, away from the section end. Both may append a line to `CASE_MODULES` of
+  `tests/core/metamorphic.py` (the framework's intended registration; adjacent appends).
+- Known integration-wide condition: `packaging_scan` fails at FORK because VALIDATION.md is over 2 MiB
+  (FIX-VALIDATION-VOLUMES); recorded as known in the FORK/HEAD comparison.
+- Sci-fix `GOF-YIELD-FIT-STALLED-BOUNDARY` (S1, C2 D2, below the S1 minimum C3 D2, gaps stated in the entry; no
+  maintainer sign-off; `scifix_ledger.py report` lists it under `below_minimum` and `unsigned_s1`): for the final
+  report (A3.1). Fix commit 38dc2d7c3 (separate commit, parent = FORK); parent records adapted by adding the new test
+  module only (`adds new modules`). Advisory `docs/evidence/advisories/SFA-2026-070.json` (S1 needs an advisory or a
+  waiver, `test_scifix_ledger`), registered in `tests/tools/fixtures/advisory_matrix.json` (last entry, so the
+  closing lines change) and in the two id sets of `tests/tools/test_scifix_advisories.py` (inserted as a new line
+  before the last id). Coordination: a sibling that also adds an advisory in parallel would pick the same next id
+  (070) and edit the same lines; the orchestrator renumbers at integration if so.

@@ -134,11 +134,20 @@ counts the conditional test can over-cover severely because of discreteness (sam
   asymptotic; with fitted parameters, boundaries and small counts calibrate it with toys drawn from the fitted model,
   **refitting each toy**.
 - That deviance is the Poisson likelihood-ratio chi-square of Baker and Cousins (NIM 221 (1984) 437): for fits to
-  histograms it is the statistic to minimize and to use for goodness of fit: it gives the maximum-likelihood
-  estimates, whereas minimizing Pearson's or Neyman's chi-square biases the fitted normalization at small counts. Its
-  estimates can still be biased when counts are small (Baker and Cousins say so too).
-- Pearson `sum (n - nu)^2/nu` and Neyman `sum (n - nu)^2/n` chi-square need large expectations in every bin (state
-  the condition, for example every `nu >= 5`); Neyman's is undefined at `n = 0`.
+  unweighted histograms it is the statistic to minimize and to use for goodness of fit, at any count. It gives the
+  maximum-likelihood estimates; with a free normalization the fitted total equals `N` exactly. Minimizing Pearson's or
+  Neyman's chi-square biases the normalization, and the bias accumulates over the `k` bins: the fitted total is about
+  `N + k/2` (Pearson) or `N - k` (Neyman), so it matters whenever `k/N` is not negligible against `1/sqrt(N)`, not only
+  at small counts. Maximum-likelihood shape parameters keep an O(1/N) bias at small counts (Baker and Cousins say so
+  too), far smaller. The Poisson likelihood does not apply to weighted histograms.
+- Pearson `sum (n - nu)^2/nu` and Neyman `sum (n - nu)^2/n`: for display, or goodness of fit at high counts (state the
+  condition, for example every `nu >= 5`); Neyman's is undefined at `n = 0`. At low counts calibrate with toys.
+  `sensitivity_and_gof.py fit` is the Poisson fit; `chi2-fit --form pearson|neyman` refuses Neyman with a zero count
+  and routes to `fit` at low counts or when the bias exceeds 0.1 `[Proposal]` of `sqrt(N)`.
+- Two weighted histograms: `X2 = sum (W1 w2 - W2 w1)^2 / (W1^2 s2_2 + W2^2 s2_1)` (`s2` the sum of squared weights,
+  as in hep-ml's `domain_shift_report.py`) is chi-square with `k - 1` degrees of freedom only for uniform weights and
+  large effective counts; with weights that differ between bins it ignores each bin's covariance with the total.
+  `compare-weighted --toys N --seed S` calibrates it with toys.
 - A good GoF p-value says the model is not rejected by this statistic; it says nothing about bias in the parameter of
   interest. Bias needs closure and injection tests.
 - `sensitivity_and_gof.py gof --input FILE --toys N --seed S` fits nonnegative template yields, reports the deviance,

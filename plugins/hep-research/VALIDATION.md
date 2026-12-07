@@ -19049,3 +19049,30 @@ because VALIDATION.md is over 2 MiB, a known integration-wide condition handled 
 are `claude-plugin-validate` and `codex-plugin-load`. Core-hours: about 2.4 for the four campaigns.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-3 (2026-12-07, E6): choice of the chi2 form and goodness of fit (task hep-statistics TST-3)
+
+`skills/hep-statistics/scripts/sensitivity_and_gof.py` subcommands `fit` (Poisson likelihood, Baker-Cousins),
+`chi2-fit --form pearson|neyman` and `compare-weighted`, declared in `contracts/tool_contracts/sensitivity_and_gof.json`,
+and the projected-Newton yield fit shared with `gof`. Login node, Python 3.13 (the S3 interpreter), NumPy 2.4.6, SciPy
+1.17.1; branch `hepstats/tst-3`. All inputs synthetic and seeded; tolerances fixed in the test module docstring before
+the first run.
+
+| Check | Result |
+|---|---|
+| Single-template closed forms (Pearson A^2 = sum n^2/t, Neyman A = 1/sum t^2/n, Poisson A = sum n; 50 data sets) | equal within 1e-9 relative |
+| Two-template Pearson, Neyman and Poisson fits against SciPy trust-exact (analytic gradient and Hessian) | equal within 1e-6 relative |
+| Baker-Cousins fitted total = observed total, 0.5 to 50 events per bin, zero counts included (`fit`) | within 1e-9 relative in every data set |
+| Normalization bias, 400 data sets, N = 1000 (10 and 50 bins) and N = 10000 (50 bins), at least 20 expected events in every bin | Pearson +4.50 +- 0.11, +24.29 +- 0.24, +24.64 +- 0.24 (expected +k/2 = 5, 25, 25); Neyman -9.16 +- 0.23, -52.20 +- 0.61, -49.64 +- 0.49 (expected -k = -10, -50, -50); Poisson 0 within 1e-15; all within 25% of the expectation and more than 10 standard errors from 0 |
+| Baker-Cousins shape bias, 20000 data sets, two templates, f = 0.3, N = 1000, 50 bins | bias of f within 3 sigma_MC + 2/N; its bound N (abs(bias) + 3 sigma_MC) below k/10 = 5 events (Pearson bias 25, Neyman 50 events) |
+| Weighted-histogram calibration, 1000 null data sets per configuration, 199 toys, bound alpha + z_{1-0.05/4} sigma | same bin-dependent weights in both: toy P(p <= 0.05) = 0.060, P(p <= 0.2) = 0.207 (bounds 0.065, 0.228); chi2(4) reference 0.218 and 0.441. Unweighted against weighted: toy 0.053 and 0.195; chi2(4) 0.134 and 0.336 |
+| Unweighted large-count histograms: toy p (20000 toys) against the chi2(k - 1) p | equal within 3 binomial standard errors |
+| Routes and refusals | Pearson at k = 50, N = 1000 (bias 0.79 sqrt(N)) and Pearson with a zero count route to `fit` (ledger `method-switched`); Neyman with a zero count refused (exit 1); k = 5, N = 1e6 runs the requested form; 12 malformed inputs exit 2; a missing declaration exits 3 |
+| Yield fit at the boundary (`fit_yields`, also used by `gof`; 300 data sets at 0.5 events per bin) | converged with the fitted total equal to the observed total within 1e-9; on the FORK version (fa7345440) the same test fails: fits flagged converged up to 0.3% short of the total. On 15000 background-only gof inputs (20, 200, 2000 events, 20 bins, a signal template at zero yield) the old deviance exceeded the maximum-likelihood one by at most 1.3e-4 |
+| Metamorphic (`tests/core/metamorphic_cases_tst3.py`): bin reordering (three forms; weighted chi2), template-label swap | unchanged or swapped within 1e-9 |
+| `tests/skills/hep_statistics/test_chi2_forms.py` | 24 tests OK, about 4 s |
+
+The static check campaigns at FORK and HEAD run on Slurm (record `docs/dev/hep-statistics-plan/TST-3.md`, Batch runs);
+their results are appended in a later section.
+
+Passing checks show software consistency, not physical validity.

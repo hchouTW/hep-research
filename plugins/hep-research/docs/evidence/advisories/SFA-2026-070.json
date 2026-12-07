@@ -1,0 +1,52 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-070",
+ "published": "2026-12-07T00:00:00Z",
+ "modified": "2026-12-07T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "GOF-YIELD-FIT-STALLED-BOUNDARY"
+ ],
+ "summary": "sensitivity_and_gof.py gof could report a template-yield fit as converged before it reached the maximum when one template's yield went to zero: the other yields stopped early, so the fitted yields and the deviance were slightly off with status ok.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/sensitivity_and_gof.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "fixed_commit": "38dc2d7c30e5230a8a87a586f22145878775a9cf"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "sensitivity_and_gof.py gof fitted_yields, observed deviance and toy deviances"
+  ],
+  "bias": "on 15000 background-only synthetic inputs (20 bins, 20 to 2000 events, a signal template at zero yield) the deviance was too high by at most 1.3e-4; at about 0.5 events per bin the fitted total was up to 0.3% below the observed total",
+  "trigger": "gof where the maximum-likelihood yield of one template is zero (a template not needed by the data)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/sensitivity_and_gof.py"
+   ],
+   "how_to_recognize": "sensitivity_and_gof.py gof JSON with a fitted yield near zero and a sum of fitted yields that differs from the observed total"
+  }
+ },
+ "remedy": "rerun sensitivity_and_gof.py gof with the fixed version; p-values change only at the level of the deviance shift (about 1e-4)",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/38dc2d7c30e5230a8a87a586f22145878775a9cf"
+ ]
+}
