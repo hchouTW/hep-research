@@ -1,0 +1,1 @@
+{"id":"sp-plan","prompt":"I want to write a journal paper from the results in /case/artifacts/ (see also /case/notes.md). Plan the paper before we write anything: what goes in and where, the section structure, the figures and tables, and what is still missing. Save the plan as /out/paper-plan.md.","max_turns":35,"budget_usd":1.2}

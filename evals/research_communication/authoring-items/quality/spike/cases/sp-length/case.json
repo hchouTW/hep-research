@@ -1,0 +1,1 @@
+{"id":"sp-length","prompt":"The Letter format gives me only 450 words for this Results section (/case/results-section.md). Please cut it to fit and save the shortened section as /out/results-450.md. Tell me the final word count.","max_turns":25,"budget_usd":0.8}
