@@ -1,7 +1,7 @@
 {
  "id": "theory:cr-secondary-ratio",
  "kind": "theory-domain",
- "version": "0.1.2",
+ "version": "0.1.3",
  "scope": "First narrow cosmic-ray propagation domain: the stable secondary-to-primary ratio B/C (from C and O) in a weighted-slab (leaky-box) model and in a 1D diffusion-halo model with a thin disc (pure diffusion, plus closed forms with constant convection and with radioactive decay of 10Be including the 10Be->10B gain), with the closed forms derived and checked in SymPy, their equivalence lambda_esc = n_H m_H h v L / D (so in pure diffusion the ratio constrains only D0/L), a benchmark against the profile's own numerical solutions (slab ODEs averaged over the path-length distribution; finite-thickness disc solved exactly and by finite volumes), a theory-spec with degenerate_directions [D0/L], and a prediction callable at any parameter point for grids. Cross-section sets are inputs and model alternatives; the shipped sets and transport values are ILLUSTRATIVE.",
  "exclusions": [
   "Reacceleration (no closed form), energy losses and the adiabatic term of the wind, a convective gradient, decay inside the disc, electron-capture nuclei and clocks other than 10Be (fully stripped 7Be is treated as stable)",
@@ -95,7 +95,7 @@
   "version": "0.2.0",
   "entrypoint": "scripts/provider.py",
   "protocol": "cr-provider/1",
-  "description": "closed-form B/C of the 1D thin-disc diffusion model (ILLUSTRATIVE inputs) as the ratio of the bin-integrated fluxes of B and C (r3 P2; the model's own carbon flux for an R^-2.3 source per E_k/n, harmonized-v1, crsr:primary_spectrum), with one component per production channel",
+  "description": "closed-form B/C of the 1D thin-disc diffusion model (ILLUSTRATIVE inputs) as the ratio of the bin-integrated fluxes of B and C in E_k/n bins only (r3 P2; weighted by the model's carbon flux for an R^-2.3 source per E_k/n, harmonized-v1, crsr:primary_spectrum; C a pure primary, O at its fixed observed ratio to C, not propagated with the same source; not a rigidity-binned B/C, and not to be solar-modulated, which needs unbinned per-isotope fluxes), with one component per production channel",
   "domain": {
    "D0_cm2_s": {
     "min": 1e+27,

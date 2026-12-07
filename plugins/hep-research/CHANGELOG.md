@@ -5,6 +5,18 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux escalation 17 review, recommendations R1-R6 (`docs/dev/cr-flux-fits/reviews/esc17-primary-spectrum-review.md`),
+  documentation only; no computed value changes. The closed-form provider's `crsr:primary_spectrum` text and its
+  `profile.json` description say that only carbon is propagated with the model's source (O at its fixed observed
+  ratio, C a pure primary) and that the values are for E_k/n bins only (R1, R2); the provider no longer lists solar
+  modulation under `allowed_transformations`, since modulation needs the unbinned per-isotope fluxes (R3); the
+  profile README and `index.md` describe the provider, and the derivation record gains step 5 (the carbon flux and
+  bin weight, with the finite-disc comparison as an independent check), the rule that an energy-changing transport
+  term requires recomputing the weight (R5), and the scope of the 1e-6 tolerance (bins up to about one decade, R6).
+  `theory:cr-secondary-ratio` moves to 0.1.3 (patch, for the `profile.json` text); the provider stays 0.2.0 (values
+  and semantics unchanged). Not done here: `crsr:primary_spectrum` in `conventions.json` and the theory-spec, and the
+  `predict.py` docstring (R4 parts that would change committed outputs or a recorded code hash).
+
 ## 0.78.0 (2026-12-07)
 
 Minor release (PRs #466 to #470: the cr-flux-fits follow-ups); contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no

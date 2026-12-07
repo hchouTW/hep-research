@@ -2,7 +2,7 @@
  "label": "SYNTHETIC end-to-end B/C grid fit with theory:cr-secondary-ratio (ILLUSTRATIVE inputs)",
  "profile": {
   "id": "theory:cr-secondary-ratio",
-  "version": "0.1.2"
+  "version": "0.1.3"
  },
  "grid": {
   "D0_cm2_s": [

@@ -16,17 +16,30 @@ bin_semantics bin-integrated. The fluxes are the model's own at the mid-plane: t
 dQ/dE_k/n proportional to R^-INJECTION_GAMMA (gamma 2.3, the sources of harmonized-v1, cr-propagation plan r3
 5.5) gives, in the thin disc,
 N_C = q_C / (n_H v (sigma_C + D/(h n_H v L))), so Phi_C(E/n) is proportional to R_C^-gamma / (sigma_C + D/(h n_H v L))
-(reference_flux); the parents keep their observed ratios r_j to C, so Phi_B = (B/C)(E/n) Phi_C at the same E/n. Each
-bin's integrals of Phi_B and Phi_C over E/n (Gauss-Legendre in ln(E/n), 8 nodes, bin_integrated_fluxes; relative
-normalization, the ratio does not depend on it) give the value Int Phi_B / Int Phi_C, the C-flux weighted mean of
-the ratio, not its uniform ln(E/n) average (predict.py bin_averaged, convention crsr:bin_average, kept for the grid
-fits and the benchmark prediction of the profile).
+(reference_flux); the parents keep their observed ratios r_j to C, so Phi_B = (B/C)(E/n) Phi_C at the same E/n. Only
+carbon is the model's own primary: C is a pure primary (no O -> C), and O enters at the fixed observed ratio r_O to C,
+not propagated with the same source (a self-consistent O/C would move the local B/C by under 1 % over 1-1000 GeV/n at
+the benchmark point; review esc17 F2). Each bin's integrals of Phi_B and Phi_C over E/n (Gauss-Legendre in
+ln(E/n), 8 nodes, bin_integrated_fluxes; relative normalization, the ratio does not depend on it) give the value
+Int Phi_B / Int Phi_C, the C-flux weighted mean of the ratio, not its uniform ln(E/n) average (predict.py
+bin_averaged, convention crsr:bin_average, kept for the grid fits and the benchmark prediction of the profile).
+Axis: the values are for bins in E_k/n only (axis ekn; a request on another axis is refused by the provider protocol).
+A rigidity-binned B/C (as magnetic spectrometers publish it) is a different quantity: at fixed R, B and C sit at
+different E/n, so it needs per-isotope fluxes on the rigidity axis (and 10B, 11B separately); at the benchmark
+point this provider's value at E/n edges mapped from 3.5-1000 GV with carbon's A/Z is about 15-20 % below it
+(review esc17 F4).
+Solar modulation acts on the unbinned per-isotope fluxes and cannot be applied to these binned ratios.
+Energy-local weight (rule for future closed forms): Phi_C above is exact only because the transport has no
+energy-changing term (no reacceleration, energy losses or convection, crsr:transport_model), so a density per unit
+E_k/n stays one. A closed-form provider that adds any of them must recompute the weight from the extended transport;
+this solution no longer holds (review esc17 R5).
 Components (decomposable): B/C is a sum over production channels j -> B, sigma_jB r_j / (sigma_B + D/(h n_H v L)),
 so each channel's Int (term_j Phi_C) / Int Phi_C is one component of kind channel in the same bins, and the components
 add up to the prediction. A norm-type change of a production cross section multiplies its component; an inelastic
 change needs a new evaluation. Labels: synthetic and unvalidated (ILLUSTRATIVE inputs). numerical_tolerance 1e-6: the
-8-node quadrature against a 32-node one (profile test). No external program; computational_run_ref is null. Never
-modulates.
+8-node quadrature against a 32-node one (profile test), for bins up to about one decade in E/n (every committed
+binning agrees to < 1.2e-15; a single bin over the whole range 1-1000 GeV/n differs by 1.2e-6, review esc17 F8).
+No external program; computational_run_ref is null. Never modulates.
 
 Usage:
   python3 provider.py --request REQUEST.json --response RESPONSE.json [--allow-outside-validated-range]
@@ -150,8 +163,11 @@ def prediction(obs: dict, edges: list[float], values: list[float], point: dict, 
                                                "fluxes of B and C (r3 P2), integrated over E/n (Gauss-Legendre in "
                                                "ln(E/n), 8 nodes per bin)",
                             "crsr:primary_spectrum": "Phi_C proportional to R_C^-2.3 / (sigma_C + D/(h n_H v L)): the "
-                                                     "thin-disc carbon flux for a source dQ/dE_k/n proportional to "
-                                                     "R^-2.3 (harmonized-v1, r3 5.5); Phi_B = (B/C) Phi_C at the same E/n",
+                                                     "model's thin-disc carbon flux for a source dQ/dE_k/n "
+                                                     "proportional to R^-2.3 (harmonized-v1, r3 5.5), a weight per "
+                                                     "unit E_k/n for E_k/n bins only; C is a pure primary, O enters at "
+                                                     "the fixed observed ratio r_O to C, not propagated with the same "
+                                                     "source; Phi_B = (B/C) Phi_C at the same E/n",
                             "crsr:transport_model": "diffusion-1d thin disc, D(R) = D0 beta (R/R0)^delta, no "
                                                     "convection, reacceleration, losses or decay"},
             "validity_range": {"variable": "kinetic_energy_per_nucleon", "min": 1.0, "max": 1000.0, "unit": "GeV/n"},
@@ -163,8 +179,7 @@ def prediction(obs: dict, edges: list[float], values: list[float], point: dict, 
         "representation": "numerical",
         "values": {"edges": edges, "values": values, "unit": "1"},
         "uncertainties": [],
-        "allowed_transformations": ["solar modulation per isotope (outside this provider; force field in "
-                                    "hep-measurement)", "rebin (recompute the bin integrals; never merge ratios)"],
+        "allowed_transformations": ["rebin (recompute the bin integrals; never merge ratios)"],
     }
 
 
