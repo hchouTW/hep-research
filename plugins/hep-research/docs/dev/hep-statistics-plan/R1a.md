@@ -97,7 +97,10 @@ See `R1a-design.md`. Key decisions:
   pyhf not installed). The package touches only `docs/dev/hep-statistics-plan/`; no test reads that folder by path,
   so the modules are the generic docs/link checks plus the tests of the schema the design is about.
 - Tests: none (design-only package).
-- Full checks: AFTER_SUMMARY
+- Full checks: `$HUB/.hepstats/R1a/after/check-run-2026-12-07T010701Z.json`: 30 pass, 2 skip (same as baseline), no new
+  failures; units 56 tests OK (6 skipped), same as baseline. Step-7 checks: append-only OK; signed-off sci-fix entries
+  unchanged (none); `chk` 0-3 (check_wiring, measure_entrypoints --no-cli, check_routing_static, check_layering) exit 0;
+  `check_wiring.py --since FORK` exit 0; path-join check not applicable (no Python changed).
 
 ## Independent review
 
