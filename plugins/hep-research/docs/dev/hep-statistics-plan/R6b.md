@@ -120,12 +120,13 @@ ac1cd854a):
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| R6b-static-fork-1 | full | 6c25a9488 | static-fork | | | | | | |
-| R6b-units-fork-2 | pilot | 6c25a9488 | units-fork | | | | | | |
-| R6b-static-head-3 | full | 3819630f9 | static-head | | | | | | |
-| R6b-units-head-4 | pilot | 3819630f9 | units-head | | | | | | |
-| R6b-static-head2-5 | full | ac1cd854a | static-head2 | | | | | | |
+| R6b-static-fork-1 | full | 6c25a9488 | static-fork | orchestrator | 8218416 | COMPLETED | | c0000 | 30 pass, 0 fail, 2 skip |
+| R6b-units-fork-2 | pilot | 6c25a9488 | units-fork | orchestrator | 8218427_0 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 732 s, 175 MB RSS |
+| R6b-static-head-3 | full | 3819630f9 | static-head | orchestrator | 8218487 | COMPLETED | | c0000 | 30 pass, 0 fail, 2 skip (pre-review commit, informational) |
+| R6b-units-head-4 | pilot | 3819630f9 | units-head | closed before submission (superseded by units-head2) | | | | | |
+| R6b-static-head2-5 | full | ac1cd854a | static-head2 | orchestrator | 8219190 | COMPLETED | | c0000 | 30 pass, 0 fail, 2 skip |
 | R6b-units-head2-6 | pilot | ac1cd854a | units-head2 | | | | | | |
+| R6b-units-fork-7 | full | 6c25a9488 | units-fork | | | | | | |
 
 ## Open issues
 - R1b conflict: R6b moved every fixture/template `contract_version` 3.31.0 → 3.32.0 (about 160 files, the same lines
@@ -138,3 +139,9 @@ ac1cd854a):
 - After the step-8 review: D2 withdrawn (item 1), D8 accepted; the sbottom example output is regenerated (item 4).
   static-head-3 and units-head-4 test 3819630f9, before the review fixes; static-head2 and units-head2 test the fix
   commit and supersede them for the verdict.
+- Static comparison (A9.6): static-fork (6c25a9488, job 8218416) and static-head2 (ac1cd854a, job 8219190) agree
+  check by check: 32 checks, 30 pass, 0 fail, 2 skip in both (skipped: `claude-plugin-validate`, `codex-plugin-load`,
+  hosts not installed on the batch node); no check differs. static-head (3819630f9, pre-review, job 8218487) is the
+  same, informational only. No static regression from R6b.
+- units-fork pilot c0000 (the four longest modules): 4/4 ok, 732 s, 175 MB; the full request R6b-units-fork-7 keeps
+  1 CPU, 2000 MB, 1 h for the remaining 51 chunks (the pilot chunk is the longest by construction).
