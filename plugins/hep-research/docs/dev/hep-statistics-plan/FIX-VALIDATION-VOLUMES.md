@@ -3,7 +3,7 @@
 - Spec: orchestrator fix package (no Part B section); implements the user decision of 2026-12-07, "Split into volumes
   (Recommended)", a one-time A4 #9 exception to A2 point 6 for VALIDATION.md; procedure per A3
 - Branch / FORK: hepstats/fix-validation-volumes / fa7345440
-- Status: in progress (waiting for jobs: FORK/HEAD static and targeted-module campaigns prepared, not submitted)
+- Status: in progress (static campaigns compared; waiting for jobs: units2-fork-5, units2-head-6 pilots)
 
 ## Current state check
 - `tools/check_packaging.py` `MAX_BYTES = 2 * 1024 * 1024` (2,097,152); `VALIDATION.md` at FORK: 2,143,662 bytes,
@@ -129,6 +129,45 @@ FORK fa7345440, HEAD ca2aa7320.
 Pilot chunk c0000 = test_validation_volumes (absent at FORK), test_reference_links, test_acts_tracking (about 15 s,
 long enough for one MaxRSS sample). No completed pilot of this module set existed. Full requests for c0001-c0007
 follow the pilots.
+Results of the first four (collected by the orchestrator, 2026-12-07):
+- static-fork-1 (job 8228536, 7:40) vs static-head-2 (job 8228583, 6:58): FORK 29 pass / 1 fail / 2 skip, HEAD
+  30 / 0 / 2. Check by check the only difference is `packaging_scan`: fail at FORK (VALIDATION.md large-file,
+  2,143,662 bytes; 5,896 files scanned), pass at HEAD (no finding; 5,901 files). The skips are
+  `claude-plugin-validate` and `codex-plugin-load` at both.
+- units pilots, chunk c0000 (FORK job 8228637, 32 s, max RSS 186 MB; HEAD job 8228710, 26 s, max RSS 226 MB):
+  test_acts_tracking 142 tests OK (35 skips) at both (20.4 s / 15.1 s); test_reference_links 5 OK at FORK, 6 OK at
+  HEAD (the new planted volume test); test_validation_volumes absent at FORK (ModuleNotFoundError, expected), 12 OK at
+  HEAD.
+
+Module-list coverage rule (approvers' rule, 2026-12-07). The list contains: (1) named readers of every changed file,
+joined-path forms included (`ROOT / "docs" / "capability-matrix.md"`, `"docs/maintenance.md"`, `ROOT / "README.md"`,
+CHANGELOG, VALIDATION); (2) modules whose static import closure reaches a changed .py (changed tests, the new
+`tools/validation_volumes.py`, `tools/check_retired_names.py`); (3) whole-tree scanners and copiers. The first list
+(24 modules, campaigns units-fork/units-head) missed: test_acts_fake_rate (imports test_acts_tracking),
+test_companion_independence (reads the plugin README), test_documented_output_claims (reads the capability matrix),
+and the whole-tree scanners test_batch_privacy, test_check_layering, test_reference_soft_budget,
+test_subprocess_timeouts, test_constant_literals, test_no_bytecode, test_handoffs (`PLUGIN.rglob` over .md/.py/.json)
+and test_identity_and_versions (bundle listing of the whole tree). So no full runs of the first list; both pilots
+were re-prepared with the corrected list `$HUB/.hepstats/FIX-VALIDATION-VOLUMES/units2.list` (35 modules, 12 chunks
+of 3; chunk c0000 = test_validation_volumes, test_batch_privacy, test_acts_tracking, about 130 s recorded, so the
+pilot runs well over the 15 s MaxRSS sampling interval):
+
+| request | kind | commit | campaign | resources | max core-hours |
+|---|---|---|---|---|---|
+| FIX-VALIDATION-VOLUMES-units2-fork-5 | pilot (c0000) | fa7345440 | units2-fork | 1 CPU, 2000 MB, 1 h | 25 |
+| FIX-VALIDATION-VOLUMES-units2-head-6 | pilot (c0000) | ca2aa7320 | units2-head | same | 25 |
+
+Exclusions, with reasons: modules that only mention VALIDATION or CHANGELOG in comments or docstrings (about 25,
+e.g. test_cr_propagation, test_propagation_fit, test_p2_slim_fit; none opens the files); readers of other READMEs
+(skill, example, core/blinding READMEs: test_worked_example, test_summary_uproot_c4, test_diagrams,
+test_blinding_residual) or tests that write a README into a temporary tree (test_extract_names); modules that name
+maintenance.md only in comments (test_anisotropy_weighted_covariance, test_simcal_vmodel_infer; test_release_manifest
+matches a git config key); test_skill_names and hep_detector/test_reference_links (name the files in text, no import);
+tree scanners limited to their own adapter folders (test_photon_likelihood*, test_calo_cluster, test_destriper),
+to .csv/.json under fixed tops (test_input_inspector), to named files (test_e6_harness_carried, test_g4sim_inventory),
+or to copies of example and profile folders (test_geant4_a1, test_outputs_keep_their_version), none of which this
+branch changes. `docs/dev/*/workflow_check.py` has no unittest module (it is checked by running `acceptance`).
+
 Expected: static `packaging_scan` fails at FORK (VALIDATION.md large-file) and passes at HEAD, every other check
 identical; modules identical except `test_validation_volumes` (absent at FORK) and the new
 `test_validation_anchor_resolves_in_a_volume` in test_reference_links.
