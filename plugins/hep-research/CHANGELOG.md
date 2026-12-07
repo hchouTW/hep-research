@@ -20,6 +20,18 @@ Software checks establish contract consistency only, not physical validity.
   binned in E_k/n, not rigidity bins, which its `ekn`-only axis enforces). The cost-record
   request fixtures `tests/adapters/fixtures/cr_propagation/cost/closed-form/hv1-request*.json` keep 0.1.0: the
   committed computational-run records hold their SHA-256. No other committed output changes.
+- **crflux: the C90 `stage1: "per-bin"` fit keeps an undetermined bin with zero weight on every BLAS kernel (lifts the
+  0.77.0 known limit)**: a low bin whose transition no data can see (C_i = 0 to the convergence tolerance: no
+  (t_half_i, Delta t_i) anywhere in their bounds changes the bin's -ln L by more than `EDM_TOL_BASE`, a bound from
+  |R0_i C_i| / sigma_t and the residuals) is now treated explicitly as undetermined: t_half_i and Delta t_i are held at
+  their starts with infinite variance, (R0_i, C_i) are fitted at that shape and the EDM, positive-definiteness and bound
+  rules are applied to them only. The bin enters the Delta t constant fit and Eq. (18) with weight exactly 0, adds no
+  degree of freedom there (`constant_fit.ndf`, `stage2.ndf`), and is marked (`stage1.bins_undetermined`, the bin's
+  `transition`); fewer than three determined bins stop the fit with `stage-1-undetermined`. Before, the singular
+  (t_half, Delta t) Hessian of such a bin made the fit converge with roundoff-sized weights under OpenBLAS SkylakeX and
+  Sandybridge kernels and stop with `stage-1-not-converged` under Haswell and Zen. Bins with a transition, the per-bin
+  fit of the S42 record (Delta t = 828 d, output byte-identical) and the default joint form are unchanged. Evidence:
+  VALIDATION CRFLUX-C90-PERBIN-UNDETERMINED.
 
 ## 0.77.0 (2026-12-06)
 
