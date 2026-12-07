@@ -72,7 +72,7 @@ class Cell:
     def _fit(self, f, x0):
         try:
             r = newton_fit(f, x0)
-        except ms.ModelEvaluationError as exc:      # a NaN parameter or NLL inside the fit: a failed fit
+        except ms.ModelEvaluationError as exc:      # a NaN or -inf NLL inside the fit: a failed fit
             raise ToyFailure("fit_failed") from exc
         if not (r.ok and math.isfinite(r.fval)):
             raise ToyFailure("fit_failed")
@@ -88,7 +88,7 @@ class Cell:
         x0[self.poi] = max(mu, 0.5)
         try:
             g = newton_fit(full, x0)
-        except ms.ModelEvaluationError as exc:      # since the step-8 fixes a NaN parameter raises instead of +inf
+        except ms.ModelEvaluationError as exc:      # a NaN or -inf NLL inside the fit: a failed fit
             raise ToyFailure("fit_failed") from exc
         if not math.isfinite(g.fval):
             raise ToyFailure("fit_failed")

@@ -208,9 +208,9 @@ Found while fixing: three `Binding(...)` calls (the `binned-poisson-bb` builtin,
 | R1b-static-head2-7 | static-head2 (`MODE=check`, step 7 after the step-8 fixes) | full | f59005c32 | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | completed (job 8219173) |
 | R1b-units-head2-8 | units-head2 (`MODE=modules`, after the fixes) | pilot (c0000) | f59005c32 | the 149 modules of `units-head.list` (38 chunks of 4) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8219177, 294 s, max RSS 96 MB); superseded by units-head3 (NaN fix), no full run |
 | R1b-toy-cls2-9 | toy-cls2 (`MODE=study`, the same preregistration) | pilot (c0000) | f59005c32 | toy indices 0-60,211 (61 chunks of 1,000) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8219187, 75 s, max RSS 37 MB): 48 failed twin fits (NaN parameters, see below); superseded by toy-cls3, no full run |
-| R1b-static-head3-10 | static-head3 (`MODE=check`, final code) | full | 3c678cb36 | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | prepared |
-| R1b-units-head3-11 | units-head3 (`MODE=modules`) | full, all chunks c0000-c0037 (the same module set piloted twice: 283 s and 294 s) | 3c678cb36 | the 149 modules of `units-head.list` | 1 CPU, 2000 MB, 00:30:00, all at once | prepared |
-| R1b-toy-cls3-12 | toy-cls3 (`MODE=study`, the same preregistration) | full, all chunks c0000-c0060 (study piloted twice: 71 s and 75 s, max RSS 37 MB) | 3c678cb36 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | prepared |
+| R1b-static-head3-10 | static-head3 (`MODE=check`, final code) | full | 3c678cb36 | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | completed (job 8219279): 29 pass, 1 fail (reference_inventory, stale), 2 skip; see below |
+| R1b-units-head3-11 | units-head3 (`MODE=modules`) | full, all chunks c0000-c0037 (the same module set piloted twice: 283 s and 294 s) | 3c678cb36 | the 149 modules of `units-head.list` | 1 CPU, 2000 MB, 00:30:00, all at once | submitted (job 8219315), running |
+| R1b-toy-cls3-12 | toy-cls3 (`MODE=study`, the same preregistration) | full, all chunks c0000-c0060 (study piloted twice: 71 s and 75 s, max RSS 37 MB) | 3c678cb36 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | submitted (job 8219353), running |
 
 The module list: every test module that imports a changed file (`contracts`, `validate`, `covariance_fit`,
 `unbinned_fit`, `model_card`, the coverage-grid example, `likelihood_limits`, `template_fit`) or reads a moved fixture,
@@ -247,6 +247,18 @@ Evidence (A9.6), 2026-12-07:
   campaigns at 3c678cb36: static-head3, units-head3 and toy-cls3, the last two as full requests without another
   pilot because the module set and the study are unchanged and were each piloted twice. The superseded pilots are kept
   as timing references.
+
+- static-head3 (job 8219279, 3c678cb36; `batch-campaign-R1b-static-head3-fa76ad78fab3`) against static-fork:
+  29 pass, 1 fail, 2 skip at HEAD against 30 / 0 / 2 at FORK; the only differing check is `reference_inventory`
+  ("the committed inventory is stale"). Cause: `docs/reference-inventory.json` and `.md` record the commit that last
+  changed each reference, and the NaN-parameter commit 9e457c6b0 changed `core-stats-commands.md` without
+  regenerating them. Fixed in the record commit after 3c678cb36 (inventory regenerated; `reference_inventory.py
+  --check` passes on the login node). Every other check has the FORK status. No module of `units-head.list` reads
+  the inventory.
+- Commits after 3c678cb36 (the units-head3 and toy-cls3 campaign commit) change no executed code: the regenerated
+  reference inventory (documentation), two comments in `studies/R1b/toy_cls.py` (lines 75 and 91 said a NaN
+  parameter raises; now "a NaN or -inf NLL inside the fit") and this record. The running campaigns stay valid for the
+  branch head.
 
 ## Open issues
 
