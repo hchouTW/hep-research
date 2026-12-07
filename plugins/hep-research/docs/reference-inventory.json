@@ -15,7 +15,7 @@
   },
   "hep-computing": {
    "references": 41,
-   "bytes": 406289,
+   "bytes": 406320,
    "uncited": 0
   },
   "hep-detector": {
@@ -1258,7 +1258,7 @@
   {
    "path": "skills/hep-computing/references/batch-site-nstccore-slurm.md",
    "owner": "hep-computing",
-   "bytes": 11663,
+   "bytes": 11694,
    "lines": 65,
    "linked_from_skill_md": false,
    "cited_by": [

@@ -5,6 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- Private strings outside development records: the login host and the maintainer's user name in VALIDATION.md and the NSTCCore site reference become `<login node>` and the role, and the user name in the reconstruction-v12 progress notes `<user>`; the simcal phase-3 and phase-5 harnesses read their cluster paths from `HEP_SIMCAL_P3_ROOT`, `HEP_SIMCAL_G4SIM_RUN`, `HEP_SIMCAL_P3G_ROOT`, `HEP_SIMCAL_PRIVATE_ROOT`, `HEP_SIMCAL_NODE_PYTHON` and `SIMCAL_G4_PRODUCTS` (unset: reported missing; `--dispatch` refuses); the T13 harness tests use a generic run root (FROZEN-HARNESS.sha256 re-frozen, `run_holdout.py` unchanged).
+
 ## 0.78.0 (2026-12-07)
 
 Minor release (PRs #466 to #470: the cr-flux-fits follow-ups); contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no

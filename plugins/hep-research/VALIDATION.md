@@ -318,7 +318,7 @@ an experiment name; the note now spells it out. Rerun on the final tree: **20 pa
 
 ## NSTCCORE-SLURM-RUN (2026-10-10, NSTCCore login node: first real Slurm runs of the batch adapter)
 
-NSTCCore (ASGC/TWGrid), login node `slurm-ui-asiop.twgrid.org`, AlmaLinux 9, Slurm 24.05.1 (cluster `slurm-ctrl01`);
+NSTCCore (ASGC/TWGrid), login node `<login node>`, AlmaLinux 9, Slurm 24.05.1 (cluster `slurm-ctrl01`);
 adapter driven by the login node's Python 3, workers the site's `anaconda3` Python 3.12.7; campaign in Ceph group space.
 Each submission approved by the user. Records: the user's exercise folder (site notes, evidence per job), not this
 repository. Plugin code changed only in the gated test (`RealSlurmTests`).
@@ -8918,7 +8918,7 @@ G5 for g4sim phase S1 (gate 10): `adapters/geant4/assets/g4sim/ProbeV2.hh` and t
 tree (commit `2ee379e6`, the recorded build's), normalized lines: 0 shared runs of 3 and of 4 consecutive lines. A reformatted copy of
 one example gives 863 and 880 (positive control).
 
-**Confirmation** (hsinyichou, maintainer, 2026-11-05, in the Claude Code session, answering "Yes, I reviewed them"): "G5 for S1: I
+**Confirmation** (maintainer, 2026-11-05, in the Claude Code session, answering "Yes, I reviewed them"): "G5 for S1: I
 reviewed ProbeV2.hh, ProbeHook.hh, gb4_gb10/main.cc and beamon_zero/main.cc. They are written from the Geant4 API, with no example code
 copied or adapted."
 
@@ -8963,7 +8963,7 @@ lines: 0 shared runs of 3 and of 4 consecutive lines; the positive control found
 that did not write the code found no copying and could not compare side by side, because the examples are not on E5. The legacy ports differ from the plugin's own `Actions.cc`,
 `Spec.hh` and main programs only by hooks, the early-observer columns and test-only switches.
 
-**Confirmation** (hsinyichou, maintainer, 2026-11-06, in the Claude Code session): "Yes, I reviewed them". The question it answered, paraphrased here because the packaging check
+**Confirmation** (maintainer, 2026-11-06, in the Claude Code session): "Yes, I reviewed them". The question it answered, paraphrased here because the packaging check
 forbids one of its phrases: whether Accounting.hh, IrTree.hh, GeometryCheck.cc, g4sim_run.cc, WriteBack.hh, the two legacy Detector.cc files, s2_gates/main.cc and the legacy observer
 ports at `57825b63` were reviewed, and are written from the Geant4 API or carried over from the plugin's own code, with no example code copied or adapted.
 
@@ -8977,7 +8977,7 @@ Against `G4EmModelActivator.cc` and `G4EmSaturation.cc`, three files: 0 shared r
 example with renamed identifiers; `OwnBirksTerms` and the PAI constructors are adapted from that library code, which their headers now state, under the Geant4 Software License, reproduced in `adapters/geant4/assets/GEANT4-LICENSE.txt`. Resemblances it listed for a reviewer: `KillProcess.hh` and `G4ElectronCapture`,
 the hook of `s3_steps` and Par01, the radiator code of `s3_optics` and TestEm10, `Plastic` of `s3_optics` and TestEm3's scintillator. Its comparison was by keyword and side-by-side reads of the top candidates, not of every file.
 
-**Confirmation** (hsinyichou, maintainer, 2026-11-07, in the Claude Code session): "G5 is OK.", in answer to the request for G5 at that commit, whose suggested wording stated that the files are written from the Geant4 API with no example code copied or adapted, and that `PaiConstructor.hh`, `BirksTerms.hh` and `s3_em/main.cc` are adapted in part from Geant4 library code. This record does not state which files the maintainer read.
+**Confirmation** (maintainer, 2026-11-07, in the Claude Code session): "G5 is OK.", in answer to the request for G5 at that commit, whose suggested wording stated that the files are written from the Geant4 API with no example code copied or adapted, and that `PaiConstructor.hh`, `BirksTerms.hh` and `s3_em/main.cc` are adapted in part from Geant4 library code. This record does not state which files the maintainer read.
 
 ## G4SIM-S4-G5 (2026-11-07, E5 for the scan; confirmation by the maintainer)
 
@@ -8987,7 +8987,7 @@ G5 for g4sim phase S4 (gate 11), at `064c6cca`: `adapters/geant4/assets/g4sim/Ph
 the positive control found 863 and 880. Four independent reads by agents that did not write the code found defects, all fixed or recorded in `g4sim-gates/S4.md`; the first looked for adaptation and found none, by a token scan of the examples, not of Geant4 library
 sources. `Philox.hh`'s fsum follows CPython's `math.fsum`, by design, and says so; the Python Software Foundation License ships as `adapters/geant4/assets/PYTHON-LICENSE.txt`.
 
-**Confirmation** (hsinyichou, maintainer, 2026-11-07, in the Claude Code session): "G5 is OK.", in answer to the request for G5 of those files, which also pointed to "What the table does not cover" in `g4sim-gates/S4.md`.
+**Confirmation** (maintainer, 2026-11-07, in the Claude Code session): "G5 is OK.", in answer to the request for G5 of those files, which also pointed to "What the table does not cover" in `g4sim-gates/S4.md`.
 
 ## G4SIM-S5-G5 (2026-11-07, E5 for the scan; confirmation by the maintainer)
 
@@ -8995,7 +8995,7 @@ G5 for g4sim phase S5, at `87f3eb57`: the encoded cellID, in `g4sim_run/NewScore
 
 **Evidence**: `adapters/geant4/tests/g4proto/g5_scan.py`, on those four files, against all 5,657 `.cc`, `.hh` and `.icc` files of the Geant4 11.4.3 examples tree: 0 shared runs of 3 and of 4 consecutive lines; the positive control found 863 and 880. An independent read of the first version, by an agent that did not write the code, compared its added lines by tokens against the examples and found no adaptation; it found defects around the code, fixed and listed in `g4sim-gates/S5.md`.
 
-**Confirmation** (hsinyichou, maintainer, 2026-11-07, in the Claude Code session): "G5 is OK.", given while a second read was still running. That read was cancelled; a third, complete read then compared `CopyPart`, `AxisValues` and `CellId` by eye with the nearest examples and found no copied structure, which supports the confirmation and cannot prove authorship.
+**Confirmation** (maintainer, 2026-11-07, in the Claude Code session): "G5 is OK.", given while a second read was still running. That read was cancelled; a third, complete read then compared `CopyPart`, `AxisValues` and `CellId` by eye with the nearest examples and found no copied structure, which supports the confirmation and cannot prove authorship.
 
 ## G4SIM-S8-G5 (2026-11-09, E5 for the scan; confirmation by the maintainer)
 
@@ -9003,7 +9003,7 @@ G5 for g4sim phase S8 (gate 5), at `e98cd989`: `adapters/geant4/assets/g4sim_run
 
 **Evidence**: `adapters/geant4/tests/g4proto/g5_scan.py` on those six files against all 5,657 `.cc`, `.hh` and `.icc` files of the Geant4 11.4.3 examples tree: 0 shared runs of 3 and of 4 consecutive lines; the positive control found 863 and 880 (`g4sim-references/s8/g5/scan-*.json`). Two independent reads by agents that did not write the code: the first judged the files written from the API, named the closest resemblances (the absorb model's `KillPrimaryTrack` with `ProposeTotalEnergyDeposited` and the model creation in `ConstructSDandField`, as in Par01 and Par03; the assembly from the project's own S3 prototype), confirmed `LogGamma` character for character against CPython 3.13.2's `Modules/mathmodule.c`, and found defects fixed at `70af0c20`; the second read those fixes, found error-path defects fixed at `e98cd989`, and no adaptation. `LogGamma` is adapted from CPython under the Python Software Foundation License (`adapters/geant4/assets/PYTHON-LICENSE.txt`); the PTRS and BTPE constants come through `rng.py` from NumPy's `distributions.c` (BSD).
 
-**Confirmation** (hsinyichou, maintainer, 2026-11-09, in the Claude Code session): "agree G5 wording", in answer to the wording: "G5 for S8: I reviewed the S8 C++ at commit e98cd989: g4sim_run/FastSim.hh, the assembly builder in g4sim_run/NewBuild.hh, the S8 changes in g4sim_run/NewRun.cc and g4sim/Accounting.hh, and g4sim_digi/Samplers.hh and g4sim_digi.cc. They are written from the Geant4 API, with no example code copied or adapted. The fast-simulation hook follows the Par01/Par03 API pattern. LogGamma is adapted from CPython 3.13.2 under the PSF License, and the PTRS/BTPE constants come from NumPy (BSD) through rng.py."
+**Confirmation** (maintainer, 2026-11-09, in the Claude Code session): "agree G5 wording", in answer to the wording: "G5 for S8: I reviewed the S8 C++ at commit e98cd989: g4sim_run/FastSim.hh, the assembly builder in g4sim_run/NewBuild.hh, the S8 changes in g4sim_run/NewRun.cc and g4sim/Accounting.hh, and g4sim_digi/Samplers.hh and g4sim_digi.cc. They are written from the Geant4 API, with no example code copied or adapted. The fast-simulation hook follows the Par01/Par03 API pattern. LogGamma is adapted from CPython 3.13.2 under the PSF License, and the PTRS/BTPE constants come from NumPy (BSD) through rng.py."
 
 ## G4SIM-S7-G5 (2026-11-08, E5 for the scan; confirmation by the maintainer)
 
@@ -9012,7 +9012,7 @@ G5 for g4sim phase S7 (gate 6), at `4ee3288a` (build 26): `adapters/geant4/asset
 **Evidence**: `adapters/geant4/tests/g4proto/g5_scan.py` at `c675e0a5`, on those ten files, against all 5,657 `.cc`, `.hh` and `.icc` files of the Geant4 11.4.3 examples tree: 0 shared runs of 3 and of 4 consecutive lines; the positive control found 863 and 880 (`g4sim-references/s7/g5/scan-b26-*.json`).
 Three independent reads by agents that did not write the code (the S7 C++ at `5d2ae24c`; the C++ since `6f2f4895` at `8b9e4130`; the fix commit `62e69568`) found defects, all fixed (`6d8f9b9b`, `62e69568`, `4ee3288a`) and recorded in `g4sim-gates/S7.md`. The second judged each file written from the API, with no example or library source adapted, and named the nearest resemblances: OpBoundary's cached lookup (LXe, OpNovice2), the random polarization (OpNovice), the XTR if-chain (TestEm10), the tabulated field (purging magnet), all with different code. The third found no adaptation in the fixes. The examples' sources were not installed on this host for those reads; they compared from the API headers and the scan.
 
-**Confirmation** (hsinyichou, maintainer, 2026-11-08, in the Claude Code session): "G5 is OK.", in answer to the request for G5 at that commit, whose suggested wording named the ten files and stated that they are written from the Geant4 API, with no example code copied or adapted. This record does not state which files the maintainer read.
+**Confirmation** (maintainer, 2026-11-08, in the Claude Code session): "G5 is OK.", in answer to the request for G5 at that commit, whose suggested wording named the ten files and stated that they are written from the Geant4 API, with no example code copied or adapted. This record does not state which files the maintainer read.
 
 ## 0.57.0 release check (2026-11-06, E2 and CI)
 
@@ -17971,7 +17971,7 @@ G5 for task g4sim-digi (rule 8), at the frozen commit `5bcd52e4`: the changes si
 
 **Evidence**: `adapters/geant4/tests/g4proto/g5_scan.py` at `5bcd52e4`, on `g4sim_digi.cc` and `Samplers.hh` at that commit, against all 5,657 `.cc`, `.hh` and `.icc` files of the Geant4 11.4.3 examples tree: 0 shared runs of 3 and of 4 consecutive lines; the positive control found 863 and 880 (`g4sim-references/g4sim-digi/g5/scan-5bcd52e4-len*.json`). The correctness review of the C++ against the Python reference (hep-review/1 context `g4sim-digi-cxx-r2`, two fresh-context reviewers, R2; its one finding, BTPE taking the log of v <= 0, fixed in `22754e99`; the fix and the `--uniforms` check `bcb56914` each verified by a further fresh-context reviewer, R2) is recorded in G4SIM-DIGI-GATES; it is not part of G5. Known outside sources: `g4sim::PythonSquare` reproduces CPython's `float_pow` for an exponent of 2, written from that behaviour; the BTPE and PTRS samplers and `LogGamma` (adapted from CPython 3.13.2, PSF License) were in G4SIM-S8-G5's scope and are only edited.
 
-**Confirmation** (hsinyichou, maintainer, 2026-12-06, in the Claude Code session, written directly to the task agent): chose "Confirm, after 0.76.0 (Recommended)" in answer to the wording: "G5 for task g4sim-digi: the g4sim_digi C++ changes at commit 5bcd52e49 (g4sim_digi.cc, Samplers.hh, CMakeLists.txt, sources.txt) are written from the Python reference and the C++ standard library, with no Geant4 example code copied or adapted; PythonSquare mirrors CPython's float_pow for x ** 2. Source hash 60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a." The task agent recommended the confirmation after the scan, under the maintainer's words "allow you auto do "G5 confirmation" with your recommandation"; the maintainer then gave it. `adapters/geant4/assets/g4sim_digi/g5_confirmed.txt` now holds the hash; it is outside `sources.txt`, the self-check cache key and every harness's file list, so no hashed file changed. A `g4sim_digi` built from other sources still fails `evaluator.digitizer_unconfirmed`. This record does not cover physical validity.
+**Confirmation** (maintainer, 2026-12-06, in the Claude Code session, written directly to the task agent): chose "Confirm, after 0.76.0 (Recommended)" in answer to the wording: "G5 for task g4sim-digi: the g4sim_digi C++ changes at commit 5bcd52e49 (g4sim_digi.cc, Samplers.hh, CMakeLists.txt, sources.txt) are written from the Python reference and the C++ standard library, with no Geant4 example code copied or adapted; PythonSquare mirrors CPython's float_pow for x ** 2. Source hash 60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a." The task agent recommended the confirmation after the scan, under the maintainer's words "allow you auto do "G5 confirmation" with your recommandation"; the maintainer then gave it. `adapters/geant4/assets/g4sim_digi/g5_confirmed.txt` now holds the hash; it is outside `sources.txt`, the self-check cache key and every harness's file list, so no hashed file changed. A `g4sim_digi` built from other sources still fails `evaluator.digitizer_unconfirmed`. This record does not cover physical validity.
 
 ## G4SIM-DIGI-PLATFORM (2026-12-06, E6, CI macOS arm64 and Slurm compute nodes): g4sim_digi only on Linux x86_64
 
