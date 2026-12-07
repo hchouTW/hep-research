@@ -252,3 +252,24 @@ and uses `cfg = dict(predict.load_json(P.CONFIG), model="diffusion-1d")`,
   `P.reference_flux(...) * R_C**2.3`, for (h, n_H) = (0.1 kpc, 1), (0.01, 10), (0.001, 100); local slopes of
   `P.reference_flux` between 10 and 100 GeV/n for D0 = 1e20, 1e27, 3e28, 1e32 cm²/s; the model's own O/C from
   (σ_C + esc_C)/(σ_O + esc_O) normalised to 0.9 at 10 GeV/n.
+
+## Recommendations applied (2026-12-07)
+
+Applied after the review by the author side (not by the reviewer), on branch `fix/primary-spectrum-recs` from main
+`88ff6c193` (0.78.0). Documentation only: no computed value, bin semantics or provider version changes, and
+`make_artifacts.py --check` stays clean. Paths relative to the plugin root; `P` = `profiles/theory/cr-secondary-ratio`.
+
+| R | Change |
+|---|---|
+| R1 | `P/scripts/provider.py`: the `crsr:primary_spectrum` text of each prediction and the module docstring say "the model's carbon flux; C a pure primary; O at the fixed observed ratio r_O, not propagated with the same source". `P/profile.json` `provider.description` says the same. |
+| R2 | Provider docstring, `P/profile.json` description and `P/README.md` ("Provider"): values for E_k/n bins only; a rigidity-binned B/C needs per-isotope fluxes on the rigidity axis and differs by about 15-20 % from the value at mapped edges (F4); the axis gate refuses other axes. |
+| R3 | The solar-modulation entry is dropped from the provider's `allowed_transformations` (only "rebin" remains); docstring, README and description state that modulation needs the unbinned per-isotope fluxes. |
+| R4 | Partly. Done: derivation step 5 in `P/derivations/derivation-record.md` (Φ_C = v N_C/4π, v cancels, Φ_B = (N_B/N_C) Φ_C, weight per unit E_k/n, D → 0 and D → ∞ slopes, stated limits) with the F1 finite-disc comparison and slopes as check rows; the provider in `P/README.md` and `P/index.md`. **Not done (stopped):** (a) `crsr:primary_spectrum` in `P/conventions.json` / `P/derivations/theory-spec.json`: `make_artifacts.py` copies every `crsr:*` convention into both the theory-spec and the bin-averaged benchmark prediction, so adding it makes both committed artifacts stale (checked) and would put the provider's weight into a `crsr:bin_average` artifact where it does not apply; this needs a maintainer decision (regenerate, or exclude the key from the bin-averaged prediction in `make_artifacts.py`). (b) The `predict.py` docstring (F7): `predict.py`'s SHA-256 is recorded in the input manifests of the committed A4 cost run records (`tests/adapters/fixtures/cr_propagation/cost/runs/closed-form-*.computational-run.json`, `grid-convergence`), and docs/maintenance.md asks to regenerate outputs that record a changed script's hash; left for a maintainer decision. The same records' `provider.py` hash has differed from the file since G3 (`b45af243d`) without regeneration, which suggests they are kept as historical measurements of that run; if so, the one-line docstring fix is safe. |
+| R5 | Recorded as a rule for future authors in the provider docstring ("Energy-local weight"), in `P/README.md` and in derivation step 5. No code change. |
+| R6 | The stated 1e-6 tolerance is limited to bins up to about one decade in E/n (docstring, README, derivation check row); the node count is unchanged. |
+
+Version decisions: `theory:cr-secondary-ratio` 0.1.2 → 0.1.3 (patch for the `profile.json` text, as for 0.1.2 in PR
+#468; registry, README and `examples/bc-propagation-fit/output/results.json` `profile.version` follow, A54
+precedent). The provider stays 0.2.0: its values, axes, bin semantics and components are unchanged; only description
+and convention text and the dropped non-authorising `allowed_transformations` string change, and the runner's point
+hash does not cover them.
