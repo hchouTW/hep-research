@@ -21,6 +21,7 @@ import copy
 import io
 import json
 import math
+import random
 import sys
 import tempfile
 import unittest
@@ -88,10 +89,40 @@ class HessianRules(unittest.TestCase):
     def test_noise_is_measured_not_a_worst_case(self):
         # step-8 finding 1: a large constant in the NLL (|f| = 1e6) must not make a well-conditioned Hessian look
         # singular; the noise is measured from the h and 2h estimates, not taken as 4 eps |f| / h^2 times a factor
-        for rho in (0.5, 0.9, 0.99):
+        for rho in (0.5, 0.9):
             r = fd.newton_fit(lambda x, rho=rho: 1e6 + 0.5 * (x[0] ** 2 + x[1] ** 2 + 2 * rho * x[0] * x[1]),
                               [0.3, -0.2])
             self.assertEqual((r.status, r.warnings, r.hessian["class"]), ("converged", [], "positive-definite"), rho)
+        # an eigenvalue 0.01 against the rounding of one evaluation, eps 1e6 / h^2 = 0.022 (re-review A, decided):
+        # not resolved by the finite differences, so the converged fit carries the warning
+        r = fd.newton_fit(lambda x: 1e6 + 0.5 * (x[0] ** 2 + x[1] ** 2 + 1.98 * x[0] * x[1]), [0.3, -0.2])
+        self.assertEqual((r.status, r.warnings), ("converged", ["hessian_ill_conditioned"]))
+
+    def test_flat_direction_is_never_positive_definite(self):
+        # re-review A: one draw of |H(h) - H(2h)| can be small by chance; with the noise floored at one evaluation's
+        # rounding an exactly flat direction (rank 2 in 3 dimensions, random scales and point) is never classed
+        # positive definite without a warning, at any offset of f
+        rng = random.Random(1)   # the reviewer's probe q4: without the floor 1 of 200 at 1e3 and 3 of 200 at 1e6 failed
+        for c in (1e3, 1e6):
+            for _ in range(200):
+                a = [rng.uniform(0.1, 10) for _ in range(3)]
+                x = [rng.uniform(-3, 3) for _ in range(3)]
+                s0 = sum(ai * xi for ai, xi in zip(a, x))
+                def f(z, c=c, a=a, s0=s0, x=x):
+                    return c + 0.5 * (sum(ai * zi for ai, zi in zip(a, z)) - s0) ** 2 + 0.5 * (z[0] - x[0]) ** 2
+                r = fd._verdict(f, x, [0, 1, 2], f(x), "step_small", 1, fd.EDM_TOL)
+                self.assertEqual(r.hessian["class"], "singular", (c, a, x))
+                self.assertTrue(r.status == "failed" or r.warnings == ["hessian_ill_conditioned"], (c, a, x))
+
+    def test_non_finite_noise_falls_back_to_the_a_priori_bound(self):
+        # re-review D: f undefined at the doubled step (domain edge) must not give an infinite tolerance and a
+        # spurious warning; the a-priori bound 4 eps |f| / h^2 stands in
+        x0 = 1.5e-4
+        for bad in (math.inf, math.nan):
+            f = lambda z, bad=bad: bad if z[0] <= 0 else z[0] - x0 * math.log(z[0]) + z[1] ** 2  # noqa: E731
+            r = fd._verdict(f, [x0, 0.0], [0, 1], f([x0, 0.0]), "step_small", 1, fd.EDM_TOL)
+            self.assertEqual((r.status, r.warnings, r.hessian["class"]), ("converged", [], "positive-definite"), bad)
+            self.assertTrue(math.isfinite(r.hessian["zero_tolerance"]))
 
     def test_ill_conditioned_is_reachable_from_a_numerical_hessian(self):
         r = fd.newton_fit(lambda x: (x[0] - x[1]) ** 2 + 1e-6 * (x[0] + x[1]) ** 2, [0.3, 0.1])
@@ -172,10 +203,33 @@ class BoundaryMinimum(unittest.TestCase):
 
     def test_bound_step_follows_a_small_scale(self):
         # step-8 finding 6: a bounded coordinate whose natural unit is large (scale 1e-3: the derivative is small)
-        # gets a step 1e-4 / scale; the quadratic in x0 / 1000 is then resolved, not flat within rounding noise
-        f = lambda x: 5.0 + ((x[0] / 1000.0) ** 2 + x[1] ** 2 + 0.5 * (x[0] / 1000.0) * x[1])  # noqa: E731
+        # gets a step 1e-4 / scale; the quadratic in x0 / 1000 is then resolved. With the plain step 1e-4 (scale 1)
+        # its curvature 1e-6 changes f by 1e-14, below the rounding of f = 1e3: flat within noise (re-review E)
+        f = lambda x: 1e3 + ((x[0] / 1000.0) ** 2 + x[1] ** 2 + 0.5 * (x[0] / 1000.0) * x[1])  # noqa: E731
         r = fd.boundary_minimum(f, [0.0, 0.0], 0, 0.0, scale=1e-3)
         self.assertEqual((r.ok, r.regime, r.warnings, r.needs_profile_scan), (True, "weakly-active", [], False))
+        plain = fd.boundary_minimum(f, [0.0, 0.0], 0, 0.0, scale=1.0)
+        self.assertTrue(plain.needs_profile_scan, plain.as_dict())
+
+    def test_copositivity_is_capped_and_guarded(self):
+        # re-review C, D: above COPOSITIVE_MAX weakly active bounds (2^k subsets) and with a non-finite tolerance or
+        # entry the copositivity test does not decide; boundary_minimum then sends the case to the profile scan
+        m = [[1.0, -0.4], [-0.4, 1.0]]
+        self.assertEqual(fd._copositive(m, 1e-9), "copositive")
+        self.assertEqual(fd._copositive(m, math.nan), "singular")
+        self.assertEqual(fd._copositive([[1.0, math.nan], [math.nan, 1.0]], 1e-9), "singular")
+        self.assertEqual(fd._copositive([[1.0, -0.6], [-0.6, -0.1]], 1e-9), "violated")
+        k = fd.COPOSITIVE_MAX + 1
+        big = [[1.0 if i == j else -0.6 / k for j in range(k)] for i in range(k)]
+        self.assertEqual(fd._copositive(big, 1e-9), "singular")
+        # k + 1 weak bounds at 0 with a copositive, not positive-definite Hessian (sum x)^2 / 2 + sum x^2 / 2 - 1.2 sum
+        # x_i x_{i+1}: undecided, not accepted
+        g = lambda z: (0.5 * sum(z) ** 2 + 0.5 * sum(v * v for v in z)  # noqa: E731
+                       - 1.2 * sum(z[i] * z[i + 1] for i in range(len(z) - 1)))
+        r = fd.boundary_minimum(g, [0.0] * k, list(range(k)), [0.0] * k)
+        self.assertEqual((r.ok, r.reasons, r.needs_profile_scan), (False, ["boundary_hessian_singular"], True))
+        small = fd.boundary_minimum(g, [0.0] * 4, list(range(4)), [0.0] * 4)
+        self.assertTrue(small.ok, small.as_dict())
 
     def test_zero_eigenvalue_goes_to_the_profile_scan(self):
         r = fd.boundary_minimum(lambda x: (x[0] + x[1]) ** 2, [0.0, 0.0], 0, 0.0)
@@ -333,6 +387,14 @@ class IdentifiedField(unittest.TestCase):
             bad = copy.deepcopy(doc)
             bad["extension"]["results"][key] = 0.4
             self.assertIn(("unresolved", "stats.unidentified_point_estimate"), self.codes(bad), key)
+        for key in ("bkg_hat", "theta_err", "mu_95", "sigma_hat_note"):   # other parameters, limits: not refused
+            fine = copy.deepcopy(doc)
+            fine["extension"]["results"][key] = 0.4
+            self.assertNotIn(("unresolved", "stats.unidentified_point_estimate"), self.codes(fine), key)
+        listed = copy.deepcopy(doc)   # a parameter named in identifiability.parameters counts as well
+        listed["extension"]["identifiability"]["parameters"] = ["mu", "theta"]
+        listed["extension"]["results"]["theta_err"] = 0.1
+        self.assertIn(("unresolved", "stats.unidentified_point_estimate"), self.codes(listed))
 
     def test_types_and_version_gate(self):
         doc = self.base()

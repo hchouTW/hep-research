@@ -32,7 +32,9 @@ Numerical guards shared by every engine (hep-statistics R7a; the numerical-guard
   eigenvalue within ZERO_EIG_REL of zero: a flat direction or a non-quadratic minimum, failed, reason
   hessian_singular; whether the parameters are identified is then decided by a profile scan, profile_scan()). The
   zero tolerance of a finite-difference Hessian is NOISE_FACTOR times its noise measured as the difference of the
-  estimates at steps h and 2h (_fd_noise), so a large |f| alone does not make a well-conditioned Hessian singular.
+  estimates at steps h and 2h (_fd_noise), floored at the rounding of one evaluation (NOISE_FLOOR eps |f| / h^2,
+  since one draw of the difference can be small by chance), so a large |f| alone does not make a well-conditioned
+  Hessian singular and an exactly flat direction is not taken for a small positive curvature.
 - Boundary minima (boundary_minimum, one or several bounds). The first-order KKT sign test of boundary_kkt(), then
   the second-order conditions: under strict complementarity (the outward derivative clearly nonzero) the Hessian of
   the free parameters must be positive definite; over the free parameters and the weakly active bounds (derivative
@@ -71,6 +73,8 @@ MULTISTART_BARRIER = 0.05   # NLL rise on the segment between two endpoints that
 MULTISTART_TIE = 0.005      # basins within this NLL of the lowest are tied (simcal tau_tie 0.01 in -2 ln L)
 SEGMENT_POINTS = 19         # interior points of the segment test (as core/simcal/fit.py)
 NOISE_FACTOR = 3.0          # [Proposal] multiple of the measured noise of a finite-difference Hessian that counts as 0
+NOISE_FLOOR = 1.0           # [Proposal] floor of that noise, in units of eps max(1, |f|) / (h_i h_j) (one evaluation)
+COPOSITIVE_MAX = 12         # [Proposal] weakly active bounds above which copositivity (2^k subsets) is not decided
 _EPS = 2.220446049250313e-16
 
 
@@ -137,7 +141,10 @@ def hessian_report(hess, noise=None) -> dict:
     top = max(abs(v) for v in vals)
     zero = ZERO_EIG_REL * top
     if noise is not None:
-        zero = max(zero, NOISE_FACTOR * max(abs(noise[i][j]) * sc[i] * sc[j] for i in range(n) for j in range(n)))
+        scaled = [abs(noise[i][j]) * sc[i] * sc[j] for i in range(n) for j in range(n)]
+        scaled = [v for v in scaled if math.isfinite(v)]   # _fd_noise keeps entries finite; a caller's NaN is ignored
+        if scaled:
+            zero = max(zero, NOISE_FACTOR * max(scaled))
     lo, hi = vals[0], vals[-1]
     if top == 0.0 or lo < -zero:
         cls = "singular" if top == 0.0 else "indefinite"
@@ -177,11 +184,22 @@ def _derivatives(f, x, free, fx, mult: float = 1.0):
     return g, hess
 
 
-def _fd_noise(a, b) -> list:
-    """Entry-wise error estimate of a finite-difference Hessian a (step h) from the same estimate b at step 2h: the
+def _fd_noise(a, b, fx: float, steps) -> list:
+    """Entry-wise error estimate of a finite-difference Hessian a (steps h) from the same estimate b at steps 2h: the
     rounding error of a second difference scales as 1/h^2 and its truncation error as h^2, so |a - b| measures the
-    error of a from the noise actually present in f (not a worst case of eps |f|)."""
-    return [[abs(u - v) for u, v in zip(ra, rb)] for ra, rb in zip(a, b)]
+    noise actually present in f. One draw of that difference can be small by chance, so it is floored at the
+    rounding of a single evaluation, NOISE_FLOOR * eps * max(1, |f|) / (h_i h_j); a non-finite entry of b (f not
+    defined at the doubled step) falls back to the a-priori bound 4 eps max(1, |f|) / (h_i h_j)."""
+    fn = _EPS * max(1.0, abs(fx)) if math.isfinite(fx) else math.inf
+    out = []
+    for i, (ra, rb) in enumerate(zip(a, b)):
+        row = []
+        for j, (u, v) in enumerate(zip(ra, rb)):
+            scale = fn / (steps[i] * steps[j])
+            d = abs(u - v)
+            row.append(max(d, NOISE_FLOOR * scale) if math.isfinite(d) else 4.0 * scale)
+        out.append(row)
+    return out
 
 
 def _verdict(f, x, free, fx, stop, iterations, edm_tol) -> FitResult:
@@ -199,7 +217,7 @@ def _verdict(f, x, free, fx, stop, iterations, edm_tol) -> FitResult:
     if not reasons:
         # the noise of the finite-difference Hessian, measured: the same estimate at the doubled step
         _, hess2 = _derivatives(f, x, free, fx, 2.0)
-        report = hessian_report(hess, _fd_noise(hess, hess2))
+        report = hessian_report(hess, _fd_noise(hess, hess2, fx, [1e-4 * max(1.0, abs(x[i])) for i in free]))
         try:
             cholesky(hess, "Hessian", error=FitError)
         except FitError:
@@ -310,8 +328,11 @@ def _copositive(m, zero: float) -> str:
     """Copositivity of a small symmetric matrix m (d^T m d >= 0 for every d >= 0), by Kaplan's criterion: m is
     copositive unless a principal submatrix has an eigenvector with all entries of one sign and a negative
     eigenvalue. Returns "violated" (a descent direction inside the cone, eigenvalue below -zero), "singular" (the
-    smallest such eigenvalue within zero of 0: the second-order test cannot decide) or "copositive"."""
+    smallest such eigenvalue within zero of 0: the second-order test cannot decide) or "copositive". Undecided
+    ("singular") as well when zero or an entry is not finite, or above COPOSITIVE_MAX bounds (2^k subsets)."""
     k = len(m)
+    if k > COPOSITIVE_MAX or not math.isfinite(zero) or any(not math.isfinite(v) for row in m for v in row):
+        return "singular"
     worst = math.inf
     for mask in range(1, 1 << k):
         sub = [i for i in range(k) if mask >> i & 1]
@@ -323,6 +344,15 @@ def _copositive(m, zero: float) -> str:
     if worst < -zero:
         return "violated"
     return "singular" if worst <= zero else "copositive"
+
+
+def _schur(mat, nf: int) -> list:
+    """Schur complement H_WW - H_WF H_FF^-1 H_FW of the trailing block of mat (the first nf rows are F)."""
+    hff = [row[:nf] for row in mat[:nf]]
+    hwf = [row[:nf] for row in mat[nf:]]
+    sol = solve(hff, [list(col) for col in zip(*hwf)], error=FitError, what="free Hessian")
+    k = len(mat) - nf
+    return [[mat[nf + a][nf + c] - sum(hwf[a][t] * sol[t][c] for t in range(nf)) for c in range(k)] for a in range(k)]
 
 
 def boundary_minimum(f, x, index, bound, free=None, *, upper=False, scale=1.0, tol: float = 1e-4,
@@ -340,11 +370,13 @@ def boundary_minimum(f, x, index, bound, free=None, *, upper=False, scale=1.0, t
     bounds that is the free-parameter Hessian (skipped with free_verified=True, when the caller's conditional fit at
     the bound already passed newton_fit's verdict there). With them: the full Hessian over F and W positive definite
     suffices; otherwise H_FF must be positive definite and the Schur complement H_WW - H_WF H_FF^-1 H_FW copositive
-    (_copositive; for one bound simply positive). The bounded rows use one-sided differences from the feasible side
-    (the likelihood need not exist beyond the bound); the zero tolerance comes from the noise measured at the doubled
-    step. Checking the bounds one at a time is not enough. A matrix the test cannot decide (an eigenvalue within
-    noise of zero) gives reason boundary_hessian_singular and needs_profile_scan; one that factorizes but has such an
-    eigenvalue stays ok with that warning and needs_profile_scan (as the interior verdict)."""
+    (_copositive, Kaplan's criterion over 2^k subsets; for one bound simply positive; above COPOSITIVE_MAX = 12
+    weakly active bounds, or with a non-finite entry, not decided: boundary_hessian_singular and
+    needs_profile_scan). The bounded rows use one-sided differences from the feasible side (the likelihood need not
+    exist beyond the bound); the zero tolerance comes from the noise measured at the doubled step. Checking the
+    bounds one at a time is not enough. A matrix the test cannot decide (an eigenvalue within noise of zero) gives
+    reason boundary_hessian_singular and needs_profile_scan; one that factorizes but has such an eigenvalue stays ok
+    with that warning and needs_profile_scan (as the interior verdict)."""
     n = len(x)
     idx = _as_list(index, 1)
     k = len(idx)
@@ -416,7 +448,9 @@ def boundary_minimum(f, x, index, bound, free=None, *, upper=False, scale=1.0, t
     mat = matrix(1.0)
     if any(not math.isfinite(v) for row in mat for v in row):
         return BoundaryResult(False, deriv, regime, ["invalid_domain_nearby"])
-    noise = _fd_noise(mat, matrix(2.0))
+    mat2 = matrix(2.0)
+    steps = [1e-4 * max(1.0, abs(x[i])) for i in free] + [hb[i] for i in weak]
+    noise = _fd_noise(mat, mat2, f0, steps)
     report = hessian_report(mat, noise)
     try:
         cholesky(mat, "boundary Hessian", error=FitError)
@@ -435,11 +469,15 @@ def boundary_minimum(f, x, index, bound, free=None, *, upper=False, scale=1.0, t
         except FitError:
             report = rep_ff   # a descent (or flat) direction among the free coordinates alone
         else:
-            hwf = [row[:nf] for row in mat[nf:]]
-            sol = solve(hff, [list(col) for col in zip(*hwf)], error=FitError, what="free Hessian")
-            schur = [[mat[nf + a][nf + c] - sum(hwf[a][t] * sol[t][c] for t in range(nf))
-                      for c in range(len(weak))] for a in range(len(weak))]
-            report = hessian_report(schur, [row[nf:] for row in noise[nf:]])
+            schur = _schur(mat, nf)
+            floor = [row[nf:] for row in noise[nf:]]
+            try:   # the noise of the Schur complement itself: the same complement at the doubled steps
+                s2 = _schur(mat2, nf)
+                s_noise = [[max(abs(u - v), w) if math.isfinite(u - v) else w for u, v, w in zip(ra, rb, rf)]
+                           for ra, rb, rf in zip(schur, s2, floor)]
+            except FitError:
+                s_noise = floor
+            report = hessian_report(schur, s_noise)
     elif weak:
         schur = mat
     if weak and (not nf or report is not rep_ff):

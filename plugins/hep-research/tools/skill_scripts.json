@@ -2009,7 +2009,7 @@
   {
    "skill": "hep-statistics",
    "name": "particle_ratio_with_uncertainty.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:593",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:595",
    "matches": []
   },
   {
@@ -2027,7 +2027,7 @@
   {
    "skill": "hep-statistics",
    "name": "stability_monitor.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:555",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:557",
    "matches": []
   },
   {
@@ -2051,7 +2051,7 @@
   {
    "skill": "hep-statistics",
    "name": "test_core_stats_guide.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:561",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:563",
    "matches": []
   },
   {
