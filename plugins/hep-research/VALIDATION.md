@@ -18322,3 +18322,20 @@ the same failure lines at both commits), is pre-existing at FORK: R6b's new arti
 STATUSES list, fixed on the integration branch separately (not by this package). No regression from SEL-1.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-SEL1-FINAL (2026-12-07, Slurm E6): campaigns at the step-8 fix commit (task hep-statistics SEL-1)
+
+Follows HEPSTATS-SEL1-CAMPAIGNS and the step-8 correction in HEPSTATS-SEL1-EFFICIENCY. Commit `d7daf023a`; partition
+`edr1-al9_short_serial`, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+
+| Campaign | Jobs | Nodes | Result |
+|---|---|---|---|
+| static-final (config 93ece460def7, bundle 45d88ee95aba) | 8223074 | hpa-wn06 | 32 checks: 30 pass, 0 fail, 2 skip; no check differs from static-fork (job 8222322, FORK `9f95ea549`) |
+| units-final (config daa5468478be, bundle b3c6a8ab2f6f; 55 modules, 14 chunks of 4) | 8223080 | hpa-wn23 | 54/55 modules OK, 1078 tests |
+
+Per module, units-final and units-fork (jobs 8222323, 8222588) agree in test count and status; the added module
+`tests.skills.hep_statistics.test_efficiency` has 49 tests, OK. The one failure, `tests.skills.hep_measurement.test_cli_contract`
+(12 failures, identical at FORK), is pre-existing and not caused by SEL-1. Core-hours: about 1.4 for the two campaigns,
+4.4 for all SEL-1 campaigns.
+
+Passing checks show software consistency, not physical validity.

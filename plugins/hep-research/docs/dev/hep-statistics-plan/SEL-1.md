@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.6 SEL-1 (A5.2 row 2.2, P1; owning reference hep-measurement `histograms-efficiencies.md`)
 - Branch / FORK: hepstats/sel-1 / 9f95ea549 (hepstats/integration after R6b)
-- Status: in progress (step-8 fixes done; waiting for jobs: static-final, units-final)
+- Status: done-ready-for-review (step-8 fixes verified by static-final and units-final)
 
 ## Current state check
 - Search commands: `rg -n -i 'def wilson|def newcombe|wilson\(' --type py`; `rg -n 'def efficiency_with_uncertainty|def scurve_fit|kish|def exact_proportion|def rate_ratio_interval|poisson-ratio' -i --type py`;
@@ -126,7 +126,7 @@ no new failures). Fixes:
   new warn condition `bootstrap-total-weight-positive` (threshold 0, not a proposal, overridable); test added.
 - O5: direct tests of turn-on-chi2's own conditions (`test_chi2_own_conditions`: scan-crosses-midpoint reject with
   large counts; fit-converged fail through `run_turn_on` with the fit forced unconverged, chi2-large-counts passing).
-- O3, O6: record-only notes from the review, acknowledged here; no code change.
+- O3, O6: record-only notes, no code change.
 - O1: stays a follow-up (SKILL.md Step 0 row).
 - After the fixes (login node): test_efficiency 49 tests OK (about 48 s); test_applicability_contracts,
   test_reconstruction_old_recipes, test_core_stats_guide, test_reference_soft_budget, test_reference_links,
@@ -143,18 +143,26 @@ None: the module has its own metamorphic tests (mirror symmetry; weight scaling 
 equivariance; splitting a bin with fully correlated efficiency).
 
 ## Batch runs
-| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
-|---|---|---|---|---|---|---|---|---|---|
-| SEL-1-static-fork-1 | full | 9f95ea549 | static-fork | orchestrator | 8222322 | COMPLETED | | c0000 | 32 checks: 30 pass, 0 fail, 2 skip |
-| SEL-1-units-fork-2 | pilot | 9f95ea549 | units-fork | orchestrator | 8222323 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 779 s, 138 MB RSS |
-| SEL-1-static-head-3 | full | 311e476ee | static-head | orchestrator | 8222371 | COMPLETED | | c0000 | 32 checks: 30 pass, 0 fail, 2 skip; no check differs from static-fork |
-| SEL-1-units-head-4 | pilot | 311e476ee | units-head | orchestrator | 8222374 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 734 s, 136 MB RSS |
-| SEL-1-units-fork-5 | full | 9f95ea549 | units-fork | orchestrator | 8222588 | COMPLETED (13/13) | | c0000-c0013 (merged) | with the pilot: 53/54 modules OK, 1029 tests; hep-measurement test_cli_contract fails (pre-existing) |
-| SEL-1-units-head-6 | full | 311e476ee | units-head | orchestrator | 8222615 | COMPLETED (13/13) | | c0000-c0013 (merged) | with the pilot: 54/55 modules OK, 1073 tests; same pre-existing failure; test_efficiency 44 OK |
-| SEL-1-static-final-7 | full | d7daf023a | static-final | pending | | | | | |
-| SEL-1-units-final-8 | full | d7daf023a | units-final | pending | | | | c0000-c0013 | |
+All on partition `edr1-al9_short_serial`, site Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (env.lock); submitted by the
+orchestrator (approvals in `$HUB/.hepstats/jobs/SEL-1/approvals/<request>.json`); config hash / bundle digest
+prefixes from `requests.jsonl`; core-hours = allocated CPUs x elapsed from the campaign state (sacct).
+
+| request | kind | commit | campaign | config / bundle | Slurm job ids | nodes | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SEL-1-static-fork-1 | full | 9f95ea549 | static-fork | 1ce67ed61cea / fb813769107d | 8222322 | hpa-wn19 | COMPLETED | 0.99 (8 CPU) | c0000 | 32 checks: 30 pass, 0 fail, 2 skip |
+| SEL-1-units-fork-2 | pilot | 9f95ea549 | units-fork | c49fa8c3e5cc / d2064f53b634 | 8222323 | hpa-wn16 | COMPLETED | 0.22 | c0000 | 4/4 modules ok, 779 s, 138 MB RSS |
+| SEL-1-static-head-3 | full | 311e476ee | static-head | e59964e1bb46 / d6ff29d0ac0b | 8222371 | hpa-wn23 | COMPLETED | 0.93 (8 CPU) | c0000 | 30 pass, 0 fail, 2 skip; equal to static-fork (pre-review commit) |
+| SEL-1-units-head-4 | pilot | 311e476ee | units-head | 98f4be5696dc / 0a10a745bb26 | 8222374 | hpa-wn21 | COMPLETED | 0.20 | c0000 | 4/4 modules ok, 734 s, 136 MB RSS |
+| SEL-1-units-fork-5 | full | 9f95ea549 | units-fork | c49fa8c3e5cc / d2064f53b634 | 8222588 | hpa-wn19, -wn20, -wn21 | COMPLETED (13/13) | 0.23 | c0000-c0013 | with the pilot: 53/54 modules OK, 1029 tests; hep-measurement test_cli_contract fails (pre-existing) |
+| SEL-1-units-head-6 | full | 311e476ee | units-head | 98f4be5696dc / 0a10a745bb26 | 8222615 | hpa-wn19, -wn20, -wn24 | COMPLETED (13/13) | 0.25 | c0000-c0013 | 54/55 OK, 1073 tests; same pre-existing failure (pre-review commit) |
+| SEL-1-static-final-7 | full | d7daf023a | static-final | 93ece460def7 / 45d88ee95aba | 8223074 | hpa-wn06 | COMPLETED | 1.05 (8 CPU) | c0000 | 30 pass, 0 fail, 2 skip; no check differs from static-fork |
+| SEL-1-units-final-8 | full | d7daf023a | units-final | daa5468478be / b3c6a8ab2f6f | 8223080 (14 tasks) | hpa-wn23 | COMPLETED (14/14) | 0.34 | c0000-c0013 | 54/55 OK, 1078 tests; per module equal to units-fork except the added test_efficiency (49 OK); same pre-existing failure |
 
 ## Open issues
+- Final comparison (A9.6), 2026-12-07: static-final (d7daf023a, job 8223074) equals static-fork check by check
+  (30 pass, 0 fail, 2 skip). units-final (job 8223080) vs units-fork: 55 vs 54 modules, every common module equal in
+  test count and status; added test_efficiency 49 tests OK; the only failure, hep-measurement test_cli_contract (12
+  identical failures), is pre-existing at FORK (fixed on integration by FIX-STATUSES). No new failures.
 - Units comparison (A9.6), 2026-12-07: units-fork (8222323, 8222588) 53/54 OK, 1029 tests; units-head (8222374,
   8222615) 54/55 OK, 1073 tests; per-module counts and statuses equal except the added test_efficiency; the shared
   failure is pre-existing (above). Integration has moved to 87ccb5b97 (R1b, FIX-STATUSES, GUIDE-SPLIT); not taken
