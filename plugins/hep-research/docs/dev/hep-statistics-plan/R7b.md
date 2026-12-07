@@ -148,6 +148,14 @@ Changed verdicts and outputs (tool, input, old -> new):
 
 ## Batch runs
 
+- Prepared (block 5), not yet run: `R7b-static-fork-1` (FORK) and `R7b-static-head-2` (HEAD ad139b24a), check, 8 CPU /
+  16000 MB / 02:00:00, `--layout static --shards 1 --jobs 2`; `R7b-units-fork2-3` (FORK) and `R7b-units-head2-4`
+  (HEAD), modules, pilots at 1 CPU / 2000 MB / 01:00:00, 389 modules (`$HUB/.hepstats/R7b/units.list`: the R7a lists
+  and every test module that names a changed file), chunks of 5. The first `units-fork`/`units-head` preparations
+  were refused by the bundle check (dotted module names; `--list` takes `tests:core:test_x`), no request recorded.
+- Known condition: `packaging_scan` fails at FORK (VALIDATION.md over 2 MiB, package FIX-VALIDATION-VOLUMES), not an
+  R7b defect.
+
 ## Open issues
 
 - E3 (new escape, found exercising R7a's not-exercised risk "single-start fits in covariance_fit.py"): a nonlinear
