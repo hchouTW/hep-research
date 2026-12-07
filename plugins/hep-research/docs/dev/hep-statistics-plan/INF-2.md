@@ -200,6 +200,9 @@ campaign: VALIDATION HEPSTATS-INF2-REVIEW-FIXES and `$HUB/.hepstats/jobs/INF-2/<
 | INF-2-bca-coverage-10 | full | b9f44c53d | bca-coverage, chunks c0001-c0011 | s002 | 8222717 | COMPLETED | 0.20 campaign total (hpa-wn20, -wn21) | complete (12/12) | pass (4/4) |
 | INF-2-block-coverage-11 | full | b9f44c53d | block-coverage, chunks c0001-c0073 (R03 chunks about 7 min) | s002 | 8222732 | COMPLETED | 2.52 campaign total (hpa-wn19, -wn20, -wn21) | complete (74/74) | pass (8/8) |
 | INF-2-static-final2-12 | full | 32ad8b823 | static-final2 (after the inventory regeneration) | s001 | 8222873 | COMPLETED | 0.99 (hpa-wn19) | complete (1/1) | 30 pass, 0 fail, 2 skip; every check as at FORK |
+| INF-2-static-final3-13 | full | 0a92be4c1 | static-final3 (after the step-8 fixes) | | | prepared | | | |
+| INF-2-units-final2-14 | full | 0a92be4c1 | units-final2 (same 35 modules; sized by units-head-4) | | | prepared | | | |
+| INF-2-boundary-cov-15 | pilot | 0a92be4c1 | boundary-cov (slow test_resample_boundary_coverage, 1 chunk, --slow; the pilot is the whole run) | | | prepared | | | |
 
 ## Open issues
 - A4 2.1 resolved (orchestrator decision 2026-12-07, option b): the 52-byte row
