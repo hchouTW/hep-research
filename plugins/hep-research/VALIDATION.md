@@ -18091,3 +18091,52 @@ classed positive definite in 1 of 200 random cases at |f| = 1e3 and in 3 of 200 
   resolve it.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7A-GUARDS-VERIFY (2026-12-07, E6): corrections after the verification review of task hep-statistics R7a
+
+**Corrections to HEPSTATS-R7A-GUARDS-REREVIEW** (code unchanged since 57c958acd):
+- The fallback for a Hessian entry not defined at the doubled step is 4 eps max(1, |f|) / h^2, not 4 eps |f| / h^2.
+- The new `hessian_ill_conditioned` warning is wider than the one example given there. It fires on a converged fit
+  when the smallest eigenvalue of the unit-diagonal Hessian is below about 3 eps max(1, |f|) / h^2. Quadratic
+  1/2 (x0^2 + x1^2 + 2 rho x0 x1) + |f|, `newton_fit` from (0.3, -0.2), rho 0.5, 0.8, 0.9, 0.95, 0.99:
+
+| abs(f) | FORK bd0d795e | after step 8 (fe87fa21d) | 57c958acd |
+|---|---|---|---|
+| 1 and 1e3 | converged, no warning | converged, no warning | converged, no warning |
+| 1e6 | converged, no warning | converged, no warning | converged; warning from rho 0.95 |
+| 1e7 | converged; rho 0.99 failed | converged, warning from rho 0.9; rho 0.99 failed | converged, warning from rho 0.5; rho 0.99 failed |
+
+  The status is the FORK's in every case.
+- The rounding floor is relative to |f|, not to the size of the summands: an NLL formed as a difference of large sums
+  with |f| near 0 can round above it; then only the measured difference |H(h) - H(2h)| covers that noise (docstring
+  of `_fd_noise`).
+
+**New test** `tests/core/test_numerical_guards.py::BoundaryMinimum::test_schur_noise_is_measured_on_the_complement`:
+two free and two weakly active coordinates whose Schur complement is exactly singular, its null direction (1, 1)
+inside the cone; 900 seeded draws (seed 7; rho 0, 0.9, 0.999; |f| = 1e3) are never `boundary_second_order_violated`.
+It passes at 57c958acd's code and fails on the mutant that uses the W-block noise alone as the Schur tolerance
+(`hessian_report(schur, floor)`).
+
+**Module campaign at 25aa72a55** (units-head3, Slurm jobs 8215698 and 8215708): 148 of 148 modules OK, 3,077 tests,
+the same test count and status line in every module as at FORK (units-fork).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7A-SCIFIX-ISOTOPE (2026-12-07, E6): sci-fix ISOTOPE-FRACTION-TRAPPED-START
+
+`isotope_fraction.py fit_bin` ran one Barlow-Beeston fit from the naive yields, the start pattern that SFA-2026-063
+removed from `template_fit.bb_fit`. Fix 32e26cfd2 calls `template_fit._fit_bb` (the deepest of its starts). Oracle:
+the CHARGECONF-TEMPLATE-MAXIMUM profile scan (`oracle_scan`, loaded unchanged) on the SFA-2026-063 toy (5e5 events,
+rate 1e-2, seed 4) as two isotopes; tolerance 0.35 sigma, as in `tests/core/test_stats_bb_fit_maximum.py`. Parent
+record: the evidence test file of the fix copied into the parent tree 351950bf0 (no adaptation). Python 3.13.18,
+NumPy 2.4.6, SciPy 1.17.1.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/core/test_fault_injection.py::MultipleMinima::test_isotope_fraction_uses_the_three_starts` | independent implementation (profile scan, locator) | fail (assertion: fraction 1.37e-6 against the oracle's 6.89e-3, sigma 1.64e-3) | pass | no | E6 |
+
+Revert mutant: `fit_bin`'s single `_fit_yields_full(..., "bb", ...)` call restored on the branch head: killed by the
+same test (fraction 1.37e-6). Grade C2 (one independent kind) and D3, below the S1 minimum; the gaps are in the ledger
+entry. Advisory SFA-2026-069 (affected from 0.14.0, no fixed release yet).
+
+Passing checks show software consistency, not physical validity.

@@ -12448,6 +12448,89 @@
     "date": "2026-12-06",
     "scope": "whole entry, with the stated gaps: C2 D3, below the S1 minimum C3 D2, accepted; one counted independent kind, the production-path comparison against CPython's own float ** (the target is Python's x ** 2 by definition, and oracle and fix call the same glibc pow, glibc 2.34); the oracle discriminates on 16 of its 80 jobs on the parent; the 360-case bit comparison runs only in the test-hook build (supporting)"
    }
+  },
+  {
+   "id": "ISOTOPE-FRACTION-TRAPPED-START",
+   "title": "isotope_fraction.py fit (fit_bin) started the Barlow-Beeston fit once, from the naive fit's point, and so bypassed the three starts of SFA-2026-063: on the SFA-2026-063 toys as two isotopes the smaller fraction came out about 1e-6 instead of 0.007-0.05 (4 to 32 sigma from the oracle) with status ok; fit_bin now calls template_fit._fit_bb, which keeps the deepest of its starts (hep-statistics R7a)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics R7a"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_fault_injection.py::MultipleMinima::test_isotope_fraction_uses_the_three_starts"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "below the S1 minimum (C3 and D2): one counted independent kind, the CHARGECONF-TEMPLATE-MAXIMUM profile scan (locator, transcribed formula, written with the same AI assistant as the fix); no second independent kind (the scipy explicit-nuisance oracle of tests/core/test_stats_bb_fit_maximum.py is not run against isotope_fraction), no invariant test and no negative control for isotope_fraction; the transcription rule is not met (the one record is a transcribed formula)",
+    "one toy only: (5e5 events, rate 1e-2, seed 4) of the SFA-2026-063 reproducer; the other three toys (1e6, 1e-2, 1), (1e6, 5e-2, 1), (1e6, 5e-2, 4) were checked once during development (rates 6.8e-7, 6.9e-7, 6.6e-7 before, within 0.03 sigma after; docs/dev/hep-statistics-plan/R7a.md, development record; source repository only) but are not tests",
+    "the tolerance 0.35 sigma is the one of tests/core/test_stats_bb_fit_maximum.py (the start margin 0.05 in ln L of template_fit._fit_bb plus the Nelder-Mead spread), fixed before the first run there; the test calls fit_bin directly, not the fit CLI",
+    "the fix shares template_fit._fit_bb, so the evidence also depends on STATS-BB-FIT-TRAPPED-START's fix; the equal-split start is not exercised here (as there)",
+    "the fix commit is on the hepstats/r7a branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics R7a (numerical-guard core, fault injection). Found by the R7a fault-injection suite: skills/hep-measurement/scripts/isotope_fraction.py fit_bin ran the naive fit and then one Barlow-Beeston fit (template_fit._fit_yields_full 'bb') from the naive yields, the start pattern SFA-2026-063 removed from template_fit.bb_fit, and the gap STATS-BB-FIT-TRAPPED-START lists ('isotope_fraction.py shares the start pattern: not reproduced, not changed'). Fix 32e26cfd2: fit_bin calls template_fit._fit_bb (the naive start, the floored naive start and the equal split; the deepest maximum kept). In the same commit, and not part of this entry, the fit CLI warns when a bin's fit outcome is not converged. Parent record: the evidence test file copied into the parent tree 351950bf0 (the method, no adaptation): fails by assertion (fraction 1.37e-6 against the oracle's 6.89e-3, sigma 1.64e-3); passes on the fix 32e26cfd2 and on the branch head. Revert mutant (fit_bin's single _fit_yields_full 'bb' call restored on the branch head) killed by the same test. VALIDATION HEPSTATS-R7A-SCIFIX-ISOTOPE.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_fault_injection.py::MultipleMinima::test_isotope_fraction_uses_the_three_starts",
+     "basis": "locator",
+     "detail": "the CHARGECONF-TEMPLATE-MAXIMUM profile scan (oracle_scan of tests/skills/hep_detector/test_f_s12_chargeconf_template_maximum.py, loaded unchanged; it does not import isotope_fraction or template_fit): the joint Poisson likelihood of data and MC template counts with one nuisance per bin and template (PDG 2025 Statistics eq. 40.40), nuisances profiled per bin by exact cyclic coordinate descent (eq. 40.41), total yield by golden section, rate on 1e-5..1 in eighth decades then golden section; MLE by eq. 40.9, sigma the 68.27% half-width at 2 Delta ln L = 1 (eq. 40.78, Table 40.1); isotope_fraction.fit_bin's fraction of the smaller template within 0.35 sigma on the toy (5e5, 1e-2, 4)",
+     "source_id": "scifix:S1201",
+     "locator_id": [
+      "scifix:C1201",
+      "scifix:C1202",
+      "scifix:C1203"
+     ],
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    }
+   ],
+   "commits": {
+    "parent": "351950bf0dc2707c7828cd26409f89d143ad075c",
+    "fix": "32e26cfd2d482130ef990ccf19bc42bfb9037978",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fault_injection.py::MultipleMinima::test_isotope_fraction_uses_the_three_starts",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7A-SCIFIX-ISOTOPE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-measurement/scripts/isotope_fraction.py::fit_bin",
+     "mutation": "revert",
+     "detail": "fit_bin's single Barlow-Beeston fit from the naive point restored (template_fit._fit_yields_full 'bb' instead of template_fit._fit_bb)",
+     "killed_by": [
+      "tests/core/test_fault_injection.py::MultipleMinima::test_isotope_fraction_uses_the_three_starts"
+     ]
+    }
+   ]
   }
  ],
  "documentation_fixes": [

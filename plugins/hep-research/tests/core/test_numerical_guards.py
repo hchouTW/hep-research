@@ -211,6 +211,25 @@ class BoundaryMinimum(unittest.TestCase):
         plain = fd.boundary_minimum(f, [0.0, 0.0], 0, 0.0, scale=1.0)
         self.assertTrue(plain.needs_profile_scan, plain.as_dict())
 
+    def test_schur_noise_is_measured_on_the_complement(self):
+        # re-review F (seeded, verification review probe v4): two free and two weakly active coordinates whose Schur
+        # complement is exactly singular with its null direction (1, 1) inside the cone: undecided (profile scan),
+        # never a violation. With the W-block noise alone as the tolerance, 56-62 of 300 draws at |f| = 1e3 were
+        # falsely violated
+        rnd = random.Random(7)
+        for rho in (0.0, 0.9, 0.999):
+            for _ in range(300):
+                x0 = [rnd.uniform(-3, 3), rnd.uniform(-3, 3)]
+                cc = [rnd.uniform(0.2, 5), rnd.uniform(0.2, 5)]
+                sw = rnd.uniform(0.1, 10)
+
+                def f(z, x0=x0, cc=cc, sw=sw, rho=rho):
+                    u, v = z[0] - x0[0] + cc[0] * z[2], z[1] - x0[1] + cc[1] * z[3]
+                    return 1e3 + 0.5 * (u * u + v * v + 2 * rho * u * v) + 0.5 * sw * (z[2] - z[3]) ** 2
+                r = fd.boundary_minimum(f, [x0[0], x0[1], 0.0, 0.0], [2, 3], [0.0, 0.0], free=[0, 1],
+                                        scale=[1.0, 1.0])
+                self.assertNotIn("boundary_second_order_violated", r.reasons, (rho, x0, cc, sw))
+
     def test_copositivity_is_capped_and_guarded(self):
         # re-review C, D: above COPOSITIVE_MAX weakly active bounds (2^k subsets) and with a non-finite tolerance or
         # entry the copositivity test does not decide; boundary_minimum then sends the case to the profile scan

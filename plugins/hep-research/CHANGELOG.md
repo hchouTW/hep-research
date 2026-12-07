@@ -56,6 +56,15 @@ Software checks establish contract consistency only, not physical validity.
   scan). `stats.unidentified_point_estimate` applies only to the parameters of interest and
   `identifiability.parameters` (their name, or with `best_fit_`, `hat_`, `_hat`, `_err`, `_error`, `_uncertainty`,
   `_sigma`).
+- hep-statistics R7a, after the verification review (amends and corrects the three entries above): the
+  `hessian_ill_conditioned` warning fires on a converged fit whenever the smallest eigenvalue of the unit-diagonal
+  Hessian is below about 3 eps max(1, |f|) / h^2, which is wider than the one example given above: a correlation of
+  0.95 at |f| = 1e6, and every correlation from 0.5 up at |f| = 1e7, now warn (after the step-8 amendment only 0.9 and
+  above at |f| = 1e7 warned); the status is the FORK's in every case (converged, or failed for correlation 0.99 at
+  |f| = 1e7). Correction: a Hessian entry not defined at the doubled step falls back to 4 eps max(1, |f|) / h^2, not
+  4 eps |f| / h^2. Sci-fix `ISOTOPE-FRACTION-TRAPPED-START` (S1, C2, D3; `docs/evidence/sci-fixes.json`) registers
+  the `isotope_fraction.py` single-start fix of the first entry, with the new advisory
+  `docs/evidence/advisories/SFA-2026-069.json` (affected from 0.14.0; no fixed release yet).
 
 - hep-statistics R4 (decision tree): the Step 0 table of `skills/hep-statistics/SKILL.md` reads as a decision tree
   (question type, then construction, then tool) in the same table format, with new routes for goodness of fit

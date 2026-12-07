@@ -189,7 +189,9 @@ def _fd_noise(a, b, fx: float, steps) -> list:
     rounding error of a second difference scales as 1/h^2 and its truncation error as h^2, so |a - b| measures the
     noise actually present in f. One draw of that difference can be small by chance, so it is floored at the
     rounding of a single evaluation, NOISE_FLOOR * eps * max(1, |f|) / (h_i h_j); a non-finite entry of b (f not
-    defined at the doubled step) falls back to the a-priori bound 4 eps max(1, |f|) / (h_i h_j)."""
+    defined at the doubled step) falls back to the a-priori bound 4 eps max(1, |f|) / (h_i h_j). The floor is
+    relative to |f|, not to the size of the summands: an NLL formed as a difference of large sums with |f| near 0
+    can round above it, and then only the measured difference covers that noise."""
     fn = _EPS * max(1.0, abs(fx)) if math.isfinite(fx) else math.inf
     out = []
     for i, (ra, rb) in enumerate(zip(a, b)):
