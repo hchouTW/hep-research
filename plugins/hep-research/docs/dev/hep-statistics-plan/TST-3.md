@@ -160,8 +160,10 @@ Files:
 | TST-3-units-head-c3-6 | pilot | 0c2a63001 | units-head-c3 | rejected at approval, not run | | | | | item 7: list missed readers |
 | TST-3-units-fork-all-7 | pilot | fa7345440 | units-fork-all | rejected at approval, not run | | | | | item 7 (second, A4 #14): profile and two other test modules missing |
 | TST-3-units-head-all-8 | pilot | 0c2a63001 | units-head-all | rejected at approval, not run | | | | | item 7 (second, A4 #14): profile and two other test modules missing |
-| TST-3-units-fork-all2-9 | pilot | fa7345440 | units-fork-all2 | requested | | | | | pending |
-| TST-3-units-head-all2-10 | pilot | 0c2a63001 | units-head-all2 | requested | | | | | pending |
+| TST-3-units-fork-all2-9 | pilot | fa7345440 | units-fork-all2 | rejected at approval, not run | | | | | item 7 (third): unregistered profile's modules missing |
+| TST-3-units-head-all2-10 | pilot | 0c2a63001 | units-head-all2 | rejected at approval, not run | | | | | item 7 (third): unregistered profile's modules missing |
+| TST-3-units-fork-all3-11 | pilot | fa7345440 | units-fork-all3 | requested | | | | | pending |
+| TST-3-units-head-all3-12 | pilot | 0c2a63001 | units-head-all3 | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -201,26 +203,44 @@ Files:
 - Corrected coverage (`$HUB/.hepstats/TST-3/units-coverage.py` now scans every `test_*.py` of the plugin, 864
   modules; the rule reaches 851; per-module reasons are in `units-coverage.json`):
   - The 789 modules under `tests/` are all listed (above).
-  - The 73 profile test modules (`profiles/**/test_*.py`, listed in
-    `$HUB/.hepstats/TST-3/profile-tests-excluded.txt`) are not in the modules list. They are covered by the static
-    campaigns' `profile-tests:<id>` checks at FORK and HEAD (`TST-3-static-fork-1`, `TST-3-static-head-c3-5`;
-    `tools/run_all_checks.py` runs a discover per profile). The modules runner cannot address hyphenated profile
-    folders. Once the statics complete, the FORK and HEAD profile-tests results must agree; that comparison is
-    recorded below.
+  - Profile test modules: see the correction after the third rejection below.
   - `docs/dev/cr-propagation/test_workflow_check.py` is added by dotted name (`docs:dev:cr-propagation:test_workflow_check`,
     the form FIX-VALIDATION-VOLUMES confirmed in `hepstats_job.py`; it runs OK on the login node).
-  - `skills/hep-computing/assets/event-display/test_page.py` is not added. It is a command-line browser check of a
-    built bundle (Playwright, headless Chromium), not a unittest module. Its dotted name imports, but
-    `python3 -m unittest` reports "NO TESTS RAN" (exit 5, which the runner would count as a failure). TST-3 does not
-    touch it or the event-display assets. The equivalent covering check is
-    `tests.skills.hep_computing.test_event_display_templates`, which is in the list.
+  - `skills/hep-computing/assets/event-display/test_page.py`: see the correction below.
 - `TST-3-units-fork-all2-9` (FORK) and `TST-3-units-head-all2-10` (HEAD 0c2a63001) are module pilots at 1 CPU /
   2000 MB / 01:00:00. Both use the same 790 modules (`$HUB/.hepstats/TST-3/units-all2.txt`: the 789 `tests/` modules
   plus `test_workflow_check`) in chunks of 32 (25 chunks, throttle 25). The chunks are balanced by
   `tools/module_timings.json` at about 597 s of CI time each.
-- Profile-tests comparison (static-fork-1 vs static-head-c3-5): pending.
+- `TST-3-units-fork-all2-9` and `TST-3-units-head-all2-10`: rejected at approval (item 7, third rejection). The
+  profile `profiles/theory/cr-positron-phenomenology` is not in `profiles/registry.json`, so `run_all_checks.py` has no
+  `profile-tests` check for it. Its two modules reach changed code by the rule above: `test_artifacts` through
+  `contracts/__init__.py`, `test_model` through `core/status.py`. User ruling 2026-12-07: "Add both, resubmit".
+- Corrections to the second-rejection entry:
+  - Not all 73 profile test modules are covered by the static campaigns. 71 are covered, by the 14 `profile-tests:<id>`
+    checks of the registered profiles (list `$HUB/.hepstats/TST-3/profile-tests-static.txt`; `TST-3-static-fork-1`, `TST-3-static-head-c3-5`; `tools/run_all_checks.py`
+    runs a discover in each registry profile's tests folder).
+  - Every profile folder with tests was checked against `registry.json`. Only `cr-positron-phenomenology` (2
+    modules) is unregistered. The `profiles/` tree is unchanged between FORK and HEAD.
+  - Hyphenated folders can be addressed. The earlier statement that the modules runner cannot address them was false.
+    `profiles.theory.cr-positron-phenomenology.tests.test_model` and `.test_artifacts` both pass by dotted name from
+    the plugin root (login node, OK), as `docs.dev.cr-propagation.test_workflow_check` does. `hepstats_job.py` writes
+    the log as `records/<chunk>/<dotted name>.log`, and that file name is valid with hyphens.
+  - Both modules are added in the ':' form: `profiles:theory:cr-positron-phenomenology:tests:test_model` and
+    `...:test_artifacts`.
+  - `skills/hep-computing/assets/event-display/test_page.py` stays excluded. TST-3 does not touch it, and it holds no
+    unittest TestCase: it is a command-line Playwright/Chromium check of a built bundle, and `python3 -m unittest` on
+    it reports "NO TESTS RAN". The earlier entry called `test_event_display_templates` an equivalent cover; it is not
+    one.
+- `TST-3-units-fork-all3-11` (FORK) and `TST-3-units-head-all3-12` (HEAD 0c2a63001) are module pilots at 1 CPU /
+  2000 MB / 01:00:00. Both use the same 792 modules (`$HUB/.hepstats/TST-3/units-all3.txt`: the 789 `tests/` modules,
+  `test_workflow_check` and the two cr-positron-phenomenology modules) in chunks of 32 (25 chunks, throttle 25). The
+  chunks are balanced at about 602 s of CI time each.
+- Profile-tests comparison (static-fork-1 vs static-head-c3-5, the 14 registered profiles): pending.
 
 ## Open issues
+- Follow-up (outside TST-3): `profiles/theory/cr-positron-phenomenology` has tests but is missing from
+  `profiles/registry.json`, so no `profile-tests` check runs it. Registering it (or saying why it is not registered)
+  belongs to the profile's owner.
 - Deviation (accepted by the orchestrator, 2026-12-07): Gagunashvili's statistic (spec: "calibrated with toys, or
   replaced by Gagunashvili's statistic") is not implemented because its citation could not be verified; the
   toy-calibrated option is. Adding it later needs a verified citation (hep-citations), not a statistic from memory.
