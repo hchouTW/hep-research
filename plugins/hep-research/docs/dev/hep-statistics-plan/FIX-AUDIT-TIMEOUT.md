@@ -62,6 +62,19 @@ the result of plugin_release() is unchanged; a matching installed release still 
   only (regenerated at release, not in development); committed example outputs list `core/protected/identity.py`
   among loaded code paths without hashes; OWNERS.json needs no change (no new file). Nothing to update.
 
+## Batch runs
+Prepared 2026-12-07 with block 5 (not submitted); FORK 4b061a209, HEAD d8c70a620. Module list
+`$HUB/.hepstats/FIX-AUDIT-TIMEOUT/units.list`: 23 modules (identity tests, the audit, build_response,
+mix_period_responses and tests of other plugin_release() callers), chunks of 3; chunk c0000 holds
+test_identity_and_versions, test_hep_detector_audit and test_build_response, so the pilots are the key evidence.
+
+| request | kind | commit | campaign | resources | max core-hours |
+|---|---|---|---|---|---|
+| FIX-AUDIT-TIMEOUT-static-fork-1 | full (check) | 4b061a209 | static-fork | 8 CPU, 16 GB, 2 h | 48 |
+| FIX-AUDIT-TIMEOUT-static-head-2 | full (check) | d8c70a620 | static-head | 8 CPU, 16 GB, 2 h | 48 |
+| FIX-AUDIT-TIMEOUT-units-fork-3 | pilot | 4b061a209 | units-fork | 1 CPU, 2 GB, 1 h | 17 |
+| FIX-AUDIT-TIMEOUT-units-head-4 | pilot | d8c70a620 | units-head | 1 CPU, 2 GB, 1 h | 17 |
+
 ## Independent review
 
 ## Open issues
