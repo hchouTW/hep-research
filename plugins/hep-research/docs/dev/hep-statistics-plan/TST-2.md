@@ -162,6 +162,8 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
 | TST-2-units-fork-7 | full | 9f95ea549 | units-fork c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | orchestrator | 8222647 | COMPLETED (20/20) | 0.57 (with pilot) | c0000-c0020 | with the pilot: 80/81 modules ok, 1801 tests; hep-measurement test_cli_contract failed (pre-existing) |
 | TST-2-units-head2-8 | full | c36e75425 | units-head2 c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | orchestrator | 8222670 | COMPLETED (20/20) | 0.75 (with pilot) | c0000-c0020 | with the pilot: 80/82 modules ok, 1824 tests; test_cli_contract (pre-existing) and test_reference_soft_budget (stale inventory, fixed in 28a3f14bf) failed |
 | TST-2-static-final-9 | full | 28a3f14bf | static-final | orchestrator | 8222696 | COMPLETED | 0.96 | c0000 | 30 pass, 0 fail, 2 skip; equals static-fork |
+| TST-2-static-final2-10 | full | 12c09eaef | static-final2 (after the step-8 fixes) | prepared | | | | | |
+| TST-2-units-final-11 | full | 12c09eaef | units-final (82 modules, 21 chunks; RES 1 CPU, 2000 MB, 01:00:00 from the units-head2 pilot and module timings) | prepared | | | | | |
 
 ## Open issues
 - A4 (load budget, A2.1; orchestrator instruction "ask before adding to SKILL.md or core-stats-guide.md"): every skill
