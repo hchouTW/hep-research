@@ -2,8 +2,8 @@
 
 - Spec: Part B §3.3, §4 R1 (phase 2, order 2.1; depends on R1a); design `R1a-design.md` (confirmed by the user 2026-12-07)
 - Branch / FORK: hepstats/r1b / 6c25a9488f55eb42dbb9ec8921ff75a41c1ea7b9
-- Status: WAITING_JOBS (implementation and study committed; static checks, module campaigns at FORK and HEAD and the
-  toy-CLs study pilot prepared with block 5; requests under Batch runs)
+- Status: WAITING_JOBS (step-8 review fixes committed at f59005c32; FORK campaigns valid; HEAD campaigns and the
+  toy-CLs study re-prepared at f59005c32; requests under Batch runs)
 
 ## Current state check
 
@@ -28,9 +28,12 @@
 ## Scope
 
 As specified, narrowed in four places (all recorded under Open issues):
-- the `modulation-series` adapter (for R2) and the `tail_extrapolation` plugin adapter are not built: deferred to R2,
-  which needs the `rng_factory` path of `toy_ensemble` that does not exist yet; the R1 acceptance (at least three models)
-  is met by five models without them;
+- the `modulation-series` adapter (design §6, "for R2") is transferred to R2: its toys are the tool's per-index
+  `default_rng(toy_seed(seed, i))` streams, which need the `rng_factory` path of `toy_ensemble` that R2 adds (scope
+  transfer recorded after the step-8 review; the orchestrator carries it in the progress file). The
+  `tail_extrapolation` plugin adapter needs neither `run_model` nor `rng_factory` and was built after the review
+  (`tail-extrapolation`, all four families including the plugin). The R1 acceptance (at least three models) is met by
+  five models;
 - the `template-fit` adapter provides the NLL only (no toy generator);
 - the `covariance-fit`, `unbinned-gauss-exp`, `pyhf-workspace` and `counting-on-off` adapters live in the modules they
   wrap (no new `skills/hep-statistics/scripts/model_spec_adapters.py`, which would need a Skill-scripts line in the
@@ -80,12 +83,27 @@ Deviations from the design:
 2. `from_callable` gains `kinds=`, `constants=` and `dataset=` (the opaque model must state what its generator
    supports and which constants it drops for the ledger).
 3. Adapter placement (D14): no `skills/hep-statistics/scripts/model_spec_adapters.py`; see Scope.
-4. `template-fit` without a generator; `modulation-series` and the `tail_extrapolation` plugin adapter deferred.
+4. `template-fit` without a generator; `modulation-series` transferred to R2. The `template-fit` Barlow-Beeston
+   adapter returns +inf at a yield of exactly 0 although the table's bound is 0 inclusive: `template_fit._ll_bb` is
+   discontinuous there (Open issues).
 5. Toy-CLs study (design §8 item 4): `run_model` of R2 does not exist; the twin side uses `ModelSpec.toy_generator`
    and newton_fit fits of the builtin's NLL in `studies/R1b/toy_cls.py`. m = 10 (two cards, five points each)
-   instead of the example 20; N per point from the design's formula.
-6. One visible change for old artifacts (D4 class): a card with an unknown key `metadata` holding a non-object now
-   gets `schema.type`.
+   instead of the example 20; N per point from the design's formula. Toy CLs is compared on `likelihood_limits`'
+   shape model only, because it is the one tool among the acceptance models that computes CLs (`template_fit` and
+   `covariance_fit` report fits and intervals, not CLs); the other models are covered by the deterministic Delta NLL,
+   MLE and interval rules.
+6. Visible change for old artifacts (within the pre-approved D4 outline; corrected after the step-8 review, which
+   found the first statement too narrow): a card that already carried a key the spec form now declares changes
+   outcome. An object-valued `metadata` or `properties`, or `schema: "model-spec/1"`, turns a valid 3.31 card into
+   `stats.model_spec_version` (error); a non-object `metadata`, `parameters` or `nll` gives `schema.type`, a shape
+   error that suppresses the statistical semantic findings (`stats.coverage_untyped`, `stats.capability_not_declared`
+   disappear); `mode: "fast"` gives `schema.enum` and `stats.model_spec_version`. 140-case comparison
+   (`out_fork2.json`, `out_head2.json`): the 91 cases without these keys identical, 47 of the 49 probe cases changed
+   as stated. Cards without these keys keep their findings; a missing field is still `schema.required`, listed after
+   the schema findings (`check_model_form` runs after the schema pass). `contracts/vocab/core.json` changes only in
+   `contracts_version`.
+7. `data_sha256` hashes the float64 bytes: -0.0 and 0.0 hash differently (3 and 3.0 alike); documented in
+   `core-stats-commands.md`.
 
 ## Verification
 
@@ -125,7 +143,42 @@ Deviations from the design:
   `tests.tools.test_shipped_links` OK. Static checks at HEAD: campaign `static-head`; targeted modules at HEAD
   (the 146 plus the three new ones): campaign `units-head`.
 
+- Step 8 rework (login node, lrun, at f59005c32): `tests/core/test_model_spec.py` 35 tests, 34 OK, 1 skipped (pyhf);
+  `tests/core/test_model_spec_consistency.py` 11 tests OK (evidence `$HUB/.hepstats/R1b/evidence/consistency2.txt`);
+  `tests/contracts/test_model_spec_contract.py` 15 OK; `tests.skills.hep_statistics.test_tail_extrapolation`,
+  `test_core_stats_guide`, `tests.tools.test_shipped_links`: 28 tests OK (138 s). Outcome comparison with the review's
+  probe classes: `out_fork2.json` / `out_head2.json`, 140 cases, 93 identical (the 91 earlier cases and the two
+  standalone object probes), 47 changed as stated in deviation 6. `check_naming --base BASE_COMMIT` no new findings
+  (`naming2.json`); `check_layering`, `check_wiring --since FORK`, `skill_scripts --check`, `reference_inventory
+  --check` (regenerated), `capability_map --check`, `check_instruction_text`, `insert_interpreter_guard --check`:
+  all pass. Study smoke run (toys 0-5) at the fixed code: counts identical to the run before the fixes.
+
 ## Independent review
+
+Step 8 (orchestrator's independent reviewer, 2026-12-07): nothing blocking; the deterministic R1 acceptance holds with
+a wide margin (BB formula verified to 1.1e-13, tolerance implemented as §4 R1, consistency test independent,
+preregistration sound). Probes: `/var/tmp/hepstats-59527/r1b-review/chk1-3.py`. Findings and resolutions:
+
+| # | Finding | Resolution |
+|---|---|---|
+| 1 | `template-fit` adapter refused a yield of exactly 0 (`v <= 0`) although the bound is 0 | `v < 0`; boundary points (each lower-bounded parameter on its bound) added to the Delta NLL rule. Naive agrees at 0. Barlow-Beeston: `template_fit._ll_bb` is discontinuous at exactly 0 (it leaves a template with p = 0 out of the per-bin profiling and drops its MC term sum (m ln m - m), 595.75 for the M3 signal template; tool -1259.14 vs limit -1854.89); the adapter keeps y > 0 there (+inf, documented) and M3 compares at the tool's clamp 1e-9, asserting the refusal; recorded under Open issues |
+| 2 | `likelihood-limits-shape` rounded non-integer counts | `_count` refuses them (`ModelSpecError`) at build and in `nll(dataset=...)`; test |
+| 3 | `generator.provides: false` and `generator.kinds` ignored (D8) | `_declared_generator` applies both; a declared kind the implementation cannot generate is refused; tests |
+| 4 | Backward-compatibility statement too narrow | Whole class stated in the CHANGELOG amendment, VALIDATION HEPSTATS-R1B-MODEL-SPEC-REVIEW, the contracts history comment and deviation 6; seven probe classes added to `r1b_outcomes.py` (140 cases: 91 unchanged, 47 of 49 probes changed as stated) |
+| 5 | Log-normal and Poisson constraint forms untested; Poisson unconditional-prior draw an undeclared prior | Closed-form oracles for both forms; the draw is documented (scale prior 1/f, shape tau a; flat prior would give tau a + 1) in the module docstring and `core-stats-commands.md`, and tested (20,000 draws: mean and variance) |
+| 6 | Design-§6 adapters deferred | `tail-extrapolation` adapter built (`tail_extrapolation.py`; plugin loading factored into `_load_plugin`, behaviour unchanged); test against `_fit`'s NLL at its MLE for three families; `modulation-series` transferred to R2 (Scope, Open issues) |
+| 7 | Why toy CLs only on `likelihood_limits` | Stated (deviation 5): the only CLs tool among the acceptance models |
+| 8 | Profile interval only for M1 | M4 slope interval added (endpoints within 0.01 sigma) |
+| 9 | M5 twin MLE started at the old MLE | Every twin starts at its own init; M5 within 1.2e-5 sigma |
+| 10 | -inf NLL, NaN theta, family vs builtin | -inf and NaN theta raise `ModelEvaluationError`; `nll.family` must match the builtin's family; tests |
+| 11 | Re-registration compared only `__qualname__` | Compares (`__module__`, `__qualname__`); test |
+| 12 | Finding order from `check_model_form` | Noted (deviation 6, contracts history) |
+| 13 | `core.json` | Noted: only `contracts_version` changed |
+| 14 | -0.0 hash, `from_document` signature, counting-on-off | Hash note in deviation 7 and the reference; signature with `*` and `from_callable`'s keywords; `counting-on-off` and `tail-extrapolation` named in `core-stats-commands.md` |
+
+Found while fixing: three `Binding(...)` calls (the `binned-poisson-bb` builtin, the `template-fit` and
+`pyhf-workspace` adapters) passed their fields shifted by one position, so `gradient` was `()` (a call would raise) and
+`rng` was wrong; fixed, with a test of the fields.
 
 ## Step 0 default tools
 
@@ -146,11 +199,15 @@ Deviations from the design:
 
 | Request | Campaign | Kind | Commit | Items (chunks) | Resources | Status |
 |---|---|---|---|---|---|---|
-| R1b-static-fork-1 | static-fork (`MODE=check`, `--layout static --shards 1 --jobs 2`, step-2 baseline) | full | FORK 6c25a9488 | 1 (1) | 8 CPU, 16000 MB, 02:00:00, edr1-al9_short_serial, at most 48 core-hours | prepared, not submitted |
-| R1b-units-fork-2 | units-fork (`MODE=modules`, baseline) | pilot (c0000) | FORK 6c25a9488 | 146 modules of `$HUB/.hepstats/R1b/units-fork.list` (37 chunks of 4) | 1 CPU, 2000 MB, 01:00:00 | prepared, not submitted |
-| R1b-static-head-3 | static-head (`MODE=check`, step 7) | full | 993d5fb3e | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | prepared, not submitted |
-| R1b-units-head-4 | units-head (`MODE=modules`, after) | pilot (c0000) | 993d5fb3e | the same 146 plus `tests.core.test_model_spec`, `tests.core.test_model_spec_consistency`, `tests.contracts.test_model_spec_contract` (149; 38 chunks of 4; `units-head.list`) | 1 CPU, 2000 MB, 01:00:00 | prepared, not submitted |
-| R1b-toy-cls-5 | toy-cls (`MODE=study`, `studies/R1b/toy_cls.py` with `toy_cls.prereg.json`) | pilot (c0000) | 993d5fb3e | toy indices 0-60,211 (61 chunks of 1,000; a chunk runs every point whose count exceeds its start) | 1 CPU, 2000 MB, 01:00:00 | prepared, not submitted |
+| R1b-static-fork-1 | static-fork (`MODE=check`, `--layout static --shards 1 --jobs 2`, step-2 baseline) | full | FORK 6c25a9488 | 1 (1) | 8 CPU, 16000 MB, 02:00:00, edr1-al9_short_serial, at most 48 core-hours | completed (job 8218282) |
+| R1b-units-fork-2 | units-fork (`MODE=modules`, baseline) | pilot (c0000) | FORK 6c25a9488 | 146 modules of `$HUB/.hepstats/R1b/units-fork.list` (37 chunks of 4) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8218286, 289 s, max RSS 128 MB) |
+| R1b-static-head-3 | static-head (`MODE=check`, step 7) | full | 993d5fb3e | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | completed (job 8218283); superseded by static-head2 (code changed after step 8) |
+| R1b-units-head-4 | units-head (`MODE=modules`, after) | pilot (c0000) | 993d5fb3e | the same 146 plus `tests.core.test_model_spec`, `tests.core.test_model_spec_consistency`, `tests.contracts.test_model_spec_contract` (149; 38 chunks of 4; `units-head.list`) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8218287, about 283 s); superseded by units-head2, no full run |
+| R1b-toy-cls-5 | toy-cls (`MODE=study`, `studies/R1b/toy_cls.py` with `toy_cls.prereg.json`) | pilot (c0000) | 993d5fb3e | toy indices 0-60,211 (61 chunks of 1,000; a chunk runs every point whose count exceeds its start) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8218288, 71 s); superseded by toy-cls2, no full run |
+| R1b-units-fork-6 | units-fork | full, chunks c0001-c0036 | FORK 6c25a9488 | the remaining 142 modules | 1 CPU, 2000 MB, 00:30:00 (pilot 289 s for the largest chunk: about 6x headroom), all at once | prepared |
+| R1b-static-head2-7 | static-head2 (`MODE=check`, step 7 after the step-8 fixes) | full | f59005c32 | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | prepared |
+| R1b-units-head2-8 | units-head2 (`MODE=modules`, after the fixes) | pilot (c0000) | f59005c32 | the 149 modules of `units-head.list` (38 chunks of 4) | 1 CPU, 2000 MB, 01:00:00 | prepared |
+| R1b-toy-cls2-9 | toy-cls2 (`MODE=study`, the same preregistration) | pilot (c0000) | f59005c32 | toy indices 0-60,211 (61 chunks of 1,000) | 1 CPU, 2000 MB, 01:00:00 | prepared |
 
 The module list: every test module that imports a changed file (`contracts`, `validate`, `covariance_fit`,
 `unbinned_fit`, `model_card`, the coverage-grid example, `likelihood_limits`, `template_fit`) or reads a moved fixture,
@@ -159,6 +216,15 @@ sorted longest first, so the pilot chunk c0000 is the largest (four modules, abo
 expected at R7a's 1.47 ratio). Study sizing: c0000 runs all ten points (40 toy evaluations per index, about 3.4 ms each:
 about 140 s expected); total about 0.76 M toy evaluations, about 45 CPU-minutes. Next steps are in
 `$HUB/.hepstats/jobs/R1b/resume.json`.
+
+After the step-8 fixes (f59005c32): the FORK campaigns stay valid. The HEAD campaigns at 993d5fb3e are superseded
+(static-head, units-head) and re-prepared at f59005c32 (static-head2, units-head2). The study is re-run as toy-cls2 at
+f59005c32 with the same preregistration, because the fixes touch its code path: `ModelSpec.nll` now raises
+`ModelEvaluationError` for a NaN parameter (it returned +inf, which a fit could step through silently), the shape
+adapter's count handling changed (identical for the integer counts the study uses), and `toy_cls.py` now counts a
+`ModelEvaluationError` inside a fit as a failed fit (the preregistered failure policy). A 5-toy smoke run gives counts
+identical to the pre-fix code, but bit-identity of the whole run is not guaranteed, so the 993d5fb3e pilot (job
+8218288) is kept only as a timing reference.
 
 ## Open issues
 
@@ -170,5 +236,11 @@ about 140 s expected); total about 0.76 M toy evaluations, about 45 CPU-minutes.
 - Q9 honoured: pyhf is not installed; the `pyhf-workspace` adapter is untested here (its test skips).
 - Deferred to R2: `modulation-series` adapter (needs `rng_factory` for `numpy-pcg64` per-index streams) and the
   `tail_extrapolation` plugin adapter; `template-fit` toy generator. No R1 acceptance item depends on them.
+  Update after the step-8 review: the `tail_extrapolation` plugin adapter is built in R1b (`tail-extrapolation`);
+  **scope transfer to R2**: the `modulation-series` adapter (design §6) and the `template-fit` toy generator.
+- Pre-existing tool behaviour (not changed by R1b; for R7b or the maintainer): `template_fit._ll_bb` at a yield of
+  exactly 0 omits that template's MC term (sum over bins of m ln m - m), a jump of 595.75 in -ln L on the M3 card;
+  the tool's fits clamp at 1e-9 and never evaluate 0, but `_hessian_cov` steps near a small yield could cross it.
+  The `template-fit` BB adapter returns +inf at exactly 0.
 - The R1 phase-2 gate condition "≥ 3 existing models consistent through the adapters" is met by the deterministic
   part (five models); the toy-CLs part waits for the study (Batch runs).
