@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 16,
-   "bytes": 236780,
+   "bytes": 236952,
    "uncited": 0
   },
   "hep-theory": {
@@ -5182,7 +5182,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f67181ce1 2026-12-07"
+   "last_commit": "665a58d87 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5232,8 +5232,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 65345,
-   "lines": 691,
+   "bytes": 65517,
+   "lines": 692,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5252,7 +5252,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "f67181ce1 2026-12-07"
+   "last_commit": "d3c43800f 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
