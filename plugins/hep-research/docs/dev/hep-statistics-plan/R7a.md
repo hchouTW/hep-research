@@ -161,7 +161,6 @@ No other verdict changed in the tests run (see Verification). CRFLUX-R3 and CRFL
 |---|---|---|---|---|---|---|
 | R7a-units-fork-1 | units-fork (`MODE=modules`, baseline) | pilot | FORK bd0d795e | 148 modules of `$HUB/.hepstats/R7a/units-job.list` (15 chunks of 10) | 1 CPU, 2000 MB, 01:00:00, edr1-al9_short_serial | pilot completed (job 8215481) |
 | R7a-units-head-2 | units-head (`MODE=modules`, after) | pilot | c5f281a0c | the same list | the same | pilot completed (job 8215483) |
-
 | R7a-units-fork-3 | units-fork | full, chunks c0001-c0014 | FORK bd0d795e | the remaining 138 modules | 1 CPU, 2000 MB, 00:30:00, throttle 15 | prepared, not submitted |
 | R7a-units-head-4 | units-head | full, chunks c0001-c0014 | c5f281a0c | the same | the same | prepared, not submitted |
 
