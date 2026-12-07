@@ -39,14 +39,35 @@ h1:
   c: "at T10: decrypt public parts before runs, private parts after digests"
   d: "at T10: blind pairwise judgement"
 h1_a_spent_usd: 0
-to_verify: {V-01: TBD, V-02: TBD, V-03: TBD, V-04: TBD, V-05: TBD, V-06: TBD, V-07: TBD, V-08: TBD, V-09: TBD,
-            V-10: TBD, V-12: TBD, V-13: TBD}
-interpreter: TBD
-slurm: {partition: TBD, account: TBD, jobs: {}}
+to_verify:
+  V-01: "partial: claude 2.1.337 runs on compute nodes and inside E0's bwrap (claude --version from /opt/cli); no non-refreshing token (claude setup-token failed for the user); user chose 'use my login': runner passes only the current access token as CLAUDE_CODE_OAUTH_TOKEN, never the refresh token, no file copy, refuses <60 min left (limitation). Model aliases resolved at the T2 dry run"
+  V-02: "py313 venv (3.13.18, numpy 2.4.6, scipy 1.17.1, hypothesis, matplotlib, sympy) has no pytest; tests are unittest and CI runs tools/run_all_checks.py --part units, so §7.1 'python -m pytest -q' is run as that (tool followed, difference recorded)"
+  V-03: "edr2-al9_short_serial (10 nodes hpa-wn[25-34], 4 h limit), account ams, QoS normal, never --qos (run_holdout_slurm.py PARTITION, ACCOUNT)"
+  V-04: "each §7.1 tool's --help read at BASE; check_example_diversity needs file arguments (set: hep-authoring examples/prose/0*.md + hep-citations examples/0*.md); otherwise commands as in §7.1"
+  V-05: "T3 audit: literature-record claims/flags open but ledger CLAIM_TYPES closed and no verdict field -> C1/C2 use a separate versioned JSON report (OQ-6 default)"
+  V-06: TBD
+  V-07: "T3 audit: read_controlled (no symlinks, regular files, 16 MiB limit, change detection), snapshot stores blobs by sha256 with raw_ref/view_version raw/1; manifest material items additionalProperties:false -> H2 D-01 decided (additive optional rendering object) under the user's standing instruction"
+  V-08: "compute nodes: /var/tmp and /tmp on local xfs (1.8 TB); store paths under /var/tmp/pq-*; login node /var/tmp xfs but only 6.6 GB free"
+  V-09: "codex-cli 0.159.2 logged in (ChatGPT); codex exec under a fresh CODEX_HOME unverified (T4)"
+  V-10: "bwrap /usr/bin/bwrap works unprivileged on login and compute nodes (max_user_namespaces > 0)"
+  V-12: "T3 audit: check_layering allows skills->core; core/OWNERS.json evidence steward hep-citations; parser still in check_citations.py"
+  V-13: "hpa-wn30 pinned with --nodelist; /var/tmp file written in job 8225691 read back in job 8225692 (persists across jobs)"
+interpreter: "~/…/hep-detector-reco/env/py313/bin/python3 (3.13.18) on the shared work filesystem"
+slurm: {partition: edr2-al9_short_serial, account: ams, jobs: {T1-units: 8225224, T1-persist-a: 8225691, T1-persist-b: 8225692}}
 steps:
   T0: {status: done}
-  T1: {status: pending, baseline: {static: {}, pytest: {}, failing_ids: {}, skill_md_bytes: {}, routing_part_bytes: {}}}
-  T2: {status: pending, e0_tests: TBD, dry_run: TBD, e0_engineering_review: TBD, effort: TBD, m1_estimate: TBD}
+  T1:
+    status: done
+    baseline:
+      static: {run_all_checks_static: "31 pass, 2 skip (--no-cli)", reference_inventory: "pass (20 size warnings, latex-venue-setup 30,418 B)", check_wiring: pass, check_routing_static: "pass (523 cases)", check_ownership: "pass (26 topics)", check_host_neutral: pass, check_instruction_text: pass, check_example_diversity: "FAIL at base: 2 violations (hep-authoring prose contrast x3; hep-citations examples contrast x3, skill unknown)", check_naming: "pass (990 known gaps)", check_packaging: pass, check_layering: pass, skill_scripts: "up to date", capability_map: "ok (78 rows)", claims_check_registry_current: "[] empty"}
+      pytest: {runner: "run_all_checks.py --part units --jobs 8 --module-timeout 3300 (Slurm 8225224, 39 min)", run: 12536, passed: 11930, failed: 1, errors: 0, skipped: 605, modules: 768, evals_suites: "routing, research_communication, reconstruction-holdout, behavior: all OK"}
+      failing_ids: {count: 1, file: "$WR/baseline/failing_ids.txt", ids: ["tests.adapters.test_g4sim_digi_assess.WithBinary.test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes"]}
+      skill_md_bytes: {hep-authoring: 10113, hep-citations: 8916, hep-review: 12284}
+      resources_table_bytes: {hep-authoring: 2637, hep-citations: 1641, hep-review: 1879}
+      quick_load_bytes: {hep-authoring: 23519, hep-citations: 18522, hep-review: 18420}
+      routing_part_bytes: {academic-papers-guide.md: 2512, literature-guide.md: 2174, workflow-and-tiers.md: 312}
+      description_chars: {hep-authoring: 714, hep-citations: 653, hep-review: 939}
+  T2: {status: running, e0_tests: TBD, dry_run: TBD, e0_engineering_review: TBD, effort: TBD, m1_estimate: TBD}
   T3:
     status: pending
     gaps: {GA1: TBD, GA2: TBD, GA3: TBD, GA4: TBD, GA5: TBD, GA6: TBD, GA7: TBD, GA8: TBD, GA9: TBD, GA10: TBD,
@@ -94,11 +115,14 @@ steps:
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T9: 0}
 stops: []
-next_action: "T1 baseline"
+next_action: "T2: E0 review + fixes, dry run on Slurm"
 ```
 
 ## Log
 
 ```text
 2026-12-07 | T0 | MAIN located (clean, idle clone); origin/main fetched = a16ff24a5 (0.79.0); worktree task/paper-quality and WR created; env.sh, isolation guard written; guard ok; OQ-1..OQ-11 defaulted | this commit
+2026-12-07 | T1 | baseline: static gates pass except check_example_diversity (base failure); units 12536 run, 1 base failure (g4sim_digi_assess WithBinary); V-02,03,04,08,10,13 resolved; V-01 partial (user chose access-token-from-login) | this commit
+2026-12-07 | T2 | E0 built by a worker (33 tests pass, untracked in WT); fresh-context E0 review started; M1 code prepared UNCOMMITTED in WT-A/WT-C/WT-R (user: high parallel, max 4 agents; commits only after T4 protocol commits) | none
+2026-12-07 | T3 | text-audit draft: 9 confirmed, 10 partial, 0 covered; H2 D-01 (manifest rendering field) decided by the user's standing instruction 'auto continue with your recommendation' | none
 ```
