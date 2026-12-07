@@ -171,19 +171,21 @@ def _on_off(mu, b):
     return (mu + b) - N_ON * math.log(mu + b) + TAU * b - N_OFF * math.log(TAU * b)
 
 
-def _profile(f, poi, b0):
-    r = fd.newton_fit(lambda z: f(poi, z[0]), [b0])
-    if not r.ok:
-        raise AssertionError(f"profile fit failed at {poi}: {r.reasons}")
-    return r.fval
+def _profile_delta_nll(f, hat, poi):
+    """Profile NLL at poi minus the minimum, from the production profile scan (fit_diagnostics.profile_scan: the
+    nuisance refitted by newton_fit, Delta measured from f(x_hat)), evaluated on a two-point grid [poi, poi + h]."""
+    fl = lambda z: f(*z)  # noqa: E731
+    scan = fd.profile_scan(fl, list(hat), 0, poi, poi + 1e-6 * max(1.0, abs(poi)), points=2)
+    if scan["dnll"][0] is None:
+        raise AssertionError(f"profile fit failed at {poi}: {scan['note']}")
+    return scan["dnll"][0]
 
 
 def _profile_interval(f, hat, lo_bracket, hi_bracket, level=0.5):
     """Ends of {poi: profile NLL - min <= level} by bisection inside the brackets."""
-    p_min = f(*hat)
-    g = lambda v: _profile(f, v, hat[1]) - p_min - level  # noqa: E731
-    lo = bisect(g, lo_bracket, hat[0], 200, increasing=False)
-    hi = bisect(g, hat[0], hi_bracket, 200, increasing=True)
+    g = lambda v: _profile_delta_nll(f, hat, v) - level  # noqa: E731
+    lo = bisect(g, lo_bracket, hat[0], 80, increasing=False)
+    hi = bisect(g, hat[0], hi_bracket, 80, increasing=True)
     return lo, hi
 
 
@@ -457,7 +459,8 @@ def data_block_reordering(tc):
 
 def multistart_start_permutation(tc):
     """multistart on a two-basin function (unequal minima) and on a symmetric one (a tie): any permutation of the
-    starts gives the same best minimum, the same basins and the same flags."""
+    starts gives the same best minimum, the same basins and the same flags. With a fit stub that returns exactly
+    tied minima, the tie-break (sorted coordinates) picks the same basin for every start order."""
     def two_wells(z):
         x, y = z
         return (x * x - 1.0) ** 2 + 0.3 * x + 0.5 * y * y
@@ -482,6 +485,18 @@ def multistart_start_permutation(tc):
                 for u, v in zip(r.best.x, ref.best.x):
                     close(tc, u, v, 1e-4, "best x")   # the same basin: within the fit's own precision
                 tc.assertEqual(sorted(b["starts"] for b in r.basins), sorted(b["starts"] for b in ref.basins))
+
+    def stub_fit(fun, start):
+        """Two exactly tied minima (identical fval 0.0) at x = -1 and x = +1, chosen by the sign of the start: the
+        choice among tied basins must come from the sorted coordinates, not from the order of the starts."""
+        x = [-1.0 if start[0] < 0 else 1.0, 0.0]
+        return fd.FitResult(x, 0.0, "converged", [], 1, 0.0, "step_small")
+    for _ in range(6):
+        shuffled = list(starts)
+        rng.shuffle(shuffled)
+        r = fd.multistart(tied, shuffled, fit=stub_fit)
+        tc.assertEqual(r.flags, ["multimodal", "tie"])
+        tc.assertEqual(r.best.x, [-1.0, 0.0])
 
 
 CASES = [
