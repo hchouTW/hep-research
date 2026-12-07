@@ -151,6 +151,7 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
 | TST-2-units-head2-6 | pilot | c36e75425 | units-head2 (82 modules, 4 per chunk) | orchestrator | 8222221_0 | COMPLETED | | | 4/4 modules ok, 44 s, 334 MB RSS |
 | TST-2-units-fork-7 | full | 9f95ea549 | units-fork c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | prepared | | | | | |
 | TST-2-units-head2-8 | full | c36e75425 | units-head2 c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | prepared | | | | | |
+| TST-2-static-final-9 | full | 28a3f14bf | static-final | prepared | | | | | |
 
 ## Open issues
 - A4 (load budget, A2.1; orchestrator instruction "ask before adding to SKILL.md or core-stats-guide.md"): every skill
