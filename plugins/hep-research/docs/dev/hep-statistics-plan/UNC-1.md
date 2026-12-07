@@ -176,8 +176,10 @@ Files:
     0.6527.
   - The SH-curvature controls (0.447, 0.585, 0.564, 0.292) are all rejected.
   - K1-K3 pass: false-alarm rates 0.0090, 0.0070, 0.0177 against bound 0.0085; the normal-approximation control
-    (0.146) is rejected. K3 is above nominal (Bonferroni not conservative at N = 100, p = 10); this is recorded and
-    0.01 stays `[Proposal]`.
+    (0.146) is rejected. K3 is above nominal (0.0177 against 0.01). Corrected cause (re-review): Bonferroni is
+    conservative for valid p-values. The excess comes from the far-tail normal approximation of the Anscombe-Glynn
+    kurtosis test: at per-test alpha 0.0005, N = 100, 400,000 toys, kurtosis fires at 0.00117 (about 2.3 times) and
+    skewness at 0.00053. Recorded, not tuned; 0.01 stays `[Proposal]`; core-stats-commands section 13 states it.
   - units-final full (-13) sizing: 1 CPU, 2000 MB, 01:00:00. The pilot peaked at 182 MB RSS and 159 s, and the
     units-head campaign over the same modules (one fewer) peaked at 224 MB and 361 s per chunk. 2000 MB is the site
     default, about 9 times the measured peak; 1 h is about 10 times the longest chunk.

@@ -657,7 +657,8 @@ from the data in the fit. The input is the plain fit (`y`, `x`, `model`, `constr
 `datasets` or grid) with either `cov` (the sample covariance) or `cov_samples` (the N x n replicas; the tool computes
 S and checks the replicas' marginal skewness and kurtosis with the D'Agostino and Anscombe-Glynn tests: a warning
 when the smallest p-value times the number of tests is below 0.01 `[Proposal]`; not checked below N = 8 for the
-skewness and N = 5 for the kurtosis). `--sample-mean estimated` (default: S about the replicas'
+skewness and N = 5 for the kurtosis). At N of about 100 or more the warning fires at roughly twice the nominal
+rate on Gaussian replicas: the normal approximation of the kurtosis test is loose in the far tail. `--sample-mean estimated` (default: S about the replicas'
 mean, nu = N - 1) or `known` (S about a known mean, nu = N; give `cov_samples_mean` with `cov_samples`). The formulas
 are in `sample_covariance.py` (helper, no CLI; needs NumPy, and SciPy for the Hotelling p-values).
 

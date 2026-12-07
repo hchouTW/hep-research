@@ -146,7 +146,7 @@ class Coverage(unittest.TestCase):
             dnc = control - NOMINAL_COVERAGE
             print(f"UNC-1 {label} control (Sellentin-Heavens curvature): coverage {control:.4f} delta {dnc:+.4f} "
                   f"sigma {snc:.4f}", file=sys.stderr)
-            self.assertGreater(abs(dnc), TAU_COVERAGE + self.z * snc, f"{label}: control not rejected")
+            self.assertGreaterEqual(abs(dnc), TAU_COVERAGE + (self.z + 3.1) * snc, f"{label}: control not rejected")
 
     def coverage(self, key):
         cov, first = self.toys(key)
@@ -208,7 +208,7 @@ class FalseAlarm(unittest.TestCase):
             snc = math.sqrt(rnc * (1 - rnc) / TOYS_ALARM)
             print(f"UNC-1 {key} control (normal approximation): false-alarm rate {rnc:.5f} sigma {snc:.5f}",
                   file=sys.stderr)
-            self.assertGreater(abs(rnc - NOMINAL_ALARM), TAU_ALARM + self.z * snc, f"{key}: control not rejected")
+            self.assertGreaterEqual(abs(rnc - NOMINAL_ALARM), TAU_ALARM + (self.z + 3.1) * snc, f"{key}: control not rejected")
 
     def test_k1_n30_p20(self):
         self.judge("K1", control=True)

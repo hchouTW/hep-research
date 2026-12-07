@@ -18412,3 +18412,25 @@ eeccf7df926e...). Every attempt ended COMPLETED with exit 0 on its first try.
 - Requests UNC-1-units-final-9 and UNC-1-slow-final-10 were rejected at approval and never ran.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1-CORRECTION (2026-12-07): K3 cause and negative-control bound (task hep-statistics UNC-1)
+
+This section corrects HEPSTATS-UNC1-STEP8 after the orchestrator's focused re-review. The earlier sections are left
+as written.
+- **K3 cause (correction):** the K3 note in HEPSTATS-UNC1-STEP8 attributes the above-nominal false-alarm rate
+  (0.0177 at N = 100, p = 10) to the Bonferroni combination not being conservative. That is wrong: Bonferroni is
+  conservative for valid p-values. The excess comes from the far-tail normal approximation of the Anscombe-Glynn
+  kurtosis z. Reviewer's check at per-test alpha 0.0005, N = 100, 400,000 toys: kurtosis fires at 0.00117, about 2.3
+  times nominal; skewness at 0.00053. The verdict is unchanged (pass within the pre-registered bound 0.0085), and 0.01
+  stays a `[Proposal]` threshold. core-stats-commands section 13 now states that at N of about 100 or more the warning
+  fires at roughly twice the nominal rate.
+- **Negative-control bound:** the pre-registered requirement in the header of `test_sample_covariance_coverage.py`
+  is |Delta_nc| >= tau_approx + (z + 3.1) sigma_comb (z = 2.734). The module first asserted only the weaker
+  |Delta_nc| > tau + z sigma. It now asserts exactly the pre-registered bound; this tightens and never relaxes, and
+  the header is unchanged. In the slow-final values every control already cleared it:
+  - C1: 0.236 >= 0.081
+  - C2: 0.098 >= 0.081
+  - C3: 0.119 >= 0.081
+  - C4: 0.391 >= 0.077
+  - K1: 0.136 >= 0.032
+  The rerun of the coverage module at the new commit is appended below once it has run.
