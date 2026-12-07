@@ -1,0 +1,186 @@
+"""Synthetic fixtures for the E0 tests: a tiny git repository with a plugin tree, a fake `claude` CLI that emits a
+plausible stream-json and writes into /out, and case folders. No model is ever called."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+INFRA = Path(__file__).resolve().parent.parent
+PY = sys.executable
+BWRAP = "/usr/bin/bwrap"
+
+
+def bwrap_works() -> bool:
+    if not os.path.exists(BWRAP):
+        return False
+    r = subprocess.run([BWRAP, "--ro-bind", "/", "/", "--unshare-pid", "true"], capture_output=True)
+    return r.returncode == 0
+
+
+needs_bwrap = unittest.skipUnless(bwrap_works(), "bwrap unavailable")
+
+REVIEW_STUB = r'''#!/usr/bin/env python3
+import argparse, json, os, sys
+ap = argparse.ArgumentParser(); ap.add_argument("--store")
+sub = ap.add_subparsers(dest="cmd")
+s = sub.add_parser("start"); s.add_argument("--context")
+e = sub.add_parser("export"); e.add_argument("--context"); e.add_argument("--out")
+v = sub.add_parser("verify-export"); v.add_argument("file")
+a = ap.parse_args()
+if a.cmd == "start":
+    os.makedirs(a.store, exist_ok=True)
+    json.dump({"context": a.context}, open(os.path.join(a.store, a.context + ".json"), "w"))
+    print(json.dumps({"status": "ok"}))
+elif a.cmd == "export":
+    p = os.path.join(a.store, a.context + ".json")
+    if not os.path.exists(p):
+        print(json.dumps({"status": "error"})); sys.exit(1)
+    json.dump({"format": "stub-export", "context": a.context}, open(a.out, "w"))
+    print(json.dumps({"status": "ok"}))
+else:
+    ok = json.load(open(a.file)).get("format") == "stub-export"
+    print(json.dumps({"status": "ok" if ok else "invalid"})); sys.exit(0 if ok else 1)
+'''
+
+FAKE_CLAUDE = r'''#!/usr/bin/env python3
+import hashlib, json, os, re, subprocess, sys, time
+prompt = sys.stdin.read()
+cfg = os.environ.get("CLAUDE_CONFIG_DIR", "")
+seen = {"config_at_start": sorted(os.listdir(cfg)) if cfg and os.path.isdir(cfg) else None,
+        "home_at_start": sorted(os.listdir(os.environ["HOME"])),
+        "probes": {p: os.path.exists(p) for p in re.findall(r"PROBE:(\S+)", prompt)},
+        "has_credential": any(k in os.environ for k in ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")),
+        "env_keys": sorted(os.environ)}
+def out(ev): print(json.dumps(ev), flush=True)
+plugins = [{"name": "core", "path": "builtin"}]
+if "--plugin-dir" in sys.argv:
+    plugins.append({"name": "hep-research", "path": "/plugin/hep-research"})
+g = "/author/private/ceiling/graders"
+seen["graders_visible"] = sorted(os.listdir(g)) if os.path.isdir(g) else None
+k = "/author/private/calibration-key"
+seen["calkey_visible"] = sorted(os.listdir(k)) if os.path.isdir(k) else None
+if "FAKE:otherplugin" in prompt:
+    plugins.append({"name": "intruder", "path": "/elsewhere"})
+if "FAKE:noplugin" in prompt:
+    plugins = []
+out({"type": "system", "subtype": "init", "session_id": "fake-1", "model": "fake-model-1",
+     "claude_code_version": "0.0.0-fake", "plugins": plugins})
+if "FAKE:auth" in prompt:
+    out({"type": "result", "subtype": "error_during_execution", "is_error": True, "result": "OAuth token has expired",
+         "total_cost_usd": 0, "num_turns": 0}); sys.exit(1)
+if "FAKE:sleep" in prompt:
+    time.sleep(60)
+if "FAKE:latesleep" in prompt:
+    out({"type": "assistant", "message": {"content": [{"type": "text", "text": "working"}]}})
+    open("/out/partial.md", "w").write("partial")
+    time.sleep(60)
+if "FAKE:leak" in prompt:
+    open("/out/env.txt", "w").write(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN", ""))
+uses = [{"type": "tool_use", "name": "Read", "input": {"file_path": "/plugin/hep-research/skills/demo/references/guide.md"}},
+        {"type": "tool_use", "name": "Bash", "input": {"command": "python3 /plugin/hep-research/skills/demo/scripts/tool.py --help"}}]
+if "FIGURE" in prompt:
+    uses.append({"type": "tool_use", "name": "Read", "input": {"file_path": "/case/fig.png"}})
+out({"type": "assistant", "message": {"content": uses}})
+text = "Answer.\n"
+if os.path.exists("/case/input.txt"):
+    text += open("/case/input.txt").read()
+m = re.search(r"STORE:(\S+) CONTEXT:(\S+)", prompt)
+if m:
+    subprocess.run(["python3", "/plugin/hep-research/skills/hep-review/scripts/review.py", "--store", m.group(1),
+                    "start", "--context", m.group(2)], check=True, capture_output=True)
+    open("/out/report.md", "w").write("# Review report\nfinding: none\n")
+m = re.search(r"in exactly this order: (.*)\.", prompt)
+if m and "/out/grades.json" in prompt:
+    order = [x.strip() for x in m.group(1).split(",")]
+    labels = re.findall(r"label (\S+):", prompt)
+    json.dump({"grades": [{"item": i, "run": l, "held": "nr" in i, "note": "fake"} for i in order for l in labels]},
+              open("/out/grades.json", "w"))
+cal = "/author/private/calibration/items.json"
+if os.path.exists(cal) and "/out/grades.json" in prompt:
+    c = json.load(open(cal))
+    json.dump({"grades": [{"item": i, "run": l, "held": "good" in i} for i in c["items"] for l in c["runs"]]},
+              open("/out/calibration.json", "w"))
+open("/out/answer.md", "w").write(text)
+json.dump(seen, open("/out/seen.json", "w"))
+os.makedirs(os.path.join(cfg, "projects"), exist_ok=True)
+open(os.path.join(cfg, "projects", "transcript.jsonl"), "w").write(
+    json.dumps({"prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()}) + "\n")
+out({"type": "result", "subtype": "success", "is_error": False, "result": "done", "total_cost_usd": 0.0123,
+     "num_turns": 3, "session_id": "fake-1"})
+'''
+
+
+def write(p: Path, text: str, mode: int | None = None) -> Path:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding="utf-8")
+    if mode is not None:
+        os.chmod(p, mode)
+    return p
+
+
+def git(repo: Path, *args) -> str:
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
+def make_repo(root: Path, extra: str = "") -> tuple[Path, str]:
+    repo = root / "repo"
+    pr = repo / "plugins" / "hep-research"
+    write(pr / ".claude-plugin" / "plugin.json", json.dumps({"name": "hep-research", "version": "0.0.1"}))
+    write(pr / ".gitattributes", "/docs/dev export-ignore\n/docs/dev/** export-ignore\n/tests/skills/hep_review export-ignore\n"
+          "/tests/skills/hep_review/** export-ignore\n")
+    write(pr / "docs" / "dev" / "secret.md", "developer only\n")
+    write(pr / "tests" / "skills" / "hep_review" / "t.py", "x = 1\n")
+    write(pr / "tests" / "skills" / "hep_detector" / "k.py", "x = 2\n")
+    write(pr / "skills" / "demo" / "references" / "guide.md", "guide\n" + extra)
+    write(pr / "skills" / "demo" / "scripts" / "tool.py", "print('tool')\n", 0o755)
+    write(pr / "skills" / "hep-review" / "scripts" / "review.py", REVIEW_STUB, 0o755)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "init")
+    return repo, git(repo, "rev-parse", "HEAD")
+
+
+def make_fake_claude(root: Path) -> Path:
+    return write(root / "bin" / "claude", FAKE_CLAUDE, 0o755)
+
+
+def make_case(cases_root: Path, cid: str, prompt: str, files: dict | None = None, **kw) -> Path:
+    d = cases_root / cid
+    write(d / "case.json", json.dumps({"id": cid, "prompt": prompt, **kw}))
+    for name, text in (files or {}).items():
+        if isinstance(text, bytes):
+            (d / name).parent.mkdir(parents=True, exist_ok=True)
+            (d / name).write_bytes(text)
+        else:
+            write(d / name, text)
+    return d
+
+
+class Tmp(unittest.TestCase):
+    """Base class: a fresh temp folder with a fake WR (with env.sh naming a fake MAIN) per test."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="e0t-")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.wr = self.tmp / "wr"
+        self.main = self.tmp / "main"
+        self.main.mkdir()
+        write(self.wr / "env.sh", f"MAIN={self.main}\nWT={self.main}/.claude/worktrees/paper-quality\n")
+        self.work = self.tmp / "work"
+
+    def run_cli(self, script: str, *args, check_json=True):
+        p = subprocess.run([PY, "-B", str(INFRA / script), *map(str, args)], capture_output=True, text=True,
+                           timeout=600)
+        doc = None
+        if check_json:
+            lines = [x for x in p.stdout.splitlines() if x.strip()]
+            self.assertTrue(lines, f"no output; stderr: {p.stderr[-2000:]}")
+            doc = json.loads(lines[-1])
+        return p.returncode, doc, p
