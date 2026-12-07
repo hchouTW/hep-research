@@ -1,0 +1,276 @@
+{
+ "study": "R1b toy_cls",
+ "package": "R1b",
+ "date": "2026-12-07",
+ "criterion_part_b_4_R1_verbatim": "...MLEs and interval endpoints agree within the declared optimizer tolerance (for example relative 1e-4 or 0.01\u03c3); toy CLs agree within z_{1\u2212\u03b1/(2m)} of the combined MC error of the two implementations (\u03b1 = 0.05 family-wise, m the pre-registered number of comparisons; z \u2248 3.0 for m = 20 and 3.5 for m = 100); the MC error of CLs = p_{s+b}/(1\u2212p_b) is propagated as \u03c3\u00b2_CLs/CLs\u00b2 \u2248 \u03c3\u00b2(p_{s+b})/p\u00b2_{s+b} + \u03c3\u00b2(p_b)/(1\u2212p_b)\u00b2 with independent s+b and b ensembles; toy counts are pre-registered so that (z_{1\u2212\u03b1/(2m)} + z_{1\u2212\u03b2})\u00b7\u03c3_comb does not exceed a pre-registered tolerance (\u03b2 = 0.2 `[Proposal]`; for example, with m = 20, a tolerance of 0.1\u00b7CLs at CLs = 0.05, CLb = 0.5 needs about 1.2\u00d710\u2075 toys per ensemble per implementation, and about 1.5\u00d710\u2075 for m = 100), so that agreement never comes from having few toys.",
+ "design": "R1a-design.md section 8 item 4 (confirmed by the user 2026-12-07); pyhf not used (Q9: no pyhf install)",
+ "implementations": {
+  "old": "core/stats/likelihood_limits.py _ShapeModel via shape_toy_generator and shape_q_evaluator (likelihood-limits-shape adapter)",
+  "twin": "core/stats/model_spec.py builtin binned-poisson on the same card: its own toy generator (python-random) and newton_fit fits on its own NLL; q-tilde formed in toy_cls.py"
+ },
+ "statistic": "q-tilde_mu (mu >= 0 boundary; q = 0 when mu_hat > mu)",
+ "ensembles": {
+  "sb": "conditional-fluctuated-aux at (mu, nuisances profiled on the observed data at mu)",
+  "b": "conditional-fluctuated-aux at (0, nuisances profiled on the observed data at mu = 0)",
+  "independent": "s+b and b ensembles and the two implementations use distinct seeds (cell_seed)"
+ },
+ "common_observed_statistic": "q_obs computed once by the old implementation (q_obs_old); the new implementation's own q_obs is checked against it with |dq| <= 2e-3 + 2e-3 q (backend_comparison.TOL)",
+ "alpha": 0.05,
+ "beta": 0.2,
+ "m": 10,
+ "z_alpha_2m": 2.8070337683438114,
+ "z_beta": 0.8416212335729144,
+ "tau_relative": 0.1,
+ "rule": "pass at a point when |CLs_new - CLs_old| <= z_{1-alpha/(2m)} sigma_comb, sigma_comb^2 = sigma_old^2 + sigma_new^2, sigma^2 / CLs^2 = sigma^2(p_sb) / p_sb^2 + sigma^2(p_b) / (1 - p_b)^2 with binomial variances; the study passes when every point agrees and every q_obs check holds",
+ "toy_count": "per point N = ceil(2 K ((z_{1-alpha/(2m)} + z_{1-beta}) / tau)^2), K = (1 - p_sb)/p_sb + p_b/(1 - p_b), p_sb = CLs CLb, p_b = 1 - CLb, from the pilot estimates recorded per point (old implementation, 1000 toys per ensemble, seed 777, login node 2026-12-07); N toys per ensemble per implementation; never reduced",
+ "failure_policy": "a toy whose fit fails counts as not exceeding q_obs and is counted in failed; the verdict is inconclusive when any ensemble has a failed fraction above max_failed_fraction",
+ "max_failed_fraction": 0.001,
+ "seed": 20261207,
+ "chunk_size": 1000,
+ "items": 60212,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "models": [
+  {
+   "name": "M1",
+   "card": {
+    "poi": "mu",
+    "ensemble": "conditional-fluctuated-aux",
+    "channels": [
+     {
+      "name": "sr",
+      "role": "signal-region",
+      "observed": [
+       14,
+       11,
+       6
+      ]
+     }
+    ],
+    "samples": [
+     {
+      "name": "sig",
+      "channel": "sr",
+      "yields": [
+       2.0,
+       4.5,
+       3.0
+      ],
+      "modifiers": [
+       {
+        "type": "poi",
+        "parameter": "mu"
+       },
+       {
+        "type": "constrained-normalization",
+        "parameter": "lumi",
+        "hi": 1.05,
+        "lo": 0.96
+       }
+      ]
+     },
+     {
+      "name": "bkg",
+      "channel": "sr",
+      "yields": [
+       10.0,
+       6.0,
+       2.5
+      ],
+      "modifiers": [
+       {
+        "type": "constrained-normalization",
+        "parameter": "bnorm",
+        "hi": 1.2,
+        "lo": 0.85
+       }
+      ]
+     }
+    ],
+    "constraints": [
+     {
+      "parameter": "lumi",
+      "kind": "auxiliary-measurement",
+      "aux_id": "lumi-meas",
+      "form": "gaussian"
+     },
+     {
+      "parameter": "bnorm",
+      "kind": "auxiliary-measurement",
+      "aux_id": "bkg-cr",
+      "form": "gaussian"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "mu",
+     "role": "poi",
+     "init": 1.0
+    },
+    {
+     "name": "lumi",
+     "role": "nuisance",
+     "init": 0.0,
+     "constraint": "lumi-meas"
+    },
+    {
+     "name": "bnorm",
+     "role": "nuisance",
+     "init": 0.0,
+     "constraint": "bkg-cr"
+    }
+   ],
+   "points": [
+    {
+     "mu": 1.3,
+     "q_obs_old": 0.04365851996695369,
+     "pilot_cls": 0.4432048681541582,
+     "pilot_clb": 0.986,
+     "K": 1.3025283024122614,
+     "n_toys": 3469
+    },
+    {
+     "mu": 1.5,
+     "q_obs_old": 0.2823738821212629,
+     "pilot_cls": 0.3133874239350913,
+     "pilot_clb": 0.986,
+     "K": 2.2504447376540173,
+     "n_toys": 5992
+    },
+    {
+     "mu": 1.7,
+     "q_obs_old": 0.7102939121885612,
+     "pilot_cls": 0.21602434077079108,
+     "pilot_clb": 0.986,
+     "K": 3.7090344637126345,
+     "n_toys": 9876
+    },
+    {
+     "mu": 1.9,
+     "q_obs_old": 1.3081729323198772,
+     "pilot_cls": 0.12778904665314403,
+     "pilot_clb": 0.986,
+     "K": 6.950706719469397,
+     "n_toys": 18507
+    },
+    {
+     "mu": 2.1,
+     "q_obs_old": 2.0588977256803105,
+     "pilot_cls": 0.07099391480730224,
+     "pilot_clb": 0.986,
+     "K": 13.299913068675743,
+     "n_toys": 35412
+    }
+   ]
+  },
+  {
+   "name": "M2",
+   "card": {
+    "poi": "mu",
+    "ensemble": "conditional-fluctuated-aux",
+    "channels": [
+     {
+      "name": "sr",
+      "role": "signal-region",
+      "observed": [
+       12
+      ]
+     }
+    ],
+    "samples": [
+     {
+      "name": "sig",
+      "channel": "sr",
+      "yields": [
+       5.0
+      ],
+      "modifiers": [
+       {
+        "type": "poi",
+        "parameter": "mu"
+       }
+      ]
+     },
+     {
+      "name": "bkg",
+      "channel": "sr",
+      "yields": [
+       10.0
+      ],
+      "modifiers": [
+       {
+        "type": "constrained-normalization",
+        "parameter": "bnorm",
+        "hi": 1.15,
+        "lo": 0.87
+       }
+      ]
+     }
+    ],
+    "constraints": [
+     {
+      "parameter": "bnorm",
+      "kind": "auxiliary-measurement",
+      "aux_id": "bkg-cr",
+      "form": "gaussian"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "mu",
+     "role": "poi",
+     "init": 1.0
+    },
+    {
+     "name": "bnorm",
+     "role": "nuisance",
+     "init": 0.0,
+     "constraint": "bkg-cr"
+    }
+   ],
+   "points": [
+    {
+     "mu": 0.6,
+     "q_obs_old": 0.0689835590712704,
+     "pilot_cls": 0.6191117092866757,
+     "pilot_clb": 0.743,
+     "K": 1.5198080636666864,
+     "n_toys": 4047
+    },
+    {
+     "mu": 1.0,
+     "q_obs_old": 0.5763671072794097,
+     "pilot_cls": 0.36742934051144016,
+     "pilot_clb": 0.743,
+     "K": 3.008898683192088,
+     "n_toys": 8012
+    },
+    {
+     "mu": 1.4,
+     "q_obs_old": 1.49252731464302,
+     "pilot_cls": 0.19973009446693657,
+     "pilot_clb": 0.741,
+     "K": 6.106284422073896,
+     "n_toys": 16259
+    },
+    {
+     "mu": 1.7,
+     "q_obs_old": 2.399596140839222,
+     "pilot_cls": 0.11756756756756756,
+     "pilot_clb": 0.74,
+     "K": 10.84560422491457,
+     "n_toys": 28877
+    },
+    {
+     "mu": 2.0,
+     "q_obs_old": 3.4657147561550943,
+     "pilot_cls": 0.05842391304347826,
+     "pilot_clb": 0.736,
+     "K": 22.61450960566229,
+     "n_toys": 60212
+    }
+   ]
+  }
+ ]
+}

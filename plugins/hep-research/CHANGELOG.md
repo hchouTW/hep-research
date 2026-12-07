@@ -162,6 +162,61 @@ Software checks establish contract consistency only, not physical validity.
   `examples/stats-benchmarks/published-likelihood-sbottom/output/artifact_validation.json` is regenerated (validator
   and gate re-run over the committed artifacts: it adds `gate.ledger_missing` and `ledger_summary`).
 
+- hep-statistics R1b (shared model specification, model-spec/1; contracts 3.33.0, minor, from 3.31.0; 3.32.0 is
+  reserved for R6b; CORE_VERSION 2.3.0): new `core/stats/model_spec.py` (standard library only): a model
+  specification with a parameter table, NLL = -ln L with its declared constants, a toy generator returning
+  `Toy(main, aux, theta_gen)` for the four ensemble kinds, a data hash `model-data/1`, ledger items in the R6a item
+  form (`source: model-spec`, `result: not-checked`), and three builtin models (`binned-poisson` with Gaussian,
+  log-normal and Poisson constraints; `binned-poisson-bb` with per-bin Barlow-Beeston profiling; `gaussian-chi2`
+  with the families constant, line and broken-power-law); `core/stats/model_adapters.py` registers adapters for
+  `likelihood_limits.py`'s shape model and `template_fit.py` (naive and Barlow-Beeston). Adapters registered by
+  existing tools: `covariance_fit.py` (`covariance-fit`), `adapters/unbinned-fit` (`unbinned-gauss-exp`),
+  `adapters/pyhf-combine/assets/model_card.py` (`pyhf-workspace`, needs pyhf; pyhf is not installed by this
+  change) and `examples/stats-benchmarks/coverage-grid/run.py` (`counting-on-off`; its generator becomes the named
+  `counting_draw`, output identical). Contract: `statistical_model.json` accepts the spec form (`schema:
+  model-spec/1`, `parameters`, `nll`, `generator`, `properties`, `metadata`, `mode`; constraint form
+  `user-supplied`); the card form's required fields are checked in Python (`check_model_form`) with the same code,
+  path and message as before (`schema.required`), never `schema.any_of`. New codes: `stats.model_spec_version`
+  (a model-spec field in an artifact older than 3.33.0, also with --strict), `stats.model_spec_capability_not_declared`
+  (warning; capability `stats:model-spec`), `stats.model_parameter_duplicate`, `stats.model_parameter_bounds`,
+  `stats.model_unknown_parameter`, `stats.model_constraint_unknown`, `stats.model_constraint_parameter_mismatch`,
+  `stats.model_fixed_constrained`, `stats.model_boundary_unbounded`, `stats.model_user_constraint_not_executable`,
+  `stats.model_opaque_kind`, `stats.model_poi_role` (errors), `stats.model_dropped_terms_missing`,
+  `stats.model_normalization_error_missing` (unresolved); publication gate `stats.model_data_hash_missing` for a
+  spec-form model without `nll.data_sha256`. Visible change for existing artifacts: a card carrying an unknown key
+  `metadata` whose value is not an object now gets `schema.type` (the key is now declared); every other outcome of
+  the 98 compared cases is unchanged. `model_card.py check` refuses a spec-form document without channels
+  (`CardRefused`, exit 2) instead of a `KeyError`. Current fixtures, templates and `make_artifacts.py` constants move
+  to 3.33.0. New test modules `tests/core/test_model_spec.py`, `tests/core/test_model_spec_consistency.py` (five
+  models through their tools and the builtins agree within the R1 tolerance) and
+  `tests/contracts/test_model_spec_contract.py`; the toy-CLs agreement is a preregistered batch study
+  (`docs/dev/hep-statistics-plan/studies/R1b/`, development record; source repository only).
+
+- hep-statistics R1b, after the independent review (amends the entry above): the compatibility statement covers the
+  whole class of old cards that change outcome: a card that already carried a key the spec form now declares. An
+  object-valued `metadata` or `properties`, or `schema: "model-spec/1"`, gets `stats.model_spec_version` (error) in an
+  artifact older than 3.33.0; a non-object `metadata`, `parameters` or `nll` gets `schema.type`, and that shape error
+  suppresses the statistical semantic findings (for example `stats.coverage_untyped`); `mode: "fast"` gets
+  `schema.enum` and `stats.model_spec_version`. Cards without these keys keep their findings; a missing field is
+  still `schema.required`, now listed after the schema findings. `contracts/vocab/core.json` changes only in
+  `contracts_version`. Model layer: the `likelihood-limits-shape` adapter refuses non-integer counts (it rounded them);
+  the `template-fit` adapter evaluates a yield of exactly 0 (naive; +inf for Barlow-Beeston, where `template_fit`'s
+  likelihood is discontinuous at 0: it drops the template's MC term); `generator.provides: false` and
+  `generator.kinds` are applied; a NaN parameter and an NLL of -inf raise `ModelEvaluationError`; `nll.family` must
+  match a builtin's family; re-registering an adapter id compares module and qualified name. New adapter
+  `tail-extrapolation` (`tail_extrapolation.py`, the control-region fit; its plugin loading moves into a function,
+  behaviour unchanged). The Poisson constraint's `unconditional-prior` draw is documented as the posterior under the
+  scale prior 1/f.
+
+- hep-statistics R1b, correction to the amendment above: a NaN parameter is again +inf (outside the domain), not
+  `ModelEvaluationError`. `newton_fit` reaches NaN points through inf arithmetic in a step and rejects them; raising
+  there made 0.7-1.2% of the toy-CLs study's builtin fits fail (pilot job 8219187). A NaN or -inf NLL still raises.
+
+- hep-statistics R1b, correction found when merging R6b: re-registering an adapter id now compares the factory's
+  source file (resolved path) and qualified name, not its module name, so a script loaded by path under another
+  module name (as `tests/core/test_applicability_tools.py` loads `covariance_fit.py`) registers its adapter again
+  instead of being refused; a different factory under the same id is still refused.
+
 ## 0.77.0 (2026-12-06)
 
 Minor release (PRs #461 to #464); contracts 3.30.0 (from 3.29.0, bumped in PR #463: the `cr_provider` observables

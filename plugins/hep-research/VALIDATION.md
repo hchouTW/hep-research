@@ -18263,3 +18263,142 @@ static-final at `acb946c64` (job 8219569, the commit with the old-recipe classif
 as static-fork at FORK `6c25a9488`.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R1B-MODEL-SPEC (2026-12-07, E6): shared model specification, task hep-statistics R1b
+
+Implementation of the design `docs/dev/hep-statistics-plan/R1a-design.md` (development record; source repository only;
+confirmed by the user 2026-12-07):
+`core/stats/model_spec.py`, `core/stats/model_adapters.py`, adapters in `covariance_fit.py`, `adapters/unbinned-fit`,
+`adapters/pyhf-combine/assets/model_card.py` and `examples/stats-benchmarks/coverage-grid/run.py`; contracts 3.33.0.
+Login node, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1, Hypothesis 6.155.7; pyhf not installed (Q9).
+
+**Agreement with the original tools (Part B section 4 R1: at least three existing models).** Five models, each built
+once through its tool's adapter (the tool's own likelihood code) and once through an independent builtin of
+`model_spec.py` that imports no tool model code (checked by `ast`). 20 parameter points per model (seed 20261207),
+Delta NLL relative to a reference point; tolerance |Delta NLL_builtin - Delta NLL_tool| <= 1e-8 + 1e-12 M (M the
+largest term magnitude); MLE within 0.01 sigma; negative control: the builtin with one yield or one datum perturbed
+must fail by a wide margin. `tests/core/test_model_spec_consistency.py`:
+
+| Model | Parameters | max abs dDelta NLL | max tolerance | max ratio to tolerance | negative control: max ratio | max abs dMLE / sigma |
+|---|---|---|---|---|---|---|
+| M1 `likelihood_limits` shape (3 bins, two code4 nuisances) | 3 | 1.42e-14 | 1.02e-08 | 1.41e-06 | 6.93e+06 | 1.01e-09 |
+| M2 `template_fit` naive | 2 | 8.53e-14 | 1.06e-08 | 8.14e-06 | 1.58e+07 | 6.52e-05 |
+| M3 `template_fit` Barlow-Beeston | 2 | 2.27e-13 | 1.32e-08 | 1.74e-05 | 1.34e+07 | 2.15e-04 |
+| M4 `covariance_fit` line | 2 | 1.42e-14 | 1.00e-08 | 1.42e-06 | 2.71e+07 | 2.77e-07 |
+| M5 `covariance_fit` broken-power-law | 4 | 2.27e-13 | 1.22e-08 | 1.90e-05 | 2.00e+08 | 3.61e-06 |
+
+The same module checks the profile-likelihood interval of M1 (both routes), that a constant dropped as theta-free
+cancels between two datasets of the same model and that a mis-declared constant is caught. The toy-CLs part of the R1
+rule (CLs within z_{1-alpha/(2m)} of the combined Monte Carlo error) is the preregistered batch study
+`docs/dev/hep-statistics-plan/studies/R1b/toy_cls.prereg.json` (development record; source repository only) (m = 10 points on two models, 3,469 to 60,212 toys per
+ensemble from the formula of Part B section 4 R1); its result is appended when it has run.
+
+**Old outcomes kept.** 98 validation cases (contract versions 2.2.0, 3.30.0, 3.31.0; strict and not; artifacts and the
+standalone card) at FORK 6c25a9488 and after: 91 identical; the 7 differences are one class, a card with an unknown
+key `metadata` holding a string, now `schema.type` (the key is declared by model-spec/1). Missing card fields keep
+`schema.required` with the same path and message in every version (`tests/contracts/test_model_spec_contract.py`).
+The coverage-grid example's `profile_coverage` output is byte-identical to FORK at 300 toys (md5).
+
+**Tests.** `tests/core/test_model_spec_consistency.py` 10 tests OK (1.0 s); `tests/core/test_model_spec.py` 26 tests,
+25 OK and 1 skipped (pyhf absent) (0.7 s); `tests/contracts/test_model_spec_contract.py` 15 tests OK.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R1B-MODEL-SPEC-REVIEW (2026-12-07, E6): corrections after the independent review of task hep-statistics R1b
+
+Step-8 review of HEPSTATS-R1B-MODEL-SPEC: nothing blocking; six should-fix items and minors, all resolved (record
+R1b, Independent review). Login node, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+
+**R1 agreement after the fixes** (`tests/core/test_model_spec_consistency.py`, 11 tests OK; rules unchanged). Additions:
+one point per lower-bounded parameter on its bound (M2 and M3: a yield of exactly 0); the twin's MLE fit starts at its
+own initial values for every model (M5 used the old MLE); the 68.27% profile interval of the M4 slope agrees within
+0.01 sigma. Results: largest ratio to the tolerance 1.9e-5 (unchanged; the boundary points of M2 are within it), MLEs
+within 2.15e-4 sigma (M5 now 1.2e-5 sigma from its own start), negative controls unchanged (6.9e6 to 2.0e8).
+`template_fit`'s Barlow-Beeston likelihood is discontinuous at a yield of exactly 0 (it leaves the template out of
+the per-bin profiling and so drops its MC term sum (m ln m - m), 595.75 for the M3 signal template); the adapter keeps
+the domain y > 0 there (+inf) and M3 compares at the tool's clamp 1e-9; the builtin is the continuous limit.
+
+**Old outcomes, whole class.** The outcome comparison gains seven probe classes (140 cases): the 91 earlier cases
+without these keys stay identical; 47 of the 49 probe cases change, as listed in the CHANGELOG amendment (object-valued
+`metadata` or `properties` and the `schema` marker: `stats.model_spec_version` in artifacts older than 3.33.0;
+non-object `metadata`, `parameters`, `nll`: `schema.type`, which suppresses `stats.coverage_untyped` and
+`stats.capability_not_declared` in the artifact cases; `mode: "fast"`: `schema.enum` and `stats.model_spec_version`;
+standalone, a `schema` marker alone asks for the spec form's `parameters` and `nll`).
+
+**New tests.** `tests/core/test_model_spec.py` 35 tests, 34 OK and 1 skipped (pyhf): closed-form oracles of the
+log-normal and Poisson constraint forms; the Poisson form's unconditional-prior draw (20,000 draws: mean within 5 SE of
+a, variance within 5% of a / tau; a flat prior's mean would be 14 SE away); the generator block (provides false, kinds
+narrowed, an undeclared kind refused); a NaN parameter and a -inf NLL raise; `nll.family` against the builtin; adapter
+re-registration; non-integer counts refused by the shape adapter; the `tail-extrapolation` adapter equal to
+`tail_extrapolation._fit`'s NLL at its MLE for exponential, exp+power and a plugin; gradient and rng fields of the
+builtins (a positional argument shift in three `Binding` calls left `gradient` set to `()`, fixed).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R1B-NAN-PARAMETER (2026-12-07, E6): a NaN parameter is +inf again (task hep-statistics R1b)
+
+The step-8 change that made `ModelSpec.nll` raise `ModelEvaluationError` for a NaN parameter broke fits:
+`newton_fit` reaches NaN points through inf arithmetic in a step and rejects them as +inf. In the toy-CLs study pilot
+at f59005c32 (job 8219187) 48 of the 5,000 b-ensemble toys of the twin implementation at M1 failed (7 to 12 of 1,000 per
+point, above the preregistered 0.001), none at 993d5fb3e (job 8218288). With NaN mapped to +inf again (a -inf or NaN
+NLL still raises), chunk c0000 rerun on the login node gives counts identical to the 993d5fb3e pilot in all 120
+fields, with no failed fits. `tests/core/test_model_spec.py` asserts +inf for a NaN parameter.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R1B-TOY-CLS (2026-12-07, E6): toy CLs of two implementations agree (task hep-statistics R1b)
+
+Preregistered study `docs/dev/hep-statistics-plan/studies/R1b/toy_cls.prereg.json` (development record; source
+repository only), the toy-CLs part of the Part B section 4 R1 agreement rule. old = `likelihood_limits`' shape model
+(its own toy generation, fits and q-tilde); twin = the builtin `binned-poisson` of `core/stats/model_spec.py` on the
+same card (its own generator and fits). conditional-fluctuated-aux ensembles at (mu, profiled nuisances) and (0,
+profiled nuisances), independent seeds, common q_obs from the old implementation. m = 10 points (two cards, five mu
+each), alpha = 0.05 family-wise, z_{1-alpha/(2m)} = 2.807; N per point from N = 2K((z + z_beta)/tau)^2 (beta = 0.2,
+tau = 0.1) with pilot estimates; 762,652 toy evaluations. Slurm campaign toy-cls4 (job 8219502, 61 of 61 chunks,
+merged status complete; run artifact `batch-campaign-R1b-toy-cls4-7e188629c76e`) at 8187183892, verdict computed on
+the login node from the merged file with the script's `verdict` command.
+
+| Model | mu | N per ensemble | CLs old | CLs twin | abs dCLs | sigma_comb | bound z sigma | ratio | q_obs (old) | abs dq_obs | failed fraction |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| M1 | 1.3 | 3,469 | 0.4371 | 0.4439 | 0.0068 | 0.0121 | 0.0340 | 0.20 | 0.0437 | 1.4e-14 | 0 |
+| M1 | 1.5 | 5,992 | 0.3281 | 0.3270 | 0.0011 | 0.0087 | 0.0244 | 0.05 | 0.2824 | 1.4e-14 | 0 |
+| M1 | 1.7 | 9,876 | 0.2191 | 0.2239 | 0.0048 | 0.0060 | 0.0168 | 0.29 | 0.7103 | 0 | 0 |
+| M1 | 1.9 | 18,507 | 0.1459 | 0.1449 | 0.0010 | 0.0037 | 0.0104 | 0.10 | 1.3082 | 1.4e-14 | 0 |
+| M1 | 2.1 | 35,412 | 0.0878 | 0.0858 | 0.0020 | 0.0021 | 0.0060 | 0.33 | 2.0589 | 0 | 0 |
+| M2 | 0.6 | 4,047 | 0.5810 | 0.5708 | 0.0102 | 0.0169 | 0.0475 | 0.22 | 0.0690 | 7.1e-15 | 0 |
+| M2 | 1.0 | 8,012 | 0.3367 | 0.3342 | 0.0025 | 0.0099 | 0.0277 | 0.09 | 0.5764 | 7.1e-15 | 0 |
+| M2 | 1.4 | 16,259 | 0.1683 | 0.1718 | 0.0035 | 0.0051 | 0.0144 | 0.25 | 1.4925 | 7.1e-15 | 0 |
+| M2 | 1.7 | 28,877 | 0.0911 | 0.0922 | 0.0011 | 0.0029 | 0.0081 | 0.13 | 2.3996 | 0 | 0 |
+| M2 | 2.0 | 60,212 | 0.0490 | 0.0498 | 0.0008 | 0.0015 | 0.0042 | 0.19 | 3.4657 | 0 | 0 |
+
+Verdict **pass**: every |dCLs| is within z sigma_comb (largest ratio 0.33, at M1 mu = 2.1), every q_obs of the twin
+agrees with the old one within 2e-3 + 2e-3 q (largest difference 1.4e-14), no fit failed in any ensemble (limit 0.001),
+and every ensemble reached its preregistered toy count. The merged counts are identical, key by key, to the sum of the
+toy-cls3 chunk outputs (same code path; its merge had been refused for differing key sets), which gave the same
+verdict as a cross-check. Python 3.13.18 on the batch nodes.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R1B-FINAL-CAMPAIGNS (2026-12-07, Slurm E6): static and module campaigns at the merge with R6b (task hep-statistics R1b)
+
+Commit 89c733369, the merge of integration 9f95ea549 (R6b, contracts 3.32.0) into R1b with the contracts 3.33.0 move
+redone. Python 3.13.18 on the batch nodes.
+
+- static-final (job 8220907): 32 checks, 30 pass, 0 fail, 2 skip (`claude-plugin-validate`, `codex-plugin-load`), the
+  same outcome as static-fork at FORK `6c25a9488` (job 8218282).
+- units-final2 (pilot job 8220928, chunk c0000; full job 8222380, c0001-c0037; 38/38 chunks merged, complete, no
+  problems or provenance warnings): 151 modules, 2,675 tests; 148 modules OK, 3 fail, 0 time out. The new and changed
+  modules pass: `tests.core.test_model_spec` (36 tests, 1 pyhf skip; one more than units-head3, the by-path
+  re-registration test added at the merge), `test_model_spec_consistency` (11), `tests.contracts.test_model_spec_contract`
+  (15), and R6b's `tests.core.test_applicability_tools` (36) and `tests.contracts.test_applicability_contracts` (18).
+  Every other module runs the same number of tests as in units-head3.
+- The 3 failures are not caused by R1b:
+  - `tests.skills.hep_measurement.test_cli_contract` (12 failures) and `tests.skills.hep_detector.test_hep_detector_audit`
+    (8 failures): the scripts' status lists lack R6b's two new artifact labels `optimization-biased` and
+    `component-unclosed`. Both modules pass at FORK; the failure comes in with integration 9f95ea549, not with R1b, and is
+    fixed on the orchestrator's branch `hepstats/fix-statuses`, which integrates after R1b.
+  - `tests.contracts.test_input_inspector` (1 error): a cold-process test's 25 s subprocess limit expired under batch
+    load. `contracts/input_inspector.py` and its test are unchanged since FORK, and two login-node reruns at
+    89c733369 pass (212 tests each). The failure depends on load.
+
+Passing checks show software consistency, not physical validity.

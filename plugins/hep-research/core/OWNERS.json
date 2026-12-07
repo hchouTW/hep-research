@@ -35,6 +35,8 @@
     "distributions",
     "batch_means",
     "decisions",
+    "model_spec",
+    "model_adapters",
     "applicability"
    ],
    "source": "experiment-neutral implementations; imports packaged"

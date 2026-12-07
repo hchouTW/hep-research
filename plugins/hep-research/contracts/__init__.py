@@ -1,8 +1,10 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.32.0"
+CONTRACTS_VERSION = "3.33.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
+# stats:model-spec (3.33.0): the model card uses model-spec/1 fields (contracts.validate.check_model_spec); an older reader
+# ignores them and must refuse the artifact rather than read the card without them.
 # communication:traceability-v1 (2.3.0): the communication extension carries claims with evidence edges, document occurrences
 # and support assessments (contracts/schemas/ext_communication_traceability.json, contracts.communication); a reader
 # without it would read the record under the legacy rules and miss the claim-scoped provenance.
@@ -233,6 +235,27 @@ CONTRACTS_VERSION = "3.32.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
+# 3.33.0 (minor; hep-statistics R1b, the shared model specification model-spec/1; unreleased; 3.32.0 is reserved for
+# hep-statistics R6b): statistical_model.json (the model card nested as likelihood.model_card) gains the spec form
+# ("schema": "model-spec/1": parameters and nll required, ensemble when generator.provides is true, poi and channels
+# when samples is present) and the optional fields mode, parameters, nll (family, implementation {kind, ref}, constants,
+# dropped_terms, data_blocks, data_sha256 of the model-data/1 byte stream, provides, normalization, precision),
+# generator, properties and metadata, and the constraint form user-supplied. The schema's top-level required moves to
+# contracts.validate.check_model_form, which reports a missing field with the same code (schema.required), path and
+# message as before, so every card keeps its findings; check_model_spec adds the rules of the new fields
+# (stats.model_parameter_*, stats.model_unknown_parameter, stats.model_constraint_*, stats.model_fixed_constrained,
+# stats.model_poi_role, stats.model_boundary_unbounded, stats.model_user_constraint_not_executable,
+# stats.model_opaque_kind; unresolved stats.model_dropped_terms_missing and stats.model_normalization_error_missing).
+# New capability stats:model-spec: a result whose card uses a model-spec field should require it (warning
+# stats.model_spec_capability_not_declared); in an artifact older than 3.33.0 (MODEL_SPEC_FROM) such a field is an
+# error, stats.model_spec_version, also with --strict. The publication gate holds a spec-form model without
+# nll.data_sha256 (unresolved, stats.model_data_hash_missing). No artifact type, vocabulary term or envelope field
+# changes. Every 3.31 artifact keeps its outcome except a card that already carried a key the spec form now declares:
+# an object-valued metadata or properties, or schema "model-spec/1", becomes stats.model_spec_version (error) in an
+# artifact older than 3.33.0; a non-object metadata, parameters or nll becomes schema.type, and that shape error
+# suppresses the statistical semantic findings (e.g. stats.coverage_untyped); mode "fast" becomes schema.enum plus
+# stats.model_spec_version. A missing card field is still schema.required, reported after the schema findings
+# (check_model_form runs after the schema pass). Executable binding: core/stats/model_spec.py.
 # 3.32.0 (minor; hep-statistics R6b, applicability declarations and the assumption ledger; unreleased; design
 # docs/dev/hep-statistics-plan/R6a-design.md, development record): tool contract 1.2.0 adds the optional per-operation
 # block applicability (conditions with on_fail reject/refuse/fail/route/calibrate/warn, the three shared conditions
@@ -325,4 +348,5 @@ CONTRACTS_VERSION = "3.32.0"
 # envelope field, rule or capability changes: every 3.17 artifact keeps its outcome.
 KNOWN_CAPABILITIES = frozenset({"core:evidence-records", "core:plugin-release-identity", "core:data-exposure", "stats:result-semantics",
                                 "communication:traceability-v1", "core:revocation-log", "core:exposure-record",
-                                "core:decision-lineage", "measurement:correction-keys-v1"})
+                                "core:decision-lineage", "measurement:correction-keys-v1",
+                                "stats:model-spec"})

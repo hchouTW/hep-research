@@ -39,6 +39,8 @@ HELPERS = (
     "fit_diagnostics",
     "tail_estimation",
     "toy_ensemble",
+    "model_spec",
+    "model_adapters",
 )
 
 

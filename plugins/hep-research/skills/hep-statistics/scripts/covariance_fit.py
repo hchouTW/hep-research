@@ -1605,5 +1605,71 @@ def main(argv=None) -> int:
     return 0
 
 
+
+# ------------------------------------------------------------------------------- model-spec/1 adapter (R1b)
+MODEL_SPEC_ID = "covariance-fit"
+MODEL_SPEC_MODELS = ("constant", "line", "exponential-normalized", "broken-power-law", "smoothly-broken-power-law",
+                     "plugin")
+
+
+def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
+    """model-spec adapter of fit()'s plain chi2 (no multiplicative mode): -ln L = m2ll / 2 with fit()'s own pieces
+    (model_fn, subspace), so the value is the tool's. The tool's model and options come from
+    metadata.provenance.covariance_fit_model and .model_options, the declared constraint rows from
+    .constraints; the data blocks are x, y and cov. tabulated-grid (grid_fit) is refused."""
+    from core.stats.model_spec import Binding, ModelSpecError, Toy
+    prov = ((doc.get("metadata") or {}).get("provenance") or {})
+    name = prov.get("covariance_fit_model")
+    if name not in MODEL_SPEC_MODELS:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: metadata.provenance.covariance_fit_model must be one of {MODEL_SPEC_MODELS}")
+    for k in ("x", "y", "cov"):
+        if k not in blocks:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: data block {k} is missing")
+    n = len(blocks["y"])
+    x = np.asarray(blocks["x"], dtype=float)
+    if name == "plugin" and x.size == 2 * n:
+        x = x.reshape(n, 2)
+    try:
+        f, npar = model_fn(name, x, prov.get("model_options"), allow_plugin, base_dir)
+        cov = np.asarray(blocks["cov"], dtype=float).reshape(n, n)
+        q, _ = subspace(cov, prov.get("constraints"))
+    except CovFitError as exc:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: {exc}") from exc
+    cr = q.T @ cov @ q
+
+    def nll(th, b):
+        y = np.asarray(b["y"], dtype=float)
+        r = q.T @ (y - f(np.asarray(th, dtype=float)))
+        return 0.5 * float(r @ np.linalg.solve(cr, r))
+
+    def magnitude(th, b):
+        y = np.asarray(b["y"], dtype=float)
+        r = q.T @ (y - f(np.asarray(th, dtype=float)))
+        return 0.5 * float(np.sum(np.abs(r * np.linalg.solve(cr, r))))
+
+    def generator(kind, th, aux_obs):
+        chol = np.linalg.cholesky(cov)
+        pred = f(np.asarray(th, dtype=float))
+
+        def generate(rng, index):
+            return Toy({"y": (pred + chol @ rng.standard_normal(n)).tolist()}, (), tuple(th))
+        return generate
+
+    if npar != len(doc.get("parameters") or []):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: model {name} has {npar} parameters, the table lists "
+                             f"{len(doc.get('parameters') or [])}")
+    flat_shapes = {"x": list(x.shape), "y": [n], "cov": [n, n]}
+    return Binding(nll, dict(blocks), flat_shapes, magnitude, generator, None, ("plug-in",), "numpy-pcg64", None,
+                   {"tool": "covariance_fit.py fit (plain chi2)", "model": name}), None
+
+
+def register_model_spec_adapter() -> None:
+    """Register the covariance-fit adapter (model-spec/1); idempotent."""
+    from core.stats.model_spec import register_adapter
+    register_adapter(MODEL_SPEC_ID, _model_spec_factory)
+
+
+register_model_spec_adapter()
+
 if __name__ == "__main__":
     sys.exit(main())

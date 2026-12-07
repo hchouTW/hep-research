@@ -2364,6 +2364,8 @@ def _stat_semantics(doc: dict, ext: dict, rep: Report, strict: bool) -> None:
     lik: Any = ext.get("likelihood")
     if isinstance(lik, dict) and isinstance(lik.get("model_card"), dict):
         _model_card_rules(lik["model_card"], ext.get("paradigm"), rep)
+        check_model_spec(lik["model_card"], ext.get("paradigm"), rep, contract_version=doc.get("contract_version") or "0.0.0",
+                         required_capabilities=doc.get("required_capabilities"), ext=ext)
     if _at_least(doc.get("contract_version"), STAT_SEMANTICS_FROM) and \
             "stats:result-semantics" not in (doc.get("required_capabilities") or []):
         rep.add("warning", "$.required_capabilities", "stats.capability_not_declared",
@@ -2761,6 +2763,144 @@ def check_model_card(card: dict, paradigm: str | None, rep: Report, path: str = 
 _model_card_rules = check_model_card
 
 
+# model-spec/1 (hep-statistics R1b): the next version of statistical_model.json. The schema has no top-level required:
+# the form is chosen here by "schema" (an anyOf would be a shape error and silence every semantic rule), and missing
+# fields keep the code, path and message the schema walker gave them before 3.33.0.
+MODEL_SPEC_FROM = "3.33.0"     # the spec form and the executable fields of the model card apply from this version
+MODEL_SPEC = "model-spec/1"
+MODEL_CARD_REQUIRED = ("poi", "channels", "samples", "constraints", "ensemble")
+MODEL_SPEC_FIELDS = ("schema", "mode", "parameters", "nll", "generator", "properties", "metadata")
+
+
+def _model_spec_form(card: dict, contract_version=None) -> bool:
+    """Whether the spec form applies: "schema": "model-spec/1", in a standalone document or an artifact of 3.33.0+."""
+    return card.get("schema") == MODEL_SPEC and (contract_version is None or _at_least(contract_version, MODEL_SPEC_FROM))
+
+
+def check_model_form(card: dict, rep: Report, path: str = "$.extension.likelihood.model_card", contract_version=None) -> None:
+    """Required fields of each form (R1a D2), reported as schema.required at <path>.<field> as before 3.33.0. Card form
+    (no schema key, or an artifact older than 3.33.0): poi, channels, samples, constraints, ensemble. Spec form:
+    parameters and nll; ensemble when generator.provides is true; poi and channels when samples is present."""
+    if not isinstance(card, dict):
+        return
+    if _model_spec_form(card, contract_version):
+        gen = card.get("generator")
+        need = ["parameters", "nll"] + (["ensemble"] if isinstance(gen, dict) and gen.get("provides") is True else [])
+        need += ["poi", "channels"] if "samples" in card else []
+    else:
+        need = list(MODEL_CARD_REQUIRED)
+    for key in need:
+        if key not in card:
+            rep.add("error", f"{path}.{key}", "schema.required", f"missing required field '{key}'")
+
+
+def _model_spec_used(card: dict) -> bool:
+    return any(k in card for k in MODEL_SPEC_FIELDS) or any(
+        isinstance(c, dict) and c.get("form") == "user-supplied" for c in card.get("constraints") or [])
+
+
+def check_model_spec(card: dict, paradigm: str | None, rep: Report, path: str = "$.extension.likelihood.model_card",
+                     contract_version=None, required_capabilities=None, ext: dict | None = None) -> None:
+    """Semantic rules of the model-spec fields (R1a section 5), after the unchanged check_model_card. contract_version
+    None means a standalone document (tool input): every rule applies. In an artifact older than 3.33.0 the new
+    fields are an error (stats.model_spec_version, also in strict mode); from 3.33.0 they should be announced with
+    the capability stats:model-spec."""
+    del paradigm
+    if not isinstance(card, dict) or not _model_spec_used(card):
+        return
+    if contract_version is not None and not _at_least(contract_version, MODEL_SPEC_FROM):
+        rep.add("error", path, "stats.model_spec_version",
+                f"the model card uses model-spec fields ({', '.join(k for k in MODEL_SPEC_FIELDS if k in card) or 'a user-supplied constraint'}), "
+                f"which need contract_version >= {MODEL_SPEC_FROM}; a reader of an older contract would ignore them")
+        return
+    if contract_version is not None and "stats:model-spec" not in (required_capabilities or []):
+        rep.add("warning", "$.required_capabilities", "stats.model_spec_capability_not_declared",
+                "a model card with model-spec fields should require stats:model-spec, so an older reader refuses the "
+                "artifact instead of ignoring the fields")
+    params = [p for p in card.get("parameters") or [] if isinstance(p, dict)]
+    names = [p.get("name") for p in params]
+    by_name = {}
+    for i, p in enumerate(params):
+        if p.get("name") in by_name:
+            rep.add("error", f"{path}.parameters[{i}].name", "stats.model_parameter_duplicate",
+                    f"parameter '{p.get('name')}' is listed twice")
+        by_name.setdefault(p.get("name"), p)
+        lo, hi, init = p.get("lower"), p.get("upper"), p.get("init")
+        if _is_num(lo) and _is_num(hi) and lo >= hi:
+            rep.add("error", f"{path}.parameters[{i}]", "stats.model_parameter_bounds",
+                    f"'{p.get('name')}': lower {lo} is not below upper {hi}")
+        elif _is_num(init) and ((_is_num(lo) and init < lo) or (_is_num(hi) and init > hi)):
+            rep.add("error", f"{path}.parameters[{i}].init", "stats.model_parameter_bounds",
+                    f"'{p.get('name')}': init {init} lies outside [{lo}, {hi}]")
+    cons = [c for c in card.get("constraints") or [] if isinstance(c, dict)]
+    aux = {c.get("aux_id"): c for c in cons}
+    for i, p in enumerate(params):
+        cid = p.get("constraint")
+        if cid is None:
+            continue
+        if p.get("role") == "fixed":
+            rep.add("error", f"{path}.parameters[{i}].constraint", "stats.model_fixed_constrained",
+                    f"'{p.get('name')}' is fixed and cannot carry a constraint")
+        if cid not in aux:
+            rep.add("error", f"{path}.parameters[{i}].constraint", "stats.model_constraint_unknown",
+                    f"constraint '{cid}' of '{p.get('name')}' is not an aux_id of constraints")
+        elif aux[cid].get("parameter") != p.get("name"):
+            rep.add("error", f"{path}.parameters[{i}].constraint", "stats.model_constraint_parameter_mismatch",
+                    f"constraint '{cid}' constrains '{aux[cid].get('parameter')}', not '{p.get('name')}'")
+    if params:
+        refs = [(f"{path}.samples[{i}]", m.get("parameter")) for i, smp in enumerate(card.get("samples") or [])
+                if isinstance(smp, dict) for m in smp.get("modifiers") or [] if isinstance(m, dict)]
+        refs += [(f"{path}.constraints[{i}]", c.get("parameter")) for i, c in enumerate(cons)]
+        props = card.get("properties") if isinstance(card.get("properties"), dict) else {}
+        for key in ("symmetries", "degenerate_directions"):
+            for i, d in enumerate(props.get(key) or []):
+                if isinstance(d, dict):
+                    refs += [(f"{path}.properties.{key}[{i}]", q) for q in d.get("parameters") or []]
+        refs += [(f"{path}.properties.boundary_parameters[{i}]", q) for i, q in enumerate(props.get("boundary_parameters") or [])]
+        for where, q in refs:
+            if q not in by_name:
+                rep.add("error", where, "stats.model_unknown_parameter", f"'{q}' is not in parameters")
+        for i, q in enumerate(props.get("boundary_parameters") or []):
+            p = by_name.get(q)
+            if p is not None and not (_is_num(p.get("lower")) or _is_num(p.get("upper"))):
+                rep.add("error", f"{path}.properties.boundary_parameters[{i}]", "stats.model_boundary_unbounded",
+                        f"boundary parameter '{q}' has no bound")
+        pois = [p.get("name") for p in params if p.get("role") == "poi"]
+        if "samples" in card and (len(pois) != 1 or pois[0] != card.get("poi")):
+            rep.add("error", f"{path}.parameters", "stats.model_poi_role",
+                    f"a card with samples has exactly one role poi parameter equal to poi '{card.get('poi')}' (got {pois})")
+        poi_list = (ext or {}).get("parameters_of_interest")
+        if isinstance(poi_list, list) and set(poi_list) != set(pois):
+            rep.add("error", f"{path}.parameters", "stats.model_poi_role",
+                    f"parameters_of_interest {sorted(map(str, poi_list))} differ from the role poi parameters {sorted(pois)}")
+    nll: Any = card.get("nll") if isinstance(card.get("nll"), dict) else {}
+    impl: Any = nll.get("implementation") if isinstance(nll.get("implementation"), dict) else {}
+    if any(c.get("form") == "user-supplied" for c in cons) and impl.get("kind") not in ("plugin", "opaque"):
+        rep.add("error", f"{path}.nll.implementation.kind", "stats.model_user_constraint_not_executable",
+                "a user-supplied constraint form needs a plugin or opaque implementation")
+    if card.get("mode") == "opaque" and impl.get("kind") in ("builtin", "adapter"):
+        rep.add("error", f"{path}.mode", "stats.model_opaque_kind",
+                f"an opaque model cannot have a {impl.get('kind')} implementation")
+    if nll and nll.get("constants") in ("theta-free-dropped", "saturated") and not nll.get("dropped_terms"):
+        rep.add("unresolved", f"{path}.nll.dropped_terms", "stats.model_dropped_terms_missing",
+                f"constants {nll.get('constants')}: name the dropped terms (for example ln n!), so NLL values on different "
+                "data can be compared")
+    norm: Any = nll.get("normalization") if isinstance(nll.get("normalization"), dict) else {}
+    if norm.get("method") == "quadrature" and not _is_num(norm.get("rel_error_bound")):
+        rep.add("unresolved", f"{path}.nll.normalization.rel_error_bound", "stats.model_normalization_error_missing",
+                "a numerically integrated normalization needs its relative error bound (the R1 tolerance adds it)")
+
+
+def _gate_model_spec(ext: dict, add) -> None:
+    """Publication gate: a spec-form model needs the hash of the data its NLL was evaluated on (R1a D7)."""
+    lik: Any = ext.get("likelihood") if isinstance(ext.get("likelihood"), dict) else {}
+    card: Any = lik.get("model_card")
+    if isinstance(card, dict) and card.get("schema") == MODEL_SPEC and \
+            not (isinstance(card.get("nll"), dict) and card["nll"].get("data_sha256")):
+        add("unresolved", "stats.model_data_hash_missing", "a model-spec model needs nll.data_sha256 (model-data/1) "
+                                                           "of the data its NLL was evaluated on")
+
+
 def _check_bands(exp: dict, rep: Report) -> None:
     bands = {}
     for key in BAND_KEYS:
@@ -2901,6 +3041,7 @@ def publication_gate(doc: dict, vocab: Vocabulary | None = None, base_dir=None) 
     lik: Any = ext.get("likelihood") if isinstance(ext.get("likelihood"), dict) else {}
     if _blank(lik.get("backend")) or (_blank(lik.get("model_ref")) and _blank(lik.get("model_sha256"))):
         add("unresolved", "gate.model_provenance_missing", "likelihood.backend and a model_ref or model_sha256 are required")
+    _gate_model_spec(ext, add)
     _gate_ml_inputs(doc, ext, vocab, base_dir, add)
     if "optimization-biased" in status:
         add("unresolved", "gate.optimization_biased", "the artifact carries 'optimization-biased': attach the held-out or "
@@ -3184,6 +3325,8 @@ def validate_artifact(doc, vocab: Vocabulary | None = None, protected: bool = Fa
             if at == "statistical-result":
                 if strict or _at_least(doc.get("contract_version"), STAT_SEMANTICS_FROM):
                     validate(ext, "ext_statistical_result_v2_2.json", vocab, rep, "$.extension")
+                    _lik: Any = ext.get("likelihood") if isinstance(ext.get("likelihood"), dict) else {}
+                    check_model_form(_lik.get("model_card"), rep, contract_version=doc.get("contract_version") or "0.0.0")
                 if strict or _at_least(doc.get("contract_version"), STAT_HARDENING_FROM):
                     validate(ext, "ext_statistical_result_v2_6.json", vocab, rep, "$.extension")
                 if strict or _at_least(doc.get("contract_version"), IDENTIFIED_FROM):
