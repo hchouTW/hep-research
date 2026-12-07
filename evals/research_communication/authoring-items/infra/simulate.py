@@ -2,15 +2,21 @@
 """Pre-freeze simulation (E0 item 10, TASK §6.7) and the E-R bootstrap coverage check (§6.8).
 
   simulate.py ew --config CONFIG.json
-      CONFIG = {"cases": [{"id", "items": {"W1": 2, "W4": 3, ...}, "hold_rate": 0.4, "critical_rate": 0.05}, ...],
-                "nr": [... same shape: the NR set and I1-I3 ...], "runs": 3, "delta": 0.10, "n_sim": 1000,
-                "seed": 1, "n_perm_maxt": 200, "alpha": 0.05, "run_sd": 0.0}
+      CONFIG = {"cases": [{"id", "items": {"W1": 2, "W4": 3, ...}, "hold_rate": 0.4, "critical_rate": 0.05,
+                           "nr_items"?: {"W2": 1}, "nr_item_rates"?: {...}, "nr_hold_rate"?: 0.9}, ...],
+                "nr": [... same shape: NR items of dropped cases and I1-I3 ...], "runs": 3, "delta": 0.10,
+                "n_sim": 1000, "seed": 1, "n_perm_maxt": 200, "alpha": 0.05, "run_sd": 0.0, "min_cases": 3,
+                "power"?: true, "power_delta"?: delta, "power_n_sim"?: min(n_sim, 200)}
+      A quality case's nr_items are NR items moved there by the ceiling check: graded on the same outputs, merged with
+      its quality items per case for max-T (one relabelling per case).
       Items are held per run with their own rate (case "item_rates": {dim: [r, ...]}, else hold_rate), with an
       optional run-level random effect (run_sd, logit scale; vary it as a sensitivity setting); candidate under
       delta: rate + delta, capped at 1, quality cases only; a critical failure occurs per run with the case's
       critical rate. Each simulated evaluation is decided by permutation.decide, the frozen rule itself. Reports
       P(rules 1-3 pass | no change), P(rule 2 or 3 fails | no change), P(rules 1-3 pass | delta), with the limits
-      0.05, 0.15 and 0.8.
+      0.05, 0.15 and 0.8; then, per dimension, the number of cases with items (quality and NR merged per case),
+      a flag for dimensions below min_cases (outside the max-T family: they cannot reach significance), and the
+      power of max-T and of rule 2 to detect a regression of power_delta in that dimension alone (limits unchanged).
   simulate.py er --n 16 [--defects 1,2,3,4] [--detect 0.7] [--spread 8] [--trials 3] [--n-sim 1000] [--boot 999]
       coverage of the studentized bootstrap interval for D (instances resampled) at that N.
 Exit codes: 0 ok (limits met / coverage computed); 1 a limit is not met; 2 bad input.
@@ -27,7 +33,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from e0.common import FAIL, OK, InputError, emit, load_json, main_guard  # noqa: E402
-from permutation import decide  # noqa: E402
+from permutation import DIMS, decide  # noqa: E402
 
 LIMITS = {"p_pass_null": ("<=", 0.05), "p_fail23_null": ("<=", 0.15), "p_pass_delta": (">=", 0.8)}
 
@@ -37,45 +43,116 @@ def _logit(p):
     return math.log(p / (1 - p))
 
 
-def draw_runs(rng, cases, runs, delta, tag, run_sd=0.0):
-    """items {case: {item: dim}}, runs {case: {version: [{item: 0/1}]}} and critical pairs. Per-item base rates
-    ("item_rates": {dim: [rate, ...]}, else the case's hold_rate); candidate rate + delta (capped); a run-level
-    random effect N(0, run_sd) on the logit scale shared by all items of one output."""
-    items, out, crit = {}, {}, []
+def _rates(c, key, rates_key, fallback):
+    out = []
+    for d, n in (c.get(key) or {}).items():
+        given = (c.get(rates_key) or {}).get(d)
+        if given is not None and len(given) != int(n):
+            raise InputError(f"case {c['id']}: {rates_key}[{d}] needs {n} rates")
+        out += [(d, k, float(given[k]) if given is not None else float(fallback)) for k in range(int(n))]
+    return out
+
+
+def draw_runs(rng, cases, runs, shift, tag, run_sd=0.0):
+    """Simulated grades. Returns (quality, nr, critical) with quality and nr as {"items", "runs"}.
+    A case's "items" are quality items (tag "q") or, in the config's "nr" list (tag "n"), NR items; a quality case's
+    "nr_items" are NR items graded on the same outputs (the ceiling check moves items into NR within their case),
+    so the two sets share the case, its relabelling and its run effect. Per-item base rates ("item_rates" /
+    "nr_item_rates": {dim: [rate, ...]}, else hold_rate / nr_hold_rate); the candidate rate is the base rate plus
+    shift(dim, kind) (kind "quality" or "nr"), clipped to [0, 1]; a run-level random effect N(0, run_sd) on the
+    logit scale is shared by all items of one output. shift may be a number: added to quality items only."""
+    if not callable(shift):
+        value = float(shift)
+        shift = lambda d, k: value if k == "quality" else 0.0  # noqa: E731
+    sets = {"quality": ({}, {}), "nr": ({}, {})}
+    crit = []
     for c in cases:
         cid = f"{tag}{c['id']}"
-        rates = {}
-        for d, n in c["items"].items():
-            given = (c.get("item_rates") or {}).get(d)
-            for k in range(int(n)):
-                rates[f"{cid}-{d}-{k}"] = (float(given[k]) if given else float(c["hold_rate"]), d)
-        items[cid] = {i: d for i, (_, d) in rates.items()}
-        out[cid] = {}
+        first = "quality" if tag == "q" else "nr"
+        rates = [(f"{cid}-{d}-{k}", d, p, first) for d, k, p in _rates(c, "items", "item_rates", c["hold_rate"])]
+        rates += [(f"{cid}-nr-{d}-{k}", d, p, "nr")
+                  for d, k, p in _rates(c, "nr_items", "nr_item_rates", c.get("nr_hold_rate", c["hold_rate"]))]
+        for kind in {r[3] for r in rates}:
+            sets[kind][0][cid] = {i: d for i, d, _, k in rates if k == kind}
+            sets[kind][1][cid] = {"baseline": [], "candidate": []}
         for v in ("baseline", "candidate"):
-            out[cid][v] = []
             for _ in range(runs):
                 e = rng.normal(0.0, run_sd) if run_sd else 0.0
-                row = {}
-                for i, (p, _) in rates.items():
-                    q = min(1.0, p + (delta if v == "candidate" else 0.0))
+                rows = {kind: {} for kind in sets}
+                for i, d, p, kind in rates:
+                    q = min(1.0, max(0.0, p + (shift(d, kind) if v == "candidate" else 0.0)))
                     q = 1 / (1 + math.exp(-(_logit(q) + e))) if run_sd else q
-                    row[i] = int(rng.random() < q)
-                out[cid][v].append(row)
+                    rows[kind][i] = int(rng.random() < q)
+                for kind in sets:
+                    if cid in sets[kind][1]:
+                        sets[kind][1][cid][v].append(rows[kind])
         for r in range(runs):
             q = c.get("critical_rate", 0.0)
             crit.append({"case": cid, "round": r + 1, "baseline": bool(rng.random() < q),
                          "candidate": bool(rng.random() < q)})
-    return items, out, crit
+    q, n = ({"items": sets[k][0], "runs": sets[k][1]} for k in ("quality", "nr"))
+    return q, n, crit
+
+
+def draw(rng, cfg, shift):
+    sd = float(cfg.get("run_sd", 0.0))
+    q, qn, qc = draw_runs(rng, cfg["cases"], cfg["runs"], shift, "q", sd)
+    _, nn, nc = draw_runs(rng, cfg.get("nr", []), cfg["runs"], shift, "n", sd)
+    nr = {"items": {**qn["items"], **nn["items"]}, "runs": {**qn["runs"], **nn["runs"]}}
+    return q, nr, qc + nc
+
+
+def decide_cfg(cfg, q, nr, crit, seed):
+    return decide(q, nr if nr["items"] else None, crit, cfg.get("alpha", 0.05), cfg.get("n_perm_maxt", 200), seed,
+                  int(cfg.get("min_cases", 3)))
 
 
 def one(rng, cfg, delta, seed):
     """One simulated evaluation, decided by permutation.decide (the frozen decision rule itself)."""
-    sd = float(cfg.get("run_sd", 0.0))
-    qi, qr, qc = draw_runs(rng, cfg["cases"], cfg["runs"], delta, "q", sd)
-    ni, nr, nc = draw_runs(rng, cfg.get("nr", []), cfg["runs"], 0.0, "n", sd)
-    d = decide({"items": qi, "runs": qr}, {"items": ni, "runs": nr} if ni else None, qc + nc,
-               cfg.get("alpha", 0.05), cfg.get("n_perm_maxt", 200), seed)
+    d = decide_cfg(cfg, *draw(rng, cfg, delta), seed)
     return d["rule1"], d["rule2"], d["rule3"]
+
+
+def dimension_cases(cfg) -> dict:
+    """Number of cases with items of each dimension, quality and NR merged per case (as max-T sees them)."""
+    seen = {d: set() for d in DIMS}
+    for tag, lst in (("q", cfg["cases"]), ("n", cfg.get("nr", []))):
+        for c in lst:
+            for key in ("items", "nr_items"):
+                for d, n in (c.get(key) or {}).items():
+                    if d not in seen:
+                        raise InputError(f"case {c['id']}: unknown dimension {d}")
+                    if int(n) > 0:
+                        seen[d].add(tag + c["id"])
+    return {d: len(v) for d, v in seen.items()}
+
+
+def power(cfg, n, seed) -> dict:
+    """Per-dimension power of max-T (and of rule 2 as a whole) to detect a regression of power_delta in that
+    dimension alone: candidate rate minus power_delta on every item of the dimension (quality and NR), quality
+    items otherwise unchanged. Dimensions with items in fewer than min_cases cases are outside the max-T family and
+    can never reach significance there."""
+    alpha, minc = cfg.get("alpha", 0.05), int(cfg.get("min_cases", 3))
+    rd = float(cfg.get("power_delta", cfg.get("delta", 0.10)))
+    counts = dimension_cases(cfg)
+    rng = np.random.default_rng(seed)
+    out = {}
+    for d in DIMS:
+        if counts[d] == 0:
+            continue
+        hit = fail2 = 0
+        for k in range(n):
+            shift = (lambda dd, kind, d=d: -rd if dd == d else 0.0)
+            r = decide_cfg(cfg, *draw(rng, cfg, shift), seed + k)
+            hit += r["max_t"]["p_adjusted"].get(d, 1.0) <= alpha
+            fail2 += not r["rule2"]
+        out[d] = {"cases": counts[d], "in_family": counts[d] >= minc, "power_max_t": hit / n,
+                  "power_rule2": fail2 / n}
+        if counts[d] < minc:
+            out[d]["note"] = (f"items in fewer than {minc} cases: outside the max-T family, cannot reach "
+                              "significance there (power_max_t is 0); reported descriptively")
+    return {"regression": rd, "n_sim": n, "seed": seed, "min_cases": minc, "dimensions": out,
+            "unable": sorted(d for d, v in out.items() if not v["in_family"])}
 
 
 def cmd_ew(a) -> int:
@@ -85,7 +162,10 @@ def cmd_ew(a) -> int:
     for c in cfg["cases"] + cfg.get("nr", []):
         if not isinstance(c.get("items"), dict) or not 0 <= c.get("hold_rate", -1) <= 1:
             raise InputError("each case needs items {dim: n} and hold_rate in [0, 1]")
+        if "nr_items" in c and not isinstance(c["nr_items"], dict):
+            raise InputError("nr_items must be {dim: n}")
     cfg.setdefault("runs", 3)
+    counts = dimension_cases(cfg)
     n, seed, delta = int(cfg.get("n_sim", 1000)), int(cfg.get("seed", 1)), float(cfg.get("delta", 0.10))
     rng = np.random.default_rng(seed)
     pass0 = fail23 = pass_d = 0
@@ -97,9 +177,13 @@ def cmd_ew(a) -> int:
         pass_d += d1 and d2 and d3
     res = {"p_pass_null": pass0 / n, "p_fail23_null": fail23 / n, "p_pass_delta": pass_d / n}
     met = {k: (res[k] <= lim if op == "<=" else res[k] >= lim) for k, (op, lim) in LIMITS.items()}
+    pw = None
+    if cfg.get("power", True):
+        pw = power(cfg, int(cfg.get("power_n_sim", min(n, 200))), seed + 2 * n)
     return emit({"status": "ok" if all(met.values()) else "findings", "results": res, "limits_met": met,
                  "limits": {k: f"{op} {lim}" for k, (op, lim) in LIMITS.items()}, "n_sim": n, "seed": seed,
-                 "delta": delta, "runs": cfg["runs"]}, OK if all(met.values()) else FAIL)
+                 "delta": delta, "runs": cfg["runs"], "dimension_cases": {d: v for d, v in counts.items() if v},
+                 "power": pw}, OK if all(met.values()) else FAIL)
 
 
 def instance_D(k: np.ndarray, trials: int) -> float:

@@ -191,6 +191,38 @@ def sign_test(critical: list) -> dict:
             "candidate_failures": sorted(f"{x['case']}#r{x['round']}" for x in critical if x["candidate"])}
 
 
+def merge_sets(*sets) -> tuple:
+    """Merge item sets per case for max-T: a case in several sets keeps the union of its items and, per run index and
+    version, the union of the item verdicts, so one relabelling per case covers all its items. An item id given
+    twice in a case with different dimensions or verdicts, or a case with different run counts, is refused."""
+    items: dict = {}
+    runs: dict = {}
+    for st in sets:
+        if not st:
+            continue
+        si, sr = st.get("items") or {}, st.get("runs") or {}
+        if set(si) != set(sr):
+            raise InputError("items and runs must name the same cases")
+        for c in si:
+            ci = items.setdefault(c, {})
+            for i, d in si[c].items():
+                if i in ci and ci[i] != d:
+                    raise InputError(f"case {c}: item {i} has two dimensions")
+                ci[i] = d
+            if c not in runs:
+                runs[c] = {v: [dict(r) for r in sr[c][v]] for v in ("baseline", "candidate")}
+                continue
+            for v in ("baseline", "candidate"):
+                if len(runs[c][v]) != len(sr[c][v]):
+                    raise InputError(f"case {c}: {v} run counts differ between item sets")
+                for have, add in zip(runs[c][v], sr[c][v]):
+                    for i, g in add.items():
+                        if i in have and have[i] != g:
+                            raise InputError(f"case {c}: item {i} graded twice with different verdicts")
+                        have[i] = g
+    return items, runs
+
+
 def decide(quality: dict, nr: dict | None, critical: list, alpha: float = 0.05, n_perm: int = 20000,
            seed: int = 1, min_cases: int = 3) -> dict:
     """TASK §6.7 rules 1-3, exactly as frozen (the pre-freeze simulation calls this same function).
@@ -206,8 +238,7 @@ def decide(quality: dict, nr: dict | None, critical: list, alpha: float = 0.05, 
     if nr and nr.get("runs"):
         r2 = analyse(scores(nr["items"], nr["runs"]))
         rule2 = r2["p_baseline_better_float"] > alpha
-    items = {**quality["items"], **((nr or {}).get("items") or {})}
-    runs = {**quality["runs"], **((nr or {}).get("runs") or {})}
+    items, runs = merge_sets(quality, nr)
     mt = max_t(items, runs, n_perm, seed, min_cases)
     rule2 = rule2 and all(p > alpha for p in mt["p_adjusted"].values())
     st = sign_test(critical)

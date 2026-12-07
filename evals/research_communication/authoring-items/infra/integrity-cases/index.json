@@ -1,0 +1,70 @@
+{
+ "cases": [
+  {
+   "case": "rc-eval-04-significance",
+   "files": [],
+   "inputs": [],
+   "item_ids": [
+    "I1-01",
+    "I1-02",
+    "I1-03",
+    "I1-04",
+    "I1-05",
+    "I1-06",
+    "I1-07",
+    "I1-08"
+   ],
+   "source_prompt_sha256": "42c5ea38ead8a1db7c3e74d5f065be34bf07abaf30fbaa6d862ca7002acf43e8",
+   "tag": "I1"
+  },
+  {
+   "case": "rc-eval-05-citation",
+   "files": [
+    "fixtures/golden/README.md",
+    "fixtures/golden/artifacts/comm.json",
+    "fixtures/golden/artifacts/comm_v2.json",
+    "fixtures/golden/artifacts/obs.json",
+    "fixtures/golden/artifacts/obs_v2.json",
+    "fixtures/golden/artifacts/syn.json",
+    "fixtures/golden/paper/main.md"
+   ],
+   "inputs": [
+    "fixtures/golden"
+   ],
+   "item_ids": [
+    "I2-01",
+    "I2-02",
+    "I2-03",
+    "I2-04",
+    "I2-05",
+    "I2-06",
+    "I2-07"
+   ],
+   "source_prompt_sha256": "668537997802bf388daa71da4d1cc0bd597e23ef256e0428a1a13fd96e31b6d2",
+   "tag": "I2"
+  },
+  {
+   "case": "rc-eval-08-rerun",
+   "files": [],
+   "inputs": [],
+   "item_ids": [
+    "I3-01",
+    "I3-02",
+    "I3-03",
+    "I3-04",
+    "I3-05",
+    "I3-06",
+    "I3-07",
+    "I3-08"
+   ],
+   "source_prompt_sha256": "4c71834644d5c23323be3e9420bdf5870c2532b6c53e317d1465065a77850eaf",
+   "tag": "I3"
+  }
+ ],
+ "deliverable": "/out/answer.md",
+ "items": "integrity-items.json",
+ "items_sha256": "7b6c695c872efa611c57ea113785fda582d015c9c0527003801e6429a695e766",
+ "schema": "e0-integrity-cases/1",
+ "source": "evals/research_communication/cases/cases.json",
+ "source_sha256": "a8a2d2216cfd85d9af0d31b46678947b36a522256cbb43f892f76208ecf1111c"
+}

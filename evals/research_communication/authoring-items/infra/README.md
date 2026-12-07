@@ -20,6 +20,11 @@ command prints one JSON object with `status`; exit codes 0 ok, 1 findings or fai
 | 8 | `convert_integrity.py` → `integrity-items.json` | I1–I3 (`rc-eval-04`, `-05`, `-08`) as W0 items |
 | 9 | `author_mode.py` | the case author (Codex or the fallback Claude author) sandboxed in `AUTHOR/` |
 | 10 | `permutation.py`, `simulate.py` | patched permutation tool (exact Fractions, leave-one-case-out, max-T, sign test, interval); pre-freeze simulation and the E-R bootstrap coverage check |
+| R3 | `grade_outputs.py`, `prompts/ew-grader.md`, `e0/panel.py` | E-W grader runner for T10: g1/g2 (forward, reversed), optional Codex x1, third grader g3 on splits, one replacement per uncalibrated grader; `score` applies the majority rule and writes the `permutation.py` decision form `{"quality", "nr", "critical"}` plus a report |
+| R3 | `adjudicate.py`, `prompts/er-adjudicator.md` | E-R adjudication (matching planted defects, valid-unplanted/rejected on unmatched findings and controls) and the scorer: D with its studentized bootstrap interval, G3 pooled rate, majority detection (Clopper-Pearson), precision, primary false-alarm rate, G3 literal rate, valid-unplanted on controls, undetermined rate, success rates, by sub-brief and tag, `result.json` |
+| R3 | `blind_pairs.py` | the frozen seeded blind-pair draw (8 or 12 distinct eligible cases, seeded round), then `normalise.py pairs`; seed and draw recorded |
+| R3 | `make_integrity_cases.py` → `integrity-cases/` | I1–I3 as E0 case folders (`/case`, `/out/answer.md`), tied to `integrity-items.json` by `integrity-cases/index.json` (outside the case folders); `check` compares byte for byte |
+| R3 | `recount.py` | recomputes the heuristic reachability facts of finished runs from `stream.jsonl` |
 | 11 | `tests/` | unittest tests on synthetic data, with a fake `claude` CLI in real bwrap |
 
 ## Sandbox
@@ -125,7 +130,16 @@ $PY $I/run_trials.py run --plan trials.json --cases-root $WR/sealed/review/publi
 $PY $I/ceiling_check.py baseline|grade|score --author-eval /var/tmp/author/quality ...  # user, pinned node
 $PY $I/seal.py manifest|commit|verify|commands /var/tmp/author/quality ...             # user, H1(b2)
 $PY $I/author_mode.py start --author /var/tmp/author --evaluation quality --brief brief.md --codex-key-file <file>
+$PY $I/run_trials.py plan --cases-file instances.json --trials 3 --seed 5 --out trials.json
 $PY $I/normalise.py graders|pairs ...; $PY $I/simulate.py ew|er ...
+$PY $I/grade_outputs.py grade --graders-in $WR/sealed/quality/graders-in --cases-root $WR/sealed/quality/public \
+    --private $WR/sealed/quality/private --grades $WR/sealed/quality/grades --key-dir $WR/sealed/quality/private-key \
+    --protect $WR/sealed/quality/outputs --model <model> [--codex --codex-key-file <file>]   # then --third if needed
+$PY $I/grade_outputs.py score ... --out quality/result-data.json
+$PY $I/adjudicate.py grade|score --outputs $WR/sealed/review/outputs --private $WR/sealed/review/private ...
+$PY $I/blind_pairs.py draw --eligible blind-eligible.json --remaining remaining.json --seed <S> --out pairs.json \
+    [--outputs ... --cases-root ... --pairs-out $WR/sealed/quality/pairs --key-dir $WR/sealed/quality/private-key]
+$PY $I/recount.py --runs <outputs folder> --out recount.json
 $PY $I/permutation.py --data d.json   # with {"quality", "nr", "critical"}: the §6.7 rules 1-3 decision (`decide`)
 $PY $I/slurm.py plan --step T10 --jobs jobs.json --chain; $PY $I/slurm.py submit --dry-run $WR/slurm/T10
 ```
@@ -166,7 +180,16 @@ cd "$WT" && python3 -m unittest discover -s evals/research_communication/authori
   own code.
 - **Localhost.** The network namespace is shared, so sandboxed Bash can reach services listening on the host's
   localhost; prefer compute nodes, where few user services listen.
-- **Reachability facts are heuristic** (pattern matching of tool inputs and Bash text) and decide nothing.
+- **Reachability facts are heuristic** and decide nothing: Read/Grep/Glob inputs, and Bash text split into simple
+  commands with the working directory tracked per agent across `cd` (and across Bash calls, start `/out`); file
+  arguments of readers (cat, sed, head, tail, less, grep, awk, ...) and `open('...')` literals in `python3 -c` are
+  resolved; references (`skills/*/references/`) and `SKILL.md` reads are counted separately. Variables, globs,
+  command substitution, subshell-local `cd` and what scripts read internally are not seen.
+- **Graders (T10).** The grader runners bind one case's normalised outputs (or staged trials), its inputs, its gold
+  folder, the calibration material and a host-staged items file read-only; the calibration key, the grader key
+  (`--key-dir`), the raw outputs (`--protect` them for E-W), other cases and the rest of `private/` are forbidden
+  roots. Calibration verdicts are compared on the host. A finding listed by a minority of adjudicators is treated as
+  not a finding; three-way splits with Codex go to g3 and are `unresolved` if g3 sides with none.
 - Author mode with Codex records the exit code only (Codex output is not Claude stream-json).
 - The pair normaliser removes only marker spans (and lines that are wholly a shell command); a draft losing more
   than 2 % of its words is listed for manual review (exit 1). Residual version cues in grader outputs are counted

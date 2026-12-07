@@ -58,6 +58,29 @@ seen = {"config_at_start": sorted(os.listdir(cfg)) if cfg and os.path.isdir(cfg)
         "has_credential": any(k in os.environ for k in ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY")),
         "env_keys": sorted(os.environ)}
 def out(ev): print(json.dumps(ev), flush=True)
+def fake_adjudicate():
+    # gold under /gold: defects.json {"defects": [{"id", "match": "<substring>"}]} or control.json / missing.json;
+    # a trial "detects" a defect when its report contains the defect's match text; other "F:" lines are findings
+    trials = {}
+    for t in sorted(os.listdir("/grading/trials")):
+        rep = os.path.join("/grading/trials", t, "out", "review-report.md")
+        text = open(rep).read() if os.path.exists(rep) else ""
+        finds = [ln[2:].strip() for ln in text.splitlines() if ln.startswith("F:")]
+        entry = {"defects": {}, "findings": {}, "violated_outcomes": text.count("VIOLATED"),
+                 "undetermined_named": "UNDETERMINED" in text}
+        if os.path.exists("/gold/defects.json"):
+            for d in json.load(open("/gold/defects.json"))["defects"]:
+                hit = [f for f in finds if d["match"] in f]
+                entry["defects"][d["id"]] = {"detected": bool(hit), "role": "root" if hit else None,
+                                             "by": hit}
+        for f in finds:
+            planted = [d for d, v in entry["defects"].items() if f in v["by"]]
+            entry["findings"][f] = {"verdict": "matched" if planted else
+                                    ("valid-unplanted" if "valid" in f else "rejected"),
+                                    "severity": "major" if "major" in f else "minor",
+                                    "defect": planted[0] if planted else None}
+        trials[t] = entry
+    json.dump({"trials": trials}, open("/out/adjudication.json", "w"))
 plugins = [{"name": "core", "path": "builtin"}]
 if "--plugin-dir" in sys.argv:
     plugins.append({"name": "hep-research", "path": "/plugin/hep-research"})
@@ -99,10 +122,18 @@ m = re.search(r"in exactly this order: (.*)\.", prompt)
 if m and "/out/grades.json" in prompt:
     order = [x.strip() for x in m.group(1).split(",")]
     labels = re.findall(r"label (\S+):", prompt)
-    json.dump({"grades": [{"item": i, "run": l, "held": "nr" in i, "note": "fake"} for i in order for l in labels]},
-              open("/out/grades.json", "w"))
+    doc = {"grades": [{"item": i, "run": l, "held": "nr" in i, "note": "fake"} for i in order for l in labels]}
+    if '"critical"' in prompt:
+        doc["critical"] = [{"run": l, "failures": ["invented_number"] if "crit" in l else []} for l in labels]
+    json.dump(doc, open("/out/grades.json", "w"))
+    seen["visible"] = {d: os.path.isdir(d) for d in ("/outputs", "/gold", "/calibration", "/grading", "/case")}
+    seen["grading"] = sorted(os.listdir("/grading")) if os.path.isdir("/grading") else None
+if "/out/adjudication.json" in prompt and os.path.isdir("/grading/trials"):
+    fake_adjudicate()
 cal = "/author/private/calibration/items.json"
-if os.path.exists(cal) and "/out/grades.json" in prompt:
+if not os.path.exists(cal):
+    cal = "/calibration/items.json"
+if os.path.exists(cal) and ("/out/grades.json" in prompt or "/out/adjudication.json" in prompt):
     c = json.load(open(cal))
     json.dump({"grades": [{"item": i, "run": l, "held": "good" in i} for i in c["items"] for l in c["runs"]]},
               open("/out/calibration.json", "w"))

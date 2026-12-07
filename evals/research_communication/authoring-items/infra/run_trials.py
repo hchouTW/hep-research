@@ -2,6 +2,10 @@
 """E-R trial runner (E0 item 2): one headless coordinator session per (instance, trial) in the E0 sandbox, with the
 candidate snapshot, Agent-tool subagents allowed, its own hep-review store on node-local disk bound at /store.
 
+  run_trials.py plan --cases ID[,ID...] [--cases-file F.json] --trials 3 --seed S --out PLAN.json
+      instances x trials; trial rounds in sequence (every instance's trial 1, then trial 2, ...), instances
+      shuffled within each round by random.Random(seed); --cases-file takes {"cases": [ids]}; the seed and rule are
+      written into the plan
   run_trials.py run --plan PLAN.json --cases-root DIR --outputs DIR --repo REPO --commit C --model M
                     --prompt COORDINATOR.md [--host-profile ID] [--store-root /var/tmp] [--keep-store]
                     [--budget-usd 5] [--budget-cap-usd X] [--start K] [--count N] [common sandbox options]
@@ -18,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import secrets
 import shutil
 import subprocess
@@ -27,8 +32,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from e0.cli import add_common, add_cost, cost_sum, prepare_dest, resolve, summary  # noqa: E402
-from e0.common import (FAIL, INCOMPLETE, OK, InputError, check_id, emit, load_case, load_json, main_guard,  # noqa
-                       sha256_file)
+from e0.common import (BAD_INPUT, FAIL, INCOMPLETE, OK, InputError, check_id, emit, load_case, load_json, main_guard,  # noqa
+                       sha256_file, write_json)
 from e0.sandbox import PLUGIN, Spec, build_snapshot, default_forbidden  # noqa: E402
 from e0.session import claude_cmd, execute, new_run_dir  # noqa: E402
 
@@ -43,6 +48,51 @@ def render(template: str, case_prompt: str, context: str) -> str:
     for k, v in subs.items():
         template = template.replace(k, v)
     return template
+
+
+def make_plan(cases: list, trials: int, seed: int) -> list:
+    rng = random.Random(seed)
+    plan = []
+    for t in range(1, trials + 1):
+        order = sorted(cases)
+        rng.shuffle(order)
+        plan += [{"case": c, "trial": t} for c in order]
+    return plan
+
+
+def load_plan(path) -> list:
+    doc = load_json(path, "plan")
+    plan = doc.get("plan") if isinstance(doc, dict) else None
+    if not isinstance(plan, list) or not plan:
+        raise InputError("plan must be {\"plan\": [{\"case\", \"trial\"}, ...]}")
+    seen = set()
+    for e in plan:
+        check_id(e.get("case"), "plan case")
+        if not isinstance(e.get("trial"), int) or isinstance(e["trial"], bool) or e["trial"] < 1:
+            raise InputError("plan entries need a trial >= 1")
+        if (e["case"], e["trial"]) in seen:
+            raise InputError("plan lists a (case, trial) twice")
+        seen.add((e["case"], e["trial"]))
+    return plan
+
+
+def cmd_plan(a) -> int:
+    cases = [c for c in a.cases.split(",") if c] if a.cases else []
+    if a.cases_file:
+        doc = load_json(a.cases_file, "cases file")
+        if not isinstance(doc, dict) or not isinstance(doc.get("cases"), list):
+            raise InputError("cases file must be {\"cases\": [ids]}")
+        cases += doc["cases"]
+    cases = [check_id(c, "case") for c in cases]
+    if not cases or a.trials < 1:
+        return emit({"status": "bad-input", "error": "need cases and trials >= 1"}, BAD_INPUT)
+    if len(set(cases)) != len(cases):
+        raise InputError("a case is listed twice")
+    plan = make_plan(cases, a.trials, a.seed)
+    write_json(a.out, {"plan": plan, "seed": a.seed, "trials": a.trials, "instances": len(cases),
+                       "rule": "trial rounds in sequence; instances shuffled within each round by "
+                               "random.Random(seed) over the sorted ids"})
+    return emit({"status": "ok", "trials": len(plan), "plan": a.out}, OK)
 
 
 def export_store(snapshot: Path, store: Path, context: str, side: Path) -> dict:
@@ -67,14 +117,7 @@ def export_store(snapshot: Path, store: Path, context: str, side: Path) -> dict:
 
 def cmd_run(a) -> int:
     r = resolve(a)
-    doc = load_json(a.plan, "plan")
-    plan = doc.get("plan") if isinstance(doc, dict) else None
-    if not isinstance(plan, list) or not plan:
-        raise InputError("plan must be {\"plan\": [{\"case\", \"trial\"}, ...]}")
-    for e in plan:
-        check_id(e.get("case"), "plan case")
-        if not isinstance(e.get("trial"), int) or e["trial"] < 1:
-            raise InputError("plan entries need a trial >= 1")
+    plan = load_plan(a.plan)
     template = Path(a.prompt).read_text(encoding="utf-8")
     cases_root, outputs = Path(a.cases_root).resolve(), Path(a.outputs).resolve()
     outputs.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -151,6 +194,12 @@ def cmd_run(a) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("plan")
+    p.add_argument("--cases", default="")
+    p.add_argument("--cases-file", default=None)
+    p.add_argument("--trials", type=int, default=3)
+    p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--out", required=True)
     r = sub.add_parser("run")
     for n in ("--plan", "--cases-root", "--outputs", "--repo", "--commit", "--model", "--prompt"):
         r.add_argument(n, required=True)
@@ -162,7 +211,8 @@ def main(argv=None) -> int:
     r.add_argument("--start", type=int, default=0)
     r.add_argument("--count", type=int, default=0)
     add_common(r)
-    return cmd_run(ap.parse_args(argv))
+    a = ap.parse_args(argv)
+    return cmd_plan(a) if a.cmd == "plan" else cmd_run(a)
 
 
 if __name__ == "__main__":
