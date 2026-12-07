@@ -361,6 +361,15 @@ grid) is at least nominal - 0.01, fails it when the upper bound is below, and ot
 precision. Results of different ensembles are never pooled; there are no automatic retries.
 `likelihood_limits.shape_toy_generator` and `shape_q_evaluator` connect it to the shape model (every toy refitted).
 Benchmarks: `<plugin root>/examples/stats-benchmarks/` (coverage grid of the counting constructions).
+Any model-spec/1 model runs coverage directly: `run_model(spec, model, theta, evaluate, aux_obs=None)` takes its toys
+from `model.toy_generator(spec.kind, theta, aux_obs)` with the generator stream the model declares (`generator.rng`:
+`python-random`, or `numpy-pcg64` = `numpy.random.default_rng(toy_seed(seed, i))`), passes each `Toy(main, aux,
+theta_gen)` to `evaluate`, and adds a `model` record (implementation, data hash, stream, theta) that `merge` keeps
+and requires equal across tasks. It refuses a model without a generator or the kind, and one whose declared
+`ensemble` or `generator.rng` contradicts the request. `run(..., rng_factory=...)` (default `random.Random`) is the
+same loop for a hand-written generator. Through the adapters the coverage of the coverage-grid benchmark, of
+shape-limit's q-tilde test and of the modulation-series closure is bit-identical to the tools' own runs at the same
+seed and `EnsembleSpec`.
 
 ## Broken power law
 
@@ -677,6 +686,13 @@ and an `nll` block, for chi2 fits to points, unbinned fits and user NLLs).
   `path:function`) runs only with `allow_plugin` (`--allow-plugin`).
 - Agreement of five tool models with their builtin twins (Delta NLL, MLE, negative controls) is tested in
   `tests/core/test_model_spec_consistency.py`; toy CLs agreement is a separate batch study.
+- Generators added for coverage through `toy_ensemble.run_model`: `template-fit` (plug-in; with `mc_counts` the MC
+  counts and then the data are redrawn by `template_fit.bb_toy_draw`, the stream of `bb-toys`, so `Toy.main` is
+  `{"observed", "mc_counts"}`; without them only the data) and the adapter `modulation-series`
+  (`modulation_series_fit.py`, a synthetic closure configuration in
+  `metadata.provenance.modulation_series_closure`, built by `closure_model_spec(cfg, base)`: -ln L = chi2 / 2 + b.b / 2
+  with C(tau) scaled to the closure truth; kind `unconditional-prior`, since each toy draws the nuisances from their
+  unit-normal prior; `numpy-pcg64`, so at the closure truth its toys are the `closure` command's toys).
 
 ## Applicability and the assumption ledger
 

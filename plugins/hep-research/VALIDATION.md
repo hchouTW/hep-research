@@ -18414,3 +18414,22 @@ FORK, `check_naming.py`, `check_instruction_text.py`, `reference_inventory.py --
 `insert_interpreter_guard.py --check`, `check_packaging.py` exit 0 at FORK and after.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R2-TOY-HARNESS (2026-12-07, E6): the toy harness runs coverage from the model specification (task hep-statistics R2)
+
+- Claim: `core/stats/toy_ensemble.py` `run_model` runs the toys of any model-spec/1 model that has a generator,
+  keeping the failure accounting, the exact intervals, the ensemble declaration and partition/merge; through the
+  adapters it reproduces the tools' coverage bit for bit at the same seed and `EnsembleSpec`.
+- Bit-identical evidence (`tests/core/test_toy_ensemble_model.py`, `BitIdentical`): the coverage-grid benchmark's
+  asymptotic profile limit at its eight points (300 toys per point; coverage, interval, outcomes and the Bonferroni
+  gate equal to `profile_coverage`); shape-limit's q-tilde test in all four ensembles (row by row and coverage equal to
+  `toy_ensemble.run` with `shape_toy_generator` and `shape_q_evaluator`); the modulation-series closure (every toy's
+  `b_true`, fitted values and errors equal to the `closure` command, NumPy stream); the `template-fit` generator's toys
+  equal `template_fit.bb_toy_draw` on the per-toy stream. Slow tier (`HEP_SLOW_TESTS=1`): the committed 20,000-toy
+  coverage grid (`examples/stats-benchmarks/coverage-grid/output/results.json`) reproduced through `run_model`, the
+  same covered counts and outcomes at all eight points.
+- Refactors without output change: `template_fit.bb_toys` and `modulation_series_fit.run_closure` give byte-identical
+  JSON before and after (compared at the fork commit on fixed inputs).
+- Independent seeds: preregistered study `docs/dev/hep-statistics-plan/studies/R2/independent_seeds.prereg.json`
+  (m = 16 comparisons on four models, alpha = 0.05, z = 2.955, beta = 0.2, tolerance 0.01, 73,000 toys per
+  implementation per comparison); verdict to be appended when the batch campaign has run.

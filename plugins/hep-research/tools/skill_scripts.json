@@ -1987,7 +1987,7 @@
   {
    "skill": "hep-statistics",
    "name": "cr_spectrum_powerlaw_fit.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:368",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:377",
    "matches": []
   },
   {
@@ -2017,7 +2017,7 @@
   {
    "skill": "hep-statistics",
    "name": "particle_ratio_with_uncertainty.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:609",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:618",
    "matches": []
   },
   {
@@ -2035,7 +2035,7 @@
   {
    "skill": "hep-statistics",
    "name": "stability_monitor.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:571",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:580",
    "matches": []
   },
   {
@@ -2059,7 +2059,7 @@
   {
    "skill": "hep-statistics",
    "name": "test_core_stats_guide.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:577",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:586",
    "matches": []
   },
   {

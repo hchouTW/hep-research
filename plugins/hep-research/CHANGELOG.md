@@ -5,6 +5,24 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
+  gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
+  (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged
+  loop, failure accounting, partition and merge, and adds a `model` record (implementation, data hash, stream, theta) to
+  the result; `merge()` keeps that record and refuses parts whose records differ (results of `run()` merge as before).
+  `run()` gains the optional `rng_factory` (default `random.Random`, so every existing caller is unchanged;
+  `"numpy-pcg64"` = `numpy.random.default_rng(toy_seed(seed, i))`) and the helper `rng_factory_for(name)`. `EnsembleSpec`,
+  `coverage()`, `coverage_gate()` and `partition()` are unchanged. The `template-fit` adapter
+  (`core/stats/model_adapters.py`) gains a plug-in toy generator (`template_fit.bb_toy_draw`, factored out of `bb_toys`
+  without changing its draw order: `bb_toys` output unchanged). `skills/hep-statistics/scripts/modulation_series_fit.py`
+  registers the model-spec adapter `modulation-series` (a synthetic closure; kind `unconditional-prior`, `numpy-pcg64`)
+  and `closure_model_spec(cfg, base)`; the `closure` command is factored into `_closure_setup`, `closure_draw` and
+  `closure_fit` with identical output. Bit-identical coverage at the same seed and `EnsembleSpec` for the coverage-grid
+  counting model, shape-limit's q-tilde test (four ensembles) and the modulation-series closure is tested in the new
+  `tests/core/test_toy_ensemble_model.py`; the independent-seed agreement is a preregistered batch study
+  (`docs/dev/hep-statistics-plan/studies/R2/independent_seeds.py` and `.prereg.json`, development record; source
+  repository only). Documented in `core-stats-commands.md` (Toy ensembles; Model specification).
+
 - hep-statistics GUIDE-SPLIT (developer-facing; user decision 2026-12-07, "Move script list"): the Skill scripts list
   of `skills/hep-statistics/references/core-stats-guide.md` (its two intro lines and every bullet, in the same order,
   with the same NumPy/SciPy markers and links) moves to the new reference

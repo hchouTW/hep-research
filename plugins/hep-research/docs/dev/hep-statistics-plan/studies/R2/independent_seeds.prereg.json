@@ -1,0 +1,558 @@
+{
+ "study": "R2 independent_seeds",
+ "package": "R2",
+ "date": "2026-12-07",
+ "criterion_part_b_4_R2_verbatim": "- Reproduce the coverage results of the existing tools for 3 models: bit-identical with the same seed and EnsembleSpec; with independent seeds, agreement within z_{1−α/(2m)} of the combined binomial errors (α = 0.05 family-wise, m pre-registered comparisons, using the existing Bonferroni grid gate of `toy_ensemble.py`), with toy counts pre-registered so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ 0.01 (β = 0.2 `[Proposal]`).",
+ "reading": "The bit-identical clause is checked by committed tests (tests/core/test_toy_ensemble_model.py, BitIdentical: counting-on-off, likelihood-limits-shape, modulation-series; the 20,000-toy coverage grid in the slow tier). This study is the independent-seed clause, on those three models plus template-fit (bb-toys, a sequential-stream tool that can only be compared with independent seeds, design R1a section 9 Q6).",
+ "implementations": {
+  "old": "the existing tool's own toy path (generator, evaluator, seeds)",
+  "new": "core/stats/toy_ensemble.py run_model on the model-spec/1 adapter of the same model, same procedure"
+ },
+ "seeds": "comparison index c (1-based): old seed = seed + 100 c, new seed = seed + 100 c + 50 (independent); toy i uses toy_ensemble.toy_seed(seed, i) (bb_toys: one sequential stream per chunk, seeded toy_seed(old seed, chunk start))",
+ "alpha": 0.05,
+ "beta": 0.2,
+ "m": 16,
+ "z_alpha_2m": 2.9551668474978343,
+ "z_beta": 0.8416212335729144,
+ "tolerance": 0.01,
+ "rule": "per comparison: |c_new - c_old| <= z_{1-alpha/(2m)} sigma_comb, sigma_comb^2 = c_old (1 - c_old) / n_old + c_new (1 - c_new) / n_new (binomial, estimated from each side's own counts; z from the Bonferroni construction of toy_ensemble.coverage_gate); verdict pass when every comparison agrees and every achieved (z + z_beta) sigma_comb <= tolerance; fail when any comparison disagrees; insufficient-power when all agree but some achieved (z + z_beta) sigma_comb > tolerance; inconclusive when a comparison's generated toys differ from n_toys",
+ "toy_count": "N = ceil(2 * 0.25 * ((z + z_beta) / tolerance)^2) = 72078 per implementation per comparison, from the bound c (1 - c) <= 1/4 (valid at any coverage, no pilot estimate needed), rounded up to the chunk grid: 73000; never reduced",
+ "n_toys": 73000,
+ "n_toys_minimum": 72078,
+ "chunk_size": 1000,
+ "items": 73000,
+ "failure_policy": "count-as-noncovering (C/N) for counting-on-off, likelihood-limits-shape (a failed toy fit) and modulation-series (a non-converged closure fit); template-fit: conditional on a pull, as bb_toys reports coverage_1sigma (empty toys, failed fits and fits without a Hessian error leave the denominator, on both sides)",
+ "negative_control": "none: the R1 agreement rule (two implementations of one quantity) needs none; only the approximation rule does",
+ "seed": 20261207,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "comparisons": [
+  {
+   "id": "c01",
+   "model": "counting-on-off",
+   "label": "coverage-grid asymptotic profile limit at s=0, b=3, sigma_b=0.3",
+   "point": [
+    0.0,
+    3.0,
+    0.3
+   ],
+   "doc": {
+    "schema": "model-spec/1",
+    "metadata": {
+     "provenance": {
+      "sigma_b": 0.3
+     }
+    },
+    "nll": {
+     "family": "binned-poisson",
+     "implementation": {
+      "kind": "adapter",
+      "ref": "counting-on-off"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln n!",
+      "ln(sigma_b sqrt(2 pi))"
+     ]
+    }
+   },
+   "covered": "upper limit >= s",
+   "denominator": "toys",
+   "ensemble": "plug-in"
+  },
+  {
+   "id": "c02",
+   "model": "counting-on-off",
+   "label": "coverage-grid asymptotic profile limit at s=1, b=0.5, sigma_b=0.25",
+   "point": [
+    1.0,
+    0.5,
+    0.25
+   ],
+   "doc": {
+    "schema": "model-spec/1",
+    "metadata": {
+     "provenance": {
+      "sigma_b": 0.25
+     }
+    },
+    "nll": {
+     "family": "binned-poisson",
+     "implementation": {
+      "kind": "adapter",
+      "ref": "counting-on-off"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln n!",
+      "ln(sigma_b sqrt(2 pi))"
+     ]
+    }
+   },
+   "covered": "upper limit >= s",
+   "denominator": "toys",
+   "ensemble": "plug-in"
+  },
+  {
+   "id": "c03",
+   "model": "counting-on-off",
+   "label": "coverage-grid asymptotic profile limit at s=2, b=3, sigma_b=0.3",
+   "point": [
+    2.0,
+    3.0,
+    0.3
+   ],
+   "doc": {
+    "schema": "model-spec/1",
+    "metadata": {
+     "provenance": {
+      "sigma_b": 0.3
+     }
+    },
+    "nll": {
+     "family": "binned-poisson",
+     "implementation": {
+      "kind": "adapter",
+      "ref": "counting-on-off"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln n!",
+      "ln(sigma_b sqrt(2 pi))"
+     ]
+    }
+   },
+   "covered": "upper limit >= s",
+   "denominator": "toys",
+   "ensemble": "plug-in"
+  },
+  {
+   "id": "c04",
+   "model": "counting-on-off",
+   "label": "coverage-grid asymptotic profile limit at s=2, b=3, sigma_b=1.5",
+   "point": [
+    2.0,
+    3.0,
+    1.5
+   ],
+   "doc": {
+    "schema": "model-spec/1",
+    "metadata": {
+     "provenance": {
+      "sigma_b": 1.5
+     }
+    },
+    "nll": {
+     "family": "binned-poisson",
+     "implementation": {
+      "kind": "adapter",
+      "ref": "counting-on-off"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln n!",
+      "ln(sigma_b sqrt(2 pi))"
+     ]
+    }
+   },
+   "covered": "upper limit >= s",
+   "denominator": "toys",
+   "ensemble": "plug-in"
+  },
+  {
+   "id": "c05",
+   "model": "counting-on-off",
+   "label": "coverage-grid asymptotic profile limit at s=5, b=10, sigma_b=0.5",
+   "point": [
+    5.0,
+    10.0,
+    0.5
+   ],
+   "doc": {
+    "schema": "model-spec/1",
+    "metadata": {
+     "provenance": {
+      "sigma_b": 0.5
+     }
+    },
+    "nll": {
+     "family": "binned-poisson",
+     "implementation": {
+      "kind": "adapter",
+      "ref": "counting-on-off"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln n!",
+      "ln(sigma_b sqrt(2 pi))"
+     ]
+    }
+   },
+   "covered": "upper limit >= s",
+   "denominator": "toys",
+   "ensemble": "plug-in"
+  },
+  {
+   "id": "c06",
+   "model": "counting-on-off",
+   "label": "coverage-grid asymptotic profile limit at s=5, b=10, sigma_b=5",
+   "point": [
+    5.0,
+    10.0,
+    5.0
+   ],
+   "doc": {
+    "schema": "model-spec/1",
+    "metadata": {
+     "provenance": {
+      "sigma_b": 5.0
+     }
+    },
+    "nll": {
+     "family": "binned-poisson",
+     "implementation": {
+      "kind": "adapter",
+      "ref": "counting-on-off"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln n!",
+      "ln(sigma_b sqrt(2 pi))"
+     ]
+    }
+   },
+   "covered": "upper limit >= s",
+   "denominator": "toys",
+   "ensemble": "plug-in"
+  },
+  {
+   "id": "c07",
+   "model": "counting-on-off",
+   "label": "coverage-grid asymptotic profile limit at s=10, b=50, sigma_b=2.5",
+   "point": [
+    10.0,
+    50.0,
+    2.5
+   ],
+   "doc": {
+    "schema": "model-spec/1",
+    "metadata": {
+     "provenance": {
+      "sigma_b": 2.5
+     }
+    },
+    "nll": {
+     "family": "binned-poisson",
+     "implementation": {
+      "kind": "adapter",
+      "ref": "counting-on-off"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln n!",
+      "ln(sigma_b sqrt(2 pi))"
+     ]
+    }
+   },
+   "covered": "upper limit >= s",
+   "denominator": "toys",
+   "ensemble": "plug-in"
+  },
+  {
+   "id": "c08",
+   "model": "counting-on-off",
+   "label": "coverage-grid asymptotic profile limit at s=20, b=100, sigma_b=5",
+   "point": [
+    20.0,
+    100.0,
+    5.0
+   ],
+   "doc": {
+    "schema": "model-spec/1",
+    "metadata": {
+     "provenance": {
+      "sigma_b": 5.0
+     }
+    },
+    "nll": {
+     "family": "binned-poisson",
+     "implementation": {
+      "kind": "adapter",
+      "ref": "counting-on-off"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln n!",
+      "ln(sigma_b sqrt(2 pi))"
+     ]
+    }
+   },
+   "covered": "upper limit >= s",
+   "denominator": "toys",
+   "ensemble": "plug-in"
+  },
+  {
+   "id": "c09",
+   "model": "likelihood-limits-shape",
+   "label": "shape-limit q-tilde_1 <= z_0.95^2, conditional-fluctuated-aux",
+   "ensemble": "conditional-fluctuated-aux",
+   "mu": 1.0,
+   "shape_input": {
+    "bins": [
+     {
+      "n": 4,
+      "b": 3.0,
+      "s": 1.0
+     },
+     {
+      "n": 2,
+      "b": 1.5,
+      "s": 0.8
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bkg",
+      "kind": "background_norm",
+      "sigma": 0.1
+     }
+    ]
+   },
+   "covered": "q-tilde_mu <= 2.7055 (z_0.95^2)",
+   "denominator": "toys"
+  },
+  {
+   "id": "c10",
+   "model": "likelihood-limits-shape",
+   "label": "shape-limit q-tilde_1 <= z_0.95^2, conditional-fixed-aux",
+   "ensemble": "conditional-fixed-aux",
+   "mu": 1.0,
+   "shape_input": {
+    "bins": [
+     {
+      "n": 4,
+      "b": 3.0,
+      "s": 1.0
+     },
+     {
+      "n": 2,
+      "b": 1.5,
+      "s": 0.8
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bkg",
+      "kind": "background_norm",
+      "sigma": 0.1
+     }
+    ]
+   },
+   "covered": "q-tilde_mu <= 2.7055 (z_0.95^2)",
+   "denominator": "toys"
+  },
+  {
+   "id": "c11",
+   "model": "likelihood-limits-shape",
+   "label": "shape-limit q-tilde_1 <= z_0.95^2, unconditional-prior",
+   "ensemble": "unconditional-prior",
+   "mu": 1.0,
+   "shape_input": {
+    "bins": [
+     {
+      "n": 4,
+      "b": 3.0,
+      "s": 1.0
+     },
+     {
+      "n": 2,
+      "b": 1.5,
+      "s": 0.8
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bkg",
+      "kind": "background_norm",
+      "sigma": 0.1
+     }
+    ]
+   },
+   "covered": "q-tilde_mu <= 2.7055 (z_0.95^2)",
+   "denominator": "toys"
+  },
+  {
+   "id": "c12",
+   "model": "likelihood-limits-shape",
+   "label": "shape-limit q-tilde_1 <= z_0.95^2, plug-in",
+   "ensemble": "plug-in",
+   "mu": 1.0,
+   "shape_input": {
+    "bins": [
+     {
+      "n": 4,
+      "b": 3.0,
+      "s": 1.0
+     },
+     {
+      "n": 2,
+      "b": 1.5,
+      "s": 0.8
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bkg",
+      "kind": "background_norm",
+      "sigma": 0.1
+     }
+    ]
+   },
+   "covered": "q-tilde_mu <= 2.7055 (z_0.95^2)",
+   "denominator": "toys"
+  },
+  {
+   "n_periods": 4,
+   "first_rotation": 2426,
+   "edges": [
+    1.0,
+    1.5,
+    2.2,
+    3.3,
+    5.0,
+    8.0,
+    13.0
+   ],
+   "knots_gv": [
+    0.3,
+    0.8,
+    2.0,
+    5.0,
+    12.0,
+    30.0
+   ],
+   "fixed_knots": [
+    "lis_p_knot_0",
+    "lis_p_knot_1"
+   ],
+   "lengths": "skills/hep-statistics/assets/crflux-covariance/lengths.json",
+   "tau_corr_days": 27.0,
+   "start_offset": 0.03,
+   "start_phi_gv": 0.6,
+   "id": "c13",
+   "model": "modulation-series",
+   "label": "closure 1-sigma coverage of phi_br2426_gv",
+   "parameter": "phi_br2426_gv",
+   "ensemble": "unconditional-prior (b_true ~ N(0, 1) per toy, prior centre 0)",
+   "covered": "converged and |x - truth| <= sigma (Hessian)",
+   "denominator": "toys"
+  },
+  {
+   "n_periods": 4,
+   "first_rotation": 2426,
+   "edges": [
+    1.0,
+    1.5,
+    2.2,
+    3.3,
+    5.0,
+    8.0,
+    13.0
+   ],
+   "knots_gv": [
+    0.3,
+    0.8,
+    2.0,
+    5.0,
+    12.0,
+    30.0
+   ],
+   "fixed_knots": [
+    "lis_p_knot_0",
+    "lis_p_knot_1"
+   ],
+   "lengths": "skills/hep-statistics/assets/crflux-covariance/lengths.json",
+   "tau_corr_days": 27.0,
+   "start_offset": 0.03,
+   "start_phi_gv": 0.6,
+   "id": "c14",
+   "model": "modulation-series",
+   "label": "closure 1-sigma coverage of lis_p_knot_3",
+   "parameter": "lis_p_knot_3",
+   "ensemble": "unconditional-prior (b_true ~ N(0, 1) per toy, prior centre 0)",
+   "covered": "converged and |x - truth| <= sigma (Hessian)",
+   "denominator": "toys"
+  },
+  {
+   "data": [
+    50,
+    60,
+    55,
+    35,
+    20
+   ],
+   "templates": {
+    "sig": [
+     10,
+     40,
+     60,
+     40,
+     10
+    ],
+    "bkg": [
+     80,
+     60,
+     40,
+     30,
+     20
+    ]
+   },
+   "true_yields": {
+    "sig": 60,
+    "bkg": 120
+   },
+   "id": "c15",
+   "model": "template-fit",
+   "label": "bb-toys Barlow-Beeston 1-sigma coverage of sig",
+   "template": "sig",
+   "ensemble": "plug-in (MC templates and data redrawn, bb_toys' draw)",
+   "covered": "|pull| <= 1, pull = (y_hat - y_true) / Hessian error, among toys with a pull (bb_toys coverage_1sigma)",
+   "denominator": "toys-with-a-pull"
+  },
+  {
+   "data": [
+    50,
+    60,
+    55,
+    35,
+    20
+   ],
+   "templates": {
+    "sig": [
+     10,
+     40,
+     60,
+     40,
+     10
+    ],
+    "bkg": [
+     80,
+     60,
+     40,
+     30,
+     20
+    ]
+   },
+   "true_yields": {
+    "sig": 60,
+    "bkg": 120
+   },
+   "id": "c16",
+   "model": "template-fit",
+   "label": "bb-toys Barlow-Beeston 1-sigma coverage of bkg",
+   "template": "bkg",
+   "ensemble": "plug-in (MC templates and data redrawn, bb_toys' draw)",
+   "covered": "|pull| <= 1, pull = (y_hat - y_true) / Hessian error, among toys with a pull (bb_toys coverage_1sigma)",
+   "denominator": "toys-with-a-pull"
+  }
+ ]
+}

@@ -25,7 +25,19 @@ always sum to the toys generated). coverage() reports, for a predeclared failure
 failures as not covering (C/N), as covering ((C+F)/N) and among successes only (C/(N-F)), each with its exact
 binomial interval; the headline follows the policy, so dropping failures can never improve it. There is no retry: a
 failed toy stays failed (automatic retries are disabled; the maximum attempt count is 0).
-Standard library only.
+
+Random number generators: run() builds the generator of toy i as rng_factory(toy_seed(seed, i)), by default
+random.Random (every existing caller); rng_factory="numpy-pcg64" (or any callable seed -> generator) gives
+numpy.random.default_rng, the stream of the NumPy tools that seed from toy_seed.
+
+Model specification (hep-statistics R2): run_model(spec, model, theta, evaluate) runs the toys of a model-spec/1
+model (core/stats/model_spec.py ModelSpec): generate = model.toy_generator(spec.kind, theta, aux_obs), the generator
+named by the model's generator.rng, and the same loop, outcome accounting, partition and merge as run(); evaluate
+receives the model's Toy(main, aux, theta_gen). EnsembleSpec is unchanged (its record is the merge key); the result
+gains a "model" record (implementation, data hash, rng, theta), which merge() keeps and requires equal across parts.
+A model without a generator or without the requested kind, or whose declared ensemble or generator.rng contradicts
+the request, is refused (EnsembleError).
+Standard library only (NumPy is imported only for a numpy-pcg64 model).
 """
 from __future__ import annotations
 
@@ -41,6 +53,7 @@ from core.stats.tail_estimation import clopper_pearson
 ENSEMBLES = ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior", "plug-in")
 OUTCOMES = ("ok", "fit_failed", "invalid_data", "empty_data", "timeout", "error")
 FAILURE_POLICIES = ("count-as-noncovering", "count-as-covering", "report-bounds")
+RNG_NAMES = ("python-random", "numpy-pcg64")
 
 
 class EnsembleError(ValueError):
@@ -110,13 +123,36 @@ class EnsembleSpec:
                 "failure_policy": self.failure_policy, "timeout_s": self.timeout_s, "max_attempts": self.max_attempts}
 
 
-def run(spec: EnsembleSpec, generate, evaluate) -> dict:
+def rng_factory_for(name: str):
+    """The generator factory seed -> rng of a named stream: python-random (random.Random) or numpy-pcg64
+    (numpy.random.default_rng, imported here only)."""
+    if name == "python-random":
+        return random.Random
+    if name == "numpy-pcg64":
+        try:
+            import numpy
+        except ImportError as exc:
+            raise EnsembleError("a numpy-pcg64 generator needs NumPy, which is not installed") from exc
+        return numpy.random.default_rng
+    raise EnsembleError(f"unknown random number generator {name!r}: one of {RNG_NAMES}")
+
+
+def run(spec: EnsembleSpec, generate, evaluate, rng_factory=None) -> dict:
     """Run this task's toys. generate(rng, index) returns toy data; evaluate(data, index) returns a value. Either may
     raise ToyFailure(outcome); any other exception is outcome error. Returns the spec record, outcome counts that sum
-    to the toys generated, and one row (index, outcome, value) per toy."""
+    to the toys generated, and one row (index, outcome, value) per toy. rng_factory (default random.Random) builds the
+    generator of toy i from toy_seed(seed, i): a callable, or a name of RNG_NAMES."""
+    if rng_factory is None:
+        make_rng = random.Random
+    elif isinstance(rng_factory, str):
+        make_rng = rng_factory_for(rng_factory)
+    elif callable(rng_factory):
+        make_rng = rng_factory
+    else:
+        raise EnsembleError("rng_factory must be a callable seed -> generator or one of " + str(RNG_NAMES))
     rows = []
     for i in spec.indices:
-        rng = random.Random(toy_seed(spec.seed, i))
+        rng = make_rng(toy_seed(spec.seed, i))
         t0 = time.perf_counter()
         try:
             value = evaluate(generate(rng, i), i)
@@ -137,7 +173,8 @@ def run(spec: EnsembleSpec, generate, evaluate) -> dict:
 
 
 def merge(parts: list[dict]) -> dict:
-    """Merge task results of one study: same ensemble kind, seed and n_toys; every index exactly once."""
+    """Merge task results of one study: same ensemble kind, seed and n_toys; every index exactly once; the same
+    model record (run_model) in every part, kept in the merged result."""
     if not parts:
         raise EnsembleError("nothing to merge")
     keys = {(p["ensemble"]["kind"], p["ensemble"]["seed"], p["ensemble"]["n_toys"], p["ensemble"]["failure_policy"],
@@ -154,7 +191,49 @@ def merge(parts: list[dict]) -> dict:
         raise EnsembleError(f"missing toy indices: {missing[:10]}{' ...' if len(missing) > 10 else ''}")
     counts = Counter(o for _, o, _ in rows)
     ens = dict(parts[0]["ensemble"], task_id=None, n_tasks=len(parts), indices=[0, n])
-    return {"ensemble": ens, "generated": n, "outcomes": {o: counts.get(o, 0) for o in OUTCOMES}, "rows": rows}
+    out = {"ensemble": ens, "generated": n, "outcomes": {o: counts.get(o, 0) for o in OUTCOMES}, "rows": rows}
+    models = [p.get("model") for p in parts]
+    if any(m != models[0] for m in models[1:]):
+        raise EnsembleError("cannot merge toys of different models (model records differ)")
+    if models[0] is not None:
+        out["model"] = models[0]
+    return out
+
+
+def model_record(model, theta, aux_obs=None) -> dict:
+    """What run_model adds to a result: the model's implementation, data hash, generator stream, the parameter point
+    (by name) and the auxiliary observables the toys were generated from."""
+    doc = model.doc if isinstance(model.doc, dict) else {}
+    impl = (doc.get("nll") or {}).get("implementation") or (
+        {"kind": "builtin", "ref": "binned-poisson"} if "nll" not in doc and "channels" in doc else {})  # card default
+    th = model.theta(theta)
+    return {"schema": doc.get("schema", "model-spec/1"), "implementation": {"kind": impl.get("kind"), "ref": impl.get("ref")},
+            "data_sha256": model.data_sha256() if model.blocks else None, "rng": model.rng,
+            "theta": dict(zip(model.names, th)), "aux_obs": None if aux_obs is None else [float(v) for v in aux_obs]}
+
+
+def run_model(spec: EnsembleSpec, model, theta, evaluate, aux_obs=None) -> dict:
+    """Run this task's toys of a model-spec/1 model (module docstring): toys from model.toy_generator(spec.kind,
+    theta, aux_obs) with the model's own generator stream (generator.rng), evaluate(Toy, index) as in run(). Refuses
+    (EnsembleError) a model without a generator or the kind, and a model whose declared ensemble or generator.rng
+    contradicts the request. The result is run()'s, plus "model" (model_record)."""
+    for attr in ("toy_generator", "theta", "names", "rng", "doc", "blocks"):
+        if not hasattr(model, attr):
+            raise EnsembleError(f"run_model needs a model-spec ModelSpec (core/stats/model_spec.py); missing {attr!r}")
+    doc = model.doc if isinstance(model.doc, dict) else {}
+    declared = doc.get("ensemble")
+    if declared is not None and declared != spec.kind:
+        raise EnsembleError(f"the model declares the ensemble {declared!r}; the request is {spec.kind!r} (results of "
+                            "different ensembles are not interchangeable)")
+    rng_name = model.rng
+    doc_rng = (doc.get("generator") or {}).get("rng") if isinstance(doc.get("generator"), dict) else None
+    if doc_rng is not None and doc_rng != rng_name:
+        raise EnsembleError(f"generator.rng declares {doc_rng!r}, the implementation draws from {rng_name!r}")
+    make_rng = rng_factory_for(rng_name)
+    generate = model.toy_generator(spec.kind, theta, aux_obs)
+    out = run(spec, generate, evaluate, make_rng)
+    out["model"] = model_record(model, theta, aux_obs)
+    return out
 
 
 def coverage(result: dict, covered, nominal: float, interval_cl: float = 0.95) -> dict:
