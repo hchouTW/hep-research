@@ -108,11 +108,12 @@ def adjust(pvalues, method: str) -> list[float]:
             running = max(running, min(1.0, (m - rank) * vals[i]))
             out[i] = running
         return out
-    scale = m * (by_constant(m) if method == "by" else 1.0)
+    c = by_constant(m) if method == "by" else 1.0
     running = 1.0
     for rank in range(m - 1, -1, -1):
         i = order[rank]
-        running = min(running, min(1.0, scale * vals[i] / (rank + 1)))
+        p = vals[i]  # the factor m / (rank + 1) of reject(); never below p itself (rounding)
+        running = min(running, min(1.0, max(p, p * (c * (m / (rank + 1))))))
         out[i] = running
     return out
 

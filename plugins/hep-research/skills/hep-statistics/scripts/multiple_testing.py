@@ -23,7 +23,10 @@ Subcommands (one per method; each is an operation of contracts/tool_contracts/mu
 Input JSON (--input): {"pvalues": [p, ...] or {"name": p, ...},
   "dependence": "independent" | "prds" | "gaussian" | "arbitrary" (default arbitrary: not declared),
   "sidedness": "one-sided" | "two-sided" (needed for prds and gaussian),
-  "correlation": [[...]] (gaussian only: the correlation matrix of the test statistics, in the order of pvalues)}
+  "correlation": [[...]] (gaussian only: the correlation matrix of the test statistics, in the order of pvalues, each
+  statistic oriented so that large values reject; a test that rejects for small values enters with its sign flipped,
+  which flips the signs of its correlations)}
+Duplicate names in the pvalues object (or any repeated JSON key) are rejected, never collapsed.
 --level L (alpha for FWER, q for FDR) adds the rejections; without it only adjusted p-values are reported.
 Output JSON: status, method_requested, method (after a route), error_rate, level, m, dependence, sidedness, tests
 [{name, p, adjusted_p, rejected}], n_rejected, assumption_ledger, warnings. The applicability conditions are declared in
@@ -90,6 +93,15 @@ def _positive_semidefinite(r: list[list[float]]) -> bool:
         for i in range(j + 1, n):
             low[i][j] = (r[i][j] - math.fsum(low[i][k] * low[j][k] for k in range(j))) / low[j][j]
     return True
+
+
+def _no_duplicate_keys(pairs):
+    """json object_pairs_hook: a repeated key is an error (json.load would keep only the last value)."""
+    keys = [k for k, _ in pairs]
+    dup = sorted({k for k in keys if keys.count(k) > 1})
+    if dup:
+        raise ValueError(f"repeated key(s) in the input: {', '.join(dup)}")
+    return dict(pairs)
 
 
 def load(doc) -> dict:
@@ -236,7 +248,7 @@ def main(argv=None) -> int:
             print(json.dumps({"status": "incomplete", "error": str(exc)}))
             return 3
         with open(args.input, encoding="utf-8") as fh:
-            inp = load(json.load(fh))
+            inp = load(json.load(fh, object_pairs_hook=_no_duplicate_keys))
         out = ctx.finish(run_method(inp, args.cmd, args.level, ctx))
     except (OSError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": str(exc)}))

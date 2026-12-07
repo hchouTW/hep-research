@@ -72,7 +72,7 @@ MULTIPLE_TESTING = load_script("multiple_testing")
 def cli(method, doc, *extra, appl=None):
     with tempfile.TemporaryDirectory() as td:
         path = Path(td) / "in.json"
-        path.write_text(json.dumps(doc))
+        path.write_text(doc if isinstance(doc, str) else json.dumps(doc))
         argv = [method, "--input", str(path), *extra]
         if appl is not None:
             ap_path = Path(td) / "appl.json"
@@ -104,6 +104,13 @@ class Oracle(unittest.TestCase):
         self.assertEqual(mt.reject(P5, "holm", 0.05), [True, True, False, False, False])
         self.assertEqual(mt.reject(P5, "bh", 0.05), [True, True, False, False, False])
         self.assertEqual(mt.reject(P5, "bh", 0.06), [True, True, True, True, False])  # step-up: p_(3) passes via k = 4
+
+    def test_adjusted_never_below_p(self):
+        rng = random.Random(3)
+        for _ in range(2000):
+            p = [rng.random() for _ in range(rng.randint(1, 40))]
+            for method in mt.METHODS:
+                self.assertTrue(all(a >= x for a, x in zip(mt.adjust(p, method), p)), (method, p))
 
     def test_tiny_p_values_keep_precision(self):
         self.assertAlmostEqual(mt.adjust([1e-18, 0.5], "sidak")[0] / 2e-18, 1.0, places=12)
@@ -212,11 +219,15 @@ class Negative(unittest.TestCase):
             "not semidefinite": {"pvalues": [0.1, 0.2, 0.3], "dependence": "gaussian", "sidedness": "one-sided",
                                  "correlation": equicorr(3, -0.9)},
         }
+        cases["duplicate names"] = '{"pvalues": {"a": 0.01, "a": 0.02, "b": 0.03}}'  # raw text: json.dumps cannot
         for name, doc in cases.items():
             for method in ("holm", "bh"):
                 with self.subTest(name=name, method=method):
                     code, out = cli(method, doc, "--level", "0.05")
                     self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        code, out = cli("bonferroni", '{"pvalues": {"a": 0.01, "a": 0.02, "b": 0.03}}')
+        self.assertEqual(code, 2)
+        self.assertIn("repeated key", out["error"])
         for level in ("0", "1", "nan"):
             code, out = cli("holm", {"pvalues": [0.1]}, "--level", level)
             self.assertEqual(code, 2)
@@ -362,6 +373,9 @@ class SharedCode(unittest.TestCase):
             a = rng.choice([0.05, 0.01, 0.1])
             shared = mt.holm(p, a)
             self.assertEqual(list(shared.items()), list(former_holm(p, a).items()))
+        for bad in (float("nan"), 1.5, -0.1, "0.01"):  # the former loop accepted these silently
+            with self.subTest(bad=bad):
+                self.assertRaises(ValueError, mt.holm, {"a": 0.01, "b": bad}, 0.05)
 
     @unittest.skipIf(np is None, "core/simcal needs NumPy and SciPy")
     def test_closure_uses_the_shared_holm(self):

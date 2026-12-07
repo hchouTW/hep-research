@@ -51,7 +51,9 @@ declared applicability conditions.
 
 The tool asks the input to declare the dependence: `independent`, `prds` (with `sidedness`), `gaussian` (with
 `sidedness` and the correlation matrix of the test statistics) or nothing (`arbitrary`). The declaration is part of
-the analysis, recorded in the `assumption_ledger`; it is checked only for `gaussian`.
+the analysis, recorded in the `assumption_ledger`; it is checked only for `gaussian`. The correlation matrix is that of
+the test statistics oriented so that large values reject: a test that rejects for small values enters with its sign
+flipped, which flips the signs of its correlations (mixed tail directions can turn a positive correlation negative).
 
 - BH (`bh-dependence`): accepted for independent tests, declared PRDS of one-sided tests, and one-sided Gaussian test
   statistics with non-negative correlations (a sufficient condition for PRDS, Benjamini and Yekutieli 2001, case 3.1).
@@ -73,7 +75,7 @@ python3 <plugin root>/skills/hep-statistics/scripts/multiple_testing.py bh --inp
 ```
 
 Subcommands `bonferroni`, `holm`, `sidak`, `bh`, `by`. Input: `{"pvalues": [...] or {"name": p, ...}, "dependence":
-..., "sidedness": ..., "correlation": [[...]]}` (the last only for `gaussian`). Without `--level` it reports adjusted
+..., "sidedness": ..., "correlation": [[...]]}` (the last only for `gaussian`); a repeated name is rejected. Without `--level` it reports adjusted
 p-values only. The output names the method actually used (`method` after a route, `method_requested`), the error rate
 (`FWER` or `FDR`) and, per test, `p`, `adjusted_p` and `rejected`. Rejections follow the step rule exactly; a p-value
 equal to its threshold is rejected. Exit codes: 0 ok, 2 rejected input (a p-value outside [0, 1], a correlation matrix

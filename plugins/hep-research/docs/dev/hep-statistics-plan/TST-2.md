@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/tst-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: done-ready-for-review
+- Status: waiting for jobs (step-8 fixes: static-final2, units-final)
 
 ## Current state check
 - Search commands: `rg -n -il 'bonferroni|sidak|holm|benjamini|hochberg|yekutieli|false.discovery|\bFDR\b|FWER|family.wise'`
@@ -188,3 +188,23 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
   (orchestrator informs them).
 - GUIDE-SPLIT (orchestrator, 2026-12-07) moves the guide's Skill scripts list into `references/skill-scripts.md` and
   integrates before TST-2; the `multiple_testing.py` bullet moves there at integration (no action here).
+- Step 8 independent review (orchestrator, 2026-12-07): ACCEPT WITH FIXES. Handled:
+  1. Duplicate names in the `pvalues` object were collapsed by `json.load` (m too small): the input is now read with an
+     `object_pairs_hook` that rejects any repeated key (exit 2); case added to `Negative.test_rejected_inputs` and a
+     bonferroni check of the message.
+  2. Input docstring and `multiple-testing.md`: the declared correlation matrix is that of statistics oriented so that
+     large values reject (a test rejecting for small values enters with its sign flipped).
+  3. BH/BY adjusted p-values use `p * (c * (m / (rank+1)))`, the factor of `reject()`, clamped with `max(p, .)`, so an
+     adjusted p is never one ulp below p (new test `test_adjusted_never_below_p`, 2000 random families).
+  4. `core/simcal/closure.py` `holm()`: same decisions for finite p in [0, 1]; it now raises ValueError on NaN,
+     out-of-range or non-numeric p (the former loop accepted them silently); its callers pass floats
+     (`float(stats.t.sf(...))`, `float(stats.binom.cdf(...))`). In CHANGELOG; test added in `SharedCode`.
+  5. Tier reading (A9.6, §7.1): the full pre-registered toy acceptance (N = 20000 per configuration, at least the §7.1
+     count of 502 and the 900 for a binomial error <= 0.01) fits the fast tier (whole module about 4 s), so it is a
+     committed fast-tier test at the full count, not a study; the toy count was not reduced to fit the tier. The A9.6
+     sentence "these tests never claim the acceptance criterion" is read as applying to small-N study-script tests.
+  6. `core-stats-guide.md:39` (question-table row "N hypotheses, no scan data ... Bonferroni or Sidak ... by hand") is
+     stale now that the tool exists: kept deferred (option c); the orchestrator updates it after the siblings integrate.
+  7. `docs/capability-map.json`: TST-2 added to the items of `fits-and-limits` (whose capability names significance
+     and look-elsewhere effects; multiple testing has no row of its own and ids are not added for it);
+     `capability_map.py --write` regenerated `docs/capability-map.md`; `--check` ok.

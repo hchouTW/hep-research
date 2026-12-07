@@ -20,6 +20,11 @@ Software checks establish contract consistency only, not physical validity.
   test module `tests/skills/hep_statistics/test_multiple_testing.py` (oracle against SciPy, BH false-discovery-rate
   toys, routes, ledger propagation, properties). `docs/capability-matrix.md` lists the five declared operations; the
   R6b check of that table now requires the R4 first ten among its rows instead of exactly them.
+  `holm()` of `core/simcal/closure.py` keeps the same decisions for finite p-values in [0, 1] and now raises
+  ValueError for NaN, out-of-range or non-numeric p-values (its callers pass floats). `multiple_testing.py` rejects a
+  repeated name in the `pvalues` object (exit 2) instead of keeping the last value; a declared correlation matrix is
+  that of statistics oriented so that large values reject. `docs/capability-map.json`: TST-2 added to the items of
+  `fits-and-limits`.
 
 - hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
   gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
