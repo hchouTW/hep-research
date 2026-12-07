@@ -334,11 +334,48 @@ class ReviewMinors(Tmp):
         script = (Path(doc["dir"]) / "job-1.sh").read_text()
         self.assertIn("--claude-bin " + os.path.realpath("/usr/bin/bash"), script)
         self.assertIn("--interp-prefix", script)
-        self.assertIn("#SBATCH --signal=TERM@120", script)
+        self.assertIn("#SBATCH --signal=B:TERM@120", script)
         jobs.write_text(json.dumps({"jobs": [{"name": "b", "cmd": ["true"], "cwd": "/", "sessions": 3,
                                               "wall_s": 3600, "time": "02:00:00"}]}))
         code, doc, _ = self.run_cli("slurm.py", "plan", "--step", "S2", "--jobs", jobs, "--wr", self.wr)
         self.assertEqual(code, 2)
+
+    def test_slurm_script_forwards_term_to_runner(self):
+        """T2 dry-run finding: the batch shell must forward TERM to the runner's process group."""
+        import signal, time
+        flag = self.tmp / "got-term"
+        # the child needs 3 s after TERM to finish (as a runner moving outputs) and its bash -c parent dies first
+        child = write(self.tmp / "child.py", "import signal, sys, time\n"
+                      "def h(*a):\n    time.sleep(3)\n"
+                      f"    open({str(flag)!r}, 'w').write('x')\n    sys.exit(143)\n"
+                      "signal.signal(signal.SIGTERM, h)\ntime.sleep(60)\n")
+        jobs = write(self.tmp / "jobs.json", json.dumps({"jobs": [
+            {"name": "t", "cmd": ["bash", "-c", f"{sys.executable} {child}; echo after"], "cwd": str(self.tmp)}]}))
+        code, doc, _ = self.run_cli("slurm.py", "plan", "--step", "S3", "--jobs", jobs, "--wr", self.wr)
+        self.assertEqual(code, 0, doc)
+        script = Path(doc["dir"]) / "job-1.sh"
+        proc = subprocess.Popen(["bash", str(script)])
+        time.sleep(1.5)
+        proc.send_signal(signal.SIGTERM)
+        proc.wait(timeout=20)
+        self.assertTrue(flag.exists(), "the runner did not finish its TERM handling before the job script ended")
+
+    def test_move_tree_skips_sockets_across_devices(self):
+        """T2 dry-run finding: a CLI temp folder holds Unix sockets; a cross-device move must skip them."""
+        import socket
+        from unittest import mock
+        from e0 import session as SS
+        src = self.tmp / "run"; (src / "tmp" / "socks").mkdir(parents=True)
+        write(src / "out.md", "kept")
+        sk = socket.socket(socket.AF_UNIX); sk.bind(str(src / "tmp" / "socks" / "1.sock"))
+        try:
+            with mock.patch.object(SS.os, "rename", side_effect=OSError(18, "Invalid cross-device link")):
+                skipped = SS.move_tree(src, self.tmp / "dest")
+        finally:
+            sk.close()
+        self.assertEqual(len(skipped), 1)
+        self.assertEqual((self.tmp / "dest" / "out.md").read_text(), "kept")
+        self.assertFalse(src.exists())
 
     def test_er_coverage_reports_population_target(self):
         p = subprocess.run([sys.executable, "-B", str(INFRA / "simulate.py"), "er", "--n", "8", "--n-sim", "20",

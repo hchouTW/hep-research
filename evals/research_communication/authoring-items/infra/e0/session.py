@@ -23,6 +23,41 @@ from .common import InputError, Interrupted, digest_tree, infra_digests, now, sh
 from .sandbox import CredentialBlocked, Spec, bwrap_args, selftest, session_env
 from .stream import Facts, isolation_problem
 
+
+def move_tree(src: Path, dst: Path) -> list:
+    """Move SRC to DST across filesystems; special files (sockets, FIFOs, devices) are skipped, never copied, and
+    returned. A CLI's temp folder can hold Unix sockets, which a plain cross-device move cannot copy (T2 dry run)."""
+    import stat as _stat
+    skipped = []
+    try:
+        os.rename(src, dst)
+        return skipped
+    except OSError:
+        pass
+
+    def special(p: str) -> bool:
+        try:
+            m = os.lstat(p).st_mode
+        except OSError:
+            return True
+        return not (_stat.S_ISREG(m) or _stat.S_ISDIR(m) or _stat.S_ISLNK(m))
+
+    if special(str(src)):
+        skipped.append(str(src))
+    elif src.is_dir() and not src.is_symlink():
+        def ignore(d, names):
+            bad = [n for n in names if special(os.path.join(d, n))]
+            skipped.extend(os.path.join(d, n) for n in bad)
+            return bad
+        shutil.copytree(src, dst, symlinks=True, ignore=ignore)
+    else:
+        shutil.copy2(src, dst, follow_symlinks=False)
+    if src.is_dir() and not src.is_symlink():
+        shutil.rmtree(src)
+    elif os.path.lexists(src):
+        os.unlink(src)
+    return skipped
+
 TOOLS_ANSWER = ["Skill", "Read", "Glob", "Grep", "Bash", "Write", "Edit"]
 NO_TOOLS = ["WebFetch", "WebSearch", "Agent", "Task"]
 REDACTED = b"[REDACTED-CREDENTIAL]"
@@ -99,9 +134,10 @@ def sweep(work_root: Path) -> list:
         started = '"type": "assistant"' in text or '"type":"assistant"' in text
         target = dest.parent / f"{dest.name}.stale-{secrets.token_hex(4)}"
         target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        shutil.move(str(rd), str(target))
+        skipped = move_tree(rd, target)
         rec = {"status": "killed", "found": now(), "owner": owner, "model_session_started": started,
-               "infra_evidence": not started, "stale_folder": target.name}
+               "infra_evidence": not started, "stale_folder": target.name,
+               "special_files_skipped": len(skipped)}
         write_json(target / "stale.json", rec)
         if dest.is_dir() and not (dest / "record.json").exists():  # the destination the killed run left
             write_json(dest / "record.json", {"run_id": dest.name, **rec})
@@ -261,17 +297,19 @@ def scrub_secret(root: Path, secret: str | None) -> list:
 
 def _finish(rd: Path, dest: Path, record: dict, secret: str | None) -> dict:
     """Move run folders into DEST, delete the run folder, scrub the credential, digest DEST."""
+    skipped = []
     if (rd / "out").exists():
-        shutil.move(str(rd / "out"), str(dest / "out"))
+        skipped += move_tree(rd / "out", dest / "out")
     state = dest / "cli-state"
     state.mkdir(exist_ok=True)
     for n in ("config", "home", "tmp"):
         if (rd / n).exists():
-            shutil.move(str(rd / n), str(state / n))
+            skipped += move_tree(rd / n, state / n)
     if (rd / "side").exists():
         for extra in (rd / "side").iterdir():
-            shutil.move(str(extra), str(dest / extra.name))
+            skipped += move_tree(extra, dest / extra.name)
     shutil.rmtree(rd)
+    record["special_files_skipped"] = len(skipped)
     record["run_folder_deleted"] = not rd.exists()
     leaks = scrub_secret(dest, secret)
     record["token_leak"] = bool(leaks)

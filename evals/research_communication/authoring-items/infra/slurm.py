@@ -55,14 +55,22 @@ def job_script(k: int, d: Path, j: dict) -> str:
 #SBATCH --time={j['time']}
 #SBATCH --output={d}/job-{k}.%j.log
 #SBATCH --export=NONE
-#SBATCH --signal=TERM@120
+#SBATCH --signal=B:TERM@120
 {node}# paper-quality E0 job {k} ({j['name']}), written by slurm.py
+# B: sends the time-limit signal to this batch shell (a plain --signal reaches job steps only, and these jobs have
+# none); the trap forwards TERM/INT to the runner's own process group, so the runners' SIGTERM handling applies
+# (T2 dry run: without it a TERM never reached the runner). Cancel by hand with `scancel --batch --signal=TERM <id>`.
 set -uo pipefail
 cd {q(j['cwd'])} || exit 2
 commit=$(git rev-parse HEAD 2>/dev/null || echo {q(commit)})
 printf '{fmt_start}' "${{SLURM_JOB_ID:-none}}" "$(hostname)" "$(date -u +%FT%TZ)" "$commit" > {start}
-{cmd}
-rc=$?
+setsid {cmd} &
+pid=$!
+trap 'kill -TERM -- -$pid 2>/dev/null' TERM INT
+wait $pid; rc=$?
+while kill -0 $pid 2>/dev/null; do wait $pid; rc=$?; done
+# the runner may outlive its bash -c parent while it moves outputs: wait for the whole process group
+while kill -0 -- -$pid 2>/dev/null; do sleep 1; done
 printf '{fmt_end}' "${{SLURM_JOB_ID:-none}}" "$(hostname)" "$(date -u +%FT%TZ)" "$commit" "$rc" > {end}
 exit $rc
 """

@@ -38,14 +38,14 @@ h1:
   b2: "at T4 after authoring: ceiling check, sealing, encryption"
   c: "at T10: decrypt public parts before runs, private parts after digests"
   d: "at T10: blind pairwise judgement"
-h1_a_spent_usd: 0
+h1_a_spent_usd: 0.47   # sum of total_cost_usd of claude -p runs (subscription login: notional); subagents of this session not USD-metered
 to_verify:
-  V-01: "partial: claude 2.1.337 runs on compute nodes and inside E0's bwrap (claude --version from /opt/cli); no non-refreshing token (claude setup-token failed for the user); user chose 'use my login': runner passes only the current access token as CLAUDE_CODE_OAUTH_TOKEN, never the refresh token, no file copy, refuses <60 min left (limitation). Model aliases resolved at the T2 dry run"
+  V-01: "resolved: aliases claude-sonnet-5-5 and claude-opus-5-5 reported by the CLI init as such (resolved ids = aliases, CLI 2.1.337); earlier: claude 2.1.337 runs on compute nodes and inside E0's bwrap (claude --version from /opt/cli); no non-refreshing token (claude setup-token failed for the user); user chose 'use my login': runner passes only the current access token as CLAUDE_CODE_OAUTH_TOKEN, never the refresh token, no file copy, refuses <60 min left (limitation). Model aliases resolved at the T2 dry run"
   V-02: "py313 venv (3.13.18, numpy 2.4.6, scipy 1.17.1, hypothesis, matplotlib, sympy) has no pytest; tests are unittest and CI runs tools/run_all_checks.py --part units, so §7.1 'python -m pytest -q' is run as that (tool followed, difference recorded)"
   V-03: "edr2-al9_short_serial (10 nodes hpa-wn[25-34], 4 h limit), account ams, QoS normal, never --qos (run_holdout_slurm.py PARTITION, ACCOUNT)"
   V-04: "each §7.1 tool's --help read at BASE; check_example_diversity needs file arguments (set: hep-authoring examples/prose/0*.md + hep-citations examples/0*.md); otherwise commands as in §7.1"
   V-05: "T3 audit: literature-record claims/flags open but ledger CLAIM_TYPES closed and no verdict field -> C1/C2 use a separate versioned JSON report (OQ-6 default)"
-  V-06: TBD
+  V-06: "yes: a headless claude -p (opus) inside bwrap on a Slurm node dispatched an Agent subagent (stream shows Agent tool_use and subagent events, T2 dry run 8227803). HP1-HP4 probes and HP5/HP6 scheduling: RV3 measurement (pinned node, second job)"
   V-07: "T3 audit: read_controlled (no symlinks, regular files, 16 MiB limit, change detection), snapshot stores blobs by sha256 with raw_ref/view_version raw/1; manifest material items additionalProperties:false -> H2 D-01 decided (additive optional rendering object) under the user's standing instruction"
   V-08: "compute nodes: /var/tmp and /tmp on local xfs (1.8 TB); store paths under /var/tmp/pq-*; login node /var/tmp xfs but only 6.6 GB free"
   V-09: "codex-cli 0.159.2 logged in (ChatGPT); codex exec under a fresh CODEX_HOME unverified (T4)"
@@ -67,7 +67,14 @@ steps:
       quick_load_bytes: {hep-authoring: 23519, hep-citations: 18522, hep-review: 18420}
       routing_part_bytes: {academic-papers-guide.md: 2512, literature-guide.md: 2174, workflow-and-tiers.md: 312}
       description_chars: {hep-authoring: 714, hep-citations: 653, hep-review: 939}
-  T2: {status: running, e0_tests: TBD, dry_run: TBD, e0_engineering_review: TBD, effort: TBD, m1_estimate: TBD}
+  T2:
+    status: done
+    e0_tests: "53 unittest tests pass (infra/tests), incl. real bwrap runs with a fake CLI"
+    e0_engineering_review: "fresh-context reviewer: 2 critical, 4 major, 14 minor; all critical/major fixed with tests, minors fixed or documented (e0-review.md); one fix round"
+    dry_run: "Slurm 8227803 (hpa-wn28): sonnet answer ok (USD 0.056), opus trial dispatched an Agent subagent inside bwrap (USD 0.186, V-06 yes), symlinked case refused by self-test (infra evidence; retry then blocked, 8228203); kill cycle 8228418-8228420 (hpa-wn25): sweep of a killed run, SIGTERM -> killed record, never repeated. Two E0 bugs found and fixed: TERM never reached the runner (now --signal=B:TERM@120 + trap + process-group wait), cross-device move failed on CLI sockets (move_tree skips special files)"
+    effort: "E0 ~4,970 lines (code, tests, README); one builder session + one fix round + one reviewer session + ~1.5 h coordination"
+    m1_estimate: "M1 code already prepared uncommitted in WT-A/C/R by three workers (C and R complete); remaining M1: RV3 measurement (2 Slurm sessions), X1-M1, merges, M1 interim gates; E-R coordinator dry run on the two spike instances"
+    model_spend_usd: 0.47
   T3:
     status: pending
     gaps: {GA1: TBD, GA2: TBD, GA3: TBD, GA4: TBD, GA5: TBD, GA6: TBD, GA7: TBD, GA8: TBD, GA9: TBD, GA10: TBD,
@@ -115,7 +122,7 @@ steps:
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T9: 0}
 stops: []
-next_action: "T2: E0 review + fixes, dry run on Slurm"
+next_action: "T3: spike (11 answer cases x 2 runs + 2 review trials, baseline, cap USD 17), then blind behavioural reader"
 ```
 
 ## Log
@@ -124,5 +131,6 @@ next_action: "T2: E0 review + fixes, dry run on Slurm"
 2026-12-07 | T0 | MAIN located (clean, idle clone); origin/main fetched = a16ff24a5 (0.79.0); worktree task/paper-quality and WR created; env.sh, isolation guard written; guard ok; OQ-1..OQ-11 defaulted | this commit
 2026-12-07 | T1 | baseline: static gates pass except check_example_diversity (base failure); units 12536 run, 1 base failure (g4sim_digi_assess WithBinary); V-02,03,04,08,10,13 resolved; V-01 partial (user chose access-token-from-login) | this commit
 2026-12-07 | T2 | E0 built by a worker (33 tests pass, untracked in WT); fresh-context E0 review started; M1 code prepared UNCOMMITTED in WT-A/WT-C/WT-R (user: high parallel, max 4 agents; commits only after T4 protocol commits) | none
+2026-12-07 | T2 | dry run on Slurm, kill/sweep/retry cycle; TERM forwarding and socket move fixed; D-02..D-04 decided (standing instruction); E0 done | this commit
 2026-12-07 | T3 | text-audit draft: 9 confirmed, 10 partial, 0 covered; H2 D-01 (manifest rendering field) decided by the user's standing instruction 'auto continue with your recommendation' | none
 ```
