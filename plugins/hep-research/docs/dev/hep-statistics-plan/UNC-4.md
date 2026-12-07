@@ -111,7 +111,7 @@ Files:
   `test_expected_bands_acceptance` skips (3) without HEP_SLOW_TESTS. Contract check pass; applicability table,
   capability map, skill_scripts, interpreter guard and reference inventory current.
 - Full checks: static-head, units-head (the FORK modules plus the two new ones, pilot) and acceptance-slow (the
-  acceptance module with `--slow`, one chunk) prepared at the record commit. Known condition: `packaging_scan` already
+  acceptance module with `--slow`, one chunk) prepared at 7829e53ce (the commit after the record; code identical to it). Known condition: `packaging_scan` already
   fails at FORK (VALIDATION.md over 2 MiB; FIX-VALIDATION-VOLUMES), recorded as known in the comparison.
 
 ## Independent review
@@ -128,6 +128,11 @@ Files:
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| UNC-4-static-fork-1 | full | fa7345440 | static-fork | pending approval | | | | | |
+| UNC-4-static-head-2 | full | 7829e53ce | static-head | pending approval | | | | | |
+| UNC-4-units-fork-3 | pilot (93 modules, chunk 4) | fa7345440 | units-fork | pending approval | | | | | |
+| UNC-4-units-head-4 | pilot (95 modules, chunk 4) | 7829e53ce | units-head | pending approval | | | | | |
+| UNC-4-acceptance-slow-5 | pilot (one chunk: the whole campaign, --slow) | 7829e53ce | acceptance-slow | pending approval | | | | | |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
