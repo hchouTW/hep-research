@@ -414,26 +414,28 @@
    "severity": "S2",
    "evidence_tests": [
     "tests/core/test_stats_p0_regressions.py::T04AnalyticOracle::test_converged_fits_match_a_third_party_minimum",
-    "tests/core/test_stats_p0_regressions.py::T04FitStatus::test_shape_limit_reports_failed_status_and_cli_exit"
+    "tests/core/test_stats_p0_regressions.py::T04FitStatus::test_shape_limit_reports_failed_status_and_cli_exit",
+    "tests/core/test_stats_f03_limit_oracle.py::F03LimitOracle::test_reported_limits_match_a_third_party_profile_unless_failed"
    ],
    "oracle_kinds": [
     "behavioral",
     "independent-implementation"
    ],
    "correctness": "C2",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "D scope: the oracle T04AnalyticOracle::test_converged_fits_match_a_third_party_minimum tests newton_fit in core/stats/fit_diagnostics.py, new in the fix (import error on parent 1d42271a; the adapted tree that adds the module holds the fix's code under test); only the regression test has a parent record: D1 (VALIDATION SCIFIX-PLAN-B3-B6)",
-    "mutants: VALIDATION SCIFIX-ORACLES-S2 records 5 killed local mutants without naming them; not transcribed"
+    "D scope: the oracle T04AnalyticOracle::test_converged_fits_match_a_third_party_minimum tests newton_fit in core/stats/fit_diagnostics.py, new in the fix (import error on parent 1d42271a), so it is no longer counted as the entry's independent oracle; since 2026-12-07 the counted oracle is F03LimitOracle, which runs unadapted on the parent and fails there by assertion (VALIDATION SCIFIX-F03-D2); replacing the counted oracle rather than adding one is a reading of the D-scope rule (docs/maintenance.md) without precedent in the ledger, listed for maintainer confirmation; side effect: run_required_backends.py --from-ledger (the weekly ledger-evidence job) runs only independence nodes, so it no longer runs the newton_fit oracle, which still runs in the normal suite",
+    "mutants: VALIDATION SCIFIX-ORACLES-S2 records 5 killed local mutants without naming them; not transcribed; no revert mutant (D3) recorded",
+    "expected_from: the oracle's NLL and the q-tilde root are written from the shape-limit definition, so 'third-party-definition' is generous (closer to transcribed-formula, docs/maintenance.md); inherited from the replaced record, it matters only for a C3 claim"
    ],
-   "note": "per-test parent record of fix 9f1ee4a9, adapted: the parent tree takes the new modules fit_diagnostics.py and tail_estimation.py (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20); the parent failure is a missing status key, the defect itself; the T05 tests need a method new in the fix; newton_fit's minimum, value, EDM and verdict against a closed-form two-parameter Poisson and Gaussian model at every stop of truncated fits; the pre-fix no-verdict rule as negative control (14 of 24 stops are not minima); 5 local mutants killed (VALIDATION SCIFIX-ORACLES-S2 2026-10-20)",
+   "note": "per-test parent record of fix 9f1ee4a9, adapted: the parent tree takes the new modules fit_diagnostics.py and tail_estimation.py (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20); the parent failure is a missing status key, the defect itself; the T05 tests need a method new in the fix; newton_fit's minimum, value, EDM and verdict against a closed-form two-parameter Poisson and Gaussian model at every stop of truncated fits; the pre-fix no-verdict rule as negative control (14 of 24 stops are not minima); 5 local mutants killed (VALIDATION SCIFIX-ORACLES-S2 2026-10-20); D2 since 2026-12-07 (hep-statistics task, package Q1): the independent oracle F03LimitOracle compares shape-limit's asymptotic_observed_upper_limit with a scipy-only profile likelihood (poisson.logpmf, norm.logpdf, Nelder-Mead fits from several starts, brentq root) unless the result is reported failed; on the parent the two-normalization model's conditional fits stop at a saddle (indefinite Hessian) taken as a minimum and the unflagged limit is 4.4927 against 4.7222 (assertion); on the fix the result is reported failed (SADDLE: 198 of 228 observed fits failed, all hessian_not_positive_definite, 77 of them also line_search_stalled) and a well-posed control matches to 4e-13 (VALIDATION SCIFIX-F03-D2)",
    "independence": [
     {
      "kind": "independent-implementation",
-     "test": "tests/core/test_stats_p0_regressions.py::T04AnalyticOracle::test_converged_fits_match_a_third_party_minimum",
+     "test": "tests/core/test_stats_f03_limit_oracle.py::F03LimitOracle::test_reported_limits_match_a_third_party_profile_unless_failed",
      "basis": "third-party",
-     "detail": "NLL from scipy.stats.poisson.logpmf and norm.logpdf, minimized by scipy.optimize (Nelder-Mead)",
+     "detail": "profile-likelihood upper limit from scipy alone: NLL from scipy.stats.poisson.logpmf and norm.logpdf, global and conditional fits by scipy.optimize.minimize (Nelder-Mead, several starts including asymmetric ones), root of q-tilde = Phi^-1(cl)^2 by scipy.optimize.brentq; compared with shape-limit's limit within 1e-3 max(1, limit) unless the result is reported failed",
      "requires": {
       "core": [
        "numpy",
@@ -475,6 +477,22 @@
      "adapted_parent": true,
      "adaptation": "adds new modules",
      "validation": "SCIFIX-PARENT-RECORDS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_f03_limit_oracle.py::F03LimitOracle::test_reported_limits_match_a_third_party_profile_unless_failed",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-F03-D2",
      "requires": {
       "core": [
        "numpy",
