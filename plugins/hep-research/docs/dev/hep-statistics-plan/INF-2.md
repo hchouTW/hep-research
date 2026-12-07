@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.2 INF-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/inf-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: waiting for jobs (static-final, units-fork full, units-final, both study campaigns full)
+- Status: done-ready-for-review
 
 ## Current state check
 - Search commands: `rg -il 'bootstrap' --type py skills/hep-statistics core/stats`; `rg -il
@@ -112,7 +112,25 @@ tier tests oracles, conditions and ledger only and never claims the coverage cri
   static-final2 at `32ad8b823` (INF-2-static-final2-12) is the closing static run. The other 31 checks have the same
   status as at FORK (29 pass, 2 skip: `claude-plugin-validate`, `codex-plugin-load`, `--no-cli`). The regeneration
   touches only `docs/reference-inventory.*`; its committed-current test (`tests.tools.test_reference_inventory`) is
-  run by the static campaign, not by units-final, so units-final at `1e3e86d8d` stays valid for its 35 modules.
+  run by the static campaign. Correction (after units-final): `tests.tools.test_reference_soft_budget`, one of the
+  35 targeted modules, also runs `reference_inventory.py --check` and failed at `1e3e86d8d` for the same reason; it
+  passes on the login node at the closing commit (below).
+- Studies (verdicts by the pre-registered `verdict` subcommands on the merged counts; the merge file nests the counts
+  under `merged`, which the verdict reads after extraction to `$HUB/.hepstats/jobs/INF-2/<study>.counts.json`; verdicts
+  in `<study>.verdict.json`): `bca_coverage` **pass** (4/4; Gaussian n = 100 0.6777 / 0.9456, exponential n = 200
+  0.6722 / 0.9468 at 68% / 95%; no undefined interval); `block_coverage` **pass** (8/8; moving block 0.6639-0.6712 at
+  68% for rho <= 0.2 and 0.9415-0.9436 at 95% for rho <= 0.3; negative test i.i.d. 0.8531 < 0.92). Recorded values
+  and the full tables: VALIDATION HEPSTATS-INF2-STUDIES. The studies ran at `b9f44c53d`; later commits change only
+  documentation, the guide row, the inventory and the contract notes, not `resample.py`, so they stay valid.
+- Units, FORK vs HEAD: units-fork 33/33 OK; units-final 34/35 OK; per module the test counts and status agree except
+  the two new modules (17 and 24 tests, OK, HEAD only) and `test_reference_soft_budget` (stale inventory, fixed).
+- static-final2 at `32ad8b823` (job 8222873): 30 pass, 0 fail, 2 skip; every one of the 32 checks has the same status
+  as static-fork. After it, `d836dfbe9` (study results: contract notes, resampling.md table, VALIDATION, CHANGELOG,
+  capability-matrix row, regenerated applicability table) and `925691677` (inventory regenerated) changed only
+  documentation and contract notes; at `925691677` on the login node: `reference_inventory --check`,
+  `build_applicability_table --check`, `tool_contract.py resample.json`, `check_wiring --since FORK` pass, and
+  `test_reference_soft_budget`, `test_reference_inventory`, `test_resample_applicability`,
+  `test_applicability_contracts`, `test_core_stats_guide`: 62 tests OK.
 - Full checks: static-head and units-head prepared at `b9f44c53d` (requests INF-2-static-head-2, INF-2-units-head-4);
   static-head is withdrawn; static-final runs at the guide-row commit `1e3e86d8d` (INF-2-static-final-7). The guide row is documentation only, so the
   study pilots and units-head at `b9f44c53d` stay valid; units-head-4 (the same 35 modules as the final set) is the
@@ -144,11 +162,11 @@ of the permutation statistic when the samples are swapped).
 | INF-2-bca-coverage-5 | pilot | b9f44c53d | bca-coverage (36000 toys, 12 chunks of 3000) | | 8222437 | COMPLETED (c0000, 48 s) | | | pilot only (no verdict from one chunk) |
 | INF-2-block-coverage-6 | pilot | b9f44c53d | block-coverage (74000 toys, 74 chunks of 1000) | | 8222448 | COMPLETED (c0000, 2.4 min) | | | pilot only |
 | INF-2-static-final-7 | full | 1e3e86d8d | static-final | | 8222643 | COMPLETED | | complete (1/1) | 29 pass, 1 fail (reference_inventory: stale), 2 skip |
-| INF-2-units-fork-8 | full | 9f95ea549 | units-fork, chunks c0001-c0008 | | | prepared | | | |
-| INF-2-units-final-9 | full | 1e3e86d8d | units-final (35 modules, all 9 chunks; sized by units-head-4) | | | prepared | | | |
-| INF-2-bca-coverage-10 | full | b9f44c53d | bca-coverage, chunks c0001-c0011 | | | prepared | | | |
-| INF-2-block-coverage-11 | full | b9f44c53d | block-coverage, chunks c0001-c0073 (R03 chunks about 7 min) | | | prepared | | | |
-| INF-2-static-final2-12 | full | 32ad8b823 | static-final2 (after the inventory regeneration) | | | prepared | | | |
+| INF-2-units-fork-8 | full | 9f95ea549 | units-fork, chunks c0001-c0008 | | | COMPLETED | | complete (9/9) | 33/33 modules OK |
+| INF-2-units-final-9 | full | 1e3e86d8d | units-final (35 modules, all 9 chunks; sized by units-head-4) | | | COMPLETED | | complete (9/9) | 34/35 OK; test_reference_soft_budget 1 failure (stale inventory, fixed in 32ad8b823) |
+| INF-2-bca-coverage-10 | full | b9f44c53d | bca-coverage, chunks c0001-c0011 | | | COMPLETED | | complete (12/12) | pass (4/4) |
+| INF-2-block-coverage-11 | full | b9f44c53d | block-coverage, chunks c0001-c0073 (R03 chunks about 7 min) | | | COMPLETED | | complete (74/74) | pass (8/8) |
+| INF-2-static-final2-12 | full | 32ad8b823 | static-final2 (after the inventory regeneration) | | 8222873 | COMPLETED | | complete (1/1) | 30 pass, 0 fail, 2 skip; every check as at FORK |
 
 ## Open issues
 - A4 2.1 resolved (orchestrator decision 2026-12-07, option b): the 52-byte row
