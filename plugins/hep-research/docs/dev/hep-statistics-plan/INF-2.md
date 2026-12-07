@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.2 INF-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/inf-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: in progress (waiting for user: A4 2.1 guide row; waiting for jobs: study pilots and FORK baselines)
+- Status: waiting for jobs (static-fork, units-fork/head pilots, study pilots, static-final)
 
 ## Current state check
 - Search commands: `rg -il 'bootstrap' --type py skills/hep-statistics core/stats`; `rg -il
@@ -102,7 +102,9 @@ tier tests oracles, conditions and ledger only and never claims the coverage cri
   Ĉ < 0.92; 14000 toys per configuration from z_{1−α/m} σ <= 0.01; ρ = 0.3 (68%), 0.5 and n = 500 recorded). Two
   partial runs merge to the one-run counts (checked on the login node).
 - Full checks: static-head and units-head prepared at `b9f44c53d` (requests INF-2-static-head-2, INF-2-units-head-4);
-  static-final and units-final follow the A4 2.1 answer (the guide row changes HEAD).
+  static-head is withdrawn; static-final runs at the guide-row commit. The guide row is documentation only, so the
+  study pilots and units-head at `b9f44c53d` stay valid; units-head-4 (the same 35 modules as the final set) is the
+  pilot that sizes units-final (A9.5). check_naming --base BASE_COMMIT rerun on the login node: pass, 0 new findings.
 
 ## Independent review
 
@@ -118,25 +120,18 @@ of the permutation statistic when the samples are swapped).
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | INF-2-static-fork-1 | full | 9f95ea549 | static-fork | | | prepared | | | |
-| INF-2-static-head-2 | full | b9f44c53d | static-head | | | prepared | | | |
+| INF-2-static-head-2 | full | b9f44c53d | static-head | | | withdrawn (superseded by static-final after the guide-row commit) | | | |
 | INF-2-units-fork-3 | pilot | 9f95ea549 | units-fork (33 modules, 9 chunks of 4) | | | prepared | | | |
 | INF-2-units-head-4 | pilot | b9f44c53d | units-head (35 modules, 9 chunks of 4) | | | prepared | | | |
 | INF-2-bca-coverage-5 | pilot | b9f44c53d | bca-coverage (36000 toys, 12 chunks of 3000) | | | prepared | | | |
 | INF-2-block-coverage-6 | pilot | b9f44c53d | block-coverage (74000 toys, 74 chunks of 1000) | | | prepared | | | |
 
 ## Open issues
-- A4 2.1 (load budget; the orchestrator asked to be asked first; coordination note of 2026-12-07: about 50 B per
-  package after TST-2, and the 45-byte rule is written for a skill script line): `resample.py` is a `core/stats`
-  subcommand module (not a skill script), so `test_exit_codes_match_module_docstrings` needs a row in the Exit-codes
-  table of `core-stats-guide.md` (it is the only failing test). Proposed row, appended after the `template_fit.py`
-  row, 57 bytes with the newline: ``| `resample.py` | ok | refused/failed | rejected input |``; a 52-byte variant ends
-  ``| bad input |``. Exit 3 is in the module docstring and the commands section. Options: (a) add the 57-byte row; (b)
-  the 52-byte variant; (c) the orchestrator makes room in `$IT` first; (d) register `resample.py` as a helper without
-  CLI (dishonest: it has a CLI; rejected). Recommendation: (a) if 57 B fit after TST-2, else (b). Nothing else is
-  added to SKILL.md or the guide.
-  Coordination update of 2026-12-07 (GUIDE-SPLIT): it concerns a skill-script line before "- Inference scripts
-  elsewhere"; INF-2 adds no skill script, so no such line is added and the quick-load size on this branch is unchanged
-  (21,402 B at FORK, no guide or SKILL.md edit). The Exit-codes row is not a skill-script line, so A4 2.1 stays open.
+- A4 2.1 resolved (orchestrator decision 2026-12-07, option b): the 52-byte row
+  ``| `resample.py` | ok | refused/failed | bad input |`` appended after the `template_fit.py` row of the guide's
+  Exit-codes table; no other guide or SKILL.md change. Quick load measured by `tools/measure_entrypoints.py`: 21,454 B
+  (limit 21,500 B; was 21,402 B), no overshoot. `test_core_stats_guide` 14 OK. INF-2 adds no skill script, so the
+  GUIDE-SPLIT Skill-scripts rule does not apply.
 - Sibling edits on the same lines (A4 #9 risk at integration; for the orchestrator): TST-2, UNC-1, SEL-1 and later
   packages that declare operations touch the same places. Following the coordination note of 2026-12-07, T14 and the
   capability-matrix paragraph use TST-2's wording verbatim (identical edits), `LATER_CONTRACTS` gets its own appended
