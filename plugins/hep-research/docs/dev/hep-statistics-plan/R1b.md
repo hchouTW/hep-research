@@ -3,8 +3,8 @@
 - Spec: Part B §3.3, §4 R1 (phase 2, order 2.1; depends on R1a); design `R1a-design.md` (confirmed by the user 2026-12-07)
 - Branch / FORK: hepstats/r1b / 6c25a9488f55eb42dbb9ec8921ff75a41c1ea7b9
 - Status: waiting-jobs (step-8 review resolved; toy-CLs verdict pass; integration 9f95ea549 (R6b) merged and the
-  3.33.0 version move redone at 89c733369; static-final approved and submitted; units-final withdrawn, the units-final2
-  pilot prepared).
+  3.33.0 version move redone at 89c733369; static-final 30/0/2 as static-fork; units-final withdrawn; units-final2
+  pilot OK, its full run prepared).
 
 ## Current state check
 
@@ -213,9 +213,10 @@ Found while fixing: three `Binding(...)` calls (the `binned-poisson-bb` builtin,
 | R1b-units-head3-11 | units-head3 (`MODE=modules`) | full, all chunks c0000-c0037 (the same module set piloted twice: 283 s and 294 s) | 3c678cb36 | the 149 modules of `units-head.list` | 1 CPU, 2000 MB, 00:30:00, all at once | completed (job 8219315): 148/149 OK; one timeout-only failure, see below |
 | R1b-toy-cls3-12 | toy-cls3 (`MODE=study`, the same preregistration) | full, all chunks c0000-c0060 (study piloted twice: 71 s and 75 s, max RSS 37 MB) | 3c678cb36 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | 61/61 chunks done (job 8219353); merge refused (chunks with different keys, A4 #14), superseded by toy-cls4 |
 | R1b-toy-cls4-13 | toy-cls4 (`MODE=study`, the same preregistration; the study writes the full key set) | full, all chunks c0000-c0060 (piloted three times) | 8187183892 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | completed (job 8219502), 61/61 chunks, merged complete; verdict pass |
-| R1b-static-final-14 | static-final (`MODE=check`, `--layout static --shards 1 --jobs 2`, at the merge with R6b) | full | 89c733369 | 1 (1) | 8 CPU, 16000 MB, 02:00:00, edr1-al9_short_serial, at most 48 core-hours | prepared, awaiting submission |
+| R1b-static-final-14 | static-final (`MODE=check`, `--layout static --shards 1 --jobs 2`, at the merge with R6b) | full | 89c733369 | 1 (1) | 8 CPU, 16000 MB, 02:00:00, edr1-al9_short_serial, at most 48 core-hours | completed (job 8220907, 469 s, max RSS 1777 MB): 30 pass, 0 fail, 2 skip, identical to static-fork; see below |
 | R1b-units-final-15 | units-final (`MODE=modules`, at the merge with R6b) | full, all chunks | 89c733369 | the 151 modules of `$HUB/.hepstats/R1b/units-final.list` (`units-head.list` plus `tests.contracts.test_applicability_contracts` and `tests.core.test_applicability_tools`; `tests.contracts.test_reconstruction_old_recipes` was already in it; 38 chunks of 4) | 1 CPU, 2000 MB, 00:30:00 (sized from units-head3: largest chunk under 300 s), edr1-al9_short_serial, at most 39 core-hours | withdrawn: rejected by the orchestrator (A9.5: a new module set needs a pilot first); replaced by units-final2 |
-| R1b-units-final2-16 | units-final2 (`MODE=modules`, at the merge with R6b; the 151-module set is new, so a pilot first) | pilot (c0000) | 89c733369 | the 151 modules of `units-final.list`, now sorted longest first (timings: units-head3 logs, plus R6b's units-head2 for `test_applicability_tools` 18.8 s and `test_applicability_contracts` 0.4 s; `$HUB/.hepstats/R1b/units-final.timings.json`); 38 chunks of 4, c0000 estimated 330 s of test time | 1 CPU, 2000 MB, 01:00:00 (S6 pilot), edr1-al9_short_serial | prepared, awaiting submission |
+| R1b-units-final2-16 | units-final2 (`MODE=modules`, at the merge with R6b; the 151-module set is new, so a pilot first) | pilot (c0000) | 89c733369 | the 151 modules of `units-final.list`, now sorted longest first (timings: units-head3 logs, plus R6b's units-head2 for `test_applicability_tools` 18.8 s and `test_applicability_contracts` 0.4 s; `$HUB/.hepstats/R1b/units-final.timings.json`); 38 chunks of 4, c0000 estimated 330 s of test time | 1 CPU, 2000 MB, 01:00:00 (S6 pilot), edr1-al9_short_serial | pilot completed (job 8220928, 579 s, max RSS 256 MB, 4/4 modules OK) |
+| R1b-units-final2-17 | units-final2 | full, chunks c0001-c0037, all at once (throttle 38) | 89c733369 | the remaining 147 modules of `units-final.list` | 1 CPU, 2000 MB, 00:30:00 (the pilot chunk c0000 holds the four longest modules, 579 s: every other chunk is shorter, so at least 3x headroom; memory about 8x), edr1-al9_short_serial, at most 39 core-hours | prepared, awaiting submission |
 
 The module list: every test module that imports a changed file (`contracts`, `validate`, `covariance_fit`,
 `unbinned_fit`, `model_card`, the coverage-grid example, `likelihood_limits`, `template_fit`) or reads a moved fixture,
@@ -375,3 +376,10 @@ Evidence (A9.6), 2026-12-07:
   verdicts. Update: static-final approved and submitted by the orchestrator; units-final (request 15) rejected and
   withdrawn (A9.5: the 151-module set had never been piloted), replaced by the units-final2 pilot (request 16) with
   the module list sorted longest first; the full run is sized after the pilot.
+- static-final (job 8220907, `R1b-static-final`, 89c733369) against static-fork (job 8218282, FORK 6c25a9488), A9.6:
+  32 checks, 30 pass, 0 fail, 2 skip (`claude-plugin-validate`, `codex-plugin-load`, the same two as at FORK);
+  merged status complete, no problems or provenance warnings. The static-head3 failure (reference_inventory stale)
+  is gone, fixed in 60cf3d14b and regenerated again in the merge. No check differs from FORK.
+- units-final2 pilot (job 8220928, chunk c0000: `test_cli_input_fuzz`, `test_stats_statistical_toys`,
+  `test_design_minimal_spectrometer`, `test_bc_propagation_fit`): 4/4 OK, 579 s, max RSS 256 MB. Full run of the
+  remaining 37 chunks prepared (request 17).
