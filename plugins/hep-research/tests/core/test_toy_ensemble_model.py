@@ -130,7 +130,7 @@ class RngFactory(unittest.TestCase):
         self.assertEqual([r[2] for r in a["rows"]], [random.Random(te.toy_seed(21, i)).random() for i in range(15)])
 
     @unittest.skipIf(np is None, "needs NumPy")
-    def test_numpy_pcg64_stream(self):
+    def test_numpy_default_rng_stream(self):
         spec = te.EnsembleSpec("plug-in", 4, 6)
         res = te.run(spec, lambda rng, i: float(rng.standard_normal()), lambda d, i: d, rng_factory="numpy-pcg64")
         want = [float(np.random.default_rng(te.toy_seed(4, i)).standard_normal()) for i in range(6)]
