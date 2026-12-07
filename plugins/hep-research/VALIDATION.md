@@ -18336,6 +18336,6 @@ Follows HEPSTATS-SEL1-CAMPAIGNS and the step-8 correction in HEPSTATS-SEL1-EFFIC
 Per module, units-final and units-fork (jobs 8222323, 8222588) agree in test count and status; the added module
 `tests.skills.hep_statistics.test_efficiency` has 49 tests, OK. The one failure, `tests.skills.hep_measurement.test_cli_contract`
 (12 failures, identical at FORK), is pre-existing and not caused by SEL-1. Core-hours: about 1.4 for the two campaigns,
-4.4 for all SEL-1 campaigns.
+4.2 for all SEL-1 campaigns.
 
 Passing checks show software consistency, not physical validity.

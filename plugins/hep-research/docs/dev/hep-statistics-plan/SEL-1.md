@@ -153,8 +153,8 @@ prefixes from `requests.jsonl`; core-hours = allocated CPUs x elapsed from the c
 | SEL-1-units-fork-2 | pilot | 9f95ea549 | units-fork | c49fa8c3e5cc / d2064f53b634 | 8222323 | hpa-wn16 | COMPLETED | 0.22 | c0000 | 4/4 modules ok, 779 s, 138 MB RSS |
 | SEL-1-static-head-3 | full | 311e476ee | static-head | e59964e1bb46 / d6ff29d0ac0b | 8222371 | hpa-wn23 | COMPLETED | 0.93 (8 CPU) | c0000 | 30 pass, 0 fail, 2 skip; equal to static-fork (pre-review commit) |
 | SEL-1-units-head-4 | pilot | 311e476ee | units-head | 98f4be5696dc / 0a10a745bb26 | 8222374 | hpa-wn21 | COMPLETED | 0.20 | c0000 | 4/4 modules ok, 734 s, 136 MB RSS |
-| SEL-1-units-fork-5 | full | 9f95ea549 | units-fork | c49fa8c3e5cc / d2064f53b634 | 8222588 | hpa-wn19, -wn20, -wn21 | COMPLETED (13/13) | 0.23 | c0000-c0013 | with the pilot: 53/54 modules OK, 1029 tests; hep-measurement test_cli_contract fails (pre-existing) |
-| SEL-1-units-head-6 | full | 311e476ee | units-head | 98f4be5696dc / 0a10a745bb26 | 8222615 | hpa-wn19, -wn20, -wn24 | COMPLETED (13/13) | 0.25 | c0000-c0013 | 54/55 OK, 1073 tests; same pre-existing failure (pre-review commit) |
+| SEL-1-units-fork-5 | full | 9f95ea549 | units-fork | c49fa8c3e5cc / d2064f53b634 | 8222588 | hpa-wn19, -wn20, -wn21 | COMPLETED (13/13) | 0.24 | c0000-c0013 | with the pilot: 53/54 modules OK, 1029 tests; hep-measurement test_cli_contract fails (pre-existing) |
+| SEL-1-units-head-6 | full | 311e476ee | units-head | 98f4be5696dc / 0a10a745bb26 | 8222615 | hpa-wn19, -wn20, -wn21, -wn24 | COMPLETED (13/13) | 0.24 | c0000-c0013 | 54/55 OK, 1073 tests; same pre-existing failure (pre-review commit) |
 | SEL-1-static-final-7 | full | d7daf023a | static-final | 93ece460def7 / 45d88ee95aba | 8223074 | hpa-wn06 | COMPLETED | 1.05 (8 CPU) | c0000 | 30 pass, 0 fail, 2 skip; no check differs from static-fork |
 | SEL-1-units-final-8 | full | d7daf023a | units-final | daa5468478be / b3c6a8ab2f6f | 8223080 (14 tasks) | hpa-wn23 | COMPLETED (14/14) | 0.34 | c0000-c0013 | 54/55 OK, 1078 tests; per module equal to units-fork except the added test_efficiency (49 OK); same pre-existing failure |
 
