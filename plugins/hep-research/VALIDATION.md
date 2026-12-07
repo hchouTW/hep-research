@@ -18181,3 +18181,43 @@ same test (fraction 1.37e-6). Grade C2 (one independent kind) and D3, below the 
 entry. Advisory SFA-2026-069 (affected from 0.14.0, no fixed release yet).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R1B-MODEL-SPEC (2026-12-07, E6): shared model specification, task hep-statistics R1b
+
+Implementation of the design `docs/dev/hep-statistics-plan/R1a-design.md` (development record; source repository only;
+confirmed by the user 2026-12-07):
+`core/stats/model_spec.py`, `core/stats/model_adapters.py`, adapters in `covariance_fit.py`, `adapters/unbinned-fit`,
+`adapters/pyhf-combine/assets/model_card.py` and `examples/stats-benchmarks/coverage-grid/run.py`; contracts 3.33.0.
+Login node, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1, Hypothesis 6.155.7; pyhf not installed (Q9).
+
+**Agreement with the original tools (Part B section 4 R1: at least three existing models).** Five models, each built
+once through its tool's adapter (the tool's own likelihood code) and once through an independent builtin of
+`model_spec.py` that imports no tool model code (checked by `ast`). 20 parameter points per model (seed 20261207),
+Delta NLL relative to a reference point; tolerance |Delta NLL_builtin - Delta NLL_tool| <= 1e-8 + 1e-12 M (M the
+largest term magnitude); MLE within 0.01 sigma; negative control: the builtin with one yield or one datum perturbed
+must fail by a wide margin. `tests/core/test_model_spec_consistency.py`:
+
+| Model | Parameters | max abs dDelta NLL | max tolerance | max ratio to tolerance | negative control: max ratio | max abs dMLE / sigma |
+|---|---|---|---|---|---|---|
+| M1 `likelihood_limits` shape (3 bins, two code4 nuisances) | 3 | 1.42e-14 | 1.02e-08 | 1.41e-06 | 6.93e+06 | 1.01e-09 |
+| M2 `template_fit` naive | 2 | 8.53e-14 | 1.06e-08 | 8.14e-06 | 1.58e+07 | 6.52e-05 |
+| M3 `template_fit` Barlow-Beeston | 2 | 2.27e-13 | 1.32e-08 | 1.74e-05 | 1.34e+07 | 2.15e-04 |
+| M4 `covariance_fit` line | 2 | 1.42e-14 | 1.00e-08 | 1.42e-06 | 2.71e+07 | 2.77e-07 |
+| M5 `covariance_fit` broken-power-law | 4 | 2.27e-13 | 1.22e-08 | 1.90e-05 | 2.00e+08 | 3.61e-06 |
+
+The same module checks the profile-likelihood interval of M1 (both routes), that a constant dropped as theta-free
+cancels between two datasets of the same model and that a mis-declared constant is caught. The toy-CLs part of the R1
+rule (CLs within z_{1-alpha/(2m)} of the combined Monte Carlo error) is the preregistered batch study
+`docs/dev/hep-statistics-plan/studies/R1b/toy_cls.prereg.json` (development record; source repository only) (m = 10 points on two models, 3,469 to 60,212 toys per
+ensemble from the formula of Part B section 4 R1); its result is appended when it has run.
+
+**Old outcomes kept.** 98 validation cases (contract versions 2.2.0, 3.30.0, 3.31.0; strict and not; artifacts and the
+standalone card) at FORK 6c25a9488 and after: 91 identical; the 7 differences are one class, a card with an unknown
+key `metadata` holding a string, now `schema.type` (the key is declared by model-spec/1). Missing card fields keep
+`schema.required` with the same path and message in every version (`tests/contracts/test_model_spec_contract.py`).
+The coverage-grid example's `profile_coverage` output is byte-identical to FORK at 300 toys (md5).
+
+**Tests.** `tests/core/test_model_spec_consistency.py` 10 tests OK (1.0 s); `tests/core/test_model_spec.py` 26 tests,
+25 OK and 1 skipped (pyhf absent) (0.7 s); `tests/contracts/test_model_spec_contract.py` 15 tests OK.
+
+Passing checks show software consistency, not physical validity.

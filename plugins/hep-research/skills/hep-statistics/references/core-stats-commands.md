@@ -15,6 +15,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 9. [Broken power law](#broken-power-law)
 10. [Caps](#caps)
 11. [Not implemented](#not-implemented)
+12. [Model specification (`model_spec.py`)](#model-specification-model_specpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -625,3 +626,33 @@ background (not CLs, no nuisances); the frequentist counting constructions are `
 - Feeding a `failed` template fit into an inference, or applying a script outside its stated range (means above 1e5,
   or 500 for `fc-interval`; more than 60 bins, more than 6 templates or 8 nuisances) without a validated
   approximation.
+
+## Model specification (`model_spec.py`)
+
+`model_spec.py` (helper, no CLI; standard library) binds a model-spec/1 document, the next version of the model card
+`contracts/schemas/statistical_model.json` (contracts 3.33.0), to an executable model: `from_document(doc,
+allow_plugin=False, base_dir=None, dataset=None)` or, for a model given only as a callable, `from_callable(nll,
+parameters)` (opaque mode). Validate the document first with `contracts.validate` (`check_model_form`,
+`check_model_spec`; inside a statistical-result `validate_artifact` does it). Two forms: the card form (channels,
+samples, constraints, poi, ensemble, as before) and the spec form (`"schema": "model-spec/1"`: a `parameters` table
+and an `nll` block, for chi2 fits to points, unbinned fits and user NLLs).
+
+- `nll(theta)` is -ln L in float64 (not -2 ln L), +inf outside the bounds or the domain, never NaN
+  (`ModelEvaluationError`); the dropped constant terms are declared in `nll.constants` and `nll.dropped_terms`.
+  `magnitude(theta)` is the M of the agreement tolerance 1e-8 + 1e-12 M (sum of the term magnitudes).
+- `toy_generator(kind, theta, aux_obs)` returns `generate(rng, index)` for `toy_ensemble.run`; each toy is a
+  `Toy(main, aux, theta_gen)`. `data_sha256()` hashes the data blocks (model-data/1, little-endian float64).
+- `ledger_items()` lists, in the assumption-ledger format (`source: model-spec`, `result: not-checked`,
+  `action: none`), the checks the model cannot support: analytic gradient, undeclared properties, missing generator
+  and undeclared constants are optional; a missing data hash is not.
+- Builtins (`nll.implementation.kind: builtin`): `binned-poisson` (card form; code4 normalization factors with
+  standard Gaussian constraints, log-normal and Poisson forms), `binned-poisson-bb` (Barlow-Beeston with the MC counts
+  in the data block `mc_counts`) and `gaussian-chi2/<constant|line|broken-power-law>` (data blocks `x`, `y`, `cov`).
+  They share no code with the tools, so comparing a tool with its builtin twin checks both.
+- Adapters (`kind: adapter`, registered when their module is imported): `likelihood-limits-shape` and `template-fit`
+  (`model_adapters.py` in `core/stats`), `covariance-fit` (`covariance_fit.py`; its model in
+  `metadata.provenance.covariance_fit_model`), `unbinned-gauss-exp` (`adapters/unbinned-fit/assets/unbinned_fit.py`)
+  and `pyhf-workspace` (`adapters/pyhf-combine/assets/model_card.py`, needs pyhf). A user NLL (`kind: plugin`,
+  `path:function`) runs only with `allow_plugin` (`--allow-plugin`).
+- Agreement of three tool models with their builtin twins (Delta NLL, MLE, negative controls) is tested in
+  `tests/core/test_model_spec_consistency.py`; toy CLs agreement is a separate batch study.

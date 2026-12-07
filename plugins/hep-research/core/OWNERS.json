@@ -34,7 +34,9 @@
     "change_point",
     "distributions",
     "batch_means",
-    "decisions"
+    "decisions",
+    "model_spec",
+    "model_adapters"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },

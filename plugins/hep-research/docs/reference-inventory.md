@@ -15,7 +15,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-measurement | 12 | 125 | 0 |
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
-| hep-statistics | 15 | 221 | 0 |
+| hep-statistics | 15 | 224 | 0 |
 | hep-theory | 31 | 250 | 0 |
 
 ## Overlapping pairs
@@ -362,7 +362,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `workflow-and-tiers.md` | hep-review | 6.1 | yes | 3 | - | 53f6129bb 2026-12-05 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 6.0 | yes | 6 | - | 6a70f37eb 2026-10-29 |
-| `core-stats-commands.md` | hep-statistics | 59.8 | yes | 10 | hep-detector, hep-measurement | 57c958acd 2026-12-07 |
+| `core-stats-commands.md` | hep-statistics | 62.7 | yes | 10 | hep-detector, hep-measurement | 57c958acd 2026-12-07 |
 | `core-stats-guide.md` | hep-statistics | 10.0 | yes | 24 | hep-detector, hep-measurement | abbf1a6e6 2026-12-07 |
 | `inference-recipes.md` | hep-statistics | 22.6 | yes | 14 | hep-detector, hep-measurement | 05828e364 2026-12-07 |
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |

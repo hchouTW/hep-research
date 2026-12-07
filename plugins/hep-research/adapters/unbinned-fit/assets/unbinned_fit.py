@@ -333,6 +333,68 @@ def main(argv=None) -> int:
         return 1
 
 
+# ------------------------------------------------------------------------------- model-spec/1 adapter (R1b)
+MODEL_SPEC_ID = "unbinned-gauss-exp"
+
+
+def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
+    """model-spec adapter of nll() (extended, already -ln L; its 1e300 sentinel becomes +inf): data blocks x (the
+    events) and range [lo, hi]; parameters n_sig n_bkg mu sigma slope (bounds of fit() when the document gives
+    none). Normalization is analytic (erf and exp), so the integration term of the R1 tolerance is 0. Toys from
+    generate() with a NumPy generator (numpy-pcg64), plug-in only."""
+    from core.stats.model_spec import Binding, ModelSpecError, Toy, parameters_from
+    if MISSING:
+        raise ModelSpecError(f"{MODEL_SPEC_ID} needs NumPy and SciPy ({MISSING} is missing)")
+    if "x" not in blocks or len(blocks.get("range", [])) != 2:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: data blocks x and range [lo, hi] are required")
+    lo, hi = map(float, blocks["range"])
+    params = None
+    if not doc.get("parameters"):
+        b = _bounds(lo, hi, len(blocks["x"]))
+        params = parameters_from([{"name": nm, "role": "poi" if nm == "n_sig" else "nuisance",
+                                   "init": 0.5 * (a + c), "lower": a, "upper": c} for nm, (a, c) in zip(NAMES, b)])
+    elif [p.get("name") for p in doc["parameters"]] != NAMES:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: the parameters are {NAMES} in this order")
+
+    def value(th, b):
+        v = nll(list(th), np.asarray(b["x"], dtype=float), lo, hi)
+        return math.inf if v >= 1e300 else v
+
+    def magnitude(th, b):
+        n_sig, n_bkg, mu, sigma, slope = th
+        x = np.asarray(b["x"], dtype=float)
+        g = np.exp(-0.5 * ((x - mu) / sigma) ** 2) / (math.sqrt(2 * math.pi) * sigma * _norm_gauss(lo, hi, mu, sigma))
+        e = np.exp(slope * (x - lo)) / _norm_exp(lo, hi, slope)
+        return float(abs(n_sig) + abs(n_bkg) + np.sum(np.abs(np.log(n_sig * g + n_bkg * e))))
+
+    def generator(kind, th, aux_obs):
+        truth = dict(zip(NAMES, th))
+
+        def generate(rng, index):
+            return Toy({"x": generate_events(truth, rng)}, (), tuple(th))
+        return generate
+
+    def generate_events(truth, rng):
+        return generate(truth, lo, hi, rng).tolist()
+
+    shapes = {"x": [len(blocks["x"])], "range": [2]}
+    return Binding(value, dict(blocks), shapes, magnitude, generator, None, ("plug-in",), "numpy-pcg64", None,
+                   {"tool": "adapters/unbinned-fit/assets/unbinned_fit.py nll"}), params
+
+
+def register_model_spec_adapter() -> bool:
+    """Register the unbinned-gauss-exp adapter when the plugin's core is importable; idempotent."""
+    try:
+        from core.stats.model_spec import register_adapter
+    except ImportError:  # copied outside the plugin
+        return False
+    register_adapter(MODEL_SPEC_ID, _model_spec_factory)
+    return True
+
+
+register_model_spec_adapter()
+
+
 if __name__ == "__main__":
     import sys as _sys
     try:
