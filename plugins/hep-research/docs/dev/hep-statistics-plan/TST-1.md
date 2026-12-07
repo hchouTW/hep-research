@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-1 (phase 2, order 2.3; depends on INF-2)
 - Branch / FORK: hepstats/tst-1 / fa7345440
-- Status: in progress (waiting for jobs)
+- Status: in progress (waiting for jobs, second round)
 
 ## Current state check
 - Search commands: `rg -n -il 'two.sample|two_sample|energy.distance|energy_distance|maximum mean discrepancy|\bMMD\b|anderson|kolmogorov|ks_2samp|kstest|lilliefors|kruskal'`
@@ -220,12 +220,17 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| TST-1-static-fork-1 | full | fa7345440 | static-fork | requested | | | | | |
-| TST-1-static-head-2 | full | 0168606b7 | static-head | requested | | | | | |
-| TST-1-units-fork-3 | pilot | fa7345440 | units-fork | requested | | | | | |
-| TST-1-units-head-4 | pilot | 0168606b7 | units-head | requested | | | | | |
-| TST-1-uniformity-5 | pilot | 0168606b7 | uniformity | requested | | | | | |
-| TST-1-power-6 | pilot | 0168606b7 | power | requested | | | | | |
+| TST-1-static-fork-1 | full | fa7345440 | static-fork | approved, submitted (kept: FORK unchanged) | | | | | |
+| TST-1-static-head-2 | full | 0168606b7 | static-head | approved, submitted; superseded by static-head2-7 (code changed) | | | | | |
+| TST-1-units-fork-3 | pilot | fa7345440 | units-fork | rejected (item 7, module list); superseded by units-fork2-8 | | | | | |
+| TST-1-units-head-4 | pilot | 0168606b7 | units-head | rejected (item 7, module list); superseded by units-head2-9 | | | | | |
+| TST-1-uniformity-5 | pilot | 0168606b7 | uniformity | approved, held, never submitted; superseded by uniformity2-10 | | | | | |
+| TST-1-power-6 | pilot | 0168606b7 | power | approved, held, never submitted; superseded by power2-11 (seed moved) | | | | | |
+| TST-1-static-head2-7 | full | 123eee5b8 | static-head2 | requested | | | | | |
+| TST-1-units-fork2-8 | pilot | fa7345440 | units-fork2 | requested | | | | | |
+| TST-1-units-head2-9 | pilot | 123eee5b8 | units-head2 | requested | | | | | |
+| TST-1-uniformity2-10 | pilot | 123eee5b8 | uniformity2 | requested | | | | | |
+| TST-1-power2-11 | pilot | 123eee5b8 | power2 | requested | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
