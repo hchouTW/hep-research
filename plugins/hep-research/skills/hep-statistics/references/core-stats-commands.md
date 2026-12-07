@@ -655,9 +655,11 @@ what the ledger items mean, and how the publication gate reads them: [applicabil
 was itself estimated from N replicas: simulations or a parametric bootstrap generated from the model, never resampled
 from the data in the fit. The input is the plain fit (`y`, `x`, `model`, `constraints`, `start`; no `multiplicative`,
 `datasets` or grid) with either `cov` (the sample covariance) or `cov_samples` (the N x n replicas; the tool computes
-S and checks the replicas' marginal skewness and kurtosis). `--sample-mean estimated` (default: S about the replicas'
+S and checks the replicas' marginal skewness and kurtosis with the D'Agostino and Anscombe-Glynn tests: a warning
+when the smallest p-value times the number of tests is below 0.01 `[Proposal]`; not checked below N = 8 for the
+skewness and N = 5 for the kurtosis). `--sample-mean estimated` (default: S about the replicas'
 mean, nu = N - 1) or `known` (S about a known mean, nu = N; give `cov_samples_mean` with `cov_samples`). The formulas
-are in `sample_covariance.py` (helper, no CLI; needs NumPy, SciPy for p-values).
+are in `sample_covariance.py` (helper, no CLI; needs NumPy, and SciPy for the Hotelling p-values).
 
 - **Hartlap** (default): chi2 is multiplied by (nu - p - 1)/nu, (N - p - 2)/(N - 1) about the sample mean (the same
   function as simcal's `bootstrap_report_factor`); p is the dimension of the quadratic form (n minus the declared
@@ -667,17 +669,22 @@ are in `sample_covariance.py` (helper, no CLI; needs NumPy, SciPy for p-values).
   N = 30; relative to F^-1 with the true covariance the factor is (nu - 1)/(nu - 1 - (p - n_theta)), 2.80);
   `percival` multiplies the Hartlap-corrected covariance by m1; `dodelson-schneider` is a factor on F^-1 itself,
   applied to the unbiased estimate of F^-1 (the Hartlap-corrected covariance times (nu - p - 1)/(nu - p + n_theta)).
-  `sample_covariance.parameter_errors.multiplies` says which. The factors are linear-Gaussian results.
+  `sample_covariance.parameter_errors.multiplies` says which. The factors are linear-Gaussian results. A
+  Dodelson-Schneider or Percival factor that is undefined (N <= p + 4) or more than 10% `[Proposal]` off the exact
+  one is replaced by the exact factor, with a warning.
 - **Sellentin-Heavens**: `covariance_fit.py fit-sellentin-heavens --input F --covariance-from-samples N`, -2 ln L =
-  (nu + 1) ln(1 + chi2/nu) with the uncorrected S, needs only nu >= p; errors from its curvature. Never stacked on
-  Hartlap. `fit` routes here (ledger `method-switched`) when nu <= p + 1, when N/p is below 3 `[Proposal]`, or when
-  the chosen Dodelson-Schneider or Percival factor is undefined (N <= p + 4) or more than 10% `[Proposal]` off the
-  exact one.
+  (nu + 1) ln(1 + chi2/nu) with the uncorrected S, needs only nu >= p. Never stacked on Hartlap. Its
+  `theta_errors` are the Bayesian curvature of the posterior: they undercover at small N/p (about 44% for a nominal
+  68% interval at p = 20, N = 30). `theta_errors_frequentist` gives the exact frequentist errors (the uncorrected
+  parameter covariance times (nu - 1) nu/[(nu - p + n_theta - 1)(nu - p + n_theta)]; null when
+  nu - 1 <= p - n_theta). `fit` routes the chi2 report here (ledger `method-switched`) when N/p is below 3
+  `[Proposal]`; its parameter errors then stay the exact frequentist ones. When nu <= p + 1 it also routes, and the
+  errors are then reported as in `fit-sellentin-heavens`.
 - **p-value**: Hotelling's T^2 of the uncorrected chi2 with d = dof, chi2 (nu - d + 1)/(nu d) ~ F(d, nu - d + 1),
   exact for a linear model, for both corrections.
 - **Ledoit-Wolf** (`--shrinkage ledoit-wolf`, needs `cov_samples`): variances kept, correlations shrunk toward zero
   with the Ledoit-Wolf intensity; works for N <= p; biased, so no Hartlap or Sellentin-Heavens factor is applied and
   the run warns.
-- **Refusals** (exit 1): nu < p (S singular); a `y` equal to a replica or to their mean; the independence of `y`
-  from the replicas not declared (`--applicability` with `"declarations": [{"name": "data-independent-of-samples",
-  "justification": ...}]`). Conditions and ledger: [applicability](applicability.md).
+- **Refusals** (exit 1): nu < p (S singular); a `y` equal to a replica or to their mean. A warning when the
+  independence of `y` from the replicas is not declared (`--applicability` with `"declarations": [{"name":
+  "data-independent-of-samples", "justification": ...}]`). Conditions and ledger: [applicability](applicability.md).
