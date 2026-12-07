@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 125390,
+   "bytes": 127666,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 18,
-   "bytes": 246838,
+   "bytes": 250332,
    "uncited": 0
   },
   "hep-theory": {
@@ -3957,8 +3957,8 @@
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
    "owner": "hep-measurement",
-   "bytes": 3077,
-   "lines": 30,
+   "bytes": 5353,
+   "lines": 40,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -3969,11 +3969,15 @@
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
     "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
     "skills/hep-measurement/SKILL.md",
-    "skills/hep-measurement/references/hep-measurement-guide.md"
+    "skills/hep-measurement/references/hep-measurement-guide.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/scripts/efficiency.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-computing",
-    "hep-detector"
+    "hep-detector",
+    "hep-statistics"
    ],
    "last_commit": "9257d7b5d 2026-10-15"
   },
@@ -5161,13 +5165,14 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 9614,
-   "lines": 137,
+   "bytes": 9828,
+   "lines": 140,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
     "contracts/tool_contracts/combine_measurements.json",
     "contracts/tool_contracts/covariance_fit.json",
+    "contracts/tool_contracts/efficiency.json",
     "contracts/tool_contracts/likelihood_limits.json",
     "contracts/tool_contracts/multiple_testing.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
@@ -5182,6 +5187,7 @@
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/scripts/combine_measurements.py",
     "skills/hep-statistics/scripts/covariance_fit.py",
+    "skills/hep-statistics/scripts/efficiency.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
     "tests/contracts/test_applicability_contracts.py"
@@ -5237,13 +5243,14 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 66775,
-   "lines": 706,
+   "bytes": 70012,
+   "lines": 742,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
+    "skills/hep-measurement/references/histograms-efficiencies.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
@@ -5467,8 +5474,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 4220,
-   "lines": 28,
+   "bytes": 4263,
+   "lines": 29,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

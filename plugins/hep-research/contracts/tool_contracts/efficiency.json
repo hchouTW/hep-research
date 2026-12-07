@@ -1,0 +1,1561 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "efficiency",
+ "entry": "skills/hep-statistics/scripts/efficiency.py",
+ "operations": [
+  {
+   "operation_id": "interval",
+   "summary": "interval on an efficiency from k of n unweighted trials: Wilson or Jeffreys with the Brown-Cai-DasGupta boundary modification, Clopper-Pearson, or Wald on request; one-sided bound at k = 0 or n beside it",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--k",
+      "input": "k"
+     },
+     {
+      "flag": "--n",
+      "input": "n"
+     },
+     {
+      "flag": "--method",
+      "input": "method"
+     },
+     {
+      "flag": "--no-boundary-modification",
+      "input": "no_boundary_modification"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "k",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "passing events, integer 0 <= k <= n"
+    },
+    {
+     "name": "n",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "trials, integer >= 1"
+    },
+    {
+     "name": "method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "wilson, jeffreys, clopper-pearson or wald",
+     "default": "wilson"
+    },
+    {
+     "name": "no_boundary_modification",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: drop the Brown-Cai-DasGupta boundary modification of Wilson or Jeffreys",
+     "default": false
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "interval",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "one_sided",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "binomial-interval",
+    "conditions": [
+     {
+      "id": "wald-requested",
+      "check": {
+       "computed": "wald_requested",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "the Wald interval's coverage is erratic even when n eps (1 - eps) reaches 5 or 10 (Brown, Cai, DasGupta 2001) and its width is 0 at k = 0 or n: it is given only on explicit request, never by a threshold"
+     },
+     {
+      "id": "boundary-modification",
+      "check": {
+       "computed": "boundary_modification_kept",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "without the Brown-Cai-DasGupta boundary modification Wilson's pointwise coverage at CL >= 0.85 dips further near eps = 0 and 1 (at 95%: about 0.84, about 0.92 with it), Jeffreys likewise; below 0.85 CL the modification (guarded never to narrow Wilson) only widens the boundary intervals"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "exact or closed-form construction: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_efficiency.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "coverage",
+   "summary": "exact coverage of an efficiency interval method at n by summation over the binomial distribution on the pre-registered grid (mean, minimum, one-sided mean criterion)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--n",
+      "input": "n"
+     },
+     {
+      "flag": "--method",
+      "input": "method"
+     },
+     {
+      "flag": "--no-boundary-modification",
+      "input": "no_boundary_modification"
+     },
+     {
+      "flag": "--efficiencies",
+      "input": "efficiencies"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "n",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "trials, integer >= 1"
+    },
+    {
+     "name": "method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "wilson, jeffreys, clopper-pearson or wald",
+     "default": "wilson"
+    },
+    {
+     "name": "no_boundary_modification",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: drop the Brown-Cai-DasGupta boundary modification of Wilson or Jeffreys",
+     "default": false
+    },
+    {
+     "name": "efficiencies",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "comma-separated efficiencies in (0, 1) instead of the pre-registered grid"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "mean_coverage",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "min_coverage",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "exact-binomial-coverage",
+    "conditions": [
+     {
+      "id": "summation-size",
+      "check": {
+       "static": {
+        "input": "n",
+        "min": 1,
+        "max": 100000
+       }
+      },
+      "on_fail": "reject",
+      "reason": "the exact summation builds every interval k = 0 ... n; above 100000 trials use the closed forms (the run time grows with n)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "exact or closed-form construction: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a coverage computation, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_efficiency.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "weighted",
+   "summary": "efficiency of weighted events by the effective-sample-size method (Wilson or Jeffreys at the effective counts) or the normal approximation; the binomial likelihood does not hold and the method is stated",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--method",
+      "input": "method"
+     },
+     {
+      "flag": "--n-boot",
+      "input": "n_boot"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: passed (0 or 1 per event), weights (finite, total positive)"
+    },
+    {
+     "name": "method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "ess-wilson, ess-jeffreys or normal",
+     "default": "ess-wilson"
+    },
+    {
+     "name": "n_boot",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "bootstrap replicates, integer >= 100 (used when routed to weighted-bootstrap)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the bootstrap, echoed",
+     "default": 1
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "interval",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "n_eff",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "weighted-efficiency-ess",
+    "conditions": [
+     {
+      "id": "normal-approximation-requested",
+      "check": {
+       "computed": "normal_requested",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "the normal approximation of a weighted efficiency has poor coverage near 0 or 1 and with few effective entries; given only on request"
+     },
+     {
+      "id": "event-weights-positive",
+      "check": {
+       "computed": "all_weights_positive",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "weighted-bootstrap",
+      "reason": "an effective sample size is defined only for positive weights; with signed or zero weights the efficiency can leave [0, 1]"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "weighted-bootstrap",
+      "reason": "with a small effective sample size the sum-of-squared-weights approximations are unreliable"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closed-form approximation from the event weights: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a two-sided interval; a one-sided bound is reported beside it, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_efficiency.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "weighted-bootstrap",
+   "summary": "efficiency of weighted events (signed weights allowed) by the event-level Poisson bootstrap, percentile interval, never clipped to [0, 1]",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--n-boot",
+      "input": "n_boot"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: passed (0 or 1 per event), weights (finite, total positive)"
+    },
+    {
+     "name": "n_boot",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "bootstrap replicates, integer >= 100",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the bootstrap, echoed",
+     "default": 1
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "interval",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "weighted-efficiency-bootstrap",
+    "conditions": [
+     {
+      "id": "bootstrap-replicates",
+      "check": {
+       "computed": "n_boot",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a percentile interval from fewer replicates has visible Monte Carlo noise in its endpoints"
+     },
+     {
+      "id": "bootstrap-total-weight-positive",
+      "check": {
+       "computed": "nonpositive_total_weight_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "replicates whose total weight is <= 0 (possible with signed weights) have no efficiency; they are counted and left out, which conditions the percentile interval"
+     },
+     {
+      "id": "interval-inside-unit",
+      "check": {
+       "computed": "interval_inside_unit",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with signed weights the interval can leave [0, 1]; it is not clipped, and is not a probability interval there"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "a nonparametric resampling of the events, not a model toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a two-sided interval; a one-sided bound is reported beside it, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_efficiency.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "turn-on",
+   "summary": "binomial maximum-likelihood fit of an erf turn-on eps(x) = A Phi((x - mu)/sigma) to efficiency points, inverse Fisher covariance and deviance goodness of fit",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--plateau",
+      "input": "plateau"
+     },
+     {
+      "flag": "--free-plateau",
+      "input": "free_plateau"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: points, at least 3 {x, k, n} with at least 3 distinct x"
+    },
+    {
+     "name": "plateau",
+     "kind": "efficiency",
+     "unit": "1",
+     "required": false,
+     "constraint": "fixed plateau A in (0, 1]",
+     "default": 1.0
+    },
+    {
+     "name": "free_plateau",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: fit the plateau A",
+     "default": false
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "parameter",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance",
+     "kind": "covariance",
+     "unit": "n/a"
+    },
+    {
+     "name": "goodness_of_fit",
+     "kind": "deviance",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the fit did not converge (status failed)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "turn-on-binomial-likelihood",
+    "conditions": [
+     {
+      "id": "scan-crosses-midpoint",
+      "check": {
+       "computed": "scan_crosses_midpoint",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the points must reach below and above half the plateau, or mu and sigma are not determined: extend the scan"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit must converge with a positive-definite information matrix and a vanishing normalized score"
+     },
+     {
+      "id": "deviance-gof-asymptotic",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the deviance follows chi2 only when every expected passing and failing count is large; below the threshold the asymptotic p-value is withheld"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "a maximum-likelihood fit with no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a fit with parameter intervals, not a bound: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_efficiency.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "turn-on-chi2",
+   "summary": "Neyman chi2 fit of the same turn-on to the efficiency points; routes to the binomial likelihood when any point has few passing or failing events",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--plateau",
+      "input": "plateau"
+     },
+     {
+      "flag": "--free-plateau",
+      "input": "free_plateau"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: points, at least 3 {x, k, n} with at least 3 distinct x"
+    },
+    {
+     "name": "plateau",
+     "kind": "efficiency",
+     "unit": "1",
+     "required": false,
+     "constraint": "fixed plateau A in (0, 1]",
+     "default": 1.0
+    },
+    {
+     "name": "free_plateau",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: fit the plateau A",
+     "default": false
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "parameter",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance",
+     "kind": "covariance",
+     "unit": "n/a"
+    },
+    {
+     "name": "goodness_of_fit",
+     "kind": "deviance",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the fit did not converge (status failed)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "turn-on-neyman-chi2",
+    "conditions": [
+     {
+      "id": "chi2-large-counts",
+      "check": {
+       "computed": "min_pass_or_fail_count",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "turn-on",
+      "reason": "a chi2 fit to efficiency points is asymptotically acceptable only when every point has many passing and failing events; with small n or eps near 0 or 1 the binomial likelihood is used"
+     },
+     {
+      "id": "scan-crosses-midpoint",
+      "check": {
+       "computed": "scan_crosses_midpoint",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the points must reach below and above half the plateau, or mu and sigma are not determined: extend the scan"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit must converge with a positive-definite information matrix and a vanishing normalized score"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "a least-squares fit with no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a fit with parameter intervals, not a bound: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_efficiency.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "corrected-yield",
+   "summary": "efficiency-corrected yield sum_b n_b/eps_b with the variance of the counts and of the efficiencies, events of one efficiency bin treated together",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--count-model",
+      "input": "count_model"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: bins [{n_obs, efficiency, efficiency_sigma} or {n_obs, pass, total}], optional efficiency_covariance, optional events (bin index per event, instead of n_obs)"
+    },
+    {
+     "name": "count_model",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "poisson (counts fluctuate) or binomial (fixed true number)",
+     "default": "poisson"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "corrected_yield",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "sigma",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "efficiency-corrected-yield",
+    "conditions": [
+     {
+      "id": "efficiency-positive",
+      "check": {
+       "computed": "efficiency_positive",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every efficiency must lie in (0, 1]: 1/eps is undefined at eps = 0"
+     },
+     {
+      "id": "efficiency-relative-precision",
+      "check": {
+       "computed": "max_relative_efficiency_sigma",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the first-order variance of 1/eps is unreliable when sigma_eps/eps is not small (1/eps is skewed)"
+     },
+     {
+      "id": "efficiency-variance-positive",
+      "check": {
+       "computed": "efficiency_variance_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "an efficiency with zero variance (eps = 1 or 0 from counts, or no sigma given) contributes no efficiency uncertainty; give efficiency_sigma from an interval"
+     },
+     {
+      "id": "efficiency-sample-independent",
+      "check": {
+       "declared": "efficiency-sample-independent"
+      },
+      "on_fail": "warn",
+      "reason": "the variance adds the counts' and the efficiencies' parts as independent: true when the efficiencies come from a sample independent of the counted events; declare it in --applicability"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "first-order propagation with no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a corrected yield with a standard deviation: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_efficiency.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "ratio",
+   "summary": "ratio of two Gaussian estimates with correlation rho: Fieller's confidence set (bounded, complement or the whole line) and the delta method beside it",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--x",
+      "input": "x"
+     },
+     {
+      "flag": "--sx",
+      "input": "sx"
+     },
+     {
+      "flag": "--y",
+      "input": "y"
+     },
+     {
+      "flag": "--sy",
+      "input": "sy"
+     },
+     {
+      "flag": "--overlap",
+      "input": "overlap"
+     },
+     {
+      "flag": "--rho",
+      "input": "rho"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "x",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "numerator estimate, finite"
+    },
+    {
+     "name": "sx",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "numerator sigma > 0"
+    },
+    {
+     "name": "y",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "denominator estimate, finite"
+    },
+    {
+     "name": "sy",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "denominator sigma > 0"
+    },
+    {
+     "name": "overlap",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "disjoint, shared or subset: whether numerator and denominator come from the same events"
+    },
+    {
+     "name": "rho",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "correlation in (-1, 1)",
+     "default": 0.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "fieller",
+     "kind": "ratio",
+     "unit": "1"
+    },
+    {
+     "name": "delta_method",
+     "kind": "ratio",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused: numerator and denominator share events and no correlation was given (status refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "fieller-ratio",
+    "conditions": [
+     {
+      "id": "correlation-stated",
+      "check": {
+       "computed": "correlation_stated",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "numerator and denominator that share events are not independent: give their correlation --rho (or use interval for k of n)"
+     },
+     {
+      "id": "fieller-bounded",
+      "check": {
+       "computed": "fieller_bounded",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the denominator is compatible with zero at this level: Fieller's set is unbounded (two half-lines or the whole line), and no finite symmetric error exists"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "exact or closed-form construction: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_efficiency.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "poisson-ratio",
+   "summary": "ratio of two Poisson rates conditional on the total count (exact, Clopper-Pearson on the binomial fraction)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--n1",
+      "input": "n1"
+     },
+     {
+      "flag": "--n2",
+      "input": "n2"
+     },
+     {
+      "flag": "--exposure1",
+      "input": "exposure1"
+     },
+     {
+      "flag": "--exposure2",
+      "input": "exposure2"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "n1",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "integer count >= 0"
+    },
+    {
+     "name": "n2",
+     "kind": "count",
+     "unit": "1",
+     "required": true,
+     "constraint": "integer count >= 0"
+    },
+    {
+     "name": "exposure1",
+     "kind": "exposure",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "exposure > 0, same unit for both",
+     "default": 1.0
+    },
+    {
+     "name": "exposure2",
+     "kind": "exposure",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "exposure > 0, same unit for both",
+     "default": 1.0
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "interval",
+     "kind": "ratio",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "conditional-binomial-rate-ratio",
+    "conditions": [
+     {
+      "id": "independent-poisson-counts",
+      "check": {
+       "declared": "independent-poisson-counts"
+      },
+      "on_fail": "warn",
+      "reason": "the conditional interval is exact for two independent Poisson counts; for proportions with fixed denominators it is only approximate (use interval or ratio); declare it in --applicability"
+     },
+     {
+      "id": "counts-present",
+      "check": {
+       "computed": "total_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "with no events at all the interval is [0, infinity)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "exact or closed-form construction: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a two-sided interval; a one-sided bound is reported beside it, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_efficiency.py"
+    ]
+   }
+  }
+ ]
+}

@@ -28,6 +28,9 @@ profile-cls`, `profile-significance` and `shape-limit`; `statistical_toys.py unf
 checker `core/stats/applicability.py` reads them from the generated `core/stats/applicability_table.json`
 (`tools/build_applicability_table.py`; never edit the table by hand).
 
+Later packages add their operations to the same table: since SEL-1, every subcommand of `efficiency.py` (efficiencies
+and ratios; [command reference](core-stats-commands.md#efficiencies-and-ratios-efficiencypy)).
+
 ## What happens when a condition fails
 
 Each condition names one `on_fail`:

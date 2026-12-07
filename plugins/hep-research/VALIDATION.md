@@ -18468,5 +18468,78 @@ invalid-input behaviour recorded, TST-2 in the capability map. Partition edr1-al
 Every module common to units-final and units-fork (8222206, 8222647) agrees in test count and status;
 `test_multiple_testing` (HEAD only) 24 tests OK. Core-hours of all TST-2 campaigns: about 5.8. No new failure against
 FORK.
+## HEPSTATS-SEL1-EFFICIENCY (2026-12-07, E6): efficiencies and ratios, exact coverage (task hep-statistics SEL-1)
+
+`skills/hep-statistics/scripts/efficiency.py`, `tests/skills/hep_statistics/test_efficiency.py` (44 tests, about 35 s on
+the login node; Python 3.13, NumPy 2.4.6, SciPy 1.17.1; SYNTHETIC inputs). Exact coverage by summation over the
+binomial distribution on the grid pre-registered in `docs/dev/hep-statistics-plan/studies/SEL-1/exact-coverage.prereg.json`
+(development record; source repository only): 115 efficiencies from 1e-4 to 1 - 1e-4, n = 2, 5, 10, 20, 30, 50,
+51, 100, 200, 500, 1000, CL 0.6827 and 0.95, criterion mean coverage >= cl - 0.02 `[Proposal]`.
+
+| Method | Smallest mean (68.27% / 95%) | Smallest minimum (68.27% / 95%) | Criterion |
+|---|---|---|---|
+| Wilson, modified | 0.6842 / 0.9532 | 0.3661 / 0.9164 | met at every n and CL |
+| Jeffreys, modified | 0.7044 / 0.9534 | 0.5298 / 0.8996 | met |
+| Clopper-Pearson | 0.7310 / 0.9591 | 0.6829 / 0.9508 | met; pointwise >= cl at every grid point |
+| Wilson, unmodified (recorded) | 0.6869 / 0.9484 | 0.3681 / 0.8281 | met |
+| Jeffreys, unmodified (recorded) | 0.6869 / 0.9501 | 0.3681 / 0.8688 | met |
+| Wald (negative control) | 0.2568 / 0.2903 | 0.0 / 0.0002 | fails at every n, as pre-registered |
+
+At 95% CL the modification raises the Wilson minimum from 0.828 to 0.916 (the spec's "about 0.84" and "about 0.92").
+At 68.27% CL the minima near eps = 1e-3 stay at about 0.37 with or without it: the modification was derived for 95%,
+and at alpha = 0.317 the chi2 lower bound for x = 2, 3 is above Wilson's own (recorded, not hidden; the mean criterion
+is met). Endpoints equal the closed forms (Wilson formula, the modification's chi2 and (alpha/2)^(1/n) values, Beta
+quantiles) to 1e-12; the turn-on fit equals hep-detector's `scurve_fit` to 1e-6; the weighted variance equals hep-ml's
+`efficiency_with_uncertainty`; ESS-Wilson toy coverage at 68.27% (1200 toys at each of three efficiencies) is at least
+0.6527; the corrected-yield variance agrees with 3000 toys within 10%, and per-event independent errors underestimate
+it (negative benchmark). Every applicability condition of the nine operations fires in a test.
+
+Passing checks show software consistency, not physical validity.
+
+Correction (step 8, 2026-12-07): the independent review found that below about 85% CL the literal Brown-Cai-DasGupta
+rule narrows Wilson for x = 2, 3 (1947 (n, x) cases at 68.27% CL for n <= 1000; none at CL >= 0.85), which lowers
+coverage (n = 200: minimum 0.366 with the literal rule, 0.552 without). `efficiency.py` now takes lo = min(Wilson,
+chi2 bound) and hi = max(Wilson, mirrored bound), a deviation from the spec's literal rule decided at step 8; at every
+CL >= 0.85 (n <= 1000, x <= x*) the bounds equal the literal rule (tested), so every 95% number above is unchanged.
+With the guard, at 68.27% CL modified Wilson has smallest mean 0.6869 and smallest minimum 0.3681 (both equal to the
+unmodified values; the 0.37 minima near eps ~ 1e-3 are Wilson's own at that level), and the criterion is met at
+every pre-registered n and CL. The row "Wilson, modified" at 68.27% above (0.6842 / 0.3661) and the sentence on the
+68.27% minima describe the literal rule and are superseded by this paragraph. The Jeffreys modification never
+narrows (each replacement widens; tested), so it is unchanged. The pre-registered grid and criterion are unchanged.
+
+## HEPSTATS-SEL1-CAMPAIGNS (2026-12-07, Slurm E6): FORK-versus-HEAD campaigns of the efficiency package (task hep-statistics SEL-1)
+
+Follows HEPSTATS-SEL1-EFFICIENCY. FORK `9f95ea549`, HEAD `311e476ee` (last code commit); batch nodes of the site,
+1 CPU, 2000 MB, one attempt per chunk.
+
+| Campaign | Jobs | Result |
+|---|---|---|
+| static-fork (FORK) | 8222322 | 32 checks: 30 pass, 0 fail, 2 skip |
+| static-head (HEAD) | 8222371 | 32 checks: 30 pass, 0 fail, 2 skip; no check differs from FORK |
+| units-fork (FORK, 54 targeted modules, 14 chunks of 4) | 8222323, 8222588 | 53/54 modules OK, 1029 tests |
+| units-head (HEAD, 55 modules, 14 chunks of 4) | 8222374, 8222615 | 54/55 modules OK, 1073 tests |
+
+The skips are `claude-plugin-validate` and `codex-plugin-load` (hosts not installed on the batch nodes). Per module,
+fork and head agree in test count and status; the only added module is `tests.skills.hep_statistics.test_efficiency`
+(44 tests, OK, HEAD only). The one failing module, `tests.skills.hep_measurement.test_cli_contract` (12 failures,
+the same failure lines at both commits), is pre-existing at FORK: R6b's new artifact labels are missing from a script
+STATUSES list, fixed on the integration branch separately (not by this package). No regression from SEL-1.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-SEL1-FINAL (2026-12-07, Slurm E6): campaigns at the step-8 fix commit (task hep-statistics SEL-1)
+
+Follows HEPSTATS-SEL1-CAMPAIGNS and the step-8 correction in HEPSTATS-SEL1-EFFICIENCY. Commit `d7daf023a`; partition
+`edr1-al9_short_serial`, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+
+| Campaign | Jobs | Nodes | Result |
+|---|---|---|---|
+| static-final (config 93ece460def7, bundle 45d88ee95aba) | 8223074 | hpa-wn06 | 32 checks: 30 pass, 0 fail, 2 skip; no check differs from static-fork (job 8222322, FORK `9f95ea549`) |
+| units-final (config daa5468478be, bundle b3c6a8ab2f6f; 55 modules, 14 chunks of 4) | 8223080 | hpa-wn23 | 54/55 modules OK, 1078 tests |
+
+Per module, units-final and units-fork (jobs 8222323, 8222588) agree in test count and status; the added module
+`tests.skills.hep_statistics.test_efficiency` has 49 tests, OK. The one failure, `tests.skills.hep_measurement.test_cli_contract`
+(12 failures, identical at FORK), is pre-existing and not caused by SEL-1. Core-hours: about 1.4 for the two campaigns,
+4.2 for all SEL-1 campaigns.
 
 Passing checks show software consistency, not physical validity.
