@@ -205,6 +205,28 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   `skills/hep-statistics/scripts`, other `core/stats` modules) are not readers of a changed file and are left out.
   Estimated runtime 4190 s by `tools/module_timings.json` (135 timed, the rest at the median); chunks of 5 modules
   (31 chunks, list order); the longest chunk is about 510 s.
+- Module list, third round (`$HUB/.hepstats/TST-1/units-v3.txt`, 789 modules: every `tests/**/test_*.py` module;
+  the same list at FORK and at 123eee5b8). It supersedes the second-round list (which missed readers through tools
+  run as subprocesses or loaded by path). Added sweep (class 5 of the coverage rule): a test that runs a plugin module
+  as a subprocess, through importlib or runpy, or imports it, where that module reads a changed file. Readers: a
+  non-test module whose string literals (docstrings and comments excluded) name a changed file by path or file name,
+  or that lists the folder of a changed file (`contracts/tool_contracts`, `core/stats`,
+  `skills/hep-statistics/scripts`, `skills/hep-statistics/references`, `skills/hep-ml/references`); then, to a fixed
+  point, every module that imports a reader or names a reader's file (generic names such as `run.py` only with their
+  folder). Result: 38 direct readers (for example `tools/check_routing_static.py` and `tools/check_wiring.py`
+  (capability map), `contracts/recipe_semantics.py`, `contracts/tool_contract.py`, `contracts/design.py` and
+  `tools/build_applicability_table.py` (all tool contracts), `core/stats/applicability.py` (the applicability table),
+  `tools/reference_inventory.py`, `tools/skill_scripts.py`, `tools/check_layering.py` (OWNERS.json),
+  `tools/check_ownership.py` (capability matrix)), 705 readers with their importers and runners, and 592 more test
+  modules, so the union is 747 of the 789 test modules; the 42 left (for example `test_constants`, `test_status`,
+  `test_g4sim`, `test_pyhf_shape`, the hep-theory essentials tests) cost about 80 s, so the whole tree is taken instead
+  of arguing each one: no test module under `tests/` is left out. Both rejected modules are in
+  (`tests.routing.test_routing_static`, `tests.contracts.test_contract_baseline_gaps`).
+  Left out: the profile test modules under hyphenated profile folders (`profiles/*/<name-with-hyphens>/tests/`, 73
+  modules; not importable as dotted module names); the static campaigns' profile-tests checks cover them (user
+  decision, 2026-12-07). Estimated 9864 s by `tools/module_timings.json`; the list is ordered by a longest-first
+  packing so that the 25 chunks of 32 modules stay short (longest about 760 s); throttle 25 (block 5 sets min(50,
+  chunks)).
 
 ## Independent review
 
@@ -226,11 +248,13 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-head-4 | pilot | 0168606b7 | units-head | rejected (item 7, module list); superseded by units-head2-9 | | | | | |
 | TST-1-uniformity-5 | pilot | 0168606b7 | uniformity | approved, held, never submitted; superseded by uniformity2-10 | | | | | |
 | TST-1-power-6 | pilot | 0168606b7 | power | approved, held, never submitted; superseded by power2-11 (seed moved) | | | | | |
-| TST-1-static-head2-7 | full | 123eee5b8 | static-head2 | requested | | | | | |
-| TST-1-units-fork2-8 | pilot | fa7345440 | units-fork2 | requested | | | | | |
-| TST-1-units-head2-9 | pilot | 123eee5b8 | units-head2 | requested | | | | | |
-| TST-1-uniformity2-10 | pilot | 123eee5b8 | uniformity2 | requested | | | | | |
-| TST-1-power2-11 | pilot | 123eee5b8 | power2 | requested | | | | | |
+| TST-1-static-head2-7 | full | 123eee5b8 | static-head2 | approved, submitted (coordinator, round 2) | | | | | |
+| TST-1-units-fork2-8 | pilot | fa7345440 | units-fork2 | rejected at approval (item 7, second rejection; user A4 #14 "add both, resubmit"), not run; superseded by units-fork3-12 | | | | | |
+| TST-1-units-head2-9 | pilot | 123eee5b8 | units-head2 | rejected at approval (item 7, second rejection), not run; superseded by units-head3-13 | | | | | |
+| TST-1-uniformity2-10 | pilot | 123eee5b8 | uniformity2 | approved, submitted (coordinator, round 2) | | | | | |
+| TST-1-power2-11 | pilot | 123eee5b8 | power2 | approved, submitted (coordinator, round 2) | | | | | |
+| TST-1-units-fork3-12 | pilot | fa7345440 | units-fork3 | requested | | | | | |
+| TST-1-units-head3-13 | pilot | 123eee5b8 | units-head3 | requested | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
@@ -243,6 +267,12 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
   configuration B3 (1D, 50 against 50 events, effective size about 40) is recorded, not tested; the exploratory
   rejection rates at alpha = 0.05 (400 toys, B = 199) were up to 0.068 at n = 50 and up to 0.093 (ks) at n = 30
   (Design, Exploration). Such runs need `--allow-outside-validated-range` and carry `outside-validated-range`.
+- Approval round 2 (2026-12-07): static-head2-7, uniformity2-10 and power2-11 approved and submitted;
+  units-fork2-8 and units-head2-9 rejected on item 7 (missing `tests.routing.test_routing_static`, which runs
+  `tools/check_routing_static.py`, a reader of `docs/capability-map.json`; the exclusion reason of
+  `tests.contracts.test_contract_baseline_gaps` incomplete: it runs `contracts/recipe_semantics.py`, which loads every
+  tool contract, `two_sample.json` included). User decision on A4 #14: "Add both, resubmit". Rebuilt as the third list
+  (Verification).
 - Approval round 1 (2026-12-07): units-fork-3 and units-head-4 rejected on item 7 (module list missed readers:
   `test_skill_scripts`, `test_reference_overlap_error`, `test_scifix_ledger`, `test_constant_literals`,
   `test_subprocess_timeouts`); first rejection, a second goes to the user (A4 #14). The list is rebuilt under the
