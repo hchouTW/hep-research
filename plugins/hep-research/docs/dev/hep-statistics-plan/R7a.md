@@ -2,8 +2,8 @@
 
 - Spec: Part B §3.7, §4 R7 (phase-1 part), §7.4 (fault classes without the toy harness), §2.3 C3 (task edition v10.16)
 - Branch / FORK: hepstats/r7a / bd0d795e4e42aab6c436d2ad12fc0177ee8dc906
-- Status: in progress (step-8 review: 9 findings, all fixed or recorded, back through steps 5–7; the HEAD module
-  campaign units-head2 at d9eb57638 waits for Slurm, see Batch runs)
+- Status: in progress. Step-8 review: 9 findings, all resolved. Re-review: A–G2, resolved or recorded. The module
+  campaign units-head3 at the final code and docs commit 25aa72a55 waits for Slurm (Batch runs).
 
 ## Current state check
 
@@ -150,6 +150,8 @@ Changed verdicts (condition of the pre-approval: tool, input, old -> new, reason
 | `likelihood_limits.py contour` (step 8 sweep) | bins n 16/10, b 13.3/14.6, s1 6.5518/0.3783, s2 13.3146/0.7717 | failed (exit 1), reasons hessian_not_positive_definite, max_iterations | failed (exit 1), reasons add hessian_singular | refined reason |
 | hep-detector `calorimeter_resolution.py --shape-fit` | shipped example `resolution-shape.example.json` | minimizer.calls 257 | minimizer.calls 297; every fit value identical | the verdict evaluates the Hessian a second time at 2h (noise estimate) |
 | `propagation_fit.py` and the examples that call it (`pbar-r2-setup1/r2_driver.py`, `pbar-dm-search/p2_likelihood.py`, `propagation-fit`, `bc-propagation-fit`, `bc-usine-reproduction`) | any failed fit with a non-positive-definite Hessian (`propagation_fit.py:1662` copies `res.reasons`) | reasons [hessian_not_positive_definite, ...] | reasons add hessian_negative_eigenvalue or hessian_singular | refined reason (review finding 8); status unchanged; not run in the sweep (their module tests run in the units campaigns) |
+| `fit_diagnostics.newton_fit` (re-review A, decided) | 1e6 + (x0^2 + x1^2 + 1.98 x0 x1) / 2 (reviewer p1, correlation 0.99 at abs(f) = 1e6) | FORK: converged, no warning; after step 8: converged, positive-definite, no warning | converged, class singular, warning `hessian_ill_conditioned` | smallest eigenvalue 0.01 below 3x one evaluation's rounding (eps 1e6 / h^2 = 0.022): not resolved by the finite differences. Correlations 0.5 and 0.9 at the same abs(f) stay positive-definite without a warning |
+| `fit_diagnostics` verdict (re-review A) | exactly flat direction, rank 2 in 3 dimensions, random scales and point, abs(f) = 1e3 and 1e6 (400 draws, probe q4) | after step 8: 1 of 200 and 3 of 200 classed positive-definite, no warning | always singular: failed (hessian_singular) or converged with `hessian_ill_conditioned` | noise floor at one evaluation's rounding |
 | reviewer inputs, `likelihood_limits.py shape-limit` (n, b about 1e4, s 20-50, background_norm sigma 0.01; p4/p6) | first R7a version: `observed.warnings {"hessian_ill_conditioned": 2}` (FORK: none) | no warning, as FORK | the false singular class from the worst-case noise bound (review finding 1) is gone |
 
 No other verdict changed in the tests run or in the step-8 FORK-vs-HEAD sweep (Verification). `backend_comparison.py`
@@ -170,6 +172,15 @@ CRFLUX-R3 and CRFLUX-R4 hold (Verification).
   - FORK-vs-HEAD verdict sweep (`$HUB/.hepstats/R7a/review/sweep2.jsonl`, 46 runs; inputs written by `make_docs.py` in the scratch copy, synthetic, seed 20261207): no status or exit code changed; the remaining differences are the rows of the changed-verdict table.
   - A3.1 checks: `check_wiring --since FORK`: no findings. `reference_inventory`, `skill_scripts`: ok after regeneration. `check_layering`: ok. `check_instruction_text`: no findings. `measure_entrypoints`: ok, hep-statistics quick load 21,402 bytes, unchanged.
   - The 148 job modules at HEAD d9eb57638: campaign units-head2 (Batch runs).
+- Re-review rework (login node, Python 3.13.18), at code commit 57c958acd and docs commit 25aa72a55:
+  - Units: the 45 local modules plus the two new ones -> `$HUB/.hepstats/R7a/rr/units.txt`: 745 tests OK, 31 skipped, 2 expected failures (185 s). That is baseline 700 plus 45 new tests (`test_numerical_guards` 28, `test_fault_injection` 17).
+  - FORK-vs-HEAD sweep at 57c958acd (`$HUB/.hepstats/R7a/review/sweep3/`):
+    - kept with it: inputs (`docs/`), `make_docs.py`, `compare.py`, `HEAD`, and `sweep.jsonl`;
+    - inputs are identical to the step-8 sweep's;
+    - 46 runs, no status or exit code changed, the same differences as the step-8 sweep (the changed-verdict table).
+  - CRFLUX-R3 `r3_campaign.py data` at 57c958acd (`$HUB/.hepstats/R7a/review/crflux-r3-final/out`, 53 s): identical to the recorded run in all 596 fields except wall and CPU time. The step-8 sweep and R3 outputs (`sweep2.jsonl`, `review/crflux-r3/out`) predate the final step-8 code (re-review B) and are superseded by these.
+  - Static checks at 25aa72a55: `run_all_checks.py --part static --no-cli --jobs 2` -> `$HUB/.hepstats/R7a/after3/check-run-2026-12-07T033755Z.json`: 30 pass, 2 skip, 0 fail. `check_wiring --since FORK`: no findings. `check_layering`: ok. `measure_entrypoints`: ok, hep-statistics quick load 21,402 bytes.
+  - The 148 job modules at the final commit 25aa72a55: campaign units-head3 (Batch runs).
 
 ## Independent review
 
@@ -194,6 +205,38 @@ Step 8 (orchestrator's fresh-context reviewer, 2026-12-07): not ready to merge, 
 Confirmed by the reviewer and unchanged: the KKT rule, the unit-diagonal scaling, the multistart constants, the
 isotope fix, CRFLUX-R4, contracts 3.31.0 backward compatibility, append-only CHANGELOG and VALIDATION.
 
+Re-review (a second fresh reviewer, at efff7ad47): findings 1-9 of the first review are confirmed resolved. Probes
+q1-q4 and s07 are in `/var/tmp/hepstats-59527/r7a-rr/`. New findings and their resolutions:
+- A. The measured noise |H(h) - H(2h)| can be small by chance, so an exactly flat direction was classed
+  positive-definite (q4: 1 of 200 at abs(f) = 1e3, 3 of 200 at 1e6).
+  - Fixed: the noise is floored at one evaluation's rounding, NOISE_FLOOR (1) x eps max(1, abs(f)) / (h_i h_j).
+  - Test: `test_flat_direction_is_never_positive_definite` with the reviewer's 400 draws. It fails with the floor
+    removed (checked).
+  - p1 rechecked and decided: correlation 0.99 at abs(f) = 1e6 now warns, and the changed-verdict table says why;
+    0.5 and 0.9 stay clean. No released threshold was loosened.
+- B. Fixed: the sweep and CRFLUX-R3 were rerun at the committed code (57c958acd), with all inputs and scripts kept
+  under `$HUB/.hepstats/R7a/review/sweep3/`. The results are unchanged from the step-8 sweep.
+- C. Fixed: `_copositive` returns undecided above COPOSITIVE_MAX = 12 weakly active bounds, so `boundary_minimum`
+  fails with `boundary_hessian_singular` and needs_profile_scan. This is documented in `boundary_minimum` and
+  core-stats-commands.md, with a test at 13 bounds (k = 12 takes 1.35 s, q2).
+- D. Fixed:
+  - a non-finite H(2h) entry falls back to the a-priori bound 4 eps abs(f) / h^2;
+  - `hessian_report` ignores non-finite noise entries;
+  - `_copositive` returns undecided for a non-finite tolerance or entry;
+  - tests: q1's domain-edge cases now converge without a spurious warning; NaN tolerance and NaN entries in
+    `_copositive`.
+- E. Fixed: the bound-step test uses f = 1e3 + ..., and it also asserts that the plain step (scale 1) is flat
+  within noise. A reverted step fails it.
+- F. Fixed: the Schur-path tolerance uses |S(h) - S(2h)| (the Schur complement recomputed at the doubled steps),
+  floored by the W-block noise.
+- G. Fixed: `stats.unidentified_point_estimate` only fires for a parameter of interest or a name in
+  `identifiability.parameters`, bare or decorated with best_fit_, hat_, _hat, _err, _error, _uncertainty or _sigma.
+  Tests cover other parameters and limits (not refused) and listed parameters (refused).
+- G2. Recorded, not changed: the quartic minimum (x0 - 1)^4 + x1^2 is classed ill-conditioned with the warning, not
+  singular, so `needs_profile_scan` is not set. The interior verdict has no profile-scan flag, and the warning
+  already says to use profile intervals. Routing interior warnings to `profile_scan` is R7b's per-tool
+  profile-interval switch.
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
@@ -213,11 +256,17 @@ isotope fix, CRFLUX-R4, contracts 3.31.0 backward compatibility, append-only CHA
 | R7a-units-fork-3 | units-fork | full, chunks c0001-c0014 | FORK bd0d795e | the remaining 138 modules | 1 CPU, 2000 MB, 00:30:00, throttle 15 | completed (job 8215545) |
 | R7a-units-head-4 | units-head | full, chunks c0001-c0014 | c5f281a0c | the same | the same | completed (job 8215531) |
 | R7a-units-head2-5 | units-head2 (`MODE=modules`, HEAD after step 8) | pilot | d9eb57638 | the same 148 modules (15 chunks of 10) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8215637, 263 s, max RSS 157 MB) |
-| R7a-units-head2-6 | units-head2 | full, chunks c0001-c0014 | d9eb57638 | the remaining 138 modules | 1 CPU, 2000 MB, 00:30:00, throttle 15 (sized as units-fork/units-head: largest chunk about 920 s expected) | prepared, not submitted |
+| R7a-units-head2-6 | units-head2 | full, chunks c0001-c0014 | d9eb57638 | the remaining 138 modules | 1 CPU, 2000 MB, 00:30:00, throttle 15 (sized as units-fork/units-head: largest chunk about 920 s expected) | completed (job 8215646) |
+| R7a-units-head3-7 | units-head3 (`MODE=modules`, final commit) | pilot | 25aa72a55 | the same 148 modules (15 chunks of 10) | 1 CPU, 2000 MB, 01:00:00 | prepared, not submitted |
 
 Pilots: units-fork c0000 job 8215481 COMPLETED, 386 s, max RSS 267 MB; units-head c0000 job 8215483 COMPLETED, 378 s, max RSS 181 MB. Full-run sizing: c0000 took 1.47x its `module_timings.json` sum (262 s); the largest chunk sums to 626 s (c0004), so about 920 s expected; 30 min gives about 2x headroom over that. 2000 MB is 7x the pilots' peak. All remaining chunks run at once (throttle 15, user preference). units-head runs at c5f281a0c, before the `FLAT_DELTA_NLL` rename (naming only); the step-10 final rerun covers HEAD 9b82b9e9f or later.
 
 Evidence (A9.6): both campaigns collected by block 7, 15/15 chunks each, all 28 array tasks COMPLETED. Merged results `$HUB/.hepstats/jobs/R7a/units-fork.merged.json` and `units-head.merged.json`: modules 148, modules_ok 148, modules_failed 0, modules_timed_out 0 on both sides. Computational-run artifacts `units-fork.run.json` (`batch-campaign-R7a-units-fork-1cfe11044388`) and `units-head.run.json` (`batch-campaign-R7a-units-head-936c960e159d`); module logs under `$HUB/.hepstats/jobs/R7a/<K>/records/<chunk>/`. Per-module comparison of the logs (FORK against c5f281a0c): every one of the 148 modules has the same test count and the same final status line at both commits; 3,077 tests at each, 1,542 s and 1,543 s of test time in total.
+
+Intermediate evidence: units-head2 (jobs 8215637 and 8215646, at d9eb57638) was collected by block 7, 15/15 chunks.
+`units-head2.merged.json`: modules 148, modules_ok 148, modules_failed 0, modules_timed_out 0. Compared per module
+with units-fork, every module has the same test count and the same status line (3,077 tests on each side), and none
+fails only at HEAD. The final run is units-head3 at 25aa72a55, after the re-review fixes.
 
 The units-head2 campaign reruns the job modules at HEAD after the step-8 fixes, which changed `fit_diagnostics.py`, `covariance_fit.py` and `validate.py`. Compare it per module with units-fork (FORK); the units-head results above are from c5f281a0c, before the rework.
 
