@@ -5,6 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- Private strings outside development records: the login host and the maintainer's user name in VALIDATION.md and the NSTCCore site reference become `<login node>` and the role, and the user name in the reconstruction-v12 progress notes `<user>`; the simcal phase-3 and phase-5 harnesses read their cluster paths from `HEP_SIMCAL_P3_ROOT`, `HEP_SIMCAL_G4SIM_RUN`, `HEP_SIMCAL_P3G_ROOT`, `HEP_SIMCAL_PRIVATE_ROOT`, `HEP_SIMCAL_NODE_PYTHON` and `SIMCAL_G4_PRODUCTS` (unset: reported missing; `--dispatch` refuses); the T13 harness tests use a generic run root (FROZEN-HARNESS.sha256 re-frozen, `run_holdout.py` unchanged).
+
 - CI: the `optional (ROOT)` job (container `rootproject/root:6.38.00-ubuntu25.10`) has failed on every push to main
   since 0.76.0 in `tests/adapters/test_g4sim_digi_hybrid.py`
   (`test_a_truncated_or_inconsistent_exchange_takes_the_error_rule`: "CheckError not raised"). The test damaged the

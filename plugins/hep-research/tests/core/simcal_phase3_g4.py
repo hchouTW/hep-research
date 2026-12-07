@@ -11,7 +11,7 @@ session registers the configuration in the card and submits the arrays).
   python3 simcal_phase3_g4.py --merge DIR --out FILE       merge and decide (exit 0 all passed, 1 a failure/missing)
   python3 simcal_phase3_g4.py --local --out DIR            the whole path on STAND-IN products at tiny sizes
 
-Campaigns under ROOT (default /ceph/sharedfs/work/AMS/hsinyichou/simcal-p3): `zdc-fixture` (section 15.2 synthetic ZDC,
+Campaigns under ROOT (default $HEP_SIMCAL_P3_ROOT): `zdc-fixture` (section 15.2 synthetic ZDC,
 P0 (k_B), P0 of the response, the Birks rerun) and `rich-replica` (section 15.2 RICH replica, P3, P6, note 6). Layout per
 campaign: cards/<run>/{detector,request,run}.json (+ claims.json), state/<run>.json (the evaluator's ask/tell state of
 that run), runs/<run>/ (g4sim_run's work folder and task.json), manifest.json (every card's SHA-256), tell.json.
@@ -61,9 +61,17 @@ from core.simcal import evaluator_problem as EP  # noqa: E402
 from core.simcal import likelihood as L  # noqa: E402
 from core.canonical import canonical_sha256  # noqa: E402
 
+
+def site_path(var: str) -> Path:
+    """The cluster location named by $var (site paths are not written in the repository). Unset: a path under
+    /nonexistent that names the variable, so a reader reports it missing exactly as when the products are absent."""
+    value = os.environ.get(var, "")
+    return Path(value) if value else Path("/nonexistent") / f"{var}-is-unset"
+
+
 SERIES = "simcal-p3"
-OUT_ROOT = Path("/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3")
-PROGRAM = Path("/ceph/sharedfs/work/AMS/hsinyichou/g4sim-references/g4sim_run-build28/g4sim_run")
+OUT_ROOT = site_path("HEP_SIMCAL_P3_ROOT")             # the campaign root of the production runs (simcal-p3)
+PROGRAM = site_path("HEP_SIMCAL_G4SIM_RUN")           # the g4sim_run binary of build 28 (PROGRAM_SHA256)
 PROGRAM_SHA256 = "8b6230c150c0f21d6e76ffe7ab50a08b11838d7bfaf072f2176b51ea0826cffc"
 BUILD = ("g4sim_run-build28: the S8 judged build (job 7531421), source 70af0c20; the g4sim_run C++ differs from this "
          "commit's only by a comment (e98cd989, NewRun.cc)")
