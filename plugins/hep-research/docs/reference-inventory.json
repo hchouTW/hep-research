@@ -5259,7 +5259,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "35af917d8 2026-12-07"
+   "last_commit": "8adf7238a 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5387,7 +5387,7 @@
     "skills/hep-statistics/scripts/multiple_testing.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "12c09eaef 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/nuisance-modeling.md",
@@ -5479,7 +5479,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "574169fa5 2026-12-07"
+   "last_commit": "8adf7238a 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
@@ -5505,7 +5505,7 @@
     "hep-computing",
     "hep-theory"
    ],
-   "last_commit": "407f686b8 2026-11-29"
+   "last_commit": "af1960b48 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/statistical-tools.md",
