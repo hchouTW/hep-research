@@ -1,0 +1,70 @@
+{
+ "study": "INF-2 bca_coverage",
+ "package": "INF-2",
+ "date": "2026-12-07",
+ "criterion_part_b_6_2_inf2_verbatim": "For a pre-registered sample size n ≥ 100, a smooth statistic (for example the mean) and a pre-registered parent distribution (Gaussian, or exponential with n ≥ 200), with enough toys (about 9,000 for 68% CL, about 1,900 for 95% CL) and B ≥ 1000 each, so that the binomial error of the coverage estimate is ≤ 0.005, BCa coverage is within ±0.02 of nominal; [...] the coverage tests are pre-registered as separate tests (2 CLs × the declared parents) with toy errors ≤ 0.005. For strongly skewed parents (for example lognormal, about −0.025 at n = 100) the measured coverage is recorded in `validated_range`, not tested against ±0.02. At smaller n, BCa undercoverage of order 1/n is expected for every statistic, the Gaussian mean included (about −0.03 at n = 20), so the measured coverage is recorded in `validated_range` rather than tested against ±0.02.",
+ "implementation": "core/stats/resample.py: bootstrap_replicates (random.Random per toy), jackknife_values, bca_interval (type-7 quantiles, SciPy z0 tie convention, jackknife acceleration); the endpoint equality with SciPy is a committed unit test (tests/core/test_stats_resample.py), not part of this study",
+ "statistic": "mean",
+ "resamples_per_toy": 2000,
+ "cls": [
+  0.68,
+  0.95
+ ],
+ "cover_rule": "a toy covers when low <= true mean <= high; a toy whose BCa interval is undefined (z0 or a not finite) counts as not covering and is counted in undefined",
+ "tested": [
+  {
+   "name": "G100",
+   "parent": "gaussian",
+   "params": {
+    "mu": 0.0,
+    "sigma": 1.0
+   },
+   "n": 100,
+   "true_value": 0.0
+  },
+  {
+   "name": "E200",
+   "parent": "exponential",
+   "params": {
+    "scale": 1.0
+   },
+   "n": 200,
+   "true_value": 1.0
+  }
+ ],
+ "recorded": [
+  {
+   "name": "LN100",
+   "parent": "lognormal",
+   "params": {
+    "mu": 0.0,
+    "sigma": 1.0
+   },
+   "n": 100,
+   "true_value": 1.6487212707001282
+  },
+  {
+   "name": "G20",
+   "parent": "gaussian",
+   "params": {
+    "mu": 0.0,
+    "sigma": 1.0
+   },
+   "n": 20,
+   "true_value": 0.0
+  }
+ ],
+ "toys_per_configuration": 9000,
+ "toy_count": "binomial error sqrt(C (1 - C) / N) <= 0.005: N >= 8704 at C = 0.68 (9000 used), N >= 1900 at C = 0.95; each toy evaluates both CLs on the same replicates, so every configuration has 9000 toys (error 0.0049 at 68%, 0.0023 at 95%); recorded configurations use the same count",
+ "tests": "4 separate tests: G100 x {0.68, 0.95}, E200 x {0.68, 0.95}; each passes when |C_hat - C| <= 0.02; the study passes when all 4 pass and no tested configuration has an undefined fraction above max_undefined_fraction",
+ "tolerance": 0.02,
+ "max_undefined_fraction": 0.001,
+ "recorded_rule": "LN100 and G20: the measured coverage and its binomial error are recorded (VALIDATION.md, resampling.md, the contract's applicability note); no pass or fail",
+ "ensemble": "not applicable: nonparametric bootstrap of i.i.d. draws from the declared parent",
+ "seed": 20261207,
+ "seed_rule": "configuration k (order tested then recorded: G100, E200, LN100, G20), toy j: random.Random(toy_ensemble.toy_seed(seed + k, j)) draws the sample and then the resamples",
+ "items": 36000,
+ "item_map": "item i: configuration i // 9000, toy i % 9000",
+ "chunk_size": 3000,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered"
+}

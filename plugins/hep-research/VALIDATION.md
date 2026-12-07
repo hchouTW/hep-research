@@ -18263,3 +18263,27 @@ static-final at `acb946c64` (job 8219569, the commit with the old-recipe classif
 as static-fork at FORK `6c25a9488`.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-INF2 (2026-12-07, E6 for the unit tests; studies pending): resampling tool `core/stats/resample.py` (task hep-statistics INF-2)
+
+Unit tests (login node): `tests/core/test_stats_resample.py`, 17 tests. BCa and percentile endpoints equal
+`scipy.stats.bootstrap` (method BCa and percentile, `n_resamples=0`, `bootstrap_result` with the same replicates) to
+1e-10 (|endpoint| + SE) for the mean of a Gaussian and of an exponential sample and the standard deviation of the exponential sample (percentile endpoints to 1e-12); the type-7 quantile equals NumPy's default; the
+Student-t quantile equals SciPy's to 1e-9; z0 with ties uses SciPy's convention; the acceleration equals the closed
+form; exact permutation p-values equal hep-ml `compare_model_runs.permutation_p_value`, and the jackknife t interval of
+a mean equals its Student-t interval below 10 seeds; Monte Carlo p-values use (1 + k)/(B + 1); moving blocks are
+contiguous and the stationary bootstrap's mean block length is l; percentile and BCa intervals are equivariant under
+x -> a x + b (a > 0), and swapping the two samples reverses the permutation statistic. `tests/core/test_resample_applicability.py`,
+24 tests: every route (to block-bootstrap, m-out-of-n, parametric-bootstrap, jackknife) runs the target in-process
+and carries both ledgers; every condition fires on an input outside it; overrides reach routed-to operations and an
+override naming no executed condition is rejected; caps refuse or exceed as declared; the contract, the generated table
+and the `--help` text agree; the ledger reaches the publication gate through `result_artifact.py`.
+
+Coverage studies (pre-registered in `docs/dev/hep-statistics-plan/studies/INF-2/`, committed before any request):
+`bca_coverage` (BCa for the mean, Gaussian n = 100 and exponential n = 200 at 68% and 95% CL, |C − C0| <= 0.02, 9000
+toys, B = 2000; lognormal n = 100 and Gaussian n = 20 recorded) and `block_coverage` (moving-block percentile for AR(1),
+n = 2000, l = 19, rho 0.05 to 0.3, C >= C0 − 0.03, 14000 toys, B = 1000; the i.i.d. bootstrap at rho = 0.3 as the
+negative test; rho = 0.5 and n = 500 recorded). Results are appended in a later section when the campaigns finish;
+until then the contract's applicability note says the measured coverage is pending.
+
+Passing checks show software consistency, not physical validity.
