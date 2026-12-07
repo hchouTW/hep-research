@@ -158,8 +158,10 @@ Files:
 | TST-3-units-head-4 | pilot | 1b28ec881 | units-head | superseded, not submitted | | | | | superseded by TST-3-units-head-c3-6 |
 | TST-3-static-head-c3-5 | full | 0c2a63001 | static-head-c3 | approved, submitted by the orchestrator | | | | | pending |
 | TST-3-units-head-c3-6 | pilot | 0c2a63001 | units-head-c3 | rejected at approval, not run | | | | | item 7: list missed readers |
-| TST-3-units-fork-all-7 | pilot | fa7345440 | units-fork-all | requested | | | | | pending |
-| TST-3-units-head-all-8 | pilot | 0c2a63001 | units-head-all | requested | | | | | pending |
+| TST-3-units-fork-all-7 | pilot | fa7345440 | units-fork-all | rejected at approval, not run | | | | | item 7 (second, A4 #14): profile and two other test modules missing |
+| TST-3-units-head-all-8 | pilot | 0c2a63001 | units-head-all | rejected at approval, not run | | | | | item 7 (second, A4 #14): profile and two other test modules missing |
+| TST-3-units-fork-all2-9 | pilot | fa7345440 | units-fork-all2 | requested | | | | | pending |
+| TST-3-units-head-all2-10 | pilot | 0c2a63001 | units-head-all2 | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -183,14 +185,40 @@ Files:
      runs (by file name) a helper that is itself a named reader, a scanner or a changed-folder reader, or imports one.
      Because `contracts/__init__.py` names `core/stats/applicability_table.json`, this class reaches 772 modules.
   4. The earlier lists (86 modules).
-  The union is 779 of the 789 modules. The remaining 10 (`test_g4sim_external`, `test_g4sim_philox`,
+  The union is 779 of the 789 modules under `tests/`. The remaining 10 (`test_g4sim_external`, `test_g4sim_philox`,
   `test_g4sim_split`, `test_elements`, `test_repro`, `test_source_density`, `test_cli_input_fuzz_simcal_a`,
-  `test_cli_input_fuzz_simcal_b`, `test_symbolic_interpreter`, `test_skill_resources`) are not left out: their
-  estimated cost is small, so the list is the whole test tree and no candidate is left out.
+  `test_cli_input_fuzz_simcal_b`, `test_symbolic_interpreter`, `test_skill_resources`) are cheap and were added
+  anyway. Correction (second rejection): that list was the whole `tests/` tree, not the whole test tree. The script
+  scanned only `tests/`.
 - `TST-3-units-fork-all-7` (FORK) and `TST-3-units-head-all-8` (HEAD 0c2a63001): modules, pilots at 1 CPU / 2000 MB /
   01:00:00, the same 789 modules at both (`$HUB/.hepstats/TST-3/units-all.txt`, ':' in `--list`), chunks of 32 (25
   chunks, throttle 25). The order balances the chunks by `tools/module_timings.json` (untimed modules at 60 s): every
   chunk is about 595 s of CI time. At FORK `test_chi2_forms` does not exist (an expected import error there).
+
+- `TST-3-units-fork-all-7` and `TST-3-units-head-all-8`: rejected at approval (item 7, second rejection, A4 #14).
+  `units-coverage.py` scanned only `tests/`, so 75 `test_*.py` modules elsewhere in the plugin were neither listed
+  nor given a reason. User ruling 2026-12-07: "Cover profiles via static".
+- Corrected coverage (`$HUB/.hepstats/TST-3/units-coverage.py` now scans every `test_*.py` of the plugin, 864
+  modules; the rule reaches 851; per-module reasons are in `units-coverage.json`):
+  - The 789 modules under `tests/` are all listed (above).
+  - The 73 profile test modules (`profiles/**/test_*.py`, listed in
+    `$HUB/.hepstats/TST-3/profile-tests-excluded.txt`) are not in the modules list. They are covered by the static
+    campaigns' `profile-tests:<id>` checks at FORK and HEAD (`TST-3-static-fork-1`, `TST-3-static-head-c3-5`;
+    `tools/run_all_checks.py` runs a discover per profile). The modules runner cannot address hyphenated profile
+    folders. Once the statics complete, the FORK and HEAD profile-tests results must agree; that comparison is
+    recorded below.
+  - `docs/dev/cr-propagation/test_workflow_check.py` is added by dotted name (`docs:dev:cr-propagation:test_workflow_check`,
+    the form FIX-VALIDATION-VOLUMES confirmed in `hepstats_job.py`; it runs OK on the login node).
+  - `skills/hep-computing/assets/event-display/test_page.py` is not added. It is a command-line browser check of a
+    built bundle (Playwright, headless Chromium), not a unittest module. Its dotted name imports, but
+    `python3 -m unittest` reports "NO TESTS RAN" (exit 5, which the runner would count as a failure). TST-3 does not
+    touch it or the event-display assets. The equivalent covering check is
+    `tests.skills.hep_computing.test_event_display_templates`, which is in the list.
+- `TST-3-units-fork-all2-9` (FORK) and `TST-3-units-head-all2-10` (HEAD 0c2a63001) are module pilots at 1 CPU /
+  2000 MB / 01:00:00. Both use the same 790 modules (`$HUB/.hepstats/TST-3/units-all2.txt`: the 789 `tests/` modules
+  plus `test_workflow_check`) in chunks of 32 (25 chunks, throttle 25). The chunks are balanced by
+  `tools/module_timings.json` at about 597 s of CI time each.
+- Profile-tests comparison (static-fork-1 vs static-head-c3-5): pending.
 
 ## Open issues
 - Deviation (accepted by the orchestrator, 2026-12-07): Gagunashvili's statistic (spec: "calibrated with toys, or
