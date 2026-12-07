@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/tst-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: waiting for user (A4: one line in `core-stats-guide.md`), with the FORK and HEAD check campaigns prepared
+- Status: waiting for jobs (A4 answered; static-fork, units-fork, static-head2, units-head2 prepared)
 
 ## Current state check
 - Search commands: `rg -n -il 'bonferroni|sidak|holm|benjamini|hochberg|yekutieli|false.discovery|\bFDR\b|FWER|family.wise'`
@@ -31,8 +31,8 @@ As specified. Deliverables: `multiple_testing.py` (Bonferroni, Holm, Sidak, BH, 
 `references/multiple-testing.md`. Shared code moves into a new `core/stats` helper used by the script, by
 `core/simcal/closure.py` and by `check_definitions.py` (hep-computing; pre-approved coordination Q2). No contract,
 schema, vocabulary or version change (a new tool-contract instance only; 1.2.0 schema of R6b).
-Not done here (needs the user, A4 below): the Skill scripts line in `core-stats-guide.md` that
-`test_core_stats_guide.DependencyMarkers.test_markers_match_imports` requires for every skill script.
+The Skill scripts line in `core-stats-guide.md` that `test_markers_match_imports` requires was added after the A4
+answer (Open issues), as one 39-byte line; no other guide line changed.
 
 ## Design
 Files:
@@ -112,8 +112,10 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
   `test_reconstruction_old_recipes`: OK after the registry edits. `contracts/tool_contract.py` on the new contract
   with the help check: pass. check_layering, check_wiring `--since FORK`, skill_scripts, insert_interpreter_guard
   `--check`, build_applicability_table: pass.
-- Full checks: `TST-2-static-head` and `TST-2-units-head` at af1960b48; pending. Expected one failure until the
-  A4 question is answered: `test_core_stats_guide` `test_markers_match_imports` (multiple_testing.py not listed).
+- Full checks: `TST-2-static-head2` and `TST-2-units-head2` at the guide-line commit; pending (static-head-2 and
+  units-head-4 at af1960b48 withdrawn: that commit lacked the guide line).
+- Quick load after the guide line (`tools/measure_entrypoints.py --no-cli`): 21,441 bytes (SKILL.md 11,368 + guide
+  10,073), from 21,402; `test_core_stats_guide`, `test_routing_tables`, `test_documented_output_claims` OK.
 
 ## Independent review
 
@@ -149,3 +151,12 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
   the applicability table, the last line of `core/OWNERS.json` `modules.stats.files` and of `HELPERS`/`NO_CLI` are
   lines every phase-2 package that adds a declared tool or helper also touches (INF-2, UNC-1, SEL-1); expect
   identical or adjacent edits at block 3.
+- A4 answer (2026-12-07, orchestrator decision under the user's standing instruction): option (a), shorter: exactly
+  one line of at most about 45 bytes, the reference link stays in `core-stats-commands.md` section 13. Done: appended
+  `` - `multiple_testing.py`: FWER and FDR. `` (39 bytes with the newline) before `- Inference scripts elsewhere`;
+  quick load 21,441 of 21,500. Option (c) (re-point the question-table row at guide line 39) stays deferred until the
+  siblings are integrated (orchestrator).
+- Coordination point T14 (`tests/contracts/test_applicability_contracts.py`): the matrix rows must include the R4
+  first ten (`assertLessEqual(set(R4_FIRST_TEN), set(names))`, no duplicate rows) and still resolve two-way to exactly
+  the declared operations of the table; `assertLessEqual(set(FIRST_TEN), resolved)`. Siblings make the identical edit
+  (orchestrator informs them).
