@@ -50,3 +50,7 @@ give a fixed efficiency across eras), and efficiencies measured in data per era 
 not taken from simulation. Grouped splits keep each era's periods apart (`make_grouped_splits.py`, a composite key
 with the era). The executable BDT path is `train_bdt.py`, described in [multivariate-analysis-bdt-nn.md](multivariate-analysis-bdt-nn.md) ("XGBoost in an analysis").
 
+General two-sample and goodness-of-fit tests (hep-statistics): `domain_shift_report.py` stays the domain-shift tool;
+for a test of equal distributions of unbinned, weighted, multivariate events with permutation or centered-bootstrap
+p-values (energy, MMD, kNN, Anderson-Darling, KS), and for goodness of fit with fitted parameters, see the
+hep-statistics [two-sample tests](../../hep-statistics/references/two-sample.md).

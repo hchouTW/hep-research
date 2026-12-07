@@ -21,6 +21,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 15. [Efficiencies and ratios (`efficiency.py`)](#efficiencies-and-ratios-efficiencypy)
 16. [`resample.py`: bootstrap, jackknife, permutation](#resamplepy-bootstrap-jackknife-permutation)
 17. [Covariances estimated from samples](#covariances-estimated-from-samples)
+18. [Two-sample and goodness-of-fit tests](#two-sample-and-goodness-of-fit-tests)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -609,6 +610,7 @@ Each module refuses inputs beyond its own range (exit 2); the ranges differ by s
 | `unfolding_diagnostics.py dagostini-unfold` (`UNFOLD_MAX_COUNTS`, `UNFOLD_MAX_MC_EVENTS`) | data <= 1e9, mc_events <= 1e12 | a dedicated framework |
 | `template_fit.py` (`MAX_TEMPLATES`, `MAX_BINS`) | templates <= 6 (o), bins <= 60 (o), nuisances <= 8 (o) | the pyhf adapter |
 | `resample.py` (`MAX_RESAMPLES`, `MAX_DRAWS`) | resamples 100 to 100000, resamples x sample size <= 5e7 (o) | partition the resamples and merge; more draws only with the override |
+| `two_sample.py` (skill script; `MAX_RESAMPLES`, `MAX_PAIRWISE`, `MAX_POOLED`) | resamples 99 to 100000, pooled events <= 5000 for energy, mmd, knn (o), <= 100000 for ad, ks and goodness of fit (o) | partition the resamples and merge; larger samples only with the override |
 
 (o): overridable with `--allow-outside-validated-range` (`_caps.py`): the run goes ahead, lists each cap exceeded and is labeled `outside-validated-range`, which the publication gate refuses without a validation record. The other caps protect numerical accuracy or are handled by partitioning; a toy loop estimated above 10 s prints the estimate to stderr first.
 
@@ -835,3 +837,20 @@ are in `sample_covariance.py` (helper, no CLI; needs NumPy, and SciPy for the Ho
 - **Refusals** (exit 1): nu < p (S singular); a `y` equal to a replica or to their mean. A warning when the
   independence of `y` from the replicas is not declared (`--applicability` with `"declarations": [{"name":
   "data-independent-of-samples", "justification": ...}]`). Conditions and ledger: [applicability](applicability.md).
+
+## Two-sample and goodness-of-fit tests
+
+`two_sample.py` (hep-statistics TST-1; skill script, needs NumPy and SciPy) tests whether k >= 2 samples of unbinned,
+optionally weighted, events in any number of coordinates share one distribution, and whether a 1D sample follows a
+declared family. Subcommands (operations of `contracts/tool_contracts/two_sample.json`): `permutation` (labels
+permuted with the (x, w) pairs; routes to `bootstrap` for weights that vary within a sample unless
+`joint-exchangeable` is declared), `bootstrap` (centered bootstrap of equal weighted distributions; `knn` refused),
+`gof-reference` (exact Kolmogorov distribution, external parameters only; fitted parameters and `ad` route to
+`gof-parametric-bootstrap`), `gof-parametric-bootstrap` (KS or AD, refitting every replicate when the parameters were
+fitted). Options: `--input`, `--statistic` (energy, mmd, knn, ad, ks; goodness of fit ks, ad), `--resamples` (999),
+`--seed`, `--scale` (pooled-std or none), `--bandwidth` (median or a number), `--neighbours` (5),
+`--applicability`, `--allow-outside-validated-range`. Every resampled p-value is (1 + #{T_b >= T_obs}) / (B + 1);
+negative weights are rejected. `split_consistency.py --mode unbinned` runs the same k-sample test on split samples.
+The statistics, null distributions and family fits are in `distribution_tests.py` (helper, no CLI; needs NumPy, and
+SciPy for the goodness-of-fit CDFs). Choice of statistic, weights, the Lilliefors problem and validation:
+[two-sample tests](two-sample.md).

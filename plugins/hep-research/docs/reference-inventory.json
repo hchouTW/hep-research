@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 43,
-   "bytes": 207721,
+   "bytes": 208143,
    "uncited": 0
   },
   "hep-review": {
@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 19,
-   "bytes": 271783,
+   "references": 20,
+   "bytes": 283278,
    "uncited": 0
   },
   "hep-theory": {
@@ -4676,8 +4676,8 @@
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
    "owner": "hep-ml",
-   "bytes": 4390,
-   "lines": 53,
+   "bytes": 4812,
+   "lines": 57,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -4690,9 +4690,12 @@
     "skills/hep-ml/references/space-and-astroparticle-ml.md",
     "skills/hep-ml/references/uncertainty-and-calibration.md",
     "skills/hep-ml/scripts/domain_shift_report.py",
+    "skills/hep-statistics/references/two-sample.md",
     "tests/skills/hep_ml/test_era_changes_ml1.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-statistics"
+   ],
    "last_commit": "1a844ba0d 2026-10-17"
   },
   {
@@ -5179,6 +5182,7 @@
     "contracts/tool_contracts/resample.json",
     "contracts/tool_contracts/sensitivity_and_gof.json",
     "contracts/tool_contracts/statistical_toys.json",
+    "contracts/tool_contracts/two_sample.json",
     "contracts/validate.py",
     "core/stats/applicability.py",
     "core/stats/poisson_diagnostics.py",
@@ -5188,11 +5192,13 @@
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/references/resampling.md",
+    "skills/hep-statistics/references/two-sample.md",
     "skills/hep-statistics/scripts/combine_measurements.py",
     "skills/hep-statistics/scripts/covariance_fit.py",
     "skills/hep-statistics/scripts/efficiency.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
+    "skills/hep-statistics/scripts/two_sample.py",
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
@@ -5247,8 +5253,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 79100,
-   "lines": 838,
+   "bytes": 80988,
+   "lines": 857,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5314,8 +5320,8 @@
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
-   "bytes": 22602,
-   "lines": 245,
+   "bytes": 23419,
+   "lines": 253,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5496,8 +5502,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 4263,
-   "lines": 29,
+   "bytes": 4475,
+   "lines": 30,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5579,6 +5585,28 @@
     "hep-measurement"
    ],
    "last_commit": "18c9d0b37 2026-11-27"
+  },
+  {
+   "path": "skills/hep-statistics/references/two-sample.md",
+   "owner": "hep-statistics",
+   "bytes": 8578,
+   "lines": 120,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "contracts/tool_contracts/two_sample.json",
+    "core/stats/applicability_table.json",
+    "skills/hep-ml/references/robustness-and-distribution-shift.md",
+    "skills/hep-statistics/README.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/inference-recipes.md",
+    "skills/hep-statistics/references/skill-scripts.md",
+    "skills/hep-statistics/scripts/two_sample.py",
+    "tools/skill_scripts.json"
+   ],
+   "cited_by_other_skills": [
+    "hep-ml"
+   ],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/unfolding.md",

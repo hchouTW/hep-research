@@ -5,6 +5,25 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics TST-1 (multivariate and unbinned goodness-of-fit and two-sample tests; no schema change): new skill
+  script `skills/hep-statistics/scripts/two_sample.py` with four operations, `permutation` and `bootstrap` (k >= 2
+  samples of unbinned, optionally weighted events in any number of coordinates; statistics energy, MMD with the
+  label-free median bandwidth, kNN, and in one coordinate Anderson-Darling and Kolmogorov-Smirnov; p-values
+  (1 + #{T_b >= T_obs}) / (B + 1)), `gof-reference` (exact Kolmogorov distribution, external parameters only) and
+  `gof-parametric-bootstrap` (KS or AD, refitting every replicate when the parameters were fitted: the Lilliefors
+  problem routes there). Negative weights are rejected; weights that vary within a sample route the permutation to the
+  centered bootstrap of equal weighted distributions unless `joint-exchangeable` is declared; knn under the bootstrap
+  is refused. New helper `core/stats/distribution_tests.py` (statistics, permutation and centered-bootstrap nulls,
+  family fits; NumPy, SciPy for the family CDFs), new tool contract `contracts/tool_contracts/two_sample.json` (1.2.0;
+  regenerated `core/stats/applicability_table.json`), new reference `skills/hep-statistics/references/two-sample.md`.
+  `split_consistency.py` gains `--mode unbinned` (k-sample test of event lists through `two_sample.py`, with
+  `--statistic`, `--calibration`, `--resamples`, `--scale`, `--applicability`; the output carries the
+  `assumption_ledger`); the default `--mode gaussian` is unchanged. The "Goodness of fit" section of
+  `inference-recipes.md` gains the unbinned and fitted-parameter cases; hep-ml's
+  `robustness-and-distribution-shift.md` links the new reference. New test module
+  `tests/skills/hep_statistics/test_two_sample.py`; preregistered studies (development record; source repository
+  only) `docs/dev/hep-statistics-plan/studies/TST-1/uniformity.py`, `uniformity.prereg.json`, `power.py`,
+  `power.prereg.json`.
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

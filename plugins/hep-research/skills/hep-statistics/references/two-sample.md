@@ -1,0 +1,119 @@
+# Two-sample, k-sample and unbinned goodness-of-fit tests
+
+Purpose: test whether two or more samples of unbinned events (eras, data halves, data and weighted simulation,
+control regions) share one distribution, or whether one 1D sample follows a declared family, with p-values that hold
+at the sample sizes in hand. Tool: `two_sample.py` (skill script; needs NumPy and SciPy), its engine
+`core/stats/distribution_tests.py`, and `split_consistency.py --mode unbinned` for split samples. The domain-shift
+report of hep-ml ([robustness and distribution shift](../../hep-ml/references/robustness-and-distribution-shift.md),
+`domain_shift_report.py`) stays the tool for simulation-versus-data shift of model inputs (per-feature distances, the
+classifier test); it uses asymptotic KS p-values with effective sizes, these tests calibrate by resampling.
+
+## Contents
+
+1. [Choosing a statistic](#choosing-a-statistic)
+2. [Calibration](#calibration)
+3. [Weights](#weights)
+4. [Goodness of fit with fitted parameters](#goodness-of-fit-with-fitted-parameters)
+5. [Split samples](#split-samples)
+6. [Applicability conditions](#applicability-conditions)
+7. [Validation](#validation)
+
+## Choosing a statistic
+
+| Statistic | Dimension | Sensitive to | Notes |
+|---|---|---|---|
+| `energy` | any | location, scale, correlation; good all-round power | Euclidean distances; no tuning parameter |
+| `mmd` | any | depends on the kernel width | Gaussian kernel; `--bandwidth median` (median pooled distance) or a width fixed in advance |
+| `knn` | any | local differences, many dimensions | Schilling's same-label neighbour fraction, `--neighbours` (5); permutation only |
+| `ad` | 1 | tails and shape | k-sample Anderson-Darling (Scholz-Stephens; Pettitt for two samples) |
+| `ks` | 1 | the largest CDF difference; weak in the tails | rank statistic: p-values are discrete |
+
+`--scale pooled-std` (default) divides each coordinate by its pooled standard deviation, so coordinates with
+different units weigh alike; `none` keeps the units. The scale and the median bandwidth use the pooled events without
+labels, so they are the same in every permutation. A kernel width tuned by looking at which sample is which (for
+example the width that maximizes the statistic) is not permutation invariant: it must be chosen inside every
+permutation, which this tool does not do; fix it in advance or use the median heuristic.
+
+Tests of two or more samples answer "same distribution?", not "same mean?". A large p-value says the samples are not
+distinguished by this statistic at this size; it does not show they are identical (state the power, [Validation](#validation)).
+
+## Calibration
+
+Every resampled p-value is `(1 + #{T_b >= T_obs}) / (B + 1)`, never `k/B`; ties count as exceedances, so the p-value
+is never below its nominal size. The default `--resamples 999` makes alpha (B + 1) an integer at 0.01, 0.05 and 0.1.
+
+- `permutation`: the labels are permuted together with the (x, w) pairs. Exact for any sample size when the pairs are
+  exchangeable under the null: independent events, the same joint distribution of (x, w) in every sample.
+- `bootstrap` (centered bootstrap): each sample's (x, w) pairs are resampled with replacement within the sample, and
+  the statistic is evaluated on the differences between the resampled and the observed sample measures (the null of
+  equal weighted distributions). It keeps each sample's own weight distribution and its dependence on x, which the
+  permutation null does not. It is asymptotic; its size is validated at effective sizes of 100 or more
+  ([Validation](#validation)). Not for `knn` (refused).
+
+## Weights
+
+- Weights must be >= 0: negative weights are rejected (`non-negative-weights`). There is no signed-weight mode;
+  resolve negative weights first (for example by positive reweighting) and say how.
+- Unweighted samples, or weights constant within each sample, permute as unweighted samples.
+- Weights that vary within a sample: permuting (x, w) pairs tests equal joint (x, w) distributions, which is not the
+  question when one sample is data and the other weighted simulation. `permutation` then routes to `bootstrap`
+  (`weight-exchangeability`, ledger `method-switched`), unless every sample is the same kind of weighted events and
+  `--applicability` declares `joint-exchangeable` with a justification.
+- The output reports each sample's effective size n_eff = (sum w)^2 / sum w^2.
+
+## Goodness of fit with fitted parameters
+
+`gof-reference` uses the exact Kolmogorov distribution (`scipy.stats.kstwo`), valid only for a continuous model whose
+parameters were fixed independently of the sample (`"parameters_source": "external"`). When the parameters were fitted
+to the same sample, the KS and AD reference distributions do not apply (the Lilliefors problem): the fitted model is
+closer to the data than the true one, and the naive p-values are far too large (for 50 Gaussian values with fitted
+mean and width, the naive KS p-value is below 0.05 in well under 5% of samples; `test_two_sample.py` writes this as a
+negative test). The run routes to `gof-parametric-bootstrap`, which refits the parameters in every replicate (for
+location-scale families the null distribution of the statistic is then free of the parameters). Omitting
+`parameters` fits gaussian or exponential by maximum likelihood; uniform needs given parameters.
+
+For a multivariate or unbinned goodness of fit, compare the data with a large sample generated from the model using a
+two-sample test. If the model was fitted to the same data, that p-value is conservative for the same reason; calibrate
+it with a parametric bootstrap that repeats the fit (declare `reference-not-fitted` only when no fit used the data).
+
+## Split samples
+
+`split_consistency.py --mode unbinned --input splits.json --seed S [--statistic energy] [--calibration permutation]
+[--alpha A]` runs the k-sample test of `two_sample.py` on event lists (`{"splits": [{"id", "events", "weights"?}]}`),
+one overall p-value for all splits, with the ledger of the operation run. Run it before deciding to merge eras: the
+default remains the joint fit with era nuisance parameters, since merging only when the test does not reject makes a
+pretest estimator.
+
+## Applicability conditions
+
+Declared in `contracts/tool_contracts/two_sample.json` (operations `permutation`, `bootstrap`, `gof-reference`,
+`gof-parametric-bootstrap`; [applicability](applicability.md) for the `--applicability` file):
+
+| Condition | Operations | On fail |
+|---|---|---|
+| `non-negative-weights` | permutation, bootstrap | reject |
+| `weight-exchangeability` (unweighted, constant within samples, or `joint-exchangeable` declared) | permutation | route to bootstrap |
+| `exchangeable-under-null` (declared) | permutation | warn |
+| `mass-statistic` (not `knn`) | bootstrap | refuse |
+| `validated-sample-size` (smallest n_eff >= 100) | bootstrap | warn |
+| `independent-events` (declared) | bootstrap, gof-reference, gof-parametric-bootstrap | warn |
+| `reference-not-fitted` (declared) | permutation, bootstrap | warn |
+| `enough-resamples` (B >= 999, `[Proposal]`) | permutation, bootstrap, gof-parametric-bootstrap | warn |
+| `reference-distribution-known` (`ks` only) | gof-reference | route to gof-parametric-bootstrap |
+| `parameters-independent-of-sample` | gof-reference | route to gof-parametric-bootstrap |
+| `no-ties` | gof-reference | warn |
+
+Caps: resamples <= 100000 (partition beyond); pooled events <= 5000 for `energy`, `mmd`, `knn` and <= 100000 for
+`ad`, `ks` and a goodness-of-fit sample (overridable with `--allow-outside-validated-range`).
+
+## Validation
+
+The uniformity of the p-values under the null (acceptance of TST-1) and the power curves are preregistered studies
+run as batch jobs (studies `uniformity` and `power` of TST-1; their results are appended to `VALIDATION.md` when
+the campaigns have run). The tested configurations: permutation with one and three coordinates, unequal sizes, weighted
+samples declared joint-exchangeable and three samples; the centered bootstrap of 200 unweighted against 200 weighted
+events (effective size about 165 in one coordinate, about 115 in three); the parametric bootstrap with fitted Gaussian
+and exponential parameters and the exact Kolmogorov reference with fixed parameters (n = 50). The centered bootstrap at
+50 against 50 events (effective size about 40) is recorded, not validated: a login-node exploration before the study
+(400 toys per point, B = 199) gave rejection rates of 0.05 to 0.07 at alpha = 0.05 there, and up to 0.09 (KS) at 30
+against 30 events.
