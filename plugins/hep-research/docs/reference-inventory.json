@@ -5272,7 +5272,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "f7d45c778 2026-12-07"
+   "last_commit": "d92263d25 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5321,10 +5321,11 @@
    "cited_by": [
     "core/provider/extensions.py",
     "profiles/theory/cr-positron-phenomenology/models/positron-diffuse-source.md",
-    "skills/hep-statistics/references/core-stats-commands.md"
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "d92263d25 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",

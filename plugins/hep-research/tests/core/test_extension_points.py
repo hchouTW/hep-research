@@ -25,8 +25,8 @@ from core.provider import extensions as ext  # noqa: E402
 from core.stats import applicability as ap  # noqa: E402
 from core.stats import extension_points as xp  # noqa: E402
 
-DATA = ROOT / "tests" / "core" / "data" / "extension_points"
-DECL = DATA / "components.json"
+FIXTURES = ROOT / "tests" / "core" / "data" / "extension_points"
+DECL = FIXTURES / "components.json"
 SCRIPTS = ROOT / "skills" / "hep-statistics" / "scripts"
 
 
@@ -38,7 +38,7 @@ def user_registry():
 
 def write_decl(folder: Path, components, copy_module=True) -> Path:
     if copy_module:
-        shutil.copy(DATA / "user_components.py", folder / "user_components.py")
+        shutil.copy(FIXTURES / "user_components.py", folder / "user_components.py")
     p = folder / "decl.json"
     p.write_text(json.dumps({"format": "extension-registry/1", "components": components}), encoding="utf-8")
     return p
@@ -190,7 +190,7 @@ class UserComponents(unittest.TestCase):
         for point in xp.POINTS:
             self.assertTrue([c for c in reg.components(point) if c.user_supplied], point)
         c = reg.get("prior", "half-normal")
-        self.assertEqual(c.sha256, hashlib.sha256((DATA / "user_components.py").read_bytes()).hexdigest())
+        self.assertEqual(c.sha256, hashlib.sha256((FIXTURES / "user_components.py").read_bytes()).hexdigest())
         self.assertTrue(c.source.endswith("user_components.py:half_normal"))
 
     def run_all(self, options=None):
@@ -239,8 +239,8 @@ class UserComponents(unittest.TestCase):
         self.assertEqual([i["result"] for i in oracle], ["pass", "pass"])
 
     def test_with_closure_evidence_no_label(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = self.run_all(closure_options(Path(tmp)))
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            out = self.run_all(closure_options(Path(scratch_dir)))
         self.assertNotIn("component_label", out)
         self.assertEqual({r["closure"] for r in out["extension_components"]}, {"attached"})
         self.assertIn("component-closure", [i["name"] for i in out["assumption_ledger"]])
@@ -273,8 +273,8 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertFalse([c for c in reg.components() if c.user_supplied])   # nothing half-loaded
 
     def test_unnormalized_prior_is_refused(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            p = write_decl(Path(tmp), [component("prior", "flat5", "unnormalized", declares={"normalized": True})])
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            p = write_decl(Path(scratch_dir), [component("prior", "flat5", "unnormalized", declares={"normalized": True})])
             reg = xp.registry()
             xp.load_user_file(reg, p, allow_plugin=True)
             sel = xp.select(reg, "prior", "flat5")
@@ -287,15 +287,15 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertAlmostEqual(item["evidence"]["value"], 4.0, places=6)
 
     def test_prior_declaration_rules(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as scratch_dir:
             for declares in ({}, {"normalized": True, "improper": True}, {"improper": True}):
-                p = write_decl(Path(tmp), [component("prior", "x", "half_normal", declares=declares)])
+                p = write_decl(Path(scratch_dir), [component("prior", "x", "half_normal", declares=declares)])
                 with self.assertRaises(ext.ExtensionError, msg=declares):
                     xp.load_user_file(xp.registry(), p, allow_plugin=True)
 
     def test_non_psd_kernel_is_refused_never_repaired(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            p = write_decl(Path(tmp), [component("correlation", "anti", "anti_correlated")])
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            p = write_decl(Path(scratch_dir), [component("correlation", "anti", "anti_correlated")])
             reg = xp.registry()
             xp.load_user_file(reg, p, allow_plugin=True)
             sel = xp.select(reg, "correlation", "anti")
@@ -307,16 +307,16 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertEqual(xp.finish({"status": "ok"}, [sel])["status"], "refused")
 
     def test_regularization_interface_is_checked(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            p = write_decl(Path(tmp), [component("regularization", "short", "wrong_length")])
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            p = write_decl(Path(scratch_dir), [component("regularization", "short", "wrong_length")])
             reg = xp.registry()
             xp.load_user_file(reg, p, allow_plugin=True)
             with self.assertRaises(xp.ComponentRefused):
                 xp.select(reg, "regularization", "short").unfold([[1.0, 0.0], [0.0, 1.0]], [1.0, 2.0], 0.1)
 
     def test_optimizer_and_sampler_against_the_oracle(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            p = write_decl(Path(tmp), [component("sampler-optimizer", "lazy", "stays_put", declares={"kind": "optimizer"}),
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            p = write_decl(Path(scratch_dir), [component("sampler-optimizer", "lazy", "stays_put", declares={"kind": "optimizer"}),
                                        component("sampler-optimizer", "broken", "raises", declares={"kind": "sampler"})])
             reg = xp.registry()
             xp.load_user_file(reg, p, allow_plugin=True)
@@ -325,20 +325,20 @@ class NegativeBenchmarks(unittest.TestCase):
                     xp.select(reg, "sampler-optimizer", cid)
 
     def test_user_code_failure_is_user_code_error(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            p = write_decl(Path(tmp), [component("test-statistic", "boom", "raises")])
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            p = write_decl(Path(scratch_dir), [component("test-statistic", "boom", "raises")])
             reg = xp.registry()
             xp.load_user_file(reg, p, allow_plugin=True)
             with self.assertRaises(ext.UserCodeError):
                 xp.select(reg, "test-statistic", "boom").statistic(1.0, {})
-            bad = Path(tmp) / "broken.py"
+            bad = Path(scratch_dir) / "broken.py"
             bad.write_text("raise ImportError('nope')\n", encoding="utf-8")
             with self.assertRaises(ext.UserCodeError):
-                ext.load_callable("broken.py:f", tmp, allow=True)
+                ext.load_callable("broken.py:f", scratch_dir, allow=True)
 
     def test_declaration_problems_are_rejected(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            folder = Path(scratch_dir)
             bad = [
                 [component("prior", "uniform", "half_normal", declares={"normalized": True})],   # shadows a built-in
                 [component("nowhere", "x", "half_normal")],                                     # unknown point
@@ -364,17 +364,17 @@ class NegativeBenchmarks(unittest.TestCase):
                 self.assertFalse([c for c in reg.components() if c.user_supplied])
 
     def test_links_are_refused(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            shutil.copy(DATA / "user_components.py", folder / "real.py")
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            folder = Path(scratch_dir)
+            shutil.copy(FIXTURES / "user_components.py", folder / "real.py")
             os.symlink(folder / "real.py", folder / "user_components.py")
             p = write_decl(folder, [component("ordering", "x", "probability_rank")], copy_module=False)
             with self.assertRaisesRegex(ext.ExtensionError, "links refused"):
                 xp.load_user_file(xp.registry(), p, allow_plugin=True)
 
     def test_user_model_that_breaks_model_spec_is_rejected(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            p = write_decl(Path(tmp), [component("model", "dup", "line_nll", declares={
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            p = write_decl(Path(scratch_dir), [component("model", "dup", "line_nll", declares={
                 "parameters": [{"name": "a", "role": "poi", "init": 0.0}, {"name": "a", "role": "poi", "init": 0.0}]})])
             reg = xp.registry()
             xp.load_user_file(reg, p, allow_plugin=True)
@@ -434,8 +434,8 @@ class AllowPluginRecord(unittest.TestCase):
             import scipy  # noqa: F401
         except ImportError:
             self.skipTest("NumPy and SciPy are needed by covariance_fit.py")
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            folder = Path(scratch_dir)
             (folder / "lin.py").write_text("def predict(theta, x):\n    return theta[0] + theta[1] * x\n",
                                            encoding="utf-8")
             doc = {"model": "plugin", "model_options": {"plugin": {"path": "lin.py", "function": "predict",
@@ -462,12 +462,12 @@ class AllowPluginRecord(unittest.TestCase):
 
     def test_model_spec_plugin_messages_unchanged(self):
         from core.stats import model_spec
-        with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / "bad.py").write_text("raise ValueError('boom')\n", encoding="utf-8")
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            (Path(scratch_dir) / "bad.py").write_text("raise ValueError('boom')\n", encoding="utf-8")
             doc = {"schema": "model-spec/1", "parameters": [{"name": "a", "role": "poi", "init": 0.0}],
                    "nll": {"family": "user-supplied", "implementation": {"kind": "plugin", "ref": "bad.py:f"}}}
             with self.assertRaisesRegex(model_spec.ModelSpecError, r"failed to load: ValueError: boom"):
-                model_spec.from_document(doc, allow_plugin=True, base_dir=tmp)
+                model_spec.from_document(doc, allow_plugin=True, base_dir=scratch_dir)
 
 
 if __name__ == "__main__":
