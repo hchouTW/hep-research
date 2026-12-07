@@ -658,6 +658,27 @@ C = [
  ("v1-r3-positron-2", "zh-Hant", "direct", "請用擴散項加上帶指數截斷的源項來擬合 AMS-02 正電子通量，並估計截斷的顯著性。", "hep-statistics", [], None, None, {"set": "CRFLUX-V1"}),
  ("v1-r4-transition-1", "en", "direct", "Fit the time dependence of the AMS-02 e+/e- flux ratio across the solar polarity reversal, and give the transition duration and how its delay depends on energy.", "hep-statistics", ["fits of model parameters to published data points with their covariance"], None, None, {"set": "CRFLUX-V1"}),
  ("v1-r4-transition-2", "zh-Hant", "direct", "請擬合 AMS-02 正負電子通量比在太陽磁極反轉期間的時間變化，給出轉變所需的時間，以及延遲如何隨能量改變。", "hep-statistics", [], None, None, {"set": "CRFLUX-V1"}),
+ # hep-statistics R4: routes of the Step 0 decision tree (GoF, model comparison, combination, simcal, selection and
+ # cutflow) and their boundaries: cutflow design (hep-measurement), cutflow counts (hep-computing), tag-and-probe and
+ # detector calibration (hep-detector), calibration of model outputs (hep-ml)
+ ("r4-gof-1", "en", "direct", "My binned shape fit has three nuisance parameters; is it a good fit? I want a toy-calibrated p-value.", "hep-statistics", ["goodness of fit", "nuisance parameters"], None, None, {"set": "R4"}),
+ ("r4-gof-2", "zh-Hant", "direct", "這個帶 nuisance 參數的分 bin 擬合，goodness of fit 的 p 值要怎麼用 toys 校準？", "hep-statistics", ["goodness of fit"], None, None, {"set": "R4"}),
+ ("r4-modcmp-1", "en", "direct", "Two non-nested background functions both describe my mass spectrum; how do I decide between them, and how strong is the preference?", "hep-statistics", ["model comparison"], None, None, {"set": "R4"}),
+ ("r4-modcmp-2", "zh-Hant", "direct", "兩個背景函數不是巢狀關係，要怎麼判斷哪一個比較好？差別顯著嗎？", "hep-statistics", [], None, None, {"set": "R4", "natural": True}),
+ ("r4-modcmp-3", "en", "direct", "Does the data justify a spectral break, or is a single power law enough? Give me the likelihood-ratio test.", "hep-statistics", ["model comparison"], None, None, {"set": "R4"}),
+ ("r4-comb-1", "en", "direct", "Combine three measurements of the same cross section that share a luminosity uncertainty, and give the combined value with its chi2.", "hep-statistics", ["combinations across datasets or experiments"], None, None, {"set": "R4"}),
+ ("r4-simcal-nb-1", "en", "neighboring", "Fit the tuning parameters of our detector simulator to control-sample data, with intervals; this is not about the output scores of a classifier.", "hep-statistics", ["simulator parameter calibration"], "hep-ml", None, {"set": "R4"}),
+ ("r4-simcal-nb-2", "en", "neighboring", "Derive the per-channel gain constants of my calorimeter from in-situ data.", "hep-detector", ["calibration and alignment"], "hep-statistics", None, {"set": "R4"}),
+ ("r4-mlcal-1", "en", "direct", "Calibrate my BDT's output scores so that they can be read as probabilities.", "hep-ml", ["calibration of model outputs"], None, None, {"set": "R4"}),
+ ("r4-eff-1", "en", "direct", "Three of ten events pass my cut; which interval do I quote for the efficiency?", "hep-statistics", ["intervals and limits", "low or zero counts"], None, None, {"set": "R4"}),
+ ("r4-eff-nb-1", "en", "neighboring", "Measure the electron identification efficiency with tag-and-probe in Z decays.", "hep-detector", ["tag-and-probe"], "hep-statistics", None, {"set": "R4"}),
+ ("r4-cutflow-1", "en", "neighboring", "Design the cutflow for my selection and write the yield table.", "hep-measurement", ["cutflows"], "hep-statistics", None, {"set": "R4"}),
+ ("r4-cutflow-2", "en", "neighboring", "Give intervals on the conditional efficiency of each step of my cutflow, with the correlations between the steps.", "hep-statistics", ["intervals and limits"], "hep-measurement", None, {"set": "R4"}),
+ ("r4-cutflow-3", "zh-Hant", "neighboring", "請用 RDataFrame 從我的 ntuple 產生 cutflow 每一步的事件數。", "hep-computing", ["RDataFrame"], "hep-statistics", None, {"set": "R4"}),
+ ("r4-cutflow-4", "zh-Hant", "direct", "我的 cutflow 每一步的條件效率要怎麼給出信賴區間，並考慮步驟之間的相關性？", "hep-statistics", [], None, None, {"set": "R4", "natural": True}),
+ ("r4-cls-unc-1", "en", "direct", "I observe 4 events over an expected background of 2.1 plus or minus 0.6; give the CLs upper limit on the signal.", "hep-statistics", ["CLs", "low or zero counts"], None, None, {"set": "R4"}),
+ ("r4-disc-1", "en", "direct", "I see 25 events where 12 plus or minus 2 background events are expected; what is the discovery significance?", "hep-statistics", ["significance"], None, None, {"set": "R4"}),
+ ("r4-result-1", "en", "direct", "Write the statistical-result artifact for my CLs limit so that it passes the publication gate.", "hep-statistics", ["CLs"], None, None, {"set": "R4"}),
 ]
 
 cases = []

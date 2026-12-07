@@ -137,11 +137,11 @@ def _num_upper(module: str, name: str) -> set[float]:
 
 
 class CapsTable(unittest.TestCase):
-    """STH-T2.2: the guide's caps table and the code's bounds agree; a bound changed in code (or in the table) alone
+    """STH-T2.2: the caps table (core-stats-commands.md#caps since R4) and the code's bounds agree; a bound changed in code (or in the table) alone
     fails here. Each check: (row key in the table, cap text in that row, the value(s) the code enforces)."""
 
     def rows(self) -> dict:
-        text = GUIDE.read_text(encoding="utf-8")
+        text = COMMANDS.read_text(encoding="utf-8")  # the caps table moved to the command reference's Caps (R4)
         block = text[text.index("| Where | Cap | Beyond it |"):]
         rows = {}
         for line in block.splitlines()[2:]:
@@ -283,6 +283,25 @@ ROUTES = {
     ("core/stats/statistical_toys.py", "ratio-cov"): (["--input", "@IN", "--toys", "200", "--seed", "1"], RATIO),
     ("core/stats/statistical_toys.py", "ratio-cov-analytic"): (["--input", "@IN"], {**RATIO, "numerator": [4e4, 3e4], "denominator": [9e4, 8e4]}),
     ("skills/hep-statistics/scripts/result_artifact.py", None): None,  # covered by test_result_artifact.py
+    # R4: the routes the decision tree added
+    ("core/stats/likelihood_limits.py", "shape-gof"): (["--input", "@IN", "--toys", "100", "--seed", "1"], SHAPE),
+    ("skills/hep-statistics/scripts/sensitivity_and_gof.py", "gof"): (["--input", "@IN", "--toys", "50", "--seed", "1"],
+                                                                      {"observed": [12, 9, 15, 7],
+                                                                       "templates": {"bkg": [10, 10, 10, 10], "sig": [1, 3, 4, 1]}}),
+    ("skills/hep-statistics/scripts/sensitivity_and_gof.py", "asimov-z"): (["--s", "5", "--b", "20"], None),
+    ("skills/hep-statistics/scripts/pcl_efficiency_ratio.py", "efficiency"): (["--k", "3", "--n", "10"], None),
+    ("skills/hep-statistics/scripts/simcal_chain.py", "check"): (["--contract", "core/simcal/data/toy_detector.json"], None),
+    ("skills/hep-statistics/scripts/simcal_chain.py", "p4"): (["--contract", "core/simcal/data/toy_detector.json"], None),
+    # its input is a cr-flux-fits ratio-record configuration; c90_fit is covered by test_modulation_series_fit_t2.py
+    ("skills/hep-statistics/scripts/modulation_series_fit.py", "c90-fit"): None,
+    ("skills/hep-statistics/scripts/pdf_reweighting.py", None): (["@IN", "--weights", "nnpdf", "--min-replicas", "20"], {
+        "set": "toy", "kind": "replicas", "origin": "native-replicas",
+        "predictions": [[(1.0 + 0.04 * ((7 * k) % 11 - 5)) * x for x in (1.0, 2.0, 3.0)] for k in range(40)],
+        "data": [1.15, 2.3, 3.45], "covariance": [[0.0225, 0, 0], [0, 0.0625, 0], [0, 0, 0.1225]]}),
+    ("skills/hep-statistics/scripts/hessian_profiling.py", None): (["@IN"], {
+        "set": "toy", "error_type": "hessian", "tolerance_delta_chi2": 4.0,
+        "members": [[1.2, 1.5, 1.8], [1.3, 1.5, 1.85], [1.1, 1.5, 1.75], [1.2, 1.6, 1.85], [1.2, 1.4, 1.75]],
+        "data": [1.25, 1.45, 1.82], "covariance": [[0.0004, 0, 0], [0, 0.0004, 0], [0, 0, 0.0004]]}),
 }
 
 
@@ -296,11 +315,11 @@ def table_tools():
             break
         last = None
         for tok in re.findall(r"`([^`]+)`", line):
-            m = re.match(r"(cs|sc)/([a-z_]+\.py)(?: ([a-z][a-z-]*))?", tok)
+            m = re.match(r"(cs|sc)/([a-z0-9_]+\.py)(?: ([a-z][a-z0-9-]*))?", tok)
             if m:
                 last = ("core/stats/" if m.group(1) == "cs" else "skills/hep-statistics/scripts/") + m.group(2)
                 out.add((last, m.group(3)))
-            elif last and re.fullmatch(r"[a-z][a-z-]+", tok):
+            elif last and re.fullmatch(r"[a-z][a-z0-9-]+", tok):
                 out.add((last, tok))  # a bare subcommand after a script refers to the last script named
     return out
 
@@ -391,7 +410,9 @@ class DependencyMarkers(unittest.TestCase):
 
     def test_markers_match_imports(self):
         text = GUIDE.read_text(encoding="utf-8")
-        section = text[text.index("## Skill scripts"):text.index("## Not implemented")]
+        start = text.index("## Skill scripts")
+        end = text.find("\n## ", start + 1)  # "Not implemented" moved to the command reference (R4)
+        section = text[start:end if end > 0 else None]
         for path in sorted(SC.glob("*.py")):
             with self.subTest(path.name):
                 need = _module_imports(path)

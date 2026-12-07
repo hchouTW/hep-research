@@ -819,6 +819,17 @@
    "state": "tool",
    "v1": true,
    "note": "Added by cr-flux-fits V1 under D12 after the R4 reproduction of the AMS-02 e+/e- transition result (claim C90 of the AMS-02 profile) passed (VALIDATION CRFLUX-R4); entered v1 at CP1 (maintainer, 2026-12-06), with the stated limits of its VALIDATION section. Tool: skills/hep-statistics/scripts/modulation_series_fit.py c90-fit."
+  },
+  {
+   "id": "simulator-parameter-calibration",
+   "capability": "Simulator parameter calibration (simcal): fitting the parameters of a detector simulator to calibration data with a joint likelihood, its gates, intervals and validation, and the propagation of the result",
+   "owner": "hep-statistics",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "R4"
+   ],
+   "note": "Tools shipped since 0.70.0 (simcal phases 0 to 5); the row was missing until hep-statistics R4 added it with the entry page skills/hep-statistics/references/simcal.md."
   }
  ]
 }

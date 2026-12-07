@@ -13,6 +13,8 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 7. [Validation tools outside `core/stats`](#validation-tools-outside-corestats)
 8. [Toy ensembles](#toy-ensembles)
 9. [Broken power law](#broken-power-law)
+10. [Caps](#caps)
+11. [Not implemented](#not-implemented)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -129,7 +131,7 @@ add to the result; only a model or method uncertainty prescribed before the resu
 combined. A profile limit is not a CLs limit (no CLs protection). Always report the expected sensitivity next to an observed limit. Near a boundary
 or at small counts quote the toy value, not the asymptotic one.
 
-Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](core-stats-guide.md#common-conventions), lists each cap exceeded and labels the output `outside-validated-range`.
+Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](#caps), lists each cap exceeded and labels the output `outside-validated-range`.
 
 ## `statistical_toys.py`: narrow toy studies
 
@@ -169,7 +171,7 @@ Each subcommand answers one question under stated simplifications.
   circular: repeat with a different truth and prior before choosing an iteration count, and document the stopping rule
   separately.
 
-Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](core-stats-guide.md#common-conventions), lists each cap exceeded and labels the output `outside-validated-range`.
+Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](#caps), lists each cap exceeded and labels the output `outside-validated-range`.
 
 ## `template_fit.py`: Barlow-Beeston template fits
 
@@ -197,7 +199,7 @@ Decision rule: use `bb-fit`/`bb-toys` instead of the one-parameter `template-bb`
 and quote the full-fit error when `bb-fit` shows it inflated. Use either Barlow-Beeston or a per-bin `staterror`-type
 nuisance for one statistical source, never both ([nuisance modeling](nuisance-modeling.md)).
 
-Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](core-stats-guide.md#common-conventions), lists each cap exceeded and labels the output `outside-validated-range`.
+Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](#caps), lists each cap exceeded and labels the output `outside-validated-range`.
 
 ## `unfolding_diagnostics.py`: regularization, closure, folding
 
@@ -266,7 +268,7 @@ fixed setting. Quote the response covariance as a full matrix with the data cova
 fitted, run `fold-compare` when a parameter is fitted from an unfolded spectrum, and `response-stat` when the response
 comes from a finite MC sample.
 
-Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](core-stats-guide.md#common-conventions), lists each cap exceeded and labels the output `outside-validated-range`.
+Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](#caps), lists each cap exceeded and labels the output `outside-validated-range`.
 
 ## `validate_covariance.py` and `validate_response.py`
 
@@ -528,6 +530,41 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
 - **Poisson domain.** A negative or non-finite Poisson mean is outside every likelihood here (NLL = +inf); a mean of
   0 is allowed only for an empty bin. A shape template that interpolates below zero is therefore excluded by the fit
   instead of being read as an empty bin.
+- **Toy ensembles** (`toy_ensemble.py`, helper, no CLI): every toy study states its ensemble, counts every toy's outcome and never pools ensembles ([details](#toy-ensembles)).
+- **Broken power law** (`broken_power_law.py`, helper, no CLI): one parametrization for `covariance_fit.py` and hep-measurement `cr_spectrum_powerlaw_fit.py` ([conventions](#broken-power-law)).
+- **Change points** (`change_point.py`, helper, no CLI): weighted trends, binary segmentation, CUSUM and toy-calibrated thresholds for a declared false-alarm rate; used by hep-detector `stability_monitor.py`.
+- **Simulation studies** (`distributions.py`, `batch_means.py`, `decisions.py`, helpers, no CLI): t and F quantiles; batch means over K blocks (exact intervals at low counts, quantiles, block-mode MPV); the equivalence gate and the detection limit. Only study-layer gates of Geant4 studies; verdicts belong to `contracts/design.py`.
+- **Covariance and correlation matrices** go through one strict Cholesky (`_linalg.py`, private, no CLI) on the matrix scaled to a unit diagonal, so units never change the verdict. A pivot below -1e-10 is an error naming the matrix; a fit refuses a singular matrix; toy sampling accepts a semi-definite one, recording the shift in `regularization`. Nothing is repaired silently.
+
+## Caps
+
+Each module refuses inputs beyond its own range (exit 2); the ranges differ by subcommand (the [guide](core-stats-guide.md#common-conventions) states the rule). This table is checked against the code by `test_core_stats_guide.py` (`CapsTable`):
+
+| Where | Cap | Beyond it |
+|---|---|---|
+| every Poisson routine (`_poisson.py` `MAX_MEAN`) | mean <= 1e5 | asymptotic or Gaussian treatment, labeled as such |
+| `poisson_diagnostics.py fc-interval` (`FC_MAX_TOTAL_MEAN`) | total mean <= 500 | `cls-limit`, or `likelihood_limits.py profile-fc` |
+| `likelihood_limits.py` single-bin subcommands (`_inputs1`: profile-*, neyman-*) | b <= 200, sigma_b <= 100 | the pyhf adapter, or the asymptotic formulas labeled as such |
+| `likelihood_limits.py multibin-limit` | bins <= 50 (o), bin b <= 200, total n <= 400 (o), mc_stat <= 100 | the pyhf adapter |
+| `likelihood_limits.py shape-limit` with toys, `shape-gof`, `contour` (`SHAPE_TOY_CAPS`) | bins <= 40 (o), bin b <= 200, total n <= 400 (o), mc_stat <= 100, nuisances <= 8 (o) | `shape-limit` without toys, or the pyhf adapter |
+| `likelihood_limits.py shape-limit` without toys (`SHAPE_ASYMPTOTIC_CAPS`) | bins <= 100 (o), bin b <= 1e4, total n <= 1000000 (o), nuisances <= 8 (o) | the pyhf adapter |
+| `likelihood_limits.py` toy counts | toys 100 to 100000 | partition the toys (hep-computing) and merge |
+| `statistical_toys.py` toy counts (`MAX_TOYS`) | toys <= 200000 | partition the toys and merge |
+| `statistical_toys.py ratio-cov` | numerator, denominator <= 1e5 | `ratio-cov-analytic`, or `ratio-measured` (measured covariance, denominator <= 1e12) |
+| `statistical_toys.py ratio-cov-analytic` (`ANALYTIC_MIN_COUNTS`, `ANALYTIC_MAX_COUNTS`) | counts 1e4 to 1e12 | below: `ratio-cov` (toys) |
+| `statistical_toys.py unfold-scan` | reco and truth bins <= 60 (o) | a dedicated unfolding framework |
+| `unfolding_diagnostics.py` response-stat, outer-coverage, response-covariance | mc_events <= 1e5 | the analytic response covariance by hand, labeled |
+| `unfolding_diagnostics.py` response-covariance, response-measured | response cells <= 400 | rebin, or a dedicated framework |
+| `unfolding_diagnostics.py response-stat` with `tsvd` | truth bins <= 20 (o) | `tikhonov`, or a dedicated framework |
+| `unfolding_diagnostics.py` Jacobian diagnostics (response-covariance, response-measured) with `tsvd` | bins <= 15 (o) | `tikhonov` |
+| `unfolding_diagnostics.py dagostini-unfold` (`UNFOLD_MAX_COUNTS`, `UNFOLD_MAX_MC_EVENTS`) | data <= 1e9, mc_events <= 1e12 | a dedicated framework |
+| `template_fit.py` (`MAX_TEMPLATES`, `MAX_BINS`) | templates <= 6 (o), bins <= 60 (o), nuisances <= 8 (o) | the pyhf adapter |
+
+(o): overridable with `--allow-outside-validated-range` (`_caps.py`): the run goes ahead, lists each cap exceeded and is labeled `outside-validated-range`, which the publication gate refuses without a validation record. The other caps protect numerical accuracy or are handled by partitioning; a toy loop estimated above 10 s prints the estimate to stderr first.
+
+## Not implemented
+
+Weights that vary within a bin in the toy MC; non-Gaussian or correlated priors in the template fit; a Berger-Boos construction for several nuisances or for the multi-bin or shape model; bin-to-bin correlated shape nuisances; correlated gamma nuisances; Poisson-exact cross-validation for the linear estimators and K-fold variants; forward-folding priors learned from data or with free hyperparameters; efficiency uncertainties that depend on the unfolded spectrum; a measured covariance of anything other than the response cells. Each would be a framework, not a diagnostic. Post-fit impacts, look-elsewhere corrections, expected sensitivity, goodness of fit and Bayesian convergence live outside `core/stats` (the [guide](core-stats-guide.md): reference index, skill scripts).
 
 ## Inference scripts outside hep-statistics
 

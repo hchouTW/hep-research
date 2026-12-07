@@ -1,10 +1,10 @@
 # Guide to the `core/stats` diagnostics
 
-The owner's decision guide to the seven scripts in `<plugin root>/core/stats/`: conventions, caps, tool choice, skill scripts, what is not implemented. Where an experiment profile's copy of these rules differs, this guide applies.
+The owner's decision guide to the seven scripts in `<plugin root>/core/stats/`: conventions, tool choice, skill scripts. Where an experiment profile's copy of these rules differs, this guide applies.
 
 The scripts are **diagnostics, not frameworks**: small counting, template and unfolding problems with stated simplifications. A many-nuisance shape model, a workspace combination or a production sampler goes through the pyhf/Combine adapter ([statistical tools](statistical-tools.md)).
 
-**Reference index**: the [command reference](core-stats-commands.md) (per-module subcommands, assumptions, inputs and outputs, validation tools outside `core/stats`, publication-gate rules), [nuisance modeling](nuisance-modeling.md), [likelihood fitting](likelihood-fitting.md) (with sWeights), [unfolding](unfolding.md), [combinations](combinations.md), [inference recipes](inference-recipes.md), [astroparticle](astroparticle-statistics.md), [binned time series](time-series-inference.md), [ML-assisted inference](ml-assisted-inference.md), [inference reasoning](statistical-inference-for-physics.md).
+**Reference index**: the [command reference](core-stats-commands.md) (subcommands, caps, helpers, validation tools, publication-gate rules, what is not implemented); other pages: the SKILL.md Resources table.
 
 ## Common conventions
 
@@ -23,35 +23,10 @@ The scripts are **diagnostics, not frameworks**: small counting, template and un
 | `validate_response.py` | pass (or warnings without `--strict`) | errors | unreadable or not JSON |
 
 - **Caps.** Each module refuses inputs beyond its own range (exit 2), and the ranges differ by subcommand; there is no single limit. A limit that cannot be bracketed below the Poisson mean cap is reported `failed`, never clipped. This table is checked against the code by `test_core_stats_guide.py` (`CapsTable`):
-
-| Where | Cap | Beyond it |
-|---|---|---|
-| every Poisson routine (`_poisson.py` `MAX_MEAN`) | mean <= 1e5 | asymptotic or Gaussian treatment, labeled as such |
-| `poisson_diagnostics.py fc-interval` (`FC_MAX_TOTAL_MEAN`) | total mean <= 500 | `cls-limit`, or `likelihood_limits.py profile-fc` |
-| `likelihood_limits.py` single-bin subcommands (`_inputs1`: profile-*, neyman-*) | b <= 200, sigma_b <= 100 | the pyhf adapter, or the asymptotic formulas labeled as such |
-| `likelihood_limits.py multibin-limit` | bins <= 50 (o), bin b <= 200, total n <= 400 (o), mc_stat <= 100 | the pyhf adapter |
-| `likelihood_limits.py shape-limit` with toys, `shape-gof`, `contour` (`SHAPE_TOY_CAPS`) | bins <= 40 (o), bin b <= 200, total n <= 400 (o), mc_stat <= 100, nuisances <= 8 (o) | `shape-limit` without toys, or the pyhf adapter |
-| `likelihood_limits.py shape-limit` without toys (`SHAPE_ASYMPTOTIC_CAPS`) | bins <= 100 (o), bin b <= 1e4, total n <= 1000000 (o), nuisances <= 8 (o) | the pyhf adapter |
-| `likelihood_limits.py` toy counts | toys 100 to 100000 | partition the toys (hep-computing) and merge |
-| `statistical_toys.py` toy counts (`MAX_TOYS`) | toys <= 200000 | partition the toys and merge |
-| `statistical_toys.py ratio-cov` | numerator, denominator <= 1e5 | `ratio-cov-analytic`, or `ratio-measured` (measured covariance, denominator <= 1e12) |
-| `statistical_toys.py ratio-cov-analytic` (`ANALYTIC_MIN_COUNTS`, `ANALYTIC_MAX_COUNTS`) | counts 1e4 to 1e12 | below: `ratio-cov` (toys) |
-| `statistical_toys.py unfold-scan` | reco and truth bins <= 60 (o) | a dedicated unfolding framework |
-| `unfolding_diagnostics.py` response-stat, outer-coverage, response-covariance | mc_events <= 1e5 | the analytic response covariance by hand, labeled |
-| `unfolding_diagnostics.py` response-covariance, response-measured | response cells <= 400 | rebin, or a dedicated framework |
-| `unfolding_diagnostics.py response-stat` with `tsvd` | truth bins <= 20 (o) | `tikhonov`, or a dedicated framework |
-| `unfolding_diagnostics.py` Jacobian diagnostics (response-covariance, response-measured) with `tsvd` | bins <= 15 (o) | `tikhonov` |
-| `unfolding_diagnostics.py dagostini-unfold` (`UNFOLD_MAX_COUNTS`, `UNFOLD_MAX_MC_EVENTS`) | data <= 1e9, mc_events <= 1e12 | a dedicated framework |
-| `template_fit.py` (`MAX_TEMPLATES`, `MAX_BINS`) | templates <= 6 (o), bins <= 60 (o), nuisances <= 8 (o) | the pyhf adapter |
-
-  (o): overridable with `--allow-outside-validated-range` (`_caps.py`): the run goes ahead, lists each cap exceeded and is labeled `outside-validated-range`, which the publication gate refuses without a validation record. The other caps protect numerical accuracy or are handled by partitioning; a toy loop estimated above 10 s prints the estimate to stderr first.
-- **Fit verdicts** (`fit_diagnostics.py`, helper, no CLI). The fits of `shape-limit`, `shape-gof` and `contour` are `converged` only with a finite NLL, a positive-definite Hessian and EDM at most 1e-5, else `failed` with reasons ([details](core-stats-commands.md#conventions-in-detail)); `failed` (exit 1) when a fit on the data failed, `incomplete` (exit 3) when only toy fits failed; failed toys are counted, never dropped.
+  [Caps table](core-stats-commands.md#caps). Caps marked (o) lift with `--allow-outside-validated-range` (`_caps.py`): the output lists each cap exceeded and is labeled `outside-validated-range`, which the publication gate refuses without a validation record.
+- **Fit verdicts** (`fit_diagnostics.py`, helper, no CLI). `shape-limit`, `shape-gof` and `contour` fits are `converged` only with a finite NLL, a positive-definite Hessian and EDM <= 1e-5, else `failed` with reasons ([details](core-stats-commands.md#conventions-in-detail)); `failed` (exit 1) when a fit on the data failed, `incomplete` (exit 3) when only toy fits failed; failed toys are counted, never dropped.
 - **Toy tails** (`tail_estimation.py`, helper, no CLI). A toy p-value is k exceedances of N toys, with its Clopper-Pearson interval, and at k = 0 a one-sided 95% upper bound `1 - 0.05^(1/N)`, never p = 0 ([details](core-stats-commands.md#conventions-in-detail)).
-- **Toy ensembles** (`toy_ensemble.py`, helper, no CLI): every toy study states its ensemble, counts every toy's outcome and never pools ensembles ([details](core-stats-commands.md#toy-ensembles)).
-- **Broken power law** (`broken_power_law.py`, helper, no CLI): one parametrization for `covariance_fit.py` and hep-measurement `cr_spectrum_powerlaw_fit.py` ([conventions](core-stats-commands.md#broken-power-law)).
-- **Change points** (`change_point.py`, helper, no CLI): weighted trends, binary segmentation, CUSUM and toy-calibrated thresholds for a declared false-alarm rate; used by hep-detector `stability_monitor.py`.
-- **Simulation studies** (`distributions.py`, `batch_means.py`, `decisions.py`, helpers, no CLI): t and F quantiles; batch means over K blocks (exact intervals at low counts, quantiles, block-mode MPV); the equivalence gate and the detection limit. Only study-layer gates of Geant4 studies; verdicts belong to `contracts/design.py`.
-- **Covariance and correlation matrices** go through one strict Cholesky (`_linalg.py`, private, no CLI) on the matrix scaled to a unit diagonal, so units never change the verdict. A pivot below -1e-10 is an error naming the matrix; a fit refuses a singular matrix; toy sampling accepts a semi-definite one, recording the shift in `regularization`. Nothing is repaired silently.
+- **Other helpers, no CLI** (`toy_ensemble.py`, `broken_power_law.py`, `change_point.py`, `distributions.py`, `batch_means.py`, `decisions.py`; `_linalg.py`: one strict Cholesky, nothing repaired silently): [conventions in detail](core-stats-commands.md#conventions-in-detail).
 - A `failed` fit never feeds an inference or a `statistical-result` except one whose `fit_status` is `failed`.
 
 ## Choosing a tool
@@ -81,21 +56,17 @@ Marked scripts exit 2 with a JSON message without NumPy (and SciPy); all print `
 - `sensitivity_and_gof.py` (needs NumPy): Asimov discovery sensitivity (standard library); toy-calibrated goodness of fit.
 - `bayes_diagnostics.py` (needs NumPy): R-hat, ESS and MCSE of supplied chains, prior reweighting; `bayes_calibration.py` (needs NumPy and SciPy): quantile and SBC calibration checks.
 - `combine_measurements.py` (needs NumPy): GLS combination of inputs the combination plan accepts (`assets/combine.example.json`); `combine_asymmetric.py`: Barlow's asymmetric errors; `split_consistency.py`: split-sample agreement, shared blocks subtracted (said when undeclared); `build_covariance.py`: a `[Proposal]` covariance from declared correlation models and a length scan. Both: NumPy (and SciPy) at run time.
-- `covariance_fit.py` (needs NumPy and SciPy): fits to published points with covariance (Peelle diagnostics; built-in, plug-in, `tabulated-grid` models; per-dataset scale nuisance), `break-scan` (toy-calibrated break); `degeneracy.py` (needs NumPy and SciPy): Fisher screen, profile scans; `propagation_fit.py` (needs NumPy and SciPy): multi-dataset provider fits; `modulation_series_fit.py` (needs NumPy and SciPy); `discrete_profile.py` (needs NumPy and SciPy): discrete profiling; `eft_scan.py` (needs NumPy and SciPy): EFT scans; `pcl_efficiency_ratio.py` (needs NumPy and SciPy), `ratio_estimation.py` (needs NumPy): ratio, efficiency intervals; `sweighted_fit.py` (needs NumPy and SciPy): sWeighted fits.
+- `covariance_fit.py` (needs NumPy and SciPy): fits to published points with covariance (Peelle diagnostics; built-in, plug-in, `tabulated-grid` models; per-dataset scale nuisance), `break-scan` (toy-calibrated break); `ratio_estimation.py` (needs NumPy): ratio, efficiency intervals; with NumPy and SciPy: `degeneracy.py`, `propagation_fit.py`, `modulation_series_fit.py`, `discrete_profile.py`, `eft_scan.py`, `pcl_efficiency_ratio.py`, `sweighted_fit.py`: Fisher screen and profile scans, provider fits, modulation series (`c90-fit`), discrete profiling, EFT scans, exact ratio and efficiency intervals, sWeighted fits.
 - `result_artifact.py`: a `statistical-result` artifact from a tool's output, with its status label; `extract_names.py`: N10 naming inventory.
 - `pdf_reweighting.py`: Bayesian reweighting of a PDF replica set (NNPDF and Giele-Keller weights, N_eff); `hessian_profiling.py`: linear Hessian profiling with new data; [PDF fits](pdf-fit-statistics.md). NumPy at run time.
 - `roofit_fit_check.py` (needs PyROOT): fit status (status 0, covQual 3, EDM below `--edm-max`), `weighted`, `toys` (pulls), `crosscheck` (against core/stats); [RooFit and RooStats](roofit-and-roostats-methods.md).
 - `project_uncertainty.py`: uncertainty budget, Asimov significance and reach at k times the exposure (M5 scaling classes); outputs labeled `projection` fail the publication gate.
 - `tail_extrapolation.py`: a control-region tail fitted by several model families, extrapolated into the signal region, validated on a cut of the control region; envelope kept apart; NumPy and SciPy at run time.
 - `periodicity_scan.py`: generalized Lomb-Scargle, surrogate global p (white, AR(1), OU); `time_structure.py`: change points (toy-calibrated false alarms), lags with surrogates. NumPy at run time.
-- `simcal_chain.py`, `simcal_contract.py`, `simcal_data.py`, `simcal_deps.py`, `simcal_emulator.py`, `simcal_kernel_check.py`, `simcal_reweight.py`, `simcal_use.py`, `simcal_contrib.py`; with NumPy: `simcal_closure.py`, `simcal_design.py`, `simcal_fit.py`, `simcal_identify.py`, `simcal_interval.py`, `simcal_likelihood.py`, `simcal_propagate.py`, `simcal_shift.py`, `simcal_validate.py`: [simcal](../README.md) (simulator parameter calibration); the detector types are hep-detector's ([simcal detector types](../../hep-detector/references/simulation-calibration/index.md)).
+- `simcal_chain.py`, `simcal_contract.py`, `simcal_data.py`, `simcal_deps.py`, `simcal_emulator.py`, `simcal_kernel_check.py`, `simcal_reweight.py`, `simcal_use.py`, `simcal_contrib.py`; with NumPy: `simcal_closure.py`, `simcal_design.py`, `simcal_fit.py`, `simcal_identify.py`, `simcal_interval.py`, `simcal_likelihood.py`, `simcal_propagate.py`, `simcal_shift.py`, `simcal_validate.py`: [simcal](simcal.md) (simulator parameter calibration); the detector types are hep-detector's ([simcal detector types](../../hep-detector/references/simulation-calibration/index.md)).
 - Inference scripts elsewhere (hep-measurement, pyhf/Combine, unbinned fit): [command
   reference](core-stats-commands.md#inference-scripts-outside-hep-statistics).
 
-## Not implemented
-
-Weights that vary within a bin in the toy MC; non-Gaussian or correlated priors in the template fit; a Berger-Boos construction for several nuisances or for the multi-bin or shape model; bin-to-bin correlated shape nuisances; correlated gamma nuisances; Poisson-exact cross-validation for the linear estimators and K-fold variants; forward-folding priors learned from data or with free hyperparameters; efficiency uncertainties that depend on the unfolded spectrum; a measured covariance of anything other than the response cells. Each would be a framework, not a diagnostic. Post-fit impacts, look-elsewhere corrections, expected sensitivity, goodness of fit and Bayesian convergence live outside `core/stats` (reference index, skill scripts).
-
 ## Failure modes
 
-The failure modes of quoting these results: [command reference](core-stats-commands.md#failure-modes).
+The failure modes of quoting these results: [command reference](core-stats-commands.md#failure-modes); what is not implemented: [not implemented](core-stats-commands.md#not-implemented).
