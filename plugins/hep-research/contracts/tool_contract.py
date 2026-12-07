@@ -21,6 +21,15 @@ a 1.0.0 contract that uses one is tool.needs_1_1_0. The design block is checked 
 mapped input is an input of the operation and reaches the tool, every required input is mapped, an input fed by an
 upstream evaluation declares its combination direction and that upstream is a required upstream, free inputs are
 inputs, a figure of merit appears once per operation, and validity and bound conditions name mapped inputs.
+Contract 1.2.0 (contracts 3.32.0, hep-statistics R6b) adds the per-operation applicability block; a 1.0.0 or 1.1.0
+contract that uses it is tool.needs_1_2_0. check_applicability: the block is not empty (tool.applicability_empty),
+every shared condition is addressed (tool.shared_unaddressed), every reject, refuse/fail and calibrate is backed by a
+failure state with exit 2, 1 and 3 (tool.on_fail_unbacked), a route names an operation of the same contract
+(tool.route_target_missing, tool.route_not_executable) and the routes have no cycle (tool.route_cycle), a calibrate
+names an input of the operation (tool.calibration_input_missing, tool.calibration_input_unknown), a computed
+comparison has a threshold (tool.threshold_missing), a static check uses only the input and denominator kinds
+(tool.applicability_kind), condition ids are unique (tool.condition_duplicate), and the generated core table
+core/stats/applicability_table.json holds the same block (tool.applicability_table_stale).
 Output: JSON {"status": "pass"|"fail", "contracts": [...], "scope": {...} or null, "note"}. Exit 0 pass, 1 fail,
 2 unreadable input. A passing contract states what the tool does; it authorizes nothing (HC-05), and checking it does
 not test the tool's numbers.
@@ -276,6 +285,105 @@ def check_design(op: dict, where: str, rep: Report) -> None:
                         f"condition on upstream '{c['upstream_bound']}', not in required_upstreams")
 
 
+APPLICABILITY_TABLE = PLUGIN_ROOT / "core" / "stats" / "applicability_table.json"
+COMPARISON_OPS = (">=", ">", "<=", "<")
+ON_FAIL_EXIT = {"reject": 2, "refuse": 1, "fail": 1, "calibrate": 3}
+
+
+def _route_targets(appl: dict) -> list[str]:
+    out = [c["route_to"] for c in appl["conditions"] if c.get("route_to")]
+    dav = appl["shared"]["davies"]
+    if dav.get("applies") and dav.get("route_to"):
+        out.append(dav["route_to"])
+    return out
+
+
+def check_applicability(op: dict, where: str, rep: Report, op_ids: set[str]) -> None:
+    """Consistency of a 1.2.0 applicability block (see the module docstring)."""
+    appl = op["applicability"]
+    aw = f"{where}.applicability"
+    shared = appl["shared"]
+    if not appl["conditions"] and not any(s.get("applies") for s in shared.values()) and not appl["validated_range"]:
+        rep.add("error", aw, "tool.applicability_empty", "no condition, no shared condition that applies and no "
+                "validated_range: an empty declaration declares nothing (as theory.validity_empty)")
+    for name, s in sorted(shared.items()):
+        if not s.get("applies") and not s.get("reason"):
+            rep.add("error", f"{aw}.shared.{name}", "tool.shared_unaddressed", "a shared condition that does not apply "
+                    "needs the reason")
+        if name == "davies" and s.get("applies") and not s.get("route_to"):
+            rep.add("error", f"{aw}.shared.davies", "tool.shared_unaddressed", "davies applies: name the toy, "
+                    "scrambling or LEE operation it routes to (route_to)")
+        if name != "davies" and "route_to" in s:
+            rep.add("error", f"{aw}.shared.{name}", "tool.shared_unaddressed", "only davies routes")
+    exits = {f["exit_code"] for f in op["failure_states"]}
+    inputs = {i["name"] for i in op["inputs"]}
+    seen: set[str] = set()
+    for k, c in enumerate(appl["conditions"]):
+        cw = f"{aw}.conditions[{k}]"
+        if c["id"] in seen or c["id"] in shared:
+            rep.add("error", cw, "tool.condition_duplicate", f"condition id {c['id']!r} repeats or names a shared condition")
+        seen.add(c["id"])
+        need = ON_FAIL_EXIT.get(c["on_fail"])
+        if need is not None and need not in exits:
+            rep.add("error", cw, "tool.on_fail_unbacked", f"on_fail {c['on_fail']} needs a failure state with exit {need}")
+        if c["on_fail"] == "route" and not c.get("route_to"):
+            rep.add("error", cw, "tool.route_target_missing", "on_fail route needs route_to")
+        if c.get("route_to") and c["on_fail"] != "route":
+            rep.add("error", cw, "tool.route_target_missing", "route_to is only for on_fail route")
+        if c["on_fail"] == "calibrate":
+            if not c.get("calibration_input"):
+                rep.add("error", cw, "tool.calibration_input_missing", "on_fail calibrate needs calibration_input")
+            elif c["calibration_input"] not in inputs:
+                rep.add("error", cw, "tool.calibration_input_unknown",
+                        f"calibration_input {c['calibration_input']!r} is not an input of the operation")
+        chk = c["check"]
+        if "computed" in chk and chk["op"] in COMPARISON_OPS and "threshold" not in c:
+            rep.add("error", cw, "tool.threshold_missing", f"a computed comparison ({chk['op']}) needs a threshold")
+        if "static" in chk and not ("input" in chk["static"] or "denominator" in chk["static"]):
+            rep.add("error", cw, "tool.applicability_kind", "a static check uses the input or denominator kind; "
+                    "output_ge and upstream_bound are design-only")
+        if "static" in chk and "input" in chk["static"] and chk["static"]["input"] not in inputs:
+            rep.add("error", cw, "tool.applicability_kind", f"static check on {chk['static']['input']!r}, not an input")
+    for target in _route_targets(appl):
+        if target not in op_ids:
+            rep.add("error", aw, "tool.route_not_executable", f"route_to {target!r} is no operation of this contract; "
+                    "cross-script routing is not executed: use refuse and name the alternative in the reason")
+
+
+def check_route_cycles(contract: dict, rep: Report) -> None:
+    graph = {o["operation_id"]: [t for t in _route_targets(o["applicability"])]
+             for o in contract["operations"] if "applicability" in o}
+    state: dict[str, int] = {}
+
+    def visit(node: str) -> bool:
+        state[node] = 1
+        for nxt in graph.get(node, []):
+            if state.get(nxt) == 1 or (state.get(nxt) is None and visit(nxt)):
+                return True
+        state[node] = 2
+        return False
+    for node in sorted(graph):
+        if state.get(node) is None and visit(node):
+            rep.add("error", "operations", "tool.route_cycle", f"the applicability routes from {node!r} form a cycle")
+            return
+
+
+def check_table(contract: dict, rep: Report, table_path: Path = APPLICABILITY_TABLE) -> None:
+    """The generated core table holds the same applicability block for every operation (tool.applicability_table_stale)."""
+    blocks = {o["operation_id"]: o["applicability"] for o in contract["operations"] if "applicability" in o}
+    if not blocks:
+        return
+    try:
+        table = json.loads(table_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        table = {}
+    entry = (table.get("entries") or {}).get(contract["entry"], {}) if isinstance(table, dict) else {}
+    for op_id, block in sorted(blocks.items()):
+        if entry.get(op_id) != block:
+            rep.add("error", f"operations[{op_id}].applicability", "tool.applicability_table_stale",
+                    "core/stats/applicability_table.json differs from this block: run tools/build_applicability_table.py")
+
+
 def uses_1_1(contract: dict) -> list[str]:
     """Paths of 1.1.0 features in a contract (positionals, config-file fields, design blocks)."""
     out = []
@@ -297,6 +405,11 @@ def check(contract, root: Path = PLUGIN_ROOT, help_check: bool = True, operators
     if rep.ok and contract["contract_version"] == "1.0.0":
         for path in uses_1_1(contract):
             rep.add("error", path, "tool.needs_1_1_0", "positionals, config-file fields and design blocks need contract_version 1.1.0")
+    if rep.ok and contract["contract_version"] in ("1.0.0", "1.1.0"):
+        for k, op in enumerate(contract["operations"]):
+            if "applicability" in op:
+                rep.add("error", f"operations[{k}].applicability", "tool.needs_1_2_0",
+                        "an applicability block needs contract_version 1.2.0")
     if rep.ok:
         operators = known_operators() if operators is None else operators
         entry = root / contract["entry"]
@@ -337,6 +450,11 @@ def check(contract, root: Path = PLUGIN_ROOT, help_check: bool = True, operators
         for k, op in enumerate(contract["operations"]):
             check_operation(op, f"operations[{k}]", rep, per_op.get(op["operation_id"]), operators,
                             per_pos.get(op["operation_id"]))
+            if "applicability" in op:
+                check_applicability(op, f"operations[{k}]", rep, set(ops))
+        check_route_cycles(contract, rep)
+        if root == PLUGIN_ROOT:
+            check_table(contract, rep)
     tool = contract.get("tool_id") if isinstance(contract, dict) else None
     return {"tool_id": tool, "status": "pass" if rep.ok else "fail", "findings": [f.as_dict() for f in rep.findings]}
 

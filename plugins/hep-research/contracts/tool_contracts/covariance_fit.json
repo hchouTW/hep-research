@@ -1,0 +1,190 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "covariance-fit",
+ "entry": "skills/hep-statistics/scripts/covariance_fit.py",
+ "operations": [
+  {
+   "operation_id": "fit",
+   "summary": "chi2 fit of a model to correlated measurements with a stated covariance (declared linear constraints, multiplicative uncertainties declared by mode, several datasets with scale nuisances, tabulated grids)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON fit input (module --help)"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run a plugin model named in the input"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "theta",
+     "kind": "parameter",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance",
+     "kind": "covariance",
+     "unit": "n/a"
+    },
+    {
+     "name": "chi2",
+     "kind": "chi2",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "covariance singular beyond the declared constraints, no convergence, or another refusal of the input (status refused; status failed for a plugin error or a stalled grid optimizer)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, or NumPy/SciPy missing (status rejected)"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a data covariance or uncertainty correlation is missing, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "covariance-chi2-fit",
+    "conditions": [
+     {
+      "id": "covariance-nonsingular",
+      "check": {
+       "computed": "covariance_nonsingular",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a covariance singular beyond the declared constraints has no inverse: it is refused, not regularized"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the fitted point must have a positive-definite Hessian and EDM below the limit, a settled active set and a valid boundary minimum (second-order Karush-Kuhn-Tucker) on its bounds, and a finite chi2; otherwise there is no estimate"
+     },
+     {
+      "id": "grid-minimum-inside",
+      "check": {
+       "computed": "grid_minimum_inside",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a tabulated-grid fit whose best fit lies on a grid edge with chi2 still falling outward has its minimum outside the grid: nothing is extrapolated"
+     },
+     {
+      "id": "grid-optimizer-converged",
+      "check": {
+       "computed": "grid_optimizer_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a tabulated-grid fit whose optimizer stopped before converging is a failed fit, not a result"
+     },
+     {
+      "id": "covariance-conditioning",
+      "check": {
+       "computed": "max_condition_number",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10000000000.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "above this condition number chi2 and the parameter errors depend on poorly determined directions of the covariance (COND_WARN)"
+     },
+     {
+      "id": "multiplicative-mode-not-data",
+      "check": {
+       "computed": "multiplicative_mode_not_data",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "multiplicative mode data scales the normalization uncertainty with the measured values and biases the fit low (the Peelle effect)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null (the break position scan is the separate break-scan operation)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: an analytic chi2 fit with the stated covariance"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a fit or combination reports estimates with covariances: no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_covariance_fit.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  }
+ ]
+}

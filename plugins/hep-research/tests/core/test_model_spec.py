@@ -154,7 +154,7 @@ class Refusals(unittest.TestCase):
             ms.from_document(doc)
 
     def test_reregistration(self):
-        """The same factory (module and qualified name) may register again; another factory under the id may not."""
+        """The same factory (source file and qualified name) may register again; another factory under the id may not."""
         ms.register_adapter(model_adapters.SHAPE_ID, model_adapters._shape_factory)
 
         def _shape_factory(doc, **kw):   # the same __qualname__ as the real factory, another __module__
@@ -163,6 +163,19 @@ class Refusals(unittest.TestCase):
         with self.assertRaises(ms.ModelSpecError):
             ms.register_adapter(model_adapters.SHAPE_ID, _shape_factory)
         self.assertIs(ms._ADAPTERS[model_adapters.SHAPE_ID], model_adapters._shape_factory)
+
+    def test_reregistration_under_another_module_name(self):
+        """A script loaded by path under another module name (as tests load scripts) registers its factories again."""
+        import importlib.util
+        saved = dict(ms._ADAPTERS)
+        try:
+            spec = importlib.util.spec_from_file_location("r1b_alias_model_adapters", model_adapters.__file__)
+            alias = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(alias)
+            self.assertIs(ms._ADAPTERS[model_adapters.SHAPE_ID], alias._shape_factory)
+        finally:
+            ms._ADAPTERS.clear()
+            ms._ADAPTERS.update(saved)
 
     def test_shape_adapter_refuses_non_integer_counts(self):
         card = {"poi": "mu", "ensemble": "plug-in",

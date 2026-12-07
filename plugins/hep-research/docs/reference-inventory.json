@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 15,
-   "bytes": 225054,
+   "references": 16,
+   "bytes": 236328,
    "uncited": 0
   },
   "hep-theory": {
@@ -5157,6 +5157,34 @@
    "last_commit": "53f6129bb 2026-12-05"
   },
   {
+   "path": "skills/hep-statistics/references/applicability.md",
+   "owner": "hep-statistics",
+   "bytes": 9614,
+   "lines": 137,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "contracts/schemas/ext_statistical_result_v3_32.json",
+    "contracts/tool_contracts/combine_measurements.json",
+    "contracts/tool_contracts/covariance_fit.json",
+    "contracts/tool_contracts/likelihood_limits.json",
+    "contracts/tool_contracts/poisson_diagnostics.json",
+    "contracts/tool_contracts/sensitivity_and_gof.json",
+    "contracts/tool_contracts/statistical_toys.json",
+    "contracts/validate.py",
+    "core/stats/applicability.py",
+    "core/stats/poisson_diagnostics.py",
+    "core/stats/statistical_toys.py",
+    "examples/stats-benchmarks/published-likelihood-sbottom/output/artifact_validation.json",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/scripts/combine_measurements.py",
+    "skills/hep-statistics/scripts/covariance_fit.py",
+    "skills/hep-statistics/scripts/sensitivity_and_gof.py",
+    "tests/contracts/test_applicability_contracts.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
+  },
+  {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
    "owner": "hep-statistics",
    "bytes": 12414,
@@ -5204,8 +5232,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 63690,
-   "lines": 667,
+   "bytes": 65350,
+   "lines": 689,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5213,6 +5241,7 @@
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
+    "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/core-stats-guide.md",
     "skills/hep-statistics/references/unfolding.md",
     "tests/skills/hep_statistics/test_cap_override_s7.py",

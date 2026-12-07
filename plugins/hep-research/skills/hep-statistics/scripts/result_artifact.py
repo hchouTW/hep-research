@@ -4,7 +4,12 @@
 The CLI's status decides the artifact's (audit T04): ok -> fit_status converged; incomplete (only toy fits failed)
 -> converged-with-warnings; failed (a fit on the observed or Asimov data failed) -> fit_status failed and the
 'failed' status label; rejected -> no artifact. The CLI's fit_diagnostics block is copied, and its identified verdict
-with identifiability (contracts 3.31.0). A toy p-value with no
+with identifiability (contracts 3.31.0), and its assumption_ledger into extension.assumption_ledger (contracts 3.32.0;
+the publication gate reads it: a result without one is unresolved, gate.ledger_missing). An incomplete status whose only
+incomplete_reasons are calibration-not-done, calibration-not-applied or calibration-undecided (an approximation
+outside its domain, not calibrated or not shown to hold; the fit itself converged) becomes fit_status converged,
+not converged-with-warnings: the ledger item (result fail or inconclusive, action none) holds the gate unresolved and
+says which condition was not calibrated (R6a-design 5.4). A toy p-value with no
 exceedance is written as a typed bound (significance.local_p_bound), never as p = 0. The model file, when given, is
 hashed into likelihood.model_sha256 with likelihood.backend naming the CLI. Coverage is written only as declared
 (--coverage-check, default not-checked): this script never claims coverage it did not see, and refuses a coverage
@@ -69,7 +74,8 @@ from contracts.validate import validate_artifact  # noqa: E402
 FIT_STATUS = {"ok": "converged", "incomplete": "converged-with-warnings", "failed": "failed"}
 PARADIGMS = ("frequentist", "bayesian", "likelihood-only")
 DIAGNOSE_STATUS = {"converged": "ok", "not-converged": "failed", "incomplete": "incomplete"}  # bayes_diagnostics.py
-LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied")
+LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "optimization-biased",
+          "component-unclosed")  # the last two are sticky (contracts 3.32.0): the gate needs evidence to clear them
 PATH_RE = re.compile(r"^(?!/)(?!.*\.\./).+\.py$")  # the envelope schema's provenance.code_paths pattern
 
 
@@ -153,6 +159,17 @@ def _trace(cli: dict) -> dict:
     return own
 
 
+CALIBRATION_REASONS = ("calibration-not-done", "calibration-not-applied", "calibration-undecided")
+
+
+def _calibration_only(cli: dict) -> bool:
+    """An incomplete CLI status whose only reasons are calibrate conditions (not calibrated, calibration failed with no
+    replacement value, or undecided: R6b); the fit itself converged and the ledger holds the gate."""
+    reasons = cli.get("incomplete_reasons")
+    return (isinstance(reasons, list) and bool(reasons) and set(reasons) <= set(CALIBRATION_REASONS)
+            and isinstance(cli.get("assumption_ledger"), list))
+
+
 def build(cli: dict, a: argparse.Namespace, model_bytes: bytes | None) -> dict:
     status = effective_status(cli, a)
     if a.coverage_check == "not-checked" and (a.coverage_value is not None or a.coverage_n_toys is not None):
@@ -173,7 +190,7 @@ def build(cli: dict, a: argparse.Namespace, model_bytes: bytes | None) -> dict:
     ext: dict = {"paradigm": a.paradigm,
                  "likelihood": {"form": cli.get("method", "see results"), "backend": a.backend or cli.get("label", "core/stats")},
                  "parameters_of_interest": a.poi, "nuisances": cli.get("nuisances", []),
-                 "fit_status": FIT_STATUS[status]}
+                 "fit_status": FIT_STATUS["ok" if status == "incomplete" and _calibration_only(cli) else status]}
     if a.paradigm == "bayesian":
         if not a.backend and "label" not in cli:
             ext["likelihood"]["backend"] = "user's sampler"
@@ -197,6 +214,8 @@ def build(cli: dict, a: argparse.Namespace, model_bytes: bytes | None) -> dict:
         ext["identified"] = cli["identified"]
         if isinstance(cli.get("identifiability"), dict):
             ext["identifiability"] = cli["identifiability"]
+    if isinstance(cli.get("assumption_ledger"), list):  # R6b: the applicability conditions the run checked
+        ext["assumption_ledger"] = cli["assumption_ledger"]
     tail = cli.get("toy_tail")
     if "q0_observed" in cli and isinstance(tail, dict):
         if tail.get("estimate") is None and "upper_bound" in tail:

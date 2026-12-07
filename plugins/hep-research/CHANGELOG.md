@@ -83,6 +83,85 @@ Software checks establish contract consistency only, not physical validity.
 
 - **Sci-fix F03 evidence raised to D2 (hep-statistics task, package Q1)**: the new oracle `tests/core/test_stats_f03_limit_oracle.py` compares `shape-limit`'s asymptotic upper limit with a SciPy-only profile likelihood unless the result is reported failed; it fails by assertion on the fix's parent `1d42271a` (a saddle taken as a conditional minimum, limit 4.49 instead of 4.72, no status) and passes on the fix `9f1ee4a9`. F03 moves from C2 D1 to C2 D2 (`docs/evidence/sci-fixes.json`; VALIDATION SCIFIX-F03-D2). No tool behavior, advisory or signed-off entry changes.
 
+- hep-statistics R6b (applicability declarations and the assumption ledger; contracts 3.32.0, minor, from 3.31.0;
+  tool contract 1.2.0; design `docs/dev/hep-statistics-plan/R6a-design.md`, user-confirmed 2026-12-07). Tool
+  contracts gain a per-operation `applicability` block (`method`, `conditions` with one `on_fail` each: reject,
+  refuse, fail, route, calibrate, warn; the shared conditions `davies`, `ensemble-consistency`, `flip-flopping`,
+  each stated as applying or not with the reason; `validated_range`; `validated_by`), checked by
+  `contracts/tool_contract.py` (codes `tool.needs_1_2_0`, `tool.applicability_empty`, `tool.shared_unaddressed`,
+  `tool.on_fail_unbacked`, `tool.route_target_missing`, `tool.route_not_executable`, `tool.route_cycle`,
+  `tool.calibration_input_missing`, `tool.calibration_input_unknown`, `tool.threshold_missing`,
+  `tool.applicability_kind`, `tool.condition_duplicate`, `tool.applicability_table_stale`). New files:
+  `core/stats/applicability.py` (the run-time checker, standard library only), `core/stats/applicability_table.json`
+  (generated from the contracts by the new `tools/build_applicability_table.py`; core never reads `contracts/`),
+  `contracts/schemas/ext_statistical_result_v3_32.json` (the typed `assumption_ledger`), six tool contracts
+  `contracts/tool_contracts/{poisson_diagnostics,likelihood_limits,statistical_toys,covariance_fit,
+  combine_measurements,sensitivity_and_gof}.json`, the reference `skills/hep-statistics/references/applicability.md`
+  (linked from `core-stats-commands.md`, registered as a hep-statistics hub in `tools/wiring_known_gaps.json`), and
+  the tests `tests/core/test_applicability_tools.py` and `tests/contracts/test_applicability_contracts.py`.
+  Migrated (the first ten Step 0 default tools): `poisson_diagnostics.py cls-limit`, `fc-interval`;
+  `likelihood_limits.py profile-cls`, `profile-significance`, `shape-limit`; `statistical_toys.py unfold-scan`,
+  `ratio-cov`; `covariance_fit.py fit`; `combine_measurements.py`; `sensitivity_and_gof.py gof`. Each takes
+  `--applicability FILE` (overrides with a justification, declarations, the sidedness decision record, label
+  evidence; without it nothing changes) and prints `assumption_ledger`, on refusals and failures too. Visible output
+  changes (additive keys, R6a-design Q2 and Q6): `warnings` entries where a warn condition fires (`background-known`
+  for `--sigma-b` in `cls-limit` and `fc-interval`, `gaussian-constraint-width` above sigma_b / b = 0.5 [Proposal]
+  in `profile-cls` and `profile-significance`, `asymptotic-counts` below 10 expected background events in a bin
+  [Proposal] in `shape-limit`, `scan-minimum-interior` in `unfold-scan`, `zero-denominator-fraction` in `ratio-cov`,
+  `covariance-conditioning` above 1e10 and `multiplicative-mode-not-data` in `covariance_fit.py fit`,
+  `toy-fit-failures` and `chi2-expected-counts` in `gof`); `gof` adds `min_fitted_expectation` and
+  `min_observed_count`, and a `--min-expected` other than 5 is recorded as a threshold override; reject conditions
+  checked before the run name the condition in the error. No exit code changes for inputs that ran before, except
+  that a malformed `--applicability` file is rejected (exit 2). `combine_measurements.py --help` starts with an
+  argparse-style usage line. `likelihood_limits.shape_toy_generator` takes an optional `record` list (the generation
+  points, for the ensemble check). Vocabularies: `ledger_actions` (none, warned, method-switched, calibrated,
+  declared); the sticky artifact labels `optimization-biased` and `component-unclosed` (also in `core/status.py`
+  `ARTIFACT_LABELS` and `result_artifact.py --label`; a consumer drops one only with a passing ledger item
+  `optimization-bias` / `component-closure` carrying an `evidence_ref`); capability statuses `robust` and
+  `benchmarked` (grades 5 and 6, also in `contracts/registry.py` `DEMONSTRATED`), every capability status now
+  described. `result_artifact.py` copies the CLI's `assumption_ledger` into `extension.assumption_ledger`, and an
+  incomplete run whose only reason is `calibration-not-done` is written `fit_status: converged` (the ledger holds the
+  gate). **Publication gate change (all statistical results, whatever their version):** a statistical-result without
+  `extension.assumption_ledger` is now `unresolved` (`gate.ledger_missing`); regenerate it with a migrated tool or
+  add the ledger (an empty list when no assumption applied). Further reasons `gate.ledger_fail_open`,
+  `gate.ledger_not_checked`, `gate.ledger_inconclusive`, `gate.ledger_override_unjustified`,
+  `gate.ledger_override_unreviewed`, `gate.ledger_declared_unreviewed`, `gate.ledger_review_unchecked`,
+  `gate.ledger_review_hash_mismatch` (failed), `gate.ledger_evidence_unchecked`, `gate.ledger_evidence_hash_mismatch`
+  (failed), `gate.ledger_decision_unbound`, `gate.optimization_biased`, `gate.component_unclosed`; the gate output
+  adds `ledger_summary`. Validation rules `stats.ledger_duplicate`, `_declared`, `_switch`, `_calibrated`, `_warned`,
+  `_override`, `_optional` from 3.32.0 (and with `--strict`). Current fixtures, templates and `make_artifacts.py`
+  constants move to 3.32.0. `docs/capability-matrix.md` adds the two status words and the "Applicability
+  declarations" table (the first ten operations, declared).
+
+- hep-statistics R6b, independent-review fixes (supersede the statements of the entry above where they differ).
+  **Exit-code changes:** **`likelihood_limits.py shape-limit` with an expected background below 10 [Proposal] in its
+  smallest bin and neither `--toys` nor `--cls-toys` now exits 3 (`incomplete`, `incomplete_reasons:
+  ["calibration-not-done"]`) instead of 0** (`asymptotic-counts` is a calibrate condition, not warn: `--toys`
+  calibrates the asymptotic limit at the limit, `--cls-toys` replaces it by the toy CLs limit, action
+  method-switched); **`shape-limit --toys` whose calibration at the limit is `unresolved` (or `inapplicable` without
+  `--cls-toys`) now exits 3** (`calibration-undecided`, `calibration-not-applied`); **`likelihood_limits.py
+  profile-significance` below 10 expected background events whose toy calibration verdict is `unresolved` now exits 3
+  (`calibration-undecided`) instead of 0**; in general a calibrate condition whose calibration fails with no
+  calibrated value to replace the approximate one, or does not decide, makes the run `incomplete`, exit 3 (spec Part B
+  3.6), and `result_artifact.py` still writes it `fit_status: converged` when those are its only reasons (the ledger
+  holds the gate). A run that is incomplete for its own reasons (failed toy fits) adds `run-incomplete` to
+  `incomplete_reasons`, so it is never taken for a calibration-only incomplete. When several conditions fire the
+  status is the worst (refused, failed, incomplete, ok) whatever their order. A computed value that is NaN or infinite
+  now fails its check (true/false checks included); `--applicability` `"holds": false` now makes a passing condition
+  fail. `covariance_fit.py fit`: the refusals carry their condition on `CovFitError.condition` (no message matching),
+  so the active-set and second-order KKT refusals and a non-finite grid chi2 now give the `fit-converged` ledger item,
+  and the new refuse condition `grid-minimum-inside` covers the grid-edge refusal (exit 1 as before). The
+  ensemble-consistency check now reads the toys the operations' own loops generate (`profile_significance`,
+  `profile_cls` through `_cls_at`, the `shape_limit` toy loop, `_toy_cls`; new `likelihood_limits.ToyRecord`, an
+  optional `record` argument of those functions; `ensemble_sample_1` and the resampling helper are removed) against
+  the conditional fit refitted on the data; `ensemble_kinds` accepts NumPy rows. The `gate.ledger_missing` message
+  names `skills/hep-statistics/references/applicability.md` and says that `[]` is honest only for a tool without
+  declared conditions (a 3.31 result that passed before is unresolved for this reason alone).
+  `sensitivity_and_gof.py` no longer changes `sys.path` or the bytecode setting when imported. The capability-matrix
+  row of `combine_measurements.py` is named as in R4 (no operation name). The committed
+  `examples/stats-benchmarks/published-likelihood-sbottom/output/artifact_validation.json` is regenerated (validator
+  and gate re-run over the committed artifacts: it adds `gate.ledger_missing` and `ledger_summary`).
+
 - hep-statistics R1b (shared model specification, model-spec/1; contracts 3.33.0, minor, from 3.31.0; 3.32.0 is
   reserved for R6b; CORE_VERSION 2.3.0): new `core/stats/model_spec.py` (standard library only): a model
   specification with a parameter table, NLL = -ln L with its declared constants, a toy generator returning
@@ -132,6 +211,11 @@ Software checks establish contract consistency only, not physical validity.
 - hep-statistics R1b, correction to the amendment above: a NaN parameter is again +inf (outside the domain), not
   `ModelEvaluationError`. `newton_fit` reaches NaN points through inf arithmetic in a step and rejects them; raising
   there made 0.7-1.2% of the toy-CLs study's builtin fits fail (pilot job 8219187). A NaN or -inf NLL still raises.
+
+- hep-statistics R1b, correction found when merging R6b: re-registering an adapter id now compares the factory's
+  source file (resolved path) and qualified name, not its module name, so a script loaded by path under another
+  module name (as `tests/core/test_applicability_tools.py` loads `covariance_fit.py`) registers its adapter again
+  instead of being refused; a different factory under the same id is still refused.
 
 ## 0.77.0 (2026-12-06)
 

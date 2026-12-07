@@ -72,7 +72,10 @@ class Override(unittest.TestCase):
                 self.assertEqual(code, 2, out)
                 self.assertIn(OPTION, out["error"])
                 code, out, err = run(script, *args[:1], "--input", p, *args[1:], OPTION)
-                self.assertIn(code, (0, 1), err)
+                if code == 3:  # R6b: an uncalibrated asymptotic shape-limit below asymptotic-counts is incomplete
+                    self.assertEqual(out.get("incomplete_reasons"), ["calibration-not-done"], err)
+                else:
+                    self.assertIn(code, (0, 1), err)
                 self.assertIn(cap, [e["cap"] for e in out["outside_validated_range"]])
 
     def test_library_context_manager_resets(self):

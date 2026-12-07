@@ -67,6 +67,7 @@ PUBLISHABLE["extension"]["coverage"] = {"check": "toys", "method": "seeded toys 
                                         "cl": 0.95, "ensemble": "fixed-auxiliary", "failure_policy": "count-as-noncovering", "failures": 0}
 PUBLISHABLE["extension"]["likelihood"] = {"form": "poisson", "backend": "core.stats.likelihood_limits", "model_sha256": "0" * 64}
 PUBLISHABLE["extension"]["significance"]["global_n_toys"] = 10000
+PUBLISHABLE["extension"]["assumption_ledger"] = []  # contracts 3.32.0: without a ledger the gate is unresolved (R6b)
 
 
 class T06Semantics(unittest.TestCase):

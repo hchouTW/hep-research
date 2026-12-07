@@ -50,7 +50,9 @@
    "user-supplied": "Supplied by the user without independent verification",
    "validated-in-scope": "Passed declared checks within a declared scope (not physical validity)",
    "projection": "A projection to another exposure or data set (S2), never a result; fails the publication gate",
-   "outside-validated-range": "Produced beyond a tool's validated-range cap with --allow-outside-validated-range (S7); fails the publication gate without a validation record"
+   "outside-validated-range": "Produced beyond a tool's validated-range cap with --allow-outside-validated-range (S7); fails the publication gate without a validation record",
+   "optimization-biased": "A result whose selection or binning was optimized on the same data it is evaluated on, without held-out or full-procedure calibration; unresolved at the publication gate until the calibration is attached (contracts 3.32.0)",
+   "component-unclosed": "Produced with a user-defined model, prior, statistic or other registered component whose injection-and-recovery closure is not attached; unresolved at the publication gate (contracts 3.32.0)"
   },
   "dataset_statuses": {
    "published": "Formally published",
@@ -143,11 +145,13 @@
    "full-text": "3"
   },
   "capability_statuses": {
-   "proposed": "",
-   "documented": "",
-   "demonstrated-on-synthetic-data": "",
-   "tested-in-declared-environment": "",
-   "unavailable": ""
+   "proposed": "Proposed or designed; not executed (grade 1)",
+   "documented": "Guidance exists; no executed tool (grade 2)",
+   "demonstrated-on-synthetic-data": "The tool ran and its checks passed on synthetic inputs only (grade 3)",
+   "tested-in-declared-environment": "Checks passed in a declared environment, against references stated with the evidence (grade 4)",
+   "unavailable": "Unavailable in this environment (outside the grade order)",
+   "robust": "tested-in-declared-environment, and property, metamorphic and fault-injection tests pass (grade 5; contracts 3.32.0)",
+   "benchmarked": "robust, and at least one comparison with a real published record passes at tolerances registered in advance (grade 6; contracts 3.32.0)"
   },
   "response_corrections": {
    "migration": "Bin-to-bin migration between truth and reco (the matrix itself)",
@@ -182,6 +186,13 @@
    "pass": "The check was run and passed at its stated tolerance",
    "fail": "The check was run and failed",
    "inconclusive": "The check was run and neither passed nor failed (state why)"
+  },
+  "ledger_actions": {
+   "none": "Nothing was done about the outcome of the assumption (it passed, or a failing calibrate condition was not calibrated: run status incomplete)",
+   "warned": "A warn condition fired: the run went ahead with a warning listed in the report (contracts 3.32.0)",
+   "method-switched": "A route fired, or a calibrated value replaced the approximate one; the method switched to is named (contracts 3.32.0)",
+   "calibrated": "The calibrate condition was calibrated (toys, scan) and the approximation holds; the calibration is recorded (contracts 3.32.0)",
+   "declared": "An assumption that cannot be checked was declared by the user with a justification (contracts 3.32.0)"
   },
   "degeneracy_evidence": {
    "fisher-screen": "Flat direction of the Fisher matrix at the best fit: a local linear screen, not a conclusion (contracts 3.14.0)",

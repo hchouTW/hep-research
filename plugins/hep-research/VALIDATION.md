@@ -18182,6 +18182,88 @@ entry. Advisory SFA-2026-069 (affected from 0.14.0, no fixed release yet).
 
 Passing checks show software consistency, not physical validity.
 
+## HEPSTATS-R6B-APPLICABILITY (2026-12-07, E6): applicability declarations, assumption ledger, gate rules (task hep-statistics R6b)
+
+Contracts 3.32.0, tool contract 1.2.0, design `R6a-design.md` (user-confirmed 2026-12-07). The first ten Step 0
+default tools (R4) declare their applicability conditions and write an `assumption_ledger`; the publication gate reads
+it. Login node, Python 3.13 (the S3 interpreter), NumPy 2.4.6, SciPy 1.17.1; branch `hepstats/r6b`.
+
+| Check | Result |
+|---|---|
+| `contracts/tool_contract.py` on the six new 1.2.0 contracts, with the `--help` comparison | pass, no finding |
+| `tools/build_applicability_table.py --check` | current |
+| `tests/core/test_applicability_tools.py` (T3, T4 for every declared condition of the ten operations, T5 every `on_fail`, T7 propagation, T12 shared conditions with the four-kind ensemble metamorphic test, T13 thresholds and caps) | 27 tests OK, about 5 s |
+| `tests/contracts/test_applicability_contracts.py` (T1, T2 one negative per consistency code, T6, T8, T9, T10, T14) | OK, under 1 s |
+| Gate fixtures updated for `gate.ledger_missing` (`test_gate_adversarial`, `test_statistical_semantics`, `test_ml_provenance_gate`) and the related modules (`test_result_artifact`, `test_core_stats_guide`, `test_combine_measurements`, `test_sensitivity_and_gof`, `test_gate_verdict_snapshot`, layering, naming, wiring, skill scripts, Python compatibility, reference inventory, shipped links) | 283 tests OK, 1 skipped |
+
+Every condition of the ten operations fires on a synthetic input outside it with the status and exit of R6a-design
+3.2 (T4), and each of the six `on_fail` values is exercised (T5). The ensemble-consistency check accepts toys of each
+of the four kinds under its own declaration and fails the other three (T12). The static check campaigns at FORK and
+HEAD and the targeted-module campaigns run on Slurm (record `docs/dev/hep-statistics-plan/R6b.md`, Batch runs); their
+results are appended in a later section.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R6B-REVIEW-FIXES (2026-12-07, E6): independent-review fixes of the applicability checker (task hep-statistics R6b)
+
+Follows HEPSTATS-R6B-APPLICABILITY. The step-8 independent review (fresh context; 15 code mutations, 8 survived the
+previous tests) asked for ten changes; record `docs/dev/hep-statistics-plan/R6b.md`, section Independent review. Login
+node, Python 3.13, NumPy 2.4.6, SciPy 1.17.1; branch `hepstats/r6b`.
+
+| Check | Result |
+|---|---|
+| `shape-limit` `asymptotic-counts` declared `calibrate` (`--toys` calibrates, `--cls-toys` method-switched, neither: incomplete, exit 3) | T4 `test_shape_limit`, `test_shape_limit_uses_the_smallest_bin_background` OK |
+| Ensemble check on the toys of the operations' own loops; the metamorphic test removes the auxiliary redraw inside the loops (`_aux1`, `_draw_aux`) or moves the generation point off the refitted conditional fit | T12 `test_the_real_toy_loops_are_checked` OK for `profile-significance`, `profile-cls`, `shape-limit` |
+| Calibration that fails without a replacement value or does not decide: incomplete, exit 3 | T5 `test_calibration_outcomes`; `profile-significance --n 12 --b 2 --toys 2000 --seed 1` exits 3 (`calibration-undecided`) |
+| Status precedence independent of order; NaN and inf fail; NumPy rows in `ensemble_kinds`; `holds: false` applied | T5 `test_status_precedence_is_order_independent` (all 64 orders), `test_threshold_boundaries`, `test_nan_fails_a_true_false_check`, `test_holds_false_override_fires_on_a_passing_condition`, T12 `test_ensemble_kinds_accepts_numpy_rows` OK |
+| `covariance_fit.py` typed refusals (`CovFitError.condition`), new `grid-minimum-inside` | T4 `test_covariance_fit_refusals_are_typed` OK |
+| `gate.ledger_missing` message; a 3.31 artifact that passed is unresolved with only that reason | T9 `test_an_old_passing_artifact_is_held_only_for_the_missing_ledger` OK |
+| Gate and rule mutations: review `target_tier`, `context_id`, `plan_revision`, obligation key; label evidence without `sha256`; `_ledger_rules` version gate; `gof` zero count; specific calibration verdicts | T9, T10, T6 `test_semantic_rules_apply_only_from_3_32`, T4 `test_gof_zero_observed_count`, `test_profile_significance` OK |
+| T14 two-way: test constant = R4.md "First 10 to migrate" = capability-matrix rows = declared operations | OK |
+| `sensitivity_and_gof.py` import leaves `sys.path` and the bytecode flag unchanged | OK |
+| sbottom `artifact_validation.json` regenerated (validator and gate over the committed artifacts) | `tests/examples/test_stats_benchmarks.py` OK |
+| Targeted login-node modules (the two R6b modules, result_artifact, p0 regressions, cap override S7, likelihood limits, toy ensemble, fault injection, gate adversarial and snapshot, tool contract, ML provenance gate, layering, naming, wiring, python compat, reference inventory, skill scripts, core-stats guide, stats benchmarks, covariance fit, combine measurements) | OK |
+
+Updated tests whose expectation changed with the exit codes (intent kept): `test_result_artifact` (the ok mapping now
+uses `shape-limit --toys 200`; the uncalibrated run is asserted incomplete; the zero-exceedance case asserts exit 3,
+`calibration-undecided`, and still writes the typed bound), `test_cap_override_s7` (exit 3 accepted only with
+`incomplete_reasons: ["calibration-not-done"]`), `test_applicability_tools` (`test_shape_limit`,
+`test_calibration_outcomes`, `test_profile_significance`). The full static and targeted-module campaigns at the new
+commit run on Slurm (record, Batch runs).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R6B-CAMPAIGNS (2026-12-07, Slurm E6): FORK-versus-HEAD campaigns of the applicability package (task hep-statistics R6b)
+
+Follows HEPSTATS-R6B-REVIEW-FIXES. FORK `6c25a9488`, HEAD `ac1cd854a` (the review fixes); batch nodes of the site
+(Python 3.13.18), one attempt per chunk.
+
+| Campaign | Jobs | Result |
+|---|---|---|
+| static-fork (FORK) | 8218416 | 32 checks: 30 pass, 0 fail, 2 skip |
+| static-head2 (HEAD) | 8219190 | 32 checks: 30 pass, 0 fail, 2 skip; no check differs from FORK |
+| static-head (`3819630f9`, before the review fixes; informational) | 8218487 | same as FORK |
+| units-fork (FORK, 208 modules, 52 chunks of 4) | 8218427, 8219218 | 208/208 modules OK, 3750 tests, no failure or timeout |
+| units-head2 (HEAD, 210 modules, 53 chunks of 4) | 8219212, 8219425 | 209/210 OK, 3804 tests; `tests.contracts.test_reconstruction_old_recipes` failed (3 failures) |
+
+The skips are `claude-plugin-validate` and `codex-plugin-load` (hosts not installed on the batch nodes). Per module,
+fork and head2 agree in test count and status except the one module above; the two R6b modules exist only at HEAD
+(18 and 36 tests, OK). The failure is R6b's: the old-recipe comparison classifies every file of
+`contracts/tool_contracts/` and did not know the six new applicability contracts. Fixed by naming them in its
+`LATER_CONTRACTS` (left out of the old-item comparison by name; `old_recipe_results.json` is not re-recorded, and no old
+contract changed: the six files are additions); the module passes on the login node (4 tests). A static-final
+campaign at the fix commit closes the static evidence (record `docs/dev/hep-statistics-plan/R6b.md`, Batch runs).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R6B-STATIC-FINAL (2026-12-07, Slurm E6): static checks at the last code commit (task hep-statistics R6b)
+
+static-final at `acb946c64` (job 8219569, the commit with the old-recipe classification fix of HEPSTATS-R6B-CAMPAIGNS):
+32 checks, 30 pass, 0 fail, 2 skip (`claude-plugin-validate`, `codex-plugin-load`); every check has the same status
+as static-fork at FORK `6c25a9488`.
+
+Passing checks show software consistency, not physical validity.
+
 ## HEPSTATS-R1B-MODEL-SPEC (2026-12-07, E6): shared model specification, task hep-statistics R1b
 
 Implementation of the design `docs/dev/hep-statistics-plan/R1a-design.md` (development record; source repository only;

@@ -1,0 +1,200 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "sensitivity-and-gof",
+ "entry": "skills/hep-statistics/scripts/sensitivity_and_gof.py",
+ "operations": [
+  {
+   "operation_id": "gof",
+   "summary": "toy-calibrated saturated-deviance goodness of fit of a binned Poisson template model (yields fitted)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--min-expected",
+      "input": "min_expected"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: observed, templates (module --help)"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "positive integer",
+     "default": 1000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "min_expected",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "threshold of chi2-expected-counts (default the declared 5 [Proposal]); another value is recorded as an override"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "observed",
+     "kind": "deviance",
+     "unit": "1"
+    },
+    {
+     "name": "p_value",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "pearson_chi2",
+     "kind": "chi2",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the fit of the observed data did not converge or left a bin with data at zero expectation"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "rejected input (status rejected), or a model that cannot describe the data at all (status infeasible)"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "saturated-deviance-gof",
+    "conditions": [
+     {
+      "id": "model-feasible",
+      "check": {
+       "computed": "model_feasible",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a bin with data where every template is zero cannot be described by any yields (status infeasible)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the observed-data fit must converge with a nonzero expectation in every bin with data"
+     },
+     {
+      "id": "toy-fit-failures",
+      "check": {
+       "computed": "toy_fit_failure_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "toy fits that did not converge are kept in the count and can bias the toy p-value"
+     },
+     {
+      "id": "chi2-expected-counts",
+      "check": {
+       "computed": "min_fitted_expectation",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "Pearson and Neyman chi2 follow chi2 only for large expected counts and positive observed counts; below the threshold they are withheld (the toy-calibrated deviance p-value stays)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan: one fitted template model"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "parametric bootstrap from the fitted yields with no nuisances or auxiliary measurements: no ensemble kind to choose"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a goodness-of-fit p-value, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sensitivity_and_gof.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  }
+ ]
+}

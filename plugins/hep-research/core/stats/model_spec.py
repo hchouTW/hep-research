@@ -40,6 +40,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -118,8 +119,11 @@ def register_adapter(adapter_id: str, factory: Callable) -> None:
 
 
 def _identity(fn) -> tuple:
-    # (module, qualified name): a re-import of the same adapter module registers the same factory again
-    return getattr(fn, "__module__", None), getattr(fn, "__qualname__", None)
+    # (source file, qualified name): a re-import of the same adapter file registers the same factory again, also
+    # under another module name (a script loaded by path, as tests do); a callable without code keeps its module
+    code = getattr(fn, "__code__", None)
+    where = os.path.realpath(code.co_filename) if code is not None else getattr(fn, "__module__", None)
+    return where, getattr(fn, "__qualname__", None)
 
 
 def registered_adapters() -> tuple:

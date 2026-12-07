@@ -41,7 +41,7 @@ TEMPLATES: dict[Any, dict[str, list[str]]] = {
                   "optional": ["README.md", "evidence", "cases", "coverage.json"]},
 }
 REGISTRY_BUDGET, INDEX_BUDGET = 3072, 4096
-DEMONSTRATED = {"demonstrated-on-synthetic-data", "tested-in-declared-environment"}
+DEMONSTRATED = {"demonstrated-on-synthetic-data", "tested-in-declared-environment", "robust", "benchmarked"}
 
 
 def _inside(path: Path, root: Path) -> bool:

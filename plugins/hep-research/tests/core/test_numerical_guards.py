@@ -395,7 +395,7 @@ class IdentifiedField(unittest.TestCase):
 
     def test_identified_false_needs_its_method(self):
         doc = self.base()
-        self.assertGreaterEqual(tuple(map(int, doc["contract_version"].split("."))), (3, 31, 0))  # IDENTIFIED_FROM
+        self.assertEqual(doc["contract_version"], "3.33.0")  # the fixtures moved with CONTRACTS_VERSION (R6b, R1b)
         doc["extension"]["identified"] = False
         self.assertIn(("unresolved", "stats.identifiability_untyped"), self.codes(doc))
         doc["extension"]["identifiability"] = {"method": "profile-scan", "flat_dnll": 0.5, "parameters": ["mu"],
