@@ -92,7 +92,8 @@ class VerbatimMove(unittest.TestCase):
     def test_preamble_is_the_only_text_outside_the_record(self):
         current = (ROOT / vv.CURRENT).read_text(encoding="utf-8")
         self.assertEqual(vv.preamble(current) + vv.body(current), current)
-        self.assertNotIn(vv.INDEX_END, vv.text(ROOT))
+        for marker in (vv.INDEX_BEGIN, vv.INDEX_END):   # as a line of its own; the record may name it in text
+            self.assertIsNone(re.search(rf"^{re.escape(marker)}$", vv.text(ROOT), re.M), marker)
 
 
 class ReaderFunctions(unittest.TestCase):

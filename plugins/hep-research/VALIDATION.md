@@ -1183,3 +1183,52 @@ because VALIDATION.md is over 2 MiB, a known integration-wide condition handled 
 are `claude-plugin-validate` and `codex-plugin-load`. Core-hours: about 2.4 for the four campaigns.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-VALIDATION-VOLUMES (2026-12-07, E6): the validation record split into volumes (task hep-statistics, orchestrator fix)
+
+`VALIDATION.md` at FORK `fa7345440` had 2,143,662 bytes, over the 2 MiB (2,097,152-byte) per-file limit of
+`tools/check_packaging.py`, so `packaging_scan` failed on every branch of the task. The maintainer chose "Split into
+volumes (Recommended)" on 2026-12-07, a one-time exception to the append-only rule; the limit and the rule stay.
+Lines moved at `## ` boundaries, in order, none rewritten:
+
+| File | FORK lines | Sections | Bytes |
+|---|---|---|---|
+| `docs/validation/VALIDATION-vol1.md` | 1-9324: the header (title, Scope, Environments table, aggregate command), `Acceptance criteria` to `0.58.0 release check` | 289 | 1,017,563 |
+| `docs/validation/VALIDATION-vol2.md` | 9325-17963: `ACTS-TRACKING-T07` to `SIMCAL-P3-PRODUCTS` | 78 | 1,035,450 |
+| `VALIDATION.md` (current volume) | a new preamble (title, index with each volume's section names, environments pointer, dated decision) between the `validation-volumes` markers, then 17964-19052: `HEPSTATS-R4-ROUTING` to `HEPSTATS-FIX-AUDIT-TIMEOUT`, then this section | 40 + 1 | 100,083 before this section |
+
+The header went to vol1, so `cat vol1 vol2 <VALIDATION.md after the preamble>` is the FORK file as it was; the
+index points to vol1 for the Environments table, which every volume's entries name. The current volume keeps this
+task's sections, so other packages' appends (whose diff context is the end of the FORK file) still apply. Verbatim
+proof at the split commit `951f9d61f`: `cat docs/validation/VALIDATION-vol1.md docs/validation/VALIDATION-vol2.md
+<(sed '1,/validation-volumes:end/d' VALIDATION.md | sed '1d') | cmp - <(git show
+fa7345440:plugins/hep-research/VALIDATION.md)`: identical, SHA-256 `2664f99c408ca3a4aa2095710d92e749ec9ee23676de8d2d851efba66569ec9f`
+both. `git diff --numstat fa7345440` on the branch: CHANGELOG.md 0 lines removed; VALIDATION.md 17,962 removed, each
+of them in a volume (the 17,963 moved lines less one blank line that git matches to the preamble's last line).
+
+Readers: `tools/validation_volumes.py` (new) gives the record as one text (`text()`: the volumes in order, then
+VALIDATION.md without its preamble) and the file holding a section (`file_with_section()`, CLI `--section`). The tests
+that search the record use it (`test_doc_consistency`, `test_scifix_ledger`, `test_calo_records`,
+`test_photon_likelihood_records`, `test_acts_tracking`); the `workflow_check.py acceptance` checks of the
+cr-propagation and cr-flux-fits development records read every volume (both ok, frozen sha256 found);
+`test_reference_links` resolves a `VALIDATION.md#anchor` against every volume (no such link exists today; planted test
+added); `check_retired_names.py` treats `docs/validation/` as history. About 200 other mentions in code comments,
+docstrings, JSON notes and docs ("VALIDATION CRPROP-K1", "VALIDATION.md section CRFLUX-F1C") name a section of the
+record and stay as written: the index lists every section name per volume. No relative link exists in the moved text,
+so moving it into `docs/validation/` changes no link target. `README.md` and `docs/capability-matrix.md` link the
+volume that holds the sections they cite; `docs/maintenance.md` gains a Validation record section.
+`docs/validation/` is shipped like `docs/`; `check_packaging.py` passes with no size-statement drift.
+
+New `tests/tools/test_validation_volumes.py` (12 tests): every file under `MAX_BYTES`; the index links every volume
+and lists each volume's section names; the volumes followed by VALIDATION.md after the preamble begin with 2,143,662
+bytes of SHA-256 `2664f99c…` (recorded in the test, so the check needs no git history and holds while sections are
+appended and when a later volume is split off verbatim); the reader functions on a planted record.
+
+Login node (E6, quick feedback only), at `951f9d61f`: the 24 targeted modules OK (test_acts_tracking 142 tests, 35
+skipped); `check_packaging.py` ok (5,899 files, no finding); `check_wiring.py --since 9f95ea549` and `--since
+fa7345440` pass; `reference_inventory.py` regenerated (unchanged) and `--check` pass; `check_instruction_text.py`,
+`check_retired_names.py`, `check_layering.py`, `check_host_neutral.py`, `capability_map.py --check`,
+`skill_scripts.py --check`, `insert_interpreter_guard.py --check` pass; `check_naming.py --base f687d6425` pass
+(0 new findings). The static and targeted-module campaigns at FORK and HEAD are recorded in a later section.
+
+Passing checks show software consistency, not physical validity.

@@ -1,0 +1,131 @@
+# FIX-VALIDATION-VOLUMES Split VALIDATION.md into volumes under the 2 MiB per-file limit
+
+- Spec: orchestrator fix package (no Part B section); implements the user decision of 2026-12-07, "Split into volumes
+  (Recommended)", a one-time A4 #9 exception to A2 point 6 for VALIDATION.md; procedure per A3
+- Branch / FORK: hepstats/fix-validation-volumes / fa7345440
+- Status: in progress (waiting for jobs: FORK/HEAD static and targeted-module campaigns prepared, not submitted)
+
+## Current state check
+- `tools/check_packaging.py` `MAX_BYTES = 2 * 1024 * 1024` (2,097,152); `VALIDATION.md` at FORK: 2,143,662 bytes,
+  19,052 lines, 407 `## ` sections, SHA-256 `2664f99c408ca3a4aa2095710d92e749ec9ee23676de8d2d851efba66569ec9f`.
+  `packaging_scan` fails with `large-file` at FORK (also recorded by FIX-AUDIT-TIMEOUT's static campaigns).
+- VALIDATION.md at BASE_COMMIT f687d6425 (17,962 lines, 2,053,012 bytes) is a byte prefix of the FORK file; the task's
+  sections start at FORK line 17964 (`HEPSTATS-R4-ROUTING`), after a blank line 17963.
+- Header (lines 1-31): title `# VALIDATION — hep-research 0.3.0`, Scope, Environments table (E1, E2, E3, E4, E-crprop,
+  E6; "Each entry names one of these unless it says otherwise"), aggregate command. No relative Markdown link and no
+  reference definition anywhere in the file (`grep -noE "\]\([^)]+\)"` minus `http`: 0).
+- Search commands: `grep -rn "VALIDATION" --include=*.py .` outside docs/dev (236 lines), the same for `.json` and
+  `.md`; `grep -rnE "[\"'/]VALIDATION(\.md)?[\"']|VALIDATION\.md\"|validation\.md" --include=*.py`;
+  `grep -rnoE "\]\([^)]*VALIDATION[^)]*\)" --include=*.md` (links); `grep -rn "VALIDATION\.md#"` (anchored links: 0
+  anywhere, CHANGELOG and docs/dev included); scans of `docs/` by tools (`check_instruction_text`,
+  `reference_inventory`, `check_retired_names`, `check_layering`, `check_host_neutral`).
+- Reader inventory and classification (what each needs):
+
+| Reader | Needs | Action |
+|---|---|---|
+| `tests/adapters/test_photon_likelihood_records.py` `validation_section()` | section text `PHOTON-LIKELIHOOD-T09` (now vol2) | read `validation_volumes.text()` |
+| `tests/adapters/test_calo_records.py` `validation_section()` | section text `CALO-CLUSTER-T08` (vol2) | same |
+| `tests/adapters/test_acts_tracking.py` (job-of-record test) | section text `ACTS-TRACKING-T07` (vol2) | same |
+| `tests/tools/test_scifix_ledger.py` `StructuredDiscrimination` | the set of `## ` section names (records' `validation` keys; vol1/vol2) | same |
+| `tests/skills/test_doc_consistency.py` `CommunicationEvalRow` | every `` `live-…` `` run id in the record (latest in vol1) | same |
+| `tests/skills/test_reference_links.py` | `VALIDATION.md` as an always-known name; anchors of linked files | anchors into VALIDATION.md resolve across volumes (`record_anchors`) |
+| `docs/dev/cr-propagation/workflow_check.py`, `docs/dev/cr-flux-fits/workflow_check.py` `check_acceptance` | section text `CRPROP-ACCEPTANCE` (vol1), `CRFLUX-ACCEPTANCE` (vol2) | read every volume (inline: standard library only, runs against another plugin root) |
+| `tools/check_retired_names.py` `HISTORY` | path prefix of history files not scanned | add `docs/validation/` |
+| `tools/reference_inventory.py` `RECORDS` | exclusion of records from mention counts | none: `docs/` is excluded as a whole |
+| `tools/check_instruction_text.py` `SCOPE` | scanned paths | none: `docs/` is in scope, so the moved text stays scanned (passes) |
+| `tools/check_packaging.py` | per-file limit, README size statement, links | none (limit unchanged; no drift) |
+| `README.md` line 402 (link + "sections `ACTS-TRACKING-T07` to `RECO-SIX-CRITERIA`") | pointer into moved sections | link vol2 |
+| `docs/capability-matrix.md` line 18 (E1 evidence link) | pointer into moved header/acceptance | link vol1 |
+| `README.md` lines 6, 413; `CHANGELOG.md` line 3; root `README.md` line 49 | the record as a whole | none (VALIDATION.md is the index and current volume; CHANGELOG is append-only) |
+| about 215 Python comment/docstring/string mentions (examples, adapters, skills, tests, fixtures, e.g. `"rule": "VALIDATION.md CRFLUX-F1C F1C-R10"`), JSON notes (adapter.json, capability-map.json, sci-fix ledgers, fixtures, release manifests), shipped docs ("`VALIDATION.md` section CRPROP-K1") | a section name of the record (pointer string) | none: the index lists every section name per volume, and `validation_volumes.py --section NAME` prints its file |
+| `release-manifests/*.json` | released trees' file lists | none (regenerated at release; volumes are listed then) |
+
+- Differences from the task message: there are no `VALIDATION.md#anchor` links today, so no shipped link needed an
+  anchor update; the link checker change is preventive (with a planted test). Two docs/dev development scripts
+  (`workflow_check.py`) are readers; they are code that has been edited after creation (not records), so they were
+  changed minimally.
+
+## Scope
+(a) As specified. One shared helper (`tools/validation_volumes.py`); every reader that searches content uses it,
+except the two docs/dev `workflow_check.py` scripts, which inline the same three-line read because they are
+standard-library-only checkers run from the integration copy against another branch's plugin root (which may predate
+the helper). No append-only record is rewritten: CHANGELOG gains an entry (0 lines removed); VALIDATION.md loses only
+the moved lines; no pre-existing docs/dev record changes.
+
+## Design
+- Split points (at `## ` boundaries, in order): vol1 = FORK lines 1-9324 (header + `Acceptance criteria` …
+  `0.58.0 release check`, 289 sections, 1,017,563 B); vol2 = 9325-17963 (`ACTS-TRACKING-T07` … `SIMCAL-P3-PRODUCTS`,
+  78 sections, 1,035,450 B); VALIDATION.md = preamble + 17964-19052 (`HEPSTATS-R4-ROUTING` …
+  `HEPSTATS-FIX-AUDIT-TIMEOUT`, 40 sections, 90,649 B), then this package's section. Margin: about 1.06 MB per volume.
+  vol2 starts at `ACTS-TRACKING-T07`, near the byte midpoint, so the README's "sections `ACTS-TRACKING-T07` to
+  `RECO-SIX-CRITERIA`" lie in one volume.
+- Why this task's sections stay in VALIDATION.md: packages in flight append at the end of the FORK file; their diff
+  context (the last lines) is still at the end of VALIDATION.md, so their appends merge cleanly after this branch.
+- Header in vol1 (choice asked for): the header moves with lines 1-31 into vol1, so the verbatim proof is a plain
+  `cat vol1 vol2 <body>`, and the preamble of VALIDATION.md points to vol1's Environments table ("Each entry in every
+  volume, this one included, names one of these environments unless it says otherwise"). Keeping the header in
+  VALIDATION.md instead would put it out of order (header, then vol1, vol2), so the cat proof would need a reorder, and
+  vol1 would need an inserted pointer line, which is not a verbatim move.
+- Preamble (new lines, between `<!-- validation-volumes:begin -->` and `<!-- validation-volumes:end -->`, then one blank
+  line): title `# VALIDATION — hep-research (current volume)`, table of volumes (links, contents, section counts),
+  Environments pointer, section names per volume (`vol1: …`, `vol2: …`), dated decision with the pre-split SHA-256 and
+  the rule for the next volume. 9,412 B. `body()` strips exactly this.
+- Helper `tools/validation_volumes.py`: `volumes()`, `record_files()`, `body()`, `preamble()`, `text()`,
+  `section_name()`, `section_names()`, `file_with_section()`; CLI (`--root`, `--section`), exit 0/1/2.
+- Shipping: `docs/validation/` is under the shipped `docs/` (not export-ignored); VALIDATION.md was shipped, so the
+  volumes are too. Net change: +3 files, about +19 KB; README size statement unchanged (check_packaging no drift).
+- Byte-for-byte check, choice: a recorded SHA-256 and length of the FORK file in the test (prefix of the combined
+  record), rather than a one-off step-7 check. Reasons: it runs without git history (shallow CI clones), it keeps
+  guarding the frozen volumes against edits after this package, and as a prefix check it holds while sections are
+  appended and after a later verbatim split. The one-off proof is also recorded (Verification).
+
+## Verification
+- Verbatim proof (split commit 951f9d61f, plugin folder):
+  `F=fa7345440; cat docs/validation/VALIDATION-vol1.md docs/validation/VALIDATION-vol2.md <(sed '1,/validation-volumes:end/d' VALIDATION.md | sed '1d') | cmp - <(git show $F:plugins/hep-research/VALIDATION.md) && echo IDENTICAL`
+  prints IDENTICAL; both sides SHA-256 `2664f99c408ca3a4aa2095710d92e749ec9ee23676de8d2d851efba66569ec9f`.
+  At HEAD the same concatenation begins with these 2,143,662 bytes and continues with this package's section only.
+- Append-only check (A3.1) on the branch: `git diff --numstat fa7345440 HEAD -- CHANGELOG.md VALIDATION.md`:
+  CHANGELOG 18 added / 0 removed; VALIDATION.md 17,962 removed, all of them in the volumes (17,963 moved lines; git
+  pairs the moved blank line 17963 with the preamble's last line). Block 3 refuses this as planned; merge under the
+  recorded A4 #9 exception.
+- Baseline: the FORK static result is known from FIX-AUDIT-TIMEOUT's static campaigns (29 pass / 1 fail
+  `packaging_scan` VALIDATION.md large-file / 2 skip); this package's own FORK and HEAD campaigns are prepared (Batch
+  runs).
+- Tests (login node, quick feedback, at 951f9d61f): 24 modules OK — test_validation_volumes (12, new),
+  test_reference_links (6, one new), test_doc_consistency, test_scifix_ledger, test_calo_records,
+  test_photon_likelihood_records, test_acts_tracking (142, 35 skips), test_check_retired_names, test_shipped_links,
+  test_check_packaging_size, test_check_packaging_rules, test_reference_inventory, test_check_instruction_text,
+  test_check_wiring, test_check_ownership, test_adapter_declarations, test_calo_stated_text,
+  test_photon_likelihood_stated_text, test_pyproject, test_applicability_contracts, test_python_compat,
+  test_g4sim_digi_packaging_scan, test_contracts, test_ci_plan.
+- Static tools (login node): check_packaging ok (5,899 files, 0 findings); check_wiring `--since 9f95ea549` and
+  `--since fa7345440` pass; reference_inventory regenerated (no change) and `--check` pass; check_instruction_text,
+  check_retired_names, check_layering, check_host_neutral, capability_map `--check`, skill_scripts `--check`,
+  insert_interpreter_guard `--check` pass; check_naming `--base f687d6425` pass after renaming a test class `Helper`
+  (forbidden whole name) to `ReaderFunctions`. `workflow_check.py acceptance` (cr-propagation, cr-flux-fits): ok,
+  frozen sha256 found in the moved sections.
+- Path-join check: the only new path literal in shipped Python is `docs/validation` (shipped).
+
+## Independent review
+
+## Test timings and optional modules
+- New module `tests.tools.test_validation_volumes`: about 0.2 s (login node). No pyhf or ROOT.
+
+## Deferred metamorphic tests
+None (no executable statistical behaviour changed).
+
+## Batch runs
+Prepared 2026-12-07 with block 5, not submitted. Module list `$HUB/.hepstats/FIX-VALIDATION-VOLUMES/units.list`
+(24 modules; every module touched or reading validation text, README, the capability matrix, CHANGELOG or packaging).
+Expected: static `packaging_scan` fails at FORK (VALIDATION.md large-file) and passes at HEAD, every other check
+identical; modules identical except `test_validation_volumes` (absent at FORK) and the new
+`test_validation_anchor_resolves_in_a_volume` in test_reference_links.
+
+## Open issues
+- 2026-12-07 user decision (relayed by the orchestrator): "Split into volumes (Recommended)", 2026-12-07; a one-time
+  A4 #9 exception: move the text verbatim into `docs/validation/VALIDATION-vol1.md` and `VALIDATION-vol2.md`, each
+  under 2 MiB with margin; VALIDATION.md becomes the current volume with an index and a dated note; the 2 MiB limit and
+  the append-only rule stay.
+- Merging: block 3's append-only check refuses this branch because VALIDATION.md loses lines; the orchestrator merges
+  it under the recorded A4 #9 exception. The branch's only removals from CHANGELOG.md and VALIDATION.md are the moved
+  VALIDATION lines (CHANGELOG 0 removed).
