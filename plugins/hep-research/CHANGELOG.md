@@ -30,6 +30,23 @@ Software checks establish contract consistency only, not physical validity.
   `result_artifact.py`; current fixtures, templates and `make_artifacts.py` constants move to 3.31.0. New test
   modules `tests/core/test_numerical_guards.py` and `tests/core/test_fault_injection.py` (the plan's fault classes on
   the existing tools; two escapes left for R7b, listed there).
+- hep-statistics R7a, after the independent review (amends the entry above): the Hessian's zero tolerance is three
+  times the noise measured from the finite-difference estimates at steps h and 2h (it was ten times a worst case
+  4 eps |f| / h^2, which classed well-conditioned Hessians at large |f| as singular), and the ill-conditioned limit
+  is a condition number of 1e6 (was 1e8, below the resolution of the numerical Hessian). `boundary_minimum` checks
+  several bounds jointly (positive definite, or a copositive Schur complement over the weakly active bounds), with a
+  bound step 1e-4 / min(scale, 1); `covariance_fit.py` checks all its active bounds in one call (two weakly active
+  bounds that pass one at a time, chi2 = (1 - 1.5 a b)^2 + a^2 + b^2 at a = b = 0, are now refused; the message
+  names every bound). `profile_scan` counts converged points only, measures the rise from the profile minimum and
+  reports `below_x_hat`. A statistical-result with `identified: false` and a numeric point estimate or error in
+  `results` is unresolved (`stats.unidentified_point_estimate`). Visible output changes besides: `fit_diagnostics`
+  of `likelihood_limits.py` gains the event `boundary_weakly_active` where `mu = 0` is weakly active, and the warning
+  `hessian_ill_conditioned` where the step cannot resolve a parameter's curvature (a signal much below the
+  background's fluctuation); the reasons of failed fits in `propagation_fit.py` (and the examples that call it:
+  `pbar-r2-setup1/r2_driver.py`, `pbar-dm-search/p2_likelihood.py`, `propagation-fit`, `bc-propagation-fit`,
+  `bc-usine-reproduction`) also gain `hessian_negative_eigenvalue` or `hessian_singular`; hep-detector's
+  `calorimeter_resolution.py --shape-fit` reports more `minimizer.calls` (the noise estimate evaluates the Hessian a
+  second time: 297 instead of 257 on the shipped example), its fit unchanged.
 
 - hep-statistics R4 (decision tree): the Step 0 table of `skills/hep-statistics/SKILL.md` reads as a decision tree
   (question type, then construction, then tool) in the same table format, with new routes for goodness of fit

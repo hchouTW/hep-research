@@ -18022,3 +18022,50 @@ gamma_s +0.003, phi 1.0945 GeV -0.183, 1/E_s -0.036, chi2 50.505 for 68 dof, Z_c
 parameter at a bound in either fit). CRFLUX-R4: `tests.skills.hep_statistics.test_modulation_series_fit_t2`
 (including `C90PerBin.test_joint_form_is_unchanged`, the golden joint form) passes; `modulation_series_fit.py` does not
 call the changed code. Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7A-GUARDS-REVIEW (2026-12-07, E6): corrections after the independent review of task hep-statistics R7a
+
+**Corrects HEPSTATS-R7A-GUARDS above.** That section says that in the shape and contour models of
+`likelihood_limits.py` a weakly active `mu = 0` "has a zero cross term with every nuisance". That is false: one bin
+with n = b = 50, s = 10 and a background normalization of sigma 0.3 gives a cross term of about 3 (reviewer probe p3).
+The correct statement is narrower. When every expected count is affine in the parameters (signal strength,
+`background_norm` with a normal constraint, linear shape interpolation), the negative log-likelihood is convex: a
+Poisson term of an affine mean plus Gaussian constraints. Its Hessian is then positive semidefinite everywhere, so the
+second-order refusal cannot occur for that model class. With a `signal_norm` nuisance (mean bilinear in mu and the
+nuisance) or a log-normal constraint, convexity is not guaranteed and the refusal is reachable in principle. No such
+case was found in the sweep below.
+
+**Changes after the review**:
+- The zero tolerance of the Hessian is three times the noise measured as the difference of the finite-difference
+  estimates at steps h and 2h. Before, it was ten times a worst case 4 eps |f| / h^2, which classed a well-conditioned
+  Hessian at |f| = 1e6 as singular (min eigenvalue 0.5, tolerance 0.887).
+- The ill-conditioned limit is a condition number of 1e6 (was 1e8, which lay below the resolution of the numerical
+  Hessian).
+- `boundary_minimum` checks several bounds jointly: positive definite, or a positive-definite free block with a
+  copositive Schur complement (Kaplan's criterion).
+- The bound step is 1e-4 / min(scale, 1).
+- `covariance_fit.py` checks all active bounds in one call.
+- `profile_scan` counts only converged points and measures the rise from the profile minimum.
+
+**FORK against HEAD sweep** (`likelihood_limits.py shape-limit` and `shape-gof` on 18 synthetic inputs, `contour` on
+9, and `calorimeter_resolution.py --shape-fit` on its shipped example; 46 runs, login node; outputs
+`$HUB/.hepstats/R7a/review/sweep2.jsonl`, development record):
+- No status or exit code changed.
+- Differences besides the criterion text:
+  - the event `boundary_weakly_active` in 10 runs;
+  - the warning `hessian_ill_conditioned` in one run. One bin, n = 411, b = 420.5, s = 0.0179: the finite-difference
+    curvature in mu is 4.5e-5, the true one about 7.8e-7, so the Hessian error of mu at the fork was rounding noise;
+  - the reason `hessian_singular` added to an already failed contour;
+  - `minimizer.calls` 257 -> 297 in `calorimeter_resolution.py` (the second Hessian of the noise estimate). Its fit
+    values are identical.
+- The reviewer's inputs with n and b near 1e4 no longer carry a warning.
+
+**Fixed in R7a after the review** (`tests/core/test_fault_injection.py`): `covariance_fit.py` with chi2 =
+(1 - 1.5 a b)^2 + a^2 + b^2 and a, b >= 0. Each bound passes alone, and both the fork and the first R7a version accepted
+(0, 0) with chi2 1.0, although a = b = (2/9)^(1/2) gives 8/9. It is now refused (exit 1). The non-positive-definite
+Hessian fault class now runs on a tool: a `likelihood_limits.py contour` whose inner fit stops on a singular Hessian.
+That run is failed at both commits; since R7a it also names `hessian_singular`.
+
+**Reproductions kept**: CRFLUX-R3 `r3_campaign.py data` rerun after the fixes (52.8 s): output identical to the
+recorded run in every field except wall and CPU time. CRFLUX-R4: `modulation_series_fit.py` does not call the changed
+code. Passing checks show software consistency, not physical validity.
