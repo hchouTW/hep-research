@@ -19076,3 +19076,24 @@ The static check campaigns at FORK and HEAD run on Slurm (record `docs/dev/hep-s
 their results are appended in a later section.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-3-C3 (2026-12-07, E6): C3 evidence for the sci-fix GOF-YIELD-FIT-STALLED-BOUNDARY (task hep-statistics TST-3)
+
+Adds to section HEPSTATS-TST-3, same environment. Follow-up commit 3ea3c6bfc: in `_projected_newton`, a free yield
+at the floor that the step moves down is projected to 0 instead of shortening the step of the other yields. Found by
+the exhaustive oracle below. On the first fix commit, 38dc2d7c3, 3 of the 242 five-bin histograms ended flagged not
+converged, so they gave no silent result. Tolerances were fixed in the test module docstring (EXH_REL, PERM_REL)
+before the first run.
+
+| Evidence test (`tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit`) | Parent fa7345440 (test module added) | Fix (3ea3c6bfc) |
+|---|---|---|
+| `test_every_small_histogram_reaches_the_profiled_maximum`: exhaustive over every histogram with 5 bins and counts 0..2, 4 bins and 0..3, 3 bins and 0..8 (1225 histograms), with two templates; the expected value is the profiled maximum (total = sum N, fraction from bisection); yields must be within 1e-6 sum N and the fit flagged converged | fail (assertion): 128, 139 and 402 histograms off by up to 7e-3 sum N while flagged converged; 38dc2d7c3: fail (3 histograms not converged) | pass, largest error 1.8e-12 sum N |
+| `test_fit_is_equivariant_under_bin_and_template_permutations`: invariant under bin and template permutations, 200 random problems with 2-30 bins and 1-4 templates, within 1e-9 sum N | fail (assertion) | pass |
+| `test_negative_control_the_pre_fix_fitter_fails_the_exhaustive_oracle`: the pre-fix fitter, emulated in the test, must fail the oracle on boundary maxima while flagged converged | (correctness evidence, not a parent record) | pass |
+| `test_boundary_fits_match_scipy_bounded_minimization`: SciPy L-BFGS-B | fail (assertion, 121 subtests) | pass |
+| `test_fit_yields_reaches_the_maximum_with_a_yield_at_zero`: fitted total equals sum N | fail (assertion) | pass |
+
+`tests/skills/hep_statistics/test_chi2_forms.py`: 28 tests OK, about 5 s. Without NumPy the module now imports and
+skips. Ledger entry: C3 D2; no revert mutant; no maintainer sign-off.
+
+Passing checks show software consistency, not physical validity.

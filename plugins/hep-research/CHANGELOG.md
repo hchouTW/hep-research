@@ -20,14 +20,15 @@ Software checks establish contract consistency only, not physical validity.
   `fit` (`fit_yields`) shortened every yield's Newton step when one yield headed to zero and then reported convergence
   on the small step, short of the maximum (fitted total up to 0.3% below the observed total at about 0.5 events per bin;
   gof deviances too high by up to about 1e-4); it now holds such yields at the boundary (projected Newton) and requires
-  the KKT conditions for convergence (sci-fix GOF-YIELD-FIT-STALLED-BOUNDARY, S1, new advisory
-  `docs/evidence/advisories/SFA-2026-070.json`). `skills/hep-statistics/references/inference-recipes.md` (Goodness of
-  fit) now explains that the Neyman and Pearson normalization biases accumulate over bins (fitted totals about N - k and
-  N + k/2), so they appear whenever k/N is not negligible, not only at small counts, and documents the new subcommands
-  and the weighted-histogram rule; `applicability.md`, hep-ml's `robustness-and-distribution-shift.md` (the binned chi2
-  of the domain-shift report needs toys with bin-dependent weights) and `docs/capability-matrix.md` (a capability row;
-  three declared operations) are updated; `docs/capability-map.json`: TST-3 added to the items of `fits-and-limits`. New
-  test module `tests/skills/hep_statistics/test_chi2_forms.py` and metamorphic case module
+  the KKT conditions for convergence (sci-fix GOF-YIELD-FIT-STALLED-BOUNDARY, S1, evidence C3 D2, new advisory
+  `docs/evidence/advisories/SFA-2026-070.json`); a free yield at the floor no longer shortens the other yields' step
+  (follow-up: such fits ended flagged not converged). `skills/hep-statistics/references/inference-recipes.md` (Goodness
+  of fit) now explains that the Neyman and Pearson normalization biases accumulate over bins (fitted totals about N - k
+  and N + k/2), so they appear whenever k/N is not negligible, not only at small counts, and documents the new
+  subcommands and the weighted-histogram rule; `applicability.md`, hep-ml's `robustness-and-distribution-shift.md` (the
+  binned chi2 of the domain-shift report needs toys with bin-dependent weights) and `docs/capability-matrix.md` (a
+  capability row; three declared operations) are updated; `docs/capability-map.json`: TST-3 added to the items of
+  `fits-and-limits`. New test module `tests/skills/hep_statistics/test_chi2_forms.py` and metamorphic case module
   `tests/core/metamorphic_cases_tst3.py` (registered in `tests/core/metamorphic.py`).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model

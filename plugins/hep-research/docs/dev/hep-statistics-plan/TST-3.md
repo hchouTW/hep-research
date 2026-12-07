@@ -136,7 +136,7 @@ Files:
 ## Step 0 default tools
 
 ## Test timings and optional modules
-- `tests.skills.hep_statistics.test_chi2_forms`: about 4 s (login node). Needs NumPy (SciPy for two oracles); neither
+- `tests.skills.hep_statistics.test_chi2_forms`: 28 tests, about 5 s (login node). Needs NumPy (SciPy for two oracles); neither
   pyhf nor ROOT.
 - `tests.core.test_metamorphic` gains three cases (well under 1 s).
 
@@ -152,12 +152,13 @@ Files:
 | TST-3-units-head-4 | pilot | 1b28ec881 | units-head | requested | | | | | pending |
 
 ## Open issues
-- Gagunashvili's statistic (spec: "calibrated with toys, or replaced by Gagunashvili's statistic"): not implemented;
-  the toy-calibrated option is. Adding it later needs a verified citation (hep-citations), not a statistic from
-  memory.
+- Deviation (accepted by the orchestrator, 2026-12-07): Gagunashvili's statistic (spec: "calibrated with toys, or
+  replaced by Gagunashvili's statistic") is not implemented because its citation could not be verified; the
+  toy-calibrated option is. Adding it later needs a verified citation (hep-citations), not a statistic from memory.
 - `gof` (FORK behavior, unchanged) reports the toy p-value as k/toys, with a 95% bound at k = 0; the new
   `compare-weighted` uses (1 + k)/(toys + 1), the rule TST-1's spec states for permutation and bootstrap p-values.
-  Changing `gof` would change an existing output value (A4 #8); left for the orchestrator/user to decide with TST-1.
+  Changing `gof` would change an existing output value (A4 #8). Orchestrator decision 2026-12-07: `gof` unchanged;
+  follow-up for a later package.
 - Coordination with TST-1 (parallel): TST-3 owns the binned weighted-histogram comparison (`compare-weighted`) in
   `sensitivity_and_gof.py`; no shared GoF helper was created. If TST-1's `two_sample.py` needs the binned weighted
   chi2, it can import `sensitivity_and_gof.weighted_chi2` or the helper can move to `core/stats` later (orchestrator
@@ -166,10 +167,15 @@ Files:
   `tests/core/metamorphic.py` (the framework's intended registration; adjacent appends).
 - Known integration-wide condition: `packaging_scan` fails at FORK because VALIDATION.md is over 2 MiB
   (FIX-VALIDATION-VOLUMES); recorded as known in the FORK/HEAD comparison.
-- Sci-fix `GOF-YIELD-FIT-STALLED-BOUNDARY` (S1, C2 D2, below the S1 minimum C3 D2, gaps stated in the entry; no
-  maintainer sign-off; `scifix_ledger.py report` lists it under `below_minimum` and `unsigned_s1`): for the final
-  report (A3.1). Fix commit 38dc2d7c3 (separate commit, parent = FORK); parent records adapted by adding the new test
-  module only (`adds new modules`). Advisory `docs/evidence/advisories/SFA-2026-070.json` (S1 needs an advisory or a
+- Sci-fix `GOF-YIELD-FIT-STALLED-BOUNDARY` (S1, C3 D2 after the orchestrator's decision of 2026-12-07 to reach the
+  S1 minimum in this package; no maintainer sign-off, `scifix_ledger.py report` lists it under `unsigned_s1` only):
+  for the final report (A3.1). Fix commit 38dc2d7c3 (separate commit, parent = FORK) and follow-up 3ea3c6bfc (a
+  free yield at the floor no longer shortens the others' step; found by the new exhaustive oracle, where 38dc2d7c3
+  left 3 of 242 five-bin histograms flagged not converged). Oracles: SciPy L-BFGS-B (third-party) and an exhaustive
+  profiled maximum over 1225 small histograms; invariant: bin/template permutations; negative control: the pre-fix
+  fitter emulated in the test. Parent records (exhaustive, invariant, SciPy, total) fail by assertion on the parent
+  tree with the test module added (`adds new modules`) and pass on the follow-up; VALIDATION `HEPSTATS-TST-3-C3`.
+  No revert mutant (D3 not claimed). Advisory `docs/evidence/advisories/SFA-2026-070.json` (S1 needs an advisory or a
   waiver, `test_scifix_ledger`), registered in `tests/tools/fixtures/advisory_matrix.json` (last entry, so the
   closing lines change) and in the two id sets of `tests/tools/test_scifix_advisories.py` (inserted as a new line
   before the last id). Coordination: a sibling that also adds an advisory in parallel would pick the same next id
