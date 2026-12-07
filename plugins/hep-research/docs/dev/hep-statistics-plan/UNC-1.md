@@ -3,7 +3,8 @@
 - Spec: Part B §6.5 UNC-1 (A5.2 row 2.2, depends on R6b, P1); rules: §4 R2 (R1 agreement and approximation rules),
   §3.5–§3.8 (applicability, ledger), §7.1–§7.3
 - Branch / FORK: hepstats/unc-1 / 9f95ea54925ce21803ba8892405864fdac22b8fd (hepstats/integration after R6b)
-- Status: done-ready-for-review (step-8 fixes complete and verified; for the orchestrator's focused re-review)
+- Status: waiting for jobs (focused re-review ACCEPT; after its two points: UNC-1-static-rerun-14 and
+  UNC-1-coverage-rerun-15, the coverage module with the pre-registered control bound)
 
 ## Current state check
 - Search commands: `rg -n -i 'hartlap|sellentin|dodelson|percival|ledoit|shrinkage|covariance.from.samples|bootstrap_report_factor'`
@@ -223,6 +224,8 @@ Files:
 | UNC-1-units-final-11 | pilot | 665a58d87 | units-final | orchestrator | 8223131 | COMPLETED (2:39) | | c0000 (not merged) | 4/4 modules OK (the two slow modules skip by design), 159 s, peak RSS 182 MB |
 | UNC-1-slow-final-12 | pilot (one chunk: the whole campaign) | 665a58d87 | slow-final | orchestrator | 8223138 | COMPLETED (4:26) | | c0000 | acceptance 6/6 ran, A1-A8 identical; coverage 8/8 ran (3200 and 6000 toys), C1-C5 and K1-K3 pass, controls rejected |
 | UNC-1-units-final-13 | full | 665a58d87 | units-final | orchestrator | 8224178 (15 array tasks) | COMPLETED (15/15) | 0.51 (campaign, with the pilot) | c0000-c0015 (merged) | 61/62 modules OK, 1375 tests; same single pre-existing failure, identical subtests; coverage module skipped by design |
+| UNC-1-static-rerun-14 | full | 7f3a780a8 | static-rerun | | | | | | |
+| UNC-1-coverage-rerun-15 | pilot (one chunk: the whole campaign) | 7f3a780a8 | coverage-rerun | | | | | | |
 
 ## Open issues
 - Merge notes for the orchestrator: `core/OWNERS.json` (comma added to the last `stats.files` entry),
