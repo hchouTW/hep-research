@@ -20,6 +20,15 @@ Software checks establish contract consistency only, not physical validity.
   binned in E_k/n, not rigidity bins, which its `ekn`-only axis enforces). The cost-record
   request fixtures `tests/adapters/fixtures/cr_propagation/cost/closed-form/hv1-request*.json` keep 0.1.0: the
   committed computational-run records hold their SHA-256. No other committed output changes.
+- **`theory:cr-positron-phenomenology` 0.1.1 is registered (cr-flux-fits escalation 27)**: the profile declares `core`
+  `>=1.0,<3.0` (it declared `>=1.0,<2.0`, which core 2.x does not satisfy) with a patch version, as the other profiles did
+  in A54, and `profiles/registry.json` lists it, so registry-driven checks now run its 10 profile tests. Its
+  `make_artifacts.py` writer constants follow the release (0.77.0, contracts 3.30.0; committed outputs not regenerated,
+  `--check` ignores writer versions), and a release now bumps them in seven theory scripts. To stay within the
+  3,072-byte registry budget (now 3,061 B), the registry `scope` strings of `experiment:ams-02`,
+  `reference:detector-atlas`, `theory:qcd-r-ratio` and `theory:higgs-bb-width` are shorter (wording only; no version
+  change). README profile table and capability matrix gain the profile.
+- Development records: private absolute paths replaced by placeholders (cr-flux-fits CP1 decision), including the registered task cards and protected gate records, registered again with their status files (A72); the phase-5 static-item test accepts the placeholder form; not shipped.
 - **crflux: the C90 `stage1: "per-bin"` fit keeps an undetermined bin with zero weight on every BLAS kernel (lifts the
   0.77.0 known limit)**: a low bin whose transition no data can see (C_i = 0 to the convergence tolerance: no
   (t_half_i, Delta t_i) anywhere in their bounds changes the bin's -ln L by more than `EDM_TOL_BASE`, a bound from

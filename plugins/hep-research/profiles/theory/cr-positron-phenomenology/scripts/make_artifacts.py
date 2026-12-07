@@ -26,7 +26,7 @@ sys.path.insert(0, str(HERE))
 import positron_model as pm  # noqa: E402
 
 PROFILE_ID, PROFILE_VERSION = "theory:cr-positron-phenomenology", "0.1.0"
-PLUGIN_VERSION, CONTRACTS = "0.70.0", "3.28.0"
+PLUGIN_VERSION, CONTRACTS = "0.77.0", "3.30.0"
 CREATED = "2026-11-23"
 SPEC_PATH = PROFILE / "derivations" / "theory-spec.json"
 PRED_PATH = PROFILE / "predictions" / "start-point.prediction.json"
@@ -154,6 +154,18 @@ def build() -> dict:
     return {SPEC_PATH: theory_spec(), PRED_PATH: start_point_prediction(edges)}
 
 
+def same(a, b, rel: float = 1e-9) -> bool:
+    """Structural equality with a relative tolerance on floats, as in the other theory profiles: NumPy's exp, log and
+    power differ in the last bits between its SIMD paths (AVX-512 or AVX2 hosts: up to 3.4e-16 relative here)."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k], rel) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(same(x, y, rel) for x, y in zip(a, b))
+    if isinstance(a, float) or isinstance(b, float):
+        return isinstance(a, (int, float)) and isinstance(b, (int, float)) and abs(a - b) <= rel * max(abs(a), abs(b))
+    return a == b
+
+
 def _comparable(doc):
     d = json.loads(json.dumps(doc))
     d["versions"]["plugin"] = PLUGIN_VERSION
@@ -171,7 +183,7 @@ def main(argv=None) -> int:
         stale = []
         for path, doc in docs.items():
             stored = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
-            if stored is None or _comparable(stored) != json.loads(json.dumps(doc)):
+            if stored is None or not same(_comparable(stored), json.loads(json.dumps(doc))):
                 stale.append(str(path.relative_to(PROFILE)))
         print(json.dumps({"status": "stale" if stale else "ok", "stale": stale}))
         return 1 if stale else 0

@@ -1,6 +1,6 @@
 # Positron phenomenology profile
 
-Profile `theory:cr-positron-phenomenology`, version 0.1.0. The diffuse-plus-source parametrization of the cosmic-ray
+Profile `theory:cr-positron-phenomenology`, version 0.1.1. The diffuse-plus-source parametrization of the cosmic-ray
 positron flux at the top of the atmosphere published with the time-integrated positron flux of 2019 [eplus:C01]: a
 power-law diffuse term and a power-law source term with an exponential cutoff, both in the shifted energy
 Ehat = E + shift. It is a description of the spectrum, not a propagation model: it holds no energy losses, sources or
