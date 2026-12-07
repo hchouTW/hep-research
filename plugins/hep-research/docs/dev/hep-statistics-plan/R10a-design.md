@@ -213,7 +213,7 @@ What the rules cannot catch, stated in the reference R10b writes:
 - Σw² is not required to be monotone when a weight change is declared; Σw can rise for signed weights or declared
   changes.
 
-Reader output (a JSON report; the CLI `python3 <plugin root>/contracts/cutflow.py validate FILE [--rel-tol X]`):
+Reader output (a JSON report; the proposed CLI is the `validate` subcommand of the new contracts module, with `FILE` and `--rel-tol X`):
 `status`, `findings[{severity, path, code, message}]`, and a `derived` block per sample: the resolved step path, the
 effective Σw/Σw² for unit weights, and `covariance_inputs` (`aggregate` when no weight change is declared,
 `weight-products`, `events`, or `insufficient`). Library API for consumers: `read_cutflow(document, base_dir) ->
