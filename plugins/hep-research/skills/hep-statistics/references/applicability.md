@@ -28,6 +28,12 @@ profile-cls`, `profile-significance` and `shape-limit`; `statistical_toys.py unf
 checker `core/stats/applicability.py` reads them from the generated `core/stats/applicability_table.json`
 (`tools/build_applicability_table.py`; never edit the table by hand).
 
+Added since: `covariance_fit.py fit-sellentin-heavens`, and the conditions of `covariance_fit.py fit
+--covariance-from-samples` (hep-statistics UNC-1; [covariances estimated from
+samples](core-stats-commands.md#covariances-estimated-from-samples)). Its `data-independent-of-samples` is the first
+declared check: the run is refused until the file's `declarations` name it with a justification, and the gate then
+holds the declaration until a review approves it.
+
 ## What happens when a condition fails
 
 Each condition names one `on_fail`:

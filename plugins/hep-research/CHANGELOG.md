@@ -5,6 +5,24 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics UNC-1 (corrections for covariances estimated from samples): `covariance_fit.py fit` gains
+  `--covariance-from-samples N` with `--sample-mean estimated|known`, `--parameter-errors
+  exact|dodelson-schneider|percival` and `--shrinkage ledoit-wolf`, and the new subcommand `fit-sellentin-heavens`.
+  The input may give the replicas (`cov_samples`, `cov_samples_mean`) instead of `cov`. fit applies the Hartlap factor
+  to chi2 (`chi2_uncorrected` keeps the plain value) and the exact linear-Gaussian parameter-error factor (or
+  Dodelson-Schneider or Percival), stating which covariance it multiplies; it routes to Sellentin-Heavens (ledger
+  `method-switched`) where Hartlap or the chosen approximation does not hold; `p_value` is Hotelling's T^2 value;
+  output adds `sample_covariance` and `theta_errors_uncorrected`. Ledoit-Wolf runs warn that nothing corrects them.
+  New declared conditions of `covariance_fit.json` (operation `fit`, new operation `fit-sellentin-heavens`):
+  `data-not-a-replica`, `data-independent-of-samples` (the first declared check: refused until declared with
+  `--applicability`), `samples-exceed-dimension` (refuse), `samples-gaussian`, `model-linear-in-parameters`,
+  `shrinkage-not-bias-corrected` (warn), `hartlap-defined`, `hartlap-samples-sufficient` (N/p >= 3 `[Proposal]`),
+  `parameter-error-approximation` (10% `[Proposal]`) (route). Without `--covariance-from-samples` nothing changes.
+  New files: `core/stats/sample_covariance.py` (helper, no CLI; its Hartlap factor about the sample mean calls
+  `core/simcal/likelihood.py` `bootstrap_report_factor`), `tests/core/test_sample_covariance.py`,
+  `tests/skills/hep_statistics/test_sample_covariance_fit.py`, `tests/skills/hep_statistics/test_sample_covariance_acceptance.py`
+  (slow tier). The capability-matrix applicability test now requires the R4 ten among the declared operations
+  rather than equal to them. Contracts version unchanged (tool-contract instance data only).
 - hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
   gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
   unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary

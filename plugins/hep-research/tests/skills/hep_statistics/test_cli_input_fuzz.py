@@ -38,6 +38,7 @@ NO_CLI = {
     "fit_diagnostics.py",
     "tail_estimation.py",
     "toy_ensemble.py",
+    "sample_covariance.py",
 }
 # Values used for required options that are not under test.
 FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl": "0.95", "--n": "3", "--b": "2",

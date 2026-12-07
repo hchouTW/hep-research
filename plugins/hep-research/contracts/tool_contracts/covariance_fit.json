@@ -21,6 +21,22 @@
      {
       "flag": "--applicability",
       "input": "applicability"
+     },
+     {
+      "flag": "--covariance-from-samples",
+      "input": "covariance_from_samples"
+     },
+     {
+      "flag": "--sample-mean",
+      "input": "sample_mean"
+     },
+     {
+      "flag": "--parameter-errors",
+      "input": "parameter_errors"
+     },
+     {
+      "flag": "--shrinkage",
+      "input": "shrinkage"
      }
     ]
    },
@@ -45,6 +61,34 @@
      "unit": "n/a",
      "required": false,
      "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "covariance_from_samples",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer N >= 2: cov (or cov_samples in the input) was estimated from N replicas independent of y (UNC-1)"
+    },
+    {
+     "name": "sample_mean",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "estimated (default: covariance about the replicas' sample mean, nu = N - 1) or known (nu = N)"
+    },
+    {
+     "name": "parameter_errors",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "exact (default), dodelson-schneider or percival: the parameter-error factor applied with Hartlap"
+    },
+    {
+     "name": "shrinkage",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "ledoit-wolf: shrink the covariance of cov_samples (no Hartlap or Sellentin-Heavens factor)"
     }
    ],
    "outputs": [
@@ -70,6 +114,11 @@
     },
     {
      "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "sample_covariance",
      "kind": "text",
      "unit": "n/a"
     }
@@ -163,6 +212,104 @@
       },
       "on_fail": "warn",
       "reason": "multiplicative mode data scales the normalization uncertainty with the measured values and biases the fit low (the Peelle effect)"
+     },
+     {
+      "id": "data-not-a-replica",
+      "check": {
+       "computed": "data_not_a_replica",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a data vector equal to one of the replicas or to their mean is not independent of them: neither the Hartlap factor nor the Sellentin-Heavens likelihood holds"
+     },
+     {
+      "id": "data-independent-of-samples",
+      "check": {
+       "declared": "data-independent-of-samples"
+      },
+      "on_fail": "refuse",
+      "reason": "the Hartlap and Sellentin-Heavens corrections need a data vector independent of the replicas the covariance was estimated from (replicas generated from the model, never resampled from the data in the fit); only the user can declare it (--applicability declarations)"
+     },
+     {
+      "id": "samples-exceed-dimension",
+      "check": {
+       "computed": "samples_exceed_dimension",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a covariance from N replicas is invertible only when nu >= p (nu = N - 1 about the sample mean, N about a known mean; p the dimension of the quadratic form); Ledoit-Wolf shrinkage is the separate option"
+     },
+     {
+      "id": "samples-gaussian",
+      "check": {
+       "computed": "gaussianity_bonferroni_p",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Wishart premise needs approximately multivariate Gaussian replicas: the smallest two-sided p-value of the marginal skewness and kurtosis z-scores, times their number 2p, must not fall below the threshold; otherwise the correction is approximate (not checked without cov_samples)"
+     },
+     {
+      "id": "model-linear-in-parameters",
+      "check": {
+       "computed": "model_linear",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the exact parameter-error factors and the Hotelling p-value are results for a model linear in its parameters; for another model they are approximations (not checked for a plugin model)"
+     },
+     {
+      "id": "hartlap-defined",
+      "check": {
+       "computed": "hartlap_defined",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "fit-sellentin-heavens",
+      "reason": "the Hartlap factor (nu - p - 1) / nu needs nu > p + 1; for p <= nu <= p + 1 the Sellentin-Heavens likelihood, which needs only an invertible covariance, is used"
+     },
+     {
+      "id": "hartlap-samples-sufficient",
+      "check": {
+       "computed": "samples_per_dimension",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "fit-sellentin-heavens",
+      "threshold": {
+       "value": 3,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with few replicas per dimension (N / p small) the Hartlap-corrected chi2, though unbiased in mean, is far from chi2-distributed (its variance about 1.6 times that of chi2 at N / p = 3, more than twice at N / p = 2): the Sellentin-Heavens likelihood is used"
+     },
+     {
+      "id": "parameter-error-approximation",
+      "check": {
+       "computed": "approximation_relative_deviation",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "route_to": "fit-sellentin-heavens",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Dodelson-Schneider factor needs N > p + 4 and, like Percival's m1, is first order in 1 / (N - p): when its relative deviation from the exact linear-Gaussian factor exceeds the threshold (or it is undefined), the Sellentin-Heavens likelihood is used (checked only with --parameter-errors dodelson-schneider or percival)"
+     },
+     {
+      "id": "shrinkage-not-bias-corrected",
+      "check": {
+       "computed": "shrinkage_bias_corrected",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a Ledoit-Wolf shrinkage estimate is biased by construction and is not Wishart: no Hartlap or Sellentin-Heavens factor applies to it, so chi2, its p-value and the parameter errors are uncorrected"
      }
     ],
     "shared": {
@@ -182,7 +329,245 @@
     "validated_range": [],
     "validated_by": [
      "tests/skills/hep_statistics/test_covariance_fit.py",
-     "tests/core/test_applicability_tools.py"
+     "tests/core/test_applicability_tools.py",
+     "tests/skills/hep_statistics/test_sample_covariance_fit.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "fit-sellentin-heavens",
+   "summary": "chi2 fit with the Sellentin-Heavens likelihood -2 ln L = (nu + 1) ln(1 + chi2 / nu) for a covariance estimated from N replicas independent of the data (also the route target of fit --covariance-from-samples)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--covariance-from-samples",
+      "input": "covariance_from_samples"
+     },
+     {
+      "flag": "--sample-mean",
+      "input": "sample_mean"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON fit input (module --help)"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run a plugin model named in the input"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "covariance_from_samples",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "integer N >= 2: cov (or cov_samples in the input) was estimated from N replicas independent of y (UNC-1)"
+    },
+    {
+     "name": "sample_mean",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "estimated (default: covariance about the replicas' sample mean, nu = N - 1) or known (nu = N)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "theta",
+     "kind": "parameter",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance",
+     "kind": "covariance",
+     "unit": "n/a"
+    },
+    {
+     "name": "chi2",
+     "kind": "chi2",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "sample_covariance",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "sellentin_heavens_deviance",
+     "kind": "parameter",
+     "unit": "1"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "too few replicas for an invertible covariance, a data vector equal to a replica or not declared independent, a singular covariance or no convergence (status refused; status failed for a plugin error)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, or NumPy/SciPy missing (status rejected)"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "sellentin-heavens-fit",
+    "conditions": [
+     {
+      "id": "covariance-nonsingular",
+      "check": {
+       "computed": "covariance_nonsingular",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a covariance singular beyond the declared constraints has no inverse: it is refused, not regularized"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the fitted point must have a positive-definite Hessian and EDM below the limit, a settled active set and a valid boundary minimum (second-order Karush-Kuhn-Tucker) on its bounds, and a finite chi2; otherwise there is no estimate"
+     },
+     {
+      "id": "covariance-conditioning",
+      "check": {
+       "computed": "max_condition_number",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10000000000.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "above this condition number chi2 and the parameter errors depend on poorly determined directions of the covariance (COND_WARN)"
+     },
+     {
+      "id": "data-not-a-replica",
+      "check": {
+       "computed": "data_not_a_replica",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a data vector equal to one of the replicas or to their mean is not independent of them: neither the Hartlap factor nor the Sellentin-Heavens likelihood holds"
+     },
+     {
+      "id": "data-independent-of-samples",
+      "check": {
+       "declared": "data-independent-of-samples"
+      },
+      "on_fail": "refuse",
+      "reason": "the Hartlap and Sellentin-Heavens corrections need a data vector independent of the replicas the covariance was estimated from (replicas generated from the model, never resampled from the data in the fit); only the user can declare it (--applicability declarations)"
+     },
+     {
+      "id": "samples-exceed-dimension",
+      "check": {
+       "computed": "samples_exceed_dimension",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a covariance from N replicas is invertible only when nu >= p (nu = N - 1 about the sample mean, N about a known mean; p the dimension of the quadratic form); Ledoit-Wolf shrinkage is the separate option"
+     },
+     {
+      "id": "samples-gaussian",
+      "check": {
+       "computed": "gaussianity_bonferroni_p",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Wishart premise needs approximately multivariate Gaussian replicas: the smallest two-sided p-value of the marginal skewness and kurtosis z-scores, times their number 2p, must not fall below the threshold; otherwise the correction is approximate (not checked without cov_samples)"
+     },
+     {
+      "id": "model-linear-in-parameters",
+      "check": {
+       "computed": "model_linear",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the exact parameter-error factors and the Hotelling p-value are results for a model linear in its parameters; for another model they are approximations (not checked for a plugin model)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null (the break position scan is the separate break-scan operation)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: an analytic chi2 fit with the stated covariance"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a fit or combination reports estimates with covariances: no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_sample_covariance_fit.py",
+     "tests/core/test_sample_covariance.py"
     ]
    }
   }

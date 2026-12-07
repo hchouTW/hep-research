@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 16,
-   "bytes": 232465,
+   "bytes": 236025,
    "uncited": 0
   },
   "hep-theory": {
@@ -5159,8 +5159,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 9614,
-   "lines": 137,
+   "bytes": 10076,
+   "lines": 143,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5232,8 +5232,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 61487,
-   "lines": 650,
+   "bytes": 64585,
+   "lines": 684,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",

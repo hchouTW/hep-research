@@ -18263,3 +18263,26 @@ static-final at `acb946c64` (job 8219569, the commit with the old-recipe classif
 as static-fork at FORK `6c25a9488`.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1 (2026-12-07, E6): corrections for covariances estimated from samples (task hep-statistics UNC-1)
+
+`covariance_fit.py fit --covariance-from-samples N` (Hartlap factor; exact linear-Gaussian, Dodelson-Schneider and
+Percival parameter-error factors, each stating which covariance it multiplies; Ledoit-Wolf shrinkage) and the new
+operation `fit-sellentin-heavens`, with the formulas in `core/stats/sample_covariance.py`. Login node, Python 3.13
+(the S3 interpreter), NumPy 2.4.6, SciPy 1.17.1; branch `hepstats/unc-1`.
+
+| Check | Result |
+|---|---|
+| `contracts/tool_contract.py` on `covariance_fit.json` (operations `fit`, `fit-sellentin-heavens`), with the `--help` comparison | pass, no finding |
+| `tools/build_applicability_table.py --check` | current |
+| `tests/core/test_sample_covariance.py` (oracles: 2.80, 2.036, 3.67, 2.48 at p = 20, n_theta = 2, N = 30; the Hartlap factor equals simcal's `bootstrap_report_factor`; the Sellentin-Heavens density integrates to 1 and reproduces Hotelling's law; Ledoit-Wolf against an independent implementation; Hypothesis property: positive definite, intensity in [0, 1], scale-equivariant) | 14 tests OK |
+| `tests/skills/hep_statistics/test_sample_covariance_fit.py` (CLI against a hand GLS; every refuse, route and reject; ledger to the artifact and the gate; bin reordering and amplitude scaling) | 17 tests OK |
+| `tests/skills/hep_statistics/test_sample_covariance_acceptance.py` (slow tier, pre-registered in its header) | runs as a Slurm modules campaign; result appended in a later section |
+
+A pre-implementation simulation on the login node (40,000 toys, p = 20, n_theta = 2) gave Var(slope)/F^-1 = 2.79 at
+N = 30 (exact 2.80) and 1.90 at N = 40 (exact 1.90), and Var(slope) over the mean Hartlap-corrected variance 2.03
+(exact 2.036) and 1.62 (exact 1.629); the mean Hartlap-corrected chi2 was 19.99 +- 0.10 (p = 20), 20.04 +- 0.09
+(known mean) and 20.67 +- 0.10 (prediction from the same replicas, p (1 + 1/N) = 20.67). Development evidence only;
+the acceptance verdict is the slow-tier campaign.
+
+Passing checks show software consistency, not physical validity.
