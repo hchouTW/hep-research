@@ -136,7 +136,7 @@ ac1cd854a):
 | R6b-units-head2-6 | pilot | ac1cd854a | units-head2 | orchestrator | 8219212 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 679 s, 157 MB RSS |
 | R6b-units-fork-7 | full | 6c25a9488 | units-fork | orchestrator | 8219218 | COMPLETED (51/51) | | c0000-c0051 | with the pilot: 208/208 modules ok, 3750 tests, 0 failed or timed out |
 | R6b-units-head2-8 | full | ac1cd854a | units-head2 | orchestrator | 8219425 | COMPLETED (52/52) | | c0000-c0052 (merged) | with the pilot: 209/210 modules ok, 3804 tests; test_reconstruction_old_recipes failed (fixed in acb946c64) |
-| R6b-static-final-9 | full | acb946c64 | static-final | | | | | | |
+| R6b-static-final-9 | full | acb946c64 | static-final | orchestrator | 8219569 | COMPLETED | | c0000 | 30 pass, 0 fail, 2 skip; no check differs from static-fork |
 
 ## Open issues
 - R1b conflict: R6b moved every fixture/template `contract_version` 3.31.0 → 3.32.0 (about 160 files, the same lines
@@ -163,3 +163,5 @@ ac1cd854a):
 - static-fork, static-head, static-head2 and units-head are closed in the ledger and their run worktrees removed by
   the orchestrator; the records stay in the campaign folders.
 - Integration order (step 10): R6b integrates before R1b; R1b then re-runs its contract version move to 3.33.0.
+- static-final (acb946c64, job 8219569) equals static-fork check by check (30 pass, 0 fail, 2 skip). Status:
+  done-ready-for-review.

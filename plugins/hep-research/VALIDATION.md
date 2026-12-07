@@ -18255,3 +18255,11 @@ contract changed: the six files are additions); the module passes on the login n
 campaign at the fix commit closes the static evidence (record `docs/dev/hep-statistics-plan/R6b.md`, Batch runs).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R6B-STATIC-FINAL (2026-12-07, Slurm E6): static checks at the last code commit (task hep-statistics R6b)
+
+static-final at `acb946c64` (job 8219569, the commit with the old-recipe classification fix of HEPSTATS-R6B-CAMPAIGNS):
+32 checks, 30 pass, 0 fail, 2 skip (`claude-plugin-validate`, `codex-plugin-load`); every check has the same status
+as static-fork at FORK `6c25a9488`.
+
+Passing checks show software consistency, not physical validity.
