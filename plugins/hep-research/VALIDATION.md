@@ -17604,6 +17604,35 @@ Correction (2026-12-05, after the release): the window of 0.75.0 is 0.49.1..0.75
 0.49.0 is dropped; this section and the CHANGELOG first said 0.50.0..0.75.0. The `.gitattributes` block, the tag's
 archive (30 manifests, 0.49.1 to 0.75.0) and the release manifest were right; only the prose was wrong.
 
+## 0.78.0 release check (2026-12-07, CI)
+
+Release commit `51c51f5f` on `release/0.78.0`, based on main `180149ca` (PR #468 merged). Minor release (maintainer,
+2026-12-07: "merge all five after CI passes, then release 0.78.0"; "allow auto push, merge, release"):
+- PRs #466 (module timings from the CI run of the 0.77.0 merge), #467 (the C90 per-bin fit keeps an undetermined bin
+  with zero weight on every BLAS kernel; VALIDATION CRFLUX-C90-PERBIN-UNDETERMINED), #468 (closed-form provider 0.2.0,
+  `theory:cr-secondary-ratio` 0.1.2, the physics review of `crsr:primary_spectrum`; escalation 17), #469 (development
+  records: placeholders instead of private paths; simcal approval A72) and #470 (`theory:cr-positron-phenomenology`
+  0.1.1 registered; escalation 27);
+- contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no file under `contracts/` or `core/` changed); adapters
+  unchanged.
+
+What changed on the release branch: version 0.78.0 in 15 files (the 14 of 0.77.0 plus the positron profile's
+`make_artifacts.py`); a CHANGELOG `0.78.0` section made from the former `Unreleased` entries; no sci-fix entry or
+advisory changes; the manifest window of the plugin's `.gitattributes` moves to 0.52.0..0.78.0 (0.51.0 dropped); the
+reference inventory and skill scripts regenerate unchanged. The release commit regenerates no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on each of PRs #466 to #470 at the head that was merged | success (33 pass, 3 skipped, each) |
+| local checks at `51c51f5f` (login host): `check_packaging.py` (manifest window included), `check_naming.py`, `capability_map.py --check`, `check_routing_static.py`, `reference_inventory.py --check`, the 33 test files that read versions, the registry or plugin metadata, and every theory profile's tests | pass |
+| CI on the release PR #471 at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.78.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and
+verified on that export.
+
 ## CRFLUX-C90-PERBIN-UNDETERMINED (2026-12-06, E6): the per-bin C90 fit keeps an undetermined bin on every BLAS kernel
 
 **Finding** (the 0.77.0 known limit, 0.77.0 release check): in `test_an_undetermined_bin_is_kept_with_its_weight` one
