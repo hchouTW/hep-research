@@ -46,7 +46,7 @@ The scripts are **diagnostics, not frameworks**: small counting, template and un
 
 ## Skill scripts
 
-Scripts and their NumPy and SciPy markers: [skill scripts](skill-scripts.md).
+Scripts and their (needs NumPy/SciPy/PyROOT) markers: [skill scripts](skill-scripts.md); marked scripts exit 2 without them, all print `--help`.
 
 ## Failure modes
 

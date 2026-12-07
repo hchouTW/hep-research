@@ -9,8 +9,8 @@ Software checks establish contract consistency only, not physical validity.
   of `skills/hep-statistics/references/core-stats-guide.md` (its two intro lines and every bullet, in the same order,
   with the same NumPy/SciPy markers and links) moves to the new reference
   `skills/hep-statistics/references/skill-scripts.md`, outside the quick load; the guide keeps the `## Skill scripts`
-  heading (hep-detector pages link its anchor) with a one-line pointer. The hep-statistics quick load (SKILL.md plus
-  the guide, `tools/measure_entrypoints.py`) drops from 21,402 to 17,715 bytes (guide 10,034 to 6,347); no limit
+  heading (hep-detector pages link its anchor) with a one-line pointer that keeps the marker rule. The hep-statistics quick load (SKILL.md plus
+  the guide, `tools/measure_entrypoints.py`) drops from 21,402 to 17,782 bytes (guide 10,034 to 6,414); no limit
   changes. `DependencyMarkers.test_markers_match_imports` reads the new reference with unchanged strength (every
   script listed, markers equal to module-level imports), a new `test_guide_points_to_the_list` checks the pointer, and
   the four Skill scripts claims of `tests/skills/test_documented_output_claims.py` name the new page. The page is

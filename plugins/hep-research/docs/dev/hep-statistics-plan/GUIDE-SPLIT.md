@@ -43,8 +43,8 @@ page). All other links are same-directory or `../../hep-detector/…` and stay v
 - New `skills/hep-statistics/references/skill-scripts.md`: title, a one-paragraph purpose header (what `sc/` is, why
   the list lives here, "a new script gets its line here, before the last bullet"), then `## Skill scripts` with the
   moved intro and the 16 bullets in identical order; `- Inference scripts elsewhere …` stays the last bullet.
-- `core-stats-guide.md`: section body replaced by
-  `Scripts and their NumPy and SciPy markers: [skill scripts](skill-scripts.md).` (79 B line; heading kept).
+- `core-stats-guide.md`: section body replaced by a pointer line (heading kept); after review fix 1:
+  ``Scripts and their (needs NumPy/SciPy/PyROOT) markers: [skill scripts](skill-scripts.md); marked scripts exit 2 without them, all print `--help`.``
 - Reachability (check_wiring R1): linked from the hub `core-stats-commands.md` (line 3 "[skill scripts](skill-scripts.md)",
   line 602 likewise) and from `simcal.md` (its "simcal bullet of Skill scripts" link re-pointed).
 - Tests: `SCRIPTS_REF` in `test_core_stats_guide.py`; `test_markers_match_imports` reads it with the same extraction
@@ -66,6 +66,10 @@ Each such branch adds one bullet to the guide just before `- Inference scripts e
    `python3 -m unittest tests.skills.hep_statistics.test_core_stats_guide` (DependencyMarkers) must pass, and
    `tools/measure_entrypoints.py --no-cli` shows the guide unchanged by the sibling.
 If the sibling also edited the guide intro lines (not expected), apply that edit to the same lines of the new page.
+4. hepstats/tst-2 also changes the hep-statistics README "sixteen" -> "seventeen references" (and adds its tree line);
+   with GUIDE-SPLIT the resolution is "eighteen references", keeping both tree lines (and both list additions in the
+   references row), then regenerate the reference inventory (`python3 tools/reference_inventory.py`) and rerun
+   `tools/check_wiring.py` (rule R3).
 
 ## Verification
 - Baseline (FORK 9f95ea549, login node, lrun): `$HUB/.hepstats/GUIDE-SPLIT/baseline/units.txt`: 18 targeted modules,
@@ -79,12 +83,23 @@ If the sibling also edited the guide intro lines (not expected), apply that edit
 - Full checks (at 574169fa5, `$HUB/.hepstats/GUIDE-SPLIT/after/`, `after-summary.txt`): 18 modules, Ran 142 tests,
   OK (skipped=2) (baseline 141; +1 new test); every tool listed under Baseline exits 0; append-only ok. No new
   failures. Signed-off sci-fix and shipped-Python path-join checks: not applicable (no sci-fix or shipped `.py` change).
-- Measurement after: `measure-after.txt`: SKILL.md 11,368 B, guide 6,347 B, quick load 17,715 B (-3,687 B); headroom
-  to the 21,500 B task target 3,785 B (was 98 B); new page 4,181 B (not loaded).
+- Measurement after: `measure-after.txt`: SKILL.md 11,368 B, guide 6,347 B, quick load 17,715 B (-3,687 B); new page
+  4,181 B (not loaded). After review fix 1 (pointer names all markers and keeps the rule), `measure-after2.txt`: guide
+  6,414 B, quick load 17,782 B (-3,620 B); headroom to the 21,500 B task target 3,718 B (was 98 B).
 - Static campaign (`run_all_checks --part static`) not run: the targeted set ran under lrun (task message allowed
   this for a small docs+test change); the orchestrator may add static-fork/static-head campaigns if wanted.
 
 ## Independent review
+- Reviewer: fresh-context step-8 subagent (orchestrator-run), 2026-12-07. Verdict: ACCEPT, nothing blocking.
+- Findings confirmed: verbatim move (one justified wording change, "modules above"); test strength unchanged (deleting
+  bullets fails DependencyMarkers); reachability via SKILL.md -> guide pointer and the `core-stats-commands.md` hub;
+  measurement 21,402 -> 17,715 B with no limit changed; CHANGELOG/VALIDATION append-only; merge recipe verified on
+  tst-2 + sel-1 in a scratch clone (15 tests OK).
+- Fixes applied: (1) pointer names all markers (NumPy/SciPy/PyROOT) and keeps the exit-2/`--help` rule in the
+  always-loaded text (quick load 17,782 B; `test_core_stats_guide` + `test_documented_output_claims` 20 tests OK,
+  `measure_entrypoints --no-cli` exit 0); CHANGELOG/VALIDATION entries of this branch updated to the new numbers;
+  (2) reference inventory regenerated after committing, so `skill-scripts.md` is tracked and `last_commit` current;
+  (3) merge recipe step 4 (tst-2 README count -> "eighteen references").
 
 ## Test timings and optional modules
 No new test module (one test method added to `test_core_stats_guide`). No pyhf/ROOT modules.
