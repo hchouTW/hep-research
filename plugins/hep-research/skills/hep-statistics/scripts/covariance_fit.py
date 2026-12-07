@@ -110,7 +110,27 @@ Input (fit, "model": "tabulated-grid"): a fit of parameters tabulated on a grid 
   A best fit on the grid edge with chi2 still falling outward (more than 1e-3 per cell) is refused: the minimum is not
   inside the grid and nothing is extrapolated.
 
-Usage: covariance_fit.py fit --input FILE [--allow-plugin] [--applicability FILE]
+Input (fit --covariance-from-samples N, and fit-sellentin-heavens; UNC-1): the plain fit (y, cov or cov_samples, x,
+  model, constraints, start, model_options; no multiplicative, datasets or grid) where the covariance was estimated
+  from N replicas (simulations or a parametric bootstrap from the model) independent of y: "cov" is that sample
+  covariance, or "cov_samples" holds the N x n replicas (the tool computes S; "cov_samples_mean" is the known mean with
+  --sample-mean known). fit applies the Hartlap factor (N - p - 2) / (N - 1) ((N - p - 1) / N about a known mean) to
+  chi2 and the parameter-error factor of --parameter-errors (exact linear-Gaussian, dodelson-schneider or percival,
+  each stating which covariance it multiplies; an approximation outside its tolerance is replaced by the exact factor,
+  with a warning). With few replicas per dimension (N / p) chi2 is routed to fit-sellentin-heavens,
+  -2 ln L = (nu + 1) ln(1 + chi2 / nu), and the parameter errors stay the exact frequentist ones; where Hartlap is
+  undefined (nu <= p + 1), and in fit-sellentin-heavens, theta_errors are the Bayesian curvature of the
+  Sellentin-Heavens posterior (they undercover at small N / p) and "theta_errors_frequentist" the exact frequentist
+  errors (null when nu - 1 <= p - n_theta). --shrinkage ledoit-wolf uses the Ledoit-Wolf estimate of cov_samples,
+  uncorrected. Output adds "sample_covariance" (factors, what they multiply, the checks), "chi2_uncorrected",
+  "theta_errors_uncorrected"; p_value is the Hotelling T^2 value. The data vector should be declared independent of
+  the replicas (--applicability declarations: data-independent-of-samples; otherwise a warning); a y equal to a
+  replica or to their mean is refused (core/stats/sample_covariance.py has the formulas).
+
+Usage: covariance_fit.py fit --input FILE [--allow-plugin] [--applicability FILE] [--covariance-from-samples N
+         [--sample-mean estimated|known] [--parameter-errors exact|dodelson-schneider|percival] [--shrinkage ledoit-wolf]]
+       covariance_fit.py fit-sellentin-heavens --input FILE --covariance-from-samples N [--sample-mean estimated|known]
+         [--allow-plugin] [--applicability FILE]
        covariance_fit.py break-scan --input FILE [--toys 200 --seed 1 --cl 0.6827]
 Exit codes: 0 fitted; 1 refused (covariance singular beyond the declared constraints, a declared constraint that is not a
 null direction, no convergence (a grid fit whose optimizer stopped and whose restart neither succeeds nor passes the EDM
@@ -119,7 +139,10 @@ check: "status": "failed" with "reason"); for a grid: a prediction not gated, no
 "missing"). Output JSON labelled [General method].
 Applicability (hep-statistics R6b): fit checks the conditions declared in contracts/tool_contracts/covariance_fit.json
 (through core/stats/applicability_table.json) and prints them as "assumption_ledger", on refusals too; --applicability
-FILE gives overrides and declarations (skills/hep-statistics/references/applicability.md).
+FILE gives overrides and declarations (skills/hep-statistics/references/applicability.md). With
+--covariance-from-samples, fit and fit-sellentin-heavens also refuse (exit 1) too few replicas for an invertible
+covariance (nu < p) and a y equal to a replica or their mean; they warn on an undeclared independence of y from the
+replicas, non-Gaussian replicas and a model not linear in its parameters.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -1483,6 +1506,239 @@ def grid_fit(doc: dict, base: Path | str = ".") -> dict:
                      "components only; the best-fit position along a degenerate direction is not a measurement")}
 
 
+# ------------------------------------------------------------------- covariances estimated from samples (UNC-1)
+OP_SH = "fit-sellentin-heavens"
+LINEAR_MODELS = ("constant", "line")
+PARAMETER_ERRORS = ("exact", "dodelson-schneider", "percival")
+_NOT_WITH_SAMPLES = ("datasets", "scale_nuisance", "bins", "fixed", "bounds", "scales", "multiplicative")
+
+
+def _samples_input(doc: dict, n_samples, mean: str, shrinkage):
+    """(y, S, replicas or None) of a --covariance-from-samples fit: S is "cov" (a sample covariance from n_samples
+    replicas) or computed from "cov_samples" (the n_samples x n replicas; "cov_samples_mean": the known mean)."""
+    from core.stats import sample_covariance as SC
+    for k in _NOT_WITH_SAMPLES:
+        if k in doc:
+            raise CovFitInputError(f"--covariance-from-samples applies to the plain fit of y with one covariance; "
+                                   f"{k!r} is not supported with it")
+    if doc.get("model") == "tabulated-grid":
+        raise CovFitInputError("--covariance-from-samples does not apply to a tabulated-grid fit")
+    if isinstance(n_samples, bool) or not isinstance(n_samples, int) or n_samples < 2:
+        raise CovFitInputError("--covariance-from-samples needs the number of replicas N >= 2")
+    y = np.asarray(doc["y"], dtype=float)
+    if y.ndim != 1 or not np.all(np.isfinite(y)):
+        raise CovFitInputError("y must be a list of finite numbers")
+    if ("cov_samples" in doc) == ("cov" in doc):
+        raise CovFitInputError("give exactly one of cov (the covariance estimated from the replicas) and cov_samples "
+                               "(the replicas themselves)")
+    known = doc.get("cov_samples_mean")
+    if "cov" in doc:
+        if shrinkage:
+            raise CovFitInputError("--shrinkage ledoit-wolf needs the replicas (cov_samples), not their covariance")
+        if known is not None:
+            raise CovFitInputError("cov_samples_mean goes with cov_samples")
+        return y, np.asarray(doc["cov"], dtype=float), None
+    xs = np.asarray(doc["cov_samples"], dtype=float)
+    if xs.ndim != 2 or xs.shape[1] != len(y) or not np.all(np.isfinite(xs)):
+        raise CovFitInputError("cov_samples must be a finite N x n array (one replica of the n measured values per row)")
+    if xs.shape[0] != n_samples:
+        raise CovFitInputError(f"cov_samples has {xs.shape[0]} replicas, --covariance-from-samples says {n_samples}")
+    if (mean == "known") != (known is not None):
+        raise CovFitInputError("--sample-mean known needs cov_samples_mean (the known mean of the replicas), and "
+                               "cov_samples_mean needs --sample-mean known")
+    if shrinkage:
+        if mean == "known":
+            raise CovFitInputError("--shrinkage ledoit-wolf centres the replicas on their sample mean: drop "
+                                   "--sample-mean known")
+        return y, None, xs
+    try:
+        return y, SC.sample_covariance(xs, known), xs
+    except SC.SampleCovarianceError as exc:
+        raise CovFitInputError(str(exc)) from None
+
+
+def _fired(ctx: applicability.Context, cond: str, it: dict) -> None:
+    """Raise the typed refusal when a refuse condition fired (the main handler finishes the ledger)."""
+    if ctx.fired.get(cond) == "refuse":
+        raise CovFitError(it.get("note") or cond, condition=cond)
+
+
+def fit_from_samples(doc: dict, op: str, ctx: applicability.Context, n_samples: int, mean: str | None = None,
+                     parameter_errors: str | None = None, shrinkage: str | None = None, allow_plugin: bool = False,
+                     base_dir=None) -> dict:
+    """The plain fit with a covariance estimated from n_samples replicas (spec Part B section 6.5 UNC-1). op "fit":
+    Hartlap-corrected chi2 and parameter errors with the exact linear-Gaussian factor (or Dodelson-Schneider or
+    Percival; the exact factor replaces an approximation outside its tolerance); chi2 routed to Sellentin-Heavens when
+    N / p is small (the errors stay frequentist) or Hartlap is undefined (the errors are then the SH Bayesian
+    curvature, with the exact frequentist errors in theta_errors_frequentist); op OP_SH: the Sellentin-Heavens
+    likelihood, the same two kinds of errors; shrinkage "ledoit-wolf" (op fit): the shrinkage estimate, uncorrected."""
+    from core.stats import sample_covariance as SC
+    mean = mean or "estimated"
+    if parameter_errors is not None and parameter_errors not in PARAMETER_ERRORS:
+        raise CovFitInputError(f"--parameter-errors must be one of {', '.join(PARAMETER_ERRORS)}")
+    if shrinkage is not None and parameter_errors is not None:
+        raise CovFitInputError("no parameter-error factor applies to a shrinkage estimate: drop --parameter-errors")
+    y, S, xs = _samples_input(doc, n_samples, mean, shrinkage)
+    n = len(y)
+    cons = doc.get("constraints")
+    rows = np.atleast_2d(np.asarray(cons, dtype=float)) if cons else np.zeros((0, n))
+    if rows.ndim != 2 or rows.shape[1] != n:
+        raise CovFitInputError("each constraint row needs n entries")
+    p = n - (int(np.linalg.matrix_rank(rows)) if rows.shape[0] else 0)
+    nu = SC.degrees_of_freedom(n_samples, mean)
+    model = doc.get("model", "constant")
+    rec: dict = {"n_samples": n_samples, "mean": mean, "nu": nu, "dimension": p,
+                 "covariance_from": "cov_samples" if xs is not None else "cov"}
+    if xs is not None:
+        which = SC.data_is_a_replica(y, xs)
+        _fired(ctx, "data-not-a-replica", ctx.check("data-not-a-replica", which is None, evidence=which or "no"))
+    else:
+        ctx.check("data-not-a-replica", None)   # cov input: the replicas are not available to compare
+    ctx.check("data-independent-of-samples",
+              message="the data vector is not declared independent of the replicas: if it is the data the replicas "
+                      "were resampled from, or their mean, the Hartlap and Sellentin-Heavens corrections do not hold")
+
+    def run(cov):
+        return fit(y, cov, model, doc.get("x"), cons, doc.get("start"), None, model_options=doc.get("model_options"),
+                   allow_plugin=allow_plugin, base_dir=base_dir)
+    if shrinkage == "ledoit-wolf":
+        S, lam = SC.ledoit_wolf(xs)
+        res = run(S)
+        ctx.check("shrinkage-not-bias-corrected", False,
+                  message="a Ledoit-Wolf shrinkage estimate is biased by construction and is not Wishart: chi2, its "
+                          "p-value and the parameter errors carry no Hartlap or Sellentin-Heavens correction")
+        rec.update(correction="ledoit-wolf", shrinkage_intensity=lam,
+                   shrinkage_target="the sample variances with zero correlations (correlations times 1 - intensity)",
+                   p_value_method="chi2 with dof (approximate: the shrinkage estimate is not Wishart)")
+        res["sample_covariance"] = rec
+        return res
+    _fired(ctx, "samples-exceed-dimension",
+           ctx.check("samples-exceed-dimension", nu >= p, evidence={"nu": nu, "p": p},
+                     message=f"a covariance from {n_samples} replicas (nu = {nu}) is singular in p = {p} dimensions; "
+                             "Ledoit-Wolf shrinkage (--shrinkage ledoit-wolf with cov_samples) is the separate option"))
+    gauss = SC.gaussianity(xs) if xs is not None else None
+    if gauss is not None:
+        rec["gaussianity"] = gauss
+    if gauss is not None and gauss["bonferroni_p"] is not None:
+        ctx.check("samples-gaussian", gauss["bonferroni_p"],
+                  message=f"the replicas' marginal skewness or kurtosis is not Gaussian (D'Agostino and "
+                          f"Anscombe-Glynn tests, largest |Z| {gauss['max_abs_z']:.2f} over {gauss['tests']} tests): "
+                          "the Wishart premise holds only approximately, so the correction is approximate")
+    else:
+        ctx.check("samples-gaussian", None)
+    linear = True if model in LINEAR_MODELS else (None if model == "plugin" else False)
+    ctx.check("model-linear-in-parameters", linear,
+              message=f"model {model!r} is not linear in its parameters: the exact parameter-error factors and the "
+                      "Hotelling p-value are the linear-Gaussian results, approximate here")
+    # chi2 report: Hartlap, or Sellentin-Heavens (op OP_SH, or routed); the parameter errors are the exact frequentist
+    # factor whenever it exists (or the requested approximation within its tolerance), never the SH curvature, except
+    # in OP_SH and when Hartlap is undefined, where the SH curvature is reported as a Bayesian curvature and the exact
+    # frequentist errors go beside it.
+    report = "sellentin-heavens" if op == OP_SH else "hartlap"
+    hartlap_ok = op != OP_SH
+    if op != OP_SH:
+        ctx.check("hartlap-defined", nu > p + 1, evidence={"nu": nu, "p": p},
+                  message=f"the Hartlap factor needs nu > p + 1 (nu = {nu}, p = {p}): chi2 is reported with the "
+                          "Sellentin-Heavens likelihood and the errors as its Bayesian curvature, with the exact "
+                          "frequentist errors beside them where they exist")
+        if ctx.fired.get("hartlap-defined") == "route":
+            report, hartlap_ok = "sellentin-heavens", False
+        else:
+            ctx.check("hartlap-samples-sufficient", n_samples / p,
+                      message=f"N / p = {n_samples / p:.3g}: the Hartlap-corrected chi2 is far from chi2-distributed; "
+                              "chi2 is reported with the Sellentin-Heavens likelihood (the parameter errors keep the "
+                              "exact frequentist factor)")
+            if ctx.fired.get("hartlap-samples-sufficient") == "route":
+                report = "sellentin-heavens"
+    res = run(S)
+    info = res["covariance"]
+    dof = int(res["dof"])
+    n_theta = int(info["rank_in_subspace"]) - dof   # parameters seen by the data
+    chi2_u = float(res["chi2"])
+    errs_u = np.asarray(res["theta_errors"], dtype=float)
+    try:
+        exact_u = SC.exact_factor_vs_uncorrected(n_samples, p, n_theta, mean)
+    except SC.SampleCovarianceError:
+        exact_u = None   # nu - 1 <= p - n_theta: no finite frequentist variance
+    pe = parameter_errors or "exact"
+    if hartlap_ok and pe != "exact":
+        approx_fn = SC.dodelson_schneider_factor if pe == "dodelson-schneider" else SC.percival_m1
+        exact_fn = SC.exact_factor_vs_true if pe == "dodelson-schneider" else SC.exact_factor_vs_hartlap
+        try:
+            dev = abs(approx_fn(n_samples, p, n_theta, mean) / exact_fn(n_samples, p, n_theta, mean) - 1.0)
+        except SC.SampleCovarianceError:
+            dev = math.inf   # N <= p + 4: the approximation is not defined
+        off = "undefined (N <= p + 4)" if math.isinf(dev) else f"{dev:.0%} off the exact factor"
+        ctx.check("parameter-error-approximation", dev,
+                  message=f"{pe} is {off} at N = {n_samples}, p = {p}, n_theta = {n_theta}: the parameter errors use "
+                          "the exact linear-Gaussian factor instead")
+        if ctx.fired.get("parameter-error-approximation") == "warn":
+            pe = "exact"
+    res["theta_errors_uncorrected"] = errs_u.tolist()
+    res["chi2_uncorrected"] = chi2_u
+    p_value = SC.hotelling_sf(chi2_u, dof, nu) if dof > 0 else None
+    rec.update(n_theta=n_theta, p_value_method=(
+        "Hotelling T^2 of the uncorrected chi2 in d = dof dimensions: chi2 (nu - d + 1) / (nu d) ~ F(d, nu - d + 1) "
+        "(exact for a model linear in its parameters, a data vector independent of the replicas and Gaussian "
+        "replicas)"))
+    exact_rec = {"method": "exact", "frequentist": True, "variance_factor_on_uncorrected": exact_u,
+                 "multiplies": "the parameter covariance of the chi2 fit with the uncorrected S, (X^T S^-1 X)^-1: "
+                               "(nu - 1) nu / [(nu - p + n_theta - 1)(nu - p + n_theta)] (linear Gaussian model)"}
+    if hartlap_ok:
+        h = SC.hartlap_factor(n_samples, p, mean)
+        exact_h = SC.exact_factor_vs_hartlap(n_samples, p, n_theta, mean)
+        pe_rec = {"method": pe, "frequentist": True,
+                  "exact_factor_vs_true_fisher": SC.exact_factor_vs_true(n_samples, p, n_theta, mean),
+                  "exact_factor_vs_hartlap": exact_h}
+        if parameter_errors not in (None, pe):
+            pe_rec["requested"] = parameter_errors
+        if pe == "exact":
+            total = exact_h
+            pe_rec["multiplies"] = "the Hartlap-corrected parameter covariance (X^T h S^-1 X)^-1"
+        elif pe == "percival":
+            total = SC.percival_m1(n_samples, p, n_theta, mean)
+            pe_rec.update(percival_m1=total, multiplies="the Hartlap-corrected parameter covariance (X^T h S^-1 X)^-1")
+        else:
+            ds = SC.dodelson_schneider_factor(n_samples, p, n_theta, mean)
+            unbiased = SC.unbiased_fisher_inverse_factor(n_samples, p, n_theta, mean)
+            total = ds * unbiased
+            pe_rec.update(dodelson_schneider=ds, multiplies=(
+                "F^-1 with the true covariance, estimated without bias by the Hartlap-corrected parameter covariance "
+                f"times (nu - p - 1) / (nu - p + n_theta) = {unbiased:.6g}"))
+        pe_rec.update(variance_factor_on_hartlap=total, error_factor_on_hartlap=math.sqrt(total),
+                      variance_factor_on_uncorrected=total / h)
+        res["theta_errors"] = (errs_u * math.sqrt(total / h)).tolist()
+        rec["parameter_errors"] = pe_rec
+    if report == "hartlap":
+        res["chi2"] = h * chi2_u
+        rec.update(correction="hartlap", hartlap_factor=h,
+                   chi2_note="chi2 is the Hartlap-corrected h chi2_uncorrected: unbiased in mean, not chi2-distributed")
+    else:
+        res["sellentin_heavens_deviance"] = SC.sellentin_heavens_deviance(chi2_u, nu)
+        rec.update(correction="sellentin-heavens",
+                   chi2_note="chi2 is r^T S^-1 r with the uncorrected S; -2 ln L = (nu + 1) ln(1 + chi2 / nu) + const")
+        if hartlap_ok:
+            rec["parameter_errors"]["note"] = ("frequentist parameter errors with the exact factor; the "
+                                               "Sellentin-Heavens likelihood is used for chi2 only")
+    if not hartlap_ok:
+        scale = (nu + chi2_u) / (nu + 1.0)
+        res["theta_errors"] = (errs_u * math.sqrt(scale)).tolist()
+        res["theta_errors_frequentist"] = None if exact_u is None else (errs_u * math.sqrt(exact_u)).tolist()
+        rec["parameter_errors"] = {
+            "method": "sellentin-heavens posterior curvature", "frequentist": False,
+            "variance_factor_on_uncorrected": scale,
+            "multiplies": "the parameter covariance of the chi2 fit with the uncorrected S (curvature of "
+                          "(nu + 1) ln(1 + chi2 / nu) at its minimum)",
+            "note": ("theta_errors are the Bayesian curvature of the Sellentin-Heavens posterior, not frequentist "
+                     "errors: an interval theta +- theta_errors undercovers when N / p is small; "
+                     "theta_errors_frequentist are the exact linear-Gaussian frequentist errors"
+                     + ("" if exact_u is not None else " (none here: nu - 1 <= p - n_theta)")),
+            "frequentist_errors": exact_rec}
+    res["p_value"] = p_value
+    res["sample_covariance"] = rec
+    return res
+
+
 ENTRY = "skills/hep-statistics/scripts/covariance_fit.py"  # key of the declarations in the applicability table
 
 
@@ -1523,6 +1779,23 @@ def main(argv=None) -> int:
                    help="run a plugin model (a Python file named in the input, relative to the input's folder); it "
                         "runs with your permissions")
     applicability.add_argument(p)
+    p.add_argument("--covariance-from-samples", type=int, metavar="N", default=None,
+                   help="cov (or cov_samples) was estimated from N replicas independent of y: Hartlap-corrected chi2 "
+                        "and frequentist parameter errors; chi2 routed to Sellentin-Heavens where Hartlap does not hold (UNC-1)")
+    p.add_argument("--sample-mean", choices=("estimated", "known"), default=None,
+                   help="the replicas' covariance is about their sample mean (default, nu = N - 1) or a known mean "
+                        "(nu = N)")
+    p.add_argument("--parameter-errors", choices=PARAMETER_ERRORS, default=None,
+                   help="parameter-error factor with Hartlap: exact (default, linear Gaussian), dodelson-schneider or "
+                        "percival")
+    p.add_argument("--shrinkage", choices=("ledoit-wolf",), default=None,
+                   help="Ledoit-Wolf shrinkage of cov_samples instead of the sample covariance (no Hartlap factor)")
+    sh = sub.add_parser(OP_SH, help="fit with the Sellentin-Heavens likelihood for a covariance from N replicas")
+    sh.add_argument("--input", required=True)
+    sh.add_argument("--covariance-from-samples", type=int, metavar="N", required=True)
+    sh.add_argument("--sample-mean", choices=("estimated", "known"), default=None)
+    sh.add_argument("--allow-plugin", action="store_true", help="run a plugin model named in the input")
+    applicability.add_argument(sh)
     bs = sub.add_parser("break-scan", help="break position of a broken power law with a toy-calibrated interval")
     bs.add_argument("--input", required=True)
     bs.add_argument("--toys", type=int, default=200)
@@ -1540,9 +1813,14 @@ def main(argv=None) -> int:
         print(json.dumps({"status": "rejected", "error": f"cannot read {a.input}: {exc}"}))
         return 2
     ctx = None
-    if a.command == "fit":
+    samples = getattr(a, "covariance_from_samples", None)
+    if a.command == "fit" and samples is None and (a.sample_mean or a.parameter_errors or a.shrinkage):
+        print(json.dumps({"status": "rejected", "error": "--sample-mean, --parameter-errors and --shrinkage need "
+                                                         "--covariance-from-samples N"}))
+        return 2
+    if a.command in ("fit", OP_SH):
         try:
-            ctx = applicability.Context(applicability.load(ENTRY, "fit"),
+            ctx = applicability.Context(applicability.load(ENTRY, a.command),
                                         applicability.read_options(a.applicability, CovFitInputError),
                                         error=CovFitInputError)
         except applicability.DeclarationMissing as exc:
@@ -1554,6 +1832,9 @@ def main(argv=None) -> int:
     try:
         if a.command == "break-scan":
             out = break_scan(doc, a.toys, a.seed, a.cl)
+        elif samples is not None:
+            out = fit_from_samples(doc, a.command, ctx, samples, a.sample_mean, getattr(a, "parameter_errors", None),
+                                   getattr(a, "shrinkage", None), a.allow_plugin, Path(a.input).resolve().parent)
         elif doc.get("model") == "tabulated-grid":
             out = grid_fit(doc, Path(a.input).resolve().parent)
         elif any(k in doc for k in ("datasets", "scale_nuisance", "bins", "fixed", "bounds", "scales")):

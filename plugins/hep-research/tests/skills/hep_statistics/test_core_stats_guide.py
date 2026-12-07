@@ -44,6 +44,7 @@ HELPERS = (
     "toy_ensemble",
     "model_spec",
     "model_adapters",
+    "sample_covariance",
 )
 
 

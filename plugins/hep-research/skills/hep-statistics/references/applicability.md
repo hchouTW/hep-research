@@ -33,6 +33,11 @@ and ratios; [command reference](core-stats-commands.md#efficiencies-and-ratios-e
 Beyond the first ten, the six operations of `core/stats/resample.py` (`bootstrap`, `block-bootstrap`, `m-out-of-n`,
 `parametric-bootstrap`, `jackknife`, `permutation`; hep-statistics INF-2) are declared the same way; `bootstrap`
 routes in-process to three of them ([resampling](resampling.md)).
+Added since: `covariance_fit.py fit-sellentin-heavens`, and the conditions of `covariance_fit.py fit
+--covariance-from-samples` (hep-statistics UNC-1; [covariances estimated from
+samples](core-stats-commands.md#covariances-estimated-from-samples)). Its `data-independent-of-samples` is the first
+declared check: the run warns until the file's `declarations` name it with a justification, and the gate then
+holds the declaration until a review approves it.
 
 ## What happens when a condition fails
 

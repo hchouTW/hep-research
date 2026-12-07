@@ -86,6 +86,30 @@ Software checks establish contract consistency only, not physical validity.
 - hep-statistics INF-2, near-bound coverage measured by the new slow test (1000 toys per point; amends the entry above):
   clipped percentile 0.946 to 0.949, m-out-of-n 0.519 to 0.763 at 0.5 to 3 standard errors from the bound;
   `resampling.md` and the contract notes now give these values (VALIDATION HEPSTATS-INF2-BOUNDARY).
+- hep-statistics UNC-1 (corrections for covariances estimated from samples): `covariance_fit.py fit` gains
+  `--covariance-from-samples N` with `--sample-mean estimated|known`, `--parameter-errors
+  exact|dodelson-schneider|percival` and `--shrinkage ledoit-wolf`, and the new subcommand `fit-sellentin-heavens`.
+  The input may give the replicas (`cov_samples`, `cov_samples_mean`) instead of `cov`. fit applies the Hartlap factor
+  to chi2 (`chi2_uncorrected` keeps the plain value) and the exact linear-Gaussian parameter-error factor (or
+  Dodelson-Schneider or Percival), stating which covariance it multiplies; an approximation more than 10% `[Proposal]`
+  off the exact factor is replaced by the exact factor, with a warning. Where Hartlap is undefined or N/p is below 3
+  `[Proposal]`, it routes the chi2 report to Sellentin-Heavens (ledger `method-switched`). With few replicas per
+  dimension the parameter errors stay the exact frequentist ones. Where Hartlap is undefined, and in
+  `fit-sellentin-heavens`, `theta_errors` are the Bayesian curvature of the Sellentin-Heavens posterior (labelled as
+  such; they undercover at small N/p) and `theta_errors_frequentist` the exact errors. `p_value` is Hotelling's T^2
+  value. The output adds `sample_covariance` and `theta_errors_uncorrected`. Ledoit-Wolf runs warn that nothing
+  corrects them. The replicas' Gaussianity check uses the D'Agostino skewness and Anscombe-Glynn kurtosis tests
+  (closed form, NumPy only; not checked below N = 8 and N = 5).
+  New declared conditions of `covariance_fit.json` (operation `fit`, new operation `fit-sellentin-heavens`):
+  `data-not-a-replica`, `samples-exceed-dimension` (refuse), `data-independent-of-samples` (the first declared check:
+  it warns until declared with `--applicability`), `samples-gaussian` (0.01 `[Proposal]`), `model-linear-in-parameters`,
+  `parameter-error-approximation` (10% `[Proposal]`), `shrinkage-not-bias-corrected` (warn), `hartlap-defined`,
+  `hartlap-samples-sufficient` (N/p >= 3 `[Proposal]`) (route). Without `--covariance-from-samples` nothing changes.
+  New files: `core/stats/sample_covariance.py` (helper, no CLI; its Hartlap factor about the sample mean calls
+  `core/simcal/likelihood.py` `bootstrap_report_factor`), `tests/core/test_sample_covariance.py`,
+  `tests/skills/hep_statistics/test_sample_covariance_fit.py`, `tests/skills/hep_statistics/test_sample_covariance_acceptance.py` and
+  `test_sample_covariance_coverage.py` (slow tier). The capability-matrix applicability test now requires the R4 ten among the declared operations
+  rather than equal to them. Contracts version unchanged (tool-contract instance data only).
 - hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
   gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
   unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary

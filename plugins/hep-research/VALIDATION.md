@@ -18706,5 +18706,203 @@ Partition `edr1-al9_short_serial`, 1 CPU, 2000 MB, 1 h, state COMPLETED. The cam
 not followed by a full request): the values come from `units-head.batch.json`, `units-head.freeze.json`,
 `requests.jsonl` and sacct. Focused re-review of the step-8 fixes: accept; follow-ups recorded in
 `docs/dev/hep-statistics-plan/INF-2.md` (wording of the `boundary-coverage` range, `allow_abbrev=False`).
+## HEPSTATS-UNC1 (2026-12-07, E6): corrections for covariances estimated from samples (task hep-statistics UNC-1)
+
+`covariance_fit.py fit --covariance-from-samples N` (Hartlap factor; exact linear-Gaussian, Dodelson-Schneider and
+Percival parameter-error factors, each stating which covariance it multiplies; Ledoit-Wolf shrinkage) and the new
+operation `fit-sellentin-heavens`, with the formulas in `core/stats/sample_covariance.py`. Login node, Python 3.13
+(the S3 interpreter), NumPy 2.4.6, SciPy 1.17.1; branch `hepstats/unc-1`.
+
+| Check | Result |
+|---|---|
+| `contracts/tool_contract.py` on `covariance_fit.json` (operations `fit`, `fit-sellentin-heavens`), with the `--help` comparison | pass, no finding |
+| `tools/build_applicability_table.py --check` | current |
+| `tests/core/test_sample_covariance.py` (oracles: 2.80, 2.036, 3.67, 2.48 at p = 20, n_theta = 2, N = 30; the Hartlap factor equals simcal's `bootstrap_report_factor`; the Sellentin-Heavens density integrates to 1 and reproduces Hotelling's law; Ledoit-Wolf against an independent implementation; Hypothesis property: positive definite, intensity in [0, 1], scale-equivariant) | 14 tests OK |
+| `tests/skills/hep_statistics/test_sample_covariance_fit.py` (CLI against a hand GLS; every refuse, route and reject; ledger to the artifact and the gate; bin reordering and amplitude scaling) | 17 tests OK |
+| `tests/skills/hep_statistics/test_sample_covariance_acceptance.py` (slow tier, pre-registered in its header) | runs as a Slurm modules campaign; result appended in a later section |
+
+A pre-implementation simulation on the login node (40,000 toys, p = 20, n_theta = 2) gave Var(slope)/F^-1 = 2.79 at
+N = 30 (exact 2.80) and 1.90 at N = 40 (exact 1.90), and Var(slope) over the mean Hartlap-corrected variance 2.03
+(exact 2.036) and 1.62 (exact 1.629); the mean Hartlap-corrected chi2 was 19.99 +- 0.10 (p = 20), 20.04 +- 0.09
+(known mean) and 20.67 +- 0.10 (prediction from the same replicas, p (1 + 1/N) = 20.67). Development evidence only;
+the acceptance verdict is the slow-tier campaign.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1-CAMPAIGNS (2026-12-07, Slurm E6): acceptance and static campaigns (task hep-statistics UNC-1)
+
+Follows HEPSTATS-UNC1. Partition `edr1-al9_short_serial`, Python 3.13 (the S3 interpreter), NumPy 2.4.6, SciPy 1.17.1
+(the site `env.lock`); run commit f67181ce1 (code) against FORK 9f95ea549.
+
+Acceptance (`tests/skills/hep_statistics/test_sample_covariance_acceptance.py`, `--slow`, campaign `acceptance-slow`,
+request UNC-1-acceptance-slow-5, Slurm job 8222506_0 on hpa-wn20; the module log shows the six tests ran, 7.4 s, none
+skipped). Pre-registration in the module header (m = 8, alpha = 0.05, z = 2.734; agreement tolerance 0.02 relative,
+approximation tau = 0.12). delta is relative to the analytic value (agreement) or to the toy value (approximation):
+
+| Comparison | Toy | Reference | delta | sigma | Criterion | Verdict |
+|---|---|---|---|---|---|---|
+| A1 mean Hartlap chi2, model mean known (p = 10, N = 30) | 10.009 | 10 | +0.0009 | 0.0054 | abs(delta) <= z sigma = 0.0148 | pass |
+| A2 same, S about the known mean | 10.005 | 10 | +0.0005 | 0.0053 | <= 0.0145 | pass |
+| A3 prediction from the same replicas | 10.423 | 10.333 | +0.0087 | 0.0055 | <= 0.0150 | pass |
+| A4 Var(slope)/F^-1 (p = 20, n_theta = 2, N = 30) | 2.7953 | 2.80 | -0.0017 | 0.0048 | <= 0.0131 | pass |
+| A5 Var(slope)/mean Hartlap variance | 2.0283 | 2.0364 | -0.0039 | 0.0050 | <= 0.0137 | pass |
+| A6 Dodelson-Schneider (N = 40) | 1.8715 | 2.0658 | +0.1038 | 0.0111 | <= tau + z sigma = 0.150 | pass |
+| A7 Percival m1 (N = 40) | 1.6065 | 1.7444 | +0.0859 | 0.0102 | <= 0.148 | pass |
+| Negative control: no parameter-error factor (N = 40) | 1.6065 | 1 | -0.3775 | 0.0102 | must exceed 0.148 | rejected (pass) |
+| A8 Sellentin-Heavens law of r^T S^-1 r (KS) | p = 0.088 | | | | p >= 0.00625 | pass |
+| A8 negative control: Hartlap chi2 against chi2_p | p = 0 (underflow) | | | | p < 0.00625 | rejected (pass) |
+
+Every power requirement held with the measured sigma ((z + 0.84) sigma <= 0.02 for A1-A5, <= 0.12 for A6-A7). Static
+checks: static-fork (job 8222456_0) and static-head (job 8222462_0) both 30 pass, 0 fail, 2 skip
+(`claude-plugin-validate`, `codex-plugin-load`); no check differs. The targeted-module campaigns are appended in a
+later section.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1-UNITS (2026-12-07, Slurm E6): targeted test modules at FORK and HEAD (task hep-statistics UNC-1)
+
+Follows HEPSTATS-UNC1-CAMPAIGNS. The 58 targeted modules at FORK 9f95ea549 (campaign `units-fork`, Slurm jobs
+8222457 and 8222805, 0.52 core-hours) and the same 58 plus the 3 new modules at f67181ce1 (`units-head`, jobs 8222504
+and 8222819, 0.56 core-hours), partition `edr1-al9_short_serial`, one module per `unittest` process, 4 per chunk; both
+campaigns merged complete.
+
+| Campaign | Modules | OK | Failed | Timed out | Tests run |
+|---|---|---|---|---|---|
+| units-fork | 58 | 57 | 1 | 0 | 1327 |
+| units-head | 61 | 60 | 1 | 0 | 1364 |
+
+Every module common to both campaigns has the same test count and outcome. The one failure,
+`tests.skills.hep_measurement.test_cli_contract` (12 subtest failures of `test_status_lists_match_the_core_vocabulary`),
+is pre-existing at FORK, with the identical failing-subtest list in both campaigns, and lies outside this package (fixed
+on another branch of the task). The 3 new modules: `test_sample_covariance` 14 OK, `test_sample_covariance_fit` 17 OK,
+`test_sample_covariance_acceptance` skipped in this tier by design (its slow-tier run is HEPSTATS-UNC1-CAMPAIGNS).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1-STEP8 (2026-12-07, Slurm E6): step-8 review fixes, static checks and slow tier (task hep-statistics UNC-1)
+
+Follows HEPSTATS-UNC1-UNITS. These campaigns ran at 665a58d87, after the step-8 review fixes: frequentist parameter
+errors on the Sellentin-Heavens routes, the D'Agostino and Anscombe-Glynn Gaussianity check, and a warning instead of a
+refusal for an undeclared independence. Partition `edr1-al9_short_serial`.
+
+- static-final (job 8223095, 6:46): 32 checks, 30 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail.
+  Every check has the same outcome as static-head and static-fork.
+- slow-final (job 8223138, 4:26; one chunk, `--slow`): both slow modules ran every test, none skipped. The coverage
+  module ran the pre-registered toy counts, confirmed by the printed binomial errors: 0.0082 for 3200 toys and
+  0.00128 for 6000. That module is unchanged since its pre-registration commit 1e4d60dc3.
+  - `test_sample_covariance_acceptance`: 6 tests OK. The A1-A8 numbers are identical to HEPSTATS-UNC1-CAMPAIGNS
+    (A1 +0.0009, A2 +0.0005, A3 +0.0087, A4 -0.0017, A5 -0.0039, A6 +0.1038, A7 +0.0859, control -0.3775, A8 KS
+    p 0.088 with its control p 0).
+  - `test_sample_covariance_coverage`: 8 tests OK. The rule is the R1 approximation rule, m = 8, z = 2.734.
+
+| Comparison | Setting | Value | Delta | Bound tau + z sigma | Verdict | Also >= 0.6527 (section 7.1, one-sided) | Negative control (must be rejected) |
+|---|---|---|---|---|---|---|---|
+| C1 | p = 20, N = 30 | coverage 0.6847 | +0.0020 | 0.0525 | pass | yes | SH curvature 0.4466 (-0.236): rejected |
+| C2 | p = 20, N = 59 | 0.6703 | -0.0124 | 0.0525 | pass | yes | 0.5850 (-0.098, bound 0.054): rejected |
+| C3 | p = 8, N = 20 | 0.6681 | -0.0146 | 0.0525 | pass | yes | 0.5641 (-0.119): rejected |
+| C4 | p = 20, N = 23 | 0.6644 | -0.0183 | 0.0525 | pass | yes | 0.2916 (-0.391): rejected |
+| C5 | C1 toys, dodelson-schneider requested, the exact factor used | 0.6847 | +0.0020 | 0.0525 | pass | yes | C1's |
+| K1 | N = 30, p = 20 | false-alarm rate 0.00900 | -0.0010 | 0.0085 | pass | n/a | normal approximation 0.146: rejected |
+| K2 | N = 20, p = 5 | 0.00700 | -0.0030 | 0.0085 | pass | n/a | K1's |
+| K3 | N = 100, p = 10 | 0.01767 | +0.0077 | 0.0085 | pass | n/a | K1's |
+
+- Coverage note: the pre-registered two-sided rule accepts coverage down to about 0.630. The one-sided section 7.1
+  pattern needs at least 0.6527, and every setting also clears that.
+- The controls (pre-fix SH-curvature errors: 45%, 59%, 56%, 29%) match the step-8 reviewer's toys (43.9%, 58%, 56%,
+  30%).
+- K3 note: the false-alarm rate at N = 100, p = 10 passes but is above nominal (1.8% against 1%). The Bonferroni
+  combination of the two tests is not conservative there. This is recorded rather than tuned; 0.01 stays a
+  `[Proposal]` threshold.
+
+The targeted-module campaign at the same commit (units-final) is appended in a later section.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1-FINAL (2026-12-07, Slurm E6): targeted modules after the step-8 fixes, and batch evidence (task hep-statistics UNC-1)
+
+Follows HEPSTATS-UNC1-STEP8. units-final ran the 62 targeted modules at 665a58d87: the 61 of units-head plus
+`test_sample_covariance_coverage`. The pilot was c0000 (job 8223131); the full run was c0001-c0015 (job 8224178).
+The campaign merged complete.
+
+| Campaign | Modules | OK | Failed | Timed out | Tests run |
+|---|---|---|---|---|---|
+| units-head (f67181ce1) | 61 | 60 | 1 | 0 | 1364 |
+| units-final (665a58d87) | 62 | 61 | 1 | 0 | 1375 |
+
+Every module common to both campaigns has the same outcome. Two differ:
+- `tests.core.test_sample_covariance` has 17 tests instead of 14: the scipy oracle for the new Gaussianity tests, the
+  small-N not-checked case and `exact_factor_vs_uncorrected`. All OK.
+- `test_sample_covariance_coverage` is new; its 8 tests skip in this tier by design. Its slow run is in
+  HEPSTATS-UNC1-STEP8.
+
+`test_sample_covariance_fit` keeps 17 tests, all OK (tests rewritten for the fixes). The only failure is
+`tests.skills.hep_measurement.test_cli_contract` (12 subtests). It already fails at FORK and units-head, with the
+identical list of failing subtests (same digest), and is outside this package.
+
+Batch evidence (A9.6) for the campaigns after the fixes. All ran at 665a58d87 on partition `edr1-al9_short_serial`
+(Slurm 24.05.1) with worker Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 and Hypothesis 6.155.7 (site env.lock, sha256
+eeccf7df926e...). Every attempt ended COMPLETED with exit 0 on its first try.
+
+| Campaign | Request(s) | Slurm job(s) | Submissions | Nodes | Core-hours | Config sha256 | Bundle digest(s) |
+|---|---|---|---|---|---|---|---|
+| static-final | UNC-1-static-final-8 | 8223095 | s001 | hpa-wn23 | 0.90 | 93ece460def7... | s001 7be7fc6c693e... |
+| slow-final | UNC-1-slow-final-12 | 8223138 | s001 | hpa-wn06 | 0.074 | 7d6db1cc8ca3... | s001 3839b2b891a7... |
+| units-final | UNC-1-units-final-11 (pilot), -13 (full) | 8223131, 8224178 | s001, s002 | hpa-wn06, hpa-wn13, hpa-wn23 | 0.51 | 1664038a15d3... | s001 941ed936437b..., s002 73e640aa17e2... |
+
+- units-final measured usage: peak RSS 182 MB (c0000), longest chunk 316 s (c0011). The requested 2000 MB and 1 h
+  were sufficient.
+- Requests UNC-1-units-final-9 and UNC-1-slow-final-10 were rejected at approval and never ran.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1-CORRECTION (2026-12-07): K3 cause and negative-control bound (task hep-statistics UNC-1)
+
+This section corrects HEPSTATS-UNC1-STEP8 after the orchestrator's focused re-review. The earlier sections are left
+as written.
+- **K3 cause (correction):** the K3 note in HEPSTATS-UNC1-STEP8 attributes the above-nominal false-alarm rate
+  (0.0177 at N = 100, p = 10) to the Bonferroni combination not being conservative. That is wrong: Bonferroni is
+  conservative for valid p-values. The excess comes from the far-tail normal approximation of the Anscombe-Glynn
+  kurtosis z. Reviewer's check at per-test alpha 0.0005, N = 100, 400,000 toys: kurtosis fires at 0.00117, about 2.3
+  times nominal; skewness at 0.00053. The verdict is unchanged (pass within the pre-registered bound 0.0085), and 0.01
+  stays a `[Proposal]` threshold. core-stats-commands section 13 now states that at N of about 100 or more the warning
+  fires at roughly twice the nominal rate.
+- **Negative-control bound:** the pre-registered requirement in the header of `test_sample_covariance_coverage.py`
+  is |Delta_nc| >= tau_approx + (z + 3.1) sigma_comb (z = 2.734). The module first asserted only the weaker
+  |Delta_nc| > tau + z sigma. It now asserts exactly the pre-registered bound; this tightens and never relaxes, and
+  the header is unchanged. In the slow-final values every control already cleared it:
+  - C1: 0.236 >= 0.081
+  - C2: 0.098 >= 0.081
+  - C3: 0.119 >= 0.081
+  - C4: 0.391 >= 0.077
+  - K1: 0.136 >= 0.032
+  The rerun of the coverage module at the new commit is appended below once it has run.
+
+## HEPSTATS-UNC1-RERUN (2026-12-07, Slurm E6): coverage module with the pre-registered control bound, and static checks (task hep-statistics UNC-1)
+
+Follows HEPSTATS-UNC1-CORRECTION. Both campaigns ran at 7f3a780a8.
+
+**coverage-rerun:** `test_sample_covariance_coverage` with `--slow`, one chunk. All 8 tests ran, none skipped
+("Ran 8 tests in 252 s, OK").
+- All 13 printed result lines (C1-C5, the four coverage controls, K1-K3 and the K1 control) are identical to
+  slow-final, as expected with the same seeds and code path.
+- Every negative control now passes the pre-registered assertion |Delta_nc| >= tau_approx + (z + 3.1) sigma_comb,
+  z = 2.734:
+  - C1: 0.236 >= 0.081
+  - C2: 0.098 >= 0.081
+  - C3: 0.119 >= 0.081
+  - C4: 0.391 >= 0.077
+  - K1: 0.136 >= 0.032
+
+**static-rerun:** 32 checks: 30 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail. Every check has
+the same outcome as static-final and static-fork.
+
+Batch evidence (A9.6): partition `edr1-al9_short_serial`, Slurm 24.05.1, worker Python 3.13.18, NumPy 2.4.6,
+SciPy 1.17.1, Hypothesis 6.155.7 (env.lock sha256 eeccf7df926e...). Each attempt ended COMPLETED with exit 0 on its
+first try, and both campaigns merged complete.
+
+| Campaign | Request | Slurm job | Submission | Node | Core-hours | Elapsed / peak RSS | Config sha256 | Bundle digest |
+|---|---|---|---|---|---|---|---|---|
+| static-rerun | UNC-1-static-rerun-14 | 8224701 | s001 | hpa-wn21 | 0.91 | 408 s / 1577 MB | ddcfbda76a54... | 3f25423b77ac... |
+| coverage-rerun | UNC-1-coverage-rerun-15 | 8224710 | s001 | hpa-wn24 | 0.072 | 258 s / 90 MB | b2e02ce2e6b8... | 998162035efb... |
 
 Passing checks show software consistency, not physical validity.
