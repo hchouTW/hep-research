@@ -6,9 +6,10 @@ The CLI's status decides the artifact's (audit T04): ok -> fit_status converged;
 'failed' status label; rejected -> no artifact. The CLI's fit_diagnostics block is copied, and its identified verdict
 with identifiability (contracts 3.31.0), and its assumption_ledger into extension.assumption_ledger (contracts 3.32.0;
 the publication gate reads it: a result without one is unresolved, gate.ledger_missing). An incomplete status whose only
-incomplete_reasons is calibration-not-done (an approximation outside its domain, not calibrated; the fit itself
-converged) becomes fit_status converged, not converged-with-warnings: the ledger item (result fail, action none) holds
-the gate unresolved and says which condition was not calibrated (R6a-design 5.4). A toy p-value with no
+incomplete_reasons are calibration-not-done, calibration-not-applied or calibration-undecided (an approximation
+outside its domain, not calibrated or not shown to hold; the fit itself converged) becomes fit_status converged,
+not converged-with-warnings: the ledger item (result fail or inconclusive, action none) holds the gate unresolved and
+says which condition was not calibrated (R6a-design 5.4). A toy p-value with no
 exceedance is written as a typed bound (significance.local_p_bound), never as p = 0. The model file, when given, is
 hashed into likelihood.model_sha256 with likelihood.backend naming the CLI. Coverage is written only as declared
 (--coverage-check, default not-checked): this script never claims coverage it did not see, and refuses a coverage
@@ -158,9 +159,15 @@ def _trace(cli: dict) -> dict:
     return own
 
 
+CALIBRATION_REASONS = ("calibration-not-done", "calibration-not-applied", "calibration-undecided")
+
+
 def _calibration_only(cli: dict) -> bool:
-    """An incomplete CLI status whose only reason is a calibrate condition that was not calibrated (R6b)."""
-    return cli.get("incomplete_reasons") == ["calibration-not-done"] and isinstance(cli.get("assumption_ledger"), list)
+    """An incomplete CLI status whose only reasons are calibrate conditions (not calibrated, calibration failed with no
+    replacement value, or undecided: R6b); the fit itself converged and the ledger holds the gate."""
+    reasons = cli.get("incomplete_reasons")
+    return (isinstance(reasons, list) and bool(reasons) and set(reasons) <= set(CALIBRATION_REASONS)
+            and isinstance(cli.get("assumption_ledger"), list))
 
 
 def build(cli: dict, a: argparse.Namespace, model_bytes: bytes | None) -> dict:

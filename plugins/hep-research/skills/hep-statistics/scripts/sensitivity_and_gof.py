@@ -59,11 +59,20 @@ except ImportError:  # pragma: no cover
 
 from pathlib import Path  # noqa: E402
 
-sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
-from core.stats import applicability  # noqa: E402
-
 ENTRY = "skills/hep-statistics/scripts/sensitivity_and_gof.py"  # key of the declarations in the applicability table
+
+
+def _applicability():
+    """core.stats.applicability, imported when first used: importing this module changes neither sys.path nor the
+    bytecode setting (the plugin root is added only if the import needs it, as when the file is run as a script)."""
+    try:
+        from core.stats import applicability
+    except ImportError:
+        root = str(Path(__file__).resolve().parents[3])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from core.stats import applicability
+    return applicability
 
 
 def z_asimov(s, b, sigma_b=None):
@@ -189,14 +198,14 @@ def build_parser():
     g.add_argument("--min-expected", type=float, default=None,
                    help="fitted expectation below which Pearson/Neyman chi2 are withheld (default: the declared "
                         "chi2-expected-counts threshold, 5 [Proposal])")
-    applicability.add_argument(g)
+    _applicability().add_argument(g)
     return p
 
 
-def _gof_context(args) -> applicability.Context:
+def _gof_context(args):
     """The applicability context of gof; a --min-expected other than the declared default is a threshold override."""
-    ctx = applicability.Context(applicability.load(ENTRY, "gof"), applicability.read_options(args.applicability, ValueError),
-                                error=ValueError)
+    ap = _applicability()
+    ctx = ap.Context(ap.load(ENTRY, "gof"), ap.read_options(args.applicability, ValueError), error=ValueError)
     cond = "chi2-expected-counts"
     if args.min_expected is not None:
         given = ctx._overrides.get(cond)
@@ -208,7 +217,7 @@ def _gof_context(args) -> applicability.Context:
     return ctx
 
 
-def _gof_ledger(ctx: applicability.Context, out: dict) -> None:
+def _gof_ledger(ctx, out: dict) -> None:
     if out.get("status") == "failed":
         ctx.check("fit-converged", False, message=out.get("error"))
         return
@@ -241,7 +250,7 @@ def main(argv=None) -> int:
                 raise ValueError("--toys must be positive")
             try:
                 ctx = _gof_context(args)
-            except applicability.DeclarationMissing as exc:
+            except _applicability().DeclarationMissing as exc:
                 print(json.dumps({"status": "incomplete", "error": str(exc)}))
                 return 3
             with open(args.input, encoding="utf-8") as fh:

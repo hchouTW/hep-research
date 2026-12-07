@@ -121,7 +121,16 @@
        "op": "true"
       },
       "on_fail": "refuse",
-      "reason": "the fitted point must have a positive-definite Hessian and EDM below the limit; otherwise there is no estimate"
+      "reason": "the fitted point must have a positive-definite Hessian and EDM below the limit, a settled active set and a valid boundary minimum (second-order Karush-Kuhn-Tucker) on its bounds, and a finite chi2; otherwise there is no estimate"
+     },
+     {
+      "id": "grid-minimum-inside",
+      "check": {
+       "computed": "grid_minimum_inside",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a tabulated-grid fit whose best fit lies on a grid edge with chi2 still falling outward has its minimum outside the grid: nothing is extrapolated"
      },
      {
       "id": "grid-optimizer-converged",

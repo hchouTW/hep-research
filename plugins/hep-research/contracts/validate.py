@@ -2978,7 +2978,8 @@ def _gate_ledger(ext: dict, base_dir, add) -> list:
     items = ext.get("assumption_ledger")
     if not isinstance(items, list):
         add("unresolved", "gate.ledger_missing", "extension.assumption_ledger is missing: regenerate the result with a "
-            "migrated tool, or give the ledger (an empty list when no assumption applied)")
+            "tool that writes the ledger, or write it as skills/hep-statistics/references/applicability.md describes; "
+            "an empty list [] is an honest value only for a tool that declares no applicability conditions")
         return []
     summary = []
     for it in items:

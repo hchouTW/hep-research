@@ -10,9 +10,11 @@ Each condition names one on_fail, which maps onto the run statuses of core/statu
   refuse    -> refused, exit 1 (ledger item result fail, action none, in the stdout JSON)
   fail      -> failed, exit 1 (result fail, action none)
   route     -> the status of the operation switched to (result fail, action method-switched, method_switched_to)
-  calibrate -> incomplete, exit 3 when the calibration was not done (result fail, action none); when it was done,
-               action calibrated (the approximation holds) or method-switched (the calibrated value is used); a
-               calibration that cannot decide is result inconclusive, action none (the gate holds it)
+  calibrate -> incomplete, exit 3 when the calibration was not done (result fail, action none, incomplete_reasons
+               calibration-not-done); when it was done, action calibrated (the approximation holds) or method-switched
+               (the calibrated value is used); a calibration that shows the approximation fails with no calibrated value
+               to replace it (result fail, action none, calibration-not-applied) or that cannot decide (result
+               inconclusive, action none, calibration-undecided) is incomplete, exit 3, too (spec Part B section 3.6)
   warn      -> ok, exit 0 (result fail, action warned; the text goes into the stdout "warnings" list)
 The ledger (stdout "assumption_ledger"; result_artifact.py copies it into extension.assumption_ledger) records each
 condition that applied: name, source, result (pass, fail, inconclusive, not-checked), action (none, warned,
@@ -26,6 +28,10 @@ User input: --applicability FILE (add_argument), a JSON object with optional lis
   "decision_records": [{"ref", "sha256"}]          (the sidedness decision record, for flip-flopping),
   "evidence": [{"for": "component-closure" | "optimization-bias", "ref", "sha256"}].
 An override that the declaration does not allow is a reject (exit 2). Without the option every run behaves as declared.
+"holds": true lifts a failing outcome (the on_fail does not fire; the item stays result fail, action none, so the
+publication gate holds it); "holds": false makes the condition fail even when the check passes or could not be made
+(the on_fail fires). Status precedence when several conditions fire: refused > failed > incomplete > ok, whatever the
+order of the checks.
 Validated-range caps stay on --allow-outside-validated-range (core/stats/_caps.py); cap(name) returns the declared limit.
 
 Usage in a tool:
@@ -50,7 +56,8 @@ ON_FAIL_STATUS = {"reject": "rejected", "refuse": "refused", "fail": "failed", "
 SHARED = ("davies", "ensemble-consistency", "flip-flopping")
 ENSEMBLES = ("conditional-fluctuated-aux", "conditional-fixed-aux", "unconditional-prior", "plug-in")
 LABEL_EVIDENCE = ("component-closure", "optimization-bias")
-_RANK = {"ok": 0, "incomplete": 1, "failed": 2}
+_RANK = {"ok": 0, "incomplete": 1, "failed": 2, "refused": 3}
+CALIBRATION_REASONS = ("calibration-not-done", "calibration-not-applied", "calibration-undecided")
 _table_cache: dict = {}
 
 
@@ -148,6 +155,17 @@ def _finite(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
+def _rows(x):
+    """Rows as plain lists of floats (numpy arrays, tuples and scalar rows accepted); None stays None."""
+    if x is None:
+        return None
+    out = []
+    for r in (x.tolist() if hasattr(x, "tolist") else x):
+        r = r.tolist() if hasattr(r, "tolist") else r
+        out.append([float(v) for v in r] if isinstance(r, (list, tuple)) else [float(r)])
+    return out
+
+
 def ensemble_kinds(aux=None, generation=None, conditional=None) -> set[str] | None:
     """The ensemble kinds (toy_ensemble.EnsembleSpec names) whose signature matches the generated toys: aux holds the
     auxiliary observables of each toy (None: the model has no auxiliary measurement), generation the generation-point
@@ -157,6 +175,9 @@ def ensemble_kinds(aux=None, generation=None, conditional=None) -> set[str] | No
     (both signatures are returned)."""
     if aux is None and generation is None:
         return None
+    aux, generation = _rows(aux), _rows(generation)
+    if conditional is not None:
+        conditional = _rows([conditional])[0]
     vary = lambda rows: rows is not None and any(r != rows[0] for r in rows[1:])  # noqa: E731
     gen_varies, aux_varies = vary(generation), vary(aux)
     if gen_varies:
@@ -230,7 +251,11 @@ class Context:
                 return None
             op = chk["op"]
             if op in ("true", "false"):
+                if isinstance(value, float) and not math.isfinite(value):
+                    return False  # NaN or inf is never a valid true/false outcome
                 return bool(value) is (op == "true")
+            if not _finite(value):
+                return False  # a non-finite computed value fails the threshold check
             thr = self.threshold(cond["id"])
             return {">=": value >= thr, ">": value > thr, "<=": value <= thr, "<": value < thr}[op]
         if "static" in chk:
@@ -248,12 +273,15 @@ class Context:
         the input value(s) (static check); unused for a declared check. calibration (on_fail calibrate): None when not
         done, else {"method", "outcome": "holds" | "fails" | "undecided", "method_switched_to", ...}; "fails"
         without method_switched_to (no calibrated value replaces the approximate one) is result fail, action none,
-        with a warning (the run status is kept; the publication gate holds the item). message: the
+        and "undecided" result inconclusive, action none: both make the run incomplete (exit 3). message: the
         text of a warning or refusal (default: the declared reason). A reject raises the tool's error; the other
         outcomes are returned (the item) and recorded; fired[cond_id] names the on_fail that fired."""
         cond = self.conditions[cond_id]
         override = self._overrides.get(cond_id)
         holds = self._holds(cond, value)
+        forced = override is not None and override.get("holds") is False
+        if forced:
+            holds = False
         item: dict = {"name": cond_id, "source": self.source}
         shown = evidence if evidence is not None else (
             value if isinstance(value, (int, float, bool, str)) and "declared" not in cond["check"] else None)
@@ -302,9 +330,7 @@ class Context:
         else:  # calibrate
             if calibration is None:
                 item.update(action="none", note=f"{text}; not calibrated: give {cond.get('calibration_input')}")
-                self._raise_status("incomplete")
-                if "calibration-not-done" not in self.incomplete_reasons:
-                    self.incomplete_reasons.append("calibration-not-done")
+                self._incomplete("calibration-not-done")
             else:
                 cal = {k: v for k, v in calibration.items() if k in ("method", "n_toys", "tolerance", "quantile",
                                                                        "tail_method", "verdict")}
@@ -317,18 +343,22 @@ class Context:
                 elif outcome == "fails":  # the approximation fails here and no calibrated value replaces it
                     item.update(action="none", note=f"{text}; the calibration shows the approximation does not hold "
                                                     "here and no calibrated value replaces it")
-                    self.warnings.append(f"{cond['id']}: the calibration shows the approximation does not hold here "
-                                         "and no calibrated value replaces it")
+                    self._incomplete("calibration-not-applied")
                 else:
                     item.update(result="inconclusive", action="none",
                                 note=f"{text}; the calibration did not decide ({calibration.get('verdict')})")
+                    self._incomplete("calibration-undecided")
         return self._record(item)
 
     def _raise_status(self, status: str) -> None:
-        if status in _RANK and _RANK[status] > _RANK.get(self._status, 0):
+        """Keep the worst status seen (refused > failed > incomplete > ok): independent of the order of the checks."""
+        if _RANK[status] > _RANK[self._status]:
             self._status = status
-        elif status == "refused":
-            self._status = "refused"
+
+    def _incomplete(self, reason: str) -> None:
+        self._raise_status("incomplete")
+        if reason not in self.incomplete_reasons:
+            self.incomplete_reasons.append(reason)
 
     def _record(self, item: dict) -> dict:
         self.items = [i for i in self.items if not (i["name"] == item["name"] and i["source"] == item["source"])]
@@ -400,8 +430,10 @@ class Context:
 
     def status(self, base: str = "ok") -> str:
         """The run status after the conditions: the worse of the tool's own status and what fired."""
-        if base in ("rejected", "refused", "not-run") or self._status == "refused":
-            return base if base in ("rejected", "not-run") else "refused"
+        if base in ("rejected", "not-run"):
+            return base
+        if base == "refused" or self._status == "refused":
+            return "refused"
         if base in _RANK and self._status in _RANK:
             return base if _RANK[base] >= _RANK[self._status] else self._status
         return base
@@ -412,9 +444,12 @@ class Context:
         if self.warnings:
             out["warnings"] = list(out.get("warnings") or []) + [w for w in self.warnings
                                                                   if w not in (out.get("warnings") or [])]
-        status = self.status(base if base is not None else out.get("status", "ok"))
+        base = base if base is not None else out.get("status", "ok")
+        status = self.status(base)
         out["status"] = status
         if status == "incomplete" and self.incomplete_reasons:
-            out["incomplete_reasons"] = list(dict.fromkeys(list(out.get("incomplete_reasons") or [])
-                                                           + self.incomplete_reasons))
+            own = list(out.get("incomplete_reasons") or [])
+            if base == "incomplete" and not own:
+                own = ["run-incomplete"]  # the tool's own incomplete (failed toy fits): never only a calibration
+            out["incomplete_reasons"] = list(dict.fromkeys(own + self.incomplete_reasons))
         return out

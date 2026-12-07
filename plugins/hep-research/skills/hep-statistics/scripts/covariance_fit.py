@@ -162,7 +162,12 @@ NULL_TOL = 1e-9
 
 
 class CovFitError(ValueError):
-    """Refused input or a fit that cannot be done without an undeclared assumption."""
+    """Refused input or a fit that cannot be done without an undeclared assumption. condition: the declared
+    applicability condition (tool contract) the refusal is, if any; it becomes the ledger item (R6b)."""
+
+    def __init__(self, message: str, condition: str | None = None):
+        super().__init__(message)
+        self.condition = condition
 
 
 class CovFitInputError(CovFitError):
@@ -193,7 +198,7 @@ def subspace(cov: np.ndarray, constraints) -> tuple[np.ndarray, dict]:
     if ev[0] <= 1e-14 * max(ev[-1], 1e-300):
         raise CovFitError(f"the covariance is singular beyond the {rows.shape[0]} declared constraint(s) (smallest/largest "
                           f"eigenvalue in the subspace {ev[0] / ev[-1]:.2e}); declare the constraint or fix the covariance; "
-                          "it is not regularized")
+                          "it is not regularized", condition="covariance-nonsingular")
     cond = float(ev[-1] / ev[0])
     return q, {"n": n, "constraints": int(rows.shape[0]), "rank_in_subspace": int(q.shape[1]), "condition_number": cond,
                "near_singular": cond > COND_WARN}
@@ -332,10 +337,11 @@ def _verdict(fun, x):
     try:
         np.linalg.cholesky(hess)
     except np.linalg.LinAlgError:
-        raise CovFitError("the Hessian at the fitted point is not positive definite (a flat or unconstrained direction)") from None
+        raise CovFitError("the Hessian at the fitted point is not positive definite (a flat or unconstrained direction)",
+                          condition="fit-converged") from None
     edm = 0.5 * float(g @ np.linalg.solve(hess, g))
     if not edm <= EDM_MAX:
-        raise CovFitError(f"the fit did not converge (EDM {edm:.2e} > {EDM_MAX:g})")
+        raise CovFitError(f"the fit did not converge (EDM {edm:.2e} > {EDM_MAX:g})", condition="fit-converged")
     return hess, edm
 
 
@@ -741,7 +747,8 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
                     released.add(i)
                     p[i] += 1e-3 * sc[i] * (1.0 if side(i, p[i]) == bounds[i][0] else -1.0)
             else:
-                raise CovFitError("the active set of the bounds did not settle (Karush-Kuhn-Tucker check failed)")
+                raise CovFitError("the active set of the bounds did not settle (Karush-Kuhn-Tucker check failed)",
+                                  condition="fit-converged")
             at_bound = sorted(active)
             # second-order conditions at the active bounds (hep-statistics R7a, core/stats/fit_diagnostics.py
             # boundary_minimum, in the scaled coordinates p / scale and NLL = chi2 / 2), all bounds jointly: the
@@ -765,7 +772,8 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
                 if not bm.ok:
                     names = ", ".join(f"{i} at {active[i]:g}" for i in on)
                     raise CovFitError(f"parameters on their bounds ({names}) are not a valid boundary minimum "
-                                      f"({', '.join(bm.reasons)}; second-order Karush-Kuhn-Tucker conditions)")
+                                      f"({', '.join(bm.reasons)}; second-order Karush-Kuhn-Tucker conditions)",
+                                      condition="fit-converged")
         else:
             p = minimize_bfgs(idx, p0)
     judged = np.array([i for i in free if i not in at_bound], dtype=int)
@@ -1138,7 +1146,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     p[:k] = np.clip(p[:k], grid.lo, grid.hi)
     chi2 = m2ll(p)
     if not np.isfinite(chi2):
-        raise CovFitError("the grid fit did not converge (non-finite chi2)")
+        raise CovFitError("the grid fit did not converge (non-finite chi2)", condition="fit-converged")
     at_edge = []
     for j in range(k):
         span = grid.hi[j] - grid.lo[j]
@@ -1156,7 +1164,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         if slope > GRID_EDGE_SLOPE:
             raise CovFitError(f"the best fit lies on the {'lower' if side < 0 else 'upper'} grid edge of {names[j]} with "
                               f"chi2 still falling outward ({slope:.3g} per cell): the minimum is outside the grid; extend "
-                              "the grid (nothing is extrapolated)")
+                              "the grid (nothing is extrapolated)", condition="grid-minimum-inside")
     # Fisher matrix J^T C^-1 J in the fit coordinates (+1 for the constrained nuisance). J by central differences over
     # one grid cell (one-sided at an edge): a finer step sees the kinks of the multilinear interpolation at the nodes,
     # which would invent a constraint along a direction the tabulated model does not constrain
@@ -1476,9 +1484,6 @@ def grid_fit(doc: dict, base: Path | str = ".") -> dict:
 
 
 ENTRY = "skills/hep-statistics/scripts/covariance_fit.py"  # key of the declarations in the applicability table
-REFUSAL_CONDITIONS = (("the covariance is singular beyond", "covariance-nonsingular"),
-                      ("the fit did not converge", "fit-converged"),
-                      ("the Hessian at the fitted point is not positive definite", "fit-converged"))
 
 
 def _condition_numbers(out: dict) -> list[float]:
@@ -1493,10 +1498,10 @@ def _ledger_ok(ctx: applicability.Context, out: dict) -> None:
     conds = _condition_numbers(out)
     ctx.check("covariance-nonsingular", True, evidence={"checked_covariances": len(conds)})
     stalled = [f for f in out.get("fits") or [] if not f.get("converged", True)]
+    ctx.check("fit-converged", True)
     if "fits" in out:
+        ctx.check("grid-minimum-inside", True)
         ctx.check("grid-optimizer-converged", not stalled, evidence={"stalled": len(stalled)})
-    else:
-        ctx.check("fit-converged", True)
     if conds:
         ctx.check("covariance-conditioning", max(conds),
                   message=f"the largest covariance condition number is {max(conds):.3g}: chi2 and the parameter "
@@ -1572,9 +1577,8 @@ def main(argv=None) -> int:
     except CovFitError as exc:
         out = {"label": LABEL, "status": "refused", "error": str(exc)}
         if ctx is not None:
-            for prefix, cond in REFUSAL_CONDITIONS:
-                if str(exc).startswith(prefix):
-                    ctx.check(cond, False, message=str(exc))
+            if exc.condition is not None:  # a refusal of a declared condition (typed, CovFitError.condition)
+                ctx.check(exc.condition, False, message=str(exc))
             out = ctx.finish(out, "refused")
         print(json.dumps(out))
         return 1

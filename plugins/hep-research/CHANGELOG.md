@@ -133,6 +133,35 @@ Software checks establish contract consistency only, not physical validity.
   constants move to 3.32.0. `docs/capability-matrix.md` adds the two status words and the "Applicability
   declarations" table (the first ten operations, declared).
 
+- hep-statistics R6b, independent-review fixes (supersede the statements of the entry above where they differ).
+  **Exit-code changes:** **`likelihood_limits.py shape-limit` with an expected background below 10 [Proposal] in its
+  smallest bin and neither `--toys` nor `--cls-toys` now exits 3 (`incomplete`, `incomplete_reasons:
+  ["calibration-not-done"]`) instead of 0** (`asymptotic-counts` is a calibrate condition, not warn: `--toys`
+  calibrates the asymptotic limit at the limit, `--cls-toys` replaces it by the toy CLs limit, action
+  method-switched); **`shape-limit --toys` whose calibration at the limit is `unresolved` (or `inapplicable` without
+  `--cls-toys`) now exits 3** (`calibration-undecided`, `calibration-not-applied`); **`likelihood_limits.py
+  profile-significance` below 10 expected background events whose toy calibration verdict is `unresolved` now exits 3
+  (`calibration-undecided`) instead of 0**; in general a calibrate condition whose calibration fails with no
+  calibrated value to replace the approximate one, or does not decide, makes the run `incomplete`, exit 3 (spec Part B
+  3.6), and `result_artifact.py` still writes it `fit_status: converged` when those are its only reasons (the ledger
+  holds the gate). A run that is incomplete for its own reasons (failed toy fits) adds `run-incomplete` to
+  `incomplete_reasons`, so it is never taken for a calibration-only incomplete. When several conditions fire the
+  status is the worst (refused, failed, incomplete, ok) whatever their order. A computed value that is NaN or infinite
+  now fails its check (true/false checks included); `--applicability` `"holds": false` now makes a passing condition
+  fail. `covariance_fit.py fit`: the refusals carry their condition on `CovFitError.condition` (no message matching),
+  so the active-set and second-order KKT refusals and a non-finite grid chi2 now give the `fit-converged` ledger item,
+  and the new refuse condition `grid-minimum-inside` covers the grid-edge refusal (exit 1 as before). The
+  ensemble-consistency check now reads the toys the operations' own loops generate (`profile_significance`,
+  `profile_cls` through `_cls_at`, the `shape_limit` toy loop, `_toy_cls`; new `likelihood_limits.ToyRecord`, an
+  optional `record` argument of those functions; `ensemble_sample_1` and the resampling helper are removed) against
+  the conditional fit refitted on the data; `ensemble_kinds` accepts NumPy rows. The `gate.ledger_missing` message
+  names `skills/hep-statistics/references/applicability.md` and says that `[]` is honest only for a tool without
+  declared conditions (a 3.31 result that passed before is unresolved for this reason alone).
+  `sensitivity_and_gof.py` no longer changes `sys.path` or the bytecode setting when imported. The capability-matrix
+  row of `combine_measurements.py` is named as in R4 (no operation name). The committed
+  `examples/stats-benchmarks/published-likelihood-sbottom/output/artifact_validation.json` is regenerated (validator
+  and gate re-run over the committed artifacts: it adds `gate.ledger_missing` and `ledger_summary`).
+
 ## 0.77.0 (2026-12-06)
 
 Minor release (PRs #461 to #464); contracts 3.30.0 (from 3.29.0, bumped in PR #463: the `cr_provider` observables

@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 16,
-   "bytes": 230911,
+   "bytes": 232465,
    "uncited": 0
   },
   "hep-theory": {
@@ -5159,8 +5159,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 8425,
-   "lines": 126,
+   "bytes": 9614,
+   "lines": 137,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5174,13 +5174,15 @@
     "core/stats/applicability.py",
     "core/stats/poisson_diagnostics.py",
     "core/stats/statistical_toys.py",
+    "examples/stats-benchmarks/published-likelihood-sbottom/output/artifact_validation.json",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/scripts/combine_measurements.py",
     "skills/hep-statistics/scripts/covariance_fit.py",
-    "skills/hep-statistics/scripts/sensitivity_and_gof.py"
+    "skills/hep-statistics/scripts/sensitivity_and_gof.py",
+    "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "3819630f9 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5230,8 +5232,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 61122,
-   "lines": 647,
+   "bytes": 61487,
+   "lines": 650,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5250,7 +5252,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "57c958acd 2026-12-07"
+   "last_commit": "3819630f9 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",

@@ -158,7 +158,7 @@
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a calibrate condition was not calibrated (incomplete_reasons calibration-not-done), or the applicability declaration is missing"
+     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a calibrate condition was not calibrated, its calibration failed with no toy value to replace it, or it did not decide (incomplete_reasons calibration-not-done, calibration-not-applied, calibration-undecided), or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],
@@ -354,7 +354,7 @@
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a calibrate condition was not calibrated (incomplete_reasons calibration-not-done), or the applicability declaration is missing"
+     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a calibrate condition was not calibrated, its calibration failed with no toy value to replace it, or it did not decide (incomplete_reasons calibration-not-done, calibration-not-applied, calibration-undecided), or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],
@@ -586,7 +586,7 @@
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a calibrate condition was not calibrated (incomplete_reasons calibration-not-done), or the applicability declaration is missing"
+     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a calibrate condition was not calibrated, its calibration failed with no toy value to replace it, or it did not decide (incomplete_reasons calibration-not-done, calibration-not-applied, calibration-undecided), or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],
@@ -609,13 +609,14 @@
        "computed": "min_background_count",
        "op": ">="
       },
-      "on_fail": "warn",
+      "on_fail": "calibrate",
       "threshold": {
        "value": 10,
        "proposal": true,
        "overridable": true
       },
-      "reason": "the asymptotic limit relies on q-tilde ~ half-chi2, which needs large expected counts in every bin; below the threshold check it with toys (--toys calibrates at the limit, --cls-toys gives a toy CLs limit); warn, not calibrate, so asymptotic runs keep exit 0 (R6b design deviation D2)"
+      "calibration_input": "toys",
+      "reason": "the asymptotic limit relies on q-tilde ~ half-chi2, which needs large expected counts in every bin; below the threshold --toys calibrates it at the limit (calibrated when the toys agree) and --cls-toys gives the toy CLs limit that replaces it (method-switched); with neither the run is incomplete"
      },
      {
       "id": "fit-converged",

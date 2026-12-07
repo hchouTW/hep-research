@@ -148,6 +148,17 @@ class T6Ledger(unittest.TestCase):
             with self.subTest(code):
                 self.assertIn(code, self.errors(with_ledger(items)))
 
+    def test_semantic_rules_apply_only_from_3_32(self):
+        """_ledger_rules is version gated: a 3.31 artifact with a malformed ledger gets no stats.ledger_* error."""
+        bad = [GOOD_ITEMS[0], GOOD_ITEMS[0], dict(GOOD_ITEMS[4], justification=""),
+               {k: v for k, v in GOOD_ITEMS[3].items() if k != "method_switched_to"}, dict(GOOD_ITEMS[2], result="pass")]
+        current = {c for c in self.errors(with_ledger(bad)) if c.startswith("stats.ledger_")}
+        self.assertEqual(current, {"stats.ledger_duplicate", "stats.ledger_declared", "stats.ledger_switch",
+                               "stats.ledger_calibrated"})
+        for version in ("3.31.0", "3.30.0"):
+            old = {c for c in self.errors(with_ledger(bad, version)) if c.startswith("stats.ledger_")}
+            self.assertEqual(old, set(), version)
+
     def test_overlay_applies_from_the_new_version_and_with_strict(self):
         bad = [dict(GOOD_ITEMS[0], unknown_key=1)]
         self.assertTrue(self.errors(with_ledger(bad)))
@@ -197,6 +208,23 @@ class T9Gate(unittest.TestCase):
         g = publication_gate(bare)
         self.assertEqual(g["status"], "unresolved")
         self.assertEqual(self.gcodes(g), {"gate.ledger_missing"})
+        message = g["reasons"][0]["message"]
+        self.assertIn("references/applicability.md", message)
+        self.assertIn("[]", message)
+        self.assertIn("only for a tool that declares no applicability conditions", message)
+
+    def test_an_old_passing_artifact_is_held_only_for_the_missing_ledger(self):
+        """End to end: a contracts 3.31 statistical-result that passed the gate before 3.32 (no ledger) now validates
+        as before and is unresolved with gate.ledger_missing as its only reason."""
+        old = _base()
+        old["extension"].pop("assumption_ledger")
+        old["contract_version"] = old["versions"]["contracts"] = "3.31.0"
+        self.assertTrue(validate_artifact(old).ok, validate_artifact(old).as_dict())
+        g = publication_gate(old)
+        self.assertEqual((g["status"], self.gcodes(g)), ("unresolved", {"gate.ledger_missing"}), g["reasons"])
+        self.assertEqual(g["ledger_summary"], [])
+        g = publication_gate(dict(old, extension=dict(old["extension"], assumption_ledger=[])))
+        self.assertEqual(g["status"], "passed", g["reasons"])  # the same artifact with a ledger passes as before
 
     def test_holding_reasons(self):
         cases = {
@@ -250,13 +278,26 @@ class T9Gate(unittest.TestCase):
                       "record": {"ref": "record.json", "sha256": sha(Path(d) / "record.json")}, "answer_id": "a1"}
             g = self.gate([dict(GOOD_ITEMS[4], review=review)], base_dir=d)
             self.assertEqual(g["status"], "passed", g["reasons"])
-            for mutate in (lambda r: r.update(type="response"), lambda r: r["answers"][0].update(verdict="refuted")):
+            for mutate in (lambda r: r.update(type="response"), lambda r: r["answers"][0].update(verdict="refuted"),
+                           lambda r: r.update(context_id="other"), lambda r: r.update(plan_revision=1)):
                 bad = copy.deepcopy(record)
                 mutate(bad)
                 (Path(d) / "record.json").write_text(json.dumps(bad))
                 review["record"]["sha256"] = sha(Path(d) / "record.json")
                 g = self.gate([dict(GOOD_ITEMS[4], review=review)], base_dir=d)
                 self.assertIn("gate.ledger_declared_unreviewed", self.gcodes(g))
+            (Path(d) / "record.json").write_text(json.dumps(record))
+            review["record"]["sha256"] = sha(Path(d) / "record.json")
+            for mutate in (lambda q: q.update(target_tier="R0"), lambda q: q.update(context_id="other"),
+                           lambda q: q["obligations"][0].update(assumptions=["ledger:applicability:m#other"])):
+                bad = copy.deepcopy(plan)
+                mutate(bad)
+                (Path(d) / "plan.json").write_text(json.dumps(bad))
+                review["plan"]["sha256"] = sha(Path(d) / "plan.json")
+                g = self.gate([dict(GOOD_ITEMS[4], review=review)], base_dir=d)
+                self.assertIn("gate.ledger_declared_unreviewed", self.gcodes(g))
+            (Path(d) / "plan.json").write_text(json.dumps(plan))
+            review["plan"]["sha256"] = sha(Path(d) / "plan.json")
             review["record"]["sha256"] = "2" * 64
             g = self.gate([dict(GOOD_ITEMS[4], review=review)], base_dir=d)
             self.assertEqual(g["status"], "failed")
@@ -281,6 +322,12 @@ class T10Labels(unittest.TestCase):
                 self_declared["inputs"][0]["status"] = ["observed", label]
                 errs = {f.code for f in validate_artifact(self_declared).findings if f.severity == "error"}
                 self.assertIn("status.not_propagated", errs)
+                for ref in ({"ref": "closure.json"}, {"ref": "", "sha256": "3" * 64}):  # no hash, or no file named
+                    unhashed = with_ledger([{"name": evidence, "source": "user-declaration", "result": "pass",
+                                             "action": "none", "evidence_ref": ref}])
+                    unhashed["inputs"][0]["status"] = ["observed", label]
+                    errs = {f.code for f in validate_artifact(unhashed).findings if f.severity == "error"}
+                    self.assertIn("status.not_propagated", errs, ref)
                 evidenced = with_ledger([{"name": evidence, "source": "user-declaration", "result": "pass",
                                           "action": "none", "evidence_ref": {"ref": "closure.json",
                                                                              "sha256": "3" * 64}}])
@@ -291,23 +338,60 @@ class T10Labels(unittest.TestCase):
                 self.assertNotEqual(g["status"], "passed")
 
 
+# R4.md "First 10 to migrate" (docs/dev/hep-statistics-plan/R4.md), verbatim: an entry without an operation is a script
+# with a single operation
+R4_FIRST_TEN = [
+    "core/stats/poisson_diagnostics.py cls-limit",
+    "core/stats/poisson_diagnostics.py fc-interval",
+    "core/stats/likelihood_limits.py profile-cls",
+    "core/stats/likelihood_limits.py profile-significance",
+    "core/stats/likelihood_limits.py shape-limit",
+    "core/stats/statistical_toys.py unfold-scan",
+    "core/stats/statistical_toys.py ratio-cov",
+    "skills/hep-statistics/scripts/covariance_fit.py fit",
+    "skills/hep-statistics/scripts/combine_measurements.py",
+    "skills/hep-statistics/scripts/sensitivity_and_gof.py gof",
+]
+
+
+def _resolve(name, table):
+    """(entry, operation id) of a name 'entry [operation]'; a bare entry needs exactly one declared operation."""
+    entry, _, op = name.partition(" ")
+    if not op:
+        ops = list(table.get(entry, {}))
+        assert len(ops) == 1, f"{entry}: a bare entry needs exactly one declared operation, has {ops}"
+        op = ops[0]
+    return entry, op
+
+
 class T14CapabilityMatrix(unittest.TestCase):
+    def table(self):
+        return json.loads((ROOT / "core" / "stats" / "applicability_table.json").read_text())["entries"]
+
+    def test_the_constant_equals_the_r4_record(self):
+        text = (ROOT / "docs" / "dev" / "hep-statistics-plan" / "R4.md").read_text()
+        section = text.split("### First 10 to migrate", 1)[1].split("\n## ", 1)[0]
+        listed = [line.split("`")[1] for line in section.splitlines() if line[:1].isdigit() and "`" in line]
+        self.assertEqual(listed, R4_FIRST_TEN)
+
     def test_the_first_ten_declarations_are_listed(self):
         text = (ROOT / "docs" / "capability-matrix.md").read_text()
         self.assertIn("**robust**", text)
         self.assertIn("**benchmarked**", text)
         section = text.split("## Applicability declarations", 1)[1]
-        table = json.loads((ROOT / "core" / "stats" / "applicability_table.json").read_text())["entries"]
+        table = self.table()
         rows = [line for line in section.splitlines() if line.startswith("| `")]
-        listed = set()
+        names = [line.split("`")[1] for line in rows]
         for line in rows:
-            entry, op = line.split("`")[1].rsplit(" ", 1)
             self.assertIn("| declared |", line)
-            self.assertIn(op, table.get(entry, {}), line)
-            listed.add((entry, op))
+        # two-way: the matrix rows are exactly R4's names, and they resolve to exactly the declared operations
+        self.assertEqual(sorted(names), sorted(R4_FIRST_TEN))
+        resolved = {_resolve(n, table) for n in names}
+        self.assertEqual(resolved, {(e, o) for e, ops in table.items() for o in ops})
         from tests.core.test_applicability_tools import FIRST_TEN
-        self.assertLessEqual(set(FIRST_TEN), listed)
-        self.assertEqual(listed, {(e, o) for e, ops in table.items() for o in ops})
+        self.assertEqual(resolved, set(FIRST_TEN))
+        self.assertEqual({_resolve(n, table) for n in R4_FIRST_TEN}, set(FIRST_TEN))
+
 
 if __name__ == "__main__":
     unittest.main()

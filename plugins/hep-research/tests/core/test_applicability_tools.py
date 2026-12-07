@@ -166,12 +166,19 @@ class T4Conditions(unittest.TestCase):
                                   "300", "--seed", "1"])
         self.assertEqual(code, 0, out)
         self.assert_item(out, "gaussian-constraint-width", "fail", "warned")
-        it = item(out, "asymptotic-counts")
-        verdict = out["asymptotic_calibration"]["verdict"]
-        want = {"consistent": ("fail", "calibrated"), "inapplicable": ("fail", "method-switched"),
-                "unresolved": ("inconclusive", "none")}[verdict]
-        self.assertEqual((it["result"], it["action"]), want, it)
+        # seeded: each case has one known verdict of the calibration gate
+        self.assertEqual(out["asymptotic_calibration"]["verdict"], "consistent")
+        it = self.assert_item(out, "asymptotic-counts", "fail", "calibrated")
         self.assertEqual(it["calibration"]["n_toys"], 300)
+        code, out = run(ll.main, ["profile-significance", "--n", "5", "--b", "2", "--toys", "2000", "--seed", "1"])
+        self.assertEqual((code, out["status"], out["asymptotic_calibration"]["verdict"]), (0, "ok", "inapplicable"))
+        it = self.assert_item(out, "asymptotic-counts", "fail", "method-switched")
+        self.assertEqual(it["method_switched_to"], "p_value_toys")
+        # an undecided calibration is incomplete, exit 3 (spec Part B 3.6), not ok
+        code, out = run(ll.main, ["profile-significance", "--n", "12", "--b", "2", "--toys", "2000", "--seed", "1"])
+        self.assertEqual((code, out["status"], out["asymptotic_calibration"]["verdict"]), (3, "incomplete", "unresolved"))
+        self.assertEqual(out["incomplete_reasons"], ["calibration-undecided"])
+        self.assert_item(out, "asymptotic-counts", "inconclusive", "none")
         code, out = run(ll.main, ["profile-significance", "--n", "40", "--b", "25", "--toys", "200", "--seed", "1"])
         self.assert_item(out, "asymptotic-counts", "pass", "none")
 
@@ -181,15 +188,38 @@ class T4Conditions(unittest.TestCase):
             p.write_text(json.dumps({"bins": [{"n": 4, "b": 3.0, "s": 1.0}, {"n": 2, "b": 1.5, "s": 0.8}],
                                      "nuisances": [{"name": "bkg", "kind": "background_norm", "sigma": 0.1}]}))
             code, out = run(ll.main, ["shape-limit", "--input", str(p), "--seed", "1"])
-            self.assertEqual((code, out["status"]), (0, "ok"))
-            self.assert_item(out, "asymptotic-counts", "fail", "warned")
+            self.assertEqual((code, out["status"], out["incomplete_reasons"]), (3, "incomplete", ["calibration-not-done"]))
+            self.assert_item(out, "asymptotic-counts", "fail", "none")
             self.assert_item(out, "fit-converged", "pass", "none")
+            self.assertIsNone(item(out, "ensemble-consistency"))  # no toys were generated
+            code, out = run(ll.main, ["shape-limit", "--input", str(p), "--seed", "1", "--toys", "200"])
+            self.assertEqual((code, out["status"], out["asymptotic_calibration"]["verdict"]), (0, "ok", "consistent"))
+            self.assertEqual(self.assert_item(out, "asymptotic-counts", "fail", "calibrated")["calibration"]["n_toys"],
+                             200)
+            self.assert_item(out, "ensemble-consistency", "pass", "none")
+            code, out = run(ll.main, ["shape-limit", "--input", str(p), "--seed", "1", "--cls-toys", "100",
+                                      "--cls-points", "8"])
+            self.assertEqual((code, out["status"]), (0, "ok"))
+            it = self.assert_item(out, "asymptotic-counts", "fail", "method-switched")
+            self.assertEqual(it["method_switched_to"], "toy_cls")
+            self.assert_item(out, "ensemble-consistency", "pass", "none")
             orig = ll.newton_fit
             with mock.patch.object(ll, "newton_fit",
                                    lambda f, x0, fixed_first=False, max_iter=60: orig(f, x0, fixed_first, 0)):
                 code, out = run(ll.main, ["shape-limit", "--input", str(p), "--seed", "1"])
-            self.assertEqual((code, out["status"]), (1, "failed"))
+            self.assertEqual((code, out["status"]), (1, "failed"))  # failed outranks the incomplete calibration
             self.assert_item(out, "fit-converged", "fail", "none")
+
+    def test_shape_limit_uses_the_smallest_bin_background(self):
+        """asymptotic-counts compares min(b) over the bins, not max(b), with the threshold (bins mixed above/below)."""
+        for bs, want in (((25.0, 3.0), "fail"), ((3.0, 25.0), "fail"), ((25.0, 12.0), "pass")):
+            with self.subTest(bs), tempfile.TemporaryDirectory() as d:
+                p = Path(d) / "m.json"
+                p.write_text(json.dumps({"bins": [{"n": int(b), "b": b, "s": 1.0} for b in bs]}))
+                code, out = run(ll.main, ["shape-limit", "--input", str(p), "--seed", "1"])
+                it = self.assert_item(out, "asymptotic-counts", want, "none")
+                self.assertEqual(it["evidence"]["value"], min(bs))
+                self.assertEqual(code, 3 if want == "fail" else 0)
 
     # ---- statistical_toys
     def test_unfold_scan(self):
@@ -252,7 +282,33 @@ class T4Conditions(unittest.TestCase):
         cf._ledger_ok(ctx, {"fits": [{"converged": False, "covariance": {"condition_number": 3.0}}]})
         out = ctx.finish({"status": "failed"}, "failed")
         self.assert_item(out, "grid-optimizer-converged", "fail", "none")
+        self.assert_item(out, "grid-minimum-inside", "pass", "none")
         self.assertEqual(out["status"], "failed")
+
+    def test_covariance_fit_refusals_are_typed(self):
+        """Each refusal of a declared condition carries it on CovFitError.condition (no message matching): the KKT and
+        boundary-minimum refusals, a non-finite grid chi2 and the grid edge each give their ledger item."""
+        cf = load_script("covariance_fit")
+        for message, condition in (("the active set of the bounds did not settle", "fit-converged"),
+                                   ("parameters on their bounds (0 at 0) are not a valid boundary minimum",
+                                    "fit-converged"),
+                                   ("the grid fit did not converge (non-finite chi2)", "fit-converged"),
+                                   ("the best fit lies on the lower grid edge of a", "grid-minimum-inside"),
+                                   ("reworded: the covariance has no inverse", "covariance-nonsingular")):
+            with self.subTest(message), tempfile.TemporaryDirectory() as d:
+                p = Path(d) / "c.json"
+                p.write_text(json.dumps({"y": [1.0, 1.1], "cov": [[0.01, 0], [0, 0.01]], "model": "constant"}))
+
+                def refuse(*a, **k):
+                    raise cf.CovFitError(message, condition=condition)
+                with mock.patch.object(cf, "fit", refuse):
+                    code, out = run(cf.main, ["fit", "--input", str(p)])
+                self.assertEqual((code, out["status"]), (1, "refused"), out)
+                self.assert_item(out, condition, "fail", "none")
+        src = (SCRIPTS / "covariance_fit.py").read_text()
+        self.assertNotIn("startswith(prefix)", src)
+        for cond in ("covariance-nonsingular", "fit-converged", "grid-minimum-inside"):
+            self.assertIn(f'condition="{cond}"', src)
 
     @unittest.skipUnless(HAVE_NUMPY, "combine_measurements.py needs numpy")
     def test_combine_measurements(self):
@@ -320,6 +376,28 @@ class T4Conditions(unittest.TestCase):
             self.assertEqual((code, out["status"]), (1, "failed"))
             self.assert_item(out, "fit-converged", "fail", "none")
 
+    @unittest.skipUnless(HAVE_NUMPY, "sensitivity_and_gof.py needs numpy")
+    def test_gof_zero_observed_count(self):
+        """A zero count withholds Pearson/Neyman chi2 even when every fitted expectation is above the threshold."""
+        sg = load_script("sensitivity_and_gof")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "g.json"
+            p.write_text(json.dumps({"observed": [40, 30, 0, 25], "templates": {"a": [40, 30, 20, 25]}}))
+            code, out = run(sg.main, ["gof", "--input", str(p), "--seed", "1", "--toys", "50"])
+            self.assertEqual((code, out["status"]), (0, "ok"))
+            self.assertGreater(out["min_fitted_expectation"], 5.0)
+            self.assertEqual(out["min_observed_count"], 0)
+            it = self.assert_item(out, "chi2-expected-counts", "fail", "warned")
+            self.assertEqual(it["evidence"]["value"]["min_observed_count"], 0)
+            p.write_text(json.dumps({"observed": [40, 30, 1, 25], "templates": {"a": [40, 30, 20, 25]}}))
+            code, out = run(sg.main, ["gof", "--input", str(p), "--seed", "1", "--toys", "50"])
+            self.assert_item(out, "chi2-expected-counts", "pass", "none")
+
+    def test_sensitivity_and_gof_import_has_no_side_effect(self):
+        path, bytecode = list(sys.path), sys.dont_write_bytecode
+        load_script("sensitivity_and_gof")
+        self.assertEqual((sys.path, sys.dont_write_bytecode), (path, bytecode))
+
 
 def _test_decl(**cond):
     """A test-only declaration (T5, T12): one condition and every shared condition applying."""
@@ -359,17 +437,78 @@ class T5EveryOnFail(unittest.TestCase):
         self.assertEqual(seen, set(ap.ON_FAIL))
 
     def test_calibration_outcomes(self):
-        for outcome, switched, want in (("holds", None, ("fail", "calibrated")),
-                                        ("fails", "toy_value", ("fail", "method-switched")),
-                                        ("fails", None, ("fail", "none")),
-                                        ("undecided", None, ("inconclusive", "none"))):
+        """Spec Part B 3.6: a calibration that fails with no calibrated value, or does not decide, is incomplete."""
+        for outcome, switched, want, status, reasons in (
+                ("holds", None, ("fail", "calibrated"), "ok", None),
+                ("fails", "toy_value", ("fail", "method-switched"), "ok", None),
+                ("fails", None, ("fail", "none"), "incomplete", ["calibration-not-applied"]),
+                ("undecided", None, ("inconclusive", "none"), "incomplete", ["calibration-undecided"])):
             ctx = ap.Context(_test_decl(on_fail="calibrate", calibration_input="toys"))
             cal = {"method": "toys", "n_toys": 100, "outcome": outcome, "verdict": outcome}
             if switched:
                 cal["method_switched_to"] = switched
             it = ctx.check("probe", 3, calibration=cal)
             self.assertEqual((it["result"], it["action"]), want, outcome)
-            self.assertEqual(ctx.finish({"status": "ok"})["status"], "ok")
+            out = ctx.finish({"status": "ok"})
+            self.assertEqual((out["status"], out.get("incomplete_reasons")), (status, reasons), outcome)
+        ctx = ap.Context(_test_decl(on_fail="calibrate", calibration_input="toys"))
+        ctx.check("probe", 3, calibration={"method": "toys", "outcome": "undecided"})
+        out = ctx.finish({"status": "incomplete"})  # the tool's own incomplete (failed toy fits) is never hidden
+        self.assertEqual(out["incomplete_reasons"], ["run-incomplete", "calibration-undecided"])
+
+    def test_status_precedence_is_order_independent(self):
+        """refused > failed > incomplete > ok whatever order the conditions fire in."""
+        import itertools
+        conds = {"r": "refuse", "f": "fail", "c": "calibrate", "w": "warn"}
+        decl = _test_decl(on_fail="warn")
+        decl["conditions"] = [dict(decl["conditions"][0], id=k, on_fail=v,
+                                   **({"calibration_input": "toys"} if v == "calibrate" else {}))
+                              for k, v in conds.items()]
+        for n in range(1, 5):
+            for order in itertools.permutations(conds, n):
+                ctx = ap.Context(decl)
+                for k in order:
+                    ctx.check(k, 3)
+                want = next(s for k, s in (("r", "refused"), ("f", "failed"), ("c", "incomplete"), ("w", "ok"))
+                            if k in order)
+                with self.subTest(order):
+                    self.assertEqual(ctx.finish({"status": "ok"})["status"], want)
+                    self.assertEqual(ctx.finish({"status": "failed"})["status"],
+                                     "refused" if "r" in order else "failed")
+
+    def test_threshold_boundaries(self):
+        """At the threshold value: >= and <= hold, > and < fail; a non-finite value fails every op (NaN, inf)."""
+        for op, at, above, below in ((">=", True, True, False), (">", False, True, False),
+                                     ("<=", True, False, True), ("<", False, False, True)):
+            for value, want in ((10, at), (10.000001, above), (9.999999, below)):
+                with self.subTest(op=op, value=value):
+                    ctx = ap.Context(_test_decl(on_fail="warn", check={"computed": "x", "op": op}))
+                    self.assertEqual(ctx.check("probe", value)["result"], "pass" if want else "fail")
+            for bad in (float("nan"), float("inf"), float("-inf")):
+                ctx = ap.Context(_test_decl(on_fail="warn", check={"computed": "x", "op": op}))
+                self.assertEqual(ctx.check("probe", bad)["result"], "fail", (op, bad))
+
+    def test_nan_fails_a_true_false_check(self):
+        for op in ("true", "false"):
+            decl = _test_decl(on_fail="fail", check={"computed": "x", "op": op})
+            del decl["conditions"][0]["threshold"]
+            ctx = ap.Context(decl)
+            self.assertEqual(ctx.check("probe", float("nan"))["result"], "fail", op)
+            self.assertEqual(ctx.finish({"status": "ok"})["status"], "failed")
+            self.assertEqual(ap.Context(decl).check("probe", op == "true")["result"], "pass")
+
+    def test_holds_false_override_fires_on_a_passing_condition(self):
+        decl = _test_decl(on_fail="refuse", assumption_overridable=True)
+        opts = ap.parse_options({"overrides": [{"condition": "probe", "holds": False, "justification": "known bad"}]})
+        ctx = ap.Context(decl, opts)
+        it = ctx.check("probe", 30)  # the check itself passes (30 >= 10)
+        self.assertEqual((it["result"], it["action"], it["override"]["holds"]), ("fail", "none", False))
+        self.assertEqual(ctx.finish({"status": "ok"})["status"], "refused")
+        opts = ap.parse_options({"overrides": [{"condition": "probe", "holds": True, "justification": "studied"}]})
+        ctx = ap.Context(decl, opts)
+        it = ctx.check("probe", 3)
+        self.assertEqual((it["result"], it["action"]), ("fail", "none"))
+        self.assertEqual(ctx.finish({"status": "ok"})["status"], "ok")
 
     def test_declared_check_and_overrides(self):
         decl = _test_decl(on_fail="refuse", check={"declared": "nested-hypotheses"})
@@ -431,11 +570,49 @@ class T12Shared(unittest.TestCase):
         ctx = ap.Context(_test_decl(on_fail="warn"))
         self.assertEqual(ctx.ensemble("plug-in")["result"], "not-checked")  # the generator reported nothing
 
-    def test_single_bin_toys_are_conditional_fluctuated(self):
-        rng = random.Random(1)
-        sample = ll.ensemble_sample_1(5, 3.0, 1.0, 0.0, [rng.gauss(0, 1) for _ in range(20)])
-        self.assertIn("conditional-fluctuated-aux", ap.ensemble_kinds(**sample))
-        self.assertNotIn("unconditional-prior", ap.ensemble_kinds(**sample))
+    def test_ensemble_kinds_accepts_numpy_rows(self):
+        if not HAVE_NUMPY:
+            self.skipTest("needs numpy")
+        import numpy as np
+        aux, gen = np.array([[0.1], [0.4], [0.2]]), np.ones((3, 2))
+        self.assertEqual(ap.ensemble_kinds(aux, gen, np.ones(2)), {"conditional-fluctuated-aux"})
+        self.assertEqual(ap.ensemble_kinds(np.zeros((3, 1)), gen, np.array([1.0, 2.0])), {"plug-in"})
+
+    def test_the_real_toy_loops_are_checked(self):
+        """Metamorphic, through the operations' own toy loops: unchanged they pass as conditional-fluctuated-aux; with
+        the auxiliary redraw removed inside the loop (_aux1, _draw_aux fixed) or the generation point moved off the
+        conditional fit, the same runs fail the ensemble check (status failed, exit 1)."""
+        single = [("profile-significance", ["--n", "8", "--b", "4", "--sigma-b", "1", "--toys", "300", "--seed", "1"]),
+                  ("profile-cls", ["--n", "3", "--b", "2", "--sigma-b", "0.8", "--toys", "200", "--expected-toys",
+                                   "0", "--seed", "4"])]
+        for op, args in single:
+            with self.subTest(op):
+                code, out = run(ll.main, [op, *args])
+                self.assert_ensemble(out, "pass", ["conditional-fluctuated-aux"])
+                with mock.patch.object(ll, "_aux1", lambda bh, sig, z: bh):  # aux fixed at the profiled value
+                    code, out = run(ll.main, [op, *args])
+                self.assertEqual(code, 1, out)
+                self.assert_ensemble(out, "fail", ["conditional-fixed-aux"])
+                real = ll.ToyRecord.add  # the loop reports b_hat + 0.5: not the conditional fit the check refits
+                with mock.patch.object(ll.ToyRecord, "add", lambda self, g, a: real(self, [g[0], g[1] + 0.5], a)):
+                    code, out = run(ll.main, [op, *args])
+                self.assert_ensemble(out, "fail", ["plug-in"])
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "m.json"
+            p.write_text(json.dumps({"bins": [{"n": 14, "b": 12.0, "s": 2.0}, {"n": 13, "b": 11.0, "s": 1.0}],
+                                     "nuisances": [{"name": "bn", "kind": "background_norm", "sigma": 0.2}]}))
+            args = ["shape-limit", "--input", str(p), "--seed", "1", "--toys", "100"]
+            code, out = run(ll.main, args)
+            self.assert_ensemble(out, "pass", ["conditional-fluctuated-aux"])
+            with mock.patch.object(ll, "_draw_aux", lambda model, th, rng, gam=None: list(model.aux_obs())):
+                code, out = run(ll.main, args)
+            self.assertEqual(code, 1, out)
+            self.assert_ensemble(out, "fail", ["conditional-fixed-aux"])
+
+    def assert_ensemble(self, out, result, signature):
+        it = item(out, "ensemble-consistency")
+        self.assertIsNotNone(it, out.get("assumption_ledger"))
+        self.assertEqual((it["result"], it["evidence"]["signature"]), (result, signature), it)
 
 
 class T13Thresholds(unittest.TestCase):

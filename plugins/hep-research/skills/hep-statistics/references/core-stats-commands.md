@@ -138,7 +138,10 @@ or at small counts quote the toy value, not the asymptotic one.
 Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](#caps), lists each cap exceeded and labels the output `outside-validated-range`.
 
 `profile-cls`, `profile-significance` and `shape-limit` take `--applicability FILE` and print an `assumption_ledger`
-([applicability](#applicability-and-the-assumption-ledger)).
+([applicability](#applicability-and-the-assumption-ledger)). Below the asymptotic-counts threshold (an expected
+background under 10 [Proposal], in the smallest bin for `shape-limit`), an uncalibrated or undecided asymptotic result
+is `incomplete`, exit 3: `shape-limit` needs `--toys` (calibration at the limit) or `--cls-toys` (toy CLs limit);
+`profile-significance` needs enough `--toys` for its calibration gate to decide.
 
 ## `statistical_toys.py`: narrow toy studies
 

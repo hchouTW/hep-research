@@ -350,18 +350,19 @@ Operations whose tool contract (1.2.0) declares its statistical applicability co
 prints the `assumption_ledger`, which `result_artifact.py` carries into the statistical result and the publication gate
 reads (`skills/hep-statistics/references/applicability.md`). The first ten Step 0 default tools of the hep-statistics
 plan (R4) are all declared; a phase-2 gate condition. Checked by `tests/contracts/test_applicability_contracts.py`
-(every row names a declared operation of `core/stats/applicability_table.json`, and there are at least ten) and
+(the rows are exactly the R4 first ten, a script without an operation name being its single operation, and they
+resolve to exactly the declared operations of `core/stats/applicability_table.json`) and
 `tests/core/test_applicability_tools.py` (each condition fires on an input outside it).
 
 | Operation | Declaration | Method | Conditions (on_fail) | Shared conditions that apply |
 |---|---|---|---|---|
 | `core/stats/likelihood_limits.py profile-cls` | declared | profile-cls-limit | `gaussian-constraint-width` (warn), `poisson-mean-accuracy` (reject) | ensemble-consistency, flip-flopping |
 | `core/stats/likelihood_limits.py profile-significance` | declared | profile-discovery-q0 | `gaussian-constraint-width` (warn), `asymptotic-counts` (calibrate) | ensemble-consistency |
-| `core/stats/likelihood_limits.py shape-limit` | declared | shape-profile-limit | `asymptotic-counts` (warn), `fit-converged` (fail) | ensemble-consistency, flip-flopping |
+| `core/stats/likelihood_limits.py shape-limit` | declared | shape-profile-limit | `asymptotic-counts` (calibrate), `fit-converged` (fail) | ensemble-consistency, flip-flopping |
 | `core/stats/poisson_diagnostics.py cls-limit` | declared | cls-counting-limit | `poisson-mean-accuracy` (reject), `background-known` (warn) | flip-flopping |
 | `core/stats/poisson_diagnostics.py fc-interval` | declared | feldman-cousins-counting-interval | `poisson-mean-accuracy` (reject), `fc-total-mean` (reject), `background-known` (warn) | none |
 | `core/stats/statistical_toys.py unfold-scan` | declared | iterative-unfolding-scan | `response-probabilities` (reject), `truth-efficiency` (reject), `scan-minimum-interior` (warn) | none |
 | `core/stats/statistical_toys.py ratio-cov` | declared | ratio-toy-covariance | `poisson-mean-accuracy` (reject), `nonzero-denominator-toys` (reject), `zero-denominator-fraction` (warn) | none |
-| `skills/hep-statistics/scripts/combine_measurements.py combine` | declared | gls-combination | `combination-plan` (refuse), `cross-blocks-consistent` (refuse), `joint-covariance-positive-definite` (refuse) | none |
-| `skills/hep-statistics/scripts/covariance_fit.py fit` | declared | covariance-chi2-fit | `covariance-nonsingular` (refuse), `fit-converged` (refuse), `grid-optimizer-converged` (fail), `covariance-conditioning` (warn), `multiplicative-mode-not-data` (warn) | none |
+| `skills/hep-statistics/scripts/combine_measurements.py` | declared | gls-combination | `combination-plan` (refuse), `cross-blocks-consistent` (refuse), `joint-covariance-positive-definite` (refuse) | none |
+| `skills/hep-statistics/scripts/covariance_fit.py fit` | declared | covariance-chi2-fit | `covariance-nonsingular` (refuse), `fit-converged` (refuse), `grid-minimum-inside` (refuse), `grid-optimizer-converged` (fail), `covariance-conditioning` (warn), `multiplicative-mode-not-data` (warn) | none |
 | `skills/hep-statistics/scripts/sensitivity_and_gof.py gof` | declared | saturated-deviance-gof | `model-feasible` (reject), `fit-converged` (fail), `toy-fit-failures` (warn), `chi2-expected-counts` (warn) | none |

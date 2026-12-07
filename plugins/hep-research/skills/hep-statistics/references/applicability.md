@@ -38,11 +38,17 @@ Each condition names one `on_fail`:
 | refuse | refused | 1 | result fail, action none |
 | fail | failed | 1 | result fail, action none |
 | calibrate, not calibrated | incomplete (`incomplete_reasons: ["calibration-not-done"]`) | 3 | result fail, action none |
-| calibrate, calibrated | the run's own | the run's own | action calibrated (the approximation holds) or method-switched (the calibrated value is the result); undecided: result inconclusive |
+| calibrate, calibrated | the run's own | the run's own | action calibrated (the approximation holds) or method-switched (the calibrated value is the result) |
+| calibrate, approximation fails, no calibrated value | incomplete (`calibration-not-applied`) | 3 | result fail, action none |
+| calibrate, calibration undecided | incomplete (`calibration-undecided`) | 3 | result inconclusive, action none |
 | warn | ok | 0 | result fail, action warned; the text is in the output's `warnings` |
 | route | that of the operation switched to | | action method-switched, `method_switched_to` |
 
-A missing declaration for a migrated operation is a programming error: status incomplete, exit 3, never ok.
+A missing declaration for a migrated operation is a programming error: status incomplete, exit 3, never ok. When
+several conditions fire, the run status is the worst of them, whatever their order: refused, then failed, then
+incomplete, then ok. A computed value that is not finite (NaN, inf) fails its check. An outcome override
+`"holds": true` lifts a failing outcome (the on_fail does not fire; the item stays result fail, action none, and the
+gate holds it until a review approves it); `"holds": false` makes the condition fail even when the check passes.
 
 ## Ledger items
 
@@ -91,8 +97,10 @@ Every migrated operation addresses three conditions; its contract says why one d
 
 `contracts/validate.py RESULT.json --gate publication`:
 
-- no `extension.assumption_ledger` at all: unresolved (`gate.ledger_missing`), whatever the artifact's version; an
-  empty list is a valid ledger (nothing applied). Regenerate the result with a migrated tool, or write the ledger.
+- no `extension.assumption_ledger` at all: unresolved (`gate.ledger_missing`), whatever the artifact's version (a
+  result of contracts 3.31 or older that passed before is now unresolved for this reason alone). Regenerate the
+  result with a migrated tool, or write the ledger by hand with the items above. An empty list `[]` is an honest
+  value only for a tool that declares no applicability conditions; for any other tool it hides the checks.
 - unresolved: a failed item that was neither calibrated, switched nor warned; an item not checked and not declared;
   an inconclusive item (also when warned); an override without a justification; an overridden outcome or a declared
   assumption without an approving hep-review answer; a reference that cannot be resolved here.
@@ -117,9 +125,12 @@ evidence never clears it.
 
 - Only the operations listed above are migrated; other tools write no ledger, and their results are unresolved at the
   gate until they are.
-- `shape-limit` warns, and does not stop, when a bin's expected background is below the asymptotic-counts threshold
-  (10 [Proposal]): check the limit with `--toys` or use `--cls-toys`.
-- The ensemble check of the single-bin and shape operations inspects a sample of the toys drawn the way the operation
-  draws them; it does not replay the toy loop.
+- `shape-limit` below the asymptotic-counts threshold (10 [Proposal] in the smallest bin background): `--toys`
+  calibrates the asymptotic limit (calibrated when the toys agree), `--cls-toys` gives the toy CLs limit that replaces
+  it (method-switched); with neither the run is incomplete, exit 3.
+- The ensemble check reads the first 50 toys that the operation's own toy loop generated at one point (their
+  generation point and auxiliary observables), against the conditional fit point refitted on the data; when that
+  refit fails, plug-in and conditional toys cannot be told apart. `profile-limit` and the other operations not listed
+  above record nothing.
 - The gate checks that a flip-flopping decision record is a valid decision record with the stated hash; the full
   binding to the exposure log is `contracts/lineage.py`'s.

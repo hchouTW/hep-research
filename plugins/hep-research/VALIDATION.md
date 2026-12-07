@@ -18203,3 +18203,32 @@ HEAD and the targeted-module campaigns run on Slurm (record `docs/dev/hep-statis
 results are appended in a later section.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R6B-REVIEW-FIXES (2026-12-07, E6): independent-review fixes of the applicability checker (task hep-statistics R6b)
+
+Follows HEPSTATS-R6B-APPLICABILITY. The step-8 independent review (fresh context; 15 code mutations, 8 survived the
+previous tests) asked for ten changes; record `docs/dev/hep-statistics-plan/R6b.md`, section Independent review. Login
+node, Python 3.13, NumPy 2.4.6, SciPy 1.17.1; branch `hepstats/r6b`.
+
+| Check | Result |
+|---|---|
+| `shape-limit` `asymptotic-counts` declared `calibrate` (`--toys` calibrates, `--cls-toys` method-switched, neither: incomplete, exit 3) | T4 `test_shape_limit`, `test_shape_limit_uses_the_smallest_bin_background` OK |
+| Ensemble check on the toys of the operations' own loops; the metamorphic test removes the auxiliary redraw inside the loops (`_aux1`, `_draw_aux`) or moves the generation point off the refitted conditional fit | T12 `test_the_real_toy_loops_are_checked` OK for `profile-significance`, `profile-cls`, `shape-limit` |
+| Calibration that fails without a replacement value or does not decide: incomplete, exit 3 | T5 `test_calibration_outcomes`; `profile-significance --n 12 --b 2 --toys 2000 --seed 1` exits 3 (`calibration-undecided`) |
+| Status precedence independent of order; NaN and inf fail; NumPy rows in `ensemble_kinds`; `holds: false` applied | T5 `test_status_precedence_is_order_independent` (all 64 orders), `test_threshold_boundaries`, `test_nan_fails_a_true_false_check`, `test_holds_false_override_fires_on_a_passing_condition`, T12 `test_ensemble_kinds_accepts_numpy_rows` OK |
+| `covariance_fit.py` typed refusals (`CovFitError.condition`), new `grid-minimum-inside` | T4 `test_covariance_fit_refusals_are_typed` OK |
+| `gate.ledger_missing` message; a 3.31 artifact that passed is unresolved with only that reason | T9 `test_an_old_passing_artifact_is_held_only_for_the_missing_ledger` OK |
+| Gate and rule mutations: review `target_tier`, `context_id`, `plan_revision`, obligation key; label evidence without `sha256`; `_ledger_rules` version gate; `gof` zero count; specific calibration verdicts | T9, T10, T6 `test_semantic_rules_apply_only_from_3_32`, T4 `test_gof_zero_observed_count`, `test_profile_significance` OK |
+| T14 two-way: test constant = R4.md "First 10 to migrate" = capability-matrix rows = declared operations | OK |
+| `sensitivity_and_gof.py` import leaves `sys.path` and the bytecode flag unchanged | OK |
+| sbottom `artifact_validation.json` regenerated (validator and gate over the committed artifacts) | `tests/examples/test_stats_benchmarks.py` OK |
+| Targeted login-node modules (the two R6b modules, result_artifact, p0 regressions, cap override S7, likelihood limits, toy ensemble, fault injection, gate adversarial and snapshot, tool contract, ML provenance gate, layering, naming, wiring, python compat, reference inventory, skill scripts, core-stats guide, stats benchmarks, covariance fit, combine measurements) | OK |
+
+Updated tests whose expectation changed with the exit codes (intent kept): `test_result_artifact` (the ok mapping now
+uses `shape-limit --toys 200`; the uncalibrated run is asserted incomplete; the zero-exceedance case asserts exit 3,
+`calibration-undecided`, and still writes the typed bound), `test_cap_override_s7` (exit 3 accepted only with
+`incomplete_reasons: ["calibration-not-done"]`), `test_applicability_tools` (`test_shape_limit`,
+`test_calibration_outcomes`, `test_profile_significance`). The full static and targeted-module campaigns at the new
+commit run on Slurm (record, Batch runs).
+
+Passing checks show software consistency, not physical validity.
