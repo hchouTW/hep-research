@@ -13,7 +13,9 @@ Four-part set (plan section 7.1):
 - negative benchmarks: a model without a generator or the kind, a declared ensemble or generator.rng that
   contradicts the request, an object that is not a ModelSpec, a bad rng_factory, merging toys of two models;
 - label and ledger propagation: the ensemble kind and the model record travel with the result and through merge();
-  the Toy records give R6b's ensemble-consistency signature (applicability.ensemble_kinds) the requested kind.
+  the Toy records give R6b's ensemble-consistency signature (applicability.ensemble_kinds) the requested kind; the
+  model-spec ledger items reach a statistical-result through result_artifact.py and the publication gate holds the
+  non-optional ones (R1b's deferred part-4 test).
 Metamorphic / property: any partition of a run_model study merges to the single run (Hypothesis when installed,
 a fixed set of partitions otherwise). The independent-seed agreement of the R2 acceptance is a batch study
 (docs/dev/hep-statistics-plan/studies/R2/). All inputs SYNTHETIC.
@@ -351,6 +353,44 @@ class LabelsAndSignature(unittest.TestCase):
                 self.assertEqual(kinds, {kind})
             self.assertEqual(te.coverage(res, lambda v: True, 0.95)["ensemble"], kind)
             self.assertEqual(res["ensemble"]["kind"], kind)
+
+
+class ModelSpecLedgerPropagation(unittest.TestCase):
+    """R1b's deferred four-part test, part 4 (R1b record, Deferred metamorphic tests; assigned to R2): the model-spec
+    ledger items (ModelSpec.ledger_items) reach a statistical-result unchanged through result_artifact.py (R6b's
+    extension.assumption_ledger), validate, and the publication gate holds exactly the non-optional ones."""
+
+    def build(self, items):
+        from types import SimpleNamespace
+        from tests.core.test_applicability_tools import load_script
+        ra = load_script("result_artifact")
+        a = SimpleNamespace(paradigm="frequentist", construction="asymptotic", test_statistic="q0",
+                            coverage_check="not-checked", coverage_method="not studied (R2 ledger probe)",
+                            coverage_value=None, coverage_n_toys=None, label=["observed"], backend=None, poi=["mu"],
+                            model=None, prior=None, sampler=None, assume_status=None, artifact_id="r2-ledger",
+                            objective="R2", created="2026-12-07")
+        cli = {"status": "ok", "label": "[General method]", "upper_limit": 2.0, "cl": 0.95, "assumption_ledger": items}
+        return ra.build(cli, a, None)
+
+    def test_items_reach_the_result_and_the_gate(self):
+        import json
+        from contracts.validate import publication_gate, validate_artifact
+        opaque = ms.from_callable(lambda th: th[0] ** 2, [{"name": "x", "role": "poi", "init": 0.0}])
+        for cross in (False, True):
+            items = opaque.ledger_items(reports_cross_dataset_statistic=cross)
+            self.assertTrue(all(i["source"] == "model-spec" for i in items))
+            art = self.build(items)
+            self.assertEqual(json.dumps(art["extension"]["assumption_ledger"], sort_keys=True),
+                             json.dumps(items, sort_keys=True))
+            self.assertTrue(validate_artifact(art).ok, validate_artifact(art).as_dict())
+            g = publication_gate(art)
+            self.assertEqual([i["name"] for i in g["ledger_summary"]], [i["name"] for i in items])
+            blocking = [i for i in items if not i["optional"]]
+            self.assertEqual(len(blocking), 2 if cross else 1)    # data hash; plus constant terms for a GoF-type statistic
+            self.assertEqual(sum(r["code"] == "gate.ledger_not_checked" for r in g["reasons"]), len(blocking))
+        bound = ms.from_document(single_bin())                    # a declared builtin with exposed data: nothing blocks
+        g = publication_gate(self.build(bound.ledger_items()))
+        self.assertNotIn("gate.ledger_not_checked", {r["code"] for r in g["reasons"]})
 
 
 class StudyScript(unittest.TestCase):

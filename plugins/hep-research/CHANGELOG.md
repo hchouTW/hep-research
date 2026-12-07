@@ -19,7 +19,8 @@ Software checks establish contract consistency only, not physical validity.
   and `closure_model_spec(cfg, base)`; the `closure` command is factored into `_closure_setup`, `closure_draw` and
   `closure_fit` with identical output. Bit-identical coverage at the same seed and `EnsembleSpec` for the coverage-grid
   counting model, shape-limit's q-tilde test (four ensembles) and the modulation-series closure is tested in the new
-  `tests/core/test_toy_ensemble_model.py`; the independent-seed agreement is a preregistered batch study
+  `tests/core/test_toy_ensemble_model.py` (which also carries model-spec ledger items through `result_artifact.py` to
+  the publication gate, R1b's deferred test); the independent-seed agreement is a preregistered batch study
   (`docs/dev/hep-statistics-plan/studies/R2/independent_seeds.py` and `.prereg.json`, development record; source
   repository only). Documented in `core-stats-commands.md` (Toy ensembles; Model specification).
 
