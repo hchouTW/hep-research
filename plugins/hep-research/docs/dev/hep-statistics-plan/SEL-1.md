@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.6 SEL-1 (A5.2 row 2.2, P1; owning reference hep-measurement `histograms-efficiencies.md`)
 - Branch / FORK: hepstats/sel-1 / 9f95ea549 (hepstats/integration after R6b)
-- Status: in progress (waiting for jobs: SEL-1-units-fork-5, SEL-1-units-head-6)
+- Status: done-ready-for-review (steps 1-7; step 8 by the orchestrator)
 
 ## Current state check
 - Search commands: `rg -n -i 'def wilson|def newcombe|wilson\(' --type py`; `rg -n 'def efficiency_with_uncertainty|def scurve_fit|kish|def exact_proportion|def rate_ratio_interval|poisson-ratio' -i --type py`;
@@ -96,8 +96,11 @@ Ledger items: every condition above is recorded per run; routed runs carry the o
   concurrent `skill_scripts.py` rewrite and passes on rerun. check_naming (`--base BASE_COMMIT`: no new findings),
   check_instruction_text, check_packaging, check_wiring `--since FORK`, check_routing_static,
   insert_interpreter_guard `--check`, reference_inventory `--check`, skill_scripts `--check`: pass.
-- Full checks: SEL-1-static-head-3 and SEL-1-units-head-4 (55 modules: the FORK set plus test_efficiency) at
-  311e476ee; pending. Login node after the guide line: test_core_stats_guide (markers now pass), test_routing_tables,
+- Full checks: static-head equals static-fork check by check (30 pass, 0 fail, 2 skip). units-head vs units-fork:
+  every common module agrees in test count and status; the only failing module at both commits is
+  `tests.skills.hep_measurement.test_cli_contract` (12 identical failures; R6b labels missing from a STATUSES list,
+  pre-existing, fixed by hepstats/fix-statuses); test_efficiency 44 OK. No new failures (VALIDATION
+  HEPSTATS-SEL1-CAMPAIGNS). Login node after the guide line: test_core_stats_guide (markers now pass), test_routing_tables,
   test_applicability_contracts, test_reconstruction_old_recipes, test_documented_output_claims, test_cap_override_s7,
   test_reference_soft_budget, test_shipped_links, test_reference_links OK; measure_entrypoints no warnings.
 
@@ -117,10 +120,14 @@ equivariance; splitting a bin with fully correlated efficiency).
 | SEL-1-units-fork-2 | pilot | 9f95ea549 | units-fork | orchestrator | 8222323 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 779 s, 138 MB RSS |
 | SEL-1-static-head-3 | full | 311e476ee | static-head | orchestrator | 8222371 | COMPLETED | | c0000 | 32 checks: 30 pass, 0 fail, 2 skip; no check differs from static-fork |
 | SEL-1-units-head-4 | pilot | 311e476ee | units-head | orchestrator | 8222374 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 734 s, 136 MB RSS |
-| SEL-1-units-fork-5 | full | 9f95ea549 | units-fork | pending | | | | c0001-c0013 | |
-| SEL-1-units-head-6 | full | 311e476ee | units-head | pending | | | | c0001-c0013 | |
+| SEL-1-units-fork-5 | full | 9f95ea549 | units-fork | orchestrator | 8222588 | COMPLETED (13/13) | | c0000-c0013 (merged) | with the pilot: 53/54 modules OK, 1029 tests; hep-measurement test_cli_contract fails (pre-existing) |
+| SEL-1-units-head-6 | full | 311e476ee | units-head | orchestrator | 8222615 | COMPLETED (13/13) | | c0000-c0013 (merged) | with the pilot: 54/55 modules OK, 1073 tests; same pre-existing failure; test_efficiency 44 OK |
 
 ## Open issues
+- Units comparison (A9.6), 2026-12-07: units-fork (8222323, 8222588) 53/54 OK, 1029 tests; units-head (8222374,
+  8222615) 54/55 OK, 1073 tests; per-module counts and statuses equal except the added test_efficiency; the shared
+  failure is pre-existing (above). Integration has moved to 87ccb5b97 (R1b, FIX-STATUSES, GUIDE-SPLIT); not taken
+  into this branch (the orchestrator merges with the GUIDE-SPLIT recipe).
 - Static comparison (A9.6), 2026-12-07: static-fork (FORK 9f95ea549, job 8222322) and static-head (311e476ee, job
   8222371) agree check by check: 32 checks, 30 pass, 0 fail, 2 skip in both (skipped `claude-plugin-validate`,
   `codex-plugin-load`, hosts not installed on the batch nodes). No static regression from SEL-1.

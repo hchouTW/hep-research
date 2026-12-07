@@ -18291,3 +18291,23 @@ quantiles) to 1e-12; the turn-on fit equals hep-detector's `scurve_fit` to 1e-6;
 it (negative benchmark). Every applicability condition of the nine operations fires in a test.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-SEL1-CAMPAIGNS (2026-12-07, Slurm E6): FORK-versus-HEAD campaigns of the efficiency package (task hep-statistics SEL-1)
+
+Follows HEPSTATS-SEL1-EFFICIENCY. FORK `9f95ea549`, HEAD `311e476ee` (last code commit); batch nodes of the site,
+1 CPU, 2000 MB, one attempt per chunk.
+
+| Campaign | Jobs | Result |
+|---|---|---|
+| static-fork (FORK) | 8222322 | 32 checks: 30 pass, 0 fail, 2 skip |
+| static-head (HEAD) | 8222371 | 32 checks: 30 pass, 0 fail, 2 skip; no check differs from FORK |
+| units-fork (FORK, 54 targeted modules, 14 chunks of 4) | 8222323, 8222588 | 53/54 modules OK, 1029 tests |
+| units-head (HEAD, 55 modules, 14 chunks of 4) | 8222374, 8222615 | 54/55 modules OK, 1073 tests |
+
+The skips are `claude-plugin-validate` and `codex-plugin-load` (hosts not installed on the batch nodes). Per module,
+fork and head agree in test count and status; the only added module is `tests.skills.hep_statistics.test_efficiency`
+(44 tests, OK, HEAD only). The one failing module, `tests.skills.hep_measurement.test_cli_contract` (12 failures,
+the same failure lines at both commits), is pre-existing at FORK: R6b's new artifact labels are missing from a script
+STATUSES list, fixed on the integration branch separately (not by this package). No regression from SEL-1.
+
+Passing checks show software consistency, not physical validity.
