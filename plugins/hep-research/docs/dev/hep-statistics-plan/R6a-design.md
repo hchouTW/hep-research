@@ -693,6 +693,9 @@ campaign); toy-calibration cases use small toy counts that only check the wiring
 
 ## 12. Open questions for the user
 
+All decided by recommendation on 2026-12-07 (user: "auto continue with your recommendation"); the chosen option
+is the Recommendation column. The decision list is in the record R6a.md, Open issues.
+
 | Id | Question | Options | Recommendation |
 |---|---|---|---|
 | Q0 | Approve the contract and cross-owner changes of §10 (`core.json`, `core/status.py`, `tool_contract.json` 1.2.0, the overlay, `validate.py`, `registry.py`, contracts and core minor bumps)? Who owns `core.json`, `tool_contract.json`, `validate.py` and `registry.py`? | approve as designed / approve with changes / hold | approve; hep-computing for `core.json` and `core/status.py`, the maintainer for the `contracts/` files with no named owner |

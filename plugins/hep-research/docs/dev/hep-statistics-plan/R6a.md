@@ -2,8 +2,8 @@
 
 - Spec: Part B §3.5, §3.6, §3.8, §4 R6, §8 (task edition v10.16)
 - Branch / FORK: hepstats/r6a / 1e951bbe380072d70357782955d2e30d22c2a919
-- Status: waiting for user (design-only package: done when the user confirms the design, A6.1; contract and
-  cross-owner changes not pre-approved, A4 #2, #3)
+- Status: in progress (design questions Q0–Q15 decided by recommendation, user 2026-12-07; coordination points
+  pre-approved by the user 2026-12-07; the record's final status is set at step 10 by the orchestrating agent)
 
 ## Current state check
 
@@ -101,7 +101,9 @@ See `docs/dev/hep-statistics-plan/R6a-design.md`. Summary:
   (`grep -rlE 'hep-statistics-plan|R6a' tests` finds no test of these files; A3 step 2: skipped, `units.txt` says so).
 - Tests: none added (design only, no executable behavior).
 - Full checks: `$HUB/.hepstats/R6a/after/` with the two files present: 30 pass, 0 fail, 2 skip, identical to the
-  baseline. Step-7 checks: `check_wiring.py` (also `--since FORK`), `check_routing_static.py`, `check_layering.py`,
+  baseline. Final (step 10 scope, after the review fixes, at 5a302c5e3): `$HUB/.hepstats/R6a/final/`: 30 pass,
+  0 fail, 2 skip; `check_wiring.py`, `check_wiring.py --since FORK`, `check_routing_static.py`, `check_layering.py`,
+  `tests.tools.test_shipped_links` (5 OK), `check_instruction_text.py` and the append-only check all exit 0. Step-7 checks: `check_wiring.py` (also `--since FORK`), `check_routing_static.py`, `check_layering.py`,
   `tests.tools.test_shipped_links` (5 tests OK), `check_instruction_text.py` (no findings), append-only check of
   `CHANGELOG.md`/`VALIDATION.md`: all pass. Not applicable (no file of that kind changed): capability map, reference
   inventory, skill scripts, sci-fix ledger, shipped-Python path-join check.
@@ -153,23 +155,39 @@ None.
 
 ## Open issues
 
-Waiting for the user (A4 #2, #3, #8; A6.1 design confirmation). Questions Q0–Q15 with options and recommendations are
-in design §12 (revision 2):
-- Q0 approve the contract and cross-owner changes and name the owners of `core.json`, `tool_contract.json`,
-  `validate.py`, `registry.py` (recommendation: approve; hep-computing for `core.json` and `core/status.py`, the
-  maintainer for the unowned `contracts/` files).
-- Q1 gate rollout of `gate.ledger_missing`, user-visible (recommendation: all artifacts, announced in the CHANGELOG).
-- Q2 pre-approval of behavior changes in the 10 migrated tools (recommendation: only fixes of §7.4 wrong-`ok` cases).
-- Q3 stickiness of the two labels (recommendation: sticky, with the evidence-verified producer exemption).
-- Q4 flip-flopping on existing tools (recommendation: record and hold the gate, no route).
-- Q5 `--allow-plugin` labeling, users in three skills (recommendation: leave to R8).
-- Q6 additive output changes (recommendation: approve).
-- Q7 `inconclusive` + `warned` (recommendation: holds the gate).
-- Q8 `validated_by` (recommendation: provenance strings).
-- Q9 prediction `validity_domain` in the checker (recommendation: later).
-- Q10 decision-record category (recommendation: use `other`).
-- Q11 §8 deviation: R6 condition on `tested-in-declared-environment` as a hep-statistics rule (recommendation: yes).
-- Q12 §3.6 deviation: override as an attribute, five actions (recommendation: yes).
-- Q13 hep-detector scripts importing `STICKY_STATUSES` (recommendation: approve with no hep-detector edit).
-- Q14 optional model-spec checks in opaque mode (recommendation: decide with R1a/R1b).
-- Q15 gate's hep-review approval rules (recommendation: approve; use `contracts/hep_review.py` checks where they exist).
+Coordination (user, 2026-12-07, relayed by the orchestrating agent): "accept all coordination recommendations" —
+pre-approves the contract outlines (`core.json`, `tool_contract.json` 1.2.0, the ledger overlay, `validate.py`,
+`registry.py`), the contracts minor and `CORE_VERSION` bumps, hep-computing code `core/status.py` within the outline,
+cross-skill appends and links, and additive output changes with a CHANGELOG entry. Then "auto continue with your
+recommendation".
+
+Decided by recommendation (user, 2026-12-07: auto continue with your recommendation); design §12, revision 2:
+- Q0: approve the §10 changes as designed (pre-approved outline); owners to consult: hep-computing for `core.json` and
+  `core/status.py`, the maintainer for `tool_contract.json`, `validate.py`, `registry.py` (no named owner).
+- Q1: (a) `gate.ledger_missing` applies to all statistical-results; the user-visible change is announced in the
+  CHANGELOG by R6b.
+- Q2: pre-approved only the changes that turn a §7.4 wrong `ok` without warning into `failed`, `incomplete` or a
+  warning; any other behavior change of the 10 tools is listed by R6b in step 5 and asked.
+- Q3: both labels sticky, appended to `STICKY_STATUSES`, with the evidence-verified producer exemption.
+- Q4: flip-flopping on existing tools records `not-checked` and holds the gate; no route to FC.
+- Q5: `--allow-plugin` is not labeled in R6b; left to R8 (CRFLUX-R3 closure first).
+- Q6: approve the additive output changes (`assumption_ledger`, `warnings`, `ledger_summary`, the `result_artifact.py`
+  fit-status rule for calibrate-not-done), with a CHANGELOG entry.
+- Q7: `inconclusive` + `warned` holds the gate.
+- Q8: `validated_by` are provenance strings; no `.gitattributes` change.
+- Q9: a prediction's `validity_domain` is not read in phase 2.
+- Q10: decision-record category `other`; binding by ref and SHA-256.
+- Q11: the R6 condition on `tested-in-declared-environment` is a hep-statistics rule (capability matrix and test);
+  `robust`, `benchmarked` go into `core.json`.
+- Q12: user override is the `override` attribute; `ledger_actions` has five values.
+- Q13: approved under the pre-approved cross-skill outline as an additive label set: the two labels are appended to
+  `STICKY_STATUSES`; the hep-detector scripts that import it (`calibration_solver.py`, `calorimeter_resolution.py`,
+  `alignment_solver.py`, `calorimeter_cluster_shapes.py`) are not edited and carry the new labels as sticky; their
+  label tests run in R6b (T10).
+- Q14: which model-spec checks are `optional` in opaque mode is decided with R1a/R1b; only checks the method does not
+  need; every applicability condition of a method blocks.
+- Q15: approve the gate's hep-review approval rules (types submission/verification/adjudication, tier R1 or higher,
+  verdict `supported`, record and plan hashes), using `contracts/hep_review.py` checks where they exist.
+
+Not decided (flag): nothing in this design needs a new dependency package or a network install (the checker, the
+table generator and all gate rules are standard library; hypothesis is already in `requirements-test.txt`).
