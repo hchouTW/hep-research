@@ -112,7 +112,7 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
   `test_reconstruction_old_recipes`: OK after the registry edits. `contracts/tool_contract.py` on the new contract
   with the help check: pass. check_layering, check_wiring `--since FORK`, skill_scripts, insert_interpreter_guard
   `--check`, build_applicability_table: pass.
-- Full checks: `TST-2-static-head` and `TST-2-units-head` at the HEAD commit; pending. Expected one failure until the
+- Full checks: `TST-2-static-head` and `TST-2-units-head` at af1960b48; pending. Expected one failure until the
   A4 question is answered: `test_core_stats_guide` `test_markers_match_imports` (multiple_testing.py not listed).
 
 ## Independent review
@@ -130,6 +130,10 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| TST-2-static-fork-1 | full | 9f95ea549 | static-fork | prepared | | | | | |
+| TST-2-static-head-2 | full | af1960b48 | static-head | prepared | | | | | |
+| TST-2-units-fork-3 | pilot | 9f95ea549 | units-fork (81 modules, 4 per chunk) | prepared | | | | | |
+| TST-2-units-head-4 | pilot | af1960b48 | units-head (82 modules, 4 per chunk) | prepared | | | | | |
 
 ## Open issues
 - A4 (load budget, A2.1; orchestrator instruction "ask before adding to SKILL.md or core-stats-guide.md"): every skill
