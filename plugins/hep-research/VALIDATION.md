@@ -19026,3 +19026,26 @@ Passing checks show software consistency, not physical validity.
   bundle 75652c71e476...; hpa-wn23, 401 s on 8 CPU): the same as static-head on every check except `packaging_scan`
   (large-file: VALIDATION.md over 2 MiB, an integration-wide condition assigned to FIX-VALIDATION-VOLUMES by the
   user's decision of 2026-12-07; not an R2 defect). R2-static-final-9 was rejected at approval and not run.
+## HEPSTATS-FIX-AUDIT-TIMEOUT (2026-12-07, Slurm E6): plugin_release() pre-check (task hep-statistics, orchestrator fix)
+
+`core/protected/identity.py` `_plugin_release()` now compares paths, sizes, modes and file type with the recorded
+manifest before hashing, and returns unreleased/unknown on a mismatch without hashing (user approval 2026-12-07).
+FORK `4b061a209`, HEAD `d8c70a620`; partition `edr1-al9_short_serial`, Python 3.13.18, 1 CPU per unit chunk, fresh
+run worktrees (cold file cache on the batch nodes).
+
+| Campaign | Jobs | Result |
+|---|---|---|
+| static-fork / static-head | 8224749 / 8224780 | 32 checks: 29 pass, 1 fail, 2 skip at both; no check differs |
+| units-fork (23 modules, 8 chunks of 3) | 8225007, 8225073 | 21/23 modules OK, 426 tests |
+| units-head (same modules) | 8225013, 8225080 | 23/23 modules OK, 430 tests |
+
+The two FORK failures come from hashing the whole bundle on a cold tree: `test_hep_detector_audit` (`build_response.py`
+did not finish within the 60 s guard) and `test_trace` (`result_artifact.py` did not finish within its 120 s
+timeout). Other `plugin_release()` callers took about 120 s per module at FORK and a few seconds at HEAD (for example
+`test_build_response` 119.0 to 5.0 s, `test_write_ml_artifact` 124.4 to 1.7 s). The only test-count difference is the
+four new `ReleaseIdentityPrecheck` tests. On the login node the build_response.py artifact is byte-identical before and
+after, and 12 equivalence cases give the same result as `verify()` alone. `packaging_scan` fails at both commits
+because VALIDATION.md is over 2 MiB, a known integration-wide condition handled by FIX-VALIDATION-VOLUMES. The skips
+are `claude-plugin-validate` and `codex-plugin-load`. Core-hours: about 2.4 for the four campaigns.
+
+Passing checks show software consistency, not physical validity.

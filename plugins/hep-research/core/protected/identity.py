@@ -144,12 +144,33 @@ def plugin_release(root: Path | None = None) -> dict:
     return dict(_plugin_release(str(Path(root or ROOT).resolve())))
 
 
+def _cheaply_different(root: Path, recorded: dict) -> bool:
+    """True when the tree cannot match the recorded manifest by paths, sizes or modes alone, so verify() would report
+    "different" (or entry() refuse a file); then plugin_release() skips hashing the whole bundle, which takes minutes
+    on a cold shared file system. False means only the full hash can decide."""
+    try:
+        old = {f["path"]: (f["size"], f["mode"]) for f in recorded["files"]}
+        rels = bundle_files(root)
+        if len(rels) != len(old):
+            return True
+        for rel in rels:
+            st = os.lstat(root / rel)
+            if (rel not in old or not stat.S_ISREG(st.st_mode)
+                    or old[rel] != (st.st_size, "100755" if st.st_mode & 0o111 else "100644")):
+                return True
+    except (OSError, KeyError, TypeError):
+        return True
+    return False
+
+
 @functools.lru_cache(maxsize=8)
 def _plugin_release(root: str) -> tuple:
     r = Path(root)
     try:
         version = json.loads((r / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
         recorded = json.loads((r / RECORDS / f"{version}.json").read_text(encoding="utf-8"))
+        if _cheaply_different(r, recorded):
+            return tuple(UNKNOWN.items())
         if verify(r, recorded)["status"] == "identical":
             return tuple({"release": version, "digest": recorded["digest"]}.items())
     except (OSError, ValueError, KeyError, TypeError):
