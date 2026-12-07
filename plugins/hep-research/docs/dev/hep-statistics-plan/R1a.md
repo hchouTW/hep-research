@@ -2,8 +2,9 @@
 
 - Spec: Part B §3.3, §4 R1 (with the R1/R2 rules of §4 R2, §2.3, §3.5–§3.8, §5, §7.1–§7.4)
 - Branch / FORK: hepstats/r1a / 1e951bbe380072d70357782955d2e30d22c2a919
-- Status: in progress (design written; waiting for the user's confirmation of the design, A6.1, and for the A4 #3
-  answer on the contract change; step 8 by the orchestrating agent first, A5.1)
+- Status: in progress (design revision 2 after the step-8 review; coordination points pre-approved and the remaining
+  questions decided by recommendation on 2026-12-07, except Q9 (A4 #10); waiting for the user's confirmation of the
+  design, A6.1)
 
 ## Current state check
 - Search commands (worktree `plugins/hep-research`):
@@ -46,7 +47,9 @@
      (D2, Q1).
   2. The schema has no `additionalProperties: false`, so new fields already pass the 3.30 schema silently; old readers
      would ignore them. The design gates them by contract version and a new capability (D4).
-  3. The schema engine supports no conditional keywords; all form-dependent rules must be Python rules.
+  3. The schema engine supports no conditional keywords; all form-dependent rules must be Python rules. A top-level
+     `anyOf` is not an option either: `schema.any_of` is in `SHAPE_ERRORS` (`validate.py:101`), which skips all
+     semantic rules (found by the step-8 review).
   4. No existing model includes `ln n!`; objective sign/scale conventions differ (−2 ln L, −ln L, +ln L); only
      `core/simcal` has an analytic gradient; none declares float64.
   5. The "numerically computed normalizations" term of R1 does not apply to the unbinned adapter (analytic erf/expm1
@@ -55,9 +58,10 @@
   6. The existing pyhf comparison (`backend_comparison.py` TOL pointwise 1e-9 + 1e-9·|ΔNLL|) already compares ΔNLL only,
      with a tighter absolute term than R1's 1e-8 + 1e-12·M.
   7. For R2: most existing toy tools (`statistical_toys.py`, `profile_fc`/`profile_cls`, `bb_toys`, `break_scan`,
-     `multi-era-fit`) draw from one sequential RNG, not `toy_seed(seed, index)`; only the coverage-grid example,
-     `shape_toy_generator`, `unfolding_diagnostics.outer_coverage` and `propagation_fit.run_toys` (numpy) can be
-     reproduced bit for bit through `toy_ensemble` (Q6).
+     `multi-era-fit`) draw from one sequential RNG, not `toy_seed(seed, index)`; per-index `toy_seed` users are the
+     coverage-grid example, `shape_toy_generator`, `unfolding_diagnostics.outer_coverage`, and (NumPy, own loops)
+     `propagation_fit.run_toys` and `modulation_series_fit.py` (:1474, :2007, :2639); `run()` builds `random.Random`
+     itself (:119) (Q6, Q10).
   8. `model_card.py` validates any document against `statistical_model.json` and then reads `channels`; a
      spec-form document without channels would raise `KeyError`, so R1b adds a `CardRefused` guard.
 
@@ -68,25 +72,25 @@ record; source repository only). No change to `contracts/schemas/`, `contracts/*
 pre-approved per the task message), together with Q1–Q8.
 
 ## Design
-See `R1a-design.md`. Key decisions:
-- D1 extend `statistical_model.json` in place; D2 two forms (card form unchanged, new spec form requiring `schema`,
-  `parameters`, `nll`, `ensemble`) via top-level `anyOf`; D3 field names avoid existing meanings (`nll`, `parameters`,
-  `properties`, `metadata`).
-- D4 contracts minor bump with `MODEL_SPEC_FROM` and capability `stats:model-spec`; new fields in older artifacts are
-  `stats.model_spec_version` errors; standalone documents carry `"schema": "model-spec/1"`.
-- D5 one NLL convention (−ln L, float64) with declared `constants` and `dropped_terms`; D6 parameter table with
-  bounds and a reference to the existing `constraints` (one home per auxiliary measurement, keeps
-  `stats.duplicate_auxiliary`); `user-supplied` constraint form.
-- D7 data hash "model-data/1" over float64 bytes; D8 generator = existing `generate(rng, index)` interface for the
-  four ensemble kinds, declared RNG type; D9 tri-state, testable property declarations; D10 `inf` outside the domain,
-  never NaN.
-- D11 opaque mode and its ledger items; D12 implementation reference (builtin/adapter/plugin/opaque);
-  D13 consistency tests against an independent builtin builder with negative controls; D14 `core/stats/model_spec.py`
-  without importing `contracts`.
-- Schema diff: design §4. Validator rules (16 new codes): design §5. Adapters (6): design §6. Interface: §7.
-  Acceptance tests for R1b: §8. R2 hook (`run_model`): §9.
-- Applicability conditions: none new (R1 provides the model facts R6 reads, design §10). Ledger items: the five
-  opaque-model items of D11 (names [Proposal], to be aligned with R6a).
+See `R1a-design.md` (revision 2). Key decisions:
+- D1 extend `statistical_model.json` in place; D2 two forms selected in Python by `"schema": "model-spec/1"` (card
+  form unchanged; spec form requires `parameters`, `nll`, and `ensemble` when it generates toys); the schema's top-level
+  `required` moves to `check_model_form`, which reports `schema.required` at the existing paths, so no `anyOf` shape
+  error silences the statistics rules; D3 field names avoid existing meanings.
+- D4 contracts minor bump with `MODEL_SPEC_FROM` and capability `stats:model-spec` (next free minor, shared rule with
+  R6b); D5 −ln L in float64 with declared constants (they cancel in ΔNLL at fixed data; verified across datasets);
+  D6 parameter table, constraints referenced by `aux_id`, several POIs only without `samples`.
+- D7 "model-data/1" data hash; D8 generator `generate(rng, index) -> Toy(main, aux, theta_gen)` (the R6b ensemble
+  check reads it), RNG declared, `run()` gets an optional `rng_factory`; D9 tri-state testable properties; D10 `inf`
+  outside the domain.
+- D11 opaque mode with R6a's ledger format (`source: model-spec`, `not-checked`, `none`, `optional` per item);
+  D12 implementation reference and builtin card-modifier semantics (code4); D13 independent builtin builders, restricted
+  acceptance cases, negative controls that can fail; D14 `core/stats/model_spec.py`, adapters placed by layer and
+  registered by the caller.
+- Schema diff: design §4. Validator rules: design §5 (15 new codes plus the moved `schema.required`). Adapters (8):
+  design §6. Interface: §7. Acceptance tests for R1b, including the toy-CLs preregistration and the toy-count formula:
+  §8. R2 hook (`run_model`, `rng_factory`, bit-identity candidates): §9. R6a alignment and version order: §11.
+- Applicability conditions: none new (design §10). Ledger items: the five opaque-model items of D11.
 - Test plan: for R1b (design §8); R1a itself adds no executable behavior.
 
 ## Verification
@@ -103,6 +107,42 @@ See `R1a-design.md`. Key decisions:
   `check_wiring.py --since FORK` exit 0; path-join check not applicable (no Python changed).
 
 ## Independent review
+Step 8 (orchestrating agent, fresh-context reviewer; reviewer applied the §4 diff to a scratch copy): 10 findings,
+all handled in `R1a-design.md` revision 2 (2026-12-07).
+1. (blocking) Top-level `anyOf` breaks `test_sr_cr_model_card.py:150` (`schema.any_of` instead of `schema.required`).
+   Fixed: no `anyOf`; form selected in Python by `schema`; `check_model_form` re-emits `schema.required` with the same
+   path and message (D2, §4, §5); the test is named in §8.6.
+2. (blocking) `schema.any_of` is a shape error, so `_stat_semantics` is skipped and findings are lost; `stats.model_form`
+   could never run; misleading first-form message. Fixed: as 1; `check_model_form` runs where the schema check ran;
+   `stats.model_form` dropped; §8.6 requires identical finding sets for cards missing each required field.
+3. (should-fix) Negative control "undeclared constant dropped" cancels in ΔNLL; D5 reasoning wrong. Fixed: control
+   removed (D13); D5 states that θ-free constants cancel at fixed data; new cross-dataset test §8.1b verifies
+   `constants` (with its own negative control).
+4. (should-fix) Toy-CLs condition untestable (pyhf optional, statistic/generation/ensemble/m not pinned). Fixed:
+   §8.4 pre-registers q̃_μ, generation points, ensembles, μ points and m, and compares `_toy_cls` with the R2 harness on
+   the builtin model (no pyhf); pyhf in the study environment is a flagged question (Q9, A4 #10).
+5. (should-fix) Toy counts valid only at one point; q_obs offset; "whichever is larger"; point count; ε_int above the
+   floor. Fixed: N formula per pre-registered point with the reviewer's four numbers reproduced (119,503; 149,464;
+   307,721; 597,517); common observed q, |Δq_obs| checked separately; §8.3 uses 0.01σ (relative 1e-4 only without σ);
+   §8.1 4k + 1 structured points topped up to 20; tolerance above 0.005 → model not usable, `inconclusive`.
+6. (should-fix) Independence (shared `broken_power_law`; code0/code4 and `mc_stat` not expressible). Fixed: D12
+   builtin card semantics (code4, Gaussian), D13 independent builder code with an import test (§8.9), restricted
+   acceptance cases.
+7. (should-fix) Several POIs conflict with `check_model_card` (`stats.model_poi_mismatch`). Fixed: several POIs only
+   without `samples`; with `samples` exactly one `role: poi` equal to `poi` (D6, `stats.model_poi_role`); gap stated.
+8. (should-fix) R2 hook gaps. Fixed: adapters `counting-on-off` and `modulation-series` added (§6);
+   `modulation_series_fit.py` per-index `toy_seed` added to §1/§9; `run()` builds `random.Random` itself, so an
+   additive `rng_factory` is specified; the reading of "EnsembleSpec accepts the model spec" is stated (Q10).
+9. (should-fix) Conflicts with R6a. Fixed by following R6a: (a) `source: model-spec` exactly; (b) `action: none` with
+   `optional` per item, gradient/properties/generator optional, data hash blocking, constant terms blocking only with a
+   cross-dataset statistic; (c) the label comparison is kept only as a refusal of contradictory declarations, and the
+   generator returns `Toy(main, aux, theta_gen)` for R6b's toy-signature check (one type for both); (d) `user-supplied`
+   mention withdrawn, `component-unclosed` (R6a D6, R8); (e) next free contracts minor version, whoever integrates
+   first (§11).
+10. (minor) Fixed: `stats.model_spec_version` false-positive risk noted and checked (no committed card carries a new
+   field name); `ensemble` required in the spec form only when the model generates toys; `x-vocab` moved onto items as
+   in `envelope.json`; unbinned `1e300` sentinel (:90) added to D10/§6; `weighted_events` check made non-tautological
+   (D9).
 
 ## Step 0 default tools
 
@@ -117,19 +157,24 @@ None. R1b's toy-CLs agreement study (design §8 item 4, about 1.2×10⁵ toys pe
 job-class work for R1b (A9.3, A9.6).
 
 ## Open issues
-- 2026-12-07 A4 #3 (contract change) and A6.1 (design confirmation): the user must confirm the design and the
-  proposed schema/validator/version change before R1b starts. Questions Q1–Q8 with recommendations are in
-  `R1a-design.md` §12:
-  - Q1 two forms (card form unchanged + spec form) instead of only optional fields — recommend yes.
-  - Q2 contracts minor bump + capability `stats:model-spec`; `CORE_VERSION` bump for the new core module per
-    hep-computing's convention — recommend contracts bump yes, CORE_VERSION per convention.
-  - Q3 data hash in `core/stats` (not `core/canonical`, which would be A4 #2) — recommend `core/stats`.
-  - Q4 opaque-model ledger items keep such results `unresolved` at the gate until justified and reviewed; names
-    aligned with R6a — recommend yes.
-  - Q5 acceptance models: `likelihood-limits-shape`, `template-fit`, `covariance-fit` against independent builtin
-    builders with negative controls (pyhf, unbinned optional) — recommend yes.
-  - Q6 R2 bit-identity limited to `toy_seed`-based tools; sequential-RNG tools only by independent-seed agreement —
-    recommend yes.
-  - Q7 NLL convention −ln L with declared constants — recommend yes.
-  - Q8 `inf` outside the domain, NaN raises, sentinels mapped in adapters only — recommend yes.
-- Coordination with R6a: ledger item names and `source` string of D11 (design §3 D11) depend on R6a's ledger schema.
+- 2026-12-07 (revision 1) A4 #3 / A6.1: questions Q1–Q8 asked; superseded by the entries below.
+- 2026-12-07 user (relayed by the orchestrating agent): coordination points pre-approved ("accept all coordination
+  recommendations": the `statistical_model` contract extension and the contracts minor / `CORE_VERSION` bumps as
+  outlined), then "auto continue with your recommendation".
+- Decided by recommendation (user, 2026-12-07: auto continue with your recommendation):
+  - Q1 two forms: card form unchanged; spec form `"schema": "model-spec/1"` (parameters, nll; ensemble when toys), chosen in Python, `schema.required` kept.
+  - Q2 versions: contracts minor bump + `MODEL_SPEC_FROM` + capability `stats:model-spec`; `CORE_VERSION` minor bump (one 2.3.0 with R6b if same release); next free number.
+  - Q3 data hash: "model-data/1" float64-byte SHA-256 in `core/stats/model_spec.py`.
+  - Q4 opaque ledger items: R6a format; optional gradient/properties/generator/constant terms (unless cross-dataset statistic); blocking data hash.
+  - Q5 acceptance models: likelihood-limits-shape (restricted), template-fit, covariance-fit vs independent builtin builders with negative controls.
+  - Q6 R2 bit-identity: likelihood-limits-shape, counting-on-off, modulation-series; sequential-RNG tools by independent seeds only.
+  - Q7 NLL convention: −ln L, float64, declared constants, cross-dataset test.
+  - Q8 sentinels: `inf` outside the domain, NaN raises, adapters map `1e300`/`NEG`.
+  - Q10 R2 reading: `EnsembleSpec` unchanged; `run_model` + optional `rng_factory` in `run()`.
+  - Q11 toy return type: `Toy(main, aux, theta_gen)` shared with R6b's ensemble check; R6a's name wins if it fixes another.
+- **Open, flagged (A4 #10, not covered by the pre-approval):** Q9 — install pyhf in the Slurm study environment as a
+  third toy-CLs implementation? The R1b acceptance does not need it (harness vs `_toy_cls` on the builtin model).
+  Recommendation: no.
+- R6a alignment (R6a owns the ledger; its names used): `source: model-spec`; `action: none` + `optional`;
+  `component-unclosed`; ensemble check by toy signature reading `Toy`; next-free contracts/`CORE_VERSION` number.
+- Still required: the user's confirmation of the design document (A6.1); then step 10/11 by the orchestrating agent.
