@@ -5253,7 +5253,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "89c733369 2026-12-07"
+   "last_commit": "35af917d8 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5291,7 +5291,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "abbf1a6e6 2026-12-07"
+   "last_commit": "422901796 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
@@ -5441,7 +5441,7 @@
     "skills/hep-statistics/references/skill-scripts.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "abbf1a6e6 2026-12-07"
+   "last_commit": "574169fa5 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
@@ -5458,7 +5458,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "574169fa5 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
