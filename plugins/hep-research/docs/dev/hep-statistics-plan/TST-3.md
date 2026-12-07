@@ -118,8 +118,13 @@ Files:
   16000 MB, 02:00:00). Targeted unit modules (85, from `$HUB/.hepstats/TST-3/units-fork.txt`; their recorded times
   sum above 300 s) as campaign `units-fork`, pilot request TST-3-units-fork-3 (MODE=modules, 4 modules per chunk,
   1 CPU, 2000 MB, 01:00:00). Known at FORK: `packaging_scan` fails (VALIDATION.md over 2 MiB; FIX-VALIDATION-VOLUMES).
-- HEAD (1b28ec881): `static-head` (TST-3-static-head-2) and `units-head` pilot (TST-3-units-head-4; 86 modules, adds
-  `test_chi2_forms`). Results pending: Batch runs.
+- HEAD (0c2a63001, after the C3 evidence and the follow-up fix): `static-head-c3` (TST-3-static-head-c3-5) and
+  `units-head-c3` pilot (TST-3-units-head-c3-6; 86 modules, adds `test_chi2_forms`). The requests at 1b28ec881
+  (TST-3-static-head-2, TST-3-units-head-4) are superseded, not submitted. FORK side unchanged (same commit and
+  module list): TST-3-static-fork-1 and TST-3-units-fork-3 kept. Results pending: Batch runs.
+- After the follow-up (login node, 0c2a63001): `test_chi2_forms` 28 OK, `test_sensitivity_and_gof`,
+  `test_metamorphic`, `test_applicability_contracts`, `test_applicability_tools` OK; sci-fix ledger, schema and
+  advisory tests 58 OK; `check_wiring --since FORK` pass; step-7 git checks pass again.
 - Login node (S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1), at the working tree of HEAD: `test_chi2_forms` +
   `test_metamorphic` 49 tests OK (8 s); `test_applicability_contracts`, `test_applicability_tools`,
   `test_sensitivity_and_gof`, `test_shipped_links`, `test_domain_shift_report`, `test_reference_links`,
@@ -136,7 +141,8 @@ Files:
 ## Step 0 default tools
 
 ## Test timings and optional modules
-- `tests.skills.hep_statistics.test_chi2_forms`: 28 tests, about 5 s (login node). Needs NumPy (SciPy for two oracles); neither
+- `tests.skills.hep_statistics.test_chi2_forms`: 28 tests, about 5 s (login node). Needs NumPy (SciPy for two
+  oracles); neither
   pyhf nor ROOT.
 - `tests.core.test_metamorphic` gains three cases (well under 1 s).
 
@@ -147,9 +153,11 @@ Files:
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | TST-3-static-fork-1 | full | fa7345440 | static-fork | requested | | | | | pending |
-| TST-3-static-head-2 | full | 1b28ec881 | static-head | requested | | | | | pending |
+| TST-3-static-head-2 | full | 1b28ec881 | static-head | superseded, not submitted | | | | | superseded by TST-3-static-head-c3-5 |
 | TST-3-units-fork-3 | pilot | fa7345440 | units-fork | requested | | | | | pending |
-| TST-3-units-head-4 | pilot | 1b28ec881 | units-head | requested | | | | | pending |
+| TST-3-units-head-4 | pilot | 1b28ec881 | units-head | superseded, not submitted | | | | | superseded by TST-3-units-head-c3-6 |
+| TST-3-static-head-c3-5 | full | 0c2a63001 | static-head-c3 | requested | | | | | pending |
+| TST-3-units-head-c3-6 | pilot | 0c2a63001 | units-head-c3 | requested | | | | | pending |
 
 ## Open issues
 - Deviation (accepted by the orchestrator, 2026-12-07): Gagunashvili's statistic (spec: "calibrated with toys, or
