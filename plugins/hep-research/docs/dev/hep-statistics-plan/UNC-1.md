@@ -3,8 +3,7 @@
 - Spec: Part B §6.5 UNC-1 (A5.2 row 2.2, depends on R6b, P1); rules: §4 R2 (R1 agreement and approximation rules),
   §3.5–§3.8 (applicability, ledger), §7.1–§7.3
 - Branch / FORK: hepstats/unc-1 / 9f95ea54925ce21803ba8892405864fdac22b8fd (hepstats/integration after R6b)
-- Status: waiting for jobs (step-8 review fixes: UNC-1-static-final-8, UNC-1-units-final-11 (pilot; full c0001-c0015
-  after it), UNC-1-slow-final-12)
+- Status: waiting for jobs (UNC-1-units-final-13: the full targeted-module campaign after the step-8 fixes)
 
 ## Current state check
 - Search commands: `rg -n -i 'hartlap|sellentin|dodelson|percival|ledoit|shrinkage|covariance.from.samples|bootstrap_report_factor'`
@@ -169,6 +168,19 @@ Files:
   to the campaign (A5 -0.0039, A7 +0.0859, control -0.3775); 139 tests of the touched contract, applicability,
   covariance_fit, doc-consistency and capability-map modules OK; check_naming against FORK: no new findings;
   applicability table, reference inventory, skill_scripts and capability map current; append-only ok.
+- Results after the fixes (VALIDATION HEPSTATS-UNC1-STEP8):
+  - static-final equals static-head and static-fork check by check.
+  - slow-final ran every test of both slow modules (no skips; the toy counts are the pre-registered ones). A1-A8 are
+    identical to before.
+  - C1-C5 pass: coverages 0.6847, 0.6703, 0.6681, 0.6644, 0.6847 against bound 0.0525. All also clear the one-sided
+    0.6527.
+  - The SH-curvature controls (0.447, 0.585, 0.564, 0.292) are all rejected.
+  - K1-K3 pass: false-alarm rates 0.0090, 0.0070, 0.0177 against bound 0.0085; the normal-approximation control
+    (0.146) is rejected. K3 is above nominal (Bonferroni not conservative at N = 100, p = 10); this is recorded and
+    0.01 stays `[Proposal]`.
+  - units-final full (-13) sizing: 1 CPU, 2000 MB, 01:00:00. The pilot peaked at 182 MB RSS and 159 s, and the
+    units-head campaign over the same modules (one fewer) peaked at 224 MB and 361 s per chunk. 2000 MB is the site
+    default, about 9 times the measured peak; 1 h is about 10 times the longest chunk.
 - Fix 4: this section; stale "pending" texts replaced; the A4-A5 pilot is stated under Design.
 - Fix 5: core-stats-commands section 13 marks the 0.01 threshold `[Proposal]` and describes the new routing. The
   CHANGELOG entry (this package's own, added after FORK) was amended in place; the append-only check against FORK
@@ -197,11 +209,12 @@ Files:
 | UNC-1-acceptance-slow-5 | pilot | f67181ce1 | acceptance-slow | orchestrator | 8222506_0 | COMPLETED | 0.005 | c0000 | 6/6 tests ran (log: 7.4 s, none skipped); A1-A8 pass, both negative controls rejected |
 | UNC-1-units-fork-6 | full | 9f95ea549 | units-fork | orchestrator | 8222805 | COMPLETED (14/14) | 0.52 (campaign) | c0000-c0014 (merged) | with the pilot: 57/58 modules OK, 1327 tests; test_cli_contract (hep-measurement) fails, pre-existing |
 | UNC-1-units-head-7 | full | f67181ce1 | units-head | orchestrator | 8222819 | COMPLETED (15/15) | 0.56 (campaign) | c0000-c0015 (merged) | with the pilot: 60/61 modules OK, 1364 tests; same single pre-existing failure, identical subtests |
-| UNC-1-static-final-8 | full | 665a58d87 | static-final | | | | | | |
+| UNC-1-static-final-8 | full | 665a58d87 | static-final | orchestrator | 8223095 | COMPLETED (6:46) | | c0000 | 30 pass, 0 fail, 2 skip; no check differs from static-head or static-fork |
 | UNC-1-units-final-9 | full | 665a58d87 | units-final | rejected (approval item 5: a new 62-module set needs its own pilot) | | | | | not run |
 | UNC-1-slow-final-10 | pilot | 665a58d87 | slow-final | rejected (approval item 5: a pilot uses the S6 pilot resources, 1 CPU / 2000 MB / 01:00:00) | | | | | not run |
-| UNC-1-units-final-11 | pilot | 665a58d87 | units-final | | | | | | |
-| UNC-1-slow-final-12 | pilot (one chunk: the whole campaign) | 665a58d87 | slow-final | | | | | | |
+| UNC-1-units-final-11 | pilot | 665a58d87 | units-final | orchestrator | 8223131 | COMPLETED (2:39) | | c0000 (not merged) | 4/4 modules OK (the two slow modules skip by design), 159 s, peak RSS 182 MB |
+| UNC-1-slow-final-12 | pilot (one chunk: the whole campaign) | 665a58d87 | slow-final | orchestrator | 8223138 | COMPLETED (4:26) | | c0000 | acceptance 6/6 ran, A1-A8 identical; coverage 8/8 ran (3200 and 6000 toys), C1-C5 and K1-K3 pass, controls rejected |
+| UNC-1-units-final-13 | full | 665a58d87 | units-final | | | | | | |
 
 ## Open issues
 - Merge notes for the orchestrator: `core/OWNERS.json` (comma added to the last `stats.files` entry),

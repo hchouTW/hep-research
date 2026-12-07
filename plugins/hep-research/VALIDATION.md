@@ -18336,3 +18336,42 @@ on another branch of the task). The 3 new modules: `test_sample_covariance` 14 O
 `test_sample_covariance_acceptance` skipped in this tier by design (its slow-tier run is HEPSTATS-UNC1-CAMPAIGNS).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1-STEP8 (2026-12-07, Slurm E6): step-8 review fixes, static checks and slow tier (task hep-statistics UNC-1)
+
+Follows HEPSTATS-UNC1-UNITS. These campaigns ran at 665a58d87, after the step-8 review fixes: frequentist parameter
+errors on the Sellentin-Heavens routes, the D'Agostino and Anscombe-Glynn Gaussianity check, and a warning instead of a
+refusal for an undeclared independence. Partition `edr1-al9_short_serial`.
+
+- static-final (job 8223095, 6:46): 32 checks, 30 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail.
+  Every check has the same outcome as static-head and static-fork.
+- slow-final (job 8223138, 4:26; one chunk, `--slow`): both slow modules ran every test, none skipped. The coverage
+  module ran the pre-registered toy counts, confirmed by the printed binomial errors: 0.0082 for 3200 toys and
+  0.00128 for 6000. That module is unchanged since its pre-registration commit 1e4d60dc3.
+  - `test_sample_covariance_acceptance`: 6 tests OK. The A1-A8 numbers are identical to HEPSTATS-UNC1-CAMPAIGNS
+    (A1 +0.0009, A2 +0.0005, A3 +0.0087, A4 -0.0017, A5 -0.0039, A6 +0.1038, A7 +0.0859, control -0.3775, A8 KS
+    p 0.088 with its control p 0).
+  - `test_sample_covariance_coverage`: 8 tests OK. The rule is the R1 approximation rule, m = 8, z = 2.734.
+
+| Comparison | Setting | Value | Delta | Bound tau + z sigma | Verdict | Also >= 0.6527 (section 7.1, one-sided) | Negative control (must be rejected) |
+|---|---|---|---|---|---|---|---|
+| C1 | p = 20, N = 30 | coverage 0.6847 | +0.0020 | 0.0525 | pass | yes | SH curvature 0.4466 (-0.236): rejected |
+| C2 | p = 20, N = 59 | 0.6703 | -0.0124 | 0.0525 | pass | yes | 0.5850 (-0.098, bound 0.054): rejected |
+| C3 | p = 8, N = 20 | 0.6681 | -0.0146 | 0.0525 | pass | yes | 0.5641 (-0.119): rejected |
+| C4 | p = 20, N = 23 | 0.6644 | -0.0183 | 0.0525 | pass | yes | 0.2916 (-0.391): rejected |
+| C5 | C1 toys, dodelson-schneider requested, the exact factor used | 0.6847 | +0.0020 | 0.0525 | pass | yes | C1's |
+| K1 | N = 30, p = 20 | false-alarm rate 0.00900 | -0.0010 | 0.0085 | pass | n/a | normal approximation 0.146: rejected |
+| K2 | N = 20, p = 5 | 0.00700 | -0.0030 | 0.0085 | pass | n/a | K1's |
+| K3 | N = 100, p = 10 | 0.01767 | +0.0077 | 0.0085 | pass | n/a | K1's |
+
+- Coverage note: the pre-registered two-sided rule accepts coverage down to about 0.630. The one-sided section 7.1
+  pattern needs at least 0.6527, and every setting also clears that.
+- The controls (pre-fix SH-curvature errors: 45%, 59%, 56%, 29%) match the step-8 reviewer's toys (43.9%, 58%, 56%,
+  30%).
+- K3 note: the false-alarm rate at N = 100, p = 10 passes but is above nominal (1.8% against 1%). The Bonferroni
+  combination of the two tests is not conservative there. This is recorded rather than tuned; 0.01 stays a
+  `[Proposal]` threshold.
+
+The targeted-module campaign at the same commit (units-final) is appended in a later section.
+
+Passing checks show software consistency, not physical validity.
