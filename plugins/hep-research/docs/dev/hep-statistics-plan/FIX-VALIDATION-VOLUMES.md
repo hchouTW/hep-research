@@ -117,6 +117,18 @@ None (no executable statistical behaviour changed).
 ## Batch runs
 Prepared 2026-12-07 with block 5, not submitted. Module list `$HUB/.hepstats/FIX-VALIDATION-VOLUMES/units.list`
 (24 modules; every module touched or reading validation text, README, the capability matrix, CHANGELOG or packaging).
+FORK fa7345440, HEAD ca2aa7320.
+
+| request | kind | commit | campaign | resources | max core-hours |
+|---|---|---|---|---|---|
+| FIX-VALIDATION-VOLUMES-static-fork-1 | full (check) | fa7345440 | static-fork | 8 CPU, 16000 MB, 2 h; `--layout static --shards 1 --jobs 2` | 48 |
+| FIX-VALIDATION-VOLUMES-static-head-2 | full (check) | ca2aa7320 | static-head | same | 48 |
+| FIX-VALIDATION-VOLUMES-units-fork-3 | pilot (c0000) | fa7345440 | units-fork | 1 CPU, 2000 MB, 1 h | 17 |
+| FIX-VALIDATION-VOLUMES-units-head-4 | pilot (c0000) | ca2aa7320 | units-head | same | 17 |
+
+Pilot chunk c0000 = test_validation_volumes (absent at FORK), test_reference_links, test_acts_tracking (about 15 s,
+long enough for one MaxRSS sample). No completed pilot of this module set existed. Full requests for c0001-c0007
+follow the pilots.
 Expected: static `packaging_scan` fails at FORK (VALIDATION.md large-file) and passes at HEAD, every other check
 identical; modules identical except `test_validation_volumes` (absent at FORK) and the new
 `test_validation_anchor_resolves_in_a_volume` in test_reference_links.
