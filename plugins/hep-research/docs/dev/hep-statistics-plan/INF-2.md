@@ -211,6 +211,7 @@ campaign: VALIDATION HEPSTATS-INF2-REVIEW-FIXES and `$HUB/.hepstats/jobs/INF-2/<
 | INF-2-static-final3-13 | full | 0a92be4c1 | static-final3 (after the step-8 fixes) | s001 | 8223147 | COMPLETED | 1.08 (hpa-wn23) | complete (1/1) | 29 pass, 1 fail (naming: `SE` in the new slow test), 2 skip |
 | INF-2-units-final2-14 | full | 0a92be4c1 | units-final2 (same 35 modules; sized by units-head-4) | s001 | 8223148 | COMPLETED | 0.21 (hpa-wn06, -wn23) | complete (9/9) | 35/35 modules OK; per module as units-fork |
 | INF-2-boundary-cov-15 | pilot | 0a92be4c1 | boundary-cov (slow test_resample_boundary_coverage, 1 chunk, --slow; the pilot is the whole run) | s001 | 8223186 | COMPLETED (295 s) | 0.08 (hpa-wn06) | complete (1/1) | pass: clipped percentile 0.949/0.946/0.948/0.949; m-out-of-n 0.519/0.586/0.673/0.763 (recorded) |
+| INF-2-static-final4-16 | full | ac8e0c769 | static-final4 (after the naming rename and the near-bound numbers) | | | prepared | | | |
 
 ## Open issues
 - A4 2.1 resolved (orchestrator decision 2026-12-07, option b): the 52-byte row
