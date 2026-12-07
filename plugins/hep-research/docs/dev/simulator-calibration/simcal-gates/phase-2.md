@@ -1,5 +1,7 @@
 # Simulator calibration gate record: phase 2
 
+Placeholders: `$AMS_WORK` is the maintainer's folder in the site's Ceph work area.
+
 **Phase 2 (Engine and validation): all three gates pass.**
 - **Gate 1:** on the toy detector, the negative tests of P3, P7, G1–G8, V and propagation each show their expected finding, and each has a positive control that passes. All 18 items meet their registered criteria at the hand-over code, and every calibration unit-test module and the script tests pass. By approval A10, two G8 controls run on the linear configurations.
 - **Gate 2:** on the toy detector, the segmented calibration through the joint-posterior export agrees with the joint fit to 0.0026σ; both registered counterexamples violate the criteria.
@@ -14,11 +16,11 @@
 | Field | Value |
 | --- | --- |
 | Phase | 2 (Engine and validation) |
-| Worktree | `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-2` (private ceph folder) |
+| Worktree | `$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-2` (private ceph folder) |
 | Branch | `simcal/phase-2`, from `simcal/phase-1` 707134fc (unmerged; PR #386 stacked on PR #385; continued on the user's word) |
 | Commit | Hand-over code (the engine, the scripts and the gate harness) at `7818ec35`: gate 1 (array 7589391), gates 2 and 3 run there, each from a clean worktree at that commit. Later commits change the card, the reference documents and the `tests/core` calibration drivers only. Calibrations: each at the commit of its registration (3, 5, 13, 14 at `6e8842e9`; 7 at `4a521280`; 9, 12 at `771c1b9a`; batch A at `456cfeac`; 8 at `9b1a3e97`; batch B at `49bada84`; 10 (e) rerun at `f44018e1`; batch C at `e46812b3`). Repository checks at `5f28844c`. |
 | Task-card SHA-256 (as registered) | `6be65e12529b4ebcccc1cbf156425cea56967e29f641c764dbfd40c8466ec423` (the last of 25 phase-2 registrations in `simcal-task-registry.json`, each before its run; later commits change the execution log only) |
-| Environment | Login host: Python 3.13.2 (conda env `ml`, NumPy 2.2.2, SciPy 1.16.1), `TMPDIR` on the private ceph folder, one BLAS thread. Batch: NSTCCore Slurm, partition `edr1-al9_short_serial`, account `ams`, interpreter `/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313/bin/python3.13`, each submission approved by the user |
+| Environment | Login host: Python 3.13.2 (conda env `ml`, NumPy 2.2.2, SciPy 1.16.1), `TMPDIR` on the private ceph folder, one BLAS thread. Batch: NSTCCore Slurm, partition `edr1-al9_short_serial`, account `ams`, interpreter `$AMS_WORK/hep-detector-reco/env/py313/bin/python3.13`, each submission approved by the user |
 | hep-research and g4sim versions | The gate and calibration evidence is on hep-research 0.65.1 plus `simcal/phase-0` and `simcal/phase-1`. The basis was then updated to 0.66.1 by merging `origin/main` 9d1eda2e through the stacked branches (2026-11-12, the user's word). No file that decides a gate changed on main; the calibration tests and repository checks were rerun at the merge (below). g4sim not used (§17) |
 | Date | 2026-11-12 |
 
@@ -74,7 +76,7 @@ Earlier runs of the gates are kept as records, not evidence. Gate 1 ran at dc4ea
 
 ## Review (Section E4, step 10)
 
-- **Reviewer:** one fresh-context subagent, approved by the user ("Yes, one reviewer"). It read the phase-2 diff at `4a68ebe4` and Part B. Report: `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/review/phase-2-review.md` (SHA-256 `a75c28c6aeadb29120ad93fc586ea3927a06c45e7d05157e94bb3ff6390b5741`).
+- **Reviewer:** one fresh-context subagent, approved by the user ("Yes, one reviewer"). It read the phase-2 diff at `4a68ebe4` and Part B. Report: `$AMS_WORK/hep-research-simcal-private/review/phase-2-review.md` (SHA-256 `a75c28c6aeadb29120ad93fc586ea3927a06c45e7d05157e94bb3ff6390b5741`).
 - **Verdicts:** gate 1 not supported as worded; gates 2 and 3 supported.
 - **Findings:** 4 major, 13 minor, 9 notes. The user chose "Fix everything, rerun gate 1".
   - F1: gate 1 was not on the toy detector. It was redesigned on the toy detector, with A10 for two G8 controls.

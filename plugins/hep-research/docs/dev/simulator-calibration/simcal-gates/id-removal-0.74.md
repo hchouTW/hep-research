@@ -1,5 +1,7 @@
 # Simulator calibration gate record: the 0.74.0 removal of the old simcal ids, the opt-out, the shim and the stubs
 
+Placeholders: `$AMS_SHARED` is the maintainer's folder in the site's shared Ceph work area (also reached as `~/AMS/<user>`); `$HOME` is the maintainer's home folder on the login node.
+
 **State: gates recorded.** R1-R6 are recorded below. R1 and R2 are judged "unchanged from the 0.73.1 base" under A53
 and A52. R5 (item 3, `prior_gates_rerun`) ran at 0c0e3b277 (Slurm jobs 8131810-8131815): every item passes except the
 phase-4 gate (its `generic_layer` literal failure on 342c0ded3 only, as at base: A53) and phase-3 part E, where every
@@ -23,14 +25,14 @@ CONFIRMED, its minor findings N1-N4 addressed (N3 by A65).
 | Field | Value |
 | --- | --- |
 | Task | task card `simcal-tasks/id-removal.md` (a named task, not a section 17 phase) |
-| Worktree | `/dicos_ui_home/hsinyichou/hep-research-dc/h-remove074` (verified: toplevel, branch, separate worktree) |
+| Worktree | `$HOME/hep-research-dc/h-remove074` (verified: toplevel, branch, separate worktree) |
 | Branch | `detector-content/h-unit/H-REMOVE074`, from `main` a324bd805 (release 0.73.1) |
 | Gate commit | `d1b22653aa85d2b8fa8654f3779bd39eb90648a7` (items 2 and 4, the capture-environment tests, the unit tests); item 3 at `0c0e3b27739cdbae869bfa42f72ef45aeccb7ce6`, whose later commits after d1b22653a change only this record, the card's execution log, the registry and the status file. After 0c0e3b277: approval rows (54958baf5, 25e659a42, c918057da), example outputs and example/adapter/profile tests and READMEs (7c54981cc and the review-1 rework, A62, A63), the provider's own version (A63), `io.py`'s refusal pattern as a full match (review F7), and wording; none of them is a gate input of items 2-4 except `io.py`, whose change only stops refusing values that are not a whole old id (see "Review") |
 | Task-card SHA-256 (as registered before any judged run) | `b21755f8035a95d77df4a4a7250a8b56f6dae257474378f4ab4a1a7762583fe3` (first registration, `card_commit` f1ab68e5d) |
 | Environment | Login host, `nice`, at most 4 processes. Items 2 and 4 and the A52 test: the capture environment (conda env `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread. Other tests: the task venv (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1). Item 3: Slurm `edr1-al9_short_serial`, node Python 3.13.18, submitted with the author's approval (jobs 8131810-8131815); phase 4 and the merge on the login host by the lead |
 | Versions | hep-research 0.73.1 plus this branch; `CORE_VERSION` 1.18.0 (2.0.0 at the 0.74.0 release, A55); contracts 3.29.0 unchanged (A56); geant4 adapter 0.19.0 (A56); g4sim not run |
 | Approvals | A46, A47 (the removal); A50-A57 (the author's answers, recorded by the lead, 6e1a52e3f); A59 (item 3, phase-3 part E, 54958baf5); A61 (extends A59 to phase-3 unit task 1, 25e659a42); A62 (regenerate the two example outputs) and A63 (the provider keeps its own version 0.1.0), c918057da; A65 (the third regenerated example output, ml-classifier-to-inference, review round 2 N3) |
-| Evidence folder | `$WORK/out/H-REMOVE074/2/` (`gates/`, `logs/`, `slurm/`), `$WORK` = `/ceph/sharedfs/work/AMS/hsinyichou/hep-detector-content` |
+| Evidence folder | `$WORK/out/H-REMOVE074/2/` (`gates/`, `logs/`, `slurm/`), `$WORK` = `$AMS_SHARED/hep-detector-content` |
 | Date | 2026-12-02 (R1-R4, R6); 2026-12-03 (R5, A59, A61; review-1 rework) |
 
 ## Gates and thresholds (card "Thresholds and test designs")

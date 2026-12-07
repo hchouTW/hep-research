@@ -1,5 +1,7 @@
 # Geant4 architecture: working base
 
+Placeholders in this folder's records: `$AMS_SHARED` is the maintainer's folder in the site's shared Ceph work area (also reached as `~/AMS/<user>`); `<login node>` is the site's interactive login host; approvals name the person by role (`maintainer`, one person throughout).
+
 This folder holds one consolidated document for the Geant4 work in hep-research. It plugs into the detector system
 design loop that `main` shipped in 0.37.0–0.38.0 (design-spec, design-candidate, design-evaluation; verdicts derived by
 `contracts/design.py`; fidelity F0–F5 with F4 = a qualified Geant4 study):

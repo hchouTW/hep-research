@@ -1,5 +1,7 @@
 # Simulator calibration gate record: phase 5
 
+Placeholders: `$AMS_WORK` is the maintainer's folder in the site's Ceph work area.
+
 **Phase 5 (Extensions): every gate item passes** (gate run 3, one clean commit `20b31a1b`).
 - **The corresponding negative tests pass:** G4L 20 tests, POOLING 27, VMODEL_INFERRED 10; each negative caught and its positive control passing.
 - **The gates of the first four phases are not changed:** no phase-0–4 gate file, card or gate record changed since the phase base `c7e5a610`, and the registry's phase-0–4 entries are byte-identical; all ten phase-0–4 gate items pass again at the phase-5 code, each by its own registered rule.
@@ -11,7 +13,7 @@
 | Field | Value |
 | --- | --- |
 | Phase | 5 (Extensions) |
-| Worktree | `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-5` (private ceph folder) |
+| Worktree | `$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-5` (private ceph folder) |
 | Branch | `simcal/phase-5`, from `origin/main` `c7e5a610` (release 0.67.0, phases 0–4 merged); release 0.68.0 (`c76a5e06`) merged in at `bd4bca87` |
 | Commit | Gate run 3 at `20b31a1b` from the clean worktree `tmp/wt-p5-gates-3` (`campaigns/p5-gates-3/gate.json`, SHA-256 `12d804bd…`; not dirty); later commits change this record, the card, the status, the changelog and the harness's own unit test (two skip guards; disclosed below) only; then the merge of release 0.68.0 (`bd4bca87`) and the Geant4 adapter bump to 0.17.1 (`3754681d`), confirmed below ("After the 0.68.0 merge") |
 | Task-card SHA-256 (as registered) | the last phase-5 registration in `simcal-task-registry.json` (`f73fe69f…`, gate run 3, before its run) |
@@ -62,7 +64,7 @@ Earlier gate runs are kept as records, not evidence: gate run 1 at `429caf0f` pa
 
 ## Review (Section E4, step 10)
 
-- **Reviewer:** one fresh-context subagent (under the user's "auto continue with your recommendation", as in phase 4). Report: `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/review/phase-5-review.md` (on gate run 2, `9b37677b`).
+- **Reviewer:** one fresh-context subagent (under the user's "auto continue with your recommendation", as in phase 4). Report: `$AMS_WORK/hep-research-simcal-private/review/phase-5-review.md` (on gate run 2, `9b37677b`).
 - **Verdicts:** negatives G4L and VMODEL_INFERRED supported with reservations, POOLING supported; static supported; rerun supported with minor reservations; default-off identity supported as a regression check, weak as evidence of default-off (fixed, F3).
 - **Findings and resolution (A33):** F3, F4, F5, F8, F10, F11, F13 (second half) fixed with tests (WP-V, `a5a763cf`; four new negatives in the G4L list); F1, F2, F6, F7, F9, F12, F13 (first half) disclosed above.
 - The achieved review tier is stated by the coordinator of the record, not by this gate record.

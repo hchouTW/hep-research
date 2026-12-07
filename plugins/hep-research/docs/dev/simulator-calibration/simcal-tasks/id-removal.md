@@ -1,5 +1,7 @@
 # Simulator calibration task: the 0.74.0 removal of the old simcal ids, the opt-out, the shim and the stubs
 
+Placeholders: `$AMS_SHARED` is the maintainer's folder in the site's shared Ceph work area (also reached as `~/AMS/<user>`); `$HOME` is the maintainer's home folder on the login node.
+
 ## Background
 
 The simcal rename (0.70.0, A34) moved the simcal schema ids from `calibration-*/1` to `simcal-*/1`, the engine from
@@ -75,7 +77,7 @@ A52 and A53.
 
 ## Technical Approach
 
-1. Worktree `/dicos_ui_home/hsinyichou/hep-research-dc/h-remove074`, branch `detector-content/h-unit/H-REMOVE074`
+1. Worktree `$HOME/hep-research-dc/h-remove074`, branch `detector-content/h-unit/H-REMOVE074`
    from main a324bd805 (0.73.1), verified (E2.2); a named task, so the path is not `hep-research-simcal-phase-<n>`.
 2. Write and register this card before any judged run (E4.4).
 3. Small commits `simcal id-removal: ...`: the shim and stubs (A47); the old-id reader (A46, A50, A51); tests;
@@ -140,7 +142,7 @@ Fixed before any run; never loosened.
 #### Environment
 
 - Login host, `nice`, at most 4 processes; never the full unittest suite on the login host.
-- Tests: `/ceph/sharedfs/work/AMS/hsinyichou/hep-detector-content/venv/bin/python3` (Python 3.13.2, NumPy 2.4.6, SciPy
+- Tests: `$AMS_SHARED/hep-detector-content/venv/bin/python3` (Python 3.13.2, NumPy 2.4.6, SciPy
   1.17.1).
 - Items 2 and 4: the capture environment, conda env `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread.
 - Slurm (item 3): `edr1-al9_short_serial`, account `ams`; scripts only, submitted by the user's approval.
@@ -172,7 +174,7 @@ Fixed before any run; never loosened.
 - 2026-12-02 not covered by A54 (STOP, E7.1 for the lead or author): two committed example outputs record the old
   profile versions (`eic-profile-routing`, `bc-propagation-fit`; 6 `tests.examples` failures until regenerated).
 - 2026-12-02 E8 report: task id-removal, state **blocked** (E7.3 item 3; the example outputs above); worktree
-  `/dicos_ui_home/hsinyichou/hep-research-dc/h-remove074`, branch `detector-content/h-unit/H-REMOVE074`. Gates: R1, R2
+  `$HOME/hep-research-dc/h-remove074`, branch `detector-content/h-unit/H-REMOVE074`. Gates: R1, R2
   unchanged from base (A52, A53); R3, R4, R6 pass; R5 gap (gate record `simcal-gates/id-removal-0.74.md`). No section
   8.7 threshold; everything synthetic. Needed: the user's approval of each item-3 submission; a decision on the two
   example outputs. Next: run item 3, merge it, the fresh-context review.

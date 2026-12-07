@@ -841,6 +841,27 @@
    "registered_at": "2026-11-09T06:37:23Z",
    "card_commit": "1d6522b2",
    "reason": "the execution log's closing entry only; thresholds as at the previous registration"
+  },
+  {
+   "card": "g4sim-tasks/S2.md",
+   "sha256": "23e0df89be5be1aa9bbfd5e018a4c66733ba60261bbef3f711bbaa29294f3055",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration 2180c0bd with no change to scope, thresholds, test designs or the execution log's content"
+  },
+  {
+   "card": "g4sim-tasks/S3.md",
+   "sha256": "a85d54ffedfcaf45f5bfc810853062a80d49a81a1afcf3802701d1ae2e113056",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration c78f234d with no change to scope, thresholds, test designs or the execution log's content"
+  },
+  {
+   "card": "g4sim-tasks/S4.md",
+   "sha256": "41562364299462bd50322e24827d14c0f5024425f82ec3045e7a3ba93b9f50e9",
+   "registered_at": "2026-12-06T23:27:34Z",
+   "card_commit": "fix/private-paths (PR #469)",
+   "reason": "placeholder edit of private paths, content unchanged (maintainer, 2026-12-06): private absolute paths, host and user name replaced by placeholders; replaces registration 4ec24bd9 with no change to scope, thresholds, test designs or the execution log's content"
   }
  ]
 }

@@ -1,5 +1,7 @@
 # Simulator calibration gate record: phase 3
 
+Placeholders: `$AMS_SHARED` is the maintainer's folder in the site's shared Ceph work area (also reached as `~/AMS/<user>`); `$AMS_WORK` is the maintainer's folder in the site's Ceph work area.
+
 **Phase 3 (Surrogate model and g4sim evaluator): every gate item passes** (gate run part E, one clean commit, after the independent review's fixes).
 - **P6 negative tests:** 14 of 14, including the A13 joint-covariance reference's negative tests (review F8).
 - **G8 for the three-method combination** (gain by analytic reweighting, relative_gain_b by rerun, threshold by the surrogate model): G8 passes at the standard (N_c 99) and full level (N_c 518, Holm over 15 tests, the bias rule and the summed ratio test); the full-simulation spot check passes by P6's rule (A16 (i)). The pseudo-data are Gaussian surrogate pseudo-data (A12, §19-5), not §8.4's event-level resampling (below).
@@ -13,11 +15,11 @@
 | Field | Value |
 | --- | --- |
 | Phase | 3 (Surrogate model and g4sim evaluator) |
-| Worktree | `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/hep-research-simcal-phase-3` (private ceph folder) |
+| Worktree | `$AMS_WORK/hep-research-simcal-private/hep-research-simcal-phase-3` (private ceph folder) |
 | Branch | `simcal/phase-3`, from `origin/main` ca70a606; merged into `main` incrementally on green CI (PRs #400, #401, #403; the user's rule of 2026-11-12) |
 | Commit | Gate run part E at `586a143e` (arrays 7647807, 7647808, 7647809; every task from the clean worktree `tmp/wt-p3-gates-e`, one commit, not dirty). Later commits change the card and this record only |
 | Task-card SHA-256 (as registered) | the last phase-3 registration in `simcal-task-registry.json` (`6671aa5a…`, gate part E, before its run); later commits change the execution log and this record only |
-| Environment | Batch: NSTCCore Slurm, partition `edr1-al9_short_serial`, account `ams`, interpreter `/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313/bin/python3.13` (Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1), one BLAS thread, every task from a clean worktree at its registering commit checked by full SHA and clean status. The p3-g4 tell and evidence ran with Python 3.13.2 and NumPy 2.2.2 (review F7). Geant4: `g4sim_run-build28` (SHA-256 8b6230c1…, the S8 judged build); products `/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3` (tell.json SHA-256 cefc811d…) |
+| Environment | Batch: NSTCCore Slurm, partition `edr1-al9_short_serial`, account `ams`, interpreter `$AMS_WORK/hep-detector-reco/env/py313/bin/python3.13` (Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1), one BLAS thread, every task from a clean worktree at its registering commit checked by full SHA and clean status. The p3-g4 tell and evidence ran with Python 3.13.2 and NumPy 2.2.2 (review F7). Geant4: `g4sim_run-build28` (SHA-256 8b6230c1…, the S8 judged build); products `$AMS_SHARED/simcal-p3` (tell.json SHA-256 cefc811d…) |
 | hep-research and g4sim versions | hep-research 0.66.1 plus the phase-3 branch; g4sim stages S0–S9 merged (0.65.0); the one g4sim gap (S7 gate 3) is not a gate this phase depends on |
 | Approvals | A12–A20 (`simcal-approvals.md`) |
 | Date | 2026-11-13 |
@@ -57,7 +59,7 @@ Earlier gate runs are kept as records, not evidence:
 | --- | --- | --- |
 | 2000: N_c and coverage of G8 (calibration 1, toy detector) | passed: false alarms 27 and 21 of 1000; power 996, 1000, 1000; calibration 10's twelve injection modes 18–33 | `campaigns/p3-toy-g8/merged.json` |
 | 2004: P6 (toy, surrogate with known error) | first registration failed (pull χ² size 0.228 at H = 40); after the joint-covariance reference (A13) passed: 0, 0, 17 of 2000 at v = 0; v = 1 reported (64, 92, 107). The correct surrogate never interpolates and uses unpaired seeds (review F11) | `campaigns/p3-cals-p6/p3-cals-p6-merged.json` |
-| 2004: P6 on Geant4 (RICH replica, 2 observables) | passed: v = 0: 17 of 2000 at H = 32 (pull χ² size 0.008), 8 of 2000 at H = 8 (≤ 29); v = 1 reported (432, 295) | `/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3g/rich-p6cal/merged.json` (`f2ea9614…`) |
+| 2004: P6 on Geant4 (RICH replica, 2 observables) | passed: v = 0: 17 of 2000 at H = 32 (pull χ² size 0.008), 8 of 2000 at H = 8 (≤ 29); v = 1 reported (432, 295) | `$AMS_SHARED/simcal-p3g/rich-p6cal/merged.json` (`f2ea9614…`) |
 | 2006, 2015: f of the ESS threshold, replica-difference construction (calibrations 6 and 12 folded) | first registration failed (117, 132 of 1000 against ≤ 62: a shared-truth MC offset); the second, with the truth at 1000× the exposure (A15), passed: 43 and 13; power 995, 1000, 1000; V_MC × 0.5 detection curves reported | `campaigns/p3-toy-g8b/merged.json`; `p3-toy-g8` |
 | 2008: θ-noise bounds of P5 | passed in all 12 configurations (pull sd 0.976–1.037; G8 at the full level). All 12 lie far inside the bounds, so the bounds themselves are not probed (review F10) | `campaigns/p3-cals/p3-cals-merged.json` (`18084a26…`) |
 | 2009: PDE split | passed: exact-split pass rate 0.952 and 0.940 (route 3 exactly at the 0.94 limit, CP95 0.929–0.950; review F10); power 1.0; replica/multinomial ≥ 0.98 | `p3-cals-merged.json` |
@@ -75,7 +77,7 @@ Earlier gate runs are kept as records, not evidence:
 
 ## Review (Section E4, step 10)
 
-- **Reviewer:** one fresh-context subagent, approved by the user ("go ahead", 2026-11-13). It read the phase-3 diff, Part B and the evidence at gate part C (417d45ce). Report: `/ceph/work/AMS/hsinyichou/hep-research-simcal-private/review/phase-3-review.md`.
+- **Reviewer:** one fresh-context subagent, approved by the user ("go ahead", 2026-11-13). It read the phase-3 diff, Part B and the evidence at gate part C (417d45ce). Report: `$AMS_WORK/hep-research-simcal-private/review/phase-3-review.md`.
 - **Verdicts:** P6 negatives supported (minor); three-method G8 supported with reservations (F2, F3); g4sim ZDC positives supported with reservations (F6); ZDC response parameters supported as registered with a major reservation (F1); φ supported with reservations (F4); S7 supported.
 - **Findings:** 1 major, 7 minor, 4 notes. The user chose "Fix all, rerun gate" (A19).
   - F1: diagnosed (research array 7631230); the rule tightened (pull χ², 40 fresh repetitions); a Geant4 item added (`zdc_fit_g4`).
