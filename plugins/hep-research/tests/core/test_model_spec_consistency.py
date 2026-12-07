@@ -435,6 +435,15 @@ class StudyScript(unittest.TestCase):
         self.assertEqual(whole, toy_cls.run(small, 0, 4))
         self.assertTrue(all(isinstance(v, int) for v in whole.values()))
         self.assertFalse([k for k in whole if any(w in k for w in ("seed", "mean", "median"))])
+        # disjoint point sets (toy-cls3 merge refusal): point 0 ends at toy 2, so chunk [2, 4) covers point 1 only;
+        # every chunk still writes the full key set, and the key-wise sum equals one chunk over both
+        small["models"][0]["points"][0]["n_toys"] = 2
+        first, second = toy_cls.run(small, 0, 2), toy_cls.run(small, 2, 4)
+        self.assertEqual(set(first), set(second))
+        self.assertEqual(set(first), set(toy_cls.all_keys(small)))
+        mu0 = small["models"][0]["points"][0]["mu"]
+        self.assertEqual(second[toy_cls.key(small["models"][0]["name"], mu0, "old", "sb", "n")], 0)
+        self.assertEqual({k: first[k] + second[k] for k in first}, toy_cls.run(small, 0, 4))
 
 
 class Independence(unittest.TestCase):

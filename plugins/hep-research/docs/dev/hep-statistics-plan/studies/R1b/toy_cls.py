@@ -10,7 +10,8 @@ observed data at mu), CLb toys at (0, nuisances profiled at mu = 0), auxiliary m
 once by the old implementation and used by both (the deterministic difference of the two q_obs is checked separately).
 
   run --prereg P --start A --stop B --out F   toys A <= i < B (toy i uses toy_ensemble.toy_seed(seed of the cell, i));
-                                              writes additive counts only
+                                              writes additive counts only, the full key set of the grid in every
+                                              chunk (zero for points not covered)
   verdict --prereg P --merged M               the preregistered verdict from the merged counts (login node)
 
 A toy whose fit fails (including a ModelEvaluationError inside a fit) counts as not exceeding q_obs and is counted in
@@ -128,15 +129,24 @@ def key(model: str, mu: float, impl: str, ens: str, what: str) -> str:
     return f"{model}|mu={mu:g}|{impl}|{ens}|{what}"
 
 
+def all_keys(prereg: dict) -> list:
+    """Every count key of the preregistered grid (model, point, implementation, ensemble, n/k/failed)."""
+    return [key(entry["name"], pt["mu"], impl, ens, what) for entry in prereg["models"] for pt in entry["points"]
+            for impl in IMPLS for ens in ENSEMBLES for what in ("n", "k", "failed")]
+
+
 def run(prereg: dict, start: int, stop: int) -> dict:
-    counts: dict = {}
+    # every chunk writes the full key set (zeros for points whose toy count ends before start): batch_campaign's merge
+    # sums chunk results key by key and refuses chunks with different keys (toy-cls3, A4 #14)
+    counts: dict = dict.fromkeys(all_keys(prereg), 0)
     for mi, entry in enumerate(prereg["models"]):
-        cell = Cell(entry)
+        cell = None
         for pi, pt in enumerate(entry["points"]):
             mu, q_obs, n_toys = pt["mu"], pt["q_obs_old"], pt["n_toys"]
             hi = min(stop, n_toys)
             if start >= hi:
                 continue
+            cell = cell or Cell(entry)
             for impl in IMPLS:
                 for ens in ENSEMBLES:
                     gen_mu = mu if ens == "sb" else 0.0
