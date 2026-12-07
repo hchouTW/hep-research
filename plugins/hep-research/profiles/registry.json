@@ -7,7 +7,7 @@
   {"id": "theory:qed-benchmark", "kind": "theory-domain", "version": "1.0.1", "scope": "Tree-level e+e- -> mu+mu- via one photon: derivation, predictions, checks", "path": "theory/qed-benchmark"},
   {"id": "theory:qcd-r-ratio", "kind": "theory-domain", "version": "1.0.1", "scope": "R(e+e- -> hadrons), massless QCD to alpha_s^4: scale envelope, truncation", "path": "theory/qcd-r-ratio"},
   {"id": "theory:higgs-bb-width", "kind": "theory-domain", "version": "0.1.1", "scope": "Gamma(H -> b bbar), MS-bar m_b, QCD to alpha_s^4: envelope, truncation", "path": "theory/higgs-bb-width"},
-  {"id": "theory:cr-secondary-ratio", "kind": "theory-domain", "version": "0.1.1", "scope": "B/C in weighted-slab and 1D thin-disc diffusion models; ILLUSTRATIVE cross sections; D0/L degeneracy", "path": "theory/cr-secondary-ratio"},
+  {"id": "theory:cr-secondary-ratio", "kind": "theory-domain", "version": "0.1.2", "scope": "B/C in weighted-slab and 1D thin-disc diffusion models; ILLUSTRATIVE cross sections; D0/L degeneracy", "path": "theory/cr-secondary-ratio"},
   {"id": "theory:cr-secondary-antiprotons", "kind": "theory-domain", "version": "0.2.0", "scope": "Antiproton source term (pp, pHe, Hep, HeHe; antineutrons, hyperons); ILLUSTRATIVE toy cross sections", "path": "theory/cr-secondary-antiprotons"},
   {"id": "theory:heliospheric-modulation", "kind": "theory-domain", "version": "0.2.0", "scope": "Force-field solar modulation (via the hep-measurement script): validity, limits, power-law benchmark", "path": "theory/heliospheric-modulation"},
   {"id": "theory:cr-positron-phenomenology", "kind": "theory-domain", "version": "0.1.1", "scope": "e+ flux: diffuse + cutoff source, energy shift, bin averages", "path": "theory/cr-positron-phenomenology"},

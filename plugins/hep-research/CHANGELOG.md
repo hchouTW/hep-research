@@ -5,6 +5,21 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux escalation 17 (part 1): the closed-form provider `cr-secondary-ratio-closed-form` of
+  `theory:cr-secondary-ratio` moves to 0.2.0 (from 0.1.0), because G3 (0.77.0) changed its values to ratios of bin
+  integrals (r3 P2) without a version change. A request naming 0.1.0 is refused with `provider-version-mismatch`, and
+  runner cache entries written at 0.1.0 are not reused (the point hash covers the provider version). The profile
+  `theory:cr-secondary-ratio` moves to 0.1.2 (patch, for the `profile.json` change; maintainer, 2026-12-07);
+  `examples/bc-propagation-fit/output/results.json` records it in `profile.version` only, as at A54.
+  `examples/propagation-fit/run.py` reads the provider and profile versions from `profile.json` instead of
+  hard-coding 0.1.0, and it and its README now describe the provider's values as ratios of bin-integrated fluxes
+  weighted by the model's carbon flux (`crsr:primary_spectrum`), not the ln(E/n) bin average `crsr:bin_average`.
+  Part (2), the physics review of `crsr:primary_spectrum` and of the injection variable (escalation 20 item 2), is
+  recorded in `docs/dev/cr-flux-fits/reviews/esc17-primary-spectrum-review.md` (fresh-context reviewer, static review
+  below hep-review R1): PASS with stated limits, no required fix (oxygen enters at a fixed O/C; the provider suits data
+  binned in E_k/n, not rigidity bins, which its `ekn`-only axis enforces). The cost-record
+  request fixtures `tests/adapters/fixtures/cr_propagation/cost/closed-form/hv1-request*.json` keep 0.1.0: the
+  committed computational-run records hold their SHA-256. No other committed output changes.
 - **`theory:cr-positron-phenomenology` 0.1.1 is registered (cr-flux-fits escalation 27)**: the profile declares `core`
   `>=1.0,<3.0` (it declared `>=1.0,<2.0`, which core 2.x does not satisfy) with a patch version, as the other profiles did
   in A54, and `profiles/registry.json` lists it, so registry-driven checks now run its 10 profile tests. Its

@@ -72,7 +72,7 @@ class PropagationFit(unittest.TestCase):
                                str(cls.registry)], capture_output=True, text=True, timeout=300)
         assert proc.returncode == 0, proc.stdout + proc.stderr
         edges = [float(f"{v:.12g}") for v in np.logspace(0.5, 2.5, 9)]
-        req = {"protocol": "cr-provider/1", "provider": PROVIDER, "provider_version": "0.1.0", "points": [TRUTH],
+        req = {"protocol": "cr-provider/1", "provider": PROVIDER, "provider_version": "0.2.0", "points": [TRUTH],
                "observables": [{"id": "B/C", "axis": "ekn", "unit": "GeV/n",
                                 "bins": [[a, b] for a, b in zip(edges, edges[1:])]}], "want": ["lis"], "seed": None}
         with ProviderRunner(str(cls.registry), cache_dir=cls.cache) as runner:
@@ -100,7 +100,7 @@ class PropagationFit(unittest.TestCase):
         cls.tmp.cleanup()
 
     def config(self, record=None, **extra):
-        cfg = {"provider": {"id": PROVIDER, "version": "0.1.0"},
+        cfg = {"provider": {"id": PROVIDER, "version": "0.2.0"},
                "datasets": [{"name": "set-b", "measurement": record or self.record, "observable": "B/C"}],
                "parameters": {"D0_cm2_s": {"start": 2.5e28, "scale": "log"}, "delta": {"start": 0.45},
                               "L_kpc": {"start": 4.0, "scale": "log"}},
