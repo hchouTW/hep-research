@@ -18287,3 +18287,49 @@ negative test; rho = 0.5 and n = 500 recorded). Results are appended in a later 
 until then the contract's applicability note says the measured coverage is pending.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-INF2-STUDIES (2026-12-07, Slurm E6): coverage studies and FORK-versus-HEAD module runs of the resampling tool (task hep-statistics INF-2)
+
+Pre-registered studies (`docs/dev/hep-statistics-plan/studies/INF-2/`, committed in `b9f44c53d` before the first
+request), run at `b9f44c53d`; every chunk merged once (`batch_campaign.py merge`), verdicts by each study's `verdict`
+subcommand on the merged counts, criteria as pre-registered.
+
+`bca_coverage` (request INF-2-bca-coverage-5 pilot, -10 full; 12 chunks; 9000 toys per configuration, B = 2000, BCa
+for the mean): verdict **pass** (4/4 tests, |C − C0| <= 0.02; no undefined interval).
+
+| Configuration | 68% CL | 95% CL | Role |
+|---|---|---|---|
+| Gaussian, n = 100 | 0.6777 ± 0.0049 | 0.9456 ± 0.0024 | tested, pass |
+| exponential, n = 200 | 0.6722 ± 0.0049 | 0.9468 ± 0.0024 | tested, pass |
+| lognormal, n = 100 | 0.6444 ± 0.0050 | 0.9141 ± 0.0030 | recorded |
+| Gaussian, n = 20 | 0.6574 ± 0.0050 | 0.9272 ± 0.0027 | recorded |
+
+`block_coverage` (request INF-2-block-coverage-6 pilot, -11 full; 74 chunks; AR(1) with stationary start, moving
+blocks l = ceil(1.5 n^(1/3)), percentile interval of the mean, B = 1000): verdict **pass** (8/8 tests).
+
+| Test | rho | CL | Method | Coverage | Rule |
+|---|---|---|---|---|---|
+| T1 | 0.05 | 68% | moving block | 0.6712 ± 0.0040 | >= 0.65 pass |
+| T2 | 0.1 | 68% | moving block | 0.6699 ± 0.0040 | >= 0.65 pass |
+| T3 | 0.2 | 68% | moving block | 0.6639 ± 0.0040 | >= 0.65 pass |
+| T4 | 0.05 | 95% | moving block | 0.9436 ± 0.0020 | >= 0.92 pass |
+| T5 | 0.1 | 95% | moving block | 0.9424 ± 0.0020 | >= 0.92 pass |
+| T6 | 0.2 | 95% | moving block | 0.9415 ± 0.0020 | >= 0.92 pass |
+| T7 | 0.3 | 95% | moving block | 0.9434 ± 0.0020 | >= 0.92 pass |
+| T8 | 0.3 | 95% | i.i.d. (negative test) | 0.8531 ± 0.0030 | < 0.92 pass |
+
+Recorded (n = 2000 unless stated, 14000 toys): rho = 0.3 moving block 68% 0.6711; rho = 0.5 moving block 0.6547
+(68%), 0.9352 (95%); n = 500, rho = 0.5 (4000 toys, l = 12) 0.6300 ± 0.0076, 0.9243 ± 0.0042; i.i.d. at rho = 0.3
+68% 0.5402. The measured values are in the contract's applicability notes (`bootstrap`, `block-bootstrap`) and in
+`resampling.md`, Validated range.
+
+Module runs: units-fork (FORK `9f95ea549`, 33 targeted modules, 9 chunks) 33/33 OK; units-final (`1e3e86d8d`, the 33
+plus `test_stats_resample` 17 OK and `test_resample_applicability` 24 OK) 34/35 OK. Per module, test counts and
+status agree except `tests.tools.test_reference_soft_budget` (OK at FORK, 1 failure at `1e3e86d8d`): its CLI case
+runs `reference_inventory.py --check`, which failed because the committed inventory predated the guide row; the
+inventory was regenerated in `32ad8b823` and the module passes on the login node at the closing commit (record
+`docs/dev/hep-statistics-plan/INF-2.md`). Static checks: static-fork 30 pass, 0 fail, 2 skip; static-final
+(`1e3e86d8d`) differs only in `reference_inventory` (same cause).
+
+Passing checks show software consistency, not physical validity. The coverage figures are for the stated synthetic
+parents and the mean; other statistics and parents are not covered by these studies.

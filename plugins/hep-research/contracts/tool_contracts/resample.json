@@ -407,7 +407,7 @@
      "tests/core/test_stats_resample.py",
      "tests/core/test_resample_applicability.py"
     ],
-    "note": "measured coverage (validated range): pending the INF-2 studies (VALIDATION.md HEPSTATS-INF2)"
+    "note": "measured coverage (INF-2 study bca_coverage, 9000 toys each, B = 2000, BCa for the mean; VALIDATION.md HEPSTATS-INF2-STUDIES): Gaussian n = 100: 0.678 (68% CL), 0.946 (95% CL); exponential n = 200: 0.672, 0.947 (validated range, within 0.02 of nominal); recorded outside it: lognormal n = 100: 0.644, 0.914; Gaussian n = 20: 0.657, 0.927"
    }
   },
   {
@@ -714,7 +714,7 @@
      "tests/core/test_stats_resample.py",
      "tests/core/test_resample_applicability.py"
     ],
-    "note": "measured coverage (validated range): pending the INF-2 studies (VALIDATION.md HEPSTATS-INF2)"
+    "note": "measured coverage (INF-2 study block_coverage, moving blocks l = ceil(1.5 n^(1/3)), percentile interval, mean of AR(1), B = 1000; VALIDATION.md HEPSTATS-INF2-STUDIES): n = 2000, 14000 toys: rho 0.05/0.1/0.2/0.3: 0.671/0.670/0.664/0.671 (68% CL), 0.944/0.942/0.942/0.943 (95% CL) (validated range: rho <= 0.2 at 68%, rho <= 0.3 at 95%, at least nominal - 0.03); recorded outside it: rho 0.5: 0.655, 0.935; n = 500, rho 0.5 (4000 toys): 0.630, 0.924; the i.i.d. bootstrap at rho 0.3: 0.540, 0.853"
    }
   },
   {

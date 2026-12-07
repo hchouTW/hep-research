@@ -18,6 +18,12 @@ Software checks establish contract consistency only, not physical validity.
   `resample.py`; caps row added). New tests `tests/core/test_stats_resample.py` and
   `tests/core/test_resample_applicability.py`; the capability-matrix applicability table lists the six operations
   (its test now requires the R4 first ten among the rows). No existing tool's output changes.
+- hep-statistics INF-2, coverage studies: the pre-registered studies pass (BCa for the mean within ±0.02 of nominal
+  for Gaussian n = 100 and exponential n = 200; moving-block percentile at least nominal − 0.03 for AR(1) n = 2000 up
+  to rho 0.2 at 68% and 0.3 at 95%; the i.i.d. bootstrap undercovers, 0.853 at rho 0.3, 95% CL). The measured coverage
+  replaces "pending" in the applicability notes of `resample.json` (`bootstrap`, `block-bootstrap`) and fills the
+  validated-range table of `resampling.md` (VALIDATION HEPSTATS-INF2-STUDIES). The `core-stats-guide.md` Exit-codes
+  table gains the `resample.py` row; reference inventory regenerated.
 - hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
   gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
   unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary

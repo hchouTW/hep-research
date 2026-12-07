@@ -110,12 +110,23 @@ sidedness choice: bind it to a decision record (`flip-flopping`), or the publica
 
 ## Validated range
 
-Coverage targets of the INF-2 studies (pre-registered; results in `VALIDATION.md`, section HEPSTATS-INF2): BCa within
-±0.02 of nominal at 68% and 95% CL for the mean of a Gaussian (n = 100) and an exponential parent (n = 200); the
-moving-block percentile interval at least nominal − 0.03 for AR(1) with n = 2000 up to ρ = 0.2 (68% CL) and ρ = 0.3
-(95% CL), with l = ⌈1.5 n^(1/3)⌉. Outside that range the run warns (`validated-sample-size`, `moderate-skewness`,
-`validated-dependence`) and the measured coverage, where the studies recorded it, is the guide: the moving-block
-interval undercovers at stronger dependence or shorter series (by up to 0.06 at n = 500, ρ = 0.5).
+Measured coverage from the pre-registered INF-2 studies (`VALIDATION.md`, HEPSTATS-INF2-STUDIES; mean as the
+statistic; binomial errors about 0.005 at 68% and 0.002 to 0.003 at 95%):
+
+| Interval | Data | 68% CL | 95% CL | Range |
+|---|---|---|---|---|
+| BCa, B = 2000 | Gaussian, n = 100 | 0.678 | 0.946 | validated (within ±0.02) |
+| BCa, B = 2000 | exponential, n = 200 | 0.672 | 0.947 | validated (within ±0.02) |
+| BCa, B = 2000 | lognormal, n = 100 | 0.644 | 0.914 | outside: undercovers |
+| BCa, B = 2000 | Gaussian, n = 20 | 0.657 | 0.927 | outside: undercovers |
+| moving block, l = 19, B = 1000 | AR(1), n = 2000, ρ = 0.05 / 0.1 / 0.2 | 0.671 / 0.670 / 0.664 | 0.944 / 0.942 / 0.942 | validated (at least nominal − 0.03) |
+| moving block | AR(1), n = 2000, ρ = 0.3 | 0.671 | 0.943 | validated at 95%; recorded at 68% |
+| moving block | AR(1), n = 2000, ρ = 0.5 | 0.655 | 0.935 | outside |
+| moving block, l = 12 | AR(1), n = 500, ρ = 0.5 | 0.630 | 0.924 | outside: undercovers |
+| i.i.d. percentile | AR(1), n = 2000, ρ = 0.3 | 0.540 | 0.853 | wrong method (negative test) |
+
+Outside the validated rows the run warns (`validated-sample-size`, `moderate-skewness`, `validated-dependence`) and
+the table above, not the nominal level, is the guide to the coverage.
 
 ## Related tools
 
