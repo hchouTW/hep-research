@@ -18263,3 +18263,31 @@ static-final at `acb946c64` (job 8219569, the commit with the old-recipe classif
 as static-fork at FORK `6c25a9488`.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-SEL1-EFFICIENCY (2026-12-07, E6): efficiencies and ratios, exact coverage (task hep-statistics SEL-1)
+
+`skills/hep-statistics/scripts/efficiency.py`, `tests/skills/hep_statistics/test_efficiency.py` (44 tests, about 35 s on
+the login node; Python 3.13, NumPy 2.4.6, SciPy 1.17.1; SYNTHETIC inputs). Exact coverage by summation over the
+binomial distribution on the grid pre-registered in `docs/dev/hep-statistics-plan/studies/SEL-1/exact-coverage.prereg.json`
+(development record; source repository only): 115 efficiencies from 1e-4 to 1 - 1e-4, n = 2, 5, 10, 20, 30, 50,
+51, 100, 200, 500, 1000, CL 0.6827 and 0.95, criterion mean coverage >= cl - 0.02 `[Proposal]`.
+
+| Method | Smallest mean (68.27% / 95%) | Smallest minimum (68.27% / 95%) | Criterion |
+|---|---|---|---|
+| Wilson, modified | 0.6842 / 0.9532 | 0.3661 / 0.9164 | met at every n and CL |
+| Jeffreys, modified | 0.7044 / 0.9534 | 0.5298 / 0.8996 | met |
+| Clopper-Pearson | 0.7310 / 0.9591 | 0.6829 / 0.9508 | met; pointwise >= cl at every grid point |
+| Wilson, unmodified (recorded) | 0.6869 / 0.9484 | 0.3681 / 0.8281 | met |
+| Jeffreys, unmodified (recorded) | 0.6869 / 0.9501 | 0.3681 / 0.8688 | met |
+| Wald (negative control) | 0.2568 / 0.2903 | 0.0 / 0.0002 | fails at every n, as pre-registered |
+
+At 95% CL the modification raises the Wilson minimum from 0.828 to 0.916 (the spec's "about 0.84" and "about 0.92").
+At 68.27% CL the minima near eps = 1e-3 stay at about 0.37 with or without it: the modification was derived for 95%,
+and at alpha = 0.317 the chi2 lower bound for x = 2, 3 is above Wilson's own (recorded, not hidden; the mean criterion
+is met). Endpoints equal the closed forms (Wilson formula, the modification's chi2 and (alpha/2)^(1/n) values, Beta
+quantiles) to 1e-12; the turn-on fit equals hep-detector's `scurve_fit` to 1e-6; the weighted variance equals hep-ml's
+`efficiency_with_uncertainty`; ESS-Wilson toy coverage at 68.27% (1200 toys at each of three efficiencies) is at least
+0.6527; the corrected-yield variance agrees with 3000 toys within 10%, and per-event independent errors underestimate
+it (negative benchmark). Every applicability condition of the nine operations fires in a test.
+
+Passing checks show software consistency, not physical validity.

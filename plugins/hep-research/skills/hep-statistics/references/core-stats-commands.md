@@ -16,6 +16,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 10. [Caps](#caps)
 11. [Not implemented](#not-implemented)
 12. [Applicability and the assumption ledger](#applicability-and-the-assumption-ledger)
+13. [Efficiencies and ratios (`efficiency.py`)](#efficiencies-and-ratios-efficiencypy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -647,3 +648,37 @@ applicability conditions an operation declares in its tool contract (`contracts/
 The migrated operations take `--applicability FILE` (overrides with a justification, declarations, the sidedness
 decision record, label evidence); without it every run behaves as declared. What each `on_fail` does to the run status,
 what the ledger items mean, and how the publication gate reads them: [applicability](applicability.md).
+
+## Efficiencies and ratios (`efficiency.py`)
+
+`skills/hep-statistics/scripts/efficiency.py` (needs NumPy and SciPy; hep-statistics SEL-1) gathers the efficiency and
+ratio intervals in one tool, built on `pcl_efficiency_ratio.py` and `core/stats/batch_means.py`. The topic and the
+choice of method are covered in hep-measurement's
+[histograms and efficiencies](../../hep-measurement/references/histograms-efficiencies.md#efficiencies). Every
+subcommand declares its applicability conditions, prints the `assumption_ledger` and takes `--applicability FILE`.
+The default level is 0.6827.
+
+- `interval --k K --n N`: Wilson by default, or `--method jeffreys|clopper-pearson|wald`. Wilson and Jeffreys carry the
+  Brown-Cai-DasGupta boundary modification (Wilson: the lower bound is chi2_{2x}(alpha)/(2n) for x = 1 ... x* and
+  the upper bound mirrors it; x* = 2 for n <= 50, 3 above. Jeffreys: u(0) = 1 - (alpha/2)^(1/n), l(n) = (alpha/2)^(1/n),
+  l(1) = 0, u(n-1) = 1). `--no-boundary-modification` drops it, with a warning. Wald is given only on request and
+  always warns. At k = 0 or n, `one_sided` holds the one-sided bound at the same level, labelled as such.
+- `coverage --n N [--method ...]`: exact coverage, summed over the binomial distribution, on the pre-registered grid of
+  115 efficiencies from 1e-4 to 1 - 1e-4 (or `--efficiencies`). It gives the mean, the minimum and the one-sided
+  criterion mean >= cl - 0.02 `[Proposal]`. At 95% CL over n = 2 ... 1000, the modified Wilson minimum is 0.916
+  (unmodified: 0.828).
+- `weighted --input FILE` (`passed`, `weights` per event): the effective-sample-size method by default (`ess-wilson`,
+  `ess-jeffreys`), or `normal` on request, which warns. Signed or zero weights, or n_eff below 10 `[Proposal]`, route to
+  `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]).
+- `turn-on --input FILE` (`points` of x, k, n): a binomial maximum-likelihood fit of A Phi((x - mu)/sigma), with
+  `--plateau` or `--free-plateau`. It gives the inverse Fisher covariance and the deviance. The asymptotic p-value is
+  withheld when an expected count is below 5 `[Proposal]`. `turn-on-chi2` is the Neyman chi2 fit; it routes to
+  `turn-on` when any point has fewer than 10 `[Proposal]` passing or failing events.
+- `corrected-yield --input FILE`: N = sum n_b/eps_b with the count variance (`--count-model poisson|binomial`) and
+  the efficiency variance g^T V g (g_b = -n_b/eps_b^2, optional `efficiency_covariance`). Events of one efficiency bin
+  are treated together. The independence of the efficiency sample is a declared condition.
+- `ratio --x --sx --y --sy --overlap disjoint|shared|subset [--rho]`: Fieller's set and the delta method. Shared or
+  subset events without `--rho` are refused (exit 1).
+- `poisson-ratio --n1 --n2 [--exposure1 --exposure2]`: the conditional binomial interval of a ratio of Poisson rates.
+
+Exit codes: 0 ok; 1 refused or failed; 2 bad input; 3 incomplete (applicability declaration missing).

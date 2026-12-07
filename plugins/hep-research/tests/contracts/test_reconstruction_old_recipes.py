@@ -25,7 +25,9 @@ RECONSTRUCTION_CONTRACTS = frozenset({"acts_tracking.json", "calo_cluster.json",
 LATER_CONTRACTS = frozenset({"solar_modulation_models.json",
                              # hep-statistics R6b: the first ten Step 0 tools with applicability declarations (1.2.0)
                              "poisson_diagnostics.json", "likelihood_limits.json", "statistical_toys.json",
-                             "covariance_fit.json", "combine_measurements.json", "sensitivity_and_gof.json"})
+                             "covariance_fit.json", "combine_measurements.json", "sensitivity_and_gof.json",
+                             # hep-statistics SEL-1: efficiencies and ratios (1.2.0)
+                             "efficiency.json"})
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

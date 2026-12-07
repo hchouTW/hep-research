@@ -5,6 +5,23 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics SEL-1 (efficiencies and ratios): new script `skills/hep-statistics/scripts/efficiency.py` (needs
+  NumPy and SciPy), built on `pcl_efficiency_ratio.py` and `core/stats/batch_means.py`, with nine subcommands:
+  `interval` (Wilson by default, Jeffreys, both with the Brown-Cai-DasGupta boundary modification; Clopper-Pearson;
+  Wald only on request, with a warning; a labelled one-sided bound at k = 0 or n), `coverage` (exact binomial
+  coverage on the pre-registered grid, mean criterion cl - 0.02 `[Proposal]`), `weighted` and `weighted-bootstrap`
+  (effective-sample-size method; signed weights or n_eff below 10 route to the event-level bootstrap, never clipped),
+  `turn-on` and `turn-on-chi2` (binomial-likelihood erf turn-on fit; the chi2 fit routes to it at small counts),
+  `corrected-yield` (sum of n_b/eps_b with count and efficiency variances, events of one efficiency bin treated
+  together), `ratio` (Fieller; shared events without a correlation are refused) and `poisson-ratio`. New tool
+  contract `contracts/tool_contracts/efficiency.json` (1.2.0) with an applicability block per operation (regenerated
+  `core/stats/applicability_table.json`; nine rows in the Applicability declarations table and a capability row in
+  `docs/capability-matrix.md`). Tests `tests/skills/hep_statistics/test_efficiency.py`; pre-registration
+  `docs/dev/hep-statistics-plan/studies/SEL-1/exact-coverage.prereg.json` (development record). hep-measurement
+  `histograms-efficiencies.md` gains paragraphs on interval choice, weighted events, turn-on fits, corrected yields and
+  ratios, with a link to the new section "Efficiencies and ratios" of hep-statistics `core-stats-commands.md`;
+  `applicability.md` names the new operations.
+
 - hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
   gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
   unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary

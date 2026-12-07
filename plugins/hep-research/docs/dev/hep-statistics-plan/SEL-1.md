@@ -1,0 +1,125 @@
+# SEL-1 Efficiencies and ratios
+
+- Spec: Part B §6.6 SEL-1 (A5.2 row 2.2, P1; owning reference hep-measurement `histograms-efficiencies.md`)
+- Branch / FORK: hepstats/sel-1 / 9f95ea549 (hepstats/integration after R6b)
+- Status: waiting for user (A4 #2-style budget question: one line in `core-stats-guide.md`; see Open issues)
+
+## Current state check
+- Search commands: `rg -n -i 'def wilson|def newcombe|wilson\(' --type py`; `rg -n 'def efficiency_with_uncertainty|def scurve_fit|kish|def exact_proportion|def rate_ratio_interval|poisson-ratio' -i --type py`;
+  `rg -il 'efficiency.corrected|sum 1/eps|1/epsilon' skills core docs/*.md`; `grep -n pcl_efficiency_ratio` in SKILL.md and references.
+- Existing implementations found (all as the spec says):
+  - `skills/hep-statistics/scripts/pcl_efficiency_ratio.py`: `clopper_pearson`, `beta_credible` (Jeffreys/uniform),
+    `efficiency_coverage` (library only), `fieller` (bounded/complement/unbounded set with rho).
+  - `core/stats/batch_means.py:76` `rate_ratio_interval` (conditional binomial, Clopper-Pearson); `:65` `exact_proportion`.
+  - `skills/hep-detector/scripts/transition_radiation.py:1078` private `wilson`, `:1087` `newcombe` (unmodified).
+  - `skills/hep-detector/scripts/frontend_response.py:1341` `scurve_fit` (binomial ML erf, Fisher covariance, deviance).
+  - `skills/hep-ml/assets/hep_metrics.py:86` `efficiency_with_uncertainty` (signed-weight variance formula).
+  - `skills/hep-detector/scripts/tag_and_probe_efficiency.py:100` `kish_interval` (positive sampling weights only).
+  - `skills/hep-measurement/scripts/particle_ratio_with_uncertainty.py` `--method poisson-ratio`.
+  - No variance of efficiency-corrected yields anywhere (confirmed missing). No Wilson with the Brown-Cai-DasGupta
+    modification anywhere.
+- Differences from the spec's "Current state": none found. Note: SKILL.md Step 0 routes "efficiency, k of n pass" to
+  `pcl_efficiency_ratio.py efficiency` (Clopper-Pearson + Beta credible, no Wilson); left unchanged (SKILL.md is
+  append-only and the quick-load budget is full).
+
+## Scope
+As specified, with two placement decisions:
+- The new tool is a skill script `skills/hep-statistics/scripts/efficiency.py` (not a `core/stats` subcommand module:
+  that would need an Exit-codes row in `core-stats-guide.md`; and `core/` cannot import the skill script
+  `pcl_efficiency_ratio.py` it builds on). It imports `pcl_efficiency_ratio.py` (sibling, by file path) and
+  `core.stats.batch_means`; hep-detector/hep-ml helpers are used only as test oracles (no cross-skill import, no move).
+- Documentation: the topic text goes into hep-measurement `histograms-efficiencies.md` (owning reference; appended
+  paragraphs, pre-approved Q4); hep-statistics adds only a command-reference section and links
+  (`core-stats-commands.md` Contents 13, `applicability.md`). No new hep-statistics reference page.
+- Not done (asks first): the one Skill scripts line in `core-stats-guide.md` that `test_markers_match_imports`
+  requires for every script (Open issues, A4). SKILL.md untouched.
+
+## Design
+Files: `skills/hep-statistics/scripts/efficiency.py`; `contracts/tool_contracts/efficiency.json` (tool contract 1.2.0,
+no schema/vocab/version change: CONTRACTS_VERSION untouched); generated `core/stats/applicability_table.json`;
+`tests/skills/hep_statistics/test_efficiency.py`; registries (`test_cli_robustness.py` MISSING_FILE_ARGS;
+`test_reconstruction_old_recipes.py` LATER_CONTRACTS; `test_applicability_contracts.py` T14 now requires the R4 ten
+as a subset and the matrix rows to resolve to exactly the declared table); `docs/capability-matrix.md` (capability
+row + nine Applicability-declaration rows; table intro sentence adjusted); README count 46 → 47 and a list line;
+`tools/skill_scripts.json`, `docs/reference-inventory.*` regenerated; CHANGELOG, VALIDATION (HEPSTATS-SEL1-EFFICIENCY).
+
+Operations (route targets must be operations of the same contract, so the bootstrap and the binomial fit are
+operations):
+
+| Operation | Method id | Conditions (on_fail) | Shared that apply |
+|---|---|---|---|
+| interval | binomial-interval | wald-requested (warn), boundary-modification (warn) | flip-flopping |
+| coverage | exact-binomial-coverage | summation-size (reject, static n in [1, 1e5]) | none |
+| weighted | weighted-efficiency-ess | normal-approximation-requested (warn), event-weights-positive (route → weighted-bootstrap), effective-sample-size >= 10 [Proposal] (route → weighted-bootstrap) | none |
+| weighted-bootstrap | weighted-efficiency-bootstrap | bootstrap-replicates >= 1000 [Proposal] (warn), interval-inside-unit (warn) | none |
+| turn-on | turn-on-binomial-likelihood | scan-crosses-midpoint (reject), fit-converged (fail), deviance-gof-asymptotic min expected >= 5 [Proposal] (warn; p withheld) | none |
+| turn-on-chi2 | turn-on-neyman-chi2 | chi2-large-counts min(k, n-k) >= 10 [Proposal] (route → turn-on), scan-crosses-midpoint (reject), fit-converged (fail) | none |
+| corrected-yield | efficiency-corrected-yield | efficiency-positive (reject), efficiency-relative-precision <= 0.1 [Proposal] (warn), efficiency-variance-positive (warn), efficiency-sample-independent (declared; warn) | none |
+| ratio | fieller-ratio | correlation-stated (refuse: overlap shared/subset with rho = 0), fieller-bounded (warn) | flip-flopping |
+| poisson-ratio | conditional-binomial-rate-ratio | independent-poisson-counts (declared; warn), counts-present >= 1 (warn, not overridable) | none |
+
+Declared rules (spec asks to declare them):
+- Wilson modification overlap (n <= 2x*): both replacements apply, each to its own bound, as DescTools `BinomCI`
+  (`x %in% c(1:x*)` lower, `x %in% c(n-1, ..., n-x*)` upper, so at n = 1, 2 the upper rule also hits x = 0).
+- Jeffreys modification overlap (n <= 2): the x = 0 and x = n rules take precedence over x = 1 and x = n-1
+  (n = 1: [0, 1-alpha/2] and [alpha/2, 1]; n = 2, x = 1: [0, 1]).
+- One-sided bound at k = 0 / n: 1 - (1-cl)^(1/n) / (1-cl)^(1/n), output `one_sided`, never replaces the interval.
+- Weighted n_eff: variance-matching eps(1-eps)/Var (Var the hep-ml formula); Kish (sum w)^2/sum w^2 when eps is 0 or 1.
+- Corrected yield: Var = sum var(n_b)/eps_b^2 + g^T V_eps g, g_b = -n_b/eps_b^2; count model Poisson (n_b/eps_b^2) or
+  binomial (n_b(1-eps_b)/eps_b^2); events of a bin aggregated before propagation.
+- Argparse errors print JSON and exit 2 (fuzz harness).
+
+Ledger items: every condition above is recorded per run; routed runs carry the origin's method-switched item first.
+
+## Verification
+- Baseline: FORK-side static and module campaigns are not yet prepared (they will be prepared together with the
+  HEAD side after the A4 answer, since the guide line changes HEAD). Pre-change login-node runs: none.
+- Pre-registration: `docs/dev/hep-statistics-plan/studies/SEL-1/exact-coverage.prereg.json`, committed at fda68489b
+  before any acceptance number (exact computation, no toys, fast tier).
+- Tests: `tests.skills.hep_statistics.test_efficiency` 44 tests OK (about 35 s, login node, OMP threads 1).
+  Acceptance results (also VALIDATION HEPSTATS-SEL1-EFFICIENCY): mean criterion met for modified Wilson, modified
+  Jeffreys and Clopper-Pearson at every pre-registered n and CL; CP pointwise >= cl; Wald fails (negative control,
+  as pre-registered); 95% CL minima: modified Wilson 0.9164, unmodified 0.8281; modified Jeffreys 0.8996.
+  `tests.contracts.test_applicability_contracts`, `tests.contracts.test_reconstruction_old_recipes` OK after the
+  registry edits. `contracts/tool_contract.py contracts/tool_contracts/efficiency.json` (with the help check): pass.
+  `tools/build_applicability_table.py --check`, `check_layering`: pass.
+  Login-node targeted run (15 modules: test_core_stats_guide, test_cli_robustness, test_cli_input_fuzz,
+  test_skill_scripts, test_check_wiring, test_reference_links, test_doc_consistency, test_capability_map,
+  test_check_ownership, test_reference_soft_budget, test_python_compat, test_routing_tables, test_skill_resources,
+  test_shipped_links, test_documented_output_claims): only `DependencyMarkers.test_markers_match_imports
+  [efficiency.py]` fails (the pending guide line, Open issues); a `test_python_compat` error was a read race with a
+  concurrent `skill_scripts.py` rewrite and passes on rerun. check_naming (`--base BASE_COMMIT`: no new findings),
+  check_instruction_text, check_packaging, check_wiring `--since FORK`, check_routing_static,
+  insert_interpreter_guard `--check`, reference_inventory `--check`, skill_scripts `--check`: pass.
+- Full checks: pending (after the A4 answer; static and targeted-module campaigns at FORK and HEAD).
+
+## Independent review
+
+## Test timings and optional modules
+- `tests.skills.hep_statistics.test_efficiency`: about 35 s (login node). No pyhf or ROOT.
+
+## Deferred metamorphic tests
+None: the module has its own metamorphic tests (mirror symmetry; weight scaling and permutation; turn-on shift
+equivariance; splitting a bin with fully correlated efficiency).
+
+## Batch runs
+
+## Open issues
+- A4 (load budget, brief rule "ask before adding to SKILL.md or core-stats-guide.md"): `test_core_stats_guide`
+  `DependencyMarkers.test_markers_match_imports` requires every skill script to be named in the guide's Skill scripts
+  section with its NumPy/SciPy marker; until then that test fails for `efficiency.py`. Options:
+  (a) append one new line before `- Inference scripts elsewhere`:
+      `- \`efficiency.py\` (needs NumPy and SciPy): efficiency, ratio and turn-on intervals.` (82 bytes with newline,
+      within the ~98 B headroom);
+  (b) insert `` `efficiency.py`, `` into the existing `; with NumPy and SciPy:` group of the covariance_fit line
+      (17 bytes, but edits an existing line other packages may also extend: resolver conflict risk);
+  (c) the orchestrator makes headroom first. Recommendation: (a).
+- Optional, not requested: re-point the SKILL.md Step 0 row "efficiency, k of n pass" from `pcl_efficiency_ratio.py
+  efficiency` to `efficiency.py interval` (same length ±; edits an existing SKILL.md line; R4/T2 frozen list), so
+  the default interval becomes Wilson. Recommendation: leave for the orchestrator/T2.
+- 68.27% CL observation: with or without the Brown-Cai-DasGupta modification, Wilson's pointwise minimum near
+  eps ~ 1e-3 is about 0.37; at alpha = 0.317 the chi2 lower bound for x = 2, 3 is above Wilson's own (the
+  modification was derived for 95%). The spec's rule is implemented as written; the mean criterion is met. Recorded
+  in VALIDATION.
+- Merge note: the `LATER_CONTRACTS` literal of `test_reconstruction_old_recipes.py` had its closing line edited
+  (frozenset on few lines); a parallel package adding a contract there will conflict on that line.
