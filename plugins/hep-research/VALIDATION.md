@@ -17960,3 +17960,22 @@ clause, with the same 61 commits as at `448852dc` and 11/11 tests passing (A69);
 from base (A45; T1's protected list does not include the phase-5 harness, so A71 is the record of that edit); T2 the same
 28 of 55 cases differing at HEAD and base, rows identical (A70); end-of-package job 8212829 against main `b665ab15`:
 no failure new at HEAD. Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R4-ROUTING (2026-12-07, E6): hep-statistics Step 0 decision tree and load budget (task hep-statistics R4)
+
+**Change**: the Step 0 table of `skills/hep-statistics/SKILL.md` is ordered as a decision tree (question type, then
+construction, then tool) with new routes (goodness of fit, model comparison, simcal, PDF set updates, unbinned fits, the
+charge-sign transition fit, Asimov sensitivity, efficiency intervals, the cutflow handoff); the caps table, helper notes
+and "Not implemented" moved from `core-stats-guide.md` to `core-stats-commands.md`; Workflow and Handoffs moved to
+`inference-recipes.md`; new entry page `skills/hep-statistics/references/simcal.md`. No executable behavior changed
+apart from the help text of `--allow-outside-validated-range`.
+
+**Checks** (login node, Python 3.13.18): quick-question load 21,402 bytes (SKILL.md 11,368 + guide 10,034; limit 25,600,
+package target 21,500; 25,599 before); description 991 characters (1,020 before); `tools/check_routing_static.py` ok on
+548 cases (523 before, 25 new `r4-*` cases); `tests.skills.hep_statistics.test_step0_decision_tree` (question-type
+order, routing cases for every row, at least three hep-statistics cases per question type, at least 15 boundary cases
+with the six neighbouring skills, `--help` of every routed tool, the frozen Step 0 list) and
+`RoutedCommandsRun.test_routes_run` (every routed subcommand on a tiny synthetic input) pass;
+`run_all_checks.py --part static --no-cli`: no failure, as at the fork point. The live routing evaluation (paid model
+calls) was not run; the static check stands in for it. Passing checks show routing and documentation consistency, not
+physical validity.

@@ -137,8 +137,10 @@ class ResultArtifactCarriesTheLabel(unittest.TestCase):
 
 class CapsTableAdditions(unittest.TestCase):
     def test_nuisance_and_tsvd_caps_are_in_the_table(self):
-        guide = (PLUGIN / "skills" / "hep-statistics" / "references" / "core-stats-guide.md").read_text(encoding="utf-8")
-        table = guide[guide.index("| Where | Cap | Beyond it |"):]
+        refs = PLUGIN / "skills" / "hep-statistics" / "references"
+        guide = (refs / "core-stats-guide.md").read_text(encoding="utf-8")
+        commands = (refs / "core-stats-commands.md").read_text(encoding="utf-8")  # the caps table moved here (R4)
+        table = commands[commands.index("| Where | Cap | Beyond it |"):]
         self.assertRegex(table, r"shape-limit` with toys[^\n]*nuisances <= 8")
         self.assertRegex(table, r"tsvd[^\n]*truth bins <= 20")
         self.assertRegex(table, r"tsvd[^\n]*bins <= 15")

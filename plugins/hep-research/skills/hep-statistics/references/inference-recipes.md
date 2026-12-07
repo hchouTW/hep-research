@@ -1,5 +1,16 @@
 # Statistical Inference, Significance, and Limits
 
+## Workflow for a new model
+
+A quick question uses the Step 0 table of `SKILL.md` instead.
+
+1. Resolve context (the `SKILL.md` stanza); collect inputs as artifacts (measurement spec, response, prediction, dataset records) and validate each file (`contracts/validate.py <file>`; a response also `response_adapter.py --validate`); stop on a contract error.
+2. Inputs from different producers: run `<plugin root>/contracts/comparison/gate.py` (exit 1 lists each mismatch).
+3. Build the model: observables, POIs, nuisances and constraints, correlations with their evidence.
+4. Validate on Asimov and toys (bias, pulls, coverage); fit; write the `statistical-result` with `scripts/result_artifact.py`; validate `artifacts_dir`. A report: load hep-authoring.
+
+Handoffs: missing systematic or correlation evidence: hep-measurement, hep-detector (`unresolved_inputs`); theory-uncertainty prescriptions: hep-theory; toy campaigns, batch jobs: hep-computing; reporting: hep-authoring; SBI, neural likelihoods: hep-ml.
+
 ## Define the question
 
 State the POI, null and alternative hypotheses, one- or two-sided convention, confidence level, nuisance treatment, and data type. A p-value is a probability of results at least as incompatible under a hypothesis, not the probability that the hypothesis is true. For a one-sided Gaussian equivalent, use `Z=Phi_inverse(1-p)` without mixing two-sided conventions.

@@ -1,6 +1,6 @@
 """Validated-range caps, their uniform override, and runtime notices for long toy runs (S7). Standard library only.
 
-Each core/stats module refuses inputs beyond its own caps (the caps table of the core/stats guide). Some caps mark
+Each core/stats module refuses inputs beyond its own caps (the caps table of skills/hep-statistics/references/core-stats-commands.md). Some caps mark
 where a method or its runtime was validated, not where it stops working; those are overridable with the uniform
 command-line option --allow-outside-validated-range. A run that uses the override goes ahead, records every cap it
 exceeded, and its output carries the label `outside-validated-range` (a core artifact status), which the publication
@@ -70,7 +70,7 @@ def report() -> dict:
 
 def add_argument(parser) -> None:
     parser.add_argument(OPTION, dest="allow_outside_validated_range", action="store_true",
-                        help="run beyond the validated-range caps marked overridable in the core/stats guide; the "
+                        help="run beyond the validated-range caps marked (o) in the caps table of the core/stats command reference; the "
                              f"output is labeled {LABEL} and lists every cap exceeded")
 
 
