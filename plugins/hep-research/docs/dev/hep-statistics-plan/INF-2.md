@@ -134,6 +134,9 @@ of the permutation statistic when the samples are swapped).
   the 52-byte variant; (c) the orchestrator makes room in `$IT` first; (d) register `resample.py` as a helper without
   CLI (dishonest: it has a CLI; rejected). Recommendation: (a) if 57 B fit after TST-2, else (b). Nothing else is
   added to SKILL.md or the guide.
+  Coordination update of 2026-12-07 (GUIDE-SPLIT): it concerns a skill-script line before "- Inference scripts
+  elsewhere"; INF-2 adds no skill script, so no such line is added and the quick-load size on this branch is unchanged
+  (21,402 B at FORK, no guide or SKILL.md edit). The Exit-codes row is not a skill-script line, so A4 2.1 stays open.
 - Sibling edits on the same lines (A4 #9 risk at integration; for the orchestrator): TST-2, UNC-1, SEL-1 and later
   packages that declare operations touch the same places. Following the coordination note of 2026-12-07, T14 and the
   capability-matrix paragraph use TST-2's wording verbatim (identical edits), `LATER_CONTRACTS` gets its own appended
