@@ -5,6 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **Sci-fix F03 evidence raised to D2 (hep-statistics task, package Q1)**: the new oracle `tests/core/test_stats_f03_limit_oracle.py` compares `shape-limit`'s asymptotic upper limit with a SciPy-only profile likelihood unless the result is reported failed; it fails by assertion on the fix's parent `1d42271a` (a saddle taken as a conditional minimum, limit 4.49 instead of 4.72, no status) and passes on the fix `9f1ee4a9`. F03 moves from C2 D1 to C2 D2 (`docs/evidence/sci-fixes.json`; VALIDATION SCIFIX-F03-D2). No tool behavior, advisory or signed-off entry changes.
+
 ## 0.77.0 (2026-12-06)
 
 Minor release (PRs #461 to #464); contracts 3.30.0 (from 3.29.0, bumped in PR #463: the `cr_provider` observables

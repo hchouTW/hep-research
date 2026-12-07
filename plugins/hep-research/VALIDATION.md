@@ -17960,3 +17960,35 @@ clause, with the same 61 commits as at `448852dc` and 11/11 tests passing (A69);
 from base (A45; T1's protected list does not include the phase-5 harness, so A71 is the record of that edit); T2 the same
 28 of 55 cases differing at HEAD and base, rows identical (A70); end-of-package job 8212829 against main `b665ab15`:
 no failure new at HEAD. Passing checks show software consistency, not physical validity.
+
+## SCIFIX-F03-D2 (2026-12-07, E6): F03 raised to D2 by an oracle that runs on the fix's parent (hep-statistics task, package Q1)
+
+Environment: the E6 login node, Python 3.13.18 (conda `py313`), NumPy 2.4.6, SciPy 1.17.1, a private local temporary
+folder. Sci-fix F03 (S2, advisory SFA-2026-006; fix `9f1ee4a9`, parent `1d42271a`) was C2 D1: its counted oracle,
+`T04AnalyticOracle::test_converged_fits_match_a_third_party_minimum`, tests `newton_fit`, new in the fix, so its parent
+record is an import `error` and, under the D-scope rule, does not count (SCIFIX-PLAN-B3-B6).
+
+New oracle `tests/core/test_stats_f03_limit_oracle.py::F03LimitOracle::test_reported_limits_match_a_third_party_profile_unless_failed`
+(sha256 `44c4ac30…`): it calls only the public `likelihood_limits.shape_limit`, whose name and arguments are the same
+before and after the fix, and requires that a result not reported as `failed` carry the asymptotic CLs+b-type upper
+limit that a scipy-only profile likelihood gives (NLL from `scipy.stats.poisson.logpmf` and `norm.logpdf`, fits by
+`scipy.optimize.minimize` Nelder-Mead from several starts including asymmetric ones, root by `brentq`), within
+1e-3 max(1, limit), fixed before the recorded runs (an EDM of 1e-5 per fit moves q by about 4e-5). Two synthetic models:
+CONTROL (two bins, one Gaussian background normalization, sigma 0.2) must be reported and match; SADDLE (one bin,
+n = 29, b = 21.63, s = 7.63, two multiplicative background normalizations with sigma 0.9). In SADDLE the conditional fits
+start at theta = (0, 0) and stay on the symmetric line, where the profile has a saddle: at mu = 4.6 the symmetric
+optimum (theta = -0.863 each, NLL 5.9523 in scipy's normalization) has Hessian eigenvalues -2.48 and 5.31, while the
+conditional infimum lies at the normalization boundary (theta_1 -> -1/0.9, theta_2 = 0, NLL 5.6240). The fix's verdict
+(`hessian_not_positive_definite`) reports the result `failed`; before the fix no verdict existed and the saddle stood as
+a minimum. No ledger id was added; the oracle replaces the `newton_fit` oracle as the entry's counted independent
+oracle (that test keeps its parent record and stays evidence).
+
+Method: a clean detached worktree of each commit (`git worktree add --detach`, removed after the run), the oracle file
+copied in, the node run alone with `python3 -m unittest`; no parent tree was adapted.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/core/test_stats_f03_limit_oracle.py::F03LimitOracle::test_reported_limits_match_a_third_party_profile_unless_failed` (F03, `1d42271a` / `9f1ee4a9`) | independent implementation | fail (assertion: SADDLE limit 4.49268 reported without a status, third-party 4.72223, difference 0.2295 > 0.0047; CONTROL 5.415609 matches to 4e-13) | pass (SADDLE `failed`, `hessian_not_positive_definite`; CONTROL `ok`, same match) | no | E6 |
+
+The node also passes at the package's fork `1e951bbe` (6.3 s). F03 is now C2 D2, the S2 minimum; `tools/scifix_ledger.py
+report` no longer lists it under `below_minimum`. Passing checks show software consistency, not physical validity.
