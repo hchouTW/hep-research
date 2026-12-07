@@ -47,10 +47,6 @@
       "input": "block_length"
      },
      {
-      "flag": "--m",
-      "input": "m"
-     },
-     {
       "flag": "--family",
       "input": "family"
      },
@@ -130,14 +126,6 @@
      "unit": "1",
      "required": false,
      "constraint": "integer in [1, n] or auto (ceil(1.5 n^(1/3))) if routed to block-bootstrap",
-     "default": "auto"
-    },
-    {
-     "name": "m",
-     "kind": "parameter",
-     "unit": "1",
-     "required": false,
-     "constraint": "integer in [2, n] or auto (ceil(n^(2/3))) if routed to m-out-of-n",
      "default": "auto"
     },
     {
@@ -303,14 +291,13 @@
        "computed": "distance_to_bound_in_bootstrap_se",
        "op": ">="
       },
-      "on_fail": "route",
-      "route_to": "m-out-of-n",
+      "on_fail": "warn",
       "threshold": {
        "value": 3,
        "proposal": true,
        "overridable": true
       },
-      "reason": "an estimate within a few standard errors of a declared parameter bound: the bootstrap (and the parametric bootstrap) is inconsistent at a boundary (Andrews 2000); the m-out-of-n bootstrap replaces it"
+      "reason": "an estimate within a few standard errors of a declared parameter bound: the bootstrap is inconsistent at a boundary (Andrews 2000) and no resampling interval is uniformly valid there (the equal-tailed m-out-of-n interval undercovers, Andrews and Guggenberger 2009); use a Neyman or Feldman-Cousins construction with toys at the hypothesized value (poisson_diagnostics.py fc-interval, likelihood_limits.py) when a likelihood exists; the clipped interval is reported with this warning"
      },
      {
       "id": "enough-resamples",
@@ -405,9 +392,10 @@
     ],
     "validated_by": [
      "tests/core/test_stats_resample.py",
-     "tests/core/test_resample_applicability.py"
+     "tests/core/test_resample_applicability.py",
+     "tests/core/test_resample_boundary_coverage.py"
     ],
-    "note": "measured coverage (INF-2 study bca_coverage, 9000 toys each, B = 2000, BCa for the mean; VALIDATION.md HEPSTATS-INF2-STUDIES): Gaussian n = 100: 0.678 (68% CL), 0.946 (95% CL); exponential n = 200: 0.672, 0.947 (validated range, within 0.02 of nominal); recorded outside it: lognormal n = 100: 0.644, 0.914; Gaussian n = 20: 0.657, 0.927"
+    "note": "measured coverage (INF-2 study bca_coverage, 9000 toys each, B = 2000, BCa for the mean; VALIDATION.md HEPSTATS-INF2-STUDIES): Gaussian n = 100: 0.678 (68% CL), 0.946 (95% CL); exponential n = 200: 0.672, 0.947 (validated range, within 0.02 of nominal); recorded outside it: lognormal n = 100: 0.644, 0.914; Gaussian n = 20: 0.657, 0.927; near a declared bound (interior-parameter warns; mean of 400 Gaussian values, bound theta >= 0, 95% CL, INF-2 independent review): clipped percentile 0.96/0.92/0.95/0.95 at 0.5/1/2/3 standard errors from the bound (VALIDATION.md HEPSTATS-INF2-REVIEW-FIXES)"
    }
   },
   {
@@ -649,7 +637,7 @@
        "proposal": false,
        "overridable": true
       },
-      "reason": "coverage of the moving-block percentile interval was validated for lag-1 autocorrelation up to 0.3 (95% CL; 0.2 at 68% CL); it undercovers at stronger dependence"
+      "reason": "coverage of the moving-block percentile interval was validated for lag-1 autocorrelation up to 0.3 at 95% CL and only up to 0.2 at 68% CL (INF-2 study block_coverage); it undercovers at stronger dependence"
      },
      {
       "id": "validated-sample-size",
@@ -719,7 +707,7 @@
   },
   {
    "operation_id": "m-out-of-n",
-   "summary": "m-out-of-n bootstrap: interval from the subsampling root sqrt(m)(theta*_m - theta_hat), for an estimand on a declared parameter bound",
+   "summary": "m-out-of-n bootstrap: interval from the subsampling root sqrt(m)(theta*_m - theta_hat), on explicit request; not uniformly valid near a declared parameter bound",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
@@ -902,6 +890,20 @@
       "reason": "the m-out-of-n bootstrap is consistent only for m small against n (m -> infinity, m/n -> 0)"
      },
      {
+      "id": "boundary-coverage",
+      "check": {
+       "computed": "distance_to_bound_in_m_scaled_se",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 3,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "evaluated only with declared parameter_bounds: within a few standard errors of a bound the equal-tailed m-out-of-n interval is not uniformly valid and undercovers (Andrews and Guggenberger 2009; measured for the mean of 400 Gaussian values at 95% CL: about 0.53 to 0.77 for a true value 0.5 to 3 standard errors from the bound, resampling.md); a Neyman or Feldman-Cousins construction is the alternative"
+     },
+     {
       "id": "root-n-rate",
       "check": {
        "declared": "root-n-rate"
@@ -964,8 +966,10 @@
     ],
     "validated_by": [
      "tests/core/test_stats_resample.py",
-     "tests/core/test_resample_applicability.py"
-    ]
+     "tests/core/test_resample_applicability.py",
+     "tests/core/test_resample_boundary_coverage.py"
+    ],
+    "note": "measured near-bound coverage (mean of 400 Gaussian values, bound theta >= 0, 95% CL, B = 1000; INF-2 independent review 2026-12-07, repeated by tests/core/test_resample_boundary_coverage.py, VALIDATION.md HEPSTATS-INF2-REVIEW-FIXES): true value 0.5/1/2/3 standard errors from the bound: 0.56/0.53/0.70/0.77; the clipped percentile bootstrap at the same points 0.96/0.92/0.95/0.95"
    }
   },
   {

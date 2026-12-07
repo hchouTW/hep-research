@@ -23,7 +23,7 @@ echoes its seed and resample count, and writes an `assumption_ledger` ([applicab
 |---|---|---|
 | Error and interval of a statistic of independent values | `bootstrap --method bca` (or `percentile`) | BCa corrects bias and skewness; checked against SciPy |
 | The same for an ordered, serially correlated series | `block-bootstrap --scheme moving` (or `stationary`) | the i.i.d. bootstrap routes here when it detects serial correlation |
-| A parameter on a boundary (estimate clipped to a declared bound) | `m-out-of-n` | the bootstrap routes here near a declared bound |
+| A parameter on a boundary (estimate near a declared bound) | a Neyman or Feldman-Cousins construction (`poisson_diagnostics.py fc-interval`, `likelihood_limits.py`) | the bootstrap warns there; `m-out-of-n` only on request, it undercovers |
 | A maximum or minimum | `parametric-bootstrap --family ...` | the bootstrap routes here; the family is the user's model |
 | Bias and standard error of a smooth statistic, few values | `jackknife` | its t interval of a mean is the Student-t interval |
 | Do two samples (or paired values) differ? | `permutation` | exact up to 200000 arrangements, else Monte Carlo |
@@ -41,7 +41,8 @@ series, consecutive runs) the lag-1 autocorrelation is tested, z = r1 sqrt(n), t
 establish independence, so the data-generating assumption is a declaration: without the declaration
 `independent-draws` (or `stationary-series`, `root-n-rate`, `exchangeable-under-null`) in the `--applicability` file
 the run warns that the assumption is made and not checked. An optional `"parameter_bounds": {"lower": ..., "upper":
-...}` declares that the estimand is restricted; the estimate is then clipped to the bounds.
+...}` declares that the estimand is restricted; `bootstrap` and `m-out-of-n` then clip the estimate and the interval to
+the bounds, and the other operations (including a route to them) say in a warning that they ignore the bounds.
 
 ## Intervals: percentile and BCa
 
@@ -54,7 +55,8 @@ replicates to 1e-10 of the endpoint plus the standard error. BCa is undefined wh
 intervals (`enough-resamples` warns below); 95% endpoints need more than 68% ones.
 
 Coverage is not guaranteed at small n: BCa undercovers by order 1/n for every statistic, the Gaussian mean included
-(about −0.03 at n = 20), and for strongly skewed parents (lognormal: about −0.025 at n = 100). Below 10 values a
+(measured −0.023 at n = 20, both CLs), and for strongly skewed parents (lognormal: measured −0.036 at n = 100, both
+CLs). Below 10 values a
 bootstrap of the mean is not used at all: the run routes to the jackknife, whose t interval is the Student-t interval
 (the rule of hep-ml's `compare_model_runs.py`, where the percentile bootstrap of 3 to 10 seeds gave false
 "improvements" in 11% to 26% of trials).
@@ -62,7 +64,7 @@ bootstrap of the mean is not used at all: the run routes to the jackknife, whose
 ## Serially correlated data: block bootstrap
 
 Resampling single values destroys serial correlation; for a positively correlated series the i.i.d. bootstrap
-underestimates the error of a mean (95% coverage about 0.85 for AR(1) with ρ = 0.3). The block bootstrap resamples
+underestimates the error of a mean (measured 95% coverage 0.853 for AR(1) with ρ = 0.3, n = 2000). The block bootstrap resamples
 runs of consecutive values: moving blocks (Künsch 1989: ⌈n/l⌉ overlapping blocks of length l with uniform starts,
 joined and cut to n) or the stationary bootstrap (Politis and Romano 1994: uniform starts on the circle, geometric
 lengths of mean l). The block length is part of the result: `auto` is the declared rule l = ⌈1.5 n^(1/3)⌉ (order
@@ -74,12 +76,14 @@ parametric family handles them under dependence.
 ## Where the bootstrap fails
 
 - **Parameter on a boundary.** When the estimand is restricted (θ ≥ 0) and the estimate lies near the bound, the
-  bootstrap and the parametric bootstrap are inconsistent (Andrews 2000). Within 3 bootstrap standard errors of a
-  declared bound (`interior-parameter`, a `[Proposal]` threshold) the run routes to the m-out-of-n bootstrap
-  (m = ⌈n^(2/3)⌉ by default; interval from the root √m(θ*_m − θ̂), scaled by 1/√n and intersected with the
-  bounds; it assumes a √n rate, declared as `root-n-rate`). A Neyman or Feldman-Cousins construction with toys at the
-  hypothesized value is the alternative when a likelihood exists (`poisson_diagnostics.py fc-interval`,
-  `likelihood_limits.py`).
+  bootstrap and the parametric bootstrap are inconsistent (Andrews 2000), and no resampling interval is uniformly
+  valid there: the equal-tailed m-out-of-n interval undercovers (Andrews and Guggenberger 2009). Within 3 bootstrap
+  standard errors of a declared bound (`interior-parameter`, a `[Proposal]` threshold) the run warns and reports the
+  clipped interval; the method for a bounded parameter is a Neyman or Feldman-Cousins construction with toys at the
+  hypothesized value when a likelihood exists (`poisson_diagnostics.py fc-interval`, `likelihood_limits.py`).
+  `m-out-of-n` runs only when asked for (m = ⌈n^(2/3)⌉ by default; interval from the root √m(θ*_m − θ̂), scaled
+  by 1/√n and intersected with the bounds; it assumes a √n rate, declared as `root-n-rate`), and near a bound it
+  warns (`boundary-coverage`) with the coverage measured below.
 - **Extreme values.** The bootstrap distribution of a maximum or minimum puts mass about 1 − 1/e on θ̂ itself and
   never exceeds the sample range: the run routes to the parametric bootstrap of a declared family (`--family
   gaussian | exponential | uniform`), whose basic interval 2θ̂ − q is reported with the percentile interval beside
@@ -124,6 +128,15 @@ statistic; binomial errors about 0.005 at 68% and 0.002 to 0.003 at 95%):
 | moving block | AR(1), n = 2000, ρ = 0.5 | 0.655 | 0.935 | outside |
 | moving block, l = 12 | AR(1), n = 500, ρ = 0.5 | 0.630 | 0.924 | outside: undercovers |
 | i.i.d. percentile | AR(1), n = 2000, ρ = 0.3 | 0.540 | 0.853 | wrong method (negative test) |
+
+Near a declared bound (mean of 400 Gaussian values, bound θ ≥ 0, 95% CL, B = 1000; independent review of INF-2,
+2026-12-07; the slow test `tests/core/test_resample_boundary_coverage.py` repeats it with 1000 toys per point and
+`VALIDATION.md` records its numbers):
+
+| True value, in standard errors from the bound | 0.5 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| clipped percentile (`bootstrap`, warns `interior-parameter`) | 0.96 | 0.92 | 0.95 | 0.95 |
+| `m-out-of-n`, m = ⌈n^(2/3)⌉ (warns `boundary-coverage`) | 0.56 | 0.53 | 0.70 | 0.77 |
 
 Outside the validated rows the run warns (`validated-sample-size`, `moderate-skewness`, `validated-dependence`) and
 the table above, not the nominal level, is the guide to the coverage.

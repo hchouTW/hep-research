@@ -12,15 +12,17 @@ Subcommands:
                         interval (BCa as Efron and Tibshirani 14.3 and 15.4; the quantile rule is linear interpolation,
                         type 7; z0 with the tie convention mean(fraction <, fraction <=); the acceleration from the
                         jackknife). Routes (applicability conditions): a serially correlated ordered sample to
-                        block-bootstrap; an extreme-value statistic (max, min) to parametric-bootstrap; an estimate
-                        near a declared parameter bound to m-out-of-n; the mean of fewer than 10 values to jackknife
-                        (its t interval is the Student-t interval of the mean).
+                        block-bootstrap; an extreme-value statistic (max, min) to parametric-bootstrap; the mean of
+                        fewer than 10 values to jackknife (its t interval is the Student-t interval of the mean). An
+                        estimate near a declared parameter bound warns (interior-parameter): no resampling interval is
+                        uniformly valid there; use a Neyman or Feldman-Cousins construction.
   block-bootstrap       moving-block (Kuensch) or stationary (Politis-Romano, circular, geometric block lengths)
                         bootstrap of an ordered series; percentile interval; the block length and its rule are recorded
                         (auto: ceil(1.5 n^(1/3))).
   m-out-of-n            resamples of size m < n (auto m = ceil(n^(2/3))); the interval from the distribution of
                         sqrt(m) (theta*_m - theta_hat), scaled by 1/sqrt(n), intersected with the declared bounds;
-                        for estimands on a parameter boundary, where the n-out-of-n bootstrap is inconsistent.
+                        on explicit request only; near a declared bound it is not uniformly valid and undercovers
+                        (boundary-coverage warns; resampling.md gives the measured coverage).
   parametric-bootstrap  resamples drawn from a declared family fitted to the sample (gaussian, exponential,
                         uniform); basic interval (2 theta_hat - quantiles), the percentile interval beside it.
   jackknife             leave-one-out values, jackknife bias and standard error, and the t interval
@@ -556,11 +558,11 @@ def op_bootstrap(run: Run, doc: dict) -> dict:
         if theta_raw < (bounds[0] if bounds[0] is not None else -math.inf) or \
                 theta_raw > (bounds[1] if bounds[1] is not None else math.inf):
             dist_se = 0.0
-        item = ctx.check("interior-parameter", dist_se,
-                         message=f"the estimate is {dist_se:.3g} bootstrap standard errors from a declared bound: "
-                                 "the bootstrap is inconsistent at a parameter boundary (Andrews 2000)")
-        if item["action"] == "method-switched":
-            return _switch(run, "m-out-of-n", doc, "bootstrap")
+        ctx.check("interior-parameter", dist_se,
+                  message=f"the estimate is {dist_se:.3g} bootstrap standard errors from a declared bound: the "
+                          "bootstrap is inconsistent at a parameter boundary (Andrews 2000) and no resampling interval "
+                          "is uniformly valid there; use a Neyman or Feldman-Cousins construction with toys at the "
+                          "hypothesized value (poisson_diagnostics.py fc-interval, likelihood_limits.py)")
     theta_hat = _clip(theta_raw, bounds)
     reps = [_clip(v, bounds) for v in reps_raw]
     ctx.check("enough-resamples", b, message=f"{b} resamples: interval endpoints need at least 1000")
@@ -630,8 +632,9 @@ def op_block(run: Run, doc: dict) -> dict:
                                            "declare stationary-series")
     t = lag1(x)
     ctx.check("validated-dependence", t["r1"], evidence={"r1": t["r1"]},
-              message=f"lag-1 autocorrelation {t['r1']:.3g}: coverage of the moving-block percentile interval was "
-                      "measured up to 0.3 (it undercovers at stronger dependence; resampling.md)")
+              message=f"lag-1 autocorrelation {t['r1']:.3g}: coverage of the moving-block percentile interval is "
+                      "validated up to 0.3 at 95% CL and only up to 0.2 at 68% CL (it undercovers at stronger "
+                      "dependence; resampling.md)")
     ctx.check("validated-sample-size", n, message=f"{n} values: the block-bootstrap coverage was measured at n >= 2000 "
                                                   "(resampling.md)")
     _draws_cap("block-bootstrap", b, n)
@@ -679,6 +682,15 @@ def op_m_out_of_n(run: Run, doc: dict) -> dict:
     rng = random.Random(seed)
     theta = _clip(stat(x), bounds)
     reps = [_clip(v, bounds) for v in bootstrap_replicates(x, stat, b, rng, size=m)]
+    if bounds is not None:
+        se = _sd(reps) * math.sqrt(m / n)
+        dist = min([abs(theta - v) for v in bounds if v is not None] or [math.inf])
+        dist_se = dist / se if se > 0 else (1e300 if dist > 0 else 0.0)
+        ctx.check("boundary-coverage", dist_se,
+                  message=f"the estimate is {dist_se:.3g} standard errors from a declared bound: the equal-tailed "
+                          "m-out-of-n interval is not uniformly valid near a bound and undercovers (measured for the "
+                          "mean of 400 Gaussian values at 95% CL: about 0.53 to 0.77 for a true value 0.5 to 3 "
+                          "standard errors from the bound; resampling.md); use a Neyman or Feldman-Cousins construction")
     roots = sorted(math.sqrt(m) * (v - theta) for v in reps)
     a = (1.0 - cl) / 2.0
     lo, hi = theta - quantile7(roots, 1.0 - a) / math.sqrt(n), theta - quantile7(roots, a) / math.sqrt(n)
@@ -807,6 +819,14 @@ def _switch(run: Run, target: str, doc: dict, source: str) -> dict:
     return out
 
 
+def _bounds_warning(operation: str, doc: dict) -> str | None:
+    """Declared parameter_bounds that the operation run does not use are named, never dropped silently."""
+    if doc.get("bounds") is None or operation in ("bootstrap", "m-out-of-n"):
+        return None
+    return (f"parameter_bounds: declared, but {operation} does not use them (the estimate and the interval are not "
+            "clipped); near a bound use a Neyman or Feldman-Cousins construction")
+
+
 # ----------------------------------------------------------------------------- CLI
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
@@ -829,8 +849,6 @@ def build_parser() -> argparse.ArgumentParser:
                        help="block scheme if serial correlation routes to block-bootstrap (default moving)")
         p.add_argument("--block-length", default="auto", help="block length if routed (integer, or auto: "
                                                               "ceil(1.5 n^(1/3)))")
-        p.add_argument("--m", default="auto", help="subsample size if a parameter bound routes to m-out-of-n "
-                                                   "(integer, or auto: ceil(n^(2/3)))")
         p.add_argument("--family", choices=FAMILIES, default=None,
                        help="family if an extreme-value statistic routes to parametric-bootstrap (no default)")
 
@@ -842,7 +860,7 @@ def build_parser() -> argparse.ArgumentParser:
     common(bk)
     bk.add_argument("--scheme", required=True, choices=("moving", "stationary"))
     bk.add_argument("--block-length", default="auto", help="integer, or auto: ceil(1.5 n^(1/3)) (default auto)")
-    mn = sub.add_parser("m-out-of-n", help="m-out-of-n bootstrap (parameter on a boundary)")
+    mn = sub.add_parser("m-out-of-n", help="m-out-of-n bootstrap (on request; undercovers near a declared bound)")
     common(mn)
     mn.add_argument("--m", default="auto", help="subsample size, integer in [2, n] or auto: ceil(n^(2/3))")
     pb = sub.add_parser("parametric-bootstrap", help="bootstrap from a fitted declared family")
@@ -870,6 +888,7 @@ def main(argv: list[str] | None = None) -> int:
             statistic("quantile", args.quantile)
         result = RUNNERS[args.command](run, doc)
         run.check_overrides()
+        bounds_note = _bounds_warning(result.get("operation", args.command), doc)
     except applicability.DeclarationMissing as exc:
         print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=2))
         return 3
@@ -877,6 +896,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))
         return 2
     result = finish(run, result)
+    if bounds_note:
+        result["warnings"] = list(result.get("warnings") or []) + [bounds_note]
     result.update(_caps.report())
     print(json.dumps({"label": LABEL, **result, "trace": trace.provenance()}, indent=2))
     return applicability_exit(result["status"])

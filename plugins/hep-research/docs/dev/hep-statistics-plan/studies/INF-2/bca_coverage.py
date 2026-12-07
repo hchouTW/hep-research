@@ -8,7 +8,8 @@ B bootstrap replicates of the mean with resample.bootstrap_replicates and the BC
 (jackknife acceleration), and counts whether each interval covers the true mean.
 
   run --prereg P --start A --stop B --out F   items A <= i < B; writes additive counts only (every key in every chunk)
-  verdict --prereg P --merged M               the preregistered verdict from the merged counts (login node)
+  verdict --prereg P --merged M               the preregistered verdict from the merged counts (the merge file
+                                              of batch_campaign.py, or its "merged" counts alone; login node)
 All inputs SYNTHETIC.
 """
 import argparse
@@ -116,7 +117,7 @@ def main(argv=None) -> int:
         Path(args.out).write_text(json.dumps(run(prereg, args.start, args.stop), indent=1) + "\n", encoding="utf-8")
         return 0
     merged = json.loads(Path(args.merged).read_text(encoding="utf-8"))
-    merged = merged.get("results", merged)
+    merged = merged.get("results") or merged.get("merged") or merged  # batch_campaign merge nests the counts
     res = verdict(prereg, merged)
     print(json.dumps(res, indent=1))
     return 0 if res["verdict"] == "pass" else 1

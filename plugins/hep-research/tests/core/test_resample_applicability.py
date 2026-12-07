@@ -119,20 +119,45 @@ class Routes(Base):
         self.assertEqual((code, out["operation"]), (0, "bootstrap"))
         self.assertEqual(self.item(out, "small-sample")["action"], "warned")
 
-    def test_estimate_near_a_bound_routes_to_m_out_of_n(self):
+    def test_estimate_near_a_bound_warns_and_never_routes_to_m_out_of_n(self):
+        # step-8 decision: the equal-tailed m-out-of-n interval undercovers near a bound, so the bootstrap no longer
+        # routes there; it reports the clipped interval with a warning naming the Neyman / FC construction
         x = gauss(100, 5, mu=0.05)
         code, out = self.run_cli(["bootstrap", "--input", self.sample(x, parameter_bounds={"lower": 0.0}),
                                   "--statistic", "mean", "--method", "percentile", "--seed", "1"])
-        self.assertEqual((code, out["operation"]), (0, "m-out-of-n"))
-        self.assertEqual(self.item(out, "interior-parameter")["action"], "method-switched")
+        self.assertEqual((code, out["status"], out["operation"]), (0, "ok", "bootstrap"))
+        self.assertNotIn("method_switched_from", out)
+        it = self.item(out, "interior-parameter")
+        self.assertEqual((it["result"], it["action"]), ("fail", "warned"))
+        self.assertTrue(any("interior-parameter" in w and "Feldman-Cousins" in w for w in out["warnings"]))
         self.assertGreaterEqual(out["interval"]["low"], 0.0)
-        self.assertEqual(out["m"], math.ceil(100 ** (2 / 3)))
-        # far from the bound: the bootstrap runs, the item passes
+        # far from the bound: the item passes
         code, out = self.run_cli(["bootstrap", "--input", self.sample(gauss(100, 5, mu=3.0),
                                                                      parameter_bounds={"lower": 0.0}),
                                   "--statistic", "mean", "--method", "percentile", "--seed", "1"])
         self.assertEqual(out["operation"], "bootstrap")
         self.assertEqual(self.item(out, "interior-parameter")["result"], "pass")
+
+    def test_explicit_m_out_of_n_near_a_bound_warns_with_the_measured_coverage(self):
+        x = gauss(400, 6, mu=0.05)
+        code, out = self.run_cli(["m-out-of-n", "--input", self.sample(x, parameter_bounds={"lower": 0.0}),
+                                  "--statistic", "mean", "--seed", "1", "--resamples", "1000"])
+        self.assertEqual((code, out["operation"]), (0, "m-out-of-n"))
+        it = self.item(out, "boundary-coverage")
+        self.assertEqual(it["action"], "warned")
+        self.assertTrue(any("boundary-coverage" in w and "undercovers" in w for w in out["warnings"]))
+        # without declared bounds the condition is not evaluated
+        code, out = self.run_cli(["m-out-of-n", "--input", self.sample(x), "--statistic", "mean", "--seed", "1",
+                                  "--resamples", "1000"])
+        self.assertIsNone(self.item(out, "boundary-coverage"))
+
+    def test_routes_that_ignore_declared_bounds_say_so(self):
+        series = autoregressive_series(300, 0.6, 3)
+        f = self.sample(series, order="sequential", parameter_bounds={"lower": -10.0})
+        code, out = self.run_cli(["bootstrap", "--input", f, "--statistic", "mean", "--method", "percentile",
+                                  "--seed", "1", "--resamples", "500"])
+        self.assertEqual(out["operation"], "block-bootstrap")
+        self.assertTrue(any(w.startswith("parameter_bounds: declared, but block-bootstrap") for w in out["warnings"]))
 
 
 class Conditions(Base):

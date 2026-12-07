@@ -18333,3 +18333,46 @@ inventory was regenerated in `32ad8b823` and the module passes on the login node
 
 Passing checks show software consistency, not physical validity. The coverage figures are for the stated synthetic
 parents and the mean; other statistics and parents are not covered by these studies.
+
+## HEPSTATS-INF2-REVIEW-FIXES (2026-12-07, E6): independent-review fixes of the resampling tool (task hep-statistics INF-2)
+
+Step-8 independent review: accept with fixes. The reviewer reproduced the BCa endpoints against
+`scipy.stats.bootstrap` (4 datasets x 3 statistics x 2 CLs, ties included, to 1e-10), the block, jackknife,
+permutation and routing behaviour, and both study verdicts from the merged counts. One statistical defect: the
+automatic route of `bootstrap` to `m-out-of-n` near a declared bound undercovered where it fired. Reviewer's
+measurement (mean of 400 Gaussian values, bound theta >= 0, 95% CL; confirmed through `main()`):
+
+| True value, standard errors from the bound | 0.5 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| m-out-of-n (the former route), m = ceil(n^(2/3)) | 0.56 | 0.53 | 0.70 | 0.77 |
+| clipped percentile bootstrap | 0.96 | 0.92 | 0.95 | 0.95 |
+
+Fix (orchestrator decision at step 8): `interior-parameter` warns instead of routing and names the Neyman or
+Feldman-Cousins construction; `m-out-of-n` runs only on request and warns through `boundary-coverage`. The equal-tailed
+m-out-of-n interval is not uniformly valid near a boundary (Andrews and Guggenberger 2009). Regression test
+`tests/core/test_resample_boundary_coverage.py` (slow tier, 1000 toys per point; criterion in its header, fixed before
+the first run: clipped percentile >= 0.935 at 1, 2 and 3 standard errors; m-out-of-n recorded, not asserted); its
+measured numbers are appended in a later section when its Slurm run finishes.
+
+Evidence of the INF-2 campaigns (`$HUB/.hepstats/jobs/INF-2/<campaign>.run.json`; partition `edr1-al9_short_serial`,
+1 CPU, 2000 MB, 1 h per chunk; every attempt COMPLETED, none retried; worker Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1
+from `env.lock`; Slurm 24.05.1):
+
+| Campaign | Commit | Slurm jobs (submissions) | Nodes | Core-hours | Config sha256 | Bundle digest |
+|---|---|---|---|---|---|---|
+| static-fork | 9f95ea549 | 8222424 (s001) | hpa-wn23 | 0.96 | 1ce67ed61cea... | 63e5f6035ddd... |
+| static-final | 1e3e86d8d | 8222643 (s001) | hpa-wn19 | 0.90 | 93ece460def7... | b508b4e133fd... |
+| static-final2 | 32ad8b823 | 8222873 (s001) | hpa-wn19 | 0.99 | ee10dc68558c... | 05b4bf644c9a... |
+| units-fork | 9f95ea549 | 8222426 pilot (s001), 8222697 full (s002) | hpa-wn20 | 0.17 | 9a9dd5132f0d... | 22a8adadb206..., 3474f5b4b0d6... |
+| units-final | 1e3e86d8d | 8222707 (s001) | hpa-wn20 | 0.21 | d81ad0b311d4... | d010ae03ca17... |
+| bca-coverage | b9f44c53d | 8222437 pilot (s001), 8222717 full (s002) | hpa-wn20, hpa-wn21 | 0.20 | 1b3520ae0ad8... | 1a9d6b0aeead... |
+| block-coverage | b9f44c53d | 8222448 pilot (s001), 8222732 full (s002) | hpa-wn19, -wn20, -wn21 | 2.52 | d45f9dbe3cd1... | b448404bc3bb... |
+
+static-final2 (`32ad8b823`, after the inventory regeneration): 30 pass, 0 fail, 2 skip, every check as at FORK.
+Peak memory: 1.9 GB (static), 131 MB (modules), 37 MB (studies); longest chunk 446 s.
+
+Further step-8 findings, recorded without change of a value: the `moderate-skewness` threshold |g1| <= 2 ([Proposal])
+warns on about 32% of exponential samples of n = 200 (inside the validated range) and stays silent on about 15% of
+lognormal samples of n = 100 (outside it); it is kept as declared and noted in the record.
+
+Passing checks show software consistency, not physical validity.

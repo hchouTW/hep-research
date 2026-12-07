@@ -664,12 +664,14 @@ operation switched to (output field `method_switched_from`). Seeded (`--seed`, r
 - `bootstrap --method percentile|bca`: estimate, bootstrap standard error and bias, interval. BCa endpoints equal
   SciPy's on the same replicates (type-7 quantiles, z0 tie convention of SciPy, jackknife acceleration). Routes:
   serial correlation of a sequential sample to `block-bootstrap` (`--scheme`, `--block-length` apply), a `max` or
-  `min` to `parametric-bootstrap` (needs `--family`), an estimate within 3 standard errors of a declared bound to
-  `m-out-of-n` (`--m`), the mean of fewer than 10 values to `jackknife`.
+  `min` to `parametric-bootstrap` (needs `--family`), the mean of fewer than 10 values to `jackknife`. An estimate
+  within 3 standard errors of a declared bound warns (`interior-parameter`): no resampling interval is uniformly
+  valid there; use a Neyman or Feldman-Cousins construction.
 - `block-bootstrap --scheme moving|stationary [--block-length L|auto]`: percentile interval of an ordered series; the
   block length and its rule (`auto`: ceil(1.5 n^(1/3))) are in the output field `block`.
 - `m-out-of-n [--m M|auto]`: resamples of size m (auto ceil(n^(2/3))); interval from the root sqrt(m)(theta*_m -
-  theta_hat), scaled by 1/sqrt(n), intersected with the declared bounds.
+  theta_hat), scaled by 1/sqrt(n), intersected with the declared bounds. On explicit request only: near a declared
+  bound it undercovers (`boundary-coverage` warns; measured coverage in [resampling](resampling.md)).
 - `parametric-bootstrap --family gaussian|exponential|uniform`: resamples from the family fitted to the sample; basic
   interval, `percentile_interval` beside it.
 - `jackknife`: leave-one-out bias, standard error and t interval (the Student-t interval for the mean); refused for a

@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.2 INF-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/inf-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: done-ready-for-review
+- Status: waiting for jobs (step-8 fixes: static-final3, units-final2, boundary-cov)
 
 ## Current state check
 - Search commands: `rg -il 'bootstrap' --type py skills/hep-statistics core/stats`; `rg -il
@@ -63,9 +63,9 @@ Applicability conditions (contract `resample.json`; on_fail):
 
 | Operation | Conditions |
 |---|---|
-| bootstrap | sample-varies (reject), smooth-statistic (route parametric-bootstrap), small-sample-mean n >= 10 (route jackknife), small-sample n >= 10 (warn, other statistics), serial-correlation lag-1 p >= 0.05 [Proposal] (route block-bootstrap; sequential only), independent-draws (declared; warn), interior-parameter >= 3 SE from a declared bound [Proposal] (route m-out-of-n), enough-resamples B >= 1000 [Proposal] (warn), validated-sample-size n >= 100 (warn), moderate-skewness abs(g1) <= 2 [Proposal] (warn), nondegenerate-distribution (fail, percentile), bca-defined (fail, BCa) |
+| bootstrap | sample-varies (reject), smooth-statistic (route parametric-bootstrap), small-sample-mean n >= 10 (route jackknife), small-sample n >= 10 (warn, other statistics), serial-correlation lag-1 p >= 0.05 [Proposal] (route block-bootstrap; sequential only), independent-draws (declared; warn), interior-parameter >= 3 SE from a declared bound [Proposal] (warn; was route m-out-of-n until step 8), enough-resamples B >= 1000 [Proposal] (warn), validated-sample-size n >= 100 (warn), moderate-skewness abs(g1) <= 2 [Proposal] (warn), nondegenerate-distribution (fail, percentile), bca-defined (fail, BCa) |
 | block-bootstrap | sample-varies (reject), smooth-statistic (refuse), blocks-per-sample >= 5 [Proposal] (warn), stationary-series (declared; warn), validated-dependence r1 <= 0.3 (warn), validated-sample-size n >= 2000 (warn), enough-resamples (warn) |
-| m-out-of-n | sample-varies (reject), m-fraction m/n <= 0.5 [Proposal] (warn), root-n-rate (declared; warn), independent-draws (declared; warn), enough-resamples (warn) |
+| m-out-of-n | sample-varies (reject), m-fraction m/n <= 0.5 [Proposal] (warn), boundary-coverage >= 3 SE from a declared bound [Proposal] (warn; step 8), root-n-rate (declared; warn), independent-draws (declared; warn), enough-resamples (warn) |
 | parametric-bootstrap | sample-varies (reject), independent-draws (declared; warn), enough-resamples (warn) |
 | jackknife | sample-varies (reject), smooth-statistic (refuse: median, quantile, max, min), serial-correlation (warn), independent-draws (declared; warn) |
 | permutation | sample-varies (reject), serial-correlation (refuse; outcome overridable with a justification), exchangeable-under-null (declared; warn), enough-resamples (warn, Monte Carlo only); flip-flopping (shared) applies to a one-sided alternative |
@@ -143,6 +143,36 @@ tier tests oracles, conditions and ledger only and never claims the coverage cri
   well inside 1 h. check_naming --base BASE_COMMIT rerun on the login node: pass, 0 new findings.
 
 ## Independent review
+Step 8 (orchestrator's independent reviewer, 2026-12-07): **accept with fixes**. Verified: BCa vs
+`scipy.stats.bootstrap` to 1e-10 on 4 datasets x 3 statistics x 2 CLs (ties too); block, jackknife, permutation and
+routing triggers; both studies follow A9.6 and their verdicts reproduce exactly from the merged counts; recorded-only
+limitations reported honestly; contract, registries, docs and append-only rules; FORK-vs-HEAD evidence.
+
+Fixes decided at step 8 (orchestrator, under the user's standing instruction) and done:
+1. (required, statistics) The automatic route `bootstrap` -> `m-out-of-n` near a declared bound undercovered where
+   it fired (reviewer: mean of 400 Gaussian values, bound theta >= 0, 95% CL; true value 0.5/1/2/3 SE: m-out-of-n
+   0.56/0.53/0.70/0.77 vs clipped percentile 0.96/0.92/0.95/0.95; 0.54 at 1 SE through `main()`); equal-tailed
+   m-out-of-n is not uniformly valid near a boundary (Andrews-Guggenberger 2009). Now `interior-parameter` warns
+   (status not better than the bootstrap's) and names the Neyman/FC construction; `m-out-of-n` runs only on request
+   and warns through the new condition `boundary-coverage` with the measured coverage; `bootstrap --m` removed (it
+   served only the route; the tool is unreleased). Regression test `tests/core/test_resample_boundary_coverage.py`
+   (slow tier; criterion in its header, fixed before the first run: CMB-2 pattern of spec section 6, clipped
+   percentile >= 0.95 - 0.015 at 1, 2, 3 SE with 1000 toys per point (>= 956); m-out-of-n recorded, not asserted);
+   run as campaign `boundary-cov` (below). Numbers in resampling.md, the contract notes (`bootstrap`, `m-out-of-n`)
+   and VALIDATION HEPSTATS-INF2-REVIEW-FIXES.
+2. (required, A9.6 evidence) Batch runs table and VALIDATION filled with job ids, submissions, core-hours, partition,
+   nodes, config hashes, bundle digests and versions.
+3. Prose uses the measured values (lognormal −0.036 at both CLs; Gaussian n = 20 −0.023; i.i.d. 0.853 at rho 0.3;
+   n = 500, rho 0.5: −0.050 / −0.026 in the validated-range table).
+4. Finding, value kept: `moderate-skewness` |g1| <= 2 ([Proposal]) warns on about 32% of exponential samples of n = 200
+   (inside the validated range) and is silent on about 15% of lognormal samples of n = 100 (outside it); a better
+   calibrated rule (for example on n and the skewness of the bootstrap distribution) is left for a later package.
+5. `validated-dependence` reason: 68% CL is validated only to lag-1 autocorrelation 0.2 (0.3 at 95%).
+6. The study `verdict` subcommands accept the merge file directly (its `merged` key); verdicts on the merge files
+   are byte-identical to the recorded ones.
+7. Operations that ignore declared `parameter_bounds` (a route to `block-bootstrap`, and `parametric-bootstrap`,
+   `jackknife`, `block-bootstrap` run directly) say so in a warning.
+8. static-final2 is in VALIDATION.
 
 ## Test timings and optional modules
 - `tests.core.test_stats_resample`: about 0.5 s; `tests.core.test_resample_applicability`: about 3 s (login node).
@@ -153,20 +183,23 @@ None: the package adds its own metamorphic tests (affine equivariance of percent
 of the permutation statistic when the samples are swapped).
 
 ## Batch runs
+All on partition `edr1-al9_short_serial`, 1 CPU, 2000 MB, 1 h per chunk, every attempt COMPLETED, none retried;
+worker Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (`env.lock`), Slurm 24.05.1. Config hashes and bundle digests per
+campaign: VALIDATION HEPSTATS-INF2-REVIEW-FIXES and `$HUB/.hepstats/jobs/INF-2/<campaign>.run.json`.
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| INF-2-static-fork-1 | full | 9f95ea549 | static-fork | | 8222424 | COMPLETED | | complete (1/1) | 30 pass, 0 fail, 2 skip |
+| INF-2-static-fork-1 | full | 9f95ea549 | static-fork | s001 | 8222424 | COMPLETED | 0.96 (hpa-wn23) | complete (1/1) | 30 pass, 0 fail, 2 skip |
 | INF-2-static-head-2 | full | b9f44c53d | static-head | | | withdrawn (superseded by static-final after the guide-row commit) | | | |
-| INF-2-units-fork-3 | pilot | 9f95ea549 | units-fork (33 modules, 9 chunks of 4) | | 8222426 | COMPLETED (c0000, 5.5 min) | | | c0000: 4/4 modules OK |
-| INF-2-units-head-4 | pilot | b9f44c53d | units-head (35 modules, 9 chunks of 4) | | 8222427 | COMPLETED (c0000, 5.1 min) | | | c0000: 4/4 modules OK; sizes units-final |
-| INF-2-bca-coverage-5 | pilot | b9f44c53d | bca-coverage (36000 toys, 12 chunks of 3000) | | 8222437 | COMPLETED (c0000, 48 s) | | | pilot only (no verdict from one chunk) |
-| INF-2-block-coverage-6 | pilot | b9f44c53d | block-coverage (74000 toys, 74 chunks of 1000) | | 8222448 | COMPLETED (c0000, 2.4 min) | | | pilot only |
-| INF-2-static-final-7 | full | 1e3e86d8d | static-final | | 8222643 | COMPLETED | | complete (1/1) | 29 pass, 1 fail (reference_inventory: stale), 2 skip |
-| INF-2-units-fork-8 | full | 9f95ea549 | units-fork, chunks c0001-c0008 | | | COMPLETED | | complete (9/9) | 33/33 modules OK |
-| INF-2-units-final-9 | full | 1e3e86d8d | units-final (35 modules, all 9 chunks; sized by units-head-4) | | | COMPLETED | | complete (9/9) | 34/35 OK; test_reference_soft_budget 1 failure (stale inventory, fixed in 32ad8b823) |
-| INF-2-bca-coverage-10 | full | b9f44c53d | bca-coverage, chunks c0001-c0011 | | | COMPLETED | | complete (12/12) | pass (4/4) |
-| INF-2-block-coverage-11 | full | b9f44c53d | block-coverage, chunks c0001-c0073 (R03 chunks about 7 min) | | | COMPLETED | | complete (74/74) | pass (8/8) |
-| INF-2-static-final2-12 | full | 32ad8b823 | static-final2 (after the inventory regeneration) | | 8222873 | COMPLETED | | complete (1/1) | 30 pass, 0 fail, 2 skip; every check as at FORK |
+| INF-2-units-fork-3 | pilot | 9f95ea549 | units-fork (33 modules, 9 chunks of 4) | s001 | 8222426 | COMPLETED (c0000, 5.5 min) | | | c0000: 4/4 modules OK |
+| INF-2-units-head-4 | pilot | b9f44c53d | units-head (35 modules, 9 chunks of 4) | s001 | 8222427 | COMPLETED (c0000, 5.1 min) | | | c0000: 4/4 modules OK; sizes units-final |
+| INF-2-bca-coverage-5 | pilot | b9f44c53d | bca-coverage (36000 toys, 12 chunks of 3000) | s001 | 8222437 | COMPLETED (c0000, 48 s) | | | pilot only (no verdict from one chunk) |
+| INF-2-block-coverage-6 | pilot | b9f44c53d | block-coverage (74000 toys, 74 chunks of 1000) | s001 | 8222448 | COMPLETED (c0000, 2.4 min) | | | pilot only |
+| INF-2-static-final-7 | full | 1e3e86d8d | static-final | s001 | 8222643 | COMPLETED | 0.90 (hpa-wn19) | complete (1/1) | 29 pass, 1 fail (reference_inventory: stale), 2 skip |
+| INF-2-units-fork-8 | full | 9f95ea549 | units-fork, chunks c0001-c0008 | s002 | 8222697 | COMPLETED | 0.17 campaign total (hpa-wn20) | complete (9/9) | 33/33 modules OK |
+| INF-2-units-final-9 | full | 1e3e86d8d | units-final (35 modules, all 9 chunks; sized by units-head-4) | s001 | 8222707 | COMPLETED | 0.21 (hpa-wn20) | complete (9/9) | 34/35 OK; test_reference_soft_budget 1 failure (stale inventory, fixed in 32ad8b823) |
+| INF-2-bca-coverage-10 | full | b9f44c53d | bca-coverage, chunks c0001-c0011 | s002 | 8222717 | COMPLETED | 0.20 campaign total (hpa-wn20, -wn21) | complete (12/12) | pass (4/4) |
+| INF-2-block-coverage-11 | full | b9f44c53d | block-coverage, chunks c0001-c0073 (R03 chunks about 7 min) | s002 | 8222732 | COMPLETED | 2.52 campaign total (hpa-wn19, -wn20, -wn21) | complete (74/74) | pass (8/8) |
+| INF-2-static-final2-12 | full | 32ad8b823 | static-final2 (after the inventory regeneration) | s001 | 8222873 | COMPLETED | 0.99 (hpa-wn19) | complete (1/1) | 30 pass, 0 fail, 2 skip; every check as at FORK |
 
 ## Open issues
 - A4 2.1 resolved (orchestrator decision 2026-12-07, option b): the 52-byte row
