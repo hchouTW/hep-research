@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.2 INF-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/inf-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: waiting for jobs (static-final4)
+- Status: done-ready-for-review (step-8 fixes done; focused re-review pending)
 
 ## Current state check
 - Search commands: `rg -il 'bootstrap' --type py skills/hep-statistics core/stats`; `rg -il
@@ -181,6 +181,8 @@ Results of the step-8 campaigns at `0a92be4c1`: boundary-cov passes its header c
 test); renamed to `STANDARD_ERROR` (header and behaviour unchanged). The rename and the number updates (docs,
 contract notes, regenerated table and inventory) need a further static run, static-final4; no code of `resample.py`
 changed after units-final2.
+static-final4 at `ac8e0c769` (job 8224551): 30 pass, 0 fail, 2 skip, every one of the 32 checks as at FORK
+(VALIDATION HEPSTATS-INF2-STATIC-FINAL4).
 
 ## Test timings and optional modules
 - `tests.core.test_stats_resample`: about 0.5 s; `tests.core.test_resample_applicability`: about 3 s (login node).
@@ -211,7 +213,7 @@ campaign: VALIDATION HEPSTATS-INF2-REVIEW-FIXES and `$HUB/.hepstats/jobs/INF-2/<
 | INF-2-static-final3-13 | full | 0a92be4c1 | static-final3 (after the step-8 fixes) | s001 | 8223147 | COMPLETED | 1.08 (hpa-wn23) | complete (1/1) | 29 pass, 1 fail (naming: `SE` in the new slow test), 2 skip |
 | INF-2-units-final2-14 | full | 0a92be4c1 | units-final2 (same 35 modules; sized by units-head-4) | s001 | 8223148 | COMPLETED | 0.21 (hpa-wn06, -wn23) | complete (9/9) | 35/35 modules OK; per module as units-fork |
 | INF-2-boundary-cov-15 | pilot | 0a92be4c1 | boundary-cov (slow test_resample_boundary_coverage, 1 chunk, --slow; the pilot is the whole run) | s001 | 8223186 | COMPLETED (295 s) | 0.08 (hpa-wn06) | complete (1/1) | pass: clipped percentile 0.949/0.946/0.948/0.949; m-out-of-n 0.519/0.586/0.673/0.763 (recorded) |
-| INF-2-static-final4-16 | full | ac8e0c769 | static-final4 (after the naming rename and the near-bound numbers) | | | prepared | | | |
+| INF-2-static-final4-16 | full | ac8e0c769 | static-final4 (after the naming rename and the near-bound numbers) | s001 | 8224551 | COMPLETED (432 s) | 0.96 (hpa-wn21) | complete (1/1) | 30 pass, 0 fail, 2 skip; every check as at FORK |
 
 ## Open issues
 - A4 2.1 resolved (orchestrator decision 2026-12-07, option b): the 52-byte row

@@ -18408,3 +18408,13 @@ units-final2 vs units-fork: per module the test counts and status agree; the two
 behaviour; the header criterion is unchanged), and a further static campaign runs at the fix commit.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-INF2-STATIC-FINAL4 (2026-12-07, Slurm E6): closing static checks of the resampling package (task hep-statistics INF-2)
+
+static-final4 at `ac8e0c769` (request INF-2-static-final4-16, job 8224551, submission s001, node hpa-wn21, partition
+`edr1-al9_short_serial`, 0.96 core-hours, 432 s, peak 1.6 GB; config sha256 5008eca0c3bb..., bundle digest
+1d00d8ec35ab...; Python 3.13.18): 32 checks, 30 pass, 0 fail, 2 skip (`claude-plugin-validate`, `codex-plugin-load`,
+`--no-cli`); every check has the same status as static-fork at FORK `9f95ea549`. It closes the `naming` finding of
+static-final3 (HEPSTATS-INF2-BOUNDARY). Commits after `ac8e0c769` change only the record and this file.
+
+Passing checks show software consistency, not physical validity.
