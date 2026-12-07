@@ -18489,3 +18489,10 @@ Passing checks show software consistency, not physical validity.
     wn23, wn24; 3.15 core-hours, longest chunk 169 s of 900 s; prereg sha256 2ff1ddaadf9b...; merged sha256
     3ef56ee87763...; verdict JSON `$HUB/.hepstats/R2/indep-seeds.verdict.json` (sha256 d3b08342d3f4...).
 - Verdict: pass (bit-identical tests, unchanged module and static results, preregistered independent-seed agreement).
+- Review fixes and final campaigns (appended 2026-12-07, commit 5a04566e2): units-final (request R2-units-final-10,
+  job 8225017, config deabb039e7ce..., bundle 9ffd7a9d4366...; 11/11 chunks, nodes hpa-wn21/23, 0.21 core-hours)
+  42/42 modules OK with the same test counts and statuses as units-head; `tests.core.test_toy_ensemble_model` 8.4 s
+  on the node (71.9 s before the fixes). static-final (R2-static-final-11, job 8225060, config 93ece460def7...,
+  bundle 75652c71e476...; hpa-wn23, 401 s on 8 CPU): the same as static-head on every check except `packaging_scan`
+  (large-file: VALIDATION.md over 2 MiB, an integration-wide condition assigned to FIX-VALIDATION-VOLUMES by the
+  user's decision of 2026-12-07; not an R2 defect). R2-static-final-9 was rejected at approval and not run.
