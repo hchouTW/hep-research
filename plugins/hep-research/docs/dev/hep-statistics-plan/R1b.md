@@ -2,8 +2,8 @@
 
 - Spec: Part B §3.3, §4 R1 (phase 2, order 2.1; depends on R1a); design `R1a-design.md` (confirmed by the user 2026-12-07)
 - Branch / FORK: hepstats/r1b / 6c25a9488f55eb42dbb9ec8921ff75a41c1ea7b9
-- Status: done-ready-for-review (step-8 review resolved; static, module and study campaigns complete; toy-CLs verdict
-  pass). Pending: the 3.33.0 version move on top of R6b once it is integrated (orchestrator's word).
+- Status: waiting-jobs (step-8 review resolved; toy-CLs verdict pass; integration 9f95ea549 (R6b) merged and the
+  3.33.0 version move redone at 89c733369; static-final and units-final prepared at the merge commit).
 
 ## Current state check
 
@@ -212,6 +212,8 @@ Found while fixing: three `Binding(...)` calls (the `binned-poisson-bb` builtin,
 | R1b-units-head3-11 | units-head3 (`MODE=modules`) | full, all chunks c0000-c0037 (the same module set piloted twice: 283 s and 294 s) | 3c678cb36 | the 149 modules of `units-head.list` | 1 CPU, 2000 MB, 00:30:00, all at once | completed (job 8219315): 148/149 OK; one timeout-only failure, see below |
 | R1b-toy-cls3-12 | toy-cls3 (`MODE=study`, the same preregistration) | full, all chunks c0000-c0060 (study piloted twice: 71 s and 75 s, max RSS 37 MB) | 3c678cb36 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | 61/61 chunks done (job 8219353); merge refused (chunks with different keys, A4 #14), superseded by toy-cls4 |
 | R1b-toy-cls4-13 | toy-cls4 (`MODE=study`, the same preregistration; the study writes the full key set) | full, all chunks c0000-c0060 (piloted three times) | 8187183892 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | completed (job 8219502), 61/61 chunks, merged complete; verdict pass |
+| R1b-static-final-14 | static-final (`MODE=check`, `--layout static --shards 1 --jobs 2`, at the merge with R6b) | full | 89c733369 | 1 (1) | 8 CPU, 16000 MB, 02:00:00, edr1-al9_short_serial, at most 48 core-hours | prepared, awaiting submission |
+| R1b-units-final-15 | units-final (`MODE=modules`, at the merge with R6b) | full, all chunks | 89c733369 | the 151 modules of `$HUB/.hepstats/R1b/units-final.list` (`units-head.list` plus `tests.contracts.test_applicability_contracts` and `tests.core.test_applicability_tools`; `tests.contracts.test_reconstruction_old_recipes` was already in it; 38 chunks of 4) | 1 CPU, 2000 MB, 00:30:00 (sized from units-head3: largest chunk under 300 s), edr1-al9_short_serial, at most 39 core-hours | prepared, awaiting submission |
 
 The module list: every test module that imports a changed file (`contracts`, `validate`, `covariance_fit`,
 `unbinned_fit`, `model_card`, the coverage-grid example, `likelihood_limits`, `template_fit`) or reads a moved fixture,
@@ -330,3 +332,42 @@ Evidence (A9.6), 2026-12-07:
 - Integration: R6b goes into integration first (it moves fixtures and templates to 3.32.0); then R1b takes
   integration in and redoes the 3.33.0 version move on top (fixtures with `make_fixtures.py`, templates,
   `make_artifacts.py` constants, `contracts/vocab/core.json`).
+
+## Integration with R6b (block 4)
+
+- The orchestrator started `git merge --no-ff hepstats/integration` (9f95ea549, R6b, contracts 3.32.0) in this
+  worktree: 166 conflicted files. Resolved in merge commit 89c733369 under the orchestrator's rules 1-6:
+  - 143 contract fixtures, the five asset/template JSONs (`hep-authoring`, `hep-citations`, `hep-detector`,
+    `hep-measurement`, the EIC `measurement_spec_positive.json`), `contracts/vocab/core.json` and the six
+    `profiles/theory/*/scripts/make_artifacts.py`: integration's files taken, then moved 3.32.0 -> 3.33.0 (fixtures by
+    `tests/contracts/make_fixtures.py`: 47 valid, 140 invalid, 27 unresolved, 7 warning; the others in their version
+    constant only; `core.json` only `contracts_version`, R6b's "(contracts 3.32.0)" descriptions kept). Verified: every
+    fixture and asset differs from integration only in its version strings (143 x 2 fixture lines, 17 others).
+  - `contracts/__init__.py`: `CONTRACTS_VERSION = "3.33.0"`; history R1b 3.33.0 entry, then R6b's 3.32.0 entry, then
+    3.31.0 and older. `KNOWN_CAPABILITIES`: R6b added none, so the union is R1b's set (with `stats:model-spec`).
+    `validate.py` (both sides' rules, the gate's `stats.model_data_hash_missing` and `gate.ledger_*` included) merged
+    without conflict; R6b did not touch `statistical_model.json`.
+  - `CORE_VERSION`: kept 2.3.0. Rule (`docs/maintenance.md` Versioning, SemVer for core; the release practice in
+    CHANGELOG bumps core once per release): both packages add to core (R1b: `model_spec.py`, `model_adapters.py`;
+    R6b: `applicability.py`, two status labels) since release 0.77.0 at 2.2.0; nothing is removed or renamed, so one
+    minor bump for the coming release covers both. 2.4.0 would be needed only if 2.3.0 had been released.
+  - CHANGELOG, VALIDATION: union (R6b's entries first, then R1b's); 0 deleted lines against either parent.
+    `core/OWNERS.json`: `model_spec`, `model_adapters`, `applicability`. `core-stats-commands.md`: both sections
+    (12 model specification, 13 applicability). Tests holding the version: 3.33.0
+    (`test_statistical_result_v11`, `test_statistical_semantics`, `test_numerical_guards` with R6b's equality form).
+    Regenerated: reference inventory, `tools/skill_scripts.json`, capability map (`--write`), routing cases.
+- Interaction defect found by the merged tests and fixed in the merge commit: `tests/core/test_applicability_tools.py`
+  loads `covariance_fit.py` by path as module `r6b_covariance_fit`, so its `register_model_spec_adapter()` presented
+  the same factory under another `__module__`, and R1b's identity rule (module, qualified name; review item) refused
+  it (3 errors). The identity is now (resolved source file, qualified name); a different factory under the same id is
+  still refused (`test_reregistration`), and a by-path reload registers again
+  (`test_reregistration_under_another_module_name`, new). CHANGELOG correction bullet appended.
+- Login-node checks at the merge (lrun): `tests.contracts.test_model_spec_contract`, `test_statistical_result_v11`,
+  `test_statistical_semantics`, `test_schema_keywords`, `test_applicability_contracts`,
+  `test_reconstruction_old_recipes`, `tests.core.test_model_spec`, `test_model_spec_consistency`,
+  `test_numerical_guards`, `test_applicability_tools`: 190 tests OK (1 pyhf skip). `check_layering`, `check_naming`
+  (no new findings), `check_wiring`, `check_ownership`, `capability_map --check`, `reference_inventory --check`,
+  `skill_scripts --check`, `build_applicability_table --check`: all pass. Append-only: CHANGELOG, VALIDATION and
+  `docs/dev` have 0 deleted lines against both parents. No conflict markers remain.
+- Prepared at 89c733369 (requests 14 and 15 above): static-final and units-final; this record will take their
+  verdicts.
