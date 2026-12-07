@@ -2,8 +2,7 @@
 
 - Spec: Part B §3.5, §3.6, §3.8, §4 R6, §8 (task edition v10.16)
 - Branch / FORK: hepstats/r6a / 1e951bbe380072d70357782955d2e30d22c2a919
-- Status: in progress (design questions Q0–Q15 decided by recommendation, user 2026-12-07; coordination points
-  pre-approved by the user 2026-12-07; the record's final status is set at step 10 by the orchestrating agent)
+- Status: done (design confirmed 2026-12-07 under the user's standing instruction "auto continue with your recommendation"; Q0–Q15 decided by recommendation, see Open issues; coordination points pre-approved 2026-12-07)
 
 ## Current state check
 
