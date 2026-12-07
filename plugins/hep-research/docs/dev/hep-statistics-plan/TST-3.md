@@ -114,13 +114,22 @@ Files:
     `chi2-fit` (5, 0.1) are overridable defaults (§3.5 convention), not pre-registered criteria.
 
 ## Verification
-- Baseline: static checks at FORK as Slurm campaign `static-fork` (pending, Batch runs). Targeted unit modules
-  (FORK side): run on the login node with `lrun` (recorded times sum below 300 s), output
-  `$HUB/.hepstats/TST-3/baseline/units.txt`; results below.
-- Tests (login node, S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1): `test_chi2_forms` OK; measured values in
-  VALIDATION `HEPSTATS-TST-3`.
-- Full checks: static checks at HEAD as Slurm campaign `static-head` (pending); targeted modules at HEAD on the
-  login node, output `$HUB/.hepstats/TST-3/after/units.txt`.
+- Baseline (FORK fa7345440): static checks as Slurm campaign `static-fork` (request TST-3-static-fork-1, 8 CPU,
+  16000 MB, 02:00:00). Targeted unit modules (85, from `$HUB/.hepstats/TST-3/units-fork.txt`; their recorded times
+  sum above 300 s) as campaign `units-fork`, pilot request TST-3-units-fork-3 (MODE=modules, 4 modules per chunk,
+  1 CPU, 2000 MB, 01:00:00). Known at FORK: `packaging_scan` fails (VALIDATION.md over 2 MiB; FIX-VALIDATION-VOLUMES).
+- HEAD (1b28ec881): `static-head` (TST-3-static-head-2) and `units-head` pilot (TST-3-units-head-4; 86 modules, adds
+  `test_chi2_forms`). Results pending: Batch runs.
+- Login node (S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1), at the working tree of HEAD: `test_chi2_forms` +
+  `test_metamorphic` 49 tests OK (8 s); `test_applicability_contracts`, `test_applicability_tools`,
+  `test_sensitivity_and_gof`, `test_shipped_links`, `test_domain_shift_report`, `test_reference_links`,
+  `test_capability_map`, `test_reference_soft_budget` 153 tests OK (3 skipped, 175 s); `test_scifix_ledger`,
+  `test_scifix_schemas`, `test_scifix_advisories` 58 OK; `scifix_advisories.py check` passed; tool contract check,
+  `build_applicability_table --check`, `capability_map --check`, `reference_inventory --check`, `skill_scripts
+  --check`, `insert_interpreter_guard --check`, `check_wiring --since FORK` (pass, no new gaps), `check_layering`
+  (ok), `check_naming --base BASE` (exit 0) pass. Step-7 git checks: CHANGELOG/VALIDATION append-only, no signed-off
+  sci-fix entry changed, no path join into left-out folders.
+- Measured values: VALIDATION `HEPSTATS-TST-3`.
 
 ## Independent review
 
@@ -137,6 +146,10 @@ Files:
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| TST-3-static-fork-1 | full | fa7345440 | static-fork | requested | | | | | pending |
+| TST-3-static-head-2 | full | 1b28ec881 | static-head | requested | | | | | pending |
+| TST-3-units-fork-3 | pilot | fa7345440 | units-fork | requested | | | | | pending |
+| TST-3-units-head-4 | pilot | 1b28ec881 | units-head | requested | | | | | pending |
 
 ## Open issues
 - Gagunashvili's statistic (spec: "calibrated with toys, or replaced by Gagunashvili's statistic"): not implemented;
