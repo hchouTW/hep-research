@@ -2,7 +2,7 @@
 
 - Spec: orchestrator fix package (no Part B section); follows FIX-STATUSES (TIMEOUT_S = 60)
 - Branch / FORK: hepstats/fix-audit-timeout / 4b061a209
-- Status: waiting for user (A4 #2)
+- Status: in progress (user approved option 1 on 2026-12-07; batch evidence pending)
 
 ## Current state check
 - Failure: `StatusLabelTests.test_f04_scripts_report_a_run_status_and_a_label`, subtest `build_response.py`,
@@ -25,10 +25,11 @@ Classification: (a) a performance defect, though not in the script itself: `core
 differs from the manifest. build_response.py offers no option to skip the identity (no (b) route), and raising
 TIMEOUT_S is excluded. The fix belongs to `core/protected/identity.py`, owned by hep-computing (core/OWNERS.json
 "protected"). That file is outside the pre-approved Q2 outline (core/status.py, core/provider, core/blinding,
-core/OWNERS.json, check_definitions.py), so this is A4 #2: not committed.
+core/OWNERS.json, check_definitions.py), so this was A4 #2. The user approved option 1 on 2026-12-07 (see Open
+issues); the change is now applied on the branch.
 
 ## Design
-Drafted patch (not applied on the branch): `$HUB/.hepstats/FIX-AUDIT-TIMEOUT/identity-precheck.patch`, 21 added lines.
+Patch `$HUB/.hepstats/FIX-AUDIT-TIMEOUT/identity-precheck.patch` (21 added lines), applied after the approval.
 `_plugin_release()` first calls a new `_cheaply_different(root, recorded)`: list the bundle, compare the path set,
 each file's size and mode (and regular-file type) with the recorded manifest; on any mismatch, or an
 OSError/KeyError/TypeError, return UNKNOWN without hashing. Otherwise the existing `verify()` runs unchanged.
@@ -47,7 +48,19 @@ the result of plugin_release() is unchanged; a matching installed release still 
   (vs about 130 s hashing).
 - Tests with the patch applied (login node, warm): test_hep_detector_audit 51 OK (25 s); test_build_response 10 OK
   (8 s); tests.contracts.test_identity_and_versions 18 OK (0.2 s); test_mix_period_responses 4 OK (4 s).
-- Not run: static checks, reference_inventory/check_wiring (nothing committed besides this record).
+- After the approval (2026-12-07, login node, warm): new class `ReleaseIdentityPrecheck` in
+  `tests/contracts/test_identity_and_versions.py` (4 tests): a mismatching tree (size, mode, added, removed) returns
+  unreleased/unknown with 0 calls of `entry()` (the per-file hash); a matching tree calls `entry()` once per file and
+  keeps release and digest; a same-size content change is caught by the full hash; the 12 equivalence cases of the
+  script above give the same result as `verify()` alone. Without the identity.py change the no-hash test fails
+  (4 subtests), the others pass. Modules: test_identity_and_versions 22 OK (0.4 s), test_hep_detector_audit 51 OK
+  (35 s), test_build_response 10 OK (8 s), test_mix_period_responses 4 OK (4 s).
+- Static tools: `reference_inventory.py --check` pass (warnings only, pre-existing sizes); `check_wiring.py --since
+  4b061a209` no new gaps; `check_layering.py` ok; `check_ownership.py` pass; `check_naming.py --base 4b061a209`
+  pass (a first run flagged the local name `tmp` in the new test, renamed `tree_dir`).
+- Registries: core/protected has no protected-file digest list. `release-manifests/*.json` record released trees
+  only (regenerated at release, not in development); committed example outputs list `core/protected/identity.py`
+  among loaded code paths without hashes; OWNERS.json needs no change (no new file). Nothing to update.
 
 ## Independent review
 
@@ -61,3 +74,5 @@ the result of plugin_release() is unchanged; a matching installed release still 
      plugin_release patched. Hides the cost from the test only; batch users keep paying it.
   3. Accept the failure as a known site effect (fails identically at FORK and HEAD) and exclude this subtest from the
      batch comparisons.
+- 2026-12-07 user answer (relayed by the orchestrator): option 1 approved; apply the patch with a regression test,
+  the equivalence cases as tests, a CHANGELOG entry, then batch evidence (static-head, units at FORK and HEAD).
