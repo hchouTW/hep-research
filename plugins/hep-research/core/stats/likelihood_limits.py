@@ -134,7 +134,7 @@ from core import trace
 from core.stats import _caps, _validate, applicability
 from core.stats._linalg import bisect, cholesky, solve
 from core.stats._poisson import MAX_MEAN, ppf
-from core.stats.fit_diagnostics import DNLL_TOL, INVALID, FitLog, boundary_minimum, newton_fit
+from core.stats.fit_diagnostics import DNLL_TOL, INVALID, FitLog, boundary_ledger_item, boundary_minimum, newton_fit
 from core.stats.tail_estimation import toy_tail
 
 LABEL = "[General method]"
@@ -1051,6 +1051,7 @@ class _ShapeModel:
                                   scale=max(sum(self.s), 1e-12), free_verified=True)
             if bm.ok:
                 self.log.events["boundary_kkt_ok"] += 1
+                self.log.boundary_minimum(bm.regime)   # by context: the boundary-minimum ledger item (R7b)
                 if bm.regime == "weakly-active":
                     self.log.events["boundary_weakly_active"] += 1
                 if bm.needs_profile_scan:
@@ -2086,6 +2087,13 @@ def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dic
                   message="a bin has an expected background below the asymptotic-counts threshold: the asymptotic "
                           "limit (q-tilde ~ half-chi2) is outside its domain")
         ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
+        # a valid boundary minimum of the observed fit at mu = 0 (KKT first and second order): ledger item, listed in
+        # the summary (hep-statistics R7b; plan section 3.7)
+        ctx.guard_item(boundary_ledger_item(["mu"], result["fit_diagnostics"].get("observed", {}).get("boundary_minima"),
+                                            note="the observed global fit stopped on mu = 0 where the first- and "
+                                                 "second-order Karush-Kuhn-Tucker conditions hold (a valid boundary "
+                                                 "minimum); the limit is from the profile likelihood ratio, not from a "
+                                                 "Hessian error"))
         if rec.generation:
             ctx.ensemble("conditional-fluctuated-aux", **rec.sample(), conditional=_shape_conditional(doc, rec.point[0]))
         ctx.flip_flopping()

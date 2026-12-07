@@ -424,6 +424,17 @@ class Context:
                              "decision_records); a unified construction (Feldman-Cousins) avoids the choice")
         return self._record(item)
 
+    def guard_item(self, item: dict | None) -> dict | None:
+        """Record an item of the numerical-guard layer (source numerical-guard, for example boundary-minimum from
+        fit_diagnostics.boundary_ledger_item; hep-statistics R7b). It sets no status: the guard's own verdict has
+        already decided the run. None is ignored."""
+        if item is None:
+            return None
+        if item.get("source") != "numerical-guard" or item.get("result") not in ("pass", "fail", "inconclusive",
+                                                                                 "not-checked"):
+            raise ValueError("a numerical-guard item needs source numerical-guard and a ledger result")
+        return self._record(dict(item))
+
     # ---------------------------------------------------------------- output
     def ledger(self) -> list[dict]:
         return [dict(i) for i in self.items]

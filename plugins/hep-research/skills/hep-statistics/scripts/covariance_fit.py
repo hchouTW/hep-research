@@ -175,6 +175,7 @@ sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.stats import broken_power_law as _bpl  # noqa: E402
 from core.stats import applicability  # noqa: E402
+from core.stats.fit_diagnostics import boundary_ledger_item  # noqa: E402  (R7b ledger item; standard library only)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import degeneracy as _deg  # noqa: E402  (same skill: Fisher screen and profile scans, cr-propagation A3)
@@ -720,6 +721,7 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
 
     plain = not fixed and all(b is None for b in bounds) and np.all(sc == 1.0)
     at_bound: list[int] = []
+    boundary_regime = None   # regime of a valid boundary minimum (R7b: the boundary-minimum ledger item)
     if plain:  # the path of every input without fixed, bounds or scales: unchanged numbers
         res = optimize.minimize(m2ll, p0, method="BFGS", options={"gtol": 1e-8})
         p = res.x
@@ -797,6 +799,7 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
                     raise CovFitError(f"parameters on their bounds ({names}) are not a valid boundary minimum "
                                       f"({', '.join(bm.reasons)}; second-order Karush-Kuhn-Tucker conditions)",
                                       condition="fit-converged")
+                boundary_regime = bm.regime
         else:
             p = minimize_bfgs(idx, p0)
     judged = np.array([i for i in free if i not in at_bound], dtype=int)
@@ -837,6 +840,8 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         out.update({"fixed": [{"index": i, "value": v} for i, v in sorted(fixed.items())], "at_bound": at_bound,
                     "parameter_covariance": [[num(v) for v in row] for row in cov_full],
                     "dof_note": "dof counts the model parameters that are not fixed; one at a bound still counts"})
+        if boundary_regime is not None:   # a valid boundary minimum (first- and second-order KKT; R7b)
+            out["boundary_minimum"] = {"regime": boundary_regime, "parameters": list(at_bound)}
     return out
 
 
@@ -1758,6 +1763,13 @@ def _ledger_ok(ctx: applicability.Context, out: dict) -> None:
     if "fits" in out:
         ctx.check("grid-minimum-inside", True)
         ctx.check("grid-optimizer-converged", not stalled, evidence={"stalled": len(stalled)})
+    bmin = out.get("boundary_minimum")
+    if isinstance(bmin, dict):   # a valid boundary minimum: ledger item, listed in the summary (R7b)
+        ctx.guard_item(boundary_ledger_item([f"theta[{i}]" for i in bmin["parameters"]], {bmin["regime"]: 1},
+                                            note="parameters on their bounds where the first- and second-order "
+                                                 "Karush-Kuhn-Tucker conditions hold (a valid boundary minimum): "
+                                                 "their Hessian errors are not reported (null); use a profile or "
+                                                 "toy-calibrated interval"))
     if conds:
         ctx.check("covariance-conditioning", max(conds),
                   message=f"the largest covariance condition number is {max(conds):.3g}: chi2 and the parameter "

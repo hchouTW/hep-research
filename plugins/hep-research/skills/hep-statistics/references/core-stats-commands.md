@@ -21,6 +21,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 15. [Efficiencies and ratios (`efficiency.py`)](#efficiencies-and-ratios-efficiencypy)
 16. [`resample.py`: bootstrap, jackknife, permutation](#resamplepy-bootstrap-jackknife-permutation)
 17. [Covariances estimated from samples](#covariances-estimated-from-samples)
+18. [Numerical guards in phase 2](#numerical-guards-in-phase-2)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -835,3 +836,37 @@ are in `sample_covariance.py` (helper, no CLI; needs NumPy, and SciPy for the Ho
 - **Refusals** (exit 1): nu < p (S singular); a `y` equal to a replica or to their mean. A warning when the
   independence of `y` from the replicas is not declared (`--applicability` with `"declarations": [{"name":
   "data-independent-of-samples", "justification": ...}]`). Conditions and ledger: [applicability](applicability.md).
+
+## Numerical guards in phase 2
+
+The fault classes of the numerical-guard layer (hep-statistics R7b, after the R7a core in
+[Conventions in detail](#conventions-in-detail)): each case ends correct, failed or incomplete, or carries a
+warning; no number is changed or repaired.
+
+- **Near-singular joint covariance**: `combine_measurements.py` reports `joint_covariance_conditioning` (condition
+  number of the joint covariance on its correlation matrix, `near_singular` above 1e10, as `covariance_fit.py`), and
+  a near-singular matrix (for example a correlation 1 - 1e-12) is combined with a warning and the ledger item
+  `joint-covariance-conditioning` (warn). An exactly singular one is still refused.
+- **Identifiability in a CLI**: `profile_scan(..., fit=...)` takes an engine's own inner fit. hep-measurement
+  `isotope_fraction.py fit` scans every isotope fraction over [0, 1] (21 points) in each bin whose fit outcome is
+  converged-at-boundary or covariance-warning: a fraction whose profile rises by less than 0.5 has a null value and
+  error (`identified: false`, `identifiability.scans` is the result); otherwise the 68.27% profile interval
+  (`profile_interval_68`, 0.05 grid) replaces the Hessian error there.
+- **Boundary minimum in the ledger**: a valid boundary minimum of the reported fit (first- and second-order KKT) is the
+  ledger item `boundary-minimum` (source `numerical-guard`, result pass, `summary: true`): `shape-limit` at `mu = 0`
+  (counted in `fit_diagnostics.observed.boundary_minima`) and `covariance_fit.py fit` at its active bounds (output
+  `boundary_minimum`; their `theta_errors` are null). `fit_diagnostics.boundary_ledger_item` builds it.
+- **High toy failure rate**: `toy_ensemble.coverage` warns when the failed fraction exceeds the binomial standard error
+  at nominal, and `coverage_gate` when a pass under `count-as-covering` would fail with the failures counted as not
+  covering; `template_fit.py bb-toys` and `wbb-toys` warn when failed plus skipped toys exceed
+  sqrt(0.6827 x 0.3173 / toys_used).
+- **Small effective sample size**: `template_fit.py wbb-fit` warns (`small_effective_samples`, fit status
+  converged-with-warnings) when a weighted template has fewer than 10 `[Proposal]` Kish effective entries
+  (sum w)^2 / sum w^2; `efficiency.py weighted` already routes to the bootstrap below 10.
+- **Asymptotic formula outside its domain**: `look_elsewhere.py` warns when the expected background under the signal at
+  the maximum (bins with at least 1% of the template's peak) is below 10 `[Proposal]`: the half-chi2 local p, and the
+  Gross-Vitells global p built on it, are then outside their domain (the brute global p comes from toys).
+- **Fit warnings kept**: hep-detector `calorimeter_resolution.py --shape-fit` carries the fit's
+  `hessian_ill_conditioned` in `minimizer.warnings`.
+- **Known escape** (open): a nonlinear `covariance_fit.py` plugin model fitted from one start can stop in a local
+  minimum with status ok (judge it by `p_value`, or refit from other starts).

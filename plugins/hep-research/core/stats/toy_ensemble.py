@@ -26,6 +26,10 @@ failures as not covering (C/N), as covering ((C+F)/N) and among successes only (
 binomial interval; the headline follows the policy, so dropping failures can never improve it. There is no retry: a
 failed toy stays failed (automatic retries are disabled; the maximum attempt count is 0).
 
+High toy failure rate (hep-statistics R7b): coverage() adds "warnings" when the failed fraction F/N exceeds the
+binomial standard error at nominal (the three coverages then differ by more than their statistical error), and
+coverage_gate() adds one when a pass under count-as-covering would not pass with the failures counted as not covering.
+
 Random number generators: run() builds the generator of toy i as rng_factory(toy_seed(seed, i)), by default
 random.Random (every existing caller); rng_factory="numpy-pcg64" (or any callable seed -> generator) gives
 numpy.random.default_rng, the stream of the NumPy tools that seed from toy_seed.
@@ -262,6 +266,11 @@ def coverage(result: dict, covered, nominal: float, interval_cl: float = 0.95) -
         out["headline"] = out["failures_as_covering"]
     else:
         out["headline"] = {"bounds": [c / n, (c + f) / n]}
+    if f and f / n > out["standard_error_at_nominal"]:   # high toy failure rate (R7b, plan section 7.4)
+        out["warnings"] = [f"{f} of {n} toys failed ({f / n:.1%}), more than the binomial standard error at nominal "
+                           f"({out['standard_error_at_nominal']:.1%}): the coverage depends on how failures are "
+                           "counted (failures_as_noncovering, failures_as_covering, conditional_on_success differ by "
+                           "more than their statistical error)"]
     return out
 
 
@@ -277,8 +286,14 @@ def coverage_gate(cov: dict, max_deficit: float = 0.01, n_tests: int = 1, gate_c
     lb, ub = one_sided_lower(h["k"], h["n"], level), one_sided_upper(h["k"], h["n"], level)
     threshold = cov["nominal"] - max_deficit
     verdict = "pass" if lb >= threshold else ("fail" if ub < threshold else "insufficient-precision")
-    return {"pass": verdict == "pass", "verdict": verdict, "lower_bound": lb, "upper_bound": ub, "threshold": threshold,
-            "bound_cl": level, "n_tests": n_tests, "max_deficit": max_deficit,
-            "rule": ("pass: one-sided lower confidence bound on coverage >= nominal - max_deficit; fail: the upper bound "
-                     "is below it; otherwise insufficient-precision (more toys needed, not a failure of the method); "
-                     "Bonferroni over the grid")}
+    out = {"pass": verdict == "pass", "verdict": verdict, "lower_bound": lb, "upper_bound": ub, "threshold": threshold,
+           "bound_cl": level, "n_tests": n_tests, "max_deficit": max_deficit,
+           "rule": ("pass: one-sided lower confidence bound on coverage >= nominal - max_deficit; fail: the upper bound "
+                    "is below it; otherwise insufficient-precision (more toys needed, not a failure of the method); "
+                    "Bonferroni over the grid")}
+    if verdict == "pass" and cov["failure_policy"] == "count-as-covering" and cov["failed"]:
+        h0 = cov["failures_as_noncovering"]
+        if one_sided_lower(h0["k"], h0["n"], level) < threshold:   # R7b: the failed toys decide the pass
+            out["warnings"] = [f"the pass relies on counting the {cov['failed']} failed toys as covering: with them "
+                               "counted as not covering the lower bound is below the threshold"]
+    return out

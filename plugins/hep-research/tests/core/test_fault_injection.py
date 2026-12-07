@@ -1,19 +1,28 @@
-"""Fault injection on the existing tools (plan section 7.4; hep-statistics R7a, phase-1 acceptance of R7): the classes
-that need no toy harness, boundary, degeneracy, non-positive-definite Hessian, multiple minima, near-singular
-covariance and extreme p-values, fed to the tools that fit or combine. Each case must end correct (agreeing with its
-oracle), failed or incomplete, or carry the correct warning; never a wrong ok without a warning.
+"""Fault injection on the existing tools (plan section 7.4): every class of the section, fed to the tools that fit,
+combine or run toys. Each case must end correct (agreeing with its oracle), failed or incomplete, or carry the correct
+warning; never a wrong ok without a warning.
 
-Outcome classes of the record (docs/dev/hep-statistics-plan/R7a.md, development record; source repository only):
+hep-statistics R7a (phase 1 of R7) added the classes that need no toy harness: boundary, degeneracy,
+non-positive-definite Hessian, multiple minima, near-singular covariance and extreme p-values. hep-statistics R7b
+(phase 2) fixed R7a's escapes E1 and E2 and added the classes that need the toy harness (high toy failure rate, very
+small effective sample size of weighted samples), the fully correlated copy (rho = 1) and the asymptotic reference
+distribution outside its domain, plus the boundary-minimum ledger item.
+
+Outcome classes of the records (docs/dev/hep-statistics-plan/R7a.md and R7b.md, development records; source
+repository only):
 - caught: the tool already handles the case (the test pins it);
-- fixed in R7a: an escape at the fork that this package fixed (the test fails on the fork's code);
+- fixed in R7a / fixed in R7b: an escape at that package's fork that the package fixed (the test fails on the fork's
+  code);
 - escape: still a wrong ok without a warning; the test states the wanted behaviour and is an expected failure until
-  R7b fixes it (an unexpected success then fails the run, so the list cannot go stale).
-ESCAPES below is the list of open escapes, in the record's order.
+  it is fixed (an unexpected success then fails the run, so the list cannot go stale).
+ESCAPES below is the list of open escapes, in the records' order.
 
 Oracles: the CHK-AT-08-01 profile scan of tests/skills/hep_detector/test_f_s12_chargeconf_template_maximum.py (it does
 not import core/stats/template_fit.py) for the trapped Barlow-Beeston start; the exact Poisson tail summed in log space
 with math.lgamma for the extreme p-value; the sign of the profile slope at mu = 0 for the boundary; template overlap 1
-for the degenerate templates. All inputs SYNTHETIC.
+for the degenerate templates; the eigenvalues 1 +- rho of a two-by-two correlation matrix for the conditioning; the
+exact profile symmetry of two identical templates for the unidentified fraction; the global chi2 minimum of sin(a x)
+for the trapped plugin fit. All inputs SYNTHETIC.
 """
 import contextlib
 import copy
@@ -44,10 +53,10 @@ ISOTOPE = ROOT / "skills" / "hep-measurement" / "scripts" / "isotope_fraction.py
 ISOTOPE_CONFIG = ROOT / "skills" / "hep-measurement" / "assets" / "isotope-fraction.example.json"
 
 ESCAPES = {
-    "E1": "combine_measurements.py: a near-singular joint covariance (rho = 1 - 1e-12) is combined with no "
-          "condition-number warning",
-    "E2": "isotope_fraction.py: two indistinguishable isotopes give a fraction 1 at a boundary with a Hessian error "
-          "of 4e-4 (now warned, R7a) and no identifiability profile scan (identified: false)",
+    # E1 (combine_measurements.py near-singular joint covariance) and E2 (isotope_fraction.py indistinguishable
+    # isotopes) of R7a: fixed in R7b
+    "E3": "covariance_fit.py: a nonlinear plugin model fitted from one user start stops in a local minimum (chi2 "
+          "2023 against 25 at the global minimum, p-value 0) with status ok and no warning (R7b, open question)",
 }
 
 
@@ -167,13 +176,50 @@ class Degeneracy(unittest.TestCase):
         self.assertEqual(out["status"], "ok")
         self.assertTrue(any("bin 1: the fit is converged-at-boundary" in w for w in out["warnings"]), out["warnings"])
 
-    @unittest.expectedFailure
     @unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py fit needs numpy")
-    def test_escape_E2_indistinguishable_isotopes_are_not_identified(self):
+    def test_E2_indistinguishable_isotopes_get_a_profile_interval(self):
+        # fixed in R7b (R7a's escape E2): the fraction sat at 1 with a Hessian error of 4e-4; the profile scan of the
+        # fraction over [0, 1] rises by about 2.4 (the two MC templates differ by their statistics), so it is
+        # identified, and the profile interval (Delta(-ln L) = 0.5, 0.05 grid) replaces the Hessian error
         out = _isotope_degenerate()
         row = out["bins"][0]
-        # wanted: identified false from a profile scan of the fraction (it is flat over [0, 1]), or no Hessian error
-        self.assertTrue(row.get("identified") is False or (row["fractions"]["A"]["error"] or 0) > 0.1, row)
+        self.assertEqual(row["identifiability"]["method"], "profile-scan")
+        a = row["fractions"]["A"]
+        self.assertIsNone(a["error"])
+        lo, hi = a["profile_interval_68"]
+        self.assertGreater(hi - lo, 0.1, row)
+        self.assertLessEqual(lo, a["value"])
+        self.assertLessEqual(a["value"], hi)
+
+    def test_identical_isotope_templates_are_not_identified(self):
+        # fixed in R7b: two identical templates make the profile of the fraction exactly symmetric about 1/2 (oracle);
+        # with data equal to the template it is flat: no point estimate, the scan is the result
+        iso = _load("isotope_fraction_r7b_flat", ISOTOPE)
+        t = [50, 120, 300, 120, 50, 20]
+        for data in (list(t), [60, 130, 310, 125, 48, 22]):
+            res = iso.fit_bin([float(v) for v in data], {"A": t, "B": list(t)}, {"A": 1000, "B": 1000}, {})
+            self.assertIs(res["identified"], False, res)
+            self.assertEqual(res["fractions"]["A"], {"value": None, "error": None})
+            self.assertEqual(res["identifiability"]["flat_parameters"], ["fraction:A", "fraction:B"])
+            d = res["identifiability"]["scans"]["A"]["dnll"]
+            for k in range(len(d)):        # the oracle: the profile is symmetric about f = 1/2
+                self.assertAlmostEqual(d[k], d[-1 - k], delta=1e-6)
+            self.assertLess(max(d), 0.5)
+
+    def test_isotope_identifiability_is_invariant_under_swapping_the_isotopes(self):
+        # metamorphic (R7b): naming the isotopes in the other order swaps the fractions and leaves the verdicts
+        iso = _load("isotope_fraction_r7b_swap", ISOTOPE)
+        a, b = [50, 120, 300, 120, 50, 20], [52, 118, 305, 117, 49, 21]
+        data = [102.0, 238.0, 605.0, 237.0, 99.0, 41.0]
+        r1 = iso.fit_bin(data, {"A": a, "B": b}, {"A": 1000, "B": 1000}, {})
+        r2 = iso.fit_bin(data, {"B": b, "A": a}, {"B": 1000, "A": 1000}, {})
+        self.assertEqual(r1.get("identified"), r2.get("identified"))
+        for name in ("A", "B"):
+            v1, v2 = r1["fractions"][name]["value"], r2["fractions"][name]["value"]
+            if v1 is None:
+                self.assertIsNone(v2)
+            else:
+                self.assertAlmostEqual(v1, v2, delta=0.02)
 
 
 _ISO_CACHE: dict = {}
@@ -232,12 +278,56 @@ class NearSingularCovariance(unittest.TestCase):
         r = _combine(1.0)
         self.assertEqual(r["status"], "refused")
 
-    @unittest.expectedFailure
     @unittest.skipUnless(HAVE_NUMPY, "combine_measurements.py needs numpy")
-    def test_escape_E1_near_singular_carries_a_warning(self):
-        r = _combine(1.0 - 1e-12)
+    def test_E1_near_singular_carries_a_warning(self):
+        # fixed in R7b (R7a's escape E1): the correlation matrix [[1, rho], [rho, 1]] has eigenvalues 1 +- rho, so its
+        # condition number is (1 + rho) / (1 - rho) (oracle); above 1e10 the combination is warned, not regularized
+        rho = 1.0 - 1e-12
+        r = _combine(rho)
         self.assertEqual(r["status"], "combined")
-        self.assertTrue(any("condition" in k for k in r) or r.get("warnings"), sorted(r))
+        info = r["joint_covariance_conditioning"]
+        self.assertTrue(info["near_singular"])
+        self.assertAlmostEqual(info["condition_number"] / ((1 + rho) / (1 - rho)), 1.0, delta=1e-3)
+        self.assertEqual(len(r["warnings"]), 1)
+        self.assertIn("near-singular", r["warnings"][0])
+        r = _combine(0.5)
+        self.assertAlmostEqual(r["joint_covariance_conditioning"]["condition_number"], 3.0, places=9)
+        self.assertNotIn("warnings", r)
+
+    @unittest.skipUnless(HAVE_NUMPY, "combine_measurements.py needs numpy")
+    def test_E1_ledger_item_and_one_warning_from_the_cli(self):
+        import combine_measurements as cm
+        doc = _combine_doc(1.0 - 1e-12)
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "c.json"
+            p.write_text(json.dumps(doc))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = cm.main([str(p)])
+        out = json.loads(buf.getvalue())
+        self.assertEqual((code, out["status"]), (0, "combined"))
+        item = next(i for i in out["assumption_ledger"] if i["name"] == "joint-covariance-conditioning")
+        self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
+        self.assertEqual(len(out["warnings"]), 1)
+        self.assertTrue(out["warnings"][0].startswith("joint-covariance-conditioning: "))
+
+    @unittest.skipUnless(HAVE_NUMPY, "combine_measurements.py needs numpy")
+    def test_conditioning_is_invariant_under_a_change_of_units(self):
+        # metamorphic (R7b): values times c and the covariance times c^2 leave the condition number of the
+        # correlation matrix, and so the verdict, unchanged
+        import combine_measurements as cm
+        # tolerance: the smallest eigenvalue 1e-12 of the near-singular case carries a rounding error of about
+        # eps / 1e-12 = 2e-4 relative after the rescaling; 1e-9 for rho = 0.5
+        for rho, tol in ((0.5, 1e-9), (1.0 - 1e-12, 1e-3)):
+            base = cm.combine(_combine_doc(rho))["joint_covariance_conditioning"]
+            doc = _combine_doc(rho)
+            c = 1e-6
+            for ds in doc["datasets"]:
+                ds["values"] = [v * c for v in ds["values"]]
+            doc["joint_covariance"] = [[v * c * c for v in row] for row in doc["joint_covariance"]]
+            scaled = cm.combine(doc)["joint_covariance_conditioning"]
+            self.assertEqual(scaled["near_singular"], base["near_singular"])
+            self.assertAlmostEqual(scaled["condition_number"] / base["condition_number"], 1.0, delta=tol)
 
     @unittest.skipUnless(HAVE_NUMPY, "covariance_fit.py needs numpy")
     def test_covariance_fit_flags_near_singular(self):
@@ -254,6 +344,10 @@ class NearSingularCovariance(unittest.TestCase):
 
 def _combine(rho):
     import combine_measurements as cm
+    return cm.combine(_combine_doc(rho))
+
+
+def _combine_doc(rho):
     obs = {"quantity": "differential-cross-section", "variables": [{"name": "x", "unit": "1", "edges": [-1.0, -0.5]}],
            "phase_space": {"definition": "synthetic", "fiducial": False}, "level": "parton", "frame": "rest",
            "normalization": {"kind": "integrated-luminosity", "value": "not-applicable"},
@@ -261,9 +355,9 @@ def _combine(rho):
     ds = [{"id": i, "observable": obs, "covariance": "present", "auxiliary": [], "uncertainties": [], "values": [v]}
           for i, v in (("alpha:A", 10.0), ("beta:B", 10.5))]
     assume = {"justification": "synthetic test assumption", "scope": "this test only"}
-    return cm.combine({"datasets": ds, "correlations": [{"between": ["alpha:A", "beta:B"], "assumption": assume,
-                                                         "source": "alpha:norm"}],
-                       "joint_covariance": [[1.0, rho], [rho, 1.0]]})
+    return {"datasets": ds, "correlations": [{"between": ["alpha:A", "beta:B"], "assumption": assume,
+                                              "source": "alpha:norm"}],
+            "joint_covariance": [[1.0, rho], [rho, 1.0]]}
 
 
 class ExtremePValues(unittest.TestCase):
@@ -282,6 +376,311 @@ class ExtremePValues(unittest.TestCase):
         # the asymptotic value is far outside the toys' reach: not established, never silently ok
         self.assertEqual(out["asymptotic_calibration"]["verdict"], "unresolved")
         self.assertIsNone(out["p_value_toys"])
+
+
+
+def _run_main(main, argv):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = main(argv)
+    return code, json.loads(buf.getvalue())
+
+
+def _need_scipy(test):
+    try:
+        import numpy  # noqa: F401
+        import scipy  # noqa: F401
+    except ImportError:
+        test.skipTest("needs numpy and scipy")
+
+
+class MultipleMinimaFromOneStart(unittest.TestCase):
+    """R7a's not-exercised risks, exercised in R7b: single-start fits of covariance_fit.py and calorimeter_resolution.py."""
+
+    def _wave(self, start):
+        _need_scipy(self)
+        import covariance_fit as cf
+        import random
+        rng = random.Random(2)
+        x = [0.5 * k for k in range(1, 21)]
+        y = [math.sin(1.3 * v) + 0.1 * rng.gauss(0, 1) for v in x]
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "plug.py").write_text("import numpy as np\n\ndef wave(th, x):\n    return np.sin(th[0] * "
+                                             "np.asarray(x))\n", encoding="utf-8")
+            doc = {"model": "plugin", "model_options": {"plugin": {"path": "plug.py", "function": "wave", "n_params": 1}},
+                   "x": x, "y": y, "cov": [[0.01 if i == j else 0.0 for j in range(20)] for i in range(20)],
+                   "start": [start]}
+            return cf.fit_datasets(doc, allow_plugin=True, base_dir=Path(d))
+
+    def test_plugin_fit_from_the_global_basin(self):
+        r = self._wave(1.3)
+        self.assertAlmostEqual(r["theta"][0], 1.3, delta=0.01)
+        self.assertLess(r["chi2"], 40.0)
+
+    @unittest.expectedFailure
+    def test_escape_E3_plugin_fit_trapped_in_a_local_minimum(self):
+        # from start 2.5 the fit stops at a = 3.37 (chi2 about 2023, p 0) with status ok: wanted a warning, a failure
+        # or the global minimum a = 1.30 (chi2 about 25.4, the oracle of the start 1.3)
+        r = self._wave(2.5)
+        self.assertTrue(r.get("warnings") or r.get("status") not in (None, "ok")
+                        or abs(r["theta"][0] - 1.3) < 0.01, r)
+
+    def test_broken_power_law_from_a_far_break_is_refused_not_trapped(self):
+        # caught: from a break start 4 times too high the fit stops on a flat direction and is refused (exit 1)
+        _need_scipy(self)
+        import covariance_fit as cf
+        import random
+        x = [1.5 * 1.3 ** k for k in range(16)]
+
+        def flux(v):
+            u = math.log(v) - math.log(10.0)
+            h = max(u, 0.0)
+            return math.exp(2.0 - 2.0 * (u - h) - 3.0 * h)
+        rng = random.Random(5)
+        y = [flux(v) * (1 + 0.03 * rng.gauss(0, 1)) for v in x]
+        cov = [[(0.03 * flux(x[i])) ** 2 if i == j else 0.0 for j in range(16)] for i in range(16)]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "b.json"
+            for start, want in (([2.0, 2.0, 3.0, math.log(2.0)], 0), ([2.0, 2.0, 3.0, math.log(40.0)], 1)):
+                p.write_text(json.dumps({"model": "broken-power-law", "x": x, "y": y, "cov": cov, "start": start}))
+                code, out = _run_main(cf.main, ["fit", "--input", str(p)])
+                self.assertEqual(code, want, out)
+                if code == 0:
+                    self.assertAlmostEqual(out["theta"][3], 2.323, delta=0.01)
+
+    def test_calorimeter_shape_fit_keeps_the_fit_warnings(self):
+        # fixed in R7b: _minimize dropped FitResult.warnings, so a converged fit with an ill-conditioned Hessian
+        # (correlation 0.95 at |f| = 1e7, R7a's changed-verdict table) carried no warning
+        cal = _load("calorimeter_resolution_r7b", ROOT / "skills" / "hep-detector" / "scripts" / "calorimeter_resolution.py")
+
+        class Problem:
+            def penalized(self, p, fixed):
+                return 1e7 + (p["a"] ** 2 + p["b"] ** 2 + 2 * 0.95 * p["a"] * p["b"]) / 2
+        r = cal._minimize(Problem(), ["a", "b"], {}, {"a": 0.3, "b": -0.2},
+                          {"max_calls": 100000, "max_iter": 60, "edm_tol": 1e-5})
+        self.assertTrue(r["converged"])
+        self.assertEqual(r["warnings"], ["hessian_ill_conditioned"])
+
+
+class HighToyFailureRate(unittest.TestCase):
+    """Needs the toy harness (core/stats/toy_ensemble.py, R2): fixed in R7b."""
+
+    def _ensemble(self, policy, fail_rate=0.2, n=400):
+        from core.stats import toy_ensemble as te
+        spec = te.EnsembleSpec(kind="plug-in", seed=1, n_toys=n, failure_policy=policy)
+
+        def generate(rng, i):
+            if rng.random() < fail_rate:
+                raise te.ToyFailure("fit_failed")
+            return rng.random()
+        return te, te.run(spec, generate, lambda v, i: v)
+
+    def test_coverage_warns_when_failures_exceed_the_binomial_error(self):
+        te, res = self._ensemble("count-as-noncovering")
+        cov = te.coverage(res, lambda v: v < 0.9, 0.9)
+        self.assertGreater(cov["failed"] / cov["generated"], cov["standard_error_at_nominal"])
+        self.assertEqual(len(cov["warnings"]), 1)
+        te, res = self._ensemble("count-as-noncovering", fail_rate=0.0)
+        self.assertNotIn("warnings", te.coverage(res, lambda v: v < 0.9, 0.9))
+
+    def test_gate_pass_that_relies_on_failures_counted_as_covering_is_warned(self):
+        # true coverage 0.9 (oracle: v ~ U(0, 1), covered when v < 0.9); with 20% failures counted as covering the
+        # headline is about 0.92 and the gate passes; with them counted as not covering it is about 0.72
+        te, res = self._ensemble("count-as-covering")
+        cov = te.coverage(res, lambda v: v < 0.9, 0.9)
+        gate = te.coverage_gate(cov, 0.01)
+        self.assertEqual(gate["verdict"], "pass")
+        self.assertIn("counting the", gate["warnings"][0])
+        te, res = self._ensemble("count-as-noncovering")
+        self.assertNotIn("warnings", te.coverage_gate(te.coverage(res, lambda v: v < 0.9, 0.9), 0.01))
+
+    def test_bb_toys_warn_when_many_toys_are_lost(self):
+        # two-event templates: a third of the toys draw an empty template and are skipped
+        r = tf.bb_toys({"data": [3, 2, 1], "templates": {"a": [1, 1, 0], "b": [0, 1, 1]},
+                        "mc_events": {"a": 2, "b": 2}}, 60, 3)
+        lost = r["toys_skipped_empty"] + r["toys_failed_fit"]
+        self.assertGreater(lost / 60, math.sqrt(0.6827 * 0.3173 / r["toys_used"]))
+        self.assertEqual(len(r["warnings"]), 1)
+        r = tf.bb_toys({"data": [100, 90, 80, 70, 60], "templates": {"a": [50, 120, 300, 120, 50],
+                                                                     "c": [100, 90, 80, 70, 60]}}, 20, 3)
+        self.assertEqual(r["toys_skipped_empty"] + r["toys_failed_fit"], 0)
+        self.assertNotIn("warnings", r)
+
+    def test_likelihood_limits_toy_failures_make_the_run_incomplete(self):
+        # caught: any failed toy fit makes a likelihood_limits result incomplete (_fit_summary)
+        log = ll.FitLog()
+        self.assertEqual(ll._fit_summary(log, toys_run=10, toys_failed=3)["status"], "incomplete")
+
+
+class SmallEffectiveSample(unittest.TestCase):
+    def test_weighted_template_with_few_effective_entries_is_warned(self):
+        # fixed in R7b: Kish (sum w)^2 / sum w^2 = 17^2 / 75 = 3.85 (oracle) for the weighted template
+        r = tf.wbb_fit({"data": [30, 40, 25], "templates": {"s": {"sumw": [5, 8, 4], "sumw2": [20, 40, 15]},
+                                                            "b": [100, 120, 90]}})
+        self.assertEqual(r["status"], "ok")
+        self.assertEqual(r["artifact_fit_status"], "converged-with-warnings")
+        self.assertAlmostEqual(r["small_effective_samples"]["s"], 17 ** 2 / 75, places=12)
+        self.assertNotIn("b", r["small_effective_samples"])
+        r = tf.wbb_fit({"data": [30, 40, 25], "templates": {"s": [50, 80, 40], "b": [100, 120, 90]}})
+        self.assertNotIn("small_effective_samples", r)
+
+    @unittest.skipUnless(HAVE_NUMPY, "efficiency.py weighted needs numpy")
+    def test_weighted_efficiency_routes_to_the_bootstrap(self):
+        # caught (SEL-1): n_eff below 10 switches to the weighted bootstrap and says so in the ledger
+        eff = _load("efficiency_r7b", ROOT / "skills" / "hep-statistics" / "scripts" / "efficiency.py")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "w.json"
+            p.write_text(json.dumps({"passed": [1, 0, 1, 1, 0, 1], "weights": [5.0, 0.1, 0.2, 0.3, 4.0, 0.2]}))
+            code, out = _run_main(eff.main, ["weighted", "--input", str(p), "--n-boot", "200"])
+        self.assertEqual(code, 0)
+        item = next(i for i in out["assumption_ledger"] if i["name"] == "effective-sample-size")
+        self.assertEqual((item["action"], item["method_switched_to"]), ("method-switched", "weighted-bootstrap"))
+
+
+class FullyCorrelatedCopy(unittest.TestCase):
+    """Adding a fully correlated copy (rho = 1) of a measurement: caught by the existing rules, pinned here."""
+
+    @unittest.skipUnless(HAVE_NUMPY, "combine_measurements.py needs numpy")
+    def test_copy_declared_with_rho_one_is_refused(self):
+        r = _combine(1.0)
+        self.assertEqual(r["status"], "refused")
+        self.assertIn("positive definite", r["reason"])
+
+    def test_same_measurement_twice_is_refused_by_the_plan(self):
+        from contracts.comparison.combination import plan_combination
+        doc = _combine_doc(0.0)
+        a = doc["datasets"][0]
+        plan = plan_combination([a, copy.deepcopy(a)], [])
+        self.assertFalse(plan["combinable"])
+        self.assertIn("combine.duplicate_id", {p["code"] for p in plan["problems"]})
+
+    def test_shared_auxiliary_without_a_declared_correlation_is_refused(self):
+        from contracts.comparison.combination import plan_combination
+        doc = _combine_doc(0.0)
+        for ds in doc["datasets"]:
+            ds["auxiliary"] = ["lumi:run2"]
+        plan = plan_combination(doc["datasets"], [])
+        self.assertFalse(plan["combinable"])
+
+    def test_likelihood_with_a_duplicated_auxiliary_constraint_is_an_error(self):
+        mod = _load("model_spec_contract_r7b", ROOT / "tests" / "contracts" / "test_model_spec_contract.py")
+        c = mod.card()
+        c["constraints"].append(dict(c["constraints"][0], parameter="lumi_cr"))
+        self.assertIn("stats.duplicate_auxiliary", mod.codes(mod.result(c)))
+
+
+class AsymptoticOutsideItsDomain(unittest.TestCase):
+    def _lee(self, cmd, b, observed, *extra):
+        le = _load("look_elsewhere_r7b", ROOT / "skills" / "hep-statistics" / "scripts" / "look_elsewhere.py")
+        doc = {"background": [b] * 10, "observed": observed,
+               "scan": {"parameter": "mass", "grid": [2, 3, 4, 5, 6, 7], "bin_centers": list(range(10)),
+                        "signal_shape": {"kind": "gaussian", "width": 0.6}}}
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "lee.json"
+            p.write_text(json.dumps(doc))
+            return _run_main(le.main, [cmd, "--input", str(p), *extra])
+
+    @unittest.skipUnless(HAVE_NUMPY, "look_elsewhere.py needs numpy")
+    def test_low_count_local_p_is_warned(self):
+        # fixed in R7b: two events where 0.15 are expected under the signal; the half-chi2 local p (about 1.2e-3) is
+        # outside its domain (the exact Poisson tail of n >= 2 at about 0.15 expected is about 1e-2)
+        for cmd, extra in (("local", ()), ("gross-vitells", ("--toys", "200", "--seed", "1"))):
+            code, out = self._lee(cmd, 0.05, [0, 0, 0, 2, 0, 0, 0, 0, 0, 0], *extra)
+            self.assertEqual(code, 0)
+            self.assertEqual(len(out["warnings"]), 1, cmd)
+            self.assertIn("outside its domain", out["warnings"][0])
+        code, out = self._lee("local", 100.0, [100, 95, 104, 130, 98, 101, 99, 102, 97, 100])
+        self.assertNotIn("warnings", out)
+
+    @unittest.skipUnless(HAVE_NUMPY, "look_elsewhere.py needs numpy")
+    def test_scan_global_p_is_not_the_local_p(self):
+        # caught (Davies): a scan's global p comes from toys and is never below the local p
+        code, out = self._lee("brute", 100.0, [100, 95, 104, 130, 98, 101, 99, 102, 97, 100], "--toys", "200",
+                              "--seed", "1")
+        self.assertGreaterEqual(out["global"]["global_p"], out["global"]["local_p"])
+        self.assertGreater(out["global"]["trials_factor"], 1.0)
+
+    def test_low_count_shape_limit_without_calibration_is_incomplete(self):
+        # caught (R6b): the asymptotic limit below the asymptotic-counts threshold without --toys is incomplete
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "s.json"
+            p.write_text(json.dumps({"bins": [{"n": 12, "b": 5.0, "s": 2.0}, {"n": 6, "b": 3.0, "s": 1.0}]}))
+            code, out = _run_main(ll.main, ["shape-limit", "--input", str(p), "--seed", "1"])
+        self.assertEqual((code, out["status"]), (3, "incomplete"))
+        self.assertIn("calibration-not-done", out["incomplete_reasons"])
+
+
+class BoundaryMinimumLedger(unittest.TestCase):
+    """The boundary-minimum ledger item (plan section 3.7; moved from R7a to R7b)."""
+
+    def _validate(self, items):
+        from contracts.schema import Report
+        from contracts.validate import _ledger_rules
+        rep = Report()
+        _ledger_rules({"assumption_ledger": items}, rep)
+        return [f.code for f in rep.findings]
+
+    def test_shape_limit_on_mu_zero_writes_the_item(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "s.json"
+            p.write_text(json.dumps({"bins": [{"n": 2, "b": 5.0, "s": 2.0}, {"n": 1, "b": 3.0, "s": 1.0}],
+                                     "nuisances": [{"name": "bkg", "kind": "background_norm", "sigma": 0.1}]}))
+            _, out = _run_main(ll.main, ["shape-limit", "--input", str(p), "--seed", "1"])
+            items = [i for i in out["assumption_ledger"] if i["name"] == "boundary-minimum"]
+            self.assertEqual(len(items), 1)
+            it = items[0]
+            self.assertEqual((it["source"], it["result"], it["action"], it["summary"]),
+                             ("numerical-guard", "pass", "none", True))
+            self.assertEqual(it["evidence"]["minima"], out["fit_diagnostics"]["observed"]["boundary_minima"])
+            self.assertEqual(self._validate(out["assumption_ledger"]), [])
+            p.write_text(json.dumps({"bins": [{"n": 12, "b": 5.0, "s": 2.0}, {"n": 6, "b": 3.0, "s": 1.0}],
+                                     "nuisances": [{"name": "bkg", "kind": "background_norm", "sigma": 0.1}]}))
+            _, out = _run_main(ll.main, ["shape-limit", "--input", str(p), "--seed", "1"])
+        self.assertNotIn("boundary-minimum", {i["name"] for i in out["assumption_ledger"]})
+
+    def test_covariance_fit_strict_bound_writes_the_item(self):
+        _need_scipy(self)
+        import covariance_fit as cf
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "c.json"
+            p.write_text(json.dumps({"model": "constant", "y": [-1.0, -0.5, -0.8], "cov": [[1, 0, 0], [0, 1, 0],
+                                                                                          [0, 0, 1]],
+                                     "bounds": [[0, None]], "start": [0.5]}))
+            code, out = _run_main(cf.main, ["fit", "--input", str(p)])
+        self.assertEqual(code, 0)
+        self.assertEqual(out["boundary_minimum"], {"regime": "strict", "parameters": [0]})
+        self.assertEqual(out["theta_errors"], [None])           # no Hessian error at a boundary minimum
+        it = next(i for i in out["assumption_ledger"] if i["name"] == "boundary-minimum")
+        self.assertEqual((it["source"], it["result"], it["summary"]), ("numerical-guard", "pass", True))
+        self.assertEqual(self._validate(out["assumption_ledger"]), [])
+
+    def test_guard_item_refuses_another_source(self):
+        from core.stats import applicability
+        from core.stats.fit_diagnostics import boundary_ledger_item
+        ctx = applicability.Context({"method": "x", "conditions": []})
+        self.assertIsNone(ctx.guard_item(None))
+        self.assertIsNone(boundary_ledger_item(["mu"], {}))
+        with self.assertRaises(ValueError):
+            ctx.guard_item({"name": "boundary-minimum", "source": "user-declaration", "result": "pass",
+                            "action": "none"})
+
+
+class UnidentifiedPointEstimateKeys(unittest.TestCase):
+    """R7a's verification-review follow-up: decorations the stats.unidentified_point_estimate rule missed."""
+
+    def test_case_stacked_and_prefix_decorations_are_refused(self):
+        from contracts.schema import Report
+        from contracts.validate import _identifiability_rules
+        for key in ("MU_HAT", "mu_hat_err", "mu_hat_error", "sigma_mu", "err_mu", "best_fit_mu", "Mu"):
+            rep = Report()
+            _identifiability_rules({"identified": False, "identifiability": {"method": "profile-scan"},
+                                    "parameters_of_interest": ["mu"], "results": {key: 1.0}}, rep)
+            self.assertIn("stats.unidentified_point_estimate", [f.code for f in rep.findings], key)
+        for key in ("mu_up", "limit_mu", "mu_upper_95", "nu_hat"):
+            rep = Report()
+            _identifiability_rules({"identified": False, "identifiability": {"method": "profile-scan"},
+                                    "parameters_of_interest": ["mu"], "results": {key: 1.0}}, rep)
+            self.assertNotIn("stats.unidentified_point_estimate", [f.code for f in rep.findings], key)
 
 
 if __name__ == "__main__":

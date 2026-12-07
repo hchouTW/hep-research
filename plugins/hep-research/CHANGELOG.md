@@ -5,6 +5,40 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics R7b (numerical guards, phase 2 of the numerical-guard layer; no schema or version change; every change
+  adds a warning, a field or a ledger item, and no number of an existing output changes except where listed):
+  - `skills/hep-statistics/scripts/combine_measurements.py`: output `joint_covariance_conditioning` (condition number
+    on the correlation matrix, `near_singular` above 1e10); a near-singular joint covariance is combined with a
+    warning and the new declared condition `joint-covariance-conditioning` (warn) in
+    `contracts/tool_contracts/combine_measurements.json` (regenerated `core/stats/applicability_table.json`;
+    capability-matrix applicability row). Fixes R7a's escape E1.
+  - hep-measurement `skills/hep-measurement/scripts/isotope_fraction.py fit`: in a bin whose fit outcome is
+    converged-at-boundary or covariance-warning, each isotope fraction is profile-scanned over [0, 1]; an unidentified
+    fraction (profile rise below 0.5) now has a null `value` and `error`, with `identified: false`,
+    `identifiability` and a warning (a null in `composition_table` makes `spectrum_transform.py` reject it); an
+    identified one keeps its value and its Hessian `error` becomes null, replaced by `profile_interval_68` (changed
+    verdict; `composition_table.fraction_uncertainty` uses half that interval there). Bins with outcome converged
+    are unchanged. Fixes R7a's escape E2.
+  - `core/stats/fit_diagnostics.py`: `profile_scan(..., fit=...)` (an engine's own inner fit),
+    `FitLog.boundary_minimum` (valid boundary minima counted by context, `boundary_minima` in the summary when
+    present) and `boundary_ledger_item`; `core/stats/applicability.py` `Context.guard_item`. `likelihood_limits.py
+    shape-limit` and `covariance_fit.py fit` (new output `boundary_minimum`) write the ledger item `boundary-minimum`
+    (source numerical-guard, result pass, summary) for a valid boundary minimum of the reported fit.
+  - High toy failure rate: `core/stats/toy_ensemble.py` `coverage` and `coverage_gate`, and `template_fit.py bb-toys`
+    and `wbb-toys`, add `warnings` when failed (and skipped) toys exceed the binomial error of the coverage, or a
+    `count-as-covering` pass depends on them.
+  - Small effective sample: `template_fit.py wbb-fit` warns (`small_effective_samples`, fit status
+    converged-with-warnings) below 10 `[Proposal]` Kish effective entries per weighted template.
+  - `skills/hep-statistics/scripts/look_elsewhere.py`: `warnings` when the expected background under the signal at the
+    maximum is below 10 `[Proposal]` (half-chi2 local p outside its domain).
+  - hep-detector `calorimeter_resolution.py`: `minimizer.warnings` keeps the fit's `hessian_ill_conditioned`.
+  - `contracts/validate.py` `stats.unidentified_point_estimate` also catches upper-case, stacked (`mu_hat_err`) and
+    prefix (`sigma_mu`, `err_mu`) decorations (R7a review follow-up).
+  - Tests: `tests/core/test_fault_injection.py` (every class of plan section 7.4; open escape E3, a nonlinear
+    `covariance_fit.py` plugin fit trapped in a local minimum from one start, as an expected failure),
+    `tests/core/test_numerical_guards.py`. References: `core-stats-commands.md` (Numerical guards in phase 2),
+    `applicability.md` (Numerical-guard items).
+
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

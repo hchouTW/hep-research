@@ -2400,8 +2400,9 @@ def _identifiability_rules(ext: dict, rep: Report) -> None:
         if isinstance(ident, dict) and isinstance(ident.get("parameters"), list):
             names |= {p for p in ident["parameters"] if isinstance(p, str)}
         if isinstance(results, dict) and names:
+            lower = {n.lower() for n in names}
             point = sorted(k for k, v in results.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
-                           and POINT_ESTIMATE_KEY.sub("", k) in names)
+                           and _point_estimate_bases(k) & lower)
             if point:
                 rep.add("unresolved", "$.extension.results", "stats.unidentified_point_estimate",
                         f"identified: false but results carry a point estimate or its error ({', '.join(point)}): an "
@@ -2452,6 +2453,22 @@ COVERAGE_INTERVAL_MAX_CL = 0.9973  # a recorded interval wider than this exact i
 # that is a parameter of interest or of identifiability.parameters once they are removed is refused beside
 # identified: false.
 POINT_ESTIMATE_KEY = re.compile(r"^(best_?fit_|hat_)|_(hat|err|error|uncertainty|sigma)$", re.I)
+# hep-statistics R7b: decorations are removed one at a time, in any order and stacked (mu_hat_err), case-insensitively
+# (MU_HAT), with the prefix forms of an error (sigma_mu, err_mu, error_mu, unc_mu) as well; every stage is a candidate.
+POINT_ESTIMATE_PREFIX = re.compile(r"^(best_?fit_|hat_|sigma_|err_|error_|unc_|uncertainty_)", re.I)
+POINT_ESTIMATE_SUFFIX = re.compile(r"_(hat|err|error|uncertainty|unc|sigma)$", re.I)
+
+
+def _point_estimate_bases(key: str) -> set:
+    """The key, lower-cased, and every name left by removing its point-estimate or error decorations one at a time."""
+    out, todo = set(), [key.lower()]
+    while todo:
+        k = todo.pop()
+        if k in out or not k:
+            continue
+        out.add(k)
+        todo += [POINT_ESTIMATE_PREFIX.sub("", k, count=1), POINT_ESTIMATE_SUFFIX.sub("", k, count=1)]
+    return out
 Z_P_TOLERANCE = 0.01           # |z - Phi^-1(1 - p)| allowed between a reported z and its p (one-sided)
 SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 # Probability-like results keys: exact names, and prefixes (a key that names a limit, bound or band is not one).

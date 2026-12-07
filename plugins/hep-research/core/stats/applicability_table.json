@@ -1079,6 +1079,20 @@
       },
       "on_fail": "refuse",
       "reason": "generalized least squares needs a positive-definite joint covariance"
+     },
+     {
+      "id": "joint-covariance-conditioning",
+      "check": {
+       "computed": "joint_covariance_condition_number",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10000000000.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "above this condition number of the joint covariance (judged on its correlation matrix) the weights and chi2 depend on poorly determined directions, for example a correlation of almost 1 (COND_WARN, as covariance_fit.py; hep-statistics R7b)"
      }
     ],
     "shared": {
@@ -1098,7 +1112,8 @@
     "validated_range": [],
     "validated_by": [
      "tests/skills/hep_statistics/test_combine_measurements.py",
-     "tests/core/test_applicability_tools.py"
+     "tests/core/test_applicability_tools.py",
+     "tests/core/test_fault_injection.py"
     ]
    }
   },

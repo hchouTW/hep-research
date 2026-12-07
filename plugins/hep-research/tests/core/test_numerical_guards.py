@@ -334,6 +334,37 @@ class ProfileScan(unittest.TestCase):
         self.assertIn("x_hat is not the minimum", r["note"])
         self.assertIs(r["identified"], False)
 
+    def test_engine_inner_fit(self):
+        # hep-statistics R7b: fit(g, start) replaces newton_fit (an engine with its own minimizer); the verdict rule is
+        # unchanged, and a failed inner fit is an undecided point exactly as with newton_fit
+        from types import SimpleNamespace
+        calls = []
+
+        def fit(g, start):
+            calls.append(list(start))
+            return SimpleNamespace(ok=True, x=[1.0], fval=g([1.0]))
+        f = lambda x: 10 * (x[0] - 0.5) ** 2 + (x[1] - 1) ** 2  # noqa: E731
+        r = fd.profile_scan(f, [0.5, 1.0], 0, 0.0, 1.0, points=5, fit=fit)
+        self.assertEqual(len(calls), 5)
+        self.assertEqual(r["dnll"], fd.profile_scan(f, [0.5, 1.0], 0, 0.0, 1.0, points=5)["dnll"])
+        self.assertIs(r["identified"], True)
+        r = fd.profile_scan(f, [0.5, 1.0], 0, 0.0, 1.0, points=5,
+                            fit=lambda g, start: SimpleNamespace(ok=False, x=list(start), fval=math.nan))
+        self.assertEqual((r["failed_points"], r["identified"]), (5, None))
+
+    def test_fitlog_counts_boundary_minima_by_context(self):
+        log = fd.FitLog()
+        log.boundary_minimum("strict")
+        log.context = "toy"
+        log.boundary_minimum("weakly-active")
+        s = log.summary()
+        self.assertEqual(s["observed"]["boundary_minima"], {"strict": 1})
+        self.assertEqual(s["toy"]["boundary_minima"], {"weakly-active": 1})
+        self.assertNotIn("boundary_minima", fd.FitLog().summary()["observed"])   # absent when none
+        item = fd.boundary_ledger_item(["mu"], s["observed"]["boundary_minima"])
+        self.assertEqual((item["name"], item["source"], item["result"], item["action"], item["summary"]),
+                         ("boundary-minimum", "numerical-guard", "pass", "none", True))
+
 
 class FixedCaps(unittest.TestCase):
     def test_refuse_ignores_the_override_and_names_the_kind(self):
