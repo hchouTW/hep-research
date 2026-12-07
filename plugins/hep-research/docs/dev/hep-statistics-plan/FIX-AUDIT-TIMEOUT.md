@@ -2,7 +2,7 @@
 
 - Spec: orchestrator fix package (no Part B section); follows FIX-STATUSES (TIMEOUT_S = 60)
 - Branch / FORK: hepstats/fix-audit-timeout / 4b061a209
-- Status: in progress (user approved option 1 on 2026-12-07; batch evidence pending)
+- Status: done-ready-for-review (user approved option 1 on 2026-12-07; batch evidence recorded)
 
 ## Current state check
 - Failure: `StatusLabelTests.test_f04_scripts_report_a_run_status_and_a_label`, subtest `build_response.py`,
@@ -80,7 +80,9 @@ test_identity_and_versions, test_hep_detector_audit and test_build_response, so 
 Results (collected by the orchestrator, 2026-12-07):
 - static-fork-1 (job 8224749, 7:23) vs static-head-2 (job 8224780, 7:39): identical, 29 pass / 1 fail / 2 skip,
   check by check the same status. The one failure is `packaging_scan` at both, with the same finding (VALIDATION.md
-  large-file, 2,103,593 bytes); files scanned 5,870 vs 5,871 (the record added on the branch).
+  large-file, 2,103,593 bytes); files scanned 5,870 vs 5,871 (the record added on the branch). This is a known
+  integration-wide condition, not a defect of this package: the user decided on 2026-12-07 to split VALIDATION.md
+  into volumes in the separate package FIX-VALIDATION-VOLUMES.
   `profile-tests:theory:qed-benchmark` took 28.9 s at FORK and 1.6 s at HEAD.
 - units pilots, chunk c0000 (one cold run worktree each):
 
@@ -98,6 +100,33 @@ Results (collected by the orchestrator, 2026-12-07):
   about 9x its recorded CI module times (24 s) from cold-cache hashing; the largest remaining chunk (c0005,
   test_evaluate_design, test_species_response, test_workflow_b1) has 81.5 s recorded, so about 12 min at FORK;
   45 min gives about 3.7x headroom. The same resources at FORK and HEAD.
+
+A9.6 evidence (all campaigns merged with no problems; partition `edr1-al9_short_serial`, Python 3.13.18;
+nodes from `sacct -j <ids> --format=JobID,NodeList`):
+
+| request | commit | Slurm job ids | nodes | core-h | merged | verdict |
+|---|---|---|---|---|---|---|
+| static-fork-1 (check) | 4b061a209 | 8224749 | wn06 | 0.98 | 29/1/2 | baseline |
+| static-head-2 (check) | d8c70a620 | 8224780 | wn06 | 1.02 | 29/1/2 | same as FORK |
+| units-fork-3, -5 | 4b061a209 | 8225007, 8225073 | wn06/09/23/24 | 0.31 | 21/23 OK, 426 tests | 2 cold-hash fails |
+| units-head-4, -6 | d8c70a620 | 8225013, 8225080 | wn09/23 | 0.07 | 23/23 OK, 430 tests | fixed |
+
+Config / bundle: static-fork 1ce67ed61cea / 445b55110a8d; static-head e59964e1bb46 / a4c5d794a5c1; units-fork
+8bef98ef264f / a81fec648194; units-head f8dd3f484b9d / 5cabb7df8a79. All chunks COMPLETED in one attempt.
+
+Module comparison, chunks c0001-c0007 (20 modules; tests and status equal at FORK and HEAD unless noted; times FORK
+-> HEAD in s): test_mix_period_responses 4 OK 132.1 -> 7.9; test_protected_entry_points 18 OK 1.9 -> 5.9;
+test_release_prepare 9 OK; test_gate_adversarial 17 OK; test_permits 17 OK; test_statistical_result_v11 7 OK;
+test_trace 8: FORK ERROR in `ProducerSubprocess.test_a_producer_records_its_own_script` (result_artifact.py, a
+plugin_release() caller, hit the test's 120 s subprocess timeout; 126.8 s), HEAD 8 OK 4.0; test_bayes_diagnostics 9 OK;
+test_result_artifact 11 OK; test_hepdata_record 6 OK; test_write_ml_artifact 10 OK 124.4 -> 1.7;
+test_import_published_table 7 OK (1 skip); test_workflow_b1 26 OK; test_evaluate_design 16 OK 140.4 -> 16.5;
+test_species_response 5 OK; test_detsim_run 63 skipped at both (tools absent on the nodes); test_analysis_to_paper
+7 OK (3 skips) 123.8 -> 5.4; test_ml_classifier_to_inference 10 OK 13.6 -> 26.0; test_propagation_fit 65 OK
+(3 skips) 121.5 -> 45.9; test_scifix_advisories 32 OK. The test count differs only in test_identity_and_versions
+(18 -> 22, the new ReleaseIdentityPrecheck). Every FORK module that paid about 120 s is a plugin_release() caller;
+at HEAD none does. Chunk peaks: FORK up to 259 MB, HEAD up to 249 MB (request 1000 MB); longest chunk 217 s (45 min
+limit). Run worktrees `run-FIX-AUDIT-TIMEOUT-{static-fork,static-head,units-fork,units-head}` can be removed.
 
 ## Independent review
 
