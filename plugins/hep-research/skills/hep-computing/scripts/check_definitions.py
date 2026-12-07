@@ -59,6 +59,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 PLUGIN = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN))
+from core.stats import multiplicity  # noqa: E402  (shared multiple-testing levels, hep-statistics TST-2)
 from core.status import exit_code  # noqa: E402
 
 RESULTS = ("pass", "fail", "inconclusive", "not-applicable")
@@ -156,13 +157,13 @@ def per_bin_alpha(alpha: float, n: int, rejection: str, method: str = "bonferron
     if not _prob(alpha) or not isinstance(n, int) or isinstance(n, bool) or n < 1:
         raise RuleError("alpha in (0, 1) and n >= 1 bins")
     if rejection == "pass-rejects-noncompliant":
-        return alpha
+        return multiplicity.intersection_union_level(alpha)
     if rejection != "fail-rejects-compatible":
         raise RuleError("rejection is pass-rejects-noncompliant or fail-rejects-compatible")
     if method == "bonferroni":
-        return alpha / n
+        return multiplicity.bonferroni_level(alpha, n)
     if method == "sidak":
-        return 1 - (1 - alpha) ** (1 / n)
+        return multiplicity.sidak_level(alpha, n)
     raise RuleError("method is bonferroni or sidak")
 
 
@@ -198,7 +199,7 @@ def rounds_check(kind: str, ceiling: float, rounds: list[dict], *, option: str |
             if any(r["alpha"] != alpha for r in rounds):
                 raise RuleError("under a cap every round uses the same alpha")
             n = len(rounds)
-            overall = 1 - (1 - alpha) ** n if all(r.get("fresh") is True for r in rounds) else min(1.0, n * alpha)
+            overall = multiplicity.familywise_rate(alpha, n, all(r.get("fresh") is True for r in rounds))
         else:
             raise RuleError("option is allocation or cap")
     elif kind == "compatibility":

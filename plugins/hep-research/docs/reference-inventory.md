@@ -15,7 +15,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-measurement | 12 | 125 | 0 |
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
-| hep-statistics | 17 | 237 | 0 |
+| hep-statistics | 18 | 247 | 0 |
 | hep-theory | 31 | 250 | 0 |
 
 ## Overlapping pairs
@@ -198,7 +198,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `prompt-engineering-and-token-optimization.md` | hep-computing | 9.4 | no | 3 | - | 351029c0b 2026-10-07 |
 | `python-balanced-design-guidelines.md` | hep-computing | 7.5 | yes | 8 | hep-ml | 5dbb8c4de 2026-10-26 |
 | `python-hep-coding-patterns.md` | hep-computing | 7.8 | yes | 10 | - | 16214af17 2026-10-26 |
-| `research-workflow-control.md` | hep-computing | 24.8 | no | 5 | hep-detector | a6a9d27b1 2026-10-31 |
+| `research-workflow-control.md` | hep-computing | 24.8 | no | 6 | hep-detector, hep-statistics | a6a9d27b1 2026-10-31 |
 | `risk-and-quality.md` | hep-computing | 7.4 | no | 3 | - | 2295bf8b4 2026-12-05 |
 | `root-balanced-design-guidelines.md` | hep-computing | 37.3 | yes | 10 | - | 56a5a6c91 2026-10-23 |
 | `root-debugging.md` | hep-computing | 3.6 | yes | 4 | - | 9257d7b5d 2026-10-15 |
@@ -360,22 +360,23 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `storage-continuity-and-export.md` | hep-review | 2.9 | yes | 2 | - | dbebc92ce 2026-10-29 |
 | `support-matrix.md` | hep-review | 3.2 | yes | 4 | - | 92975d122 2026-10-29 |
 | `workflow-and-tiers.md` | hep-review | 6.1 | yes | 3 | - | 53f6129bb 2026-12-05 |
-| `applicability.md` | hep-statistics | 9.6 | no | 17 | - | ac1cd854a 2026-12-07 |
+| `applicability.md` | hep-statistics | 9.6 | no | 20 | - | ac1cd854a 2026-12-07 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 6.0 | yes | 6 | - | 6a70f37eb 2026-10-29 |
-| `core-stats-commands.md` | hep-statistics | 65.4 | yes | 12 | hep-detector, hep-measurement | 35af917d8 2026-12-07 |
+| `core-stats-commands.md` | hep-statistics | 66.8 | yes | 13 | hep-detector, hep-measurement | 35af917d8 2026-12-07 |
 | `core-stats-guide.md` | hep-statistics | 6.4 | yes | 24 | hep-detector, hep-measurement | 422901796 2026-12-07 |
 | `inference-recipes.md` | hep-statistics | 22.6 | yes | 14 | hep-detector, hep-measurement | 05828e364 2026-12-07 |
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
+| `multiple-testing.md` | hep-statistics | 8.5 | no | 4 | - | untracked |
 | `nuisance-modeling.md` | hep-statistics | 22.2 | yes | 11 | hep-computing, hep-measurement | 16214af17 2026-10-26 |
 | `pdf-fit-statistics.md` | hep-statistics | 7.7 | yes | 6 | hep-theory | 6c7b8ea31 2026-10-23 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `simcal.md` | hep-statistics | 4.0 | yes | 3 | - | 574169fa5 2026-12-07 |
 | `skill-scripts.md` | hep-statistics | 4.2 | no | 6 | - | 574169fa5 2026-12-07 |
-| `statistical-inference-for-physics.md` | hep-statistics | 13.3 | yes | 10 | hep-authoring, hep-citations, hep-computing, hep-theory | 407f686b8 2026-11-29 |
+| `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 10 | hep-authoring, hep-citations, hep-computing, hep-theory | 407f686b8 2026-11-29 |
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
-| `time-series-inference.md` | hep-statistics | 24.6 | yes | 14 | hep-detector, hep-measurement | 18c9d0b37 2026-11-27 |
+| `time-series-inference.md` | hep-statistics | 24.6 | yes | 15 | hep-detector, hep-measurement | 18c9d0b37 2026-11-27 |
 | `unfolding.md` | hep-statistics | 7.9 | yes | 27 | hep-detector, hep-measurement | 97471b3fb 2026-10-19 |
 | `amplitudes-and-widths.md` | hep-theory | 8.3 | yes | 3 | - | 83ae4f6b3 2026-10-13 |
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |

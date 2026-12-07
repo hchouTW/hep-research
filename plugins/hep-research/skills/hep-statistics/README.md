@@ -66,15 +66,16 @@ hep-statistics/
 | Path | Content |
 |---|---|
 | `SKILL.md` | entry point: invariants, Step 0 for a quick question and the task-to-tool table (default tool, fallback, or "no shipped tool"), workflow, context resolution |
-| `references/` | seventeen references: PDF, nPDF and FF fit statistics (chi2 forms, t0, tolerances, reweighting, profiling), the `core/stats` decision guide and its command reference, combinations (BLUE, Peelle, likelihood-level), nuisance modeling, likelihood fitting (including sWeights and weighted unbinned fits), unfolding, inference recipes, statistical tools (pyhf, Combine), astroparticle statistics, binned time series (documented; its time-bin covariance recipe demonstrated on synthetic data by `test_time_series_covariance.py`), ML-assisted inference, RooFit and RooStats methods, inference reasoning, the simcal entry page, applicability declarations and the assumption ledger, the list of skill scripts with their NumPy and SciPy markers |
+| `references/` | eighteen references: PDF, nPDF and FF fit statistics (chi2 forms, t0, tolerances, reweighting, profiling), the `core/stats` decision guide and its command reference, combinations (BLUE, Peelle, likelihood-level), nuisance modeling, likelihood fitting (including sWeights and weighted unbinned fits), unfolding, inference recipes, statistical tools (pyhf, Combine), astroparticle statistics, binned time series (documented; its time-bin covariance recipe demonstrated on synthetic data by `test_time_series_covariance.py`), ML-assisted inference, RooFit and RooStats methods, inference reasoning, the simcal entry page, applicability declarations and the assumption ledger, multiple testing (FWER, FDR, look-elsewhere), the list of skill scripts with their NumPy and SciPy markers |
 | `assets/` | `combine.example.json`: SYNTHETIC input for `combine_measurements.py` (two experiments, shared luminosity) |
-| `scripts/` | forty-six helpers (listed below); the executable checks themselves (limits, template fits, unfolding diagnostics, Poisson diagnostics, toys, covariance and response validation) live in `core/stats/` |
+| `scripts/` | forty-seven helpers (listed below); the executable checks themselves (limits, template fits, unfolding diagnostics, Poisson diagnostics, toys, covariance and response validation) live in `core/stats/` |
 
 Scripts:
 
 - `li_ma_significance.py`: ON/OFF significance, exact conditional p-values at low counts.
 - `look_elsewhere.py`: global significance of a 1D scan; `global_significance.py`: toy-calibrated global significance for a recorded scan.
 - `sensitivity_and_gof.py`: Asimov discovery sensitivity, toy-calibrated goodness of fit.
+- `multiple_testing.py`: Bonferroni, Holm, Sidak (FWER) and Benjamini-Hochberg, Benjamini-Yekutieli (FDR) over a family of p-values, with the declared dependence; [multiple testing](references/multiple-testing.md).
 - `bayes_diagnostics.py` (R-hat, ESS, MCSE, prior reweighting), `bayes_calibration.py` (SBC).
 - `combine_measurements.py` (generalized least squares once a combination plan accepts the inputs), `combine_asymmetric.py` (Barlow's asymmetric errors).
 - `tail_extrapolation.py`: a control-region tail extrapolated into the signal region, validated on a cut of the control region, the envelope between models kept apart.

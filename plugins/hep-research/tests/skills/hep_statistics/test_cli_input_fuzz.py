@@ -36,6 +36,7 @@ NO_CLI = {
     "decisions.py",
     "distributions.py",
     "fit_diagnostics.py",
+    "multiplicity.py",
     "tail_estimation.py",
     "toy_ensemble.py",
     "model_spec.py",

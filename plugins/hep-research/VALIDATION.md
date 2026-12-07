@@ -18412,5 +18412,61 @@ login node: 18 targeted modules, 142 tests OK (2 skipped; FORK 141 OK, 2 skipped
 FORK, `check_naming.py`, `check_instruction_text.py`, `reference_inventory.py --check`, `skill_scripts.py
 --check`, `check_layering.py`, `check_routing_static.py`, `capability_map.py --check`,
 `insert_interpreter_guard.py --check`, `check_packaging.py` exit 0 at FORK and after.
+## HEPSTATS-TST-2 (2026-12-07, E6): multiple testing (task hep-statistics TST-2)
+
+`skills/hep-statistics/scripts/multiple_testing.py` (Bonferroni, Holm, Sidak, Benjamini-Hochberg, Benjamini-Yekutieli)
+over the shared helper `core/stats/multiplicity.py`, with the applicability declarations of
+`contracts/tool_contracts/multiple_testing.json`. Login node, Python 3.13 (the S3 interpreter), NumPy 2.4.6, SciPy
+1.17.1, Hypothesis 6.155.7; branch `hepstats/tst-2`.
+
+| Check | Result |
+|---|---|
+| BH and BY adjusted p-values against SciPy `false_discovery_control` (100 random families, m = 1 to 200, with ties) | equal within 1e-12; rejections equal `adjusted <= q` |
+| BH false discovery rate in toys (m = 20 one-sided Gaussian tests, 16 nulls, 4 shifted by 2.5, q = 0.10, 20000 toys each; bound q + z_{1-0.05/4} sigma) | independent 0.0804 +- 0.0011 (q m0/m = 0.080 within z_{1-0.05/8} sigma); equicorrelated rho 0.5: 0.0703 +- 0.0012; Toeplitz 0.8^abs(i-j): 0.0683 +- 0.0012; all below the bound (about 0.103) |
+| Negative control: uncorrected p <= q in the independent toys | exceeds the bound |
+| Reported, not asserted: BH with two-sided p-values, equicorrelated rho 0.5 | 0.0689 +- 0.0014 |
+| Routes and rejections (`test_multiple_testing.py`) | an undeclared, arbitrary, two-sided PRDS or Gaussian, or negatively correlated dependence routes BH to BY; Sidak routes to Bonferroni unless independent or Gaussian with Sidak's or Slepian's condition; 15 malformed inputs exit 2; a missing declaration exits 3 |
+| Shared code | the helper's `holm` equals the former `core/simcal/closure.py` loop on 500 random families; `check_definitions.py` per-bin levels and cross-round cap equal the helper's |
+| `tests/skills/hep_statistics/test_multiple_testing.py` | 23 tests OK, about 4 s |
+
+The static check campaigns at FORK and HEAD and the targeted-module campaigns run on Slurm (record
+`docs/dev/hep-statistics-plan/TST-2.md`, Batch runs); their results are appended in a later section.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-2-CAMPAIGNS (2026-12-07, E6): static and targeted-module campaigns of TST-2 (task hep-statistics TST-2)
+
+Follows HEPSTATS-TST-2. Slurm partition edr1-al9_short_serial, run worktrees at the commits named; Python 3.13 (the
+S3 interpreter) as recorded in the site `env.lock`.
+
+| Campaign | Commit | Slurm jobs | Result |
+|---|---|---|---|
+| static-fork | 9f95ea549 (FORK) | 8222198 | 30 pass, 0 fail, 2 skip |
+| static-head2 | c36e75425 | 8222209 | 29 pass, 1 fail (`reference_inventory`: the committed inventory stale after the guide line), 2 skip |
+| static-final | 28a3f14bf (inventory regenerated) | 8222696 | 30 pass, 0 fail, 2 skip; no check differs from static-fork |
+| units-fork (81 modules, 21 chunks) | 9f95ea549 | 8222206 (pilot), 8222647 | 80 ok, 1 failed (`tests.skills.hep_measurement.test_cli_contract`, pre-existing); 1801 tests |
+| units-head2 (82 modules, 21 chunks) | c36e75425 | 8222221 (pilot), 8222670 | 80 ok, 2 failed (`test_cli_contract` as at FORK; `tests.tools.test_reference_soft_budget`, the stale inventory); 1824 tests |
+
+Every module common to both units campaigns agrees in test count and status except `test_reference_soft_budget`,
+which passes (4 tests) at 28a3f14bf on the login node. `test_multiple_testing` (HEAD only): 23 tests OK. Core-hours:
+about 4.2 in total. No new failure against FORK.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-2-FINAL (2026-12-07, E6): final campaigns after the independent review (task hep-statistics TST-2)
+
+Follows HEPSTATS-TST-2-CAMPAIGNS. The step-8 independent review (ACCEPT WITH FIXES) led to commit 12c09eaef: repeated
+JSON keys rejected, BH/BY adjusted p-values never below p, the correlation orientation stated, `closure.holm()`
+invalid-input behaviour recorded, TST-2 in the capability map. Partition edr1-al9_short_serial; env.lock Python
+3.13.18, NumPy 2.4.6, SciPy 1.17.1, Hypothesis 6.155.7.
+
+| Campaign | Commit | Slurm job (nodes) | Config hash / bundle digest (12 hex) | Result |
+|---|---|---|---|---|
+| static-final2 | 12c09eaef | 8222997 (hpa-wn06) | ee10dc68558c / 972df66a6bd6 | 30 pass, 0 fail, 2 skip; no check differs from static-fork (8222198) |
+| units-final (82 modules, 21 chunks) | 12c09eaef | 8223007 (hpa-wn06, hpa-wn23) | 78477b890dde / 5dc5d38b983b | 81 ok, 1 failed (`tests.skills.hep_measurement.test_cli_contract`, identical at FORK: pre-existing); 1825 tests |
+
+Every module common to units-final and units-fork (8222206, 8222647) agrees in test count and status;
+`test_multiple_testing` (HEAD only) 24 tests OK. Core-hours of all TST-2 campaigns: about 5.8. No new failure against
+FORK.
 
 Passing checks show software consistency, not physical validity.

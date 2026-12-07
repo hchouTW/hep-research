@@ -556,6 +556,190 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/multiple_testing.py": {
+   "bonferroni": {
+    "method": "bonferroni",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in [0, 1]"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "corrects a given family of p-values; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form corrections of the given p-values"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_multiple_testing.py"
+    ]
+   },
+   "holm": {
+    "method": "holm",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in [0, 1]"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "corrects a given family of p-values; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form corrections of the given p-values"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_multiple_testing.py"
+    ]
+   },
+   "sidak": {
+    "method": "sidak",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in [0, 1]"
+     },
+     {
+      "id": "sidak-dependence",
+      "check": {
+       "computed": "dependence_supports_sidak",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bonferroni",
+      "assumption_overridable": true,
+      "reason": "the Sidak level controls the familywise error rate only when P(no false rejection) is at least the product of the marginal probabilities: independent tests, two-sided tests of jointly Gaussian statistics (any correlation, Sidak 1967) or one-sided ones with non-negative correlations (Slepian); otherwise Bonferroni is used"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "corrects a given family of p-values; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form corrections of the given p-values"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_multiple_testing.py"
+    ]
+   },
+   "bh": {
+    "method": "benjamini-hochberg",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in [0, 1]"
+     },
+     {
+      "id": "bh-dependence",
+      "check": {
+       "computed": "dependence_supports_bh",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "by",
+      "assumption_overridable": true,
+      "reason": "Benjamini-Hochberg controls the false discovery rate under independence or positive regression dependence (PRDS) of the true-null p-values; declared PRDS is accepted for one-sided tests only (it cannot be assumed directly for two-sided tests) and one-sided Gaussian statistics with non-negative correlations are PRDS (Benjamini-Yekutieli 2001); with another or an undeclared dependence Benjamini-Yekutieli is used"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "corrects a given family of p-values; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form corrections of the given p-values"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_multiple_testing.py"
+    ]
+   },
+   "by": {
+    "method": "benjamini-yekutieli",
+    "conditions": [
+     {
+      "id": "p-values-in-unit-interval",
+      "check": {
+       "computed": "p_values_in_unit_interval",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every input p-value must lie in [0, 1]"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "corrects a given family of p-values; a scan over a parameter undefined under the null is the look-elsewhere tools' (look_elsewhere.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form corrections of the given p-values"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice; the sidedness of the input tests is declared in the input"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_multiple_testing.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/sensitivity_and_gof.py": {
    "gof": {
     "method": "saturated-deviance-gof",

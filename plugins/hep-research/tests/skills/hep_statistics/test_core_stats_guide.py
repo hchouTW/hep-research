@@ -38,6 +38,7 @@ HELPERS = (
     "decisions",
     "distributions",
     "fit_diagnostics",
+    "multiplicity",
     "tail_estimation",
     "toy_ensemble",
     "model_spec",

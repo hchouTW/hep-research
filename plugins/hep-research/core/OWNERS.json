@@ -37,7 +37,8 @@
     "decisions",
     "model_spec",
     "model_adapters",
-    "applicability"
+    "applicability",
+    "multiplicity"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },

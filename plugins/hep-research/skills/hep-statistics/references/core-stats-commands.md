@@ -17,6 +17,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 11. [Not implemented](#not-implemented)
 12. [Model specification (`model_spec.py`)](#model-specification-model_specpy)
 13. [Applicability and the assumption ledger](#applicability-and-the-assumption-ledger)
+14. [Multiple testing](#multiple-testing)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -686,3 +687,19 @@ applicability conditions an operation declares in its tool contract (`contracts/
 The migrated operations take `--applicability FILE` (overrides with a justification, declarations, the sidedness
 decision record, label evidence); without it every run behaves as declared. What each `on_fail` does to the run status,
 what the ledger items mean, and how the publication gate reads them: [applicability](applicability.md).
+
+## Multiple testing
+
+`multiplicity.py` (helper, no CLI; hep-statistics TST-2) holds the one implementation of the multiple-testing
+procedures: adjusted p-values and step-rule rejections of Bonferroni, Holm, Sidak, Benjamini-Hochberg and
+Benjamini-Yekutieli, the Bonferroni, Sidak and intersection-union per-test levels, and the familywise rate of n tests
+(1 - (1 - alpha)^n for independent tests, min(1, n alpha) otherwise). Its users: `multiple_testing.py`, the G8 Holm
+decision of `core/simcal/closure.py`, and hep-computing's `check_definitions.py` (per-bin levels, cross-round cap).
+
+`multiple_testing.py {bonferroni,holm,sidak,bh,by} --input FILE [--level L] [--applicability FILE]` (skill script,
+standard library) applies one procedure to a family of p-values. `--input`: `pvalues` (list or object), `dependence`
+(`independent`, `prds`, `gaussian`, default `arbitrary`), `sidedness`, `correlation` (gaussian only). `--level`: alpha
+or q; without it only adjusted p-values. Declared conditions (`contracts/tool_contracts/multiple_testing.json`):
+`p-values-in-unit-interval` (reject, every operation), `sidak-dependence` (route to `bonferroni`), `bh-dependence`
+(route to `by`). Exit codes: 0 ok; 2 rejected input; 3 incomplete. Which correction answers which question, and the
+dependence rules: [multiple testing](multiple-testing.md).
