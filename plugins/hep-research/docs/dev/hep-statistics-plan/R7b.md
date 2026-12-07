@@ -148,11 +148,24 @@ Changed verdicts and outputs (tool, input, old -> new):
 
 ## Batch runs
 
-- Prepared (block 5), not yet run: `R7b-static-fork-1` (FORK) and `R7b-static-head-2` (HEAD ad139b24a), check, 8 CPU /
-  16000 MB / 02:00:00, `--layout static --shards 1 --jobs 2`; `R7b-units-fork2-3` (FORK) and `R7b-units-head2-4`
-  (HEAD), modules, pilots at 1 CPU / 2000 MB / 01:00:00, 389 modules (`$HUB/.hepstats/R7b/units.list`: the R7a lists
-  and every test module that names a changed file), chunks of 5. The first `units-fork`/`units-head` preparations
-  were refused by the bundle check (dotted module names; `--list` takes `tests:core:test_x`), no request recorded.
+- `R7b-static-fork-1` (FORK) and `R7b-static-head-2` (HEAD ad139b24a): check, 8 CPU / 16000 MB / 02:00:00,
+  `--layout static --shards 1 --jobs 2`; approved, submitted by the orchestrator.
+- `R7b-units-fork2-3` and `R7b-units-head2-4`: rejected at approval (item 7: the module list missed modules that read
+  changed files), not run. Their list (389 modules) is kept as `$HUB/.hepstats/R7b/units.list.rejected-1`.
+- `R7b-units-fork3-5` (FORK) and `R7b-units-head3-6` (HEAD ad139b24a): modules, pilots at 1 CPU / 2000 MB / 01:00:00,
+  the same 399 modules at both (`$HUB/.hepstats/R7b/units.list`), chunks of 16 (25 chunks, throttle 25; block 5 sets
+  the throttle to min(50, chunks), so fewer chunks keep it well below the limit of 50; longest chunk about 730 s by
+  `tools/module_timings.json`, untimed modules at 60 s).
+- Module list: the R7a lists; every test module that names a changed file by path, file name or module name (also
+  as joined path pieces such as `"docs" / "reference-inventory.json"`); and the whole-tree readers that read changed
+  files: `test_check_instruction_text` (shipped texts), `test_check_retired_names` (tree), `test_ci_plan` (test-module
+  imports), `test_subprocess_timeouts` (tests/*.py), `test_check_packaging_size` (shipped file sizes),
+  `test_constant_literals` (skills/ and core/ code). Checked and left out: the modules that read one fixed
+  reference of another skill, or use "references" as a JSON key; `test_check_naming` and `test_check_packaging_rules`
+  (temporary trees); `test_g4sim_digi_packaging_scan` (fixed g4sim file list); `test_reference_links` of hep-measurement
+  and hep-detector (their skill's .md files; R7b changed only a script there); adapter scans of their own assets.
+- The first `units-fork`/`units-head` preparations were refused by the bundle check (dotted module names; `--list`
+  takes `tests:core:test_x`), no request recorded.
 - Known condition: `packaging_scan` fails at FORK (VALIDATION.md over 2 MiB, package FIX-VALIDATION-VOLUMES), not an
   R7b defect.
 
