@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/tst-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: waiting for jobs (A4 answered; static-fork, units-fork, static-head2, units-head2 prepared)
+- Status: waiting for jobs (units-fork and units-head2 full, static-final)
 
 ## Current state check
 - Search commands: `rg -n -il 'bonferroni|sidak|holm|benjamini|hochberg|yekutieli|false.discovery|\bFDR\b|FWER|family.wise'`
@@ -114,6 +114,17 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
   `--check`, build_applicability_table: pass.
 - Full checks: `TST-2-static-head2` and `TST-2-units-head2` at c36e75425 (the guide-line commit); pending (static-head-2 and
   units-head-4 at af1960b48 withdrawn: that commit lacked the guide line).
+- static-head2 vs static-fork (A9.6): FORK 30 pass, 0 fail, 2 skip; HEAD c36e75425 29 pass, 1 fail, 2 skip. The one
+  difference is `reference_inventory` ("the committed inventory is stale"): the guide line changed the guide's size,
+  which the generated `docs/reference-inventory.*` record, and I did not regenerate it after that commit. Fixed by
+  regenerating the inventory (`--check` passes, check_wiring and skill_scripts pass); static-final reruns the static
+  checks at the fix commit. The integration-wide failures known at FORK (test_hep_detector_audit, hep-measurement
+  test_cli_contract, hep-ml test_audit_cli_contract; fixed on hepstats/fix-statuses) are unit modules, not static
+  checks; they are not in this package's module list unless the units campaigns show them, in which case they are
+  recorded as pre-existing when identical at FORK and HEAD.
+- Units full requests: RES 1 CPU, 2000 MB, 01:00:00 for both. Sizing: the lists are alphabetical, so chunks differ;
+  from `tools/module_timings.json` the slowest chunk is c0008 at about 512 s (c0000 predicted 54 s, measured 47 s
+  and 44 s), so the one-hour limit leaves about 7x headroom; the pilots peaked at 39 MB and 334 MB RSS.
 - Quick load after the guide line (`tools/measure_entrypoints.py --no-cli`): 21,441 bytes (SKILL.md 11,368 + guide
   10,073), from 21,402; `test_core_stats_guide`, `test_routing_tables`, `test_documented_output_claims` OK.
 
@@ -132,12 +143,14 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| TST-2-static-fork-1 | full | 9f95ea549 | static-fork | prepared | | | | | |
+| TST-2-static-fork-1 | full | 9f95ea549 | static-fork | orchestrator | 8222198 | COMPLETED | | c0000 | 30 pass, 0 fail, 2 skip |
 | TST-2-static-head-2 | full | af1960b48 | static-head | withdrawn before submission (no guide line; superseded by static-head2) | | | | | |
-| TST-2-units-fork-3 | pilot | 9f95ea549 | units-fork (81 modules, 4 per chunk) | prepared | | | | | |
+| TST-2-units-fork-3 | pilot | 9f95ea549 | units-fork (81 modules, 4 per chunk) | orchestrator | 8222206_0 | COMPLETED | | | 4/4 modules ok, 47 s, 39 MB RSS |
 | TST-2-units-head-4 | pilot | af1960b48 | units-head | withdrawn before submission (superseded by units-head2) | | | | | |
-| TST-2-static-head2-5 | full | c36e75425 | static-head2 | prepared | | | | | |
-| TST-2-units-head2-6 | pilot | c36e75425 | units-head2 (82 modules, 4 per chunk) | prepared | | | | | |
+| TST-2-static-head2-5 | full | c36e75425 | static-head2 | orchestrator | 8222209 | COMPLETED | | c0000 | 29 pass, 1 fail (reference_inventory: committed inventory stale), 2 skip |
+| TST-2-units-head2-6 | pilot | c36e75425 | units-head2 (82 modules, 4 per chunk) | orchestrator | 8222221_0 | COMPLETED | | | 4/4 modules ok, 44 s, 334 MB RSS |
+| TST-2-units-fork-7 | full | 9f95ea549 | units-fork c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | prepared | | | | | |
+| TST-2-units-head2-8 | full | c36e75425 | units-head2 c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | prepared | | | | | |
 
 ## Open issues
 - A4 (load budget, A2.1; orchestrator instruction "ask before adding to SKILL.md or core-stats-guide.md"): every skill
@@ -162,3 +175,5 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
   first ten (`assertLessEqual(set(R4_FIRST_TEN), set(names))`, no duplicate rows) and still resolve two-way to exactly
   the declared operations of the table; `assertLessEqual(set(FIRST_TEN), resolved)`. Siblings make the identical edit
   (orchestrator informs them).
+- GUIDE-SPLIT (orchestrator, 2026-12-07) moves the guide's Skill scripts list into `references/skill-scripts.md` and
+  integrates before TST-2; the `multiple_testing.py` bullet moves there at integration (no action here).

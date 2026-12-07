@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 17,
-   "bytes": 242056,
+   "bytes": 242095,
    "uncited": 0
   },
   "hep-theory": {
@@ -5258,13 +5258,13 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "ac1cd854a 2026-12-07"
+   "last_commit": "af1960b48 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 10034,
-   "lines": 73,
+   "bytes": 10073,
+   "lines": 74,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/methods/inference-and-unfolding.md",
@@ -5296,7 +5296,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "abbf1a6e6 2026-12-07"
+   "last_commit": "c36e75425 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
@@ -5386,7 +5386,7 @@
     "skills/hep-statistics/scripts/multiple_testing.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "af1960b48 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/nuisance-modeling.md",
@@ -5487,7 +5487,7 @@
     "hep-computing",
     "hep-theory"
    ],
-   "last_commit": "407f686b8 2026-11-29"
+   "last_commit": "af1960b48 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/statistical-tools.md",
