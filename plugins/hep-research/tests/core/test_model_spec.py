@@ -142,8 +142,7 @@ class Refusals(unittest.TestCase):
         with self.assertRaises(ms.ModelEvaluationError):
             m.nll([1.5])
         self.assertEqual(m.nll([3.0]), math.inf)
-        with self.assertRaises(ms.ModelEvaluationError):        # a NaN parameter is an error, not "outside"
-            m.nll([float("nan")])
+        self.assertEqual(m.nll([float("nan")]), math.inf)        # a NaN parameter is outside the domain (optimizers)
         unbounded = ms.from_callable(lambda th: -math.inf, [{"name": "x", "role": "poi", "init": 0.0}])
         with self.assertRaises(ms.ModelEvaluationError):
             unbounded.nll([0.0])

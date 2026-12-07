@@ -637,8 +637,8 @@ parameters, *, generator=None, kinds=(), properties=None, constants=None, datase
 samples, constraints, poi, ensemble, as before) and the spec form (`"schema": "model-spec/1"`: a `parameters` table
 and an `nll` block, for chi2 fits to points, unbinned fits and user NLLs).
 
-- `nll(theta)` is -ln L in float64 (not -2 ln L), +inf outside the bounds or the domain, never NaN or -inf (a NaN
-  parameter, a NaN or -inf value raises `ModelEvaluationError`); the dropped constant terms are declared in `nll.constants` and `nll.dropped_terms`.
+- `nll(theta)` is -ln L in float64 (not -2 ln L), +inf outside the bounds or the domain (a NaN parameter included),
+  never NaN or -inf (such a value raises `ModelEvaluationError`); the dropped constant terms are declared in `nll.constants` and `nll.dropped_terms`.
   `magnitude(theta)` is the M of the agreement tolerance 1e-8 + 1e-12 M (sum of the term magnitudes).
 - `toy_generator(kind, theta, aux_obs)` returns `generate(rng, index)` for `toy_ensemble.run`; each toy is a
   `Toy(main, aux, theta_gen)`. `generator.provides: false` removes the generator and `generator.kinds` narrows the

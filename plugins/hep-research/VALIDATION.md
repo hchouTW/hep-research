@@ -18252,3 +18252,14 @@ re-registration; non-integer counts refused by the shape adapter; the `tail-extr
 builtins (a positional argument shift in three `Binding` calls left `gradient` set to `()`, fixed).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R1B-NAN-PARAMETER (2026-12-07, E6): a NaN parameter is +inf again (task hep-statistics R1b)
+
+The step-8 change that made `ModelSpec.nll` raise `ModelEvaluationError` for a NaN parameter broke fits:
+`newton_fit` reaches NaN points through inf arithmetic in a step and rejects them as +inf. In the toy-CLs study pilot
+at f59005c32 (job 8219187) 48 of the 1,000 b-ensemble fits of the twin implementation failed at M1 (7 to 12 per
+point, above the preregistered 0.001), none at 993d5fb3e (job 8218288). With NaN mapped to +inf again (a -inf or NaN
+NLL still raises), chunk c0000 rerun on the login node gives counts identical to the 993d5fb3e pilot in all 120
+fields, with no failed fits. `tests/core/test_model_spec.py` asserts +inf for a NaN parameter.
+
+Passing checks show software consistency, not physical validity.

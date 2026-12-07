@@ -277,11 +277,10 @@ class ModelSpec:
 
     # evaluation
     def nll(self, theta, dataset=None) -> float:
-        """-ln L at theta (float64); +inf outside the bounds or the model's domain; a NaN parameter, a NaN or a -inf
-        NLL raises ModelEvaluationError."""
+        """-ln L at theta (float64); +inf outside the bounds or the model's domain, a NaN parameter included (an
+        optimizer reaches one through inf arithmetic in a step and must be able to reject it: newton_fit does); a NaN
+        or a -inf NLL raises ModelEvaluationError."""
         th = self.theta(theta)
-        if any(math.isnan(v) for v in th):
-            raise ModelEvaluationError("a parameter value is NaN")
         if not all(math.isfinite(v) for v in th) or not all(p.inside(v) for p, v in zip(self.parameters, th)):
             return math.inf
         try:

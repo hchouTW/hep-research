@@ -129,6 +129,10 @@ Software checks establish contract consistency only, not physical validity.
   behaviour unchanged). The Poisson constraint's `unconditional-prior` draw is documented as the posterior under the
   scale prior 1/f.
 
+- hep-statistics R1b, correction to the amendment above: a NaN parameter is again +inf (outside the domain), not
+  `ModelEvaluationError`. `newton_fit` reaches NaN points through inf arithmetic in a step and rejects them; raising
+  there made 0.7-1.2% of the toy-CLs study's builtin fits fail (pilot job 8219187). A NaN or -inf NLL still raises.
+
 ## 0.77.0 (2026-12-06)
 
 Minor release (PRs #461 to #464); contracts 3.30.0 (from 3.29.0, bumped in PR #463: the `cr_provider` observables
