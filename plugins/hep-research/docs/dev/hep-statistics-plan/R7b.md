@@ -166,6 +166,12 @@ Changed verdicts and outputs (tool, input, old -> new):
 - Module pilots after the fix: `R7b-units-head5-10` (HEAD a53a6a313, same 475 modules, chunks of 20, throttle 24,
   1 CPU / 2000 MB / 01:00:00) supersedes `R7b-units-head4-8` (ad139b24a: code before the naming fix; not to be run).
   `R7b-units-fork4-7` (FORK) is unchanged.
+- `R7b-units-fork4-7` pilot (FORK, chunk c0000): complete, job 8230496, 4:08; 20 modules, 19 OK, 1 failed:
+  `tests.adapters.test_batch_privacy` `test_planted_account_fails_the_packaging_check` (its packaging check on the
+  tree copy finds VALIDATION.md large-file, 2143662 bytes: the known FIX-VALIDATION-VOLUMES condition, at FORK).
+  `R7b-units-head4-8` withdrawn before submission. `R7b-static-head2-9` and `R7b-units-head5-10` approved.
+- `R7b-units-fork4-11`: the full FORK run, chunks c0001-c0023, same configuration as the pilot (config hash
+  e92f2fe2), 1 CPU / 2000 MB / 01:00:00 kept (pilot chunk 4:08; longest chunk estimated about 17 min).
 - `R7b-units-fork2-3` and `R7b-units-head2-4`: rejected at approval (item 7: the module list missed modules that read
   changed files), not run; list kept as `$HUB/.hepstats/R7b/units.list.rejected-1` (389 modules).
 - `R7b-units-fork3-5` and `R7b-units-head3-6`: rejected at approval (item 7, second rejection, A4 #14: missed
