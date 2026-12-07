@@ -17604,6 +17604,36 @@ Correction (2026-12-05, after the release): the window of 0.75.0 is 0.49.1..0.75
 0.49.0 is dropped; this section and the CHANGELOG first said 0.50.0..0.75.0. The `.gitattributes` block, the tag's
 archive (30 manifests, 0.49.1 to 0.75.0) and the release manifest were right; only the prose was wrong.
 
+## 0.79.0 release check (2026-12-07, CI)
+
+Release commit `18707311` on `release/0.79.0`, based on main `7dbe5335` (PR #476 merged). Minor release (maintainer,
+2026-12-07: "merge them after CI passes, and cut a 0.79.0 release"):
+- PRs #472 (the g4sim_digi hybrid test damages exchange files portably; the `optional (ROOT)` job on Ubuntu 25.10
+  passed in a dispatched run), #473 (the physics review's recommendations R1-R6 for the closed-form provider;
+  `theory:cr-secondary-ratio` 0.1.3), #474 (private strings outside the development records; the reconstruction
+  holdout's frozen test line re-frozen), #475 (simcal records: five named tasks merged) and #476 (the t04 deadline test
+  uses a fixed clock; the frozen evaluation layout unchanged);
+- contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no file under `contracts/` or `core/` changed); adapters
+  unchanged.
+
+What changed on the release branch: version 0.79.0 in the same 15 files as 0.78.0; a CHANGELOG `0.79.0` section made
+from the former `Unreleased` entries; no sci-fix entry or advisory changes; the manifest window of the plugin's
+`.gitattributes` moves to 0.53.0..0.79.0 (0.52.0 dropped); the reference inventory regenerated (one line), skill
+scripts unchanged. The release commit regenerates no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on each of PRs #472 to #476 at the head that was merged | success (33 pass, 3 skipped, each) |
+| `workflow_dispatch` run of tests.yml on PR #472's branch: `optional (ROOT)` (rootproject/root:6.38.00-ubuntu25.10, full units) | success |
+| local checks at `18707311` (login host): `check_packaging.py` (manifest window included), `check_naming.py`, `capability_map.py --check`, `check_routing_static.py`, `reference_inventory.py --check`, the 33 test files that read versions, the registry or plugin metadata, and every theory profile's tests | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.79.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and
+verified on that export.
+
 ## 0.78.0 release check (2026-12-07, CI)
 
 Release commit `51c51f5f` on `release/0.78.0`, based on main `180149ca` (PR #468 merged). Minor release (maintainer,
