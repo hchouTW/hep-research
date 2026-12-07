@@ -19,6 +19,12 @@ distinct seeds. Comparisons (the prereg lists them):
                                               additive counts only, the full key set in every chunk
   verdict --prereg P --merged M               the preregistered verdict from the merged counts (login node)
 Thread pools are pinned to one before NumPy loads (one CPU per job). All inputs SYNTHETIC.
+
+Post-study note (2026-12-07, added after the verdict; the rule was applied as preregistered): the agreement bound uses
+the binomial sigma of the observed coverages, which is 0 at a coverage of exactly 0 or 1, so the rule is undefined
+there in substance: c01 and c02 covered in every toy on both sides and "agree" only by exact equality (bound 0).
+Future studies should use a boundary-safe sigma (Wilson, or the worst case p(1 - p) <= 1/4 at the planned N) or leave
+out points that cover in every toy by construction, such as c01.
 """
 import os
 

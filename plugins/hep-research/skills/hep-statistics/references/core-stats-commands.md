@@ -692,7 +692,10 @@ and an `nll` block, for chi2 fits to points, unbinned fits and user NLLs).
   (`modulation_series_fit.py`, a synthetic closure configuration in
   `metadata.provenance.modulation_series_closure`, built by `closure_model_spec(cfg, base)`: -ln L = chi2 / 2 + b.b / 2
   with C(tau) scaled to the closure truth; kind `unconditional-prior`, since each toy draws the nuisances from their
-  unit-normal prior; `numpy-pcg64`, so at the closure truth its toys are the `closure` command's toys).
+  unit-normal prior; `numpy-pcg64`, so at the closure truth its toys are the `closure` command's toys). C(tau) is
+  scaled once, to the closure truth's prediction: coverage studied at theta away from the truth still uses the
+  truth-scaled noise and errors. The nuisances in theta must be 0 (the prior centre); nonzero values are refused,
+  since the generator would replace them with its prior draws.
 
 ## Applicability and the assumption ledger
 

@@ -32,6 +32,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.dont_write_bytecode = True
+# One BLAS/OpenMP thread, set before NumPy loads (fast tier on 1 CPU; the study script pins the same for its runs).
+# A caller's explicit setting is kept; when NumPy is already loaded in this process the setting has no effect.
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_v, "1")
 
 from core.stats import likelihood_limits as ll  # noqa: E402
 from core.stats import model_adapters  # noqa: E402
@@ -231,6 +235,10 @@ class BitIdentical(unittest.TestCase):
         self.assertEqual(cov_new["covered"], cov_ref)
         with self.assertRaises(te.EnsembleError):
             te.run_model(te.EnsembleSpec("plug-in", 5, 2), model, theta, lambda toy, i: 0)
+        moved = list(theta)                              # a nonzero nuisance would be silently replaced: refused
+        moved[nu[0]] = 0.5
+        with self.assertRaisesRegex(ms.ModelSpecError, "draws the nuisances from their prior"):
+            te.run_model(te.EnsembleSpec("unconditional-prior", 5, 2), model, moved, lambda toy, i: 0)
 
     def test_template_fit_generator_is_bb_toys_draw(self):
         doc, blocks = template_card()
@@ -362,15 +370,22 @@ class ModelSpecLedgerPropagation(unittest.TestCase):
 
     def build(self, items):
         from types import SimpleNamespace
+        from unittest import mock
+
+        from contracts import identity
         from tests.core.test_applicability_tools import load_script
         ra = load_script("result_artifact")
+        # versions.plugin_release is the checkout's code identity: computing it hashes every plugin file (minutes on a
+        # shared filesystem) and it plays no part in the ledger path tested here; tests/contracts/
+        # test_identity_and_versions.py covers it. The artifact then carries the unreleased identity.
         a = SimpleNamespace(paradigm="frequentist", construction="asymptotic", test_statistic="q0",
                             coverage_check="not-checked", coverage_method="not studied (R2 ledger probe)",
                             coverage_value=None, coverage_n_toys=None, label=["observed"], backend=None, poi=["mu"],
                             model=None, prior=None, sampler=None, assume_status=None, artifact_id="r2-ledger",
                             objective="R2", created="2026-12-07")
         cli = {"status": "ok", "label": "[General method]", "upper_limit": 2.0, "cl": 0.95, "assumption_ledger": items}
-        return ra.build(cli, a, None)
+        with mock.patch.object(ra, "plugin_release", lambda: dict(identity.UNKNOWN)):
+            return ra.build(cli, a, None)
 
     def test_items_reach_the_result_and_the_gate(self):
         import json
@@ -395,8 +410,9 @@ class ModelSpecLedgerPropagation(unittest.TestCase):
 
 class StudyScript(unittest.TestCase):
     """The R2 independent-seed study (docs/dev/hep-statistics-plan/studies/R2/independent_seeds.py) at small N, one
-    comparison per model (fast tier: schema, determinism, two partial runs merge to the one-run counts). It never
-    claims the acceptance criterion: that is the preregistered batch study."""
+    comparison per model (fast tier: schema, determinism, two partial runs merge to the one-run counts; 40 toys in
+    chunks of 20, the smallest chunk bb-toys accepts; about 11 s on 1 CPU). It never claims the acceptance criterion: that is the preregistered batch
+    study."""
 
     @unittest.skipIf(np is None, "needs NumPy and SciPy (modulation-series)")
     def test_small_runs_merge_and_verdict_schema(self):
@@ -407,17 +423,18 @@ class StudyScript(unittest.TestCase):
         prereg = json.loads((d / "independent_seeds.prereg.json").read_text(encoding="utf-8"))
         self.assertEqual(prereg["m"], len(prereg["comparisons"]))
         self.assertGreaterEqual(prereg["n_toys"], prereg["n_toys_minimum"])
-        small = dict(prereg, n_toys=40, chunk_size=20,
+        n, half = 40, 20
+        small = dict(prereg, n_toys=n, chunk_size=half,
                      comparisons=[c for c in prereg["comparisons"] if c["id"] in ("c01", "c09", "c13", "c15")])
-        a, b = study.run(small, 0, 20), study.run(small, 20, 40)
-        both = study.run(small, 0, 40)
+        a, b = study.run(small, 0, half), study.run(small, half, n)
+        both = study.run(small, 0, n)
         self.assertEqual({k: a[k] + b[k] for k in a}, both)
         self.assertEqual(set(both), set(study.all_keys(small)))
-        self.assertEqual(study.run(small, 40, 60), dict.fromkeys(study.all_keys(small), 0))   # past n_toys: zeros
+        self.assertEqual(study.run(small, n, n + half), dict.fromkeys(study.all_keys(small), 0))   # past n_toys: zeros
         out = study.verdict(small, {"status": "complete", "merged": both})
         self.assertIn(out["verdict"], ("pass", "fail", "insufficient-power", "inconclusive"))
         self.assertEqual(out["verdict"], "insufficient-power" if all(c["agree"] for c in out["comparisons"]) else "fail")
-        self.assertTrue(all(c["old"]["n"] + (c["old"]["failed"] if c["id"] == "c15" else 0) == 40 for c in out["comparisons"]))
+        self.assertTrue(all(c["old"]["n"] + (c["old"]["failed"] if c["id"] == "c15" else 0) == n for c in out["comparisons"]))
         with self.assertRaises(SystemExit):
             study.run(small, 5, 25)                       # off the chunk grid
 

@@ -363,7 +363,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `applicability.md` | hep-statistics | 9.6 | no | 17 | - | ac1cd854a 2026-12-07 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 6.0 | yes | 6 | - | 6a70f37eb 2026-10-29 |
-| `core-stats-commands.md` | hep-statistics | 67.1 | yes | 12 | hep-detector, hep-measurement | 35af917d8 2026-12-07 |
+| `core-stats-commands.md` | hep-statistics | 67.4 | yes | 12 | hep-detector, hep-measurement | ea72de5e5 2026-12-07 |
 | `core-stats-guide.md` | hep-statistics | 6.4 | yes | 24 | hep-detector, hep-measurement | 422901796 2026-12-07 |
 | `inference-recipes.md` | hep-statistics | 22.6 | yes | 14 | hep-detector, hep-measurement | 05828e364 2026-12-07 |
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |

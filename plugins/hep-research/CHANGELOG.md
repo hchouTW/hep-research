@@ -23,6 +23,8 @@ Software checks establish contract consistency only, not physical validity.
   the publication gate, R1b's deferred test); the independent-seed agreement is a preregistered batch study
   (`docs/dev/hep-statistics-plan/studies/R2/independent_seeds.py` and `.prereg.json`, development record; source
   repository only). Documented in `core-stats-commands.md` (Toy ensembles; Model specification).
+  After review: the `modulation-series` generator refuses a nonzero nuisance in theta (its prior draw would replace
+  it), and its C(tau) is scaled to the closure truth, so coverage at theta away from the truth uses truth-scaled errors.
 
 - hep-statistics GUIDE-SPLIT (developer-facing; user decision 2026-12-07, "Move script list"): the Skill scripts list
   of `skills/hep-statistics/references/core-stats-guide.md` (its two intro lines and every bullet, in the same order,

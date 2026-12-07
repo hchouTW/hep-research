@@ -2958,7 +2958,11 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     metadata.provenance.modulation_series_closure; paths in it resolve against base_dir. Data block observed: the
     series' values, flattened series by series (default: the records' values). Generator: closure_draw, kind
     unconditional-prior (each toy draws b_true from the prior, the prior centre stays 0), numpy-pcg64 from
-    toy_seed(seed, index): with theta at the closure truth the toys are the closure's toys."""
+    toy_seed(seed, index): with theta at the closure truth the toys are the closure's toys. The generator takes the
+    nuisances' values from the prior draw, never from theta: theta must give them as 0 (the prior centre), and a
+    nonzero nuisance in theta is refused rather than silently replaced (a conditional ensemble is not provided).
+    C(tau), and so the toys' noise and the fit's errors, is scaled once to the closure truth's prediction: a toy study
+    at theta away from the truth keeps the truth-scaled errors (it does not rescale C(tau) to theta)."""
     del allow_plugin
     from core.stats.model_spec import Binding, ModelSpecError, Toy, parameters_from
     if np is None:
@@ -3019,9 +3023,13 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
 
     def generator(kind, th, aux_obs):
         del kind, aux_obs   # unconditional-prior only; the prior centre (the auxiliary observable) is 0
+        nu_index = [names.index(n) for n in model.nuisance_names]
+        moved = [names[i] for i in nu_index if th[i] != 0.0]
+        if moved:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: the unconditional-prior generator draws the nuisances from their "
+                                 f"prior and would replace the values given in theta; give them as 0, not {moved}")
         curves, V, glob, _ = state(th)
         bases = [model.base_mean(s, curves, V, glob) for s in model.series]
-        nu_index = [names.index(n) for n in model.nuisance_names]
 
         def generate(rng, index):
             b_true, ys = closure_draw(rng, model, bases, chols)
