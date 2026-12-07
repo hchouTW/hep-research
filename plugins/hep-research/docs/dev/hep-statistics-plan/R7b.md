@@ -180,3 +180,6 @@ Changed verdicts and outputs (tool, input, old -> new):
   fitted from one start (additive, Q6, but on every such fit, including CRFLUX-R3 outputs); (c) leave it documented
   (core-stats-commands "Known escape") and pinned as an expected failure. Recommendation: (a) in a follow-up package,
   with the R3 reproduction rerun; (c) until then.
+- E3 decision (orchestrator, 2026-12-07, by the recommendation): option (c) in R7b: E3 stays a documented known escape
+  (core-stats-commands.md) with the pinned expected-failure test; no default change in R7b. Option (a), multistart by
+  default when every parameter has finite bounds, goes to a follow-up package that reruns the CRFLUX-R3 reproduction.
