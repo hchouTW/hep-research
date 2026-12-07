@@ -5261,7 +5261,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "05828e364 2026-12-07"
+   "last_commit": "abbf1a6e6 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
@@ -5411,7 +5411,7 @@
     "skills/hep-statistics/references/core-stats-guide.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "05828e364 2026-12-07"
+   "last_commit": "abbf1a6e6 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
