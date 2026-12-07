@@ -151,6 +151,8 @@ equivariance; splitting a bin with fully correlated efficiency).
 | SEL-1-units-head-4 | pilot | 311e476ee | units-head | orchestrator | 8222374 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 734 s, 136 MB RSS |
 | SEL-1-units-fork-5 | full | 9f95ea549 | units-fork | orchestrator | 8222588 | COMPLETED (13/13) | | c0000-c0013 (merged) | with the pilot: 53/54 modules OK, 1029 tests; hep-measurement test_cli_contract fails (pre-existing) |
 | SEL-1-units-head-6 | full | 311e476ee | units-head | orchestrator | 8222615 | COMPLETED (13/13) | | c0000-c0013 (merged) | with the pilot: 54/55 modules OK, 1073 tests; same pre-existing failure; test_efficiency 44 OK |
+| SEL-1-static-final-7 | full | d7daf023a | static-final | pending | | | | | |
+| SEL-1-units-final-8 | full | d7daf023a | units-final | pending | | | | c0000-c0013 | |
 
 ## Open issues
 - Units comparison (A9.6), 2026-12-07: units-fork (8222323, 8222588) 53/54 OK, 1029 tests; units-head (8222374,
