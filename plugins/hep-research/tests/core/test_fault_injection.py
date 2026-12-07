@@ -193,11 +193,11 @@ class Degeneracy(unittest.TestCase):
 
     def test_identical_isotope_templates_are_not_identified(self):
         # fixed in R7b: two identical templates make the profile of the fraction exactly symmetric about 1/2 (oracle);
-        # with data equal to the template it is flat: no point estimate, the scan is the result
+        # with counts equal to the template it is flat: no point estimate, the scan is the result
         iso = _load("isotope_fraction_r7b_flat", ISOTOPE)
         t = [50, 120, 300, 120, 50, 20]
-        for data in (list(t), [60, 130, 310, 125, 48, 22]):
-            res = iso.fit_bin([float(v) for v in data], {"A": t, "B": list(t)}, {"A": 1000, "B": 1000}, {})
+        for counts in (list(t), [60, 130, 310, 125, 48, 22]):
+            res = iso.fit_bin([float(v) for v in counts], {"A": t, "B": list(t)}, {"A": 1000, "B": 1000}, {})
             self.assertIs(res["identified"], False, res)
             self.assertEqual(res["fractions"]["A"], {"value": None, "error": None})
             self.assertEqual(res["identifiability"]["flat_parameters"], ["fraction:A", "fraction:B"])
@@ -210,9 +210,9 @@ class Degeneracy(unittest.TestCase):
         # metamorphic (R7b): naming the isotopes in the other order swaps the fractions and leaves the verdicts
         iso = _load("isotope_fraction_r7b_swap", ISOTOPE)
         a, b = [50, 120, 300, 120, 50, 20], [52, 118, 305, 117, 49, 21]
-        data = [102.0, 238.0, 605.0, 237.0, 99.0, 41.0]
-        r1 = iso.fit_bin(data, {"A": a, "B": b}, {"A": 1000, "B": 1000}, {})
-        r2 = iso.fit_bin(data, {"B": b, "A": a}, {"B": 1000, "A": 1000}, {})
+        counts = [102.0, 238.0, 605.0, 237.0, 99.0, 41.0]
+        r1 = iso.fit_bin(counts, {"A": a, "B": b}, {"A": 1000, "B": 1000}, {})
+        r2 = iso.fit_bin(counts, {"B": b, "A": a}, {"B": 1000, "A": 1000}, {})
         self.assertEqual(r1.get("identified"), r2.get("identified"))
         for name in ("A", "B"):
             v1, v2 = r1["fractions"][name]["value"], r2["fractions"][name]["value"]
@@ -386,12 +386,12 @@ def _run_main(main, argv):
     return code, json.loads(buf.getvalue())
 
 
-def _need_scipy(test):
+def _need_scipy(scipy_case):
     try:
         import numpy  # noqa: F401
         import scipy  # noqa: F401
     except ImportError:
-        test.skipTest("needs numpy and scipy")
+        scipy_case.skipTest("needs numpy and scipy")
 
 
 class MultipleMinimaFromOneStart(unittest.TestCase):

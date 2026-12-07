@@ -252,7 +252,7 @@ def _crossings(grid, dnll, level: float):
     return [lo, hi]
 
 
-def _profile_point(data, m, mc, n_iso: int, i: int):
+def _profile_point(bin_counts, m, mc, n_iso: int, i: int):
     """NLL of the fraction parametrization w = [f_i, S, shares of the other isotopes (when more than one), background
     yields] and its inverse map from yields; the yields are floored as template_fit floors them."""
     others = [j for j in range(n_iso) if j != i]
@@ -276,7 +276,7 @@ def _profile_point(data, m, mc, n_iso: int, i: int):
         return [max(v_, 1e-9) for v_ in y]
 
     def nll(w):
-        return -template_fit._ll_bb(data, m, mc, yields(w))
+        return -template_fit._ll_bb(bin_counts, m, mc, yields(w))
 
     def point(y):
         tot = sum(y[:n_iso])
@@ -296,14 +296,14 @@ def _simplex_fit(g, start):
     return SimpleNamespace(ok=bool(i2.get("converged")) and math.isfinite(val), x=list(x), fval=val)
 
 
-def fraction_identifiability(data, m, mc, n_iso: int, iso: list, y_hat) -> dict:
+def fraction_identifiability(bin_counts, m, mc, n_iso: int, iso: list, y_hat) -> dict:
     """Profile scan of every isotope fraction over [0, 1] (core/stats/fit_diagnostics.profile_scan with the simplex
     inner fit, the other yields refitted at each of 21 points): identified when the profile -ln L rises by at least
     fit_diagnostics.FLAT_DELTA_NLL (0.5) in the range. Returns {"identified": True | False | None,
     "identifiability": {"method": "profile-scan", "flat_dnll", "parameters", "flat_parameters", "note", "scans"}}."""
     scans, flat = {}, []
     for i, name in enumerate(iso):
-        nll, point = _profile_point(data, m, mc, n_iso, i)
+        nll, point = _profile_point(bin_counts, m, mc, n_iso, i)
         sc = fit_diagnostics.profile_scan(nll, point(list(y_hat)), 0, 0.0, 1.0, fit=_simplex_fit)
         scans[name] = {k: sc[k] for k in ("grid", "dnll", "identified", "failed_points", "note")}
         if sc["identified"] and None not in sc["dnll"]:
