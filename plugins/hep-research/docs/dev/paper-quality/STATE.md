@@ -48,7 +48,7 @@ to_verify:
   V-06: "yes: a headless claude -p (opus) inside bwrap on a Slurm node dispatched an Agent subagent (stream shows Agent tool_use and subagent events, T2 dry run 8227803). HP1-HP4 probes and HP5/HP6 scheduling: RV3 measurement (pinned node, second job)"
   V-07: "T3 audit: read_controlled (no symlinks, regular files, 16 MiB limit, change detection), snapshot stores blobs by sha256 with raw_ref/view_version raw/1; manifest material items additionalProperties:false -> H2 D-01 decided (additive optional rendering object) under the user's standing instruction"
   V-08: "compute nodes: /var/tmp and /tmp on local xfs (1.8 TB); store paths under /var/tmp/pq-*; login node /var/tmp xfs but only 6.6 GB free"
-  V-09: "codex-cli 0.159.2 logged in (ChatGPT); codex exec under a fresh CODEX_HOME unverified (T4)"
+  V-09: "no: codex is logged in with ChatGPT (refreshing); the spec requires a non-refreshing key; user chose Claude author only (2026-12-07). No Codex grader."
   V-10: "bwrap /usr/bin/bwrap works unprivileged on login and compute nodes (max_user_namespaces > 0)"
   V-12: "T3 audit: check_layering allows skills->core; core/OWNERS.json evidence steward hep-citations; parser still in check_citations.py"
   V-13: "hpa-wn30 pinned with --nodelist; /var/tmp file written in job 8225691 read back in job 8225692 (persists across jobs)"
@@ -122,7 +122,8 @@ steps:
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T9: 0}
 stops: []
-next_action: "H1(b1): stop for user budget approval and decisions (T4 start)"
+next_action: "T4: user starts author sessions (WR/T4/start-authors.sh); then ceiling check (user), replacement pass, sealing (H1(b2))"
+H1_b1: {decided: 2026-12-07, budget: "staged: USD 222 cap (authoring, ceiling check, M1-interim E-R dry run, RV3, T9); T10 needs a second approval", cuts: none, blind_pairs: 8, case_author: "Claude only (Codex needs a non-refreshing key; user declined)", runs: slurm}
 T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0.095", review_trials: "2/2 ok, mean USD 1.09", spike_usd: 4.267, behavioural: "GA3, GA7, GA8, GA9 deficit observed; GA1, GA2, GA4 not observed (GA2, GA4 borderline); GA5, GA6, GA10 not testable"}
 ```
 
@@ -133,5 +134,6 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 2026-12-07 | T1 | baseline: static gates pass except check_example_diversity (base failure); units 12536 run, 1 base failure (g4sim_digi_assess WithBinary); V-02,03,04,08,10,13 resolved; V-01 partial (user chose access-token-from-login) | this commit
 2026-12-07 | T2 | E0 built by a worker (33 tests pass, untracked in WT); fresh-context E0 review started; M1 code prepared UNCOMMITTED in WT-A/WT-C/WT-R (user: high parallel, max 4 agents; commits only after T4 protocol commits) | none
 2026-12-07 | T2 | dry run on Slurm, kill/sweep/retry cycle; TERM forwarding and socket move fixed; D-02..D-04 decided (standing instruction); E0 done | this commit
+2026-12-07 | T4 | H1(b1) answered (staged budget, no cuts, 8 pairs, Claude authors); E0 round 3; briefs committed before authoring | this commit
 2026-12-07 | T3 | text-audit draft: 9 confirmed, 10 partial, 0 covered; H2 D-01 (manifest rendering field) decided by the user's standing instruction 'auto continue with your recommendation' | none
 ```
