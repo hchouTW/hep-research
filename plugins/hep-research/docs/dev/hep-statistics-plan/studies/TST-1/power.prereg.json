@@ -1547,10 +1547,13 @@
  "verdict_rule": "recorded when every configuration has exactly N toys, else inconclusive",
  "ensemble": "not applicable: permutation, centered bootstrap and parametric bootstrap of synthetic samples; no nuisance parameters",
  "failure_policy": "an exception in a toy stops the chunk (the chunk fails and is resubmitted under A9.8); no toy is skipped",
- "seed": 20261208,
+ "seed": 20262001,
  "seed_rule": "configuration c (preregistration order), toy j: numpy.random.default_rng(toy_ensemble.toy_seed(seed + c, j)) draws the samples, then the resamples",
  "items": 1000,
  "item_map": "item j: toy j of every configuration",
  "chunk_size": 50,
- "more_toys": "none"
+ "more_toys": "none",
+ "pre_run_changes": [
+  {"date": "2026-12-07", "field": "seed", "from": 20261208, "to": 20262001, "before_any_run": true, "reason": "the study seeds seed + c of power (c = 0..68: 20261208..20261276) overlapped those of uniformity (seed 20261207, c = 0..27: 20261207..20261234), so toys of the two studies could share streams; moved to 20262001..20262069, disjoint from uniformity. No batch run of either study had started (pilots held); only a two-toy additivity check of the study code had run on the login node, and its outputs are not part of any result.", "authority": "user decision on A4 #5, 2026-12-07 (accept with conditions, condition 5)"}
+ ]
 }

@@ -48,7 +48,9 @@ is never below its nominal size. The default `--resamples 999` makes alpha (B + 
   the statistic is evaluated on the differences between the resampled and the observed sample measures (the null of
   equal weighted distributions). It keeps each sample's own weight distribution and its dependence on x, which the
   permutation null does not. It is asymptotic; its size is validated at effective sizes of 100 or more
-  ([Validation](#validation)). Not for `knn` (refused).
+  ([Validation](#validation)), and the tool enforces that range: a smallest effective size below 100 is rejected
+  unless `--allow-outside-validated-range` is given, and such a run is labeled `outside-validated-range`. Not for
+  `knn` (refused).
 
 ## Weights
 
@@ -82,7 +84,8 @@ it with a parametric bootstrap that repeats the fit (declare `reference-not-fitt
 [--alpha A]` runs the k-sample test of `two_sample.py` on event lists (`{"splits": [{"id", "events", "weights"?}]}`),
 one overall p-value for all splits, with the ledger of the operation run. Run it before deciding to merge eras: the
 default remains the joint fit with era nuisance parameters, since merging only when the test does not reject makes a
-pretest estimator.
+pretest estimator. The centered bootstrap's validated range holds here too: splits with an effective size below 100
+need `--allow-outside-validated-range`, and the result is labeled `outside-validated-range`.
 
 ## Applicability conditions
 
@@ -95,7 +98,7 @@ Declared in `contracts/tool_contracts/two_sample.json` (operations `permutation`
 | `weight-exchangeability` (unweighted, constant within samples, or `joint-exchangeable` declared) | permutation | route to bootstrap |
 | `exchangeable-under-null` (declared) | permutation | warn |
 | `mass-statistic` (not `knn`) | bootstrap | refuse |
-| `validated-sample-size` (smallest n_eff >= 100) | bootstrap | warn |
+| `validated-sample-size` (smallest n_eff >= 100) | bootstrap | warn; below 100 the cap rejects the run (see Caps) |
 | `independent-events` (declared) | bootstrap, gof-reference, gof-parametric-bootstrap | warn |
 | `reference-not-fitted` (declared) | permutation, bootstrap | warn |
 | `enough-resamples` (B >= 999, `[Proposal]`) | permutation, bootstrap, gof-parametric-bootstrap | warn |
@@ -104,7 +107,9 @@ Declared in `contracts/tool_contracts/two_sample.json` (operations `permutation`
 | `no-ties` | gof-reference | warn |
 
 Caps: resamples <= 100000 (partition beyond); pooled events <= 5000 for `energy`, `mmd`, `knn` and <= 100000 for
-`ad`, `ks` and a goodness-of-fit sample (overridable with `--allow-outside-validated-range`).
+`ad`, `ks` and a goodness-of-fit sample (overridable with `--allow-outside-validated-range`); the centered bootstrap's
+smallest effective sample size >= 100 (a lower bound, overridable; it also applies when a permutation routes to the
+bootstrap). Runs beyond a cap carry the label `outside-validated-range`.
 
 ## Validation
 

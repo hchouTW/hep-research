@@ -24,6 +24,9 @@ Software checks establish contract consistency only, not physical validity.
   `tests/skills/hep_statistics/test_two_sample.py`; preregistered studies (development record; source repository
   only) `docs/dev/hep-statistics-plan/studies/TST-1/uniformity.py`, `uniformity.prereg.json`, `power.py`,
   `power.prereg.json`.
+  The centered bootstrap enforces its validated range: a smallest effective sample size below 100 is rejected (exit 2)
+  unless `--allow-outside-validated-range` is given, and the output is then labeled `outside-validated-range`
+  (`split_consistency.py --mode unbinned` gains the same option).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged
