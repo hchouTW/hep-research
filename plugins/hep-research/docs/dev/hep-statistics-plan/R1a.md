@@ -105,6 +105,10 @@ See `R1a-design.md` (revision 2). Key decisions:
   failures; units 56 tests OK (6 skipped), same as baseline. Step-7 checks: append-only OK; signed-off sci-fix entries
   unchanged (none); `chk` 0-3 (check_wiring, measure_entrypoints --no-cli, check_routing_static, check_layering) exit 0;
   `check_wiring.py --since FORK` exit 0; path-join check not applicable (no Python changed).
+- Final (step 7 rerun after revision 2, `$HUB/.hepstats/R1a/final/check-run-2026-12-07T013920Z.json`): 30 pass,
+  2 skip (`--no-cli`), same as baseline; units 56 tests OK (6 skipped), same as baseline; append-only OK; `chk` 0-3
+  exit 0; `check_wiring.py --since FORK` exit 0. Step 9: record only (design-only package; no shipped documentation or
+  registry changes).
 
 ## Independent review
 Step 8 (orchestrating agent, fresh-context reviewer; reviewer applied the §4 diff to a scratch copy): 10 findings,
