@@ -29,7 +29,8 @@ import math
 import sys
 
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
-            'validated-in-scope', 'projection', 'outside-validated-range')  # contracts/vocab/core.json artifact_statuses
+            'validated-in-scope', 'projection', 'outside-validated-range',
+            'optimization-biased', 'component-unclosed')  # contracts/vocab/core.json artifact_statuses
 
 
 def validate(n, b):

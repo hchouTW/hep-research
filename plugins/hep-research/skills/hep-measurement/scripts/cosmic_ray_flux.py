@@ -91,7 +91,8 @@ from core.stats.poisson_diagnostics import central_interval, fc_interval  # noqa
 METHODS = ('auto', 'garwood', 'feldman-cousins', 'cousins-highland', 'profile-fc', 'asymptotic', 'naive')
 APPROXIMATE_METHODS = ('naive', 'cousins-highland', 'asymptotic')
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
-            'validated-in-scope', 'projection', 'outside-validated-range')  # contracts/vocab/core.json artifact_statuses
+            'validated-in-scope', 'projection', 'outside-validated-range',
+            'optimization-biased', 'component-unclosed')  # contracts/vocab/core.json artifact_statuses
 
 
 class UnsupportedRange(ValueError):
