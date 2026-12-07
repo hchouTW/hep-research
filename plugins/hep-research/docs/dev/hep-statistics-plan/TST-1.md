@@ -69,13 +69,18 @@ Applicability conditions (tool contract; ledger items with these names):
 | Operation | Conditions (on_fail) |
 |---|---|
 | permutation | `non-negative-weights` (reject), `weight-exchangeability` (route to bootstrap; holds for unweighted samples, weights constant within each sample, or the declaration `joint-exchangeable`), `exchangeable-under-null` (declared; warn), `reference-not-fitted` (declared; warn), `enough-resamples` B >= 999 [Proposal] (warn) |
-| bootstrap | `non-negative-weights` (reject), `mass-statistic` (refuse knn), `independent-events` (declared; warn), `validated-sample-size` min n_eff >= 100 (warn; from the study design), `reference-not-fitted` (warn), `enough-resamples` (warn) |
+| bootstrap | `non-negative-weights` (reject), `mass-statistic` (refuse knn), `independent-events` (declared; warn), `validated-sample-size` min n_eff >= 100 (warn; from the study design; enforced by the cap below), `reference-not-fitted` (warn), `enough-resamples` (warn) |
 | gof-reference | `reference-distribution-known` (ks only; route to gof-parametric-bootstrap), `parameters-independent-of-sample` (route to gof-parametric-bootstrap: Lilliefors), `no-ties` (warn), `independent-events` (warn) |
 | gof-parametric-bootstrap | `independent-events` (warn), `enough-resamples` (warn) |
 
 Shared conditions: davies, ensemble-consistency, flip-flopping do not apply (reasons in the contract). Caps:
 resamples <= 100000 (partitioning, not overridable); pooled events <= 5000 for energy, mmd, knn and <= 100000 for ad,
-ks and GoF (overridable, `outside-validated-range`). Bandwidth: median heuristic of the pooled sample or a fixed
+ks and GoF (overridable, `outside-validated-range`); the centered bootstrap's smallest effective sample size >= 100
+(`MIN_BOOTSTRAP_N_EFF`, a lower-bound cap named `bootstrap smallest effective sample size`, overridable: below it
+the run is rejected with exit 2 unless `--allow-outside-validated-range` is given, and the output is then labeled
+`outside-validated-range`; listed under bootstrap and permutation, which can route to the bootstrap;
+`split_consistency.py --mode unbinned` has the same option). Added after the user's decision on A4 #5 (condition 3,
+2026-12-07). Bandwidth: median heuristic of the pooled sample or a fixed
 number; no label-dependent choice is offered (spec condition 2). Ledger items: one per condition that applied; no new
 ledger action or vocabulary value.
 
@@ -111,7 +116,11 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
 - `power.prereg.json` (script `power.py`, the same code): 69 recorded configurations (1D location shifts 0 to 0.5 and
   scale factors 1.1 to 1.5 for all five statistics; 3D shifts and a correlation deformation with unchanged marginals
   for energy/mmd/knn; weighted shifts under the bootstrap for energy/ks), levels 0.01 and 0.05, N = 1000, seed
-  20261208, chunks of 50.
+  20262001 (first 20261208; moved before any batch run, see below), chunks of 50.
+- Pre-run change (2026-12-07, user decision on A4 #5, condition 5): the power seeds seed + c (c = 0..68,
+  20261208..20261276) overlapped uniformity's (20261207..20261234), so the two studies could share toy streams. The
+  power seed is now 20262001 (20262001..20262069, disjoint), recorded in `power.prereg.json` under `pre_run_changes`
+  (date, old and new value, reason, authority); no batch run of either study had started.
 - Additivity: two partial runs (items 0-2, 2-4) sum to the one-run counts (items 0-4); the same items give identical
   counts with and without the BLAS-thread pin (login node).
 
@@ -132,6 +141,70 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   two_sample.py, since the shared `mean` is not one of its choices); both rerun on the new scripts OK.
 - Studies: uniformity (10000 toys, 50 chunks of 200) and power (1000 toys, 20 chunks of 50) pilots requested;
   additivity of `run` rechecked on two toys at 0168606b7.
+- Second round (after the approver's review and the user's A4 #5 decision, 2026-12-07): the bootstrap range is
+  enforced (commit 13a3f9e9e; `test_two_sample` 30 tests OK, about 4 s; `tool_contract` pass; applicability table not
+  stale; `skill_scripts --check` ok after regeneration), the docs and the power seed follow (ed6ce6f87;
+  `reference_inventory --check` pass; `power.py run` on one toy with the new prereg OK). All campaigns are prepared
+  again at the commit of this record (static-head, both units pilots with one list, uniformity and power);
+  static-fork-1 (FORK unchanged) is kept.
+- Module list (second round, `$HUB/.hepstats/TST-1/units-v2.txt`, 155 modules, the same list at FORK and HEAD;
+  `test_two_sample` does not exist at FORK and fails there by design). Coverage rule: the list is the union of these
+  classes; every test module of the tree (`tests/**/test_*.py`) was checked against each; files changed =
+  `git diff --name-only FORK HEAD` (29 files):
+  1. Named readers (120 modules): the module names a changed file by path, file name, file stem or dotted module
+     name, also as joined path pieces (`"docs" / "capability-map.json"`); generic names (README.md, SKILL.md,
+     CHANGELOG.md, OWNERS.json) count only with their folder (`hep-statistics/README.md`, `"core" / "OWNERS.json"`)
+     or as `CHANGELOG` (so `test_scifix_ledger` is in). The stems `power` and `uniformity` of the study scripts are
+     ordinary words: they add about 70 modules that only use the word; kept (a superset costs time, not coverage).
+  2. Import readers: the static import closure inside the plugin (every import statement, module- or
+     function-level, AST; bare names resolved in the importer's folder and the script folders) reaches a changed .py
+     file. All 8 such modules are already in class 1 (two_sample.py is loaded by path, not imported).
+  3. Whole-tree scanners, copiers and folder readers: `test_batch_privacy` (git ls-files copy, `check_packaging.py
+     --root`), `test_e6_harness_carried` (rglob over the plugin root), `test_constant_literals` (skills/ and core/
+     code), `test_subprocess_timeouts` (tests/*.py), `test_outputs_keep_their_version` (copies contracts/ and core/),
+     `test_executor_b2` (copies a scripts folder), `test_handoffs` (rglob of .json/.md/.py over the plugin),
+     `test_cosmic_ray_flux` (every skills/*.md), `test_coupled_backgrounds_m4` (every JSON under the plugin),
+     `test_check_packaging_size`, `test_shipped_links`, `test_check_layering`, `test_reference_soft_budget`,
+     `test_check_instruction_text`, `test_check_retired_names`, `test_no_bytecode`, `test_ci_plan`, and the routing
+     tests that read references or the capability map (`test_routing_tables`, `test_theory_routing` globs
+     `*/references/*.md`, `test_ml_inference_routing` reads hep-ml and hep-statistics references).
+  4. The first-round list (`units-head.txt`, 54 modules; 20 of them are in no class above, kept).
+  Checked and left out, with the reason (every module that globs, walks or copies and is not in the list): scans or
+  copies of temporary trees, run outputs or stores (`test_detsim_run`, `test_partition_robustness`,
+  `test_partition_guard_variables`, `test_side_effects_f13`, `test_revocation`, `test_check_manuscript_main`,
+  `test_communication_audit`, `test_terminology`, `test_review_end_to_end`, `test_review_generator`,
+  `test_review_repair_check`, `test_workflow_c6`, `test_workflow_native`, `test_silicon_hits`, `test_scifix_advisories`,
+  `test_train_bdt`, `test_propagation_fit`, `test_event_display_templates`, `test_t07_evaluation_scoring`,
+  `test_check_packaging_rules` (a temp tree), `test_detsim_allpix`, `test_design_reproducible`, `test_g4sim_run`,
+  `test_literature_lookup`, `test_t04_evaluation_tasks`, `test_analysis_to_paper`, `test_bc_fragmentation`,
+  `test_design_space_spectrometer`, `test_detector_resolution_and_recasting`, `test_multi_era_fit`,
+  `test_numbers_from_artifacts`, `test_reconcile_check_runs`, `test_run_all_checks`, `test_run_all_checks_git`); fixtures, examples or
+  one adapter's or skill's assets, none of which TST-1 changes (`test_acts_fake_rate`, `test_crdb_query`,
+  `test_destriper`, `test_detsim_plan`, `test_detsim_missing_dependency`, `test_adapter_missing_dependency`,
+  `test_photon_likelihood_negative`, `test_t04_evaluation_core`, `test_t08_scoring`, `test_g4sim_inventory`,
+  `test_g4sim_translate` (examples specs), `test_contracts` (artifact fixtures), `test_crprop_degeneracy` and
+  `test_crprop_transport_breaks` (contracts/fixtures, examples, profiles), `test_gate_verdict_snapshot` (examples,
+  fixture artifacts), `test_input_inspector` (CSV files and the JSON of profiles/ and examples/), `test_profile_vocab_hint`,
+  `test_response_contract`, `test_review_filter_contract`, `test_robustness`, `test_schema_keywords` (contracts/schemas,
+  adapter schemas), `test_simcal_schemas`, `test_constants`, `test_provider` (core/provider), `test_simcal_compat`,
+  `test_simcal_g4sim_binding`, `test_simcal_migrate`, `test_simcal_specialization`, `test_simcal_phase3_g4cals`,
+  `test_communication_project`, `test_contract_baseline_gaps`, `test_custody`, `test_geant4_upgrade`,
+  `test_ml_provenance_gate`, `test_profile_loading`, `test_project_preflight`, `test_reference_profile_kind_d13`,
+  `test_simulated_dataset`, `test_skill_names`, `test_check_geant4_study`, `test_design_f4_label`,
+  `test_design_search_g4`, `test_detector_atlas`, `test_g4kit`, `test_f_s12_g4kit_geometric_defaults`,
+  `test_f_scope_g4kit_listing`, `test_ams_flux_ratio`, `test_bc_propagation_fit`, `test_collider_angular`,
+  `test_design_minimal_spectrometer`, `test_reconstruction_calorimetry`, `test_reconstruction_photon_likelihood`,
+  `test_reconstruction_tracking`, `test_diagrams` and `test_lint_task`/`test_task_authoring` (examples/),
+  `test_invariants`, `test_review_eras_m3` (measurement fixtures and assets)); another skill's own references, which
+  TST-1 does not change (`test_reference_links` of hep-detector and hep-measurement, `test_reference_values`,
+  `test_method_references`); a fixed file list (`test_g4sim_digi_packaging_scan`); `test_validate_skill_bundle` (copies
+  the hep-computing skill only); `test_companion_independence` (.github workflows); `test_scifix_schemas` (advisories
+  and schemas); `test_store` (names check_packaging in a comment only); `model.glob` method calls, not file globs
+  (`test_fault_injection`, `test_stats_interpolation`, `test_stats_p0_regressions`, `test_stats_weighted_mc`).
+  Modules that name a changed folder but run one fixed, unchanged file in it (for example other scripts of
+  `skills/hep-statistics/scripts`, other `core/stats` modules) are not readers of a changed file and are left out.
+  Estimated runtime 4190 s by `tools/module_timings.json` (135 timed, the rest at the median); chunks of 5 modules
+  (31 chunks, list order); the longest chunk is about 510 s.
 
 ## Independent review
 
@@ -155,6 +228,20 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-power-6 | pilot | 0168606b7 | power | requested | | | | | |
 
 ## Open issues
+- A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
+  one-sided, the others two-sided; (2) the Lilliefors negative control passes when the naive rate is below
+  alpha - z sigma; (4) inconclusive if any toy count differs from N: accepted as written (the step-8 reviewer checks
+  the discrete/continuous split). (3) bootstrap validated range n_eff >= 100 accepted only if enforced: done
+  (13a3f9e9e, cap `bootstrap smallest effective sample size`, tests, contract). (5) power seeds moved before any run:
+  done (ed6ce6f87, `pre_run_changes`).
+- Known limit (condition 3): the centered bootstrap below an effective size of 100 is not validated. The preregistered
+  configuration B3 (1D, 50 against 50 events, effective size about 40) is recorded, not tested; the exploratory
+  rejection rates at alpha = 0.05 (400 toys, B = 199) were up to 0.068 at n = 50 and up to 0.093 (ks) at n = 30
+  (Design, Exploration). Such runs need `--allow-outside-validated-range` and carry `outside-validated-range`.
+- Approval round 1 (2026-12-07): units-fork-3 and units-head-4 rejected on item 7 (module list missed readers:
+  `test_skill_scripts`, `test_reference_overlap_error`, `test_scifix_ledger`, `test_constant_literals`,
+  `test_subprocess_timeouts`); first rejection, a second goes to the user (A4 #14). The list is rebuilt under the
+  coverage rule in Verification.
 - Coordination (A5, Q4): hep-ml's `robustness-and-distribution-shift.md` gets one appended paragraph linking
   `two-sample.md`; `domain_shift_report.py` is not changed (moving or merging it would be A4).
 - Sibling same-line edits at integration: the README reference count ("nineteen" -> "twenty"; other packages adding a
