@@ -2,9 +2,8 @@
 
 - Spec: Part B §3.3, §4 R1 (phase 2, order 2.1; depends on R1a); design `R1a-design.md` (confirmed by the user 2026-12-07)
 - Branch / FORK: hepstats/r1b / 6c25a9488f55eb42dbb9ec8921ff75a41c1ea7b9
-- Status: waiting-jobs (step-8 review resolved; toy-CLs verdict pass; integration 9f95ea549 (R6b) merged and the
-  3.33.0 version move redone at 89c733369; static-final 30/0/2 as static-fork; units-final withdrawn; units-final2
-  pilot OK, its full run prepared).
+- Status: done-ready-for-review (step-8 review resolved; toy-CLs verdict pass; integration 9f95ea549 (R6b) merged and
+  the 3.33.0 version move redone at 89c733369; static-final and units-final2 complete at the merge commit).
 
 ## Current state check
 
@@ -216,7 +215,7 @@ Found while fixing: three `Binding(...)` calls (the `binned-poisson-bb` builtin,
 | R1b-static-final-14 | static-final (`MODE=check`, `--layout static --shards 1 --jobs 2`, at the merge with R6b) | full | 89c733369 | 1 (1) | 8 CPU, 16000 MB, 02:00:00, edr1-al9_short_serial, at most 48 core-hours | completed (job 8220907, 469 s, max RSS 1777 MB): 30 pass, 0 fail, 2 skip, identical to static-fork; see below |
 | R1b-units-final-15 | units-final (`MODE=modules`, at the merge with R6b) | full, all chunks | 89c733369 | the 151 modules of `$HUB/.hepstats/R1b/units-final.list` (`units-head.list` plus `tests.contracts.test_applicability_contracts` and `tests.core.test_applicability_tools`; `tests.contracts.test_reconstruction_old_recipes` was already in it; 38 chunks of 4) | 1 CPU, 2000 MB, 00:30:00 (sized from units-head3: largest chunk under 300 s), edr1-al9_short_serial, at most 39 core-hours | withdrawn: rejected by the orchestrator (A9.5: a new module set needs a pilot first); replaced by units-final2 |
 | R1b-units-final2-16 | units-final2 (`MODE=modules`, at the merge with R6b; the 151-module set is new, so a pilot first) | pilot (c0000) | 89c733369 | the 151 modules of `units-final.list`, now sorted longest first (timings: units-head3 logs, plus R6b's units-head2 for `test_applicability_tools` 18.8 s and `test_applicability_contracts` 0.4 s; `$HUB/.hepstats/R1b/units-final.timings.json`); 38 chunks of 4, c0000 estimated 330 s of test time | 1 CPU, 2000 MB, 01:00:00 (S6 pilot), edr1-al9_short_serial | pilot completed (job 8220928, 579 s, max RSS 256 MB, 4/4 modules OK) |
-| R1b-units-final2-17 | units-final2 | full, chunks c0001-c0037, all at once (throttle 38) | 89c733369 | the remaining 147 modules of `units-final.list` | 1 CPU, 2000 MB, 00:30:00 (the pilot chunk c0000 holds the four longest modules, 579 s: every other chunk is shorter, so at least 3x headroom; memory about 8x), edr1-al9_short_serial, at most 39 core-hours | prepared, awaiting submission |
+| R1b-units-final2-17 | units-final2 | full, chunks c0001-c0037, all at once (throttle 38) | 89c733369 | the remaining 147 modules of `units-final.list` | 1 CPU, 2000 MB, 00:30:00 (the pilot chunk c0000 holds the four longest modules, 579 s: every other chunk is shorter, so at least 3x headroom; memory about 8x), edr1-al9_short_serial, at most 39 core-hours | completed (job 8222380): with the pilot, 38/38 chunks, 148/151 modules OK, 2,675 tests; see below |
 
 The module list: every test module that imports a changed file (`contracts`, `validate`, `covariance_fit`,
 `unbinned_fit`, `model_card`, the coverage-grid example, `likelihood_limits`, `template_fit`) or reads a moved fixture,
@@ -383,3 +382,18 @@ Evidence (A9.6), 2026-12-07:
 - units-final2 pilot (job 8220928, chunk c0000: `test_cli_input_fuzz`, `test_stats_statistical_toys`,
   `test_design_minimal_spectrometer`, `test_bc_propagation_fit`): 4/4 OK, 579 s, max RSS 256 MB. Full run of the
   remaining 37 chunks prepared (request 17).
+- units-final2 full (job 8222380, c0001-c0037; merged with the pilot: complete, 38/38 chunks, no problems or provenance
+  warnings): 151 modules, 2,675 tests (units-head3 2,620, plus `test_applicability_tools` 36, `test_applicability_contracts`
+  18 and the new `test_model_spec` test); 148 OK, 3 failed, 0 timed out. Per module against units-head3 and units-fork:
+  every module runs the same number of tests except `tests.core.test_model_spec` (35 -> 36). The R1b and R6b modules all
+  pass. The three failures are not R1b's:
+  - `tests.skills.hep_measurement.test_cli_contract` (12 failures) and `tests.skills.hep_detector.test_hep_detector_audit`
+    (8 failures, all status vocabulary this time): R6b's two new statuses `optimization-biased` and `component-unclosed`
+    are missing from the scripts' STATUSES lists. Both modules pass at FORK (units-fork) and in units-head3 (except the
+    detector audit's load-dependent timeouts), so the failure is inherited from integration 9f95ea549, not from R1b's
+    changes. Fixed on the orchestrator's branch `hepstats/fix-statuses`, which integrates after R1b. (`hep-ml`
+    `test_audit_cli_contract` is not in this module set.)
+  - `tests.contracts.test_input_inspector` (1 error, `ColdProcess.test_a_small_budget_on_the_first_read_is_honest...`):
+    its 25 s subprocess limit expired under batch load. The module and `contracts/input_inspector.py` are unchanged since
+    FORK, and two login-node reruns at 89c733369 both pass (212 tests). The failure depends on load.
+  VALIDATION HEPSTATS-R1B-FINAL-CAMPAIGNS. R1b is done-ready-for-review again.

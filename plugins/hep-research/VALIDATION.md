@@ -18378,3 +18378,27 @@ toy-cls3 chunk outputs (same code path; its merge had been refused for differing
 verdict as a cross-check. Python 3.13.18 on the batch nodes.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R1B-FINAL-CAMPAIGNS (2026-12-07, Slurm E6): static and module campaigns at the merge with R6b (task hep-statistics R1b)
+
+Commit 89c733369, the merge of integration 9f95ea549 (R6b, contracts 3.32.0) into R1b with the contracts 3.33.0 move
+redone. Python 3.13.18 on the batch nodes.
+
+- static-final (job 8220907): 32 checks, 30 pass, 0 fail, 2 skip (`claude-plugin-validate`, `codex-plugin-load`), the
+  same outcome as static-fork at FORK `6c25a9488` (job 8218282).
+- units-final2 (pilot job 8220928, chunk c0000; full job 8222380, c0001-c0037; 38/38 chunks merged, complete, no
+  problems or provenance warnings): 151 modules, 2,675 tests; 148 modules OK, 3 fail, 0 time out. The new and changed
+  modules pass: `tests.core.test_model_spec` (36 tests, 1 pyhf skip; one more than units-head3, the by-path
+  re-registration test added at the merge), `test_model_spec_consistency` (11), `tests.contracts.test_model_spec_contract`
+  (15), and R6b's `tests.core.test_applicability_tools` (36) and `tests.contracts.test_applicability_contracts` (18).
+  Every other module runs the same number of tests as in units-head3.
+- The 3 failures are not caused by R1b:
+  - `tests.skills.hep_measurement.test_cli_contract` (12 failures) and `tests.skills.hep_detector.test_hep_detector_audit`
+    (8 failures): the scripts' status lists lack R6b's two new artifact labels `optimization-biased` and
+    `component-unclosed`. Both modules pass at FORK; the failure comes in with integration 9f95ea549, not with R1b, and is
+    fixed on the orchestrator's branch `hepstats/fix-statuses`, which integrates after R1b.
+  - `tests.contracts.test_input_inspector` (1 error): a cold-process test's 25 s subprocess limit expired under batch
+    load. `contracts/input_inspector.py` and its test are unchanged since FORK, and two login-node reruns at
+    89c733369 pass (212 tests each). The failure depends on load.
+
+Passing checks show software consistency, not physical validity.
