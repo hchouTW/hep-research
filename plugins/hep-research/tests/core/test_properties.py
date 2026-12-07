@@ -4,6 +4,12 @@ Invariants: upper limits are non-decreasing in n and non-increasing in b; interv
 level; covariance tools give the same verdict when the matrix is scaled by 1e-12 or 1e12; a GLS fit does not depend
 on the order of its inputs; a partitioned merge does not depend on the chunking or on the order chunks finish; and
 the validators never raise on arbitrary JSON. Runs are derandomized, so a failure reproduces.
+hep-statistics T1 (task specification Part B §7.2) adds: a likelihood-ratio-ordered (Feldman-Cousins) interval
+contains the constrained MLE; a CLs upper limit is not below the CLs+b limit of the same statistic and ensemble; a
+tightly constrained nuisance approaches the result with the nuisance fixed; an assembled covariance is positive
+semidefinite or refused; the same seed gives the same result and different seeds are distributed as expected. The
+cutflow property waits for a cutflow implementation (R10b, SEL-2; see CutflowProperties). The metamorphic tests of
+§7.3 are in tests/core/test_metamorphic.py.
 Run from the plugin root with `python3 -m unittest discover -s tests -t .`.
 """
 import math
@@ -28,10 +34,12 @@ from contracts.validate import validate_artifact  # noqa: E402
 from core.evidence.ledger import check_ledger  # noqa: E402
 from core.partition import engine  # noqa: E402
 from core.stats import likelihood_limits as ll  # noqa: E402
+from core.stats import model_spec as ms  # noqa: E402
 from core.stats import poisson_diagnostics as pd  # noqa: E402
 from core.stats import tail_estimation as te  # noqa: E402
 from core.stats import statistical_toys as toys  # noqa: E402
-from core.stats._linalg import cholesky  # noqa: E402
+from core.stats import toy_ensemble as te  # noqa: E402
+from core.stats._linalg import cholesky, jacobi_eigh  # noqa: E402
 from core.stats.validate_covariance import validate_covariance  # noqa: E402
 from core.stats.validate_response import validate_response  # noqa: E402
 
@@ -252,6 +260,196 @@ class SciFixProperties(unittest.TestCase):
             self.assertAlmostEqual(binom_sum(hi, range(0, k + 1)), a, delta=1e-9)   # P(X <= k | hi) = a
             if k == 0:  # negative control: the Wald upper end at k = 0 is 0, where P(X <= 0 | 0) = 1, not a
                 self.assertGreater(abs(binom_sum(0.0, range(0, 1)) - a), 0.5)
+
+
+# ------------------------------------------------------------------------------------- hep-statistics T1 (§7.2)
+HAVE_NUMPY = __import__("importlib.util").util.find_spec("numpy") is not None
+
+
+@unittest.skipUnless(HAVE, SKIP)
+class IntervalLimitProperties(unittest.TestCase):
+    @fast(5)
+    @given(st.integers(0, 8), st.floats(0.0, 5.0, allow_nan=False), st.sampled_from([0.6827, 0.90, 0.95]))
+    def test_feldman_cousins_interval_contains_the_constrained_mle(self, n, b, cl):
+        """The likelihood-ratio ordering ranks n first in the acceptance region of s = s-hat = max(0, n - b), so the
+        interval holds s-hat, within one grid step (the stated accuracy)."""
+        step = 0.05
+        r = pd.fc_interval(n, b, cl, step)
+        s_hat = max(0.0, n - b)
+        self.assertLessEqual(r["lower"], s_hat + step)
+        self.assertGreaterEqual(r["upper"], s_hat - step)
+
+    @fast(60)
+    @given(st.integers(0, 15), st.floats(0.0, 10.0, allow_nan=False), levels)
+    def test_cls_limit_not_below_the_classical_limit(self, n, b, cl):
+        """Known background, statistic n: CLs+b(s) = P(N <= n | s + b) and CLs = CLs+b / CLb with CLb <= 1, so the
+        CLs limit is at least the classical (CLs+b) limit; both are bisected to far below 1e-9."""
+        cls = pd.cls_limit(n, b, cl)["observed_upper_limit"]
+        classical = pd.upper_limit(n, b, cl)["upper_limit_on_signal"]   # None when the classical limit is <= 0
+        self.assertGreaterEqual(cls, (classical if classical is not None else 0.0) - 1e-9)
+
+    @fast(30)
+    @given(st.lists(st.tuples(st.integers(0, 12), st.floats(0.3, 8.0, allow_nan=False), st.floats(0.2, 3.0, allow_nan=False)),
+                    min_size=1, max_size=4), levels,
+           st.sampled_from(["none", "independent", "common_scale"]))
+    def test_asymptotic_cls_limits_not_below_the_signal_plus_background_limits(self, rows, cl, kind):
+        """multibin-limit: the asymptotic observed CLs limit and every expected CLs band are at least their CLs+b
+        counterparts (same q-tilde, same Asimov data), within the 1e-7 root tolerance."""
+        doc = {"bins": [{"n": n, "b": b, "s": s} for n, b, s in rows], "cl": cl}
+        if kind == "independent":
+            doc["background_uncertainty"] = {"kind": kind, "sigma": [0.2 * b for _, b, _ in rows]}
+        elif kind == "common_scale":
+            doc["background_uncertainty"] = {"kind": kind, "sigma": 0.15}
+        r = ll.multibin_limit(doc, cl, 0, 1)
+        tol = lambda v: 1e-6 * max(1.0, abs(v))  # noqa: E731
+        self.assertGreaterEqual(r["asymptotic_observed_cls_upper_limit"],
+                                r["asymptotic_observed_upper_limit"] - tol(r["asymptotic_observed_upper_limit"]))
+        bands = r["asymptotic_expected_limits"]
+        for band, v in bands["cls"].items():
+            self.assertGreaterEqual(v, bands["clsb"][band] - tol(v), band)
+
+    @fast(25)
+    @given(st.integers(0, 15), st.floats(0.5, 10.0, allow_nan=False), st.sampled_from([0.90, 0.95]))
+    def test_tight_nuisance_approaches_the_fixed_nuisance_limit(self, n, b, cl):
+        """CLs limit with a Gaussian background uncertainty (Cousins-Highland) and the multi-bin profile limit with an
+        independent background nuisance: as sigma_b / b goes 0.3, 0.03, 0.003 the distance to the sigma_b = 0 result
+        does not grow, and at 0.003 it is below 1e-4 of the limit (the expected distance is O(sigma_b^2))."""
+        fixed = pd.cls_limit(n, b, cl)["observed_upper_limit"]
+        dist = [abs(pd.cls_limit(n, b, cl, sigma_b=f * b)["observed_upper_limit"] - fixed) for f in (0.3, 0.03, 0.003)]
+        self._approaches(dist, fixed)
+        bins = [{"n": n, "b": b, "s": 1.0}, {"n": max(0, n - 2), "b": 0.6 * b, "s": 0.4}]
+        key = "asymptotic_observed_upper_limit"
+        fixed = ll.multibin_limit({"bins": bins, "cl": cl}, cl, 0, 1)[key]
+        dist = [abs(ll.multibin_limit({"bins": bins, "cl": cl, "background_uncertainty": {
+            "kind": "independent", "sigma": [f * x["b"] for x in bins]}}, cl, 0, 1)[key] - fixed) for f in (0.3, 0.03, 0.003)]
+        self._approaches(dist, fixed)
+
+    def _approaches(self, dist, fixed):
+        for a, b in zip(dist, dist[1:]):
+            self.assertLessEqual(b, a + 1e-9 * max(1.0, fixed))
+        self.assertLessEqual(dist[-1], 1e-4 * max(1.0, fixed))
+
+
+def covariance_sources():
+    """A build_covariance input: 1-4 sources on 2-5 bins, with correlation models that are PSD by construction
+    and user correlation matrices that often are not (symmetric, unit diagonal, |r| <= 1). None without hypothesis."""
+    if not HAVE:
+        return None
+
+    @st.composite
+    def strategy(draw):
+        n = draw(st.integers(2, 5))
+        sigma = st.lists(st.floats(0.0, 3.0, allow_nan=False), min_size=n, max_size=n)
+        sources = []
+        for k in range(draw(st.integers(1, 4))):
+            model = draw(st.sampled_from(["none", "full", "ar1", "antisymmetric", "length", "matrix"]))
+            src = {"name": f"s{k}", "model": model, "sigma": draw(sigma)}
+            if model == "ar1":
+                src["rho"] = draw(st.floats(-0.95, 0.95, allow_nan=False))
+            elif model == "antisymmetric":
+                src["pivot"] = draw(st.floats(0.5, n + 0.5, allow_nan=False))
+            elif model == "length":
+                src["length"] = draw(st.floats(0.1, 5.0, allow_nan=False))
+            elif model == "matrix":
+                r = [[1.0] * n for _ in range(n)]
+                for i in range(n):
+                    for j in range(i):
+                        r[i][j] = r[j][i] = draw(st.floats(-1.0, 1.0, allow_nan=False))
+                src["correlation"] = r
+            sources.append(src)
+        return {"x": [float(i + 1) for i in range(n)], "sources": sources}
+    return strategy()
+
+
+@unittest.skipUnless(HAVE and HAVE_NUMPY, SKIP + "; build_covariance needs NumPy")
+class CovarianceAssemblyProperties(unittest.TestCase):
+    @fast(80)
+    @given(covariance_sources())
+    def test_assembled_covariance_is_psd_or_refused(self, doc):
+        """build_covariance: a build it accepts has a positive semidefinite total (checked here by the independent
+        Jacobi eigensolver of core/stats/_linalg, not by NumPy); a build it refuses has a block or a total with a
+        clearly negative eigenvalue. Nothing in between: no silent repair."""
+        sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
+        import build_covariance as bc
+        res = bc.build(doc)
+        mats = [res["total"].tolist()] + [b.tolist() for b in res["blocks"].values()]
+        lows = []
+        for m in mats:
+            scale = max(1.0, max(abs(v) for row in m for v in row))
+            lows.append(min(jacobi_eigh(m)[0]) / scale)
+        if bc._ok(res):
+            self.assertGreaterEqual(lows[0], -1e-9, "accepted, but the total has a negative eigenvalue")
+        else:
+            self.assertLess(min(lows), -1e-11, "refused, but every matrix is positive semidefinite")
+
+    def test_refused_build_writes_nothing(self):
+        """A user correlation that is not PSD: the CLI reports status failed and writes no --out matrix."""
+        import json
+        import subprocess
+        doc = {"x": [1.0, 2.0, 3.0], "sources": [{"name": "u", "model": "matrix", "sigma": [1.0, 1.0, 1.0],
+                                                  "correlation": [[1, 0.9, -0.9], [0.9, 1, 0.9], [-0.9, 0.9, 1]]}]}
+        with tempfile.TemporaryDirectory() as td:
+            inp, out = Path(td) / "in.json", Path(td) / "cov.json"
+            inp.write_text(json.dumps(doc), encoding="utf-8")
+            p = subprocess.run([sys.executable, "-I", str(ROOT / "skills" / "hep-statistics" / "scripts" / "build_covariance.py"),
+                                "build", "--input", str(inp), "--out", str(out)], capture_output=True, text=True, timeout=120)
+            self.assertEqual(p.returncode, 1, p.stderr)
+            self.assertEqual(json.loads(p.stdout)["status"], "failed")
+            self.assertFalse(out.exists())
+
+
+@unittest.skipUnless(HAVE, SKIP)
+class SeedProperties(unittest.TestCase):
+    @fast(10)
+    @given(st.integers(0, 2**31 - 1))
+    def test_same_seed_same_result(self, seed):
+        """Seeded tools repeat bit for bit: toy coverage, the toy-calibrated profile limit, the boundary toys and a
+        model-spec toy ensemble run through toy_ensemble."""
+        self.assertEqual(pd.coverage(3.0, 0.6827, 100, seed), pd.coverage(3.0, 0.6827, 100, seed))
+        self.assertEqual(ll.profile_limit(4, 2.0, 0.5, 0.9, 100, seed), ll.profile_limit(4, 2.0, 0.5, 0.9, 100, seed))
+        self.assertEqual(toys.boundary(3, 1.5, 100, seed), toys.boundary(3, 1.5, 100, seed))
+        card = {"poi": "mu", "ensemble": "conditional-fluctuated-aux",
+                "channels": [{"name": "c", "role": "signal-region", "observed": [12, 8]}],
+                "samples": [{"name": "s", "channel": "c", "yields": [3.0, 5.0], "modifiers": [{"type": "poi", "parameter": "mu"}]},
+                            {"name": "b", "channel": "c", "yields": [9.0, 4.0],
+                             "modifiers": [{"type": "constrained-normalization", "parameter": "nb", "hi": 1.1, "lo": 0.9}]}],
+                "constraints": [{"parameter": "nb", "kind": "auxiliary-measurement", "aux_id": "nb-aux", "form": "gaussian"}]}
+        model = ms.from_document(card)
+        runs = [te.run(te.EnsembleSpec("conditional-fluctuated-aux", seed, 20), model.toy_generator(
+            "conditional-fluctuated-aux", [1.0, 0.0]), lambda toy, i: (toy.main, toy.aux)) for _ in range(2)]
+        self.assertEqual(runs[0]["rows"], runs[1]["rows"])
+
+    def test_different_seeds_are_distributed_as_expected(self):
+        """40 seeds x 400 toys of the Garwood coverage at mu = 3.7, cl 0.6827: the covered counts are Binomial(400,
+        p) with p the exact coverage (Poisson sum over the n whose interval holds mu). Their mean is within 4 standard
+        errors of p, and the dispersion statistic sum (k - 400 p)^2 / (400 p (1 - p)) has a two-sided chi2(40)
+        p-value above 1e-4 (identical seeds would give a statistic near 0, correlated seeds an inflated one). The
+        seeds are fixed, so the result is the same on every run."""
+        mu, cl, n_toys, seeds = 3.7, 0.6827, 400, range(1, 41)
+        p = math.fsum(math.exp(k * math.log(mu) - mu - math.lgamma(k + 1)) for k in range(60)
+                      if pd.central_interval(k, cl)["lower"] <= mu <= pd.central_interval(k, cl)["upper"])
+        hits = [round(pd.coverage(mu, cl, n_toys, s)["coverage"] * n_toys) for s in seeds]
+        self.assertGreater(len(set(hits)), 1)
+        mean = sum(hits) / len(hits)
+        self.assertLess(abs(mean - n_toys * p), 4.0 * math.sqrt(n_toys * p * (1 - p) / len(hits)))
+        stat = sum((k - n_toys * p) ** 2 for k in hits) / (n_toys * p * (1 - p))
+        upper = toys.chi2_sf(stat, len(hits))
+        self.assertGreater(min(upper, 1.0 - upper), 0.5e-4, f"dispersion statistic {stat:.2f} for 40 seeds")
+
+
+class CutflowProperties(unittest.TestCase):
+    """§7.2 cutflow property: unweighted counts of a nested cutflow are non-increasing, and after a step with zero
+    count the conditional efficiencies are null with a reason, never NaN. No cutflow implementation exists at this
+    commit (R10b adds cutflow/1, contracts/cutflow.py; SEL-2 the efficiencies, cutflow_stats.py). The package that adds
+    one replaces this test with the property test (task specification A3 step 6)."""
+
+    IMPLEMENTATIONS = ("contracts/cutflow.py", "skills/hep-statistics/scripts/cutflow_stats.py")
+
+    def test_cutflow_property_waits_for_an_implementation(self):
+        present = [p for p in self.IMPLEMENTATIONS if (ROOT / p).exists()]
+        if not present:
+            self.skipTest("no cutflow implementation yet (R10b, SEL-2): the §7.2 cutflow property is pending")
+        self.fail(f"{present} exist: replace this test with the §7.2 cutflow property test")
 
 
 if __name__ == "__main__":
