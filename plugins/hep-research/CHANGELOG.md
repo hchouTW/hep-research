@@ -5,6 +5,32 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
+  gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
+  unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary
+  conditions (`boundary_minimum`: a weakly active bound needs the full Hessian, the bounded parameter included,
+  positive definite), a standard-library multistart (`multistart`, `start_points`, `n_starts`, the form of simcal's
+  section 7.4 starts and basins) and the identifiability profile scan (`profile_scan`); `core/stats/_caps.py` gains
+  `refuse` for caps that are not overridable (kinds `numerical-accuracy`, `partitioning`), used by the Poisson mean
+  cap of `likelihood_limits.py`. Visible output changes: a failed fit's reasons (also those hep-detector's
+  `calorimeter_resolution.py --shape-fit` reports) add `hessian_negative_eigenvalue` or `hessian_singular` beside
+  `hessian_not_positive_definite`; `fit_diagnostics` of `likelihood_limits.py` and of
+  `adapters/pyhf-combine/assets/backend_comparison.py` lists converged fits with the warning
+  `hessian_ill_conditioned` under `warnings` (absent when none), the new events `boundary_weakly_active` and
+  `boundary_hessian_singular`, the failure reasons `boundary_second_order_violated` and `boundary_hessian_singular`
+  at `mu = 0`, and its criterion text names the second-order check; `FitResult.as_dict` adds `warnings` and
+  `hessian`; the mean-cap refusal names its kind. Changed verdicts: hep-measurement's `isotope_fraction.py fit` now
+  fits each bin from the three Barlow-Beeston starts of `template_fit` (it used one start and could stop where a
+  trapped naive fit left it, the SFA-2026-063 class: 4.2 to 32 sigma below the maximum with status ok on the
+  reproducer toys; unchanged bit for bit where no other start is deeper by more than 0.05 in ln L) and warns for every
+  bin whose fit outcome is `converged-at-boundary` or `covariance-warning`; `covariance_fit.py` refuses (exit 1) a
+  parameter on a weakly active bound whose full Hessian is not positive definite. The statistical-result gains the
+  optional `identified` and `identifiability` fields (overlay `contracts/schemas/ext_statistical_result_v3_31.json`;
+  `identified: false` without `identifiability.method` is unresolved, `stats.identifiability_untyped`), copied by
+  `result_artifact.py`; current fixtures, templates and `make_artifacts.py` constants move to 3.31.0. New test
+  modules `tests/core/test_numerical_guards.py` and `tests/core/test_fault_injection.py` (the plan's fault classes on
+  the existing tools; two escapes left for R7b, listed there).
+
 - hep-statistics R4 (decision tree): the Step 0 table of `skills/hep-statistics/SKILL.md` reads as a decision tree
   (question type, then construction, then tool) in the same table format, with new routes for goodness of fit
   (`sensitivity_and_gof.py gof`, `likelihood_limits.py shape-gof`), model comparison, simulator parameter calibration

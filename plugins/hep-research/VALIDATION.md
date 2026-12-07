@@ -17979,3 +17979,46 @@ with the six neighbouring skills, `--help` of every routed tool, the frozen Step
 `run_all_checks.py --part static --no-cli`: no failure, as at the fork point. The live routing evaluation (paid model
 calls) was not run; the static check stands in for it. Passing checks show routing and documentation consistency, not
 physical validity.
+
+## HEPSTATS-R7A-GUARDS (2026-12-07, E6): numerical-guard core and fault injection on the existing tools (task hep-statistics R7a)
+
+**Change**: `core/stats/fit_diagnostics.py` gains Hessian rules, second-order boundary conditions
+(`boundary_minimum`), a standard-library multistart and the identifiability profile scan; `core/stats/_caps.py` gains
+`refuse` for caps that are not overridable; `likelihood_limits.py` (`mu = 0`) and `covariance_fit.py` (active bounds)
+check the second-order conditions; `isotope_fraction.py` uses the three Barlow-Beeston starts of `template_fit`;
+contracts 3.31.0 type the `identified` result field. Login node, Python 3.13.18.
+
+**Fault injection** (plan section 7.4, the classes that need no toy harness; `tests/core/test_fault_injection.py`,
+`tests/core/test_numerical_guards.py`; outcome at the fork bd0d795e and after R7a):
+
+| Class | Tool and input (synthetic) | Fork | After R7a |
+|---|---|---|---|
+| boundary | `likelihood_limits` shape fit, n below b in both bins | caught: mu = 0, KKT holds, profile rises into mu > 0 | caught (first and second order) |
+| boundary | `template_fit bb-fit`, a template absent from the data | caught: `converged-with-warnings` | caught |
+| boundary, weakly active | `fit_diagnostics`, f = x0^2 + x1^2 - 3 x0 x1 at x0 = 0 | first-order test accepts it | refused, `boundary_second_order_violated` |
+| degeneracy | `template_fit bb-fit`, two identical templates | caught: `covariance-warning`, errors null | caught |
+| degeneracy | `likelihood_limits contour`, s1 = s2 in every bin | caught: `incomplete` (open contour); fit `converged` on rounding noise | caught; fit warned `hessian_ill_conditioned` |
+| degeneracy | `isotope_fraction fit`, two isotopes of equal mass | escape: status ok, no warning; bin 1 fraction 1.0000 +- 0.0004 at a boundary | warned; still no profile scan (escape E2) |
+| non-positive-definite Hessian | `newton_fit` from a saddle point | caught: `failed` | caught, reason `hessian_negative_eigenvalue` |
+| multiple minima | `template_fit bb-fit`, SFA-2026-063 toy (5e5, 1e-2, seed 4) | caught (three starts) | caught |
+| multiple minima | `isotope_fraction` per-bin fit, the same toy | escape: rate 1.4e-6 against the oracle 6.89e-3 (-4.2 sigma), status ok | fixed: 6.870e-3 (-0.01 sigma) |
+| near-singular covariance | `covariance_fit fit`, eigenvalue 1e-11 | caught: `near_singular`, condition number | caught |
+| near-singular covariance | `combine_measurements`, rho = 1 - 1e-12 | escape: combined, no conditioning warning | escape E1 (R7b) |
+| extreme p-value | `likelihood_limits profile-significance`, n = 100, b = 10 | caught: exact tail 5.3986e-63 = log-space oracle; asymptotic `unresolved` | caught |
+
+The other three SFA-2026-063 reproducer toys give, through `isotope_fraction`'s per-bin fit, -7.7, -32.0 and -28.5
+sigma at the fork and -0.004, +0.013 and +0.029 sigma after R7a (oracle: the CHK-AT-08-01 profile scan). Not
+exercised, listed for R7b: the single-start `newton_fit` of `calorimeter_resolution.py --shape-fit` (multiple minima;
+its `_minimize` also drops the new warnings), the first-order-only `boundary_kkt` of `propagation_fit.py` and
+`examples/pbar-r2-setup1/r2_driver.py` (outside v1, unchanged), and the bound rule of `modulation_series_fit.py`
+(a parameter on a bound is not converged: conservative, no escape). In the shape and contour models of
+`likelihood_limits.py` a weakly active `mu = 0` has a zero cross term with every nuisance (the derivative that makes
+the bound weak multiplies it), so the new second-order refusal is not reachable there; it is reachable in
+`covariance_fit.py`'s nonlinear models.
+
+**Reproductions kept** (condition of the user's pre-approval, 2026-12-07): CRFLUX-R3, `r3_campaign.py data` after R7a
+(50.8 s): all eight tolerance rows pass with the recorded values (C_d -0.158 sigma, gamma_d -0.039, C_s -0.012,
+gamma_s +0.003, phi 1.0945 GeV -0.183, 1/E_s -0.036, chi2 50.505 for 68 dof, Z_contour 4.003; null chi2 66.533; no
+parameter at a bound in either fit). CRFLUX-R4: `tests.skills.hep_statistics.test_modulation_series_fit_t2`
+(including `C90PerBin.test_joint_form_is_unchanged`, the golden joint form) passes; `modulation_series_fit.py` does not
+call the changed code. Passing checks show software consistency, not physical validity.
