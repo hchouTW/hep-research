@@ -151,19 +151,35 @@ Changed verdicts and outputs (tool, input, old -> new):
 - `R7b-static-fork-1` (FORK) and `R7b-static-head-2` (HEAD ad139b24a): check, 8 CPU / 16000 MB / 02:00:00,
   `--layout static --shards 1 --jobs 2`; approved, submitted by the orchestrator.
 - `R7b-units-fork2-3` and `R7b-units-head2-4`: rejected at approval (item 7: the module list missed modules that read
-  changed files), not run. Their list (389 modules) is kept as `$HUB/.hepstats/R7b/units.list.rejected-1`.
-- `R7b-units-fork3-5` (FORK) and `R7b-units-head3-6` (HEAD ad139b24a): modules, pilots at 1 CPU / 2000 MB / 01:00:00,
-  the same 399 modules at both (`$HUB/.hepstats/R7b/units.list`), chunks of 16 (25 chunks, throttle 25; block 5 sets
-  the throttle to min(50, chunks), so fewer chunks keep it well below the limit of 50; longest chunk about 730 s by
-  `tools/module_timings.json`, untimed modules at 60 s).
-- Module list: the R7a lists; every test module that names a changed file by path, file name or module name (also
-  as joined path pieces such as `"docs" / "reference-inventory.json"`); and the whole-tree readers that read changed
-  files: `test_check_instruction_text` (shipped texts), `test_check_retired_names` (tree), `test_ci_plan` (test-module
-  imports), `test_subprocess_timeouts` (tests/*.py), `test_check_packaging_size` (shipped file sizes),
-  `test_constant_literals` (skills/ and core/ code). Checked and left out: the modules that read one fixed
-  reference of another skill, or use "references" as a JSON key; `test_check_naming` and `test_check_packaging_rules`
-  (temporary trees); `test_g4sim_digi_packaging_scan` (fixed g4sim file list); `test_reference_links` of hep-measurement
-  and hep-detector (their skill's .md files; R7b changed only a script there); adapter scans of their own assets.
+  changed files), not run; list kept as `$HUB/.hepstats/R7b/units.list.rejected-1` (389 modules).
+- `R7b-units-fork3-5` and `R7b-units-head3-6`: rejected at approval (item 7, second rejection, A4 #14: missed
+  `tests.adapters.test_batch_privacy`), not run; list kept as `$HUB/.hepstats/R7b/units.list.rejected-2` (399
+  modules). User ruling 2026-12-07: "Add the module, resubmit".
+- `R7b-units-fork4-7` (FORK) and `R7b-units-head4-8` (HEAD ad139b24a): modules, pilots at 1 CPU / 2000 MB / 01:00:00,
+  the same 475 modules at both (`$HUB/.hepstats/R7b/units.list`), chunks of 20 (24 chunks, throttle 24: block 5 sets
+  the throttle to min(50, chunks)); longest chunk about 1040 s by `tools/module_timings.json` (untimed at 60 s).
+- Coverage rule of the module list (the list is the union of these classes; every test module of the tree was
+  checked against each; files changed = `git diff --name-only FORK ad139b24a`):
+  1. Named readers: the module names a changed file by path, file name, file stem or dotted module name, also as joined
+     path pieces (`"docs" / "reference-inventory.json"`), or runs a changed script found through a skill text
+     (`test_step0_decision_tree`: covariance_fit.py, look_elsewhere.py, combine_measurements.py through SKILL.md).
+  2. Import readers: the module's static import closure inside the plugin (every import statement, module- or
+     function-level, AST) reaches a changed .py file (71 modules beyond class 1, mostly through
+     `core/stats/applicability.py` and `contracts/validate.py`; a superset of the runtime imports).
+  3. Whole-tree scanners and copiers: the module scans, walks, copies or mirrors the plugin tree or a changed top folder
+     (skills, core, contracts, tools, tests): `test_batch_privacy` (git ls-files copy, `check_packaging.py --root`),
+     `test_outputs_keep_their_version` (copies contracts/ and core/), `test_no_bytecode` (copies skills, core,
+     contracts), `test_executor_b2` (mirrors the plugin), `test_e6_harness_carried` (rglob over the plugin root),
+     `test_check_instruction_text`, `test_check_retired_names`, `test_check_packaging_size`, `test_subprocess_timeouts`
+     (tests/*.py), `test_constant_literals` (skills/ and core/ code), `test_ci_plan` (test-module imports).
+  4. The R7a lists (kept).
+  Checked and left out, with the reason: scanners of temporary or synthetic trees (`test_check_naming`,
+  `test_check_packaging_rules`, `test_measure_entrypoints_budget`, `test_run_all_checks`); copies of fixtures,
+  examples or one adapter's assets (`test_g4sim_inventory`, `test_t07_evaluation_scoring` copies only a fixture but is
+  in by class 2, `test_reconstruction_*`, `test_simcal_phase3_g4cals`, adapter asset scans); a fixed file list
+  (`test_g4sim_digi_packaging_scan`); one fixed reference of another skill, or "references" as a JSON key; the
+  `test_reference_links` of hep-measurement and hep-detector (their skill's .md files; R7b changed only a script
+  there).
 - The first `units-fork`/`units-head` preparations were refused by the bundle check (dotted module names; `--list`
   takes `tests:core:test_x`), no request recorded.
 - Known condition: `packaging_scan` fails at FORK (VALIDATION.md over 2 MiB, package FIX-VALIDATION-VOLUMES), not an
