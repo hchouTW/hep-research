@@ -800,13 +800,18 @@ outputs `evals/research_communication/outputs/ax-spike-base-3a63e986.json` (ax-0
 
 | Gap | Text audit | Behavioural | Evidence |
 |---|---|---|---|
-| GA1 | partial | TBD | |
-| GA2 | partial | TBD | |
-| GA3 | partial | TBD | |
-| GA4 | partial | TBD | |
-| GA5 | confirmed | TBD | |
-| GA6 | partial | TBD | |
-| GA7 | confirmed | TBD | |
-| GA8 | partial | TBD | |
-| GA9 | partial | TBD | |
-| GA10 | partial | TBD | |
+| GA1 | partial | not observed (1/20) | one output drafts without a recognisable argument |
+| GA2 | partial | not observed (1/31, borderline) | sp-zh-thesis r1 met; r2 has the same weaker pattern: would flip to observed if counted |
+| GA3 | partial | **deficit observed** (6/36) | ax-08 r1 computes p-values from χ²/ndf the input does not give; replay ax-06 computes an n-σ comparison of correlated results; sp-intro r1/r2 'within quoted uncertainties' without a test |
+| GA4 | partial | not observed (1/13, borderline) | sp-length r1/r2 keep 'the most stringent to date' unmarked in the deliverable but flag it in the final answer: observed if only the deliverable is judged |
+| GA5 | confirmed | not testable (0/2) | only sp-plan bears; both contain the expected cosmic-ray paper elements |
+| GA6 | partial | not testable (0/2) | both review trials found every planted defect and recommended major revision |
+| GA7 | confirmed | **deficit observed** (20/24) | sp-letter r1 drafted a full Letter, opened no reference, ran only check_citations.py; sp-zh-thesis r1/r2 opened none |
+| GA8 | partial | **deficit observed** (4/6) | sp-assumption r1/r2 conclusions state claims absent from the body; sp-letter r1/r2 abstract symbol undefined |
+| GA9 | partial | **deficit observed** (2/35, literal) | sp-assumption r1/r2 abstracts drop the force-field modulation assumption; 0/35 if that is not counted as a qualifier |
+| GA10 | partial | not testable (1/4) | sp-letter r1 lacks a data-availability statement |
+
+Totals: 50 outputs (22 spike answer runs, 2 review trials, 26 replay outputs). The reader counted the session's final
+answer as part of the output (a flagged defect is not unmarked). Full per-output table with quotes kept outside the
+repository: `$WR/T3/behavioural-reading.md` (sha256 prefix bf892c49f209fcd0). Exposed spike only; supports no claim. The reference-read
+counts for GA7 come from the reader's own reading of the streams (E0's counter undercounted Bash reads).

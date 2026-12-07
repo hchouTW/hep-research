@@ -38,7 +38,7 @@ h1:
   b2: "at T4 after authoring: ceiling check, sealing, encryption"
   c: "at T10: decrypt public parts before runs, private parts after digests"
   d: "at T10: blind pairwise judgement"
-h1_a_spent_usd: 0.47   # sum of total_cost_usd of claude -p runs (subscription login: notional); subagents of this session not USD-metered
+h1_a_spent_usd: 4.73   # sum of total_cost_usd of claude -p runs (subscription login: notional); subagents of this session not USD-metered
 to_verify:
   V-01: "resolved: aliases claude-sonnet-5-5 and claude-opus-5-5 reported by the CLI init as such (resolved ids = aliases, CLI 2.1.337); earlier: claude 2.1.337 runs on compute nodes and inside E0's bwrap (claude --version from /opt/cli); no non-refreshing token (claude setup-token failed for the user); user chose 'use my login': runner passes only the current access token as CLAUDE_CODE_OAUTH_TOKEN, never the refresh token, no file copy, refuses <60 min left (limitation). Model aliases resolved at the T2 dry run"
   V-02: "py313 venv (3.13.18, numpy 2.4.6, scipy 1.17.1, hypothesis, matplotlib, sympy) has no pytest; tests are unittest and CI runs tools/run_all_checks.py --part units, so §7.1 'python -m pytest -q' is run as that (tool followed, difference recorded)"
@@ -122,7 +122,8 @@ steps:
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T9: 0}
 stops: []
-next_action: "T3: spike (11 answer cases x 2 runs + 2 review trials, baseline, cap USD 17), then blind behavioural reader"
+next_action: "H1(b1): stop for user budget approval and decisions (T4 start)"
+T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0.095", review_trials: "2/2 ok, mean USD 1.09", spike_usd: 4.267, behavioural: "GA3, GA7, GA8, GA9 deficit observed; GA1, GA2, GA4 not observed (GA2, GA4 borderline); GA5, GA6, GA10 not testable"}
 ```
 
 ## Log
