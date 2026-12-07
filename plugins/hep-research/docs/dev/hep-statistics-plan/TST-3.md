@@ -152,12 +152,45 @@ Files:
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| TST-3-static-fork-1 | full | fa7345440 | static-fork | requested | | | | | pending |
+| TST-3-static-fork-1 | full | fa7345440 | static-fork | approved, submitted by the orchestrator | | | | | pending |
 | TST-3-static-head-2 | full | 1b28ec881 | static-head | superseded, not submitted | | | | | superseded by TST-3-static-head-c3-5 |
-| TST-3-units-fork-3 | pilot | fa7345440 | units-fork | requested | | | | | pending |
+| TST-3-units-fork-3 | pilot | fa7345440 | units-fork | rejected at approval, not run | | | | | item 7: list missed readers |
 | TST-3-units-head-4 | pilot | 1b28ec881 | units-head | superseded, not submitted | | | | | superseded by TST-3-units-head-c3-6 |
-| TST-3-static-head-c3-5 | full | 0c2a63001 | static-head-c3 | requested | | | | | pending |
-| TST-3-units-head-c3-6 | pilot | 0c2a63001 | units-head-c3 | requested | | | | | pending |
+| TST-3-static-head-c3-5 | full | 0c2a63001 | static-head-c3 | approved, submitted by the orchestrator | | | | | pending |
+| TST-3-units-head-c3-6 | pilot | 0c2a63001 | units-head-c3 | rejected at approval, not run | | | | | item 7: list missed readers |
+| TST-3-units-fork-all-7 | pilot | fa7345440 | units-fork-all | requested | | | | | pending |
+| TST-3-units-head-all-8 | pilot | 0c2a63001 | units-head-all | requested | | | | | pending |
+
+- `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
+  lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
+  `test_reference_soft_budget`, `test_routing_static`, with no reason recorded); lists kept as
+  `$HUB/.hepstats/TST-3/units-{fork,head}.txt.rejected-1`. They had been built from a grep for the touched names only.
+- Coverage rule of the new module list (the R7b rule; files changed = `git diff --name-only FORK 0c2a63001`, 22 files
+  in the plugin; every one of the 789 test modules checked against each class by
+  `$HUB/.hepstats/TST-3/units-coverage.py`, per-module reasons in `units-coverage.json`). The list is the union of:
+  1. Named readers: the module names a changed file by path, file name, stem or dotted module name, also as joined
+     path pieces (`"evidence" / "sci-fixes.json"`) (70 modules).
+  2. Import closure: the module's static import closure inside the plugin (AST, every import statement) reaches a
+     changed .py (3 modules: the changed `.py` files are `sensitivity_and_gof.py`, `tests/core/metamorphic.py`, the new
+     case module and two test modules).
+  3. Whole-tree scanners and copiers: rglob, os.walk, git ls-files, copytree, `**` glob or iterdir in the module, or a
+     changed folder (advisories, tool_contracts, references, evidence) named in it (242 modules), including
+     `test_batch_privacy`, `test_check_packaging_size`, `test_subprocess_timeouts`, `test_constant_literals`,
+     `test_no_bytecode`, `test_outputs_keep_their_version`, `test_check_instruction_text`, `test_check_retired_names`,
+     `test_scifix_ledger`.
+  1t. Indirect readers (added so that tool-driven tests are caught, e.g. `test_shipped_links` through
+     `tools/check_packaging.py`, `test_routing_static` through `tools/check_routing_static.py`): the module imports or
+     runs (by file name) a helper that is itself a named reader, a scanner or a changed-folder reader, or imports one.
+     Because `contracts/__init__.py` names `core/stats/applicability_table.json`, this class reaches 772 modules.
+  4. The earlier lists (86 modules).
+  The union is 779 of the 789 modules. The remaining 10 (`test_g4sim_external`, `test_g4sim_philox`,
+  `test_g4sim_split`, `test_elements`, `test_repro`, `test_source_density`, `test_cli_input_fuzz_simcal_a`,
+  `test_cli_input_fuzz_simcal_b`, `test_symbolic_interpreter`, `test_skill_resources`) are not left out: their
+  estimated cost is small, so the list is the whole test tree and no candidate is left out.
+- `TST-3-units-fork-all-7` (FORK) and `TST-3-units-head-all-8` (HEAD 0c2a63001): modules, pilots at 1 CPU / 2000 MB /
+  01:00:00, the same 789 modules at both (`$HUB/.hepstats/TST-3/units-all.txt`, ':' in `--list`), chunks of 32 (25
+  chunks, throttle 25). The order balances the chunks by `tools/module_timings.json` (untimed modules at 60 s): every
+  chunk is about 595 s of CI time. At FORK `test_chi2_forms` does not exist (an expected import error there).
 
 ## Open issues
 - Deviation (accepted by the orchestrator, 2026-12-07): Gagunashvili's statistic (spec: "calibrated with toys, or
