@@ -2362,6 +2362,19 @@ def _stat_semantics(doc: dict, ext: dict, rep: Report, strict: bool) -> None:
 
 
 STAT_HARDENING_FROM = "2.6.0"  # hep-statistics hardening rules (STH-T1) apply natively from this contract version
+IDENTIFIED_FROM = "3.31.0"     # the identified result field (hep-statistics R7a) is typed and checked from this version
+
+
+def _identifiability_rules(ext: dict, rep: Report) -> None:
+    """identified: false is a valid result (the profile scan over the declared range is the result, no point
+    estimate) but only with its method: without identifiability.method it is unresolved (stats.identifiability_untyped).
+    A fit_diagnostics.status ok beside identified: false is not a contradiction (the scan converged)."""
+    if ext.get("identified") is False:
+        ident: Any = ext.get("identifiability")
+        if not (isinstance(ident, dict) and ident.get("method")):
+            rep.add("unresolved", "$.extension.identifiability", "stats.identifiability_untyped",
+                    "identified: false needs identifiability.method (profile-scan or prior-width): how the "
+                    "parameters of interest were found not identified")
 COVERAGE_MIN_TOYS = 200        # below this a toy coverage claim is unresolved (binomial sigma <= 0.035 at any level)
 COVERAGE_TOLERANCE = 0.01      # undercoverage fails when the Clopper-Pearson upper end is below nominal - 0.01
 COVERAGE_INTERVAL_CL = 0.6827  # the central Clopper-Pearson interval the gate computes from the toy counts
@@ -2965,8 +2978,12 @@ def validate_artifact(doc, vocab: Vocabulary | None = None, protected: bool = Fa
                     validate(ext, "ext_statistical_result_v2_2.json", vocab, rep, "$.extension")
                 if strict or _at_least(doc.get("contract_version"), STAT_HARDENING_FROM):
                     validate(ext, "ext_statistical_result_v2_6.json", vocab, rep, "$.extension")
+                if strict or _at_least(doc.get("contract_version"), IDENTIFIED_FROM):
+                    validate(ext, "ext_statistical_result_v3_31.json", vocab, rep, "$.extension")
                 if not any(f.code in SHAPE_ERRORS for f in rep.errors):
                     _stat_semantics(doc, ext, rep, strict)
+                    if strict or _at_least(doc.get("contract_version"), IDENTIFIED_FROM):
+                        _identifiability_rules(ext, rep)
                     if strict or _at_least(doc.get("contract_version"), ML_SEMANTICS_V2_FROM):
                         _observable_source(doc, ext, rep)
     if any(f.code == "ml.handoff_unknown" for f in rep.findings):  # the ml rule already reports the unknown handoff
