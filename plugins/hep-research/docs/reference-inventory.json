@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 17,
-   "bytes": 245424,
+   "bytes": 245476,
    "uncited": 0
   },
   "hep-theory": {
@@ -5185,7 +5185,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ac1cd854a 2026-12-07"
+   "last_commit": "3cbdcb1da 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5257,13 +5257,13 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "ac1cd854a 2026-12-07"
+   "last_commit": "3cbdcb1da 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 10034,
-   "lines": 73,
+   "bytes": 10086,
+   "lines": 74,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/methods/inference-and-unfolding.md",
@@ -5295,7 +5295,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "abbf1a6e6 2026-12-07"
+   "last_commit": "1e3e86d8d 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
@@ -5425,10 +5425,11 @@
    "cited_by": [
     "core/stats/resample.py",
     "skills/hep-statistics/references/applicability.md",
-    "skills/hep-statistics/references/core-stats-commands.md"
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "3cbdcb1da 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/roofit-and-roostats-methods.md",
