@@ -2,8 +2,8 @@
 
 - Spec: Part B §3.3, §4 R1 (phase 2, order 2.1; depends on R1a); design `R1a-design.md` (confirmed by the user 2026-12-07)
 - Branch / FORK: hepstats/r1b / 6c25a9488f55eb42dbb9ec8921ff75a41c1ea7b9
-- Status: WAITING_JOBS (step-8 review fixes at f59005c32, NaN-parameter revert at 9e457c6b0; FORK campaigns complete;
-  static-head3 and units-head3 complete at 3c678cb36; toy-cls4 requested at 8187183892; requests under Batch runs)
+- Status: done-ready-for-review (step-8 review resolved; static, module and study campaigns complete; toy-CLs verdict
+  pass). Pending: the 3.33.0 version move on top of R6b once it is integrated (orchestrator's word).
 
 ## Current state check
 
@@ -211,7 +211,7 @@ Found while fixing: three `Binding(...)` calls (the `binned-poisson-bb` builtin,
 | R1b-static-head3-10 | static-head3 (`MODE=check`, final code) | full | 3c678cb36 | 1 (1) | 8 CPU, 16000 MB, 02:00:00 | completed (job 8219279): 29 pass, 1 fail (reference_inventory, stale), 2 skip; see below |
 | R1b-units-head3-11 | units-head3 (`MODE=modules`) | full, all chunks c0000-c0037 (the same module set piloted twice: 283 s and 294 s) | 3c678cb36 | the 149 modules of `units-head.list` | 1 CPU, 2000 MB, 00:30:00, all at once | completed (job 8219315): 148/149 OK; one timeout-only failure, see below |
 | R1b-toy-cls3-12 | toy-cls3 (`MODE=study`, the same preregistration) | full, all chunks c0000-c0060 (study piloted twice: 71 s and 75 s, max RSS 37 MB) | 3c678cb36 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | 61/61 chunks done (job 8219353); merge refused (chunks with different keys, A4 #14), superseded by toy-cls4 |
-| R1b-toy-cls4-13 | toy-cls4 (`MODE=study`, the same preregistration; the study writes the full key set) | full, all chunks c0000-c0060 (piloted three times) | 8187183892 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | prepared |
+| R1b-toy-cls4-13 | toy-cls4 (`MODE=study`, the same preregistration; the study writes the full key set) | full, all chunks c0000-c0060 (piloted three times) | 8187183892 | toy indices 0-60,211 | 1 CPU, 1000 MB, 00:15:00, throttle 50 | completed (job 8219502), 61/61 chunks, merged complete; verdict pass |
 
 The module list: every test module that imports a changed file (`contracts`, `validate`, `covariance_fit`,
 `unbinned_fit`, `model_card`, the coverage-grid example, `likelihood_limits`, `template_fit`) or reads a moved fixture,
@@ -288,6 +288,27 @@ Evidence (A9.6), 2026-12-07:
   preregistered toy count. The verdict would be pass (z = 2.807): every |dCLs| is below its bound, the largest ratio
   is 0.33 (M1 mu = 2.1: 0.0020 against 0.0060), every q_obs check holds and no fit failed.
 
+- toy-cls4 (job 8219502, 8187183892; `batch-campaign-R1b-toy-cls4-7e188629c76e`): 61/61 chunks, merged status complete,
+  no problems or provenance warnings. Preregistered verdict computed from `toy-cls4.merged.json` only
+  (`$HUB/.hepstats/R1b/evidence/verdict_toy_cls4.json`): **pass**, z = 2.807, m = 10.
+
+| Model | mu | N per ensemble | CLs old | CLs twin | abs dCLs | sigma_comb | bound z sigma | ratio | q_obs (old) | abs dq_obs | failed fraction |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| M1 | 1.3 | 3,469 | 0.4371 | 0.4439 | 0.0068 | 0.0121 | 0.0340 | 0.20 | 0.0437 | 1.4e-14 | 0 |
+| M1 | 1.5 | 5,992 | 0.3281 | 0.3270 | 0.0011 | 0.0087 | 0.0244 | 0.05 | 0.2824 | 1.4e-14 | 0 |
+| M1 | 1.7 | 9,876 | 0.2191 | 0.2239 | 0.0048 | 0.0060 | 0.0168 | 0.29 | 0.7103 | 0 | 0 |
+| M1 | 1.9 | 18,507 | 0.1459 | 0.1449 | 0.0010 | 0.0037 | 0.0104 | 0.10 | 1.3082 | 1.4e-14 | 0 |
+| M1 | 2.1 | 35,412 | 0.0878 | 0.0858 | 0.0020 | 0.0021 | 0.0060 | 0.33 | 2.0589 | 0 | 0 |
+| M2 | 0.6 | 4,047 | 0.5810 | 0.5708 | 0.0102 | 0.0169 | 0.0475 | 0.22 | 0.0690 | 7.1e-15 | 0 |
+| M2 | 1.0 | 8,012 | 0.3367 | 0.3342 | 0.0025 | 0.0099 | 0.0277 | 0.09 | 0.5764 | 7.1e-15 | 0 |
+| M2 | 1.4 | 16,259 | 0.1683 | 0.1718 | 0.0035 | 0.0051 | 0.0144 | 0.25 | 1.4925 | 7.1e-15 | 0 |
+| M2 | 1.7 | 28,877 | 0.0911 | 0.0922 | 0.0011 | 0.0029 | 0.0081 | 0.13 | 2.3996 | 0 | 0 |
+| M2 | 2.0 | 60,212 | 0.0490 | 0.0498 | 0.0008 | 0.0015 | 0.0042 | 0.19 | 3.4657 | 0 | 0 |
+
+  The merged counts equal the toy-cls3 key-sum cross-check in all 120 fields (same verdict). VALIDATION
+  HEPSTATS-R1B-TOY-CLS. With this, both parts of the R1 agreement rule hold: deterministic agreement on five models
+  and toy CLs on the two shape cards.
+
 ## Open issues
 
 - Contracts version: 3.33.0 as assigned (3.32.0 reserved for R6b). Expected merge conflicts with R6b, to resolve at
@@ -304,5 +325,8 @@ Evidence (A9.6), 2026-12-07:
   exactly 0 omits that template's MC term (sum over bins of m ln m - m), a jump of 595.75 in -ln L on the M3 card;
   the tool's fits clamp at 1e-9 and never evaluate 0, but `_hessian_cov` steps near a small yield could cross it.
   The `template-fit` BB adapter returns +inf at exactly 0.
-- The R1 phase-2 gate condition "≥ 3 existing models consistent through the adapters" is met by the deterministic
-  part (five models); the toy-CLs part waits for the study (Batch runs).
+- The R1 phase-2 gate condition "≥ 3 existing models consistent through the adapters" is met: deterministic
+  agreement on five models, and the toy-CLs study passes (toy-cls4, Batch runs; VALIDATION HEPSTATS-R1B-TOY-CLS).
+- Integration: R6b goes into integration first (it moves fixtures and templates to 3.32.0); then R1b takes
+  integration in and redoes the 3.33.0 version move on top (fixtures with `make_fixtures.py`, templates,
+  `make_artifacts.py` constants, `contracts/vocab/core.json`).

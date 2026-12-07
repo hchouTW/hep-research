@@ -18263,3 +18263,36 @@ NLL still raises), chunk c0000 rerun on the login node gives counts identical to
 fields, with no failed fits. `tests/core/test_model_spec.py` asserts +inf for a NaN parameter.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R1B-TOY-CLS (2026-12-07, E6): toy CLs of two implementations agree (task hep-statistics R1b)
+
+Preregistered study `docs/dev/hep-statistics-plan/studies/R1b/toy_cls.prereg.json` (development record; source
+repository only), the toy-CLs part of the Part B section 4 R1 agreement rule. old = `likelihood_limits`' shape model
+(its own toy generation, fits and q-tilde); twin = the builtin `binned-poisson` of `core/stats/model_spec.py` on the
+same card (its own generator and fits). conditional-fluctuated-aux ensembles at (mu, profiled nuisances) and (0,
+profiled nuisances), independent seeds, common q_obs from the old implementation. m = 10 points (two cards, five mu
+each), alpha = 0.05 family-wise, z_{1-alpha/(2m)} = 2.807; N per point from N = 2K((z + z_beta)/tau)^2 (beta = 0.2,
+tau = 0.1) with pilot estimates; 762,652 toy evaluations. Slurm campaign toy-cls4 (job 8219502, 61 of 61 chunks,
+merged status complete; run artifact `batch-campaign-R1b-toy-cls4-7e188629c76e`) at 8187183892, verdict computed on
+the login node from the merged file with the script's `verdict` command.
+
+| Model | mu | N per ensemble | CLs old | CLs twin | abs dCLs | sigma_comb | bound z sigma | ratio | q_obs (old) | abs dq_obs | failed fraction |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| M1 | 1.3 | 3,469 | 0.4371 | 0.4439 | 0.0068 | 0.0121 | 0.0340 | 0.20 | 0.0437 | 1.4e-14 | 0 |
+| M1 | 1.5 | 5,992 | 0.3281 | 0.3270 | 0.0011 | 0.0087 | 0.0244 | 0.05 | 0.2824 | 1.4e-14 | 0 |
+| M1 | 1.7 | 9,876 | 0.2191 | 0.2239 | 0.0048 | 0.0060 | 0.0168 | 0.29 | 0.7103 | 0 | 0 |
+| M1 | 1.9 | 18,507 | 0.1459 | 0.1449 | 0.0010 | 0.0037 | 0.0104 | 0.10 | 1.3082 | 1.4e-14 | 0 |
+| M1 | 2.1 | 35,412 | 0.0878 | 0.0858 | 0.0020 | 0.0021 | 0.0060 | 0.33 | 2.0589 | 0 | 0 |
+| M2 | 0.6 | 4,047 | 0.5810 | 0.5708 | 0.0102 | 0.0169 | 0.0475 | 0.22 | 0.0690 | 7.1e-15 | 0 |
+| M2 | 1.0 | 8,012 | 0.3367 | 0.3342 | 0.0025 | 0.0099 | 0.0277 | 0.09 | 0.5764 | 7.1e-15 | 0 |
+| M2 | 1.4 | 16,259 | 0.1683 | 0.1718 | 0.0035 | 0.0051 | 0.0144 | 0.25 | 1.4925 | 7.1e-15 | 0 |
+| M2 | 1.7 | 28,877 | 0.0911 | 0.0922 | 0.0011 | 0.0029 | 0.0081 | 0.13 | 2.3996 | 0 | 0 |
+| M2 | 2.0 | 60,212 | 0.0490 | 0.0498 | 0.0008 | 0.0015 | 0.0042 | 0.19 | 3.4657 | 0 | 0 |
+
+Verdict **pass**: every |dCLs| is within z sigma_comb (largest ratio 0.33, at M1 mu = 2.1), every q_obs of the twin
+agrees with the old one within 2e-3 + 2e-3 q (largest difference 1.4e-14), no fit failed in any ensemble (limit 0.001),
+and every ensemble reached its preregistered toy count. The merged counts are identical, key by key, to the sum of the
+toy-cls3 chunk outputs (same code path; its merge had been refused for differing key sets), which gave the same
+verdict as a cross-check. Python 3.13.18 on the batch nodes.
+
+Passing checks show software consistency, not physical validity.
