@@ -3,7 +3,7 @@
 - Spec: orchestrator fix package (no Part B section); implements the user decision of 2026-12-07, "Split into volumes
   (Recommended)", a one-time A4 #9 exception to A2 point 6 for VALIDATION.md; procedure per A3
 - Branch / FORK: hepstats/fix-validation-volumes / fa7345440
-- Status: in progress (static campaigns compared; waiting for jobs: units2-fork-5, units2-head-6 pilots)
+- Status: in progress (static campaigns compared; waiting for jobs: units3-fork-7, units3-head-8 pilots; units2 rejected at approval, not run)
 
 ## Current state check
 - `tools/check_packaging.py` `MAX_BYTES = 2 * 1024 * 1024` (2,097,152); `VALIDATION.md` at FORK: 2,143,662 bytes,
@@ -166,7 +166,34 @@ matches a git config key); test_skill_names and hep_detector/test_reference_link
 tree scanners limited to their own adapter folders (test_photon_likelihood*, test_calo_cluster, test_destriper),
 to .csv/.json under fixed tops (test_input_inspector), to named files (test_e6_harness_carried, test_g4sim_inventory),
 or to copies of example and profile folders (test_geant4_a1, test_outputs_keep_their_version), none of which this
-branch changes. `docs/dev/*/workflow_check.py` has no unittest module (it is checked by running `acceptance`).
+branch changes.
+
+Correction (2026-12-07, after the approver's REJECT of units2-fork-5 and units2-head-6 on item 7; both rejected at
+approval, not run): the units2 list said the changed `docs/dev/*/workflow_check.py` had no unittest module, which was
+wrong. `docs/dev/cr-propagation/test_workflow_check.py` exists at FORK and HEAD and runs the changed
+`docs/dev/cr-propagation/workflow_check.py` (`CHECKER = Path(__file__).resolve().parent / "workflow_check.py"`).
+Search of every test module outside `tests/` (`git ls-files | grep -E '(^|/)test_[^/]*\.py$' | grep -v '^tests/'`:
+docs/dev, 75 profile test modules under `profiles/*/*/tests/`, `skills/hep-computing/assets/event-display/test_page.py`)
+for readers of the changed files (workflow_check, VALIDATION, CHANGELOG, README.md, capability-matrix, maintenance.md,
+check_retired_names, validation_volumes, the changed test modules): one reader, test_workflow_check; the only other
+hit, `profiles/theory/dis-parton-model/tests/test_prediction.py`, reads its own profile's README.md and index.md (not
+changed). `docs/dev/cr-flux-fits/` has no test module; its `workflow_check.py acceptance` was run on the login node
+(ok). Job-entry form: the module is listed as the dotted name `docs.dev.cr-propagation.test_workflow_check` (written
+`docs:dev:cr-propagation:test_workflow_check` in `--list`). A path form does not work with this job entry: on a
+login-node run from the detached run worktrees it raised FileNotFoundError, because the module name becomes the
+log-file name (`records/<chunk>/<name>.log`) and the slashes name missing folders. The dotted form, run by
+`hepstats_job.py modules` from `run-FIX-VALIDATION-VOLUMES-units2-fork` and `-head` with the output in a scratch
+folder: 2/2 modules OK at both commits (test_workflow_check 3 tests OK, test_check_retired_names 3 OK); both run
+worktrees stayed clean (`git status --porcelain --untracked-files=all` empty). Corrected list
+`$HUB/.hepstats/FIX-VALIDATION-VOLUMES/units3.list` = units2 plus test_workflow_check (36 modules, 12 chunks of 3,
+same list at FORK and HEAD; c0000 unchanged), throttle 12:
+
+| request | kind | commit | campaign | resources | max core-hours |
+|---|---|---|---|---|---|
+| FIX-VALIDATION-VOLUMES-units2-fork-5 | pilot | fa7345440 | units2-fork | rejected at approval (item 7), not run | - |
+| FIX-VALIDATION-VOLUMES-units2-head-6 | pilot | ca2aa7320 | units2-head | rejected at approval (item 7), not run | - |
+| FIX-VALIDATION-VOLUMES-units3-fork-7 | pilot (c0000) | fa7345440 | units3-fork | 1 CPU, 2000 MB, 1 h; throttle 12 | 25 |
+| FIX-VALIDATION-VOLUMES-units3-head-8 | pilot (c0000) | ca2aa7320 | units3-head | same | 25 |
 
 Expected: static `packaging_scan` fails at FORK (VALIDATION.md large-file) and passes at HEAD, every other check
 identical; modules identical except `test_validation_volumes` (absent at FORK) and the new
