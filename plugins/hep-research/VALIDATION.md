@@ -18285,3 +18285,22 @@ The static check campaigns at FORK and HEAD and the targeted-module campaigns ru
 `docs/dev/hep-statistics-plan/TST-2.md`, Batch runs); their results are appended in a later section.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-2-CAMPAIGNS (2026-12-07, E6): static and targeted-module campaigns of TST-2 (task hep-statistics TST-2)
+
+Follows HEPSTATS-TST-2. Slurm partition edr1-al9_short_serial, run worktrees at the commits named; Python 3.13 (the
+S3 interpreter) as recorded in the site `env.lock`.
+
+| Campaign | Commit | Slurm jobs | Result |
+|---|---|---|---|
+| static-fork | 9f95ea549 (FORK) | 8222198 | 30 pass, 0 fail, 2 skip |
+| static-head2 | c36e75425 | 8222209 | 29 pass, 1 fail (`reference_inventory`: the committed inventory stale after the guide line), 2 skip |
+| static-final | 28a3f14bf (inventory regenerated) | 8222696 | 30 pass, 0 fail, 2 skip; no check differs from static-fork |
+| units-fork (81 modules, 21 chunks) | 9f95ea549 | 8222206 (pilot), 8222647 | 80 ok, 1 failed (`tests.skills.hep_measurement.test_cli_contract`, pre-existing); 1801 tests |
+| units-head2 (82 modules, 21 chunks) | c36e75425 | 8222221 (pilot), 8222670 | 80 ok, 2 failed (`test_cli_contract` as at FORK; `tests.tools.test_reference_soft_budget`, the stale inventory); 1824 tests |
+
+Every module common to both units campaigns agrees in test count and status except `test_reference_soft_budget`,
+which passes (4 tests) at 28a3f14bf on the login node. `test_multiple_testing` (HEAD only): 23 tests OK. Core-hours:
+about 4.2 in total. No new failure against FORK.
+
+Passing checks show software consistency, not physical validity.

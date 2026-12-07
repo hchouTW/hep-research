@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/tst-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: waiting for jobs (units-fork and units-head2 full, static-final)
+- Status: done-ready-for-review
 
 ## Current state check
 - Search commands: `rg -n -il 'bonferroni|sidak|holm|benjamini|hochberg|yekutieli|false.discovery|\bFDR\b|FWER|family.wise'`
@@ -125,6 +125,16 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
 - Units full requests: RES 1 CPU, 2000 MB, 01:00:00 for both. Sizing: the lists are alphabetical, so chunks differ;
   from `tools/module_timings.json` the slowest chunk is c0008 at about 512 s (c0000 predicted 54 s, measured 47 s
   and 44 s), so the one-hour limit leaves about 7x headroom; the pilots peaked at 39 MB and 334 MB RSS.
+- static-final (28a3f14bf, job 8222696) vs static-fork: 30 pass, 0 fail, 2 skip at both; no check differs.
+- Units FORK vs HEAD per module (units-fork 81 modules, 1801 tests; units-head2 82 modules, 1824 tests): every module
+  common to both agrees in test count and status except `tests.tools.test_reference_soft_budget` (4 tests, OK at FORK,
+  1 failure at c36e75425: `test_cli_reports_warnings_without_failing`, the reference inventory status `fail` because
+  the committed inventory was stale after the guide line). Rerun at 28a3f14bf (the inventory fix; HEAD differs from it
+  only in this record) on the login node: 4 tests OK. HEAD-only module `test_multiple_testing`: 23 tests OK.
+  `tests.skills.hep_measurement.test_cli_contract` fails identically at FORK and HEAD (12 failures): pre-existing
+  (R6b's two new statuses missing from the script STATUSES lists; fixed on hepstats/fix-statuses). The other two known
+  failures (test_hep_detector_audit, hep-ml test_audit_cli_contract) are not in this package's module list.
+- No new failures against the baseline.
 - Quick load after the guide line (`tools/measure_entrypoints.py --no-cli`): 21,441 bytes (SKILL.md 11,368 + guide
   10,073), from 21,402; `test_core_stats_guide`, `test_routing_tables`, `test_documented_output_claims` OK.
 
@@ -143,15 +153,15 @@ Test plan (`tests/skills/hep_statistics/test_multiple_testing.py`, fast tier):
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| TST-2-static-fork-1 | full | 9f95ea549 | static-fork | orchestrator | 8222198 | COMPLETED | | c0000 | 30 pass, 0 fail, 2 skip |
+| TST-2-static-fork-1 | full | 9f95ea549 | static-fork | orchestrator | 8222198 | COMPLETED | 0.97 | c0000 | 30 pass, 0 fail, 2 skip |
 | TST-2-static-head-2 | full | af1960b48 | static-head | withdrawn before submission (no guide line; superseded by static-head2) | | | | | |
 | TST-2-units-fork-3 | pilot | 9f95ea549 | units-fork (81 modules, 4 per chunk) | orchestrator | 8222206_0 | COMPLETED | | | 4/4 modules ok, 47 s, 39 MB RSS |
 | TST-2-units-head-4 | pilot | af1960b48 | units-head | withdrawn before submission (superseded by units-head2) | | | | | |
-| TST-2-static-head2-5 | full | c36e75425 | static-head2 | orchestrator | 8222209 | COMPLETED | | c0000 | 29 pass, 1 fail (reference_inventory: committed inventory stale), 2 skip |
+| TST-2-static-head2-5 | full | c36e75425 | static-head2 | orchestrator | 8222209 | COMPLETED | 0.99 | c0000 | 29 pass, 1 fail (reference_inventory: committed inventory stale), 2 skip |
 | TST-2-units-head2-6 | pilot | c36e75425 | units-head2 (82 modules, 4 per chunk) | orchestrator | 8222221_0 | COMPLETED | | | 4/4 modules ok, 44 s, 334 MB RSS |
-| TST-2-units-fork-7 | full | 9f95ea549 | units-fork c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | prepared | | | | | |
-| TST-2-units-head2-8 | full | c36e75425 | units-head2 c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | prepared | | | | | |
-| TST-2-static-final-9 | full | 28a3f14bf | static-final | prepared | | | | | |
+| TST-2-units-fork-7 | full | 9f95ea549 | units-fork c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | orchestrator | 8222647 | COMPLETED (20/20) | 0.57 (with pilot) | c0000-c0020 | with the pilot: 80/81 modules ok, 1801 tests; hep-measurement test_cli_contract failed (pre-existing) |
+| TST-2-units-head2-8 | full | c36e75425 | units-head2 c0001-c0020 (RES 1 CPU, 2000 MB, 01:00:00) | orchestrator | 8222670 | COMPLETED (20/20) | 0.75 (with pilot) | c0000-c0020 | with the pilot: 80/82 modules ok, 1824 tests; test_cli_contract (pre-existing) and test_reference_soft_budget (stale inventory, fixed in 28a3f14bf) failed |
+| TST-2-static-final-9 | full | 28a3f14bf | static-final | orchestrator | 8222696 | COMPLETED | 0.96 | c0000 | 30 pass, 0 fail, 2 skip; equals static-fork |
 
 ## Open issues
 - A4 (load budget, A2.1; orchestrator instruction "ask before adding to SKILL.md or core-stats-guide.md"): every skill
