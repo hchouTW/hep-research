@@ -257,7 +257,8 @@ q1-q4 and s07 are in `/var/tmp/hepstats-59527/r7a-rr/`. New findings and their r
 | R7a-units-head-4 | units-head | full, chunks c0001-c0014 | c5f281a0c | the same | the same | completed (job 8215531) |
 | R7a-units-head2-5 | units-head2 (`MODE=modules`, HEAD after step 8) | pilot | d9eb57638 | the same 148 modules (15 chunks of 10) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8215637, 263 s, max RSS 157 MB) |
 | R7a-units-head2-6 | units-head2 | full, chunks c0001-c0014 | d9eb57638 | the remaining 138 modules | 1 CPU, 2000 MB, 00:30:00, throttle 15 (sized as units-fork/units-head: largest chunk about 920 s expected) | completed (job 8215646) |
-| R7a-units-head3-7 | units-head3 (`MODE=modules`, final commit) | pilot | 25aa72a55 | the same 148 modules (15 chunks of 10) | 1 CPU, 2000 MB, 01:00:00 | prepared, not submitted |
+| R7a-units-head3-7 | units-head3 (`MODE=modules`, final commit) | pilot | 25aa72a55 | the same 148 modules (15 chunks of 10) | 1 CPU, 2000 MB, 01:00:00 | pilot completed (job 8215698, 289 s, max RSS 161 MB) |
+| R7a-units-head3-8 | units-head3 | full, chunks c0001-c0014 | 25aa72a55 | the remaining 138 modules | 1 CPU, 2000 MB, 00:30:00, throttle 15 (sized as before: largest chunk about 920 s expected) | prepared, not submitted |
 
 Pilots: units-fork c0000 job 8215481 COMPLETED, 386 s, max RSS 267 MB; units-head c0000 job 8215483 COMPLETED, 378 s, max RSS 181 MB. Full-run sizing: c0000 took 1.47x its `module_timings.json` sum (262 s); the largest chunk sums to 626 s (c0004), so about 920 s expected; 30 min gives about 2x headroom over that. 2000 MB is 7x the pilots' peak. All remaining chunks run at once (throttle 15, user preference). units-head runs at c5f281a0c, before the `FLAT_DELTA_NLL` rename (naming only); the step-10 final rerun covers HEAD 9b82b9e9f or later.
 
