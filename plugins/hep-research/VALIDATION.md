@@ -18232,3 +18232,26 @@ uses `shape-limit --toys 200`; the uncalibrated run is asserted incomplete; the 
 commit run on Slurm (record, Batch runs).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R6B-CAMPAIGNS (2026-12-07, Slurm E6): FORK-versus-HEAD campaigns of the applicability package (task hep-statistics R6b)
+
+Follows HEPSTATS-R6B-REVIEW-FIXES. FORK `6c25a9488`, HEAD `ac1cd854a` (the review fixes); batch nodes of the site
+(Python 3.13.18), one attempt per chunk.
+
+| Campaign | Jobs | Result |
+|---|---|---|
+| static-fork (FORK) | 8218416 | 32 checks: 30 pass, 0 fail, 2 skip |
+| static-head2 (HEAD) | 8219190 | 32 checks: 30 pass, 0 fail, 2 skip; no check differs from FORK |
+| static-head (`3819630f9`, before the review fixes; informational) | 8218487 | same as FORK |
+| units-fork (FORK, 208 modules, 52 chunks of 4) | 8218427, 8219218 | 208/208 modules OK, 3750 tests, no failure or timeout |
+| units-head2 (HEAD, 210 modules, 53 chunks of 4) | 8219212, 8219425 | 209/210 OK, 3804 tests; `tests.contracts.test_reconstruction_old_recipes` failed (3 failures) |
+
+The skips are `claude-plugin-validate` and `codex-plugin-load` (hosts not installed on the batch nodes). Per module,
+fork and head2 agree in test count and status except the one module above; the two R6b modules exist only at HEAD
+(18 and 36 tests, OK). The failure is R6b's: the old-recipe comparison classifies every file of
+`contracts/tool_contracts/` and did not know the six new applicability contracts. Fixed by naming them in its
+`LATER_CONTRACTS` (left out of the old-item comparison by name; `old_recipe_results.json` is not re-recorded, and no old
+contract changed: the six files are additions); the module passes on the login node (4 tests). A static-final
+campaign at the fix commit closes the static evidence (record `docs/dev/hep-statistics-plan/R6b.md`, Batch runs).
+
+Passing checks show software consistency, not physical validity.

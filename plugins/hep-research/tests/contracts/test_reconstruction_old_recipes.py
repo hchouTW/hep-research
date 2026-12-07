@@ -20,8 +20,12 @@ from core.stats.validate_response import validate_response  # noqa: E402
 RECORDED = Path(__file__).with_name("old_recipe_results.json")
 # tool contracts of the reconstruction development bindings, added after the record (T07 stage 1, T08 stage 1, T09 stage 1, T10's destriper)
 RECONSTRUCTION_CONTRACTS = frozenset({"acts_tracking.json", "calo_cluster.json", "photon_likelihood.json", "destriper.json"})
-# tool contracts added after the record by other work, not old items either (cr-flux-fits M1: the modulation model library)
-LATER_CONTRACTS = frozenset({"solar_modulation_models.json"})
+# tool contracts added after the record by other work, not old items either (cr-flux-fits M1: the modulation model library;
+# hep-statistics R6b: the six applicability contracts)
+LATER_CONTRACTS = frozenset({"solar_modulation_models.json",
+                             # hep-statistics R6b: the first ten Step 0 tools with applicability declarations (1.2.0)
+                             "poisson_diagnostics.json", "likelihood_limits.json", "statistical_toys.json",
+                             "covariance_fit.json", "combine_measurements.json", "sensitivity_and_gof.json"})
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 
