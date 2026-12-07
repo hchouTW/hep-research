@@ -50,10 +50,41 @@ def hybrid(program, job: dict, rows: list):
         return ("raise", err)
 
 
+# The damage is done by this interpreter, not by coreutils: truncate, sed and rm differ between GNU, BSD and the uutils
+# of Ubuntu 25.10 (the ROOT container of the optional CI job), where a shell damage step changed nothing and the test
+# failed without saying which damage. Each step appends "<op> changed|unchanged <file>" to $DAMAGE_LOG.
+DAMAGE_SCRIPT = r"""
+import os, sys
+op, path, log = sys.argv[1], sys.argv[2], os.environ["DAMAGE_LOG"]
+before = open(path, "rb").read() if os.path.exists(path) else None
+if op.startswith("shrink:"):
+    os.truncate(path, max(len(before) - int(op.split(":", 1)[1]), 0))
+elif op.startswith("replace:"):
+    old, new = op.split(":", 1)[1].split("=>", 1)
+    open(path, "wb").write(before.replace(old.encode(), new.encode()))
+elif op == "drop-first-line":
+    open(path, "wb").write(before.split(b"\n", 1)[1] if b"\n" in before else b"")
+elif op == "remove":
+    os.remove(path)
+else:
+    raise SystemExit("unknown damage " + op)
+after = open(path, "rb").read() if os.path.exists(path) else None
+with open(log, "a", encoding="utf-8") as f:
+    f.write(f"{op} {'changed' if after != before else 'unchanged'} {path}\n")
+"""
+
+
 def wrapper(folder: Path, program: Path, name: str, script: str) -> Path:
-    """A shell script standing in for g4sim_digi: `script` runs around the real binary ($REAL), e.g. to damage a file."""
+    """A shell script standing in for g4sim_digi: `script` runs around the real binary ($REAL), e.g. to damage a file
+    with `"$PY" "$DMG" OP FILE` (see DAMAGE_SCRIPT)."""
     path = folder / name
-    path.write_text(f'#!/bin/sh\nREAL={shlex.quote(str(program))}\n{script}\n', encoding="utf-8")  # hostile paths: any characters
+    damage = folder / "damage.py"
+    damage.write_text(DAMAGE_SCRIPT, encoding="utf-8")
+    log = folder / f"{name}.damage-log"
+    log.unlink(missing_ok=True)
+    head = (f'REAL={shlex.quote(str(program))}\nDAMAGE_LOG={shlex.quote(str(log))}\nexport DAMAGE_LOG\n'
+            f'PY={shlex.quote(sys.executable)}\nDMG={shlex.quote(str(damage))}\n')
+    path.write_text(f'#!/bin/sh\n{head}{script}\n', encoding="utf-8")  # hostile paths: any characters
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
     return path
 
@@ -244,18 +275,28 @@ class Hybrid(unittest.TestCase):
 
     def test_a_truncated_or_inconsistent_exchange_takes_the_error_rule(self):
         job, rows = GS.base_job(seed=720), EQ.bin_rows(4, 721)
-        # the damage uses only POSIX sed (no -i, which BSD sed reads differently) and truncate
+        # each file damage goes through DAMAGE_SCRIPT run by this interpreter, never coreutils
+        def after(mode: str, op: str, arg: int) -> str:     # damage file argument $arg after the real run of `mode`
+            return f'"$REAL" "$@"; rc=$?; [ "$1" = {mode} ] && "$PY" "$DMG" {shlex.quote(op)} "${arg}"; exit $rc'
+
+        def before(mode: str, op: str, arg: int) -> str:    # damage input file argument $arg, then run the real binary
+            return f'[ "$1" = {mode} ] && "$PY" "$DMG" {shlex.quote(op)} "${arg}"; exec "$REAL" "$@"'
         damage = {
-            "uniforms": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-draws ] && truncate -s -8 "$6"; exit $rc',
-            "photons": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-draws ] && truncate -s -1 "$5"; exit $rc',
-            "header": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-draws ] && sed "s/\\"bins\\": /\\"bins\\": 1/" "$4" > "$4.x" && mv "$4.x" "$4"; exit $rc',
-            "no-header": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-draws ] && rm -f "$4"; exit $rc',
-            "pe": '[ "$1" = --quantile-channels ] && truncate -s -8 "$5"; exec "$REAL" "$@"',
-            "pe-header": '[ "$1" = --quantile-channels ] && sed "s/\\"pairs\\": /\\"pairs\\": 1/" "$4" > "$4.x" && mv "$4.x" "$4"; exec "$REAL" "$@"',
-            "channels": '"$REAL" "$@"; rc=$?; [ "$1" = --quantile-channels ] && sed "1d" "$6" > "$6.x" && mv "$6.x" "$6"; exit $rc',
+            "uniforms": after("--quantile-draws", "shrink:8", 6),
+            "photons": after("--quantile-draws", "shrink:1", 5),
+            "header": after("--quantile-draws", 'replace:"bins": =>"bins": 1', 4),
+            "no-header": after("--quantile-draws", "remove", 4),
+            "pe": before("--quantile-channels", "shrink:8", 5),
+            "pe-header": before("--quantile-channels", 'replace:"pairs": =>"pairs": 1', 4),
+            "channels": after("--quantile-channels", "drop-first-line", 6),
             "killed": '[ "$1" = --quantile-channels ] && kill -9 $$; exec "$REAL" "$@"'}
         for name, script in damage.items():
-            self.assert_code(job, rows, "evaluator.digitizer_divergence", wrapper(self.folder, self.program, f"damaged-{name}", script))
+            with self.subTest(damage=name):
+                program = wrapper(self.folder, self.program, f"damaged-{name}", script)
+                self.assert_code(job, rows, "evaluator.digitizer_divergence", program)
+                if name != "killed":   # every file damage must have changed its file, or the test proves nothing
+                    log = (self.folder / f"damaged-{name}.damage-log").read_text(encoding="utf-8").splitlines()
+                    self.assertTrue(log and all(" changed " in line for line in log), log)
         boom = digitize.DigiError("bin-twice", "the reference's own error")
         with mock.patch.object(E, "coupled_digitize", side_effect=boom):
             with self.assertRaises(digitize.DigiError) as cm:
