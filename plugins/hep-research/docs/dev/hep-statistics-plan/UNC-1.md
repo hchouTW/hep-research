@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-1 (A5.2 row 2.2, depends on R6b, P1); rules: §4 R2 (R1 agreement and approximation rules),
   §3.5–§3.8 (applicability, ledger), §7.1–§7.3
 - Branch / FORK: hepstats/unc-1 / 9f95ea54925ce21803ba8892405864fdac22b8fd (hepstats/integration after R6b)
-- Status: waiting for jobs (static and module campaigns at FORK and HEAD, slow-tier acceptance pilot)
+- Status: waiting for jobs (UNC-1-static-fork-1, -units-fork-2, -static-head-3, -units-head-4, -acceptance-slow-5)
 
 ## Current state check
 - Search commands: `rg -n -i 'hartlap|sellentin|dodelson|percival|ledoit|shrinkage|covariance.from.samples|bootstrap_report_factor'`
@@ -100,7 +100,15 @@ Files:
 - Tests (login node, before the campaigns): `tests.core.test_sample_covariance` 14 OK (about 2 s CPU);
   `tests.skills.hep_statistics.test_sample_covariance_fit` 17 OK (about 10 s CPU; 150 s wall under login-node load);
   `test_sample_covariance_acceptance` skips without HEP_SLOW_TESTS. Static checks run on the login node: see below.
-- Full checks: HEAD campaigns (static-head, units-head with the 3 new modules, slow-tier acceptance pilot) pending.
+- Full checks: at f67181ce1, UNC-1-static-head-3 (static checks), UNC-1-units-head-4 (pilot of 61 modules: the
+  58 FORK modules plus the 3 new ones, list `$HUB/.hepstats/UNC-1/modules-head.txt`, chunk 4) and
+  UNC-1-acceptance-slow-5 (the slow-tier acceptance module with `--slow`; one chunk, so the pilot is the whole
+  campaign: its record is the acceptance verdict). Pending. Login-node step-7 checks at f67181ce1: append-only
+  CHANGELOG/VALIDATION ok; signed-off sci-fix entries unchanged (none); no path join into left-out folders;
+  check_naming against BASE_COMMIT: no new findings (three names renamed after the first run:
+  `sellentin_heavens_deviance`, `bootstrap_relative_error`, `scratch`); 107 tests of the touched registry and
+  applicability modules OK. Quick-load files (SKILL.md, core-stats-guide.md) unchanged: 0 B used.
+  After the pilots: full requests for units-fork and units-head (RES from the pilots).
 
 ## Independent review
 
@@ -119,6 +127,9 @@ Files:
 |---|---|---|---|---|---|---|---|---|---|
 | UNC-1-static-fork-1 | full | 9f95ea549 | static-fork | | | | | | |
 | UNC-1-units-fork-2 | pilot | 9f95ea549 | units-fork | | | | | | |
+| UNC-1-static-head-3 | full | f67181ce1 | static-head | | | | | | |
+| UNC-1-units-head-4 | pilot | f67181ce1 | units-head | | | | | | |
+| UNC-1-acceptance-slow-5 | pilot | f67181ce1 | acceptance-slow | | | | | | |
 
 ## Open issues
 - Merge notes for the orchestrator: `core/OWNERS.json` (comma added to the last `stats.files` entry),
