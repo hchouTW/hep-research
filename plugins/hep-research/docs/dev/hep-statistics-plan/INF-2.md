@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.2 INF-2 (phase 2, order 2.2; depends on R6b)
 - Branch / FORK: hepstats/inf-2 / 9f95ea54925ce21803ba8892405864fdac22b8fd
-- Status: waiting for jobs (static-fork, units-fork/head pilots, study pilots, static-final)
+- Status: waiting for jobs (static-final, units-fork full, units-final, both study campaigns full)
 
 ## Current state check
 - Search commands: `rg -il 'bootstrap' --type py skills/hep-statistics core/stats`; `rg -il
@@ -85,8 +85,12 @@ control, 74000 toys, about 3.4 CPU-hours. Both acceptance criteria are studies (
 tier tests oracles, conditions and ledger only and never claims the coverage criterion.
 
 ## Verification
-- Baseline: FORK campaigns `static-fork` and `units-fork` (33 targeted modules,
-  `$HUB/.hepstats/INF-2/modules.txt`, recorded timings sum to 509 s > 300 s, so a modules campaign); pending.
+- Baseline: `static-fork` at FORK `9f95ea549` (job 8222424): 32 checks, 30 pass, 0 fail, 2 skip (merged,
+  `$HUB/.hepstats/jobs/INF-2/static-fork.merged.json`). `units-fork` (33 targeted modules,
+  `$HUB/.hepstats/INF-2/modules-fork.txt`; recorded timings sum to 509 s > 300 s, so a modules campaign): pilot chunk
+  OK, full request for the remaining chunks prepared. The integration-wide failures known at FORK
+  (`test_hep_detector_audit`, hep-measurement `test_cli_contract`, hep-ml `test_audit_cli_contract`; fixed on
+  hepstats/fix-statuses) are not in INF-2's targeted module set; the static campaigns do not run them.
 - Tests (login node, 2026-12-07): `tests.core.test_stats_resample` 17 OK (0.5 s); `tests.core.test_resample_applicability`
   24 OK (3 s); with `test_applicability_contracts`, `test_applicability_tools`, `test_reconstruction_old_recipes`,
   `test_core_stats_guide`, `test_capability_map`, `test_check_ownership`, `test_tool_contract`: 175 tests, one error,
@@ -104,7 +108,13 @@ tier tests oracles, conditions and ledger only and never claims the coverage cri
 - Full checks: static-head and units-head prepared at `b9f44c53d` (requests INF-2-static-head-2, INF-2-units-head-4);
   static-head is withdrawn; static-final runs at the guide-row commit `1e3e86d8d` (INF-2-static-final-7). The guide row is documentation only, so the
   study pilots and units-head at `b9f44c53d` stay valid; units-head-4 (the same 35 modules as the final set) is the
-  pilot that sizes units-final (A9.5). check_naming --base BASE_COMMIT rerun on the login node: pass, 0 new findings.
+  pilot that sizes units-final (A9.5). The guide row is documentation, but it changes the outcome of
+  `test_core_stats_guide` (one error at `b9f44c53d`, OK at `1e3e86d8d`), so the final module run is a separate
+  `units-final` campaign at `1e3e86d8d` (same 35 modules, full, sized by the units-head pilot); units-head is not
+  extended beyond its pilot. Pilot sizing for the full requests (default 1 CPU, 2000 MB, 1 h): module chunks 5-6 min
+  (the first chunk holds the slowest modules); BCa chunks 48 s for G100 (about twice for E200); block chunks 2.4 min
+  without the i.i.d. control and about 7 min for the R03 chunks with it (0.35/0.13 s per toy on the login node), all
+  well inside 1 h. check_naming --base BASE_COMMIT rerun on the login node: pass, 0 new findings.
 
 ## Independent review
 
@@ -119,13 +129,17 @@ of the permutation statistic when the samples are swapped).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| INF-2-static-fork-1 | full | 9f95ea549 | static-fork | | | prepared | | | |
+| INF-2-static-fork-1 | full | 9f95ea549 | static-fork | | 8222424 | COMPLETED | | complete (1/1) | 30 pass, 0 fail, 2 skip |
 | INF-2-static-head-2 | full | b9f44c53d | static-head | | | withdrawn (superseded by static-final after the guide-row commit) | | | |
-| INF-2-units-fork-3 | pilot | 9f95ea549 | units-fork (33 modules, 9 chunks of 4) | | | prepared | | | |
-| INF-2-units-head-4 | pilot | b9f44c53d | units-head (35 modules, 9 chunks of 4) | | | prepared | | | |
-| INF-2-bca-coverage-5 | pilot | b9f44c53d | bca-coverage (36000 toys, 12 chunks of 3000) | | | prepared | | | |
-| INF-2-block-coverage-6 | pilot | b9f44c53d | block-coverage (74000 toys, 74 chunks of 1000) | | | prepared | | | |
+| INF-2-units-fork-3 | pilot | 9f95ea549 | units-fork (33 modules, 9 chunks of 4) | | 8222426 | COMPLETED (c0000, 5.5 min) | | | c0000: 4/4 modules OK |
+| INF-2-units-head-4 | pilot | b9f44c53d | units-head (35 modules, 9 chunks of 4) | | 8222427 | COMPLETED (c0000, 5.1 min) | | | c0000: 4/4 modules OK; sizes units-final |
+| INF-2-bca-coverage-5 | pilot | b9f44c53d | bca-coverage (36000 toys, 12 chunks of 3000) | | 8222437 | COMPLETED (c0000, 48 s) | | | pilot only (no verdict from one chunk) |
+| INF-2-block-coverage-6 | pilot | b9f44c53d | block-coverage (74000 toys, 74 chunks of 1000) | | 8222448 | COMPLETED (c0000, 2.4 min) | | | pilot only |
 | INF-2-static-final-7 | full | 1e3e86d8d | static-final | | | prepared | | | |
+| INF-2-units-fork-8 | full | 9f95ea549 | units-fork, chunks c0001-c0008 | | | prepared | | | |
+| INF-2-units-final-9 | full | 1e3e86d8d | units-final (35 modules, all 9 chunks; sized by units-head-4) | | | prepared | | | |
+| INF-2-bca-coverage-10 | full | b9f44c53d | bca-coverage, chunks c0001-c0011 | | | prepared | | | |
+| INF-2-block-coverage-11 | full | b9f44c53d | block-coverage, chunks c0001-c0073 (R03 chunks about 7 min) | | | prepared | | | |
 
 ## Open issues
 - A4 2.1 resolved (orchestrator decision 2026-12-07, option b): the 52-byte row
