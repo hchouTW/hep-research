@@ -74,6 +74,30 @@ test_identity_and_versions, test_hep_detector_audit and test_build_response, so 
 | FIX-AUDIT-TIMEOUT-static-head-2 | full (check) | d8c70a620 | static-head | 8 CPU, 16 GB, 2 h | 48 |
 | FIX-AUDIT-TIMEOUT-units-fork-3 | pilot | 4b061a209 | units-fork | 1 CPU, 2 GB, 1 h | 17 |
 | FIX-AUDIT-TIMEOUT-units-head-4 | pilot | d8c70a620 | units-head | 1 CPU, 2 GB, 1 h | 17 |
+| FIX-AUDIT-TIMEOUT-units-fork-5 | full c0001-c0007 | 4b061a209 | units-fork | 1 CPU, 1 GB, 45 min | 13 |
+| FIX-AUDIT-TIMEOUT-units-head-6 | full c0001-c0007 | d8c70a620 | units-head | 1 CPU, 1 GB, 45 min | 13 |
+
+Results (collected by the orchestrator, 2026-12-07):
+- static-fork-1 (job 8224749, 7:23) vs static-head-2 (job 8224780, 7:39): identical, 29 pass / 1 fail / 2 skip,
+  check by check the same status. The one failure is `packaging_scan` at both, with the same finding (VALIDATION.md
+  large-file, 2,103,593 bytes); files scanned 5,870 vs 5,871 (the record added on the branch).
+  `profile-tests:theory:qed-benchmark` took 28.9 s at FORK and 1.6 s at HEAD.
+- units pilots, chunk c0000 (one cold run worktree each):
+
+| module | FORK job 8225007 (host wn06) | HEAD job 8225013 (host wn23) |
+|---|---|---|
+| test_identity_and_versions | 18 OK, 0.26 s | 22 OK, 0.79 s |
+| test_hep_detector_audit | FAILED 1/51 (build_response.py subtest did not finish within 60 s), 80.4 s | 51 OK, 24.5 s |
+| test_build_response | 10 OK, 119.0 s | 10 OK, 5.0 s |
+| chunk | 217 s elapsed, 20.4 s CPU, max RSS 259 MB | 35 s elapsed, 15.2 s CPU, max RSS 106 MB |
+
+  unittest prints no per-subtest times; at FORK the build_response.py subtest used the full 60 s guard (module
+  80 s, the other 50 tests about 20 s as at HEAD); at HEAD the whole module took 24.5 s.
+- Sizing of the full requests: memory from the FORK pilot (217 s, well above the 15 s MaxRSS sampling interval; the
+  35 s HEAD pilot is too short to rely on): 259 MB peak, 1000 MB requested (about 3.9x). Time: the FORK pilot was
+  about 9x its recorded CI module times (24 s) from cold-cache hashing; the largest remaining chunk (c0005,
+  test_evaluate_design, test_species_response, test_workflow_b1) has 81.5 s recorded, so about 12 min at FORK;
+  45 min gives about 3.7x headroom. The same resources at FORK and HEAD.
 
 ## Independent review
 
