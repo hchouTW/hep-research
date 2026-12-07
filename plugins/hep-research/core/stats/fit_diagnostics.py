@@ -43,7 +43,7 @@ Numerical guards shared by every engine (hep-statistics R7a; the numerical-guard
   barrier on the straight segment between them (MULTISTART_BARRIER in NLL units, simcal's tau_bar = 0.1 in -2 ln L
   without noise), the lowest basin reported with ties within MULTISTART_TIE broken in the lexicographic order of x,
   flags multimodal and tie. core/simcal keeps its own implementation (NumPy, scrambled Sobol) unchanged.
-- Identifiability (profile_scan). A parameter is identified when its profile -ln L rises by at least FLAT_DNLL
+- Identifiability (profile_scan). A parameter is identified when its profile -ln L rises by at least FLAT_DELTA_NLL
   (0.5, the one-dimensional 68% level) somewhere in the declared range; otherwise the result field is
   identified: false and the scan itself is the result (for example unconstrained over the whole range).
 
@@ -62,7 +62,7 @@ DNLL_TOL = 1e-4
 INVALID = math.inf
 COND_MAX = 1e8          # [Proposal] condition number above which a positive-definite Hessian is ill-conditioned
 ZERO_EIG_REL = 1e-9     # [Proposal] an eigenvalue within this fraction of the largest |eigenvalue| counts as zero
-FLAT_DNLL = 0.5         # [Proposal] profile rise below which a parameter is not identified over its declared range
+FLAT_DELTA_NLL = 0.5         # [Proposal] profile rise below which a parameter is not identified over its declared range
 MULTISTART_BARRIER = 0.05   # NLL rise on the segment between two endpoints that separates basins (simcal: 0.1 in -2lnL)
 MULTISTART_TIE = 0.005      # basins within this NLL of the lowest are tied (simcal tau_tie 0.01 in -2 ln L)
 SEGMENT_POINTS = 19         # interior points of the segment test (as core/simcal/fit.py)
@@ -365,7 +365,7 @@ def boundary_minimum(f, x, index: int, bound: float, free=None, *, upper: bool =
     return BoundaryResult(True, d, regime, [], report)
 
 
-def profile_scan(f, x_hat, index: int, lo: float, hi: float, *, points: int = 21, flat_dnll: float = FLAT_DNLL,
+def profile_scan(f, x_hat, index: int, lo: float, hi: float, *, points: int = 21, flat_dnll: float = FLAT_DELTA_NLL,
                  max_iter: int = 60) -> dict:
     """Profile of f along coordinate index over [lo, hi] (the other coordinates refitted by newton_fit at each
     point, warm-started from the previous one) and the identifiability verdict: identified when the profile rises

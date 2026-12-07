@@ -198,7 +198,7 @@ class ProfileScan(unittest.TestCase):
         r = fd.profile_scan(lambda x: 10 * (x[0] - 0.5) ** 2 + (x[1] - 1) ** 2, [0.5, 1.0], 0, 0.0, 1.0, points=5)
         self.assertIs(r["identified"], True)
         r = fd.profile_scan(lambda x: (x[1] - 1) ** 2 + 1e-3 * x[0], [0.0, 1.0], 0, 0.0, 1.0, points=5)
-        self.assertIs(r["identified"], False)                           # rises by 1e-3 < FLAT_DNLL over the range
+        self.assertIs(r["identified"], False)                           # rises by 1e-3 < FLAT_DELTA_NLL over the range
         self.assertIn("unconstrained over the whole range", r["note"])
         r = fd.profile_scan(lambda x: (x[1] - 1) ** 2 if x[0] < 0.6 else math.inf, [0.0, 1.0], 0, 0.0, 1.0, points=5)
         self.assertIsNone(r["identified"])                              # undefined at part of the range: not decided

@@ -1,0 +1,171 @@
+# R7a Numerical-guard core: generalize `fit_diagnostics.py` and `_caps.py`; multistart, KKT second-order conditions, Hessian rules
+
+- Spec: Part B §3.7, §4 R7 (phase-1 part), §7.4 (fault classes without the toy harness), §2.3 C3 (task edition v10.16)
+- Branch / FORK: hepstats/r7a / bd0d795e4e42aab6c436d2ad12fc0177ee8dc906
+- Status: in progress (steps 2–7 done; step-7 targeted modules above 300 s wait for the Slurm modules campaigns
+  listed under Batch runs; step 8 by the orchestrator)
+
+## Current state check
+
+- Search commands (worktree `plugins/hep-research`):
+  `rg -n 'fit_diagnostics|boundary_kkt|newton_fit|EDM_TOL|FitLog' --glob '!docs/dev/**'`;
+  `rg -n '_caps\.' core skills --glob '*.py'`; `rg -n 'MAX_MEAN' core skills`;
+  `rg -n 'template_fit|_fit_yields_full|_fit_bb' skills core`; `grep -n 'sobol\|n_starts\|basin' core/simcal/fit.py`;
+  `grep -n 'kkt\|_verdict\|EDM_MAX' skills/hep-statistics/scripts/covariance_fit.py`;
+  `grep -n 'fit_diagnostics\|kkt\|EDM_TOL' skills/hep-statistics/scripts/modulation_series_fit.py`;
+  `grep -n 'identif' docs/dev/hep-statistics-plan/R6a-design.md contracts/schemas/*.json`; `grep -n CONTRACTS_VERSION contracts/__init__.py` (worktree and `$IT`: 3.30.0).
+- Existing implementations found:
+  - `core/stats/fit_diagnostics.py` (190 lines at FORK): `newton_fit` (damped Newton, numerical derivatives,
+    h = 1e-4 max(1, |x|)), `_verdict` (finite NLL, Cholesky of the free Hessian, EDM <= 1e-5; reasons invalid_domain,
+    invalid_domain_nearby, hessian_not_positive_definite, gradient_not_small, max_iterations, line_search_stalled),
+    `boundary_kkt` (first-order sign test only, lower bound only), `FitLog`. No eigenvalue analysis, no condition
+    number, no second-order boundary test, no multistart, no identifiability scan.
+  - Consumers of `fit_diagnostics`: `core/stats/likelihood_limits.py` (`_glob_from` at mu = 0: conditional fit plus
+    `boundary_kkt`; `_fit_summary`), `skills/hep-statistics/scripts/propagation_fit.py` (`boundary_kkt`, `newton_fit`
+    with max_iter = 0 as a judge), hep-detector `calorimeter_resolution.py` `_minimize` (newton_fit, reads ok, reasons,
+    x, edm, iterations), `adapters/pyhf-combine/assets/backend_comparison.py` (`core.log.summary()["observed"]`),
+    `examples/pbar-r2-setup1/r2_driver.py` (propagation_fit internals, own `boundary_kkt_failed` reason),
+    `examples/bc-usine-reproduction/run.py`, `result_artifact.py` (copies `fit_diagnostics`), `roofit_fit_check.py`
+    (own block, does not import the module).
+  - `core/stats/_caps.py`: `exceed` (overridable validated-range caps), `report`, `timed_range`; the non-overridable
+    caps (Poisson mean `_poisson.MAX_MEAN`, toy counts) are plain raises in each module (`likelihood_limits.py` 5x
+    `if ... > MAX_MEAN: raise LikelihoodError(...)`, `poisson_diagnostics.py`).
+  - Multistart: `core/simcal/fit.py` `find_extremum` (scrambled Sobol `sobol_starts`, `n_starts(d) = max(2d, 16)`,
+    segment barrier tau_bar = max(0.1, 4 sigma_noise) in -2 ln L, ties tau_tie, flags multimodal/tie; NumPy/SciPy);
+    `template_fit._fit_bb` (three starts, replace only when deeper by BB_START_MARGIN = 0.05 ln L, SFA-2026-063);
+    `propagation_fit.py` restart cap.
+  - `covariance_fit.py` bounds path: L-BFGS-B, active set pinned, first-order KKT step test (1e-5 scale step),
+    `_verdict` on the parameters off their bounds (strict-complementarity second order implicitly); no weakly-active
+    full-Hessian test. `modulation_series_fit.py`: own verdict, any parameter on a bound is not converged (no KKT).
+  - hep-measurement `isotope_fraction.py fit_bin` (line 199-200 at FORK): naive fit, then
+    `template_fit._fit_yields_full(..., "bb", [max(v, 1.0) for v in y0])` from one start, bypassing `_fit_bb`.
+  - hep-detector `charge_confusion_rate.py`: own rate scan (`_bb_maximum`, SCAN_R grid + golden section + polish),
+    not affected by the trapped start (CHARGECONF-TEMPLATE-MAXIMUM evidence).
+  - Statistical-result contract: no `identified` field anywhere (`ext_statistical_result*.json`, validate.py).
+  - R6a design (`R6a-design.md` §5.1): plans the ledger overlay as `ext_statistical_result_v3_31.json` at the
+    contracts version R6b releases with (`LEDGER_FROM`), ledger `source` value `numerical-guard`; the
+    `boundary-minimum` ledger item is R7b's/R6b's. Nothing about `identified`.
+- Differences from the spec's "Current state": §3.7 is accurate on `fit_diagnostics` (EDM_TOL 1e-5, positive-definite
+  Hessian, `boundary_kkt`); `boundary_kkt` is lower-bound only (callers flip the function for upper bounds). The
+  numerical Hessian's rounding floor (about 1e-6 to 1e-5 relative at h = 1e-4) means an exactly degenerate pair of
+  parameters factorizes and converges at FORK (found by the two-POI contour probe) — the spec's "zero eigenvalues"
+  need a noise-aware tolerance, not a fixed one. `modulation_series_fit.py` does not use `fit_diagnostics` (its bound
+  rule is conservative), so R7a cannot change CRFLUX-R4.
+
+## Scope
+
+As specified for phase 1, narrowed where the spec assigns the rest to later packages:
+- In: Hessian rules, second-order boundary conditions, multistart and identifiability scan in `fit_diagnostics.py`;
+  `_caps.refuse` for non-overridable caps; the consumers whose verdicts the A5.2 row names, where the change is the
+  numerical-guard rule itself (`likelihood_limits.py` at mu = 0, `covariance_fit.py` active bounds,
+  `isotope_fraction.py` single start — the SFA-2026-063 bypass, found to be a live escape); the `identified` result
+  field (contracts 3.31.0, pre-approved); the §7.4 fault classes that need no toy harness run on the existing tools,
+  with the escapes listed (phase-1 gate condition).
+- Out (R7b): fixing the remaining escapes E1, E2 and the not-exercised risks below; the `boundary-minimum` ledger
+  item (R6b/R7b); routing every engine's verdict through `fit_diagnostics` (simcal, modulation_series_fit,
+  propagation_fit keep their own rules); the R2-dependent fault classes. Out (R7c): `optimizer.noise` generalization.
+- Recommendation recorded under "auto continue": keep the interior verdict's status rule unchanged (Cholesky decides
+  converged/failed; the eigenvalues only add reasons or the warning `hessian_ill_conditioned`), so no interior fit
+  that converged at FORK fails after R7a. A stricter rule (fail on a numerically singular Hessian) would change
+  many tools' statuses at once and belongs with the per-tool profile-interval switch in R7b.
+
+## Design
+
+Files and interfaces:
+- `core/stats/fit_diagnostics.py` (standard library only):
+  - `hessian_report(hess, noise=None)`: eigenvalues (Jacobi, `_linalg.jacobi_eigh`) of the unit-diagonal form
+    D^-1/2 H D^-1/2 (unit-invariant; raw matrix when a diagonal entry <= 0); classes positive-definite,
+    ill-conditioned (cond > COND_MAX = 1e8 [Proposal]), singular (|lambda| <= max(ZERO_EIG_REL = 1e-9 [Proposal] x
+    largest, NOISE_FACTOR = 10 [Proposal] x the scaled rounding error 4 eps |f| / (h_i h_j))), indefinite; null
+    vectors in original coordinates.
+  - `_verdict`: unchanged status; on a Cholesky failure adds `hessian_negative_eigenvalue` (indefinite) or
+    `hessian_singular`; a converged fit with class ill-conditioned or singular gets warning `hessian_ill_conditioned`.
+    `FitResult` gains `warnings`, `hessian` (defaults, positional construction unchanged); `as_dict` adds them when
+    present; `FitLog.summary()` adds `warnings` per context only when non-empty.
+  - `boundary_minimum(f, x, index, bound, free=None, *, upper, scale, tol, edm_tol, free_verified) -> BoundaryResult`:
+    `boundary_kkt` first (unchanged function); one-sided H_bb and second-order one-sided derivative d2 from the
+    feasible side (step 1e-4 max(1, |bound|)); weakly active iff d2 <= max(sqrt(2 edm_tol max(H_bb, 0)), tol x
+    max(scale, 1)) (the drop the unconstrained quadratic could still give is within the EDM tolerance); strict: free
+    block positive definite (skipped with free_verified when the caller's conditional fit verdict already judged it);
+    weak: full Hessian (free block central, cross terms one-sided in the bound, central in the free coordinate)
+    positive definite; Cholesky failure + indefinite -> `boundary_second_order_violated`; + singular ->
+    `boundary_hessian_singular`, needs_profile_scan; Cholesky ok but singular within noise -> ok with warning
+    `boundary_hessian_singular`, needs_profile_scan.
+  - `profile_scan(f, x_hat, index, lo, hi, *, points=21, flat_dnll=FLAT_DELTA_NLL=0.5 [Proposal])`: profile by warm-started
+    newton_fit; identified True if the rise reaches flat_dnll, False if not, None if an inner fit failed or f is
+    undefined at a grid point.
+  - `n_starts(d) = max(2d, 16)`, `start_points(box, n, seed)` (Halton + seeded Cranley-Patterson shift, <= 25 dims),
+    `multistart(f, starts, *, fit, barrier=0.05, tie=0.005, segment_points=19) -> MultistartResult` (basins by the
+    straight-segment barrier without profiling, lowest basin, lexicographic tie-break, flags multimodal/tie,
+    `no_start_converged`).
+- `core/stats/_caps.py`: `FIXED_KINDS` and `refuse(name, value, cap, error, message, kind)` (always raises, names the
+  kind); `likelihood_limits.py` routes its five Poisson-mean refusals through it (message text appended).
+- `core/stats/likelihood_limits.py` `_glob_from`: `boundary_minimum(..., free_verified=True)` replaces `boundary_kkt`;
+  events `boundary_kkt_ok` (kept), `boundary_weakly_active`, `boundary_hessian_singular`; failure reason from
+  `bm.reasons[0]`; `_fit_summary` criterion text extended.
+- `skills/hep-statistics/scripts/covariance_fit.py`: after the active set settles, `boundary_minimum` per active bound
+  in scaled coordinates (NLL = chi2 / 2, free_verified=True); not ok -> CovFitError (exit 1).
+- `skills/hep-measurement/scripts/isotope_fraction.py` (hep-measurement; Q3 pre-approval): `fit_bin` calls
+  `template_fit._fit_bb(data, m, mc, [max(v, 1.0) for v in y0])` (first candidate identical to the old single fit, so
+  untrapped results are bit for bit unchanged); `main` adds a warning per bin whose outcome is
+  `converged-at-boundary` or `covariance-warning`.
+- Contract (contracts 3.31.0, pre-approved; next free minor after `$IT`'s 3.30.0): overlay
+  `contracts/schemas/ext_statistical_result_v3_31.json` (`identified` boolean; `identifiability` {method
+  profile-scan|prior-width, flat_dnll > 0, parameters, flat_parameters, note}); `validate.py` `IDENTIFIED_FROM =
+  "3.31.0"`, overlay applied natively from it or with --strict, `_identifiability_rules`: identified false without
+  identifiability.method -> unresolved `stats.identifiability_untyped`; `result_artifact.py` copies both fields;
+  `CONTRACTS_VERSION` 3.31.0 with a history entry; current fixtures (143 + the eic fixture), the four shipped
+  templates/examples, `contracts/vocab/core.json` `contracts_version`, the six `make_artifacts.py` CONTRACTS constants
+  and the two version-asserting tests moved to 3.31.0, as the 3.30.0 bump did. Schema diff (the only schema change):
+  new file; no base-schema or vocabulary edit; no artifact label (spec: "no new artifact label").
+- Applicability conditions (§3.5): none declared here (R6b migrates declarations). Ledger items (§3.6): none written
+  in R7a; `boundary_minimum`'s result (regime, reasons) is the evidence R7b/R6b will write as `boundary-minimum`
+  with `source: numerical-guard`.
+- Test plan (four-part set): `tests/core/test_numerical_guards.py` (oracles, negative benchmarks, propagation,
+  Hypothesis property, metamorphic invariances, fixed caps, contract field); `tests/core/test_fault_injection.py`
+  (§7.4 table on the tools; escapes as expected failures).
+
+Changed verdicts (condition of the pre-approval: tool, input, old -> new, reason):
+
+| Tool | Input | Old verdict | New verdict | Reason |
+|---|---|---|---|---|
+| hep-measurement `isotope_fraction.py fit` (per-bin `fit_bin`) | SFA-2026-063 toys (5e5, 1e-2, 4), (1e6, 1e-2, 1), (1e6, 5e-2, 1), (1e6, 5e-2, 4) as two isotopes | rate 1.37e-6 / 6.8e-7 / 6.9e-7 / 6.6e-7, outcome covariance-warning / covariance-warning / converged / converged, status ok (-4.2 / -7.7 / -32.0 / -28.5 sigma from the oracle) | 6.870e-3 / 9.958e-3 / 5.041e-2 / 4.760e-2, outcome converged (within 0.03 sigma) | single Barlow-Beeston start bypassed SFA-2026-063's three starts |
+| `isotope_fraction.py fit` | two isotopes of equal mass 8.39 GeV (example config, no nuisances) | status ok, warnings: only the MC-tails warning | status ok, warning "bin 1: the fit is converged-at-boundary; its Hessian fraction errors are unreliable ..." | outcome other than converged now warned, as template_fit._overall and charge_confusion_rate |
+| `likelihood_limits.py contour` | s1 = s2 in both bins (n 92/64, b 60/50) | status incomplete, `fit_diagnostics.observed` without warnings | status incomplete, `observed.warnings = {"hessian_ill_conditioned": 1}` | exactly flat direction factorized on rounding noise |
+| `likelihood_limits.py` shape/contour fits, `covariance_fit.py` bounded fits, `calorimeter_resolution.py --shape-fit`, `backend_comparison.py` | any failed fit with a non-positive-definite Hessian | reasons [hessian_not_positive_definite, ...] | reasons add hessian_negative_eigenvalue or hessian_singular | refined reason (status unchanged) |
+| `likelihood_limits.py` (`mu = 0`), `covariance_fit.py` (active bound) | weakly active bound with an indefinite full Hessian | ok | failed (`boundary_second_order_violated`; covariance_fit exit 1) | second-order KKT; not reachable in likelihood_limits' models (zero cross term), no test or reproduction input reaches it |
+
+No other verdict changed in the tests run (see Verification). CRFLUX-R3 and CRFLUX-R4 hold (Verification).
+
+## Verification
+
+- Baseline: static `run_all_checks.py --part static --no-cli --jobs 2` -> `$HUB/.hepstats/R7a/baseline/check-run-2026-12-07T020439Z.json`: 30 pass, 2 skip (--no-cli), 0 fail. Caveat: this run overlapped with the first edits of `fit_diagnostics.py` and `likelihood_limits.py` (started before them, finished after); its result equals R4's final static result at the same fork tree (30/2/0), so it is kept. Units (45 modules of `$HUB/.hepstats/R7a/units-local.list`, 181 s by `module_timings.json`, run with `lrun` on the clean FORK tree with the edits stashed) -> `$HUB/.hepstats/R7a/baseline/units.txt`: 700 tests OK, 31 skipped (176 s). Modules above the 300 s login-node budget (148 modules of `units-job.list`, about 2,900 s by `module_timings.json`): Slurm campaign at FORK, see Batch runs.
+- Tests: `tests/core/test_numerical_guards.py` 20 tests OK (about 1.1 s; Hypothesis present); `tests/core/test_fault_injection.py` 12 tests: 10 OK, 2 expected failures (E1, E2), about 3.4 s. The two "fixed in R7a" isotope tests fail on the FORK version of `isotope_fraction.py` (checked by restoring it: rate 1.37e-6 against oracle 6.89e-3; no warning) and pass after. Development runs: `test_covariance_fit`, `test_modulation_series_fit_t2`, `test_isotope_fraction` 64 tests OK (2 skipped, 138 s); CRFLUX-R3 `r3_campaign.py data` (50.8 s): all eight tolerance rows pass with the recorded values (`$HUB/.hepstats/R7a/crflux-r3/after`); CRFLUX-R4 golden joint form (`C90PerBin.test_joint_form_is_unchanged`) passes.
+- Full checks (after): `run_all_checks.py --part static --no-cli --jobs 2` -> `$HUB/.hepstats/R7a/after/check-run-2026-12-07T023428Z.json`: 29 pass, 2 skip, 1 fail (`naming`: `FLAT_DNLL`, "dnll resolves in no vocabulary layer", a new name of this package); renamed to `FLAT_DELTA_NLL` (naming only) and `tools/check_naming.py` rerun: pass, no new findings (`$HUB/.hepstats/R7a/after/naming.json`); every other check as at baseline. Units after (the same 45 modules plus the two new ones) -> `$HUB/.hepstats/R7a/after/units.txt`: 732 tests OK, 31 skipped, 2 expected failures (203 s) = baseline's 700 plus the 32 new tests; no baseline test changed outcome. A3.1 step-7 checks: `check_wiring.py --since FORK` no findings; `skill_scripts.py --check` and `reference_inventory.py --check` ok after regeneration (line numbers in `core-stats-commands.md` moved); `capability_map.py --check` ok; `check_routing_static.py` ok; `measure_entrypoints.py --no-cli` ok (hep-statistics quick load 21,402 bytes, SKILL.md 11,368: unchanged, SKILL.md and the guide not edited); `check_layering.py` ok; `check_instruction_text.py` no findings; `insert_interpreter_guard.py --check` fails only on `adapters/geant4/assets/g4sim_simcal_eval.py`, untouched by R7a (pre-existing at FORK); append-only (CHANGELOG, VALIDATION: additions only; no pre-existing docs/dev record edited); signed-off sci-fix entries: none changed; path-join: none. Targeted modules above the login-node budget: Slurm campaigns, see Batch runs (pending). The units-head campaign was prepared at c5f281a0c, before the `FLAT_DELTA_NLL` rename (naming only, same behavior).
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+
+- New modules: `tests.core.test_numerical_guards` 1.1 s, `tests.core.test_fault_injection` 3.4 s (login node, lrun). Neither needs pyhf or ROOT (NumPy and SciPy are optional: the dependent cases skip; Hypothesis optional).
+
+## Deferred metamorphic tests
+
+- None deferred: the property (boundary verdict of random positive-definite quadratics) and metamorphic tests (unit rescaling of the Hessian class, permutation of free coordinates, mirror of a lower into an upper bound) are in `tests/core/test_numerical_guards.py`. For T1: a metamorphic test of `multistart` (the best minimum invariant under a permutation of the starts) would fit the T1 suite.
+
+## Batch runs
+
+| Request | Campaign | Kind | Commit | Items (chunks) | Resources | Status |
+|---|---|---|---|---|---|---|
+| R7a-units-fork-1 | units-fork (`MODE=modules`, baseline) | pilot | FORK bd0d795e | 148 modules of `$HUB/.hepstats/R7a/units-job.list` (15 chunks of 10) | 1 CPU, 2000 MB, 01:00:00, edr1-al9_short_serial | prepared, not submitted |
+| R7a-units-head-2 | units-head (`MODE=modules`, after) | pilot | c5f281a0c | the same list | the same | prepared, not submitted |
+
+The modules list: every test module that imports a changed file (`fit_diagnostics`, `likelihood_limits`, `_caps`, `covariance_fit`, `isotope_fraction`, `result_artifact`, `contracts`) or reads a moved fixture, minus the 45 run on the login node; about 2,900 s by `tools/module_timings.json` (above the 300 s login-node budget, A9.3). Next steps are in `$HUB/.hepstats/jobs/R7a/resume.json` (full campaigns after the pilots, then a per-module comparison of FORK and HEAD).
+
+## Open issues
+
+- Coordination (record only; no question): R6a-design §5.1 names its ledger overlay `ext_statistical_result_v3_31.json` at the contracts version R6b releases with. R7a takes 3.31.0 (the user's 2026-12-07 instruction: next free minor after `$IT`'s 3.30.0) and the file name `ext_statistical_result_v3_31.json` for `identified`. Recommendation for R6b: release the ledger at 3.32.0 in `ext_statistical_result_v3_32.json` (`LEDGER_FROM = "3.32.0"`), or add `assumption_ledger` to the 3.31 overlay if R6b and R7a release together.
+- Escapes left for R7b (phase-2 gate: "all escapes listed in phase 1 of R7 are fixed"): E1 `combine_measurements.py` near-singular covariance combined without a conditioning warning; E2 `isotope_fraction.py` indistinguishable isotopes: fraction at a boundary with a Hessian error of 4e-4, no identifiability profile scan (`identified: false`). Not exercised (risks for R7b): `calorimeter_resolution.py --shape-fit` single start (multiple minima) and its `_minimize` dropping `FitResult.warnings`; `propagation_fit.py` and `r2_driver.py` first-order-only bound test (outside v1); `profile_scan` and `identified` are not yet produced by any CLI (only `result_artifact.py` carries them).
+- Step 9 (after review): register the `isotope_fraction.py` single-start fix through the sci-fix process (new entry, S-grade by the maintainer; evidence `tests.core.test_fault_injection.MultipleMinima.test_isotope_fraction_uses_the_three_starts`, red on FORK); capability-matrix "Fit verdicts" row evidence path; `core/OWNERS.json` unchanged (no new core module).
