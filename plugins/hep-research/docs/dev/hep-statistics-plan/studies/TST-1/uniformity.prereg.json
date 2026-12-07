@@ -1,0 +1,599 @@
+{
+ "study": "TST-1 uniformity",
+ "package": "TST-1",
+ "date": "2026-12-07",
+ "criterion_part_b_6_3_tst1_verbatim": "p-values are uniform under H0 (super-uniform for discrete tests: P(p ≤ α) ≤ α), tested at pre-registered α values by the §7.1 rule (the estimated P(p ≤ α) within z_{1−α/m}·σ_binom of α, one-sided for discrete tests); power curves for known shifts and deformations; the Lilliefors failure is written as a negative test.",
+ "correctness_conditions_verbatim": "- Correctness conditions:\n  - Negative weights must be handled explicitly (`reject`, or declare the method used); permutation of (x, w) pairs is valid only if the null of equal joint (x, w) distributions is acceptable; when the two samples have different weight distributions (for example data versus weighted MC), calibrate under the null of equal weighted distributions with a bootstrap or toy construction and declare it.\n  - The kernel bandwidth must not be chosen by label (which sample). A bandwidth chosen from the pooled sample without labels (for example the median heuristic) is permutation-invariant and allowed; any other data-dependent choice must be included inside the permutation.\n  - For GoF on data with model parameters fitted to the same data, the standard KS/AD distributions do not apply (the Lilliefors problem): `route` to the parametric bootstrap.",
+ "rule_section_7_1": "for each judged test, the estimated P(p <= alpha) lies within z_{1-family_alpha/m} sigma_binom of alpha, sigma_binom = sqrt(alpha (1 - alpha) / N); two-sided for continuous statistics (energy, mmd, the goodness-of-fit statistics), one-sided P(p <= alpha) <= alpha + z sigma for discrete statistics (ks, ad, knn of two or more samples: rank or count statistics, so super-uniform p-values are allowed); negative control: the rate is below alpha - z sigma (the naive reference is shown to fail)",
+ "implementation": "core/stats/distribution_tests.py: Pooled, Statistic, permutation_null, bootstrap_null, parametric_bootstrap, kolmogorov_p (the functions skills/hep-statistics/scripts/two_sample.py calls; the CLI adds input checks and the applicability ledger only)",
+ "levels": [
+  0.01,
+  0.05,
+  0.1
+ ],
+ "family_alpha": 0.05,
+ "m": 72,
+ "z": 3.1969502291312533,
+ "toys_per_configuration": 10000,
+ "toy_count": "N = 10000 per configuration: sigma_binom = 0.00218 at alpha = 0.05, so the tolerance z sigma = 0.0070 (14% relative); at alpha = 0.01 0.0032; the CMB-2 count of section 7.1 with C = 1 - alpha = 0.95, delta = 0.015 would need N >= z^2 C (1 - C) / delta^2 = 2158; the binomial error at 0.05 is 0.0022 <= 0.01",
+ "resamples_per_toy": 999,
+ "resamples_rule": "B = 999, so alpha (B + 1) is an integer at every level and the permutation p-value is exactly uniform at the levels for a continuous statistic",
+ "configurations": [
+  {
+   "name": "P1-energy",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    50,
+    80
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "P1-mmd",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    50,
+    80
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "P1-knn",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    50,
+    80
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "P1-ad",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    50,
+    80
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "P1-ks",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    50,
+    80
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "P2-energy",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    60,
+    90
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "P2-mmd",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    60,
+    90
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "P2-knn",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    60,
+    90
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "P3-energy",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    80,
+    80
+   ],
+   "samples": [
+    {
+     "generator": "mc-weighted"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true,
+   "note": "both samples weighted the same way (joint-exchangeable (x, w) pairs)"
+  },
+  {
+   "name": "P3-ks",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    80,
+    80
+   ],
+   "samples": [
+    {
+     "generator": "mc-weighted"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false,
+   "note": "both samples weighted the same way (joint-exchangeable (x, w) pairs)"
+  },
+  {
+   "name": "P4-energy",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    40,
+    50,
+    60
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true,
+   "note": "k = 3 samples"
+  },
+  {
+   "name": "P4-ad",
+   "role": "tested",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    40,
+    50,
+    60
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false,
+   "note": "k = 3 samples"
+  },
+  {
+   "name": "B1-energy",
+   "role": "tested",
+   "method": "bootstrap",
+   "statistic": "energy",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true,
+   "note": "unweighted sample against a weighted sample of the same weighted distribution (weights vary with x)"
+  },
+  {
+   "name": "B1-mmd",
+   "role": "tested",
+   "method": "bootstrap",
+   "statistic": "mmd",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true,
+   "note": "unweighted sample against a weighted sample of the same weighted distribution (weights vary with x)"
+  },
+  {
+   "name": "B1-ks",
+   "role": "tested",
+   "method": "bootstrap",
+   "statistic": "ks",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false,
+   "note": "unweighted sample against a weighted sample of the same weighted distribution (weights vary with x)"
+  },
+  {
+   "name": "B1-ad",
+   "role": "tested",
+   "method": "bootstrap",
+   "statistic": "ad",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false,
+   "note": "unweighted sample against a weighted sample of the same weighted distribution (weights vary with x)"
+  },
+  {
+   "name": "B2-energy",
+   "role": "tested",
+   "method": "bootstrap",
+   "statistic": "energy",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "B2-mmd",
+   "role": "tested",
+   "method": "bootstrap",
+   "statistic": "mmd",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "B3-energy",
+   "role": "recorded",
+   "method": "bootstrap",
+   "statistic": "energy",
+   "sizes": [
+    50,
+    50
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true,
+   "note": "below the validated effective sample size (about 40 for the weighted sample): recorded"
+  },
+  {
+   "name": "B3-mmd",
+   "role": "recorded",
+   "method": "bootstrap",
+   "statistic": "mmd",
+   "sizes": [
+    50,
+    50
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true,
+   "note": "below the validated effective sample size (about 40 for the weighted sample): recorded"
+  },
+  {
+   "name": "B3-ks",
+   "role": "recorded",
+   "method": "bootstrap",
+   "statistic": "ks",
+   "sizes": [
+    50,
+    50
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false,
+   "note": "below the validated effective sample size (about 40 for the weighted sample): recorded"
+  },
+  {
+   "name": "B3-ad",
+   "role": "recorded",
+   "method": "bootstrap",
+   "statistic": "ad",
+   "sizes": [
+    50,
+    50
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted"
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false,
+   "note": "below the validated effective sample size (about 40 for the weighted sample): recorded"
+  },
+  {
+   "name": "G-gaussian-ks",
+   "role": "tested",
+   "method": "gof-bootstrap",
+   "statistic": "ks",
+   "family": "gaussian",
+   "parameters": {
+    "mu": 0.0,
+    "sigma": 1.0
+   },
+   "n": 50,
+   "continuous": true,
+   "note": "parameters fitted to the sample by maximum likelihood, refitted in every replicate"
+  },
+  {
+   "name": "G-gaussian-ad",
+   "role": "tested",
+   "method": "gof-bootstrap",
+   "statistic": "ad",
+   "family": "gaussian",
+   "parameters": {
+    "mu": 0.0,
+    "sigma": 1.0
+   },
+   "n": 50,
+   "continuous": true,
+   "note": "parameters fitted to the sample by maximum likelihood, refitted in every replicate"
+  },
+  {
+   "name": "G-exponential-ks",
+   "role": "tested",
+   "method": "gof-bootstrap",
+   "statistic": "ks",
+   "family": "exponential",
+   "parameters": {
+    "rate": 1.0
+   },
+   "n": 50,
+   "continuous": true,
+   "note": "parameters fitted to the sample by maximum likelihood, refitted in every replicate"
+  },
+  {
+   "name": "G-exponential-ad",
+   "role": "tested",
+   "method": "gof-bootstrap",
+   "statistic": "ad",
+   "family": "exponential",
+   "parameters": {
+    "rate": 1.0
+   },
+   "n": 50,
+   "continuous": true,
+   "note": "parameters fitted to the sample by maximum likelihood, refitted in every replicate"
+  },
+  {
+   "name": "G-reference-ks",
+   "role": "tested",
+   "method": "gof-reference",
+   "statistic": "ks",
+   "family": "gaussian",
+   "parameters": {
+    "mu": 0.0,
+    "sigma": 1.0
+   },
+   "n": 50,
+   "continuous": true,
+   "note": "parameters fixed (external); exact Kolmogorov distribution"
+  },
+  {
+   "name": "G-naive-fitted-ks",
+   "role": "negative-control",
+   "method": "gof-naive-fitted",
+   "statistic": "ks",
+   "family": "gaussian",
+   "parameters": {
+    "mu": 0.0,
+    "sigma": 1.0
+   },
+   "n": 50,
+   "continuous": true,
+   "note": "Kolmogorov distribution with parameters fitted to the same sample (what gof-reference routes away from): the Lilliefors failure"
+  }
+ ],
+ "generators": "gauss: N(0, I_d); mc-weighted: x ~ N(0, 1.5^2 I_d), w = prod_k 1.5 exp(-x_k^2 (1/2 - 1/4.5)), weighted distribution N(0, I_d) (effective size about 0.83 n in one coordinate, about 0.57 n in three); scale none (raw coordinates); mmd bandwidth median heuristic of the pooled sample; knn 5 neighbours",
+ "validated_range_link": "the bootstrap operation's validated-sample-size threshold (100) is the effective size below the smallest typical one of the tested bootstrap configurations (about 165 for B1, about 115 for B2); B3 (about 41) is recorded",
+ "recorded_rule": "recorded configurations: rates and binomial errors written to VALIDATION.md and two-sample.md; no pass or fail",
+ "verdict_rule": "pass when every tested and negative-control comparison passes and every configuration has exactly N toys; inconclusive when a configuration has another toy count; otherwise fail",
+ "ensemble": "not applicable: permutation, centered bootstrap and parametric bootstrap of synthetic samples; no nuisance parameters",
+ "failure_policy": "an exception in a toy stops the chunk (the chunk fails and is resubmitted under A9.8); no toy is skipped",
+ "seed": 20261207,
+ "seed_rule": "configuration c (preregistration order), toy j: numpy.random.default_rng(toy_ensemble.toy_seed(seed + c, j)) draws the samples, then the resamples",
+ "items": 10000,
+ "item_map": "item j: toy j of every configuration",
+ "chunk_size": 200,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered"
+}

@@ -1,0 +1,1556 @@
+{
+ "study": "TST-1 power",
+ "package": "TST-1",
+ "date": "2026-12-07",
+ "criterion_part_b_6_3_tst1_verbatim": "p-values are uniform under H0 (super-uniform for discrete tests: P(p ≤ α) ≤ α), tested at pre-registered α values by the §7.1 rule (the estimated P(p ≤ α) within z_{1−α/m}·σ_binom of α, one-sided for discrete tests); power curves for known shifts and deformations; the Lilliefors failure is written as a negative test.",
+ "purpose": "the power curves of the acceptance: rejection rates at alpha = 0.01 and 0.05 for known location shifts, scale changes and (three coordinates) a correlation deformation with unchanged marginals; recorded, no pass or fail (the spec states no power threshold)",
+ "implementation": "core/stats/distribution_tests.py: Pooled, Statistic, permutation_null, bootstrap_null, parametric_bootstrap, kolmogorov_p (the functions skills/hep-statistics/scripts/two_sample.py calls; the CLI adds input checks and the applicability ledger only)",
+ "levels": [
+  0.01,
+  0.05
+ ],
+ "family_alpha": 0.05,
+ "toys_per_configuration": 1000,
+ "toy_count": "N = 1000: binomial error of a rejection rate at most 0.016",
+ "resamples_per_toy": 999,
+ "configurations": [
+  {
+   "name": "shift0.0-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.0
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "shift0.1-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.1
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "shift0.2-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "shift0.3-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.3
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "shift0.5-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.5
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "scale1.1-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.1
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "scale1.2-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "scale1.3-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.3
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "scale1.5-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.5
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "shift0.0-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.0
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "shift0.1-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.1
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "shift0.2-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "shift0.3-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.3
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "shift0.5-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.5
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "scale1.1-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.1
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "scale1.2-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "scale1.3-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.3
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "scale1.5-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.5
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "shift0.0-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.0
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.1-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.1
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.2-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.3-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.3
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.5-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.5
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.1-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.1
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.2-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.3-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.3
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.5-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.5
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.0-ad",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.0
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.1-ad",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.1
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.2-ad",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.3-ad",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.3
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.5-ad",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.5
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.1-ad",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.1
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.2-ad",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.3-ad",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.3
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.5-ad",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ad",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.5
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.0-ks",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.0
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.1-ks",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.1
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.2-ks",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.3-ks",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.3
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "shift0.5-ks",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.5
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.1-ks",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.1
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.2-ks",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.3-ks",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.3
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "scale1.5-ks",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "ks",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "scale": 1.5
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "3d-shift0.2-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.2
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "3d-shift0.4-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.4
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "3d-shift0.6-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.6
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "3d-rho0.3-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "rho": 0.3
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true,
+   "note": "same marginals, correlation between coordinates 0 and 1 in the second sample: a deformation invisible to 1D tests"
+  },
+  {
+   "name": "3d-rho0.5-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "rho": 0.5
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true,
+   "note": "same marginals, correlation between coordinates 0 and 1 in the second sample: a deformation invisible to 1D tests"
+  },
+  {
+   "name": "3d-rho0.7-energy",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "energy",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "rho": 0.7
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true,
+   "note": "same marginals, correlation between coordinates 0 and 1 in the second sample: a deformation invisible to 1D tests"
+  },
+  {
+   "name": "3d-shift0.2-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.2
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "3d-shift0.4-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.4
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "3d-shift0.6-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.6
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "3d-rho0.3-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "rho": 0.3
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true,
+   "note": "same marginals, correlation between coordinates 0 and 1 in the second sample: a deformation invisible to 1D tests"
+  },
+  {
+   "name": "3d-rho0.5-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "rho": 0.5
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true,
+   "note": "same marginals, correlation between coordinates 0 and 1 in the second sample: a deformation invisible to 1D tests"
+  },
+  {
+   "name": "3d-rho0.7-mmd",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "mmd",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "rho": 0.7
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": true,
+   "note": "same marginals, correlation between coordinates 0 and 1 in the second sample: a deformation invisible to 1D tests"
+  },
+  {
+   "name": "3d-shift0.2-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.2
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "3d-shift0.4-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.4
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "3d-shift0.6-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "shift": 0.6
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "3d-rho0.3-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "rho": 0.3
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": false,
+   "note": "same marginals, correlation between coordinates 0 and 1 in the second sample: a deformation invisible to 1D tests"
+  },
+  {
+   "name": "3d-rho0.5-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "rho": 0.5
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": false,
+   "note": "same marginals, correlation between coordinates 0 and 1 in the second sample: a deformation invisible to 1D tests"
+  },
+  {
+   "name": "3d-rho0.7-knn",
+   "role": "recorded",
+   "method": "permutation",
+   "statistic": "knn",
+   "sizes": [
+    100,
+    100
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "gauss",
+     "rho": 0.7
+    }
+   ],
+   "dim": 3,
+   "scale": "none",
+   "continuous": false,
+   "note": "same marginals, correlation between coordinates 0 and 1 in the second sample: a deformation invisible to 1D tests"
+  },
+  {
+   "name": "weighted-shift0.0-energy",
+   "role": "recorded",
+   "method": "bootstrap",
+   "statistic": "energy",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted",
+     "shift": 0.0
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "weighted-shift0.2-energy",
+   "role": "recorded",
+   "method": "bootstrap",
+   "statistic": "energy",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted",
+     "shift": 0.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "weighted-shift0.4-energy",
+   "role": "recorded",
+   "method": "bootstrap",
+   "statistic": "energy",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted",
+     "shift": 0.4
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": true
+  },
+  {
+   "name": "weighted-shift0.0-ks",
+   "role": "recorded",
+   "method": "bootstrap",
+   "statistic": "ks",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted",
+     "shift": 0.0
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "weighted-shift0.2-ks",
+   "role": "recorded",
+   "method": "bootstrap",
+   "statistic": "ks",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted",
+     "shift": 0.2
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  },
+  {
+   "name": "weighted-shift0.4-ks",
+   "role": "recorded",
+   "method": "bootstrap",
+   "statistic": "ks",
+   "sizes": [
+    200,
+    200
+   ],
+   "samples": [
+    {
+     "generator": "gauss"
+    },
+    {
+     "generator": "mc-weighted",
+     "shift": 0.4
+    }
+   ],
+   "dim": 1,
+   "scale": "none",
+   "continuous": false
+  }
+ ],
+ "generators": "gauss: N(0, I_d); mc-weighted: x ~ N(0, 1.5^2 I_d), w = prod_k 1.5 exp(-x_k^2 (1/2 - 1/4.5)), weighted distribution N(0, I_d), shifted by shift in coordinate 0 (effective size about 0.83 n in one coordinate, about 0.57 n in three); scale none (raw coordinates); mmd bandwidth median heuristic of the pooled sample; knn 5 neighbours",
+ "recorded_rule": "every configuration recorded: rates and binomial errors written to VALIDATION.md and two-sample.md (the power curves)",
+ "verdict_rule": "recorded when every configuration has exactly N toys, else inconclusive",
+ "ensemble": "not applicable: permutation, centered bootstrap and parametric bootstrap of synthetic samples; no nuisance parameters",
+ "failure_policy": "an exception in a toy stops the chunk (the chunk fails and is resubmitted under A9.8); no toy is skipped",
+ "seed": 20261208,
+ "seed_rule": "configuration c (preregistration order), toy j: numpy.random.default_rng(toy_ensemble.toy_seed(seed + c, j)) draws the samples, then the resamples",
+ "items": 1000,
+ "item_map": "item j: toy j of every configuration",
+ "chunk_size": 50,
+ "more_toys": "none"
+}
