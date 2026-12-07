@@ -150,6 +150,22 @@ Changed verdicts and outputs (tool, input, old -> new):
 
 - `R7b-static-fork-1` (FORK) and `R7b-static-head-2` (HEAD ad139b24a): check, 8 CPU / 16000 MB / 02:00:00,
   `--layout static --shards 1 --jobs 2`; approved, submitted by the orchestrator.
+- Static comparison (static-fork-1 job 8229358, 7:36; static-head-2 job 8229388, 7:08; merged outputs
+  `$HUB/.hepstats/jobs/R7b/static-{fork,head}.merged.json`, check records under `records/c0000/`): FORK 29 pass,
+  1 fail, 2 skip; HEAD 28 pass, 2 fail, 2 skip. Check by check identical (30 of 32: check_layering, host_manifests,
+  host_neutral, instruction_text, measure_entrypoints, naming_registry, ownership, the 13 profile-tests,
+  reference_inventory, registry, retired_names, routing_static, rule_registry, stanza_consistency, wiring pass at
+  both; claude-plugin-validate and codex-plugin-load skip at both), except:
+  - `packaging_scan` fails at both with the same single finding (VALIDATION.md large-file, 2143662 bytes): the known
+    integration-wide condition (FIX-VALIDATION-VOLUMES), not an R7b defect.
+  - `naming` passes at FORK and fails at HEAD: five new `naming.common.forbidden` findings in R7b code (local names
+    `data` in `isotope_fraction.py` `_profile_point` and `fraction_identifiability`, `data` in two fault-injection
+    tests, `test` in `_need_scipy`). An R7b defect: the step-7 run used `check_naming.py --base`, the check run does
+    not. Fixed in a53a6a313 (renames, no behaviour change); `tools/check_naming.py` without `--base` then passes (990
+    violated = 990 known gaps, no new findings). Re-check prepared: `R7b-static-head2-9` (a53a6a313, check values).
+- Module pilots after the fix: `R7b-units-head5-10` (HEAD a53a6a313, same 475 modules, chunks of 20, throttle 24,
+  1 CPU / 2000 MB / 01:00:00) supersedes `R7b-units-head4-8` (ad139b24a: code before the naming fix; not to be run).
+  `R7b-units-fork4-7` (FORK) is unchanged.
 - `R7b-units-fork2-3` and `R7b-units-head2-4`: rejected at approval (item 7: the module list missed modules that read
   changed files), not run; list kept as `$HUB/.hepstats/R7b/units.list.rejected-1` (389 modules).
 - `R7b-units-fork3-5` and `R7b-units-head3-6`: rejected at approval (item 7, second rejection, A4 #14: missed
