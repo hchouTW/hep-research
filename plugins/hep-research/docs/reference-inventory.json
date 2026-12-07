@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 17,
-   "bytes": 246073,
+   "bytes": 247436,
    "uncited": 0
   },
   "hep-theory": {
@@ -5159,7 +5159,7 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 9909,
+   "bytes": 9910,
    "lines": 141,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -5185,7 +5185,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "3cbdcb1da 2026-12-07"
+   "last_commit": "a7d553260 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5236,8 +5236,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 64334,
-   "lines": 683,
+   "bytes": 64580,
+   "lines": 685,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5257,7 +5257,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "3cbdcb1da 2026-12-07"
+   "last_commit": "a7d553260 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5419,17 +5419,19 @@
   {
    "path": "skills/hep-statistics/references/resampling.md",
    "owner": "hep-statistics",
-   "bytes": 10414,
-   "lines": 139,
+   "bytes": 11530,
+   "lines": 152,
    "linked_from_skill_md": false,
    "cited_by": [
+    "contracts/tool_contracts/resample.json",
+    "core/stats/applicability_table.json",
     "core/stats/resample.py",
     "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d836dfbe9 2026-12-07"
+   "last_commit": "a7d553260 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/roofit-and-roostats-methods.md",
