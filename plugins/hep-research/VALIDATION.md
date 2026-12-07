@@ -18286,3 +18286,33 @@ N = 30 (exact 2.80) and 1.90 at N = 40 (exact 1.90), and Var(slope) over the mea
 the acceptance verdict is the slow-tier campaign.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1-CAMPAIGNS (2026-12-07, Slurm E6): acceptance and static campaigns (task hep-statistics UNC-1)
+
+Follows HEPSTATS-UNC1. Partition `edr1-al9_short_serial`, Python 3.13 (the S3 interpreter), NumPy 2.4.6, SciPy 1.17.1
+(the site `env.lock`); run commit f67181ce1 (code) against FORK 9f95ea549.
+
+Acceptance (`tests/skills/hep_statistics/test_sample_covariance_acceptance.py`, `--slow`, campaign `acceptance-slow`,
+request UNC-1-acceptance-slow-5, Slurm job 8222506_0 on hpa-wn20; the module log shows the six tests ran, 7.4 s, none
+skipped). Pre-registration in the module header (m = 8, alpha = 0.05, z = 2.734; agreement tolerance 0.02 relative,
+approximation tau = 0.12). delta is relative to the analytic value (agreement) or to the toy value (approximation):
+
+| Comparison | Toy | Reference | delta | sigma | Criterion | Verdict |
+|---|---|---|---|---|---|---|
+| A1 mean Hartlap chi2, model mean known (p = 10, N = 30) | 10.009 | 10 | +0.0009 | 0.0054 | abs(delta) <= z sigma = 0.0148 | pass |
+| A2 same, S about the known mean | 10.005 | 10 | +0.0005 | 0.0053 | <= 0.0145 | pass |
+| A3 prediction from the same replicas | 10.423 | 10.333 | +0.0087 | 0.0055 | <= 0.0150 | pass |
+| A4 Var(slope)/F^-1 (p = 20, n_theta = 2, N = 30) | 2.7953 | 2.80 | -0.0017 | 0.0048 | <= 0.0131 | pass |
+| A5 Var(slope)/mean Hartlap variance | 2.0283 | 2.0364 | -0.0039 | 0.0050 | <= 0.0137 | pass |
+| A6 Dodelson-Schneider (N = 40) | 1.8715 | 2.0658 | +0.1038 | 0.0111 | <= tau + z sigma = 0.150 | pass |
+| A7 Percival m1 (N = 40) | 1.6065 | 1.7444 | +0.0859 | 0.0102 | <= 0.148 | pass |
+| Negative control: no parameter-error factor (N = 40) | 1.6065 | 1 | -0.3775 | 0.0102 | must exceed 0.148 | rejected (pass) |
+| A8 Sellentin-Heavens law of r^T S^-1 r (KS) | p = 0.088 | | | | p >= 0.00625 | pass |
+| A8 negative control: Hartlap chi2 against chi2_p | p = 0 (underflow) | | | | p < 0.00625 | rejected (pass) |
+
+Every power requirement held with the measured sigma ((z + 0.84) sigma <= 0.02 for A1-A5, <= 0.12 for A6-A7). Static
+checks: static-fork (job 8222456_0) and static-head (job 8222462_0) both 30 pass, 0 fail, 2 skip
+(`claude-plugin-validate`, `codex-plugin-load`); no check differs. The targeted-module campaigns are appended in a
+later section.
+
+Passing checks show software consistency, not physical validity.
