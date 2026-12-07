@@ -18,6 +18,13 @@ Usage in a module:
     for _ in _caps.timed_range(toys, "shape-limit toys"):   # prints an estimated runtime to stderr when long
 
 In library use the override is a context manager: `with _caps.outside_validated_range(): ...`; it resets afterwards.
+
+Caps that are not overridable (hep-statistics R7a, the numerical-guard layer) go through refuse(), with their kind:
+"numerical-accuracy" (the Poisson mean cap of _poisson.py: beyond it the tails are not computed to accuracy) or
+"partitioning" (toy counts: split the run into partitions instead). refuse() always raises, whatever the override,
+and names the kind in the message, so no cap of either kind is ever lifted or truncated silently:
+    _caps.refuse("profile-limit mean", mean, MAX_MEAN, LikelihoodError, "inputs reach a mean above ...",
+                 "numerical-accuracy")
 """
 from __future__ import annotations
 
@@ -57,6 +64,19 @@ def exceed(name: str, value, cap, error: type[Exception], message: str) -> None:
     entry = {"cap": name, "value": value, "limit": cap}
     if entry not in _state["exceeded"]:
         _state["exceeded"].append(entry)
+
+
+FIXED_KINDS = {"numerical-accuracy": "it protects numerical accuracy",
+               "partitioning": "partition the run instead (toy counts are handled by partitioning)"}
+
+
+def refuse(name: str, value, cap, error: type[Exception], message: str, kind: str) -> None:
+    """Called where `value` is above a cap that is not overridable: always raise `error`, naming the cap's kind."""
+    if kind not in FIXED_KINDS:
+        raise ValueError(f"unknown fixed-cap kind {kind!r}; one of {sorted(FIXED_KINDS)}")
+    raise error(f"{message}; this cap ({name}, {value:g} above {cap:g}) is not lifted by {OPTION}: {FIXED_KINDS[kind]}"
+                if isinstance(value, (int, float)) and isinstance(cap, (int, float)) else
+                f"{message}; this cap ({name}) is not lifted by {OPTION}: {FIXED_KINDS[kind]}")
 
 
 def report() -> dict:

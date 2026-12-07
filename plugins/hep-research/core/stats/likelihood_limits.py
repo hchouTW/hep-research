@@ -134,7 +134,7 @@ from core import trace
 from core.stats import _caps, _validate
 from core.stats._linalg import bisect, cholesky, solve
 from core.stats._poisson import MAX_MEAN, ppf
-from core.stats.fit_diagnostics import DNLL_TOL, INVALID, FitLog, boundary_kkt, newton_fit
+from core.stats.fit_diagnostics import DNLL_TOL, INVALID, FitLog, boundary_minimum, newton_fit
 from core.stats.tail_estimation import toy_tail
 
 LABEL = "[General method]"
@@ -240,7 +240,8 @@ def profile_limit(n: int, b: float, sigma_b: float, cl: float, toys: int, seed: 
     s_hat = max(n - b, 0.0)
     hi = s_hat + 20.0 * (math.sqrt(n + 1.0) + sig) + 20.0
     if hi + b + 6.0 * sig > MAX_MEAN:
-        raise LikelihoodError(f"inputs reach a mean above the script's range ({MAX_MEAN:g})")
+        _caps.refuse("Poisson mean", hi + b + 6.0 * sig, MAX_MEAN, LikelihoodError,
+                     f"inputs reach a mean above the script's range ({MAX_MEAN:g})", "numerical-accuracy")
     s_asym = _bisect(lambda s: _q1(n, b, sig, s) - z * z, s_hat, hi)
     rng = random.Random(seed)
     uniforms = [rng.random() for _ in range(toys)]
@@ -603,7 +604,8 @@ def profile_fc(n: int, b: float, sigma_b: float, cl: float, toys: int, seed: int
     s_max = max(n - b, 0.0) + 6.0 * (math.sqrt(n + 1.0) + sig) + 8.0
     step = max(s_max / 150.0, 0.02) if step is None else _num(step, "step", 0.0, 5.0, strict_low=True)
     if s_max + b + 6.0 * sig > MAX_MEAN:
-        raise LikelihoodError(f"inputs reach a mean above the script's range ({MAX_MEAN:g})")
+        _caps.refuse("Poisson mean", s_max + b + 6.0 * sig, MAX_MEAN, LikelihoodError,
+                     f"inputs reach a mean above the script's range ({MAX_MEAN:g})", "numerical-accuracy")
     rng = random.Random(seed)
     uniforms, gauss = _draws(rng, toys)
     idx = min(toys - 1, int(math.ceil(cl * toys)) - 1)
@@ -676,7 +678,8 @@ def profile_cls(n: int, b: float, sigma_b: float, cl: float, toys: int, expected
         raise LikelihoodError("expected_toys must be 0 or an integer in [10, 2000]")
     hi = max(n - b, 0.0) + 8.0 * (math.sqrt(n + 1.0) + sig) + 10.0
     if hi + b + 6.0 * sig > MAX_MEAN:
-        raise LikelihoodError(f"inputs reach a mean above the script's range ({MAX_MEAN:g})")
+        _caps.refuse("Poisson mean", hi + b + 6.0 * sig, MAX_MEAN, LikelihoodError,
+                     f"inputs reach a mean above the script's range ({MAX_MEAN:g})", "numerical-accuracy")
     rng = random.Random(seed)
     u1, g1 = _draws(rng, toys)
     u2, g2 = _draws(rng, toys)
@@ -998,12 +1001,18 @@ class _ShapeModel:
         at_edge = not r.ok and r.x[0] <= 1e-6 / max(sum(self.s), 1e-12) and math.isfinite(r.fval)
         if r.x[0] < 0.0 or not math.isfinite(r.fval) or at_edge:
             th, val = self.cond(0.0, ns, aux, r.x[1:] if math.isfinite(r.fval) else None)
-            ok, _ = boundary_kkt(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), 0, 0.0,
-                                 scale=max(sum(self.s), 1e-12))
-            if ok:
+            # first- and second-order conditions (R7a): the conditional fit at mu = 0 has judged the free nuisances
+            # (free_verified); a weakly active bound needs the full Hessian, mu included, positive definite
+            bm = boundary_minimum(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), 0, 0.0,
+                                  scale=max(sum(self.s), 1e-12), free_verified=True)
+            if bm.ok:
                 self.log.events["boundary_kkt_ok"] += 1
+                if bm.regime == "weakly-active":
+                    self.log.events["boundary_weakly_active"] += 1
+                if bm.needs_profile_scan:
+                    self.log.events["boundary_hessian_singular"] += 1
             else:
-                self.log.fail("boundary_kkt_violated")
+                self.log.fail(bm.reasons[0])
             return 0.0, th, val
         self.log.record(r)
         return r.x[0], r.x[1:], r.fval
@@ -1047,8 +1056,8 @@ def _fit_summary(log: FitLog, toys_run: int = 0, toys_failed: int = 0) -> dict:
     s = log.summary()
     status = "failed" if s["observed"]["failed"] else ("incomplete" if toys_failed else "ok")
     out = {"status": status, "observed": s["observed"], "toy": s["toy"], "events": s["events"],
-           "criterion": "EDM <= 1e-5 with a positive-definite Hessian (interior), KKT at mu = 0 (boundary), "
-                        "global NLL <= conditional NLL + 1e-4 (core/stats/fit_diagnostics.py)"}
+           "criterion": "EDM <= 1e-5 with a positive-definite Hessian (interior), KKT at mu = 0 (boundary; first and "
+                        "second order), global NLL <= conditional NLL + 1e-4 (core/stats/fit_diagnostics.py)"}
     if toys_run:
         out["toys_with_a_failed_fit"] = toys_failed
         out["toys_run"] = toys_run
@@ -1761,7 +1770,8 @@ def neyman_limit(n: int, b: float, sigma_b: float, cl: float, beta: float, toys:
     alpha = 1.0 - cl
     lo, hi = max(n - b, 0.0), max(n - b, 0.0) + 8.0 * (math.sqrt(n + 1.0) + sig) + 10.0
     if hi + max(grid) + 6.0 * sig > MAX_MEAN:
-        raise LikelihoodError(f"inputs reach a mean above the script's range ({MAX_MEAN:g})")
+        _caps.refuse("Poisson mean", hi + max(grid) + 6.0 * sig, MAX_MEAN, LikelihoodError,
+                     f"inputs reach a mean above the script's range ({MAX_MEAN:g})", "numerical-accuracy")
     target = alpha - used_beta
     for _ in range(16):
         mid = 0.5 * (lo + hi)
@@ -1808,7 +1818,8 @@ def neyman_coverage(s_true: float, b_true: float, sigma_b: float, cl: float, bet
             raise LikelihoodError(f"{name} must be an integer in [{lo_}, {hi_}]")
     _, seed = _seed_toys(100, seed)
     if s_true + b_true + 6.0 * sig > MAX_MEAN:
-        raise LikelihoodError(f"inputs reach a mean above the script's range ({MAX_MEAN:g})")
+        _caps.refuse("Poisson mean", s_true + b_true + 6.0 * sig, MAX_MEAN, LikelihoodError,
+                     f"inputs reach a mean above the script's range ({MAX_MEAN:g})", "numerical-accuracy")
     rng = random.Random(seed)
     uniforms, gauss = _draws(rng, inner)
     alpha = 1.0 - cl

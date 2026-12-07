@@ -1,0 +1,23 @@
+{
+ "$comment": "Owner: hep-statistics. Typed fields of a statistical-result since contracts 3.31.0 (hep-statistics R7a, numerical-guard layer), applied by contracts.validate on top of ext_statistical_result.json, _v2_2 and _v2_6 only to artifacts of contract 3.31.0 or later, or to older ones with --strict. All optional. Semantic rules: contracts.validate._identifiability_rules.",
+ "type": "object",
+ "properties": {
+  "identified": {
+   "type": "boolean",
+   "$comment": "since 3.31.0: whether the parameters of interest are identified (core/stats/fit_diagnostics.py profile_scan). false: no point estimate; the profile scan over the declared range is the result (for example unconstrained over the whole range); it needs identifiability.method (stats.identifiability_untyped)"
+  },
+  "identifiability": {
+   "type": "object",
+   "$comment": "since 3.31.0: how identified was decided",
+   "properties": {
+    "method": {"type": "string", "enum": ["profile-scan", "prior-width"],
+               "$comment": "profile-scan: the profile rises by at least flat_dnll in the declared range; prior-width: simcal's not-identified criterion (total uncertainty above R_admit times the prior width)"},
+    "flat_dnll": {"type": "number", "exclusiveMinimum": 0},
+    "parameters": {"type": "array", "items": {"type": "string"}},
+    "flat_parameters": {"type": "array", "items": {"type": "string"},
+                        "$comment": "nuisance directions found flat while the parameter of interest is identified"},
+    "note": {"type": "string"}
+   }
+  }
+ }
+}

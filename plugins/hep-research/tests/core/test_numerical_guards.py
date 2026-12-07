@@ -1,0 +1,312 @@
+"""Numerical-guard layer of core/stats/fit_diagnostics.py (hep-statistics R7a): Hessian rules, first- and second-order
+boundary conditions, multistart, identifiability profile scan, and the `identified` result field (contracts 3.31.0).
+
+Four-part set (plan section 7.1):
+- oracles: analytic eigenvalues and null vectors of small matrices; the global minimum of a tilted double well found
+  by bisection on its derivative (an independent construction); closed-form quadratics at a bound, where the
+  second-order condition is decided by hand;
+- coverage: not applicable (no estimator with a sampling distribution is added; the verdicts are deterministic);
+- negative benchmarks: a single start trapped in the shallower well, a weakly active bound whose two Hessian blocks
+  are positive definite but whose full Hessian is indefinite (boundary_kkt alone accepts it), a saddle start, an
+  exactly degenerate pair of parameters, identified: false without its method;
+- label and propagation: FitLog counts warnings per context; result_artifact.py copies identified and identifiability
+  into the statistical-result, which validates, and the rule is gated by the contract version.
+Property (hypothesis, skipped without it): a positive-definite quadratic whose unconstrained minimum lies below a
+lower bound is a valid strict boundary minimum there; one whose minimum lies inside is refused by the first-order
+test. Metamorphic: the Hessian class does not change under a rescaling of the parameters, and the boundary verdict
+does not change under a permutation of the free coordinates or a mirror of a lower into an upper bound.
+All inputs SYNTHETIC.
+"""
+import copy
+import io
+import json
+import math
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
+
+try:
+    from hypothesis import given, settings
+    from hypothesis import strategies as st
+    HAVE_HYPOTHESIS = True
+except ImportError:  # pragma: no cover - the skip below reports it
+    HAVE_HYPOTHESIS = False
+
+from contracts.validate import validate_artifact  # noqa: E402
+from core.stats import fit_diagnostics as fd  # noqa: E402
+
+ART = ROOT / "contracts" / "fixtures" / "artifacts" / "valid"
+
+
+def tilted_well(x):
+    return (x[0] ** 2 - 1.0) ** 2 + 0.1 * x[0] + x[1] ** 2
+
+
+def tilted_well_global_x() -> float:
+    """Independent oracle: the root of d/dx [(x^2 - 1)^2 + 0.1 x] = 4x(x^2 - 1) + 0.1 in [-1.5, -0.5], by bisection."""
+    a, b = -1.5, -0.5
+    g = lambda x: 4 * x * (x * x - 1) + 0.1  # noqa: E731
+    for _ in range(200):
+        c = 0.5 * (a + b)
+        if g(a) * g(c) <= 0:
+            b = c
+        else:
+            a = c
+    return 0.5 * (a + b)
+
+
+class HessianRules(unittest.TestCase):
+    def test_classes_and_null_vectors(self):
+        r = fd.hessian_report([[1e6, 0.0], [0.0, 1e-6]])
+        self.assertEqual(r["class"], "positive-definite")      # units do not make a matrix ill-conditioned
+        self.assertAlmostEqual(r["condition_number"], 1.0, places=9)
+        r = fd.hessian_report([[1.0, 1.0], [1.0, 1.0]])
+        self.assertEqual(r["class"], "singular")
+        self.assertEqual(len(r["null_vectors"]), 1)
+        v = r["null_vectors"][0]
+        self.assertAlmostEqual(abs(v[0]), 1 / math.sqrt(2), places=9)
+        self.assertAlmostEqual(v[0] + v[1], 0.0, places=9)      # the flat direction (1, -1) / sqrt(2)
+        r = fd.hessian_report([[1.0, 2.0], [2.0, 1.0]])
+        self.assertEqual(r["class"], "indefinite")
+        self.assertAlmostEqual(r["min_eigenvalue"], -1.0, places=9)
+        r = fd.hessian_report([[1.0, 1.0 - 1e-8], [1.0 - 1e-8, 1.0]])
+        self.assertEqual(r["class"], "ill-conditioned")         # cond = (2 - 1e-8) / 1e-8 > COND_MAX
+        self.assertGreater(r["condition_number"], fd.COND_MAX)
+        self.assertEqual(fd.hessian_report([[-1.0, 0.0], [0.0, 2.0]])["class"], "indefinite")
+
+    def test_rounding_noise_counts_as_zero(self):
+        h = [[1.0, 1.0 - 1e-6], [1.0 - 1e-6, 1.0]]
+        self.assertEqual(fd.hessian_report(h)["class"], "positive-definite")
+        self.assertEqual(fd.hessian_report(h, [[1e-5, 1e-5], [1e-5, 1e-5]])["class"], "singular")
+
+    def test_newton_verdict_reasons(self):
+        r = fd.newton_fit(lambda x: (x[0] + x[1] - 1.0) ** 2, [0.3, 0.1])
+        self.assertEqual(r.status, "failed")
+        self.assertIn("hessian_not_positive_definite", r.reasons)
+        self.assertIn("hessian_singular", r.reasons)
+        r = fd.newton_fit(lambda x: x[0] ** 2 - x[1] ** 2 + x[1] ** 4, [0.0, 0.0])   # started on the saddle
+        self.assertEqual(r.status, "failed")
+        self.assertIn("hessian_negative_eigenvalue", r.reasons)
+        r = fd.newton_fit(lambda x: 1e6 * (x[0] - 1) ** 2 + 1e-6 * (x[1] - 2) ** 2, [0.0, 0.0])
+        self.assertEqual((r.status, r.warnings, r.hessian["class"]), ("converged", [], "positive-definite"))
+        self.assertEqual(r.as_dict()["hessian"]["class"], "positive-definite")
+
+    def test_degenerate_pair_converges_only_with_a_warning(self):
+        # an exactly flat direction: the finite-difference Hessian factorizes on rounding noise, so the fit
+        # converges (status unchanged) but carries hessian_ill_conditioned and the class singular
+        from core.stats import likelihood_limits as ll
+        doc = {"bins": [{"n": 92, "b": 60.0, "s1": 10.0, "s2": 10.0}, {"n": 64, "b": 50.0, "s1": 10.0, "s2": 10.0}]}
+        b1, b2, nuis, chol = ll._load_two_poi(doc)
+        m = ll._TwoPoiModel(b1, b2, nuis, chol)
+        aux = m.m1.aux_obs()
+        r = fd.newton_fit(lambda v: m.nll(v[0], v[1], v[2:], m.n, aux), [1.0, 1.0])
+        self.assertEqual(r.status, "converged")
+        self.assertEqual(r.hessian["class"], "singular")
+        self.assertIn("hessian_ill_conditioned", r.warnings)
+        log = fd.FitLog()
+        log.record(r)
+        self.assertEqual(log.summary()["observed"]["warnings"], {"hessian_ill_conditioned": 1})
+        self.assertNotIn("warnings", log.summary()["toy"])
+
+
+class BoundaryMinimum(unittest.TestCase):
+    def test_strict_and_first_order(self):
+        r = fd.boundary_minimum(lambda x: (x[0] + 1) ** 2 + x[1] ** 2, [0.0, 0.0], 0, 0.0)
+        self.assertEqual((r.ok, r.regime), (True, "strict"))
+        self.assertAlmostEqual(r.derivative, 2.0, places=4)
+        r = fd.boundary_minimum(lambda x: (x[0] - 1) ** 2, [0.0], 0, 0.0)
+        self.assertEqual((r.ok, r.regime, r.reasons), (False, "not-a-minimum", ["boundary_kkt_violated"]))
+
+    def test_weakly_active_needs_the_full_hessian(self):
+        # f = x0^2 + x1^2 - 3 x0 x1 at (0, 0), x0 >= 0: the outward derivative is 0, both diagonal blocks are positive,
+        # the full Hessian [[2, -3], [-3, 2]] has eigenvalue -1: not a minimum (x0 = x1 = t lowers f by t^2)
+        f = lambda x: x[0] ** 2 + x[1] ** 2 - 3 * x[0] * x[1]  # noqa: E731
+        self.assertTrue(fd.boundary_kkt(f, [0.0, 0.0], 0, 0.0)[0])      # first order alone accepts it
+        r = fd.boundary_minimum(f, [0.0, 0.0], 0, 0.0)
+        self.assertEqual((r.ok, r.regime, r.reasons), (False, "weakly-active", ["boundary_second_order_violated"]))
+        self.assertLess(r.hessian["min_eigenvalue"], 0)
+        self.assertGreater(f([0.1, 0.1]), -1e300)
+        self.assertLess(f([0.1, 0.1]), f([0.0, 0.0]))                   # the oracle: a feasible descent direction
+        r = fd.boundary_minimum(lambda x: x[0] ** 2 + x[1] ** 2 + 0.5 * x[0] * x[1], [0.0, 0.0], 0, 0.0)
+        self.assertEqual((r.ok, r.regime), (True, "weakly-active"))
+
+    def test_zero_eigenvalue_goes_to_the_profile_scan(self):
+        r = fd.boundary_minimum(lambda x: (x[0] + x[1]) ** 2, [0.0, 0.0], 0, 0.0)
+        self.assertTrue(r.needs_profile_scan, r.as_dict())
+        self.assertTrue(r.reasons == ["boundary_hessian_singular"] or r.warnings == ["boundary_hessian_singular"])
+
+    def test_upper_bound_mirrors_lower(self):
+        lo = fd.boundary_minimum(lambda x: (x[0] + 1) ** 2 + 0.3 * x[0] * x[1] + x[1] ** 2, [0.0, 0.0], 0, 0.0)
+        up = fd.boundary_minimum(lambda x: (1 - x[0]) ** 2 - 0.3 * x[0] * x[1] + x[1] ** 2, [0.0, 0.0], 0, 0.0,
+                                 upper=True)
+        self.assertEqual((lo.ok, lo.regime), (up.ok, up.regime))
+        self.assertAlmostEqual(lo.derivative, up.derivative, places=6)
+        bad = fd.boundary_minimum(lambda x: (x[0] - 2) ** 2, [3.0], 0, 3.0, upper=True)
+        self.assertFalse(bad.ok)
+
+    def test_free_coordinate_permutation(self):
+        f = lambda x: x[0] ** 2 + x[1] ** 2 + x[2] ** 2 - 1.5 * x[0] * x[2] + 0.2 * x[1] * x[2]  # noqa: E731
+        g = lambda x: f([x[0], x[2], x[1]])  # noqa: E731
+        a = fd.boundary_minimum(f, [0.0, 0.0, 0.0], 0, 0.0)
+        b = fd.boundary_minimum(g, [0.0, 0.0, 0.0], 0, 0.0)
+        self.assertEqual((a.ok, a.regime), (b.ok, b.regime))
+        self.assertAlmostEqual(a.hessian["min_eigenvalue"], b.hessian["min_eigenvalue"], places=6)
+
+
+class Multistart(unittest.TestCase):
+    def test_global_minimum_and_basins(self):
+        trapped = fd.newton_fit(tilted_well, [0.9, 0.1])
+        self.assertTrue(trapped.ok)
+        self.assertGreater(trapped.x[0], 0)                             # one start: converged, in the wrong well
+        ms = fd.multistart(tilted_well, fd.start_points([(-2.0, 2.0), (-1.0, 1.0)], fd.n_starts(2), seed=1))
+        self.assertTrue(ms.best.ok)
+        self.assertAlmostEqual(ms.best.x[0], tilted_well_global_x(), places=5)
+        self.assertIn("multimodal", ms.flags)
+        self.assertEqual(len(ms.basins), 2)
+        self.assertAlmostEqual(ms.basins[1]["delta_nll"], tilted_well(trapped.x) - tilted_well(ms.best.x), places=6)
+        self.assertEqual(ms.as_dict()["n_starts"], 16)
+
+    def test_tie_broken_lexicographically(self):
+        ms = fd.multistart(lambda x: (x[0] ** 2 - 1.0) ** 2, fd.start_points([(-2.0, 2.0)], 16, seed=3))
+        self.assertEqual(ms.flags, ["multimodal", "tie"])
+        self.assertLess(ms.best.x[0], 0)
+
+    def test_no_start_converges(self):
+        ms = fd.multistart(lambda x: -x[0] ** 2, [[0.0], [0.5]])
+        self.assertFalse(ms.best.ok)
+        self.assertIn("no_start_converged", ms.best.reasons)
+        self.assertEqual(ms.n_converged, 0)
+
+    def test_start_points(self):
+        a = fd.start_points([(0.0, 1.0), (10.0, 20.0)], 32, seed=7)
+        self.assertEqual(a, fd.start_points([(0.0, 1.0), (10.0, 20.0)], 32, seed=7))
+        self.assertNotEqual(a, fd.start_points([(0.0, 1.0), (10.0, 20.0)], 32, seed=8))
+        self.assertTrue(all(0 <= p[0] < 1 and 10 <= p[1] < 20 for p in a))
+        xs = sorted(p[0] for p in a)
+        self.assertLess(max(b - c for b, c in zip(xs[1:] + [xs[0] + 1], xs)), 3.0 / 32)   # low discrepancy
+        self.assertEqual((fd.n_starts(1), fd.n_starts(10)), (16, 20))
+
+
+class ProfileScan(unittest.TestCase):
+    def test_identified_and_not(self):
+        r = fd.profile_scan(lambda x: 10 * (x[0] - 0.5) ** 2 + (x[1] - 1) ** 2, [0.5, 1.0], 0, 0.0, 1.0, points=5)
+        self.assertIs(r["identified"], True)
+        r = fd.profile_scan(lambda x: (x[1] - 1) ** 2 + 1e-3 * x[0], [0.0, 1.0], 0, 0.0, 1.0, points=5)
+        self.assertIs(r["identified"], False)                           # rises by 1e-3 < FLAT_DNLL over the range
+        self.assertIn("unconstrained over the whole range", r["note"])
+        r = fd.profile_scan(lambda x: (x[1] - 1) ** 2 if x[0] < 0.6 else math.inf, [0.0, 1.0], 0, 0.0, 1.0, points=5)
+        self.assertIsNone(r["identified"])                              # undefined at part of the range: not decided
+        with self.assertRaises(ValueError):
+            fd.profile_scan(lambda x: x[0] ** 2, [0.0], 0, 1.0, 0.0)
+
+
+class FixedCaps(unittest.TestCase):
+    def test_refuse_ignores_the_override_and_names_the_kind(self):
+        from core.stats import _caps
+        from core.stats import likelihood_limits as ll
+        with _caps.outside_validated_range():
+            with self.assertRaisesRegex(ValueError, "not lifted by --allow-outside-validated-range: it protects"):
+                _caps.refuse("Poisson mean", 2e5, 1e5, ValueError, "too large", "numerical-accuracy")
+            with self.assertRaisesRegex(ValueError, "partition the run"):
+                _caps.refuse("toys", 10 ** 7, 10 ** 5, ValueError, "too many toys", "partitioning")
+            self.assertEqual(_caps.report(), {})                        # nothing recorded as exceeded-and-run
+        with self.assertRaises(ValueError):
+            _caps.refuse("x", 2, 1, RuntimeError, "m", "convenience")   # unknown kind
+        # the Poisson mean cap of likelihood_limits goes through refuse (lowered here so small inputs reach it)
+        orig = ll.MAX_MEAN
+        ll.MAX_MEAN = 10.0
+        try:
+            with _caps.outside_validated_range():
+                with self.assertRaisesRegex(ll.LikelihoodError, "above the script's range .*numerical accuracy"):
+                    ll.profile_limit(5, 1.0, 0.0, 0.95, 100, 1)
+        finally:
+            ll.MAX_MEAN = orig
+
+
+@unittest.skipUnless(HAVE_HYPOTHESIS, "hypothesis not installed (test-only dependency)")
+class Properties(unittest.TestCase):
+    if HAVE_HYPOTHESIS:
+        @settings(max_examples=40, deadline=None, derandomize=True)
+        @given(st.floats(0.5, 3.0), st.floats(0.5, 3.0), st.floats(-0.4, 0.4), st.floats(0.2, 2.0), st.floats(-2, 2))
+        def test_quadratic_at_a_lower_bound(self, a, b, rho, c, y0):
+            # f = a u^2 + b v^2 + 2 rho sqrt(ab) u v with u = x0 - x0*, v = x1 - y0: positive definite (|rho| < 1)
+            def make(x0_star):
+                return lambda x: (a * (x[0] - x0_star) ** 2 + b * (x[1] - y0) ** 2
+                                  + 2 * rho * math.sqrt(a * b) * (x[0] - x0_star) * (x[1] - y0))
+            # minimum below the bound: the conditional minimum in x1 at x0 = 0, then the verdict
+            f = make(-c)
+            x1 = y0 - rho * math.sqrt(a / b) * (0.0 + c)
+            r = fd.boundary_minimum(f, [0.0, x1], 0, 0.0)
+            self.assertTrue(r.ok, r.as_dict())
+            self.assertEqual(r.regime, "strict")
+            f = make(c)                                                 # minimum inside: x0 = 0 is not a minimum
+            x1 = y0 + rho * math.sqrt(a / b) * c
+            self.assertFalse(fd.boundary_minimum(f, [0.0, x1], 0, 0.0).ok)
+
+        @settings(max_examples=30, deadline=None, derandomize=True)
+        @given(st.floats(1e-4, 1e4), st.floats(1e-4, 1e4), st.floats(-0.99, 0.99))
+        def test_hessian_class_is_unit_invariant(self, s1, s2, rho):
+            h = [[1.0, rho], [rho, 1.0]]
+            scaled = [[h[i][j] * (s1, s2)[i] * (s1, s2)[j] for j in range(2)] for i in range(2)]
+            self.assertEqual(fd.hessian_report(h)["class"], fd.hessian_report(scaled)["class"])
+
+
+class IdentifiedField(unittest.TestCase):
+    def base(self):
+        return json.loads((ART / "statres_v26.json").read_text())
+
+    def codes(self, doc, strict=False):
+        return {(f.severity, f.code) for f in validate_artifact(doc, strict=strict).findings}
+
+    def test_identified_false_needs_its_method(self):
+        doc = self.base()
+        self.assertEqual(doc["contract_version"], "3.31.0")
+        doc["extension"]["identified"] = False
+        self.assertIn(("unresolved", "stats.identifiability_untyped"), self.codes(doc))
+        doc["extension"]["identifiability"] = {"method": "profile-scan", "flat_dnll": 0.5, "parameters": ["mu"],
+                                               "note": "unconstrained over the whole range"}
+        self.assertEqual({c for c in self.codes(doc) if c[1].startswith("stats.ident")}, set())
+        self.assertTrue(validate_artifact(doc).ok)
+
+    def test_types_and_version_gate(self):
+        doc = self.base()
+        doc["extension"]["identified"] = "no"
+        self.assertFalse(validate_artifact(doc).ok)
+        doc = self.base()
+        doc["extension"]["identifiability"] = {"method": "eyeballed"}
+        self.assertFalse(validate_artifact(doc).ok)
+        old = self.base()
+        old["contract_version"] = old["versions"]["contracts"] = "3.30.0"
+        old["extension"]["identified"] = False
+        self.assertNotIn(("unresolved", "stats.identifiability_untyped"), self.codes(old))
+        self.assertIn(("unresolved", "stats.identifiability_untyped"), self.codes(old, strict=True))
+
+    def test_result_artifact_carries_identified(self):
+        import result_artifact as ra
+        cli = {"status": "ok", "label": "[General method]", "method": "profile scan", "upper_limit": 3.2,
+               "identified": False, "identifiability": {"method": "profile-scan", "flat_dnll": 0.5}}
+        with tempfile.TemporaryDirectory() as workdir:
+            src, out = Path(workdir) / "cli.json", Path(workdir) / "res.json"
+            src.write_text(json.dumps(cli))
+            with redirect_stdout(io.StringIO()):
+                code = ra.main(["--cli-output", str(src), "--poi", "mu", "--construction", "asymptotic",
+                                "--test-statistic", "q_mu_tilde", "--label", "synthetic", "--artifact-id",
+                                "synthetic-r7a", "--out", str(out)])
+            art = json.loads(out.read_text())
+        self.assertEqual(code, 0)
+        self.assertIs(art["extension"]["identified"], False)
+        self.assertEqual(art["extension"]["identifiability"]["method"], "profile-scan")
+        self.assertTrue(validate_artifact(art).ok)
+        art2 = copy.deepcopy(art)
+        del art2["extension"]["identifiability"]
+        self.assertIn(("unresolved", "stats.identifiability_untyped"), self.codes(art2))
+
+
+if __name__ == "__main__":
+    unittest.main()
