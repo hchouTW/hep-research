@@ -105,6 +105,14 @@ tier tests oracles, conditions and ledger only and never claims the coverage cri
   0.05, 0.1, 0.2 (68%) and 0.05, 0.1, 0.2, 0.3 (95%), Ĉ >= C − 0.03, plus the negative test i.i.d. at ρ = 0.3, 95%,
   Ĉ < 0.92; 14000 toys per configuration from z_{1−α/m} σ <= 0.01; ρ = 0.3 (68%), 0.5 and n = 500 recorded). Two
   partial runs merge to the one-run counts (checked on the login node).
+- Static checks, static-final vs static-fork: static-final at `1e3e86d8d` (job 8222643) differs from static-fork in
+  one check, `reference_inventory` (pass at FORK, fail at HEAD: "the committed inventory is stale"), because the
+  inventory was generated before the guide's Exit-codes row (core-stats-guide.md 10.0 -> 10.1 kB) and the INF-2
+  commits. Regenerated in `32ad8b823` (`--check` passes on the login node; no reference content changed);
+  static-final2 at `32ad8b823` (INF-2-static-final2-12) is the closing static run. The other 31 checks have the same
+  status as at FORK (29 pass, 2 skip: `claude-plugin-validate`, `codex-plugin-load`, `--no-cli`). The regeneration
+  touches only `docs/reference-inventory.*`; its committed-current test (`tests.tools.test_reference_inventory`) is
+  run by the static campaign, not by units-final, so units-final at `1e3e86d8d` stays valid for its 35 modules.
 - Full checks: static-head and units-head prepared at `b9f44c53d` (requests INF-2-static-head-2, INF-2-units-head-4);
   static-head is withdrawn; static-final runs at the guide-row commit `1e3e86d8d` (INF-2-static-final-7). The guide row is documentation only, so the
   study pilots and units-head at `b9f44c53d` stay valid; units-head-4 (the same 35 modules as the final set) is the
@@ -135,11 +143,12 @@ of the permutation statistic when the samples are swapped).
 | INF-2-units-head-4 | pilot | b9f44c53d | units-head (35 modules, 9 chunks of 4) | | 8222427 | COMPLETED (c0000, 5.1 min) | | | c0000: 4/4 modules OK; sizes units-final |
 | INF-2-bca-coverage-5 | pilot | b9f44c53d | bca-coverage (36000 toys, 12 chunks of 3000) | | 8222437 | COMPLETED (c0000, 48 s) | | | pilot only (no verdict from one chunk) |
 | INF-2-block-coverage-6 | pilot | b9f44c53d | block-coverage (74000 toys, 74 chunks of 1000) | | 8222448 | COMPLETED (c0000, 2.4 min) | | | pilot only |
-| INF-2-static-final-7 | full | 1e3e86d8d | static-final | | | prepared | | | |
+| INF-2-static-final-7 | full | 1e3e86d8d | static-final | | 8222643 | COMPLETED | | complete (1/1) | 29 pass, 1 fail (reference_inventory: stale), 2 skip |
 | INF-2-units-fork-8 | full | 9f95ea549 | units-fork, chunks c0001-c0008 | | | prepared | | | |
 | INF-2-units-final-9 | full | 1e3e86d8d | units-final (35 modules, all 9 chunks; sized by units-head-4) | | | prepared | | | |
 | INF-2-bca-coverage-10 | full | b9f44c53d | bca-coverage, chunks c0001-c0011 | | | prepared | | | |
 | INF-2-block-coverage-11 | full | b9f44c53d | block-coverage, chunks c0001-c0073 (R03 chunks about 7 min) | | | prepared | | | |
+| INF-2-static-final2-12 | full | 32ad8b823 | static-final2 (after the inventory regeneration) | | | prepared | | | |
 
 ## Open issues
 - A4 2.1 resolved (orchestrator decision 2026-12-07, option b): the 52-byte row
