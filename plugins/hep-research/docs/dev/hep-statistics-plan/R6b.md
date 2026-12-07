@@ -125,8 +125,9 @@ ac1cd854a):
 | R6b-static-head-3 | full | 3819630f9 | static-head | orchestrator | 8218487 | COMPLETED | | c0000 | 30 pass, 0 fail, 2 skip (pre-review commit, informational) |
 | R6b-units-head-4 | pilot | 3819630f9 | units-head | closed before submission (superseded by units-head2) | | | | | |
 | R6b-static-head2-5 | full | ac1cd854a | static-head2 | orchestrator | 8219190 | COMPLETED | | c0000 | 30 pass, 0 fail, 2 skip |
-| R6b-units-head2-6 | pilot | ac1cd854a | units-head2 | | | | | | |
-| R6b-units-fork-7 | full | 6c25a9488 | units-fork | | | | | | |
+| R6b-units-head2-6 | pilot | ac1cd854a | units-head2 | orchestrator | 8219212 | COMPLETED | 0.2 | c0000 | 4/4 modules ok, 679 s, 157 MB RSS |
+| R6b-units-fork-7 | full | 6c25a9488 | units-fork | orchestrator | 8219218 | COMPLETED (51/51) | | c0000-c0051 | with the pilot: 208/208 modules ok, 3750 tests, 0 failed or timed out |
+| R6b-units-head2-8 | full | ac1cd854a | units-head2 | | | | | | |
 
 ## Open issues
 - R1b conflict: R6b moved every fixture/template `contract_version` 3.31.0 → 3.32.0 (about 160 files, the same lines
@@ -145,3 +146,10 @@ ac1cd854a):
   same, informational only. No static regression from R6b.
 - units-fork pilot c0000 (the four longest modules): 4/4 ok, 732 s, 175 MB; the full request R6b-units-fork-7 keeps
   1 CPU, 2000 MB, 1 h for the remaining 51 chunks (the pilot chunk is the longest by construction).
+- units-fork baseline (A9.6), 52 chunks (pilot 8218427, full 8219218), all done in one attempt: 208/208 modules ok,
+  3750 tests, no failure, error or timeout (expected failures and skips only, as the module logs show); longest
+  chunk 732 s, max RSS 179 MB. This is the per-module baseline for units-head2.
+- units-head2 pilot c0000: 4/4 ok, 679 s, 157 MB; the full request R6b-units-head2-8 (c0001-c0052) keeps 1 CPU,
+  2000 MB, 1 h, throttle 50.
+- static-fork, static-head, static-head2 and units-head are closed in the ledger and their run worktrees removed by
+  the orchestrator; the records stay in the campaign folders.
