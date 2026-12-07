@@ -19049,3 +19049,28 @@ because VALIDATION.md is over 2 MiB, a known integration-wide condition handled 
 are `claude-plugin-validate` and `codex-plugin-load`. Core-hours: about 2.4 for the four campaigns.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R8-EXTENSION-REGISTRY (2026-12-07, login node and Slurm E6): controlled extension-point registry (task hep-statistics R8)
+
+Branch `hepstats/r8` from integration fa7345440. Code: `core/provider/extensions.py` (registry `extension-registry/1`,
+loader, closure records) and `core/stats/extension_points.py` (seven points, eleven built-ins). Reference
+`skills/hep-statistics/references/extension-points.md`. No contract or vocabulary change.
+
+- Acceptance (spec Part B §4 R8): each extension point has one built-in component and one user-defined test component
+  (`tests/core/data/extension_points/components.json`). Without closure, results from the user-defined components carry
+  `component_label: component-unclosed`. `result_artifact.py` writes it as an artifact label, and the publication
+  gate gives `unresolved` with `gate.component_unclosed`. With a `component-closure` evidence item the record says
+  `attached` and no label is added (`tests/core/test_extension_points.py`, 32 tests, 4.7 s on the login node, Python 3.13).
+- Oracles: Feldman-Cousins Table I (mu = 0.5, b = 3.0, 90%): acceptance n = 0..6 with probability 0.935. Tanh-sinh
+  normalization error < 1e-7 for the standard normal, exponential, 1/(2 sqrt x) on (0, 1) and uniform densities.
+  Tikhonov gives the exact inverse at tau = 0 and a straight line as tau -> inf. q_mu and q-tilde-mu match their closed
+  forms. User optimizer (Nelder-Mead) and sampler (Metropolis) pass the core-oracle comparison.
+- Negative benchmarks: an unnormalized prior (integral 5) is refused. A kernel with rho = -0.9 (smallest eigenvalue
+  -0.8) is refused and never repaired. Also refused: a wrong-length regularization, an optimizer that does not move, a
+  raising sampler. User code without `--allow-plugin`, links, `..`, shadowed built-in ids and eleven malformed
+  declarations are rejected. An open obligation makes the run incomplete (exit 3).
+- `--allow-plugin`: `covariance_fit.py`, `tail_extrapolation.py` and `model_spec.py` load plugins through the registry
+  loader. Messages, exit codes and results are unchanged. The two scripts add `extension_components` (closure
+  `not-assessed`). Plugin results are not labeled in phase 2 (record R8, Open issues 1). The targeted module
+  campaigns (`tests.skills.hep_statistics.test_covariance_fit`, `test_e1_positron_fit`, `test_tail_extrapolation`, ...)
+  compare FORK and HEAD (record R8, Batch runs).

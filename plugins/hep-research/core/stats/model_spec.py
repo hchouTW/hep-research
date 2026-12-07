@@ -37,7 +37,6 @@ Standard library only (NumPy is not needed by any builtin). No CLI.
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import math
 import os
@@ -834,12 +833,11 @@ def _load_plugin(ref: str, base_dir) -> Callable:
         path = Path(base_dir) / path
     if not path.is_file():
         raise ModelSpecError(f"plugin file {path} not found")
-    spec = importlib.util.spec_from_file_location("model_spec_plugin", path)
-    mod = importlib.util.module_from_spec(spec)
+    from core.provider.extensions import UserCodeError, exec_user_module  # the extension registry's loader (R8)
     try:
-        spec.loader.exec_module(mod)  # type: ignore[union-attr]
-    except Exception as exc:  # noqa: BLE001
-        raise ModelSpecError(f"the plugin {path} failed to load: {type(exc).__name__}: {exc}") from exc
+        mod = exec_user_module(path, "model_spec_plugin")
+    except UserCodeError as exc:
+        raise ModelSpecError(f"the plugin {path} failed to load: {exc}") from exc
     fn = getattr(mod, fn_name, None)
     if not callable(fn):
         raise ModelSpecError(f"the plugin {path} has no function {fn_name!r}")

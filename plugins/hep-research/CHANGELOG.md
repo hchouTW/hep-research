@@ -5,6 +5,28 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics R8 (controlled extension-point registry; no contract change): new `core/provider/extensions.py`
+  (steward hep-computing; format `extension-registry/1`, the pattern of the `cr-provider/1` registry: nothing is
+  searched, user components come only from a declaration file the caller names and run only with `--allow-plugin`,
+  entrypoints are regular files relative to the declaration (links and `..` refused), a user id never shadows a
+  built-in, every component declares its applicability conditions, closure records `builtin` / `attached` / `missing`,
+  and the shared plugin-code loader `exec_user_module` / `load_callable`) and new `core/stats/extension_points.py` (the
+  seven points model, prior, correlation, test-statistic, ordering, regularization and sampler-optimizer, with the
+  built-ins `gaussian-chi2-line`, `uniform`, `jeffreys-poisson`, `exponential`, `q-mu`, `q-tilde-mu`,
+  `feldman-cousins`, `central`, `upper`, `tikhonov` and `core-newton`; admission checks prior normalization,
+  covariance symmetry and positive semidefiniteness (never repaired; the matrix is labeled `[Proposal]`), the
+  regularization interface and the comparison of a user optimizer or sampler with the core oracle; obligations
+  prior-sensitivity, toy-calibration, coverage-toys and coverage-report; `select()` / `Selection` / `finish()` write
+  the ledger items, `extension_components` and `component_label: component-unclosed` for a user component without
+  closure evidence). New reference `skills/hep-statistics/references/extension-points.md`, linked from
+  `core-stats-commands.md` (Contents item 18). `result_artifact.py` carries a CLI's `component_label` into the artifact
+  labels (additive). The `--allow-plugin` loaders of `covariance_fit.py`, `tail_extrapolation.py` and `model_spec.py`
+  now import the plugin through the registry's loader with unchanged messages, exit codes and results;
+  `covariance_fit.py` and `tail_extrapolation.py` add the additive output key `extension_components` (closure
+  `not-assessed`) when a plugin model ran, and add no label in phase 2. The profile model page
+  `profiles/theory/cr-positron-phenomenology/models/positron-diffuse-source.md` gains an "Extension registry" section
+  (append). New tests `tests/core/test_extension_points.py` with the user test components
+  `tests/core/data/extension_points/user_components.py` and `components.json`.
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

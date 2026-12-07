@@ -55,7 +55,6 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
-import importlib.util
 import json
 import math
 import sys
@@ -66,6 +65,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import add_status_argument, exit_code  # noqa: E402
 
 LABEL = "[General method]"
+_PLUGIN_USED: dict = {}  # resolved paths of the plugin files loaded in this process (extension_components, R8)
 FAMILIES = ("exponential", "power-law", "exp+power", "plugin")
 PRESCRIPTIONS = {"half-range": 2.0, "uniform": math.sqrt(12.0)}
 
@@ -189,12 +189,12 @@ def _load_plugin(path_text, base_dir: Path):
     path = path if path.is_absolute() else base_dir / path
     if not path.is_file():
         raise InputError(f"plugin file {path} not found")
-    spec = importlib.util.spec_from_file_location("tail_extrapolation_plugin", path)
-    plugin = importlib.util.module_from_spec(spec)
+    from core.provider.extensions import UserCodeError, exec_user_module  # the extension registry's loader (R8)
     try:
-        spec.loader.exec_module(plugin)  # type: ignore[union-attr]
-    except Exception as exc:  # user code
-        raise InputError(f"plugin {path} failed to load: {exc}") from exc
+        plugin = exec_user_module(path, "tail_extrapolation_plugin")
+    except UserCodeError as exc:  # user code
+        raise InputError(f"plugin {path} failed to load: {exc.original}") from exc
+    _PLUGIN_USED[str(path.resolve())] = None
     if not callable(getattr(plugin, "bin_integral", None)) or not isinstance(getattr(plugin, "START", None), list):
         raise InputError("a plugin defines bin_integral(theta, lo, hi) and a START list")
     return plugin
@@ -389,6 +389,9 @@ def main(argv=None) -> int:
             body = analyse(json.loads(path.read_text(encoding="utf-8")), path.resolve().parent, args.allow_plugin)
             if body.pop("failed"):
                 status = "failed"
+            if _PLUGIN_USED:  # additive record of the --allow-plugin model (R8; unlabeled in phase 2)
+                from core.provider.extensions import legacy_plugin_record
+                body["extension_components"] = [legacy_plugin_record("model", p, "bin_integral") for p in _PLUGIN_USED]
     except OSError as exc:
         status, body = "rejected", {"error": f"cannot read {args.input}: {exc}"}
     except (InputError, ValueError, TypeError) as exc:

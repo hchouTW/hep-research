@@ -241,6 +241,7 @@ def bpl_log(theta, x, smoothness=0.0):
     return _bpl.log_flux(np.asarray(x, dtype=float), theta[0], theta[1], theta[2], theta[3], smoothness)
 
 
+_PLUGIN_USED: dict = {}     # (resolved path, function) of each plugin loaded in this process: extension_components
 _PLUGIN_MODULES: dict = {}  # plugin path (resolved, and absolute as given) -> loaded module, so a likelihood
 # evaluation never re-imports it and never touches the file system
 
@@ -249,8 +250,8 @@ def _plugin(spec, allow=False, base_dir=None):
     """A user model: {"path": "model.py", "function": "predict", "n_params": k}; predict(theta, x) -> one value per row
     of x (x is the abscissae, or the (n, 2) bin edges of a dataset that gives "bins"). It runs user code, so only with
     allow (--allow-plugin); a relative path is resolved against base_dir (the input file's folder); the module is
-    loaded once per path; its exceptions become CovFitPluginError (F-09). Returns (call, k) with call(theta, x)."""
-    import importlib.util
+    loaded once per path, through the extension registry's loader (core/provider/extensions.py, R8); its exceptions
+    become CovFitPluginError (F-09). Returns (call, k) with call(theta, x)."""
     if not isinstance(spec, dict) or not all(k in spec for k in ("path", "function", "n_params")):
         raise CovFitInputError('a plugin model needs {"path", "function", "n_params"}')
     if not allow:
@@ -270,14 +271,13 @@ def _plugin(spec, allow=False, base_dir=None):
         key = str(path.resolve())
         mod = _PLUGIN_MODULES.get(key)
     if mod is None:
-        sys.dont_write_bytecode = True  # importing the plugin leaves no __pycache__ next to it
+        from core.provider.extensions import UserCodeError, exec_user_module  # the registry's loader (R8)
         try:
-            mod_spec = importlib.util.spec_from_file_location("covariance_fit_plugin", path)
-            mod = importlib.util.module_from_spec(mod_spec)
-            mod_spec.loader.exec_module(mod)  # type: ignore[union-attr]
-        except Exception as exc:  # noqa: BLE001 - any failure of user code is reported, never a traceback
-            raise CovFitPluginError(f"the plugin {path} failed to load: {type(exc).__name__}: {exc}") from exc
+            mod = exec_user_module(path, "covariance_fit_plugin")  # no __pycache__ next to the plugin
+        except UserCodeError as exc:  # any failure of user code is reported, never a traceback
+            raise CovFitPluginError(f"the plugin {path} failed to load: {exc}") from exc
         _PLUGIN_MODULES[key] = mod
+        _PLUGIN_USED.setdefault((key, str(spec["function"])), None)
     if given:
         _PLUGIN_MODULES[given] = mod
     fn = getattr(mod, spec["function"], None)
@@ -1877,13 +1877,23 @@ def main(argv=None) -> int:
             f"cross-section set {f.get('alternative')!r}: {f.get('optimizer_message')}" for f in stalled))
         if ctx is not None:
             out = ctx.finish(out, "failed")
+        _plugin_components(out)
         print(json.dumps(out, indent=1))
         return 1
     out["status"] = "ok"
     if ctx is not None:
         out = ctx.finish(out)
+    _plugin_components(out)
     print(json.dumps(out, indent=1))
     return 0
+
+
+def _plugin_components(out: dict) -> None:
+    """The additive extension_components record of the --allow-plugin models this run loaded (R8): a user model
+    component of the registry, unlabeled in phase 2 (the existing --allow-plugin behaviour is unchanged)."""
+    if _PLUGIN_USED:
+        from core.provider.extensions import legacy_plugin_record
+        out["extension_components"] = [legacy_plugin_record("model", path, fn) for path, fn in _PLUGIN_USED]
 
 
 
