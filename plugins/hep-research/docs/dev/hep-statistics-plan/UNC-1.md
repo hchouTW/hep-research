@@ -3,7 +3,8 @@
 - Spec: Part B §6.5 UNC-1 (A5.2 row 2.2, depends on R6b, P1); rules: §4 R2 (R1 agreement and approximation rules),
   §3.5–§3.8 (applicability, ledger), §7.1–§7.3
 - Branch / FORK: hepstats/unc-1 / 9f95ea54925ce21803ba8892405864fdac22b8fd (hepstats/integration after R6b)
-- Status: waiting for jobs (step-8 review fixes: UNC-1-static-final, UNC-1-units-final and UNC-1-slow-final)
+- Status: waiting for jobs (step-8 review fixes: UNC-1-static-final-8, UNC-1-units-final-11 (pilot; full c0001-c0015
+  after it), UNC-1-slow-final-12)
 
 ## Current state check
 - Search commands: `rg -n -i 'hartlap|sellentin|dodelson|percival|ledoit|shrinkage|covariance.from.samples|bootstrap_report_factor'`
@@ -156,7 +157,11 @@ Files:
 - Fix 3: an undeclared `data-independent-of-samples` now warns instead of refusing. Reason: spec section 3.5 keeps
   refuse for results that are certainly wrong. An undeclared independence is often true (replicas generated from
   the model), so the result is only possibly wrong. The ledger item (fail, warned) and the gate still show it.
-- Campaigns after the fixes (Batch runs -8 to -10): static-final (static checks), units-final (the 61 modules of
+- Note for judging C1-C5 (approver, 2026-12-07): the pre-registered two-sided R1 approximation rule accepts
+  under-coverage down to about 0.630 (0.6827 - 0.03 - 2.734 x 0.0082), where the one-sided section 7.1 pattern would
+  require a point estimate >= 0.6527. The rule was fixed before any run and is kept; the report states for each
+  setting whether it also clears 0.6527.
+- Campaigns after the fixes (Batch runs -8, -11, -12; -9 and -10 were rejected at approval and re-prepared as pilots): static-final (static checks), units-final (the 61 modules of
   units-head plus `test_sample_covariance_coverage`, 62 modules, chunk 4, full, sized by the units-head pilot: the added
   module skips in this tier), slow-final (`test_sample_covariance_acceptance` and `test_sample_covariance_coverage`
   with `--slow` in one chunk: A1-A8 must pass unchanged, and C1-C5, K1-K3 are judged).
@@ -192,9 +197,11 @@ Files:
 | UNC-1-acceptance-slow-5 | pilot | f67181ce1 | acceptance-slow | orchestrator | 8222506_0 | COMPLETED | 0.005 | c0000 | 6/6 tests ran (log: 7.4 s, none skipped); A1-A8 pass, both negative controls rejected |
 | UNC-1-units-fork-6 | full | 9f95ea549 | units-fork | orchestrator | 8222805 | COMPLETED (14/14) | 0.52 (campaign) | c0000-c0014 (merged) | with the pilot: 57/58 modules OK, 1327 tests; test_cli_contract (hep-measurement) fails, pre-existing |
 | UNC-1-units-head-7 | full | f67181ce1 | units-head | orchestrator | 8222819 | COMPLETED (15/15) | 0.56 (campaign) | c0000-c0015 (merged) | with the pilot: 60/61 modules OK, 1364 tests; same single pre-existing failure, identical subtests |
-| UNC-1-static-final-8 | full | step-8 fix commit | static-final | | | | | | |
-| UNC-1-units-final-9 | full | step-8 fix commit | units-final | | | | | | |
-| UNC-1-slow-final-10 | pilot (one chunk: the whole campaign) | step-8 fix commit | slow-final | | | | | | |
+| UNC-1-static-final-8 | full | 665a58d87 | static-final | | | | | | |
+| UNC-1-units-final-9 | full | 665a58d87 | units-final | rejected (approval item 5: a new 62-module set needs its own pilot) | | | | | not run |
+| UNC-1-slow-final-10 | pilot | 665a58d87 | slow-final | rejected (approval item 5: a pilot uses the S6 pilot resources, 1 CPU / 2000 MB / 01:00:00) | | | | | not run |
+| UNC-1-units-final-11 | pilot | 665a58d87 | units-final | | | | | | |
+| UNC-1-slow-final-12 | pilot (one chunk: the whole campaign) | 665a58d87 | slow-final | | | | | | |
 
 ## Open issues
 - Merge notes for the orchestrator: `core/OWNERS.json` (comma added to the last `stats.files` entry),
