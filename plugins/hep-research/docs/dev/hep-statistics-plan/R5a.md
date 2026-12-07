@@ -113,7 +113,7 @@ None (verification only).
     3.13.18 / 2.4.6 / 1.17.1). Output: `units.txt`.
   - `OLD_TO_NEW_ID` holds the 10 old ids (listed in `core/simcal/migrate.py:54-65`).
 - Full checks: the step-8 reviewer's static run at d18ca7603 (`/var/tmp/hepstats-59527/r5a-review/static`): 30 pass,
-  2 skip, 0 fail. Step 10, same command with `--out "$HUB/.hepstats/R5a/final"` at FINAL_COMMIT: FINAL_RESULT.
+  2 skip, 0 fail. Step 10, same command with `--out "$HUB/.hepstats/R5a/final"` at 49f4e5989: 30 pass, 2 skip, 0 fail (`check-run-2026-12-07T062226Z.json`), the same as the baseline; the next commit changes only this line.
   Append-only check of CHANGELOG/VALIDATION: unchanged since FORK.
 
 ## Independent review
