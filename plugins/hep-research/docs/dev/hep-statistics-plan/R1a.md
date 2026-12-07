@@ -2,9 +2,7 @@
 
 - Spec: Part B §3.3, §4 R1 (with the R1/R2 rules of §4 R2, §2.3, §3.5–§3.8, §5, §7.1–§7.4)
 - Branch / FORK: hepstats/r1a / 1e951bbe380072d70357782955d2e30d22c2a919
-- Status: in progress (design revision 2 after the step-8 review; coordination points pre-approved and the remaining
-  questions decided by recommendation on 2026-12-07, except Q9 (A4 #10); waiting for the user's confirmation of the
-  design, A6.1)
+- Status: done (design confirmed 2026-12-07 under the user's standing instruction "auto continue with your recommendation"; Q1–Q8, Q10, Q11 decided by recommendation; Q9 decided by the orchestrating agent 2026-12-07: no pyhf install, the acceptance does not need it)
 
 ## Current state check
 - Search commands (worktree `plugins/hep-research`):
@@ -182,3 +180,4 @@ job-class work for R1b (A9.3, A9.6).
 - R6a alignment (R6a owns the ledger; its names used): `source: model-spec`; `action: none` + `optional`;
   `component-unclosed`; ensemble check by toy signature reading `Toy`; next-free contracts/`CORE_VERSION` number.
 - Still required: the user's confirmation of the design document (A6.1); then step 10/11 by the orchestrating agent.
+- Q9 decided (orchestrating agent, 2026-12-07, by recommendation under the user's standing instruction): pyhf is NOT installed in the study environment; the toy-CLs acceptance compares `_toy_cls` with the R2 harness on the builtin model. Installing it would be A4 #10 and is not requested.
