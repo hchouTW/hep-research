@@ -18433,3 +18433,59 @@ Passing checks show software consistency, not physical validity.
 - Independent seeds: preregistered study `docs/dev/hep-statistics-plan/studies/R2/independent_seeds.prereg.json`
   (m = 16 comparisons on four models, alpha = 0.05, z = 2.955, beta = 0.2, tolerance 0.01, 73,000 toys per
   implementation per comparison); verdict to be appended when the batch campaign has run.
+- Independent seeds verdict (appended 2026-12-07, after the campaign): **pass**, complete; all 16 comparisons agree
+  (|delta| <= z sigma_comb) and all are powered ((z + z_beta) sigma_comb <= 0.01). Produced by
+  `independent_seeds.py verdict` on the merged campaign exactly as preregistered (no rerun, no criterion change).
+  Coverage old -> new (k/n), delta, bound:
+  - c01 counting-on-off, coverage-grid asymptotic profile limit at s=0, b=3, sigma_b=0.3: 73000/73000 = 1.00000 ->
+    73000/73000 = 1.00000, delta +0.00000, bound 0.00000
+  - c02 counting-on-off, coverage-grid asymptotic profile limit at s=1, b=0.5, sigma_b=0.25: 73000/73000 = 1.00000 ->
+    73000/73000 = 1.00000, delta +0.00000, bound 0.00000
+  - c03 counting-on-off, coverage-grid asymptotic profile limit at s=2, b=3, sigma_b=0.3: 70055/73000 = 0.95966 ->
+    70088/73000 = 0.96011, delta +0.00045, bound 0.00304
+  - c04 counting-on-off, coverage-grid asymptotic profile limit at s=2, b=3, sigma_b=1.5: 71678/73000 = 0.98189 ->
+    71618/73000 = 0.98107, delta -0.00082, bound 0.00209
+  - c05 counting-on-off, coverage-grid asymptotic profile limit at s=5, b=10, sigma_b=0.5: 69195/73000 = 0.94788 ->
+    69250/73000 = 0.94863, delta +0.00075, bound 0.00343
+  - c06 counting-on-off, coverage-grid asymptotic profile limit at s=5, b=10, sigma_b=5: 71644/73000 = 0.98142 ->
+    71667/73000 = 0.98174, delta +0.00032, bound 0.00208
+  - c07 counting-on-off, coverage-grid asymptotic profile limit at s=10, b=50, sigma_b=2.5: 69719/73000 = 0.95505 ->
+    69595/73000 = 0.95336, delta -0.00170, bound 0.00323
+  - c08 counting-on-off, coverage-grid asymptotic profile limit at s=20, b=100, sigma_b=5: 69173/73000 = 0.94758 ->
+    69318/73000 = 0.94956, delta +0.00199, bound 0.00342
+  - c09 likelihood-limits-shape, shape-limit q-tilde_1 <= z_0.95^2, conditional-fluctuated-aux: 72176/73000 = 0.98871
+    -> 72179/73000 = 0.98875, delta +0.00004, bound 0.00163
+  - c10 likelihood-limits-shape, shape-limit q-tilde_1 <= z_0.95^2, conditional-fixed-aux: 72024/73000 = 0.98663 ->
+    72025/73000 = 0.98664, delta +0.00001, bound 0.00178
+  - c11 likelihood-limits-shape, shape-limit q-tilde_1 <= z_0.95^2, unconditional-prior: 71930/73000 = 0.98534 ->
+    71941/73000 = 0.98549, delta +0.00015, bound 0.00185
+  - c12 likelihood-limits-shape, shape-limit q-tilde_1 <= z_0.95^2, plug-in: 72075/73000 = 0.98733 -> 72032/73000 =
+    0.98674, delta -0.00059, bound 0.00175
+  - c13 modulation-series, closure 1-sigma coverage of phi_br2426_gv: 49929/73000 = 0.68396 -> 49956/73000 = 0.68433,
+    delta +0.00037, bound 0.00719
+  - c14 modulation-series, closure 1-sigma coverage of lis_p_knot_3: 49887/73000 = 0.68338 -> 49664/73000 = 0.68033,
+    delta -0.00305, bound 0.00720
+  - c15 template-fit, bb-toys Barlow-Beeston 1-sigma coverage of sig: 49135/72978 = 0.67329 -> 48917/72975 = 0.67033,
+    delta -0.00296, bound 0.00726; failed 22/25 (no pull; out of the denominator per the prereg)
+  - c16 template-fit, bb-toys Barlow-Beeston 1-sigma coverage of bkg: 49123/73000 = 0.67292 -> 49151/73000 = 0.67330,
+    delta +0.00038, bound 0.00726
+  c01 and c02 cover in every toy on both sides (coverage 1, binomial variance 0), so their bound is 0 and they agree
+  only by exact equality; they carry no information about a difference below 1/73,000 there.
+- Module campaigns: units-fork (FORK 87ccb5b97, 41 modules) and units-head (6c3cbb81a, 42 modules = the same 41 plus
+  `tests.core.test_toy_ensemble_model`) both complete with every module OK; per module the test counts, skips and
+  expected failures of the 41 shared modules are identical, and the new module ran 19 tests OK (1 slow skipped).
+  Static check: static-fork and static-head both 30 pass / 0 fail / 2 skip, identical.
+- A9.6 evidence (Slurm, account ams, partition edr1-al9_short_serial; worker Python 3.13.18;
+  `$HUB/.hepstats/site/env.lock` sha256 eeccf7df926e..., numpy 2.4.6, scipy 1.17.1, hypothesis 6.155.7; contracts
+  3.33.0, plugin 0.77.0 unreleased):
+  - static-fork: request R2-static-fork-1, job 8223028; static-head: R2-static-head-2, job 8223042.
+  - units-fork: requests R2-units-fork-3 (pilot, job 8223047) and R2-units-fork-6 (job 8223485, c0001-c0010);
+    config d85723aa36b6...; bundle f6ee6534995733cf...; 11/11 chunks done, 0 retries; nodes hpa-wn06, wn19, wn23;
+    0.21 core-hours (full part, wall), longest chunk 317 s of 1800 s.
+  - units-head: R2-units-head-4 (pilot, job 8223057) and R2-units-head-7 (job 8224068); config 84c39241f3e5...; bundle
+    8f6bbe289b42279a...; 11/11 done, 0 retries; nodes hpa-wn06, wn14, wn23; 0.23 core-hours, longest chunk 291 s.
+  - indep-seeds: R2-indep-seeds-5 (pilot c0000, job 8223059) and R2-indep-seeds-8 (job 8224126, c0001-c0072); config
+    ea97d90e54ec...; bundle bf14573d2cbed717...; 73/73 done, 0 retries; nodes hpa-wn06, wn13, wn14, wn19, wn20, wn21,
+    wn23, wn24; 3.15 core-hours, longest chunk 169 s of 900 s; prereg sha256 2ff1ddaadf9b...; merged sha256
+    3ef56ee87763...; verdict JSON `$HUB/.hepstats/R2/indep-seeds.verdict.json` (sha256 d3b08342d3f4...).
+- Verdict: pass (bit-identical tests, unchanged module and static results, preregistered independent-seed agreement).
