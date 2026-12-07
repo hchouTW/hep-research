@@ -370,7 +370,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `nuisance-modeling.md` | hep-statistics | 22.2 | yes | 11 | hep-computing, hep-measurement | 16214af17 2026-10-26 |
 | `pdf-fit-statistics.md` | hep-statistics | 7.7 | yes | 6 | hep-theory | 6c7b8ea31 2026-10-23 |
-| `resampling.md` | hep-statistics | 11.5 | no | 6 | - | a7d553260 2026-12-07 |
+| `resampling.md` | hep-statistics | 11.6 | no | 6 | - | 0c4f77258 2026-12-07 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `simcal.md` | hep-statistics | 4.0 | yes | 3 | - | abbf1a6e6 2026-12-07 |
 | `statistical-inference-for-physics.md` | hep-statistics | 13.3 | yes | 10 | hep-authoring, hep-citations, hep-computing, hep-theory | 407f686b8 2026-11-29 |

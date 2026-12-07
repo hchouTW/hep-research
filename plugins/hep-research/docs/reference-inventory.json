@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 17,
-   "bytes": 247436,
+   "bytes": 247466,
    "uncited": 0
   },
   "hep-theory": {
@@ -5419,7 +5419,7 @@
   {
    "path": "skills/hep-statistics/references/resampling.md",
    "owner": "hep-statistics",
-   "bytes": 11530,
+   "bytes": 11560,
    "lines": 152,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -5431,7 +5431,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a7d553260 2026-12-07"
+   "last_commit": "0c4f77258 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/roofit-and-roostats-methods.md",
