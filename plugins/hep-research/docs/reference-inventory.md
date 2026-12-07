@@ -15,7 +15,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-measurement | 12 | 125 | 0 |
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
-| hep-statistics | 17 | 245 | 0 |
+| hep-statistics | 17 | 246 | 0 |
 | hep-theory | 31 | 250 | 0 |
 
 ## Overlapping pairs
@@ -370,7 +370,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `nuisance-modeling.md` | hep-statistics | 22.2 | yes | 11 | hep-computing, hep-measurement | 16214af17 2026-10-26 |
 | `pdf-fit-statistics.md` | hep-statistics | 7.7 | yes | 6 | hep-theory | 6c7b8ea31 2026-10-23 |
-| `resampling.md` | hep-statistics | 9.8 | no | 4 | - | 3cbdcb1da 2026-12-07 |
+| `resampling.md` | hep-statistics | 10.4 | no | 4 | - | d836dfbe9 2026-12-07 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `simcal.md` | hep-statistics | 4.0 | yes | 3 | - | abbf1a6e6 2026-12-07 |
 | `statistical-inference-for-physics.md` | hep-statistics | 13.3 | yes | 10 | hep-authoring, hep-citations, hep-computing, hep-theory | 407f686b8 2026-11-29 |
