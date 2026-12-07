@@ -18375,3 +18375,40 @@ refusal for an undeclared independence. Partition `edr1-al9_short_serial`.
 The targeted-module campaign at the same commit (units-final) is appended in a later section.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC1-FINAL (2026-12-07, Slurm E6): targeted modules after the step-8 fixes, and batch evidence (task hep-statistics UNC-1)
+
+Follows HEPSTATS-UNC1-STEP8. units-final ran the 62 targeted modules at 665a58d87: the 61 of units-head plus
+`test_sample_covariance_coverage`. The pilot was c0000 (job 8223131); the full run was c0001-c0015 (job 8224178).
+The campaign merged complete.
+
+| Campaign | Modules | OK | Failed | Timed out | Tests run |
+|---|---|---|---|---|---|
+| units-head (f67181ce1) | 61 | 60 | 1 | 0 | 1364 |
+| units-final (665a58d87) | 62 | 61 | 1 | 0 | 1375 |
+
+Every module common to both campaigns has the same outcome. Two differ:
+- `tests.core.test_sample_covariance` has 17 tests instead of 14: the scipy oracle for the new Gaussianity tests, the
+  small-N not-checked case and `exact_factor_vs_uncorrected`. All OK.
+- `test_sample_covariance_coverage` is new; its 8 tests skip in this tier by design. Its slow run is in
+  HEPSTATS-UNC1-STEP8.
+
+`test_sample_covariance_fit` keeps 17 tests, all OK (tests rewritten for the fixes). The only failure is
+`tests.skills.hep_measurement.test_cli_contract` (12 subtests). It already fails at FORK and units-head, with the
+identical list of failing subtests (same digest), and is outside this package.
+
+Batch evidence (A9.6) for the campaigns after the fixes. All ran at 665a58d87 on partition `edr1-al9_short_serial`
+(Slurm 24.05.1) with worker Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 and Hypothesis 6.155.7 (site env.lock, sha256
+eeccf7df926e...). Every attempt ended COMPLETED with exit 0 on its first try.
+
+| Campaign | Request(s) | Slurm job(s) | Submissions | Nodes | Core-hours | Config sha256 | Bundle digest(s) |
+|---|---|---|---|---|---|---|---|
+| static-final | UNC-1-static-final-8 | 8223095 | s001 | hpa-wn23 | 0.90 | 93ece460def7... | s001 7be7fc6c693e... |
+| slow-final | UNC-1-slow-final-12 | 8223138 | s001 | hpa-wn06 | 0.074 | 7d6db1cc8ca3... | s001 3839b2b891a7... |
+| units-final | UNC-1-units-final-11 (pilot), -13 (full) | 8223131, 8224178 | s001, s002 | hpa-wn06, hpa-wn13, hpa-wn23 | 0.51 | 1664038a15d3... | s001 941ed936437b..., s002 73e640aa17e2... |
+
+- units-final measured usage: peak RSS 182 MB (c0000), longest chunk 316 s (c0011). The requested 2000 MB and 1 h
+  were sufficient.
+- Requests UNC-1-units-final-9 and UNC-1-slow-final-10 were rejected at approval and never ran.
+
+Passing checks show software consistency, not physical validity.

@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-1 (A5.2 row 2.2, depends on R6b, P1); rules: §4 R2 (R1 agreement and approximation rules),
   §3.5–§3.8 (applicability, ledger), §7.1–§7.3
 - Branch / FORK: hepstats/unc-1 / 9f95ea54925ce21803ba8892405864fdac22b8fd (hepstats/integration after R6b)
-- Status: waiting for jobs (UNC-1-units-final-13: the full targeted-module campaign after the step-8 fixes)
+- Status: done-ready-for-review (step-8 fixes complete and verified; for the orchestrator's focused re-review)
 
 ## Current state check
 - Search commands: `rg -n -i 'hartlap|sellentin|dodelson|percival|ledoit|shrinkage|covariance.from.samples|bootstrap_report_factor'`
@@ -168,7 +168,7 @@ Files:
   to the campaign (A5 -0.0039, A7 +0.0859, control -0.3775); 139 tests of the touched contract, applicability,
   covariance_fit, doc-consistency and capability-map modules OK; check_naming against FORK: no new findings;
   applicability table, reference inventory, skill_scripts and capability map current; append-only ok.
-- Results after the fixes (VALIDATION HEPSTATS-UNC1-STEP8):
+- Results after the fixes (VALIDATION HEPSTATS-UNC1-STEP8 and HEPSTATS-UNC1-FINAL):
   - static-final equals static-head and static-fork check by check.
   - slow-final ran every test of both slow modules (no skips; the toy counts are the pre-registered ones). A1-A8 are
     identical to before.
@@ -181,6 +181,12 @@ Files:
   - units-final full (-13) sizing: 1 CPU, 2000 MB, 01:00:00. The pilot peaked at 182 MB RSS and 159 s, and the
     units-head campaign over the same modules (one fewer) peaked at 224 MB and 361 s per chunk. 2000 MB is the site
     default, about 9 times the measured peak; 1 h is about 10 times the longest chunk.
+- Targeted modules after the fixes (VALIDATION HEPSTATS-UNC1-FINAL): units-final 61/62 OK, 1375 tests.
+  - Every module common with units-head has the same outcome.
+  - `test_sample_covariance` grew from 14 to 17 tests; the coverage module skips by design.
+  - The only failure is the pre-existing hep-measurement `test_cli_contract`, with identical subtests.
+  - The A9.6 evidence (job, submission, node, core-hour, config and bundle hashes, env.lock versions) is in that
+    VALIDATION section.
 - Fix 4: this section; stale "pending" texts replaced; the A4-A5 pilot is stated under Design.
 - Fix 5: core-stats-commands section 13 marks the 0.01 threshold `[Proposal]` and describes the new routing. The
   CHANGELOG entry (this package's own, added after FORK) was amended in place; the append-only check against FORK
@@ -214,7 +220,7 @@ Files:
 | UNC-1-slow-final-10 | pilot | 665a58d87 | slow-final | rejected (approval item 5: a pilot uses the S6 pilot resources, 1 CPU / 2000 MB / 01:00:00) | | | | | not run |
 | UNC-1-units-final-11 | pilot | 665a58d87 | units-final | orchestrator | 8223131 | COMPLETED (2:39) | | c0000 (not merged) | 4/4 modules OK (the two slow modules skip by design), 159 s, peak RSS 182 MB |
 | UNC-1-slow-final-12 | pilot (one chunk: the whole campaign) | 665a58d87 | slow-final | orchestrator | 8223138 | COMPLETED (4:26) | | c0000 | acceptance 6/6 ran, A1-A8 identical; coverage 8/8 ran (3200 and 6000 toys), C1-C5 and K1-K3 pass, controls rejected |
-| UNC-1-units-final-13 | full | 665a58d87 | units-final | | | | | | |
+| UNC-1-units-final-13 | full | 665a58d87 | units-final | orchestrator | 8224178 (15 array tasks) | COMPLETED (15/15) | 0.51 (campaign, with the pilot) | c0000-c0015 (merged) | 61/62 modules OK, 1375 tests; same single pre-existing failure, identical subtests; coverage module skipped by design |
 
 ## Open issues
 - Merge notes for the orchestrator: `core/OWNERS.json` (comma added to the last `stats.files` entry),
