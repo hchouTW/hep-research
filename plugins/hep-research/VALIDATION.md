@@ -18221,3 +18221,34 @@ The coverage-grid example's `profile_coverage` output is byte-identical to FORK 
 25 OK and 1 skipped (pyhf absent) (0.7 s); `tests/contracts/test_model_spec_contract.py` 15 tests OK.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R1B-MODEL-SPEC-REVIEW (2026-12-07, E6): corrections after the independent review of task hep-statistics R1b
+
+Step-8 review of HEPSTATS-R1B-MODEL-SPEC: nothing blocking; six should-fix items and minors, all resolved (record
+R1b, Independent review). Login node, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+
+**R1 agreement after the fixes** (`tests/core/test_model_spec_consistency.py`, 11 tests OK; rules unchanged). Additions:
+one point per lower-bounded parameter on its bound (M2 and M3: a yield of exactly 0); the twin's MLE fit starts at its
+own initial values for every model (M5 used the old MLE); the 68.27% profile interval of the M4 slope agrees within
+0.01 sigma. Results: largest ratio to the tolerance 1.9e-5 (unchanged; the boundary points of M2 are within it), MLEs
+within 2.15e-4 sigma (M5 now 1.2e-5 sigma from its own start), negative controls unchanged (6.9e6 to 2.0e8).
+`template_fit`'s Barlow-Beeston likelihood is discontinuous at a yield of exactly 0 (it leaves the template out of
+the per-bin profiling and so drops its MC term sum (m ln m - m), 595.75 for the M3 signal template); the adapter keeps
+the domain y > 0 there (+inf) and M3 compares at the tool's clamp 1e-9; the builtin is the continuous limit.
+
+**Old outcomes, whole class.** The outcome comparison gains seven probe classes (140 cases): the 91 earlier cases
+without these keys stay identical; 47 of the 49 probe cases change, as listed in the CHANGELOG amendment (object-valued
+`metadata` or `properties` and the `schema` marker: `stats.model_spec_version` in artifacts older than 3.33.0;
+non-object `metadata`, `parameters`, `nll`: `schema.type`, which suppresses `stats.coverage_untyped` and
+`stats.capability_not_declared` in the artifact cases; `mode: "fast"`: `schema.enum` and `stats.model_spec_version`;
+standalone, a `schema` marker alone asks for the spec form's `parameters` and `nll`).
+
+**New tests.** `tests/core/test_model_spec.py` 35 tests, 34 OK and 1 skipped (pyhf): closed-form oracles of the
+log-normal and Poisson constraint forms; the Poisson form's unconditional-prior draw (20,000 draws: mean within 5 SE of
+a, variance within 5% of a / tau; a flat prior's mean would be 14 SE away); the generator block (provides false, kinds
+narrowed, an undeclared kind refused); a NaN parameter and a -inf NLL raise; `nll.family` against the builtin; adapter
+re-registration; non-integer counts refused by the shape adapter; the `tail-extrapolation` adapter equal to
+`tail_extrapolation._fit`'s NLL at its MLE for exponential, exp+power and a plugin; gradient and rng fields of the
+builtins (a positional argument shift in three `Binding` calls left `gradient` set to `()`, fixed).
+
+Passing checks show software consistency, not physical validity.

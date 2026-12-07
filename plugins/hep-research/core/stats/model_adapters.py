@@ -52,7 +52,7 @@ def card_to_shape_input(doc: dict) -> tuple[dict, list]:
     if sig is None:
         raise ModelSpecError(f"{SHAPE_ID}: no sample carries the poi")
     nbins = len(ch["observed"])
-    bins = [{"n": int(round(ch["observed"][i])), "b": float(bkg["yields"][i]) if bkg else 0.0, "s": float(sig["yields"][i])}
+    bins = [{"n": _count(ch["observed"][i], "observed"), "b": float(bkg["yields"][i]) if bkg else 0.0, "s": float(sig["yields"][i])}
             for i in range(nbins)]
     nuis, names = [], []
     for s, kind in ((bkg, "background_norm"), (sig, "signal_norm")):
@@ -76,6 +76,15 @@ def card_to_shape_input(doc: dict) -> tuple[dict, list]:
     return {"bins": bins, "nuisances": nuis}, names
 
 
+def _count(v, block: str) -> int:
+    """An observed count of the shape model: a non-negative integer (the tool's likelihood has no ln Gamma term, so a
+    non-integer count is refused, never rounded)."""
+    f = float(v)
+    if not (math.isfinite(f) and f >= 0 and f == int(f)):
+        raise ModelSpecError(f"{SHAPE_ID}: data block {block} holds {v!r}; the shape model needs non-negative integer counts")
+    return int(f)
+
+
 def _shape_binding(shape_input: dict, nuis_names: list, poi_index: int, n_index: list, blocks: dict) -> Binding:
     bins, nuis, chol = _ll._load_shape(shape_input, asymptotic=True)
     model = _ll._ShapeModel(bins, nuis, chol)
@@ -88,7 +97,7 @@ def _shape_binding(shape_input: dict, nuis_names: list, poi_index: int, n_index:
 
     def nll(th, b):
         mu, nth = split(th)
-        return model.nll(mu, nth, [int(round(v)) for v in b["observed"]], list(b["aux"]))
+        return model.nll(mu, nth, [_count(v, "observed") for v in b["observed"]], list(b["aux"]))
 
     def magnitude(th, b):
         mu, nth = split(th)
@@ -202,7 +211,13 @@ def _template_factory(doc: dict, *, blocks, allow_plugin=False, base_dir=None):
 
     def nll(th, b):
         y = yields(th)
-        if any(v <= 0 for v in y):
+        if any(v < 0 for v in y):
+            return math.inf
+        if ll_fn is _tf._ll_bb and any(v == 0 for v in y):
+            # _ll_bb leaves a template with p = 0 out of the per-bin profiling, dropping its MC term
+            # sum_i (m_i ln m_i - m_i): the tool's value at exactly 0 is not the limit y -> 0+ (template_fit's fits clamp
+            # yields at 1e-9 and never evaluate 0). The adapter keeps the tool's domain y > 0 for bb instead of
+            # returning a discontinuous value; naive is continuous at 0 and evaluates there.
             return math.inf
         mm = m
         if "mc_counts" in b and b["mc_counts"] is not flat.get("mc_counts"):
@@ -220,7 +235,7 @@ def _template_factory(doc: dict, *, blocks, allow_plugin=False, base_dir=None):
                 tot += sum(m[j][i] * (1.0 + abs(math.log(m[j][i]))) for j in range(len(y)) if m[j][i] > 0)
         return tot
 
-    return Binding(nll, flat, shapes, magnitude, None, (), "python-random", None,
+    return Binding(nll, flat, shapes, magnitude, None, None, (), "python-random", None,
                    {"tool": f"core/stats/template_fit.py {ll_fn.__name__}"}), params
 
 

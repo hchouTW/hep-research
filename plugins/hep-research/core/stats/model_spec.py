@@ -25,6 +25,9 @@ they cancel in Delta NLL at fixed data and matter only across datasets. magnitud
 1e-8 + 1e-12 M: the sum of the magnitudes of the intermediate terms (|n ln nu| + nu per bin, |r_i (C^-1 r)_i| / 2 per
 point), not the combined value. Data hash "model-data/1": SHA-256 over, for each data block in sorted name order, the
 canonical JSON header {"dtype": "<f8", "name": ..., "shape": [...]} followed by the values as little-endian float64.
+Under unconditional-prior a Poisson-constrained factor f is drawn from Gamma(shape tau a, scale 1/tau), tau = 1/w^2:
+the posterior of Poisson(tau a | tau f) under the scale prior pi(f) ~ 1/f (mean a; a flat prior gives shape tau a + 1).
+The document's generator block applies: provides false removes the generator, kinds narrows the kinds.
 Toy generators follow core/stats/toy_ensemble.py: toy_generator(kind, theta, aux_obs) returns generate(rng, index),
 which returns a Toy(main, aux, theta_gen): the main data, this toy's auxiliary observables and the full parameter
 point it was generated at.
@@ -109,9 +112,14 @@ def register_adapter(adapter_id: str, factory: Callable) -> None:
     if not isinstance(adapter_id, str) or not adapter_id:
         raise ModelSpecError("an adapter id must be a non-empty string")
     have = _ADAPTERS.get(adapter_id)
-    if have is not None and getattr(have, "__qualname__", None) != getattr(factory, "__qualname__", None):
+    if have is not None and _identity(have) != _identity(factory):
         raise ModelSpecError(f"adapter id {adapter_id!r} is already registered by another factory")
     _ADAPTERS[adapter_id] = factory
+
+
+def _identity(fn) -> tuple:
+    # (module, qualified name): a re-import of the same adapter module registers the same factory again
+    return getattr(fn, "__module__", None), getattr(fn, "__qualname__", None)
 
 
 def registered_adapters() -> tuple:
@@ -269,8 +277,11 @@ class ModelSpec:
 
     # evaluation
     def nll(self, theta, dataset=None) -> float:
-        """-ln L at theta (float64); +inf outside the bounds or the model's domain; NaN raises ModelEvaluationError."""
+        """-ln L at theta (float64); +inf outside the bounds or the model's domain; a NaN parameter, a NaN or a -inf
+        NLL raises ModelEvaluationError."""
         th = self.theta(theta)
+        if any(math.isnan(v) for v in th):
+            raise ModelEvaluationError("a parameter value is NaN")
         if not all(math.isfinite(v) for v in th) or not all(p.inside(v) for p, v in zip(self.parameters, th)):
             return math.inf
         try:
@@ -284,7 +295,9 @@ class ModelSpec:
         v = float(v)
         if math.isnan(v):
             raise ModelEvaluationError("the NLL returned NaN")
-        return math.inf if v == math.inf else v
+        if v == -math.inf:
+            raise ModelEvaluationError("the NLL returned -inf (an unbounded likelihood)")
+        return v
 
     def magnitude(self, theta, dataset=None) -> float | None:
         if self._binding.magnitude is None:
@@ -739,7 +752,7 @@ def _builtin_binned_poisson_bb(doc: dict, params: tuple, blocks: dict) -> Bindin
         r = per_bin(th, b)
         return math.inf if r is None else math.fsum(mg for _, mg in r)
 
-    return Binding(nll, flat, shapes, magnitude, None, (), "python-random", None, {"family": "binned-poisson-bb"})
+    return Binding(nll, flat, shapes, magnitude, None, None, (), "python-random", None, {"family": "binned-poisson-bb"})
 
 
 # ------------------------------------------------------------------------------------------ builtin: Gaussian chi2
@@ -857,6 +870,10 @@ def from_document(doc: dict, *, allow_plugin: bool = False, base_dir=None, datas
     if kind == "builtin":
         if params is None:
             raise ModelSpecError("a builtin model needs parameters")
+        family = nll_block.get("family")
+        own = ref.split("/", 1)[0]
+        if family is not None and family != own:
+            raise ModelSpecError(f"nll.family {family!r} does not match the builtin {ref!r} (family {own!r})")
         if ref == "binned-poisson":
             binding = _builtin_binned_poisson(doc, params, blocks)
         elif ref == "binned-poisson-bb":
@@ -884,10 +901,31 @@ def from_document(doc: dict, *, allow_plugin: bool = False, base_dir=None, datas
         binding = Binding(lambda th, b: fn(th, b), blocks, normalize_blocks(dataset or {})[1])
     else:
         raise ModelSpecError("an opaque model is a callable: use from_callable()")
+    binding = _declared_generator(doc.get("generator"), binding)
     want = nll_block.get("data_sha256")
     if want is not None and binding.blocks and data_sha256(binding.blocks, binding.shapes) != want:
         raise ModelSpecError("nll.data_sha256 does not match the data blocks the model is bound to")
     return ModelSpec(doc, params, binding, opaque=doc.get("mode") == "opaque")
+
+
+def _declared_generator(gen, binding: Binding) -> Binding:
+    """Apply the document's generator block (D8): provides false removes the generator; kinds narrows the kinds to
+    the declared ones, and a declared kind the implementation cannot generate is refused."""
+    if gen is None:
+        return binding
+    if not isinstance(gen, dict):
+        raise ModelSpecError("generator must be an object")
+    if gen.get("provides") is False:
+        binding.generator, binding.kinds = None, ()
+        return binding
+    kinds = gen.get("kinds")
+    if kinds is not None:
+        missing = [k for k in kinds if binding.generator is None or k not in binding.kinds]
+        if missing:
+            raise ModelSpecError(f"generator.kinds declares {missing}, which this implementation does not generate "
+                                 f"(it generates {list(binding.kinds) if binding.generator else []})")
+        binding.kinds = tuple(k for k in binding.kinds if k in kinds)
+    return binding
 
 
 def from_callable(nll: Callable, parameters, *, generator=None, kinds=(), properties=None, constants=None,

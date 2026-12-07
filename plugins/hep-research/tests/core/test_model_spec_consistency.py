@@ -24,7 +24,11 @@ Registered rules (none relaxed; A2 point 7):
   2. Negative control per model: the builtin path with one yield (or one data value) times 1.01 exceeds the
      tolerance at >= 1 point.
   3. MLE: |theta_hat_new - theta_hat_old| <= 0.01 sigma_i per parameter (old MLE from the tool's own fit, twin from
-     newton_fit on the builtin); M1 also compares the 68.27% profile-interval endpoints of mu within 0.01 sigma.
+     newton_fit on the builtin, started at the builtin's own init); M1 compares the 68.27% profile-interval endpoints
+     of mu within 0.01 sigma, M4 those of the slope b (added after the step-8 review).
+Added after the step-8 review (2026-12-07; rules 1-3 unchanged): one extra point per lower-bounded parameter on its
+bound (rule 1); template_fit's Barlow-Beeston likelihood is discontinuous at a yield of exactly 0, so M3 asserts the
+adapter's refusal there (+inf) and compares at the tool's clamp 1e-9.
   9. Independence: core/stats/model_spec.py imports none of likelihood_limits, template_fit, covariance_fit,
      broken_power_law.
 All inputs SYNTHETIC. Float64 throughout (asserted).
@@ -97,6 +101,18 @@ def points(mle, sig):
     return pts
 
 
+def boundary_points(model, mle):
+    """Review item 1 (added after step 8): one extra point per parameter with a lower bound, that parameter on its
+    bound and the others at the MLE (a yield of exactly 0 is inside the domain)."""
+    out = []
+    for i, p in enumerate(model.parameters):
+        if p.lower is not None:
+            z = list(mle)
+            z[i] = p.lower
+            out.append(z)
+    return out
+
+
 def worst(old, twin, pts, ref):
     """(max |dNLL_new - dNLL_old| / tolerance, max tolerance) over the points."""
     o_ref, n_ref = old.nll(ref), twin.nll(ref)
@@ -105,6 +121,9 @@ def worst(old, twin, pts, ref):
     for th in pts:
         d_old, d_new = old.nll(th) - o_ref, twin.nll(th) - n_ref
         assert isinstance(d_old, float) and isinstance(d_new, float)
+        if not (math.isfinite(d_old) and math.isfinite(d_new)):
+            ratio = math.inf          # every acceptance point is inside the domain of both paths
+            continue
         tol = tolerance(m_ref + [old.magnitude(th), twin.magnitude(th)])
         ratio, tmax = max(ratio, abs(d_new - d_old) / tol), max(tmax, tol)
     return ratio, tmax
@@ -123,6 +142,7 @@ class Case:
         self.mle = list(old_mle)
         self.sig = sigmas(lambda x: old.nll(x), self.mle)
         self.eval_points = points(self.mle, self.sig)
+        self.bound_points = boundary_points(old, self.mle)
 
 
 # --------------------------------------------------------------------------------------------- model builders
@@ -263,7 +283,15 @@ class DeltaNllAgreement(unittest.TestCase):
         for c in self.cases:
             with self.subTest(model=c.name):
                 self.assertEqual(len(c.eval_points), N_POINTS)
-                ratio, tmax = worst(c.old, c.twin, c.eval_points, c.mle)
+                extra = c.bound_points
+                if "bb" in c.name:
+                    # template_fit._ll_bb is discontinuous at a yield of exactly 0 (it drops the template's MC term
+                    # sum (m ln m - m)); its adapter keeps the domain y > 0, the builtin is the continuous limit
+                    for th in extra:
+                        self.assertEqual(c.old.nll(th), math.inf)
+                        self.assertTrue(math.isfinite(c.twin.nll(th)))
+                    extra = [[max(v, 1e-9) for v in th] for th in extra]   # the tool's own clamp
+                ratio, tmax = worst(c.old, c.twin, c.eval_points + extra, c.mle)
                 self.assertLessEqual(tmax, FLOOR, "tolerance above the statistical floor: not an acceptance model")
                 self.assertLessEqual(ratio, 1.0, f"{c.name}: |dNLL_new - dNLL_old| / tol = {ratio:.3g}")
 
@@ -282,7 +310,7 @@ class DeltaNllAgreement(unittest.TestCase):
     def test_mle_agrees(self):
         for c in self.cases:
             with self.subTest(model=c.name):
-                new_mle = newton_mle(c.twin, c.mle if "power" in c.name else c.twin.init())
+                new_mle = newton_mle(c.twin, c.twin.init())     # the twin's own start (review item 9)
                 for i, (a, b, s) in enumerate(zip(c.mle, new_mle, c.sig)):
                     self.assertLessEqual(abs(a - b), 0.01 * s, f"{c.name} parameter {i}: {a} vs {b}, sigma {s}")
 
@@ -315,6 +343,33 @@ class ProfileInterval(unittest.TestCase):
             ends.append(pair)
         for a, b in zip(*ends):
             self.assertLessEqual(abs(a - b), 0.01 * c.sig[0])
+
+
+class ProfileIntervalChi2(unittest.TestCase):
+    """Review item 8: the 68.27% profile interval of the M4 slope b, each path profiling a with newton_fit on its
+    own NLL; endpoints within 0.01 sigma_b."""
+
+    @unittest.skipIf(cov_fit is None, "NumPy not installed")
+    def test_slope_interval_endpoints(self):
+        c = m_chi2("line")
+        ends = []
+        for model in (c.old, c.twin):
+            def prof(b, model=model):
+                return newton_fit(lambda t: model.nll([t[0], b]), [c.mle[0]]).fval
+            v0 = prof(c.mle[1])
+            pair = []
+            for side in (-1, 1):
+                lo, hi = c.mle[1], c.mle[1] + side * 5 * c.sig[1]
+                for _ in range(60):
+                    mid = 0.5 * (lo + hi)
+                    if prof(mid) - v0 < 0.5:
+                        lo = mid
+                    else:
+                        hi = mid
+                pair.append(0.5 * (lo + hi))
+            ends.append(pair)
+        for a, b in zip(*ends):
+            self.assertLessEqual(abs(a - b), 0.01 * c.sig[1])
 
 
 def ln_factorials(counts):

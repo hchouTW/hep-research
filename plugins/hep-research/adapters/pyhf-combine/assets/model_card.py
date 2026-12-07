@@ -245,7 +245,7 @@ def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     def nll(th, b):
         return -float(model.logpdf(np.asarray(th, dtype=np.float64), np.asarray(b["pyhf_data"], dtype=np.float64))[0])
 
-    return Binding(nll, flat, {"pyhf_data": [len(obs)]}, None, None, (), "numpy-pcg64", None,
+    return Binding(nll, flat, {"pyhf_data": [len(obs)]}, None, None, None, (), "numpy-pcg64", None,
                    {"tool": "pyhf", "pyhf_version": getattr(pyhf, "__version__", "?")}), \
         (None if doc.get("parameters") else parameters_from(rows))
 

@@ -177,22 +177,27 @@ def parse(doc: dict, base_dir: Path, allow_plugin: bool) -> dict:
     if "plugin" in models:
         if not allow_plugin:
             raise InputError("a plugin model runs your Python file with your permissions; pass --allow-plugin")
-        path = Path(str(doc.get("plugin", "")))
-        path = path if path.is_absolute() else base_dir / path
-        if not path.is_file():
-            raise InputError(f"plugin file {path} not found")
-        spec = importlib.util.spec_from_file_location("tail_extrapolation_plugin", path)
-        plugin = importlib.util.module_from_spec(spec)
-        try:
-            spec.loader.exec_module(plugin)  # type: ignore[union-attr]
-        except Exception as exc:  # user code
-            raise InputError(f"plugin {path} failed to load: {exc}") from exc
-        if not callable(getattr(plugin, "bin_integral", None)) or not isinstance(getattr(plugin, "START", None), list):
-            raise InputError("a plugin defines bin_integral(theta, lo, hi) and a START list")
+        plugin = _load_plugin(doc.get("plugin", ""), base_dir)
     return {"edges": edges, "counts": [int(c) for c in counts], "cr": cr, "vr": vr, "sr": sr, "above": above,
             "models": models, "nominal": doc["nominal"], "max_extrapolation": float(doc["max_extrapolation"]),
             "alpha": float(alpha), "cl": float(cl), "prescription": presc, "x0": x0, "plugin": plugin,
             "variable": doc.get("variable")}
+
+
+def _load_plugin(path_text, base_dir: Path):
+    path = Path(str(path_text))
+    path = path if path.is_absolute() else base_dir / path
+    if not path.is_file():
+        raise InputError(f"plugin file {path} not found")
+    spec = importlib.util.spec_from_file_location("tail_extrapolation_plugin", path)
+    plugin = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(plugin)  # type: ignore[union-attr]
+    except Exception as exc:  # user code
+        raise InputError(f"plugin {path} failed to load: {exc}") from exc
+    if not callable(getattr(plugin, "bin_integral", None)) or not isinstance(getattr(plugin, "START", None), list):
+        raise InputError("a plugin defines bin_integral(theta, lo, hi) and a START list")
+    return plugin
 
 
 # ------------------------------------------------------------------ fit
@@ -392,6 +397,78 @@ def main(argv=None) -> int:
                      indent=1))
     return exit_code(status)
 
+
+# ------------------------------------------------------------------ model-spec/1 adapter (R1b)
+MODEL_SPEC_ID = "tail-extrapolation"
+
+
+def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
+    """model-spec adapter of the control-region fit of _fit(): -ln L = sum_i (mu_i - n_i ln mu_i) over the bins given
+    (ln n! dropped), mu_i = bin_integral(theta, lo_i, hi_i) of the family in metadata.provenance.tail_extrapolation_model
+    (exponential, power-law, exp+power, or plugin with metadata.provenance.plugin, only with allow_plugin), x0 from
+    metadata.provenance.x0 (the tool's control-region start). Data blocks: edges (bins + 1) and counts (bins), the
+    fitted bins only. The tool fits log theta; the parameter table is theta (> 0), the same NLL. Values the tool maps
+    to 1e300 (an overflow, a mean <= 0) are +inf. No toy generator (the tool draws none)."""
+    from core.stats.model_spec import Binding, ModelSpecError
+    prov = (doc.get("metadata") or {}).get("provenance") or {}
+    name, x0 = prov.get("tail_extrapolation_model"), prov.get("x0")
+    if name not in FAMILIES:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: metadata.provenance.tail_extrapolation_model must be one of {list(FAMILIES)}")
+    if isinstance(x0, bool) or not isinstance(x0, (int, float)) or not math.isfinite(x0):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: metadata.provenance.x0 must be a number")
+    if name in ("power-law", "exp+power") and x0 <= 0:
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: a power law needs x0 > 0")
+    plugin = None
+    if name == "plugin":
+        if not allow_plugin:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: a plugin model runs your Python file with your permissions: pass "
+                                 "allow_plugin (--allow-plugin)")
+        try:
+            plugin = _load_plugin(prov.get("plugin", ""), Path(base_dir) if base_dir is not None else Path.cwd())
+        except InputError as exc:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: {exc}") from exc
+    for k in ("edges", "counts"):
+        if k not in blocks:
+            raise ModelSpecError(f"{MODEL_SPEC_ID}: data block {k} is missing")
+    edges = [float(v) for v in blocks["edges"]]
+    nb = len(edges) - 1
+    if nb < 1 or len(blocks["counts"]) != nb or any(b <= a for a, b in zip(edges, edges[1:])):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: edges must increase and give one more value than counts")
+    f, k = _family(name, float(x0), plugin)
+    if k != len(doc.get("parameters") or []):
+        raise ModelSpecError(f"{MODEL_SPEC_ID}: model {name} has {k} parameters, the table lists "
+                             f"{len(doc.get('parameters') or [])}")
+
+    def means(th):
+        if any(not t > 0 for t in th):
+            return None
+        try:
+            mu = [float(f(th, edges[i], edges[i + 1])) for i in range(nb)]
+        except (OverflowError, ValueError, ZeroDivisionError):
+            return None
+        return mu if all(math.isfinite(v) and v > 0 for v in mu) else None
+
+    def nll(th, b):
+        mu = means(th)
+        if mu is None:
+            return math.inf
+        return math.fsum(v - n * math.log(v) for v, n in zip(mu, b["counts"]))
+
+    def magnitude(th, b):
+        mu = means(th)
+        return math.inf if mu is None else math.fsum(abs(n * math.log(v)) + v for v, n in zip(mu, b["counts"]))
+
+    return Binding(nll, dict(blocks), {"edges": [nb + 1], "counts": [nb]}, magnitude, None, None, (), "python-random",
+                   None, {"tool": "tail_extrapolation.py _fit", "model": name}), None
+
+
+def register_model_spec_adapter() -> None:
+    """Register the tail-extrapolation adapter (model-spec/1); idempotent."""
+    from core.stats.model_spec import register_adapter
+    register_adapter(MODEL_SPEC_ID, _model_spec_factory)
+
+
+register_model_spec_adapter()
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -113,6 +113,22 @@ Software checks establish contract consistency only, not physical validity.
   `tests/contracts/test_model_spec_contract.py`; the toy-CLs agreement is a preregistered batch study
   (`docs/dev/hep-statistics-plan/studies/R1b/`, development record; source repository only).
 
+- hep-statistics R1b, after the independent review (amends the entry above): the compatibility statement covers the
+  whole class of old cards that change outcome: a card that already carried a key the spec form now declares. An
+  object-valued `metadata` or `properties`, or `schema: "model-spec/1"`, gets `stats.model_spec_version` (error) in an
+  artifact older than 3.33.0; a non-object `metadata`, `parameters` or `nll` gets `schema.type`, and that shape error
+  suppresses the statistical semantic findings (for example `stats.coverage_untyped`); `mode: "fast"` gets
+  `schema.enum` and `stats.model_spec_version`. Cards without these keys keep their findings; a missing field is
+  still `schema.required`, now listed after the schema findings. `contracts/vocab/core.json` changes only in
+  `contracts_version`. Model layer: the `likelihood-limits-shape` adapter refuses non-integer counts (it rounded them);
+  the `template-fit` adapter evaluates a yield of exactly 0 (naive; +inf for Barlow-Beeston, where `template_fit`'s
+  likelihood is discontinuous at 0: it drops the template's MC term); `generator.provides: false` and
+  `generator.kinds` are applied; a NaN parameter and an NLL of -inf raise `ModelEvaluationError`; `nll.family` must
+  match a builtin's family; re-registering an adapter id compares module and qualified name. New adapter
+  `tail-extrapolation` (`tail_extrapolation.py`, the control-region fit; its plugin loading moves into a function,
+  behaviour unchanged). The Poisson constraint's `unconditional-prior` draw is documented as the posterior under the
+  scale prior 1/f.
+
 ## 0.77.0 (2026-12-06)
 
 Minor release (PRs #461 to #464); contracts 3.30.0 (from 3.29.0, bumped in PR #463: the `cr_provider` observables

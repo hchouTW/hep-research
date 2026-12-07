@@ -142,6 +142,45 @@ class Refusals(unittest.TestCase):
         with self.assertRaises(ms.ModelEvaluationError):
             m.nll([1.5])
         self.assertEqual(m.nll([3.0]), math.inf)
+        with self.assertRaises(ms.ModelEvaluationError):        # a NaN parameter is an error, not "outside"
+            m.nll([float("nan")])
+        unbounded = ms.from_callable(lambda th: -math.inf, [{"name": "x", "role": "poi", "init": 0.0}])
+        with self.assertRaises(ms.ModelEvaluationError):
+            unbounded.nll([0.0])
+
+    def test_family_must_match_the_builtin(self):
+        doc = two_templates()
+        doc["nll"]["family"] = "gaussian-chi2"
+        with self.assertRaises(ms.ModelSpecError):
+            ms.from_document(doc)
+
+    def test_reregistration(self):
+        """The same factory (module and qualified name) may register again; another factory under the id may not."""
+        ms.register_adapter(model_adapters.SHAPE_ID, model_adapters._shape_factory)
+
+        def _shape_factory(doc, **kw):   # the same __qualname__ as the real factory, another __module__
+            raise AssertionError
+        _shape_factory.__module__ = "somewhere.else"
+        with self.assertRaises(ms.ModelSpecError):
+            ms.register_adapter(model_adapters.SHAPE_ID, _shape_factory)
+        self.assertIs(ms._ADAPTERS[model_adapters.SHAPE_ID], model_adapters._shape_factory)
+
+    def test_shape_adapter_refuses_non_integer_counts(self):
+        card = {"poi": "mu", "ensemble": "plug-in",
+                "channels": [{"name": "c", "role": "signal-region", "observed": [14.4, 11, 6]}],
+                "samples": [{"name": "s", "channel": "c", "yields": [2.0, 4.5, 3.0], "modifiers": [{"type": "poi", "parameter": "mu"}]},
+                            {"name": "b", "channel": "c", "yields": [10.0, 6.0, 2.5], "modifiers": []}],
+                "constraints": []}
+        impl = {"family": "binned-poisson", "constants": "theta-free-dropped", "dropped_terms": ["ln n!"],
+                "implementation": {"kind": "adapter", "ref": model_adapters.SHAPE_ID}}
+        params = [{"name": "mu", "role": "poi", "init": 1.0, "lower": 0.0}]
+        with self.assertRaises(ms.ModelSpecError):
+            ms.from_document(dict(card, schema="model-spec/1", parameters=params, nll=impl))
+        card["channels"][0]["observed"] = [14, 11, 6]
+        m = ms.from_document(dict(card, schema="model-spec/1", parameters=params, nll=impl))
+        with self.assertRaises(ms.ModelSpecError):
+            m.nll([1.0], {"observed": [14.5, 11.0, 6.0]})
+        self.assertTrue(math.isfinite(m.nll([1.0], {"observed": [14.0, 11.0, 6.0]})))
 
     def test_theta_mapping(self):
         m = ms.from_document(two_templates())
@@ -161,6 +200,54 @@ class Refusals(unittest.TestCase):
             self.assertEqual(m.nll([1.0]), 0.5)
             with self.assertRaises(ms.ModelSpecError):
                 ms.from_document(doc, base_dir=d, dataset={"y": [2.0]})
+
+
+def one_constraint(form, width, n=7):
+    return {"poi": "mu", "ensemble": "unconditional-prior",
+            "channels": [{"name": "c", "role": "signal-region", "observed": [n]}],
+            "samples": [{"name": "s", "channel": "c", "yields": [3.0], "modifiers": [{"type": "poi", "parameter": "mu"}]},
+                        {"name": "b", "channel": "c", "yields": [2.0],
+                         "modifiers": [{"type": "constrained-normalization", "parameter": "k"}]}],
+            "constraints": [{"parameter": "k", "kind": "auxiliary-measurement", "aux_id": "k-aux", "form": form,
+                             "width": width}]}
+
+
+class ConstraintForms(unittest.TestCase):
+    """Closed-form oracles for the log-normal and Poisson constraint forms of the binned-poisson builtin (review
+    item 5), and the declared prior of the Poisson form's unconditional-prior draw."""
+
+    def test_lognormal(self):
+        m = ms.from_document(one_constraint("lognormal", 0.2))
+        self.assertEqual(m.aux_obs(), [0.0])
+        for mu, t in ((1.0, 0.3), (0.4, -1.2), (2.5, 2.0)):
+            nu = 3.0 * mu + 2.0 * math.exp(math.log(1.2) * t)
+            self.assertAlmostEqual(m.nll([mu, t]), nu - 7 * math.log(nu) + 0.5 * t * t, places=12)
+        nu = 3.0 + 2.0 * math.exp(math.log(1.2) * 0.5)
+        self.assertAlmostEqual(m.nll([1.0, 0.5], {"aux": [0.7]}), nu - 7 * math.log(nu) + 0.5 * 0.2 ** 2, places=12)
+
+    def test_poisson(self):
+        m = ms.from_document(one_constraint("poisson", 0.1))
+        tau = 100.0
+        self.assertEqual(m.aux_obs(), [1.0])
+        for mu, f in ((1.0, 1.0), (0.4, 0.8), (2.5, 1.3)):
+            nu = 3.0 * mu + 2.0 * f
+            self.assertAlmostEqual(m.nll([mu, f]), nu - 7 * math.log(nu) + tau * f - tau * math.log(f), places=10)
+        self.assertEqual(m.nll([1.0, 0.0]), math.inf)          # f > 0 is the domain (lower bound 0, ln f)
+        nu = 3.0 + 2.0 * 0.9
+        self.assertAlmostEqual(m.nll([1.0, 0.9], {"aux": [1.1]}), nu - 7 * math.log(nu) + tau * 0.9 - tau * 1.1 * math.log(0.9),
+                               places=10)
+
+    def test_poisson_prior_draw(self):
+        """unconditional-prior draws f ~ Gamma(shape tau a, scale 1/tau): the posterior under the scale prior
+        pi(f) ~ 1/f, mean a, variance a / tau (a flat prior would give shape tau a + 1)."""
+        m = ms.from_document(one_constraint("poisson", 0.1))
+        gen = m.toy_generator("unconditional-prior", [1.0, 1.0])
+        rng = random.Random(20261207)
+        draws = [gen(rng, i).theta_gen[1] for i in range(20000)]
+        mean = math.fsum(draws) / len(draws)
+        var = math.fsum((d - mean) ** 2 for d in draws) / (len(draws) - 1)
+        self.assertLess(abs(mean - 1.0), 5 * math.sqrt(0.01 / len(draws)))      # flat prior: mean 1.01, 14 SE away
+        self.assertLess(abs(var / 0.01 - 1.0), 0.05)
 
 
 class Toys(unittest.TestCase):
@@ -211,6 +298,28 @@ class Toys(unittest.TestCase):
             chi2.toy_generator("conditional-fluctuated-aux", [0.0])
         with self.assertRaises(te.EnsembleError):
             chi2.toy_generator("bootstrap", [0.0])
+
+    def test_generator_block_is_applied(self):
+        """generator.provides false removes the generator; generator.kinds narrows the kinds; a declared kind the
+        implementation cannot generate is refused (design D8; review item 3)."""
+        base = dict(single_bin(), schema="model-spec/1", parameters=[{"name": "mu", "role": "poi", "init": 1.0}],
+                    nll={"family": "binned-poisson", "implementation": {"kind": "builtin", "ref": "binned-poisson"},
+                         "constants": "theta-free-dropped", "dropped_terms": ["ln n!"]})
+        m = ms.from_document(dict(base, generator={"provides": False}))
+        self.assertEqual(m.generator_kinds, ())
+        with self.assertRaises(te.EnsembleError):
+            m.toy_generator("plug-in", [1.0])
+        m = ms.from_document(dict(base, generator={"provides": True, "kinds": ["plug-in"]}))
+        self.assertEqual(m.generator_kinds, ("plug-in",))
+        m.toy_generator("plug-in", [1.0])
+        with self.assertRaises(te.EnsembleError):
+            m.toy_generator("conditional-fixed-aux", [1.0])
+        chi2 = {"schema": "model-spec/1", "parameters": [{"name": "c", "role": "poi", "init": 0.0}],
+                "generator": {"provides": True, "kinds": ["conditional-fluctuated-aux"]},
+                "nll": {"family": "gaussian-chi2", "constants": "theta-free-dropped",
+                        "implementation": {"kind": "builtin", "ref": "gaussian-chi2/constant"}}}
+        with self.assertRaises(ms.ModelSpecError):
+            ms.from_document(chi2, dataset={"x": [0.0], "y": [1.0], "cov": [[1.0]]})
 
     def test_shape_adapter_toys_are_the_tools(self):
         """Same seed, same stream: the adapter's Toy main and aux equal shape_toy_generator's output."""
@@ -395,6 +504,55 @@ class OptionalAdapters(unittest.TestCase):
         ref = te.run(te.EnsembleSpec("plug-in", 11, 50), lambda rng, i: grid.counting_draw(rng, 2.0, 3.0, 0.3),
                      lambda d, i: d)
         self.assertEqual([(v.main, v.aux[0]) for _, _, v in res["rows"]], [tuple(v) for _, _, v in ref["rows"]])
+
+    def test_tail_extrapolation_adapter(self):
+        """Review item 6: the tail-extrapolation adapter's NLL at the tool's control-region MLE equals _fit()'s value,
+        for the built-in families and a plugin (exponential written as a user file); the plugin needs allow_plugin."""
+        try:
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("NumPy and SciPy not installed")
+        sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
+        import tail_extrapolation as tx
+        edges = [float(v) for v in range(1, 12)]
+        counts = [400, 260, 170, 115, 74, 50, 33, 21, 15, 9]
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "user_tail.py").write_text(
+                "import math\nSTART = [1000.0, 0.4]\n"
+                "def bin_integral(t, lo, hi):\n    return t[0] * (math.exp(-t[1] * (lo - 1.0)) - math.exp(-t[1] * (hi - 1.0)))\n")
+            src = {"edges": edges, "counts": counts, "control_region": [1.0, 7.0], "validation_region": [5.0, 7.0],
+                   "signal_region": [9.0, 11.0], "models": ["exponential", "exp+power", "plugin"], "nominal": "exponential",
+                   "max_extrapolation": 5.0, "validation_alpha": 0.05, "cl": 0.95, "plugin": "user_tail.py"}
+            m = tx.parse(src, Path(d), True)
+            idx = tx._bins(m, *m["cr"])
+            blocks = {"edges": edges[idx[0]:idx[-1] + 2], "counts": [counts[i] for i in idx]}
+            for name in ("exponential", "exp+power", "plugin"):
+                fit = tx._fit(m, name, idx)
+                th = [math.exp(v) for v in fit["log_theta"]]
+                doc = {"schema": "model-spec/1",
+                       "parameters": [{"name": f"p{i}", "role": "poi", "init": v, "lower": 0.0} for i, v in enumerate(th)],
+                       "metadata": {"provenance": {"tail_extrapolation_model": name, "x0": m["x0"],
+                                                   "plugin": "user_tail.py"}},
+                       "nll": {"family": "binned-poisson", "implementation": {"kind": "adapter", "ref": tx.MODEL_SPEC_ID},
+                               "constants": "theta-free-dropped", "dropped_terms": ["ln n!"]}}
+                model = ms.from_document(doc, dataset=blocks, allow_plugin=True, base_dir=d)
+                self.assertAlmostEqual(model.nll(th), fit["nll"], places=9)
+                self.assertEqual(model.nll([0.0] + th[1:]), math.inf)       # theta > 0 (the tool fits log theta)
+                self.assertEqual(model.generator_kinds, ())
+            with self.assertRaises(ms.ModelSpecError):
+                ms.from_document(doc, dataset=blocks, base_dir=d)            # a plugin without allow_plugin
+
+    def test_binding_fields_of_builtins(self):
+        """gradient is None and the rng is named for every builtin and core adapter (positional Binding fields)."""
+        bb = ms.from_document(dict(two_templates(), nll={"family": "binned-poisson-bb", "constants": "theta-free-dropped",
+                                                         "implementation": {"kind": "builtin", "ref": "binned-poisson-bb"}}),
+                              dataset={"mc_counts": [50.0, 30.0, 20.0, 10.0, 20.0, 60.0]})
+        tf = ms.from_document(dict(two_templates(), nll={"family": "binned-poisson", "constants": "theta-free-dropped",
+                                                         "implementation": {"kind": "adapter", "ref": "template-fit"}}))
+        for m in (bb, tf, ms.from_document(two_templates())):
+            self.assertIsNone(m.gradient([1.0, 1.0]))
+            self.assertEqual(m.rng, "python-random")
 
     def test_pyhf_adapter_skips_without_pyhf(self):
         try:

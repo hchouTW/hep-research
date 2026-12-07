@@ -250,8 +250,12 @@ CONTRACTS_VERSION = "3.33.0"
 # stats.model_spec_capability_not_declared); in an artifact older than 3.33.0 (MODEL_SPEC_FROM) such a field is an
 # error, stats.model_spec_version, also with --strict. The publication gate holds a spec-form model without
 # nll.data_sha256 (unresolved, stats.model_data_hash_missing). No artifact type, vocabulary term or envelope field
-# changes. Every 3.31 artifact keeps its outcome except a card with an unknown key metadata whose value is not an object
-# (now schema.type, since metadata is declared). Executable binding: core/stats/model_spec.py.
+# changes. Every 3.31 artifact keeps its outcome except a card that already carried a key the spec form now declares:
+# an object-valued metadata or properties, or schema "model-spec/1", becomes stats.model_spec_version (error) in an
+# artifact older than 3.33.0; a non-object metadata, parameters or nll becomes schema.type, and that shape error
+# suppresses the statistical semantic findings (e.g. stats.coverage_untyped); mode "fast" becomes schema.enum plus
+# stats.model_spec_version. A missing card field is still schema.required, reported after the schema findings
+# (check_model_form runs after the schema pass). Executable binding: core/stats/model_spec.py.
 # 3.31.0 (minor; hep-statistics R7a, the numerical-guard layer; unreleased): the statistical-result gains the optional
 # result field identified (boolean: whether the parameters of interest are identified; false means no point estimate,
 # the profile scan over the declared range is the result) and identifiability (method profile-scan or prior-width,

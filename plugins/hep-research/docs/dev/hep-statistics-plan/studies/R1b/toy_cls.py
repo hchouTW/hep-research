@@ -13,7 +13,8 @@ once by the old implementation and used by both (the deterministic difference of
                                               writes additive counts only
   verdict --prereg P --merged M               the preregistered verdict from the merged counts (login node)
 
-A toy whose fit fails counts as not exceeding q_obs and is counted in "failed"; the verdict is inconclusive when any
+A toy whose fit fails (including a ModelEvaluationError inside a fit) counts as not exceeding q_obs and is counted in
+"failed"; the verdict is inconclusive when any
 cell has more than the preregistered failure fraction. All inputs SYNTHETIC.
 """
 import argparse
@@ -69,7 +70,10 @@ class Cell:
 
     # twin implementation: the builtin model and its own fits
     def _fit(self, f, x0):
-        r = newton_fit(f, x0)
+        try:
+            r = newton_fit(f, x0)
+        except ms.ModelEvaluationError as exc:      # a NaN parameter or NLL inside the fit: a failed fit
+            raise ToyFailure("fit_failed") from exc
         if not (r.ok and math.isfinite(r.fval)):
             raise ToyFailure("fit_failed")
         return r
@@ -82,7 +86,10 @@ class Cell:
             return m.nll(x, blocks)
         x0 = [p.init for p in m.parameters]
         x0[self.poi] = max(mu, 0.5)
-        g = newton_fit(full, x0)
+        try:
+            g = newton_fit(full, x0)
+        except ms.ModelEvaluationError as exc:      # since the step-8 fixes a NaN parameter raises instead of +inf
+            raise ToyFailure("fit_failed") from exc
         if not math.isfinite(g.fval):
             raise ToyFailure("fit_failed")
         mu_hat, glob = g.x[self.poi], g.fval
