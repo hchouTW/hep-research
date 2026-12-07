@@ -46,26 +46,7 @@ The scripts are **diagnostics, not frameworks**: small counting, template and un
 
 ## Skill scripts
 
-Helpers in `sc/` call the modules above, never replace them.
-
-Marked scripts exit 2 with a JSON message without NumPy (and SciPy); all print `--help` without them.
-
-- `li_ma_significance.py`: ON/OFF significance, with toy or exact conditional p-values at low counts.
-- `look_elsewhere.py` (needs NumPy): global significance of a 1-D scan (brute-force toys or upcrossings).
-- `global_significance.py` (needs NumPy): toy-calibrated global significance for a recorded scan.
-- `sensitivity_and_gof.py` (needs NumPy): Asimov discovery sensitivity (standard library); toy-calibrated goodness of fit.
-- `bayes_diagnostics.py` (needs NumPy): R-hat, ESS and MCSE of supplied chains, prior reweighting; `bayes_calibration.py` (needs NumPy and SciPy): quantile and SBC calibration checks.
-- `combine_measurements.py` (needs NumPy): GLS combination of inputs the combination plan accepts (`assets/combine.example.json`); `combine_asymmetric.py`: Barlow's asymmetric errors; `split_consistency.py`: split-sample agreement, shared blocks subtracted (said when undeclared); `build_covariance.py`: a `[Proposal]` covariance from declared correlation models and a length scan. Both: NumPy (and SciPy) at run time.
-- `covariance_fit.py` (needs NumPy and SciPy): fits to published points with covariance (Peelle diagnostics; built-in, plug-in, `tabulated-grid` models; per-dataset scale nuisance), `break-scan` (toy-calibrated break); `ratio_estimation.py` (needs NumPy): likelihood ratio by classification; with NumPy and SciPy: `degeneracy.py`, `propagation_fit.py`, `modulation_series_fit.py`, `discrete_profile.py`, `eft_scan.py`, `pcl_efficiency_ratio.py`, `sweighted_fit.py`: Fisher screen and profile scans, provider fits, modulation series (`c90-fit`), discrete profiling, EFT scans, power-constrained limits and exact ratio and efficiency intervals, sWeighted fits.
-- `result_artifact.py`: a `statistical-result` artifact from a tool's output, with its status label; `extract_names.py`: N10 naming inventory.
-- `pdf_reweighting.py`: Bayesian reweighting of a PDF replica set (NNPDF and Giele-Keller weights, N_eff); `hessian_profiling.py`: linear Hessian profiling with new data; [PDF fits](pdf-fit-statistics.md). NumPy at run time.
-- `roofit_fit_check.py` (needs PyROOT): fit status (status 0, covQual 3, EDM below `--edm-max`), `weighted`, `toys` (pulls), `crosscheck` (against core/stats); [RooFit and RooStats](roofit-and-roostats-methods.md).
-- `project_uncertainty.py`: uncertainty budget, Asimov significance and reach at k times the exposure (M5 scaling classes); outputs labeled `projection` fail the publication gate.
-- `tail_extrapolation.py`: a control-region tail fitted by several model families, extrapolated into the signal region, validated on a cut of the control region; envelope kept apart; NumPy and SciPy at run time.
-- `periodicity_scan.py`: generalized Lomb-Scargle, surrogate global p (white, AR(1), OU); `time_structure.py`: change points (toy-calibrated false alarms), lags with surrogates. NumPy at run time.
-- `simcal_chain.py`, `simcal_contract.py`, `simcal_data.py`, `simcal_deps.py`, `simcal_emulator.py`, `simcal_kernel_check.py`, `simcal_reweight.py`, `simcal_use.py`, `simcal_contrib.py`; with NumPy: `simcal_closure.py`, `simcal_design.py`, `simcal_fit.py`, `simcal_identify.py`, `simcal_interval.py`, `simcal_likelihood.py`, `simcal_propagate.py`, `simcal_shift.py`, `simcal_validate.py`: [simcal](simcal.md) (simulator parameter calibration); the detector types are hep-detector's ([simcal detector types](../../hep-detector/references/simulation-calibration/index.md)).
-- Inference scripts elsewhere (hep-measurement, pyhf/Combine, unbinned fit): [command
-  reference](core-stats-commands.md#inference-scripts-outside-hep-statistics).
+Scripts and their NumPy and SciPy markers: [skill scripts](skill-scripts.md).
 
 ## Failure modes
 

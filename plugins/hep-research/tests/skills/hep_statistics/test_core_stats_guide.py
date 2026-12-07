@@ -11,6 +11,7 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[3]
 GUIDE = PLUGIN / "skills" / "hep-statistics" / "references" / "core-stats-guide.md"
 COMMANDS = GUIDE.with_name("core-stats-commands.md")  # per-module reference split from the guide (STH-T2.7)
+SCRIPTS_REF = GUIDE.with_name("skill-scripts.md")  # the Skill scripts list, moved out of the guide (GUIDE-SPLIT)
 
 
 def guide_and_commands() -> str:
@@ -406,13 +407,21 @@ def _module_imports(path: Path) -> set[str]:
 
 class DependencyMarkers(unittest.TestCase):
     """STH-T2.8: every skill script that imports NumPy or SciPy at module level carries the matching '(needs ...)'
-    marker in the guide's Skill scripts list, and no marker claims more or less. A list may also group the names that
-    need a library after '; with NumPy: ' (the simcal line, 0.70.0)."""
+    marker in the Skill scripts list, and no marker claims more or less. A list may also group the names that
+    need a library after '; with NumPy: ' (the simcal line, 0.70.0). The list moved from the guide to
+    references/skill-scripts.md (GUIDE-SPLIT, quick-load budget); the guide keeps the heading (hep-detector pages link
+    its anchor) with a pointer to the list."""
 
-    def test_markers_match_imports(self):
+    def test_guide_points_to_the_list(self):
         text = GUIDE.read_text(encoding="utf-8")
         start = text.index("## Skill scripts")
-        end = text.find("\n## ", start + 1)  # "Not implemented" moved to the command reference (R4)
+        end = text.find("\n## ", start + 1)
+        self.assertIn("](skill-scripts.md)", text[start:end if end > 0 else None])
+
+    def test_markers_match_imports(self):
+        text = SCRIPTS_REF.read_text(encoding="utf-8")
+        start = text.index("## Skill scripts")
+        end = text.find("\n## ", start + 1)  # the list ends at the next level-2 heading, if any
         section = text[start:end if end > 0 else None]
         for path in sorted(SC.glob("*.py")):
             with self.subTest(path.name):

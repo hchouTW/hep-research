@@ -5,6 +5,18 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics GUIDE-SPLIT (developer-facing; user decision 2026-12-07, "Move script list"): the Skill scripts list
+  of `skills/hep-statistics/references/core-stats-guide.md` (its two intro lines and every bullet, in the same order,
+  with the same NumPy/SciPy markers and links) moves to the new reference
+  `skills/hep-statistics/references/skill-scripts.md`, outside the quick load; the guide keeps the `## Skill scripts`
+  heading (hep-detector pages link its anchor) with a one-line pointer. The hep-statistics quick load (SKILL.md plus
+  the guide, `tools/measure_entrypoints.py`) drops from 21,402 to 17,715 bytes (guide 10,034 to 6,347); no limit
+  changes. `DependencyMarkers.test_markers_match_imports` reads the new reference with unchanged strength (every
+  script listed, markers equal to module-level imports), a new `test_guide_points_to_the_list` checks the pointer, and
+  the four Skill scripts claims of `tests/skills/test_documented_output_claims.py` name the new page. The page is
+  linked from `core-stats-commands.md` (a registered hub) and `simcal.md`; README counts seventeen references;
+  `docs/maintenance.md` says new scripts get their line in the new page, before its last bullet.
+
 - hep-statistics R7a (numerical-guard core; contracts 3.31.0, minor, from 3.30.0): `core/stats/fit_diagnostics.py`
   gains the Hessian rules (`hessian_report`: classes positive-definite, ill-conditioned, singular, indefinite on the
   unit-diagonal Hessian, with the rounding noise of the finite differences counted as zero), the second-order boundary
