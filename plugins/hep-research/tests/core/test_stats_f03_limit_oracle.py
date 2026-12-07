@@ -37,6 +37,9 @@ from core.stats import likelihood_limits as ll  # noqa: E402
 CL = 0.95
 CONTROL = {"bins": [{"n": 9, "b": 3.0, "s": 2.0}, {"n": 5, "b": 2.0, "s": 1.0}],
            "nuisances": [{"name": "bkg", "kind": "background_norm", "sigma": 0.2}]}
+# SADDLE's conditional infimum at the mu values near the limit lies on an open domain boundary (one background factor
+# 1 + 0.9 theta -> 0), which Nelder-Mead only approaches: a future shape-limit that converges on SADDLE (status not
+# 'failed') is compared with that near-boundary reference, and a mismatch there needs a look at the reference first.
 SADDLE = {"bins": [{"n": 29, "b": 21.63, "s": 7.63}],
           "nuisances": [{"name": "bkg_a", "kind": "background_norm", "sigma": 0.9},
                         {"name": "bkg_b", "kind": "background_norm", "sigma": 0.9}]}

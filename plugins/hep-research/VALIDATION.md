@@ -17969,26 +17969,33 @@ folder. Sci-fix F03 (S2, advisory SFA-2026-006; fix `9f1ee4a9`, parent `1d42271a
 record is an import `error` and, under the D-scope rule, does not count (SCIFIX-PLAN-B3-B6).
 
 New oracle `tests/core/test_stats_f03_limit_oracle.py::F03LimitOracle::test_reported_limits_match_a_third_party_profile_unless_failed`
-(sha256 `44c4ac30…`): it calls only the public `likelihood_limits.shape_limit`, whose name and arguments are the same
+(sha256 `44c4ac30…` in the first recorded runs; `693f29ce…` after a comment-only edit, independent review,
+rerun with the same results: parent fail 4.49268 vs 4.72223, fix pass, fork pass): it calls only the public `likelihood_limits.shape_limit`, whose name and arguments are the same
 before and after the fix, and requires that a result not reported as `failed` carry the asymptotic CLs+b-type upper
 limit that a scipy-only profile likelihood gives (NLL from `scipy.stats.poisson.logpmf` and `norm.logpdf`, fits by
 `scipy.optimize.minimize` Nelder-Mead from several starts including asymmetric ones, root by `brentq`), within
-1e-3 max(1, limit), fixed before the recorded runs (an EDM of 1e-5 per fit moves q by about 4e-5). Two synthetic models:
+1e-3 max(1, limit), fixed before the first run (an EDM of 1e-5 per fit moves q by about 4e-5). Two synthetic models:
 CONTROL (two bins, one Gaussian background normalization, sigma 0.2) must be reported and match; SADDLE (one bin,
 n = 29, b = 21.63, s = 7.63, two multiplicative background normalizations with sigma 0.9). In SADDLE the conditional fits
 start at theta = (0, 0) and stay on the symmetric line, where the profile has a saddle: at mu = 4.6 the symmetric
 optimum (theta = -0.863 each, NLL 5.9523 in scipy's normalization) has Hessian eigenvalues -2.48 and 5.31, while the
 conditional infimum lies at the normalization boundary (theta_1 -> -1/0.9, theta_2 = 0, NLL 5.6240). The fix's verdict
-(`hessian_not_positive_definite`) reports the result `failed`; before the fix no verdict existed and the saddle stood as
+reports the result `failed` (198 of the 228 observed fits failed, all `hessian_not_positive_definite`, 77 of them
+also `line_search_stalled`); before the fix no verdict existed and the saddle stood as
 a minimum. No ledger id was added; the oracle replaces the `newton_fit` oracle as the entry's counted independent
-oracle (that test keeps its parent record and stays evidence).
+oracle (that test keeps its parent record and stays evidence). Replacing the counted oracle, rather than adding one, is a
+reading of the D-scope rule without precedent in the ledger (no earlier entry was raised to D2 this way): listed for
+maintainer confirmation. Side effect: `run_required_backends.py --from-ledger`, run by the weekly `ledger-evidence`
+job, runs only independence nodes, so it no longer runs the `newton_fit` oracle; that test still runs in the normal
+suite. The new record's `expected_from` (third-party-definition) is generous: the NLL and the q-tilde root are
+written from the shape-limit definition (closer to transcribed-formula); this matters only for a C3 claim (`gaps`).
 
 Method: a clean detached worktree of each commit (`git worktree add --detach`, removed after the run), the oracle file
 copied in, the node run alone with `python3 -m unittest`; no parent tree was adapted.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
-| `tests/core/test_stats_f03_limit_oracle.py::F03LimitOracle::test_reported_limits_match_a_third_party_profile_unless_failed` (F03, `1d42271a` / `9f1ee4a9`) | independent implementation | fail (assertion: SADDLE limit 4.49268 reported without a status, third-party 4.72223, difference 0.2295 > 0.0047; CONTROL 5.415609 matches to 4e-13) | pass (SADDLE `failed`, `hessian_not_positive_definite`; CONTROL `ok`, same match) | no | E6 |
+| `tests/core/test_stats_f03_limit_oracle.py::F03LimitOracle::test_reported_limits_match_a_third_party_profile_unless_failed` (F03, `1d42271a` / `9f1ee4a9`) | independent implementation | fail (assertion: SADDLE limit 4.49268 reported without a status, third-party 4.72223, difference 0.2295 > 0.0047; CONTROL 5.415609 matches to 4e-13) | pass (SADDLE `failed`: 198 of 228 observed fits `hessian_not_positive_definite`, 77 also `line_search_stalled`; CONTROL `ok`, same match) | no | E6 |
 
 The node also passes at the package's fork `1e951bbe` (6.3 s). F03 is now C2 D2, the S2 minimum; `tools/scifix_ledger.py
 report` no longer lists it under `below_minimum`. Passing checks show software consistency, not physical validity.
