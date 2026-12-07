@@ -18418,3 +18418,16 @@ static-final4 at `ac8e0c769` (request INF-2-static-final4-16, job 8224551, submi
 static-final3 (HEPSTATS-INF2-BOUNDARY). Commits after `ac8e0c769` change only the record and this file.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-INF2-EVIDENCE-UNITS-HEAD (2026-12-07, Slurm E6): A9.6 evidence of the units-head pilot (task hep-statistics INF-2)
+
+| Campaign | Commit | Slurm job (submission) | Node | Core-hours | Config sha256 | Bundle digest | Result |
+|---|---|---|---|---|---|---|---|
+| units-head (pilot, INF-2-units-head-4) | b9f44c53d | 8222427 (s001) | hpa-wn20 | 0.085 (306 CPU-s, 5:06 elapsed) | d16f12c74081... | 588ab6843f08... | chunk c0000: 4/4 modules OK; sized units-final |
+
+Partition `edr1-al9_short_serial`, 1 CPU, 2000 MB, 1 h, state COMPLETED. The campaign has no `.run.json` (a pilot
+not followed by a full request): the values come from `units-head.batch.json`, `units-head.freeze.json`,
+`requests.jsonl` and sacct. Focused re-review of the step-8 fixes: accept; follow-ups recorded in
+`docs/dev/hep-statistics-plan/INF-2.md` (wording of the `boundary-coverage` range, `allow_abbrev=False`).
+
+Passing checks show software consistency, not physical validity.

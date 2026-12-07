@@ -184,6 +184,19 @@ changed after units-final2.
 static-final4 at `ac8e0c769` (job 8224551): 30 pass, 0 fail, 2 skip, every one of the 32 checks as at FORK
 (VALIDATION HEPSTATS-INF2-STATIC-FINAL4).
 
+Focused re-review of the step-8 fixes (orchestrator's reviewer, 2026-12-07): **accept with fixes**. Verified through
+the CLI that no route to m-out-of-n is left anywhere; the slow test exercises `rs.main` and was committed before its
+run; the boundary-cov numbers match the module log; the verdict subcommands are byte-identical; append-only rules
+kept; units and static runs as at FORK. Orchestrator decisions:
+- A (done, record-only): the units-head pilot (INF-2-units-head-4, job 8222427) added to the A9.6 evidence (Batch
+  runs row; VALIDATION HEPSTATS-INF2-EVIDENCE-UNITS-HEAD); it has no `.run.json`, so the values come from
+  `units-head.batch.json`, `units-head.freeze.json` and sacct.
+- B (known wording follow-up, not changed now): the `boundary-coverage` message in `resample.py` and the reason in
+  the contract and table say "about 0.53 to 0.77"; the measured range is 0.519 to 0.763. Left as is to avoid a further
+  code and contract change and static run.
+- Nit (follow-up, not changed now): with `bootstrap --m` removed, argparse prefix matching reads `bootstrap --m 5`
+  as `--method 5`, which is refused with a confusing message (still exit 2); fix with `allow_abbrev=False`.
+
 ## Test timings and optional modules
 - `tests.core.test_stats_resample`: about 0.5 s; `tests.core.test_resample_applicability`: about 3 s (login node).
   Neither needs pyhf or ROOT (the SciPy oracles skip without NumPy and SciPy).
@@ -201,7 +214,7 @@ campaign: VALIDATION HEPSTATS-INF2-REVIEW-FIXES and `$HUB/.hepstats/jobs/INF-2/<
 | INF-2-static-fork-1 | full | 9f95ea549 | static-fork | s001 | 8222424 | COMPLETED | 0.96 (hpa-wn23) | complete (1/1) | 30 pass, 0 fail, 2 skip |
 | INF-2-static-head-2 | full | b9f44c53d | static-head | | | withdrawn (superseded by static-final after the guide-row commit) | | | |
 | INF-2-units-fork-3 | pilot | 9f95ea549 | units-fork (33 modules, 9 chunks of 4) | s001 | 8222426 | COMPLETED (c0000, 5.5 min) | | | c0000: 4/4 modules OK |
-| INF-2-units-head-4 | pilot | b9f44c53d | units-head (35 modules, 9 chunks of 4) | s001 | 8222427 | COMPLETED (c0000, 5.1 min) | | | c0000: 4/4 modules OK; sizes units-final |
+| INF-2-units-head-4 | pilot | b9f44c53d | units-head (35 modules, 9 chunks of 4) | s001 | 8222427 | COMPLETED (c0000, 5.1 min) | 0.085 (306 CPU-s; hpa-wn20; config d16f12c74081..., bundle 588ab6843f08...; from units-head.batch.json, .freeze.json, sacct) | | c0000: 4/4 modules OK; sizes units-final |
 | INF-2-bca-coverage-5 | pilot | b9f44c53d | bca-coverage (36000 toys, 12 chunks of 3000) | s001 | 8222437 | COMPLETED (c0000, 48 s) | | | pilot only (no verdict from one chunk) |
 | INF-2-block-coverage-6 | pilot | b9f44c53d | block-coverage (74000 toys, 74 chunks of 1000) | s001 | 8222448 | COMPLETED (c0000, 2.4 min) | | | pilot only |
 | INF-2-static-final-7 | full | 1e3e86d8d | static-final | s001 | 8222643 | COMPLETED | 0.90 (hpa-wn19) | complete (1/1) | 29 pass, 1 fail (reference_inventory: stale), 2 skip |
