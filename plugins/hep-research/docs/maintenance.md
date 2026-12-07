@@ -117,7 +117,10 @@ and the profile registry at or under 3,072 bytes (`REGISTRY_BUDGET` in `contract
 the budget was 8,192 bytes per `SKILL.md`. On 2026-10-13 the three files that sat at the limit were trimmed by moving their reference and script lists into index
 sections of their primary reference (`hep-detector`: section 11 of the principles summary; `hep-statistics`:
 "Skill scripts" in the core/stats guide; `hep-computing`: "Scripts" in the engineering playbook); they now measure
-6,566, 7,545 and 7,598 bytes. On 2026-10-17 (upgrade batch 0b) the communication skill measured 9,322 bytes before it
+6,566, 7,545 and 7,598 bytes. On 2026-12-07 (hep-statistics GUIDE-SPLIT) the hep-statistics list moved again, out of
+the quick load into `skills/hep-statistics/references/skill-scripts.md` (the guide keeps the heading and a pointer):
+a new hep-statistics script gets its line there, before the last bullet, with its NumPy or SciPy marker
+(`DependencyMarkers` in `tests/skills/hep_statistics/test_core_stats_guide.py`). On 2026-10-17 (upgrade batch 0b) the communication skill measured 9,322 bytes before it
 was split; on 2026-10-19 (the split) hep-computing measured 9,366 and hep-authoring 8,347 bytes. Measured on
 2026-10-29 (hep-review added, `wc -c`): hep-computing 9,912, hep-detector 9,758, hep-citations 8,916,
 hep-measurement 9,386, hep-ml 8,846, hep-statistics 10,797, hep-theory 9,622, hep-authoring 9,171,

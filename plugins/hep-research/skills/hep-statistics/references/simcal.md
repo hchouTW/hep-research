@@ -22,7 +22,7 @@ result here. A fit to published points with a covariance is not simcal: use `cov
 
 ## Where things are
 
-- Scripts: the simcal bullet of [Skill scripts](core-stats-guide.md#skill-scripts) (`sc/simcal_*.py`, with their NumPy
+- Scripts: the simcal bullet of [Skill scripts](skill-scripts.md) (`sc/simcal_*.py`, with their NumPy
   markers); each prints its subcommands with `--help`.
 - Engine: `<plugin root>/core/simcal/` (thin CLIs over it); the toy detector of the tests and examples:
   `<plugin root>/core/simcal/data/toy_detector.json`.

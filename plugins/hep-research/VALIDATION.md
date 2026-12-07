@@ -18401,4 +18401,16 @@ redone. Python 3.13.18 on the batch nodes.
     load. `contracts/input_inspector.py` and its test are unchanged since FORK, and two login-node reruns at
     89c733369 pass (212 tests each). The failure depends on load.
 
+## HEPSTATS-GUIDE-SPLIT (2026-12-07, E6): Skill scripts list moved out of the quick load (task hep-statistics GUIDE-SPLIT)
+
+User decision 2026-12-07 ("Move script list"). At `574169fa5` against FORK `9f95ea549`, `tools/measure_entrypoints.py
+--no-cli`: hep-statistics quick load (SKILL.md plus `core-stats-guide.md`) 21,402 B before, 17,782 B after (guide
+10,034 to 6,414 B; SKILL.md 11,368 B unchanged); no limit changed. The list moved verbatim to
+`skills/hep-statistics/references/skill-scripts.md`. `DependencyMarkers.test_markers_match_imports` reads the new
+page; a dropped marker, a missing script name and an extra marker each make it fail (scratch mutation check). On the
+login node: 18 targeted modules, 142 tests OK (2 skipped; FORK 141 OK, 2 skipped), and `check_wiring.py --since`
+FORK, `check_naming.py`, `check_instruction_text.py`, `reference_inventory.py --check`, `skill_scripts.py
+--check`, `check_layering.py`, `check_routing_static.py`, `capability_map.py --check`,
+`insert_interpreter_guard.py --check`, `check_packaging.py` exit 0 at FORK and after.
+
 Passing checks show software consistency, not physical validity.

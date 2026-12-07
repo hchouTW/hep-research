@@ -1,6 +1,6 @@
 # `core/stats` command reference
 
-Per-module reference for the scripts in `<plugin root>/core/stats/`, split from the [core/stats guide](core-stats-guide.md) (conventions, caps, choosing a tool, skill scripts, failure modes), which applies to everything here. Each section says which question a subcommand answers, what it assumes, what it needs and returns, when to use it instead of an alternative, and what it does not do. Run any script with `--help` for its input format.
+Per-module reference for the scripts in `<plugin root>/core/stats/`, split from the [core/stats guide](core-stats-guide.md) (conventions, caps, choosing a tool, [skill scripts](skill-scripts.md), failure modes), which applies to everything here. Each section says which question a subcommand answers, what it assumes, what it needs and returns, when to use it instead of an alternative, and what it does not do. Run any script with `--help` for its input format.
 
 ## Contents
 
@@ -600,7 +600,7 @@ Each module refuses inputs beyond its own range (exit 2); the ranges differ by s
 
 ## Not implemented
 
-Weights that vary within a bin in the toy MC; non-Gaussian or correlated priors in the template fit; a Berger-Boos construction for several nuisances or for the multi-bin or shape model; bin-to-bin correlated shape nuisances; correlated gamma nuisances; Poisson-exact cross-validation for the linear estimators and K-fold variants; forward-folding priors learned from data or with free hyperparameters; efficiency uncertainties that depend on the unfolded spectrum; a measured covariance of anything other than the response cells. Each would be a framework, not a diagnostic. Post-fit impacts, look-elsewhere corrections, expected sensitivity, goodness of fit and Bayesian convergence live outside `core/stats` (the [guide](core-stats-guide.md): reference index, skill scripts).
+Weights that vary within a bin in the toy MC; non-Gaussian or correlated priors in the template fit; a Berger-Boos construction for several nuisances or for the multi-bin or shape model; bin-to-bin correlated shape nuisances; correlated gamma nuisances; Poisson-exact cross-validation for the linear estimators and K-fold variants; forward-folding priors learned from data or with free hyperparameters; efficiency uncertainties that depend on the unfolded spectrum; a measured covariance of anything other than the response cells. Each would be a framework, not a diagnostic. Post-fit impacts, look-elsewhere corrections, expected sensitivity, goodness of fit and Bayesian convergence live outside `core/stats` (the [guide](core-stats-guide.md): reference index; [skill scripts](skill-scripts.md)).
 
 ## Inference scripts outside hep-statistics
 

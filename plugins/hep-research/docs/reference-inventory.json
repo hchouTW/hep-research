@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 16,
-   "bytes": 236328,
+   "references": 17,
+   "bytes": 236912,
    "uncited": 0
   },
   "hep-theory": {
@@ -3462,8 +3462,8 @@
     "skills/hep-review/README.md",
     "skills/hep-review/SKILL.md",
     "skills/hep-statistics/SKILL.md",
-    "skills/hep-statistics/references/core-stats-guide.md",
     "skills/hep-statistics/references/simcal.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-theory/SKILL.md",
     "tests/contracts/make_registry_fixtures.py",
     "tests/contracts/test_project_preflight.py",
@@ -5007,8 +5007,8 @@
     "skills/hep-review/README.md",
     "skills/hep-review/SKILL.md",
     "skills/hep-statistics/SKILL.md",
-    "skills/hep-statistics/references/core-stats-guide.md",
     "skills/hep-statistics/references/simcal.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-theory/SKILL.md",
     "tests/contracts/make_registry_fixtures.py",
     "tests/contracts/test_project_preflight.py",
@@ -5056,8 +5056,8 @@
     "skills/hep-review/references/domains/detector.md",
     "skills/hep-review/references/domains/index.md",
     "skills/hep-statistics/SKILL.md",
-    "skills/hep-statistics/references/core-stats-guide.md",
     "skills/hep-statistics/references/inference-recipes.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/time-series-inference.md",
     "skills/hep-statistics/scripts/hessian_profiling.py",
     "skills/hep-statistics/scripts/li_ma_significance.py",
@@ -5232,7 +5232,7 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 65350,
+   "bytes": 65390,
    "lines": 689,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5243,6 +5243,7 @@
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/core-stats-guide.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/unfolding.md",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
@@ -5257,8 +5258,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 10034,
-   "lines": 73,
+   "bytes": 6414,
+   "lines": 54,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/methods/inference-and-unfolding.md",
@@ -5280,7 +5281,7 @@
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
-    "skills/hep-statistics/references/simcal.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
     "tests/skills/test_documented_output_claims.py",
@@ -5400,7 +5401,7 @@
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-statistics/SKILL.md",
-    "skills/hep-statistics/references/core-stats-guide.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/scripts/hessian_profiling.py",
     "skills/hep-statistics/scripts/pdf_reweighting.py",
     "skills/hep-theory/references/global-fits-theory-inputs.md",
@@ -5420,8 +5421,8 @@
    "cited_by": [
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
-    "skills/hep-statistics/references/core-stats-guide.md",
     "skills/hep-statistics/references/likelihood-fitting.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/scripts/roofit_fit_check.py",
     "tests/skills/test_doc_consistency.py"
    ],
@@ -5431,16 +5432,33 @@
   {
    "path": "skills/hep-statistics/references/simcal.md",
    "owner": "hep-statistics",
-   "bytes": 4027,
+   "bytes": 4010,
    "lines": 53,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
-    "skills/hep-statistics/references/core-stats-guide.md"
+    "skills/hep-statistics/references/skill-scripts.md"
    ],
    "cited_by_other_skills": [],
    "last_commit": "abbf1a6e6 2026-12-07"
+  },
+  {
+   "path": "skills/hep-statistics/references/skill-scripts.md",
+   "owner": "hep-statistics",
+   "bytes": 4181,
+   "lines": 27,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-statistics/README.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/core-stats-guide.md",
+    "skills/hep-statistics/references/simcal.md",
+    "tests/skills/hep_statistics/test_core_stats_guide.py",
+    "tests/skills/test_documented_output_claims.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",

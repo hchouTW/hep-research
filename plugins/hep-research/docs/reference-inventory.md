@@ -15,7 +15,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-measurement | 12 | 125 | 0 |
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
-| hep-statistics | 16 | 236 | 0 |
+| hep-statistics | 17 | 237 | 0 |
 | hep-theory | 31 | 250 | 0 |
 
 ## Overlapping pairs
@@ -363,8 +363,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `applicability.md` | hep-statistics | 9.6 | no | 17 | - | ac1cd854a 2026-12-07 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 6.0 | yes | 6 | - | 6a70f37eb 2026-10-29 |
-| `core-stats-commands.md` | hep-statistics | 65.3 | yes | 11 | hep-detector, hep-measurement | 89c733369 2026-12-07 |
-| `core-stats-guide.md` | hep-statistics | 10.0 | yes | 24 | hep-detector, hep-measurement | abbf1a6e6 2026-12-07 |
+| `core-stats-commands.md` | hep-statistics | 65.4 | yes | 12 | hep-detector, hep-measurement | 89c733369 2026-12-07 |
+| `core-stats-guide.md` | hep-statistics | 6.4 | yes | 24 | hep-detector, hep-measurement | abbf1a6e6 2026-12-07 |
 | `inference-recipes.md` | hep-statistics | 22.6 | yes | 14 | hep-detector, hep-measurement | 05828e364 2026-12-07 |
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
@@ -372,6 +372,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `pdf-fit-statistics.md` | hep-statistics | 7.7 | yes | 6 | hep-theory | 6c7b8ea31 2026-10-23 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `simcal.md` | hep-statistics | 4.0 | yes | 3 | - | abbf1a6e6 2026-12-07 |
+| `skill-scripts.md` | hep-statistics | 4.2 | no | 6 | - | untracked |
 | `statistical-inference-for-physics.md` | hep-statistics | 13.3 | yes | 10 | hep-authoring, hep-citations, hep-computing, hep-theory | 407f686b8 2026-11-29 |
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
 | `time-series-inference.md` | hep-statistics | 24.6 | yes | 14 | hep-detector, hep-measurement | 18c9d0b37 2026-11-27 |
