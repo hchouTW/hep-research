@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (step-8 REJECT fixed at e4e754692; FORK vs 7829e53ce runs continue; final confirmation static-final and units-final pilot prepared)
+- Status: WAITING_JOBS (step-8 REJECT fixed at e4e754692; FORK vs 7829e53ce runs continue; static-final approved; units-final2 pilot prepared)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -188,6 +188,20 @@ Files:
     - test modules that walk files or iterate over the scripts, contracts or applicability table (`glob`, `rglob`,
       `os.walk`, `skill_scripts`, `tool_contracts`, `applicability_table`), included without checking whether each
       walk reaches the plugin tree.
+    - Added after the approver's item-7 rejection of units-final-17, which makes `$HUB/.hepstats/UNC-4/final2.list`
+      (111 modules, 3 chunks of 37, about 1055 s recorded each; campaign units-final2):
+      - `tests.skills.test_cli_contract`, which globs `skills/*/scripts/*.py` and runs each `MISSING_FILE_ARGS`
+        script from `test_cli_robustness` as a subprocess, `expected_bands.py` among them;
+      - `tests.skills.test_skill_resources`, a wildcard glob over `skills/*/scripts`, included although the
+        hep-statistics SKILL.md does not name `expected_bands.py`.
+    - Rechecked for the gaps seen in other packages:
+      - importlib loaders: `tests.core.test_metamorphic` loads `metamorphic_cases_t1` only, which does not reach
+        `expected_bands.py`. The other `import_module` users load fixed modules that are not changed (calo, photon
+        likelihood, communication, hostcaps, review store, torch-guarded scripts, `core.stats` parsers).
+      - `--help` runners: `test_step0_decision_tree` is in the list.
+      - wildcard globs over `skills/*/scripts`: `test_cli_robustness`, `test_cli_contract`, `test_routing_tables`,
+        `test_skill_resources`, `test_capability_map`, `test_check_wiring` and `test_reference_soft_budget` are all
+        in the list.
     Left out, with reasons:
     - Modules whose only link is a prose citation such as "VALIDATION.md CRFLUX-…" in an example, adapter asset,
       fixture or library docstring (examples/pbar-*, examples/modulation-series-fit, adapters/cr-propagation assets,
@@ -257,8 +271,9 @@ Files:
 | UNC-4-units4-head-13 | full c0001-c0019 | 7829e53ce | units4-head | pending approval | | | | | config hash 6f52740c (as pilot), 1 CPU / 2000 MB / 01:00:00 |
 | UNC-4-angular-fork-14 | single chunk, its own pilot (tests.examples.test_collider_angular) | fa7345440 | angular-fork | pending approval | | | | | redo of the c0000 font failure after the cache fix; config hash dcf188c8, throttle 1 |
 | UNC-4-angular-head-15 | single chunk, its own pilot (same module) | 7829e53ce | angular-head | pending approval | | | | | as angular-fork; config hash 4227662d |
-| UNC-4-static-final-16 | full (static check) | e4e754692 | static-final | pending approval | | | | c0000 | final confirmation of the review fix; compare with static-head check by check |
-| UNC-4-units-final-17 | pilot (c0000 of 3; 109-module final.list) | e4e754692 | units-final | pending approval | | | | | full c0001-c0002 after the pilot passes |
+| UNC-4-static-final-16 | full (static check) | e4e754692 | static-final | approved | | | | c0000 | final confirmation of the review fix; compare with static-head check by check |
+| UNC-4-units-final-17 | pilot (c0000 of 3; 109-module final.list) | e4e754692 | units-final | rejected at approval (item 7) | | | | | missing tests.skills.test_cli_contract (globs skills/*/scripts and runs the MISSING_FILE_ARGS scripts, expected_bands.py among them); replaced by units-final2 |
+| UNC-4-units-final2-18 | pilot (c0000 of 3; 111-module final2.list) | e4e754692 | units-final2 | pending approval | | | | | final.list plus test_cli_contract and test_skill_resources; full c0001-c0002 after the pilot passes |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
