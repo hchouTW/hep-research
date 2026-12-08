@@ -2,7 +2,8 @@
 
 - Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
 - Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
-- Status: step 8 accepted (r7); final7 confirmation matches; step 9 done (8011f49e9); step 10: static-final8 and pilot match; WAITING_JOBS: units-final8-35 (c0001-c0002)
+- Status: done (ready for integration). Step 8 accepted (r7); step 9 done (8011f49e9); step 10 confirmed at 8011f49e9
+  (static-final8 and units-final8 match FORK and units-final7)
 
 ## Current state check
 - Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
@@ -135,6 +136,13 @@ Files:
   - The 71 registered-profile modules are covered by the static `profile-tests:<id>` checks.
 - Results: Batch runs. Static checks are identical at FORK and HEAD. Unit modules differ only as expected or as
   explained, after the test_cli_input_fuzz fix in 106e40faf.
+- Final (step 10) at 8011f49e9, the final commit:
+  - `TST-3-static-final8-33`: 29 pass, 1 fail (packaging_scan, known), 2 skip, identical to static-fork-1 check by
+    check; 14 profile-tests pass.
+  - `TST-3-units-final8-34` and `-35` (the VALIDATION readers, 295 modules, all in the final7 list): 292 OK, 3 failed
+    (test_run_all_checks, test_geant4_thin_silicon, test_batch_privacy), the same as at FORK. Every module equals
+    units-final7 in status and test count, except test_multiple_testing, which passes now (the known Sidak tie flake
+    failed in final7). The failing tests inside the 3 modules are identical to units-final7.
 - Login node (S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
   - At 84ce85e81: `test_chi2_forms` 28 OK, and the full-tree `tools/check_naming.py` passes with no new findings.
   - At 0c2a63001:
@@ -203,7 +211,7 @@ Files:
 | TST-3-units-final7-32 | full (c0001-c0002) | 06c378a79 | units-final7 | approved, submitted by the orchestrator | 8245057 | COMPLETED (20 and 21 min) | | 3/3 chunks with the pilot | 316 modules: 312 OK, 4 failed (3 pre-existing; test_multiple_testing Hypothesis edge in unchanged code, see below); NUL scan clean (orchestrator and mine, 322 files) |
 | TST-3-static-final8-33 | full | 8011f49e9 | static-final8 | approved, submitted by the orchestrator | 8245231 | COMPLETED (7:06) | about 0.9 (8 CPU x 7:06) | 1/1 chunk | 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-fork-1 check by check; 14 profile-tests pass; NUL scan clean (orchestrator and mine, 5 files) |
 | TST-3-units-final8-34 | pilot c0000 of a 3-chunk campaign | 8011f49e9 | units-final8 | approved, submitted by the orchestrator | 8245311 | COMPLETED (18:01) | 0.3 | 1/3 chunks | 99 modules: 96 OK, 3 failed (test_run_all_checks, test_geant4_thin_silicon, test_batch_privacy; pre-existing); every module equal to units-final7 in status and test count; NUL scan clean (orchestrator and mine, 101 files) |
-| TST-3-units-final8-35 | full (c0001-c0002) | 8011f49e9 | units-final8 | requested | | | | | pending |
+| TST-3-units-final8-35 | full (c0001-c0002) | 8011f49e9 | units-final8 | approved, submitted by the orchestrator | 8245662_0, 8245662_1 | COMPLETED (hpa-wn23, 15:58 and 16:10) | about 0.5 (1 CPU) | 3/3 chunks with the pilot | 295 modules: 292 OK, 3 failed (test_run_all_checks, test_geant4_thin_silicon, test_batch_privacy; pre-existing, same failing tests as units-final7); every module equal to units-final7 in status and test count except test_multiple_testing (OK now, the known Sidak flake in final7); NUL and truncation scan clean (orchestrator and mine, 311 files) |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -710,6 +718,22 @@ Files:
     Every module equals its result in units-final7.
   - Both NUL scans are clean (mine: 5 and 101 files).
   - The full request `TST-3-units-final8-35` (c0001-c0002) is frozen.
+- Step 10, full run collected (`TST-3-units-final8-35`, jobs 8245662_0 and _1, both COMPLETED on hpa-wn23, exit 0):
+  - Merge complete: 3/3 chunks, 295 modules, 292 OK, 3 failed, 0 timed out, no problems or provenance warnings.
+  - My scan of records/, outputs/ and submissions/ (311 files; 200 new for c0001-c0002): 0 NUL bytes; every module
+    log has a `Ran N tests` line followed by an OK/FAILED summary (no truncated log); all output JSON files parse.
+    No "Failed to find font" in any log.
+  - Module-by-module comparison with units-final7 (script `$HUB/.hepstats/tmp/TST-3/cmp_final8.py`): all 295 modules
+    are in units-final7; 294 equal it in status and test count (6079 tests in total).
+    - test_run_all_checks (19 tests, 1 failure), test_geant4_thin_silicon (7 tests, 7 failures, 1 skip) and
+      test_batch_privacy (4 tests, 1 failure) fail as in units-final7 and at FORK; the sorted FAIL/ERROR lines are
+      identical to units-final7.
+    - test_multiple_testing: 24 tests, OK now; it failed in units-final7 on the known Sidak tie flake (Hypothesis
+      example p = level = 0.25 in the unchanged `core/stats/multiplicity.py`). Not a TST-3 change.
+  - All three units-final8 chunks ran on hpa-wn23 (one of the nodes of the 2026-12-08 ceph fault). The scans are
+    clean; under the 02:40Z ruling the chunks become suspect only if the node later shows ceph_write_problem (for the
+    orchestrator to check; this package does not poll Slurm).
+- Step 10 result: no new failure against FORK or units-final7. The package is done and ready for integration.
 
 ## Open issues
 - Follow-up (multiplicity owner): `test_multiple_testing::Properties::test_adjusted_bounds_and_nesting` can fail on
