@@ -347,6 +347,8 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-fork4-17 | full | fa7345440 | units-fork4 | approved, submitted after the pause | 8240914 | completed, collected; NUL scan clean | | 25/25 | 779 OK, 13 failed (see Verification) |
 | TST-1-units-head4-18 | full | 123eee5b8 | units-head4 | approved, submitted after the pause; FORK vs 123eee5b8 evidence, not for the final commit | 8241019 | completed, collected; NUL scan clean | | 25/25 | 781 OK, 11 failed: no new failure |
 | TST-1-uniformity2-19 | full | 123eee5b8 | uniformity2 | requested (chunks c0001-c0049; the pilot's configuration unchanged) | | | | | |
+| TST-1-static-final-20 | full | c9bccd6c7 | static-final | requested (final-commit confirmation) | | | | | |
+| TST-1-units-final-21 | pilot | c9bccd6c7 | units-final | requested (742 modules, 25 chunks of 30, throttle 25) | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
