@@ -136,10 +136,11 @@ counts the conditional test can over-cover severely because of discreteness (sam
 - That deviance is the Poisson likelihood-ratio chi-square of Baker and Cousins (NIM 221 (1984) 437): for fits to
   unweighted histograms it is the statistic to minimize and to use for goodness of fit, at any count. It gives the
   maximum-likelihood estimates; with a free normalization the fitted total equals `N` exactly. Minimizing Pearson's or
-  Neyman's chi-square biases the normalization, and the bias accumulates over the `k` bins: at leading order the fitted
-  total is `N + k/2` (Pearson) or `N - k` (Neyman), so it matters whenever `k/N` is not negligible against `1/sqrt(N)`,
-  not only at small counts. Maximum-likelihood estimates can still be biased when counts are small (Baker and Cousins
-  say so too); the shape bias is O(1/N), far smaller. The Poisson likelihood does not apply to weighted histograms.
+  Neyman's chi-square biases the normalization, and the bias accumulates over the `k` bins: with one free normalization
+  the fitted total tends to `N + (k - 1)/2` (Pearson) or `N - (k - 1)` (Neyman) at high counts (about `k/2` and `k`), so
+  it matters whenever `k/N` is not negligible against `1/sqrt(N)`, not only at small counts. Maximum-likelihood
+  estimates can still be biased when counts are small (Baker and Cousins say so too); the shape bias is O(1/N), far
+  smaller. The Poisson likelihood does not apply to weighted histograms.
 - Pearson `sum (n - nu)^2/nu` and Neyman `sum (n - nu)^2/n`: for display, or goodness of fit at high counts (state the
   condition, for example every `nu >= 5`); Neyman's is undefined at `n = 0`. At low counts calibrate with toys.
   `sensitivity_and_gof.py fit` is the Poisson fit; `chi2-fit --form pearson|neyman` refuses Neyman with a zero count

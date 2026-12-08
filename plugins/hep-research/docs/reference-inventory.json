@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 19,
-   "bytes": 273128,
+   "bytes": 273196,
    "uncited": 0
   },
   "hep-theory": {
@@ -5315,8 +5315,8 @@
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
-   "bytes": 23728,
-   "lines": 255,
+   "bytes": 23796,
+   "lines": 256,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5340,7 +5340,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "1b28ec881 2026-12-07"
+   "last_commit": "b6fde8bfd 2026-12-08"
   },
   {
    "path": "skills/hep-statistics/references/likelihood-fitting.md",

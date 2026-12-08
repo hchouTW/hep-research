@@ -45,7 +45,7 @@
    "how_to_recognize": "sensitivity_and_gof.py gof JSON with a fitted yield near zero and a sum of fitted yields that differs from the observed total"
   }
  },
- "remedy": "rerun sensitivity_and_gof.py gof with the fixed version; p-values change only at the level of the deviance shift (about 1e-4)",
+ "remedy": "rerun sensitivity_and_gof.py gof with the fixed version; p-values change only at the level of the deviance shift (up to about 5e-4 at 0.5 events per bin, about 1e-3 at 5 events per bin)",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/38dc2d7c30e5230a8a87a586f22145878775a9cf"
  ]

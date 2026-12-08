@@ -12552,7 +12552,7 @@
   },
   {
    "id": "GOF-YIELD-FIT-STALLED-BOUNDARY",
-   "title": "sensitivity_and_gof.py fit_yields (the Poisson yield fit of gof) shortened every yield's Newton step when one yield headed to zero and declared convergence on the small relative step, short of the maximum: at about 0.5 events per bin the fitted total was up to 0.6% below the observed total (0.9% in 20000 data sets) and gof deviances were too high by up to about 1e-4, with status ok; it now holds boundary yields (projected Newton) and requires the KKT conditions (hep-statistics TST-3)",
+   "title": "sensitivity_and_gof.py fit_yields (the Poisson yield fit of gof) shortened every yield's Newton step when one yield headed to zero and declared convergence on the small relative step, short of the maximum: at about 0.5 events per bin the fitted total was up to 0.6% below the observed total (0.9% in 20000 data sets) and gof deviances were too high by up to about 5e-4 (about 1e-3 at 5 events per bin), with status ok; it now holds boundary yields (projected Newton) and requires the KKT conditions (hep-statistics TST-3)",
    "changelog": {
     "kind": "unreleased",
     "detail": "hep-statistics TST-3"

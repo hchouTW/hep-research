@@ -29,9 +29,10 @@ Subcommands:
             Weighted histograms are rejected (the Poisson likelihood does not apply to them).
   chi2-fit  --input FILE --form pearson|neyman
             The same model fitted by minimizing Pearson's sum (n - nu)^2/nu or Neyman's sum (n - nu)^2/n. Both bias
-            the fitted normalization, and the bias accumulates over the k bins: the fitted total is about N + k/2
-            (Pearson) or N - k (Neyman) for N observed events (leading order in 1/mu per bin; it does not vanish at
-            high counts). Neyman with a zero count is undefined and refused (exit 1); a count or fitted expectation
+            the fitted normalization, and the bias accumulates over the k bins: with one free normalization the
+            fitted total tends to N + (k - 1)/2 (Pearson) or N - (k - 1) (Neyman) for N observed events at high
+            counts per bin (it does not vanish there); the output and the routing use k/2 and k, a conservative
+            bound. Neyman with a zero count is undefined and refused (exit 1); a count or fitted expectation
             below --min-expected (default 5 [Proposal]), or a normalization bias (k/2 or k) above 0.1 [Proposal] of
             the Poisson error sqrt(N) of the total, routes to fit (Baker-Cousins).
   compare-weighted  --input FILE --toys N --seed S
@@ -324,7 +325,8 @@ def fit_counts(doc, min_expected=5.0):
 
 
 def normalization_bias_over_error(form, bins, total):
-    """The asymptotic normalization bias of a Pearson (+k/2) or Neyman (-k) fit in units of sqrt(N)."""
+    """Conservative normalization bias of a Pearson (+k/2) or Neyman (-k) fit in units of sqrt(N); the high-count limit
+    for one free normalization is (k - 1)/2 or k - 1."""
     return (bins / 2.0 if form == "pearson" else float(bins)) / math.sqrt(total)
 
 
@@ -341,9 +343,9 @@ def chi2_fit(n, A, names, form, start):
            "observed_total": total, "bins": k, "templates": len(names),
            "chi2": float(chi2_value(n, nu, form)), "ndof": int(k - len(names)),
            "expected_normalization_bias": {"value": bias, "relative": bias / total,
-                                           "label": "asymptotic: the fitted total is about N + k/2 (Pearson) or N - k "
-                                                    "(Neyman), leading order in 1/mu per bin; it accumulates over bins "
-                                                    "and does not vanish at high counts"},
+                                           "label": "conservative: k/2 (Pearson) or k (Neyman); with one free "
+                                                    "normalization the high-count limit is (k - 1)/2 or k - 1; it "
+                                                    "accumulates over bins and does not vanish at high counts"},
            "note": "display or high-count use only; the Poisson likelihood (fit) gives the maximum-likelihood yields "
                    "and the exact total"}
     return res, 0

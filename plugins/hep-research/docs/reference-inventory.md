@@ -365,7 +365,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `combinations.md` | hep-statistics | 6.0 | yes | 7 | - | 6a70f37eb 2026-10-29 |
 | `core-stats-commands.md` | hep-statistics | 79.1 | yes | 15 | hep-detector, hep-measurement | f7d45c778 2026-12-07 |
 | `core-stats-guide.md` | hep-statistics | 6.5 | yes | 24 | hep-detector, hep-measurement | 28286392c 2026-12-07 |
-| `inference-recipes.md` | hep-statistics | 23.7 | yes | 15 | hep-detector, hep-measurement, hep-ml | 1b28ec881 2026-12-07 |
+| `inference-recipes.md` | hep-statistics | 23.8 | yes | 15 | hep-detector, hep-measurement, hep-ml | b6fde8bfd 2026-12-08 |
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `multiple-testing.md` | hep-statistics | 8.5 | no | 4 | - | 12c09eaef 2026-12-07 |

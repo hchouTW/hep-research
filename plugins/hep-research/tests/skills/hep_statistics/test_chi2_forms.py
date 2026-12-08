@@ -16,8 +16,9 @@ Tolerances, fixed here before the first run (development record TST-3, Design):
                     tolerance kept).
   Normalization bias (acceptance: "the biases really exist"): T = 400 datasets, k bins, N = 1000 events, mean
                     count per bin N/k >= 20 (every bin passes the old ">= 5 per bin" rule). Asymptotically the
-                    fitted total is N + k/2 (Pearson) and N - k (Neyman); the mean bias over the datasets must lie
-                    within 25% of that value (the O(k/N, 1/mu) corrections and the Monte Carlo error, about 1% of k
+                    fitted total is about N + k/2 (Pearson) and N - k (Neyman) (exactly (k - 1)/2 and k - 1 at
+                    high counts with one free normalization; both lie in the band); the mean bias must lie
+                    within 25% of k/2 or k (the O(k/N, 1/mu) corrections and the Monte Carlo error, about 1% of k
                     here, are far smaller) and be more than 10 Monte Carlo standard errors from zero.
   Shape bias (acceptance: "consistent with the O(1/N) ML bias and much smaller than the Neyman and Pearson
                     normalization biases"): T = 20000 datasets, two templates, true fraction f = 0.3. Asserted:
