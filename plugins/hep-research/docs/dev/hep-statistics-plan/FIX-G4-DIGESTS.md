@@ -3,8 +3,8 @@
 - Spec: orchestrator fix package (no Part B section); follows FIX-STATUSES (c10f5c45d, a99687b6a, stale digests) and R6b
   (3819630f9, stale code_paths)
 - Branch / FORK: hepstats/fix-g4-digests / fa7345440
-- Status: in progress (step 8 ACCEPT 2026-12-08, conditional on the full runs; waiting for jobs:
-  FIX-G4-DIGESTS-units4-fork-11, -units4-head-12; static campaigns and c0000 pilots done)
+- Status: done-ready-for-review of step 9 (step 8 ACCEPT 2026-12-08; its condition met: the full runs match FORK module
+  by module except test_geant4_thin_silicon, and the flaky test_multiple_testing property case noted below)
 
 ## Current state check
 - Found by R7b's FORK batch run: `$HUB/.hepstats/jobs/R7b/units-fork4`, chunk c0011,
@@ -77,8 +77,7 @@ regeneration step, no wrong behaviour).
 - Full checks: static check campaigns at FORK and HEAD and module pilots (Batch runs). Expected: static identical
   at FORK and HEAD, with the known `packaging_scan` VALIDATION.md large-file failure at both (FIX-VALIDATION-VOLUMES);
   units: test_geant4_thin_silicon fails at FORK and passes at HEAD, every other module the same.
-- VALIDATION.md evidence section: drafted in `$HUB/.hepstats/FIX-G4-DIGESTS/validation-section.md`; appended at
-  step 9 after the full-run comparison.
+- VALIDATION.md evidence section HEPSTATS-FIX-G4-DIGESTS appended at step 9 (append only).
 
 units4-fork full run (units4-fork-11, FORK fa7345440, job 8242213, chunks c0001-c0013 all COMPLETED; nodes hpa-wn23
 (c0001-c0004) and hpa-wn19 (c0005-c0013), 8:18-14:29 wall per chunk). Own scan with
@@ -94,8 +93,42 @@ units4-fork full run (units4-fork-11, FORK fa7345440, job 8242213, chunks c0001-
   falsifying example ('bonferroni', 'sidak', [0.25], 0.25);
 - tests.adapters.test_batch_privacy (1): `test_planted_account_fails_the_packaging_check` (also failed at FORK in
   R7b units-fork4).
-None of the four non-g4 failures reads a file this package changes; the HEAD comparison decides the step-8
-condition (units4-head-12, job 8243546, running).
+None of the four non-g4 failures reads a file this package changes.
+
+units4-head full run (units4-head-12, HEAD 4e1d0afa6, job 8243546, c0001-c0013 all COMPLETED on hpa-wn23, 8:48-15:06
+wall per chunk). Same scan (`units4-head.scan.json`): 791/791 logs, none missing or extra, no NUL bytes, every summary
+present; 12,943 tests, sum of unittest times 8,967 s. 788 OK, 3 FAILED.
+
+FORK vs HEAD, all 791 modules (test count and final status), c0000-c0013:
+- identical for 789 modules, including the three failures common to both ends, whose FAIL lines and assertion
+  messages are identical at FORK and HEAD (test_run_all_checks, test_published_comparison, test_batch_privacy);
+- tests.examples.test_geant4_thin_silicon: FORK FAILED (failures=7, skipped=1) -> HEAD OK (skipped=1), 7 tests at
+  both (the fix);
+- tests.skills.hep_statistics.test_multiple_testing: FORK FAILED (failures=1) -> HEAD OK, 24 tests at both. Not a
+  change of this package (neither `core/stats/multiplicity.py` nor the test changed; `git diff fa7345440 4e1d0afa6`
+  touches only the 7 study records). The failing test is the Hypothesis property `test_adjusted_bounds_and_nesting`
+  (random search, max_examples 200, no fixed seed), which found the case p = [0.25], level 0.25 at FORK only:
+  "AssertionError: False is not true : ('bonferroni', 'sidak', [0.25], 0.25)". Reproduced deterministically on the
+  login node: `mt.adjust([0.25], "sidak")` = 0.24999999999999997 but `mt.reject([0.25], "sidak", 0.25)` = [False],
+  while Bonferroni rejects; a floating-point tie at p == level with m = 1. It passed at FORK and HEAD in R8's runs.
+  So the module is flaky by search, and the case it finds is a real pre-existing boundary inconsistency in
+  `core/stats/multiplicity.py` (see Open issues).
+Step-8 condition: met.
+
+A9.6 evidence (modules campaigns; no study): partition `edr1-al9_short_serial`; Python 3.13.18, NumPy 2.4.6, SciPy
+1.17.1 (env.lock); nodes from `sacct -j <ids> --format=JobID,NodeList`.
+
+| request | commit | Slurm job ids | nodes | core-h | merged | verdict |
+|---|---|---|---|---|---|---|
+| static-fork-1 (check) | fa7345440 | 8239765 | hpa-wn08 | 1.08 | 29/1/2 | baseline |
+| static-head-2 (check) | 4e1d0afa6 | 8239948 | hpa-wn24 | 0.94 | 29/1/2 | same as FORK |
+| units4-fork-9, -11 | fa7345440 | 8241053, 8242213 | hpa-wn23, wn19 | 2.48 | 786/791 OK, 12,943 tests | g4 defect + 4 pre-existing |
+| units4-head-10, -12 | 4e1d0afa6 | 8241088, 8243546 | hpa-wn23 | 2.78 | 788/791 OK, 12,943 tests | fixed; else as FORK |
+
+Config / bundle: units4-fork c59f1418b341 / ebfa56278824; units4-head fd73f01784c3 / e5a9a11b007e (static as above).
+All chunks COMPLETED in one attempt; total about 7.3 core-hours. Run worktrees
+`run-FIX-G4-DIGESTS-{static-fork,static-head,units-fork,units-head,units2-fork,units2-head,units3-fork,units3-head,units4-fork,units4-head}`
+can be removed (units, units2 never ran; units3 closed invalid).
 
 ## Independent review
 2026-12-08, fresh-context reviewer (run by the orchestrator; `$HUB/.hepstats/reviews/FIX-G4-DIGESTS-step8.md`):
@@ -232,6 +265,10 @@ so about 840 s expected at the FORK ratio, about 4.3x headroom (2.1x even at the
 - 2026-12-08 orchestrator decision: the `core/stats/applicability.py` addition to `provenance.code_paths` is accepted
   as provenance metadata (not a physics value), alongside the two tool digests.
 - Not in scope, for the orchestrator: `tests.adapters.test_batch_privacy` failed at FORK in R7b units-fork4 c0000.
+- Pre-existing, for the orchestrator (found by this package's FORK run, not caused by it):
+  `core/stats/multiplicity.py` Sidak at a tie p == level with m = 1: adjust gives 0.24999999999999997 but reject
+  gives False for p = [0.25], level 0.25 (Bonferroni rejects), so the Hypothesis nesting property in
+  test_multiple_testing fails whenever its random search hits that case. Owner: hep-statistics (TST-2 area).
 - REQUIRED follow-up (not optional; step-8 review finding 3): `docs/maintenance.md:380-383` names
   design-minimal-spectrometer (with geant4-thin-silicon and design-search-j16) as an example to regenerate whenever
   `check_geant4_study.py` changes. Its 9 `output/artifacts/studies/*/` records carry the pre-FIX-STATUSES
