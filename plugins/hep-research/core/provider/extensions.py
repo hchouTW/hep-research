@@ -13,8 +13,9 @@ Rules:
      "components": [{"point": "<point name>", "id": "<lower-case id>", "version": "<text>",
                      "entrypoint": "<file.py>:<function>", "applicability": {"conditions": [...], "shared": {...}},
                      "declares": {<point-specific keys>}, "description": "<optional text>"}]}
-  The entrypoint path is relative to the declaration file's folder, must be a regular file (links refused, no '..'),
-  and runs only with allow_plugin (the --allow-plugin option of the tool), because it runs the user's Python with the
+  The entrypoint path is relative to the declaration file's folder (an absolute path is refused), must not contain
+  '..', must not go through a link in any folder below the declaration folder, and must name a regular file (not a
+  link). It runs only with allow_plugin (the --allow-plugin option of the tool), because it runs the user's Python with the
   user's permissions. A user id must not shadow a built-in id or another user id of the same point.
 - Every component declares its own applicability conditions (the condition format of tool contract 1.2.0, block
   "applicability"; the owning layer checks the conditions and evaluates them at run time).
@@ -128,12 +129,28 @@ def exec_user_module(path, module_name: str):
 
 
 def resolve_user_path(path_text: str, base_dir, *, refuse_links: bool = True) -> Path:
-    """The user file named by path_text, relative to base_dir; ExtensionError if missing, a link (refuse_links) or
-    outside base_dir through '..'."""
+    """The user file named by path_text, relative to base_dir (the declaration file's folder). With refuse_links (the
+    default) the path must be relative, must not contain '..', and no component below base_dir may be a link; the
+    file must be a regular file. ExtensionError otherwise, or if the file is missing."""
     rel = Path(str(path_text))
-    if refuse_links and ".." in rel.parts:
-        raise ExtensionError(f"the entrypoint {path_text} must not contain '..'")
+    if refuse_links:
+        if rel.is_absolute():
+            raise ExtensionError(f"the entrypoint {path_text} must be relative to the declaration file's folder")
+        if ".." in rel.parts:
+            raise ExtensionError(f"the entrypoint {path_text} must not contain '..'")
+        if base_dir is None:
+            raise ExtensionError(f"the entrypoint {path_text} needs the declaration file's folder")
     path = rel if rel.is_absolute() else (Path(base_dir) / rel if base_dir is not None else rel)
+    if refuse_links:
+        step = Path(base_dir)
+        for part in rel.parts[:-1]:  # every folder between the declaration folder and the file
+            step = step / part
+            try:
+                is_link = stat.S_ISLNK(os.lstat(step).st_mode)
+            except OSError:
+                is_link = False  # a missing folder: the file test below reports it
+            if is_link:
+                raise ExtensionError(f"the entrypoint {path_text} goes through the link {step} (links refused)")
     try:
         mode = os.lstat(path).st_mode if refuse_links else os.stat(path).st_mode
     except OSError:

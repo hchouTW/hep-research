@@ -22,8 +22,9 @@ points are `core/stats/extension_points.py`. Ledger items and the publication ga
 - Nothing is searched for. A component runs only if it is a built-in or is listed in a declaration file that the
   caller names explicitly.
 - User code runs only with `--allow-plugin` (in Python, `allow_plugin=True`), because it runs your Python file with
-  your permissions. The entrypoint path is read relative to the declaration file's folder. It must be a regular file:
-  links and `..` are refused. Loading writes no `__pycache__`.
+  your permissions. The entrypoint path is read relative to the declaration file's folder. An absolute path, a path
+  with `..`, and a path that goes through a link (the file itself or any folder below the declaration folder) are
+  refused; the file must be a regular file. Loading writes no `__pycache__`.
 - A user component never replaces a built-in or another component of the same point: ids are unique per point.
 - Every component declares its own applicability conditions, in the condition format of tool contract 1.2.0 (block
   `applicability`, see [applicability](applicability.md)). An empty list is allowed, but it has to be written.
@@ -37,7 +38,7 @@ points are `core/stats/extension_points.py`. Ledger items and the publication ga
 
 | Point | Built-in components | Interface of the implementation | Requirement (checked) | Obligation (recorded) |
 |---|---|---|---|---|
-| `model` | `gaussian-chi2-line` (the model-spec builtin `gaussian-chi2/line`) | `nll(theta_list, blocks) -> -ln L`; declares `parameters` (model-spec parameter table), optional `constants`, `properties`, `generator` | binds through `model_spec.from_document` (model-spec invariants; the CLI validates the document with `contracts/validate.py`) | injection-and-recovery closure (label until attached) |
+| `model` | `gaussian-chi2-line` (the model-spec builtin `gaussian-chi2/line`) | `nll(theta_list, blocks) -> -ln L`; declares `parameters` (model-spec parameter table), optional `constants`, `properties`, `generator` | `model-spec-binds`: the document binds through `model_spec.from_document` (parameter table, bounds, init) and the NLL evaluates at init; `contracts/validate.check_model_spec` is not run, and `dropped_terms` is not a declared key in phase 2 | injection-and-recovery closure (label until attached) |
 | `prior` | `uniform` (normalized), `jeffreys-poisson` (improper) | `prior(params) -> {"logpdf": f(x), "support": [lo, hi]}`; declares `normalized: true` or `improper: true` with a `justification` | `prior-normalized`: \|integral of the density - 1\| <= 1e-3 `[Proposal]` (tanh-sinh quadrature, infinite ends mapped), refuse otherwise; an improper prior is recorded `not-checked, declared` | `prior-sensitivity` report; an improper prior never enters a Bayes factor (INF-3) |
 | `correlation` | `exponential` | `covariance(points, params) -> n x n matrix` | `covariance-symmetric`, `covariance-psd`: smallest eigenvalue >= -1e-12 of the largest \|eigenvalue\| (not overridable; never repaired); the matrix is labeled `[Proposal]`, as in `build_covariance.py` | — |
 | `test-statistic` | `q-mu`, `q-tilde-mu` | `statistic(mu, fit, params) -> float`, `fit = {"mu_hat", "nll_hat", "profile": nll(mu)}` | built-ins: `asymptotic-counts` (minimum expected count >= 10 `[Proposal]`, overridable) allows the asymptotic formulas; otherwise `route` to toys | user statistics: `toy-calibration` (always calibrated with toys) |
@@ -45,8 +46,13 @@ points are `core/stats/extension_points.py`. Ledger items and the publication ga
 | `regularization` | `tikhonov` (second-difference penalty, absolute strength) | `unfold(response, observed, strength, params) -> truth estimate` | `interface-check` on a 3 x 3 probe problem: one finite value per truth bin | `coverage-report`: the Tikhonov coverage report of `unfolding_diagnostics.py outer-coverage`; CMB-2's coverage gate replaces it once available |
 | `sampler-optimizer` | `core-newton` (`fit_diagnostics.newton_fit`, the core oracle) | declares `kind`. An `optimizer` implements `minimize(f, x0, params) -> {"x", "fun"}`. A `sampler` implements `sample(logp, x0, n, seed, params) -> draws` | user components: `oracle-comparison` at selection. An optimizer must match `newton_fit` on a correlated quadratic and the Rosenbrock function (\|dx\| <= 1e-3, \|df\| <= 1e-6 `[Proposal]`). A sampler draws 4000 points from a standard normal: \|mean\| <= 0.15 and \|variance - 1\| <= 0.25 `[Proposal]` | — |
 
-All thresholds marked `[Proposal]` are overridable defaults (`--applicability` overrides with a justification,
-written to the ledger). The PSD and symmetry tolerances protect correctness and cannot be overridden.
+The thresholds of `prior-normalized` and `asymptotic-counts` are overridable defaults (`--applicability` overrides
+with a justification, written to the ledger). The PSD and symmetry tolerances protect correctness and cannot be
+overridden. The `oracle-comparison` tolerances (optimizer \|dx\| and \|df\|, sampler mean and variance) are marked
+`[Proposal]` but are fixed in the code in phase 2: that condition has no threshold, so they cannot be overridden. The
+sampler tolerances are loose: 0.15 is about 9.5 standard errors of the mean of 4000 independent draws (0.0158), and
+0.25 about 11 standard errors of the variance (0.022). They catch a broken sampler, not a slightly biased one. The
+sampler is compared with the analytic moments of the standard normal, not with a core sampler.
 
 ## Declaring user components
 
@@ -132,7 +138,7 @@ loader:
 | `covariance_fit.py fit --allow-plugin` (model `plugin`) | `model` | Unchanged results, messages and exit codes. Adds the record `extension_components` (`id` `allow-plugin`, file hash, closure `not-assessed`). No label |
 | `tail_extrapolation.py --allow-plugin` (family `plugin`) | `model` | The same as `covariance_fit.py` |
 | `model_spec.py` plugin NLL (`allow_plugin=True`) | `model` | The same loader, with the same messages |
-| hep-measurement `spectrum_transform.py --allow-plugin` (composition plugin), hep-detector `propagate_scale_distortion.py --allow-plugin` | not statistical results | Unchanged. Coordinated with their skills; labelling them is not planned |
+| hep-measurement `spectrum_transform.py --allow-plugin` (composition plugin), hep-detector `propagate_scale_distortion.py --allow-plugin` | not statistical results | Unchanged: R8 does not touch these files; labelling them is not planned |
 
 - `--allow-plugin` results are not labeled `component-unclosed` in phase 2. This applies to the plug-in model of the
   in-v1 capability `positron-flux-source-term-fits` (theory profile `cr-positron-phenomenology`). Labelling them

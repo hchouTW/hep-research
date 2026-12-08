@@ -5,8 +5,10 @@ ledger propagation (component-unclosed into the artifact and the publication gat
 --allow-plugin record test of covariance_fit.py (NumPy and SciPy, skipped without them)."""
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import math
 import os
@@ -148,6 +150,35 @@ class BuiltinOracles(unittest.TestCase):
         cdf = lambda k: sum(math.exp(j * math.log(lam) - lam - math.lgamma(j + 1)) for j in range(k + 1))  # noqa
         self.assertLessEqual(cdf(cen["counts"][0] - 1), 0.05 + 1e-12)
         self.assertLessEqual(1 - cdf(cen["counts"][-1]), 0.05 + 1e-12)
+
+    def test_central_is_equal_tailed(self):
+        """The built-in central against the per-tail definition: lo the largest count with P(n < lo) <= (1 - cl)/2,
+        hi the smallest with P(n > hi) <= (1 - cl)/2 (step-8 review B1), over a grid of mu, b and cl."""
+        def pmf(k, lam):
+            return math.exp(k * math.log(lam) - lam - math.lgamma(k + 1))
+
+        def cdf(k, lam):    # P(n <= k), by direct summation
+            return sum(pmf(j, lam) for j in range(k + 1)) if k >= 0 else 0.0
+
+        reg = xp.registry()
+        for b in (0.0, 3.0):
+            sel = xp.select(reg, "ordering", "central", params={"background": b})
+            for cl in (0.68, 0.90, 0.95):
+                half = (1 - cl) / 2
+                for i in range(1, 200, 3):
+                    mu = i / 10
+                    lam = mu + b
+                    lo = max(k for k in range(200) if cdf(k - 1, lam) <= half)
+                    hi = min(k for k in range(200) if 1 - cdf(k, lam) <= half)
+                    acc = sel.acceptance(mu, cl)
+                    with self.subTest(mu=mu, b=b, cl=cl):
+                        self.assertEqual(acc["counts"], list(range(lo, hi + 1)))
+                        self.assertLessEqual(cdf(lo - 1, lam), half + 1e-12)
+                        self.assertLessEqual(1 - cdf(hi, lam), half + 1e-12)
+                        self.assertGreaterEqual(acc["probability"], cl - 1e-12)
+        cen = xp.select(reg, "ordering", "central", params={"background": 0.0})
+        self.assertEqual(cen.acceptance(5.5, 0.90)["counts"], list(range(2, 11)))   # the greedy fill gave [2, 9]
+        self.assertEqual(cen.acceptance(5.0, 0.95)["counts"], list(range(1, 11)))   # the greedy fill gave [1, 9]
 
     def test_tikhonov_limits(self):
         sel = xp.select(xp.registry(), "regularization", "tikhonov")
@@ -372,6 +403,30 @@ class NegativeBenchmarks(unittest.TestCase):
             with self.assertRaisesRegex(ext.ExtensionError, "links refused"):
                 xp.load_user_file(xp.registry(), p, allow_plugin=True)
 
+    def test_absolute_paths_and_linked_folders_are_refused(self):
+        """Entrypoints are relative to the declaration folder: an absolute path and a path through a linked folder
+        are refused (step-8 review B3); a real subfolder is accepted."""
+        with tempfile.TemporaryDirectory() as scratch_dir, tempfile.TemporaryDirectory() as other_dir:
+            folder, other = Path(scratch_dir), Path(other_dir)
+            shutil.copy(FIXTURES / "user_components.py", other / "uc.py")
+            p = write_decl(folder, [component("ordering", "x", "probability_rank")], copy_module=False)
+            doc = json.loads(p.read_text(encoding="utf-8"))
+            for entry, why in ((f"{other / 'uc.py'}:probability_rank", "relative"),
+                               ("linkdir/uc.py:probability_rank", "links refused")):
+                if entry.startswith("linkdir"):
+                    os.symlink(other, folder / "linkdir")
+                doc["components"][0]["entrypoint"] = entry
+                p.write_text(json.dumps(doc), encoding="utf-8")
+                with self.subTest(entry=entry), self.assertRaisesRegex(ext.ExtensionError, why):
+                    xp.load_user_file(xp.registry(), p, allow_plugin=True)
+            (folder / "sub").mkdir()
+            shutil.copy(FIXTURES / "user_components.py", folder / "sub" / "uc.py")
+            doc["components"][0]["entrypoint"] = "sub/uc.py:probability_rank"
+            p.write_text(json.dumps(doc), encoding="utf-8")
+            reg = xp.registry()
+            xp.load_user_file(reg, p, allow_plugin=True)
+            self.assertEqual(reg.get("ordering", "x").origin, "user")
+
     def test_user_model_that_breaks_model_spec_is_rejected(self):
         with tempfile.TemporaryDirectory() as scratch_dir:
             p = write_decl(Path(scratch_dir), [component("model", "dup", "line_nll", declares={
@@ -458,6 +513,91 @@ class AllowPluginRecord(unittest.TestCase):
                                   str(folder / "in.json")], capture_output=True, text=True, env=env, timeout=120)
             self.assertNotEqual(run.returncode, 0)
             self.assertIn("--allow-plugin", run.stdout)
+            self.assertFalse(list(folder.glob("__pycache__")))
+
+    @staticmethod
+    def load_script(name):
+        spec = importlib.util.spec_from_file_location(f"r8_{name}", SCRIPTS / f"{name}.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    @staticmethod
+    def call_main(mod, argv):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = mod.main(argv)
+        return code, json.loads(buf.getvalue())
+
+    def test_covariance_fit_record_is_per_run(self):
+        """In one process, a run without a plugin carries no extension_components after a run with one, and every
+        (file, function) used is recorded (step-8 review B2)."""
+        try:
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("NumPy and SciPy are needed by covariance_fit.py")
+        old = sys.dont_write_bytecode
+        self.addCleanup(setattr, sys, "dont_write_bytecode", old)
+        cf = self.load_script("covariance_fit")
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            folder = Path(scratch_dir)
+            (folder / "lin.py").write_text("def predict(theta, x):\n    return theta[0] + theta[1] * x\n\n\n"
+                                           "def predict2(theta, x):\n    return theta[0] + theta[1] * x\n",
+                                           encoding="utf-8")
+            base = {"x": [1.0, 2.0, 3.0, 4.0], "y": [2.1, 3.9, 6.2, 7.8],
+                    "cov": [[0.04 if i == j else 0.0 for j in range(4)] for i in range(4)], "start": [0.0, 1.0]}
+            plug = dict(base, model="plugin", model_options={"plugin": {"path": "lin.py", "function": "predict",
+                                                                         "n_params": 2}})
+            (folder / "a.json").write_text(json.dumps(plug), encoding="utf-8")
+            (folder / "b.json").write_text(json.dumps(dict(base, model="line")), encoding="utf-8")
+            code, out = self.call_main(cf, ["fit", "--input", str(folder / "a.json"), "--allow-plugin"])
+            self.assertEqual(code, 0, out)
+            self.assertEqual([r["source"].rsplit(":", 1)[1] for r in out["extension_components"]], ["predict"])
+            code, out = self.call_main(cf, ["fit", "--input", str(folder / "b.json")])
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("extension_components", out)
+            cf._PLUGIN_USED.clear()
+            for fn in ("predict", "predict2"):    # the same file with two functions: both are recorded
+                cf._plugin({"path": "lin.py", "function": fn, "n_params": 2}, allow=True, base_dir=folder)
+            self.assertEqual(sorted(f for _, f in cf._PLUGIN_USED), ["predict", "predict2"])
+
+    def test_tail_extrapolation_record(self):
+        """tail_extrapolation.py --allow-plugin adds the additive record (id allow-plugin, file hash, closure
+        not-assessed, no label), and a later run without a plugin in the same process has none (N8, B2)."""
+        try:
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("NumPy and SciPy are needed by tail_extrapolation.py")
+        old = sys.dont_write_bytecode
+        self.addCleanup(setattr, sys, "dont_write_bytecode", old)
+        te = self.load_script("tail_extrapolation")
+        edges = [float(x) for x in range(100, 205, 5)]
+        counts = [round(2000.0 * (math.exp(-0.01 * (a - 100)) - math.exp(-0.01 * (b - 100))))
+                  for a, b in zip(edges[:-1], edges[1:])]
+        base = {"variable": "SYNTHETIC mass", "edges": edges, "counts": counts, "control_region": [100.0, 160.0],
+                "signal_region": [160.0, 200.0], "validation_region": [145.0, 160.0], "max_extrapolation": 60.0,
+                "validation_alpha": 0.05, "cl": 0.6827}
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            folder = Path(scratch_dir)
+            (folder / "flat.py").write_text("START = [10.0]\n\ndef bin_integral(theta, lo, hi):\n"
+                                            "    return theta[0] * (hi - lo)\n", encoding="utf-8")
+            (folder / "a.json").write_text(json.dumps(dict(base, models=["plugin"], nominal="plugin",
+                                                           plugin="flat.py")), encoding="utf-8")
+            (folder / "b.json").write_text(json.dumps(dict(base, models=["exponential"], nominal="exponential")),
+                                           encoding="utf-8")
+            code, out = self.call_main(te, ["--input", str(folder / "a.json"), "--allow-plugin"])
+            self.assertIn(code, (0, 1), out)
+            rec = out["extension_components"]
+            self.assertEqual(len(rec), 1)
+            self.assertEqual((rec[0]["point"], rec[0]["id"], rec[0]["closure"], rec[0]["source"].rsplit(":", 1)[1]),
+                             ("model", "allow-plugin", "not-assessed", "bin_integral"))
+            self.assertEqual(rec[0]["sha256"], hashlib.sha256((folder / "flat.py").read_bytes()).hexdigest())
+            self.assertNotIn("component_label", out)
+            code, out = self.call_main(te, ["--input", str(folder / "b.json")])
+            self.assertIn(code, (0, 1), out)
+            self.assertNotIn("extension_components", out)
             self.assertFalse(list(folder.glob("__pycache__")))
 
     def test_model_spec_plugin_messages_unchanged(self):

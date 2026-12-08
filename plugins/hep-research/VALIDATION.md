@@ -19074,3 +19074,22 @@ loader, closure records) and `core/stats/extension_points.py` (seven points, ele
   `not-assessed`). Plugin results are not labeled in phase 2 (record R8, Open issues 1). The targeted module
   campaigns (`tests.skills.hep_statistics.test_covariance_fit`, `test_e1_positron_fit`, `test_tail_extrapolation`, ...)
   compare FORK and HEAD (record R8, Batch runs).
+
+### HEPSTATS-R8-EXTENSION-REGISTRY, correction after the step-8 review (2026-12-08, login node)
+
+The section above stays as written. These corrections follow the step-8 review
+(`$HUB/.hepstats/reviews/R8-step8.md`, verdict REJECT on B1-B3).
+- B1: the built-in `central` ordering now uses the per-tail construction (`central_region`). New test
+  `test_central_is_equal_tailed`. It checks mu = 0.1-19.9 in steps of 0.3, b in {0, 3} and CL in {0.68, 0.90, 0.95}
+  against the explicit tail sums. It also checks mu = 5.5, b = 0, 90% CL, which gives [2, 10] (the old code gave
+  [2, 9], with upper tail 0.0538), and mu = 5.0, 95% CL, which gives [1, 10].
+- B2: `extension_components` is now per run. New tests `test_covariance_fit_record_is_per_run` (main() twice in one
+  process, plugin then `line`; two functions of one file) and `test_tail_extrapolation_record` (the record's id,
+  hash, closure and no label, then a run without a plugin has no record).
+- B3: absolute entrypoints, entrypoints with `..` and entrypoints through a linked folder are refused. New test
+  `test_absolute_paths_and_linked_folders_are_refused`.
+- Correction of the text above: the module campaigns are not "targeted". The final list is all 789 modules of
+  `tests/` plus 3 modules outside it (792, record R8, module list).
+- `tests.core.test_extension_points`: 36 tests OK in 11.4 s on the login node (py313 environment).
+  `test_tail_extrapolation`, `test_model_spec` and `test_core_stats_guide`: 60 tests OK (1 skipped, the slow tier).
+  Batch evidence at the new code commit: record R8, Batch runs.

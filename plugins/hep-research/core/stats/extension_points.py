@@ -32,7 +32,9 @@ Points (name: implementation interface; requirement; obligation checked at finis
                       [Proposal] (else route to toys); a user statistic is always calibrated with toys (obligation
                       toy-calibration).
   ordering            rank(x, mu, params) -> float (larger first into the acceptance region; params["background"]).
-                      Built-ins feldman-cousins, central, upper. A user ordering needs its coverage verified with toys
+                      Built-ins feldman-cousins, central, upper. The built-in central uses the per-tail Neyman
+                      construction (at most (1 - cl)/2 excluded from each tail: central_region), which no rank with
+                      the greedy fill expresses. A user ordering needs its coverage verified with toys
                       (obligation coverage-toys).
   regularization      unfold(response, observed, strength, params) -> truth estimate. Phase 2 checks the interface on
                       a probe problem (interface-check) and requires the existing Tikhonov coverage report of
@@ -75,7 +77,7 @@ PROPOSAL = "[Proposal]"
 SOURCE = "extension"
 
 __all__ = ["POINTS", "Selection", "ComponentRefused", "registry", "load_user_file", "select", "finish",
-           "acceptance_region", "normalization_error", "describe", "ExtensionError", "UserCodeError", "UNCLOSED_LABEL",
+           "acceptance_region", "central_region", "normalization_error", "describe", "ExtensionError", "UserCodeError", "UNCLOSED_LABEL",
            "CLOSURE_EVIDENCE"]
 
 
@@ -332,8 +334,11 @@ class Selection:
             raise ExtensionError(f"{self.component.key}: the model-spec check failed: {exc}") from None
         except model_spec.ModelEvaluationError as exc:
             raise UserCodeError(f"{self.component.key}: {exc}", exc) from exc
-        self.ctx.items.append({"name": "model-spec-valid", "source": self.ctx.source, "result": "pass",
-                               "action": "none", "evidence": {"family": family, "kind": impl["kind"]}})
+        # what is checked: the document binds (model_spec.from_document: parameter table, bounds, init) and the NLL
+        # evaluates at init; contracts/validate.check_model_spec is not run here (no CLI uses the registry yet)
+        self.ctx.items.append({"name": "model-spec-binds", "source": self.ctx.source, "result": "pass",
+                               "action": "none", "evidence": {"family": family, "kind": impl["kind"],
+                                                              "checked": "from_document and nll(init)"}})
         return spec
 
     # ---- prior
@@ -410,6 +415,8 @@ class Selection:
         """The acceptance region of a counting experiment n ~ Poisson(mu + background) at confidence level cl under
         this ordering: acceptance_region()."""
         self._expect("ordering")
+        if self.component.origin == "builtin" and self.component.implementation is _central_rank:
+            return central_region(mu, float(self.params.get("background", 0.0)), cl, x_max)
         return acceptance_region(lambda x, m: self._call(x, m, self.params), mu,
                                  float(self.params.get("background", 0.0)), cl, x_max)
 
@@ -591,6 +598,28 @@ def acceptance_region(rank: Callable[[int, float], float], mu: float, background
     return {"counts": sorted(acc), "probability": prob, "x_max": x_max}
 
 
+def central_region(mu: float, background: float, cl: float, x_max: int | None = None) -> dict:
+    """The central (equal-tailed) Neyman acceptance region of n ~ Poisson(mu + background): [lo, hi] with lo the
+    largest count such that P(n < lo) <= (1 - cl)/2 and hi the smallest count such that P(n > hi) <= (1 - cl)/2. Each
+    tail excludes at most (1 - cl)/2, so the coverage is >= cl. Returns the keys of acceptance_region() and
+    "construction": "per-tail"."""
+    if not 0 < cl < 1 or mu < 0 or background < 0:
+        raise ExtensionError("central_region needs 0 < cl < 1, mu >= 0 and background >= 0")
+    lam, half = mu + background, (1.0 - cl) / 2.0
+    x_max = x_max if x_max is not None else int(lam + 12 * math.sqrt(lam + 1) + 20)
+    pmf = [_poisson_pmf(x, lam) for x in range(x_max + 1)]
+    lo, below = 0, 0.0           # below = P(n < lo)
+    while lo < x_max and below + pmf[lo] <= half:
+        below += pmf[lo]
+        lo += 1
+    hi, upto = lo, below + pmf[lo]  # upto = P(n <= hi)
+    while hi < x_max and 1.0 - upto > half:
+        hi += 1
+        upto += pmf[hi]
+    return {"counts": list(range(lo, hi + 1)), "probability": upto - below, "x_max": x_max,
+            "construction": "per-tail"}
+
+
 def _oracle_comparison(sel: Selection) -> tuple[bool, dict]:
     from core.stats.fit_diagnostics import newton_fit
     if sel.component.declares.get("kind") == "optimizer":
@@ -671,7 +700,8 @@ def _fc_rank(x, mu, params):
 
 
 def _central_rank(x, mu, params):
-    """Equal tails: the smaller of the two tail probabilities P(n <= x) and P(n >= x)."""
+    """The smaller of the two tail probabilities P(n <= x) and P(n >= x). Selection.acceptance() of the built-in
+    central does not fill by this rank: it uses central_region(), the per-tail construction."""
     lam = mu + float(params.get("background", 0.0))
     below = sum(_poisson_pmf(k, lam) for k in range(x + 1))
     above = 1.0 - below + _poisson_pmf(x, lam)
@@ -730,7 +760,8 @@ def _builtins() -> list:
         b("test-statistic", "q-mu", _q_mu, desc="one-sided profile-likelihood statistic for upper limits"),
         b("test-statistic", "q-tilde-mu", _q_tilde_mu, desc="q_mu with mu_hat bounded below by 0 (CCGV 2011)"),
         b("ordering", "feldman-cousins", _fc_rank, desc="likelihood-ratio ordering (Feldman-Cousins 1998)"),
-        b("ordering", "central", _central_rank, desc="equal-tailed (central) intervals"),
+        b("ordering", "central", _central_rank, desc="central (equal-tailed) intervals: per-tail Neyman construction, at most (1 - cl)/2 "
+                                               "excluded from each tail"),
         b("ordering", "upper", _upper_rank, desc="upper limits: large counts first"),
         b("regularization", "tikhonov", _tikhonov, desc="second-difference Tikhonov penalty, absolute strength"),
         b("sampler-optimizer", "core-newton", _core_newton, {"kind": "optimizer"},

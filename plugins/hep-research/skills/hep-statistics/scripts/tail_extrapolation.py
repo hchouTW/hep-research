@@ -65,7 +65,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import add_status_argument, exit_code  # noqa: E402
 
 LABEL = "[General method]"
-_PLUGIN_USED: dict = {}  # resolved paths of the plugin files loaded in this process (extension_components, R8)
+_PLUGIN_USED: dict = {}  # resolved paths of the plugin files used in this run, cleared by main() (extension_components, R8)
 FAMILIES = ("exponential", "power-law", "exp+power", "plugin")
 PRESCRIPTIONS = {"half-range": 2.0, "uniform": math.sqrt(12.0)}
 
@@ -193,7 +193,7 @@ def _load_plugin(path_text, base_dir: Path):
     try:
         plugin = exec_user_module(path, "tail_extrapolation_plugin")
     except UserCodeError as exc:  # user code
-        raise InputError(f"plugin {path} failed to load: {exc.original}") from exc
+        raise InputError(f"plugin {path} failed to load: {exc if exc.original is None else exc.original}") from exc
     _PLUGIN_USED[str(path.resolve())] = None
     if not callable(getattr(plugin, "bin_integral", None)) or not isinstance(getattr(plugin, "START", None), list):
         raise InputError("a plugin defines bin_integral(theta, lo, hi) and a START list")
@@ -378,6 +378,7 @@ def main(argv=None) -> int:
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
     defaults = [k for k in ("status",) if f"--{k}" not in given]
     status, body = "ok", {}
+    _PLUGIN_USED.clear()  # extension_components names only the plugin of this run, also when main() is called again
     try:
         try:
             import numpy  # noqa: F401

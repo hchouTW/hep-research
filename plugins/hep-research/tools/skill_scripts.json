@@ -2056,7 +2056,7 @@
   {
    "skill": "hep-statistics",
    "name": "my_components.py",
-   "source": "skills/hep-statistics/references/extension-points.md:56",
+   "source": "skills/hep-statistics/references/extension-points.md:62",
    "matches": []
   },
   {
@@ -2080,7 +2080,7 @@
   {
    "skill": "hep-statistics",
    "name": "spectrum_transform.py",
-   "source": "skills/hep-statistics/references/extension-points.md:135",
+   "source": "skills/hep-statistics/references/extension-points.md:141",
    "matches": []
   },
   {

@@ -27,6 +27,24 @@ Software checks establish contract consistency only, not physical validity.
   `profiles/theory/cr-positron-phenomenology/models/positron-diffuse-source.md` gains an "Extension registry" section
   (append). New tests `tests/core/test_extension_points.py` with the user test components
   `tests/core/data/extension_points/user_components.py` and `components.json`.
+- hep-statistics R8, corrections after the step-8 review (append; the entry above stays as written):
+  - The built-in ordering `central` now gives central (equal-tailed) Neyman regions by the per-tail construction
+    (`central_region`: at most (1 - cl)/2 excluded from each tail). The first version filled counts greedily by the
+    smaller tail and could exclude more than (1 - cl)/2 from one tail; for example mu = 5.5, b = 0, 90% CL gave [2, 9]
+    instead of [2, 10].
+  - `extension_components` of `covariance_fit.py` and `tail_extrapolation.py` now names only the plugins of the
+    current run: `main()` clears the record, so a later in-process run without a plugin has none.
+    `covariance_fit.py` records every (file, function) used, not only the first function of a file.
+  - Entrypoint paths are now enforced as the entry above says: an absolute path, a path with `..`, and a path through
+    a link (the file or any folder below the declaration folder) are refused. The first version accepted absolute
+    paths and linked folders.
+  - The model point's ledger item is renamed `model-spec-binds` (it was `model-spec-valid`). It records what is
+    checked: the document binds through `model_spec.from_document` and the NLL evaluates at init.
+    `contracts/validate.check_model_spec` is not run.
+  - "Unchanged messages" holds for `.py` plugins only. For a file that Python cannot import as a module (no `.py`
+    suffix): `covariance_fit.py` now says `failed to load: cannot import <path>` (it printed an AttributeError).
+    `tail_extrapolation.py` now gives status `rejected`, `plugin <path> failed to load: cannot import <path>`, exit 2
+    (it gave a traceback). `model_spec.py` raises `ModelSpecError` (it gave a traceback).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged
