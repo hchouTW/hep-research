@@ -119,14 +119,15 @@ Files:
 - Static checks:
   - FORK: `TST-3-static-fork-1` (job 8230100) completed with 29 pass, 1 fail and 2 skip. The fail is
     `packaging_scan`, known: VALIDATION.md is over 2 MiB (FIX-VALIDATION-VOLUMES).
-  - HEAD: `TST-3-static-head-n-13` at 84ce85e81 is approved and queued.
+  - HEAD: `TST-3-static-head-n-13` at 84ce85e81 (job 8239460) gives the same result as FORK, check by check.
   - The earlier HEAD run `TST-3-static-head-c3-5` at 0c2a63001 (job 8230378) agreed with FORK except `naming`. That
     difference was a TST-3 defect, fixed in 84ce85e81; the comparison is in Batch runs. All 14 profile-tests checks
     pass at FORK and at 0c2a63001.
 - Unit modules (coverage rule and list in Batch runs): the same 792 modules (`$HUB/.hepstats/TST-3/units-all3.txt`)
   at both commits.
   - FORK: `TST-3-units-fork-all3-11` (job 8238428).
-  - HEAD: `TST-3-units-head-n-14` at 84ce85e81, approved and queued.
+  - HEAD: `TST-3-units-head-n-14` at 84ce85e81 (job 8240211). Both pilots: chunk c0000, 32/32 OK. The full runs are
+    `TST-3-units-head-n-15` and `TST-3-units-fork-all3-16`, waiting for submissions to resume.
   - `TST-3-units-head-all3-12` at 0c2a63001 was submitted (2026-12-08T00:04Z) before the fix. It is superseded for
     the comparison, which uses 84ce85e81; the orchestrator closes it once its jobs are collected.
   - The 71 registered-profile modules are covered by the static `profile-tests:<id>` checks.
@@ -175,10 +176,12 @@ Files:
 | TST-3-units-head-all-8 | pilot | 0c2a63001 | units-head-all | rejected at approval, not run | | | | | item 7 (second, A4 #14): profile and two other test modules missing |
 | TST-3-units-fork-all2-9 | pilot | fa7345440 | units-fork-all2 | rejected at approval, not run | | | | | item 7 (third): unregistered profile's modules missing |
 | TST-3-units-head-all2-10 | pilot | 0c2a63001 | units-head-all2 | rejected at approval, not run | | | | | item 7 (third): unregistered profile's modules missing |
-| TST-3-units-fork-all3-11 | pilot | fa7345440 | units-fork-all3 | approved, submitted by the orchestrator | 8238428 | | | | pending |
+| TST-3-units-fork-all3-11 | pilot | fa7345440 | units-fork-all3 | approved, submitted by the orchestrator | 8238428 | COMPLETED (hpa-wn13, 4:50) | 0.08 | chunk c0000 | 32/32 modules OK; records NUL scan clean |
 | TST-3-units-head-all3-12 | pilot | 0c2a63001 | units-head-all3 | approved, submitted 2026-12-08T00:04Z (before the fix) | | | | | superseded for the comparison (uses 84ce85e81, TST-3-units-head-n-14); closed by the orchestrator after collection |
-| TST-3-static-head-n-13 | full | 84ce85e81 | static-head-n | approved, queued | | | | | pending |
-| TST-3-units-head-n-14 | pilot | 84ce85e81 | units-head-n | approved, queued | | | | | pending |
+| TST-3-static-head-n-13 | full | 84ce85e81 | static-head-n | approved, submitted by the orchestrator | 8239460 | COMPLETED (hpa-wn07, 8:30) | 1.13 (8 CPU) | 1/1 chunk | 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-fork-1; NUL scan clean |
+| TST-3-units-head-n-14 | pilot | 84ce85e81 | units-head-n | approved, submitted by the orchestrator | 8240211 | COMPLETED (hpa-wn21, 3:32) | 0.06 | chunk c0000 | 32/32 modules OK (same modules as the FORK pilot, all OK there); NUL scan clean |
+| TST-3-units-head-n-15 | full | 84ce85e81 | units-head-n | requested (submissions paused: cluster health) | | | | | pending |
+| TST-3-units-fork-all3-16 | full | fa7345440 | units-fork-all3 | requested (submissions paused: cluster health) | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -268,6 +271,23 @@ Files:
     and `TST-3-units-head-n-14` (same 792-module list, 25 chunks, throttle 25). `TST-3-units-head-all3-12` (at 0c2a63001)
     had already been submitted (2026-12-08T00:04Z) before the fix. It is superseded for the comparison, which uses
     84ce85e81.
+
+- NUL-byte scan (user rule 2026-12-08, after the ceph fault on hpa-wn22/23/24): every collected TST-3 campaign used
+  here was scanned byte by byte (`records/` and `outputs/`):
+  - static-fork: 5 files, 31672 B, 0 NUL bytes.
+  - static-head-n: 5 files, 31670 B, 0 NUL bytes.
+  - units-fork-all3: 34 files, 7693 B, 0 NUL bytes.
+  - units-head-n: 34 files, 9541 B, 0 NUL bytes.
+  - None had an empty file. None ran on hpa-wn22/23/24: the hosts were wn13, wn21 and wn07.
+- Static comparison at the final code commit, FORK (static-fork-1) against HEAD 84ce85e81 (static-head-n-13): the
+  results are identical check by check (29 pass, 1 fail, 2 skip at both). The 14 `profile-tests:<id>` checks pass at
+  both, `naming` now passes at HEAD, and `packaging_scan` fails at both (known).
+- Unit pilots, FORK (units-fork-all3-11) against HEAD (units-head-n-14): chunk c0000 has 32 modules, all OK at both,
+  including `test_sensitivity_and_gof`. Wall time was 4:50 and 3:32 for about 602 s of CI time, against the
+  01:00:00 limit.
+- Full requests, with the resources kept from the pilots (1 CPU / 2000 MB / 01:00:00, 25 chunks, throttle 25,
+  max 51 core-hours each): `TST-3-units-head-n-15` (HEAD) and `TST-3-units-fork-all3-16` (FORK). The FORK full run is
+  needed for a module-by-module FORK/HEAD comparison. Both wait for submissions to resume.
 
 ## Open issues
 - Follow-up (outside TST-3): `profiles/theory/cr-positron-phenomenology` has tests but is missing from
