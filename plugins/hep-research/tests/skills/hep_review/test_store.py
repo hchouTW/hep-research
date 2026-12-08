@@ -55,6 +55,36 @@ class Location(unittest.TestCase):
         loc = S.check_location(MAC_HOME + "/.local/state/x", mounts_text=MAC_MOUNT, platform="darwin")
         self.assertEqual((loc["fs_type"], loc["supported"]), ("apfs", True))
 
+    def test_cluster_parallel_filesystems_refused(self):
+        """Synthetic mount table (no real site): a cluster node with kernel CephFS, Lustre, GPFS, BeeGFS and an
+        automount point next to a node-local xfs disk. Only the local disk is accepted."""
+        table = textwrap.dedent("""\
+            22 1 8:1 / / rw,relatime shared:1 - xfs /dev/sda1 rw
+            40 22 0:50 / /work rw - ceph 10.0.0.1:6789:/ rw,name=synthetic
+            41 22 0:51 / /lustre/scratch rw - lustre 10.0.0.2@tcp:/scratch rw
+            42 22 0:52 / /gpfs/projects rw - gpfs projects rw
+            43 22 0:53 / /beegfs rw - beegfs beegfs_nodev rw
+            44 22 0:54 / /gluster rw - glusterfs gl:/vol rw
+            45 22 0:55 / /net rw - autofs systemd-1 rw
+            46 22 0:56 / /cvmfs/sw.example rw - fuse cvmfs2 rw
+            47 22 8:2 / /local/scratch rw - xfs /dev/sdb1 rw
+            """)
+        cases = {"/work/u/store": "ceph", "/lustre/scratch/u": "lustre", "/gpfs/projects/s": "gpfs",
+                 "/beegfs/u/s": "beegfs", "/gluster/s": "glusterfs", "/net/host/s": "autofs",
+                 "/cvmfs/sw.example/s": "fuse"}
+        for path, fs in cases.items():
+            with self.subTest(path):
+                loc = S.check_location(path, mounts_text=table, platform="linux")
+                self.assertEqual((loc["fs_type"], loc["supported"]), (fs, False), loc)
+                self.assertTrue(loc["reason"].startswith(f"{fs} is a "), loc)
+        for fs in ("lustre", "gpfs", "beegfs", "ceph"):
+            self.assertIn(fs, S.CLUSTER_FS)
+        loc = S.check_location("/local/scratch/u/store", mounts_text=table, platform="linux")
+        self.assertEqual((loc["fs_type"], loc["supported"]), ("xfs", True), loc)
+        with self.assertRaises(S.StoreLocationRefused) as cm:
+            S.Store("/work/u/store", location=S.check_location("/work/u/store", mounts_text=table, platform="linux"))
+        self.assertIn("cluster parallel", str(cm.exception))
+
     @unittest.skipUnless(sys.platform == "darwin", "the live mount(8) output of macOS")
     def test_live_macos_mount_output_parses(self):
         """On a real Mac, the temporary folder (/var is a link to /private/var on the Data volume) resolves to a

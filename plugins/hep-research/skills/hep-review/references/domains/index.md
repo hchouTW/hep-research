@@ -10,7 +10,9 @@ never filled in from memory.
 | hep-statistics | [statistics card](statistics.md) | pilot domain (T03): one positive and one negative case |
 | hep-computing | [computing card](computing.md) | pilot domain (T03): one positive and one negative case |
 | hep-detector | [detector card](detector.md) | simulator calibration only: the calibration review obligation template, one positive and one negative case |
-| hep-theory, hep-measurement, hep-ml, hep-citations, hep-authoring | none yet | planned (spec 13.1); review them with the owner skill's rules and record the gap |
+| hep-authoring | [manuscript card](manuscript.md) | card only, not evaluated: argument and numbers, what referees and editors press on, inference patterns; one positive, one negative and one missing-input case |
+| hep-citations | [citations card](citations.md) | card only, not evaluated: per-sentence citation support at the required read level; one positive, one negative and one missing-input case |
+| hep-theory, hep-measurement, hep-ml | none yet | planned (spec 13.1); review them with the owner skill's rules and record the gap |
 
 Cross-cutting questions need one obligation per owner: "the Python correctly implements an inappropriate likelihood"
 is a computing obligation (supported) and a statistics obligation (violated); the first never overrides the second.

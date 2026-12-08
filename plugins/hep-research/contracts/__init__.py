@@ -233,6 +233,15 @@ CONTRACTS_VERSION = "3.30.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
+# CV-RV2 (minor, unreleased; paper-quality task, hep-review RV2, decision D-01; planned as the next minor, the number is
+# set at the release, and CONTRACTS_VERSION stays 3.30.0 until then: a bump rewrites the current fixtures and the
+# shipped templates of other components, and no rule is gated by the version): hep_review_manifest.json material items
+# gain the optional object `rendering` (method, method_version, view_ref to the derived view's bytes, line_map from
+# view lines to source file and line, included, missing_includes, unsupported, unexpanded, limitations), written by
+# the hep-review LaTeX reader. Additive: raw_ref stays the material of record, every manifest without `rendering`
+# keeps its outcome, and a reader of the earlier schema refuses a manifest carrying it (additionalProperties) instead
+# of misreading it. The hep-review protocol hep-review/1 and its record schema 1.0.0 are unchanged (no layer-1 byte,
+# validator rule or kernel rule changes).
 # 3.30.0 (minor; cr-flux-fits campaign, work package G3, CV-G3; no rule of it is gated by the version): observables
 # and axes. The cr-provider/1 declaration (cr_provider.json, not an artifact)
 # gains the optional fields observable_semantics (per observable: quantity flux/ratio/fraction, species with an optional

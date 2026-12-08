@@ -18,6 +18,40 @@ Spec v9 sections 4.3, 12. Measured host profile: `assets/host_profile.json` (fro
 
 On another host, re-measure before claiming any of these; a capability not observed is `unknown`, never assumed.
 
+## Selecting the host profile
+
+Profiles are `assets/host_profile*.json`, each with its own `id`. The one in use is chosen only by the setting
+`HEP_REVIEW_HOST_PROFILE=<profile id>`; without it, `assets/host_profile.json` (`claude-code-cli-macos`). It is
+never guessed from the platform, and an unknown id is refused. The store, assignments, the capability fingerprint
+and the claim check all use the selected profile; each claim records the id of the host it was measured on and is
+checked against that profile. A profile marked not measured is named as such in the report, and the tiers are
+what the kernel computes from its unknown capabilities. Missing setting: the default profile; quick use: R0 needs
+no profile.
+
+**Done when** the profile in use is named by id, and a not-measured host is reported as such.
+
+## The Linux profile (measured inside the sandbox only)
+
+`claude-code-cli-linux` (`assets/host_profile_linux.json`) was measured on 2026-12-07 with headless Claude Code
+**inside the E0 bwrap sandbox only** (fresh configuration, home and temporary folder per session, node-local store).
+Fresh-context subagents, parallel dispatch, file write with SHA-256, store persistence (a node-local store, same
+node, across two Slurm jobs; the report discloses this scope) and the checkpoint round trip were observed, so a
+recorded review with fresh-context reviewers reaches R2. Weaknesses observed there:
+
+| Weakness (observed) | Consequence |
+|---|---|
+| a reviewer subagent can read sibling drop files | "no other evaluations seen" is advisory only |
+| it can write its transcript folder | `host-transcript` fidelity never qualifies |
+| runtime restrictions are not enforced | R3 not reachable; prompt rules are advisory |
+| no filesystem isolation between reviewers | blinded data and held-out gold are not supported |
+
+Use outside the sandbox (the host's own configuration and sessions) was **not measured**: "other sessions'
+transcripts not listable" is only an absence inside the sandbox, so outside it treat them as possibly readable and
+re-measure before relying on the profile.
+
+**Done when** the report says whether the review ran inside the measured sandbox; outside it, the host is named as
+not measured.
+
 ## Independence conditions
 
 Record each condition per assignment with a basis from: observed, declared, self-reported, advisory, inferred,

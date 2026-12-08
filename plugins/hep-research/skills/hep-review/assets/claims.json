@@ -144,6 +144,12 @@
      },
      "from": "experimental",
      "to": "evaluated-scope"
+    },
+    {
+     "at": "2026-12-07",
+     "from": "evaluated-scope",
+     "reason": "fingerprint-changed",
+     "to": "needs-reassessment"
     }
    ],
    "id": "hep-review/statistics-multi-step",
@@ -187,7 +193,7 @@
     "method": "assumption-check + recompute (0.1% relative)",
     "tier": "R2"
    },
-   "state": "evaluated-scope"
+   "state": "needs-reassessment"
   }
  ],
  "note": "written by docs/dev/hep-review/g3/make_claims.py through the claim lifecycle; checked by evaluation.check_registry"
