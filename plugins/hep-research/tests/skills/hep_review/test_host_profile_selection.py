@@ -169,6 +169,42 @@ class LinuxMeasured(unittest.TestCase):
         self.assertNotIn("not measured", out["text"])
 
 
+class ReportNamesTheProfile(unittest.TestCase):
+    """T9 F-maint-5: the report always names the host profile it used, and the Linux profile's sandbox-only scope."""
+
+    def report_text(self, env: dict) -> str:
+        with tempfile.TemporaryDirectory() as d, unset(), mock.patch.dict(os.environ, env):
+            s = S.Store(Path(d) / "store", location=F.TEMP_LOCATION)
+            try:
+                st = C.start_session(s, "ctx-1", "s")
+                C.append(s, st, [F.intent()], "op-1")
+                out = K.report(s, st, "ctx-1")
+            finally:
+                s.close()
+        self.assertEqual(out["text"].count("disclosure: host profile "), 1, out["text"])
+        return out["text"]
+
+    def test_linux_report_names_the_profile_and_its_sandbox_only_scope(self):
+        text = self.report_text({VAR: LINUX})
+        self.assertIn(f"disclosure: host profile {LINUX} (measured {MEASURED_ON}): measured inside the E0 sandbox only",
+                      text)
+
+    def test_default_report_names_the_macos_profile(self):
+        text = self.report_text({})
+        self.assertIn(f"disclosure: host profile {MACOS} (measured 2026-10-29)\n", text)
+
+
+class ShippedProfileIsSiteNeutral(unittest.TestCase):
+    def test_the_linux_profile_names_no_cluster_node_or_job_id(self):
+        """T9 F-maint-13: generic wording ("a Slurm compute node", "two consecutive jobs"); the measured values stay."""
+        import re
+        text = (ASSETS / "host_profile_linux.json").read_text("utf-8")
+        self.assertIsNone(re.search(r"(?<![0-9a-f])\d{6,}(?![0-9a-f])", text))  # no job ids
+        self.assertIsNone(re.search(r"\b[a-z]+-?wn\d+\b", text))  # no worker-node names
+        self.assertIn("a Slurm compute node", text)
+        self.assertIn("two consecutive", text)
+
+
 class Fingerprint(unittest.TestCase):
     def test_default_profile_fingerprint_is_unchanged(self):
         with unset():

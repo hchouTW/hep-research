@@ -16,12 +16,13 @@ import re
 from collections.abc import Callable
 
 METHOD = "latex-plain-text"
-METHOD_VERSION = "1"
+METHOD_VERSION = "2"
 MAX_INCLUDE_DEPTH = 16
 MAX_EXPANSION_DEPTH = 10
 MAX_LISTED = 200  # entries per list; the rest are counted, never silently dropped
 
-INCLUDE_RE = re.compile(r"\\(input|include)\s*\{([^{}]*)\}")
+# \input{name} or \include{name}, and TeX's bare form \input name (ends at a space or the end of the line).
+INCLUDE_RE = re.compile(r"\\(?:(input|include)\s*\{([^{}]*)\}|(input)[ \t]+([^\s{}\\%$#]+))")
 DEFINE_RE = re.compile(r"\\(newcommand|renewcommand|providecommand)\*?\s*(?:\{\s*\\([A-Za-z@]+)\s*\}|\\([A-Za-z@]+))"
                        r"\s*(?:\[(\d)\])?\s*(\[[^\]]*\])?\s*\{")
 DEF_RE = re.compile(r"\\def\s*\\([A-Za-z@]+)\s*((?:#\d)*)\s*\{")
@@ -48,6 +49,26 @@ TEX_PROGRAMMING = {"catcode", "csname", "endcsname", "expandafter", "makeatlette
                    "gdef", "xdef", "futurelet", "afterassignment", "ifx", "ifdefined", "ifthenelse", "newif",
                    "DeclareRobustCommand", "NewDocumentCommand", "RenewDocumentCommand", "DeclareSIUnit",
                    "input@path", "loop", "foreach"}
+# Commands that standard LaTeX/amsmath math defines; any other command inside math that no \newcommand/\def on the
+# way defined is listed as unexpanded (it may be a result macro whose definition the reader did not see).
+STANDARD_MATH = frozenset("""
+alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi varpi rho varrho sigma
+varsigma tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega
+pm mp times cdot div ast star circ bullet oplus ominus otimes odot dagger ddagger wedge vee cap cup setminus
+le leq ge geq ne neq lt gt ll gg approx sim simeq cong equiv propto doteq lesssim gtrsim ldots cdots vdots ddots dots
+to rightarrow leftarrow Rightarrow Leftarrow leftrightarrow Leftrightarrow longrightarrow mapsto gets iff implies
+infty partial nabla hbar ell Re Im forall exists in notin ni subset subseteq supset supseteq emptyset prime perp
+parallel mid vert lvert rvert Vert langle rangle lceil rceil lfloor rfloor
+sum prod int iint oint coprod bigcup bigcap bigoplus bigotimes lim limsup liminf sup inf min max det arg exp log ln lg
+sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh coth deg dim ker gcd hom Pr mod bmod pmod
+frac dfrac tfrac cfrac sqrt binom dbinom tbinom choose over atop left right big Big bigg Bigg bigl bigr Bigl Bigr
+biggl biggr Biggl Biggr middle
+mathrm mathit mathbf mathcal mathbb mathsf mathtt mathfrak mathscr boldsymbol bm operatorname rm it bf cal
+hat bar tilde vec dot ddot breve check acute grave widehat widetilde overline underline overbrace underbrace
+overrightarrow overleftarrow overset underset stackrel phantom hphantom vphantom
+quad qquad displaystyle textstyle scriptstyle scriptscriptstyle limits nolimits nonumber notag tag intertext
+substack cases pmatrix bmatrix matrix colon backslash setminus degree
+""".split())
 STRUCTURE_ENVS = {"document", "abstract", "itemize", "enumerate", "description", "center", "quote", "quotation"}
 VERBATIM_ENVS = {"verbatim", "verbatim*", "lstlisting", "minted", "comment"}
 MATH_ENVS = {"equation", "equation*", "align", "align*", "gather", "gather*", "multline", "multline*", "eqnarray",
@@ -83,12 +104,26 @@ class _Lists:
             target.append(entry)
 
 
+def verb_end(text: str, i: int) -> int | None:
+    """When text[i:] starts a \\verb or \\verb* span, the index after its closing delimiter (len(text) when it is
+    not closed on the line); otherwise None."""
+    m = re.match(r"\\verb\*?", text[i:])
+    if not m:
+        return None
+    j = i + m.end()
+    if j >= len(text) or text[j].isalpha() or text[j].isspace():
+        return None
+    close = text.find(text[j], j + 1)
+    return len(text) if close < 0 else close + 1
+
+
 def strip_comment(line: str) -> str:
-    """The line without its TeX comment (an unescaped %)."""
+    """The line without its TeX comment (an unescaped % outside a \\verb span)."""
     i = 0
     while i < len(line):
         if line[i] == "\\":
-            i += 2
+            end = verb_end(line, i)
+            i = end if end is not None else i + 2
             continue
         if line[i] == "%":
             return line[:i]
@@ -131,68 +166,94 @@ def _skip_optional(text: str, i: int) -> tuple[str | None, int]:
     return None, i
 
 
-def resolve_include(including: str, target: str) -> str | None:
-    """The root-relative path of a literal include: relative to the including file's folder, '.tex' added when the
-    name has no extension. None when the name is not literal (a macro, '#', an absolute path) or leaves the root."""
+def include_candidates(root_rel: str, target: str) -> list[str] | None:
+    """The root-relative paths TeX would try for a literal include, in order: relative to the ROOT file's folder (TeX
+    resolves every \\input against its working folder, not against the including file), `name.tex` first and then
+    `name` as written when the name has an extension other than .tex. None when the name is not literal (a macro,
+    '#', an absolute path) or leaves the root."""
     target = target.strip()
     if not target or any(c in target for c in "\\#$") or target.startswith("/"):
         return None
-    if not posixpath.splitext(target)[1]:
-        target += ".tex"
-    path = posixpath.normpath(posixpath.join(posixpath.dirname(including), target))
-    if path.startswith("../") or path == ".." or path.startswith("/"):
-        return None
-    return path
+    names = [target] if target.lower().endswith(".tex") else [target + ".tex"]
+    if posixpath.splitext(target)[1] and names[0] != target:
+        names.append(target)
+    out = []
+    for name in names:
+        path = posixpath.normpath(posixpath.join(posixpath.dirname(root_rel), name))
+        if path.startswith("../") or path == ".." or path.startswith("/"):
+            return None
+        out.append(path)
+    return out
+
+
+def resolve_include(root_rel: str, target: str) -> str | None:
+    """The first path TeX would try for a literal include (include_candidates), or None."""
+    candidates = include_candidates(root_rel, target)
+    return candidates[0] if candidates else None
 
 
 def _number(value: str) -> str:
     """A siunitx number as plain text: '\\pm' and '+-' as '±', exponent letters as '× 10^n'."""
     v = value.strip().replace("\\pm", "±").replace("+-", "±")
     v = re.sub(r"\s+", " ", v)
-    v = re.sub(r"(?<=[0-9.])\s*[eEdD]\s*([-+]?\d+)", lambda m: f" × 10^{m.group(1).lstrip('+')}", v)
+    v = re.sub(r"(?<=[0-9.)])\s*[eEdD]\s*([-+]?\d+)", lambda m: f" × 10^{m.group(1).lstrip('+')}", v)
     return v.replace("±", " ± ").replace("  ", " ").strip()
 
 
+PREFIXES = {"giga", "mega", "kilo", "milli", "micro", "nano", "pico", "femto", "tera", "peta", "atto"}
+POWERS = {"square": "^2", "cubic": "^3"}  # siunitx prefix powers: apply to the next unit
+
+
 def _unit(value: str) -> tuple[str, list[str]]:
-    """A siunitx unit as plain text; returns the text and the unit macros it could not map."""
+    """A siunitx unit as plain text; returns the text and the unit macros it could not map (a prefix power with no
+    unit after it included)."""
     unknown: list[str] = []
     parts: list[str] = []
-    per = False
+    per = after_prefix = False
+    power: str | None = None
     for tok in re.findall(r"\\[A-Za-z]+|[^\\\s]+", value):
-        if tok.startswith("\\"):
-            name = tok[1:]
-            if name == "per":
-                per = True
-                continue
-            if name in ("square",):
-                parts.append("^2?")  # prefix power; marked
-                continue
-            mapped = UNITS.get(name)
-            if mapped is None:
-                unknown.append(tok)
-                parts.append(tok)
-                continue
-            if mapped.startswith("^") and parts:
-                parts[-1] += mapped
-                continue
-            if per:
-                parts.append("/" + mapped)
-                per = False
-            elif parts and parts[-1] in {"G", "M", "k", "m", "µ", "n", "p", "f", "T", "P", "a"} and len(mapped) <= 3 \
-                    and name not in ("giga", "mega", "kilo", "milli", "micro", "nano", "pico", "femto", "tera",
-                                     "peta", "atto"):
-                parts[-1] += mapped
-            else:
-                parts.append(mapped)
-        else:
+        if not tok.startswith("\\"):
             parts.append(tok)
+            after_prefix = False
+            continue
+        name = tok[1:]
+        if name == "per":
+            per = True
+            continue
+        if name in POWERS:
+            power = name
+            continue
+        mapped = UNITS.get(name)
+        if mapped is None:
+            unknown.append(tok)
+            parts.append(tok)
+            after_prefix = False
+            continue
+        if mapped.startswith("^") and parts:
+            parts[-1] += mapped
+            continue
+        if after_prefix and name not in PREFIXES and len(mapped) <= 3:
+            parts[-1] += mapped
+        elif per:
+            parts.append("/" + mapped)
+            per = False
+        else:
+            parts.append(mapped)
+        after_prefix = name in PREFIXES
+        if power is not None and not after_prefix:
+            parts[-1] += POWERS[power]
+            power = None
+    if power is not None:
+        unknown.append("\\" + power)
+        parts.append("\\" + power)
     text = " ".join(parts).replace(" /", "/")
     return text, unknown
 
 
 class _Renderer:
-    def __init__(self, load: Callable[[str], bytes | None], lists: _Lists):
+    def __init__(self, load: Callable[[str], bytes | None], lists: _Lists, root_rel: str = ""):
         self.load = load
+        self.root_rel = root_rel  # includes resolve against the root file's folder, as TeX does
         self.lists = lists
         self.macros: dict[str, tuple[int, str, str, int]] = {}  # name -> (nargs, body, material_id, line)
         self.lines: list[str] = []
@@ -266,6 +327,12 @@ class _Renderer:
                 i += 2
                 continue
             name, end = m.group(1), m.end()
+            if name == "verb":  # \verb|...| stays as written (listed as unsupported for its line)
+                j = verb_end(text, i)
+                if j is not None:
+                    out.append(text[i:j])
+                    i = j
+                    continue
             if name in self.macros:
                 nargs, body, _, _ = self.macros[name]
                 args, j, ok = [], end, True
@@ -346,7 +413,11 @@ class _Renderer:
                 i = g[1]
                 continue
             if self.math and name not in TEX_PROGRAMMING:
-                pass  # math stays TeX source (a stated limitation of the method), not an unsupported construct
+                # math stays TeX source (a stated limitation of the method), not an unsupported construct; a command
+                # standard math does not define may be a result macro whose definition was not seen
+                if name not in STANDARD_MATH and name not in ("begin", "end"):
+                    self.lists.add("unexpanded", {"macro": "\\" + name, "material_id": mid, "line": line,
+                                                  "reason": "undefined command in math; may be a result macro"})
             elif name in TEX_PROGRAMMING:
                 self.lists.add("unsupported", {"construct": "\\" + name, "material_id": mid, "line": line,
                                                "rendered": "verbatim; TeX programming is not interpreted"})
@@ -384,7 +455,12 @@ class _Renderer:
             text = content.decode("utf-8", errors="replace")
             self.limitations.append(f"{mid}: not valid UTF-8; decoded with replacement characters")
         verbatim_env: str | None = None
-        for n, raw_line in enumerate(text.splitlines(), 1):
+        # Lines end only at \n, \r\n or \r (as editors, grep -n and git count them); form feed, vertical tab, U+0085,
+        # U+2028/2029 stay inside their line.
+        source_lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        if source_lines and source_lines[-1] == "":
+            source_lines.pop()
+        for n, raw_line in enumerate(source_lines, 1):
             if verbatim_env is not None:
                 if re.search(r"\\end\s*\{" + re.escape(verbatim_env) + r"\}", raw_line):
                     verbatim_env = None
@@ -422,20 +498,27 @@ class _Renderer:
                 if before.strip():
                     self._emit(self._expand(before, mid, n), mid, n)
                 pos = m.end()
-                target = resolve_include(mid, m.group(2))
-                if target is None:
-                    self.lists.add("unsupported", {"construct": f"\\{m.group(1)}{{{m.group(2)}}}", "material_id": mid,
+                kind, name = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+                construct = f"\\{kind}{{{name}}}" if m.group(1) else m.group(0)
+                candidates = include_candidates(self.root_rel or mid, name)
+                if candidates is None:
+                    self.lists.add("unsupported", {"construct": construct, "material_id": mid,
                                                    "line": n, "rendered": "not followed: not a literal path inside "
                                                                           "the root"})
                     self._emit(m.group(0), mid, n)
                     continue
-                if target in stack or len(stack) >= MAX_INCLUDE_DEPTH:
-                    self.lists.add("unsupported", {"construct": f"\\{m.group(1)}{{{m.group(2)}}}", "material_id": mid,
+                if any(c in stack for c in candidates) or len(stack) >= MAX_INCLUDE_DEPTH:
+                    self.lists.add("unsupported", {"construct": construct, "material_id": mid,
                                                    "line": n, "rendered": "not followed: include cycle or depth "
                                                                           f"over {MAX_INCLUDE_DEPTH}"})
                     self._emit(m.group(0), mid, n)
                     continue
-                included_bytes = self.load(target)
+                target, included_bytes = candidates[0], None
+                for candidate in candidates:  # TeX's order: name.tex first, then the name as written
+                    included_bytes = self.load(candidate)
+                    if included_bytes is not None:
+                        target = candidate
+                        break
                 if included_bytes is None:
                     self.missing.append({"path": target, "material_id": mid, "line": n})
                     self._emit(f"[missing include: {target}]", mid, n)
@@ -455,7 +538,7 @@ def render(root_rel: str, content: bytes, load: Callable[[str], bytes | None]) -
     returns the included file's raw bytes or None when it is missing or refused. Returns the view text, a run-length
     line map, the included files in first-use order, missing includes and the unsupported / unexpanded lists."""
     lists = _Lists()
-    r = _Renderer(load, lists)
+    r = _Renderer(load, lists, root_rel)
     r.render_file(root_rel, content, (root_rel,))
     runs: list[dict] = []
     for view_line, (mid, src) in enumerate(r.map, 1):
@@ -465,7 +548,10 @@ def render(root_rel: str, content: bytes, load: Callable[[str], bytes | None]) -
             last["count"] += 1
         else:
             runs.append({"view_line": view_line, "material_id": mid, "source_line": src, "count": 1})
-    limitations = ["math is kept as TeX source; only result macros and siunitx numbers inside it are expanded",
+    limitations = ["math is kept as TeX source; only result macros and siunitx numbers inside it are expanded, and "
+                   "other commands that standard math does not define are listed as unexpanded",
+                   "source lines are counted at \\n, \\r\\n and \\r only; includes resolve against the root file's "
+                   "folder, name.tex first",
                    "layout, floats and tables are not laid out; table cells stay as written"] + r.limitations
     for which, n in lists.omitted.items():
         if n:

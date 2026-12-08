@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -125,6 +126,12 @@ def _mounts(platform: str) -> str:
         return ""
 
 
+def _unescape_mountinfo(field: str) -> str:
+    """A /proc/self/mountinfo field with every octal escape \\ooo decoded (the kernel escapes space, tab, newline and
+    backslash this way)."""
+    return re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), field)
+
+
 def _parse_mounts(text: str, platform: str) -> list[tuple[str, str]]:
     out = []
     for line in text.splitlines():
@@ -132,7 +139,7 @@ def _parse_mounts(text: str, platform: str) -> list[tuple[str, str]]:
             parts = line.split()
             if " - " in line and len(parts) > 5:
                 fstype = line.split(" - ", 1)[1].split()[0]
-                out.append((parts[4].replace("\\040", " "), fstype))
+                out.append((_unescape_mountinfo(parts[4]), fstype))
         elif " on " in line and " (" in line:
             rest = line.split(" on ", 1)[1]
             mp, opts = rest.rsplit(" (", 1)
@@ -167,12 +174,13 @@ def check_location(path: str | Path, *, mounts_text: str | None = None, platform
     Unknown type -> unsupported."""
     p = _resolved(path)
     fs = filesystem_type(p, mounts_text=mounts_text, platform=platform)
+    kind = fs.lower() if fs is not None else None  # type names compared case-insensitively
     sync = any(m in p for m in SYNC_MARKERS)
     if fs is None:
         ok, reason = False, "filesystem type could not be determined; ask the user for a local location"
-    elif fs in UNSUPPORTED_FS or fs.startswith("fuse"):
+    elif kind in UNSUPPORTED_FS or kind.startswith("fuse"):
         ok, reason = False, f"{fs} is a network, FUSE or VM-mounted filesystem"
-    elif fs in CLUSTER_FS:
+    elif kind in CLUSTER_FS:
         ok, reason = False, f"{fs} is a cluster parallel or distributed filesystem"
     elif sync:
         ok, reason = False, "the path is inside a synced folder"

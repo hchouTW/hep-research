@@ -239,6 +239,36 @@ Software checks establish contract consistency only, not physical validity.
   `tests/routing/make_cases.py`; the existing `x1-cite-1`, `x1-review-1` and `lit-bound-table-1` cover the remaining
   requests. No capability id, matrix state or claim changed.
 
+### Review fixes (paper-quality T9, hep-review)
+
+- **LaTeX reader (`latex-plain-text/2`).** Includes resolve against the root file's folder, as TeX does (a nested
+  `\input{b}` in `sec/a.tex` reads `./b.tex`, not `sec/b.tex`); TeX's bare `\input name` is followed, and a dotted
+  name (`\input{tables/v1.2}`) tries `name.tex` first, then the name as written, without a coverage gap for the absent
+  candidate. Source lines end only at `\n`, `\r\n` or `\r` (form feed, vertical tab, U+0085, U+2028/2029 no longer
+  shift the line map; the convention is in the rendering limitations). A command inside math that standard math does
+  not define and no definition introduced is listed as `unexpanded` ("may be a result macro"). Text after `%` inside
+  `\verb` is kept, and `\verb` spans stay as written. siunitx `\square`/`\cubic` apply to the next unit (`km^2`; a
+  power with no unit after it is listed) and an exponent after a bracketed uncertainty (`1.23(3)e-4`) is converted.
+  The method version moves to 2, so a view recorded with version 1 is reported as a different method by `rerender`
+  (T9 F-tools-1, -2 reader part, -3, -14, -15, -16; `tests/skills/hep_review/test_latex_reader.py`).
+- **Store location check.** Filesystem type names are compared case-insensitively, and every octal escape of a
+  mountinfo mount point is decoded (not only `\040`). The check stays a deny list: an allow list of local filesystems
+  would be a policy change (T9 F-tools-17; `test_store.py`).
+- **Host profile in the report.** The report always discloses the host profile it used, by id and measurement date,
+  and the profile's `measurement_scope` when it has one: `claude-code-cli-linux` now records "measured inside the E0
+  sandbox only". SKILL.md says how `HEP_REVIEW_HOST_PROFILE` selects the profile and that without it
+  `claude-code-cli-macos` applies on any platform; "this host" wording in SKILL.md, the support matrix and
+  `references/host-and-trust-boundaries.md` now names the measured hosts, and the host reference says R2 is reachable
+  and computed per obligation instead of stating a tier. The shipped Linux profile names no cluster node or Slurm job
+  id (generic wording; measured values unchanged) (T9 F-maint-5, -6, -7, -13; `test_host_profile_selection.py`).
+- **Description and cards.** hep-review's description scopes "even a quick look" to work other than a manuscript, so
+  a quick referee read routes to hep-authoring (1,021 characters; T9 F-maint-3). The manuscript card's positive case
+  no longer calls a deviation of 1.4σ global "an excess", and its interpretation-words question links hep-authoring's
+  Interpretation wording section; the citations card links the read levels to the citation-context audit section
+  (T9 F-phys-1, F-phys-7, F-src-11; `test_domain_cards.py`). `references/workflow-and-tiers.md` tells the coordinator
+  to list the floor conditions once at plan level and keep obligation-level requirements for conditions beyond the
+  floor (a floor condition on an obligation accepts no advisory basis; T9 F-coord-1, E-R dry run D-13).
+
 ## 0.79.0 (2026-12-07)
 
 Minor release (PRs #472 to #476); contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no file under `contracts/` or

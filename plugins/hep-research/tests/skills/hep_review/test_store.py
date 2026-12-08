@@ -85,6 +85,25 @@ class Location(unittest.TestCase):
             S.Store("/work/u/store", location=S.check_location("/work/u/store", mounts_text=table, platform="linux"))
         self.assertIn("cluster parallel", str(cm.exception))
 
+    def test_type_names_compare_case_insensitively_and_mountinfo_escapes_decode(self):
+        """T9 F-tools-17: an upper-case type name is not taken for a local filesystem, and every octal escape of a
+        mount point (tab, newline, backslash, not only space) is decoded before the longest-prefix match. Synthetic
+        mount tables."""
+        table = textwrap.dedent("""\
+            22 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw
+            50 22 0:60 / /srv/Share\\011tab rw - NFS4 server:/export rw
+            51 22 0:61 / /srv/back\\134slash rw - Lustre 10.0.0.2@tcp:/s rw
+            52 22 0:62 / /srv/new\\012line rw - FUSE.sshfs host: rw
+            """)
+        cases = {"/srv/Share\ttab/store": ("NFS4", "network"), "/srv/back\\slash/store": ("Lustre", "cluster"),
+                 "/srv/new\nline/store": ("FUSE.sshfs", "FUSE")}
+        for path, (fs, word) in cases.items():
+            with self.subTest(path):
+                loc = S.check_location(path, mounts_text=table, platform="linux")
+                self.assertEqual((loc["fs_type"], loc["supported"]), (fs, False), loc)
+                self.assertIn(word, loc["reason"])
+        self.assertEqual(S._parse_mounts(table, "linux")[1][0], "/srv/Share\ttab")
+
     @unittest.skipUnless(sys.platform == "darwin", "the live mount(8) output of macOS")
     def test_live_macos_mount_output_parses(self):
         """On a real Mac, the temporary folder (/var is a link to /private/var on the Data volume) resolves to a

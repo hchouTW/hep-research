@@ -162,6 +162,74 @@ class Snapshot(Base):
         self.assertNotIn("rendering", out["materials"][0])
 
 
+class T9Fixes(Base):
+    """T9 review findings F-tools-1, -2, -3, -14, -15, -16 (synthetic sources)."""
+
+    def view(self, src: bytes, files: dict[str, bytes] | None = None):
+        (self.root / "main.tex").write_bytes(src)
+        for rel, data in (files or {}).items():
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / rel).write_bytes(data)
+        out = self.snapshot()
+        r = out["materials"][0]["rendering"]
+        return out, r, M.read_snapshot(self.snap, r["view_ref"]["digest"]).decode("utf-8")
+
+    def test_nested_includes_resolve_against_the_root_folder_as_tex_does(self):
+        out, r, view = self.view(b"\\input{sec/a}\n", {"sec/a.tex": b"\\input{b}\n", "b.tex": b"Root-level b.\n",
+                                                         "sec/b.tex": b"Nested b, not read by TeX.\n"})
+        self.assertEqual(r["included"], ["sec/a.tex", "b.tex"])
+        self.assertIn("Root-level b.", view)
+        self.assertNotIn("Nested b", view)
+        self.assertNotIn("sec/b.tex", [m["material_id"] for m in out["materials"]])
+        self.assertFalse(out["coverage_gaps"])
+
+    def test_line_map_counts_only_line_endings(self):
+        src = "First\x0cstill first\u2028and still\x85first.\nSecond line.\r\nThird\x0bline.\rFourth.\n"
+        _, r, view = self.view(src.encode("utf-8"))
+        lines = view.split("\n")  # the view joins with \n only
+        for text, source_line in (("Second line.", 2), ("Fourth.", 4)):
+            n = next(i for i, t in enumerate(lines, 1) if t == text)
+            self.assertEqual(L.source_location(r["line_map"], n), ("main.tex", source_line), text)
+        self.assertTrue(any("\\r\\n and \\r only" in x for x in r["limitations"]))
+
+    def test_undefined_commands_in_math_are_listed_as_possible_result_macros(self):
+        src = (b"$\\sigma = \\xsecValue \\pm \\xsecUnc$ and \\textValue.\n"
+               b"\\begin{equation} R = \\frac{\\ratioValue}{2} \\end{equation}\n")
+        _, r, view = self.view(src)
+        unexpanded = {(u["macro"], u["line"]): u["reason"] for u in r["unexpanded"]}
+        for macro, line in (("\\xsecValue", 1), ("\\xsecUnc", 1), ("\\ratioValue", 2)):
+            self.assertIn("may be a result macro", unexpanded[(macro, line)], macro)
+            self.assertIn(macro, view)
+        for standard in ("\\sigma", "\\pm", "\\frac"):
+            self.assertFalse(any(m == standard for m, _ in unexpanded), standard)
+        self.assertIn(("\\textValue", 1), {(u["construct"], u["line"]) for u in r["unsupported"]})
+
+    def test_a_percent_inside_verb_is_kept(self):
+        _, r, view = self.view(b"Use \\verb|50%| of \\verb+\\num{3}+ here. % a comment\n")
+        self.assertIn("Use \\verb|50%| of \\verb+\\num{3}+ here.", view)
+        self.assertNotIn("a comment", view)
+        self.assertIn(("\\verb", 1), {(u["construct"], u["line"]) for u in r["unsupported"]})
+
+    def test_bare_input_and_dotted_names_follow_tex_lookup(self):
+        out, r, view = self.view(b"\\input intro\n\\input{tables/v1.2}\n\\input{tables/v2.0}\n",
+                                 {"intro.tex": b"Intro text.\n", "tables/v1.2": b"Table one.\n",
+                                  "tables/v2.0.tex": b"Table two.\n", "tables/v2.0": b"Not read.\n"})
+        self.assertEqual(r["included"], ["intro.tex", "tables/v1.2", "tables/v2.0.tex"])
+        for text in ("Intro text.", "Table one.", "Table two."):
+            self.assertIn(text, view)
+        self.assertNotIn("Not read.", view)
+        self.assertFalse(out["coverage_gaps"])
+        out, r, _ = self.view(b"\\input absent\n")
+        self.assertEqual([g["path"] for g in out["coverage_gaps"]], ["absent.tex"])
+
+    def test_siunitx_prefix_power_and_bracketed_uncertainty_exponent(self):
+        _, r, view = self.view(b"Area \\SI{2}{\\square\\kilo\\metre}, rate \\SI{3}{\\per\\square\\second}, "
+                               b"value \\num{1.23(3)e-4}, \\si{\\metre\\second}, \\si{\\kilo\\gram\\square}.\n")
+        self.assertIn("Area 2 km^2, rate 3 /s^2, value 1.23(3) × 10^-4, m s,", view)
+        self.assertNotIn("^2?", view)
+        self.assertIn(("\\square", 1), {(u["macro"], u["line"]) for u in r["unexpanded"]})
+
+
 class Contract(Base):
     def test_manifest_schema_admits_rendering_and_old_manifests_stay_valid(self):
         mats = self.snapshot()["materials"]

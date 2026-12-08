@@ -118,6 +118,21 @@ class MustState(unittest.TestCase):
                        "`unresolved` until a reader records one"):
             self.assertIn(phrase, t, phrase)
 
+    def test_t9_card_links_and_positive_case(self):
+        """T9 F-phys-1, F-phys-7, F-src-11: the interpretation-words question links its home; the positive case does
+        not call a deviation below 2 sigma global "an excess" (scientific-style significance table); the read levels
+        are linked to the section that has them."""
+        t = card("manuscript.md")
+        self.assertIn("scientific-style.md#interpretation-wording", t)
+        positive = t.split("## Positive case (supported)", 1)[1].split("## Negative case", 1)[0]
+        positive = " ".join(positive.split())
+        self.assertIn("global 1.4σ", positive)
+        self.assertIn("no significant excess is observed", positive)
+        self.assertNotIn('"an excess', positive)
+        c = card("citations.md")
+        self.assertIn("citation-verification.md#citation-context-audit", c)
+        self.assertNotIn("#checking-evidence-against-claim-type", c)
+
     def test_depth_and_missing_inputs_are_stated(self):
         for name in ("manuscript.md", "citations.md"):
             t = card(name)

@@ -19,7 +19,7 @@ Recorded, tiered review of physics work: review obligations, assurance tiers R0-
 Use when:
 
 - the deliverable is a recorded review of physics work: an analysis, derivation, fit, statistical treatment or physics code, or a manuscript and its citations (the recorded manuscript review; the request enters through hep-authoring);
-- a request asks to review, check or audit such work for defects with a record, even a quick look;
+- a request asks to review, check or audit such work other than a manuscript for defects with a record, even a quick look (a request to review a manuscript enters through hep-authoring);
 - review obligations, assurance tiers R0-R3, review records, checkpoints or carry-over to a revised version are needed.
 
 Not for:
