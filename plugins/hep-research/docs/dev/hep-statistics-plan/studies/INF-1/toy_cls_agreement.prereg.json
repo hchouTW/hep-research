@@ -1,0 +1,272 @@
+{
+ "study": "INF-1 toy_cls_agreement",
+ "package": "INF-1",
+ "date": "2026-12-08",
+ "criterion_part_b_6_2_inf1_verbatim": "agreement with the existing tools (R1 tolerances); FC agrees with the Feldman–Cousins 1998 tables within ±0.01 (the tables have two decimals; μ scan step ≤ 0.001; reuse the existing `tests/core/test_published_tables.py` and run it against the general engine too); boundary-case coverage verified with toys; coverage of FC and Neyman constructions with nuisances is checked on a declared grid of true nuisance values (including ±2σ from the auxiliary measurement), not only at the boundary; pyhf toy CLs agree with the core result and with the existing RooStats cross-check (`roofit_fit_check.py crosscheck --cls-toys`) within the R1 criterion (z_{1−α/(2m)} of the combined MC error, propagated for the CLs ratio, with pre-registered toy counts and tolerance).",
+ "criterion_part_b_4_R1_verbatim": "...MLEs and interval endpoints agree within the declared optimizer tolerance (for example relative 1e-4 or 0.01σ); toy CLs agree within z_{1−α/(2m)} of the combined MC error of the two implementations (α = 0.05 family-wise, m the pre-registered number of comparisons; z ≈ 3.0 for m = 20 and 3.5 for m = 100); the MC error of CLs = p_{s+b}/(1−p_b) is propagated as σ²_CLs/CLs² ≈ σ²(p_{s+b})/p²_{s+b} + σ²(p_b)/(1−p_b)² with independent s+b and b ensembles; toy counts are pre-registered so that (z_{1−α/(2m)} + z_{1−β})·σ_comb does not exceed a pre-registered tolerance (β = 0.2 `[Proposal]`; for example, with m = 20, a tolerance of 0.1·CLs at CLs = 0.05, CLb = 0.5 needs about 1.2×10⁵ toys per ensemble per implementation, and about 1.5×10⁵ for m = 100), so that agreement never comes from having few toys.",
+ "reading": "This study is the toy-CLs part of 'agreement with the existing tools (R1 tolerances)': the toy CLs of the general engine (core/stats/intervals.py) against the existing core toy CLs (shape-limit --cls-toys, likelihood_limits._toy_cls; profile-cls, likelihood_limits._cls_at) on the same likelihood. Asymptotic CLs, Wald and profile intervals and the FC tables are committed tests (tests/core/test_intervals.py, test_intervals_tables.py). The pyhf and RooStats clause is studies/INF-1/pyhf_toy_cls (not run in INF-1, spec deviation of 2026-12-08).",
+ "implementations": {
+  "new": "intervals.py: likelihood-limits-shape model-spec adapter toys (conditional-fluctuated-aux, python-random), intervals.Problem bounded fits, R8 q-tilde-mu, each implementation's own q_obs",
+  "old": "likelihood_limits._toy_cls at the single POI (model S) or likelihood_limits._cls_at (model P, the same likelihood: a Gaussian background_norm factor 1 + 0.2 theta on b = 3 is additive Gaussian b with sigma_b = 0.6)"
+ },
+ "statistic": "q-tilde_mu",
+ "ensembles": {
+  "sb": "conditional-fluctuated-aux at (mu, nuisances profiled on the data at mu)",
+  "b": "conditional-fluctuated-aux at (0, nuisances profiled on the data at 0)",
+  "independent": "s+b and b ensembles and the two implementations use distinct seeds"
+ },
+ "models": [
+  {
+   "name": "S",
+   "doc": {
+    "bins": [
+     {
+      "n": 6,
+      "b": 4.5,
+      "s": 1.5
+     },
+     {
+      "n": 9,
+      "b": 7.0,
+      "s": 3.0
+     },
+     {
+      "n": 4,
+      "b": 3.5,
+      "s": 2.0
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bn",
+      "kind": "background_norm",
+      "sigma": 0.15
+     }
+    ]
+   }
+  },
+  {
+   "name": "P",
+   "doc": {
+    "bins": [
+     {
+      "n": 5,
+      "b": 3.0,
+      "s": 1.0
+     }
+    ],
+    "nuisances": [
+     {
+      "name": "bn",
+      "kind": "background_norm",
+      "sigma": 0.2
+     }
+    ]
+   }
+  }
+ ],
+ "comparisons": [
+  {
+   "id": "c01",
+   "model": "S",
+   "mu": 0.6,
+   "old": "shape-limit",
+   "pilot": {
+    "k_sb": 486,
+    "k_b": 793,
+    "toys": 1000,
+    "cls": 0.6129,
+    "clb": 0.793,
+    "K": 1.3186,
+    "n_required": 3511
+   }
+  },
+  {
+   "id": "c02",
+   "model": "S",
+   "mu": 0.9,
+   "old": "shape-limit",
+   "pilot": {
+    "k_sb": 331,
+    "k_b": 794,
+    "toys": 1000,
+    "cls": 0.4169,
+    "clb": 0.794,
+    "K": 2.2806,
+    "n_required": 6073
+   }
+  },
+  {
+   "id": "c03",
+   "model": "S",
+   "mu": 1.2,
+   "old": "shape-limit",
+   "pilot": {
+    "k_sb": 200,
+    "k_b": 794,
+    "toys": 1000,
+    "cls": 0.2519,
+    "clb": 0.794,
+    "K": 4.2594,
+    "n_required": 11341
+   }
+  },
+  {
+   "id": "c04",
+   "model": "S",
+   "mu": 1.5,
+   "old": "shape-limit",
+   "pilot": {
+    "k_sb": 112,
+    "k_b": 795,
+    "toys": 1000,
+    "cls": 0.1409,
+    "clb": 0.795,
+    "K": 8.1864,
+    "n_required": 21797
+   }
+  },
+  {
+   "id": "c05",
+   "model": "S",
+   "mu": 1.8,
+   "old": "shape-limit",
+   "pilot": {
+    "k_sb": 53,
+    "k_b": 793,
+    "toys": 1000,
+    "cls": 0.0668,
+    "clb": 0.793,
+    "K": 18.129,
+    "n_required": 48270
+   }
+  },
+  {
+   "id": "c06",
+   "model": "P",
+   "mu": 3.0,
+   "old": "profile-cls",
+   "pilot": {
+    "k_sb": 358,
+    "k_b": 841,
+    "toys": 1000,
+    "cls": 0.4257,
+    "clb": 0.841,
+    "K": 1.9824,
+    "n_required": 5279
+   },
+   "profile_cls": {
+    "n": 5,
+    "b": 3.0,
+    "sigma_b": 0.6,
+    "s_per_unit_poi": 1.0
+   }
+  },
+  {
+   "id": "c07",
+   "model": "P",
+   "mu": 4.0,
+   "old": "profile-cls",
+   "pilot": {
+    "k_sb": 226,
+    "k_b": 839,
+    "toys": 1000,
+    "cls": 0.2694,
+    "clb": 0.839,
+    "K": 3.6167,
+    "n_required": 9630
+   },
+   "profile_cls": {
+    "n": 5,
+    "b": 3.0,
+    "sigma_b": 0.6,
+    "s_per_unit_poi": 1.0
+   }
+  },
+  {
+   "id": "c08",
+   "model": "P",
+   "mu": 5.0,
+   "old": "profile-cls",
+   "pilot": {
+    "k_sb": 146,
+    "k_b": 838,
+    "toys": 1000,
+    "cls": 0.1742,
+    "clb": 0.838,
+    "K": 6.0426,
+    "n_required": 16089
+   },
+   "profile_cls": {
+    "n": 5,
+    "b": 3.0,
+    "sigma_b": 0.6,
+    "s_per_unit_poi": 1.0
+   }
+  },
+  {
+   "id": "c09",
+   "model": "P",
+   "mu": 6.0,
+   "old": "profile-cls",
+   "pilot": {
+    "k_sb": 77,
+    "k_b": 838,
+    "toys": 1000,
+    "cls": 0.0919,
+    "clb": 0.838,
+    "K": 12.1803,
+    "n_required": 32431
+   },
+   "profile_cls": {
+    "n": 5,
+    "b": 3.0,
+    "sigma_b": 0.6,
+    "s_per_unit_poi": 1.0
+   }
+  },
+  {
+   "id": "c10",
+   "model": "P",
+   "mu": 7.0,
+   "old": "profile-cls",
+   "pilot": {
+    "k_sb": 45,
+    "k_b": 837,
+    "toys": 1000,
+    "cls": 0.0538,
+    "clb": 0.837,
+    "K": 21.417,
+    "n_required": 57024
+   },
+   "profile_cls": {
+    "n": 5,
+    "b": 3.0,
+    "sigma_b": 0.6,
+    "s_per_unit_poi": 1.0
+   }
+  }
+ ],
+ "alpha": 0.05,
+ "beta": 0.2,
+ "m": 10,
+ "z_alpha_2m": 2.8070337683438114,
+ "z_beta": 0.8416212335729144,
+ "relative_tolerance": 0.1,
+ "rule": "per comparison |CLs_new - CLs_old| <= z_{1-alpha/(2m)} sigma_comb, sigma_comb^2 = sigma_new^2 + sigma_old^2, sigma^2/CLs^2 = (1 - p_sb)/(N p_sb) + (1 - CLb)/(N CLb) (binomial, each side's own counts); verdict pass when every comparison agrees under every report-bounds variant and every achieved (z + z_beta) sigma_comb <= relative_tolerance * mean CLs; fail when any comparison disagrees; insufficient-power when all agree but some achieved bound exceeds the tolerance; inconclusive when any ensemble's n + failed differs from n_toys",
+ "toy_count": "per point N = ceil(2 K ((z_{1-alpha/(2m)} + z_{1-beta}) / tau)^2), K = (1 - p_sb)/p_sb + p_b/(1 - p_b), p_sb = CLs CLb, p_b = 1 - CLb, from the pilot estimates recorded per comparison (old implementation, 1000 toys per ensemble, seed 777, login node 2026-12-08; the R1b precedent); one N for all comparisons: the largest (57024), rounded up to the chunk grid; never reduced",
+ "n_toys": 57500,
+ "n_toys_minimum": 57024,
+ "chunk_size": 2500,
+ "items": 57500,
+ "seed": 20261208,
+ "seed_offsets": {
+  "new_sb": 0,
+  "new_b": 25,
+  "old": 50
+ },
+ "seeds": "comparison index c (1-based): seed_c = seed + 100 c + offset; toy i uses toy_ensemble.toy_seed(seed_c, i)",
+ "failure_policy": "report-bounds (toy_ensemble): a failed toy fit is counted in failed; the agreement must hold with failed toys left out, counted as not exceeding and counted as exceeding",
+ "negative_control": "none: the R1 agreement rule (two implementations of one quantity) needs none; only the approximation rule does",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered"
+}
