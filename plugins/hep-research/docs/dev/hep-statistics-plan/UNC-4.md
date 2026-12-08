@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (regressions fixed at the fix commit; final pair re-frozen there; 4th review in parallel)
+- Status: WAITING_JOBS (round 4 ACCEPT of d373263de; static-final4 matches static-head and static-fork; units-final5 pilot prepared)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -349,6 +349,34 @@ Files:
   - Final pair at d373263de: static-final4 and units-final4, on the same final3.list. All 31 test modules that read
     `contracts/tool_contracts/` or `expected_bands.py` are in it. `test_reconstruction_records` is left out: it only
     matches the phrase "old recipe" and does not read the changed test.
+  - units-final4-22 was rejected on item 7. Two loaders read the whole `contracts/tool_contracts/` folder, so they reach
+    the regenerated `expected_bands.json` although they never name it:
+    - `contracts/design.py`: `Registry()`, used by `derive`, `Project`, `evaluate_design.py`, the `design-*`
+      examples and `tests/contracts/design_fixtures.py`;
+    - `contracts/recipe_semantics.py`: `check_recipe` without contracts, and its main.
+  - The new list is `$HUB/.hepstats/UNC-4/final5.list`: 165 modules in 5 chunks of 33, about 822 s recorded each.
+    It is final3.list plus every test module that:
+    - imports `contracts.design` or `design_fixtures`/`make_fixtures`;
+    - runs `evaluate_design.py`, a `design-*` example, `recipe_semantics.py`, `tool_contract.py`, `design.py` or
+      `build_applicability_table.py` (path, file name or joined-path form);
+    - calls `check_recipe` or `_load_dir`;
+    - is `test_contract_baseline_gaps`, as the approver asked.
+    For safety it also includes the modules that import `contracts.reconstruction` or `contracts.candidate_selection`,
+    the simcal phase-3/phase-5 helper users, and the reconstruction suites. They matched a prefix
+    (`check_recipe_evidence`) and are probably not readers.
+  - Local check: `test_design_reproducible` and `test_contract_baseline_gaps`, 16 tests OK in 43.5 s.
+  - A first automatic import-closure scan was too broad. `contracts/__init__.py` names the folder in a comment, so
+    837 modules matched. It was replaced by the pattern scan above.
+
+- Step 8 round 4 (fresh-context subagent, 2026-12-08, `$HUB/.hepstats/reviews/UNC-4-step8-r4.md`): ACCEPT of
+  d373263de, on the condition that the confirmation runs match (static-final4, matched; units-final5, pending). No
+  code changes. Follow-ups recorded:
+  - N13: for a shape document, a `background_uncertainty` that is not an object is rejected on the asymptotic path
+    but accepted on the toy path, which strips the key. The CHANGELOG bullet and docstring slightly overstate the
+    toy path.
+  - N14: `[]` is now rejected earlier, with a different message.
+  - N15: `--cl 0.5` at b = 60 gives "limit is not bracketed". This predates d373263de.
+  - N16: argparse errors go to stderr, not JSON. This is the plugin's normal behaviour.
 
 ## Step 0 default tools
 
@@ -382,8 +410,9 @@ Files:
 | UNC-4-units-final2-18 | pilot (c0000 of 3; 111-module final2.list) | e4e754692 | units-final2 | superseded, not submitted | | | | | replaced by units-final3 at 1b5763f18 |
 | UNC-4-static-final3-19 | full (static check) | 1b5763f18 | static-final3 | approved, stopped before submission | | | | | superseded by the regression fix d373263de |
 | UNC-4-units-final3-20 | pilot (c0000 of 3; 113-module final3.list) | 1b5763f18 | units-final3 | approved, stopped before submission | | | | | superseded by the regression fix d373263de |
-| UNC-4-static-final4-21 | full (static check) | d373263de | static-final4 | pending approval | | | | | final confirmation; compare with static-head check by check |
-| UNC-4-units-final4-22 | pilot (c0000 of 3; same final3.list) | d373263de | units-final4 | pending approval | | | | | full c0001-c0002 after the pilot passes; compare with units3-fork module by module |
+| UNC-4-static-final4-21 | full (static check) | d373263de | static-final4 | orchestrator | 8244513 | COMPLETED (7:04), merged | | c0000 | 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-head and static-fork check by check |
+| UNC-4-units-final4-22 | pilot (c0000 of 3; final3.list) | d373263de | units-final4 | rejected at approval (item 7) | | | | | missing the whole-folder contract loaders (contracts/design.py Registry users, recipe_semantics runners) that reach the regenerated expected_bands.json |
+| UNC-4-units-final5-23 | pilot (c0000 of 5; 165-module final5.list) | d373263de | units-final5 | pending approval | | | | | final3.list plus the contract-folder readers; full c0001-c0004 after the pilot passes |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
