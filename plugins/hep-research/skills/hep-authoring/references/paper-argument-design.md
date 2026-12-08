@@ -120,3 +120,26 @@ hand each failed warrant to its owner skill. A short text: ask only of the claim
 
 **Done when:** every warrant of the map has been asked the questions of its pattern, and each failure is narrowed,
 qualified or handed to its owner skill.
+
+## Checking the map
+
+`check_paper_plan.py --plan paper-plan.json --mode argument [--record RECORD.json]` runs two structural checks
+(declared fields only; it reads no text and judges no sentence):
+
+1. **Reachability.** Every claim located in the abstract or the conclusions reaches evidence leaves (artifacts or
+   citations) through its support, with no cycle; a claim with no support, an unknown claim id or a cycle on the way
+   is reported.
+2. **Qualifier transport.** Each such claim carries the qualifier ids, the assumptions (by `used_by`) and the
+   non-`observed` statuses of the claims it rests on, or a `removed_qualifiers` entry for each one missing.
+
+With a `communication` record (`--record`, else the plan's `communication_record`), every `claim_id` of the map must
+exist in the record. Without abstract or conclusion claims, the checks run on the claims nothing else rests on, and
+the report says so. Findings are advisory. A check of a map that the same writer built shows only that the map is
+consistent with itself; whether a warrant holds is the owner skill's, and the reading of the finished draft is
+`logical-consistency-and-argument-uniformity.md`'s.
+
+**Depth.** Standard: run it once the abstract and conclusions are planned. Audit: run it again after drafting, with the
+record. Missing inputs: a plan without `claims` is not checked (exit 3); without a record, the claim-id check is
+reported as not run.
+
+**Done when:** the mode ran, and every finding is fixed in the map and the text or recorded as an author decision.

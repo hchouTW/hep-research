@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 388139,
+   "bytes": 390066,
    "uncited": 0
   },
   "hep-citations": {
@@ -92,7 +92,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "e807aaa60 2026-12-08"
+   "last_commit": "f3a1eab81 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/artifact-packaging-for-release.md",
@@ -522,7 +522,7 @@
     "hep-review",
     "hep-theory"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "f3a1eab81 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/manuscript-consistency-auditing.md",
@@ -589,17 +589,21 @@
   {
    "path": "skills/hep-authoring/references/paper-argument-design.md",
    "owner": "hep-authoring",
-   "bytes": 9006,
-   "lines": 123,
+   "bytes": 10552,
+   "lines": 146,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-authoring/assets/paper/paper-plan.schema.json",
     "skills/hep-authoring/references/academic-papers-guide.md",
     "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
     "skills/hep-authoring/references/paper-planning.md",
-    "skills/hep-authoring/references/paper-structure.md"
+    "skills/hep-authoring/references/paper-structure.md",
+    "skills/hep-authoring/scripts/check_paper_plan.py",
+    "skills/hep-authoring/scripts/communication_lib/paper_plan.py",
+    "tests/skills/hep_authoring/test_paper_plan_argument.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "5a3981c8d 2026-12-08"
+   "last_commit": "f3a1eab81 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-genre-variants.md",
@@ -623,8 +627,8 @@
   {
    "path": "skills/hep-authoring/references/paper-planning.md",
    "owner": "hep-authoring",
-   "bytes": 14852,
-   "lines": 175,
+   "bytes": 15233,
+   "lines": 177,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
@@ -642,7 +646,7 @@
     "tests/skills/hep_authoring/test_paper_plan.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e807aaa60 2026-12-08"
+   "last_commit": "f3a1eab81 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-structure.md",

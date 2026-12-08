@@ -315,7 +315,7 @@
     "id"
    ],
    "additionalProperties": false,
-   "$comment": "a node of the argument map (references/paper-planning.md; the argument mode of the checker comes in a later release)",
+   "$comment": "a node of the argument map (references/paper-argument-design.md; checked by check_paper_plan.py --mode argument)",
    "properties": {
     "id": {
      "$ref": "#/$defs/id"

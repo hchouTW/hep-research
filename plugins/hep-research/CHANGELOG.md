@@ -13,7 +13,7 @@ Software checks establish contract consistency only, not physical validity.
   status entries that are not labels). New
   `scripts/check_paper_plan.py` validates the shape first (exit 2 on an invalid plan) and runs `--mode plan-structure`
   and `--mode content-coverage`; partial plans run in the modes they support (exit 3 when a requested mode lacks its
-  part); findings are advisory and labelled. The argument-map mode is left for a later release. New reference
+  part); findings are advisory and labelled. The argument-map mode is A9b's (below). New reference
   `references/paper-planning.md` (the plan file and its checker). Tests: `tests/skills/hep_authoring/test_paper_plan.py`.
 - hep-authoring, blueprint schema (paper-quality A5a): `assets/paper-blueprints.schema.json` documents and validates
   `assets/paper-blueprints.json` (now version 1.1.0), so a new paper type is a data change; items may declare
@@ -58,6 +58,11 @@ Software checks establish contract consistency only, not physical validity.
   abstract and conclusions unless an explicit removal is recorded, warrants from the owner skill or
   `[WARRANT NEEDED: …]`, and inference patterns of physics papers phrased as questions. Pointer from
   `logical-consistency-and-argument-uniformity.md` (the audit takes the map as input).
+- hep-authoring, argument-map check (paper-quality A9b): `check_paper_plan.py --mode argument` runs two structural
+  checks of declared fields: every abstract and conclusion claim reaches artifacts or citations with no cycle, and
+  carries the qualifier ids, assumptions and non-`observed` statuses of the claims it rests on or a `removed_qualifiers`
+  entry; with a `communication` record (`--record` or the plan's `communication_record`), its claim ids exist there.
+  Advisory; a plan without claims exits 3. Tests: `tests/skills/hep_authoring/test_paper_plan_argument.py`.
 - **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
   lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
   its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy

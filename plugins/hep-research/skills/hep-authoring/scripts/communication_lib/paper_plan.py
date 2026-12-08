@@ -9,6 +9,10 @@ content_coverage(...): per blueprint item, the artifacts, communication claims a
 kind or field (assets/paper-blueprints.json satisfied_by); the items with none and the owner skill to ask; the items
 whose only evidence has a status the intended stage does not allow (assets/paper/stage-rules.json, encoded from
 references/collaboration-results-lifecycle.md). Matching reads declared kinds and fields, never text.
+argument_map(plan, record_claim_ids): the two structural checks of references/paper-argument-design.md ("Checking the
+map") on the claims and assumptions parts: every abstract and conclusion claim reaches evidence leaves (artifacts or
+citations) with no cycle; each carries the qualifier ids, assumptions and non-observed statuses of the claims it rests
+on, or a removed_qualifiers entry; with a communication record, every claim_id exists there.
 
 Findings are advisory and labelled; nothing here judges whether a section, an artifact or a claim is adequate."""
 from __future__ import annotations
@@ -22,7 +26,7 @@ ASSETS = Path(__file__).resolve().parents[2] / "assets"
 SCHEMA = ASSETS / "paper" / "paper-plan.schema.json"
 STAGE_RULES = ASSETS / "paper" / "stage-rules.json"
 DEFAULT_TOLERANCE = 0.25
-MODES = ("plan-structure", "content-coverage")
+MODES = ("plan-structure", "content-coverage", "argument")
 
 
 def _schema_validate(value, schema_path: Path) -> list:
@@ -316,6 +320,142 @@ def content_coverage(blueprint_type: str, blueprints: dict, artifacts: list, rec
                     "only (assets/paper-blueprints.json satisfied_by); no text is read, and a match says nothing about "
                     "whether the artifact is adequate. not-declared items are text items: check_manuscript.py --blueprint "
                     "looks for them in a draft"}
+
+
+# ------------------------------------------------------------------ argument
+
+
+SUMMARY_LOCATIONS = ("abstract", "conclusions")
+
+
+def _claim_qualifiers(claim: dict, uses: dict) -> set:
+    """Qualifier ids a claim declares itself: its qualifiers plus the assumptions whose used_by names it."""
+    return set(claim.get("qualifiers", [])) | uses.get(claim["id"], set())
+
+
+def argument_map(plan: dict, record_claim_ids: set | None) -> dict:
+    """Structural checks only (rule 11): reachability from evidence leaves, qualifier and status transport, claim ids
+    in the communication record. Nothing here reads text or judges whether a warrant holds."""
+    claims = {c["id"]: c for c in plan.get("claims", [])}
+    findings = []
+    uses: dict = {}
+    for a in plan.get("assumptions", []):
+        for cid in a.get("used_by", []):
+            uses.setdefault(cid, set()).add(a["id"])
+            if cid not in claims:
+                findings.append(_f("argument.unknown_claim", f"assumptions[{a['id']}]", f"assumption {a['id']} is used by "
+                                   f"{cid}, which is not a claim of the map", "fix the id or add the claim"))
+    for c in claims.values():
+        for s in c.get("support", []):
+            if "claim" in s and s["claim"] not in claims:
+                findings.append(_f("argument.unknown_claim", f"claims[{c['id']}]", f"claim {c['id']} rests on {s['claim']}, "
+                                   "which is not a claim of the map", "fix the id or add the claim"))
+
+    # reachability: a claim is grounded when it has support and every chain from it ends in an artifact or a citation
+    state: dict = {}  # id -> "visiting" | "grounded" | "open"
+    cycles: list = []
+
+    def visit(cid: str, path: list) -> str:
+        if cid not in claims:
+            return "open"
+        st = state.get(cid)
+        if st == "visiting":
+            cyc = path[path.index(cid):] + [cid]
+            if not any(set(cyc) == set(x) for x in cycles):
+                cycles.append(cyc)
+            return "open"
+        if st is not None:
+            return st
+        state[cid] = "visiting"
+        support = claims[cid].get("support", [])
+        result = "grounded" if support else "open"
+        for s in support:
+            if "claim" in s and visit(s["claim"], path + [cid]) != "grounded":
+                result = "open"
+        state[cid] = result
+        return result
+
+    def below(cid: str) -> list:
+        """Claims a claim rests on, directly or through other claims (each once; cycles cut)."""
+        seen, stack = [], [cid]
+        while stack:
+            cur = stack.pop()
+            for s in claims.get(cur, {}).get("support", []):
+                nxt = s.get("claim")
+                if nxt in claims and nxt not in seen and nxt != cid:
+                    seen.append(nxt)
+                    stack.append(nxt)
+        return seen
+
+    summary = [c for c in claims.values() if c.get("location") in SUMMARY_LOCATIONS]
+    roots_used = False
+    if not summary:
+        supported = {s["claim"] for c in claims.values() for s in c.get("support", []) if "claim" in s}
+        summary = [c for c in claims.values() if c["id"] not in supported]
+        roots_used = True
+    rows = []
+    for c in summary:
+        cid = c["id"]
+        grounded = visit(cid, []) == "grounded"
+        under = below(cid)
+        unsupported = [x for x in [cid] + under if not claims[x].get("support")]
+        if not grounded:
+            why = []
+            if unsupported:
+                why.append("no support: " + ", ".join(unsupported))
+            unknown = sorted({s["claim"] for x in [cid] + under for s in claims[x].get("support", [])
+                              if "claim" in s and s["claim"] not in claims})
+            if unknown:
+                why.append("unknown claim ids: " + ", ".join(unknown))
+            in_cycle = [cyc for cyc in cycles if cid in cyc or set(cyc) & set(under)]
+            if in_cycle:
+                why.append("cycle: " + "; ".join(" -> ".join(cyc) for cyc in in_cycle))
+            findings.append(_f("argument.not_grounded", f"claims[{cid}]", f"{c.get('location', 'top-level')} claim {cid} "
+                               "does not reach artifacts or citations on every chain (" + "; ".join(why or ["open chain"]) + ")",
+                               "add the missing support by artifact id or citation key, break the cycle, or mark the "
+                               "claim [VALUE NEEDED] / [WARRANT NEEDED] and hand it to the owner skill"))
+        have_q = _claim_qualifiers(c, uses)
+        have_s = set(c.get("status", []))
+        removed = {r["qualifier"] for r in c.get("removed_qualifiers", [])}
+        need_q, need_s = set(), set()
+        for x in under:
+            need_q |= _claim_qualifiers(claims[x], uses)
+            need_s |= {s for s in claims[x].get("status", []) if s != "observed"}
+        missing_q = sorted(need_q - have_q - removed)
+        missing_s = sorted(need_s - have_s - removed)
+        for q in missing_q:
+            findings.append(_f("argument.qualifier_dropped", f"claims[{cid}]", f"{c.get('location', 'top-level')} claim "
+                               f"{cid} rests on claims qualified by {q} but does not carry it",
+                               "add the qualifier to the claim and its sentence, or record it in removed_qualifiers with "
+                               "the reason and say so in the text"))
+        for s in missing_s:
+            findings.append(_f("argument.status_dropped", f"claims[{cid}]", f"{c.get('location', 'top-level')} claim "
+                               f"{cid} rests on claims with status {s} but does not carry it",
+                               "carry the status in the claim and its sentence, or record it in removed_qualifiers with "
+                               "the reason and say so in the text"))
+        rows.append({"id": cid, "location": c.get("location"), "grounded": grounded, "rests_on": under,
+                     "qualifiers_required": sorted(need_q), "statuses_required": sorted(need_s),
+                     "missing_qualifiers": missing_q, "missing_statuses": missing_s,
+                     "removed_qualifiers": sorted(removed)})
+    record = {"checked": record_claim_ids is not None}
+    if record_claim_ids is not None:
+        absent = sorted({c["claim_id"] for c in claims.values() if c.get("claim_id")} - record_claim_ids)
+        record["absent"] = absent
+        for a in absent:
+            findings.append(_f("argument.claim_id_absent", "claims", f"claim_id {a} is not a claim of the communication "
+                               "record", "fix the id, or add the claim to the record through its own workflow"))
+    else:
+        record["reason"] = "no communication record given (--record or the plan's communication_record)"
+    return {"checked_claims": rows, "checked_set": "top-level claims (no abstract or conclusion claim declared)"
+            if roots_used else "abstract and conclusion claims", "cycles": cycles, "record": record, "findings": findings,
+            "note": "structural checks of declared fields only: reachability from artifacts and citations, transport of "
+                    "qualifier ids and statuses, claim ids in the record. A map checked by the writer who built it is "
+                    "shown consistent, not sound; whether a warrant holds is the owner skill's"}
+
+
+def record_claim_ids(records: list) -> set:
+    return {c.get("id") for _, r in records for c in _ext(r).get("claims", []) or []
+            if isinstance(c, dict) and c.get("id")}
 
 
 def load_json(path: Path):

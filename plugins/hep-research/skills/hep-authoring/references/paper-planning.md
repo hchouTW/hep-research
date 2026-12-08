@@ -153,22 +153,24 @@ mode runs. Modes, each run on the parts it needs (a mode whose part is absent is
   the owner skill to ask; items whose only evidence carries a status the intended stage cannot show
   (`assets/paper/stage-rules.json`, encoded from `collaboration-results-lifecycle.md`, which stays the home of the
   rules). Matching reads declared kinds and fields, never text, and says nothing about adequacy.
-- An argument-map mode for `claims` and `assumptions` follows in a later release; until then they are checked for
-  shape only.
+- `argument` (claims, assumptions): the two structural checks of the argument map, described in argument design
+  ("Checking the map"): every abstract and conclusion claim reaches evidence leaves without a cycle, and carries the
+  qualifiers and statuses of what it rests on or an explicit removal entry; with a `communication` record, the
+  claim ids exist there. It shows that the map is consistent, not that the argument is sound.
 
 Findings are advisory and never change the exit code; each is labelled (`declared-fields` or `counted`).
 Manuscript-only checks (float references, definitions before use, numbers of the abstract and conclusions absent from
 the body) are `check_manuscript.py --structure`; glossary-driven terminology is `check_terminology.py`.
 
 **Depth.** Quick (a sentence, a caption, one section): no plan file; `check_manuscript.py --structure` at most.
-Standard (a paper, thesis chapter or proposal): a plan with `sections`, checked with `plan-structure`. Audit: also
-`content`, `intended_stage` and `content-coverage` against the blueprint.
+Standard (a paper, thesis chapter or proposal): a plan with `sections`, checked with `plan-structure`, and `claims`
+checked with `argument`. Audit: also `content`, `intended_stage` and `content-coverage` against the blueprint.
 
 **Missing inputs.** No artifacts: `content-coverage` lists every declared item as unsatisfied with its owner skill, and
-every number in the draft stays `[VALUE NEEDED]`. No `communication` record: claim and field matches are empty and the
-report's counts say so. No venue limit: omit `length_budget.total`; shares are still compared with each other. A
-non-English draft: give translated headings as `aliases`; counting follows the stated convention. No blueprint type:
-`content-coverage` cannot run (exit 2); choose a type or skip the mode.
+every number in the draft stays `[VALUE NEEDED]`. No `communication` record: claim and field matches are empty, the
+argument mode skips the claim-id check, and the report says so. No venue limit: omit `length_budget.total`; shares are
+still compared with each other. A non-English draft: give translated headings as `aliases`; counting follows the
+stated convention. No blueprint type: `content-coverage` cannot run (exit 2); choose a type or skip the mode.
 
 **Done when:** the plan validates, every requested mode ran or its absence is explained, and every finding is resolved
 in the draft or recorded in the plan as an author decision.
