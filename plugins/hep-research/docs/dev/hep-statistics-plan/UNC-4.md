@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (steps 2 and 7 campaigns and the slow-tier acceptance prepared; see Batch runs)
+- Status: WAITING_JOBS (acceptance and static campaigns done; whole-tree module pilots units2-fork and units2-head prepared)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -110,10 +110,35 @@ Files:
 - Tests (login node): `tests.skills.hep_statistics.test_expected_bands` 19 OK in 10.1 s;
   `test_expected_bands_acceptance` skips (3) without HEP_SLOW_TESTS. Contract check pass; applicability table,
   capability map, skill_scripts, interpreter guard and reference inventory current.
-- Full checks: static-head, units-head (the FORK modules plus the two new ones, pilot) and acceptance-slow (the
-  acceptance module with `--slow`, one chunk) prepared at 7829e53ce (the commit after the record; code identical to it). Known condition: `packaging_scan` already
-  fails at FORK (VALIDATION.md over 2 MiB; FIX-VALIDATION-VOLUMES), recorded as known in the comparison.
-
+- Acceptance (VALIDATION HEPSTATS-UNC4): acceptance-slow-5 (job 8229899, single chunk at the pilot resources, so it is
+  the study result under the standing ruling). The module ran in full: 3 tests, none skipped, 9.1 s for 4 x 100,000
+  pre-registered toys plus the b = 3 ensemble, consistent with the micro-benchmark. Results:
+  - H1-H15 pass by the approximation rule. |delta| <= 0.053 against bounds from 0.150 to 0.203; the largest is
+    b = 50, -2 sigma, -0.0533. The power requirement holds for every comparison (sigma <= 0.018).
+  - The negative control (delta -0.616, sigma 0) is rejected and meets the control requirement.
+  - L1-L2 hold: at b = 0.5 the toy -2, -1 sigma and median bands equal 2.9957 against asymptotic 1.150, 1.749 and 2.876;
+    at b = 3 only the toy -2 sigma band is on the n = 0 limit.
+  - The run is the pre-registered one; nothing changed after it.
+- Static: static-fork (job 8229442) and static-head (job 8229494) agree check by check (32 checks: 29 pass, 2 skip,
+  1 fail). The failure is `packaging_scan`, known at FORK (VALIDATION.md over 2 MiB, FIX-VALIDATION-VOLUMES).
+- Targeted modules. The first list, 93 modules (units-fork-3 and units-head-4 pilots, both completed), does not meet
+  the approver's coverage rule (brief "Module lists for targeted-modules campaigns" and the standing user rulings), so
+  it is superseded and no full run was requested. The new list is `$HUB/.hepstats/UNC-4/units2.list`, 793 modules,
+  the same file at FORK and HEAD:
+  - Rule: the whole `tests/` tree (790 test modules at HEAD). This contains every named reader of a changed file,
+    every module whose import closure reaches a changed .py, the whole-tree scanners, subprocess and importlib
+    readers, and the earlier list.
+  - Out-of-tree: `profiles.theory.cr-positron-phenomenology.tests.test_model` and `test_artifacts`, a profile not in
+    `profiles/registry.json`, so static does not cover it; and `docs.dev.cr-propagation.test_workflow_check`, which
+    runs `workflow_check.py`, a reader of the changed VALIDATION.md.
+  - Left out: the profile test modules of registered profiles, covered by the static `profile-tests:<id>` checks at
+    FORK and HEAD (user ruling). Also `skills/hep-computing/assets/event-display/test_page.py`: a command-line browser
+    check (argparse, HTTP server, Chromium) with no unittest TestCase, so the runner would collect nothing from it. It
+    imports, runs and reads no file this package changed.
+  - The two new modules `test_expected_bands` and `test_expected_bands_acceptance` are absent at FORK, an expected
+    failure there.
+  - Chunking: 20 chunks of 40 (the last 33), balanced by `tools/module_timings.json` (90 untimed modules counted as
+    30 s), about 627 s recorded per chunk. Throttle 20, pilot resources; full requests follow the pilots.
 ## Independent review
 
 ## Step 0 default tools
@@ -128,11 +153,13 @@ Files:
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| UNC-4-static-fork-1 | full | fa7345440 | static-fork | pending approval | | | | | |
-| UNC-4-static-head-2 | full | 7829e53ce | static-head | pending approval | | | | | |
-| UNC-4-units-fork-3 | pilot (93 modules, chunk 4) | fa7345440 | units-fork | pending approval | | | | | |
-| UNC-4-units-head-4 | pilot (95 modules, chunk 4) | 7829e53ce | units-head | pending approval | | | | | |
-| UNC-4-acceptance-slow-5 | pilot (one chunk: the whole campaign, --slow) | 7829e53ce | acceptance-slow | pending approval | | | | | |
+| UNC-4-static-fork-1 | full | fa7345440 | static-fork | orchestrator | 8229442 | COMPLETED (7:03) | | c0000 | 29 pass, 1 fail (packaging_scan, known), 2 skip |
+| UNC-4-static-head-2 | full | 7829e53ce | static-head | orchestrator | 8229494 | COMPLETED (7:16) | | c0000 | identical to static-fork check by check |
+| UNC-4-units-fork-3 | pilot (93 modules, chunk 4) | fa7345440 | units-fork | orchestrator | 8229648 | COMPLETED (0:43) | | c0000 (not merged) | superseded: the list does not meet the coverage rule |
+| UNC-4-units-head-4 | pilot (95 modules, chunk 4) | 7829e53ce | units-head | orchestrator | 8229683 | COMPLETED (0:38) | | c0000 (not merged) | superseded, as units-fork |
+| UNC-4-acceptance-slow-5 | pilot (one chunk: the study) | 7829e53ce | acceptance-slow | orchestrator | 8229899 | COMPLETED (0:15) | | c0000 | 3/3 ran; H1-H15 pass, control rejected, L1-L2 hold |
+| UNC-4-units2-fork-6 | pilot (793 modules, 20 chunks of 40) | fa7345440 | units2-fork | pending approval | | | | | |
+| UNC-4-units2-head-7 | pilot (same list) | 7829e53ce | units2-head | pending approval | | | | | |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,

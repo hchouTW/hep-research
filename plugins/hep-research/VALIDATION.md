@@ -19049,3 +19049,38 @@ because VALIDATION.md is over 2 MiB, a known integration-wide condition handled 
 are `claude-plugin-validate` and `codex-plugin-load`. Core-hours: about 2.4 for the four campaigns.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC4 (2026-12-07, Slurm E6): expected bands and sensitivity, slow-tier acceptance (task hep-statistics UNC-4)
+
+`skills/hep-statistics/scripts/expected_bands.py` (hep-statistics UNC-4, Part B section 6.5). Acceptance:
+`tests/skills/hep_statistics/test_expected_bands_acceptance.py`. Its header is the pre-registration, committed in
+00060f432 before any run. The run was at 7829e53ce, campaign `acceptance-slow`, request UNC-4-acceptance-slow-5, a
+single chunk at the pilot resources (1 CPU, 2000 MB, 01:00:00), so by the standing ruling it is the study result.
+Slurm job 8229899, partition `edr1-al9_short_serial`, node `hpa-wn23.twgrid.org`, Python 3.13.18 (`env.lock`; the
+module needs only the standard library). Config hash `573b2e9e…`, bundle `ed5909be…`. 3 tests ran, none skipped,
+9.1 s.
+
+Expected 95% CL CLs limits of a counting experiment with a known background. The asymptotic value is the
+background-only Asimov band; the toy value comes from 100,000 pseudo-experiments, lower empirical quantile. R1
+approximation rule: tau = 0.15, m = 15, z = 2.935. sigma is the worst-case order-statistic spread, relative to the toy
+value.
+
+| b | band | asymptotic | toys | delta | sigma | bound |
+|---|---|---|---|---|---|---|
+| 50 | -2 / -1 / 0 / +1 / +2 sigma | 7.810 / 10.66 / 15.17 / 21.84 / 30.49 | 8.250 / 11.21 / 15.66 / 21.72 / 29.99 | -0.053 / -0.049 / -0.031 / +0.005 / +0.017 | 0 / 0 / 0 / 0 / 0.018 | 0.150 to 0.203 |
+| 100 | same | 10.89 / 14.79 / 20.90 / 29.81 / 41.15 | 11.27 / 15.29 / 21.37 / 29.77 / 40.83 | -0.034 / -0.033 / -0.022 / +0.001 / +0.008 | 0.015 / 0 / 0 / 0 / 0.013 | 0.150 to 0.193 |
+| 200 | same | 15.25 / 20.64 / 29.01 / 41.09 / 56.25 | 15.71 / 21.19 / 29.48 / 40.92 / 55.66 | -0.029 / -0.026 / -0.016 / +0.004 / +0.011 | 0.010 / 0 / 0 / 0 / 0 | 0.150 to 0.180 |
+
+All 15 pass, and the power requirement (z + 0.84) sigma <= tau holds for each. A sigma of 0 means both order statistics
+fall on one atom of the discrete limit distribution. Negative control (spec): the asymptotic -2 sigma band at b = 0.5 is
+1.150 against the toy value 2.996, delta -0.616. It is rejected and meets |delta| >= tau + (z + 3.1) sigma (sigma = 0).
+Low counts: at b = 0.5 the toy -2 sigma, -1 sigma and median bands are all 2.9957 (the n = 0 limit), against
+asymptotic values 1.150, 1.749 and 2.876. At b = 3 only the toy -2 sigma band is on the n = 0 limit.
+
+Static checks, `--part static`: static-fork (job 8229442, FORK fa7345440) and static-head (job 8229494, 7829e53ce).
+Each has 32 checks: 29 pass, 1 fail, 2 skip, and no check differs between them. The failure is `packaging_scan`
+(VALIDATION.md over 2 MiB), known at FORK and handled by FIX-VALIDATION-VOLUMES. The skips are
+`claude-plugin-validate` and `codex-plugin-load`. The targeted-module comparison runs as the whole-tree campaigns
+units2-fork and units2-head.
+
+Passing checks show software consistency, not physical validity.
