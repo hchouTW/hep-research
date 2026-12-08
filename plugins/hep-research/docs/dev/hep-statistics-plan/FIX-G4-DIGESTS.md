@@ -2,7 +2,7 @@
 
 - Spec: orchestrator fix package (no Part B section); follows FIX-STATUSES (c10f5c45d, a99687b6a)
 - Branch / FORK: hepstats/fix-g4-digests / fa7345440
-- Status: in progress (waiting for jobs: FIX-G4-DIGESTS-static-fork-1, -static-head-2, -units2-fork-5, -units2-head-6)
+- Status: in progress (waiting for jobs: FIX-G4-DIGESTS-static-fork-1, -static-head-2, -units3-fork-7, -units3-head-8)
 
 ## Current state check
 - Found by R7b's FORK batch run: `$HUB/.hepstats/jobs/R7b/units-fork4`, chunk c0011,
@@ -98,7 +98,7 @@ Module list `$HUB/.hepstats/FIX-G4-DIGESTS/units.list` (791 modules; same list a
   estimate was wrong: earlier campaigns measured some untimed modules far higher (test_momentum_scale_fit 525 s,
   test_cherenkov_time_imaging 134 s, test_t_align_alignment_solver 82 s, test_t_hadbench_response 79 s), which put
   c0011 at about 3200-4400 s. The approver rejected both pilots on item 5 (first rejection).
-- Order and chunks (current, `$HUB/.hepstats/FIX-G4-DIGESTS/units2.list`, the same 791 modules in a new order;
+- Order and chunks (second attempt, superseded, `$HUB/.hepstats/FIX-G4-DIGESTS/units2.list`, the same 791 modules in a new order;
   estimates in `units2.estimates.json`): per module, the maximum `Ran ... in X s` over every module log under
   `$HUB/.hepstats/jobs/*/*/records/` (547 modules; `measured.json`), else 3x the recorded seconds (218), else 60 s
   (26 modules with neither: 22 hep_detector f_/h_/t_ modules, test_repro, test_simcal_chain_rule_oracle,
@@ -106,11 +106,14 @@ Module list `$HUB/.hepstats/FIX-G4-DIGESTS/units.list` (791 modules; same list a
   23,800 s. 12 chunks would need about 1990 s each, above the 1800 s target, so the list is balanced
   (capacity-limited greedy) into 24 chunks of 33 (last 32): estimates 984-1009 s per chunk, max 1009 s (about 3.6x
   under the 1 h limit). Chunk c0000 starts with tests.examples.test_geant4_thin_silicon.
-- Throttle: block 5 sets `throttle = min(throttle_campaign, chunks)`, so the units2 configurations say 24. A config
-  throttle of 12 and chunks of 1800 s or less cannot both come from block 5 with this list (14 chunks of 60 would
-  give 1749 s max with throttle 14). The pilots are one chunk each. Proposed for the full requests: two
-  `CHUNKS` requests per campaign of at most 12 chunks each (c0001-c0012, then c0013-c0023), so that no more than 12
-  jobs per campaign are queued at once. The orchestrator decides.
+- Throttle: block 5 sets `throttle = min(throttle_campaign, chunks)`, so units2 had throttle 24. Block 6 counts each
+  campaign's config throttle against the global limit of 200 (the binding constraint), so splitting the full request
+  into CHUNKS halves would not lower it. The orchestrator chose 14 chunks of about 60 (2026-12-08); units2 was
+  superseded before approval and never run.
+- Order and chunks (current, `$HUB/.hepstats/FIX-G4-DIGESTS/units3.list`, the same 791 modules, same estimates as
+  units2; `units3.estimates.json`): capacity-limited greedy balance into 14 chunks of 57 (last 50): estimates
+  1667-1712 s per chunk, max 1712 s (about 2.1x under the 1 h limit); throttle 14. Chunk c0000 starts with
+  tests.examples.test_geant4_thin_silicon. Same list at FORK and HEAD.
 
 | request | kind | commit | campaign | resources | throttle | max core-hours |
 |---|---|---|---|---|---|---|
@@ -118,13 +121,16 @@ Module list `$HUB/.hepstats/FIX-G4-DIGESTS/units.list` (791 modules; same list a
 | FIX-G4-DIGESTS-static-head-2 | full (check) | 4e1d0afa6 | static-head | same | 1 | 48 |
 | FIX-G4-DIGESTS-units-fork-3 | pilot (c0000) | fa7345440 | units-fork | rejected at approval (item 5, chunk timing), not run | - | - |
 | FIX-G4-DIGESTS-units-head-4 | pilot (c0000) | 4e1d0afa6 | units-head | rejected at approval (item 5, chunk timing), not run | - | - |
-| FIX-G4-DIGESTS-units2-fork-5 | pilot (c0000) | fa7345440 | units2-fork | 1 CPU, 2000 MB, 1 h | 24 (config) | 49 |
-| FIX-G4-DIGESTS-units2-head-6 | pilot (c0000) | 4e1d0afa6 | units2-head | same | 24 (config) | 49 |
+| FIX-G4-DIGESTS-units2-fork-5 | pilot (c0000) | fa7345440 | units2-fork | superseded before approval (throttle 24), never run | - | - |
+| FIX-G4-DIGESTS-units2-head-6 | pilot (c0000) | 4e1d0afa6 | units2-head | superseded before approval (throttle 24), never run | - | - |
+| FIX-G4-DIGESTS-units3-fork-7 | pilot (c0000) | fa7345440 | units3-fork | 1 CPU, 2000 MB, 1 h | 14 | 29 |
+| FIX-G4-DIGESTS-units3-head-8 | pilot (c0000) | 4e1d0afa6 | units3-head | same | 14 | 29 |
 
 Config / bundle: static-fork 1ce67ed61cea / ad0c4f601010; static-head e59964e1bb46 / 22162932ef40; units-fork
 9131537f5e26 / 23dd6a3e9da5 (rejected); units-head b0fffc3659bb / a745affcca7c (rejected); units2-fork 3b1ddcfe3471 /
-9550e622a127; units2-head 16ac77593bcd / 0775c0b0a7d8. static-fork-1 and static-head-2 approved (2026-12-08) and
-queued by the orchestrator. Full requests for c0001-c0023 follow the units2 pilots (RES from the pilots' elapsed_s
+9550e622a127 (superseded); units2-head 16ac77593bcd / 0775c0b0a7d8 (superseded); units3-fork 8a23a36abec8 /
+8c0e58a28179; units3-head bbf85e2314f2 / 3074b9ae7ec2. static-fork-1 and static-head-2 approved (2026-12-08) and
+queued by the orchestrator. Full requests for c0001-c0013 follow the units3 pilots (RES from the pilots' elapsed_s
 and max_rss_mb).
 
 ## Open issues
