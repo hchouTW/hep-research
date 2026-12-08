@@ -377,8 +377,10 @@ Files:
 | UNC-4-static-final-16 | full (static check) | e4e754692 | static-final | approved, not submitted | | | | | superseded by step-8 round 2 (e4e754692 replaced by 1b5763f18) |
 | UNC-4-units-final-17 | pilot (c0000 of 3; 109-module final.list) | e4e754692 | units-final | rejected at approval (item 7) | | | | | missing tests.skills.test_cli_contract (globs skills/*/scripts and runs the MISSING_FILE_ARGS scripts, expected_bands.py among them); replaced by units-final2 |
 | UNC-4-units-final2-18 | pilot (c0000 of 3; 111-module final2.list) | e4e754692 | units-final2 | superseded, not submitted | | | | | replaced by units-final3 at 1b5763f18 |
-| UNC-4-static-final3-19 | full (static check) | 1b5763f18 | static-final3 | pending approval | | | | | final confirmation of the round-2 fix; compare with static-head check by check |
-| UNC-4-units-final3-20 | pilot (c0000 of 3; 113-module final3.list) | 1b5763f18 | units-final3 | pending approval | | | | | final2.list plus test_check_naming and test_g4sim_digi_packaging_scan; full c0001-c0002 after the pilot passes |
+| UNC-4-static-final3-19 | full (static check) | 1b5763f18 | static-final3 | approved, stopped before submission | | | | | superseded by the regression fix d373263de |
+| UNC-4-units-final3-20 | pilot (c0000 of 3; 113-module final3.list) | 1b5763f18 | units-final3 | approved, stopped before submission | | | | | superseded by the regression fix d373263de |
+| UNC-4-static-final4-21 | full (static check) | d373263de | static-final4 | pending approval | | | | | final confirmation; compare with static-head check by check |
+| UNC-4-units-final4-22 | pilot (c0000 of 3; same final3.list) | d373263de | units-final4 | pending approval | | | | | full c0001-c0002 after the pilot passes; compare with units3-fork module by module |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
