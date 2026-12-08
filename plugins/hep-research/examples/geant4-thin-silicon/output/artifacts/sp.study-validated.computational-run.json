@@ -363,11 +363,11 @@
   "tools": [
    {
     "name": "check_geant4_study.py",
-    "version": "1cdfbb85dc3ef34e"
+    "version": "bbc9a4e7ba067db9"
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "0fce726f210282bf"
+    "version": "9958f9dd1728a926"
    }
   ]
  },
@@ -401,6 +401,7 @@
    "core/stats/__init__.py",
    "core/stats/_linalg.py",
    "core/stats/_poisson.py",
+   "core/stats/applicability.py",
    "core/stats/batch_means.py",
    "core/stats/decisions.py",
    "core/stats/distributions.py",
