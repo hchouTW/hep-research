@@ -68,12 +68,12 @@ Z_4 = 2.2414  # z_{1 - 0.05/4}
 
 
 def cli(cmd, doc, *args, appl=None):
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "in.json"
+    with tempfile.TemporaryDirectory() as work_dir:
+        path = Path(work_dir) / "in.json"
         path.write_text(json.dumps(doc))
         extra = []
         if appl is not None:
-            ap_path = Path(tmp) / "appl.json"
+            ap_path = Path(work_dir) / "appl.json"
             ap_path.write_text(json.dumps(appl))
             extra = ["--applicability", str(ap_path)]
         buf = io.StringIO()
@@ -638,8 +638,8 @@ class LedgerAndLabels(unittest.TestCase):
     def test_gof_names_its_fit_statistic(self):
         bkg = falling(10)
         n = np.random.default_rng(54).poisson(500 * bkg)
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "in.json"
+        with tempfile.TemporaryDirectory() as work_dir:
+            path = Path(work_dir) / "in.json"
             path.write_text(json.dumps(template_doc(n, bkg=bkg)))
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
