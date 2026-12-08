@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from communication_lib import blueprints as B
 from communication_lib import manuscript_text as T
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
@@ -241,10 +242,11 @@ def _evidence(row: dict, status, rule: dict | None, item_id: str, findings: list
 
 
 def content_coverage(blueprint_type: str, blueprints: dict, artifacts: list, records: list, plan: dict | None,
-                     stage: str | None, stage_rules: dict) -> dict:
-    """artifacts: [(path, doc)] of envelopes (any artifact_type); records: [(path, doc)] of communication records."""
+                     stage: str | None, stage_rules: dict, variant: str | None = None) -> dict:
+    """artifacts: [(path, doc)] of envelopes (any artifact_type); records: [(path, doc)] of communication records;
+    variant: one of the type's variants (blueprints.resolve applies its omit, replace and add)."""
     rule = stage_rules["stages"].get(stage) if stage else None
-    bp = blueprints["types"][blueprint_type]
+    bp = B.resolve(blueprints, blueprint_type, variant)
     claims = [(p, c) for p, r in records for c in _ext(r).get("claims", []) or [] if isinstance(c, dict)]
     plan_items = (plan or {}).get("content", {}).get("items", [])
     known_ids = {d.get("artifact_id") for _, d in artifacts}
@@ -309,7 +311,7 @@ def content_coverage(blueprint_type: str, blueprints: dict, artifacts: list, rec
                 and c["stage"] not in rule["allowed_item_stages"]:
             findings.append(_f("content.item_stage_not_allowed", loc, f"content item {c['id']} is at stage {c['stage']}, "
                                f"which a {stage} document cannot show", "place it in a document of an allowed stage or omit it"))
-    return {"blueprint": blueprint_type, "intended_stage": stage, "items": rows, "findings": findings,
+    return {"blueprint": blueprint_type, "variant": variant, "intended_stage": stage, "items": rows, "findings": findings,
             "counts": {"artifacts_read": len(artifacts), "records_read": len(records),
                        "satisfied": sum(r["verdict"].startswith("satisfied") for r in rows),
                        "none": sum(r["verdict"] == "none" for r in rows),

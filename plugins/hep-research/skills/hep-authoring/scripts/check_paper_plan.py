@@ -4,7 +4,8 @@
 Usage:
   check_paper_plan.py --plan PLAN.json
   check_paper_plan.py --mode plan-structure --plan PLAN.json [--manuscript MAIN.tex|MAIN.md] [--project-root DIR]
-  check_paper_plan.py --mode content-coverage [--blueprint TYPE] (--project-root DIR | --artifacts-dir DIR)
+  check_paper_plan.py --mode content-coverage [--blueprint TYPE [--blueprint-variant NAME]]
+                      (--project-root DIR | --artifacts-dir DIR)
                       [--record RECORD.json ...] [--plan PLAN.json] [--stage STAGE]
   check_paper_plan.py --mode argument --plan PLAN.json [--record RECORD.json ...]
 
@@ -19,7 +20,8 @@ Modes (--mode may be repeated; without one only the shape is checked):
                     length against its budget share (counting convention in the report: words, one unit per CJK
                     character, one per inline formula; floats, display equations and commands not counted), floats
                     placed in the planned section, supplement floats absent from the manuscript. Needs plan sections.
-  content-coverage  for a blueprint type (--blueprint, else the plan's blueprint) and a project: the artifacts in
+  content-coverage  for a blueprint type (--blueprint, else the plan's blueprint; --blueprint-variant applies one of
+                    the type's variants, for example search: null-result) and a project: the artifacts in
                     artifacts_dir (--artifacts-dir, else the project's hep-research.project.json artifacts_dir, default
                     ./hep-research-artifacts/), the communication records (--record, else every communication artifact
                     found there) and the plan's content items: per blueprint item, the artifacts, claims and record
@@ -39,7 +41,7 @@ Modes (--mode may be repeated; without one only the shape is checked):
 Findings are advisory and never change the exit code; each carries a label (declared-fields: compared declared fields;
 counted: a count under the stated convention). Exit codes: 0 the requested checks ran; 2 invalid invocation, a missing
 input, an invalid plan, a --record that is not a JSON object (or whose extension is not one), an unknown
-blueprint type or stage; 3 a requested mode could not run (the plan lacks the part
+blueprint type, variant or stage; 3 a requested mode could not run (the plan lacks the part
 it needs) or includes could not be followed. Output: one JSON object (report_version 1.0.0) with status. Read-only;
 standard library only.
 """
@@ -132,6 +134,8 @@ def main(argv=None) -> int:
                     help="content-coverage, argument: a communication record (repeatable; default: those in artifacts_dir "
                     "for content-coverage, the plan's communication_record for argument)")
     ap.add_argument("--blueprint", metavar="TYPE", help="content-coverage: a type of assets/paper-blueprints.json (default: the plan's)")
+    ap.add_argument("--blueprint-variant", metavar="NAME", help="content-coverage: a variant the blueprint type declares "
+                    "(for example search: null-result)")
     ap.add_argument("--stage", metavar="STAGE", help="content-coverage: the intended stage, a key of assets/paper/stage-rules.json "
                     "(default: the plan's intended_stage)")
     try:
@@ -184,6 +188,10 @@ def main(argv=None) -> int:
             return fail("content-coverage needs --blueprint TYPE or a blueprint in the plan")
         if btype not in blueprints["types"]:
             return fail(f"unknown blueprint type {btype!r}; known: {', '.join(sorted(blueprints['types']))}")
+        variant = args.blueprint_variant
+        if variant and variant not in blueprints["types"][btype].get("variants", {}):
+            return fail(f"blueprint type {btype!r} declares no variant {variant!r}; known: "
+                        f"{', '.join(sorted(blueprints['types'][btype].get('variants', {}))) or 'none'}")
         rules = P.load_json(P.STAGE_RULES)
         stage = args.stage or (plan or {}).get("intended_stage")
         if stage and stage not in rules["stages"]:
@@ -211,7 +219,7 @@ def main(argv=None) -> int:
             records.append((r, doc))
         if not args.record:
             records = [(p, d) for p, d in artifacts if d.get("artifact_type") == "communication"]
-        res = P.content_coverage(btype, blueprints, artifacts, records, plan, stage, rules)
+        res = P.content_coverage(btype, blueprints, artifacts, records, plan, stage, rules, variant=variant)
         res["artifacts_dir"] = str(folder)
         res["skipped_files"] = skipped
         res["ran"] = True

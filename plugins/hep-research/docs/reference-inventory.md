@@ -8,7 +8,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 
 | Skill | References | KB | Cited nowhere |
 |---|---|---|---|
-| hep-authoring | 51 | 402 | 0 |
+| hep-authoring | 51 | 408 | 0 |
 | hep-citations | 11 | 95 | 0 |
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 83 | 1420 | 0 |
@@ -116,7 +116,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | ebb581365 2026-10-19 |
 | `academic-papers-guide.md` | hep-authoring | 13.6 | yes | 16 | hep-citations | f3a1eab81 2026-12-08 |
 | `artifact-packaging-for-release.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
-| `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 15.3 | yes | 14 | hep-citations, hep-measurement | ebb581365 2026-10-19 |
+| `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 15.3 | yes | 14 | hep-citations, hep-measurement | f3fc151cf 2026-12-08 |
 | `citations-and-bibliography.md` | hep-authoring | 15.4 | yes | 16 | hep-citations, hep-computing | 16214af17 2026-10-26 |
 | `code-review-report.md` | hep-authoring | 5.5 | no | 4 | - | ebb581365 2026-10-19 |
 | `code-to-methodology-synthesis.md` | hep-authoring | 5.7 | no | 2 | - | ebb581365 2026-10-19 |
@@ -145,9 +145,9 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `multi-venue-reformatting.md` | hep-authoring | 3.2 | no | 2 | - | 0ae364d55 2026-12-08 |
 | `outreach-and-public-facing-summaries.md` | hep-authoring | 4.2 | yes | 6 | - | ebb581365 2026-10-19 |
 | `paper-argument-design.md` | hep-authoring | 10.6 | no | 8 | - | a6cf6844f 2026-12-08 |
-| `paper-genre-variants.md` | hep-authoring | 8.5 | yes | 8 | - | baca6683f 2026-12-08 |
-| `paper-planning.md` | hep-authoring | 15.2 | yes | 13 | - | a6cf6844f 2026-12-08 |
-| `paper-structure.md` | hep-authoring | 19.7 | yes | 16 | hep-citations | e807aaa60 2026-12-08 |
+| `paper-genre-variants.md` | hep-authoring | 14.5 | yes | 8 | - | f3fc151cf 2026-12-08 |
+| `paper-planning.md` | hep-authoring | 15.3 | yes | 13 | - | a6cf6844f 2026-12-08 |
+| `paper-structure.md` | hep-authoring | 19.7 | yes | 16 | hep-citations | f3fc151cf 2026-12-08 |
 | `papers-review-modes-and-reference-index.md` | hep-authoring | 12.4 | no | 2 | - | ebb581365 2026-10-19 |
 | `physics-plots.md` | hep-authoring | 8.2 | yes | 11 | hep-review | ebb581365 2026-10-19 |
 | `plagiarism-and-text-reuse-checking.md` | hep-authoring | 3.0 | no | 2 | - | ebb581365 2026-10-19 |
@@ -158,8 +158,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `reproducibility-auditing.md` | hep-authoring | 3.1 | no | 9 | hep-citations, hep-computing | ebb581365 2026-10-19 |
 | `reviewer-style-assessment.md` | hep-authoring | 2.3 | yes | 3 | - | 9d16210fc 2026-10-29 |
 | `revision-impact-tracking.md` | hep-authoring | 4.4 | yes | 15 | - | c888be495 2026-10-29 |
-| `scientific-style.md` | hep-authoring | 15.0 | no | 19 | hep-citations, hep-review, hep-statistics | 5f4489eed 2026-10-29 |
-| `statistics-and-ml-papers.md` | hep-authoring | 15.3 | yes | 11 | hep-citations | ebb581365 2026-10-19 |
+| `scientific-style.md` | hep-authoring | 15.0 | no | 19 | hep-citations, hep-review, hep-statistics | f3fc151cf 2026-12-08 |
+| `statistics-and-ml-papers.md` | hep-authoring | 15.3 | yes | 11 | hep-citations | f3fc151cf 2026-12-08 |
 | `submission-and-peer-review.md` | hep-authoring | 16.9 | no | 12 | - | 5b94e1bfc 2026-10-29 |
 | `supplementary-material-planning.md` | hep-authoring | 2.2 | no | 2 | - | 0ae364d55 2026-12-08 |
 | `thesis-by-publication-assembly.md` | hep-authoring | 4.0 | no | 3 | - | ff442a1b7 2026-12-08 |

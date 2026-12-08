@@ -1,6 +1,6 @@
 {
- "version": "1.1.0",
- "note": "Advisory content lists per paper type for check_manuscript.py --blueprint TYPE. An item cites the public author guideline it was read from, or says to-verify when it is field practice that no guideline states. Length limits are not repeated here: references/latex-venue-setup.md holds them. Detection is a keyword heuristic: a listed item may be present in other words. satisfied_by lists the declared artifact kinds (envelope artifact_type, optionally with an extension field) or communication claim types and fields that satisfy an item, for check_paper_plan.py --mode content-coverage; owner_skill is the skill to ask when none exists. The format is assets/paper-blueprints.schema.json.",
+ "version": "1.2.0",
+ "note": "Advisory content lists per paper type for check_manuscript.py --blueprint TYPE. An item cites the public author guideline it was read from, or says to-verify when it is field practice that no guideline states. Length limits are not repeated here: references/latex-venue-setup.md holds them. Detection is a keyword heuristic: a listed item may be present in other words. satisfied_by lists the declared artifact kinds (envelope artifact_type, optionally with an extension field) or communication claim types and fields that satisfy an item, for check_paper_plan.py --mode content-coverage; owner_skill is the skill to ask when none exists. A type may declare variants (for example search: null-result), selected with --blueprint-variant. The format is assets/paper-blueprints.schema.json.",
  "sources": {
   "aps-prl-authors": {
    "url": "https://journals.aps.org/prl/authors",
@@ -193,7 +193,97 @@
      "where": "text",
      "source": "aps-prl-authors"
     }
-   ]
+   ],
+   "variants": {
+    "null-result": {
+     "description": "a search that finds no significant excess and sets limits",
+     "replace": [
+      {
+       "id": "observed-and-expected",
+       "description": "observed and expected limits side by side, the expected median with its ±1σ and ±2σ bands, saying which is stronger",
+       "detect": [
+        "expected (limit|median|exclusion)",
+        "\\\\pm\\s*[12]\\s*\\\\sigma",
+        "[12]\\s*standard deviation",
+        "band"
+       ],
+       "where": "text",
+       "source": "to-verify",
+       "satisfied_by": [
+        {
+         "artifact_type": "statistical-result",
+         "extension_field": "expected"
+        }
+       ],
+       "owner_skill": "hep-statistics"
+      }
+     ],
+     "add": [
+      {
+       "id": "largest-deviation",
+       "description": "the statement that no significant excess is observed, with the largest local (and global) deviation and the look-elsewhere treatment",
+       "detect": [
+        "no significant (excess|deviation)",
+        "largest (local )?(deviation|excess)",
+        "local significance",
+        "global significance",
+        "look[- ]elsewhere"
+       ],
+       "where": "text",
+       "source": "to-verify",
+       "satisfied_by": [
+        {
+         "artifact_type": "statistical-result",
+         "extension_field": "significance"
+        }
+       ],
+       "owner_skill": "hep-statistics"
+      },
+      {
+       "id": "limit-construction",
+       "description": "the limit construction (CLs, Feldman-Cousins, Bayesian with its prior), asymptotic or toys, and the confidence level",
+       "detect": [
+        "\\bCL_?s\\b",
+        "\\\\CLs",
+        "Feldman",
+        "credible",
+        "asymptotic",
+        "pseudo[- ]?experiments|toys"
+       ],
+       "where": "text",
+       "source": "to-verify",
+       "satisfied_by": [
+        {
+         "artifact_type": "statistical-result",
+         "extension_field": "construction"
+        }
+       ],
+       "owner_skill": "hep-statistics"
+      },
+      {
+       "id": "exclusion-scope",
+       "description": "the model, benchmark and assumptions the exclusion holds for (a simplified-model exclusion stated as such)",
+       "detect": [
+        "(within|in|for) the (benchmark|simplified|considered) model",
+        "assuming",
+        "simplified model"
+       ],
+       "where": "text",
+       "source": "to-verify",
+       "satisfied_by": [
+        {
+         "artifact_type": "theory-spec"
+        },
+        {
+         "artifact_type": "statistical-result",
+         "extension_field": "parameters_of_interest"
+        }
+       ],
+       "owner_skill": "hep-theory"
+      }
+     ]
+    }
+   }
   },
   "precision-measurement": {
    "genre_section": "## Precision measurements",
@@ -548,6 +638,1244 @@
      ],
      "where": "text",
      "source": "aps-prl-authors"
+    }
+   ]
+  },
+  "cosmic-ray-flux-measurement": {
+   "genre_section": "## Cosmic-ray flux and ratio measurements",
+   "items": [
+    {
+     "id": "abstract",
+     "description": "an abstract that concisely summarizes the results",
+     "detect": [
+      "\\\\begin\\{abstract\\}",
+      "\\\\abstract\\{",
+      "摘要"
+     ],
+     "where": "text",
+     "source": "aps-prl-authors"
+    },
+    {
+     "id": "relation-to-previous-work",
+     "description": "an introduction that states the relation to previously published work and what is new",
+     "detect": [
+      "\\\\section\\*?\\{\\s*Introduction",
+      "\\\\(section|chapter)\\*?\\{\\s*(引言|緒論|前言)"
+     ],
+     "where": "text",
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "literature-record"
+      }
+     ],
+     "owner_skill": "hep-citations"
+    },
+    {
+     "id": "flux-definition",
+     "description": "the measured flux or ratio: species (numerator and denominator for a ratio), variable (rigidity, kinetic energy per nucleon, total energy), binning and the flux formula",
+     "detect": [
+      "(flux|ratio) (is|was|are|were) (defined|computed|calculated|obtained)",
+      "\\\\Phi\\s*(\\(|=|_)",
+      "per nucleon",
+      "通量.{0,6}(定義|計算|求得)",
+      "比值.{0,6}(定義|計算|求得)"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "estimand"
+      },
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "observable"
+      },
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "ratio"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "exposure",
+     "description": "the exposure: acceptance and live time, and how each was determined (simulation, data-driven)",
+     "detect": [
+      "acceptance",
+      "exposure",
+      "live[- ]?time",
+      "接受度",
+      "曝光",
+      "活時間"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "corrections"
+      },
+      {
+       "artifact_type": "response",
+       "extension_field": "acceptance"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "selection-and-backgrounds",
+     "description": "the selection with its efficiencies and the backgrounds (other species, charge-sign confusion, interactions in the detector material) with how each is estimated",
+     "detect": [
+      "efficienc",
+      "background",
+      "contamination",
+      "效率",
+      "背景"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "selections"
+      },
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "backgrounds"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "unfolding-or-resolution",
+     "description": "the migration from measured to true variable (unfolding or forward folding) with the resolution it uses",
+     "detect": [
+      "unfold",
+      "forward[- ]fold",
+      "migration",
+      "resolution",
+      "反摺積|解摺積|去摺積",
+      "解析度|分辨率"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "response"
+      },
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "corrections"
+      }
+     ],
+     "owner_skill": "hep-statistics"
+    },
+    {
+     "id": "systematics-table",
+     "description": "a table of systematic uncertainties (a table whose caption names them)",
+     "detect": [
+      "systematic",
+      "系統(誤差|不確定)"
+     ],
+     "where": "table-caption",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "systematics"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "uncertainty_breakdown"
+      },
+      {
+       "communication_field": "reporting_context.fields.systematic_uncertainty"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "bin-correlations",
+     "description": "how the uncertainties are correlated between bins (a covariance or correlation description)",
+     "detect": [
+      "correlat",
+      "covarian",
+      "相關",
+      "協方差|共變異"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record",
+       "extension_field": "covariance"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "uncertainty_breakdown"
+      }
+     ],
+     "owner_skill": "hep-statistics"
+    },
+    {
+     "id": "data-taking-period",
+     "description": "the data-taking period, since solar modulation makes the low-rigidity flux time-dependent",
+     "detect": [
+      "solar modulation",
+      "data[- ]taking period",
+      "collected (between|from|during)",
+      "太陽調(制|變|製)",
+      "資料(收集|取得)期間|數據(收集|採集)期間"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "period"
+      },
+      {
+       "artifact_type": "dataset-record",
+       "extension_field": "period"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "values-table",
+     "description": "a table of the flux or ratio per bin with statistical and systematic uncertainties (a table whose caption names it)",
+     "detect": [
+      "flux",
+      "ratio",
+      "通量",
+      "比值"
+     ],
+     "where": "table-caption",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record",
+       "extension_field": "data"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "results"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "comparison",
+     "description": "a comparison with earlier measurements and models, stating the conventions (variable, epoch, meaning of the error bars) under which they are compared",
+     "detect": [
+      "compar\\w* (with|to)",
+      "比較"
+     ],
+     "where": "text",
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "comparison-spec"
+      },
+      {
+       "artifact_type": "prediction"
+      },
+      {
+       "claim_type": "comparison"
+      }
+     ],
+     "owner_skill": "hep-theory"
+    },
+    {
+     "id": "data-availability",
+     "description": "where the numerical results are available (HEPData or a repository)",
+     "detect": [
+      "HEPData",
+      "[Dd]ata availability",
+      "repositor(y|ies)",
+      "資料(可用性|公開)|數據(可用性|公開)"
+     ],
+     "where": "text",
+     "source": "jhep-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record"
+      }
+     ],
+     "owner_skill": "hep-authoring"
+    },
+    {
+     "id": "conclusion",
+     "description": "a concluding section that summarizes the results",
+     "detect": [
+      "\\\\section\\*?\\{\\s*(Conclusions?|Summary)",
+      "\\\\(section|chapter)\\*?\\{[^}]*(結論|總結)"
+     ],
+     "where": "text",
+     "source": "aps-prl-authors"
+    }
+   ]
+  },
+  "time-series-measurement": {
+   "genre_section": "## Time-series measurements",
+   "items": [
+    {
+     "id": "abstract",
+     "description": "an abstract that concisely summarizes the results",
+     "detect": [
+      "\\\\begin\\{abstract\\}",
+      "\\\\abstract\\{",
+      "摘要"
+     ],
+     "where": "text",
+     "source": "aps-prl-authors"
+    },
+    {
+     "id": "relation-to-previous-work",
+     "description": "an introduction that states the relation to previously published work and what is new",
+     "detect": [
+      "\\\\section\\*?\\{\\s*Introduction",
+      "\\\\(section|chapter)\\*?\\{\\s*(引言|緒論|前言)"
+     ],
+     "where": "text",
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "literature-record"
+      }
+     ],
+     "owner_skill": "hep-citations"
+    },
+    {
+     "id": "time-binning",
+     "description": "the quantity measured per time bin, the bin width, the time standard and the gaps in data taking",
+     "detect": [
+      "time bins?",
+      "binning",
+      "bin width",
+      "per (day|month|solar rotation|rotation)",
+      "time interval",
+      "時間(區間|分格|間隔)"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "period"
+      },
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "estimand"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "response-stability",
+     "description": "how detector response, acceptance and live time are monitored or corrected over time, so that an instrumental change is not read as a physical variation",
+     "detect": [
+      "stabilit",
+      "monitor",
+      "(response|acceptance|live[- ]?time|gain|calibration).{0,40}(over time|time[- ]dependen)",
+      "穩定|監測"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "eras"
+      },
+      {
+       "artifact_type": "response",
+       "extension_field": "conditions"
+      }
+     ],
+     "owner_skill": "hep-detector"
+    },
+    {
+     "id": "time-dependent-systematics",
+     "description": "which systematic uncertainties vary between time bins and which are common to all bins (and cancel in relative variations)",
+     "detect": [
+      "time[- ]dependent systematic",
+      "common to all",
+      "correlated (in|over|across|between) time",
+      "uncorrelated between (time )?bins",
+      "隨時間.{0,6}系統|時間相關"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "uncertainty_breakdown"
+      },
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "systematics"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "variation-method",
+     "description": "the method that characterises the variation (fit, periodogram, correlation with a reference series) with the trials over the periods or windows scanned",
+     "detect": [
+      "periodogram",
+      "Lomb",
+      "trials",
+      "look[- ]elsewhere",
+      "週期",
+      "周期"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "significance"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "test_statistic"
+      }
+     ],
+     "owner_skill": "hep-statistics"
+    },
+    {
+     "id": "values-table",
+     "description": "a table of the values per time bin with their uncertainties (a table whose caption names the time bins)",
+     "detect": [
+      "time",
+      "date",
+      "period",
+      "時間|日期"
+     ],
+     "where": "table-caption",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record",
+       "extension_field": "data"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "comparison",
+     "description": "a comparison with reference series or models over the same time intervals",
+     "detect": [
+      "compar\\w* (with|to)",
+      "比較"
+     ],
+     "where": "text",
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "comparison-spec"
+      },
+      {
+       "artifact_type": "prediction"
+      },
+      {
+       "claim_type": "comparison"
+      }
+     ],
+     "owner_skill": "hep-theory"
+    },
+    {
+     "id": "data-availability",
+     "description": "where the numerical results are available (HEPData or a repository)",
+     "detect": [
+      "HEPData",
+      "[Dd]ata availability",
+      "repositor(y|ies)",
+      "資料(可用性|公開)|數據(可用性|公開)"
+     ],
+     "where": "text",
+     "source": "jhep-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record"
+      }
+     ],
+     "owner_skill": "hep-authoring"
+    },
+    {
+     "id": "conclusion",
+     "description": "a concluding section that summarizes the results",
+     "detect": [
+      "\\\\section\\*?\\{\\s*(Conclusions?|Summary)",
+      "\\\\(section|chapter)\\*?\\{[^}]*(結論|總結)"
+     ],
+     "where": "text",
+     "source": "aps-prl-authors"
+    }
+   ]
+  },
+  "differential-measurement": {
+   "genre_section": "## Differential measurements",
+   "items": [
+    {
+     "id": "abstract",
+     "description": "an abstract that concisely summarizes the results",
+     "detect": [
+      "\\\\begin\\{abstract\\}",
+      "\\\\abstract\\{",
+      "摘要"
+     ],
+     "where": "text",
+     "source": "aps-prl-authors"
+    },
+    {
+     "id": "relation-to-previous-work",
+     "description": "an introduction that states the relation to previously published work and what is new",
+     "detect": [
+      "\\\\section\\*?\\{\\s*Introduction",
+      "\\\\(section|chapter)\\*?\\{\\s*(引言|緒論|前言)"
+     ],
+     "where": "text",
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "literature-record"
+      }
+     ],
+     "owner_skill": "hep-citations"
+    },
+    {
+     "id": "fiducial-definition",
+     "description": "the fiducial phase space at particle level (object definitions, kinematic requirements) the result is quoted in",
+     "detect": [
+      "fiducial",
+      "particle[- ]level",
+      "phase space"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "estimand"
+      },
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "observable"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "binning",
+     "description": "the observables and the choice of bins (driven by resolution, purity or stability)",
+     "detect": [
+      "binning",
+      "bin (width|edges|boundaries)",
+      "purity",
+      "stability"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "response",
+       "extension_field": "truth_axis"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "unfolding",
+     "description": "the unfolding method, its regularisation (strength or iterations), the prior and the tests of its bias",
+     "detect": [
+      "unfold",
+      "regulari[sz]",
+      "iteration",
+      "closure test",
+      "prior"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "response"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "construction"
+      }
+     ],
+     "owner_skill": "hep-statistics"
+    },
+    {
+     "id": "systematics-table",
+     "description": "a table of systematic uncertainties (a table whose caption names them)",
+     "detect": [
+      "systematic",
+      "系統(誤差|不確定)"
+     ],
+     "where": "table-caption",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "systematics"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "uncertainty_breakdown"
+      },
+      {
+       "communication_field": "reporting_context.fields.systematic_uncertainty"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "bin-correlations",
+     "description": "the covariance or correlation of the result between bins (statistical and systematic), and for a normalised result the correlation the normalisation induces",
+     "detect": [
+      "covarian",
+      "correlation matri",
+      "correlat\\w* between bins",
+      "normali[sz]ed"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record",
+       "extension_field": "covariance"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "uncertainty_breakdown"
+      }
+     ],
+     "owner_skill": "hep-statistics"
+    },
+    {
+     "id": "comparison",
+     "description": "a comparison with predictions at the same level and in the same fiducial phase space, with generator or calculation versions, and any agreement number taken from a hep-statistics result that uses the full covariance",
+     "detect": [
+      "compar\\w* (with|to)",
+      "比較"
+     ],
+     "where": "text",
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "comparison-spec"
+      },
+      {
+       "artifact_type": "prediction"
+      },
+      {
+       "claim_type": "comparison"
+      }
+     ],
+     "owner_skill": "hep-theory"
+    },
+    {
+     "id": "data-availability",
+     "description": "where the numerical results and their covariances are available (HEPData or a repository, an analysis-preservation routine)",
+     "detect": [
+      "HEPData",
+      "[Dd]ata availability",
+      "repositor(y|ies)",
+      "資料(可用性|公開)|數據(可用性|公開)"
+     ],
+     "where": "text",
+     "source": "jhep-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record"
+      }
+     ],
+     "owner_skill": "hep-authoring"
+    },
+    {
+     "id": "conclusion",
+     "description": "a concluding section that summarizes the results",
+     "detect": [
+      "\\\\section\\*?\\{\\s*(Conclusions?|Summary)",
+      "\\\\(section|chapter)\\*?\\{[^}]*(結論|總結)"
+     ],
+     "where": "text",
+     "source": "aps-prl-authors"
+    }
+   ]
+  },
+  "oscillation": {
+   "genre_section": "## Oscillation measurements",
+   "items": [
+    {
+     "id": "abstract",
+     "description": "an abstract that concisely summarizes the results",
+     "detect": [
+      "\\\\begin\\{abstract\\}",
+      "\\\\abstract\\{",
+      "摘要"
+     ],
+     "where": "text",
+     "source": "aps-prl-authors"
+    },
+    {
+     "id": "relation-to-previous-work",
+     "description": "an introduction that states the relation to previously published work and what is new",
+     "detect": [
+      "\\\\section\\*?\\{\\s*Introduction",
+      "\\\\(section|chapter)\\*?\\{\\s*(引言|緒論|前言)"
+     ],
+     "where": "text",
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "literature-record"
+      }
+     ],
+     "owner_skill": "hep-citations"
+    },
+    {
+     "id": "flux-and-exposure",
+     "description": "the neutrino flux prediction and the exposure (baseline, beam or source, protons on target or live time, detector mass)",
+     "detect": [
+      "flux prediction",
+      "exposure",
+      "protons on target",
+      "\\bPOT\\b",
+      "baseline",
+      "live[- ]?time"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "corrections"
+      },
+      {
+       "artifact_type": "prediction"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "interaction-model",
+     "description": "the interaction (cross-section) model and its uncertainties",
+     "detect": [
+      "cross[- ]section model",
+      "interaction model",
+      "nuclear model",
+      "cross[- ]section uncertaint"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "theory-spec"
+      },
+      {
+       "artifact_type": "prediction"
+      }
+     ],
+     "owner_skill": "hep-theory"
+    },
+    {
+     "id": "flux-and-cross-section-constraint",
+     "description": "how flux and interaction uncertainties are constrained (a near detector, external data, a joint fit)",
+     "detect": [
+      "near detector",
+      "constrain",
+      "external data"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "constraints"
+      }
+     ],
+     "owner_skill": "hep-statistics"
+    },
+    {
+     "id": "samples-and-energy-reconstruction",
+     "description": "the event samples by flavour and topology, and how the neutrino energy is reconstructed with its resolution",
+     "detect": [
+      "sample",
+      "energy reconstruction",
+      "reconstructed (neutrino )?energy",
+      "resolution"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "selections"
+      },
+      {
+       "artifact_type": "response"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "systematics-table",
+     "description": "a table of systematic uncertainties (a table whose caption names them)",
+     "detect": [
+      "systematic",
+      "系統(誤差|不確定)"
+     ],
+     "where": "table-caption",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "systematics"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "uncertainty_breakdown"
+      },
+      {
+       "communication_field": "reporting_context.fields.systematic_uncertainty"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "oscillation-fit",
+     "description": "the fit: oscillation framework, parameters, the mass-ordering assumption, external constraints used and the nuisance parameters",
+     "detect": [
+      "oscillation (fit|analysis|framework)",
+      "mass ordering",
+      "mass hierarchy",
+      "nuisance"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "likelihood"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "parameters_of_interest"
+      }
+     ],
+     "owner_skill": "hep-statistics"
+    },
+    {
+     "id": "interval-construction",
+     "description": "how confidence regions or credible intervals are built (Feldman-Cousins, Δχ² critical values for the number of parameters, priors), with the sidedness",
+     "detect": [
+      "Feldman",
+      "unified approach",
+      "critical value",
+      "credible",
+      "confidence (region|interval|level)",
+      "\\\\Delta\\s*\\\\chi"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "construction"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "coverage"
+      }
+     ],
+     "owner_skill": "hep-statistics"
+    },
+    {
+     "id": "comparison",
+     "description": "a comparison with other measurements of the same parameters under the same ordering and parameter conventions",
+     "detect": [
+      "compar\\w* (with|to)",
+      "比較"
+     ],
+     "where": "text",
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "comparison-spec"
+      },
+      {
+       "artifact_type": "prediction"
+      },
+      {
+       "claim_type": "comparison"
+      }
+     ],
+     "owner_skill": "hep-theory"
+    },
+    {
+     "id": "data-availability",
+     "description": "where the results are available (contours, likelihood or Δχ² surfaces, in HEPData or a repository)",
+     "detect": [
+      "HEPData",
+      "[Dd]ata availability",
+      "repositor(y|ies)",
+      "資料(可用性|公開)|數據(可用性|公開)"
+     ],
+     "where": "text",
+     "source": "jhep-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record"
+      }
+     ],
+     "owner_skill": "hep-authoring"
+    },
+    {
+     "id": "conclusion",
+     "description": "a concluding section that summarizes the results",
+     "detect": [
+      "\\\\section\\*?\\{\\s*(Conclusions?|Summary)",
+      "\\\\(section|chapter)\\*?\\{[^}]*(結論|總結)"
+     ],
+     "where": "text",
+     "source": "aps-prl-authors"
+    }
+   ]
+  },
+  "phenomenology": {
+   "genre_section": "## Phenomenology papers",
+   "items": [
+    {
+     "id": "abstract",
+     "description": "an abstract that concisely summarizes the results",
+     "detect": [
+      "\\\\begin\\{abstract\\}",
+      "\\\\abstract\\{",
+      "摘要"
+     ],
+     "where": "text",
+     "source": "aps-prl-authors"
+    },
+    {
+     "id": "relation-to-previous-work",
+     "description": "an introduction that states the relation to previously published work and what is new",
+     "detect": [
+      "\\\\section\\*?\\{\\s*Introduction",
+      "\\\\(section|chapter)\\*?\\{\\s*(引言|緒論|前言)"
+     ],
+     "where": "text",
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "literature-record"
+      }
+     ],
+     "owner_skill": "hep-citations"
+    },
+    {
+     "id": "model-and-assumptions",
+     "description": "the model, its parameters, its assumptions and the domain where it is valid",
+     "detect": [
+      "assum",
+      "valid(ity)? (domain|range|region)",
+      "benchmark point",
+      "parameter space"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "theory-spec",
+       "extension_field": "assumptions"
+      },
+      {
+       "artifact_type": "theory-spec",
+       "extension_field": "validity_domain"
+      }
+     ],
+     "owner_skill": "hep-theory"
+    },
+    {
+     "id": "calculation-method",
+     "description": "how the predictions are computed: perturbative order, approximations, tools with versions",
+     "detect": [
+      "leading order",
+      "next-to",
+      "\\bN?N?LO\\b",
+      "approximation",
+      "version"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "theory-spec",
+       "extension_field": "order"
+      },
+      {
+       "artifact_type": "computational-run"
+      }
+     ],
+     "owner_skill": "hep-theory"
+    },
+    {
+     "id": "theory-uncertainties",
+     "description": "the theory uncertainties (scale variations, parton distributions, parametric, missing higher orders) and how they are combined",
+     "detect": [
+      "scale (variation|uncertaint)",
+      "\\bPDF",
+      "parton distribution",
+      "theory uncertaint",
+      "missing higher"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "prediction",
+       "extension_field": "uncertainties"
+      }
+     ],
+     "owner_skill": "hep-theory"
+    },
+    {
+     "id": "experimental-inputs",
+     "description": "the experimental data used, with version, status and correlations",
+     "detect": [
+      "data (from|of)",
+      "measurement[s]? (from|by|of)",
+      "HEPData",
+      "covarian"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record"
+      },
+      {
+       "artifact_type": "literature-record"
+      }
+     ],
+     "owner_skill": "hep-citations"
+    },
+    {
+     "id": "confrontation-with-data",
+     "description": "how predictions are confronted with data (fit, recast, statistical method), with the numbers from a statistics result",
+     "detect": [
+      "fit",
+      "recast",
+      "likelihood",
+      "\\\\chi\\^2",
+      "exclusion"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "comparison-spec"
+      },
+      {
+       "artifact_type": "statistical-result"
+      }
+     ],
+     "owner_skill": "hep-statistics"
+    },
+    {
+     "id": "comparison",
+     "description": "a comparison with earlier calculations or fits, stating what differs (order, inputs, conventions)",
+     "detect": [
+      "compar\\w* (with|to)",
+      "比較"
+     ],
+     "where": "text",
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "comparison-spec"
+      },
+      {
+       "artifact_type": "prediction"
+      },
+      {
+       "claim_type": "comparison"
+      }
+     ],
+     "owner_skill": "hep-theory"
+    },
+    {
+     "id": "code-availability",
+     "description": "where the code, inputs and numerical predictions are available",
+     "detect": [
+      "code (is )?(available|public|released)",
+      "repositor(y|ies)",
+      "github",
+      "zenodo",
+      "ancillary"
+     ],
+     "where": "text",
+     "source": "jhep-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "computational-run"
+      },
+      {
+       "artifact_type": "dataset-record"
+      }
+     ],
+     "owner_skill": "hep-computing"
+    },
+    {
+     "id": "conclusion",
+     "description": "a concluding section that summarizes the results",
+     "detect": [
+      "\\\\section\\*?\\{\\s*(Conclusions?|Summary)",
+      "\\\\(section|chapter)\\*?\\{[^}]*(結論|總結)"
+     ],
+     "where": "text",
+     "source": "aps-prl-authors"
+    }
+   ]
+  },
+  "thesis-chapter": {
+   "genre_section": "## Thesis chapters",
+   "items": [
+    {
+     "id": "chapter-introduction",
+     "description": "an opening that says what the chapter does and how it connects to the previous chapters",
+     "detect": [
+      "(this|the present) chapter",
+      "in this chapter",
+      "本章"
+     ],
+     "where": "text",
+     "source": "to-verify"
+    },
+    {
+     "id": "own-contribution",
+     "description": "what the author did personally, as distinct from collaboration-wide work",
+     "detect": [
+      "(my|own|personal|the author's) contribution",
+      "I (developed|performed|implemented|wrote)",
+      "本人",
+      "作者.{0,6}(貢獻|負責|完成)",
+      "個人貢獻"
+     ],
+     "where": "text",
+     "source": "to-verify"
+    },
+    {
+     "id": "method-detail",
+     "description": "the method in more detail than a paper would give (fuller derivations, definitions, choices and why)",
+     "detect": [
+      "\\\\(section|subsection)\\*?\\{[^}]*(Method|Analysis|Selection|方法|分析|選擇)"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec"
+      },
+      {
+       "artifact_type": "theory-spec"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "validation",
+     "description": "the validation and cross-checks (closure tests, control samples, alternative methods)",
+     "detect": [
+      "cross[- ]check",
+      "validat",
+      "closure",
+      "交叉(檢查|檢驗|驗證)",
+      "驗證",
+      "閉合(測試|檢驗)"
+     ],
+     "where": "text",
+     "source": "to-verify"
+    },
+    {
+     "id": "approaches-not-used",
+     "description": "approaches that were tried and not used, with the reason (negative results)",
+     "detect": [
+      "(was|were) (tried|abandoned|not used|discarded)",
+      "alternative (method|approach)",
+      "嘗試",
+      "未採用",
+      "捨棄"
+     ],
+     "where": "text",
+     "source": "to-verify"
+    },
+    {
+     "id": "systematics",
+     "description": "the systematic uncertainties and how each was evaluated",
+     "detect": [
+      "systematic",
+      "系統(誤差|不確定)"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "systematics"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "uncertainty_breakdown"
+      }
+     ],
+     "owner_skill": "hep-measurement"
+    },
+    {
+     "id": "results",
+     "description": "the results with their uncertainties",
+     "detect": [
+      "\\\\(section|subsection)\\*?\\{[^}]*(Results?|結果)"
+     ],
+     "where": "text",
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "results"
+      },
+      {
+       "claim_type": "measurement"
+      }
+     ],
+     "owner_skill": "hep-statistics"
+    },
+    {
+     "id": "relation-to-publication",
+     "description": "for a chapter based on a published paper: the paper cited and the chapter written in the author's own words",
+     "detect": [
+      "published (in|as)",
+      "based on (our|the|a) (paper|publication|article)",
+      "已(發表|刊登)",
+      "發表於",
+      "改寫自"
+     ],
+     "where": "text",
+     "source": "to-verify"
+    },
+    {
+     "id": "chapter-summary",
+     "description": "a closing summary of the chapter's results and what the next chapter takes from it",
+     "detect": [
+      "\\\\(section|subsection)\\*?\\{[^}]*(Summary|Conclusions?|小結|總結|結論)"
+     ],
+     "where": "text",
+     "source": "to-verify"
     }
    ]
   }

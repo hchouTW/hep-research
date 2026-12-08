@@ -19,6 +19,23 @@ def load(path: Path = ASSET) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def resolve(doc: dict, blueprint_type: str, variant: str | None = None) -> dict:
+    """The blueprint of a type, or of one of its variants: the type's items with the variant's omit, replace and add
+    applied in that order (a variant is a data entry under the type's "variants"). KeyError for an unknown type or a
+    variant the type does not declare."""
+    bp = doc["types"][blueprint_type]
+    if variant is None:
+        return bp
+    var = bp.get("variants", {})[variant]
+    replace = {i["id"]: i for i in var.get("replace", [])}
+    items = [replace.get(i["id"], i) for i in bp["items"] if i["id"] not in set(var.get("omit", []))]
+    return {"genre_section": var.get("genre_section", bp["genre_section"]), "items": items + list(var.get("add", []))}
+
+
+def variant_names(doc: dict) -> list:
+    return sorted({v for bp in doc["types"].values() for v in bp.get("variants", {})})
+
+
 def strip_comments(text: str) -> str:
     return "\n".join(_COMMENT.sub("", line) for line in text.splitlines())
 

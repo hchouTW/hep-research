@@ -148,8 +148,9 @@ mode runs. Modes, each run on the parts it needs (a mode whose part is absent is
   share, counted as words, one unit per CJK character and one per inline formula (the report states the
   convention); floats in the planned section, supplement floats absent from the manuscript. LaTeX is read through
   its literal includes; Markdown by headings and pandoc-crossref labels.
-- `content-coverage` (a blueprint type and the project): per blueprint item, the artifacts, `communication` claims and
-  record fields that satisfy it by the kinds and fields the blueprint declares (`satisfied_by`); items with none and
+- `content-coverage` (a blueprint type, with `--blueprint-variant` one of its variants, and the project): per
+  blueprint item, the artifacts, `communication` claims and record fields that satisfy it by the kinds and fields the
+  blueprint declares (`satisfied_by`); items with none and
   the owner skill to ask; items whose only evidence carries a status the intended stage cannot show
   (`assets/paper/stage-rules.json`, encoded from `collaboration-results-lifecycle.md`, which stays the home of the
   rules). Matching reads declared kinds and fields, never text, and says nothing about adequacy.

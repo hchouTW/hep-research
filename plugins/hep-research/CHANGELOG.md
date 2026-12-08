@@ -75,6 +75,23 @@ Software checks establish contract consistency only, not physical validity.
   a χ²/ndf, no n σ by division, no "within uncertainties" by eye, even with a caveat). Letters fold interpretation
   into Results and thesis chapters keep it per chapter (`references/paper-genre-variants.md`); referee questions for
   interpretation in `references/astroparticle-and-cosmic-ray-papers.md` and `references/statistics-and-ml-papers.md`.
+- hep-authoring, new paper types (paper-quality A5b): `assets/paper-blueprints.json` gains
+  `cosmic-ray-flux-measurement` (flux or ratio: definition, exposure, selection and backgrounds, unfolding or
+  resolution, systematics table, bin-to-bin correlations, data-taking period, values table, comparison conventions,
+  data availability) and `time-series-measurement` (time binning, response stability, time-dependent systematics,
+  variation method with trials, values table, comparison over the same intervals), with English and Chinese detection
+  keywords and declared `satisfied_by` kinds for `check_paper_plan.py --mode content-coverage`; field items say
+  to-verify. Also `differential-measurement` (fiducial phase space, binning, unfolding, covariance between bins,
+  comparison at the same level), `oscillation` (flux and exposure, interaction model, flux and cross-section
+  constraint, samples and energy reconstruction, oscillation fit, interval construction), `phenomenology` (model and
+  validity, calculation method, theory uncertainties, experimental inputs, confrontation with data, code
+  availability) and `thesis-chapter` (English and Chinese keywords: opening, own contribution, method detail,
+  validation, approaches not used, systematics, results, relation to a publication, summary). A type may declare
+  variants (schema and data version 1.2.0): `search` gains `null-result` (largest deviation with look-elsewhere,
+  observed and expected limits with bands, limit construction, exclusion scope), selected with the new
+  `check_manuscript.py --blueprint-variant NAME` and `check_paper_plan.py --mode content-coverage --blueprint-variant
+  NAME` (exit 2 when the type does not declare it). Sections in
+  `references/paper-genre-variants.md`; tests in `test_paper_blueprints.py`.
 - **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
   lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
   its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy
