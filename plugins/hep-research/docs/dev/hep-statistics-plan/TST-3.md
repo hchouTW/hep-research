@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
 - Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
-- Status: step-8 r3 B3, B4, N11 addressed in 22283e28a; WAITING_JOBS: static-final4-24, units-final4-25 (pilot c0000 of 3)
+- Status: step-8 r4 B5 and N13-N16 addressed in 336fba7e7; WAITING_JOBS: static-final5-26, units-final5-27 (pilot c0000 of 3)
 
 ## Current state check
 - Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
@@ -192,8 +192,10 @@ Files:
 | TST-3-units-font-fork-21 | pilot (single chunk) | fa7345440 | units-font-fork | submitted by the orchestrator | 8242269 | 1/1 COMPLETED (4:15) | about 0.1 | 1/1 | 6/6 OK (FORK baseline for the 6 font-cache modules); NUL scan clean (orchestrator and mine, 8 files of records/ and outputs/) |
 | TST-3-static-final3-22 | full | 853393643 | static-final3 | not submitted | | | | | superseded by the r3 text fix (22283e28a); the approver judged it would have passed |
 | TST-3-units-final3-23 | pilot c0000 of a 3-chunk campaign | 853393643 | units-final3 | not submitted | | | | | superseded by the r3 text fix (22283e28a); the approver's coverage findings are folded into -25 |
-| TST-3-static-final4-24 | full | 22283e28a | static-final4 | requested | | | | | pending |
-| TST-3-units-final4-25 | pilot c0000 of a 3-chunk campaign | 22283e28a | units-final4 | requested | | | | | pending |
+| TST-3-static-final4-24 | full | 22283e28a | static-final4 | not submitted | | | | | superseded by the r4 text fix (336fba7e7); the approver would have approved it |
+| TST-3-units-final4-25 | pilot c0000 of a 3-chunk campaign | 22283e28a | units-final4 | not submitted | | | | | superseded by the r4 text fix (336fba7e7); the approver's scan found no missed module |
+| TST-3-static-final5-26 | full | 336fba7e7 | static-final5 | requested | | | | | pending |
+| TST-3-units-final5-27 | pilot c0000 of a 3-chunk campaign | 336fba7e7 | units-final5 | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -455,7 +457,8 @@ Files:
   - Largest excess:
     - k = 5: 2.4e-2 at 100 events per bin, 0.17 at 1000, 0.85 at 1e4 and 2.5 at 1e5;
     - k = 20: 8.2e-2 at 100 and 2.4 at 2.5e4 events per bin.
-  - Boundary fraction: 0.48 to 0.73. N s^2 against the largest excess: 0.92 to 1.00.
+  - Boundary fraction: about 0.5 (0.48 to 0.51 counting exact zero yields of the fixed fit, b5 script; the 0.48 to
+    0.73 first recorded here counted floating-point noise, r4 N14). N s^2 against the largest excess: 0.92 to 1.00.
   - Background-only setup (falling slope 3, a Gaussian signal at zero yield, 20 bins): 2.4e-6, 5.2e-6, 4.1e-5,
     3.7e-4 and 3.3e-3 at N = 20 to 2e5. That is linear above 2000 events.
   - gof on the worst k = 5 data set (2000 toys):
@@ -488,7 +491,7 @@ Files:
   - 1225 histograms, 121 subtests and 128/139/402 are counts.
   - No other impact figure lacks a scope.
 
-## Final confirmation at 22283e28a
+## Final confirmation at 22283e28a (superseded by 336fba7e7; -24 and -25 not submitted)
 - `TST-3-static-final4-24`: a static check at 22283e28a (8 CPU / 16000 MB / 02:00:00).
 - `TST-3-units-final4-25`: pilot c0000 of a 3-chunk campaign at 22283e28a, 1 CPU / 2000 MB / 01:00:00.
   - 316 modules in chunks of 106, 106 and 104, each about 2587 s of CI time. The full request for c0001-c0002
@@ -516,6 +519,56 @@ Files:
   - My NUL scan of its records/ and outputs/ (8 files) is clean.
   - Per module: test_ams_flux_ratio 17, test_collider_angular 13, test_detector_resolution_and_recasting 13,
     test_ml_classifier_to_inference 10, test_spectrum_plot_com5 5 and test_ci_plan 26 tests, all OK.
+
+## Step-8 round 4 (2026-12-08, `$HUB/.hepstats/reviews/TST-3-step8-r4.md`): REJECT on B5 (text only), addressed in 336fba7e7
+- B3, B4 and N11 confirmed. The reviewer reproduced the p-shift numbers with seed 11.
+- B5: N s^2 holds only with two templates, where one yield stays free once the other is at the boundary. With three
+  or more templates the free yields freeze in the wrong split while the total is nearly exact.
+  - Recomputed with `$HUB/.hepstats/TST-3/b5_three_templates.py` (output in `b5_three_templates.txt`). Templates:
+    flat, falling(k, 1) and a Gaussian (centre 0.5, width 0.1). Truth: half flat, half falling. Single-row FORK fits;
+    seeds 21 and 22.
+
+    | k | events per bin | data sets | largest excess | share above 0.1 | rel. total difference at the max |
+    |---|---|---|---|---|---|
+    | 20 | 0.5 | 3000 | 0.21 / 0.21 | 8.4% / 8.0% | 5e-10 / 4e-7 |
+    | 20 | 2 | 3000 | 0.59 / 0.69 | 21% / 22% | 3e-7 / 4e-6 |
+    | 10 | 10 | 2000 | 1.31 / 1.29 | 22% / 21% | 4.3e-4 / 3.5e-4 |
+    | 10 | 100 | 2000 | 1.29 / 2.31 | 12% / 13% | 2.2e-4 / 7.8e-4 |
+    | 10 | 1000 | 1000 | 0.92 / 0.50 | 3.9% / 3.9% | 5e-4 / 5e-4 |
+
+  - gof on the worst 100-per-bin data set (seed 21, 2000 toys): toy p 0.11 (FORK) against 0.15 (fixed); asymptotic
+    chi2 p 0.085 against 0.129. The reviewer's case was 0.256 against 0.335.
+  - Corrected:
+    - SFA-2026-070: summary; how_to_recognize, now "a fitted yield at or near zero" with a note that the total is not
+      a usable check; impact.bias, with the two- and three-template cases and each configuration; remedy;
+    - the sci-fix title and gaps;
+    - CHANGELOG (own lines; 30 additions against FORK);
+    - the VALIDATION boundary row (own row; 48 additions).
+  - "About 5e-4 at 0.5 per bin" is scoped to two templates (the test's generator).
+- N13: two-template seed spread, k = 5, seeds 11, 303 and 404 (b5 script part b):
+  - largest excess 0.83 to 0.88 at 1e4 and 2.5, 2.9 and 3.2 at 1e5 events per bin;
+  - largest chi2-p shift 0.068 to 0.073 and 0.130 to 0.135;
+  - crossings of p = 0.05: 15, 7 and 9 at 5e4 events; 33, 19 and 29 at 5e5 events.
+  The texts now give ranges ("about 2 to 3"; 7 to 15 and 19 to 33).
+- N14: the boundary fraction is about 0.5 (corrected above).
+- N15: s is "typically" 0.1 to 0.7% with a template at true yield zero. In the background-only setup s is about
+  0.01% (median 0.007 to 0.012%, max 0.013 to 0.014% at 2000 to 2e5 events; `b5_bkg_shortfall.py` and `.txt`).
+- N16: "3e-4 to 1.1e-3" is labelled as the asymptotic chi2 p. The toy p barely changed (0.002 against 0.0015).
+- Scope check before committing: every impact figure in the advisory, sci-fix entry, CHANGELOG and VALIDATION row
+  now names its template count, bins, truth, number of data sets and seeds (or "one seed").
+
+## Final confirmation at 336fba7e7
+- `TST-3-static-final5-26`: a static check at 336fba7e7 (8 CPU / 16000 MB / 02:00:00).
+- `TST-3-units-final5-27`: pilot c0000 of a 3-chunk campaign at 336fba7e7, 1 CPU / 2000 MB / 01:00:00.
+  - Same 316-module list as -25 (`units-final5.txt`; the approver's scan of final4 found no missed module). The
+    full request for c0001-c0002 follows the pilot.
+  - Reasons file `units-final5-reasons.json`, carried forward from final4 with two changes:
+    - the identity exemption is widened to any route to `core/protected/identity.py` or `contracts/identity.py`
+      (via guard.py, ledger.py, contracts/project.py, gate.py, geant4_run.py or run_workflow.py). On a dev tree
+      `plugin_release()` returns UNKNOWN at both commits, because `_cheaply_different` sees file sizes that differ
+      from the release record, so there is no package signal;
+    - `evals/routing/tests/test_make_name_variant.py` is left out: it copies the whole plugin tree but lies outside
+      the plugin root, so `hepstats_job.py modules` cannot list it (as in earlier approvals).
 
 ## Open issues
 - Follow-up (step-8 r3 N10): `chi2-fit` is flagged not converged on a few percent of valid inputs at N >= 1e5. The
