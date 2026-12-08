@@ -493,6 +493,23 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-final4-28 | pilot | 4d1ff934d | units-final4 | requested (750 modules, `$HUB/.hepstats/TST-1/units-final4.txt`, 25 chunks of 30, estimated at most about 1000 s per chunk from units-head4 timings; pilot c0000, then c0001-c0024) | | | | | |
 
 ## Open issues
+- Step-8 round 3 (2026-12-08, `$HUB/.hepstats/reviews/TST-1-step8-r3.md`): ACCEPT on conditions: static-final3-26
+  and units-final4-28 must match their comparison plans; uniformity3 runs as preregistered and its result is recorded
+  as it comes out; if the retest fails, the preregistration has no further rule, so stop and return A4 #5 with
+  options. Non-blocking items:
+  - Step-9 doc commit (appended with the uniformity3 VALIDATION section, append-only): N-1, a dated CHANGELOG
+    correction: "at most about 0.4 GB at 5000 integer events" holds for 5 distinct values; the reviewer measured
+    0.64 GB with 2 values and about 1 GB when all events coincide. N-3, the 1500-event invariance is about 1e-15, not
+    1e-16. N-4, "lower by 1/(B + 1)" should read "at most 1/(B + 1)".
+  - Follow-ups (no code change now): N-1, the `_neighbours` docstring should state the memory dependence on the
+    tie-group size; N-2, the 1500-event test would not have caught R2-B1 (add deterministic assertions on
+    `difference_distances`: exact zeros for coincident events, exact equivariance under a permutation); N-5,
+    pre-existing: with `--scale none` the uncentred Gram form of `pairwise_distances` (energy, mmd) loses precision
+    at large coordinate offsets (centre before the Gram product).
+  - Wording only, noted: N-6, the `seed_disjointness` list of uniformity3 omits the plain streams 1 and 45 (tests)
+    and 20264001 (`gof_ties`); they cannot collide with `toy_seed` hashes, so the claim holds. N-7, the power of
+    uniformity3 is given as a pass probability below 1e-5 for a true rate of 0.0136 but is not labelled beta (A9.6);
+    the original preregistration has no beta either. The preregistration is not edited.
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
   one-sided, the others two-sided; (2) the Lilliefors negative control passes when the naive rate is below
   alpha - z sigma; (4) inconclusive if any toy count differs from N: accepted as written (the step-8 reviewer checks
