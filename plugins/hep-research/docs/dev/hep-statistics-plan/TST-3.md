@@ -645,7 +645,19 @@ Files:
   the same 316 modules (`units-final7.txt`) and reasons (`units-final7-reasons.json`). The full request for
   c0001-c0002 follows the pilot.
 
+## Step-8 round 7 (2026-12-08, `$HUB/.hepstats/reviews/TST-3-step8-r7.md`): ACCEPT, conditional on the final7 confirmation
+- `TST-3-static-final7-30` and `TST-3-units-final7-31` were approved and submitted by the orchestrator. Nothing under
+  the plugin tree changes before they are collected (only this record changes). N26-N30 are follow-ups below.
+
 ## Open issues
+- Follow-ups from step-8 r7 (text in shipped files; deferred so the final7 runs stay valid):
+  - N26: the SFA-2026-070 `summary` describes only the observed-fit path. It should also name the toy path (toys
+    that reach the boundary inflate the toy deviances).
+  - N27: the sci-fix title and gaps do not name the toy path.
+  - N28: the VALIDATION row says the toy p "is still too high"; it should say "can be too high".
+  - N29: the 0.11% smallest-yield share in the toy example may suggest that only tiny yields are affected. The
+    effect also appears at 0.5-2.3% of the total (reviewer).
+  - N30: the share of the 1e3-per-bin toy example (0.59 against 0.076) is 0.21%; state it next to the example.
 - Follow-up (step-8 r3 N10): `chi2-fit` is flagged not converged on a few percent of valid inputs at N >= 1e5. The
   reviewer measured, at k = 5 with two templates:
   - N = 1e6: Pearson 48 of 1000, Neyman 22 of 1000;
