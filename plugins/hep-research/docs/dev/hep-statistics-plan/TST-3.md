@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
 - Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
-- Status: step-8 r5 B6 and N17-N20 addressed in 07e3fc073; WAITING_JOBS: static-final6-28, units-final6-29 (pilot c0000 of 3)
+- Status: step-8 r6 B7 and N21-N25 addressed in 06c378a79; WAITING_JOBS: static-final7-30, units-final7-31 (pilot c0000 of 3)
 
 ## Current state check
 - Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
@@ -196,8 +196,10 @@ Files:
 | TST-3-units-final4-25 | pilot c0000 of a 3-chunk campaign | 22283e28a | units-final4 | not submitted | | | | | superseded by the r4 text fix (336fba7e7); the approver's scan found no missed module |
 | TST-3-static-final5-26 | full | 336fba7e7 | static-final5 | approved, not submitted | | | | | superseded by the r5 text fix (07e3fc073) |
 | TST-3-units-final5-27 | pilot c0000 of a 3-chunk campaign | 336fba7e7 | units-final5 | approved, not submitted | | | | | superseded by the r5 text fix (07e3fc073) |
-| TST-3-static-final6-28 | full | 07e3fc073 | static-final6 | requested | | | | | pending |
-| TST-3-units-final6-29 | pilot c0000 of a 3-chunk campaign | 07e3fc073 | units-final6 | requested | | | | | pending |
+| TST-3-static-final6-28 | full | 07e3fc073 | static-final6 | not submitted (stopped by the orchestrator) | | | | | superseded by the r6 text fix (06c378a79) |
+| TST-3-units-final6-29 | pilot c0000 of a 3-chunk campaign | 07e3fc073 | units-final6 | not submitted (stopped by the orchestrator) | | | | | superseded by the r6 text fix (06c378a79) |
+| TST-3-static-final7-30 | full | 06c378a79 | static-final7 | requested | | | | | pending |
+| TST-3-units-final7-31 | pilot c0000 of a 3-chunk campaign | 06c378a79 | units-final7 | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -607,11 +609,41 @@ Files:
 - N19/N20: the texts now say "about 0.8 to 0.9" at 1e4 and "about 2.5 to 3" (2.5, 2.9, 3.2) at 1e5 events per bin.
 - Reasons file: the identity wording nit is fixed. The check trips on the file count first, before file sizes.
 
-## Final confirmation at 07e3fc073
+## Final confirmation at 07e3fc073 (superseded by 06c378a79; -28 and -29 not submitted)
 - `TST-3-static-final6-28`: a static check at 07e3fc073 (8 CPU / 16000 MB / 02:00:00).
 - `TST-3-units-final6-29`: pilot c0000 of a 3-chunk campaign at 07e3fc073, 1 CPU / 2000 MB / 01:00:00. It uses
   the same 316 modules (`units-final6.txt`) and the reasons file `units-final6-reasons.json` (final5's, with the
   identity wording fixed). The full request for c0001-c0002 follows the pilot.
+
+## Step-8 round 6 (2026-12-08, `$HUB/.hepstats/reviews/TST-3-step8-r6.md`): REJECT on B7 (text only), addressed in 06c378a79
+- B6 confirmed: the reviewer reproduced every figure at the recorded seeds, and the boundary claim holds for the
+  observed deviance in 24 configurations.
+- B7: the recognition rule missed distorted toy p-values. With an interior observed fit the observed deviance is
+  exact, but toys that reach the boundary stall and their deviances are inflated, so the pre-fix toy p is too high.
+  - Recomputed with `$HUB/.hepstats/TST-3/b7_toy_path.py` (output `b7_toy_path.txt`). Correlated templates (flat,
+    e^-x, e^-1.5x and a Gaussian; truth 0.5 flat + 0.5 e^-x). Of 1500 data sets, the 20 interior sets (every fixed
+    yield above 0.1% of the total) with the smallest yield share; gof with 2000 toys, seed 1.
+  - In every case the observed deviance is identical in the two versions.
+    - 1e4 events per bin: toy p 0.45 (FORK) against 0.045 (fixed) at a smallest share of 0.11%; other cases 0.60
+      against 0.26 and 0.52 against 0.19.
+    - 1e3 events per bin: 0.59 against 0.076, 0.62 against 0.12 and 0.64 against 0.14.
+  - The reviewer's cases (0.18 against 0.0025; 0.41 against 0.022) show the same effect.
+  - Coordinator's decision: use the broad remedy.
+    - SFA-2026-070 remedy: rerun every gof result produced before the fix, whatever its yields and total.
+    - trigger: the observed fit or any refitted toy at the boundary.
+    - how_to_recognize: every pre-fix gof JSON. A yield at or near zero flags only the observed deviance.
+    - impact.bias: the boundary sentence is scoped to the observed deviance, and a toy-path sentence with the
+      example above is added.
+    - CHANGELOG (32 additions against FORK) and the VALIDATION row (48) mirror the remedy.
+- N21: "about 2.5 to 3.2". N22: "about 0.1 to 0.16". N23: the correlated labels now read "(one/two templates
+  absent in truth)". N24: noted (one seed per row, labelled). N25: `b5_three_templates.txt` has a note that the
+  "N s^2 at max" column is rounding noise for three templates and not used.
+
+## Final confirmation at 06c378a79
+- `TST-3-static-final7-30`: a static check at 06c378a79 (8 CPU / 16000 MB / 02:00:00).
+- `TST-3-units-final7-31`: pilot c0000 of a 3-chunk campaign at 06c378a79, 1 CPU / 2000 MB / 01:00:00. It uses
+  the same 316 modules (`units-final7.txt`) and reasons (`units-final7-reasons.json`). The full request for
+  c0001-c0002 follows the pilot.
 
 ## Open issues
 - Follow-up (step-8 r3 N10): `chi2-fit` is flagged not converged on a few percent of valid inputs at N >= 1e5. The
