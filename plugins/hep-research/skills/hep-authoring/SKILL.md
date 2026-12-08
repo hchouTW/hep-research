@@ -20,12 +20,13 @@ description: "Use when the deliverable is physics writing or its presentation, e
 ## Workflow
 
 1. Resolve context (stanza below); read evidence records only for the claims being written.
-2. Gather the result artifacts the text will cite; list each claim with its artifact or source.
-3. List every citation the text needs; hand those without a literature record or ledger entry to hep-citations before drafting, or mark them unverified.
-4. Draft; mark limitations and statuses where they apply; run `check_citations.py` on the draft.
-5. Write the `communication` artifact for durable deliverables and validate it.
-6. Depth follows the request: **standard** (a durable deliverable with its `communication` record) or **audit** (the traceability record checked with the scripts below). A question about what a paper states, the latest result, a citation alone, or whether a draft's citations are verified is hep-citations's: load it.
-7. A referee reply, response letter or summary of changes states what is true when it is written: completed changes in past tense with their locator, pending ones in planned voice ("we will rerun ...; [VALUE NEEDED: ...]"). Write one such version; do not add a completed-voice draft or template to fill in later, and offer to write the final wording once the result exists.
+2. Before writing a paragraph or more, read its reference; this file alone does not suffice. Paper, thesis chapter, proposal: [planning](references/paper-planning.md) first; keep `paper-plan.json` beside the draft. A section: the [brief](references/paper-argument-design.md). A manuscript review: [reviewing](references/reviewer-style-assessment.md). Else: its Resources row.
+3. Gather the result artifacts the text will cite; list each claim with its artifact or source.
+4. List every citation the text needs; hand those without a literature record or ledger entry to hep-citations before drafting, or mark them unverified.
+5. Draft; mark limitations and statuses where they apply; run `check_citations.py` on the draft.
+6. Write the `communication` artifact for durable deliverables and validate it.
+7. Depth follows the request: **standard** (a durable deliverable with its `communication` record) or **audit** (the traceability record checked with the scripts below). A question about what a paper states, the latest result, a citation alone, or whether a draft's citations are verified is hep-citations's: load it.
+8. A referee reply, response letter or summary of changes states what is true when it is written: completed changes in past tense with their locator, pending ones in planned voice ("we will rerun ...; [VALUE NEEDED: ...]"). Write one such version; do not add a completed-voice draft or template to fill in later, and offer to write the final wording once the result exists.
 
 <!-- BEGIN context-resolution: generated from contracts/stanzas/context-resolution.md by tools/build_stanzas.py; do not edit -->
 ## Context resolution
@@ -44,8 +45,9 @@ description: "Use when the deliverable is physics writing or its presentation, e
 
 | Request | Read or run |
 |---|---|
-| Writing, revising, reviewing papers | [papers guide](references/academic-papers-guide.md) |
-| Paper structure, interpretation, genres (content lists per paper type, incl. cosmic-ray flux, thesis chapter, null-result search); plan file | [paper structure](references/paper-structure.md), [genre variants](references/paper-genre-variants.md), [planning](references/paper-planning.md); `check_manuscript.py --blueprint`, `--structure`; `check_paper_plan.py` |
+| Writing, revising papers: rules, which file per task | [papers guide](references/academic-papers-guide.md) |
+| Planning a paper, thesis chapter or proposal (content, sections, argument; plan file) | [planning](references/paper-planning.md), [argument](references/paper-argument-design.md); `check_paper_plan.py` |
+| Section roles, interpretation, genres (content per paper type, e.g. cosmic-ray flux, thesis chapter, null-result search); Introduction positioning | [paper structure](references/paper-structure.md), [genre variants](references/paper-genre-variants.md); `check_manuscript.py --blueprint` |
 | Citations in a draft: each from a record or ledger | `check_citations.py` lists those without one; whether they are verified or support each citing sentence (citation-context audit), sources and lookups: load hep-citations |
 | Bibliography hygiene and citation style | [bibliography](references/citations-and-bibliography.md) |
 | Claims linked to results; numbers from artifacts (macros, tables, PDG rounding, version compare) | [linked writing](references/evidence-linked-writing.md); `audit_claims.py`, `render_results.py` |
@@ -53,12 +55,12 @@ description: "Use when the deliverable is physics writing or its presentation, e
 | Diagrams as editable sources (.dot, .mmd, .puml, .tex) | [diagrams guide](references/academic-diagrams-guide.md); `check_diagram_sources.py` |
 | LaTeX checks and venues; Chinese typesetting, a thesis | [LaTeX venues](references/latex-venue-setup.md); `check_manuscript.py`; `assets/paper/thesis-skeleton-zh.tex` |
 | Talks and posters | [talks](references/poster-and-talk-design.md) |
-| Manuscript checks and review (referee-style, mock referee, recorded via hep-review); replies | [reviewing](references/reviewer-style-assessment.md), [comment exchange](references/comment-and-reply-exchange.md); `check_manuscript.py --structure`, `--numbers` |
 | Translating or condensing a paper (any language pair): same numbers, claim strength and status | [LaTeX venues](references/latex-venue-setup.md) (bilingual versions, `audit_claims.py --compare`), [proposals](references/grant-and-fellowship-proposal-writing.md) (bilingual proposals); `check_terminology.py` |
 | Audience adaptation, terminology (exposure vs collection time, rigidity vs momentum) | [outreach](references/outreach-and-public-facing-summaries.md); `check_adaptation.py`, `check_terminology.py` with `assets/paper/glossary-template.json` |
 | Revisions after a changed result | `track_revision_impact.py`; [revision tracking](references/revision-impact-tracking.md) |
+| Manuscript checks and review (referee-style, mock referee, recorded via hep-review); replies | [reviewing](references/reviewer-style-assessment.md), [comment exchange](references/comment-and-reply-exchange.md); `check_manuscript.py --structure`, `--numbers` |
 | Independent review of a design note or other plain-text draft by agents that did not write it (not a manuscript) | [independent review](references/independent-review.md); `review.py` |
-| Statistics and astroparticle papers | [statistics and ML papers](references/statistics-and-ml-papers.md), [astroparticle papers](references/astroparticle-and-cosmic-ray-papers.md) |
+| Statistics and astroparticle papers | [statistics and ML](references/statistics-and-ml-papers.md), [astroparticle](references/astroparticle-and-cosmic-ray-papers.md) |
 
 Scripts in `<plugin root>/skills/hep-authoring/scripts/` (read `--help` first; what each checks: [README.md](README.md#scripts)). Field-specific patterns, venues and reviews have their own files under `references/`; diagram skeletons in `assets/diagrams/`, paper templates in `assets/paper/`, worked diagrams in `examples/`, weak-versus-better prose examples (results paragraph, review synthesis, review talk) in [examples/prose/](examples/prose/README.md). Folder guide for people: [README.md](README.md).
 

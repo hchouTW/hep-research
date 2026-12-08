@@ -114,7 +114,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | Reference | Owner | KB | In SKILL.md | Cited by (files) | Other skills citing | Last commit |
 |---|---|---|---|---|---|---|
 | `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | ebb581365 2026-10-19 |
-| `academic-papers-guide.md` | hep-authoring | 13.6 | yes | 16 | hep-citations | f3a1eab81 2026-12-08 |
+| `academic-papers-guide.md` | hep-authoring | 13.8 | yes | 16 | hep-citations | f3a1eab81 2026-12-08 |
 | `artifact-packaging-for-release.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
 | `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 15.3 | yes | 14 | hep-citations, hep-measurement | f3fc151cf 2026-12-08 |
 | `citations-and-bibliography.md` | hep-authoring | 15.4 | yes | 16 | hep-citations, hep-computing | 16214af17 2026-10-26 |
@@ -135,7 +135,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `general-diagram-principles.md` | hep-authoring | 7.8 | no | 2 | - | ebb581365 2026-10-19 |
 | `grant-and-fellowship-proposal-writing.md` | hep-authoring | 4.8 | yes | 2 | - | ebb581365 2026-10-19 |
 | `graphviz-patterns.md` | hep-authoring | 3.5 | no | 2 | - | ebb581365 2026-10-19 |
-| `independent-review.md` | hep-authoring | 17.2 | yes | 7 | hep-detector, hep-review | 53f6129bb 2026-12-05 |
+| `independent-review.md` | hep-authoring | 17.2 | yes | 7 | hep-detector, hep-review | f1b9bc434 2026-12-08 |
 | `latex-mechanics-and-tooling.md` | hep-authoring | 14.9 | no | 9 | hep-computing | 16214af17 2026-10-26 |
 | `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 16 | - | 4eae529bb 2026-10-22 |
 | `legends-panels-and-export.md` | hep-authoring | 6.6 | no | 2 | - | ebb581365 2026-10-19 |
@@ -144,11 +144,11 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `mermaid-patterns.md` | hep-authoring | 4.5 | no | 2 | - | ebb581365 2026-10-19 |
 | `multi-venue-reformatting.md` | hep-authoring | 3.2 | no | 2 | - | 0ae364d55 2026-12-08 |
 | `outreach-and-public-facing-summaries.md` | hep-authoring | 4.2 | yes | 6 | - | ebb581365 2026-10-19 |
-| `paper-argument-design.md` | hep-authoring | 10.6 | no | 8 | - | a6cf6844f 2026-12-08 |
+| `paper-argument-design.md` | hep-authoring | 10.6 | yes | 10 | - | a6cf6844f 2026-12-08 |
 | `paper-genre-variants.md` | hep-authoring | 14.5 | yes | 8 | - | 26ad8c3b5 2026-12-08 |
-| `paper-planning.md` | hep-authoring | 15.3 | yes | 14 | - | 26ad8c3b5 2026-12-08 |
+| `paper-planning.md` | hep-authoring | 15.3 | yes | 15 | - | 26ad8c3b5 2026-12-08 |
 | `paper-structure.md` | hep-authoring | 20.0 | yes | 16 | hep-citations | b3b86e8d6 2026-12-08 |
-| `papers-review-modes-and-reference-index.md` | hep-authoring | 12.5 | no | 2 | - | ebb581365 2026-10-19 |
+| `papers-review-modes-and-reference-index.md` | hep-authoring | 12.5 | no | 2 | - | f1b9bc434 2026-12-08 |
 | `physics-plots.md` | hep-authoring | 8.2 | yes | 11 | hep-review | ebb581365 2026-10-19 |
 | `plagiarism-and-text-reuse-checking.md` | hep-authoring | 3.0 | no | 2 | - | ebb581365 2026-10-19 |
 | `plantuml-patterns.md` | hep-authoring | 3.6 | no | 1 | - | ebb581365 2026-10-19 |
@@ -156,7 +156,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `preprint-to-journal-reconciliation.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
 | `preregistration-and-registered-reports.md` | hep-authoring | 3.5 | no | 1 | - | ebb581365 2026-10-19 |
 | `reproducibility-auditing.md` | hep-authoring | 3.1 | no | 9 | hep-citations, hep-computing | ebb581365 2026-10-19 |
-| `reviewer-style-assessment.md` | hep-authoring | 9.3 | yes | 7 | - | 9d16210fc 2026-10-29 |
+| `reviewer-style-assessment.md` | hep-authoring | 9.3 | yes | 8 | - | f1b9bc434 2026-12-08 |
 | `revision-impact-tracking.md` | hep-authoring | 4.4 | yes | 15 | - | c888be495 2026-10-29 |
 | `scientific-style.md` | hep-authoring | 15.5 | no | 20 | hep-citations, hep-review, hep-statistics | b20f5e88a 2026-12-08 |
 | `statistics-and-ml-papers.md` | hep-authoring | 15.3 | yes | 11 | hep-citations | f3fc151cf 2026-12-08 |

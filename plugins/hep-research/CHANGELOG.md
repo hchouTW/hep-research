@@ -211,6 +211,13 @@ Software checks establish contract consistency only, not physical validity.
   independent-review lens engine (`scripts/review.py`) is scoped to design notes, handover notes and other plain-text
   deliverables (`references/independent-review.md`, SKILL.md, README); a manuscript goes the hep-review path. No
   lens, card, kernel or hep-review script changed.
+- **hep-authoring A7: reachability of the references.** The SKILL.md Workflow gains a read step: before writing a
+  paragraph or more, read the task's reference (planning first for a paper, thesis chapter or proposal, keeping
+  `paper-plan.json` beside the draft; the brief for a section; the review route for a manuscript review). The
+  Resources table is consolidated: one row for planning (content, sections, argument, `check_paper_plan.py`), one for
+  structure, genres, blueprints, interpretation and Introduction positioning, one for manuscript checks and review.
+  The papers guide's routing table gains the manuscript-review row and its pre-submission pass names the structure,
+  numbers, plan and citation-context checks. Tests: `tests/skills/hep_authoring/test_manuscript_review_route.py`.
 
 ## 0.79.0 (2026-12-07)
 

@@ -10,6 +10,7 @@
 | Changed result during revision | baseline and revised records | `revision-impact-tracking.md` | `track_revision_impact.py` report, reopened assessments | stale occurrences fixed and re-checked |
 | Referee reply or derived draft | reviewer and revision items; a manifest for the draft | `submission-and-peer-review.md`, `../assets/paper/audience-adaptation-templates.md` | `check_adaptation.py` report and generated wording | no assertion of uncompleted work; caveats kept |
 | Terminology pass | glossary, documents | `equation-and-notation-auditing.md` | `check_terminology.py` report | findings reviewed by a reader |
+| Manuscript review or mock referee report | the manuscript source; cited artifacts and literature records if any | `reviewer-style-assessment.md` | concerns with locator and severity (R0), or a hep-review report (R1, R2) | the depth is stated and nothing is claimed beyond it |
 
 
 This file holds the routing and rules for work on scientific papers. Read it when a hep-authoring task falls in its scope; the reference files it routes to are linked relative to this file.
@@ -126,10 +127,10 @@ and disclosure modes, each with its file, is in [review modes](papers-review-mod
 7. **Typeset in the target class file** from early on if the venue is known (REVTeX,
    JHEP, etc.) — page/length limits interact with formatting in ways that are painful
    to discover after the fact. See `latex-venue-setup.md`.
-8. **Run a pre-submission pass.** Use `<plugin root>/skills/hep-authoring/scripts/check_manuscript.py` to catch undefined
-   references, duplicate labels and `.bib` keys, leftover TODOs, cited keys missing from the `.bib`, and unused `.bib` entries
-   before the user sends the draft anywhere. Then do a human read-aloud pass for prose
-   using `scientific-style.md`.
+8. **Run a pre-submission pass** before the user sends the draft anywhere: `check_manuscript.py --main MAIN.tex`
+   (references, labels, keys, markers) with `--numbers` and `--structure` (abstract and conclusion numbers against the
+   body, floats, definitions before use); `check_paper_plan.py` against the plan (`paper-planning.md`); hep-citations'
+   citation-context audit. Then a read-aloud pass with `scientific-style.md`; a review: `reviewer-style-assessment.md`.
 9. **If reviews come back**, use `submission-and-peer-review.md` for how to
    structure a referee response and cover letter, or a single-shot conference
    rebuttal if the venue uses that process instead.
@@ -158,10 +159,8 @@ Which file to read for each topic: [reference index](papers-review-modes-and-ref
 
 ## Bundled scripts
 
-`check_manuscript.py` (`--main MAIN.tex` for a submission check: references, labels, citation keys, `.bib`
-entries, markers, include coverage) and `check_citations.py` (each citation against literature records and ledgers)
-are described in the skill's README ("Scripts"); read `--help` first. The literature matrix (`build_lit_matrix.py`) is
-hep-citations's.
+Every script, `check_manuscript.py` and `check_citations.py` among them, is described in the skill's README
+("Scripts"); read `--help` first. The literature matrix (`build_lit_matrix.py`) is hep-citations's.
 
 ## Working style within this skill
 

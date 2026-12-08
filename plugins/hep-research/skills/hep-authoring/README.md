@@ -129,7 +129,7 @@ CLI contract:
 - A successful script run is a software check, not scientific validity.
 - `SKILL.md` is the authoritative statement of ownership, invariants and workflow; it is the entry point the host loads (its front matter carries the description that routes a request here; it stays under 8 KiB). This README is for people browsing the folder.
 
-Entry references: `references/academic-papers-guide.md` (its routing table names the minimum inputs, references and completion condition per task), `references/academic-diagrams-guide.md`, `references/evidence-linked-writing.md` for the traceability record and the three checks that go with it, hep-citations's `references/literature-guide.md` for sources, `references/revision-impact-tracking.md` for a changed result, `references/independent-review.md` for an independent review of a plain-text draft, `references/reviewer-style-assessment.md` for a manuscript review.
+Entry references: `references/academic-papers-guide.md` (its routing table names the minimum inputs, references and completion condition per task), `references/academic-diagrams-guide.md`, `references/evidence-linked-writing.md` for the traceability record and the three checks that go with it, hep-citations's `references/literature-guide.md` for sources, `references/revision-impact-tracking.md` for a changed result, `references/independent-review.md` for an independent review of a plain-text draft, `references/reviewer-style-assessment.md` for a manuscript review. The `SKILL.md` Workflow names the reference to read before writing (planning for a paper, thesis chapter or proposal; the brief for a section).
 
 ## Validation
 

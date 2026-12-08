@@ -1,6 +1,6 @@
-"""paper-quality A6: textual regressions over the shipped Markdown that pin the manuscript-review route to
-hep-review's manuscript and citations cards, the SKILL.md Resources row for manuscript checks and review, and
-the lens engine's scope. They pin routing sentences a reader acts on, not prose style."""
+"""paper-quality A6 and A7: textual regressions over the shipped Markdown that pin how a request reaches its
+reference (the SKILL.md Workflow read step, the Resources rows) and the manuscript-review route to hep-review's
+manuscript and citations cards. They pin routing sentences a reader acts on, not prose style."""
 from __future__ import annotations
 
 import re
@@ -21,8 +21,28 @@ def section(text: str, heading: str) -> str:
     return text.split(heading, 1)[1].split("\n## ", 1)[0]
 
 
+class WorkflowReadStep(unittest.TestCase):
+    """A7: the Workflow makes reading a reference part of the procedure, not a choice of a Resources row."""
+
+    def setUp(self):
+        self.workflow = section(flat(SKILL / "SKILL.md"), "## Workflow")
+
+    def test_paper_scale_task_reads_planning_first_and_keeps_the_plan(self):
+        self.assertRegex(self.workflow, r"\[planning\]\(references/paper-planning\.md\) first")
+        self.assertIn("`paper-plan.json`", self.workflow)
+
+    def test_section_reads_the_brief(self):
+        self.assertRegex(self.workflow, r"A section: the \[brief\]\(references/paper-argument-design\.md\)")
+
+    def test_manuscript_review_reads_the_review_route(self):
+        self.assertIn("[reviewing](references/reviewer-style-assessment.md)", self.workflow)
+
+    def test_short_text_is_exempt(self):
+        self.assertRegex(self.workflow, r"Before writing a paragraph or more, read its reference")
+
+
 class ResourcesRows(unittest.TestCase):
-    """A6: one row for manuscript checks and review; the lens engine row excludes manuscripts."""
+    """A7: one row for planning, one for manuscript checks and review; the lens engine row excludes manuscripts."""
 
     def setUp(self):
         self.rows = [r for r in section((SKILL / "SKILL.md").read_text(encoding="utf-8"), "## Resources").splitlines()
@@ -32,6 +52,11 @@ class ResourcesRows(unittest.TestCase):
         found = [r for r in self.rows if r.startswith("| " + start)]
         self.assertEqual(len(found), 1, start)
         return found[0]
+
+    def test_planning_row(self):
+        r = self.row("Planning a paper")
+        for token in ("references/paper-planning.md", "paper-argument-design.md", "`check_paper_plan.py`"):
+            self.assertIn(token, r)
 
     def test_manuscript_checks_and_review_row(self):
         r = self.row("Manuscript checks and review")
