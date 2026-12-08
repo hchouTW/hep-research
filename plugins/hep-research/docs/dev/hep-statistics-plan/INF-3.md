@@ -3,8 +3,7 @@
 - Spec: Part B §6.2 INF-3 (phase 2, order 2.4; depends on R1b, R8, R6b; P1; goals G, F, C); §2, §3.5, §3.6, §3.8,
   §5, §7.1; §4 R8 applicability table, Prior row
 - Branch / FORK: hepstats/inf-3 / 49eb6d038cd7623857bfc4558c5760ef025bf125 (integration with R1a, R1b, R6b, R8)
-- Status: waiting for user (A4 #10, see Open issues 1); steps 3-5 done, step 2 not yet run (its FORK campaign is
-  prepared together with the HEAD campaign, brief-common "Parallelism")
+- Status: in progress (A4 #10 answered 2026-12-08: option B; steps 3-5 done; step 6 in progress)
 
 ## Current state check
 
@@ -226,3 +225,10 @@ None (T1 is integrated; INF-3 adds its own property and metamorphic tests).
    - Recommendation: B. It keeps F5 (the core runs with NumPy alone), uses only the S3 environment for every test and
      study, and leaves a clean place (the `import` formats and the R8 `sampler-optimizer` interface) for option A
      later.
+   - **User answer (2026-12-08, relayed by the orchestrating agent): option B, no new packages.** Core nested
+     sampling gives the evidence of record, cross-checked by core bridge sampling and validated against analytic
+     Gaussian ln Z. The adapters read saved outputs of emcee, PyMC/ArviZ, dynesty and UltraNest, tested on synthetic
+     files in those layouts; each also gets a real-package test that skips without the package. **Spec deviation
+     agreed by the user (A6.1 item 1):** "evidence through a nested-sampling adapter (dynesty or UltraNest)" becomes
+     "core nested-sampling evidence plus a reader for dynesty/UltraNest evidence outputs". No installs, no network.
+     Preregistrations follow the spec's rules (§7.1, A9.6); any rule beyond the spec is A4 #5.
