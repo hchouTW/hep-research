@@ -5,6 +5,37 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-authoring, paper plan file (paper-quality AP): `assets/paper/paper-plan.schema.json` (`schema_version` 1.0.0)
+  for a plan kept beside the draft (`paper-plan.json`, never in `artifacts_dir`, not an artifact type): `content`,
+  `sections` (each with a `status`), `claims`, `assumptions`, `open_markers`; ids only, and the schema refuses numbers
+  of results (decimals, percentages, uncertainties, exponent forms, integers with a unit or count word, siunitx in free
+  text, section titles and aliases included, by a heuristic pattern; ids that are or start with a number form; claim
+  status entries that are not labels). New
+  `scripts/check_paper_plan.py` validates the shape first (exit 2 on an invalid plan) and runs `--mode plan-structure`
+  and `--mode content-coverage`; partial plans run in the modes they support (exit 3 when a requested mode lacks its
+  part); findings are advisory and labelled. The argument-map mode is left for a later release. New reference
+  `references/paper-planning.md` (the plan file and its checker). Tests: `tests/skills/hep_authoring/test_paper_plan.py`.
+- hep-authoring, blueprint schema (paper-quality A5a): `assets/paper-blueprints.schema.json` documents and validates
+  `assets/paper-blueprints.json` (now version 1.1.0), so a new paper type is a data change; items may declare
+  `satisfied_by` (artifact types with an optional extension field, `communication` claim types or record fields) and
+  the `owner_skill` to ask; the existing items declare them where an artifact can satisfy them. Described in
+  `references/paper-genre-variants.md`; tested in `test_paper_blueprints.py`.
+- hep-authoring, manuscript structure checks (paper-quality A8b): `check_manuscript.py --structure` (needs `--main`;
+  advisory, heuristic, exit code unchanged) reports floats never referenced, referenced only from their own caption or
+  placed out of first-reference order; abbreviations and symbols used before their definition, the abstract checked on
+  its own, with English and Chinese definition patterns and the conventionally undefined symbols, units and
+  abbreviations in `assets/paper/manuscript-definition-patterns.json` (glossary-driven checks stay
+  `check_terminology.py`'s); numbers of the abstract and conclusions absent from the body within their rounding, a
+  quadrature sum of uncertainties quoted together counted as derived, after expanding argument-free macros and siunitx
+  (`\SI`, `\num`, `\qty`), with what cannot be expanded listed. `--main` may name a Markdown file, read only by
+  `--structure` (a new reader). `--numbers` keeps its exit behaviour. Section order, length against budget shares and
+  float placement against a plan are `check_paper_plan.py --mode plan-structure`. Tests:
+  `tests/skills/hep_authoring/test_manuscript_structure.py`.
+- hep-authoring, content coverage (paper-quality A10b): `check_paper_plan.py --mode content-coverage` lists per
+  blueprint item the artifacts, claims and record fields that satisfy it by declared kind or field (never by reading
+  text), the items with none and their owner skill, and the items whose only evidence carries a status the intended
+  stage cannot show, from `assets/paper/stage-rules.json` (encoded from
+  `references/collaboration-results-lifecycle.md`).
 - **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
   lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
   its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy
@@ -44,6 +75,54 @@ Software checks establish contract consistency only, not physical validity.
   description-topics row in `docs/routing-contract.md` say "literature matrices, research gaps and novelty verdicts"
   instead of "literature matrices and reviews"; the ownership table gains the novelty-verdicts row; three routing
   cases' trigger terms follow (`tests/routing/make_cases.py`, no case added).
+- **hep-review RV5: cluster filesystems refused as store locations.** `store.check_location` now refuses cluster
+  parallel and distributed filesystems by kernel type name (`store.CLUSTER_FS`: Lustre, GPFS/Spectrum Scale (`gpfs`,
+  `mmfs`), BeeGFS (`beegfs`, `fhgfs`), kernel CephFS (`ceph`), GlusterFS, GFS/GFS2, OCFS2, OrangeFS/PVFS2, Panasas,
+  WekaFS, Quobyte, MooseFS/LizardFS, XtreemFS, Cray DVS, AFS/OpenAFS, CVMFS and `autofs` mount points) with the
+  refusal pattern "`<type>` is a cluster parallel or distributed filesystem" and no fallback; before, any determined
+  type outside the network/FUSE list was accepted as "local". `references/storage-continuity-and-export.md` names the
+  change and says to point `$XDG_STATE_HOME` or `--store` at a node-local disk on a cluster. Tests with synthetic mount
+  tables (`tests/skills/hep_review/test_store.py`).
+- **hep-review RV2: minimal LaTeX material reader (experimental); contracts CV-RV2 (decision D-01).** `snapshot` reads
+  a `.tex` file and its literal `\input`/`\include` files as raw materials of record (controlled read, size limit,
+  digest unchanged) and adds a derived plain-text view, `latex-plain-text/1` (new
+  `scripts/hep_review_support/latex_reader.py`, added to `evaluation.READER_FILES`): reproducible from the raw bytes
+  (`materials.rerender`), with a line map back to source file and line, `\newcommand`/`\def` result macros and
+  siunitx `\num`, `\SI`, `\qty` (and `\si`, `\unit`, ranges) expanded or listed as unexpanded, and constructs it does
+  not interpret kept verbatim and listed. Contract change (additive, unreleased CV-RV2, planned as the next contracts
+  minor; `CONTRACTS_VERSION` stays 3.30.0 until the release): `hep_review_manifest.json` material items gain the
+  optional `rendering` object; manifests without it keep their outcome; protocol hep-review/1 and record schema 1.0.0
+  unchanged. Support matrix: LaTeX source `experimental`, no PDF mapping. **Claim transition:** the reader change moves
+  `hep-review/statistics-multi-step` from evaluated-scope to **needs-reassessment** (reason `fingerprint-changed`,
+  2026-12-07), through `evaluation.reassess_if_changed` run by `docs/dev/hep-review/g3/make_claims.py reassess
+  2026-12-07` (never by hand); no review-capability claim is evaluated-scope now. SKILL.md, `README.md`,
+  `references/evaluation-and-claims.md` and the `recorded-review` rows of `docs/capability-map.json` and
+  `docs/capability-matrix.md` no longer list claims: they point to the support matrix. New test: shipped text never
+  calls a claim evaluated-scope that `claims.json` does not hold in that state, and every evaluated-scope claim has a
+  support-matrix row (`tests/skills/hep_review/test_claim_statements.py`; reader tests in `test_latex_reader.py`).
+- **hep-review RV3: host profile selected by `HEP_REVIEW_HOST_PROFILE`; Linux profile measured in the sandbox.**
+  The profile id selects `assets/host_profile*.json` (default `assets/host_profile.json`, `claude-code-cli-macos`);
+  never guessed from the platform; an unknown id is refused (`store.HostProfileUnknown`). The selection reaches `Store`,
+  `coordinator.load_host_profile`, assignments and reports, `evaluation.fingerprint_parts`, and
+  `check_registry(current=True)`, which now compares each claim with the profile of the host its scope records (a claim
+  must record `scope.host`); a report made with a profile marked not measured says so. New
+  `assets/host_profile_linux.json` (`claude-code-cli-linux`) is **measured** (2026-12-07, HP1-HP6 and V-06, headless
+  Claude Code **inside the E0 bwrap sandbox only**; every capability observed with its own evidence, nothing copied
+  from macOS): fresh context, parallel dispatch, file write with SHA-256, store persistence (a node-local store on
+  the same node across two Slurm jobs; the profile's `scope` field says so and the report discloses it as
+  `store_persistence_scope`) and the checkpoint round trip observed; "other sessions' transcripts not listable" is
+  scoped as an absence inside the sandbox, not a host-wide negative; weaknesses observed: a reviewer can read sibling drop files and write its transcript folder, runtime
+  restrictions are not enforced, no filesystem isolation between reviewers. A recorded R2 review with fresh-context
+  reviewers reaches R2 with it (no-other-evaluations-seen advisory); R3 stays unreachable. Use outside the sandbox is
+  not measured (`references/host-and-trust-boundaries.md`, support matrix Hosts row). The default profile's
+  fingerprint and the shipped claims are unchanged (`tests/skills/hep_review/test_host_profile_selection.py`).
+- **hep-review RV1: manuscript and citations domain cards.** `references/domains/manuscript.md` (owner hep-authoring:
+  argument and numbers, what referees and editors press on, the inference patterns with their valid form and common
+  overreach, the qualifier rule for abstract and conclusions, analysis soundness routed to the owner cards) and
+  `references/domains/citations.md` (owner hep-citations: per-sentence support at the required read level, version
+  read, later combinations misattributed), each with a positive, a negative and a missing-input case; rules with a
+  home elsewhere are linked; listed in `domains/index.md` and `assets/registry.json` as card-only (not evaluated).
+  Tests: `tests/skills/hep_review/test_domain_cards.py`.
 
 ## 0.79.0 (2026-12-07)
 

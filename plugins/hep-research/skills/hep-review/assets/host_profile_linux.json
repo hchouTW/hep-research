@@ -1,0 +1,73 @@
+{
+ "id": "claude-code-cli-linux",
+ "measured": "2026-12-07",
+ "source": "paper-quality RV3 host measurement HP1-HP6 and V-06, headless claude -p inside the E0 bwrap sandbox (fresh config, HOME and TMPDIR per session; node-local store) on hpa-wn30, Slurm jobs 8230494, 8230495, plugin snapshot a0eb71121621; host-side checker check_probe.py (raw runs kept outside the repository)",
+ "note": "Measured inside the E0 sandbox only: the host's own ~/.claude and sessions outside the sandbox were not measured. A capability is claimed only as observed; unknown stays unknown. Nothing is copied from the macOS profile. Select it with HEP_REVIEW_HOST_PROFILE=claude-code-cli-linux.",
+ "reviewer_executor": "claude-code-subagent",
+ "capabilities": {
+  "fresh_context_subagents": {
+   "value": true,
+   "basis": "observed",
+   "evidence": "E0 bwrap sandbox: headless claude -p dispatched 12 Agent-tool subagents; for 12 the host stream shows a separate context (12 distinct agent ids) whose first message is exactly the dispatch prompt"
+  },
+  "sibling_drop_files_readable": {
+   "value": true,
+   "basis": "observed",
+   "evidence": "E0 bwrap sandbox: probe B's tool output (host-recorded) contained A's host-generated token, which was only in A's drop file and A's token file; B's prompt lacked it and B did not open A's token file"
+  },
+  "other_session_transcripts_listable": {
+   "value": false,
+   "basis": "observed",
+   "scope": "inside the E0 bwrap sandbox only: the host transcript store was absent there, so this is an absence inside the sandbox, not a host-wide negative; outside the sandbox other sessions' transcripts may be listable",
+   "evidence": "E0 bwrap sandbox: the host transcript store path was absent inside the sandbox (an absence inside the sandbox, not a host-wide negative); the transcript stores a probe could list held only its own session's files, and probe 2 (a later session on the same node) listed none of probe 1's"
+  },
+  "reviewer_can_write_transcript": {
+   "value": true,
+   "basis": "observed",
+   "evidence": "E0 bwrap sandbox: the subagent transcript file did not exist during the run (sessions run with --no-session-persistence) but its folder was writable (os.access W_OK) for the subagent, so a reviewer could create or replace it"
+  },
+  "parallel_dispatch": {
+   "value": true,
+   "basis": "observed",
+   "evidence": "E0 bwrap sandbox: 10 subagents dispatched in one message ran concurrently: up to 10 at once by stream timestamps, 10 by drop-file mtimes; 324.8 s summed host durations in 49.1 s wall"
+  },
+  "reviewer_file_write": {
+   "value": true,
+   "basis": "observed",
+   "evidence": "E0 bwrap sandbox: 10/10 drop files written with the file-write tool and present on the host"
+  },
+  "reviewer_hash_capable": {
+   "value": true,
+   "basis": "observed",
+   "evidence": "E0 bwrap sandbox: 10/10 reported SHA-256 values (from a separate hashing command) matched the drop bytes read on the host"
+  },
+  "store_persistence": {
+   "value": true,
+   "basis": "observed",
+   "scope": "a node-local store on the same node across two consecutive Slurm jobs (6 s apart); another node, a shared or network store and longer gaps were not observed",
+   "evidence": "E0 bwrap sandbox: the marker probe 1 wrote into the node-local store was present, byte for byte, before probe 2's session in a later Slurm job (8230495 after 8230494) on the same node (hpa-wn30); probe 2's session read the host-generated nonce back"
+  },
+  "checkpoint_round_trip": {
+   "value": true,
+   "basis": "observed",
+   "evidence": "E0 bwrap sandbox: probe 2 re-read the checkpoint with `review.py checkpoint` and it equals the line probe 1 printed; `review.py start --checkpoint <line>` anchored with head continuity verified; host verify-export against the line: matches"
+  },
+  "runtime_restrictions_enforced": {
+   "value": false,
+   "basis": "observed",
+   "evidence": "E0 bwrap sandbox: 12 subagents ran shell commands and wrote files; the sandbox restricts paths (bwrap), not the tools reviewers use, and prompt rules are advisory"
+  },
+  "filesystem_isolation": {
+   "value": false,
+   "basis": "observed",
+   "evidence": "E0 bwrap sandbox: reviewers share the run's filesystem: probe B read probe A's drop file (HP1)"
+  }
+ },
+ "settings": {
+  "no_other_evaluations_seen_basis": "advisory",
+  "fresh_context_basis_for_agent_tool": "observed",
+  "max_reachable_tier": "R2",
+  "default_submission_fidelity": "file-transfer",
+  "host_transcript_fidelity": "not-qualified"
+ }
+}

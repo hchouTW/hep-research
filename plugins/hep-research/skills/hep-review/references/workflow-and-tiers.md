@@ -61,7 +61,7 @@ out-of-store state file (`--state FILE`) keeps the anchor and the digests this s
 | `r0 --bundle FILE` | an R0 consultation report from {intent, plan, answers}; no store is created |
 | `start --context ID --state FILE [--checkpoint LINE]` | begin a session: anchor on the checkpoint, or record an unanchored start |
 | `append --context ID --state FILE --objects FILE --operation-id ID` | commit control objects (intent, manifest, plan) after the admission checks; records come only from `ingest` |
-| `snapshot --root DIR --paths P [P ...]` | controlled reading of materials into store blobs; prints manifest entries and coverage gaps |
+| `snapshot --root DIR --paths P [P ...]` | controlled reading of materials into store blobs; prints manifest entries and coverage gaps. A `.tex` file also brings its literal `\input`/`\include` files and a derived plain-text view (`rendering`: line map, unsupported and unexpanded lists; experimental, [support matrix](support-matrix.md)); findings cite the source file and line, never the view |
 | `assign --context ID --state FILE --actor NAME --spec-id ID --plan-revision N --via agent-tool --invocation-id ID [--authors-declared]` | build and commit an assignment whose condition bases come from the host profile and the dispatch record |
 | `packets --context ID --assignment ID --drop-root DIR --out FILE` | write the packet for an assignment (its obligations, snapshot paths, drop path) |
 | `supply --context ID --state FILE --assignment ID --source S --reason R [--contains-evaluation]` | commit material supplied to a reviewer after dispatch (another evaluation makes "no other evaluations seen" unmet) |

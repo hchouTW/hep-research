@@ -18,6 +18,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from hep_review_support import latex_reader as LATEX
+
 DEFAULT_MAX_BYTES = 16 * 1024 * 1024
 DROP_MAX_BYTES = 256 * 1024
 HARD_LINK_LIMITATION = "hard link (st_nlink > 1): the bytes may also be reachable from outside the root"
@@ -150,13 +152,20 @@ def raw_ref(logical_id: str, digest: str) -> dict:
 
 
 def snapshot(root: Path | str, rels: list[str], snapdir: Path | str, *, max_bytes: int = DEFAULT_MAX_BYTES,
-             max_attempts: int = 2, require_coherent_version: bool = False,
+             max_attempts: int = 2, require_coherent_version: bool = False, render_latex: bool = True,
              _between_reads: Callable[[Path], None] | None = None) -> dict:
     """Copy each file from the same opened stream into store-owned snapshot bytes named by their SHA-256 and describe
-    them for a manifest. Refused or unstable paths become coverage gaps, never silent omissions (spec 9.3, 9.4)."""
+    them for a manifest. Refused or unstable paths become coverage gaps, never silent omissions (spec 9.3, 9.4).
+
+    A .tex file (render_latex) also gets a derived plain-text view (latex_reader): its literal \\input/\\include files
+    are read the same controlled way and added as materials of their own, the view is stored as a blob by its digest,
+    and the material's `rendering` records method, version, view digest, line map and what was not interpreted. The
+    raw bytes stay the material of record; a missing or refused include is a coverage gap."""
     root, snapdir = Path(root), Path(snapdir)
     materials, gaps = [], []
-    for rel in rels:
+    raw: dict[str, bytes] = {}
+
+    def capture(rel: str, extra_limitations: tuple[str, ...] = ()) -> bool:
         result = None
         for attempt in range(max_attempts):
             hook = (lambda r=rel: _between_reads(root / r)) if _between_reads is not None and attempt == 0 else None
@@ -168,20 +177,69 @@ def snapshot(root: Path | str, rels: list[str], snapdir: Path | str, *, max_byte
                     gaps.append({"path": rel, "code": e.code, "message": str(e)})
                     break
         if result is None:
-            continue
+            return False
         _store_blob(snapdir, result.content, result.sha256)
+        raw[rel] = result.content
         materials.append({"material_id": rel, "raw_ref": raw_ref(rel, result.sha256), "view_version": "raw/1",
                           "authors": [], "authors_basis": "unknown", "source_category": "file",
                           "capture": {"size": result.size, "mtime_ns": str(result.mtime_ns),
                                       "ctime_ns": str(result.ctime_ns), "nlink": result.nlink},  # decimal strings: ns
                           # times exceed the metadata integer range (spec 10.2)
-                          "limitations": [ROOT_BOUND_LIMITATION] + result.limitations})
+                          "limitations": [ROOT_BOUND_LIMITATION] + result.limitations + list(extra_limitations)})
+        return True
+
+    for rel in rels:
+        capture(rel)
+    if render_latex:
+        refused: set[str] = set()
+        for rel in [r for r in rels if LATEX.is_latex(r) and r in raw]:
+            def load(target: str, including: str = rel) -> bytes | None:
+                if target not in raw and target not in refused:
+                    if not capture(target, (f"captured as a literal include of {including}",)):
+                        refused.add(target)
+                return raw.get(target)
+            view = LATEX.render(rel, raw[rel], load)
+            for miss in view["missing_includes"]:
+                if not any(g["path"] == miss["path"] for g in gaps):
+                    gaps.append({"path": miss["path"], "code": "read.missing",
+                                 "message": f"{miss['path']}: included by {miss['material_id']} line {miss['line']}"})
+            item = next(m for m in materials if m["material_id"] == rel)
+            item["rendering"] = rendering_record(rel, view, snapdir)
     if require_coherent_version:
         gaps.append({"path": "*", "code": "capture.no_coherent_version",
                      "message": "one consistent version was required, but file-by-file copies only show a captured "
                                 "working copy and its capture window"})
     return {"materials": materials, "coverage_gaps": gaps,
             "capture": {"method": "working-copy-file-by-file", "coherent_version": False}}
+
+
+def rendering_record(rel: str, view: dict, snapdir: Path) -> dict:
+    """Store a derived view's bytes by digest and describe it for the material's `rendering` (manifest schema)."""
+    content = view["text"].encode("utf-8")
+    digest = hashlib.sha256(content).hexdigest()
+    _store_blob(snapdir, content, digest)
+    return {"method": LATEX.METHOD, "method_version": LATEX.METHOD_VERSION,
+            "view_ref": raw_ref(f"view:{rel}", digest), "derived_from": "raw bytes of the listed materials",
+            "line_map": view["line_map"], "included": view["included"],
+            "missing_includes": view["missing_includes"], "unsupported": view["unsupported"],
+            "unexpanded": view["unexpanded"], "limitations": view["limitations"]}
+
+
+def rerender(material: dict, materials: list[dict], snapdir: Path | str) -> dict:
+    """Reproduce a material's rendering from the snapshot blobs alone (raw bytes of the root and its includes) and
+    check it against the recorded view digest and method version. Returns {"reproduced": bool, "view": ...}."""
+    rendering = material.get("rendering") or {}
+    if rendering.get("method") != LATEX.METHOD or rendering.get("method_version") != LATEX.METHOD_VERSION:
+        return {"reproduced": False, "reason": "method or version differs from this reader", "view": None}
+    digests = {m["material_id"]: m["raw_ref"]["digest"] for m in materials}
+
+    def load(target: str) -> bytes | None:
+        return read_snapshot(snapdir, digests[target]) if target in digests else None
+
+    view = LATEX.render(material["material_id"], read_snapshot(snapdir, material["raw_ref"]["digest"]), load)
+    digest = hashlib.sha256(view["text"].encode("utf-8")).hexdigest()
+    same = digest == rendering["view_ref"]["digest"] and view["line_map"] == rendering["line_map"]
+    return {"reproduced": same, "reason": None if same else "view bytes or line map differ", "view": view}
 
 
 def read_snapshot(snapdir: Path | str, digest: str) -> bytes:

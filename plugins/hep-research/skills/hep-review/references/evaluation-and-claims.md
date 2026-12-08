@@ -28,11 +28,9 @@ control, insufficient information, a correct but different solution) before its 
 
 ## Capability claims
 
-States: experimental, pilot-checked-scope, evaluated-scope, needs-reassessment, retired. Today hep-review is
-**evaluated-scope** for multi-step statistical analyses (up to 2,000 words, two interacting planted defects; G3:
-detection 71/72, 95% CI 0.925-0.9997, false alarms 0/15) at R2 on the measured host; the single-page **pilot-checked-scope** claim is in **needs-reassessment** because
-the packet text and validator changed after its pilots (`docs/dev/hep-review/g2*-report.md`, `g3-report.md`; development records; source repository only). No other scope is claimed, and 0.x
-records stay experimental. R3 needs a committed claim-binding object with the evaluation chain
+States: experimental, pilot-checked-scope, evaluated-scope, needs-reassessment, retired. The state of every claim,
+with its scope, host and evidence, is listed in the [support matrix](support-matrix.md), which follows
+`assets/claims.json`; this file does not repeat it. 0.x records stay experimental. R3 needs a committed claim-binding object with the evaluation chain
 segment from the checkpoint the plan states, and the plan's capability fingerprint; layer 2 re-checks that the claim's
 current state equals the bound state.
 

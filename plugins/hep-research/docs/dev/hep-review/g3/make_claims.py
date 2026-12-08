@@ -3,6 +3,10 @@
 
     make_claims.py pilot     the pilot-checked-scope claim from G2, g2h and g2x
     make_claims.py g3        both claims: the pilot one and the evaluated-scope claim measured by G3
+    make_claims.py reassess DATE
+                             keep the shipped claims and pass each through evaluation.reassess_if_changed against the
+                             present code and host (a live claim whose fingerprint changed moves to
+                             needs-reassessment, reason fingerprint-changed, dated DATE)
 """
 from __future__ import annotations
 
@@ -39,11 +43,23 @@ def _constant(source: bytes, name: str) -> str:
 def parts_at(commit: str) -> dict:
     """The fingerprint parts of the tree a claim was measured on, read from the repository history."""
     sup = "skills/hep-review/scripts/hep_review_support/"
+    names = _reader_files_at(commit)
     return E.fingerprint_parts(
         **MODEL, host=json.loads(_show(commit, "skills/hep-review/assets/host_profile.json")),
         packet=_constant(_show(commit, sup + "coordinator.py"), "PACKET"),
         validator_version=_constant(_show(commit, "contracts/hep_review.py"), "LATEST_VALIDATOR"),
-        reader=E.reader_digest({name: _show(commit, sup + name) for name in E.READER_FILES}))
+        reader=E.reader_digest({name: _show(commit, sup + name) for name in names},
+                               names=names))
+    # the reader files of that commit, not of today (a reader module added later did not exist then)
+
+
+def _reader_files_at(commit: str) -> tuple[str, ...]:
+    """READER_FILES as that commit had it; before the constant existed the readers were these two files."""
+    try:
+        return tuple(_constant(_show(commit, "skills/hep-review/scripts/hep_review_support/evaluation.py"),
+                               "READER_FILES"))
+    except (subprocess.CalledProcessError, KeyError):
+        return ("materials.py", "submissions.py")
 MODEL = {"model_alias": "claude-opus-5-5 (session model, inherited by general-purpose subagents)",
          "model_pinned": False, "date": "2026-10-29"}
 
@@ -107,12 +123,27 @@ def g3_claim() -> dict:
                                  E.fingerprint_parts(**MODEL), at="2026-10-29")
 
 
+def reassessed(at: str) -> list[dict]:
+    """The shipped claims, each passed through reassess_if_changed with the present parts (the model part as
+    recorded, as check_registry(current=True) compares it)."""
+    out = []
+    for c in json.loads(REGISTRY.read_text(encoding="utf-8"))["claims"]:
+        m = c["fingerprint_parts"]["model"]
+        now = E.fingerprint_parts(model_alias=m["alias"], model_pinned=m["pinned"] is True, date=m["date"],
+                                  host=E.host_for_claim(c))
+        out.append(E.reassess_if_changed(c, now, at=at))
+    return out
+
+
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    if argv not in (["pilot"], ["g3"]):
+    if argv not in (["pilot"], ["g3"]) and not (len(argv) == 2 and argv[0] == "reassess"):
         print(__doc__)
         return 2
-    claims = [pilot_claim()] + ([g3_claim()] if argv == ["g3"] else [])
+    if argv[0] == "reassess":
+        claims = reassessed(argv[1])
+    else:
+        claims = [pilot_claim()] + ([g3_claim()] if argv == ["g3"] else [])
     REGISTRY.write_text(json.dumps({"note": "written by docs/dev/hep-review/g3/make_claims.py through the claim "
                                             "lifecycle; checked by evaluation.check_registry",
                                     "claims": claims}, indent=1, sort_keys=True) + "\n")

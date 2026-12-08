@@ -9,8 +9,8 @@ moves a live claim to needs-reassessment.
 
 | Domain / method | Format | Material | Host | Tier | State | Evidence |
 |---|---|---|---|---|---|---|
-| Statistics: assumption check + recompute (0.1%) | text + JSON | single page, up to 3 planted defects, closed-form checks | Claude Code CLI, macOS | R2 | **needs-reassessment** (was pilot-checked-scope) | G2, g2h, g2x: 141 trials, 0 content misses, 0/39 control false alarms; the packet text and validator changed after these pilots |
-| Statistics, multi-step | text + JSON | 800-2,000 words, two interacting planted defects (numerical and convention defects included) | Claude Code CLI, macOS | R2 | **evaluated-scope** | G3: defect detection 71/72 (95% CI 0.925-0.9997), false alarms 0/15 (CI 0-0.2181); more than two defects per instance not measured |
+| Statistics: assumption check + recompute (0.1%) (`hep-review/statistics-single-page`) | text + JSON | single page, up to 3 planted defects, closed-form checks | Claude Code CLI, macOS | R2 | **needs-reassessment** (was pilot-checked-scope) | G2, g2h, g2x: 141 trials, 0 content misses, 0/39 control false alarms; the packet text and validator changed after these pilots |
+| Statistics, multi-step (`hep-review/statistics-multi-step`) | text + JSON | 800-2,000 words, two interacting planted defects (numerical and convention defects included) | Claude Code CLI, macOS | R2 | **needs-reassessment** (was evaluated-scope) | G3: defect detection 71/72 (95% CI 0.925-0.9997), false alarms 0/15 (CI 0-0.2181); more than two defects per instance not measured; the material reader changed after G3 (LaTeX reader added, 2026-12-07), so the claim's fingerprint changed |
 | Any other domain: measurement design, detector, theory, ML, code | any | any | any | any | **not-run** | none; route measurement-design review to hep-measurement and manuscript review to hep-authoring |
 
 ## Records and tiers
@@ -27,7 +27,8 @@ moves a live claim to needs-reassessment.
 
 | Extension | State | Why |
 |---|---|---|
-| T05 formats: LaTeX scanner, Python AST, source/PDF mapping | **unsupported** (not built) | outside the measured scope; would need its own readers, negative cases and evaluation |
+| T05 formats: LaTeX source (`.tex` and its literal `\input`/`\include` files) | **experimental** (engineering tests only; no review-capability claim) | raw bytes stay the material of record; a derived plain-text view (`latex-plain-text/1`, `scripts/hep_review_support/latex_reader.py`) with a line map back to source file and line, `\newcommand` result macros and siunitx numbers expanded or listed as unexpanded, unsupported constructs listed; recorded in the manifest's optional `rendering` |
+| T05 formats: Python AST, source/PDF mapping | **unsupported** (not built) | no PDF mapping: findings cite the LaTeX source, never a PDF page; would need their own readers, negative cases and evaluation |
 | T06 controlled tools: argv, environment, permissions, timeouts, execution provenance | **unsupported** (not built) | the host cannot enforce the limits, so any claim would be unenforced |
 | T07 evidence-based carry-over | **unsupported** (not built) | depends on T05/T06 |
 
@@ -36,4 +37,7 @@ moves a live claim to needs-reassessment.
 | Host | State |
 |---|---|
 | Claude Code CLI, macOS (`claude-code-cli-macos`) | measured (T0S H1–H4); H5/H6 unknown |
-| Any other host (Claude Code on Linux or Windows, Cowork, Codex as reviewer host) | **not-run**: re-measure the host profile before relying on it |
+| Claude Code CLI, Linux (`claude-code-cli-linux`, selected by `HEP_REVIEW_HOST_PROFILE`) | measured 2026-12-07 **inside the E0 bwrap sandbox only** (HP1–HP6, V-06; H5 observed for a node-local store on one node, H6 observed): fresh context and file-transfer work, so R2 is reachable; observed weaknesses: a reviewer can read sibling drop files and write its transcript folder, runtime restrictions are not enforced, no filesystem isolation between reviewers (R3 unsupported); use outside the sandbox **not measured** |
+| Any other host (Claude Code on Windows, Cowork, Codex as reviewer host) | **not-run**: re-measure the host profile before relying on it |
+
+**Done when** the host in use is named by id and its row says where it was measured and what was not.

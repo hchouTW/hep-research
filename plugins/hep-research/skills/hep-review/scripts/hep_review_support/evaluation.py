@@ -45,7 +45,7 @@ CLAIM_STATES = ("experimental", "pilot-checked-scope", "evaluated-scope", "needs
 RANK = {"experimental": 0, "pilot-checked-scope": 1, "evaluated-scope": 2}
 EVIDENCE_KINDS = {"pilot-checked-scope": ("pilot", "held-out-evaluation"), "evaluated-scope": ("held-out-evaluation",)}
 REASSESSMENT_REASONS = ("fingerprint-changed", "new-failure-type")
-READER_FILES = ("materials.py", "submissions.py")  # how review material and submissions are read
+READER_FILES = ("materials.py", "submissions.py", "latex_reader.py")  # how review material and submissions are read
 
 
 class ClaimError(ValueError):
@@ -60,10 +60,18 @@ def host_capabilities_digest(host: dict) -> str:
                                                for k, v in sorted(host.get("capabilities", {}).items())}})
 
 
-def reader_digest(sources: dict[str, bytes] | None = None) -> str:
+def reader_digest(sources: dict[str, bytes] | None = None, *, names: tuple[str, ...] = READER_FILES) -> str:
+    """Digest of the reader code; `names` lets a claim measured earlier pass the reader files of its commit."""
     here = Path(__file__).resolve().parent
-    sources = sources or {name: (here / name).read_bytes() for name in READER_FILES}
-    return hashlib.sha256(b"".join(name.encode() + b"\0" + sources[name] for name in READER_FILES)).hexdigest()
+    sources = sources or {name: (here / name).read_bytes() for name in names}
+    return hashlib.sha256(b"".join(name.encode() + b"\0" + sources[name] for name in names)).hexdigest()
+
+
+def host_for_claim(claim: dict) -> dict:
+    """The profile of the host a claim was measured on (its scope's host id); a claim without one is compared with
+    the selected profile. Raises store.HostProfileUnknown when that id has no profile."""
+    host_id = claim.get("scope", {}).get("host") if isinstance(claim.get("scope"), dict) else None
+    return K.load_host_profile(profile_id=host_id if isinstance(host_id, str) and host_id else None)
 
 
 def fingerprint_parts(*, model_alias: str, model_pinned: bool, date: str, host: dict | None = None,
@@ -87,7 +95,10 @@ def fingerprint(parts: dict) -> str:
 def make_claim(claim_id: str, scope: dict, binding: dict, *, results: dict, limitations: list[str], parts: dict,
                measured_at: str) -> dict:
     """A new claim is experimental; its scope and binding say exactly what was measured and how, and its fingerprint
-    describes the code and host at `measured_at` (a commit), not at the time the claim file is written."""
+    describes the code and host at `measured_at` (a commit), not at the time the claim file is written. The scope
+    names the host profile id it was measured on (`scope["host"]`)."""
+    if not isinstance(scope.get("host"), str) or not scope["host"]:
+        raise ClaimError("a claim's scope records the host profile id it was measured on (scope.host)")
     return {"id": claim_id, "state": "experimental", "scope": copy.deepcopy(scope), "binding": copy.deepcopy(binding),
             "results": copy.deepcopy(results), "limitations": list(limitations), "measured_at": measured_at,
             "initial_fingerprint_parts": copy.deepcopy(parts), "fingerprint_parts": copy.deepcopy(parts),
@@ -173,7 +184,8 @@ def check_registry(path: str | Path, *, current: bool = False) -> list[str]:
     """Problems with a claims file. Every claim is replayed from its initial fingerprint parts through the state
     machine, so a skipped state, missing or reused evidence, a false gate or a fingerprint not reached by the history
     is a problem. With current=True a live claim whose code and host parts differ from the present ones (the model
-    part cannot be observed here and is compared as recorded) must have been marked needs-reassessment. A claims file
+    part cannot be observed here and is compared as recorded) must have been marked needs-reassessment. The host part
+    is recomputed from the profile of the host the claim records (scope.host), not from the default profile. A claims file
     is evidence about claims, not a proof: a consistent forgery of the whole history is not detectable here."""
     problems = []
     for c in json.loads(Path(path).read_text(encoding="utf-8")).get("claims", []):
@@ -186,12 +198,15 @@ def check_registry(path: str | Path, *, current: bool = False) -> list[str]:
                 continue
             if current and c["state"] in ("pilot-checked-scope", "evaluated-scope"):
                 m = c["fingerprint_parts"]["model"]
-                now = fingerprint_parts(model_alias=m["alias"], model_pinned=m["pinned"] is True, date=m["date"])
+                now = fingerprint_parts(model_alias=m["alias"], model_pinned=m["pinned"] is True, date=m["date"],
+                                        host=host_for_claim(c))
                 if fingerprint(now) != c["fingerprint"]:
                     problems.append(f"{cid}: fingerprint changed since the claim was measured; mark it "
                                     "needs-reassessment")
         except ClaimError as e:
             problems.append(f"{cid}: history refused by the state machine: {e}")
+        except K.HostProfileUnknown as e:
+            problems.append(f"{cid}: {e}")
         except (KeyError, TypeError, StopIteration) as e:
             problems.append(f"{cid}: malformed claim ({type(e).__name__}: {e})")
     return problems

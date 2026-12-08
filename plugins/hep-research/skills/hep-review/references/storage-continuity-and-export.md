@@ -5,9 +5,13 @@ Spec v9 section 11. Code: `scripts/hep_review_support/store.py`, `continuity.py`
 ## Store
 
 SQLite on a single host's local disk, by default `~/.local/state/hep-research/hep-review` (`$XDG_STATE_HOME` when set),
-never in the project under review. The location is checked first: NFS, SMB/CIFS, FUSE, 9p, virtiofs, synced folders
+never in the project under review. The location is checked first: NFS, SMB/CIFS, FUSE, 9p, virtiofs, cluster
+parallel and distributed filesystems (Lustre, GPFS/Spectrum Scale, BeeGFS, kernel CephFS, GlusterFS, GFS2, OCFS2,
+OrangeFS, Panasas, WekaFS, AFS, CVMFS, autofs mount points and the like, by their kernel type name), synced folders
 (iCloud Drive, `Library/CloudStorage`, Dropbox, OneDrive, Google Drive) and unknown filesystem types are refused, with
-no fallback to a writable JSON file; then only R0 or a static review is possible.
+no fallback to a writable JSON file; then only R0 or a static review is possible. On a cluster, where home and work
+areas are often network or parallel filesystems, point `$XDG_STATE_HOME` (or `--store`) at a node-local disk; a
+store there lives only as long as that disk, so take a checkpoint line and an export before it goes.
 
 Appends are atomic (`isolation_level=None`, `BEGIN IMMEDIATE`), check the expected head (CAS), refuse a reused
 operation id with another payload (a retry with the same payload returns the original commit), check object rules,
