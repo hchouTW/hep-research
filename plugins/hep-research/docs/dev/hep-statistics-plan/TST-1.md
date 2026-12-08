@@ -504,6 +504,22 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   summary; per module (test count and OK/FAILED with counts) identical to units-fork4 (font modules against
   units-fork-font-22): 30/30 OK, no difference. Full request units-final5-31 (c0001-c0025) frozen with the pilot's
   configuration (config 01f10888..., batch file unchanged).
+- units-final5 full (units-final5-31, c0001-c0025; with the pilot, 753 modules): NUL scan clean (805 files in
+  records/ and outputs/); every module log has its summary. Per module against units-fork4 (font modules against
+  units-fork-font-22): 747 OK, 6 FAILED. Four failures are the same as at FORK (same test count and outcome):
+  `test_batch_privacy`, `test_run_all_checks`, `test_geant4_thin_silicon`, `test_published_comparison`. Three FORK
+  failures now pass: `test_tool_contract` (the FORK efficiency `--help` timeout), `test_qed_prediction` (an error at
+  FORK and at units-head4) and `test_two_sample` (absent at FORK, 37 tests OK). Two failures are not FORK failures;
+  both modules passed at units-fork4 and units-head4, and TST-1 changes no file they import or test
+  (`git diff --name-only fa7345440 4d1ff934d` has no executor or multiple-testing file):
+  - `tests.skills.hep_computing.test_executor_b2` (c0022): `test_a_child_that_stops_short_of_its_acknowledgements_is_bounded`,
+    "acknowledged 0 of 2 within 2 s" where "1 of 2" is expected; a 2 s wall-clock window in a fault-injection child,
+    read as a timing failure under load. Not diagnosed further (stop requested).
+  - `tests.skills.hep_statistics.test_multiple_testing` (c0018): Hypothesis property
+    `test_adjusted_bounds_and_nesting` found p = [0.25], level = 0.25 where Bonferroni rejects and Sidak does not;
+    an edge case at p = level (floating point in 1 - (1 - p)^m), pre-existing, reached by an unseeded Hypothesis
+    search. Not diagnosed further (stop requested).
+  Neither is classed as a known failure here; both go to the coordinator (open issue below).
 ## Independent review
 
 ## Step 0 default tools
@@ -548,9 +564,12 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-final3-27 | pilot | 4d1ff934d | units-final3 | rejected at approval (item 7, first rejection of this campaign): the list was built from the 13 files changed in 123eee5b8..4d1ff934d, not all 31 changed since FORK; not run; superseded by units-final4-28 | | | | | |
 | TST-1-units-final4-28 | pilot | 4d1ff934d | units-final4 | rejected at approval (item 7, second rejection; user decision A4 #14, 2026-12-08: add the 3 modules and refreeze, rule not loosened); not run; superseded by units-final5-30 | | | | | |
 | TST-1-units-final5-30 | pilot | 4d1ff934d | units-final5 | approved, submitted (753 modules, `$HUB/.hepstats/TST-1/units-final5.txt`, 26 chunks of 30, last 3) | 8245321 | completed (5:44), collected; NUL scan clean | | c0000 | 30/30 modules OK, per module the same as units-fork4 |
-| TST-1-units-final5-31 | full | 4d1ff934d | units-final5 | requested (chunks c0001-c0025; the pilot's configuration unchanged, config 01f10888...) | | | | | |
+| TST-1-units-final5-31 | full | 4d1ff934d | units-final5 | approved, submitted (chunks c0001-c0025; the pilot's configuration unchanged, config 01f10888...; tag hepr-0b78204983894bcb-s002, 2026-12-08T11:00:10Z) | | completed, collected; NUL scan clean (805 files) | | c0001-c0025 | 747 OK, 6 FAILED: 4 as at FORK; 2 not FORK failures (test_executor_b2 timing, test_multiple_testing Hypothesis edge case), see Verification |
 
 ## Open issues
+- Stopped on user request (2026-12-08) after the units-final5 comparison. Two failures not seen at FORK
+  (`test_executor_b2`, `test_multiple_testing`, Verification) need a coordinator decision (rerun or known flake)
+  before the step-10 campaigns. Step 9 (doc commit) not started; no partial edits.
 - Step-8 round 3 (2026-12-08, `$HUB/.hepstats/reviews/TST-1-step8-r3.md`): ACCEPT on conditions: static-final3-26
   and units-final4-28 must match their comparison plans; uniformity3 runs as preregistered and its result is recorded
   as it comes out; if the retest fails, the preregistration has no further rule, so stop and return A4 #5 with
