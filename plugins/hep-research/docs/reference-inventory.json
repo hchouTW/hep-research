@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 20,
-   "bytes": 286743,
+   "bytes": 293056,
    "uncited": 0
   },
   "hep-theory": {
@@ -5170,6 +5170,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
+    "contracts/tool_contracts/bayes_diagnostics.json",
     "contracts/tool_contracts/combine_measurements.json",
     "contracts/tool_contracts/covariance_fit.json",
     "contracts/tool_contracts/efficiency.json",
@@ -5248,8 +5249,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 80144,
-   "lines": 850,
+   "bytes": 82667,
+   "lines": 879,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5260,6 +5261,7 @@
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/core-stats-guide.md",
+    "skills/hep-statistics/references/inference-recipes.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/skill-scripts.md",
@@ -5315,13 +5317,15 @@
   {
    "path": "skills/hep-statistics/references/extension-points.md",
    "owner": "hep-statistics",
-   "bytes": 13916,
+   "bytes": 14089,
    "lines": 159,
    "linked_from_skill_md": false,
    "cited_by": [
+    "contracts/tool_contracts/bayes_diagnostics.json",
     "core/provider/extensions.py",
     "profiles/theory/cr-positron-phenomenology/models/positron-diffuse-source.md",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/inference-recipes.md",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
@@ -5330,8 +5334,8 @@
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
-   "bytes": 22602,
-   "lines": 245,
+   "bytes": 26064,
+   "lines": 282,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5344,6 +5348,7 @@
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/ml-assisted-inference.md",
     "skills/hep-statistics/references/roofit-and-roostats-methods.md",
     "skills/hep-statistics/scripts/project_uncertainty.py",
@@ -5512,7 +5517,7 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 4263,
+   "bytes": 4418,
    "lines": 29,
    "linked_from_skill_md": false,
    "cited_by": [

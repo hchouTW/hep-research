@@ -43,6 +43,9 @@ NO_CLI = {
     "model_adapters.py",
     "sample_covariance.py",
     "extension_points.py",
+    "mcmc.py",
+    "evidence.py",
+    "sampler_formats.py",
 }
 # Values used for required options that are not under test.
 FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl": "0.95", "--n": "3", "--b": "2",

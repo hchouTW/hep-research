@@ -5,6 +5,31 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics INF-3 (completing Bayesian support; no new dependency: user decision 2026-12-08, A4 #10 option B):
+  new `core/stats/mcmc.py` (the R-hat, ESS and MCSE diagnostics moved unchanged from `bayes_diagnostics.py`, which
+  re-exports them; adaptive random-walk Metropolis with adaptation during burn-in only, multi-chain sampling with
+  per-chain seeds, the convergence conditions R-hat <= 1.01 and bulk and tail ESS >= 400 `[Proposal]`, and prior
+  sensitivity by reweighting), new `core/stats/evidence.py` (static nested sampling with its ln Z error, iterative
+  bridge sampling, the analytic Gaussian-box evidence and the agreement rule) and new `core/stats/sampler_formats.py`
+  (readers of saved emcee, ArviZ/PyMC `.npz`, dynesty `.npz` and UltraNest outputs, `allow_pickle=False`). The
+  built-in `sampler-optimizer` component `core-metropolis` is added to `core/stats/extension_points.py`.
+  `skills/hep-statistics/scripts/bayes_diagnostics.py` gains `posterior`, `evidence`, `bayes-factor` and `import`
+  and `demo-sampler --sampler demo|core-metropolis` (default `demo`, unchanged); the existing subcommands and their
+  outputs are unchanged. New tool contract `contracts/tool_contracts/bayes_diagnostics.json` (1.2.0, applicability
+  declared for the three operations; `core/stats/applicability_table.json` regenerated). Spec deviation agreed by the
+  user: "evidence through a nested-sampling adapter" became core nested-sampling evidence plus a reader for dynesty and
+  UltraNest outputs. Docs: `inference-recipes.md` (an update after the Bayesian section's sampler sentence: engine,
+  evidence, Bayes factors, Bayesian limits versus CLs, a posterior predictive check procedure),
+  `core-stats-commands.md` (Contents item 19, Bayesian engine), `extension-points.md` (`core-metropolis`),
+  `docs/capability-map.json` and `docs/capability-matrix.md` (Bayesian row and three applicability rows), the
+  hep-statistics `SKILL.md` routing row for MCMC posteriors, `README.md` and `references/skill-scripts.md`; generated
+  `docs/reference-inventory.*`, `docs/capability-map.md` and `tools/skill_scripts.json` refreshed. Tests:
+  new `tests/core/test_mcmc.py`, `tests/core/test_evidence.py`, `tests/core/test_sampler_formats.py` (real-package
+  tests skip when emcee, PyMC/ArviZ, dynesty or UltraNest is missing), `tests/skills/hep_statistics/test_bayes_inference.py`,
+  fixtures `tests/core/data/bayes/components.json` and `tests/core/data/bayes/user_bayes.py`; helper registries in
+  `test_core_stats_guide.py`, `test_cli_input_fuzz.py` and `core/OWNERS.json`. Pre-registered studies
+  `docs/dev/hep-statistics-plan/studies/INF-3/evidence_gaussian` and `sbc_general` (development record).
+
 - Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
   FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
   `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new

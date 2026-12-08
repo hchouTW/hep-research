@@ -76,7 +76,7 @@ Scripts:
 - `look_elsewhere.py`: global significance of a 1D scan; `global_significance.py`: toy-calibrated global significance for a recorded scan.
 - `sensitivity_and_gof.py`: Asimov discovery sensitivity, toy-calibrated goodness of fit.
 - `multiple_testing.py`: Bonferroni, Holm, Sidak (FWER) and Benjamini-Hochberg, Benjamini-Yekutieli (FDR) over a family of p-values, with the declared dependence; [multiple testing](references/multiple-testing.md).
-- `bayes_diagnostics.py` (R-hat, ESS, MCSE, prior reweighting), `bayes_calibration.py` (SBC).
+- `bayes_diagnostics.py` (R-hat, ESS, MCSE, prior reweighting; posterior, evidence, Bayes factor, import of saved sampler outputs), `bayes_calibration.py` (SBC).
 - `combine_measurements.py` (generalized least squares once a combination plan accepts the inputs), `combine_asymmetric.py` (Barlow's asymmetric errors).
 - `tail_extrapolation.py`: a control-region tail extrapolated into the signal region, validated on a cut of the control region, the envelope between models kept apart.
 - `project_uncertainty.py`: an uncertainty budget and Asimov significance projected to k times the exposure with the M5 scaling classes, and the reach; every output labelled `projection`.

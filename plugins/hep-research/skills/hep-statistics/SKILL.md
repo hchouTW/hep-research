@@ -34,7 +34,7 @@ A handed-over artifact, even for one number: first `contracts/validate.py <file>
 | Flux ratio across a charge-sign reversal | `sc/modulation_series_fit.py c90-fit` | other series: [time series](references/time-series-inference.md) |
 | Ratio with covariance | `cs/statistical_toys.py ratio-cov` (counts <= 1e5) | counts >= 1e4: `ratio-cov-analytic` |
 | Background tail from a control region | `sc/tail_extrapolation.py --input` (validated; envelope kept apart) | then `cls-limit`, `profile-cls` |
-| MCMC posterior (Bayesian) | user's sampler, `sc/bayes_diagnostics.py diagnose`, then `result_artifact.py --paradigm bayesian` | SBC: `sc/bayes_calibration.py sbc` |
+| MCMC posterior (Bayesian) | `sc/bayes_diagnostics.py posterior` (evidence, bayes-factor), or a user's sampler then `diagnose`, then `result_artifact.py --paradigm bayesian` | SBC: `sc/bayes_calibration.py sbc` |
 | Simulator parameters (simcal) | [simcal](references/simcal.md): `sc/simcal_chain.py check`, `p4` | detector types: hep-detector |
 | **Test, significance**: discovery | `cs/likelihood_limits.py profile-significance`; bins: `shape-significance`; ON/OFF: `sc/li_ma_significance.py` | a scan: next row |
 | Scan look-elsewhere | `sc/look_elsewhere.py brute`, `gross-vitells` | `sc/global_significance.py run` |

@@ -46,6 +46,9 @@ HELPERS = (
     "model_adapters",
     "sample_covariance",
     "extension_points",
+    "mcmc",
+    "evidence",
+    "sampler_formats",
 )
 
 
