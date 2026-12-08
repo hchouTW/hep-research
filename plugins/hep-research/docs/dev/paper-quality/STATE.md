@@ -122,11 +122,12 @@ steps:
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T9: 0}
 stops: []
-next_action: "T4: user seals and encrypts AUTHOR (H1(b2) part 2: seal.py commit + commands, verify archives, delete plaintext); then commit manifest/commitments; then T5: commit M1 (packages A, C, R with review fixes), interim gates, E-R coordinator prompt freeze, M1-interim E-R dry run"
+next_action: "T5: commit M1 (packages A, C, R with review fixes, --no-ff, generated files, CORE_VERSION 2.3.0, X1 M1 part last), M1 interim gates, freeze E-R coordinator prompt, M1-interim E-R dry run on 2 real-length instances; then T10 budget re-estimate (second approval)"
 T4_authoring: {jobs: [8229804, 8229806, 8229805], node: hpa-wn30, author: "fresh-context Claude opus (author mode)", cost_usd: {open: 8.08, card: 12.00, quality: 3.52}, structure_counts_only: {quality: "14 cases, 127 items, calibration 11 files + key", review: "26 instances (16 defect, 8 control, 2 missing-input), 4 long, 10 LaTeX (6 macros/siunitx), 10 Traditional Chinese, 6 PNG, 37 planted defects, calibration 26 files + key, control checklist, brief map"}, deviation: "one review instance between 3,000 and 6,000 words (brief: 800-3,000 or 6,000-12,000); kept, recorded"}
 RV3_measurement: {jobs: [8230494, 8230495], cost_usd: 1.25, result: "11 capabilities observed inside E0 bwrap; kernel computes R2 achieved for recorded review with fresh-context reviewers; R3 unreachable", evidence: WR/RV3/result.json}
 T4_ceiling: {first_try: "8237596-98: all 28 runs blocked before any session (login token 7 min left < 60); USD 0; chain cancelled", jobs: [8237660, 8237661, 8237662], cost_usd: {baseline: 4.14, grade: 11.39}, counts_only: "14 cases, 127 items: 108 moved to NR (held in both baseline runs), 15 kept, 4 dropped (grader disagreement); 28/28 graders calibrated; drop rule before replacements: 14/14 cases dropped", evidence: WR/T4/structure/count_ceiling.py}
 T4_replacement: {jobs: [8240125, 8240126, 8240127, 8240128], cost_usd: {author: 2.11, baseline_r3: 2.24, grade: 7.78}, author_masks: "ceiling/runs and ceiling/graders hidden by author_mode --mask-inside (D-10)", counts_only: "108 replacements (one per moved item, same case and dimension; originals unchanged); 97 held in round 3 (dropped), 1 disagreement, 10 kept; final 25 kept items in 11 cases; 0/14 cases meet the drop rule; 56/56 graders calibrated"}
+H1_b2_part2: {sealed: 2026-12-08, by: user on hpa-wn30 (WR/T4/seal-all.sh), archives: "WR/sealed/{quality,review}/{public,private}.tar.gpg (gpg AES256, four passphrases off-host)", quality: "14 cases, 66 public files, 1642 private commitments", review: "26 instances, 244 public files, 82 private commitments", plaintext: "deleted after both archive checks passed (/var/tmp/pq-author absent)", protocol_diff_check: "git diff --quiet a16ff24a5 f59ed2625 -- plugins/hep-research (excl. docs/dev): exit 0"}
 H1_b2_part1: {decided: 2026-12-08, ew_remedy: "estimation study (iii): engineering, no decision, all 14 cases, Q=25 kept items, NR=108+I1-I3", record: WR/decisions/H1-b2-ew-remedy.md}
 stage1_spent_usd: 52.51   # authoring 23.60 + RV3 1.25 + ceiling 15.53 + replacement 12.13, of the USD 222 staged cap
 H1_b1: {decided: 2026-12-07, budget: "staged: USD 222 cap (authoring, ceiling check, M1-interim E-R dry run, RV3, T9); T10 needs a second approval", cuts: none, blind_pairs: 8, case_author: "Claude only (Codex needs a non-refreshing key; user declined)", runs: slurm}
@@ -136,6 +137,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-08 | T4 | sealing done by the user (H1(b2) part 2); manifests and commitments committed; T4 complete | this commit
 2026-12-08 | T4 | both protocol commits: E-W pq-ew/1 (estimation mode, 53ef26aec) and E-R pq-er/1 (this commit); FREEZE.sha256 per evaluation | this commit
 2026-12-08 | T4 | replacement pass done (97/108 replacements held; 25 kept items, 0/14 cases meet drop rule); user chose E-W estimation study (H1(b2) part 1); M1 review fixes (A, C, R) | this commit
 2026-12-08 | T4 | ceiling check done (108/127 items held by the baseline -> NR; 15 kept); replacement pass planned with masked baseline outputs; D-09, D-10; author_mode --mask-inside | this commit
