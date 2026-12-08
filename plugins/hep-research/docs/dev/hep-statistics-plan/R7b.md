@@ -436,6 +436,21 @@ Three rounds of the independent step-8 review (fresh-context subagents; I did no
 - `R7b-units-head7-29`: the units-head7 c0000 pilot again, unchanged (KIND=pilot, config hash 454b979a4a04);
   `R7b-units-head7-26` is closed as rejected. The 475-module list stays as approved; the extra, extra2, extra3 and
   extra4 pairs supplement it.
+- Results at HEAD 515e4df64 against FORK (collected and scanned by the orchestrator; my own scan as well: no NUL
+  bytes, every module log has its unittest summary searched over the whole file, every runner exit 0 with no runner
+  error, no "Failed to find font"; script and per-module outputs in `$HUB/.hepstats/R7b/compare/`):
+  - `R7b-static-head4-18` (hpa-wn23, 6:53) vs static-fork-1: identical check by check, 32 checks, 29 pass / 1 fail /
+    2 skip (`packaging_scan`, the VALIDATION.md size condition; skips `claude-plugin-validate`, `codex-plugin-load`).
+  - `R7b-units-extra-head2-20` vs `R7b-units-extra-fork-15`: identical, 2/2 OK (3 and 5 tests).
+  - `R7b-units-extra2-fork-21` (job 8243642, 8:15) vs `-extra2-head-22` (8243865, 8:00): 61 modules each, identical in
+    status and test count per module, 60 OK. The one failure is the same at both: `tests.tools.test_run_all_checks`
+    `test_at_most_a_tenth_of_the_modules_lack_a_timing` (85 untimed modules against 78 allowed; the timing table's
+    state at FORK).
+  - `R7b-units-extra3-fork-23` (8244105, 10:09) vs `-extra3-head-24` (8244224, 9:55): 60 modules each, identical, 59
+    OK. The one failure is the same at both: `tests.examples.test_published_comparison`
+    `test_files_read_match_the_committed_output` (the committed files_read list predates a schema file; FORK
+    condition). `tests.core.test_metamorphic` is OK at both.
+  - Pending: extra4 (-27, -28) and the units-head7 pilot (-29), then its full run.
 
 ## Step 8 review and rework
 
