@@ -2,7 +2,7 @@
 
 - Spec: Part B §3.7, §4 R7 (phase-2 acceptance), §7.4 (task edition v10.16); depends on R2, R6b, R7a
 - Branch / FORK: hepstats/r7b / fa7345440913d527b9d8b145f0238f437f7469fa
-- Status: waiting for jobs (step-8 re-review REJECT on the new B1, fixed; HEAD campaigns at the fix commit pending)
+- Status: waiting for jobs (step-8 round 3 ACCEPT, on condition that the HEAD campaigns at 515e4df64 match FORK)
 
 ## Current state check
 
@@ -156,6 +156,20 @@ Changed verdicts and outputs (tool, input, old -> new):
 - Evidence: VALIDATION.md section HEPSTATS-R7B-NUMERICAL-GUARDS.
 
 ## Independent review
+
+Three rounds of the independent step-8 review (fresh-context subagents; I did not write the reviews):
+
+- Round 1, `$HUB/.hepstats/reviews/R7b-step8.md` (2026-12-08, code a53a6a313): REJECT. B1: the isotope
+  identifiability scan floored the total yield, so a plateau read as identified, with an inverted interval and a
+  negative uncertainty. N1-N8 non-blocking. Reworked in d49bfefd4 (see Step 8 review and rework).
+- Round 2, `$HUB/.hepstats/reviews/R7b-step8-r2.md` (2026-12-08, code d49bfefd4): REJECT. Round-1 B1 confirmed fixed,
+  the inconclusive rule confirmed not to misfire. New B1: `profile_interval_68` interpolated on the 0.05 grid and was
+  too narrow (43% for the separated input, 2.8 times for pure A). N1-N6 non-blocking. Fixed in 515e4df64 (see Step 8
+  re-review and fix).
+- Round 3, `$HUB/.hepstats/reviews/R7b-step8-r3.md` (2026-12-08, code 515e4df64): ACCEPT, on condition that the HEAD
+  campaigns at 515e4df64 match FORK. The reviewer's own minimizer agrees with `profile_interval_68` within 4.3e-6 at
+  17 interval ends (2 named inputs, the E2 bin, 4 random bins). No blocking findings; M1-M6 non-blocking (M4 fixed in
+  the record, the others are follow-ups in Open issues; no code change, so the frozen campaigns stay valid).
 
 ## Step 0 default tools
 
@@ -329,7 +343,61 @@ Changed verdicts and outputs (tool, input, old -> new):
   - Coverage: since d49bfefd4 the fix changes only files already in the changed set since FORK (`isotope_fraction.py`,
     `covariance_fit.py`, `test_fault_injection.py`, `core-stats-commands.md`, `docs/reference-inventory.*`,
     CHANGELOG.md, VALIDATION.md, this record) and adds none, so the 475-module list and the extra pair still cover
-    every reader.
+    every reader. (Superseded for one class of readers: see the coverage sweep below.)
+- Approval round (2026-12-08): `R7b-static-head4-18` and `R7b-units-extra-head2-20` approved and submitted;
+  `R7b-units-head7-19` rejected on item 7 (coverage), the campaign's first rejection: `tests.core.test_metamorphic`
+  is in no list. It imports `tests.core.metamorphic`, which loads `tests.core.metamorphic_cases_t1` through
+  `importlib.import_module`; its case `scaling-covariance-fit` imports `covariance_fit` and calls `fit()`. The gap is
+  old (units-fork4 lacks it too): class 2 followed import statements only, and class 1 looked for named files only in
+  the test module itself, not in the helpers it loads.
+- Coverage sweep (the 2026-12-07 ruling's importlib/subprocess sweep, redone for every file changed since FORK,
+  `git diff --name-only FORK 515e4df64`, 24 files). Script and outputs: `$HUB/.hepstats/R7b/sweep/` (`sweep.py`,
+  `changed.txt`, `out5.json`; chains per module in `$HUB/.hepstats/R7b/sweep-chains.json`).
+  - Method: a reference graph over every .py file of the plugin, walked backwards from the changed files to test
+    modules. An edge is any import statement (module- or function-level, AST), `importlib.import_module` or
+    `__import__` with a literal name, or a string constant in code (docstrings excluded) that names a file: name with
+    extension, path suffix or dotted module. This covers loads by path (`spec_from_file_location`, `runpy`) and
+    subprocess runs of scripts in any helper along the chain, not only in the test module. A name or stem that exists
+    in several directories is resolved only when the referring file is in the same directory, in a sibling
+    `scripts/`, or names the candidate's directory; otherwise it is dropped (for example "run.py" or "validate.py"
+    with no directory).
+  - Result: 546 test modules reachable. 138 are in neither units.list nor units-extra.list: 16 tests of registered
+    profiles and 122 modules under `tests/`.
+  - The 16 registered-profile tests are covered by the static profile-tests checks (`profile-tests:*`, all passing in
+    static-fork-1, static-head2-9 and static-head3-13, and checked again by static-head4-18). All 16 belong to
+    registered profiles; none is unregistered.
+  - Bare stems (a string equal to a file's stem, no extension) are weak edges, reviewed by hand: 230 further modules
+    reach a changed file only through them, and the stems are generic words ("run", "status", "validate", "gate",
+    "design", "use") used as keys, labels or options. No test module or helper loads a changed script by a bare stem
+    (a scan for strings equal to the stem of a changed .py outside the lists finds only dict keys, option names and
+    labels in non-test modules). Not added.
+  - `tests.skills.hep_statistics.test_p2_slim_fit` (checked as asked): statically it reaches `propagation_fit` through
+    `p2_slim_fit` -> `p2_likelihood`, and `propagation_fit` imports `covariance_fit` (in `Dataset.__init__`),
+    `core.stats.fit_diagnostics` (`_verdict`, `_campaign_verdict`) and `core.stats.toy_ensemble` (`run_toys`,
+    `calibrate_families`, `run_spline_lis`) inside functions. A runtime trace (a `sitecustomize` hook recording every
+    loaded module and every call into a changed file, in every process; `sweep/trace_sitecustomize.py`, logs
+    `sweep/trace-logs/`) shows that the test loads no changed module and calls none: those functions are not reached,
+    and the test starts no subprocess. Excluded.
+  - `tests.core.test_metamorphic`: the same trace shows it loads `covariance_fit`, `template_fit`, `fit_diagnostics`,
+    `likelihood_limits` and `applicability` and calls `covariance_fit.fit`, `_verdict` and `_single_start_warning`.
+    Included.
+  - The other 121 modules under `tests/` (the 122 less `test_p2_slim_fit`) are included. This includes some that the
+    earlier list left out as scanners of temporary trees (`test_check_naming`, `test_check_packaging_rules`,
+    `test_run_all_checks`, `test_g4sim_digi_packaging_scan`): the sweep reaches them through imports or file loads,
+    so they are in by that rule.
+  - Run time: about 2077 s by `tools/module_timings.json` (CI seconds, median for 16 untimed modules). Worker wall
+    time per chunk was 0.5-1.9 times the CI sum in units-fork4, so one chunk could exceed the pilot time limit (about
+    66 min at 1.9). The 121 modules are split into two lists balanced by timing, 1038 CI s each (about 33 min at
+    1.9): `$HUB/.hepstats/R7b/units-extra2.list` (61 modules) and `units-extra3.list` (60, with
+    `test_metamorphic`).
+- Supplementary single-chunk pairs (each request is its own pilot under the single-chunk ruling; 1 CPU / 2000 MB /
+  01:00:00, throttle 1; the same list at FORK fa7345440 and HEAD 515e4df64): `R7b-units-extra2-fork-21`,
+  `R7b-units-extra2-head-22`, `R7b-units-extra3-fork-23`, `R7b-units-extra3-head-24`. They supplement the 475-module list, which stays as approved, together
+  with the units-extra pair.
+- `R7b-units-head7-26`: the units-head7 c0000 pilot requested again, unchanged (same campaign, list, chunking,
+  resources and config hash 454b979a4a04); `R7b-units-head7-19` is closed as rejected. `R7b-units-head7-25` is
+  withdrawn, not to be submitted: block 5 made a repeat request of a campaign kind "full" with no chunk list (all 20
+  chunks), so -26 sets KIND=pilot explicitly.
 
 ## Step 8 review and rework
 
@@ -430,7 +498,7 @@ Re-review: `$HUB/.hepstats/reviews/R7b-step8-r2.md` (independent, 2026-12-08): R
     while locating an end makes the scan inconclusive (identified None, Hessian error kept, warning). The base of
     Delta(-ln L) is the scan's own minimum (f(x_hat) - below_x_hat). Quadratic interpolation was not taken (asymmetric
     profiles at a boundary).
-  - Results: separated input [0.47171, 0.52830] (A), uncertainty 0.02830; pure A [0.99321, 1.0]; E2's degenerate
+  - Results: separated input [0.47171, 0.52830] (A), uncertainty 0.02829 (half-width 0.028294; corrected from 0.02830, round-3 M4); pure A [0.99321, 1.0]; E2's degenerate
     input [0.78404, 1.0] (0.7844 before: the profile is nearly linear over that step, dnll 0.591 at 0.75 and 0.459 at
     0.8). I reproduced the reviewer's independent minimization (`probe/fine.py`, run on the worktree): [0.47171,
     0.52829] and 0.99321, dnll(0.47) = 0.5622, dnll(0.99) = 0.9787 for pure A.
@@ -483,6 +551,19 @@ Re-review: `$HUB/.hepstats/reviews/R7b-step8-r2.md` (independent, 2026-12-08): R
   fit with an acceptable p) is a declared deviation from the R7 acceptance, pinned as an expected failure; option (a)
   stays with the follow-up package.
 - `spectrum_transform.py` accepts a negative finite `fraction_uncertainty` (input rule of another tool, not changed).
+- Round-3 follow-ups (no code change in R7b; the frozen campaigns stay valid):
+  - M1: brackets come from the 21-point scan, so a narrow hump of the profile between grid points is not seen, and a
+    bracket with several crossings gives one of them, not necessarily the inner one. Both make the interval wider,
+    never narrower. A docstring note on `_brackets` / `_profile_crossing` later.
+  - M2: a profile that falls below the best fit by more than `DNLL_TOL` is only noted, not inconclusive (E2 bin 1:
+    0.000181 below f(x_hat), still identified; the interval base is the scan minimum, so the interval is right).
+  - M3: section 3.7 asks for toy-calibrated PLR or FC intervals at a valid boundary minimum; the tool reports the
+    asymptotic Delta(-ln L) = 0.5 interval (for example pure A [0.9932, 1]) with the bin warning and the unvalidated
+    label. Hand to phase 2 or INF-1.
+  - M5: the E2 test's `lo = 0.7840 +- 1e-3` also passes at d49bfefd4 (0.7844): it is a recheck, not discrimination
+    (the `ProfileIntervalEnds` tests discriminate).
+  - M6: a scanned bin takes about 1-4.4 s (pure A plus a background 3.2 s; a random two-isotope bin with a background
+    4.4 s); `fit_all` scans each bin three times with the nuisance refits.
 - Phase-2 gate (re-review N3): because of E3b, the gate condition "every section 7.4 class is caught" cannot be met
   as written. This goes to the user at the phase-2 gate under A4 #11 (the orchestrator raises it there); it also
   belongs in the A7 report.
