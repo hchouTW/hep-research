@@ -68,6 +68,39 @@ Software checks establish contract consistency only, not physical validity.
     `ExtensionError`. `covariance_fit.py` keeps the resolved path of every cached plugin, so a plugin loaded first by a
     relative path and then by `main()` through the same absolute path is recorded correctly (the per-run fix above
     raised a TypeError in that sequence).
+- hep-statistics UNC-4 (expected results and sensitivity; no contract schema or version change): new
+  `skills/hep-statistics/scripts/expected_bands.py` (standard library), the single owner of the sensitivity
+  definitions, with six subcommands: `asymptotic-limit-bands` (the background-only Asimov CLs bands of
+  `likelihood_limits.py multibin-limit` or `shape-limit`, routed in-process to `toy-limit-bands` below 10 expected
+  background events per bin `[Proposal]`), `toy-limit-bands` (known background: exact CLs per pseudo-experiment, lower
+  empirical quantiles with their order-statistic spread and the exact enumerated band; `--sigma-b`: `profile-cls
+  --expected-toys`; `--input`: `shape-limit --cls-toys`), `compare-bands` (asymptotic against toy and exact bands, with
+  the bands that collapse onto the n = 0 limit), `significance-bands` (toy and exact quantiles of the discovery Z with
+  the Asimov median), `power-curve` (discovery probability against the signal) and `sensitivity` (median expected
+  limit, Feldman-Cousins average upper limit, discovery potential, Punzi figure). Every output carries
+  `band_definition` (Asimov or toys, nuisance treatment, pre-fit or background-only post-fit nuisance values, quantile
+  convention) and an `assumption_ledger`. New tool contract `contracts/tool_contracts/expected_bands.json` (1.2.0,
+  six declared operations; `core/stats/applicability_table.json` regenerated); new tests
+  `tests/skills/hep_statistics/test_expected_bands.py` and `test_expected_bands_acceptance.py` (slow tier);
+  `inference-recipes.md` "Expected sensitivity" gains the unified definitions; `skill-scripts.md`,
+  `applicability.md`, the capability matrix and map (`fits-and-limits` item UNC-4) list it.
+- hep-statistics UNC-4 review fixes: toy bands of a document without nuisances (`toy-limit-bands --input`, and the
+  low-count route of `asymptotic-limit-bands --input`) now say `nuisances: none` in `band_definition`, as the
+  asymptotic path does, instead of `profiled`. `power-curve --sigma-b` says that the per-toy Z is asymptotic. `--help`
+  names the two inputs for which the low-count route is rejected (exit 2) and the validated range of the Asimov bands
+  (b >= 50).
+- hep-statistics UNC-4 second review fixes: documents with per-bin `mc_stat` (Barlow-Beeston-lite factors) are labeled
+  `profiled (MC statistics, Barlow-Beeston-lite)` on the asymptotic and the toy `--input` paths. Before, the
+  asymptotic path said `none` and, after the first fix, so did the toy path. The `nuisances` label names what is
+  profiled. `--help` gives the scanned size of the Asimov-versus-exact difference (up to about 20% between b = 10 and
+  50, at most 8.6% for b >= 50) and its scope (single-bin counting, known background, 95% CL).
+- hep-statistics UNC-4 regression fixes:
+  - `significance-bands` and `power-curve` no longer accept a `--cl` they never used, and their operations in
+    `contracts/tool_contracts/expected_bands.json` no longer declare it.
+  - Every other subcommand checks `--cl`, and a negative `--toys` is rejected (exit 2).
+  - A shape-limit document is not labeled with a `background_uncertainty` that the shape backend ignores.
+  - A `background_uncertainty` that is not an object is rejected (exit 2) instead of raising a traceback.
+  - The new contract `expected_bands.json` is classified in `test_reconstruction_old_recipes`.
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

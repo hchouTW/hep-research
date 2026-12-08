@@ -38,6 +38,9 @@ Added since: `covariance_fit.py fit-sellentin-heavens`, and the conditions of `c
 samples](core-stats-commands.md#covariances-estimated-from-samples)). Its `data-independent-of-samples` is the first
 declared check: the run warns until the file's `declarations` name it with a justification, and the gate then
 holds the declaration until a review approves it.
+Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-statistics UNC-4) is declared too;
+`asymptotic-limit-bands` routes in-process to `toy-limit-bands` below its `asymptotic-band-counts` threshold
+([expected sensitivity](inference-recipes.md#expected-sensitivity)).
 
 ## What happens when a condition fails
 

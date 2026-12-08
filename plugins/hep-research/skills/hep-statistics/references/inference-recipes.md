@@ -120,6 +120,23 @@ Quote the expected sensitivity with every observed result, computed before unbli
 `<plugin root>/skills/hep-statistics/scripts/sensitivity_and_gof.py asimov-z --s S --b B [--sigma-b SB]`
 computes both forms (checked in `tests/skills/hep_statistics/test_sensitivity_and_gof.py`).
 
+**Sensitivity definitions** (one owner, `expected_bands.py`; `--help` per subcommand):
+- *Median expected limit* and its bands: quantiles of the limit over background-only data. State the band
+  definition: Asimov or toys, nuisances profiled or not, and at pre-fit or background-only post-fit values.
+  `asymptotic-limit-bands` routes to `toy-limit-bands` below 10 expected background events per bin `[Proposal]`;
+  `compare-bands` shows both. Toy bands of a discrete count use the lower quantile; at low b the lower bands sit on
+  the n = 0 limit (b = 0.5: the -2 sigma, -1 sigma and median 95% CLs limits are all 2.996; the Asimov -2 sigma band is
+  62% lower).
+- *Feldman-Cousins average upper limit*: the mean of the FC upper end over n ~ Pois(b) (Feldman and Cousins 1998,
+  sec. VI); a limit sensitivity that never uses the data.
+- *Discovery potential*: the smallest s with P(Z >= z | s + b) at least a chosen probability (the exact Poisson
+  threshold); the Asimov s with Z_A = z is its median version. `power-curve` gives P(Z >= z) against s, and
+  `significance-bands` the median and 1/2-sigma bands of Z.
+- *Punzi figure* `eps / (a/2 + sqrt(b))`: for choosing a selection when the signal rate is unknown; a ranking, not
+  a significance.
+
+`sensitivity` prints all four side by side.
+
 **On/off and ratio-of-Poisson-means significance.** For a signal region count against a background measured in a
 control region (ratio of exposures tau), the frequentist test conditional on the total count (a binomial test of the
 ratio of Poisson means, the Z_Bi of the HEP literature) is recommended over the Bayesian-frequentist hybrid, which can

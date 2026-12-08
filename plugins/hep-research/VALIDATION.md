@@ -1387,3 +1387,119 @@ integration-wide condition handled by FIX-VALIDATION-VOLUMES. The skips are `cla
 as invalid and are not used.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC4 (2026-12-07, Slurm E6): expected bands and sensitivity, slow-tier acceptance (task hep-statistics UNC-4)
+
+`skills/hep-statistics/scripts/expected_bands.py` (hep-statistics UNC-4, Part B section 6.5). Acceptance:
+`tests/skills/hep_statistics/test_expected_bands_acceptance.py`. Its header is the pre-registration, committed in
+00060f432 before any run. The run was at 7829e53ce, campaign `acceptance-slow`, request UNC-4-acceptance-slow-5, a
+single chunk at the pilot resources (1 CPU, 2000 MB, 01:00:00), so by the standing ruling it is the study result.
+Slurm job 8229899, partition `edr1-al9_short_serial`, node `hpa-wn23.twgrid.org`, Python 3.13.18 (`env.lock`; the
+module needs only the standard library). Config hash `573b2e9e…`, bundle `ed5909be…`. 3 tests ran, none skipped,
+9.1 s.
+
+Expected 95% CL CLs limits of a counting experiment with a known background. The asymptotic value is the
+background-only Asimov band; the toy value comes from 100,000 pseudo-experiments, lower empirical quantile. R1
+approximation rule: tau = 0.15, m = 15, z = 2.935. sigma is the worst-case order-statistic spread, relative to the toy
+value.
+
+| b | band | asymptotic | toys | delta | sigma | bound |
+|---|---|---|---|---|---|---|
+| 50 | -2 / -1 / 0 / +1 / +2 sigma | 7.810 / 10.66 / 15.17 / 21.84 / 30.49 | 8.250 / 11.21 / 15.66 / 21.72 / 29.99 | -0.053 / -0.049 / -0.031 / +0.005 / +0.017 | 0 / 0 / 0 / 0 / 0.018 | 0.150 to 0.203 |
+| 100 | same | 10.89 / 14.79 / 20.90 / 29.81 / 41.15 | 11.27 / 15.29 / 21.37 / 29.77 / 40.83 | -0.034 / -0.033 / -0.022 / +0.001 / +0.008 | 0.015 / 0 / 0 / 0 / 0.013 | 0.150 to 0.193 |
+| 200 | same | 15.25 / 20.64 / 29.01 / 41.09 / 56.25 | 15.71 / 21.19 / 29.48 / 40.92 / 55.66 | -0.029 / -0.026 / -0.016 / +0.004 / +0.011 | 0.010 / 0 / 0 / 0 / 0 | 0.150 to 0.180 |
+
+All 15 pass, and the power requirement (z + 0.84) sigma <= tau holds for each. A sigma of 0 means both order statistics
+fall on one atom of the discrete limit distribution. Negative control (spec): the asymptotic -2 sigma band at b = 0.5 is
+1.150 against the toy value 2.996, delta -0.616. It is rejected and meets |delta| >= tau + (z + 3.1) sigma (sigma = 0).
+Low counts: at b = 0.5 the toy -2 sigma, -1 sigma and median bands are all 2.9957 (the n = 0 limit), against
+asymptotic values 1.150, 1.749 and 2.876. At b = 3 only the toy -2 sigma band is on the n = 0 limit.
+
+Static checks, `--part static`: static-fork (job 8229442, FORK fa7345440) and static-head (job 8229494, 7829e53ce).
+Each has 32 checks: 29 pass, 1 fail, 2 skip, and no check differs between them. The failure is `packaging_scan`
+(VALIDATION.md over 2 MiB), known at FORK and handled by FIX-VALIDATION-VOLUMES. The skips are
+`claude-plugin-validate` and `codex-plugin-load`. The targeted-module comparison runs as the whole-tree campaigns
+units2-fork and units2-head.
+
+Passing checks show software consistency, not physical validity.
+
+### HEPSTATS-UNC4, appended 2026-12-08: disclosure of the tolerance choice, and corrections (step-8 review)
+
+- **Disclosure (review B2).** The tolerance tau = 0.15 and the high-count settings b = 50, 100, 200 were chosen after a
+  deterministic, exploratory comparison of the Asimov bands with exact enumeration at b = 0.5 to 200. No toys were
+  involved. That comparison was made before the pre-registration was committed (00060f432); no toy comparison ran before
+  that commit.
+  - Exact enumeration is the expectation of the toy quantile, so the H1-H15 outcome was known in advance, up to Monte
+    Carlo noise.
+  - The sentence in the pre-registration header "nothing here is tuned after seeing results" is qualified by this
+    disclosure. The header itself is unchanged.
+  - Largest Asimov-versus-exact differences: at most 6.1% at b >= 50; -13.5% to +5.5% at b = 10; -12.2% to +7.0% at
+    b = 25.
+  - The choice did not change the verdict. It does mean the acceptance validates Asimov-toy agreement for b >= 50
+    only, at tau = 0.15. Between the routing threshold (b = 10, `[Proposal]`) and b = 50, the -2 sigma band can be
+    about 13% low.
+  - tau = 0.15 is within the spec's bound for this control (0.616 / (1 + (2.935 + 3.1)/(2.935 + 0.84)) = 0.237), and
+    the power requirement holds (3.776 x 0.0179 = 0.068 <= 0.15).
+- **Correction to the entry above.** The targeted-module comparison does not run as units2-fork and units2-head. Both
+  were closed as invalid after the shared file system failed on hpa-wn23 and hpa-wn24 (ceph_write_problem). It runs
+  as units3-fork (FORK) and units4-head (7829e53ce), with tests.examples.test_collider_angular redone as
+  angular-fork and angular-head after the matplotlib font cache was rebuilt. Results will be appended.
+- **Label fix (review B1).** At 7829e53ce, toy bands of a document without nuisances were labeled `nuisances:
+  profiled`. The acceptance used only known-background counting toys, whose label was right, so the results above are
+  unaffected. The fixed commit is confirmed by its own campaigns.
+
+### HEPSTATS-UNC4, appended 2026-12-08: correction of the disclosed differences, and the mc_stat label (step-8 review r2)
+
+- **Correction (review r2, B4).** The paragraph above gives "at most 6.1% at b >= 50", "-13.5% to +5.5% at b = 10",
+  "-12.2% to +7.0% at b = 25", and "about 13% low" between b = 10 and 50. These are values at the tested points
+  b = 50/100/200, 10 and 25 only, not bounds over ranges. The exact band is discrete, so the difference jumps with b.
+  - A fine scan over the range of a single-bin counting experiment with a known background at 95% CL, using
+    `docs/dev/hep-statistics-plan/studies/UNC-4/band_scan.py` (b = 10-50 in steps of 0.05, 50-200 in steps of 0.1;
+    deterministic, 23 s), gives these worst relative differences of the Asimov from the exact band:
+    - b = 10-50: -19.2% (b = 10.4, -2 sigma: 3.770 against 4.665) and +10.7% (b = 10.5, +2 sigma);
+    - b = 50-200: -8.6% (b = 51.3, -2 sigma) and +4.8% (b = 53.4, +2 sigma).
+  - The reviewer's independent scan with scipy agrees and adds -4.2% for b = 200-1000, which is beyond the counting
+    range of the tool. Toys confirm the b = 10.4 point (`compare-bands --b 10.4 --toys 20000 --seed 7`, -0.1918).
+  - The verdict stands: 8.6% < tau = 0.15. The validated range is b >= 50 for this model only (single bin, known
+    background, 95% CL).
+- **Label (review r2, B3).** Documents with per-bin `mc_stat` have Barlow-Beeston-lite nuisances, but the label said
+  `nuisances: none`: on the asymptotic `--input` path at both 7829e53ce and e4e754692, and on the toy path at
+  e4e754692. The label now names what is profiled. The acceptance used counting toys without `mc_stat`, so its
+  results are unaffected. The fixed commit is confirmed by its own campaigns.
+
+### HEPSTATS-UNC4, appended 2026-12-08: comparison of FORK with 7829e53ce, and regression fixes
+
+- Module comparison: units3-fork (FORK fa7345440) against units4-head (7829e53ce), 793 modules each, with
+  angular-fork and angular-head (13/13 OK at both ends) standing in for `tests.examples.test_collider_angular`.
+  - No log has NUL bytes, every log has its summary, and no chunk ran on the drained nodes hpa-wn21, 22 or 24.
+  - Four modules fail at both ends with the same counts, so they predate UNC-4: `test_batch_privacy`,
+    `test_geant4_thin_silicon`, `test_published_comparison`, `test_run_all_checks`.
+  - The two new modules fail at FORK, where they are absent, and pass at HEAD.
+  - Two regressions at 7829e53ce:
+    - `test_reconstruction_old_recipes`: the new contract `expected_bands.json` was unclassified.
+    - `test_cli_input_fuzz`: `significance-bands` and `power-curve` accepted an unused, unchecked `--cl`, and
+      `power-curve` accepted a negative `--toys`.
+  - Both are fixed at a later commit, which is confirmed by its own final campaigns (results to be appended).
+- Wording (review N11): where this entry says the exact band is the "expectation" of the toy quantile, read "the
+  large-N limit". The numbers are unaffected.
+
+### HEPSTATS-UNC4, appended 2026-12-08: confirmation runs at d373263de
+
+- The fix commit d373263de fixes both regressions above and folds in review N9, N10 and N12. It was confirmed by
+  two campaigns at that commit:
+  - Static checks, static-final4 (Slurm job 8244513): 32 checks, 29 pass, 2 skip, and `packaging_scan` fails as known.
+    The result is identical, check by check, to static-fork (FORK) and static-head (7829e53ce).
+  - Unit tests, units-final5 (Slurm jobs 8244983 and 8245138): 165 modules in 5 chunks, all on hpa-wn23. No log has
+    NUL bytes and every log has its summary. 162 modules pass and 3 fail.
+- Module comparison with units3-fork (FORK) and units4-head (7829e53ce):
+  - `test_reconstruction_old_recipes` and `test_cli_input_fuzz` pass again, as at FORK.
+  - `test_expected_bands` (22 tests) and `test_expected_bands_acceptance` pass. Both are absent at FORK.
+  - `test_batch_privacy` and `test_geant4_thin_silicon` fail with the same counts at all three commits, so they
+    predate UNC-4.
+  - `test_multiple_testing` fails in `test_adjusted_bounds_and_nesting`, and passes at FORK and at 7829e53ce.
+    - It is a Hypothesis property test, not derandomized. This run drew p = [0.25] at level 0.25.
+    - `core/stats/multiplicity.py` is unchanged since FORK, and FORK gives the same result for that input: with one
+      test, `sidak_level` returns 0.24999999999999997, so Sidak does not reject p = 0.25 but Bonferroni does.
+    - This is a floating-point boundary defect in the multiplicity code that predates UNC-4, not a regression. It is
+      reported, not fixed here.
+- All other modules give the same result as at both earlier commits.
