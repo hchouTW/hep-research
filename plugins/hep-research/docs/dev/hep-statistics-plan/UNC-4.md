@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (step-8 round 2 fixed at 1b5763f18; units3-fork complete, units4-head and angular pair running; static-final3 and units-final3 pilot prepared)
+- Status: BLOCKED (decision needed): FORK against 7829e53ce shows 2 UNC-4 regressions (test_reconstruction_old_recipes, test_cli_input_fuzz); the fixes need a code commit; static-final3 and units-final3 pilot submitted
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -226,6 +226,26 @@ Files:
     plus `tests.tools.test_check_naming` and `tests.tools.test_g4sim_digi_packaging_scan`, the scanners that reach
     the new `docs/dev/hep-statistics-plan/studies/UNC-4/band_scan.py`. `test_example_authoring` is left out: it reads
     only `docs/dev/example-authoring.md`, which is not changed.
+  - FORK against 7829e53ce, module by module: units3-fork against units4-head, with angular-fork and angular-head
+    standing in for test_collider_angular.
+    - Scans: no NUL bytes, every log has its summary, no chunk on hpa-wn21, wn22 or wn24.
+    - Same 793 modules. test_collider_angular passes at both ends (13 tests).
+    - Failing at both ends with the same counts: test_batch_privacy, test_geant4_thin_silicon,
+      test_published_comparison, test_run_all_checks. These are pre-existing.
+    - Fixed at HEAD as expected: test_expected_bands and test_expected_bands_acceptance (absent at FORK).
+    - **Two regressions caused by UNC-4.** Both modules are also in final3.list, so units-final3 at 1b5763f18 will
+      fail them too.
+      - `tests.contracts.test_reconstruction_old_recipes`: 3 failures. The test classifies every file in
+        `contracts/tool_contracts/`. The new `expected_bands.json` is neither an old item nor in `LATER_CONTRACTS`
+        (17 != 16). Fix: one line, `LATER_CONTRACTS = LATER_CONTRACTS | {"expected_bands.json"}` with an
+        "hep-statistics UNC-4 (1.2.0, applicability declared)" comment, as INF-2 did for `resample.json`.
+      - `tests.skills.hep_statistics.test_cli_input_fuzz`: 7 failures, exit 0 where 2 is required.
+        `significance-bands` and `power-curve` accept `--cl` (through the shared `counting()` parser helper) but never
+        use or check it, so `--cl 1.5`, `0` and `nan` are accepted. `power-curve` also accepts `--toys -5` when no toys
+        are run. Fix: validate `--cl` with `_cl` for every subcommand (or drop `--cl` from those two), and reject a
+        negative `--toys` in `power-curve`.
+    - Both fixes change code (one test line, a few lines in `expected_bands.py`). Under the instruction not to change
+      code during the pending runs, they are reported to the orchestrator for a decision and are not made.
   - Commits of record. The comparison of FORK with 7829e53ce runs as units3-fork (FORK) and units4-head
     (7829e53ce), with the angular pair; units2-head is closed. Each full run stays at the commit of its own pilot.
     `git diff --stat 7829e53ce e4205a659` touches only this record and `VALIDATION.md` (35 lines appended, none
@@ -319,9 +339,9 @@ Files:
 | UNC-4-units3-fork-10 | pilot (c0000; same 793-module units2.list, 20 chunks of 40) | fa7345440 | units3-fork | orchestrator | 8240952 | COMPLETED (5:13) | | c0000 | hpa-wn23 (back in service), 313 s, 198 MB RSS; 40 logs, 0 NUL bytes, all summaries present; 39 OK, 1 failed: test_collider_angular (environment, see Full checks) |
 | UNC-4-units4-head-11 | pilot (c0000; same list) | 7829e53ce | units4-head | orchestrator | 8240946 | COMPLETED (6:59) | | c0000 | hpa-wn20, 419 s, 178 MB RSS; 40 logs, 0 NUL bytes, all summaries present; same outcome as FORK module by module (39 OK, test_collider_angular failed) |
 | UNC-4-units3-fork-12 | full c0001-c0019 | fa7345440 | units3-fork | orchestrator | | COMPLETED, merged (20/20 with c0000) | | c0000-c0019 | 793 modules: 786 OK, 7 failed, 0 timed out; 0 NUL bytes, all summaries present; hosts hpa-wn06 x15, hpa-wn23 x5 (none on wn21/22/24) |
-| UNC-4-units4-head-13 | full c0001-c0019 | 7829e53ce | units4-head | pending approval | | | | | config hash 6f52740c (as pilot), 1 CPU / 2000 MB / 01:00:00 |
-| UNC-4-angular-fork-14 | single chunk, its own pilot (tests.examples.test_collider_angular) | fa7345440 | angular-fork | pending approval | | | | | redo of the c0000 font failure after the cache fix; config hash dcf188c8, throttle 1 |
-| UNC-4-angular-head-15 | single chunk, its own pilot (same module) | 7829e53ce | angular-head | pending approval | | | | | as angular-fork; config hash 4227662d |
+| UNC-4-units4-head-13 | full c0001-c0019 | 7829e53ce | units4-head | orchestrator | 8243188 | COMPLETED, merged (20/20 with c0000) | | c0000-c0019 | 793 modules: 786 OK, 7 failed; 0 NUL bytes, all summaries present; hosts wn19 x12, wn06 x4, wn23 x3, wn20 x1 (none on wn21/22/24); 2 regressions against FORK (see Verification) |
+| UNC-4-angular-fork-14 | single chunk, its own pilot (tests.examples.test_collider_angular) | fa7345440 | angular-fork | orchestrator | 8243305 | COMPLETED, merged | | c0000 | 13 tests OK (hpa-wn23) |
+| UNC-4-angular-head-15 | single chunk, its own pilot (same module) | 7829e53ce | angular-head | orchestrator | 8243535 | COMPLETED, merged | | c0000 | 13 tests OK (hpa-wn23); same as FORK |
 | UNC-4-static-final-16 | full (static check) | e4e754692 | static-final | approved, not submitted | | | | | superseded by step-8 round 2 (e4e754692 replaced by 1b5763f18) |
 | UNC-4-units-final-17 | pilot (c0000 of 3; 109-module final.list) | e4e754692 | units-final | rejected at approval (item 7) | | | | | missing tests.skills.test_cli_contract (globs skills/*/scripts and runs the MISSING_FILE_ARGS scripts, expected_bands.py among them); replaced by units-final2 |
 | UNC-4-units-final2-18 | pilot (c0000 of 3; 111-module final2.list) | e4e754692 | units-final2 | superseded, not submitted | | | | | replaced by units-final3 at 1b5763f18 |
