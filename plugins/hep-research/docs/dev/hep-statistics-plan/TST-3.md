@@ -199,7 +199,8 @@ Files:
 | TST-3-static-final6-28 | full | 07e3fc073 | static-final6 | not submitted (stopped by the orchestrator) | | | | | superseded by the r6 text fix (06c378a79) |
 | TST-3-units-final6-29 | pilot c0000 of a 3-chunk campaign | 07e3fc073 | units-final6 | not submitted (stopped by the orchestrator) | | | | | superseded by the r6 text fix (06c378a79) |
 | TST-3-static-final7-30 | full | 06c378a79 | static-final7 | approved, submitted by the orchestrator | 8244508 | COMPLETED (7:09) | about 1.0 (8 CPU x 7:09) | 1/1 chunk | 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-fork-1 and static-head-n-13 check by check; all 14 profile-tests pass; NUL scan clean (orchestrator and mine, 5 files) |
-| TST-3-units-final7-31 | pilot c0000 of a 3-chunk campaign | 06c378a79 | units-final7 | requested | | | | | pending |
+| TST-3-units-final7-31 | pilot c0000 of a 3-chunk campaign | 06c378a79 | units-final7 | approved, submitted by the orchestrator | 8244644 | COMPLETED | | 1/3 chunks | 106 modules: 104 OK, 2 failed (test_batch_privacy, test_geant4_thin_silicon; the same at FORK and HEAD); test counts equal HEAD; NUL scan clean (orchestrator and mine, 108 files) |
+| TST-3-units-final7-32 | full (c0001-c0002) | 06c378a79 | units-final7 | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -654,6 +655,18 @@ Files:
     claude-plugin-validate and codex-plugin-load.
   - It matches `TST-3-static-fork-1` (fa7345440) and `TST-3-static-head-n-13` (84ce85e81) check by check, with
     no difference in any of the 32 checks. All 14 profile-tests checks pass.
+
+- `TST-3-units-final7-31` (pilot c0000, job 8244644), collected. My NUL scan of records/ and outputs/ (108 files) is
+  clean.
+  - Result: 106 modules, 104 OK and 2 failed.
+    - The failures are `tests.adapters.test_batch_privacy` (4 tests) and `tests.examples.test_geant4_thin_silicon`
+      (7 tests). They fail identically at FORK (`units-fork-all3`) and HEAD 84ce85e81 (`units-head-n`).
+    - Two font-cache modules failed at HEAD-n: `test_collider_angular` and `test_spectrum_plot_com5`. Both are OK
+      here and at the FORK font baseline (`units-font-fork-21`).
+  - Every other module has the same status and test count as at HEAD-n.
+  - The 7 profile modules in the chunk are OK. They were not in HEAD-n, which covered profiles through the static
+    profile-tests check.
+  - The pilot matches, so the full request `TST-3-units-final7-32` (c0001-c0002) was frozen.
 
 ## Open issues
 - Follow-ups from step-8 r7 (text in shipped files; deferred so the final7 runs stay valid):
