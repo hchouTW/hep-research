@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (round 4 ACCEPT of d373263de; units-final5 and static-final4 match; step 10: valreaders-final and static-final5 prepared at the record commit)
+- Status: DONE, ready for integration (round 4 ACCEPT of d373263de; units-final5 and static-final4 match; step 10 valreaders-final and static-final5 match FORK; flaky pre-existing test_multiple_testing under Open issues)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -404,6 +404,13 @@ Files:
     - `test_documented_output_claims`, as the orchestrator asked.
   - Every module has a FORK reference log in units3-fork.
   - A first local run of 18 of these modules was stopped before it finished, because the campaign replaces it.
+  - Results: valreaders-final (job 8245303) gives 50 OK and 1 failed. The failure is `test_batch_privacy`
+    (failures=1), the same as at FORK. Every module matches units3-fork and units-final5, with no NUL bytes and every
+    summary present. static-final5 (job 8245331) gives 29 pass, `packaging_scan` fail (known), and 2 skip
+    (`claude-plugin-validate`, `codex-plugin-load`), identical to static-final4 and static-fork check by check.
+  - Step-9 checks on lrun all exit 0: `reference_inventory`, `capability_map` and `skill_scripts` with `--check`,
+    `check_wiring --since FORK`, `insert_interpreter_guard --check`, `check_routing_static`. `docs/evidence` is
+    unchanged since FORK, so there is no sci-fix entry.
 
 ## Step 0 default tools
 
@@ -441,8 +448,8 @@ Files:
 | UNC-4-units-final4-22 | pilot (c0000 of 3; final3.list) | d373263de | units-final4 | rejected at approval (item 7) | | | | | missing the whole-folder contract loaders (contracts/design.py Registry users, recipe_semantics runners) that reach the regenerated expected_bands.json |
 | UNC-4-units-final5-23 | pilot (c0000 of 5; 165-module final5.list) | d373263de | units-final5 | orchestrator | 8244983 | COMPLETED (9:13), collected | | c0000 | 33 modules on hpa-wn23, 553 s, 382 MB RSS; 0 NUL bytes, all summaries; identical to units4-head module by module, and to units3-fork except test_expected_bands_acceptance (absent at FORK) |
 | UNC-4-units-final5-24 | full c0001-c0004 | d373263de | units-final5 | orchestrator | 8245138 | COMPLETED (7:04-10:10), collected | | c0001-c0004 | same config hash d3141bca and bundle 7c9ddb40 as the pilot; all on hpa-wn23, 424-610 s, at most 214 MB RSS; 0 NUL bytes, all summaries; merged 165 modules, 162 OK, 3 failed (2 predate UNC-4, `test_multiple_testing` flaky, see Open issues) |
-| UNC-4-valreaders-final-25 | pilot (single chunk; 51-module valreaders.list, step 10) | d06a798e4 | valreaders-final | pending approval | | | | c0000 | config 954affe0, bundle 481c7e60; 1 CPU / 2000 MB / 01:00:00; about 745 s by module_timings |
-| UNC-4-static-final5-26 | full (static check, step 10) | d06a798e4 | static-final5 | pending approval | | | | c0000 | config 47f953fb, bundle d4d00d76; 8 CPU / 16000 MB / 02:00:00 |
+| UNC-4-valreaders-final-25 | pilot (single chunk; 51-module valreaders.list, step 10) | d06a798e4 | valreaders-final | orchestrator | 8245303 | COMPLETED (9:07), merged | | c0000 | config 954affe0, bundle 481c7e60; hpa-wn23; 0 NUL bytes, all summaries; 50 OK, 1 failed (test_batch_privacy, failures=1, as at FORK); every module matches units3-fork and units-final5 |
+| UNC-4-static-final5-26 | full (static check, step 10) | d06a798e4 | static-final5 | orchestrator | 8245331 | COMPLETED (7:15), merged | | c0000 | config 47f953fb, bundle d4d00d76; 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-final4 and static-fork check by check |
 
 ## Open issues
 - Pre-existing defect, outside UNC-4 (found by units-final5 c0004): `Properties.test_adjusted_bounds_and_nesting`
