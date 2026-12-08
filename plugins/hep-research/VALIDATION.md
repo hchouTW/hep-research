@@ -1358,3 +1358,32 @@ that node drained. FORK is fa7345440; HEAD is 8422fb8f5.
   - `tests.skills.hep_statistics.test_multiple_testing`: 24 tests OK at both FORK and HEAD. The property case another
     package saw fail at FORK did not show up here.
 - No new failure at HEAD.
+
+## HEPSTATS-FIX-G4-DIGESTS (2026-12-08, Slurm E6): geant4-thin-silicon study records regenerated (task hep-statistics, orchestrator fix)
+
+`tests.examples.test_geant4_thin_silicon` failed 7 times on the integration branch: the seven study records under
+`examples/geant4-thin-silicon/output/artifacts/` carried the digests of `check_geant4_study.py` and
+`geant4_benchmarks.py` from before FIX-STATUSES, and a `provenance.code_paths` list without
+`core/stats/applicability.py`, which the study loads since R6b. In each record only those three fields were updated
+(digests `bbc9a4e7ba067db9` and `9958f9dd1728a926`; code_paths 34 to 35 entries), taken from a replay with the
+example's `run.py`; the replay is byte-identical with and without `HEP_RESEARCH_REPRODUCIBLE=1`. No number, decision,
+label, status or input hash changed. FORK `fa7345440`, HEAD `4e1d0afa6`; partition `edr1-al9_short_serial`,
+Python 3.13.18, 1 CPU per unit chunk.
+
+| Campaign | Jobs | Result |
+|---|---|---|
+| static-fork / static-head | 8239765 / 8239948 | 32 checks: 29 pass, 1 fail, 2 skip at both; no check differs |
+| units4-fork (791 modules, 14 chunks of 57) | 8241053, 8242213 | 786/791 modules OK, 12,943 tests |
+| units4-head (same modules) | 8241088, 8243546 | 788/791 modules OK, 12,943 tests |
+
+Module by module (test count and final status), FORK and HEAD agree for 789 of 791 modules. The
+differences are `test_geant4_thin_silicon` (7 failures at FORK, OK at HEAD) and `test_multiple_testing`, whose
+Hypothesis property search found a Sidak tie case (p = level = 0.25, one test) at FORK only; that module does not
+depend on the changed files and the tie is a separate pre-existing issue. Three modules fail identically at both
+commits (`test_run_all_checks` timing coverage, `test_published_comparison` files-read list, `test_batch_privacy`
+planted account), none reading a changed file. `packaging_scan` fails at both commits because VALIDATION.md was over 2 MiB at FORK, a known
+integration-wide condition handled by FIX-VALIDATION-VOLUMES. The skips are `claude-plugin-validate` and
+`codex-plugin-load`. Two earlier module pilots that ran during a file-system fault on the batch nodes were closed
+as invalid and are not used.
+
+Passing checks show software consistency, not physical validity.
