@@ -558,6 +558,76 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
     findings; `check_retired_names` ok; `measure_entrypoints --no-cli` ok; `check_naming --base BASE_COMMIT` pass, 0
     new findings; append-only (CHANGELOG 35/0, VALIDATION 203/0 against FORK); signed-off sci-fix entries none
     changed; no path join into left-out folders.
+- Step-10 reader set (2026-12-08; `$HUB/.hepstats/TST-1/readers-final.txt`, 76 modules, the same list at the doc commit;
+  FORK references from units-fork4-14/-17 for every module, all 76 are in units-v4; `test_ci_plan` against
+  units-fork-font-22). Files changed after the code commit 4d1ff934d: `CHANGELOG.md`, `VALIDATION.md`,
+  `skills/hep-statistics/references/two-sample.md`, `docs/reference-inventory.json` and `.md`, this record. No .py,
+  test, contract, schema or `sci-fixes.json` file changed, so import closure, test-file scanners and
+  `test_run_required_backends` are not reached by the rule (the last kept off: sci-fixes.json unchanged). Rule: the
+  union of
+  1. UNC-4's `valreaders.list` (51 modules: VALIDATION and CHANGELOG path readers, whole-tree scanners, reference
+     readers);
+  2. brief-common's step-10 readers not already in it: `test_shipped_links` (in), `test_pyproject` and
+     `test_subprocess_timeouts` (kept although no test file changed; cheap);
+  3. a sweep of every .py file of the plugin (AST string literals, docstrings excluded) for `VALIDATION`,
+     `CHANGELOG`, `two-sample`, `reference-inventory`/`reference_inventory`, `hep-statistics-plan`/`TST-1`, the
+     hep-statistics references folder and whole-tree walks (`rglob`, `os.walk`, `git ls-files`, `*.md`): test
+     modules that read one of these files directly, plus the test modules that run or import a non-test reader
+     (`check_instruction_text`, `check_retired_names` (also run by `test_skill_names`, `test_reference_links`),
+     `check_wiring`, `reference_inventory` (also by `test_routing_tables`, `test_reference_overlap_error`),
+     `run_all_checks` (its testers `test_run_all_checks`, `test_run_all_checks_git`, `test_python_compat`,
+     `test_rule_registry`, `test_reconcile_check_runs`, `test_check_packaging_size`, `test_ci_plan`), the
+     cr-propagation `workflow_check`, `check_layering` (`test_check_layering`, `test_crdb_query`, `test_provider`,
+     `test_detector_atlas`, `test_reconcile_check_runs`, `test_ci_plan`, `test_workflow_check`), `check_packaging`
+     (`test_batch_privacy`, `test_store`, `test_check_packaging_rules`, `test_check_packaging_size`,
+     `test_g4sim_digi_packaging_scan`, `test_shipped_links`), `check_relocation` (`test_time_slice_reduction`),
+     `skill_scripts` (`test_skill_scripts`, `test_python_compat`), `core/protected/identity.py`
+     (`test_identity_and_versions`, `test_protected_entry_points`, `test_release_manifest`), `core/naming/extract.py`
+     (`test_check_naming`));
+  4. whole-tree and folder scanners of earlier rounds: `test_e6_harness_carried`, `test_cosmic_ray_flux` (every
+     skills/*.md), `test_coupled_backgrounds_m4` (every JSON), `test_no_bytecode`, `test_routing_static`,
+     `test_ml_inference_routing`, `test_theory_routing`, `test_one_owner_per_topic_x2`, and `test_two_sample`.
+  Left out, with the reason:
+  - named hits that read another fixed record, not this one: `test_applicability_contracts` and
+    `test_step0_decision_tree` (R4.md), `test_model_spec_consistency` (studies/R1b), `test_toy_ensemble_model`
+    (studies/R2), `test_efficiency` (studies/SEL-1);
+  - hits whose string is a label or message, not a read: `two_sample.py` and `resample.py`, `domain_shift_report.py`,
+    `contracts/validate.py` (the words two-sample / references in messages), `li_ma_significance.py` (a path in a
+    caveat string), `propagation_fit.py`, `examples/bc-usine-reproduction/run.py` and the cr_propagation fixture
+    scripts (`"rule": "VALIDATION.md ..."` labels), `extract_names.py` (CHANGELOG.md in a conventional-name set),
+    `hepstats_job.py` (checks a study path; runs no test);
+  - walks of their own folder, a temporary tree or run outputs, none of which holds a changed file:
+    `test_acts_fake_rate`, `test_calo_cluster`, `test_destriper`, the five `test_photon_likelihood*` asset scans,
+    `test_cr_propagation` (rglob of its data/run dirs; in the list anyway through valreaders), `test_detsim_run`,
+    `test_g4sim_inventory`, `test_g4sim_translate`, `test_t07_evaluation_scoring`, `test_contracts`,
+    `test_crprop_degeneracy`/`_transport_breaks` (JSON of fixtures, examples, profiles; in the list through
+    valreaders), `test_design_reproducible`, `test_gate_verdict_snapshot`, `test_input_inspector` (CSV and JSON of
+    other tops), `test_review_filter_contract`, `test_revocation`, `test_schema_keywords`, `test_constant_literals`
+    (.py only), `test_partition`, `test_partition_robustness`, the example tests (`test_ams_flux_ratio`,
+    `test_bc_propagation_fit`, `test_collider_angular`, `test_design_minimal_spectrometer`,
+    `test_geant4_thin_silicon`), the hep-authoring temp-tree tests (`test_check_manuscript_main`,
+    `test_communication_audit`, `test_diagrams` (examples), `test_review_end_to_end`, `test_review_generator`,
+    `test_terminology`), `test_executor_b2` and `test_workflow_c6` (receipts and temp dirs), `test_evaluate_design`,
+    `test_silicon_hits`, `test_t_hadbench_response`, the hep-detector and hep-measurement `test_reference_links`,
+    `test_reference_values`, `test_method_references` (their own skills' references; the first two are in the list
+    anyway through valreaders), `test_propagation_fit`/`_n2` run outputs (in the list through valreaders),
+    `test_scifix_advisories` (a temp project);
+  - other whole-tree tools with no test reaching a changed file: `check_host_neutral.py` (no test module),
+    `check_ams_optional.py`, `optional_selection.py`, `reconcile_check_runs.py` (check-run JSON), `crflux_job.py`,
+    `scifix_advisories.py`, `contracts/design.py`, `permit.py`, `registry.py`, `core/simcal/migrate.py`,
+    `lint_task.py`, `check_manuscript.py`, `check_diagram_sources.py` (paths given or their own trees);
+  - profile test modules that rglob their own profile root: covered by the static campaign's profile-tests checks
+    (user ruling 2026-12-07); no profile file changed.
+  Local runs (lrun, login node, TMPDIR on ceph, working tree of the doc commit): the 66 readers below 30 s each in one unittest run, 1106 tests, 1 failure, 51 skipped: the failure is `test_run_all_checks.test_at_most_a_tenth_of_the_modules_lack_a_timing` (86 modules without a timing, limit 78), the FORK failure of that module (it fails at units-fork4 and units-final5 too); `docs/dev/cr-propagation/test_workflow_check.py` OK; `test_cosmic_ray_flux` and `test_check_retired_names` OK. The other 7 slow modules (`test_batch_privacy`, `test_cr_propagation`, `test_g4sim_digi_assess`, `test_p2_fit_driver`, `test_propagation_fit`, `test_propagation_fit_n2`, `test_no_bytecode`) run only in the campaign.
+  Estimated batch time from the units-final5 logs about 880 s plus about 500 s for `test_batch_privacy` (measured
+  about 506 s in earlier runs), so one chunk at the S6 pilot resources (1 CPU / 2000 MB / 01:00:00), its own pilot
+  under the single-chunk ruling.
+- Step-10 freeze (2026-12-08) at the step-9 doc commit b88427571: static-final4 (`--layout static`, 8 CPU /
+  16000 MB / 2 h as static-final3), comparison plan: check by check against static-fork (packaging_scan the known
+  VALIDATION size failure); readers-final (76 modules above, one chunk, 1 CPU / 2000 MB / 01:00:00, its own pilot
+  under the single-chunk ruling), comparison plan: module by module against units-fork4 (`test_ci_plan` against
+  units-fork-font-22), FORK failures expected unchanged (`test_batch_privacy`, `test_run_all_checks`); NUL-byte and
+  truncated-log scan first.
 ## Independent review
 
 ## Step 0 default tools
@@ -603,6 +673,8 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-final4-28 | pilot | 4d1ff934d | units-final4 | rejected at approval (item 7, second rejection; user decision A4 #14, 2026-12-08: add the 3 modules and refreeze, rule not loosened); not run; superseded by units-final5-30 | | | | | |
 | TST-1-units-final5-30 | pilot | 4d1ff934d | units-final5 | approved, submitted (753 modules, `$HUB/.hepstats/TST-1/units-final5.txt`, 26 chunks of 30, last 3) | 8245321 | completed (5:44), collected; NUL scan clean | | c0000 | 30/30 modules OK, per module the same as units-fork4 |
 | TST-1-units-final5-31 | full | 4d1ff934d | units-final5 | approved, submitted (chunks c0001-c0025; the pilot's configuration unchanged, config 01f10888...; tag hepr-0b78204983894bcb-s002, 2026-12-08T11:00:10Z) | | completed, collected; NUL scan clean (805 files) | | c0001-c0025 | 747 OK, 6 FAILED: 4 as at FORK; 2 not FORK failures (test_executor_b2 timing, test_multiple_testing Hypothesis edge case), see Verification |
+| TST-1-static-final4-32 | full | b88427571 | static-final4 | requested (step-10 confirmation at the step-9 doc commit; 8 CPU / 16000 MB / 2 h; config 5008eca0..., bundle 3e4cc226...) | | | | | |
+| TST-1-readers-final-33 | pilot | b88427571 | readers-final | requested (76 reader modules, `$HUB/.hepstats/TST-1/readers-final.txt`, one chunk, own pilot; config 7a19629d..., bundle cfa353b1...) | | | | | |
 
 ## Open issues
 - Stopped on user request (2026-12-08) after the units-final5 comparison. Two failures not seen at FORK
