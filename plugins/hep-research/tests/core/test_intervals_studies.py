@@ -15,8 +15,22 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(STUDY))
 
 
-def prereg(name: str) -> dict:
-    return json.loads((STUDY / f"{name}.prereg.json").read_text(encoding="utf-8"))
+STUDIES = ("toy_cls_agreement", "boundary_coverage", "nuisance_grid_coverage", "pyhf_toy_cls")
+SEED_KEYS = {"seed", "inner_seed", "supersedes", "seed_disjointness"}
+SEED_RANGE = range(202614000, 202616000)   # INF-1's seed bases, disjoint from the other packages' studies
+
+
+def prereg(name: str, superseded: bool = False) -> dict:
+    """The current preregistration <name>2.prereg.json; <name>.prereg.json (2026-12-08) is superseded, never run."""
+    return json.loads((STUDY / f"{name}{'' if superseded else '2'}.prereg.json").read_text(encoding="utf-8"))
+
+
+def seed_bases(name: str, p: dict) -> set:
+    """Every base integer the study passes to toy_ensemble.toy_seed (the study scripts' derivations)."""
+    if "comparisons" in p:
+        return {p["seed"] + 100 * c + off for c in range(1, len(p["comparisons"]) + 1)
+                for off in p["seed_offsets"].values()}
+    return {p[k] + c for k in ("seed", "inner_seed") for c in range(len(p["configurations"]))}
 
 
 def merge(a: dict, b: dict) -> dict:
@@ -156,6 +170,27 @@ class PyhfToyClsStudyTests(unittest.TestCase):
         small["n_toys"] = small["items"] = 2
         whole = self.mod.run(small, 0, 2)
         self.assertEqual(merge(self.mod.run(small, 0, 1), self.mod.run(small, 1, 2)), whole)
+
+
+class SupersededPreregTests(unittest.TestCase):
+    """The new preregistrations change only the seed bases of the superseded ones (user ruling A4 #5, 2026-12-08)."""
+
+    def test_only_the_seeds_changed(self):
+        for name in STUDIES:
+            old, new = prereg(name, superseded=True), prereg(name)
+            changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+            self.assertLessEqual(changed, SEED_KEYS, name)
+            self.assertNotEqual(old["seed"], new["seed"], name)
+            self.assertIn(f"{name}.prereg.json", new["supersedes"], name)
+
+    def test_seed_bases_are_disjoint_and_in_the_inf1_range(self):
+        seen = {}
+        for name in STUDIES:
+            bases = seed_bases(name, prereg(name))
+            self.assertLessEqual(bases, set(SEED_RANGE), name)
+            for other, b in seen.items():
+                self.assertFalse(bases & b, (name, other))
+            seen[name] = bases
 
 
 if __name__ == "__main__":

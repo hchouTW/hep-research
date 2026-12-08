@@ -1,5 +1,5 @@
-"""INF-1 study nuisance_grid_coverage (task spec Part B section 6.2 INF-1; rules in nuisance_grid_coverage.prereg.json, code in
-neyman_coverage_common.py). Development record (source repository only).
+"""INF-1 study nuisance_grid_coverage (task spec Part B section 6.2 INF-1; rules in
+nuisance_grid_coverage2.prereg.json, code in neyman_coverage_common.py). Development record (source repository only).
 
   run --prereg P --start A --stop B --out F   items A <= i < B; additive counts only
   verdict --prereg P --merged M               the preregistered verdict (CMB-2 pattern; login node)

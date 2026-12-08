@@ -1,4 +1,4 @@
-"""INF-1 study boundary_coverage (task spec Part B section 6.2 INF-1; rules in boundary_coverage.prereg.json, code in
+"""INF-1 study boundary_coverage (task spec Part B section 6.2 INF-1; rules in boundary_coverage2.prereg.json, code in
 neyman_coverage_common.py). Development record (source repository only).
 
   run --prereg P --start A --stop B --out F   items A <= i < B; additive counts only

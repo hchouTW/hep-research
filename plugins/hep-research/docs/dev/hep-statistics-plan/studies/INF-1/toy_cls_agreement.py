@@ -2,7 +2,7 @@
 toy CLs, by the R1 agreement rule (task spec Part B section 6.2 INF-1, acceptance "agreement with the existing tools
 (R1 tolerances)", with the toy-CLs clause of section 4 R1). Development record (source repository only).
 
-Comparisons and rules are in toy_cls_agreement.prereg.json. At each preregistered POI value of each model, CLs =
+Comparisons and rules are in toy_cls_agreement2.prereg.json. At each preregistered POI value of each model, CLs =
 p_s+b / (1 - p_b) is estimated by two implementations with independent seeds:
   new  intervals.py: the toys of the likelihood-limits-shape model-spec adapter (conditional-fluctuated-aux), fitted
        with intervals.Problem (bounded fits) and the R8 q-tilde-mu statistic;

@@ -1,0 +1,228 @@
+{
+ "study": "INF-1 pyhf_toy_cls",
+ "package": "INF-1",
+ "date": "2026-12-08",
+ "status": "preregistered, NOT RUN in INF-1: pyhf and ROOT are not installed; spec deviation agreed by the user on 2026-12-08 (A6.1 item 1, option b); runnable where pyhf 0.7.x, NumPy and PyROOT exist",
+ "criterion_part_b_6_2_inf1_verbatim": "agreement with the existing tools (R1 tolerances); FC agrees with the Feldman–Cousins 1998 tables within ±0.01 (the tables have two decimals; μ scan step ≤ 0.001; reuse the existing `tests/core/test_published_tables.py` and run it against the general engine too); boundary-case coverage verified with toys; coverage of FC and Neyman constructions with nuisances is checked on a declared grid of true nuisance values (including ±2σ from the auxiliary measurement), not only at the boundary; pyhf toy CLs agree with the core result and with the existing RooStats cross-check (`roofit_fit_check.py crosscheck --cls-toys`) within the R1 criterion (z_{1−α/(2m)} of the combined MC error, propagated for the CLs ratio, with pre-registered toy counts and tolerance).",
+ "criterion_part_b_4_R1_verbatim": "...MLEs and interval endpoints agree within the declared optimizer tolerance (for example relative 1e-4 or 0.01σ); toy CLs agree within z_{1−α/(2m)} of the combined MC error of the two implementations (α = 0.05 family-wise, m the pre-registered number of comparisons; z ≈ 3.0 for m = 20 and 3.5 for m = 100); the MC error of CLs = p_{s+b}/(1−p_b) is propagated as σ²_CLs/CLs² ≈ σ²(p_{s+b})/p²_{s+b} + σ²(p_b)/(1−p_b)² with independent s+b and b ensembles; toy counts are pre-registered so that (z_{1−α/(2m)} + z_{1−β})·σ_comb does not exceed a pre-registered tolerance (β = 0.2 `[Proposal]`; for example, with m = 20, a tolerance of 0.1·CLs at CLs = 0.05, CLb = 0.5 needs about 1.2×10⁵ toys per ensemble per implementation, and about 1.5×10⁵ for m = 100), so that agreement never comes from having few toys.",
+ "reading": "The last clause of the INF-1 acceptance: 'pyhf toy CLs agree with the core result and with the existing RooStats cross-check (roofit_fit_check.py crosscheck --cls-toys) within the R1 criterion'. 'pyhf toy CLs' = the engine's toy CLs on the pyhf-workspace adapter with its toy generator (numpy-pcg64); 'the core result' = likelihood_limits._toy_cls (shape-limit --cls-toys) on the same likelihood; 'the RooStats cross-check' = the FrequentistCalculator setup of roofit_fit_check.py crosscheck --cls-toys (ProfileLikelihoodTestStat one-sided, CLs) at a fixed POI on the same likelihood with code-4 interpolation (crosscheck itself accepts only none or common_scale uncertainties, so the study builds the RooFit model itself with the crosscheck's calculator settings)",
+ "model": {
+  "observed": [
+   6,
+   9,
+   4
+  ],
+  "background": [
+   4.5,
+   7.0,
+   3.5
+  ],
+  "signal": [
+   1.5,
+   3.0,
+   2.0
+  ],
+  "hi": 1.15,
+  "lo": 0.87,
+  "description": "three bins, signal s_i mu, background b_i f(alpha), f the HistFactory code-4 interpolation of hi/lo (pyhf normsys), unit Gaussian constraint on alpha, POI bounded below by 0"
+ },
+ "roostats_mu_max": 10.0,
+ "comparisons": [
+  {
+   "id": "c01",
+   "pair": [
+    "pyhf",
+    "core"
+   ],
+   "mu": 0.6,
+   "pilot": {
+    "k_sb": 498,
+    "k_b": 806,
+    "toys": 1000,
+    "cls": 0.6179,
+    "clb": 0.806,
+    "K": 1.2487,
+    "n_required": 3325
+   }
+  },
+  {
+   "id": "c02",
+   "pair": [
+    "pyhf",
+    "core"
+   ],
+   "mu": 0.9,
+   "pilot": {
+    "k_sb": 338,
+    "k_b": 809,
+    "toys": 1000,
+    "cls": 0.4178,
+    "clb": 0.809,
+    "K": 2.1947,
+    "n_required": 5844
+   }
+  },
+  {
+   "id": "c03",
+   "pair": [
+    "pyhf",
+    "core"
+   ],
+   "mu": 1.2,
+   "pilot": {
+    "k_sb": 203,
+    "k_b": 809,
+    "toys": 1000,
+    "cls": 0.2509,
+    "clb": 0.809,
+    "K": 4.1622,
+    "n_required": 11083
+   }
+  },
+  {
+   "id": "c04",
+   "pair": [
+    "pyhf",
+    "core"
+   ],
+   "mu": 1.5,
+   "pilot": {
+    "k_sb": 118,
+    "k_b": 808,
+    "toys": 1000,
+    "cls": 0.146,
+    "clb": 0.808,
+    "K": 7.7122,
+    "n_required": 20535
+   }
+  },
+  {
+   "id": "c05",
+   "pair": [
+    "pyhf",
+    "core"
+   ],
+   "mu": 1.8,
+   "pilot": {
+    "k_sb": 56,
+    "k_b": 809,
+    "toys": 1000,
+    "cls": 0.0692,
+    "clb": 0.809,
+    "K": 17.0932,
+    "n_required": 45512
+   }
+  },
+  {
+   "id": "c06",
+   "pair": [
+    "pyhf",
+    "roostats"
+   ],
+   "mu": 0.6,
+   "pilot": {
+    "k_sb": 498,
+    "k_b": 806,
+    "toys": 1000,
+    "cls": 0.6179,
+    "clb": 0.806,
+    "K": 1.2487,
+    "n_required": 3325
+   }
+  },
+  {
+   "id": "c07",
+   "pair": [
+    "pyhf",
+    "roostats"
+   ],
+   "mu": 0.9,
+   "pilot": {
+    "k_sb": 338,
+    "k_b": 809,
+    "toys": 1000,
+    "cls": 0.4178,
+    "clb": 0.809,
+    "K": 2.1947,
+    "n_required": 5844
+   }
+  },
+  {
+   "id": "c08",
+   "pair": [
+    "pyhf",
+    "roostats"
+   ],
+   "mu": 1.2,
+   "pilot": {
+    "k_sb": 203,
+    "k_b": 809,
+    "toys": 1000,
+    "cls": 0.2509,
+    "clb": 0.809,
+    "K": 4.1622,
+    "n_required": 11083
+   }
+  },
+  {
+   "id": "c09",
+   "pair": [
+    "pyhf",
+    "roostats"
+   ],
+   "mu": 1.5,
+   "pilot": {
+    "k_sb": 118,
+    "k_b": 808,
+    "toys": 1000,
+    "cls": 0.146,
+    "clb": 0.808,
+    "K": 7.7122,
+    "n_required": 20535
+   }
+  },
+  {
+   "id": "c10",
+   "pair": [
+    "pyhf",
+    "roostats"
+   ],
+   "mu": 1.8,
+   "pilot": {
+    "k_sb": 56,
+    "k_b": 809,
+    "toys": 1000,
+    "cls": 0.0692,
+    "clb": 0.809,
+    "K": 17.0932,
+    "n_required": 45512
+   }
+  }
+ ],
+ "alpha": 0.05,
+ "beta": 0.2,
+ "m": 10,
+ "z_alpha_2m": 2.8070337683438114,
+ "z_beta": 0.8416212335729144,
+ "relative_tolerance": 0.1,
+ "rule": "per comparison |CLs_a - CLs_b| <= z_{1-alpha/(2m)} sigma_comb (R1; sigma^2/CLs^2 = (1 - p_sb)/(N p_sb) + (1 - CLb)/(N CLb) per implementation); pass when every comparison agrees and every achieved (z + z_beta) sigma_comb <= relative_tolerance * mean CLs; fail when any disagrees; insufficient-power when all agree but some bound exceeds the tolerance; inconclusive when an ensemble's counts are incomplete or any toy failed",
+ "toy_count": "per point N = ceil(2 K ((z_{1-alpha/(2m)} + z_{1-beta}) / tau)^2), K = (1 - p_sb)/p_sb + p_b/(1 - p_b), from the pilot of the core implementation on the same likelihood (likelihood_limits._toy_cls, 1000 toys per ensemble, seed 777, login node 2026-12-08); one N for all comparisons: the largest (45512), rounded up to the chunk grid; never reduced",
+ "n_toys": 47500,
+ "n_toys_minimum": 45512,
+ "chunk_size": 2500,
+ "items": 47500,
+ "seed": 202614060,
+ "seed_offsets": {
+  "pyhf_sb": 0,
+  "pyhf_b": 25,
+  "core": 50,
+  "roostats": 75
+ },
+ "seeds": "comparison index c (1-based): seed_c = seed + 100 c + offset; pyhf and core toy i use toy_ensemble.toy_seed(seed_c, i); RooStats one sequential stream per chunk, RooRandom seed toy_ensemble.toy_seed(seed_c, chunk start)",
+ "supersedes": "studies/INF-1/pyhf_toy_cls.prereg.json (2026-12-08; never run, kept unedited): this file differs from it only in the seed bases, changed because the old bases collided with other packages' study seeds (user ruling A4 #5 of 2026-12-08; record INF-1 Open issues item 4)",
+ "seed_disjointness": "INF-1 seed range 202614000-202615999 (all bases plus offsets: 202614160 to 202615135). Disjoint from every base plus offset of the studies/**/*.prereg.json on the integration and all package branches, scanned 2026-12-08: TST-1 uniformity 20261207-20261234, power 20262001-20262069 (pre-run 20261208-20261276), uniformity3 20263001, unit tests and explorations 0-5, 41-44, 777, 20261207, 20261208, 20261299; INF-2 bca_coverage 20261207-20261210, block_coverage 20261208-20261213; R2 independent_seeds 20261207 + 100 c + {0, 50} (c <= 16); R1b toy_cls 20261207 + 1000 mi + 10 pi + 0..3 (up to 20262250); INF-3 (superseded) 20261208-20261212, 20261309-20261312 and its new range around 202613000-202613399; and between the four INF-1 studies. toy_seed hashes (base, index), so distinct bases give distinct streams; the 63-bit toy_seed values passed on to the engine (neyman_grid, b-only ensemble seed + 1) are hashes, not small integers.",
+ "failure_policy": "a failed toy fit is counted in failed and makes the verdict inconclusive (no bounds are taken: the RooStats side does not report failed toys individually)",
+ "negative_control": "none: the R1 agreement rule needs none",
+ "first_run": "a pilot chunk first; its RooStats counts are checked by hand against the calculator's printed CLs+b and CLb before the full request (the RooStats part has never been executed)",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered"
+}
