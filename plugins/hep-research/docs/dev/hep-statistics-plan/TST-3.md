@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
 - Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
-- Status: step 8 REJECT (B1, text only) addressed in b6fde8bfd; WAITING_JOBS: static-final2-19, units-final2-20, units-font-fork-21
+- Status: step-8 re-review B2 and R1 addressed in 853393643; WAITING_JOBS: static-final3-22, units-final3-23 (pilot), units-font-fork-21
 
 ## Current state check
 - Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
@@ -187,9 +187,11 @@ Files:
 | TST-3-units-fork-all3-16 | full | fa7345440 | units-fork-all3 | submitted by the orchestrator | 8240883 | 24/24 COMPLETED (hpa-wn20, hpa-wn23) | about 1.7 | 25/25 chunks with the pilot | 779 OK, 13 failed (11 pre-existing, test_chi2_forms absent, test_hep_detector_audit timeout); NUL scan clean |
 | TST-3-static-final-17 | full | 106e40faf | static-final | approved (orchestrator) | | | | | superseded by the step-8 text fix; context only |
 | TST-3-units-final-18 | pilot (single chunk) | 106e40faf | units-final | approved (orchestrator) | | | | | superseded by the step-8 text fix; context only |
-| TST-3-static-final2-19 | full | b6fde8bfd | static-final2 | requested | | | | | pending |
-| TST-3-units-final2-20 | pilot (3 chunks) | b6fde8bfd | units-final2 | requested | | | | | pending |
-| TST-3-units-font-fork-21 | pilot (single chunk) | fa7345440 | units-font-fork | requested | | | | | pending |
+| TST-3-static-final2-19 | full | b6fde8bfd | static-final2 | not submitted | | | | | superseded by the re-review text fix (853393643) |
+| TST-3-units-final2-20 | pilot (3 chunks) | b6fde8bfd | units-final2 | not submitted | | | | | superseded by the re-review text fix (853393643) |
+| TST-3-units-font-fork-21 | pilot (single chunk) | fa7345440 | units-font-fork | approved, submitted by the orchestrator | | | | | pending |
+| TST-3-static-final3-22 | full | 853393643 | static-final3 | requested | | | | | pending |
+| TST-3-units-final3-23 | pilot c0000 of a 3-chunk campaign | 853393643 | units-final3 | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -372,30 +374,75 @@ Files:
   `test_ml_classifier_to_inference`, `tests.skills.hep_authoring.test_spectrum_plot_com5` and
   `tests.tools.test_ci_plan`. They are rerun in the final confirmation at FORK and HEAD.
 
-## Final confirmation at b6fde8bfd (after step 8)
-- `TST-3-static-final2-19`: a static check at b6fde8bfd (8 CPU / 16000 MB / 02:00:00).
-- `TST-3-units-final2-20` at b6fde8bfd: 287 modules at 1 CPU / 2000 MB / 01:00:00, in 3 chunks of 96, 96 and 95.
-  - The modules are the coverage-rule readers of the 12 files changed since 84ce85e81 (`git diff --name-only
-    84ce85e81 b6fde8bfd`; the same script with base 84ce85e81, per-module reasons in
-    `$HUB/.hepstats/TST-3/units-coverage-final.json`, list in `units-final2.txt`):
-    - named readers, 51 modules;
-    - import closure, 5 modules, all already named readers;
-    - whole-tree scanners and copiers, 263 modules;
-    - plus the 6 font-cache modules, 3 of which were already in.
-  - Deviation from "one chunk": these modules come to about 7490 s of CI time, more than one 01:00:00 chunk holds (the
-    pilots ran at 0.35 to 0.48 of CI time). The chunks are balanced at about 2500 s of CI time each, and the
-    throttle is 3.
-  - Left out: the indirect-reader class (1t), which is my own extension of the R7b rule and is not part of it. Since
-    84ce85e81 it reaches 568 more modules, and only through helpers that name a changed file or import such a helper:
-    - the largest group, 68 modules, comes from `core/interpreter_guard.py`, which names `tools/skill_scripts.json`;
-      that file changed by one line (regenerated);
-    - 40 modules come from `core/status.py`, which names VALIDATION.md;
-    - most of the rest reach `contracts/attestation.py` and `core/protected/identity.py` through import chains.
-    - The changes since 84ce85e81 are text only (docstrings, docs, ledger, advisory and CHANGELOG/VALIDATION text, a
-      regenerated inventory) plus the one FILL entry in `test_cli_input_fuzz`. These helpers read those files only as
-      files to scan or hash, and the modules that test that reading are already in classes 1 and 3.
-    - All 568 modules passed or failed identically at FORK and 84ce85e81 in the full runs.
-- `TST-3-units-font-fork-21` at FORK: one chunk with the 6 font-cache modules, for the FORK side of their comparison.
+## Final confirmation at b6fde8bfd (after step 8): superseded
+- `TST-3-static-final2-19` and `TST-3-units-final2-20` were never submitted. They are superseded by the re-review fix
+  (853393643). Their module list left out the indirect-reader class under a blanket "text only" reason; the approver
+  rejected that reason (2026-12-08). `TST-3-units-font-fork-21` (FORK, the 6 font-cache modules) stays valid and was
+  submitted.
+
+## Step-8 re-review (2026-12-08, `$HUB/.hepstats/reviews/TST-3-step8-r2.md`): B1 and N1-N9 confirmed; B2 addressed
+- B2 (blocking): the gof deviance impact "about 1e-4" was too small. Recomputed with
+  `$HUB/.hepstats/TST-3/b2_deviance.py` (FORK against fixed `fit_yields`, BoundaryFit's generator; output in
+  `b2_deviance.txt`):
+  - the test's 300 data sets: up to 4.49e-4, with 13 above 1.3e-4;
+  - 20000 further data sets: up to 4.51e-4;
+  - per-bin scan, 5000 data sets per point: 4.0e-4 at 0.25, 4.3e-4 at 0.5, 5.8e-4 at 1, 7.4e-4 at 2 and 1.15e-3 at
+    5 events per bin; 0 at 10 to 100 events per bin.
+  - Corrected in the sci-fix title ("up to about 5e-4 (about 1e-3 at 5 events per bin)"), the CHANGELOG entry (lines
+    TST-3 added; still additions only against FORK) and the SFA-2026-070 `remedy`. The scoped 1.3e-4 statements
+    (15000 background-only inputs) stay as they are.
+  - I grepped the whole diff since FORK for other impact figures and checked each:
+    - 0.61%/0.88% and 7.5e-3 sum N: recomputed for B1.
+    - 1.3e-4: scoped; the reviewer found the same order (at most 4.1e-5) on a different setup.
+    - The normalization biases, the calibration rates and the capability-matrix "13-22%": recomputed by the reviewer,
+      equal.
+- R1: with one free normalization the high-count limits are N + (k - 1)/2 (Pearson) and N - (k - 1) (Neyman); the
+  reviewer measured +4.506 and -9.08 at k = 10. Corrected in the docstring, the `expected_normalization_bias` label,
+  inference-recipes, the test docstring and VALIDATION HEPSTATS-TST-3 (its own row: leading terms and high-count
+  limits). The output value and the routing keep k/2 and k, now stated as a conservative bound.
+- R2: noted. The toy p-value is a parametric bootstrap; p_i and W_j are plug-in estimates, as the docstring says.
+- R3: noted. The B1 and B2 scripts live under `$HUB/.hepstats/TST-3/` (not shipped). The figures can also be
+  reproduced from BoundaryFit's generator with the FORK `fit_yields`.
+- R4: noted. The reference-inventory `last_commit` column lags because of the git columns, which are excluded from
+  `--check`; it is cosmetic.
+
+## Final confirmation at 853393643
+- `TST-3-static-final3-22`: a static check at 853393643 (8 CPU / 16000 MB / 02:00:00).
+- `TST-3-units-final3-23`: pilot c0000 of a 3-chunk campaign at 853393643, 1 CPU / 2000 MB / 01:00:00.
+  - 304 modules in chunks of 102, 102 and 100, each about 2514 s of CI time. The full request for c0001-c0002 follows
+    the pilot.
+  - List: `$HUB/.hepstats/TST-3/units-final3.txt`. Per-module reasons: `units-final3-reasons.json`, from
+    `units-coverage-final.py` with base 84ce85e81.
+  - The list is the union of these classes:
+    1. Named readers (51 modules).
+    2. Tool-mediated readers (38): the module imports or runs (by `x.py`) a helper whose code names a changed file
+       as a whole string literal outside docstrings, or a changed helper. The 14 such helpers are:
+       - `tools/run_required_backends.py`, `scifix_ledger.py` and `scifix_advisories.py` (sci-fixes.json);
+       - `tools/reference_inventory.py`, `check_instruction_text.py`, `check_retired_names.py` and `check_wiring.py`
+         (CHANGELOG/VALIDATION);
+       - `tools/skill_scripts.py`, `insert_interpreter_guard.py` and `platform_checks.py` (skill_scripts.json);
+       - the two `docs/dev/*/workflow_check.py` (VALIDATION.md);
+       - `skills/hep-computing/scripts/extract_names.py`. It has "CHANGELOG.md" only as a conventional file name, and
+         the approver found no read; its 8 modules are included anyway, since that is cheap;
+       - `sensitivity_and_gof.py`.
+       This class includes `tests.tools.test_run_required_backends`.
+    3. Import closure (5 modules).
+    4. Whole-tree scanners and copiers in the module itself (254).
+    5. Modules that run a helper scanning the whole plugin tree (14 more): `tools/check_packaging.py`,
+       `check_ams_optional.py`, `core/protected/identity.py` and `tools/run_all_checks.py`.
+    6. The 6 font-cache modules.
+  - Left out, one reason per helper group (full lists in `units-final3-reasons.json`):
+    - 49 helpers name a changed file only in comments, docstrings or prose messages, with no read at run time. Most
+      cite a VALIDATION.md section or `tools/skill_scripts.json` in text. `core/interpreter_guard.py` and
+      `core/status.py`, the largest groups of the earlier indirect class, are among them.
+    - About 20 helpers scan a tree that their caller or their own fixtures supply. That covers artifacts dirs,
+      project or bundle roots, examples' stages, check-run folders and data dirs, none of which holds a file changed
+      since 84ce85e81. Examples: `contracts/validate.py`, the `examples/*/run.py`, `evaluate_design.py`,
+      `check_manuscript.py`, `check_diagram_sources.py` (skills/hep-authoring by default), `propagation_fit.py`
+      (modulation tool sources) and `tools/reconcile_check_runs.py`.
+    - The modules the approver named (extract_names, propagation_fit, test_workflow_check, test_routing_tables,
+      test_pyhf_adapter_statuses) read no changed file at run time. Any of them in the list are there through another
+      class.
 
 ## Open issues
 - Follow-up (hep-ml, step-8 N3): `domain_shift_report.py` still prints a chi2(k - 1) p-value for weighted samples with
