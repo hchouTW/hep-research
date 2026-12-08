@@ -11,6 +11,8 @@ logical structure itself, independent of whether evidence is strong enough, use
 - [Building the evidence matrix](#building-the-evidence-matrix)
 - [Checking evidence against claim type](#checking-evidence-against-claim-type)
 - [Verdicts and reporting](#verdicts-and-reporting)
+- [Rows from the citation-context audit](#rows-from-the-citation-context-audit)
+- [Positioning and priority claims](#positioning-and-priority-claims)
 
 ## Extracting claims
 
@@ -82,3 +84,29 @@ results or perform new experiments merely to complete the matrix. Prioritize gap
 that affect the central conclusion and state the mapping's coverage.
 
 **Done when:** every claim has a row with its evidence locator and a recorded verdict, and every display value is checked against its source with a declared rounding rule.
+
+## Rows from the citation-context audit
+
+`audit_citation_support.py` ([citation-context audit](citation-verification.md#citation-context-audit)) gives one row
+per (citing sentence, key) with verdict `unresolved`. Record each verdict in this matrix keyed by the row's `row_id`:
+the confirmed claim type, the evidence locator read, the verdict (the four words above), reader and date. Read the
+passage first, by steps 3-5 of [citation verification](citation-verification.md#verification-steps); a row marked
+`read-needed` gets no verdict other than unresolved until its source is read at the policy's level. For a
+`paragraph_level` row, record the scope you checked (the sentence or the paragraph). Rerunning the script never
+changes a recorded verdict; a changed sentence gets a new row and needs a new reading.
+
+Depth: quick records no verdicts; standard records them for quoted numbers and priority claims; audit for every row,
+merged into the `communication` record's assessments when one exists. Without a draft there are no rows: map claims
+by hand as above.
+
+**Done when:** every row the depth asks for has a verdict with its evidence locator, reader and date.
+
+## Positioning and priority claims
+
+A novelty or priority claim ("first", "most precise", "widest range") and the paper's position against prior
+results are recorded in the positioning output of `build_lit_matrix.py --compare`
+([positioning output](literature-review.md#positioning-output)): the verdict uses the four words above, with the
+sources searched, query and date, and a row read below `page` never supports a number there. Use that record as the
+evidence row for such a claim here instead of a second verdict.
+
+**Done when:** every priority claim of the draft points to its positioning verdict, or is marked unresolved.

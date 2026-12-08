@@ -1,0 +1,331 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "citation-support-report",
+ "description": "Report of audit_citation_support.py (hep-citations), schema_version 1.0.0: one row per (citing sentence, key). A separate versioned report, not a literature-record field (paper-quality OQ-6/V-05): the record's closed claim types and missing verdict field do not fit these rows.",
+ "type": "object",
+ "required": [
+  "schema_version",
+  "report_type",
+  "tool",
+  "status",
+  "exit_code",
+  "depth",
+  "policy",
+  "inputs",
+  "rows",
+  "read_needed",
+  "source_not_found",
+  "unsourced_statements",
+  "counts",
+  "checks_not_run",
+  "notes"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": "1.0.0"
+  },
+  "report_type": {
+   "const": "citation-support-audit"
+  },
+  "tool": {
+   "const": "audit_citation_support"
+  },
+  "status": {
+   "enum": [
+    "pass",
+    "incomplete"
+   ]
+  },
+  "exit_code": {
+   "enum": [
+    0,
+    3
+   ]
+  },
+  "depth": {
+   "enum": [
+    "quick",
+    "standard",
+    "audit"
+   ]
+  },
+  "policy": {
+   "type": "object",
+   "required": [
+    "policy_version",
+    "path"
+   ]
+  },
+  "inputs": {
+   "type": "object",
+   "required": [
+    "drafts",
+    "records",
+    "ledgers"
+   ]
+  },
+  "rows": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/row"
+   }
+  },
+  "read_needed": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "source_not_found": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "unsourced_statements": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "locator",
+       "sentence",
+       "cue",
+       "basis"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "locator": {
+        "$ref": "#/$defs/locator"
+       },
+       "sentence": {
+        "type": "string"
+       },
+       "cue": {
+        "type": "string"
+       },
+       "basis": {
+        "const": "heuristic"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "counts": {
+   "type": "object"
+  },
+  "checks_not_run": {
+   "type": "array"
+  },
+  "notes": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "traceability_rows": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "row_id",
+     "document",
+     "locator",
+     "passage",
+     "evidence_edge_candidate",
+     "policy_claim_type",
+     "claim_type_basis"
+    ]
+   }
+  }
+ },
+ "additionalProperties": false,
+ "$defs": {
+  "locator": {
+   "type": "object",
+   "required": [
+    "file",
+    "line"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "file": {
+     "type": "string",
+     "minLength": 1
+    },
+    "line": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "row": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "row_id",
+    "locator",
+    "sentence",
+    "key",
+    "citation_kind",
+    "group",
+    "paragraph_level",
+    "source",
+    "read_level",
+    "claim_type",
+    "claim_type_basis",
+    "claim_type_cue",
+    "min_read_level",
+    "read_gap",
+    "verdict",
+    "verdict_needed"
+   ],
+   "properties": {
+    "row_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "locator": {
+     "$ref": "#/$defs/locator"
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1
+    },
+    "citation_kind": {
+     "enum": [
+      "key",
+      "arxiv",
+      "doi"
+     ]
+    },
+    "group": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "required": [
+        "id",
+        "size"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "size": {
+         "type": "integer",
+         "minimum": 2
+        }
+       }
+      }
+     ]
+    },
+    "paragraph_level": {
+     "type": "boolean"
+    },
+    "source": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "required": [
+        "source_id",
+        "origin",
+        "matched_by"
+       ],
+       "properties": {
+        "source_id": {
+         "type": "string"
+        },
+        "origin": {
+         "type": "string"
+        },
+        "matched_by": {
+         "enum": [
+          "identifier",
+          "citation key"
+         ]
+        },
+        "verification_date": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "read_level": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    },
+    "claim_type": {
+     "type": "string",
+     "minLength": 1
+    },
+    "claim_type_basis": {
+     "enum": [
+      "heuristic",
+      "policy-default"
+     ]
+    },
+    "claim_type_cue": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "min_read_level": {
+     "enum": [
+      "not-verified",
+      "not-opened",
+      "metadata-only",
+      "abstract+metadata",
+      "page",
+      "full-text"
+     ]
+    },
+    "read_gap": {
+     "enum": [
+      null,
+      "read-needed",
+      "source-not-found"
+     ]
+    },
+    "verdict": {
+     "const": "unresolved",
+     "description": "the script never writes another verdict; a reader records it"
+    },
+    "verdict_needed": {
+     "type": "boolean"
+    },
+    "traceability_claim_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

@@ -2047,7 +2047,7 @@
    "prompt": "Build a literature matrix of recent W mass measurements with their methods and uncertainties.",
    "expected_primary": "hep-citations",
    "trigger_terms": [
-    "literature matrices and reviews"
+    "literature matrices"
    ],
    "set": "T3"
   },
@@ -3192,7 +3192,7 @@
    "prompt": "Build a literature matrix of the published proton spectral-hardening measurements from AMS-02, PAMELA, CREAM and DAMPE with the break rigidity and its uncertainty.",
    "expected_primary": "hep-citations",
    "trigger_terms": [
-    "literature matrices and reviews"
+    "literature matrices"
    ],
    "set": "WP11",
    "profiles": [
@@ -5324,7 +5324,7 @@
    "prompt": "Collect the literature on this topic into a table with identifiers and read levels.",
    "expected_primary": "hep-citations",
    "trigger_terms": [
-    "literature matrices and reviews"
+    "literature matrices"
    ],
    "set": "SPLIT",
    "note": "a table is produced, but it is a literature matrix"

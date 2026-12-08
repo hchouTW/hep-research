@@ -1,11 +1,11 @@
 ---
 name: hep-citations
-description: "Use when a request asks what a named experiment published, whether a paper exists, which result is the latest, what a paper states, whether a result supports a claim or interpretation, a source's status, whether citations are verified, or for a citation: load it first even for a quick question. Also finding and verifying literature and citations (INSPIRE-HEP, ADS, arXiv), source and claim ledgers, planned claims to recheck, literature matrices and reviews. Not for writing (hep-authoring) or results, even from published data: hep-theory (CRDB, HEPData import, models, constants), hep-statistics (whether two results agree: compatibility, p-values)."
+description: "Use when a request asks what a named experiment published, whether a paper exists, which result is the latest, what a paper states, whether a result supports a claim or interpretation, a source's status, whether citations are verified, or for a citation: load it first even for a quick question. Also finding and verifying literature and citations (INSPIRE-HEP, ADS, arXiv), source and claim ledgers, planned claims to recheck, literature matrices, research gaps and novelty verdicts. Not for writing (hep-authoring) or results, even from published data: hep-theory (CRDB, HEPData import, models, constants), hep-statistics (whether two results agree: compatibility, p-values)."
 ---
 
 # hep-citations: sources, citations, literature records
 
-**Owns:** answers from cited sources, literature discovery and verification, read levels and verification dates, source and claim ledgers in a project, literature records, literature matrices, the evidence a review rests on; stewardship of `core/evidence` and the `adapters/literature-lookup` adapter.
+**Owns:** answers from cited sources, literature discovery and verification, read levels and verification dates, source and claim ledgers in a project, literature records, literature matrices, research gaps and novelty verdicts (positioning against prior results), the evidence a review rests on; stewardship of `core/evidence` and the `adapters/literature-lookup` adapter.
 **Typical artifacts:** `literature-record` (sources with identifiers, read events and versions; claims; searches; notices; flags), literature matrices, inline answers that name source, query, date and read level.
 **Never:** supply a citation, identifier, number or "latest result" from memory; treat a metadata hit as having read a paper; present collaboration-internal information as public.
 
@@ -55,14 +55,14 @@ Answer inline, never from memory: the bound profile's ledger first, else a prima
 |---|---|
 | Any literature task: routing, rules, latest result, ledgers | [literature guide](references/literature-guide.md) |
 | Identifier lookups (INSPIRE-HEP, arXiv, ADS) and what to record | [lookup recipes](references/literature-lookup-recipes.md); `<plugin root>/adapters/literature-lookup/` |
-| Verify a citation: identity, version, status, support | [citation verification](references/citation-verification.md) |
+| Verify a citation: identity, version, status, support; every citing sentence of a draft | [citation verification](references/citation-verification.md); `audit_citation_support.py` |
 | Export a BibTeX entry from INSPIRE-HEP, ADS, arXiv, DBLP | [citation databases](references/citation-databases.md) |
 | Primary sources for statistics and detector methods | [primary sources](references/primary-sources-and-version-checks.md) |
 | Literature search, snowballing, coverage | [discovery](references/literature-discovery-and-search.md) |
 | Read a paper; read its figures | [reading papers](references/reading-papers.md), [graphics](references/interpreting-scientific-graphics.md) |
 | Claims linked to sources; planned claims to recheck | [claim mapping](references/claim-evidence-mapping.md); `manage_literature.py` |
 | Literature record: ledgers, searches, notices, versions | `manage_literature.py` (writes a `literature-record`) |
-| Literature matrix with read levels; review basis | `build_lit_matrix.py --require-provenance`; [review](references/literature-review.md) |
+| Literature matrix with read levels; comparison, research gap, novelty | `build_lit_matrix.py --require-provenance` or `--compare`; [review basis](references/literature-review.md) |
 | Systematic or scoping review | [screening](references/systematic-review-screening.md) |
 | Profile evidence ledgers; a ledger that disagrees with a lookup | [ledgers](references/literature-guide.md#evidence-ledgers) |
 | Worked cases: latest result, citation check, ledger conflict | `examples/README.md` |

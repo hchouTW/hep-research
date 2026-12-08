@@ -8,6 +8,7 @@ ADS, arXiv), `literature-lookup-recipes.md`.
 ## Table of contents
 - [Verification steps](#verification-steps)
 - [Deliverable](#deliverable)
+- [Citation-context audit](#citation-context-audit)
 - [Tooling note](#tooling-note)
 
 ## Verification steps
@@ -89,6 +90,53 @@ identifier/version; evidence locator and source link; metadata/status findings;
 support verdict (supported, partial, unsupported, or unverified); proposed fix.
 Keep metadata correctness separate from evidentiary support. Report unresolved
 items explicitly, including sources available only as abstracts.
+
+## Citation-context audit
+
+Use when every citing sentence of a draft must be checked, not a sample. `audit_citation_support.py` lists the work;
+the reading is still steps 3-5 above and the [Deliverable](#deliverable), done by a reader.
+
+```
+python3 <plugin root>/skills/hep-citations/scripts/audit_citation_support.py draft.tex refs.bib --record literature.json --depth standard --out support-rows.json
+```
+
+- **Rows.** One row per (citing sentence, key), read with the citation parser `check_citations.py` uses
+  (`core/evidence/citations.py`): locator, sentence, key, resolved source and read level, claim type, the minimum read
+  level for it, and verdict `unresolved`. `\cite{a,b,c}` gives one row per key with one locator and group id. A
+  citation closing the last sentence of a paragraph is `paragraph_level`: the reader may extend its scope to the
+  paragraph. Sentences end at `. ! ?` and at `。！？`, never at a listed abbreviation.
+- **Claim types** come from `assets/citation-claim-policy.json` (edit it or pass `--policy`; no code change). The
+  pre-filled type is `heuristic` (surface cues: a number with a unit, "first", 首次); the reader confirms or changes it.
+  Defaults and why:
+
+  | Claim type | Minimum read level | Why |
+  |---|---|---|
+  | existence-attribution | `abstract+metadata` | metadata shows a paper exists, not what it did; the abstract states that |
+  | method | `page` | the abstract names a method; its assumptions are in the body |
+  | quoted-number | `page` | read where the number is stated, with its uncertainty and conditions; abstracts round and drop conditions |
+  | comparison-interpretation | `full-text` | conditions and caveats are spread over the paper |
+  | priority | `full-text` | the source's own scope must be read, and a search record is needed ([positioning](literature-review.md#positioning-output)) |
+
+- **Read needed.** A row whose source was read below its level is `read-needed`; a key in no record is
+  `source-not-found` (never filled from memory). Exit 3 while any remain, and exit 3 (`incomplete`, "no citing
+  sentence found") when the drafts give no row: `\input` and `\include` are not followed, so name each section file.
+- **Verdicts.** The script never writes `supported`. A reader records supported, partially supported, unsupported or
+  unresolved per `row_id` in the [claim-evidence matrix](claim-evidence-mapping.md#rows-from-the-citation-context-audit).
+- **Unsourced statements.** Sentences with no citation and no artifact link (`\ref`, a result macro) that match a
+  policy cue ("is expected", 預期) are listed as `heuristic` candidates; no recall or precision is claimed.
+- **Report.** A separate JSON report (`schema_version` 1.0.0, `assets/citation-support-report.schema.json`), not
+  `literature-record` fields: the record's claim types are a closed list and it has no verdict field, so storing rows
+  there would bypass its validation.
+
+Depth: **quick**, rows and read gaps only; **standard** (default), verdicts asked for rows whose type the policy marks
+(quoted numbers, priority claims) and the unsourced candidates; **audit**, a verdict on every row and
+`traceability_rows` to merge into a hep-authoring `communication` record (`--traceability` links rows to its existing
+claims). Missing inputs: no record or ledger, every row is `source-not-found`; no `.bib`, keys resolve only through a
+record's stored citation key; a draft in a language whose sentences end otherwise, sentences fall back to paragraphs
+(say so in the report to the user); no draft, exit 2.
+
+**Done when:** every row has a source at or above its minimum read level or is reported as read needed, and every row
+the depth asks for has a reader's recorded verdict.
 
 ## Tooling note
 

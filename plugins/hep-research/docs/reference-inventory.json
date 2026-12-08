@@ -5,12 +5,12 @@
  "by_skill": {
   "hep-authoring": {
    "references": 49,
-   "bytes": 359264,
+   "bytes": 362898,
    "uncited": 0
   },
   "hep-citations": {
    "references": 11,
-   "bytes": 84981,
+   "bytes": 94455,
    "uncited": 0
   },
   "hep-computing": {
@@ -589,8 +589,8 @@
   {
    "path": "skills/hep-authoring/references/paper-structure.md",
    "owner": "hep-authoring",
-   "bytes": 11073,
-   "lines": 206,
+   "bytes": 14720,
+   "lines": 260,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
@@ -604,6 +604,8 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-authoring/references/statistics-and-ml-papers.md",
     "skills/hep-authoring/references/supplementary-material-planning.md",
+    "skills/hep-authoring/references/thesis-by-publication-assembly.md",
+    "skills/hep-citations/references/literature-guide.md",
     "skills/hep-citations/references/literature-review.md"
    ],
    "cited_by_other_skills": [
@@ -865,7 +867,7 @@
   {
    "path": "skills/hep-authoring/references/thesis-by-publication-assembly.md",
    "owner": "hep-authoring",
-   "bytes": 3969,
+   "bytes": 3956,
    "lines": 62,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -916,8 +918,8 @@
   {
    "path": "skills/hep-citations/references/citation-verification.md",
    "owner": "hep-citations",
-   "bytes": 7991,
-   "lines": 123,
+   "bytes": 11616,
+   "lines": 170,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/naming/surfaces.json",
@@ -926,6 +928,7 @@
     "skills/hep-authoring/references/plagiarism-and-text-reuse-checking.md",
     "skills/hep-citations/README.md",
     "skills/hep-citations/SKILL.md",
+    "skills/hep-citations/assets/citation-claim-policy.json",
     "skills/hep-citations/references/citation-databases.md",
     "skills/hep-citations/references/claim-evidence-mapping.md",
     "skills/hep-citations/references/literature-discovery-and-search.md",
@@ -947,8 +950,8 @@
   {
    "path": "skills/hep-citations/references/claim-evidence-mapping.md",
    "owner": "hep-citations",
-   "bytes": 5269,
-   "lines": 85,
+   "bytes": 7217,
+   "lines": 113,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
@@ -957,8 +960,10 @@
     "skills/hep-authoring/references/reviewer-style-assessment.md",
     "skills/hep-authoring/references/scientific-style.md",
     "skills/hep-citations/SKILL.md",
+    "skills/hep-citations/references/citation-verification.md",
     "skills/hep-citations/references/interpreting-scientific-graphics.md",
     "skills/hep-citations/references/literature-guide.md",
+    "skills/hep-citations/references/literature-review.md",
     "skills/hep-statistics/references/statistical-inference-for-physics.md",
     "skills/hep-theory/references/mathematical-reasoning-and-proof.md",
     "tools/skill_scripts.json"
@@ -1006,7 +1011,7 @@
   {
    "path": "skills/hep-citations/references/literature-guide.md",
    "owner": "hep-citations",
-   "bytes": 9606,
+   "bytes": 9665,
    "lines": 121,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -1014,8 +1019,7 @@
     "skills/hep-authoring/references/academic-papers-guide.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-citations/README.md",
-    "skills/hep-citations/SKILL.md",
-    "tools/skill_scripts.json"
+    "skills/hep-citations/SKILL.md"
    ],
    "cited_by_other_skills": [
     "hep-authoring"
@@ -1043,13 +1047,15 @@
   {
    "path": "skills/hep-citations/references/literature-review.md",
    "owner": "hep-citations",
-   "bytes": 7904,
-   "lines": 148,
+   "bytes": 11746,
+   "lines": 191,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-authoring/references/paper-structure.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
-    "skills/hep-authoring/references/thesis-by-publication-assembly.md",
     "skills/hep-citations/SKILL.md",
+    "skills/hep-citations/references/citation-verification.md",
+    "skills/hep-citations/references/claim-evidence-mapping.md",
     "skills/hep-citations/references/literature-discovery-and-search.md",
     "skills/hep-citations/references/literature-guide.md",
     "skills/hep-citations/references/reading-papers.md",

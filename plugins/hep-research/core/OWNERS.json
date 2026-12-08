@@ -74,14 +74,15 @@
   "evidence": {
    "steward": "hep-citations",
    "status": "implemented-M2",
-   "purpose": "Evidence-ledger validation, index rendering, bounded paged queries and stable literature identifiers (DOI, arXiv, INSPIRE) shared by the literature import and the citation check",
+   "purpose": "Evidence-ledger validation, index rendering, bounded paged queries, stable literature identifiers (DOI, arXiv, INSPIRE) and the citation parser of drafts (.tex, .bib, .md) with source matching, shared by the literature import, the citation check and the citation-context audit",
    "files": [
     "ledger",
     "render_index",
     "query",
-    "identifiers"
+    "identifiers",
+    "citations"
    ],
-   "source": "explicit paths, optional ID namespace, verification_date with access_date fallback, generic messages",
+   "source": "explicit paths, optional ID namespace, verification_date with access_date fallback, generic messages; citations moved unchanged from skills/hep-authoring/scripts/check_citations.py (paper-quality C2)",
    "consumers": [
     "contracts/validate.py",
     "contracts/communication_project.py",

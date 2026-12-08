@@ -5,6 +5,46 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
+  lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
+  its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy
+  `assets/citation-claim-policy.json` requires for that type (defaults justified in `citation-verification.md`), and
+  verdict `unresolved`; it never writes `supported`. Group citations give one row per key with a shared locator; a
+  citation closing a paragraph is marked `paragraph_level`; sentences also end at 。！？; unsourced-statement
+  candidates are labelled `heuristic`; depths quick, standard and audit (audit adds rows for a `communication`
+  traceability record). Exit 3 while a row needs a read or its source is in no record, and when the drafts give no
+  row at all (`incomplete`, "no citing sentence found": `\input`/`\include` are not followed). Output is a separate JSON
+  report (`schema_version` 1.0.0, `assets/citation-support-report.schema.json`), not `literature-record` fields
+  (OQ-6). The citation parser and source matching of `check_citations.py` move to the new module
+  `core/evidence/citations.py` (steward hep-citations; `core/OWNERS.json` updated; `CORE_VERSION` minor bump due at
+  release), which both scripts import; `check_citations.py`'s help points to the audit. Behaviour change for both
+  scripts: every citation command whose name holds `cite`/`Cite` is read (biblatex `\parencite`, `\textcite`,
+  `\autocite`, `\footcite`, `\Cite`, `\Citep`, ...; optional and `(pre)(post)` arguments; every group of a multicite
+  such as `\cites{a}{b}`), so a biblatex draft no longer gives zero citations; a citation matched by several records or
+  ledgers resolves to the source with the highest read level, whatever the input order; a literature record whose
+  sources are not objects, or an unwritable `--out`, is exit 2 instead of a traceback.
+  References: `citation-verification.md` (citation-context audit), `claim-evidence-mapping.md` (recording verdicts per
+  row). Tests: `tests/skills/hep_citations/test_audit_citation_support.py`, `tests/core/test_evidence_citations.py`.
+- **hep-citations: comparison mode and positioning output of the literature matrix (paper-quality C1).**
+  `build_lit_matrix.py --compare` requires quantity and definition, convention, regime, uncertainty and type, status
+  and version per row (optional: phase space, unfolding level, energy variable, dataset, oscillation conventions,
+  correlation matrix), flags pairs whose declared fields differ (never ranks, converts or judges compatibility; says
+  equal fields do not prove comparability), and writes a positioning JSON (`schema_version` 1.0.0,
+  `assets/literature-positioning.schema.json`) assembling a reader's recorded gap type, closest prior results with
+  locators and read levels (no number from a row read below `page`), the advance axis only with `--user-result`, the
+  coverage statement with its caveat, priority-claim verdicts with sources, query and date (missing ones flagged), and
+  with `--draft` the comparison completeness list (uncited, cited only superseded, other arXiv version,
+  cross-experiment differences). Exit 3 while incomplete. `-o` is refused (exit 2) when it names the CSV or any
+  `--compare` input, and an unwritable output is exit 2. The free-CSV default is unchanged. References:
+  `literature-review.md` (comparison mode, positioning output), pointer in `claim-evidence-mapping.md`.
+- **One home for literature-review prose (paper-quality C3).** The organizing principle, "synthesis, not a list" and
+  the writing pitfalls move from hep-citations' `literature-review.md` to a new related-work subsection of hep-authoring's
+  `paper-structure.md` Introduction (with depth levels and missing-input behaviour); hep-citations keeps finding,
+  reading, the matrix, gap identification and novelty verdicts and links there. The hep-citations description and its
+  description-topics row in `docs/routing-contract.md` say "literature matrices, research gaps and novelty verdicts"
+  instead of "literature matrices and reviews"; the ownership table gains the novelty-verdicts row; three routing
+  cases' trigger terms follow (`tests/routing/make_cases.py`, no case added).
+
 ## 0.79.0 (2026-12-07)
 
 Minor release (PRs #472 to #476); contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no file under `contracts/` or

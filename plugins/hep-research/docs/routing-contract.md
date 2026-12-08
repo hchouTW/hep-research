@@ -51,8 +51,9 @@ Correlations: hep-measurement supplies the physical correlation evidence and a p
 | Citation verification and read levels of sources | hep-citations | `literature discovery and verification`, `read levels` | Literature and citation verification online |
 | Source and claim ledgers in a project; planned claims to recheck | hep-citations | `source and claim ledgers` | Planned claims (Com1): `kind: planned` with `recheck_by` in evidence ledgers |
 | Literature matrices with identifiers and read levels | hep-citations | `literature matrices` | — |
+| Research gaps, novelty and priority-claim verdicts: positioning against prior results | hep-citations | `novelty verdicts` | — |
 | Claim-to-result links in a manuscript or a packaged result | hep-authoring | `claim-to-result links` | Claims linked to results, status preserved in text |
-| Writing a literature review or a related-work section from the sources | hep-authoring | `related-work and review sections` | — |
+| Writing a literature review or a related-work section from the sources (organization, synthesis, not a list) | hep-authoring | `related-work and review sections` | — |
 | Independent review packets, review records and the review log | hep-authoring | `independent review`, `review packet` | — |
 | Semantic naming of identifiers, files and named objects: charter, engine, contract levels, change sets | hep-computing | `semantic naming` | Semantic naming governance (charter, engine, extractors for all 17 surfaces, cross-surface names, plugin gate) |
 | Recorded review of physics work: review obligations, assurance tiers, the review commit log | hep-review | `review obligations`, `assurance tiers` | — |
@@ -166,5 +167,5 @@ removed. Skills may add their rows.
 | Skill | Topics the description must name |
 |---|---|
 | hep-statistics | likelihoods; binned and unbinned fits; template fits; published data points; intervals and limits; Feldman-Cousins; CLs; profile likelihood; Bayesian posteriors; significance and look-elsewhere effects; low or zero counts; nuisance parameters; covariance assembly; unfolding; folded prediction; toys and Asimov datasets; goodness of fit; model comparison; combinations; simulator parameter calibration |
-| hep-citations | what a named experiment published; whether a paper exists; which result is the latest; what a paper states; whether a result supports a claim; finding and verifying literature and citations; source and claim ledgers; planned claims to recheck; literature matrices and reviews |
+| hep-citations | what a named experiment published; whether a paper exists; which result is the latest; what a paper states; whether a result supports a claim; finding and verifying literature and citations; source and claim ledgers; planned claims to recheck; literature matrices; research gaps and novelty verdicts |
 | hep-authoring | drafting or revising paper sections; abstracts and captions; figures and tables; diagrams as editable sources; talks and posters; referee reports; theses; proposals; handover notes; claim-to-result links; never cites from memory |

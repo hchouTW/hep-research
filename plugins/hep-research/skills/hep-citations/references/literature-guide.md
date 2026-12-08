@@ -13,7 +13,7 @@ here when the communication skill was split; writing, refereeing and venues stay
 | The latest result of a collaboration or on an observable | collaboration or observable; ledger if bound | [latest-result procedure](#latest-result-procedure) | the answer with verification date and query | date and query are stated; a newer paper is not ruled out without a lookup |
 | What a paper states; does a source support a claim | the source and the claim | `reading-papers.md`, `claim-evidence-mapping.md` | the passage read, its locator and the read level | the read level is `page` or `full-text` for a support verdict |
 | Literature search and lifecycle | search log, ledgers, notices | `literature-discovery-and-search.md` | `manage_literature.py` `literature-record` with provenance | merges only on identifiers; flags listed; the record validates |
-| Literature matrix or review basis | reading notes (CSV) | `literature-review.md` | `build_lit_matrix.py --require-provenance` table | every row has an identifier and a read level |
+| Literature matrix, gap, novelty | reading notes (CSV) | `literature-review.md` | `build_lit_matrix.py --require-provenance` table; `--compare` positioning | every row has an identifier and a read level |
 | Systematic or scoping review | protocol, databases | `systematic-review-screening.md` | screening log and counts | each exclusion has a reason |
 | A BibTeX entry for a known paper | the identifier | `citation-databases.md` | the exported entry with its source | exported, not retyped |
 
@@ -103,8 +103,8 @@ Read these as needed; don't load them all up front.
   astroparticle and statistics/ML specific checks
 - `interpreting-scientific-graphics.md`: reading plots correctly (exclusion contours, corner plots, ROC curves,
   skymaps), approximate values when no table exists, misleading techniques
-- `literature-review.md`: organizing a review (chronological, thematic, methodological), comparison matrices,
-  synthesis vs citation-stuffing, research gaps and novelty assessment
+- `literature-review.md`: comparison matrices and their comparison mode, research gaps, novelty assessment and the
+  positioning output (writing the review itself: `../../hep-authoring/references/paper-structure.md`)
 - `systematic-review-screening.md`: eligibility, reproducible search logs, deduplication, screening decisions
 
 ## Literature record
