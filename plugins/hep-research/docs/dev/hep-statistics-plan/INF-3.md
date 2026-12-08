@@ -3,9 +3,9 @@
 - Spec: Part B §6.2 INF-3 (phase 2, order 2.4; depends on R1b, R8, R6b; P1; goals G, F, C); §2, §3.5, §3.6, §3.8,
   §5, §7.1; §4 R8 applicability table, Prior row
 - Branch / FORK: hepstats/inf-3 / 49eb6d038cd7623857bfc4558c5760ef025bf125 (integration with R1a, R1b, R6b, R8)
-- Status: step-8 r2 fixes committed (b263d0949); ready for step-8 review round 3. Waiting for units2-fork-15 and
-  units2-head2-16; 20 chunks of static-head2, evidence-gaussian2 and sbc-general2 failed on hpa-wn06 (site fault) and
-  need a user decision (Open issues 3)
+- Status: step-8 r2 fixes committed (b263d0949); ready for step-8 review round 3. Waiting for the resubmit requests
+  static-head2-17, evidence-gaussian2-18, sbc-general2-19 (hpa-wn06 incident, user option A) and the full requests
+  units2-fork-20, units2-head2-21 (Batch runs)
 
 ## Current state check
 
@@ -450,8 +450,13 @@ Prepared 2026-12-08 with block 5 (not yet submitted; resume file `$HUB/.hepstats
 | INF-3-sbc-general2-12 | full | a0e6c4f5b | sbc-general2, chunks c0001-c0039 | 1 CPU, 1000 MB, 20 min | 27 | requested |
 | INF-3-static-head2-13 | full | d832bc08e | static-head2 (run_all_checks --part static) | 8 CPU, 16000 MB, 2 h | 48 | requested |
 | INF-3-units2-head2-14 | pilot | d832bc08e | units2-head2 (the units2-fork-9 list and order) | 1 CPU, 2000 MB, 1 h | 99 | requested |
-| INF-3-units2-fork-15 | full | 49eb6d038 | units2-fork, chunks c0001-c0048 | 1 CPU, 2000 MB, 30 min | 50 | requested |
-| INF-3-units2-head2-16 | full | d832bc08e | units2-head2, chunks c0001-c0048 | 1 CPU, 2000 MB, 30 min | 50 | requested |
+| INF-3-units2-fork-15 | full | 49eb6d038 | units2-fork, chunks c0001-c0048 | 1 CPU, 2000 MB, 30 min | 50 | withdrawn (no node exclusion; replaced by -20) |
+| INF-3-units2-head2-16 | full | d832bc08e | units2-head2, chunks c0001-c0048 | 1 CPU, 2000 MB, 30 min | 50 | withdrawn (no node exclusion; replaced by -21) |
+| INF-3-static-head2-17 | resubmit | d832bc08e | static-head2, chunk c0000 (reset), excluding hpa-wn06 | 8 CPU, 16000 MB, 2 h | 48 | requested |
+| INF-3-evidence-gaussian2-18 | resubmit | a0e6c4f5b | evidence-gaussian2, chunks c0012-c0019 (reset), excluding hpa-wn06 | 1 CPU, 1000 MB, 20 min | 14 | requested |
+| INF-3-sbc-general2-19 | resubmit | a0e6c4f5b | sbc-general2, chunks c0029-c0039 (reset), excluding hpa-wn06 | 1 CPU, 1000 MB, 20 min | 27 | requested |
+| INF-3-units2-fork-20 | full | 49eb6d038 | units2-fork, chunks c0001-c0048, excluding hpa-wn06 | 1 CPU, 2000 MB, 30 min | 50 | requested |
+| INF-3-units2-head2-21 | full | d832bc08e | units2-head2, chunks c0001-c0048, excluding hpa-wn06 | 1 CPU, 2000 MB, 30 min | 50 | requested |
 
 Ended (from the campaign state files written by block 7, 2026-12-08): evidence-gaussian2-11 12 chunks done (c0001 to
 c0011 and the pilot), 8 failed (c0012-c0019); sbc-general2-12 29 done, 11 failed (c0029-c0039); static-head2-13 its
@@ -469,6 +474,22 @@ package queried no scheduler. The adapter classes Slurm FAILED as `failed`, whic
 `submit --chunks` refuses chunks with attempts. No request was frozen for these chunks: a `KIND=resubmit` request
 would resubmit nothing. Block 5 also has no option for `slurm.exclude_nodes`, which the adapter supports (rendered as
 `#SBATCH --exclude=`). User decision needed: Open issues 3.
+
+**User decision 2026-12-08 (A4 #14, relayed by the orchestrator): option A.** Applied the same day:
+- `slurm.exclude_nodes: ["hpa-wn06"]` set in the configurations of static-head2, evidence-gaussian2, sbc-general2,
+  units2-fork and units2-head2, and to be set in every future INF-3 configuration. `limits.max_resets_per_chunk` was
+  raised from 0 to 1 in the first three only. Everything else is unchanged: resources, seeds, preregs, the other
+  limits, and the bundles (the digests equal the earlier freezes: c7163ed3b167, e0f556d798d6, 63bb3d527d72,
+  9ee4d59c9b7e, 4ea12a2e2fc0). Only the configuration hashes changed. Block 5 rewrites the configuration from
+  site.json and has no exclude option, so the configurations were edited directly (backups under
+  `$HUB/.hepstats/tmp/INF-3/cfg-backup-20261208T225447Z`), checked with `batch_campaign.py check-config`, frozen with
+  block 5's own freeze command, and the requests appended with block 5's own request code (copied unchanged from
+  `blocks/b5.sh`). No block or adapter file was edited.
+- The 20 chunks were reset with `batch_campaign.py reset` (reason: the hpa-wn06 fault, reset authorised by the user).
+- Dry runs (no scheduler call): `resubmit` lists exactly the 20 chunks as eligible, none blocked; `submit --chunks
+  c0001..c0048` accepted for both units2 campaigns. Every rendered `job.sbatch` has `#SBATCH --exclude=hpa-wn06`.
+- Requests: static-head2-17, evidence-gaussian2-18 and sbc-general2-19 (`resubmit`); units2-fork-20 and
+  units2-head2-21 (`full`) replace units2-fork-15 and units2-head2-16, withdrawn before submission.
 
 Results so far (collected by the orchestrator, 2026-12-08):
 - static-fork-1 (49eb6d038): 30 pass, 0 fail, 2 skip (claude-plugin-validate, codex-plugin-load).
@@ -572,7 +593,8 @@ not exist and fail to import; that is expected and is not a regression.
      `$HUB/.hepstats/tmp/INF-3`) checked that the new files load; the files were not changed after it. Pilots frozen at
      a0e6c4f5b: evidence-gaussian2-7 and sbc-general2-8.
 
-3. **A4 #14: 20 chunks failed on hpa-wn06 (2026-12-08; Batch runs, incident).** The chunks are static-head2 c0000,
+3. **A4 #14: 20 chunks failed on hpa-wn06 (2026-12-08; Batch runs, incident).** **Resolved 2026-12-08: the user
+   chose option A; applied as recorded under Batch runs.** The chunks are static-head2 c0000,
    evidence-gaussian2 c0012-c0019 and sbc-general2 c0029-c0039, all at their first attempt. The cause is the site, not
    the code. The adapter cannot resubmit them under the current configurations (`failed` needs a reset, and
    `max_resets_per_chunk` is 0). Options for the user:
