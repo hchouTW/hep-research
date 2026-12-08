@@ -52,7 +52,9 @@ owner's (next section).
 
 ## Inference patterns
 
-Questions for each step of the chain: the valid form, and the overreach to look for. The rule that travels with them:
+Questions for each step of the chain: the valid form, and the overreach to look for. This table is the one home of
+these questions; the writer side (hep-authoring's argument map) asks them of its warrants by linking here. Field
+examples are from cosmic-ray physics unless marked "elsewhere". The rule that travels with them:
 **abstract and conclusions keep the qualifiers and statuses of what they rest on**, or the text says a qualifier was
 removed and why (an author decision, never silent).
 
@@ -63,13 +65,13 @@ removed and why (an author decision, never silent).
 | agreement with a model | consistency stated | taken as confirmation that excludes alternatives |
 | a passed cross-check | validates what it varies | read as validating everything |
 | a systematic variation | covers an uncertainty under a stated argument | coverage assumed without one |
-| control → signal region | transfer under a stated assumption | the assumption unstated |
+| control → signal region | transfer under a stated assumption, tested or registered as adopted | the assumption unstated |
 | extrapolation | within the measured range, or flagged | beyond it, unflagged |
 | combination | inputs that share data or systematics correlated | shared inputs treated as independent |
-| a "prediction" | independent of the fit, or said not to be (fitting secondary-to-primary ratios and predicting another species is legitimate) | presented as an independent test when the quantity was in the fit or fixed by the same parameters and shared nuisances |
-| a spectral feature or break | significance with the full bin-to-bin covariance; scale-like systematics (energy or rigidity scale, acceptance shape) checked | diagonal uncertainties under strong correlations; a break a scale systematic could create or hide; different modulation epochs compared as like with like |
-| significance and intervals | local or global stated; one- or two-sided stated; interval type named; sidedness fixed before the data; Δχ² for the region's dimension; Wilks only where its [conditions](../../../hep-statistics/references/inference-recipes.md#model-comparison) hold | local quoted as global; a p-value read as the probability of the hypothesis; confidence and credible intervals swapped; flip-flopping; Δχ² = 1 for a two-parameter 68 % region (2.30); Wilks outside its conditions |
-| goodness of fit | with the full covariance; a good fit is consistency | a good fit as validation; diagonal-only goodness of fit; correlated normalisations biasing a fit low (Peelle's pertinent puzzle) unremarked; a nuisance pulled far beyond its auxiliary measurement without comment |
+| a "prediction" | independent of the fit, or said not to be (fitting secondary-to-primary ratios and predicting another species is legitimate; elsewhere: a generator tune or PDF fitted to data, then "predicting" a correlated distribution) | presented as an independent test when the quantity was in the fit or fixed by the same parameters and shared nuisances |
+| a spectral or shape feature (break, peak, dip) | significance with the full bin-to-bin covariance; scale-like systematics (energy, momentum or rigidity scale; acceptance shape) checked | diagonal uncertainties under strong correlations; a feature a scale systematic could create or hide; periods with different conditions (solar-modulation epochs; elsewhere pile-up or beam configuration) compared as like with like |
+| significance and intervals | local or global stated, a global one with its trial basis ([look-elsewhere](../../../hep-statistics/references/inference-recipes.md#look-elsewhere-global-significance-of-a-scan)); one- or two-sided stated; interval type named; sidedness fixed before the data; the Δχ² threshold of the region's dimension ([profile likelihood](../../../hep-statistics/references/inference-recipes.md#profile-likelihood)); Wilks only where its [conditions](../../../hep-statistics/references/inference-recipes.md#model-comparison) hold | local quoted as global; a p-value read as the probability of the hypothesis; confidence and credible intervals swapped; flip-flopping; a one-parameter threshold used for a multi-parameter region; Wilks outside its conditions |
+| goodness of fit | with the full covariance; a good fit is consistency; how a normalisation uncertainty entered the fit is stated ([Peelle's pertinent puzzle](../../../hep-statistics/references/combinations.md#multiplicative-uncertainties-peelles-pertinent-puzzle)) | a good fit as validation; diagonal-only goodness of fit; a normalisation built from the measured values into the covariance without saying how it entered; a nuisance pulled far beyond its auxiliary measurement without comment |
 | systematic size | a two-point variation with a stated interpretation; statistical noise of variation samples separated | a two-point difference as a 1σ shift; noise counted as systematic |
 | unfolded or limit results | the unfolding-prior dependence stated; sensitivity is the expected limit; simplified-model exclusions stated as such | spectra compared without it; an observed limit stronger than expected presented as the sensitivity; a simplified-model exclusion stated as general |
 
