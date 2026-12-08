@@ -184,6 +184,8 @@ Files:
 | TST-3-units-head-n-14 | pilot | 84ce85e81 | units-head-n | approved, submitted by the orchestrator | 8240211 | COMPLETED (hpa-wn21, 3:32) | 0.06 | chunk c0000 | 32/32 modules OK (same modules as the FORK pilot, all OK there); NUL scan clean |
 | TST-3-units-head-n-15 | full | 84ce85e81 | units-head-n | submitted by the orchestrator | 8240962 | 24/24 COMPLETED (hpa-wn23) | about 1.5 | 25/25 chunks with the pilot | 780 OK, 12 failed: 11 as at FORK, plus test_cli_input_fuzz (TST-3 defect, fixed in 106e40faf); NUL scan clean |
 | TST-3-units-fork-all3-16 | full | fa7345440 | units-fork-all3 | submitted by the orchestrator | 8240883 | 24/24 COMPLETED (hpa-wn20, hpa-wn23) | about 1.7 | 25/25 chunks with the pilot | 779 OK, 13 failed (11 pre-existing, test_chi2_forms absent, test_hep_detector_audit timeout); NUL scan clean |
+| TST-3-static-final-17 | full | 106e40faf | static-final | requested | | | | | pending |
+| TST-3-units-final-18 | pilot (single chunk) | 106e40faf | units-final | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -315,8 +317,14 @@ Files:
     options that have no FILL entry with "1", and argparse refused `chi2-fit --form 1` with a usage error. Fixed in
     106e40faf (FILL gains `"--form": "pearson"`); the module passes at 106e40faf on the login node (5 OK, 267 s).
 - Final code commit: 106e40faf. It changes only one entry in that test file's FILL dict since the campaigns' 84ce85e81.
-  The static checks and the other 791 modules were not rerun at 106e40faf; whether a confirming run is needed is the
-  orchestrator's decision.
+  Confirmation at 106e40faf, as the orchestrator decided:
+  - `TST-3-static-final-17`: a static check (8 CPU / 16000 MB / 02:00:00, `--layout static --shards 1 --jobs 2`).
+  - `TST-3-units-final-18`: one chunk at 1 CPU / 2000 MB / 01:00:00, throttle 1; under the single-chunk ruling it
+    counts as its own pilot. Its modules, by the coverage rule from the one changed file:
+    - `tests.skills.hep_statistics.test_cli_input_fuzz` itself;
+    - `test_cli_input_fuzz_simcal_a` and `_simcal_b`, which import `FuzzCases` and `CALIB_A`/`CALIB_B` from it;
+    - `tests.skills.test_documented_output_claims`, which names its test nodes.
+    No other module names or imports it. Estimated about 560 s of CI time.
 
 ## Open issues
 - Follow-up (outside TST-3): `profiles/theory/cr-positron-phenomenology` has tests but is missing from
