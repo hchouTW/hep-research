@@ -1,0 +1,239 @@
+# INF-1 General intervals and tests
+
+- Spec: Part B §6.2 INF-1 (with §2, §3.5–§3.8, §4 R1/R2/R8, §5, §7.1–§7.4; cited by §3.7 "intervals `route` to a
+  toy-calibrated profile likelihood ratio or FC (INF-1)" and by UNC-4 "toy CLs in the pyhf adapter … added by INF-1")
+- Branch / FORK: hepstats/inf-1 / 49eb6d038 (INTEGRATION 49eb6d038; R1a, R1b, R2, R6a, R6b, R8 integrated)
+- Status: waiting for user (A4 #10 / #6, Open issues item 1), after steps 3–5; no code change yet
+
+## Current state check
+- Search commands (plugin root, `docs/dev/` read only for records): `grep -rniE 'def .*wald|def .*cls|def .*neyman|def
+  .*pcl|power.constrained|feldman|likelihood.ratio.test|def profile_scan|def boundary_minimum'` over `*.py`;
+  `grep -rn 'cls-toys|toy CLs|datacard|Combine'`; `grep -rn 'INF-1'`; `python3 -c 'import pyhf'`, `import ROOT`;
+  `ls /cvmfs/sft.cern.ch/lcg/views/`; reading of `core/stats/{model_spec,model_adapters,toy_ensemble,applicability,
+  extension_points,fit_diagnostics,likelihood_limits,poisson_diagnostics,statistical_toys}.py`,
+  `adapters/pyhf-combine/assets/model_card.py`, `skills/hep-statistics/scripts/{pcl_efficiency_ratio,efficiency,
+  roofit_fit_check}.py`, `tests/core/test_published_tables.py`, `references/extension-points.md`, and the records
+  R1b, R2, R6b, R8, INF-2 (pattern of a new `core/stats` subcommand module) and R7b (Open issues, M3; in `$HUB/R7b`).
+- Existing constructions, each bound to one tool's model (the spec's statement holds):
+  - Wald: only binomial (`efficiency.py:196 wald`, on request with a warning) and Hessian errors inside fits
+    (`fit_diagnostics.py:112 hessian_report`; `template_fit.py`, `covariance_fit.py`).
+  - Profile likelihood: `likelihood_limits.py:266 profile_limit` (single bin, q-tilde), `:1323 shape_limit`
+    (asymptotic CLs, Asimov bands; `shape-limit` model only), `:1715 profile_contour` (two POIs);
+    `fit_diagnostics.py:500 profile_scan` (R7b; used by `isotope_fraction.py` only, no CLI).
+  - Neyman/FC: `poisson_diagnostics.py:309 fc_interval` (single count, known b, 0.005 grid, FC-MONOTONE
+    `_fc_upper_monotone`, `sigma_b` marginalized), `likelihood_limits.py:634 profile_fc` (single bin, toys at the
+    profiled background), `:1819 neyman_limit` and `:1858 neyman_coverage` (Berger–Boos over the background);
+    R8 `extension_points.py:576 acceptance_region` / `:604 central_region` (single Poisson count with background;
+    orderings `feldman-cousins`, `central`, `upper`).
+  - CLs: `poisson_diagnostics.py:418 cls_limit` (known or marginalized b), `likelihood_limits.py:714 profile_cls`
+    (single bin, toys), `:1241 _toy_cls` (`shape-limit --cls-toys`), asymptotic CLs in `multibin-limit` and
+    `shape-limit` (`:394`).
+  - PCL: `pcl_efficiency_ratio.py:74 pcl` (counting, known b; EXPERIMENTAL, NumPy and SciPy), hep-measurement
+    `anisotropy.py` (PCL upper limits of the dipole amplitude; other skill).
+  - LRT / significance: `likelihood_limits.py:304 profile_significance` (single bin q0: half-chi2, toys, Wilks),
+    `:1463 shape_significance`, `statistical_toys.py:151 boundary`; `covariance_fit.py break-scan` (Davies case,
+    toys); nested/non-nested comparison is INF-4.
+  - Test statistics and orderings as R8 components: `q-mu`, `q-tilde-mu` (`statistic`, `calibration` returns
+    `asymptotic` or `toys` from `asymptotic-counts`), orderings as above; `extension-points.md` names INF-1 as a user
+    of the API (select → use → fulfil → finish).
+  - Model specification (R1b): `model_spec.ModelSpec` (`nll`, `toy_generator(kind, theta, aux_obs)` → `Toy(main, aux,
+    theta_gen)`, four ensemble kinds, `ledger_items`); builtins `binned-poisson` (card form; code4, log-normal and
+    Poisson constraints; generator for all four kinds), `binned-poisson-bb`, `gaussian-chi2/<f>`; adapters
+    `likelihood-limits-shape`, `template-fit` (NLL; generator with `bb_toy_draw`), `covariance-fit`,
+    `unbinned-gauss-exp`, `counting-on-off`, `modulation-series`, `tail-extrapolation`, `pyhf-workspace`.
+  - Toy harness (R2): `toy_ensemble.run_model(spec, model, theta, evaluate, aux_obs)`, `EnsembleSpec` with a declared
+    kind, `partition`/`merge`, `coverage`, `coverage_gate`.
+  - Applicability (R6b): `applicability.Context` (`check`, `davies`, `ensemble`, `flip_flopping`, `finish`), tool
+    contracts 1.2.0 under `contracts/tool_contracts/`, generated `core/stats/applicability_table.json`.
+  - Numerical guards (R7a/R7b): `fit_diagnostics.newton_fit`, `boundary_kkt`, `:360 boundary_minimum`,
+    `multistart`, `boundary_ledger_item`; `shape-limit` and `covariance_fit.py fit` write the `boundary-minimum` item.
+- Gaps found (the spec's "Current state" plus repository facts):
+  1. No construction accepts an arbitrary `model-spec`; none offers a declared choice of sidedness or ordering beyond
+     its own subcommands.
+  2. pyhf adapter: `model_card.py:211 _model_spec_factory` returns a Binding without a generator (`generator None`,
+     kinds `()`), so no toy CLs on a pyhf workspace (§1.1 gap confirmed). `backend_comparison.py:27`: Combine is
+     never run ("no Combine in the environment checked"); `combine_datacard_template.txt` is checked only
+     structurally unless `combine` is on PATH (`tests/adapters/test_combine_datacard_template.py`).
+  3. **Environment (differs from the spec's premise):** pyhf and ROOT are not installed in the S3 interpreter
+     (`ModuleNotFoundError` for both, 2026-12-08); Combine is not available. `/cvmfs/sft.cern.ch/lcg/views/` lists
+     LCG_105–LCG_110 (el9 platforms), but reading inside a view gave I/O errors on the login node, so whether a view
+     with ROOT and pyhf is usable here is not verified. The acceptance clause "pyhf toy CLs agree with the core
+     result and with the existing RooStats cross-check (`roofit_fit_check.py crosscheck --cls-toys`)" cannot be run
+     in this environment (A4, Open issues item 1).
+  4. `tests/core/test_published_tables.py` exists (slow tier, about 6 min): FC Tables IV and VI for n0 = 0..10,
+     b = 0..5 against `poisson_diagnostics.fc_interval` at a 0.005 grid; it passes only with FC-MONOTONE (the
+     published entries use FC 1998's adjustment of the upper limits for monotonicity in b).
+  5. R7b M3 (open, handed to INF-1 or phase 2): `isotope_fraction.py` (hep-measurement) reports the asymptotic
+     Delta(-ln L) = 0.5 interval at a valid boundary minimum (pure A, [0.9932, 1]) with a warning, where §3.7 asks for a
+     toy-calibrated PLR or FC interval. `isotope_fraction.py` has no model-spec adapter.
+- Differences from the spec: item 3 (environment) and the FC table range of item 4 (the existing test covers n0 ≤ 10,
+  b ≤ 5, not the whole tables; INF-1 reuses that range).
+
+## Scope
+(a) As specified, narrowed as follows; the pyhf/RooStats/Combine part waits for the answer to Open issues item 1.
+- One new `core/stats` subcommand module for the general engine (pattern of INF-2's `resample.py`): every
+  construction takes any model-spec (document through `model_spec.from_document`, or a `ModelSpec` in Python).
+- Existing tools keep their behaviour and outputs; they are the oracles of the agreement tests (R1 tolerances). No
+  existing CLI is rewired to the engine (R5b merges tools in phase 4).
+- §3.7 boundary route: implemented in the engine (a valid boundary minimum of the POI or a nuisance routes the
+  asymptotic intervals to the toy-calibrated profile construction (FC) or, for one-sided limits, toy CLs/CLs+b).
+  `isotope_fraction.py` (R7b M3) is not changed in INF-1: it is hep-measurement's tool, has no model-spec adapter,
+  and switching its intervals would be a cross-owner verdict change outside the Q3 outline (A4 #2). Recorded as a
+  follow-up (Open issues item 2).
+- No contract schema, vocabulary or version change expected: one new tool-contract instance (1.2.0) and the
+  regenerated applicability table, as INF-2.
+
+## Design
+Files (planned):
+- `core/stats/intervals.py` (new, standard library; NumPy not needed; subcommand module, CLI and importable engine):
+  - Input: `--model MODEL.json` (model-spec document, validated by the caller as in R1b; adapters imported:
+    `core.stats.model_adapters`), `--poi NAME` (default: the single `poi` row), `--cl`, `--sides upper|lower|two-sided`
+    (declared; see flip-flopping), `--ordering feldman-cousins|central|upper|<user id>` (R8 ordering point; for
+    models beyond a single count the ordering selects the test statistic: two-sided profile LR t_mu (FC), one-sided
+    q_mu / q-tilde-mu (upper), two one-sided tests at (1 - cl)/2 (central)), `--statistic q-mu|q-tilde-mu|<user id>`
+    (R8 test-statistic point), `--ensemble <kind>` (required for toys; `EnsembleSpec`, no default), `--toys`,
+    `--seed`, `--grid`/`--step` (POI scan), `--applicability`, `--extension-registry`, `--allow-plugin`.
+  - Subcommands:
+    | Subcommand | Construction | Notes |
+    |---|---|---|
+    | `wald` | mu-hat ± z sigma from the finite-difference Hessian at the MLE (`fit_diagnostics.hessian_report`) | `regular-mle` route → `fc`; `hessian-pd` refuse |
+    | `profile` | Delta(-ln L) crossings at chi2_1 quantile / 2 (two-sided) or z^2/2 (one-sided, q-tilde); bracketing by scan then bisection | `regular-mle` route → `fc`; `asymptotic-counts` calibrate (with `--toys`: toy-calibrated critical value at each endpoint, the R1 approximation rule decides `calibrated` or `method-switched`) |
+    | `neyman` / `fc` | toy Neyman construction on a POI grid: per grid point the critical value of the chosen statistic from toys generated by `run_model` at (mu, nuisances per the declared ensemble: profiled at mu for the conditional kinds, the plug-in point, or drawn from the constraints); `fc` = ordering by the profile LR (the profile construction with nuisances) | exact enumeration path (no toys) for a binned-poisson card without nuisances and small total expectation: the published-table path, with the FC 1998 monotone-in-b adjustment as `poisson_diagnostics.fc_interval` (option, default on for FC as there) |
+    | `cls` | CLs = p_{s+b} / (1 - p_b) with q-tilde-mu; asymptotic (CCGV 2011 with the Asimov data set, as `_asymptotic_cls_results`) or toys (s+b toys at mu, b-only toys at mu = 0, common random numbers across the grid, log-interpolated crossing as `_log_cls_crossing`); expected bands; MC error of CLs propagated as R1 (sigma^2_CLs / CLs^2 ≈ sigma^2(p_sb)/p_sb^2 + sigma^2(p_b)/(1 - p_b)^2) | `--cls-plus-b` gives the CLs+b limit from the same ensemble |
+    | `pcl` | CLs+b upper limit constrained by the power threshold (default 0.16, the -1 sigma expected limit; CCGV 2011), as `pcl_efficiency_ratio.pcl` but on any model; asymptotic or toys | threshold stated in the result |
+    | `lrt` | nested LRT of a POI value mu0 (q0 for discovery at mu0 = 0, t_mu0 otherwise): reference chi2_1 (interior), half chi2_0 + half chi2_1 (one boundary parameter, Chernoff), or toys | `davies` (shared) route → toys when the model declares parameters not identified under H0; `boundary-reference` chooses the mixture |
+  - Importable: `fit_global`, `fit_conditional`, `profile_curve`, `wald_interval`, `profile_interval`,
+    `neyman_interval`, `cls_limit`, `pcl_limit`, `lrt`, `critical_value`; every function takes a `ModelSpec`.
+  - Fits: `fit_diagnostics.newton_fit` from the init and from the previous grid point; every stop on a bound goes
+    through `fit_diagnostics.boundary_minimum` (§3.7); a valid boundary minimum gives the `boundary-minimum` ledger
+    item (`boundary_ledger_item`), no Hessian errors, and the route of the asymptotic intervals; a failed fit on the
+    data is `failed`; failed toy fits are counted by the toy harness and never dropped.
+- `contracts/tool_contracts/intervals.json` (tool contract 1.2.0 instance; no schema change) and the regenerated
+  `core/stats/applicability_table.json` (`tools/build_applicability_table.py`).
+- pyhf and Combine (depends on Open issues item 1; recommended option (b)): a toy generator for the `pyhf-workspace`
+  adapter in `adapters/pyhf-combine/assets/model_card.py` (main counts Poisson around `expected_actualdata`,
+  auxiliary data per pyhf's constraint types: Gaussian for normsys/histosys/staterror, Poisson for shapesys; drawn
+  with the toy harness's `numpy-pcg64` stream, not pyhf's global sampler, so toys are seeded per index; kinds
+  `plug-in`, `conditional-fixed-aux`, `conditional-fluctuated-aux`); and a pure-Python reader of counting datacards
+  (`imax/jmax/kmax`, `bin`, `observation`, `process`, `rate`, `lnN` and `gmN` systematics; `shapes` lines refused,
+  since reading the shape histograms needs ROOT) to the card form, so the engine's toy CLs runs on both.
+- Docs: `core-stats-commands.md` section "General intervals and tests (`intervals.py`)" (Contents n + 1), Caps rows;
+  `core-stats-guide.md` one Exit-codes row (about 55 B; quick load now 17,834 B) and, if room is wanted, one
+  `| Question |` row; `references/inference-recipes.md` appended paragraph on sidedness declaration and the boundary
+  route; `extension-points.md` appended note (INF-1 consumes the ordering and test-statistic points);
+  `applicability.md` appended paragraph; `skills/hep-statistics/README.md` counts if a reference is added (none
+  planned); `core/OWNERS.json` `modules.stats.files`; capability matrix row and applicability rows; capability map
+  (`INF-1` in the `fits-and-limits` items); generated inventory and `tools/skill_scripts.json`; CHANGELOG (Unreleased);
+  VALIDATION section HEPSTATS-INF1.
+- Registries: `SUBCOMMAND_MODULES` and `HELPERS`/`VALIDATORS` as applicable (`test_core_stats_guide.py`), `FILL` and
+  `VALIDATORS` (`test_cli_input_fuzz.py`), `MISSING_FILE_ARGS` (`test_cli_robustness.py`) if a skill script is
+  added (none planned), `LATER_CONTRACTS` (`test_reconstruction_old_recipes.py`, appended line, as INF-2), T14 of
+  `test_applicability_contracts.py` unchanged in wording.
+
+Applicability conditions (contract `intervals.json`; thresholds `[Proposal]` where marked):
+
+| Operation | Conditions (on_fail) |
+|---|---|
+| all | `model-binds` (reject: `ModelSpecError`), `poi-declared` (reject), `fit-converged` (fail on the data; toys counted), shared `ensemble-consistency` (toy paths), shared `flip-flopping` (sidedness: without a decision record the default is the unified FC construction, and the ledger records it) |
+| wald | `regular-mle` (route → `fc`: POI or a nuisance at a valid boundary minimum), `hessian-pd` (refuse), `hessian-conditioning` (warn, condition number > 1e10, the R7b value), `asymptotic-counts` min expected count ≥ 10 `[Proposal]` (calibrate) |
+| profile | `regular-mle` (route → `fc`), `asymptotic-counts` (calibrate; with `--toys` the R1 approximation rule decides), `profile-bracketed` (fail: an endpoint not bracketed inside the POI range is reported as the range end with `open: true`, never clipped silently) |
+| neyman, fc | `coverage-toys` (obligation, user orderings only, R8), `grid-resolution` (warn: step larger than 1% of the interval), `toy-failure-rate` (warn, as R7b), `exact-enumeration-tail` (reject when the truncated Poisson tail mass exceeds 1e-12, not overridable) |
+| cls | `asymptotic-counts` (route → toys when toys are given, else calibrate), `toy-cls-mc-error` (warn: the MC error of CLs at the limit above 0.1 CLs `[Proposal]`) |
+| pcl | `power-threshold-declared` (reject outside (0, 0.5)) |
+| lrt | `nested-hypotheses` (declared; route → toys when not declared), `boundary-reference` (route: half chi2_0 + half chi2_1 when the tested parameter is at its bound and the others are interior), shared `davies` (route → toys) |
+
+Ledger items: one per condition that applied (R6b `Context`); `boundary-minimum` (R7b item); model-spec items
+(`ModelSpec.ledger_items`); extension records from `xp.finish`. No new ledger action or vocabulary value.
+
+Test plan (§7.1 four parts; P1 item: property and metamorphic tests, T1 integrated, so INF-1 adds its own):
+- Oracles (fast tier, `tests/core/test_intervals.py`): Gaussian chi2 model (`gaussian-chi2/line`): Wald = profile =
+  exact Gaussian interval (1e-6); single-bin Poisson without nuisance: profile interval against the closed form
+  Delta(-ln L) crossings, CLs against `poisson_diagnostics.cls_limit` (exact), FC by enumeration against
+  `poisson_diagnostics.fc_interval` (equal within the 0.001 step), PCL against `pcl_efficiency_ratio.pcl` (skips
+  without NumPy and SciPy); shape model through the `likelihood-limits-shape` adapter: asymptotic observed and
+  expected CLs limits against `shape-limit` (R1 deterministic tolerance: relative 1e-4 or 0.01 sigma); LRT reference
+  distributions against closed forms.
+- FC tables (slow tier, `HEP_SLOW_TESTS=1`): `tests/core/test_published_tables.py` gains a class running Tables IV
+  and VI (n0 = 0..10, b = 0..5, the existing range) through `intervals.neyman_interval` on the exact path with step
+  0.001, within 0.01.
+- Negative benchmarks: malformed model, missing POI, undeclared ensemble for toys, sides without a decision record
+  (FC default, ledger), POI at a boundary with Wald (routed, never an `ok` Wald interval), user ordering without the
+  coverage obligation (incomplete, exit 3), Davies (route, never Wilks), toy-failure rate.
+- Label and ledger propagation: ledger items and `extension_components` through `result_artifact.py`; gate outcomes
+  (`ledger_summary`).
+- Property (Hypothesis, skipped without it): interval nesting in CL; CLs upper limit ≥ CLs+b limit on the same
+  ensemble; LR interval contains the constrained MLE. Metamorphic: monotone reparametrization mu → log mu for
+  profile and FC endpoints (Wald difference recorded), doubling the NLL (profile interval of the doubled NLL equals
+  the original at Delta NLL 0.25; Wald errors / sqrt 2), bin reordering.
+- Agreement with existing toy tools and coverage: studies (A9.6 tier 3), below.
+
+Studies (pre-registered in `docs/dev/hep-statistics-plan/studies/INF-1/`, committed before the first request; seeds
+via `toy_ensemble.toy_seed(seed, i)`; tolerances from the spec, no new rule):
+1. `toy_cls_agreement`: the engine's toy CLs against `likelihood_limits.profile_cls` (single bin, Gaussian
+   background) and `shape-limit --cls-toys` (`_toy_cls`, a three-bin shape card through the `likelihood-limits-shape`
+   adapter), m = 10 points (CLs evaluated at fixed mu, both ensembles), the R1 agreement rule |Δ| ≤
+   z_{1−α/(2m)} σ_comb, α = 0.05, β = 0.2, tolerance 0.1 CLs at CLs ≈ 0.05, CLb ≈ 0.5: about 1.2×10^5 toys per
+   ensemble per implementation (R1 example; recomputed for m = 10 in the prereg).
+2. `boundary_coverage`: coverage of the engine's routed construction at a boundary (true mu = 0 and one point within
+   0.5 sigma of it; FC two-sided and CLs+b upper limit; 68% and 95% CL); §7.1 CMB-2 rule Ĉ ≥ C − δ, δ = min(0.03,
+   0.3(1 − C)), N ≥ z²_{1−α/m} C(1 − C)/δ² and binomial error ≤ 0.01; the Wald interval at the boundary is recorded,
+   not tested.
+3. `nuisance_grid_coverage`: FC (profile construction) and the Neyman upper limit with one Gaussian-constrained
+   background nuisance at true nuisance values {−2, −1, 0, +1, +2} sigma of the auxiliary measurement (the declared
+   grid), mu_true at the limit-relevant value, 68% and 95% CL; same CMB-2 rule. Coverage is evaluated at mu_true
+   only (an interval covers mu_true iff mu_true is accepted), so each outer toy needs one inner critical-value
+   ensemble, not the whole interval.
+4. (Open issues item 1) `pyhf_toy_cls`: pyhf-workspace toy CLs against the engine on the builtin twin and against
+   `roofit_fit_check.py crosscheck --cls-toys`, same R1 rule; runs only where pyhf and ROOT exist.
+
+Tier decision (A9.6; login-node micro-benchmark, lrun, 2026-12-08, before implementation): one global plus one
+conditional `newton_fit` on the `binned-poisson` builtin (one bin, one Gaussian-constrained normalization), on a
+`conditional-fluctuated-aux` toy: 1.9 ms per toy (200 toys). Study 1: about 1.2×10^5 toys × 2 ensembles × 2
+implementations × 10 points × 2 ms ≈ 2.7 CPU-hours; study 3: about 2,200 outer × 2,000 inner toys × 2 fits ≈ 2.4
+CPU-hours per configuration, 20 configurations ≈ 50 CPU-hours. Both far above the fast and slow tiers: studies. The
+benchmark is repeated on the engine itself at step 6 before the preregs are frozen.
+
+## Verification
+- Baseline: not yet run (the step-2 static and targeted-module campaigns at FORK are prepared together with the HEAD
+  campaigns once the module list is known, per brief-common "Parallelism").
+- Tests: none yet.
+- Full checks: none yet.
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+
+## Deferred metamorphic tests
+None (T1 is integrated; INF-1 adds its own property and metamorphic tests).
+
+## Batch runs
+None yet.
+
+## Open issues
+1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
+   pyhf and Combine workspaces" and the acceptance clause "pyhf toy CLs agree with the core result and with the
+   existing RooStats cross-check (`roofit_fit_check.py crosscheck --cls-toys`) within the R1 criterion" need pyhf
+   and ROOT (and Combine for real Combine workspaces). None is installed in the S3 interpreter; R1a Q9 (orchestrator,
+   2026-12-07) decided not to install pyhf for R1b, whose acceptance did not need it; INF-1's does. Options:
+   - (a) Install pyhf (pinned, for example 0.7.6, the version the repository's pyhf numbers come from) from PyPI into a
+     separate study virtual environment under `$HUB/.hepstats/`, and use ROOT from a CVMFS LCG view
+     (`/cvmfs/sft.cern.ch/lcg/views/LCG_10x`, not verified readable) for the RooStats side. Network download, a new
+     dependency and a second job interpreter besides S3 (A4 #10, A9 site change). Combine stays unavailable.
+   - (b) No new dependency. INF-1 implements the pyhf toy generator in the `pyhf-workspace` adapter (lazy import;
+     its tests skip without pyhf, listed for `tools/optional_modules.json`) and a pure-Python counting-datacard
+     reader (shape datacards refused), so the engine's toy CLs runs on pyhf workspaces and Combine counting
+     datacards. The pyhf-vs-core and pyhf-vs-RooStats agreement clause is recorded as not verified in this
+     environment (A6.1 item 1, the criterion adjusted with the user's agreement): its pre-registered study script is
+     committed and runnable where pyhf and ROOT exist (CI optional job or the user's machine), and is listed in the
+     final report. The core side is verified without pyhf: engine toy CLs against `profile_cls` and `_toy_cls`
+     (study 1), and the card the pyhf adapter translates (`to_pyhf`) against its `binned-poisson` builtin twin.
+   - (c) As (b) without the datacard reader: Combine support stays "not covered" (documented).
+   Recommendation: (b). It closes the code gap of §1.1, keeps the environment unchanged, and leaves one clearly
+   named unverified clause instead of a second interpreter in the batch setup.
+2. R7b M3 (decided here, no A4 needed unless the orchestrator wants the cross-owner change): `isotope_fraction.py`
+   (hep-measurement) is not changed in INF-1. INF-1 provides the general route (a valid boundary minimum routes the
+   asymptotic interval to the toy-calibrated profile construction for any model-spec). Wiring `isotope_fraction.py`
+   to it needs a model-spec adapter of its fraction model and changes its verdicts (A4 #2, outside the Q3 outline):
+   a follow-up package, or phase 2 as R7b suggested.
