@@ -2,7 +2,7 @@
 
 - Spec: Part B §3.7, §4 R7 (phase-2 acceptance), §7.4 (task edition v10.16); depends on R2, R6b, R7a
 - Branch / FORK: hepstats/r7b / fa7345440913d527b9d8b145f0238f437f7469fa
-- Status: waiting for jobs (step-8 round 3 ACCEPT, on condition that the HEAD campaigns at 515e4df64 match FORK)
+- Status: done-ready-for-review (step-8 round 3 ACCEPT; its condition, HEAD at 515e4df64 matching FORK, is met)
 
 ## Current state check
 
@@ -154,6 +154,18 @@ Changed verdicts and outputs (tool, input, old -> new):
   - The two failures are identical at both commits and known at FORK: `test_batch_privacy` (VALIDATION.md size) and
     `test_geant4_thin_silicon` (stale tool digests since FIX-STATUSES; FIX-G4-DIGESTS in progress).
 - Evidence: VALIDATION.md section HEPSTATS-R7B-NUMERICAL-GUARDS.
+- Final, code 515e4df64 against FORK fa7345440 (after the step-8 round-3 ACCEPT; Batch runs has the details):
+  - static-head4-18 is identical to static-fork-1 (29 pass / 1 fail / 2 skip).
+  - units-head7 (pilot -29 plus full -30, 20 chunks) against units-fork4: 473 of 475 OK at both. Per module the
+    results are identical except the intended `test_fault_injection` 17 -> 56 tests (2 -> 1 expected failure) and
+    `test_numerical_guards` 29 -> 32. The two failures are the same at both commits, with the same messages:
+    `test_batch_privacy` (VALIDATION.md size) and `test_geant4_thin_silicon` (stale tool digests).
+  - The supplementary pairs are identical at FORK and HEAD: extra 2/2, extra2 60/61, extra3 59/60, extra4 4/4. Their
+    failures (`test_run_all_checks` timing coverage, `test_published_comparison` files_read) are the same at FORK.
+  - All records were scanned: no NUL bytes, every summary present, exit 0, no font-cache errors.
+  - Evidence: VALIDATION.md HEPSTATS-R7B-BATCH-EVIDENCE.
+  - Login node at 515e4df64: `test_fault_injection` 56 OK (1 expected failure) in 25 s, plus the step-7 checks (Step 8
+    re-review and fix).
 
 ## Independent review
 
@@ -457,6 +469,9 @@ Three rounds of the independent step-8 review (fresh-context subagents; I did no
     bytes at 515e4df64, 2,143,662 at FORK; over the limit at both).
   - `R7b-units-head7-30`: the full run, chunks c0001-c0019, same configuration as its pilot (config hash
     454b979a4a04), 1 CPU / 2000 MB / 01:00:00, throttle 20, at most 41 core hours.
+  - `R7b-units-head7-30` result (all 19 chunks complete, hpa-wn23, longest chunk 10:01): with the pilot, 475 modules,
+    473 OK. Per module the results are identical to units-fork4 except the intended `test_fault_injection` and
+    `test_numerical_guards` changes; the two failures are the same as at FORK, with the same messages.
 
 ## Step 8 review and rework
 

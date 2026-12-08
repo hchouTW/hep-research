@@ -19178,3 +19178,36 @@ Corrections to the two sections above, which stay as written:
     at the phase-2 gate.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7B-BATCH-EVIDENCE (2026-12-08, Slurm): FORK against HEAD for the final R7b code (task hep-statistics R7b)
+
+FORK fa7345440 against HEAD 515e4df64 (the code after the step-8 round-3 ACCEPT). Every campaign ran on Slurm
+through the hep-statistics batch harness, and every record was scanned: no NUL bytes, a unittest summary in every
+module log, runner exit 0, no font-cache errors.
+
+| Campaign | FORK | HEAD | Result |
+|---|---|---|---|
+| static checks | static-fork-1 (job 8229358) | static-head4-18 | identical, 32 checks: 29 pass, 1 fail (`packaging_scan`, VALIDATION.md over 2 MiB), 2 skip |
+| 475 test modules | units-fork4 (8230496 + 8238256) | units-head7 (pilot 8244525 + full -30), 20 chunks | 473/475 OK at both |
+| out-of-tree readers (2 modules) | units-extra-fork-15 (8241044) | units-extra-head2-20 | 2/2 OK at both |
+| sweep supplement, part 1 (61 modules) | units-extra2-fork-21 (8243642) | units-extra2-head-22 (8243865) | 60/61 OK at both |
+| sweep supplement, part 2 (60 modules) | units-extra3-fork-23 (8244105) | units-extra3-head-24 (8244224) | 59/60 OK at both |
+| sweep supplement, part 3 (4 modules) | units-extra4-fork-27 (8244416) | units-extra4-head-28 (8244506) | 4/4 OK at both |
+
+- Per module, status and test count are identical at FORK and HEAD, except the intended changes:
+  `tests.core.test_fault_injection` goes from 17 tests (2 expected failures) to 56 (1 expected failure, the known
+  escape E3b), and `tests.core.test_numerical_guards` from 29 to 32.
+- The failures are the same at both commits, with the same messages, and all are FORK conditions:
+  - `test_batch_privacy`: VALIDATION.md `large-file`, 2,143,662 bytes at FORK and 2,153,989 at HEAD.
+  - `test_geant4_thin_silicon`: stale tool digests.
+  - `test_run_all_checks`: 85 untimed modules against 78 allowed.
+  - `test_published_comparison`: the committed `files_read` list.
+- Coverage: the 475 modules plus the four supplementary lists cover every test module that reaches a file changed
+  since FORK. Tests of registered profiles are covered by the static profile-tests checks. Two kinds of reach count:
+  - static imports, at module or function level, including packages under sys.path-inserted directories and
+    relative imports;
+  - loads and runs by path or by `importlib`.
+
+  The sweep and the reasons per module are in the package record (docs/dev/hep-statistics-plan/R7b.md, Batch runs).
+
+Passing checks show software consistency, not physical validity.
