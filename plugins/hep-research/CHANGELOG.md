@@ -199,6 +199,18 @@ Software checks establish contract consistency only, not physical validity.
   manuscript review" (hep-review), a hep-review row in the per-skill triggers, a deliverable rule for manuscript
   review, and description topics for hep-citations and hep-review. Routing cases `x1-cite-1`, `x1-cite-2`,
   `x1-review-1` and `x1-review-2` (multi-turn: hep-authoring, then hep-review) in `tests/routing/make_cases.py`.
+- **hep-authoring A6: manuscript review and referee reports through hep-review.**
+  `references/reviewer-style-assessment.md` now routes a manuscript review by depth: R0, a referee-style read in chat
+  with hep-review's manuscript and citations cards as the checklist, nothing stored and never a no-defect summary; R1
+  or R2 through hep-review, with obligations from the two cards plus owner-card obligations for the analysis, the
+  achieved tier quoted from hep-review's report and never declared (manuscript review has no measured capability
+  claim). It adds the material to prepare (`check_manuscript.py --numbers --structure`, `check_paper_plan.py`,
+  hep-citations' citation-context rows; outputs are material, never verdicts), a review read that starts from the
+  abstract and conclusions, the behaviour with missing artifacts, literature records, venue or a non-English draft, and
+  keeps the mock referee report (a judgement unless a record is asked for) with its major/minor classification. The
+  independent-review lens engine (`scripts/review.py`) is scoped to design notes, handover notes and other plain-text
+  deliverables (`references/independent-review.md`, SKILL.md, README); a manuscript goes the hep-review path. No
+  lens, card, kernel or hep-review script changed.
 
 ## 0.79.0 (2026-12-07)
 

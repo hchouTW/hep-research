@@ -1727,6 +1727,12 @@
  "unresolved": [
   {
    "skill": "hep-authoring",
+   "name": "audit_citation_support.py",
+   "source": "skills/hep-authoring/references/reviewer-style-assessment.md:47",
+   "matches": []
+  },
+  {
+   "skill": "hep-authoring",
    "name": "build_lit_matrix.py",
    "source": "skills/hep-authoring/references/academic-papers-guide.md:163",
    "matches": []
@@ -2160,7 +2166,7 @@
  ],
  "counts": {
   "scripts": 231,
-  "unresolved": 72,
+  "unresolved": 73,
   "named_without_main": 30
  }
 }

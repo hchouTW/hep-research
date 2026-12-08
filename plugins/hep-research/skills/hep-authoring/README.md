@@ -6,10 +6,10 @@ Physics writing and its presentation (papers, figures, diagrams, talks, referee 
 
 - Drafting and revising paper sections, abstracts and captions; papers from results (short summaries, terminology, numbers and units; English or Chinese); theses, proposals and handover notes.
 - Figures and tables; spectra from dataset-records; diagrams as editable sources (`.dot`, `.mmd`, `.puml`, `.svg`, `.tex`) and their rendering.
-- Talks and posters; referee reports and replies.
+- Talks and posters; referee reports and replies; manuscript review: a referee-style read (R0) or a recorded review through hep-review with its manuscript and citations cards (R1, R2) (`references/reviewer-style-assessment.md`).
 - Packaging results with claim-to-result links and honest status.
 - Evidence-linked writing on a traceability record: claims, inputs, sources, manuscript occurrences, assessments, revision impact, audience adaptation and terminology.
-- Independent review of one Markdown draft by agents that did not write it (`review.py`).
+- Independent review of one Markdown draft by agents that did not write it (`review.py`): its lens engine serves design notes, handover notes and other plain-text deliverables; a manuscript goes the hep-review path.
 - Owns: writing, diagrams and their rendering, talks, referee replies, handover, packaging; the `communication` extension and the shared audit report shape (`contracts/audit_report.py`, also used by hep-citations).
 - Typical artifacts: `communication` (claims linked to results and sources, read levels, figure inputs, limitations; the traceability format adds evidence edges, occurrences and assessments), manuscripts, figures with captions.
 
@@ -129,11 +129,11 @@ CLI contract:
 - A successful script run is a software check, not scientific validity.
 - `SKILL.md` is the authoritative statement of ownership, invariants and workflow; it is the entry point the host loads (its front matter carries the description that routes a request here; it stays under 8 KiB). This README is for people browsing the folder.
 
-Entry references: `references/academic-papers-guide.md` (its routing table names the minimum inputs, references and completion condition per task), `references/academic-diagrams-guide.md`, `references/evidence-linked-writing.md` for the traceability record and the three checks that go with it, hep-citations's `references/literature-guide.md` for sources, `references/revision-impact-tracking.md` for a changed result, `references/independent-review.md` for an independent review of a draft.
+Entry references: `references/academic-papers-guide.md` (its routing table names the minimum inputs, references and completion condition per task), `references/academic-diagrams-guide.md`, `references/evidence-linked-writing.md` for the traceability record and the three checks that go with it, hep-citations's `references/literature-guide.md` for sources, `references/revision-impact-tracking.md` for a changed result, `references/independent-review.md` for an independent review of a plain-text draft, `references/reviewer-style-assessment.md` for a manuscript review.
 
 ## Validation
 
-- `tests/skills/hep_authoring/` (thirty-five test modules: the communication audits, manuscripts, diagrams, the citation check, the golden evidence-linked scenario).
+- `tests/skills/hep_authoring/` (thirty-six test modules: the communication audits, manuscripts, diagrams, the citation check, the golden evidence-linked scenario).
 - The cross-skill link test `tests/skills/test_reference_links.py`.
 - The contracts tests for the communication format under `tests/contracts/`.
 - The behavioral evaluation outside the plugin under `evals/research_communication/` at the repository root (the folder keeps the former skill name and records which of hep-citations and hep-authoring each case should load; fixture-driven cases, a replay scorer with self-tests, and two recorded live runs, 2026-10-13 and 2026-10-15).

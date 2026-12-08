@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 408417,
+   "bytes": 415728,
    "uncited": 0
   },
   "hep-citations": {
@@ -426,14 +426,16 @@
   {
    "path": "skills/hep-authoring/references/independent-review.md",
    "owner": "hep-authoring",
-   "bytes": 16899,
+   "bytes": 17176,
    "lines": 201,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/README.md",
     "skills/hep-authoring/SKILL.md",
+    "skills/hep-authoring/references/reviewer-style-assessment.md",
     "skills/hep-detector/references/system-design-workflow.md",
     "skills/hep-review/references/support-matrix.md",
+    "tests/skills/hep_authoring/test_manuscript_review_route.py",
     "tests/skills/hep_authoring/test_review_pilot_fixes.py"
    ],
    "cited_by_other_skills": [
@@ -643,6 +645,7 @@
     "skills/hep-authoring/references/paper-argument-design.md",
     "skills/hep-authoring/references/paper-genre-variants.md",
     "skills/hep-authoring/references/paper-structure.md",
+    "skills/hep-authoring/references/reviewer-style-assessment.md",
     "skills/hep-authoring/references/supplementary-material-planning.md",
     "skills/hep-authoring/scripts/check_paper_plan.py",
     "tests/skills/hep_authoring/test_paper_plan.py"
@@ -677,12 +680,12 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "f3fc151cf 2026-12-08"
+   "last_commit": "b3b86e8d6 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
    "owner": "hep-authoring",
-   "bytes": 12422,
+   "bytes": 12500,
    "lines": 155,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -809,13 +812,17 @@
   {
    "path": "skills/hep-authoring/references/reviewer-style-assessment.md",
    "owner": "hep-authoring",
-   "bytes": 2324,
-   "lines": 40,
+   "bytes": 9280,
+   "lines": 129,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-authoring/README.md",
     "skills/hep-authoring/SKILL.md",
     "skills/hep-authoring/examples/prose/02-contrast-review-synthesis.md",
-    "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
+    "skills/hep-authoring/references/independent-review.md",
+    "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
+    "tests/skills/hep_authoring/test_manuscript_review_route.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
    "last_commit": "9d16210fc 2026-10-29"
@@ -866,6 +873,7 @@
     "skills/hep-authoring/references/paper-genre-variants.md",
     "skills/hep-authoring/references/paper-structure.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
+    "skills/hep-authoring/references/reviewer-style-assessment.md",
     "skills/hep-authoring/references/statistics-and-ml-papers.md",
     "skills/hep-citations/references/reading-papers.md",
     "skills/hep-review/references/domains/manuscript.md",
@@ -4966,6 +4974,7 @@
    "lines": 64,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-authoring/references/reviewer-style-assessment.md",
     "skills/hep-citations/README.md",
     "skills/hep-citations/examples/README.md",
     "skills/hep-review/README.md",
@@ -4973,9 +4982,11 @@
     "skills/hep-review/references/domains/index.md",
     "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-review/references/support-matrix.md",
+    "tests/skills/hep_authoring/test_manuscript_review_route.py",
     "tests/skills/hep_review/test_domain_cards.py"
    ],
    "cited_by_other_skills": [
+    "hep-authoring",
     "hep-citations"
    ],
    "last_commit": "a238b86a9 2026-12-08"
@@ -5155,11 +5166,13 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/paper-structure.md",
+    "skills/hep-authoring/references/reviewer-style-assessment.md",
     "skills/hep-review/README.md",
     "skills/hep-review/assets/registry.json",
     "skills/hep-review/references/domains/citations.md",
     "skills/hep-review/references/domains/index.md",
     "skills/hep-review/references/support-matrix.md",
+    "tests/skills/hep_authoring/test_manuscript_review_route.py",
     "tests/skills/hep_review/test_domain_cards.py"
    ],
    "cited_by_other_skills": [
@@ -5271,13 +5284,16 @@
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/rules/registry.json",
+    "skills/hep-authoring/references/reviewer-style-assessment.md",
     "skills/hep-review/README.md",
     "skills/hep-review/SKILL.md",
     "skills/hep-review/references/evaluation-and-claims.md",
     "skills/hep-review/references/workflow-and-tiers.md",
     "tests/skills/hep_review/test_claim_statements.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-authoring"
+   ],
    "last_commit": "308aaf439 2026-12-08"
   },
   {
