@@ -3,7 +3,8 @@
 - Spec: Part B §6.2 INF-3 (phase 2, order 2.4; depends on R1b, R8, R6b; P1; goals G, F, C); §2, §3.5, §3.6, §3.8,
   §5, §7.1; §4 R8 applicability table, Prior row
 - Branch / FORK: hepstats/inf-3 / 49eb6d038cd7623857bfc4558c5760ef025bf125 (integration with R1a, R1b, R6b, R8)
-- Status: in progress (A4 #10 answered 2026-12-08: option B; steps 3-5 done; step 6 in progress)
+- Status: in progress (A4 #10 answered 2026-12-08: option B; steps 3-6 done; step 7: FORK/HEAD static and module
+  campaigns and the two study pilots prepared, waiting for jobs)
 
 ## Current state check
 
@@ -171,7 +172,7 @@ Test plan (§7.1 four parts; `tests/core/test_mcmc.py`, `tests/core/test_evidenc
   adds it itself).
 
 Studies (A9.6; preregistrations committed before the first request; tiers decided from a login-node micro-benchmark
-at step 6; neither is drafted yet):
+at step 6; drafted at step 6, see "Implementation notes (step 6)" below for the committed versions):
 1. `evidence_gaussian`: nested sampling on pre-registered Gaussian models (d = 1, 2, 5, 10, one correlated, one with
    a truncated uniform prior and analytic erf evidence); per run the pass rule |Delta ln Z| <= 0.1 + z_{1-alpha/m}
    sigma_reported (the spec's example), m = models x replications, alpha = 0.05; bridge agreement within
@@ -180,16 +181,95 @@ at step 6; neither is drafted yet):
    range, a correlated 2-D Gaussian); N replications, L draws thinned by the measured ESS, ranks uniform by the chi^2
    test at alpha/m per parameter; power against a 0.7-width posterior estimated as in `bayes_calibration.py sbc`.
 
+Implementation notes (step 6, 2026-12-08):
+- Option B as answered: `core/stats/mcmc.py`, `core/stats/evidence.py`, `core/stats/sampler_formats.py` (NumPy only,
+  imported under `try`, F5); the diagnostics moved verbatim from `bayes_diagnostics.py` and are re-exported by it
+  (`test_mcmc.py` checks the identity of the re-exported objects, so `diagnose` output is unchanged; the T24 and ArviZ
+  oracle tests pass unchanged).
+- `--applicability` overrides: each R8 `Selection` and the operation's own `Context` refuse an override of a
+  condition they do not declare. `bayes_diagnostics.py` therefore gives each Context only the overrides of its own
+  conditions and refuses (exit 2) an override that no Context of the run declares (`_only`, `_select`,
+  `_overrides_used`). Found by `test_threshold_override_is_recorded` (first run: rejected with "no such applicability
+  condition of prior_uniform").
+- Prior-sensitivity alternatives are selected as R8 prior components (so a user prior is admitted the same way) but
+  are not passed to `finish`: their ledger rows are the reweighting result (`prior-sensitivity`), not a second
+  `prior-normalized` row per alternative.
+- Bayes factor: `bayes-factor-prior-range` uses the `sensitivity` alternatives of the non-shared parameters, each
+  rerun by nested sampling (not reweighted: the evidence changes with the prior volume); a missing alternative for any
+  non-shared parameter leaves it `incomplete`.
+- Analytic oracle limits: `gaussian_box_log_evidence` refuses a correlated Gaussian unless every box edge is at least
+  8 marginal standard deviations from the mean (then ln P(box) = 0 to below 1e-13); `test_evidence.py` first used a
+  +-10 box with rho = 0.9 and sd 1.5 (edge 6.4 sd) and was refused, so the test box became +-15.
+- Studies (committed before any request; files under `docs/dev/hep-statistics-plan/studies/INF-3/`):
+  `evidence_gaussian` (6 models G1, G2C, G5, G10C, T1, T2 x 20 replications = 120 items, z = z_{1-0.05/120} = 3.3415;
+  primary |Delta ln Z| <= 0.1 + z sigma_ns per item, secondary NS-bridge agreement within z times the combined error
+  when the draws pass the INF-3 conditions; bridge versus analytic recorded only; 4 x 4000 draws for d <= 2 and
+  4 x 12000 for d >= 5, from the micro-benchmark) and `sbc_general` (NORMAL, POISSON, LINE x 2000 replications,
+  4 x 4000 draws thinned to L = 99, 20 bins, chi-square at 0.05/4 per parameter; negative control NORMAL with draws
+  shrunk by 0.7, which must be rejected, and the simulated power against that alternative, 200 runs, which must be
+  >= 0.9 as in `bayes_calibration.py`; power measured 1.0). Rules come from Part B §6.2 INF-3, §7.1 and A9.6 and the
+  existing `bayes_calibration.py` SBC convention; no rule beyond these.
+- Micro-benchmarks (login node, lrun, 2026-12-08): SBC 20 items with 4 x 1000 draws 48 s (LINE 4 of 5 unconverged:
+  R-hat up to 1.02, bulk ESS 254 to 409), LINE with 4 x 4000 draws 0.5 to 0.6 s per replication with R-hat <= 1.003
+  and bulk ESS >= 1143; evidence 6 items (one per model, 4 x 4000 draws) 63 s with all 6 primary tests passing and
+  G5, G10C bridge_not_run (G10C at 4 x 4000: R-hat 1.017, bulk ESS 423; at 4 x 12000: 1.003 and 1374, seed 5).
+
 ## Verification
-- Baseline: not yet run (step 2 is prepared together with the HEAD campaign).
-- Tests: none yet.
-- Full checks: none yet.
+- Baseline: the static checks at FORK and at HEAD run as the Slurm check campaigns `static-fork` and `static-head`
+  (prepared together, block 5); the targeted modules run as `units-fork` and `units-head` with the same list.
+- Targeted-module list (brief-common "Module lists", 2026-12-08): built by a script over the plugin tree
+  (`$HUB/.hepstats/tmp/INF-3/modlist.py`, output `modlist.tsv` with the class of each module) from
+  `git diff --name-only FORK` plus the new files: (1) named readers: a test module or a test helper under `tests/`
+  that contains a changed file's path, file name, dotted module name, a distinctive stem (one with an underscore) or
+  a joined-path form `"dir" / "file"`; for the generic names `SKILL.md` and `README.md` only the path forms with
+  `hep-statistics` or an iteration over skill folders (`skill / "SKILL.md"`, `*/SKILL.md`), and test modules that
+  import a helper found by this rule; (2) static import closure: AST imports resolved against the plugin root, the
+  importer's folder, every `skills/*/scripts`, `tools` and `contracts`, transitive through package `__init__`
+  files, reaching a changed `.py` (this brings in every `propagation_fit` test: `propagation_fit.py` imports
+  `bayes_diagnostics.diagnose`, and `bayes_calibration.py` imports `bayes_diagnostics`); (3) whole-tree scanners
+  and loaders: `rglob`, `os.walk`, globs over `skills/*/scripts`, `references` and `stats`, `tool_contracts`,
+  `contracts/design.py` `Registry()`, `recipe_semantics`, `run_module`, `run_path`, `spec_from_file_location`, and
+  the fixed class-3 list of brief-common where present; `--help` runners of skill scripts. Profile test modules under
+  hyphenated profile folders are left out (covered by the static campaigns' `profile-tests:<id>` checks, ruling
+  2026-12-07). Left out on purpose: `test_covariance_fit` and `test_pdf_reweighting` were candidates from the R8
+  `--allow-plugin` history and a `bayes_diagnostics` mention, but `covariance_fit.py` imports
+  `core/provider/extensions.py` (unchanged), not `core/stats/extension_points.py`, and `pdf_reweighting.py` names
+  `bayes_diagnostics.py reweight` only in its docstring (neither reads nor imports a changed file). Result: 261 modules (45 class 1, 9 through
+  a helper, 14 class 2, 9 iterating skill folders, 163 class 3, 20 `--help` runners, 1 fixed class 3).
+- Login-node runs before freezing (lrun): every class-1, class-2 and skill-iterating module (77): 74 OK at first run,
+  3 test findings fixed in c57070025 and rerun OK (Test timings).
+- Tests: new modules on the login node: `test_mcmc` 17 OK (3.3 s), `test_evidence` 10 OK (5 s), `test_sampler_formats`
+  9 OK with 4 skips (emcee, PyMC/ArviZ, dynesty, UltraNest absent; 4.7 s), `test_bayes_inference` 16 OK (57 s),
+  `test_extension_points` 37 OK (78 s).
+- Step-7 A3.1 checks on the login node (HEAD 163971d04 plus the record): `check_layering` ok, `check_wiring --since
+  FORK` pass (no finding), `reference_inventory --check` ok after regeneration (warnings only: 21 references above
+  24 KB, `inference-recipes.md` now 26.1 KB among them), `skill_scripts --check` ok after regeneration (line numbers of
+  `core-stats-commands.md` sources), `capability_map --check` ok, `check_instruction_text` pass, `measure_entrypoints
+  --no-cli` no over-budget, `build_applicability_table --check` ok, `contracts/tool_contract.py` pass (new contract
+  included), `insert_interpreter_guard --check` ok, `check_ownership` pass. Append-only: `CHANGELOG.md` gains one
+  bullet under Unreleased (inserted first, no existing line changed); `inference-recipes.md` line 207 (the
+  sampler sentence) is kept and the update follows it. No signed-off sci-fix is touched.
+- Full checks: the static campaigns at FORK and HEAD.
 
 ## Independent review
 
 ## Step 0 default tools
 
 ## Test timings and optional modules
+Login-node runs before freezing (lrun, 2026-12-08, the 77 class-1, class-2 and skill-iterating modules of the list; wall
+times include waits for a shared lrun slot, so they are upper bounds): 74 OK at first run; 3 failed and were fixed:
+- `tests.core.test_mcmc` (property `test_affine_map`, Hypothesis example a = 1, b = 2): R-hat changed by 1.0e-4 under
+  x + 2.0 because the rounded shift flips near-ties of the folded draws |x - median|. The property is exact only
+  for an exact map: the test now uses draws on the grid 2^-20, a = 2^e (|e| <= 6) and an integer b (rerun: 17 OK).
+  The diagnostics are unchanged (they are the FORK code, moved verbatim).
+- `tests.skills.hep_statistics.test_core_stats_guide` (`test_every_table_entry_has_a_route`): the new SKILL.md row
+  names `sc/bayes_diagnostics.py posterior`; a `ROUTES` entry with a one-parameter posterior input was added (15 OK).
+- `tests.skills.hep_statistics.test_cli_input_fuzz` (malformed-input cases of `import`): the fuzz fills a required
+  option with "1", which `--format` refuses in argparse (no JSON); `FILL` gains `"--format": "emcee"`, and the
+  malformed files are then refused with JSON, exit 2 (5 OK, 264 s of test time).
+Slowest (wall, with slot waits): test_propagation_fit 681 s, test_acts_tracking 655 s, test_ci_plan 591 s,
+test_propagation_fit_m1 303 s, test_propagation_fit_n2_breaktoys 274 s, test_check_layering 219 s. Optional modules:
+`test_sampler_formats` real-package tests skip (emcee, PyMC/ArviZ, dynesty, UltraNest absent; option B).
 
 ## Deferred metamorphic tests
 None (T1 is integrated; INF-3 adds its own property and metamorphic tests).
