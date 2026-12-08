@@ -142,13 +142,13 @@ def nested_sampling(loglike, transform, d: int, *, n_live: int = 400, seed: int,
 
     def add(lw, lval):
         nonlocal logz, h
-        new = np.logaddexp(logz, lw)
+        logz_next = np.logaddexp(logz, lw)
         if lw == -math.inf:
             return
-        t1 = math.exp(lw - new) * lval
-        t2 = math.exp(logz - new) * (h + logz) if logz > -math.inf else 0.0
-        h = t1 + t2 - new
-        logz = float(new)
+        t1 = math.exp(lw - logz_next) * lval
+        t2 = math.exp(logz - logz_next) * (h + logz) if logz > -math.inf else 0.0
+        h = t1 + t2 - logz_next
+        logz = float(logz_next)
 
     while True:
         if it >= max_iter:
@@ -237,11 +237,11 @@ def bridge_sampling(log_q, draws, seed: int, *, tol: float = 1e-10, max_iter: in
     for _ in range(max_iter):
         num = _logmeanexp(a2 - np.logaddexp(math.log(s1) + a2, math.log(s2) + r))
         den = _logmeanexp(-np.logaddexp(math.log(s1) + a1, math.log(s2) + r))
-        new = num - den
-        if abs(new - r) < tol:
-            r, converged = new, True
+        r_next = num - den
+        if abs(r_next - r) < tol:
+            r, converged = r_next, True
             break
-        r = new
+        r = r_next
     if not converged:
         raise SamplerError(f"the bridge iteration did not converge in {max_iter} iterations")
     ln_z = r + lstar

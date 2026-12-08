@@ -23,12 +23,12 @@ def have(mod):
 
 class Synthetic(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.d = Path(self.tmp.name)
+        self.scratch = tempfile.TemporaryDirectory()
+        self.d = Path(self.scratch.name)
         self.rng = np.random.default_rng(1)
 
     def tearDown(self):
-        self.tmp.cleanup()
+        self.scratch.cleanup()
 
     def test_emcee_layout(self):
         arr = self.rng.normal(size=(500, 8, 2))          # (steps, walkers, d)
@@ -47,12 +47,12 @@ class Synthetic(unittest.TestCase):
         div[1, 7] = div[2, 9] = True
         np.savez(self.d / "post.npz", mu=self.rng.normal(size=(4, 300)), theta=self.rng.normal(size=(4, 300, 2)),
                  diverging=div)
-        chains, n_div, flags = sf.read_arviz_npz(self.d / "post.npz")
+        chains, n_div, flags = sf.read_arviz_arrays(self.d / "post.npz")
         self.assertEqual(sorted(chains), ["mu", "theta[0]", "theta[1]"])
         self.assertEqual(n_div, 2)
         self.assertEqual(flags, [])
         np.savez(self.d / "nodiv.npz", mu=self.rng.normal(size=(4, 300)))
-        self.assertIsNone(sf.read_arviz_npz(self.d / "nodiv.npz")[1])
+        self.assertIsNone(sf.read_arviz_arrays(self.d / "nodiv.npz")[1])
 
     def test_pickled_object_arrays_are_refused(self):
         np.save(self.d / "obj.npy", np.array([{"a": 1}], dtype=object), allow_pickle=True)
@@ -65,14 +65,14 @@ class Synthetic(unittest.TestCase):
         logwt = np.log(np.full(n, 1.0 / n)) - 3.0
         np.savez(self.d / "dy.npz", logz=np.linspace(-10, -3.0, 50), logzerr=np.full(50, 0.12), samples=samples,
                  logwt=logwt)
-        r = sf.read_dynesty_npz(self.d / "dy.npz", ["x"])
+        r = sf.read_dynesty_results(self.d / "dy.npz", ["x"])
         self.assertEqual((r["ln_z"], r["ln_z_error"]), (-3.0, 0.12))
         self.assertAlmostEqual(float(r["weights"].sum()), 1.0)
         s = sf.weighted_summary(r, (0.5,))
         self.assertAlmostEqual(s["parameters"]["x"]["0.5"], float(np.median(samples)), delta=0.01)
         np.savez(self.d / "bad.npz", logz=[-1.0], samples=samples)
         with self.assertRaises(sf.FormatError):
-            sf.read_dynesty_npz(self.d / "bad.npz")
+            sf.read_dynesty_results(self.d / "bad.npz")
 
     def test_ultranest_layout(self):
         (self.d / "run" / "info").mkdir(parents=True)
@@ -97,9 +97,9 @@ class RealEmcee(unittest.TestCase):
         rng = np.random.default_rng(2)
         s = emcee.EnsembleSampler(8, 2, lambda x: -0.5 * float(x @ x))
         s.run_mcmc(rng.normal(size=(8, 2)), 3000, progress=False)
-        with tempfile.TemporaryDirectory() as tmp:
-            np.save(Path(tmp) / "c.npy", s.get_chain())
-            chains, _ = sf.read_emcee(Path(tmp) / "c.npy", discard=1000)
+        with tempfile.TemporaryDirectory() as scratch:
+            np.save(Path(scratch) / "c.npy", s.get_chain())
+            chains, _ = sf.read_emcee(Path(scratch) / "c.npy", discard=1000)
         self.assertEqual(chains["x0"].shape, (8, 2000))
         self.assertLess(abs(float(chains["x0"].mean())), 0.2)
 
@@ -111,10 +111,10 @@ class RealPyMC(unittest.TestCase):
         with pm.Model():
             pm.Normal("mu", 0.0, 1.0)
             idata = pm.sample(500, tune=500, chains=2, random_seed=3, progressbar=False)
-        with tempfile.TemporaryDirectory() as tmp:
-            np.savez(Path(tmp) / "p.npz", mu=idata.posterior["mu"].values,
+        with tempfile.TemporaryDirectory() as scratch:
+            np.savez(Path(scratch) / "p.npz", mu=idata.posterior["mu"].values,
                      diverging=idata.sample_stats["diverging"].values)
-            chains, div, _ = sf.read_arviz_npz(Path(tmp) / "p.npz")
+            chains, div, _ = sf.read_arviz_arrays(Path(scratch) / "p.npz")
         self.assertEqual(chains["mu"].shape, (2, 500))
         self.assertIsNotNone(div)
 
@@ -127,9 +127,9 @@ class RealDynesty(unittest.TestCase):
         s = dynesty.NestedSampler(ll, lambda u: 20.0 * u - 10.0, 2, nlive=300, rstate=np.random.default_rng(4))
         s.run_nested(print_progress=False)
         res = s.results
-        with tempfile.TemporaryDirectory() as tmp:
-            np.savez(Path(tmp) / "d.npz", logz=res.logz, logzerr=res.logzerr, samples=res.samples, logwt=res.logwt)
-            r = sf.read_dynesty_npz(Path(tmp) / "d.npz")
+        with tempfile.TemporaryDirectory() as scratch:
+            np.savez(Path(scratch) / "d.npz", logz=res.logz, logzerr=res.logzerr, samples=res.samples, logwt=res.logwt)
+            r = sf.read_dynesty_results(Path(scratch) / "d.npz")
         self.assertLess(abs(r["ln_z"] + 2 * math.log(20.0)), 0.1 + 4 * r["ln_z_error"])
 
 
@@ -138,10 +138,10 @@ class RealUltraNest(unittest.TestCase):
     def test_log_dir(self):
         import ultranest
         ll = lambda x: -0.5 * float(x @ x) - math.log(2 * math.pi)  # noqa: E731
-        with tempfile.TemporaryDirectory() as tmp:
-            s = ultranest.ReactiveNestedSampler(["a", "b"], ll, lambda u: 20.0 * u - 10.0, log_dir=tmp)
+        with tempfile.TemporaryDirectory() as scratch:
+            s = ultranest.ReactiveNestedSampler(["a", "b"], ll, lambda u: 20.0 * u - 10.0, log_dir=scratch)
             s.run(show_status=False, viz_callback=False)
-            r = sf.read_ultranest_dir(Path(tmp))
+            r = sf.read_ultranest_dir(Path(scratch))
         self.assertLess(abs(r["ln_z"] + 2 * math.log(20.0)), 0.1 + 4 * r["ln_z_error"])
 
 

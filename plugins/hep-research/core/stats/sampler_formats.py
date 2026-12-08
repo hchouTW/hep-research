@@ -35,8 +35,8 @@ try:
 except ImportError:  # pragma: no cover
     np = None
 
-__all__ = ["FORMATS", "CHAIN_FORMATS", "EVIDENCE_FORMATS", "FormatError", "read_emcee", "read_arviz_npz",
-           "read_dynesty_npz", "read_ultranest_dir", "weighted_summary"]
+__all__ = ["FORMATS", "CHAIN_FORMATS", "EVIDENCE_FORMATS", "FormatError", "read_emcee", "read_arviz_arrays",
+           "read_dynesty_results", "read_ultranest_dir", "weighted_summary"]
 
 CHAIN_FORMATS = ("emcee", "arviz-npz")
 EVIDENCE_FORMATS = ("dynesty-npz", "ultranest-dir")
@@ -93,7 +93,7 @@ def read_emcee(path, names=None, discard: int = 0) -> tuple[dict, list]:
     return {n: arr[:, :, k].T.copy() for k, n in enumerate(nm)}, [WALKER_FLAG]
 
 
-def read_arviz_npz(path, discard: int = 0) -> tuple[dict, int | None, list]:
+def read_arviz_arrays(path, discard: int = 0) -> tuple[dict, int | None, list]:
     """{name: (chains, draws) array}, divergence count (None when not saved), flags."""
     z = _load(path, ".npz")
     chains, div = {}, None
@@ -128,7 +128,7 @@ def read_arviz_npz(path, discard: int = 0) -> tuple[dict, int | None, list]:
     return chains, div, flags
 
 
-def read_dynesty_npz(path, names=None) -> dict:
+def read_dynesty_results(path, names=None) -> dict:
     z = _load(path, ".npz")
     missing = [k for k in ("logz", "logzerr", "samples", "logwt") if k not in z.files]
     if missing:

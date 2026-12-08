@@ -867,12 +867,13 @@ on three helpers without a CLI (NumPy needed; the rest standard library):
   (iterative Meng-Wong with a Gaussian proposal fitted to the draws; error from the relative mean square error),
   `gaussian_box_log_evidence` (the analytic oracle: exact for a diagonal covariance; for a correlated one only when
   every box edge is at least 8 standard deviations from the mean) and `agreement`.
-- `sampler_formats.py`: readers of saved sampler output (`read_emcee`, `read_arviz_npz`, `read_dynesty_npz`,
-  `read_ultranest_dir`; NumPy files are loaded with `allow_pickle=False`) and `weighted_summary`.
+- `sampler_formats.py`: readers of saved sampler output (`read_emcee`, `read_arviz_arrays`, `read_dynesty_results`,
+  `read_ultranest_dir`; NumPy files are loaded with `allow_pickle=False`) and `weighted_summary`. Tested on synthetic
+  files in the documented layouts only, not against the packages themselves.
 
 Subcommands (one JSON `--input`; `--extension-registry`, `--allow-plugin` and `--applicability` as for the other
 extension-point scripts): `posterior`, `evidence`, `bayes-factor`, plus `import --format
 emcee|arviz-npz|dynesty-npz|ultranest-dir` and `demo-sampler --sampler demo|core-metropolis`. Exit codes 0 ok, 1
-failed or refused, 2 rejected, 3 incomplete. Input keys, conditions and the validated range:
-[inference recipes](inference-recipes.md#bayesian-inference) and the tool contract
+failed or refused, 2 rejected, 3 incomplete. Input keys and conditions (the accuracy studies are pre-registered;
+results pending): [inference recipes](inference-recipes.md#bayesian-inference) and the tool contract
 `contracts/tool_contracts/bayes_diagnostics.json`.

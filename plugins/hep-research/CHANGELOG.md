@@ -30,6 +30,22 @@ Software checks establish contract consistency only, not physical validity.
   `test_core_stats_guide.py`, `test_cli_input_fuzz.py` and `core/OWNERS.json`. Pre-registered studies
   `docs/dev/hep-statistics-plan/studies/INF-3/evidence_gaussian` and `sbc_general` (development record).
 
+- hep-statistics INF-3, step-8 review fixes (2026-12-08). `bayes_diagnostics.py bayes-factor` now refuses two models
+  that are not on the same data with the same constant-term convention (new condition `bayes-factor-same-data`:
+  model-spec `data_sha256`, `nll.constants` and `dropped_terms` must agree; before, two ln Z with different dropped
+  terms were subtracted, e.g. ln B = -39.7 with status ok for the builtin `gaussian-chi2/constant` on the same y with
+  covariance 0.25 I against 25 I) and a shared parameter with a different prior in each model (new condition
+  `bayes-factor-shared-priors`). Each model's convergence and nested-versus-bridge items now stay in the ledger under
+  their own source `applicability:bayes-factor_model-1` and `_model-2` (before, the second model's items replaced the
+  first's, so an unconverged first model failed the run with no failing item in the ledger); `models.<label>` gains
+  `ledger_source` and `ln_z_convention`. `evidence` reports `ln_z_convention` (constants, dropped terms, data hash)
+  next to `ln_z`. The ledger source of each prior selection now names its parameter
+  (`applicability:prior_<id>_<parameter>`, and the model in `bayes-factor`): with two parameters on the same prior
+  component the items repeated, and `contracts/validate.py` refused the artifact (`stats.ledger_duplicate`).
+  Correction to the entry above: `demo-sampler` output is unchanged apart from an added `"sampler": "demo"` key, and
+  its artifact lists three more modules in `provenance.code_paths` (`core/stats/applicability.py`, `mcmc.py`,
+  `toy_ensemble.py`). Tool contract and `core/stats/applicability_table.json` regenerated.
+
 - Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
   FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
   `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new

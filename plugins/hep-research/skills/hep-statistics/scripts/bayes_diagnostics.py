@@ -26,7 +26,8 @@ Subcommands:
              on s >= 0 (the model of skills/hep-measurement/scripts/counting_reference.py). A DEMONSTRATION and test
              oracle only, not a production sampler. Prints the upper credible bound with its MCSE and the diagnostics;
              --artifact FILE writes a statistical-result (paradigm bayesian, status synthetic) with them.
-             --sampler core-metropolis runs the same model on the general sampler (default demo: unchanged).
+             --sampler core-metropolis runs the same model on the general sampler (default demo: unchanged apart
+             from an added "sampler" key and three more provenance code paths in the artifact).
   posterior  general posterior (INF-3): JSON {"model": model-spec document, "data"?: blocks, "priors": {param:
              {"component": <R8 prior id>, "params": {...}}} for every free parameter, "sensitivity"?: {param: [prior,
              ...]}, "start"?, "scales"?, "seed", "draws"? (5000), "chains"? (4), "burn"? (= draws), "quantiles"?,
@@ -43,9 +44,12 @@ Subcommands:
              rerun with the nested sampler.
   bayes-factor  {"models": {label: evidence input, label: evidence input}, "shared": [params], shared keys
              (seed, n_live, ...) at the top}: ln B of the first label over the second with its error. Refused when a
-             parameter not shared by both models has an improper prior (bayes-factor-proper-nonshared); incomplete
-             without an alternative prior for every non-shared parameter (bayes-factor-prior-range: the scan of
-             ln B over those alternatives is required).
+             parameter not shared by both models has an improper prior (bayes-factor-proper-nonshared), when the
+             models differ in data or constant-term convention (bayes-factor-same-data: model-spec data hash,
+             nll.constants and dropped_terms must agree, or the dropped terms do not cancel), or when a shared
+             parameter has different priors (bayes-factor-shared-priors); incomplete without an alternative prior
+             for every non-shared parameter (bayes-factor-prior-range: the scan of ln B over those alternatives is
+             required). Each model's convergence items are in the ledger under applicability:bayes-factor_model-<k>.
   import     saved output of an external sampler (core/stats/sampler_formats.py; not run against the packages in
              the plugin's test environment): --format emcee (get_chain() .npy), arviz-npz (posterior arrays and
              diverging, numpy.savez), dynesty-npz (logz, logzerr, samples, logwt) or ultranest-dir (log_dir). Chains
@@ -73,6 +77,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -226,7 +231,7 @@ def _quantiles(doc):
 class _Setup:
     """One model with its priors, start point and the R8 selections of the run."""
 
-    def __init__(self, doc: dict, args, opts, reg, base_dir: Path, label: str = "") -> None:
+    def __init__(self, doc: dict, args, opts, reg, base_dir: Path, label: str = "", tag: str = "") -> None:
         from core.stats import extension_points as xp
         from core.stats import model_spec
         where = f"{label}: " if label else ""
@@ -246,8 +251,10 @@ class _Setup:
             raise BayesInputError(f"{where}priors names exactly the free parameters {self.names} (a missing prior is "
                                   "not a flat prior)")
         self.selections, self.priors, self.prior_kind, self.improper = [], {}, {}, {}
-        for n in self.names:
+        self.tag = tag
+        for n, t in zip(self.names, _tags(self.names)):
             sel, lp, support = self._prior(xp, reg, priors[n], opts, f"{where}priors.{n}")
+            _retag(sel, f"{tag}-{t}" if tag else t)
             self.selections.append(sel)
             self.priors[n] = (lp, support)
             self.prior_kind[n] = "uniform" if sel.component.component_id == "uniform" and not sel.component.user_supplied \
@@ -306,6 +313,17 @@ class _Setup:
                 return -math.inf
         return lp + self.log_likelihood(free)
 
+    def convention(self) -> dict:
+        """The constant-term convention of exp(-nll): ln Z is defined only up to the terms nll drops (model-spec
+        nll.constants and dropped_terms), so two ln Z values compare only on the same data and convention."""
+        nll = self.model.doc.get("nll") if isinstance(self.model.doc.get("nll"), dict) else {}
+        return {"constants": nll.get("constants"), "dropped_terms": sorted(nll.get("dropped_terms") or []),
+                "data_sha256": self.model.data_sha256()}
+
+    def prior_key(self, n):
+        s = self.by_name[n]
+        return {"component": s.component.component_id, "params": s.params, "user_supplied": s.component.user_supplied}
+
     def describe(self) -> dict:
         return {"free_parameters": self.names, "family": (self.model.doc.get("nll") or {}).get("family",
                                                                                               "binned-poisson"),
@@ -328,6 +346,26 @@ def _sampler(xp, reg, doc, opts, setup, burn):
     return sel
 
 
+def _retag(sel, tag: str) -> None:
+    """Give an R8 Selection's ledger items the source applicability:<point>_<id>_<tag>. One Selection per parameter
+    (and per model of a bayes-factor run) would otherwise repeat (source, name), which contracts.validate refuses
+    (stats.ledger_duplicate)."""
+    old = sel.ctx.source
+    sel.ctx.decl = dict(sel.ctx.decl, method=f"{sel.ctx.decl['method']}_{tag}"[:63])
+    for item in sel.ctx.items:
+        if item["source"] == old:
+            item["source"] = sel.ctx.source
+
+
+def _tags(names) -> list[str]:
+    """Ledger-safe tags ([a-z0-9_-]) of the parameter names, unique; p<k> where a name does not give one."""
+    out = []
+    for k, n in enumerate(names):
+        t = re.sub(r"[^a-z0-9_-]", "-", n.lower()).strip("-_")[:24]
+        out.append(t if t and t not in out else f"p{k + 1}")
+    return out
+
+
 def _only(opts, ids):
     """The --applicability options with the overrides restricted to the condition ids of one Context."""
     return dict(opts, overrides=[o for o in opts["overrides"] if o["condition"] in ids])
@@ -343,11 +381,26 @@ def _select(xp, reg, point, cid, params, opts):
                      error=BayesInputError)
 
 
-def _context(op, opts):
+def _context(op, opts, part=None):
+    """The operation's Context; part (e.g. "model-1") gives a sub-Context with its own ledger source
+    applicability:<op>_<part>, so that the items of each model of a bayes-factor run stay in the ledger."""
     from core.stats import applicability
     decl = applicability.load(ENTRY, op)
+    if part:
+        decl = dict(decl, method=f"{decl['method']}_{part}")
     return applicability.Context(decl, _only(opts, {c["id"] for c in decl.get("conditions", [])}),
                                  error=BayesInputError)
+
+
+def _merge(ctx, sub) -> None:
+    """Carry a sub-Context's own items, warnings, incomplete reasons and status into the run's Context."""
+    ctx.items += [i for i in sub.items if i["source"] == sub.source]
+    ctx.warnings += [w for w in sub.warnings if w not in ctx.warnings]
+    for r in sub.incomplete_reasons:
+        ctx._incomplete(r)
+    for k, v in sub.fired.items():
+        ctx.fired.setdefault(k, v)
+    ctx._raise_status(sub._status)
 
 
 def _overrides_used(opts, ctx, sels):
@@ -527,6 +580,7 @@ def cmd_evidence(args) -> tuple[dict, int]:
     _fulfil_rerun(setup, r["sensitivity"])
     out = {"status": "ok", "operation": "evidence", "paradigm": "bayesian", "model": setup.describe(),
            "ln_z": r["nested"]["ln_z"], "ln_z_error": r["nested"]["ln_z_error"],
+           "ln_z_convention": setup.convention(),
            "evidence_of_record": "nested sampling (core); bridge sampling is the cross-check", **r}
     out = ctx.finish(out)
     out = xp.finish(out, sels)
@@ -549,7 +603,7 @@ def cmd_bayes_factor(args) -> tuple[dict, int]:
     quantiles = _quantiles(doc)
     ctx = _context("bayes-factor", opts)
     base = Path(args.input).resolve().parent
-    setups, sels = {}, []
+    setups, sels, ev_out, subs = {}, [], {}, {}
     try:
         for lab, m in models.items():
             if not isinstance(m, dict):
@@ -558,7 +612,7 @@ def cmd_bayes_factor(args) -> tuple[dict, int]:
             for k in ("seed", "n_live", "n_steps", "dlogz", "draws", "chains", "burn", "sampler", "sampler_params"):
                 if k in doc and k not in m:
                     m[k] = doc[k]
-            setups[lab] = (_Setup(m, args, opts, reg, base, label=f"models.{lab}"), m)
+            setups[lab] = (_Setup(m, args, opts, reg, base, label=f"models.{lab}", tag=f"m{len(setups) + 1}"), m)
             sels += setups[lab][0].selections
         _overrides_used(opts, ctx, sels + [_sampler(xp, reg, doc, opts, next(iter(setups.values()))[0],
                                                      doc.get("burn"))])
@@ -580,13 +634,40 @@ def cmd_bayes_factor(args) -> tuple[dict, int]:
                               "reason": "the evidence engine needs proper priors on the shared parameters too: give "
                                         "both models the same proper prior there (it cancels in the ratio)"})
             return xp.finish(out, sels), 1
-        ev_out = {}
+        conv = {lab: st.convention() for lab, (st, _) in setups.items()}
+        (ca, cb) = conv.values()
+        differ = [k for k in ("data_sha256", "constants", "dropped_terms") if ca[k] != cb[k]]
+        undeclared = [lab for lab, c in conv.items() if c["constants"] is None]
+        ctx.check("bayes-factor-same-data", not differ and not undeclared,
+                  evidence={"differ": differ, "constants_undeclared": undeclared, "models": conv})
+        if ctx.status() != "ok":
+            out = ctx.finish({"status": "ok", "operation": "bayes-factor", "models": conv,
+                              "reason": "the two ln Z are not on the same data with the same constant-term convention "
+                                        "(model-spec nll.constants and dropped_terms): the dropped terms do not "
+                                        "cancel and ln B would be arbitrary"})
+            return xp.finish(out, sels), 1
+        (sa, _), (sb, _) = setups.values()
+        diff_prior = [n for n in shared if sa.prior_key(n) != sb.prior_key(n)]
+        ctx.check("bayes-factor-shared-priors", not diff_prior,
+                  evidence={"shared_with_different_priors": diff_prior})
+        if ctx.status() != "ok":
+            out = ctx.finish({"status": "ok", "operation": "bayes-factor",
+                              "reason": "a shared parameter cancels in the Bayes factor only with the same prior in "
+                                        "both models"})
+            return xp.finish(out, sels), 1
         for k, (lab, (st, m)) in enumerate(setups.items()):
-            ev_out[lab] = _evidence_of(st, ctx, m, xp, reg, opts, quantiles, seed_offset=k)
-            sels.append(ev_out[lab].pop("sampler_selection"))
+            subs[lab] = _context("bayes-factor", opts, part=f"model-{k + 1}")
+            ev_out[lab] = _evidence_of(st, subs[lab], m, xp, reg, opts, quantiles, seed_offset=k)
+            smp = ev_out[lab].pop("sampler_selection")
+            _retag(smp, f"m{k + 1}")
+            sels.append(smp)
     except xp.ComponentRefused as exc:
+        for sub in subs.values():
+            _merge(ctx, sub)
         out = ctx.finish({"status": "ok", "operation": "bayes-factor", "error": str(exc)})
         return xp.finish(out, sels + ([exc.selection] if exc.selection not in sels else []), base="refused"), 1
+    for sub in subs.values():
+        _merge(ctx, sub)
     (la, ea), (lb, eb) = ev_out.items()
     ln_b = ea["nested"]["ln_z"] - eb["nested"]["ln_z"]
     err = math.hypot(ea["nested"]["ln_z_error"], eb["nested"]["ln_z_error"])
@@ -605,7 +686,8 @@ def cmd_bayes_factor(args) -> tuple[dict, int]:
               evidence={"non_shared": need, "without_alternative": missing})
     out = {"status": "ok", "operation": "bayes-factor", "paradigm": "bayesian", "numerator": la, "denominator": lb,
            "ln_bayes_factor": ln_b, "ln_bayes_factor_error": err, "shared": shared,
-           "models": {lab: {"model": st.describe(), **ev_out[lab]} for lab, (st, _) in setups.items()},
+           "models": {lab: {"model": st.describe(), "ln_z_convention": conv[lab], "ledger_source": subs[lab].source,
+                            **ev_out[lab]} for lab, (st, _) in setups.items()},
            "prior_range_scan": scan,
            "note": "a Bayes factor depends on the priors of the parameters not shared by the models (Bartlett, "
                    "Lindley): read it together with prior_range_scan"}
@@ -628,7 +710,7 @@ def cmd_import(args) -> tuple[dict, int]:
             else:
                 if names:
                     raise BayesInputError("--names is read from the .npz keys for arviz-npz")
-                chains, div, flags = sf.read_arviz_npz(args.input, args.discard)
+                chains, div, flags = sf.read_arviz_arrays(args.input, args.discard)
             res = diagnose(chains, qs, args.rhat_max, args.min_ess_per_chain)
             res["source"] = {"format": args.format, "file": Path(args.input).name, "flags": flags, "discard": args.discard}
             if div is not None:
@@ -641,7 +723,7 @@ def cmd_import(args) -> tuple[dict, int]:
                 Path(args.out).write_text(json.dumps({k: v.tolist() for k, v in chains.items()}) + "\n",
                                           encoding="utf-8")
             return res, {"converged": 0, "not-converged": 1, "incomplete": 3}[res["status"]]
-        evd = sf.read_dynesty_npz(args.input, names) if args.format == "dynesty-npz" else (
+        evd = sf.read_dynesty_results(args.input, names) if args.format == "dynesty-npz" else (
             sf.read_ultranest_dir(args.input))
     except sf.FormatError as exc:
         raise BayesInputError(str(exc)) from None

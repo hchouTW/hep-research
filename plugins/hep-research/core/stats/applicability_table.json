@@ -1398,6 +1398,24 @@
       "reason": "with an improper prior on a parameter not shared by both models the Bayes factor is undefined: the prior's arbitrary constant does not cancel"
      },
      {
+      "id": "bayes-factor-same-data",
+      "check": {
+       "computed": "same_data_and_constant_convention",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "ln Z of exp(-nll) is defined only up to the terms nll drops: the two models must be evaluated on the same data (model-spec data_sha256) and declare the same nll.constants and dropped_terms, or the dropped terms do not cancel and ln B is arbitrary"
+     },
+     {
+      "id": "bayes-factor-shared-priors",
+      "check": {
+       "computed": "shared_priors_equal",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a parameter shared by both models cancels in the Bayes factor only when it has the same prior (component and parameters) in both"
+     },
+     {
       "id": "bayes-factor-prior-range",
       "check": {
        "computed": "prior_range_scan_done",

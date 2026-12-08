@@ -310,9 +310,9 @@ def metropolis_chain(logp, x0, n: int, seed: int, *, burn: int | None = None, sc
                 hist.append(x.copy())
                 if (i + 1) % _ADAPT_EVERY == 0 and len(hist) >= 2 * _ADAPT_EVERY:
                     recent = np.asarray(hist[len(hist) // 2:])
-                    new = _cholesky((2.38 ** 2 / d) * np.atleast_2d(np.cov(recent, rowvar=False)))
-                    if new is not None:
-                        chol = new
+                    refit = _cholesky((2.38 ** 2 / d) * np.atleast_2d(np.cov(recent, rowvar=False)))
+                    if refit is not None:
+                        chol = refit
         else:
             out[i - burn] = x
             accepted += ok
