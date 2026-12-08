@@ -19103,3 +19103,35 @@ then by `main()` through the same absolute path. Fixed: the resolved path is kep
 `test_covariance_fit_record_after_a_relative_load`, which fails with that TypeError on b42e5b5e1. M3: a too-small
 `x_max` is refused (tested at mu = 50, x_max = 10, for `central` and `feldman-cousins`). M4: an entrypoint path with a
 NUL character is refused (tested). `tests.core.test_extension_points`: 37 tests OK on the login node (py313).
+
+### HEPSTATS-R8-EXTENSION-REGISTRY, batch evidence at code commit 8422fb8f5 (2026-12-08, Slurm E6)
+
+All campaigns below were collected and scanned: no NUL bytes, every module log has its unittest summary, and no chunk
+ran on a node that later reported ceph_write_problem, apart from units5-fork c0000, which was scanned clean before
+that node drained. FORK is fa7345440; HEAD is 8422fb8f5.
+- Static checks. static-fork (job 8228837) against static-head4 (job 8243036): 29 pass / 1 fail / 2 skip at both
+  commits, the same check by check.
+  - The only failure is `packaging_scan` at both: the known VALIDATION.md large-file finding
+    (FIX-VALIDATION-VOLUMES), 2,143,662 bytes at FORK and 2,148,580 at HEAD.
+  - The skips are `claude-plugin-validate` and `codex-plugin-load` at both.
+  - All 14 `profile-tests:*` checks pass.
+- Unit modules. 792 modules: all 789 of `tests/` plus
+  `profiles.theory.cr-positron-phenomenology.tests.test_model`, `...test_artifacts` and
+  `docs.dev.cr-propagation.test_workflow_check`, in 25 chunks.
+  - FORK: units5-fork (jobs 8240215 and 8240991). The 6 font-cache modules are replaced by font-fork (job 8242110,
+    6/6 OK), because the shared matplotlib font cache was empty from 01:32Z to about 05:00Z. Result: 786 ok, 6 failed.
+  - HEAD: units8-head (jobs 8242767 and 8244326, 06:19-08:22Z). Result: 788 ok, 4 failed, 0 timed out.
+  - The 4 HEAD failures also fail at FORK, with the same unittest summary at both:
+    - `test_geant4_thin_silicon`: failures=7, skipped=1. This is the known integration-wide J14Replay digest
+      condition (FIX-G4-DIGESTS).
+    - `test_published_comparison`: failures=1.
+    - `test_run_all_checks`: failures=1.
+    - `test_batch_privacy`: failures=1.
+  - Two modules fail at FORK and pass at HEAD:
+    - `tests.core.test_extension_points`: the module does not exist at FORK; at HEAD, 37 tests OK in 7.8 s.
+    - `tests.examples.test_qed_prediction`: at FORK, setUpClass found no `results.json` from the example subprocess.
+      That chunk ran at 04:06Z, inside the font-cache outage, and the example imports matplotlib. R8 does not touch
+      this example, so the outage is the likely cause, though it is not proven. At HEAD, 8 tests OK.
+  - `tests.skills.hep_statistics.test_multiple_testing`: 24 tests OK at both FORK and HEAD. The property case another
+    package saw fail at FORK did not show up here.
+- No new failure at HEAD.
