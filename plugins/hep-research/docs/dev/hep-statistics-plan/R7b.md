@@ -172,6 +172,15 @@ Changed verdicts and outputs (tool, input, old -> new):
   `R7b-units-head4-8` withdrawn before submission. `R7b-static-head2-9` and `R7b-units-head5-10` approved.
 - `R7b-units-fork4-11`: the full FORK run, chunks c0001-c0023, same configuration as the pilot (config hash
   e92f2fe2), 1 CPU / 2000 MB / 01:00:00 kept (pilot chunk 4:08; longest chunk estimated about 17 min).
+- Static re-check after the naming fix: `R7b-static-head2-9` (a53a6a313), job 8237899, 7:25: 29 pass, 1 fail,
+  2 skip, the same as static-fork-1 check by check; `naming` passes (990 violated = 990 known gaps, no new findings);
+  the one failure is `packaging_scan` with the same single finding as at FORK (VALIDATION.md large-file, 2143662
+  bytes; known, FIX-VALIDATION-VOLUMES). No static difference between FORK and HEAD remains.
+- `R7b-units-head5-10` pilot (a53a6a313, chunk c0000): complete, job 8237937, 4:53; 19 of 20 modules OK, the same as
+  the FORK pilot module by module (same test counts); the failure is the same known `test_batch_privacy` packaging
+  finding.
+- `R7b-units-head5-12`: the full HEAD run, chunks c0001-c0023, same configuration as its pilot, 1 CPU / 2000 MB /
+  01:00:00 kept. `R7b-units-fork4-11` is running.
 - `R7b-units-fork2-3` and `R7b-units-head2-4`: rejected at approval (item 7: the module list missed modules that read
   changed files), not run; list kept as `$HUB/.hepstats/R7b/units.list.rejected-1` (389 modules).
 - `R7b-units-fork3-5` and `R7b-units-head3-6`: rejected at approval (item 7, second rejection, A4 #14: missed
