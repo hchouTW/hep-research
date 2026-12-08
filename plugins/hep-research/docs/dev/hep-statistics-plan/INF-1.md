@@ -275,7 +275,17 @@ NumPy and PyROOT exist. Listed for the final report.
 None (T1 is integrated; INF-1 adds its own property and metamorphic tests).
 
 ## Batch runs
-None yet.
+Requested 2026-12-08 (block 5; none submitted by INF-1). FORK 49eb6d038, HEAD 02077cad1. Study pilots run chunk
+c0000 first; full requests follow after the pilot check.
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-static-fork-1 | full | 49eb6d038 | static-fork (8 CPU, 2 h) | | | requested | | | |
+| INF-1-static-head-2 | full | 02077cad1 | static-head (8 CPU, 2 h) | | | requested | | | |
+| INF-1-modules-fork-3 | pilot | 49eb6d038 | modules-fork (57 modules, 15 chunks of 4) | | | requested | | | |
+| INF-1-modules-head-4 | pilot | 02077cad1 | modules-head (60 modules, 15 chunks of 4) | | | requested | | | |
+| INF-1-toy-cls-5 | pilot | 02077cad1 | toy-cls (57500 toys, 23 chunks of 2500) | | | requested | | | |
+| INF-1-boundary-cov-6 | pilot | 02077cad1 | boundary-cov (6528 items, 24 chunks of 272) | | | requested | | | |
+| INF-1-grid-cov-7 | pilot | 02077cad1 | grid-cov (10880 items, 40 chunks of 272) | | | requested | | | |
 
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
