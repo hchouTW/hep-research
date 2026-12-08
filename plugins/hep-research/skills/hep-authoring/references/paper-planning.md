@@ -69,6 +69,52 @@ say so. A non-English draft: the plan's prose is in the user's language; ids, en
 required-content gap is a request to its owner skill, the publication unit is the user's choice, and data
 availability has an item.
 
+## Paper plan
+
+Plan the sections before prose, from the brief and the chosen blueprint. The result is the `sections` part of the plan
+file; it replaces a free-form skeleton for a paper. The failures this prevents: the abstract or conclusions state a
+claim no body section makes; the abstract uses a symbol or acronym it never defines; a float is never referenced, or
+first referenced out of order.
+
+**Depth.** Quick (one section): no plan; one-sentence placeholders per paragraph at most. Standard (a paper, thesis
+chapter or proposal): the plan below, checked with `--mode plan-structure` once a draft exists. A thesis built from
+papers: `thesis-by-publication-assembly.md`; each included paper is one entry, and only the framing chapters are planned
+in full.
+
+1. **Floats first.** List the figures and tables before the sections: one message per float (`floats[].message`), in
+   the order the narrative needs them, `main` or `supplement` (`supplementary-material-planning.md`), and the artifact
+   behind each (`artifact_id`). A float whose message no section needs is a placement question (Content plan step 2),
+   not a figure to keep.
+2. **Sections in order**, with appendices. For each: `role` (one line: what the reader learns here), the `claims` it
+   carries (`communication` claim ids when a record exists), the `artifacts` and `floats` it uses, the `citations` it
+   needs (resolved keys, or an `open_markers` entry `[CITATION NEEDED]` handed to hep-citations), its `budget_share` of
+   `length_budget`, its `prerequisites` (definitions, notation, detector or method facts it relies on, each introduced
+   in an earlier section or in itself) and its `status` (`planned`, `drafted`, `checked`).
+3. **Abstract and conclusions carry no new claim.** List their claim ids, and check that each is carried by a body
+   section. A statement planned only for the conclusions (an explanation, a "does not require" conclusion, an
+   alternative named for the first time) is first given to the body section that argues it, or dropped.
+4. **The abstract stands alone.** Its `prerequisites` list every symbol and acronym it uses; each is defined in the
+   abstract itself or replaced by words. A symbol that means two things in the paper (σ for a cross section and for a
+   significance) gets one meaning in the abstract.
+5. **The plan is the state of the job.** A long or multi-session job reads the plan first, continues at the first
+   section not `checked`, and updates the plan as it goes: statuses, and the `open_markers` still in the draft. A
+   section becomes `checked` only after `check_manuscript.py --structure` and `--mode plan-structure` ran on it and
+   their findings are resolved or recorded as author decisions.
+6. **No contract change.** Claim ids link to the `communication` record without copying it; the plan stays beside the
+   draft, not in `artifacts_dir`.
+
+The template `assets/paper/paper-plan-template.json` (with its rendering `paper-plan-template.md`) has a synthetic
+plan in this shape to copy.
+
+**Missing inputs.** No brief: write it first (argument design). No blueprint: take the backbone of
+`paper-structure.md` or the genre's variant in `paper-genre-variants.md`. No artifacts: floats are planned without
+`artifact_id`, their numbers `[VALUE NEEDED]`. No venue limit: leave `length_budget.total` out; shares still apply.
+A non-English draft: give the translated headings as `aliases`.
+
+**Done when:** every section has a role, its claims, floats and citations (or open markers) and a status; every float
+has one message and an artifact or a marker; the abstract and conclusions carry only claims a body section carries;
+and the abstract's symbols are defined in it.
+
 ## The plan file and its checker
 
 **Where.** `paper-plan.json` beside the draft, with an optional Markdown rendering for reading (paper-plan.md, made

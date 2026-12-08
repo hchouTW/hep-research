@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 379795,
+   "bytes": 383658,
    "uncited": 0
   },
   "hep-citations": {
@@ -68,8 +68,8 @@
   {
    "path": "skills/hep-authoring/references/academic-papers-guide.md",
    "owner": "hep-authoring",
-   "bytes": 13509,
-   "lines": 179,
+   "bytes": 13516,
+   "lines": 178,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/README.md",
@@ -92,7 +92,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "0ae364d55 2026-12-08"
+   "last_commit": "5a3981c8d 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/artifact-packaging-for-release.md",
@@ -594,10 +594,11 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/academic-papers-guide.md",
-    "skills/hep-authoring/references/paper-planning.md"
+    "skills/hep-authoring/references/paper-planning.md",
+    "skills/hep-authoring/references/paper-structure.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "5a3981c8d 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-genre-variants.md",
@@ -621,29 +622,32 @@
   {
    "path": "skills/hep-authoring/references/paper-planning.md",
    "owner": "hep-authoring",
-   "bytes": 11057,
-   "lines": 128,
+   "bytes": 14759,
+   "lines": 174,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
+    "skills/hep-authoring/assets/paper/paper-plan-template.json",
+    "skills/hep-authoring/assets/paper/paper-plan-template.md",
     "skills/hep-authoring/assets/paper/paper-plan.schema.json",
     "skills/hep-authoring/references/academic-papers-guide.md",
     "skills/hep-authoring/references/collaboration-results-lifecycle.md",
     "skills/hep-authoring/references/multi-venue-reformatting.md",
     "skills/hep-authoring/references/paper-argument-design.md",
     "skills/hep-authoring/references/paper-genre-variants.md",
+    "skills/hep-authoring/references/paper-structure.md",
     "skills/hep-authoring/references/supplementary-material-planning.md",
     "skills/hep-authoring/scripts/check_paper_plan.py",
     "tests/skills/hep_authoring/test_paper_plan.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0ae364d55 2026-12-08"
+   "last_commit": "5a3981c8d 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-structure.md",
    "owner": "hep-authoring",
-   "bytes": 14720,
-   "lines": 260,
+   "bytes": 14874,
+   "lines": 262,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
@@ -654,6 +658,7 @@
     "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
     "skills/hep-authoring/references/multi-venue-reformatting.md",
     "skills/hep-authoring/references/paper-genre-variants.md",
+    "skills/hep-authoring/references/paper-planning.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-authoring/references/statistics-and-ml-papers.md",
     "skills/hep-authoring/references/supplementary-material-planning.md",
@@ -933,6 +938,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/latex-mechanics-and-tooling.md",
+    "skills/hep-authoring/references/paper-planning.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],

@@ -46,6 +46,12 @@ Software checks establish contract consistency only, not physical validity.
 - hep-authoring, argument brief (paper-quality A1, pointer only: the baseline was not observed to lack it): a
   one-sentence brief line at the top of the new `references/paper-argument-design.md` (shape of the adaptation brief)
   and step 2 of the papers guide's core writing workflow.
+- hep-authoring, paper plan (paper-quality A8a): `references/paper-planning.md` gains "Paper plan": floats first (one
+  message each, order, main or supplement, artifact), sections with role, claims, artifacts, citations or open markers,
+  length share, prerequisites and status; abstract and conclusions carry only claims a body section carries; the
+  abstract defines its own symbols; the plan as the state of a multi-session job. New synthetic template
+  `assets/paper/paper-plan-template.json` with its rendering `paper-plan-template.md`; papers guide step 3; pointer from
+  `paper-structure.md` (Argument restructuring).
 - **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
   lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
   its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy

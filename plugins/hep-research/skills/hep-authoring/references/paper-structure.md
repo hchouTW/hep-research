@@ -99,7 +99,9 @@ stated constraints and explain any substantive wording tradeoff briefly.
 
 ## Argument restructuring
 
-Use when a draft's logic or organization needs improvement. Build a reverse
+Use when a draft's logic or organization needs improvement; a new paper is planned
+before prose instead (`paper-planning.md` for sections and floats, `paper-argument-design.md`
+for the brief and the argument map). Build a reverse
 outline: each paragraph/section's purpose, claim, evidence, and prerequisites.
 Trace the central chain from question to method to result to interpretation using
 `../../hep-citations/references/claim-evidence-mapping.md` when support is disputed, or
