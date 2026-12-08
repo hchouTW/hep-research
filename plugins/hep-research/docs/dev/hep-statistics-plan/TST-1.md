@@ -251,6 +251,14 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   per module the same test count and status at FORK and HEAD (495 tests, 19 skipped at both); no difference. Full
   requests units-fork4-17 and units-head4-18 cover c0001-c0024 with each pilot's configuration (config hash and bundle
   equal to the pilot's; batch files unchanged).
+- Scope of the 123eee5b8 evidence (approver note, 2026-12-08): the branch tip is not 123eee5b8 plus record-only
+  commits. c6df6d80d changed `skills/hep-statistics/references/two-sample.md`, `docs/reference-inventory.json`,
+  `docs/reference-inventory.md` and `VALIDATION.md` after it (the other later commits change only this record). So
+  static-head2-7 and units-head4-15/-18 are the FORK versus 123eee5b8 comparison, not evidence for the final commit.
+  Plan: once units-fork4-17 and units-head4-18 are collected (and the uniformity evidence is appended, which changes
+  VALIDATION.md, two-sample.md and the inventories again), prepare one final pair at the final commit: static-final
+  (`--layout static`) and units-final covering only the modules the coverage rule (classes 1 to 5 as above) reaches
+  from `git diff --name-only 123eee5b8 <final>`, with every candidate left out given a reason, as before.
 - Module list, fourth round (`$HUB/.hepstats/TST-1/units-v4.txt`, 792 modules, the same at FORK and 123eee5b8): the
   third list plus every test module outside `tests/` that the rule reaches, in the dotted `:` form:
   `profiles:theory:cr-positron-phenomenology:tests:test_model` and `...:test_artifacts` (the profile is not in
@@ -298,8 +306,8 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-fork4-14 | pilot | fa7345440 | units-fork4 | approved, submitted | | completed (hpa-wn14, 6.5 min), collected; NUL scan clean | | c0000 | 32/32 modules OK, 495 tests, 19 skipped |
 | TST-1-units-head4-15 | pilot | 123eee5b8 | units-head4 | approved, submitted | | completed (hpa-wn24, 5.1 min), collected; NUL scan clean, all 32 logs end with a summary | | c0000 | 32/32 modules OK, 495 tests, 19 skipped: same as FORK |
 | TST-1-power2-16 | full | 123eee5b8 | power2 | requested (chunks c0001-c0019; the pilot's configuration unchanged, throttle 20) | 8238891 | completed, collected | about 0.42 (with the pilot) | 20/20 | recorded (every configuration 1000 toys) |
-| TST-1-units-fork4-17 | full | fa7345440 | units-fork4 | requested (chunks c0001-c0024; the pilot's configuration unchanged) | | | | | |
-| TST-1-units-head4-18 | full | 123eee5b8 | units-head4 | requested (chunks c0001-c0024; the pilot's configuration unchanged) | | | | | |
+| TST-1-units-fork4-17 | full | fa7345440 | units-fork4 | approved, held (submissions paused) | | | | | |
+| TST-1-units-head4-18 | full | 123eee5b8 | units-head4 | approved, held (submissions paused); FORK vs 123eee5b8 evidence, not for the final commit | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
