@@ -6,7 +6,8 @@ validates; check_paper_plan.py never crashes on malformed artifacts, records or 
 file, one JSON object), refuses options of a mode not requested, reports a partial plan as exit 3 without a
 manuscript, compares budget shares over the same sections, counts evidence without a status like caution, refuses a
 float label planned twice, and checks a map whose claims all lie on a cycle; blueprint variants must name ids the type
-has, and a comparison with earlier measurements is owned by hep-statistics; a % after \\\\ (a line break) starts a comment in the manuscript readers; check_manuscript.py prints one JSON
+has, and a comparison with earlier measurements is owned by hep-statistics and is not satisfied by a literature record
+alone; a % after \\\\ (a line break) starts a comment in the manuscript readers; check_manuscript.py prints one JSON
 object with status input-error on every refused input. Every plan, manuscript and artifact here is SYNTHETIC."""
 import json
 import subprocess
@@ -183,6 +184,15 @@ class PlanCheckerInputs(unittest.TestCase):
         self.assertEqual(row["verdict"], "satisfied-with-caution")
         self.assertIn("content.status_missing", {f["code"] for f in rep["findings"]})
 
+    def test_literature_record_alone_does_not_satisfy_the_comparison(self):
+        """N-rr-3: earlier values are an input; the comparison itself (spec, prediction or claim) is required."""
+        arts = self.d / "arts"
+        write(arts / "lit.json", {"artifact_id": "syn-lit", "artifact_type": "literature-record", "status": ["observed"]})
+        code, rep = self.cover("--artifacts-dir", arts, "--stage", "public-paper")
+        items = {i["id"]: i for i in rep["modes"]["content-coverage"]["items"]}
+        self.assertNotIn(items["comparison"]["verdict"], ("satisfied", "satisfied-with-caution"), items["comparison"])
+        self.assertIn(items["relation-to-previous-work"]["verdict"], ("satisfied", "satisfied-with-caution"))
+
     def test_float_label_planned_twice_is_refused(self):
         plan = write(self.d / "plan.json", {"schema_version": "1.0.0", "sections": [
             {"id": "intro", "title": "Introduction", "status": "planned", "floats": [{"label": "fig:a"}]},
@@ -254,7 +264,7 @@ class ComparisonOwners(unittest.TestCase):
         for t in ("precision-measurement", "cosmic-ray-flux-measurement", "time-series-measurement", "oscillation"):
             with self.subTest(type=t):
                 self.assertEqual(owners[t]["owner_skill"], "hep-statistics")
-                self.assertIn({"artifact_type": "literature-record"}, owners[t]["satisfied_by"])
+                self.assertNotIn({"artifact_type": "literature-record"}, owners[t]["satisfied_by"])  # N-rr-3
         for t in ("differential-measurement", "phenomenology"):  # predictions or calculations only
             with self.subTest(type=t):
                 self.assertEqual(owners[t]["owner_skill"], "hep-theory")

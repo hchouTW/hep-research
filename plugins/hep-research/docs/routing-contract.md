@@ -136,13 +136,14 @@ J5  hep-theory -> hep-detector -> hep-statistics -> hep-authoring   (ends: fit r
 J13 hep-citations -> hep-theory -> hep-statistics -> hep-authoring   (ends: published-data comparison written up)
 J7  hep-theory -> hep-detector -> hep-statistics                               (ends: limit)
 J9  hep-ml -> hep-statistics                                                    (ends: validated inference)
-MR1 hep-authoring -> hep-citations -> hep-review                                 (ends: review report with its computed tier)
+MR1 hep-authoring -> hep-citations -> hep-authoring -> hep-review                (ends: review report with its computed tier)
 ```
 
 A chain stops at the user's deliverable or at a blocker reported to the user. A skill never hands an artifact back to the skill that produced it for the same purpose.
 
-MR1 is the recorded manuscript review: hep-citations' citation-context audit is material, and hep-review's handoffs
-to hep-authoring and hep-citations for judging rules load their cards and route no work back. A manuscript review
+MR1 is the recorded manuscript review: hep-citations returns its citation-context audit to hep-authoring as material
+(it hands nothing to hep-review), and hep-authoring hands the prepared material and the recorded review to hep-review.
+hep-review's handoffs to hep-authoring and hep-citations for judging rules load their cards and route no work back. A manuscript review
 request that reaches hep-review first goes once to hep-authoring, which prepares the material and hands the recorded
 review back; it never returns to hep-authoring.
 

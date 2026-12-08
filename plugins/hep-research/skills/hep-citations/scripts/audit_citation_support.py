@@ -79,6 +79,7 @@ _CITE_TAIL = r"(?:\s*~?" + CITE_PATTERN + ")*"
 SENTENCE_END_RE = re.compile(r"(?P<ascii>[.!?]+[\"'”’)\]]*" + _CITE_TAIL + r"(?=\s|$))"
                              r"|(?P<cjk>[。！？]+[」』）”’\"']*" + _CITE_TAIL + ")")
 PARAGRAPH_RE = re.compile(r"\n[ \t]*\n")
+NOCITE_RE = re.compile(r"\\nocite\s*\{[^{}]*\}")
 # a structure command opening a line: a heading, \begin/\end of a non-math environment, \item. It is blanked (its words
 # never pre-fill a claim type) and ends the paragraph before it (T9 F-src-10)
 _MATH_ENVS = r"(?:equation|align|alignat|eqnarray|gather|multline|split|flalign|math|displaymath|subequations)\*?"
@@ -140,8 +141,9 @@ def _blank(text: str, start: int, end: int) -> str:
 
 def body_text(path: Path) -> tuple[str, list[int]]:
     """(text, cuts): the draft text with, for .tex, comments stripped (lines split at line endings only), the preamble
-    and everything from \\end{document} on blanked, and structure commands blanked; cuts are the offsets where a
-    structure command starts or ends (paragraph boundaries). Offsets and line numbers stay those of the file."""
+    and everything from \\end{document} on blanked, and structure commands blanked except the citations inside them;
+    cuts are the offsets where a structure command starts or ends (paragraph boundaries). Offsets and line numbers stay
+    those of the file."""
     text = path.read_text(encoding="utf-8")
     cuts: list[int] = []
     if path.suffix.lower() == ".tex":
@@ -153,8 +155,14 @@ def body_text(path: Path) -> tuple[str, list[int]]:
         if end >= 0:
             text = _blank(text, end, len(text))
             cuts.append(end)
+        cites = citation_spans(text, ".tex", include_nocite=True)
         for m in list(STRUCTURE_RE.finditer(text)):
-            text = _blank(text, m.start(), m.end())
+            pos = m.start()  # the command, its words and delimiters are blanked; a citation inside its argument is kept
+            for sp in cites:  # and gets its own row (T9 N-rr-1)
+                if m.start() <= sp["start"] and sp["end"] <= m.end():
+                    text = _blank(text, pos, sp["start"])
+                    pos = sp["end"]
+            text = _blank(text, pos, m.end())
             cuts += [m.start(), m.end()]
     return text, cuts
 
@@ -284,7 +292,7 @@ def audit(drafts: list[Path], records: list[Path], ledgers: list[Path], policy: 
                 a, b = sp["start"] - s["start"], sp["end"] - s["start"]
                 if 0 <= a <= len(plain):
                     plain = plain[:a] + " " + plain[b:]
-            sentence = clean(raw)
+            sentence = clean(NOCITE_RE.sub(" ", raw))  # a \\nocite cites no sentence and is not its text (F-src-8)
             if not cited:
                 if depth != "quick" and not any(rx.search(raw) for rx in policy["_artifact"]):
                     cue = next((c for c, rx in policy["_unsourced"] if rx.search(plain)), None)

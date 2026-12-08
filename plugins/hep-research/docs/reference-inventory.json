@@ -35,7 +35,7 @@
   },
   "hep-review": {
    "references": 12,
-   "bytes": 58742,
+   "bytes": 58820,
    "uncited": 0
   },
   "hep-statistics": {
@@ -611,7 +611,7 @@
     "tests/skills/hep_authoring/test_paper_plan_argument.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f3bd1f95d 2026-12-08"
+   "last_commit": "3e60a738c 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-genre-variants.md",
@@ -5174,7 +5174,7 @@
   {
    "path": "skills/hep-review/references/domains/manuscript.md",
    "owner": "hep-review",
-   "bytes": 13607,
+   "bytes": 13685,
    "lines": 123,
    "linked_from_skill_md": false,
    "cited_by": [

@@ -411,9 +411,6 @@
      "source": "aps-prd-authors",
      "satisfied_by": [
       {
-       "artifact_type": "literature-record"
-      },
-      {
        "artifact_type": "prediction"
       },
       {
@@ -880,9 +877,6 @@
      "source": "to-verify",
      "satisfied_by": [
       {
-       "artifact_type": "literature-record"
-      },
-      {
        "artifact_type": "comparison-spec"
       },
       {
@@ -1080,9 +1074,6 @@
      "where": "text",
      "source": "to-verify",
      "satisfied_by": [
-      {
-       "artifact_type": "literature-record"
-      },
       {
        "artifact_type": "comparison-spec"
       },
@@ -1515,9 +1506,6 @@
      "where": "text",
      "source": "to-verify",
      "satisfied_by": [
-      {
-       "artifact_type": "literature-record"
-      },
       {
        "artifact_type": "comparison-spec"
       },

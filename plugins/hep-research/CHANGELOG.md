@@ -328,7 +328,8 @@ Software checks establish contract consistency only, not physical validity.
   have, or adds an id that repeats or that the type keeps; every shipped variant resolves (tested).
 - `assets/paper-blueprints.json`: the `comparison` items that compare with earlier or other measurements or reference
   series (precision-measurement, cosmic-ray-flux-measurement, time-series-measurement, oscillation) name
-  `owner_skill: hep-statistics` and accept a `literature-record` artifact; differential-measurement and phenomenology
+  `owner_skill: hep-statistics` (a `literature-record` alone does not satisfy them; see the re-review follow-ups);
+  differential-measurement and phenomenology
   (predictions or calculations only) keep hep-theory.
 - The manuscript readers (`communication_lib/manuscript_text.py`, `blueprints.strip_comments`) treat a `%` after
   `\\` (a line break) as a comment.
@@ -365,6 +366,29 @@ Software checks establish contract consistency only, not physical validity.
   hep-statistics. The citation-stuffing rule has one home (paper-structure.md related work). Tests:
   `tests/skills/hep_authoring/test_guidance_routing_t9.py`, `test_manuscript_review_route.py` (one home of the
   patterns), `tests/skills/hep_review/test_domain_cards.py`. No capability id, matrix state or claim changed.
+
+### Review fixes (paper-quality T9, re-review follow-ups)
+
+- **A citation in a heading or an `\item` label keeps its row** (N-rr-1). `audit_citation_support.py` blanks a
+  structure command's name, words and delimiters (it still ends the paragraph and never drives the claim type) but no
+  longer the `\cite` spans inside its argument, so an unread or unknown source cited only in `\section{…}`,
+  `\subsection*{…}` or `\item[…]` gets a row (claim type `attribution`) and the audit exits 3. `\nocite{…}` is also
+  stripped from the text of the sentence it follows (F-src-8 residual). Tests:
+  `tests/skills/hep_citations/test_audit_citation_support.py`.
+- **Manuscript card thresholds** (N-rr-2). The significance row of the hep-review manuscript card states the
+  two-parameter threshold again (Δχ² = 2.30, not 1, for a two-parameter 68 % region; hep-statistics keeps the method);
+  the Peelle overreach names its effect (biasing the fit low).
+- **A blueprint comparison needs the comparison itself** (N-rr-3). The `comparison` items of precision, cosmic-ray
+  flux, time-series and oscillation papers no longer accept a `literature-record` alone: earlier values are an input
+  (the item text names hep-citations records), and a comparison spec, prediction or comparison claim satisfies the item
+  (owner hep-statistics). Test: `tests/skills/hep_authoring/test_authoring_tools_robustness.py`.
+- **Routing chain MR1** (N-rr-4) reads `hep-authoring -> hep-citations -> hep-authoring -> hep-review`: hep-citations
+  returns its audit to hep-authoring, which hands the recorded review to hep-review, as the handoff tables say. Test:
+  `tests/skills/hep_authoring/test_guidance_routing_t9.py`.
+- **Linux host profile `source`** (F-maint-13 residual) names the development ledger
+  `docs/dev/paper-quality/rv3-linux-measurement.json` (not shipped in thin packages) for the per-probe evidence; the
+  text is outside the capability digest. The hep-authoring README counts thirty-eight test modules; two test variables
+  were renamed for the naming gate. No capability id, matrix state or claim changed.
 
 ## 0.79.0 (2026-12-07)
 
