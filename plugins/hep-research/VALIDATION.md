@@ -1503,3 +1503,66 @@ Passing checks show software consistency, not physical validity.
     - This is a floating-point boundary defect in the multiplicity code that predates UNC-4, not a regression. It is
       reported, not fixed here.
 - All other modules give the same result as at both earlier commits.
+
+## HEPSTATS-TST-3 (2026-12-07, E6): choice of the chi2 form and goodness of fit (task hep-statistics TST-3)
+
+`skills/hep-statistics/scripts/sensitivity_and_gof.py` subcommands `fit` (Poisson likelihood, Baker-Cousins),
+`chi2-fit --form pearson|neyman` and `compare-weighted`, declared in `contracts/tool_contracts/sensitivity_and_gof.json`,
+and the projected-Newton yield fit shared with `gof`. Login node, Python 3.13 (the S3 interpreter), NumPy 2.4.6, SciPy
+1.17.1; branch `hepstats/tst-3`. All inputs synthetic and seeded; tolerances fixed in the test module docstring before
+the first run.
+
+| Check | Result |
+|---|---|
+| Single-template closed forms (Pearson A^2 = sum n^2/t, Neyman A = 1/sum t^2/n, Poisson A = sum n; 50 data sets) | equal within 1e-9 relative |
+| Two-template Pearson, Neyman and Poisson fits against SciPy trust-exact (analytic gradient and Hessian) | equal within 1e-6 relative |
+| Baker-Cousins fitted total = observed total, 0.5 to 50 events per bin, zero counts included (`fit`) | within 1e-9 relative in every data set |
+| Normalization bias, 400 data sets, N = 1000 (10 and 50 bins) and N = 10000 (50 bins), a mean of at least 20 and at least 11.8 expected events in every bin (61.2, 11.8 and 117.6 in the three configurations) | Pearson +4.50 +- 0.11, +24.29 +- 0.24, +24.64 +- 0.24 (leading terms +k/2 = 5, 25, 25; high-count limit (k - 1)/2 = 4.5, 24.5, 24.5); Neyman -9.16 +- 0.23, -52.20 +- 0.61, -49.64 +- 0.49 (leading terms -k = -10, -50, -50; high-count limit -(k - 1) = -9, -49, -49); Poisson 0 within 1e-15; all within 25% of the expectation and more than 10 standard errors from 0 |
+| Baker-Cousins shape bias, 20000 data sets, two templates, f = 0.3, N = 1000, 50 bins | bias of f within 3 sigma_MC + 2/N; its bound N (abs(bias) + 3 sigma_MC) below k/10 = 5 events (Pearson bias 25, Neyman 50 events) |
+| Weighted-histogram calibration, 1000 null data sets per configuration, 199 toys, bound alpha + z_{1-0.05/4} sigma | same bin-dependent weights in both: toy P(p <= 0.05) = 0.060, P(p <= 0.2) = 0.207 (bounds 0.065, 0.228); chi2(4) reference 0.218 and 0.441. Unweighted against weighted: toy 0.053 and 0.195; chi2(4) 0.134 and 0.336 |
+| Unweighted large-count histograms: toy p (20000 toys) against the chi2(k - 1) p | equal within 3 binomial standard errors |
+| Routes and refusals | Pearson at k = 50, N = 1000 (bias 0.79 sqrt(N)) and Pearson with a zero count route to `fit` (ledger `method-switched`); Neyman with a zero count refused (exit 1); k = 5, N = 1e6 runs the requested form; 12 malformed inputs exit 2; a missing declaration exits 3 |
+| Yield fit at the boundary (`fit_yields`, also used by `gof`; 300 data sets at 0.5 events per bin) | converged with the fitted total equal to the observed total within 1e-9; on the FORK version (fa7345440) the same test fails: fits flagged converged up to 0.61% short of the total (22 of the 300 data sets above 0.3%; 0.88% in 20000 further data sets of the same generator; script in the TST-3 development record). On 15000 background-only gof inputs (20, 200, 2000 events, 20 bins, a signal template at zero yield) the old deviance exceeded the maximum-likelihood one by at most 1.3e-4 (two templates), growing linearly with the number of events in a similar setup (3.3e-3 at 2e5 events, one seed). With two templates and one at true yield zero (falling(5, 1) and flat, 5 bins, 2000 data sets per seed) the excess is about N s^2 (s the shortfall of the total): 2.4e-2 at 100 and 0.17 at 1000 events per bin (one seed), about 0.8 to 0.9 at 1e4 and about 2.5 to 3.2 at 1e5 events per bin (three seeds). With three or more templates the excess depends on the template geometry and has no general bound. Well-separated (flat, falling(k, 1) and a Gaussian at true yield zero): about 0.2 at 0.5 events per bin (k = 20), 1.2 to 1.3 at 10 and 1.3 to 2.3 at 100 events per bin (k = 10; two or three seeds). Strongly correlated (k = 10; flat, e^-x, e^-1.5x and a Gaussian; two templates absent in truth; 300 data sets, one seed): 5.3 at 100, 18 at 1e3, 95 at 1e4 and 361 at 1e5 events per bin, with asymptotic p shifts up to 0.98. With an interior observed fit the toy p is still too high, because toys that reach the boundary stall: toy p 0.45 against 0.045 at 1e4 events per bin in the correlated example (same observed deviance; every yield at least 0.1% of the total; 2000 toys, one seed). Every gof result produced before the fix is to be rerun. Scripts in the TST-3 development record |
+| Metamorphic (`tests/core/metamorphic_cases_tst3.py`): bin reordering (three forms; weighted chi2), template-label swap | unchanged or swapped within 1e-9 |
+| `tests/skills/hep_statistics/test_chi2_forms.py` | 24 tests OK, about 4 s |
+
+The static check campaigns at FORK and HEAD run on Slurm (record `docs/dev/hep-statistics-plan/TST-3.md`, Batch runs);
+their results are appended in a later section.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-3-C3 (2026-12-07, E6): C3 evidence for the sci-fix GOF-YIELD-FIT-STALLED-BOUNDARY (task hep-statistics TST-3)
+
+Adds to section HEPSTATS-TST-3, same environment. Follow-up commit 3ea3c6bfc: in `_projected_newton`, a free yield
+at the floor that the step moves down is projected to 0 instead of shortening the step of the other yields. Found by
+the exhaustive oracle below. On the first fix commit, 38dc2d7c3, 3 of the 242 five-bin histograms ended flagged not
+converged, so they gave no silent result. Tolerances were fixed in the test module docstring (EXH_REL, PERM_REL)
+before the first run.
+
+| Evidence test (`tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit`) | Parent fa7345440 (test module added) | Fix (3ea3c6bfc) |
+|---|---|---|
+| `test_every_small_histogram_reaches_the_profiled_maximum`: exhaustive over every histogram with 5 bins and counts 0..2, 4 bins and 0..3, 3 bins and 0..8 (1225 histograms), with two templates; the expected value is the profiled maximum (total = sum N, fraction from bisection); yields must be within 1e-6 sum N and the fit flagged converged | fail (assertion): 128, 139 and 402 histograms off by up to 7.5e-3 sum N while flagged converged; 38dc2d7c3: fail (3 histograms not converged) | pass, largest error 1.8e-12 sum N |
+| `test_fit_is_equivariant_under_bin_and_template_permutations`: invariant under bin and template permutations, 200 random problems with 2-30 bins and 1-4 templates, within 1e-9 sum N | fail (assertion) | pass |
+| `test_negative_control_the_pre_fix_fitter_fails_the_exhaustive_oracle`: the pre-fix fitter, emulated in the test, must fail the oracle on boundary maxima while flagged converged | (correctness evidence, not a parent record) | pass |
+| `test_boundary_fits_match_scipy_bounded_minimization`: SciPy L-BFGS-B | fail (assertion, 121 subtests) | pass |
+| `test_fit_yields_reaches_the_maximum_with_a_yield_at_zero`: fitted total equals sum N | fail (assertion) | pass |
+
+`tests/skills/hep_statistics/test_chi2_forms.py`: 28 tests OK, about 5 s. Without NumPy the module now imports and
+skips. Ledger entry: C3 D2; no revert mutant; no maintainer sign-off.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-3-CHECKS (2026-12-08, E6): static and unit check campaigns (task hep-statistics TST-3)
+
+Adds to sections HEPSTATS-TST-3 and HEPSTATS-TST-3-C3. The campaigns ran on Slurm through hepstats_job.py (record
+`docs/dev/hep-statistics-plan/TST-3.md`, Batch runs), at FORK fa7345440, at the development commit 84ce85e81, and at
+the final commit 06c378a79. Every collected campaign's records/ and outputs/ were scanned for NUL bytes; all were clean.
+
+| Campaign | Commit | Result |
+|---|---|---|
+| Static checks (`run_all_checks.py --layout static`), `TST-3-static-fork-1`, `-static-head-n-13`, `-static-final7-30` | fa7345440, 84ce85e81, 06c378a79 | 29 pass, 1 fail (packaging_scan: VALIDATION.md over 2 MiB, failing at FORK too), 2 skip (claude-plugin-validate, codex-plugin-load); identical check by check in the three runs; all 14 profile-tests checks pass |
+| Unit modules, all 792 test modules of the plugin, `TST-3-units-fork-all3-16` and `-units-head-n-15` | fa7345440, 84ce85e81 | 779 and 780 OK; the 11 failures common to both are pre-existing (6 of them font-cache errors on the batch nodes); FORK also lacks `test_chi2_forms` and timed out once in `test_hep_detector_audit`; HEAD failed `test_cli_input_fuzz`, a TST-3 defect fixed in 106e40faf |
+| The 6 font-cache modules, `TST-3-units-font-fork-21` | fa7345440 | 6 of 6 OK (FORK baseline for these modules) |
+| Unit modules, 316 readers of the files changed since 84ce85e81 (coverage rule of the record: named, tool-mediated, import closure incl. dynamic loads, whole-tree scanners and globs, the 6 font-cache modules), `TST-3-units-final7-31` (pilot) and `-32` | 06c378a79 | 312 OK, 4 failed. `test_batch_privacy`, `test_geant4_thin_silicon` and `test_run_all_checks` fail identically at FORK and 84ce85e81. `test_multiple_testing` failed one Hypothesis property (`test_adjusted_bounds_and_nesting`, falsifying example p = [0.25], level 0.25: Bonferroni rejects, Sidak does not: a floating-point edge at p = level); `core/stats/multiplicity.py` is unchanged since FORK, so the example fails at FORK too, and the FORK and 84ce85e81 runs did not draw it. The 6 font-cache modules equal the FORK baseline; the 21 profile modules pass; every other module equals 84ce85e81 in status and test count, except `test_cli_input_fuzz` (now OK) |
+
+Passing checks show software consistency, not physical validity.

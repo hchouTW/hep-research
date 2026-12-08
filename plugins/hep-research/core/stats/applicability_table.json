@@ -2394,6 +2394,201 @@
      "tests/skills/hep_statistics/test_sensitivity_and_gof.py",
      "tests/core/test_applicability_tools.py"
     ]
+   },
+   "fit": {
+    "method": "poisson-likelihood-template-fit",
+    "conditions": [
+     {
+      "id": "model-feasible",
+      "check": {
+       "computed": "model_feasible",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a bin with data where every template is zero cannot be described by any yields (status infeasible)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fit of the observed data must converge (KKT conditions for the yields at zero)"
+     },
+     {
+      "id": "chi2-expected-counts",
+      "check": {
+       "computed": "min_fitted_expectation",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Pearson and Neyman chi2 shown for display follow chi2 only for large expected counts and positive observed counts; below the threshold they are withheld (the Poisson fit itself is valid at any count)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan: one fitted template model"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "a fit with no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a fit of yields, not a bound: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_chi2_forms.py"
+    ]
+   },
+   "chi2-fit": {
+    "method": "pearson-neyman-chi2-template-fit",
+    "conditions": [
+     {
+      "id": "model-feasible",
+      "check": {
+       "computed": "model_feasible",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a bin with data where every template is zero cannot be described by any yields (status infeasible)"
+     },
+     {
+      "id": "neyman-zero-count",
+      "check": {
+       "computed": "neyman_defined",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "Neyman's chi2 divides by the observed counts and is undefined when a count is zero; Neyman was asked for explicitly, so the fit is refused (fit, Baker-Cousins, is valid at any count)"
+     },
+     {
+      "id": "chi2-fit-counts",
+      "check": {
+       "computed": "min_count_or_expectation",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "fit",
+      "reason": "Pearson and Neyman chi2 fits need large counts and expectations in every bin; below the threshold the Poisson likelihood (Baker-Cousins) is used"
+     },
+     {
+      "id": "chi2-normalization-bias",
+      "check": {
+       "computed": "normalization_bias_over_sqrt_total",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "fit",
+      "reason": "the fitted total of a Pearson (about N + k/2) or Neyman (about N - k) fit is biased by an amount that accumulates over the k bins; when that bias is not negligible against the Poisson error sqrt(N) of the total, the Poisson likelihood (Baker-Cousins, exact total) is used"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the chi2 fit of the observed data must converge (KKT conditions for the yields at zero)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan: one fitted template model"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "a least-squares fit with no toys"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a fit of yields, not a bound: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_chi2_forms.py"
+    ]
+   },
+   "compare-weighted": {
+    "method": "weighted-histogram-chi2-homogeneity",
+    "conditions": [
+     {
+      "id": "nonnegative-weights",
+      "check": {
+       "computed": "weights_consistent_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every bin needs sumw >= 0, sumw2 >= 0, both zero or both positive, and sumw2 <= sumw^2, as nonnegative event weights give; negative weights are not supported"
+     },
+     {
+      "id": "weights-uniform-across-bins",
+      "check": {
+       "computed": "weight_scale_spread",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1e-06,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "X2 follows chi2 with bins - 1 degrees of freedom only when the weight scale sumw2/sumw is the same in every bin of each histogram (unweighted or uniformly weighted); otherwise it ignores the covariance of each bin with the random total, the asymptotic reference is withheld and the toy p-value is the result"
+     },
+     {
+      "id": "effective-counts",
+      "check": {
+       "computed": "min_effective_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the chi2 reference needs large effective counts sumw^2/sumw2 in every used bin of both histograms; below the threshold the asymptotic reference is withheld and the toy p-value is the result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan: one homogeneity test"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "parametric bootstrap from the pooled bin probabilities with no nuisances or auxiliary measurements: no ensemble kind to choose"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a homogeneity p-value, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_chi2_forms.py"
+    ]
    }
   }
  }

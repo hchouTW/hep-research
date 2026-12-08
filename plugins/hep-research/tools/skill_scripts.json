@@ -1996,6 +1996,12 @@
   },
   {
    "skill": "hep-ml",
+   "name": "sensitivity_and_gof.py",
+   "source": "skills/hep-ml/references/robustness-and-distribution-shift.md:41",
+   "matches": []
+  },
+  {
+   "skill": "hep-ml",
    "name": "train.py",
    "source": "skills/hep-ml/references/deep-learning-guide.md:47",
    "matches": []
@@ -2027,7 +2033,7 @@
   {
    "skill": "hep-statistics",
    "name": "counting_reference.py",
-   "source": "skills/hep-statistics/references/inference-recipes.md:220",
+   "source": "skills/hep-statistics/references/inference-recipes.md:231",
    "matches": []
   },
   {
@@ -2040,6 +2046,12 @@
    "skill": "hep-statistics",
    "name": "diffNuisances.py",
    "source": "skills/hep-statistics/references/nuisance-modeling.md:247",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "domain_shift_report.py",
+   "source": "skills/hep-statistics/references/inference-recipes.md:166",
    "matches": []
   },
   {
@@ -2225,7 +2237,7 @@
  ],
  "counts": {
   "scripts": 235,
-  "unresolved": 78,
+  "unresolved": 80,
   "named_without_main": 36
  }
 }
