@@ -80,6 +80,23 @@ regeneration step, no wrong behaviour).
 - VALIDATION.md evidence section: drafted in `$HUB/.hepstats/FIX-G4-DIGESTS/validation-section.md`; appended at
   step 9 after the full-run comparison.
 
+units4-fork full run (units4-fork-11, FORK fa7345440, job 8242213, chunks c0001-c0013 all COMPLETED; nodes hpa-wn23
+(c0001-c0004) and hpa-wn19 (c0005-c0013), 8:18-14:29 wall per chunk). Own scan with
+`$HUB/.hepstats/FIX-G4-DIGESTS/scan.py` over c0000 (pilot) and c0001-c0013 (tabulation in `units4-fork.scan.json`):
+791/791 module logs, none missing or extra, no NUL bytes, every summary present; 12,943 tests, sum of unittest times
+8,316 s. 786 modules OK; 5 FAILED:
+- tests.examples.test_geant4_thin_silicon (failures=7, skipped=1): the defect this package fixes;
+- tests.tools.test_run_all_checks (1): `test_at_most_a_tenth_of_the_modules_lack_a_timing`, 85 > 78 modules without
+  a timing (integration-wide; timings are added by the orchestrator per A3.1);
+- tests.examples.test_published_comparison (1): `test_files_read_match_the_committed_output`, files-read list
+  differs (`contracts/schemas/ext_statistical_result_v3_32.json` read vs committed list);
+- tests.skills.hep_statistics.test_multiple_testing (1): property `test_adjusted_bounds_and_nesting`,
+  falsifying example ('bonferroni', 'sidak', [0.25], 0.25);
+- tests.adapters.test_batch_privacy (1): `test_planted_account_fails_the_packaging_check` (also failed at FORK in
+  R7b units-fork4).
+None of the four non-g4 failures reads a file this package changes; the HEAD comparison decides the step-8
+condition (units4-head-12, job 8243546, running).
+
 ## Independent review
 2026-12-08, fresh-context reviewer (run by the orchestrator; `$HUB/.hepstats/reviews/FIX-G4-DIGESTS-step8.md`):
 ACCEPT, conditional on the full runs units4-fork-11 and units4-head-12 (c0001-c0013) matching FORK module by module
