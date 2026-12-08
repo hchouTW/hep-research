@@ -133,6 +133,18 @@ Config / bundle: static-fork 1ce67ed61cea / ad0c4f601010; static-head e59964e1bb
 queued by the orchestrator. Full requests for c0001-c0013 follow the units3 pilots (RES from the pilots' elapsed_s
 and max_rss_mb).
 
+Results, static campaigns (collected by the orchestrator, 2026-12-08; partition `edr1-al9_short_serial`):
+- static-fork-1 (fa7345440, job 8239765, hpa-wn08, 8:04) vs static-head-2 (4e1d0afa6, job 8239948, hpa-wn24, 7:03):
+  identical, 29 pass / 1 fail / 2 skip at both, every one of the 32 checks with the same status (all 14
+  `profile-tests:<id>` checks pass at both). Merged outputs complete, no problems or provenance warnings.
+- The one failure is `packaging_scan` at both with the same single finding (VALIDATION.md large-file, 2,143,662
+  bytes; 5,896 files scanned at both): the known integration-wide condition at FORK fa7345440, fixed by
+  FIX-VALIDATION-VOLUMES (merged into integration at aaee53c1b after this package's FORK; FORK stays fa7345440).
+- Skips at both: claude-plugin-validate, codex-plugin-load (host CLIs absent). Largest time changes: naming 130 -> 98 s,
+  tmd-gaussian-lo profile tests 53 -> 43 s (node load; no file they read changed).
+- units3-fork-7 and units3-head-8 approved 2026-12-08; fork-7 submitted (job 8240054), head-8 queued for global
+  throttle room.
+
 ## Open issues
 - 2026-12-08 orchestrator decision: the `core/stats/applicability.py` addition to `provenance.code_paths` is accepted
   as provenance metadata (not a physics value), alongside the two tool digests.
