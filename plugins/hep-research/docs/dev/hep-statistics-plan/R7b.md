@@ -377,7 +377,8 @@ Three rounds of the independent step-8 review (fresh-context subagents; I did no
     `calibrate_families`, `run_spline_lis`) inside functions. A runtime trace (a `sitecustomize` hook recording every
     loaded module and every call into a changed file, in every process; `sweep/trace_sitecustomize.py`, logs
     `sweep/trace-logs/`) shows that the test loads no changed module and calls none: those functions are not reached,
-    and the test starts no subprocess. Excluded.
+    and the test starts no subprocess. Excluded. (Withdrawn: the approver ruled it class 1 under the 2026-12-07 rule,
+    and it is in the extra4 pair below.)
   - `tests.core.test_metamorphic`: the same trace shows it loads `covariance_fit`, `template_fit`, `fit_diagnostics`,
     `likelihood_limits` and `applicability` and calls `covariance_fit.fit`, `_verdict` and `_single_start_warning`.
     Included.
@@ -398,6 +399,43 @@ Three rounds of the independent step-8 review (fresh-context subagents; I did no
   resources and config hash 454b979a4a04); `R7b-units-head7-19` is closed as rejected. `R7b-units-head7-25` is
   withdrawn, not to be submitted: block 5 made a repeat request of a campaign kind "full" with no chunk list (all 20
   chunks), so -26 sets KIND=pilot explicitly.
+- Approval round (2026-12-08): `R7b-units-extra2-fork-21`, `-extra2-head-22`, `-extra3-fork-23` and
+  `-extra3-head-24` approved; `R7b-static-head4-18` completed (scan clean) and `R7b-units-extra-head2-20` submitted.
+  `R7b-units-head7-26` rejected on item 7 (second rejection of units-head7): two class-1 modules in no list,
+  `tests.skills.hep_authoring.test_flux_reporting_com2` (`communication_lib.reporting` -> `contracts.audit_report` ->
+  `contracts.communication_project` -> `contracts.validate`, confirmed at runtime by the approver) and
+  `tests.adapters.test_timing_pid` (runs `fixture_tools/t10_stage2.py` by subprocess; `timing_recipe.counts` ->
+  `contracts.reconstruction` -> `contracts.input_inspector` -> function-level `import contracts.validate`). My sweep
+  did not resolve dotted names of packages under sys.path-inserted directories. The approver also ruled that
+  `test_p2_slim_fit` is class 1 under the 2026-12-07 rule: a runtime trace does not exempt it. My exclusion of it
+  above is withdrawn.
+- User decision (A4 #14, second rejection of units-head7): add an extra4 pair. Fix the sweep to resolve
+  sys.path-inserted packages and rerun it; freeze a single-chunk FORK/HEAD pair "extra4" with the two modules,
+  `test_p2_slim_fit` and anything else the fixed sweep finds (split if it would exceed the 1 h pilot limit);
+  re-request the units-head7 c0000 pilot unchanged under a new id (KIND=pilot).
+- Sweep fix (`$HUB/.hepstats/R7b/sweep/sweep.py`, output `out7.json`):
+  - Dotted imports not found as plugin-root modules are resolved by path suffix (`communication_lib.reporting` ->
+    `skills/hep-authoring/scripts/communication_lib/reporting.py`, also `pkg/__init__.py`, and `from pkg import name`
+    to the package). Relative imports are resolved against the importing file's package. `runpy.run_module` with a
+    literal is a load.
+  - One string edge was reviewed and banned as a non-load: `core/simcal/chain.py` names `geant4_run.py` only in a
+    comment and an error message. Without the ban the fixed sweep also reached `test_simcal_propagate`,
+    `test_simcal_data_checks` and `test_simcal_map_patterns` through it; they are not added. (The approver's scanner
+    bans the same edge.) The ban only removes reach; modules already listed stay listed.
+  - Result against units.list plus the extra, extra2 and extra3 lists: 20 modules missing, 16 tests of registered
+    profiles (covered by the static profile-tests checks, as before) and 4 under `tests/`:
+    `tests.adapters.test_timing_pid`, `tests.skills.hep_authoring.test_flux_reporting_com2`,
+    `tests.skills.hep_statistics.test_p2_slim_fit` (`p2_likelihood` -> `propagation_fit`), and
+    `tests.core.test_hostcaps` (`review_lib.store` -> `contracts.review` -> `contracts.revocation` ->
+    `contracts.release_manifest` -> `contracts.lineage` -> `contracts.dependencies` -> `contracts.validate`, all
+    import statements; found by the fixed sweep, not in the approver's list).
+  - The approver's scanner (`scan/myscan3.py`, `out3.json`) finds the same set less `test_hostcaps`.
+- `R7b-units-extra4-fork-27` (FORK fa7345440) and `R7b-units-extra4-head-28` (HEAD 515e4df64): the 4 modules
+  (`$HUB/.hepstats/R7b/units-extra4.list`, about 5 CI s in all), one chunk each, 1 CPU / 2000 MB / 01:00:00,
+  throttle 1; each its own pilot. No split needed.
+- `R7b-units-head7-29`: the units-head7 c0000 pilot again, unchanged (KIND=pilot, config hash 454b979a4a04);
+  `R7b-units-head7-26` is closed as rejected. The 475-module list stays as approved; the extra, extra2, extra3 and
+  extra4 pairs supplement it.
 
 ## Step 8 review and rework
 
