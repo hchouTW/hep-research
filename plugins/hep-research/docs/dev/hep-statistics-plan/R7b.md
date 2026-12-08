@@ -2,7 +2,8 @@
 
 - Spec: Part B §3.7, §4 R7 (phase-2 acceptance), §7.4 (task edition v10.16); depends on R2, R6b, R7a
 - Branch / FORK: hepstats/r7b / fa7345440913d527b9d8b145f0238f437f7469fa
-- Status: done-ready-for-review (step-8 round 3 ACCEPT; its condition, HEAD at 515e4df64 matching FORK, is met)
+- Status: done-ready-for-integration (step-8 round 3 ACCEPT; step 10 at 90f00816f: static-final and the readers-final3
+  campaign match FORK, see Verification)
 
 ## Current state check
 
@@ -166,6 +167,21 @@ Changed verdicts and outputs (tool, input, old -> new):
   - Evidence: VALIDATION.md HEPSTATS-R7B-BATCH-EVIDENCE.
   - Login node at 515e4df64: `test_fault_injection` 56 OK (1 expected failure) in 25 s, plus the step-7 checks (Step 8
     re-review and fix).
+- Step 10 (final), commit 90f00816f (step 9 sci-fix registration on top of code 515e4df64; no code change after
+  515e4df64: docs, ledger, advisories, advisory matrix and `test_scifix_advisories.py` only):
+  - `R7b-static-final-31` (job 8245221, hpa-wn23, 6:38): 32 checks, 29 pass / 1 fail / 2 skip, identical check by
+    check to static-fork-1 and static-head4-18; the failure is `packaging_scan` (VALIDATION.md size, known).
+  - `R7b-readers-final3-34` (job 8245727, hpa-wn23, 4:48): the 24 readers of the files changed after 515e4df64
+    (rule and exclusions: `$HUB/.hepstats/R7b/readers-sweep.md`; Batch runs). 23 OK, 1 failed, 0 timed out. Module by
+    module equal to the FORK reference logs in status and test count (units-fork4; `test_run_required_backends`
+    from units-extra2-fork; `docs.dev.cr-propagation.test_workflow_check` from units-extra-fork). The failure is
+    `tests.adapters.test_batch_privacy` `test_planted_account_fails_the_packaging_check`, the same test and the
+    same single finding as at FORK (VALIDATION.md `large-file`: 2,163,690 bytes at 90f00816f, 2,143,662 at FORK).
+  - Own scan of readers-final3 (records, outputs, Slurm logs): no NUL bytes; every module log ends in its unittest
+    summary (`test_ci_plan` and `test_reference_inventory` print JSON after it; the summary is present); runner
+    stderr empty; no "Failed to find font". Node hpa-wn23 is one of the ceph-fault nodes: the chunk is clean by
+    the scan; if the node later shows ceph_write_problem for this job's window, the 2026-12-08 ruling makes it
+    suspect (new campaign).
 
 ## Independent review
 
@@ -472,6 +488,30 @@ Three rounds of the independent step-8 review (fresh-context subagents; I did no
   - `R7b-units-head7-30` result (all 19 chunks complete, hpa-wn23, longest chunk 10:01): with the pilot, 475 modules,
     473 OK. Per module the results are identical to units-fork4 except the intended `test_fault_injection` and
     `test_numerical_guards` changes; the two failures are the same as at FORK, with the same messages.
+- Step 10, final commit 90f00816f (after step 9):
+  - `R7b-static-final-31` (check, full, config 93ece460): job 8245221, hpa-wn23, 6:38. 29 pass / 1 fail / 2 skip,
+    identical check by check (32 checks) to static-fork-1 and static-head4-18; `packaging_scan` known;
+    `naming` passes. Per-check table: `$HUB/.hepstats/R7b/compare/static-final.json`.
+  - `R7b-readers-final-32`: rejected at approval (item 7, first rejection): 8 readers missing; not run.
+  - `R7b-readers-final2-33` (20 modules): rejected at approval (item 7, second rejection): `test_handoffs`,
+    `test_reference_soft_budget` and `test_pyproject` missing; not run. User decision (A4 #14, 2026-12-08): add the
+    3 modules and refreeze; the rule is not relaxed.
+  - `R7b-readers-final3-34` (24 modules, one chunk, its own pilot under the single-chunk ruling; 1 CPU /
+    2000 MB / 01:00:00, throttle 1, config 02096a85): the 20 of readers-final2, the 3 added and
+    `tests.tools.test_check_layering` (added by the sweep, `$HUB/.hepstats/R7b/readers-sweep.md`, which also gives
+    the reason for every exclusion). Job 8245727, hpa-wn23, 4:48; merged complete: 24 modules, 23 OK, 1 failed,
+    0 timed out, no problems.
+  - readers-final3 against FORK, per module (status, tests): `docs.dev.cr-propagation.test_workflow_check` OK 3
+    (FORK: units-extra-fork OK 3); `test_run_required_backends` OK 6 (units-extra2-fork OK 6); against units-fork4:
+    `test_acts_tracking` OK 142 (35 skipped), `test_calo_records` 17, `test_photon_likelihood_records` 21,
+    `test_handoffs` 16, `test_doc_consistency` 10, `test_documented_output_claims` 5, `test_reference_links` 5,
+    `test_check_instruction_text` 3, `test_check_layering` 28, `test_check_packaging_size` 28,
+    `test_check_retired_names` 3, `test_check_wiring` 14, `test_ci_plan` 26, `test_pyproject` 13,
+    `test_reference_inventory` 2, `test_reference_soft_budget` 4, `test_scifix_advisories` 32, `test_scifix_ledger`
+    23, `test_scifix_schemas` 3, `test_shipped_links` 5, `test_subprocess_timeouts` 2, all OK at both; and
+    `test_batch_privacy` FAILED 4 tests (1 failure) at both, the same test and finding (VALIDATION.md large-file;
+    FIX-VALIDATION-VOLUMES). All 24 equal; no new failure.
+  - Scan: no NUL bytes in records/ and outputs/, no truncated log, stderr empty, no font-cache error.
 
 ## Step 8 review and rework
 
@@ -676,3 +716,9 @@ Re-review: `$HUB/.hepstats/reviews/R7b-step8-r2.md` (independent, 2026-12-08): R
   belongs in the A7 report.
 - N5 (re-review): a failed scan point with a converged rise of 0.5 keeps `identified: true` (see the re-review
   section); open.
+- Integration (step 10, read-only `git merge-tree` of hepstats/r7b into hepstats/integration ff16fd2b1): text
+  conflicts in CHANGELOG.md, VALIDATION.md (integration has split it into volumes), docs/evidence/sci-fixes.json,
+  docs/reference-inventory.json/.md, skills/hep-statistics/references/core-stats-commands.md,
+  tests/tools/fixtures/advisory_matrix.json and tests/tools/test_scifix_advisories.py. For the orchestrator's
+  block 3 (A1.2 conflict resolution); R7b's VALIDATION sections go into the current volume. Advisory ids: R7b holds
+  SFA-2026-071..077; integration holds up to -070 (TST-3); no other hepstats branch uses 071-077 at this time.
