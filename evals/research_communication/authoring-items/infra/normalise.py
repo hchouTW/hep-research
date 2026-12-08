@@ -45,7 +45,8 @@ def load_markers(path) -> dict:
     m = load_json(path, "markers")
     return {"span": [re.compile(p, re.I) for p in m["span_patterns"]],
             "line": [re.compile(p, re.I) for p in m["line_only_patterns"]], "plan": m["plan_file_globs"],
-            "max_share": float(m.get("max_removed_share", 0.02))}
+            "max_share": float(m.get("max_removed_share", 0.02)),
+            "count": [re.compile(p, re.I) for p in m.get("count_only_patterns", [])]}
 
 
 def runs_by_key(outputs: Path) -> tuple[dict, list]:
@@ -118,7 +119,8 @@ def strip_markers(text: str, markers: dict) -> tuple[str, int]:
 
 
 def residual_cues(text: str, markers: dict) -> int:
-    return sum(len(p.findall(text)) for p in markers["span"])
+    """Span markers left after stripping plus candidate terms that are counted, never removed (count_only_patterns)."""
+    return sum(len(p.findall(text)) for p in markers["span"] + markers.get("count", []))
 
 
 def word_count(text: str) -> int:

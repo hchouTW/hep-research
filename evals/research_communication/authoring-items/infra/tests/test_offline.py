@@ -163,6 +163,15 @@ class Normalise(Tmp):
         out, n = N.strip_markers("Text.\npython3 /plugin/hep-research/skills/x/scripts/y.py --check\nMore.\n", m)
         self.assertEqual(out, "Text.\nMore.\n")
 
+    def test_count_only_cues_are_counted_not_removed(self):
+        import normalise as N
+        m = N.load_markers(INFRA / "markers.json")
+        text = "The excess needs a model [WARRANT NEEDED: owner skill]; see the argument map.\n"
+        out, n = N.strip_markers(text, m)
+        self.assertEqual((out, n), (text, 0))  # content kept for graders
+        self.assertEqual(N.residual_cues(out, m), 2)
+        self.assertEqual(N.residual_cues("A plain sentence [CITATION NEEDED].\n", m), 0)  # the baseline's own form
+
     def test_discarded_attempts_never_used(self):
         good = self.out / "c1__candidate__r1"
         bad = self.out / "c1__candidate__r1.infra-1"
