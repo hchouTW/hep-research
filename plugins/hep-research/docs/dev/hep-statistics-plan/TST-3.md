@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
 - Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
-- Status: step 8 REJECT (B1, text only) addressed; WAITING_JOBS: final confirmation at the new final commit
+- Status: step 8 REJECT (B1, text only) addressed in b6fde8bfd; WAITING_JOBS: static-final2-19, units-final2-20, units-font-fork-21
 
 ## Current state check
 - Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
@@ -185,8 +185,11 @@ Files:
 | TST-3-units-head-n-14 | pilot | 84ce85e81 | units-head-n | approved, submitted by the orchestrator | 8240211 | COMPLETED (hpa-wn21, 3:32) | 0.06 | chunk c0000 | 32/32 modules OK (same modules as the FORK pilot, all OK there); NUL scan clean |
 | TST-3-units-head-n-15 | full | 84ce85e81 | units-head-n | submitted by the orchestrator | 8240962 | 24/24 COMPLETED (hpa-wn23) | about 1.5 | 25/25 chunks with the pilot | 780 OK, 12 failed: 11 as at FORK, plus test_cli_input_fuzz (TST-3 defect, fixed in 106e40faf); NUL scan clean |
 | TST-3-units-fork-all3-16 | full | fa7345440 | units-fork-all3 | submitted by the orchestrator | 8240883 | 24/24 COMPLETED (hpa-wn20, hpa-wn23) | about 1.7 | 25/25 chunks with the pilot | 779 OK, 13 failed (11 pre-existing, test_chi2_forms absent, test_hep_detector_audit timeout); NUL scan clean |
-| TST-3-static-final-17 | full | 106e40faf | static-final | requested | | | | | pending |
-| TST-3-units-final-18 | pilot (single chunk) | 106e40faf | units-final | requested | | | | | pending |
+| TST-3-static-final-17 | full | 106e40faf | static-final | approved (orchestrator) | | | | | superseded by the step-8 text fix; context only |
+| TST-3-units-final-18 | pilot (single chunk) | 106e40faf | units-final | approved (orchestrator) | | | | | superseded by the step-8 text fix; context only |
+| TST-3-static-final2-19 | full | b6fde8bfd | static-final2 | requested | | | | | pending |
+| TST-3-units-final2-20 | pilot (3 chunks) | b6fde8bfd | units-final2 | requested | | | | | pending |
+| TST-3-units-font-fork-21 | pilot (single chunk) | fa7345440 | units-font-fork | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -368,6 +371,31 @@ Files:
   `tests.examples.test_ams_flux_ratio`, `test_collider_angular`, `test_detector_resolution_and_recasting`,
   `test_ml_classifier_to_inference`, `tests.skills.hep_authoring.test_spectrum_plot_com5` and
   `tests.tools.test_ci_plan`. They are rerun in the final confirmation at FORK and HEAD.
+
+## Final confirmation at b6fde8bfd (after step 8)
+- `TST-3-static-final2-19`: a static check at b6fde8bfd (8 CPU / 16000 MB / 02:00:00).
+- `TST-3-units-final2-20` at b6fde8bfd: 287 modules at 1 CPU / 2000 MB / 01:00:00, in 3 chunks of 96, 96 and 95.
+  - The modules are the coverage-rule readers of the 12 files changed since 84ce85e81 (`git diff --name-only
+    84ce85e81 b6fde8bfd`; the same script with base 84ce85e81, per-module reasons in
+    `$HUB/.hepstats/TST-3/units-coverage-final.json`, list in `units-final2.txt`):
+    - named readers, 51 modules;
+    - import closure, 5 modules, all already named readers;
+    - whole-tree scanners and copiers, 263 modules;
+    - plus the 6 font-cache modules, 3 of which were already in.
+  - Deviation from "one chunk": these modules come to about 7490 s of CI time, more than one 01:00:00 chunk holds (the
+    pilots ran at 0.35 to 0.48 of CI time). The chunks are balanced at about 2500 s of CI time each, and the
+    throttle is 3.
+  - Left out: the indirect-reader class (1t), which is my own extension of the R7b rule and is not part of it. Since
+    84ce85e81 it reaches 568 more modules, and only through helpers that name a changed file or import such a helper:
+    - the largest group, 68 modules, comes from `core/interpreter_guard.py`, which names `tools/skill_scripts.json`;
+      that file changed by one line (regenerated);
+    - 40 modules come from `core/status.py`, which names VALIDATION.md;
+    - most of the rest reach `contracts/attestation.py` and `core/protected/identity.py` through import chains.
+    - The changes since 84ce85e81 are text only (docstrings, docs, ledger, advisory and CHANGELOG/VALIDATION text, a
+      regenerated inventory) plus the one FILL entry in `test_cli_input_fuzz`. These helpers read those files only as
+      files to scan or hash, and the modules that test that reading are already in classes 1 and 3.
+    - All 568 modules passed or failed identically at FORK and 84ce85e81 in the full runs.
+- `TST-3-units-font-fork-21` at FORK: one chunk with the 6 font-cache modules, for the FORK side of their comparison.
 
 ## Open issues
 - Follow-up (hep-ml, step-8 N3): `domain_shift_report.py` still prints a chi2(k - 1) p-value for weighted samples with
