@@ -3,8 +3,8 @@
 - Spec: Part B §6.2 INF-3 (phase 2, order 2.4; depends on R1b, R8, R6b; P1; goals G, F, C); §2, §3.5, §3.6, §3.8,
   §5, §7.1; §4 R8 applicability table, Prior row
 - Branch / FORK: hepstats/inf-3 / 49eb6d038cd7623857bfc4558c5760ef025bf125 (integration with R1a, R1b, R6b, R8)
-- Status: STOPPED 2026-12-08 at a safe point on the user's request (steps 3-6 done; step 7 in progress: see Open
-  issues 2 for the pending items)
+- Status: step 7 in progress (resumed 2026-12-08): waiting for the static campaigns (approved), the units2 FORK/HEAD
+  pilots and the evidence-gaussian2/sbc-general2 pilots (Batch runs)
 
 ## Current state check
 
@@ -238,6 +238,57 @@ Implementation notes (step 6, 2026-12-08):
   a helper, 14 class 2, 9 iterating skill folders, 163 class 3, 20 `--help` runners, 1 fixed class 3).
 - Login-node runs before freezing (lrun): every class-1, class-2 and skill-iterating module (77): 74 OK at first run,
   3 test findings fixed in c57070025 and rerun OK (Test timings).
+- **Targeted-module list v2 (2026-12-08, after the coverage rejection of units-fork-3/units-head-4; replaces the list
+  above).** Builder `$HUB/.hepstats/INF-3/modlist2.py` (copy of the one run), inputs `git diff --name-only FORK
+  85d3da7e7` plus the files of a0e6c4f5b (`evidence_gaussian2.prereg.json`, `sbc_general2.prereg.json`,
+  `sbc_general.py`). Rule:
+  - class 1: a module (any `test_*.py` in the plugin, also outside `tests/`) names a changed file (path, file name,
+    stem with "_", dotted name, joined-path form; generic `SKILL.md`/`README.md` only in path form or as an iteration
+    over skill folders);
+  - class 2: its closure reaches a changed `.py` **or a reader**: any `.py` in the plugin whose code strings (not
+    comments or docstrings) name a changed data file, or that loads the folder holding the new contract
+    (`tool_contracts`, `Registry()`, `recipe_semantics`). 62 readers (`modlist2.readers.tsv`), among them
+    `core/stats/applicability.py` (reads `applicability_table.json`), `contracts/design.py`, `recipe_semantics.py`,
+    `tool_contract.py`, `candidate_selection.py`, `propagation_fit.py`, `tools/build_applicability_table.py`,
+    `check_layering.py` (`OWNERS.json`), `check_routing_static.py`/`capability_map.py` (capability map),
+    `skill_scripts.py`, `insert_interpreter_guard.py`, `platform_checks.py` (`skill_scripts.json`),
+    `check_wiring.py`, `check_retired_names.py`, `check_instruction_text.py`, `reference_inventory.py` (CHANGELOG),
+    `measure_entrypoints.py`, `build_stanzas.py`, `check_host_manifests.py` (SKILL.md). Edges: every AST import, at
+    module level and inside functions; relative imports; resolution against the plugin root, the importer's folder,
+    `skills/*/scripts`, `tools`, `contracts` and any plugin folder holding the top-level name (packages added through
+    `sys.path`); package `__init__` files transitively; string literals naming a `.py` file (subprocess runs,
+    `run_path`, `spec_from_file_location`, `--help` runners) and dotted module names in strings (`import_module`,
+    `run_module`);
+  - class 3: whole-tree scanners, globs and folder loaders; `--help` runners; the fixed lists of brief-common
+    (class 3 and step-10 readers) and UNC-4's `valreaders.list`; every module of the first list (all 261 kept).
+  - Result: 683 modules (45 class 1, 584 class 2, 32 class 3 glob/loader, 9 iterating skill folders, 9 `--help`
+    runners, 4 fixed-list only); 422 more than the first list. The modules named by the approver are all in:
+    `test_stats_likelihood_limits`, `test_sensitivity_and_gof`, `test_hep_detector_audit`, `test_script_guards`,
+    `test_contract_baseline_gaps`, `test_p2_slim_fit`, `tests.examples.test_pbar_r2_setup1`, `test_crflux_job`,
+    `test_stats_poisson`, `test_stats_statistical_toys`, `test_stats_toy_cls`, `test_covariance_fit`,
+    `test_backend_likelihood_equivalence`, `test_reconstruction_conditions`. Out-of-tree modules by dotted name:
+    `docs.dev.cr-propagation.test_workflow_check`, the 5 `profiles.experiments.eic.tests.*` modules,
+    `profiles.theory.cr-positron-phenomenology.tests.test_artifacts` (profile not in the registry).
+  - Left out, each with its reason in `$HUB/.hepstats/INF-3/units2.excluded.tsv` (186): 66 test modules of
+    registered profiles under hyphenated folders (covered by the static campaigns' `profile-tests:<id>` checks,
+    ruling 2026-12-07); `skills/hep-computing/assets/event-display/test_page.py` (a CLI browser check of a built
+    bundle that needs BUNDLE_DIR, Playwright and Chromium, not a unittest module); 119 modules with no edge (they
+    name no changed file, their full closure as defined above reaches neither a changed `.py` nor a reader, and they
+    are no scanner, loader or `--help` runner; e.g. `test_pdf_reweighting`: `pdf_reweighting.py` names
+    `bayes_diagnostics.py` only in a docstring; `profiles.theory.cr-positron-phenomenology.tests.test_model`). No
+    module is left out for lack of a run-time trace.
+  - Login-node runs before freezing (lrun, 2026-12-08): the 8 named run-time readers not run before, all OK:
+    `test_contract_baseline_gaps` (32 s), `test_stats_likelihood_limits` (32 s), `test_pbar_r2_setup1` (27 s),
+    `test_hep_detector_audit` (23 s), `test_script_guards` (21 s), `test_p2_slim_fit` (2 s),
+    `test_sensitivity_and_gof` (5 s), `test_crflux_job` (10 s). The other class-1 modules ran OK in the first round.
+  - Chunks: 49 chunks of 14 (throttle 49), order in `$HUB/.hepstats/INF-3/units2.list`, classes, chunk and estimate
+    per module in `modules2.tsv`. Estimate per module = the largest of the worst "Ran ... in" time over every
+    collected campaign log under `$HUB/.hepstats/jobs` (850 modules), `tools/module_timings.json` and the login runs
+    above, plus 3 s; 30 s for the 3 never-timed eic profile modules. Slowest first, each to the lightest chunk:
+    estimated chunk sums 573 to 886 s (largest module `test_propagation_fit_m1`, 846 s worst observed), so every
+    chunk has a margin of at least 4x to the 1 h limit; total about 29,300 s.
+  - HEAD side at 85d3da7e7 (the code commit). a0e6c4f5b after it changes only `studies/INF-3` (two new prereg
+    files, two docstrings); its readers (whole-tree scanners) are rerun in the step-10 final campaign.
 - Tests: new modules on the login node: `test_mcmc` 17 OK (3.3 s), `test_evidence` 10 OK (5 s), `test_sampler_formats`
   9 OK with 4 skips (emcee, PyMC/ArviZ, dynesty, UltraNest absent; 4.7 s), `test_bayes_inference` 16 OK (57 s),
   `test_extension_points` 37 OK (78 s).
@@ -284,6 +335,15 @@ Prepared 2026-12-08 with block 5 (not yet submitted; resume file `$HUB/.hepstats
 | INF-3-units-head-4 | pilot | 85d3da7e7 | units-head (same list and order) | 1 CPU, 2000 MB, 1 h | 49 | requested |
 | INF-3-evidence-gaussian-5 | pilot | 85d3da7e7 | evidence-gaussian (120 items, 20 chunks of 6, seed 20261208) | 1 CPU, 2000 MB, 1 h | 41 | requested |
 | INF-3-sbc-general-6 | pilot | 85d3da7e7 | sbc-general (8000 items, 40 chunks of 200, seed 20261209) | 1 CPU, 2000 MB, 1 h | 81 | requested |
+| INF-3-evidence-gaussian2-7 | pilot | a0e6c4f5b | evidence-gaussian2 (`evidence_gaussian2.prereg.json`, 120 items, 20 chunks of 6, seed 202613001) | 1 CPU, 2000 MB, 1 h | 41 | requested |
+| INF-3-sbc-general2-8 | pilot | a0e6c4f5b | sbc-general2 (`sbc_general2.prereg.json`, 8000 items, 40 chunks of 200, seed 202613011) | 1 CPU, 2000 MB, 1 h | 81 | requested |
+| INF-3-units2-fork-9 | pilot | 49eb6d038 | units2-fork (683 modules, 49 chunks of 14, list v2) | 1 CPU, 2000 MB, 1 h | 99 | requested |
+| INF-3-units2-head-10 | pilot | 85d3da7e7 | units2-head (same list and order) | 1 CPU, 2000 MB, 1 h | 99 | requested |
+
+States after approval (2026-12-08): static-fork-1 and static-head-2 approved; units-fork-3 and units-head-4 rejected
+(coverage; replaced by units2-fork-9 and units2-head-10, never run); evidence-gaussian-5 and sbc-general-6 rejected
+(seeds; replaced by evidence-gaussian2-7 and sbc-general2-8 on the new preregs, never run). Lists:
+`units2.list` and `modules2.tsv` replace `units.list` and `modules.tsv`.
 The module list and its classes: `$HUB/.hepstats/INF-3/modules.tsv`; the chunk order: `$HUB/.hepstats/INF-3/units.list`.
 At FORK the four new test modules (`test_mcmc`, `test_evidence`, `test_sampler_formats`, `test_bayes_inference`) do
 not exist and fail to import; that is expected and is not a regression.
@@ -352,4 +412,18 @@ not exist and fail to import; that is expected and is not a regression.
      Pending: the new preregs (a scan of the 14 prereg files on all branches found bases 20261207 to 20263001 plus
      offsets up to about +100 c + 75; new bases far outside that range are intended), fix the `sbc_general.py`
      docstring (still says 4 x 1000 draws), then freeze the pilots `evidence-gaussian2` and `sbc-general2`.
+   - **Done (resumed 2026-12-08).** Coverage: list v2 (683 modules, Verification), frozen as units2-fork-9 (FORK) and
+     units2-head-10 (85d3da7e7). Seeds: commit a0e6c4f5b adds `studies/INF-3/evidence_gaussian2.prereg.json` and
+     `sbc_general2.prereg.json`, identical to the first files except the seed bases and three documentation fields
+     (`supersedes`, `seed_streams`, `seed_disjointness`): evidence 202613001 (+1 MCMC, +2 bridge), SBC 202613011 + k
+     (k = 0..3), sampler 202613111 + k, power 202613051. Range scanned (every prereg on `hepstats/integration` and the
+     other 28 `hepstats/*` branches, INF-1 and INF-2 included, with in-study offsets): 20261207 to 20263001 (largest
+     R2 20261207 + 100 c + 50, c <= 16; INF-1 pyhf_toy_cls 20261238 + 100 c + 75, c <= 10; INF-1 inner seeds 20261718 to
+     20261732; TST-1 uniformity3 20263001) and raw seeds 0 to 44, 777, 20261299; the 9-digit INF-3 range 202613001 to
+     202613114 meets none of them and no two INF-3 bases coincide (`toy_seed` hashes "hep-research-toy:{base}:{index}"
+     with SHA-256). Study docstrings name the new files; `sbc_general.py` says 4 x 4000 kept draws. **The first files
+     `evidence_gaussian.prereg.json` and `sbc_general.prereg.json` stay unedited, are superseded and were never run.**
+     Before the commit, a smoke run on the login node (SBC items 0-3, evidence item 0, outputs discarded under
+     `$HUB/.hepstats/tmp/INF-3`) checked that the new files load; the files were not changed after it. Pilots frozen at
+     a0e6c4f5b: evidence-gaussian2-7 and sbc-general2-8.
 
