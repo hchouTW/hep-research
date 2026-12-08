@@ -2,7 +2,8 @@
 ln Z, and its agreement with bridge sampling (task spec Part B section 6.2 INF-3, acceptance and correctness
 conditions). Development record (source repository only).
 
-Models, seeds and rules are in evidence_gaussian.prereg.json. Item i runs core/stats/evidence.py nested_sampling on
+Models, seeds and rules are in evidence_gaussian2.prereg.json (evidence_gaussian.prereg.json is superseded and was
+never run: its seed bases overlapped other studies). Item i runs core/stats/evidence.py nested_sampling on
 model i % 6 with seed toy_seed(seed, i), samples the posterior with core/stats/mcmc.py sample_chains (seed
 toy_seed(seed + 1, i)), checks the INF-3 convergence conditions, and runs bridge_sampling (seed toy_seed(seed + 2, i)).
 

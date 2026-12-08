@@ -1,8 +1,9 @@
 """INF-3 study sbc_general: simulation-based calibration of the general sampler core-metropolis (task spec Part B
 section 6.2 INF-3, acceptance "SBC passes"). Development record (source repository only).
 
-Models, seeds and rules are in sbc_general.prereg.json. Item i: model i % 4, replication i // 4; theta and data from
-the prior and the model (numpy default_rng(toy_seed(seed + k, j))), 4 chains x 1000 kept draws of
+Models, seeds and rules are in sbc_general2.prereg.json (sbc_general.prereg.json is superseded and was never run: its
+seed bases overlapped other studies). Item i: model i % 4, replication i // 4; theta and data from the prior and the
+model (numpy default_rng(toy_seed(seed + k, j))), 4 chains x 4000 kept draws (draws_per_chain) of
 core/stats/mcmc.py sample_chains (seed toy_seed(seed + 100 + k, j)), thinned to L = 99 draws; the rank of every
 parameter goes into a 20-bin histogram. The fourth model is the negative control (NORMAL with its draws shrunk by
 0.7); the verdict also simulates the test's power against that alternative.
