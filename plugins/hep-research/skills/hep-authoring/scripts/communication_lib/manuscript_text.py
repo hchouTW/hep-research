@@ -22,7 +22,8 @@ PATTERNS_FILE = Path(__file__).resolve().parents[2] / "assets" / "paper" / "manu
 MD_SUFFIXES = (".md", ".markdown")
 TEX_SUFFIXES = (".tex", ".ltx", ".latex")
 
-_COMMENT = re.compile(r"(?<!\\)%.*")
+# a % after an even number of backslashes (none, or the line break \\) starts a comment; the pairs are kept
+_COMMENT = re.compile(r"(?<!\\)((?:\\\\)*)%.*")
 _VERBATIM = re.compile(r"\\begin\{(verbatim\*?|Verbatim|lstlisting|minted|alltt|comment)\}.*?\\end\{\1\}", re.S)
 _INCLUDE = re.compile(r"\\(input|include|subfile)\s*\{([^}]*)\}|\\(input|include)(?![A-Za-z@])\s+([^\s\\{}%]+)"
                       r"|\\(?:sub)?import\s*\{([^}]*)\}\s*\{([^}]*)\}")
@@ -92,7 +93,7 @@ def balanced(text: str, i: int, open_ch: str = "{", close_ch: str = "}") -> int 
 
 def strip_tex(text: str) -> str:
     """Comments removed and verbatim bodies blanked, line count kept."""
-    text = "\n".join(_COMMENT.sub("", line) for line in text.split("\n"))
+    text = "\n".join(_COMMENT.sub(r"\1", line) for line in text.split("\n"))
     return _VERBATIM.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
 
 

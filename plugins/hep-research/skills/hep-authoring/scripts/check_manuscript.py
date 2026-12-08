@@ -85,6 +85,8 @@ exit-code purposes (by default it is reported but does not affect the exit
 code, since a shared/collaboration .bib file legitimately contains more
 entries than any single paper cites). --format json prints one report object
 (report_version 1.0.0) with findings, coverage and the checks run and not run.
+An input error (exit 2, argparse errors included) prints one JSON object with
+status input-error in either format, with the message also on stderr.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -805,18 +807,19 @@ def main(argv=None) -> int:
                         help="advisory structure checks (float references and order, definitions before use, abstract and "
                              "conclusion numbers absent from the body); needs --main, which may be a .md file; exit code "
                              "unaffected")
+    def fail(msg: str) -> int:
+        # an input error prints one JSON object in either --format (CLI contract, tests/skills/test_cli_contract.py);
+        # the text format changes only the report of a scan that ran
+        print(json.dumps({"report_version": "1.0.0", "tool": "check_manuscript", "status": "input-error", "exit_code": 2,
+                          "findings": [{"code": "manuscript.input_error", "severity": "error", "location": "-", "message": msg,
+                                        "suggested_action": "fix the invocation"}]}, indent=1))
+        print(f"error: {msg}", file=sys.stderr)
+        return 2
+
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
-        return 2 if exc.code else 0
-
-    def fail(msg: str) -> int:
-        if args.format == "json":
-            print(json.dumps({"report_version": "1.0.0", "tool": "check_manuscript", "status": "input-error", "exit_code": 2,
-                              "findings": [{"code": "manuscript.input_error", "severity": "error", "location": "-", "message": msg,
-                                            "suggested_action": "fix the invocation"}]}, indent=1))
-        print(f"error: {msg}", file=sys.stderr)
-        return 2
+        return fail("invalid invocation (see --help)") if exc.code else 0
     if args.main is None and args.path is None:
         return fail("give a manuscript directory or --main MAIN.tex")
     if args.blueprint_variant and not args.blueprint:

@@ -411,6 +411,9 @@
      "source": "aps-prd-authors",
      "satisfied_by": [
       {
+       "artifact_type": "literature-record"
+      },
+      {
        "artifact_type": "prediction"
       },
       {
@@ -420,7 +423,7 @@
        "claim_type": "comparison"
       }
      ],
-     "owner_skill": "hep-theory"
+     "owner_skill": "hep-statistics"
     },
     {
      "id": "data-availability",
@@ -877,6 +880,9 @@
      "source": "to-verify",
      "satisfied_by": [
       {
+       "artifact_type": "literature-record"
+      },
+      {
        "artifact_type": "comparison-spec"
       },
       {
@@ -886,7 +892,7 @@
        "claim_type": "comparison"
       }
      ],
-     "owner_skill": "hep-theory"
+     "owner_skill": "hep-statistics"
     },
     {
      "id": "data-availability",
@@ -1075,6 +1081,9 @@
      "source": "to-verify",
      "satisfied_by": [
       {
+       "artifact_type": "literature-record"
+      },
+      {
        "artifact_type": "comparison-spec"
       },
       {
@@ -1084,7 +1093,7 @@
        "claim_type": "comparison"
       }
      ],
-     "owner_skill": "hep-theory"
+     "owner_skill": "hep-statistics"
     },
     {
      "id": "data-availability",
@@ -1507,6 +1516,9 @@
      "source": "to-verify",
      "satisfied_by": [
       {
+       "artifact_type": "literature-record"
+      },
+      {
        "artifact_type": "comparison-spec"
       },
       {
@@ -1516,7 +1528,7 @@
        "claim_type": "comparison"
       }
      ],
-     "owner_skill": "hep-theory"
+     "owner_skill": "hep-statistics"
     },
     {
      "id": "data-availability",

@@ -57,7 +57,6 @@ JSON_STATUS_FOLLOW_UP = {
     "adapters/root-uproot/assets/uproot_awkward_analysis.py": "adapter: text error on a missing input once uproot imports",
     "adapters/unbinned-fit/assets/unbinned_fit.py": "adapter: text error",
     "skills/hep-authoring/scripts/check_diagram_sources.py": "hep-authoring: text error",
-    "skills/hep-authoring/scripts/check_manuscript.py": "hep-authoring: text error",
     "skills/hep-measurement/scripts/check_systematic_variations.py": "hep-measurement: text error",
     "skills/hep-measurement/scripts/cr_spectrum_powerlaw_fit.py": "hep-measurement: text error",
     "skills/hep-measurement/scripts/make_yield_table.py": "hep-measurement: text error",

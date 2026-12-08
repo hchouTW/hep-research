@@ -10,8 +10,9 @@ kind or field (assets/paper-blueprints.json satisfied_by); the items with none a
 whose only evidence has a status the intended stage does not allow (assets/paper/stage-rules.json, encoded from
 references/collaboration-results-lifecycle.md). Matching reads declared kinds and fields, never text.
 argument_map(plan, record_claim_ids): the two structural checks of references/paper-argument-design.md ("Checking the
-map") on the claims and assumptions parts: every abstract and conclusion claim reaches evidence leaves (artifacts or
-citations) with no cycle; each carries the qualifier ids, assumptions and non-observed statuses of the claims it rests
+map") on the claims and assumptions parts: every abstract and conclusion claim (else every claim nothing else rests on,
+else every claim) reaches evidence leaves (artifacts or citations) with no cycle, and a cycle outside that set is
+reported too; each carries the qualifier ids, assumptions and non-observed statuses of the claims it rests
 on, or a removed_qualifiers entry; with a communication record, every claim_id exists there.
 
 Findings are advisory and labelled; nothing here judges whether a section, an artifact or a claim is adequate."""
@@ -40,9 +41,9 @@ def validate_plan(plan) -> list:
     errors = _schema_validate(plan, SCHEMA)
     for e in errors:
         if e["code"] == "schema.not":
-            e["message"] = ("free text carries a decimal number, a percentage, an uncertainty, an exponent form or an "
-                            "integer with a unit (heuristic pattern): the plan holds no numbers of results; refer to the "
-                            "artifact by id")
+            e["message"] = ("free text carries a decimal number, a percentage, an uncertainty, an exponent form, "
+                            "name = number or an integer with a unit (heuristic pattern; a title may name a run condition "
+                            "such as 13 TeV): the plan holds no numbers of results; refer to the artifact by id")
     if errors or not isinstance(plan, dict):
         return errors
     for part in ("sections", "claims", "assumptions"):
@@ -52,6 +53,10 @@ def validate_plan(plan) -> list:
     ids = [x.get("id") for x in plan.get("content", {}).get("items", [])]
     for dup in sorted({i for i in ids if ids.count(i) > 1}):
         errors.append({"severity": "error", "path": "$.content.items", "code": "plan.duplicate_id", "message": f"id {dup!r} repeats"})
+    labels = [f.get("label") for s in plan.get("sections", []) for f in s.get("floats", [])]
+    for dup in sorted({lab for lab in labels if labels.count(lab) > 1}):
+        errors.append({"severity": "error", "path": "$.sections[].floats", "code": "plan.duplicate_id",
+                       "message": f"float label {dup!r} is planned more than once"})
     for i, c in enumerate(plan.get("claims", [])):
         for j, s in enumerate(c.get("support", [])):
             if not s:
@@ -121,24 +126,27 @@ def _lengths(plan: dict, ms: T.Manuscript, matched: list, findings: list) -> dic
     total = sum(n for _, n in counted)
     shares = [(s, n) for s, n in counted if "budget_share" in s]
     planned_sum = sum(s["budget_share"] for s, _ in shares)
+    budgeted_total = sum(n for _, n in shares)  # same denominator as the planned shares: the budgeted sections found
     rows = []
     for s, n in counted:
         row = {"id": s["id"], "units": n, "share": round(n / total, 3) if total else None}
-        if "budget_share" in s and planned_sum > 0 and total:
+        if "budget_share" in s and planned_sum > 0 and budgeted_total:
             planned = s["budget_share"] / planned_sum
             row["planned_share"] = round(planned, 3)
-            actual = n / total
+            actual = n / budgeted_total
+            row["budgeted_share"] = round(actual, 3)
             if planned > 0 and abs(actual / planned - 1) > tol:
-                findings.append(_f("plan.section_length", s["id"], f"section {s['id']} has {actual:.0%} of the counted length; "
-                                   f"the plan gives it {planned:.0%} (tolerance {tol:.0%})",
+                findings.append(_f("plan.section_length", s["id"], f"section {s['id']} has {actual:.0%} of the counted "
+                                   f"length of the budgeted sections; the plan gives it {planned:.0%} (tolerance {tol:.0%})",
                                    "cut or expand whole paragraphs against the brief, or revise the budget", "counted"))
             elif planned == 0 and n:
                 findings.append(_f("plan.section_length", s["id"], f"section {s['id']} has text but a budget share of zero",
                                    "revise the budget or move the text", "counted"))
         rows.append(row)
     out = {"convention": T.COUNTING_CONVENTION, "plan_convention": budget.get("convention"), "tolerance": tol,
-           "sections": rows, "counted_total": total,
-           "note": "shares are relative to the planned sections found; budget shares are renormalised over them"}
+           "sections": rows, "counted_total": total, "budgeted_total": budgeted_total,
+           "note": "share: of all planned sections found; planned_share and budgeted_share (compared): of the planned "
+                   "sections found that have a budget_share, budget shares renormalised over them"}
     if budget.get("total"):
         whole = T.count_units(ms, ms.body[0], ms.body[1])
         out["document_units"] = whole
@@ -217,6 +225,8 @@ def _stage_check(statuses, stage_rule: dict | None) -> str:
     if not stage_rule:
         return "not-checked"
     st = set(_labels(statuses)[0])
+    if not st:
+        return "status-missing"
     if st & set(stage_rule["blocked_statuses"]):
         return "blocked"
     if st & set(stage_rule["caution_statuses"]):
@@ -233,6 +243,10 @@ def _ext(doc) -> dict:
 def _evidence(row: dict, status, rule: dict | None, item_id: str, findings: list) -> dict:
     labels, other = _labels(status)
     row.update({"status": labels, "stage": _stage_check(labels, rule)})
+    if row["stage"] == "status-missing":
+        findings.append(_f("content.status_missing", item_id, f"{row.get('artifact_id') or row.get('claim_id')} declares "
+                           "no status label, so the stage rules cannot show that it may appear; counted like caution",
+                           "copy the status labels of its source (contracts/vocab/core.json artifact_statuses)"))
     if other:
         row["status_not_labels"] = other
         findings.append(_f("content.status_not_label", item_id, f"{row.get('artifact_id') or row.get('claim_id')} has "
@@ -247,9 +261,9 @@ def content_coverage(blueprint_type: str, blueprints: dict, artifacts: list, rec
     variant: one of the type's variants (blueprints.resolve applies its omit, replace and add)."""
     rule = stage_rules["stages"].get(stage) if stage else None
     bp = B.resolve(blueprints, blueprint_type, variant)
-    claims = [(p, c) for p, r in records for c in _ext(r).get("claims", []) or [] if isinstance(c, dict)]
+    claims = [(p, c) for p, r in records for c in record_claims(r)]
     plan_items = (plan or {}).get("content", {}).get("items", [])
-    known_ids = {d.get("artifact_id") for _, d in artifacts}
+    known_ids = {d.get("artifact_id") for _, d in artifacts if isinstance(d.get("artifact_id"), str)}
     rows, findings = [], []
     for item in bp["items"]:
         row = {"id": item["id"], "description": item["description"], "declared": "satisfied_by" in item,
@@ -299,7 +313,8 @@ def content_coverage(blueprint_type: str, blueprints: dict, artifacts: list, rec
                                f"wait for the result's approval or validation, or ask {item['owner_skill']}"))
         else:
             row["verdict"] = "satisfied"
-            if rule and evidence and all(e["stage"] in ("blocked", "caution") for e in evidence) and not row["communication_fields"]:
+            if rule and evidence and all(e["stage"] in ("blocked", "caution", "status-missing") for e in evidence) \
+                    and not row["communication_fields"]:
                 row["verdict"] = "satisfied-with-caution"
         rows.append(row)
     for c in plan_items:
@@ -390,11 +405,15 @@ def argument_map(plan: dict, record_claim_ids: set | None) -> dict:
         return seen
 
     summary = [c for c in claims.values() if c.get("location") in SUMMARY_LOCATIONS]
-    roots_used = False
+    checked_set = "abstract and conclusion claims"
     if not summary:
         supported = {s["claim"] for c in claims.values() for s in c.get("support", []) if "claim" in s}
         summary = [c for c in claims.values() if c["id"] not in supported]
-        roots_used = True
+        checked_set = "top-level claims (no abstract or conclusion claim declared)"
+        if not summary:  # every claim rests on another: the map is cycles only
+            summary = list(claims.values())
+            checked_set = ("every claim (no abstract or conclusion claim declared, and every claim rests on another: "
+                           "the map has cycles)")
     rows = []
     for c in summary:
         cid = c["id"]
@@ -439,6 +458,14 @@ def argument_map(plan: dict, record_claim_ids: set | None) -> dict:
                      "qualifiers_required": sorted(need_q), "statuses_required": sorted(need_s),
                      "missing_qualifiers": missing_q, "missing_statuses": missing_s,
                      "removed_qualifiers": sorted(removed)})
+    reached = {x for r in rows for x in [r["id"]] + r["rests_on"]}
+    for cid in claims:
+        visit(cid, [])
+    for cyc in cycles:
+        if not set(cyc) & reached:
+            findings.append(_f("argument.cycle", f"claims[{cyc[0]}]", "claims outside the checked set rest on each other "
+                               "in a cycle: " + " -> ".join(cyc), "break the cycle: ground one claim in an artifact id or "
+                               "citation key, or remove the circular support"))
     record = {"checked": record_claim_ids is not None}
     if record_claim_ids is not None:
         absent = sorted({c["claim_id"] for c in claims.values() if c.get("claim_id")} - record_claim_ids)
@@ -448,16 +475,23 @@ def argument_map(plan: dict, record_claim_ids: set | None) -> dict:
                                "record", "fix the id, or add the claim to the record through its own workflow"))
     else:
         record["reason"] = "no communication record given (--record or the plan's communication_record)"
-    return {"checked_claims": rows, "checked_set": "top-level claims (no abstract or conclusion claim declared)"
-            if roots_used else "abstract and conclusion claims", "cycles": cycles, "record": record, "findings": findings,
+    return {"checked_claims": rows, "checked_set": checked_set, "cycles": cycles, "record": record, "findings": findings,
             "note": "structural checks of declared fields only: reachability from artifacts and citations, transport of "
                     "qualifier ids and statuses, claim ids in the record. A map checked by the writer who built it is "
                     "shown consistent, not sound; whether a warrant holds is the owner skill's"}
 
 
+def record_claims(doc) -> list:
+    """The claims of a communication record that are objects with a string id; nothing else is read (a claims value
+    that is not a list gives none: check_paper_plan.py refuses such a --record before this runs)."""
+    claims = _ext(doc).get("claims")
+    if not isinstance(claims, list):
+        return []
+    return [c for c in claims if isinstance(c, dict) and isinstance(c.get("id"), str) and c["id"]]
+
+
 def record_claim_ids(records: list) -> set:
-    return {c.get("id") for _, r in records for c in _ext(r).get("claims", []) or []
-            if isinstance(c, dict) and c.get("id")}
+    return {c["id"] for _, r in records for c in record_claims(r)}
 
 
 def load_json(path: Path):

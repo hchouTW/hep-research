@@ -8,7 +8,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 
 | Skill | References | KB | Cited nowhere |
 |---|---|---|---|
-| hep-authoring | 51 | 416 | 0 |
+| hep-authoring | 51 | 417 | 0 |
 | hep-citations | 11 | 96 | 0 |
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 83 | 1420 | 0 |
@@ -146,7 +146,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `outreach-and-public-facing-summaries.md` | hep-authoring | 4.2 | yes | 6 | - | ebb581365 2026-10-19 |
 | `paper-argument-design.md` | hep-authoring | 10.7 | yes | 10 | - | 48abcacd6 2026-12-08 |
 | `paper-genre-variants.md` | hep-authoring | 14.5 | yes | 8 | - | 26ad8c3b5 2026-12-08 |
-| `paper-planning.md` | hep-authoring | 15.4 | yes | 15 | - | 651f95ffa 2026-12-08 |
+| `paper-planning.md` | hep-authoring | 15.8 | yes | 15 | - | 651f95ffa 2026-12-08 |
 | `paper-structure.md` | hep-authoring | 20.0 | yes | 16 | hep-citations | b3b86e8d6 2026-12-08 |
 | `papers-review-modes-and-reference-index.md` | hep-authoring | 12.5 | no | 2 | - | f1b9bc434 2026-12-08 |
 | `physics-plots.md` | hep-authoring | 8.2 | yes | 11 | hep-review | ebb581365 2026-10-19 |
@@ -165,13 +165,13 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `thesis-by-publication-assembly.md` | hep-authoring | 4.0 | no | 3 | - | ff442a1b7 2026-12-08 |
 | `tikz-patterns.md` | hep-authoring | 5.9 | no | 8 | - | ebb581365 2026-10-19 |
 | `citation-databases.md` | hep-citations | 7.5 | yes | 6 | hep-authoring | ebb581365 2026-10-19 |
-| `citation-verification.md` | hep-citations | 12.6 | yes | 19 | hep-authoring, hep-computing, hep-review, hep-theory | ff442a1b7 2026-12-08 |
-| `claim-evidence-mapping.md` | hep-citations | 7.4 | yes | 15 | hep-authoring, hep-review, hep-statistics, hep-theory | ff442a1b7 2026-12-08 |
+| `citation-verification.md` | hep-citations | 12.6 | yes | 19 | hep-authoring, hep-computing, hep-review, hep-theory | fff6c3e51 2026-12-08 |
+| `claim-evidence-mapping.md` | hep-citations | 7.4 | yes | 15 | hep-authoring, hep-review, hep-statistics, hep-theory | fff6c3e51 2026-12-08 |
 | `interpreting-scientific-graphics.md` | hep-citations | 8.5 | yes | 7 | hep-authoring | ebb581365 2026-10-19 |
 | `literature-discovery-and-search.md` | hep-citations | 5.2 | yes | 2 | - | ebb581365 2026-10-19 |
-| `literature-guide.md` | hep-citations | 9.7 | yes | 7 | hep-authoring | ff442a1b7 2026-12-08 |
+| `literature-guide.md` | hep-citations | 9.7 | yes | 7 | hep-authoring | fff6c3e51 2026-12-08 |
 | `literature-lookup-recipes.md` | hep-citations | 6.0 | yes | 7 | - | ebb581365 2026-10-19 |
-| `literature-review.md` | hep-citations | 12.4 | yes | 10 | hep-authoring, hep-review | 48abcacd6 2026-12-08 |
+| `literature-review.md` | hep-citations | 12.4 | yes | 10 | hep-authoring, hep-review | fff6c3e51 2026-12-08 |
 | `primary-sources-and-version-checks.md` | hep-citations | 14.0 | yes | 11 | hep-detector, hep-measurement | 1d562e0d0 2026-11-30 |
 | `reading-papers.md` | hep-citations | 9.9 | yes | 10 | hep-authoring, hep-statistics | ebb581365 2026-10-19 |
 | `systematic-review-screening.md` | hep-citations | 3.1 | yes | 3 | - | ebb581365 2026-10-19 |

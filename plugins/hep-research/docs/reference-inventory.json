@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 416189,
+   "bytes": 416616,
    "uncited": 0
   },
   "hep-citations": {
@@ -633,8 +633,8 @@
   {
    "path": "skills/hep-authoring/references/paper-planning.md",
    "owner": "hep-authoring",
-   "bytes": 15387,
-   "lines": 178,
+   "bytes": 15814,
+   "lines": 184,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
@@ -1037,7 +1037,7 @@
     "hep-review",
     "hep-theory"
    ],
-   "last_commit": "ff442a1b7 2026-12-08"
+   "last_commit": "fff6c3e51 2026-12-08"
   },
   {
    "path": "skills/hep-citations/references/claim-evidence-mapping.md",
@@ -1068,7 +1068,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "ff442a1b7 2026-12-08"
+   "last_commit": "fff6c3e51 2026-12-08"
   },
   {
    "path": "skills/hep-citations/references/interpreting-scientific-graphics.md",
@@ -1121,7 +1121,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "ff442a1b7 2026-12-08"
+   "last_commit": "fff6c3e51 2026-12-08"
   },
   {
    "path": "skills/hep-citations/references/literature-lookup-recipes.md",
@@ -1163,7 +1163,7 @@
     "hep-authoring",
     "hep-review"
    ],
-   "last_commit": "48abcacd6 2026-12-08"
+   "last_commit": "fff6c3e51 2026-12-08"
   },
   {
    "path": "skills/hep-citations/references/primary-sources-and-version-checks.md",

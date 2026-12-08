@@ -10,7 +10,8 @@ Usage:
   check_paper_plan.py --mode argument --plan PLAN.json [--record RECORD.json ...]
 
 The plan's shape is validated first: an invalid plan (schema, a duplicate id, an id that is or starts with a number
-form, a decimal, percentage, uncertainty, exponent form or integer with a unit in free text) exits 2 before any mode runs. The plan refers to results, citations and claims
+form, a decimal, percentage, uncertainty, exponent form, name = number or integer with a unit in free text, a heuristic
+pattern; a float label planned twice) exits 2 before any mode runs. The plan refers to results, citations and claims
 by id only; it holds no number of a result. A partial plan is valid: each mode runs on the parts it needs and says so
 when they are absent.
 
@@ -31,8 +32,9 @@ Modes (--mode may be repeated; without one only the shape is checked):
                     from references/collaboration-results-lifecycle.md). Matching is by declared kinds and fields only;
                     no text is read.
   argument          the argument map (plan claims and assumptions; references/paper-argument-design.md): every claim
-                    located in the abstract or conclusions (else every claim nothing else rests on) reaches evidence
-                    leaves (artifacts or citations) through its support with no cycle; each carries the qualifier ids,
+                    located in the abstract or conclusions (else every claim nothing else rests on, else every claim)
+                    reaches evidence leaves (artifacts or citations) through its support with no cycle (a cycle outside
+                    that set is reported too); each carries the qualifier ids,
                     the assumptions (by used_by) and the non-observed statuses of the claims it rests on, or a
                     removed_qualifiers entry for each; with a communication record (--record, else the plan's
                     communication_record), every claim_id exists there. Structural checks of declared fields only: no
@@ -40,8 +42,9 @@ Modes (--mode may be repeated; without one only the shape is checked):
 
 Findings are advisory and never change the exit code; each carries a label (declared-fields: compared declared fields;
 counted: a count under the stated convention). Exit codes: 0 the requested checks ran; 2 invalid invocation, a missing
-input, an invalid plan, a --record that is not a JSON object (or whose extension is not one), an unknown
-blueprint type, variant or stage; 3 a requested mode could not run (the plan lacks the part
+input, an invalid plan, an option of a mode not requested, a --record that is not a JSON object (or whose extension
+is not one, or whose extension.claims is not a list), a project config that is not an object or whose artifacts_dir is
+not a string, an unknown blueprint type, variant or stage; 3 a requested mode could not run (the plan lacks the part
 it needs) or includes could not be followed. Output: one JSON object (report_version 1.0.0) with status. Read-only;
 standard library only.
 """
@@ -93,6 +96,7 @@ def fail(msg: str, **extra) -> int:
 
 
 def _artifacts_dir(args) -> Path | None:
+    """The artifacts folder; ValueError when the project config is not an object or its artifacts_dir not a string."""
     if args.artifacts_dir:
         return args.artifacts_dir
     if args.project_root is None:
@@ -101,10 +105,32 @@ def _artifacts_dir(args) -> Path | None:
     rel = DEFAULT_ARTIFACTS_DIR
     if cfg.is_file():
         try:
-            rel = json.loads(cfg.read_text(encoding="utf-8")).get("artifacts_dir", rel)
+            doc = json.loads(cfg.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            pass
+            doc = {}
+        if not isinstance(doc, dict):
+            raise ValueError(f"{cfg} is not a JSON object")
+        rel = doc.get("artifacts_dir", rel)
+        if not isinstance(rel, str) or not rel:
+            raise ValueError(f"{cfg}: artifacts_dir is not a non-empty string")
     return (args.project_root / rel)
+
+
+def _load_record(r: Path):
+    """(doc, None) for a communication record file, or (None, the reason it is refused)."""
+    if not r.is_file():
+        return None, f"record {r} is not a file"
+    try:
+        doc = P.load_json(r)
+    except (OSError, ValueError) as exc:
+        return None, f"record {r} is not readable JSON: {exc}"
+    if not isinstance(doc, dict):
+        return None, f"record {r} is not a JSON object (a communication record)"
+    if doc.get("extension") is not None and not isinstance(doc["extension"], dict):
+        return None, f"record {r}: extension is not an object"
+    if (doc.get("extension") or {}).get("claims") is not None and not isinstance(doc["extension"]["claims"], list):
+        return None, f"record {r}: extension.claims is not a list"
+    return doc, None
 
 
 def _read_artifacts(folder: Path):
@@ -115,10 +141,11 @@ def _read_artifacts(folder: Path):
         except (OSError, ValueError) as exc:
             skipped.append({"path": str(p), "reason": f"unreadable: {exc}"})
             continue
-        if isinstance(d, dict) and d.get("artifact_type") and d.get("artifact_id"):
+        if isinstance(d, dict) and isinstance(d.get("artifact_type"), str) and d["artifact_type"] \
+                and isinstance(d.get("artifact_id"), str) and d["artifact_id"]:
             arts.append((p, d))
         else:
-            skipped.append({"path": str(p), "reason": "not an artifact envelope (no artifact_type and artifact_id)"})
+            skipped.append({"path": str(p), "reason": "not an artifact envelope (no string artifact_type and artifact_id)"})
     return arts, skipped
 
 
@@ -141,7 +168,17 @@ def main(argv=None) -> int:
     try:
         args = ap.parse_args(argv)
     except SystemExit as exc:
-        return 2 if exc.code else 0
+        return fail("invalid invocation (see --help)") if exc.code else 0
+
+    # an option of a mode that was not requested would be ignored silently: refuse it
+    owners = {"--manuscript": ("plan-structure",), "--artifacts-dir": ("content-coverage",),
+              "--blueprint": ("content-coverage",), "--blueprint-variant": ("content-coverage",),
+              "--stage": ("content-coverage",), "--record": ("content-coverage", "argument"),
+              "--project-root": ("plan-structure", "content-coverage")}
+    for opt, modes in owners.items():
+        given = getattr(args, opt[2:].replace("-", "_"))
+        if given not in (None, []) and not set(modes) & set(args.mode):
+            return fail(f"{opt} applies only to --mode {' or '.join(modes)}, which was not requested")
 
     plan = None
     if args.plan is not None:
@@ -163,15 +200,15 @@ def main(argv=None) -> int:
     if "plan-structure" in args.mode:
         if plan is None:
             return fail("plan-structure needs --plan")
-        manuscript = args.manuscript or ((args.plan.parent / plan["draft"]) if plan.get("draft") else None)
-        if manuscript is None:
-            return fail("plan-structure needs --manuscript or a draft in the plan")
-        if not manuscript.is_file():
-            return fail(f"manuscript {manuscript} is not a file")
-        if not plan.get("sections"):
+        if not plan.get("sections"):  # a partial plan: the mode cannot run, whatever the manuscript
             report["modes"]["plan-structure"] = {"ran": False, "reason": "the plan has no sections (a partial plan)"}
             code = 3
         else:
+            manuscript = args.manuscript or ((args.plan.parent / plan["draft"]) if plan.get("draft") else None)
+            if manuscript is None:
+                return fail("plan-structure needs --manuscript or a draft in the plan")
+            if not manuscript.is_file():
+                return fail(f"manuscript {manuscript} is not a file")
             build = manuscript.resolve().parent
             ms = T.read_manuscript(manuscript, args.project_root or build, build)
             res = P.plan_structure(plan, ms)
@@ -196,7 +233,10 @@ def main(argv=None) -> int:
         stage = args.stage or (plan or {}).get("intended_stage")
         if stage and stage not in rules["stages"]:
             return fail(f"unknown stage {stage!r}; known: {', '.join(rules['stages'])}")
-        folder = _artifacts_dir(args)
+        try:
+            folder = _artifacts_dir(args)
+        except ValueError as exc:
+            return fail(f"project config: {exc}")
         if folder is None:
             return fail("content-coverage needs --project-root or --artifacts-dir")
         if args.project_root is not None and not args.project_root.is_dir():
@@ -206,16 +246,9 @@ def main(argv=None) -> int:
         artifacts, skipped = _read_artifacts(folder)
         records = []
         for r in args.record:
-            if not r.is_file():
-                return fail(f"record {r} is not a file")
-            try:
-                doc = P.load_json(r)
-            except (OSError, ValueError) as exc:
-                return fail(f"record {r} is not readable JSON: {exc}")
-            if not isinstance(doc, dict):
-                return fail(f"record {r} is not a JSON object (a communication record)")
-            if doc.get("extension") is not None and not isinstance(doc["extension"], dict):
-                return fail(f"record {r}: extension is not an object")
+            doc, why = _load_record(r)
+            if why:
+                return fail(why)
             records.append((r, doc))
         if not args.record:
             records = [(p, d) for p, d in artifacts if d.get("artifact_type") == "communication"]
@@ -239,16 +272,9 @@ def main(argv=None) -> int:
             if paths:
                 ids = set()
                 for r in paths:
-                    if not r.is_file():
-                        return fail(f"record {r} is not a file")
-                    try:
-                        doc = P.load_json(r)
-                    except (OSError, ValueError) as exc:
-                        return fail(f"record {r} is not readable JSON: {exc}")
-                    if not isinstance(doc, dict):
-                        return fail(f"record {r} is not a JSON object (a communication record)")
-                    if doc.get("extension") is not None and not isinstance(doc["extension"], dict):
-                        return fail(f"record {r}: extension is not an object")
+                    doc, why = _load_record(r)
+                    if why:
+                        return fail(why)
                     ids |= P.record_claim_ids([(r, doc)])
             res = P.argument_map(plan, ids)
             res["records"] = [str(r) for r in paths]
