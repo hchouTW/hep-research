@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
 - Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
-- Status: step-8 r6 B7 and N21-N25 addressed in 06c378a79; WAITING_JOBS: static-final7-30, units-final7-31 (pilot c0000 of 3)
+- Status: step 8 accepted (r7); final7 confirmation matches; step 9 done (8011f49e9); step 10 WAITING_JOBS: static-final8-33, units-final8-34 (pilot c0000 of 3)
 
 ## Current state check
 - Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
@@ -200,7 +200,9 @@ Files:
 | TST-3-units-final6-29 | pilot c0000 of a 3-chunk campaign | 07e3fc073 | units-final6 | not submitted (stopped by the orchestrator) | | | | | superseded by the r6 text fix (06c378a79) |
 | TST-3-static-final7-30 | full | 06c378a79 | static-final7 | approved, submitted by the orchestrator | 8244508 | COMPLETED (7:09) | about 1.0 (8 CPU x 7:09) | 1/1 chunk | 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-fork-1 and static-head-n-13 check by check; all 14 profile-tests pass; NUL scan clean (orchestrator and mine, 5 files) |
 | TST-3-units-final7-31 | pilot c0000 of a 3-chunk campaign | 06c378a79 | units-final7 | approved, submitted by the orchestrator | 8244644 | COMPLETED | | 1/3 chunks | 106 modules: 104 OK, 2 failed (test_batch_privacy, test_geant4_thin_silicon; the same at FORK and HEAD); test counts equal HEAD; NUL scan clean (orchestrator and mine, 108 files) |
-| TST-3-units-final7-32 | full (c0001-c0002) | 06c378a79 | units-final7 | requested | | | | | pending |
+| TST-3-units-final7-32 | full (c0001-c0002) | 06c378a79 | units-final7 | approved, submitted by the orchestrator | 8245057 | COMPLETED (20 and 21 min) | | 3/3 chunks with the pilot | 316 modules: 312 OK, 4 failed (3 pre-existing; test_multiple_testing Hypothesis edge in unchanged code, see below); NUL scan clean (orchestrator and mine, 322 files) |
+| TST-3-static-final8-33 | full | 8011f49e9 | static-final8 | requested | | | | | pending |
+| TST-3-units-final8-34 | pilot c0000 of a 3-chunk campaign | 8011f49e9 | units-final8 | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -668,7 +670,42 @@ Files:
     profile-tests check.
   - The pilot matches, so the full request `TST-3-units-final7-32` (c0001-c0002) was frozen.
 
+- `TST-3-units-final7-32` (c0001-c0002, job 8245057), collected. My NUL scan of the campaign's records/ and outputs/
+  (322 files) is clean. The merged campaign is complete: 316 modules, 312 OK, 4 failed, none timed out.
+  - Module-by-module comparison:
+    - 287 modules equal 84ce85e81 (`units-head-n`) in status and test count.
+    - The 6 font-cache modules equal the FORK baseline (`units-font-fork-21`), all OK.
+    - The 21 profile modules are OK; profiles were covered through static profile-tests before.
+    - `test_cli_input_fuzz` is now OK. It failed at 84ce85e81 and was fixed in 106e40faf.
+    - `test_batch_privacy`, `test_geant4_thin_silicon` and `test_run_all_checks` fail the same way at FORK and
+      84ce85e81.
+    - `tests.skills.hep_statistics.test_multiple_testing` failed one Hypothesis property:
+      - the property is `Properties.test_adjusted_bounds_and_nesting` (200 random examples, not derandomized);
+      - the falsifying example is p = [0.25], level 0.25, where Bonferroni rejects and Sidak does not;
+      - the code under test, `core/stats/multiplicity.py`, is identical at FORK and 06c378a79 (git diff empty), and
+        the same call gives the same result on this tree, so the example fails at FORK too; the FORK and 84ce85e81
+        runs did not draw it.
+      Not a TST-3 regression. Follow-up for the multiplicity owner (TST-2 area): a floating-point edge at p = level
+      in the Sidak rejection, or a tolerance in the nesting property.
+- Step 9 (A3.1):
+  - The documentation and registries were updated during steps 6-8: CHANGELOG, VALIDATION, the sci-fix entry and
+    SFA-2026-070 with their fixture and test registrations, inference-recipes, applicability, capability-matrix,
+    tool contract, applicability table, reference inventory and skill_scripts.
+  - Added now: VALIDATION section HEPSTATS-TST-3-CHECKS (append-only, 63 additions against FORK), with the static
+    and unit campaign evidence, in commit 8011f49e9.
+  - No new sci-fix entry. The `review` field is unwritten.
+  - `reference_inventory --check` and `check_wiring --since FORK` pass.
+- Step 10: after 06c378a79 only VALIDATION.md (and this record) changed. Its readers were computed with
+  `units-coverage-final.py`, base 06c378a79, plus the whole-tree scanner helpers: 295 modules, all of them in the
+  final7 list, about 6969 s of CI time.
+  - That exceeds 300 s, so they run as a campaign: `TST-3-units-final8-34`, pilot c0000 of a 3-chunk campaign (99
+    modules per chunk, about 2323 s each). List: `units-final8.txt`; reasons: `units-final8-reasons.json`.
+  - A final static campaign runs alongside: `TST-3-static-final8-33`. Both are at 8011f49e9.
+
 ## Open issues
+- Follow-up (multiplicity owner): `test_multiple_testing::Properties::test_adjusted_bounds_and_nesting` can fail on
+  a floating-point edge (p = level = 0.25, one test) in the unchanged `core/stats/multiplicity.py`. It is not
+  derandomized, so it shows up only when Hypothesis draws that example.
 - Follow-ups from step-8 r7 (text in shipped files; deferred so the final7 runs stay valid):
   - N26: the SFA-2026-070 `summary` describes only the observed-fit path. It should also name the toy path (toys
     that reach the boundary inflate the toy deviances).
