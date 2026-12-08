@@ -164,6 +164,35 @@ class Negative(unittest.TestCase):
             self.assertEqual(code, 2, args)
             self.assertEqual(out["status"], "rejected", args)
 
+    def test_confidence_level_and_toys_are_checked(self):
+        # every subcommand that takes --cl checks it; significance-bands and power-curve take none; negative toys fail
+        for args in (["asymptotic-limit-bands", "--b", "50", "--cl", "1.5"],
+                     ["toy-limit-bands", "--b", "3", "--toys", "200", "--seed", "1", "--cl", "nan"],
+                     ["compare-bands", "--b", "3", "--toys", "200", "--seed", "1", "--cl", "0"],
+                     ["sensitivity", "--b", "3", "--cl", "1"],
+                     ["power-curve", "--s-values", "1,2", "--b", "3", "--toys", "-5"],
+                     ["asymptotic-limit-bands", "--b", "50", "--toys", "-1"]):
+            code, out = cli(*args)
+            self.assertEqual((code, out["status"]), (2, "rejected"), args)
+        for op, extra in (("significance-bands", ["--s", "5", "--toys", "200", "--seed", "1"]),
+                          ("power-curve", ["--s-values", "1,2"])):
+            res = subprocess.run([sys.executable, str(SCRIPT), op, "--b", "3", *extra, "--cl", "0.9"],
+                                 capture_output=True, text=True, timeout=300)
+            self.assertEqual(res.returncode, 2, op)
+            self.assertIn("--cl", res.stderr, op)
+
+    def test_background_uncertainty_label_and_type(self):
+        # a shape-limit document ignores background_uncertainty, so the label does not name it (review N9)
+        shape = {"bins": [{"n": 60, "b": 60.0, "s": 1.0}], "nuisances": [],
+                 "background_uncertainty": {"kind": "independent", "sigma": [5.0]}}
+        self.assertEqual(E.doc_nuisances(shape), "none")
+        multibin = {k: v for k, v in shape.items() if k != "nuisances"}
+        self.assertEqual(E.doc_nuisances(multibin), "profiled (background uncertainty (independent))")
+        # a background_uncertainty that is not an object is rejected, not a traceback (review N10)
+        code, out = cli_file("asymptotic-limit-bands", {"bins": [{"n": 60, "b": 60.0, "s": 1.0}],
+                                                        "background_uncertainty": [1.0]})
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+
     def test_toy_input_must_be_a_shape_document(self):
         code, out = cli_file("toy-limit-bands", {"bins": [{"n": 3, "b": 3.0, "s": 1.0}],
                                                  "background_uncertainty": {"kind": "independent", "sigma": [1.0]}},

@@ -31,6 +31,13 @@ Software checks establish contract consistency only, not physical validity.
   asymptotic path said `none` and, after the first fix, so did the toy path. The `nuisances` label names what is
   profiled. `--help` gives the scanned size of the Asimov-versus-exact difference (up to about 20% between b = 10 and
   50, at most 8.6% for b >= 50) and its scope (single-bin counting, known background, 95% CL).
+- hep-statistics UNC-4 regression fixes:
+  - `significance-bands` and `power-curve` no longer accept a `--cl` they never used, and their operations in
+    `contracts/tool_contracts/expected_bands.json` no longer declare it.
+  - Every other subcommand checks `--cl`, and a negative `--toys` is rejected (exit 2).
+  - A shape-limit document is not labeled with a `background_uncertainty` that the shape backend ignores.
+  - A `background_uncertainty` that is not an object is rejected (exit 2) instead of raising a traceback.
+  - The new contract `expected_bands.json` is classified in `test_reconstruction_old_recipes`.
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

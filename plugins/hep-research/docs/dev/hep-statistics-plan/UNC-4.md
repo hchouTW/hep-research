@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: BLOCKED (decision needed): FORK against 7829e53ce shows 2 UNC-4 regressions (test_reconstruction_old_recipes, test_cli_input_fuzz); the fixes need a code commit; static-final3 and units-final3 pilot submitted
+- Status: WAITING_JOBS (regressions fixed at the fix commit; final pair re-frozen there; 4th review in parallel)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -245,7 +245,9 @@ Files:
         are run. Fix: validate `--cl` with `_cl` for every subcommand (or drop `--cl` from those two), and reject a
         negative `--toys` in `power-curve`.
     - Both fixes change code (one test line, a few lines in `expected_bands.py`). Under the instruction not to change
-      code during the pending runs, they are reported to the orchestrator for a decision and are not made.
+      code during the pending runs, they were reported to the orchestrator for a decision.
+    - The orchestrator approved a fix commit. static-final3-19 and units-final3-20 were stopped before submission and
+      are superseded. The fixes are in the regression-fix commit described under Independent review.
   - Commits of record. The comparison of FORK with 7829e53ce runs as units3-fork (FORK) and units4-head
     (7829e53ce), with the angular pair; units2-head is closed. Each full run stays at the commit of its own pilot.
     `git diff --stat 7829e53ce e4205a659` touches only this record and `VALIDATION.md` (35 lines appended, none
@@ -315,10 +317,40 @@ Files:
   - Approver note on units-final3: `test_check_naming` and `test_g4sim_digi_packaging_scan` do not actually reach
     `band_scan.py`. Including them only adds coverage.
 
+- Regression fixes after round 3 (fix commit on top of 1b5763f18, approved by the orchestrator; a 4th review covers
+  the diff):
+  - `test_reconstruction_old_recipes`: `expected_bands.json` added to `LATER_CONTRACTS`, as INF-2 did for
+    `resample.json`.
+  - `test_cli_input_fuzz`: `significance-bands` and `power-curve` drop the unused `--cl` (parser and contract
+    invocation; contract regenerated with `$HUB/.hepstats/UNC-4/mkcontract.py`; applicability table unchanged).
+    Every other subcommand checks `--cl` with `_cl` before running, and a negative `--toys` is rejected (exit 2).
+    New test `test_confidence_level_and_toys_are_checked`.
+  - N9 (folded in): `doc_nuisances` counts `background_uncertainty` only when "nuisances" is absent, since the shape
+    backend ignores it.
+  - N10 (one line, folded in): a `background_uncertainty` that is not an object is rejected (exit 2) by
+    `_uncertainty_kind`. New test `test_background_uncertainty_label_and_type`, which also covers N9.
+  - N11: `band_scan.py` says "large-N limit". A wording note is appended to VALIDATION, and the record's Design
+    paragraph is read the same way.
+  - N12: the `band_scan.py` docstring says "about 20 s", and `significance-bands` uses the "asymptotic sqrt(q0)
+    significance (Wilks/Chernoff)" wording.
+  - Local checks (login node, lrun, TMPDIR on ceph), all OK:
+    - the fast module, 22 tests in 39.4 s;
+    - `test_expected_bands_acceptance` with HEP_SLOW_TESTS=1;
+    - `test_cli_input_fuzz` (5 tests, 335 s);
+    - `test_cli_robustness` and `test_cli_contract` (13 tests, 253 s);
+    - the contract and applicability readers: `test_applicability_contracts`, `test_tool_contract`,
+      `test_applicability_tools`, `test_resample_applicability`, `test_identity_and_versions`,
+      `test_protected_entry_points`, `test_reconstruction_old_readers`, `test_reconstruction_reader`,
+      `test_reconstruction_old_recipes`. `test_tool_contract` failed until the contract dropped `--cl`;
+    - the generators with --check, `check_wiring`, `check_naming`.
+  - Other final3.list modules: all 113 ran against UNC-4 code in units4-head at 7829e53ce, and only the two
+    regressions differed from FORK. Since then only `expected_bands.py`, its contract, the fast test, the
+    old-recipes test, the docs and `band_scan.py` changed. Their readers are the modules run above.
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
-- `tests.skills.hep_statistics.test_expected_bands`: 10.1 s (login node, lrun); 17.5 s with the B1 test, 25.9 s with the mc_stat cases (20 tests). `test_expected_bands_acceptance`:
+- `tests.skills.hep_statistics.test_expected_bands`: 10.1 s (login node, lrun); 17.5 s with the B1 test, 25.9 s with the mc_stat cases (20 tests); 39.4 s with the regression tests (22 tests). `test_expected_bands_acceptance`:
   skipped in the default tier; slow tier measured in the campaign. None needs pyhf or ROOT (Hypothesis optional).
 
 ## Deferred metamorphic tests

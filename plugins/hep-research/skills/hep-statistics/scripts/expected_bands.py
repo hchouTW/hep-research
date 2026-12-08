@@ -32,7 +32,7 @@ Subcommands:
             Expected discovery significance under signal plus background: median Asimov Z and toy quantiles of Z.
             Known background: Z = Phi^-1(1 - P(N >= n | b)) (exact Poisson tail; exact enumeration beside the toys).
             --sigma-b: Z = sqrt(q0) with the background profiled under a Gaussian constraint, the auxiliary
-            measurement redrawn per toy (asymptotic half-chi2 per toy, labeled). Z is clipped at 0 (q0 = 0 for a
+            measurement redrawn per toy (asymptotic sqrt(q0) per toy, labeled). Z is clipped at 0 (q0 = 0 for a
             negative fitted signal).
   power-curve             --s-values S1,S2,... --b B [--sigma-b SB] [--z Z] [--toys T --seed S]
             Discovery probability P(Z >= z | s + b) against the signal: exact for a known background, toys (with Wilson
@@ -265,14 +265,24 @@ def _min_background(doc: dict) -> float | None:
     return min(vals) if vals else None
 
 
+def _uncertainty_kind(doc: dict) -> str:
+    """The kind of a document's background_uncertainty ("none" when absent); a non-object is rejected (exit 2)."""
+    unc = doc.get("background_uncertainty")
+    if unc is None:
+        return "none"
+    if not isinstance(unc, dict):
+        raise BandsError("background_uncertainty must be an object with a \"kind\"")
+    return unc.get("kind", "none")
+
+
 def doc_nuisances(doc: dict) -> str:
     """The nuisance treatment of a multibin-limit or shape-limit document: "none", or "profiled (...)" naming what is
     profiled (declared nuisances, the background uncertainty, per-bin MC statistics as Barlow-Beeston-lite factors)."""
     parts = []
     if doc.get("nuisances"):
         parts.append("declared nuisances")
-    kind = (doc.get("background_uncertainty") or {}).get("kind", "none")
-    if kind != "none":
+    kind = _uncertainty_kind(doc)
+    if kind != "none" and "nuisances" not in doc:   # shape-limit ignores background_uncertainty
         parts.append(f"background uncertainty ({kind})")
 
     def _positive(v) -> bool:
@@ -438,7 +448,8 @@ def significance_bands(s: float, b: float, sigma_b: float, toys: int, seed: int)
         out["z_asimov_poisson_auxiliary"] = _z_asimov_poisson_aux(s, b, sigma_b)
         out["band_definition"] = {"construction": "toys",
                                   "statistic": "Z = sqrt(q0), background profiled under a Gaussian constraint; the "
-                                               "per-toy Z is the asymptotic half-chi2 significance, not a toy p-value",
+                                               "per-toy Z is the asymptotic sqrt(q0) significance (Wilks/Chernoff), not a "
+                                               "toy-calibrated p-value",
                                   "nuisances": "profiled (Gaussian constraint)",
                                   "nuisance_values": "pre-fit: n ~ Poisson(s + b), auxiliary ~ Normal(b, sigma_b) at the "
                                                      "stated b",
@@ -594,10 +605,11 @@ def build_parser() -> argparse.ArgumentParser:
                                 epilog=__doc__.split("\n\n", 1)[1])
     sub = p.add_subparsers(dest="command", required=True)
 
-    def counting(q, need_b=False):
+    def counting(q, need_b=False, cl=True):
         q.add_argument("--b", type=float, required=need_b, help="expected background count")
         q.add_argument("--sigma-b", type=float, default=0.0, help="background uncertainty (absolute)")
-        q.add_argument("--cl", type=float, default=0.95)
+        if cl:   # significance-bands and power-curve have no confidence level
+            q.add_argument("--cl", type=float, default=0.95)
     a = sub.add_parser("asymptotic-limit-bands", help="Asimov expected CLs bands (routes to toys at low counts)")
     counting(a)
     a.add_argument("--n", type=int, help="observed count (counting form; default round(b))")
@@ -616,12 +628,12 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--seed", type=int, required=True)
     g = sub.add_parser("significance-bands", help="expected discovery significance bands")
     g.add_argument("--s", type=float, required=True)
-    counting(g, need_b=True)
+    counting(g, need_b=True, cl=False)
     g.add_argument("--toys", type=int, required=True)
     g.add_argument("--seed", type=int, required=True)
     w = sub.add_parser("power-curve", help="discovery probability against the signal")
     w.add_argument("--s-values", required=True, help="comma-separated signal values")
-    counting(w, need_b=True)
+    counting(w, need_b=True, cl=False)
     w.add_argument("--z", type=float, default=3.0, help="discovery threshold in sigma")
     w.add_argument("--toys", type=int, default=0)
     w.add_argument("--seed", type=int)
@@ -650,7 +662,7 @@ def _toy_limit_bands(args, ctx) -> dict:
     rec = limits_mod.ToyRecord(limits_mod.ENSEMBLE_SAMPLE_TOYS)
     if args.input:
         doc = _read_json(args.input)
-        if "nuisances" not in doc and (doc.get("background_uncertainty") or {}).get("kind", "none") != "none":
+        if "nuisances" not in doc and _uncertainty_kind(doc) != "none":
             raise BandsError("toy-limit-bands --input takes a shape-limit document (express the background "
                              "uncertainty as a background_norm nuisance)")
         doc = {k: v for k, v in doc.items() if k != "background_uncertainty"}
@@ -693,6 +705,10 @@ def _toy_limit_bands(args, ctx) -> dict:
 def run(args) -> tuple[dict, applicability.Context]:
     ctx = _context(args)
     cmd = args.command
+    if hasattr(args, "cl"):
+        args.cl = _cl(args.cl)
+    if getattr(args, "toys", None) is not None and args.toys < 0:
+        raise BandsError(f"toys must be a non-negative integer, got {args.toys}")
     if cmd == "compare-bands" and (not _flt(args.sigma_b) or args.sigma_b != 0.0):
         raise BandsError("compare-bands takes a known background (sigma_b = 0)")
     if cmd == "asymptotic-limit-bands":

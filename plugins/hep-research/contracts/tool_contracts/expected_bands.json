@@ -640,10 +640,6 @@
       "input": "sigma_b"
      },
      {
-      "flag": "--cl",
-      "input": "cl"
-     },
-     {
       "flag": "--toys",
       "input": "toys"
      },
@@ -679,14 +675,6 @@
      "required": false,
      "constraint": "absolute background uncertainty >= 0 (0: known background)",
      "default": 0.0
-    },
-    {
-     "name": "cl",
-     "kind": "parameter",
-     "unit": "1",
-     "required": false,
-     "constraint": "not used (accepted for a uniform interface)",
-     "default": 0.95
     },
     {
      "name": "toys",
@@ -848,10 +836,6 @@
       "input": "sigma_b"
      },
      {
-      "flag": "--cl",
-      "input": "cl"
-     },
-     {
       "flag": "--z",
       "input": "z"
      },
@@ -891,14 +875,6 @@
      "required": false,
      "constraint": "absolute background uncertainty >= 0 (0: known background)",
      "default": 0.0
-    },
-    {
-     "name": "cl",
-     "kind": "parameter",
-     "unit": "1",
-     "required": false,
-     "constraint": "not used (accepted for a uniform interface)",
-     "default": 0.95
     },
     {
      "name": "z",

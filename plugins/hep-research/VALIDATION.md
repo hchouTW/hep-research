@@ -19128,3 +19128,19 @@ Passing checks show software consistency, not physical validity.
   `nuisances: none`: on the asymptotic `--input` path at both 7829e53ce and e4e754692, and on the toy path at
   e4e754692. The label now names what is profiled. The acceptance used counting toys without `mc_stat`, so its
   results are unaffected. The fixed commit is confirmed by its own campaigns.
+
+### HEPSTATS-UNC4, appended 2026-12-08: comparison of FORK with 7829e53ce, and regression fixes
+
+- Module comparison: units3-fork (FORK fa7345440) against units4-head (7829e53ce), 793 modules each, with
+  angular-fork and angular-head (13/13 OK at both ends) standing in for `tests.examples.test_collider_angular`.
+  - No log has NUL bytes, every log has its summary, and no chunk ran on the drained nodes hpa-wn21, 22 or 24.
+  - Four modules fail at both ends with the same counts, so they predate UNC-4: `test_batch_privacy`,
+    `test_geant4_thin_silicon`, `test_published_comparison`, `test_run_all_checks`.
+  - The two new modules fail at FORK, where they are absent, and pass at HEAD.
+  - Two regressions at 7829e53ce:
+    - `test_reconstruction_old_recipes`: the new contract `expected_bands.json` was unclassified.
+    - `test_cli_input_fuzz`: `significance-bands` and `power-curve` accepted an unused, unchecked `--cl`, and
+      `power-curve` accepted a negative `--toys`.
+  - Both are fixed at a later commit, which is confirmed by its own final campaigns (results to be appended).
+- Wording (review N11): where this entry says the exact band is the "expectation" of the toy quantile, read "the
+  large-N limit". The numbers are unaffected.

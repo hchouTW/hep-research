@@ -1,8 +1,8 @@
 """UNC-4 band scan: relative difference of the Asimov expected CLs bands from the exact enumerated bands for a
 single-bin counting experiment with a known background at 95% CL, on a fine grid of b (step-8 review r2, B4).
-Development record (source repository only); deterministic, standard library, login node (a few minutes).
+Development record (source repository only); deterministic, standard library, login node (about 20 s).
 
-The exact band is the expectation of the toy quantile (lower empirical quantile, Hyndman-Fan type 1), so this scan
+The exact band is the large-N limit of the toy quantile (lower empirical quantile, Hyndman-Fan type 1), so this scan
 gives the asymptotic-versus-toy difference up to Monte Carlo noise. Grid: b = 10..50 step 0.05 and 50..200 step 0.1
 (200 is the largest b expected_bands.py accepts for a counting experiment).
 
