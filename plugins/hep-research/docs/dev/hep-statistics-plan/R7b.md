@@ -450,7 +450,13 @@ Three rounds of the independent step-8 review (fresh-context subagents; I did no
     OK. The one failure is the same at both: `tests.examples.test_published_comparison`
     `test_files_read_match_the_committed_output` (the committed files_read list predates a schema file; FORK
     condition). `tests.core.test_metamorphic` is OK at both.
-  - Pending: extra4 (-27, -28) and the units-head7 pilot (-29), then its full run.
+  - `R7b-units-extra4-fork-27` (8244416, 0:23) vs `-extra4-head-28` (8244506, 0:15): identical, 4/4 OK
+    (`test_timing_pid` 16 tests, `test_hostcaps` 23, `test_flux_reporting_com2` 4, `test_p2_slim_fit` 23).
+  - `R7b-units-head7-29` pilot (c0000, 8244525, 4:01) vs units-fork4 per module: all 24 modules have the same status
+    and test count; 23 OK. The one failure is the known `test_batch_privacy` (VALIDATION.md `large-file`: 2,153,989
+    bytes at 515e4df64, 2,143,662 at FORK; over the limit at both).
+  - `R7b-units-head7-30`: the full run, chunks c0001-c0019, same configuration as its pilot (config hash
+    454b979a4a04), 1 CPU / 2000 MB / 01:00:00, throttle 20, at most 41 core hours.
 
 ## Step 8 review and rework
 
