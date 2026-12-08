@@ -1,11 +1,11 @@
 ---
 name: hep-citations
-description: "Use when a request asks what a named experiment published, whether a paper exists, which result is the latest, what a paper states, whether a result supports a claim or interpretation, a source's status, whether citations are verified, or for a citation: load it first even for a quick question. Also finding and verifying literature and citations (INSPIRE-HEP, ADS, arXiv), source and claim ledgers, planned claims to recheck, literature matrices, research gaps and novelty verdicts. Not for writing (hep-authoring) or results, even from published data: hep-theory (CRDB, HEPData import, models, constants), hep-statistics (whether two results agree: compatibility, p-values)."
+description: "Use when a request asks what a named experiment published, whether a paper exists, which result is the latest, what a paper states, whether a result supports a claim or interpretation, a source's status, whether citations are verified and each citing sentence supported, or for a citation: load it first even for a quick question. Also finding and verifying literature and citations (INSPIRE-HEP, ADS, arXiv), source and claim ledgers, planned claims to recheck, literature matrices, research gaps and novelty verdicts. Not for writing (hep-authoring) or results, even from published data: hep-theory (CRDB, HEPData import, models, constants), hep-statistics (whether two results agree: compatibility, p-values)."
 ---
 
 # hep-citations: sources, citations, literature records
 
-**Owns:** answers from cited sources, literature discovery and verification, read levels and verification dates, source and claim ledgers in a project, literature records, literature matrices, research gaps and novelty verdicts (positioning against prior results), the evidence a review rests on; stewardship of `core/evidence` and the `adapters/literature-lookup` adapter.
+**Owns:** answers from cited sources, literature discovery and verification, read levels and verification dates, the citation-context audit of a draft (each citing sentence against its source at the read level its claim type needs), source and claim ledgers in a project, literature records, literature matrices, research gaps and novelty verdicts (positioning against prior results), the evidence a review rests on; stewardship of `core/evidence` and the `adapters/literature-lookup` adapter.
 **Typical artifacts:** `literature-record` (sources with identifiers, read events and versions; claims; searches; notices; flags), literature matrices, inline answers that name source, query, date and read level.
 **Never:** supply a citation, identifier, number or "latest result" from memory; treat a metadata hit as having read a paper; present collaboration-internal information as public.
 
@@ -74,6 +74,7 @@ Scripts in `<plugin root>/skills/hep-citations/scripts/` (read `--help` first; w
 | Need | Hand to | Artifact |
 |---|---|---|
 | Related work, a review section or any text built from the sources | hep-authoring | `literature-record` |
+| A recorded review of a draft's citations (obligations, tiers, a report) | hep-review (citations card) | citation-context audit report as material |
 | Published data for a comparison (HEPData, CRDB import) | hep-theory | source identifiers, dataset record request |
 | Compatibility of two published results | hep-statistics | source identifiers |
 | Detector facts behind a cited number | hep-detector | source identifiers |

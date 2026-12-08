@@ -66,7 +66,7 @@ Scripts in `<plugin root>/skills/hep-authoring/scripts/` (read `--help` first; w
 
 | Need | Hand to | Artifact |
 |---|---|---|
-| Citations, claim checks against sources, related-work sources | hep-citations | citation list in `unresolved_inputs` |
+| Citations, claim checks against sources, related-work sources; whether each citing sentence is supported (citation-context audit) | hep-citations | citation list in `unresolved_inputs` |
 | A missing or unclear result | the producing skill | request in `unresolved_inputs` |
 | Physics correctness of a diagram or equation | hep-theory | `theory-spec` |
 | Statistical wording of a claim | hep-statistics | `statistical-result` |
@@ -74,3 +74,4 @@ Scripts in `<plugin root>/skills/hep-authoring/scripts/` (read `--help` first; w
 | Detector performance numbers | hep-detector | `response` |
 | Code or scripts behind a figure or table | hep-computing | `computational-run` |
 | A recorded review of the analysis, fit, derivation or code behind a claim | hep-review | request in `unresolved_inputs` |
+| A recorded review of the manuscript itself (the request enters here; obligations from the manuscript and citations cards) | hep-review | the manuscript source and its result artifacts as material |

@@ -123,6 +123,23 @@ Software checks establish contract consistency only, not physical validity.
   read, later combinations misattributed), each with a positive, a negative and a missing-input case; rules with a
   home elsewhere are linked; listed in `domains/index.md` and `assets/registry.json` as card-only (not evaluated).
   Tests: `tests/skills/hep_review/test_domain_cards.py`.
+- **Routing X1 (M1 part): one review story for manuscripts and citations.** A request to review a manuscript still
+  enters through hep-authoring; a recorded manuscript review (obligations, tiers, a report) runs in hep-review with the
+  manuscript and citations domain cards; whether each citing sentence is supported is hep-citations' citation-context
+  audit (`audit_citation_support.py`), whose rows the recorded review reads as material. hep-review's description
+  (939 → 1,021 characters) now covers "a manuscript and its citations (the request enters through hep-authoring)" and
+  routes writing, refereeing and the review request to hep-authoring instead of forbidding manuscript review; its
+  Owns line claims the recorded manuscript review; its handoff "Review of a manuscript draft → hep-authoring" becomes
+  "Judging a manuscript or citation obligation → hep-authoring, hep-citations (rules), recorded here" and "A request
+  to review a manuscript (the entry), writing or refereeing it → hep-authoring". SKILL.md stays at 12,250 B (a
+  sentence repeating three Resources rows was removed). `references/support-matrix.md` adds a not-run row for
+  manuscript and citation review (cards only, no claim) and states the review path. hep-citations' description
+  (677 → 712 characters) names "each citing sentence supported" and its Owns line the citation-context audit; the
+  handoff tables of hep-review, hep-authoring and hep-citations (and their READMEs and the plugin README skill table)
+  now agree. `docs/routing-contract.md`: ownership rows "Citation-context audit" (hep-citations) and "Recorded
+  manuscript review" (hep-review), a hep-review row in the per-skill triggers, a deliverable rule for manuscript
+  review, and description topics for hep-citations and hep-review. Routing cases `x1-cite-1`, `x1-cite-2`,
+  `x1-review-1` and `x1-review-2` (multi-turn: hep-authoring, then hep-review) in `tests/routing/make_cases.py`.
 
 ## 0.79.0 (2026-12-07)
 

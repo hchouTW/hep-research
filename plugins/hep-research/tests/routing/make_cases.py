@@ -28,6 +28,15 @@ C = [
  ("rv-ar-neighbor-2", "en", "neighboring", "Is the profile-likelihood interval quoted in Table 2 of my paper computed correctly?", "hep-statistics", ["profile likelihood"], "hep-review", None, {"set": "AR"}),
  ("rv-ar-neighbor-3", "zh-Hant", "neighboring", "請幫我修改草稿的結果章節（revising paper sections）：主張是否有結果支持、圖是否清楚？", "hep-authoring", ["revising paper sections"], "hep-review", None, {"set": "AR"}),
  ("rv-ar-direct-2", "zh-Hant", "direct", "請對我稿件表 2 背後的擬合做有紀錄的審查，列出 review obligations，並說明能達到哪個 assurance tier。", "hep-review", ["review obligations", "assurance tiers"], "hep-authoring", None, {"set": "AR"}),
+ # paper-quality X1 (M1 part): one review story. A citation-context audit is hep-citations'; a request to review a
+ # manuscript enters hep-authoring, and the recorded manuscript review runs in hep-review (manuscript and citations cards)
+ ("x1-cite-1", "en", "direct", "Check that every citing sentence in my draft is supported by the source it cites, at the read level its claim needs.", "hep-citations", ["each citing sentence supported"], None, None, {"set": "X1", "note": "citation-context audit (audit_citation_support.py lists the rows; a reader records each verdict)"}),
+ ("x1-cite-2", "zh-Hant", "direct", "請檢查我草稿裡每一個引用句是否真的被所引文獻支持（each citing sentence supported），並標出需要的閱讀層級。", "hep-citations", ["each citing sentence supported"], None, None, {"set": "X1"}),
+ ("x1-review-1", "en", "multi-turn", "Review my manuscript as a referee, with a record of what was checked.", "hep-authoring", ["referee reports"], None, None,
+  {"set": "X1", "note": "the request enters hep-authoring (OQ-8); the recorded review runs in hep-review",
+   "turns": [{"prompt": "Record that review with review obligations for the manuscript and its citations, and tell me the assurance tier it reaches.", "expected": "hep-review", "trigger_terms": ["review obligations", "a manuscript and its citations", "assurance tiers"]}]}),
+ ("x1-review-2", "zh-Hant", "multi-turn", "請以審稿人（referee reports）的角度審查我的稿件，並留下檢查紀錄。", "hep-authoring", ["referee reports"], None, None,
+  {"set": "X1", "turns": [{"prompt": "請把這次審查記錄成 review obligations（稿件與其引用），並說明達到哪個 assurance tier。", "expected": "hep-review", "trigger_terms": ["review obligations", "assurance tiers"]}]}),
  # hep-authoring: short writing requests (one sentence)
  ("aw-short-1", "en", "direct", "Write a one-sentence summary of this result for the abstract: the measured B/C ratio agrees with the model within 1 sigma.", "hep-authoring", ["even one sentence for an abstract or summary"], None, None, {"set": "AR"}),
  ("aw-short-2", "zh-Hant", "direct", "幫我把這個結果寫成摘要裡的一句話（one sentence for an abstract）：量到的 B/C 比與模型在 1σ 內一致。", "hep-authoring", ["one sentence for an abstract"], None, None, {"set": "AR"}),

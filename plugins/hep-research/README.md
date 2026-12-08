@@ -35,9 +35,9 @@ host routes on.
 | `hep-statistics` | an inference: likelihoods, fits, intervals, limits, unfolding, combinations, comparisons with data |
 | `hep-computing` | working, reproducible software and its execution, including task files for coding agents |
 | `hep-ml` | a machine-learning model or study for physics (PyTorch) |
-| `hep-citations` | answers from cited sources: what a paper or experiment published, the latest result, citation verification, literature records and matrices |
+| `hep-citations` | answers from cited sources: what a paper or experiment published, the latest result, citation verification and the citation-context audit of a draft, literature records and matrices |
 | `hep-authoring` | papers, figures, diagrams, talks, referee reports, claims traced to results and sources; every citation from a literature record |
-| `hep-review` | a recorded review of an analysis, derivation, fit or physics code: review obligations, assurance tiers R0-R3, checkpoints, a report that never claims more than its tier (evaluated on multi-step statistics reviews) |
+| `hep-review` | a recorded review of an analysis, derivation, fit, physics code, or a manuscript and its citations (the request enters through hep-authoring): review obligations, assurance tiers R0-R3, checkpoints, a report that never claims more than its tier (evaluated on multi-step statistics reviews) |
 
 - Profiles load only when the request names one or the project root holds `hep-research.project.json`.
 - A companion plugin's `<plugin>:profile` skill loads only when a task needs a profile that is neither registered here
