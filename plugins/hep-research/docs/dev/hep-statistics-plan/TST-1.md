@@ -233,6 +233,15 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
 - Power pilot (power2-11, c0000, 50 toys): every one of the 69 configurations has 50 toys; 71 s wall on one CPU. The
   full request power2-16 covers c0001-c0019 with the pilot's configuration (config hash d0790806..., same bundle),
   so the 1 CPU / 2000 MB / 01:00:00 limit has a wide margin and the throttle stays 20.
+- Power study result (2026-12-08): `power2.merged.json` status complete, 20/20 chunks, no problems; evaluated with
+  `power.py verdict` of the run worktree at 123eee5b8 against the committed `power.prereg.json` (byte-identical),
+  rule as pre-registered, no post-hoc change: verdict **recorded** (all 69 configurations have exactly N = 1000
+  toys; no pass or fail, the spec states no power threshold). The rates and binomial errors are appended to
+  VALIDATION.md (HEPSTATS-TST1-POWER) and to `two-sample.md` (power curves), as the prereg's `recorded_rule` says.
+  Example rates at alpha = 0.05: 1D shift 0.3 energy 0.515, ad 0.534, ks 0.414, mmd 0.445, knn 0.113; 1D scale 1.5
+  mmd 0.771; 3D correlation 0.7 knn 0.709, energy 0.180. The shift-0 points are recorded only (size is judged by the
+  uniformity study). These two edits come after 123eee5b8, so a final static and targeted-module run at the final
+  commit is still needed (with the uniformity evidence, in one campaign pair).
 - Module list, fourth round (`$HUB/.hepstats/TST-1/units-v4.txt`, 792 modules, the same at FORK and 123eee5b8): the
   third list plus every test module outside `tests/` that the rule reaches, in the dotted `:` form:
   `profiles:theory:cr-positron-phenomenology:tests:test_model` and `...:test_artifacts` (the profile is not in
@@ -279,7 +288,7 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-head3-13 | pilot | 123eee5b8 | units-head3 | withdrawn before approval (profile-module gap), not run; superseded by units-head4-15 | | | | | |
 | TST-1-units-fork4-14 | pilot | fa7345440 | units-fork4 | requested | | | | | |
 | TST-1-units-head4-15 | pilot | 123eee5b8 | units-head4 | requested | | | | | |
-| TST-1-power2-16 | full | 123eee5b8 | power2 | requested (chunks c0001-c0019; the pilot's configuration unchanged, throttle 20) | | | | | |
+| TST-1-power2-16 | full | 123eee5b8 | power2 | requested (chunks c0001-c0019; the pilot's configuration unchanged, throttle 20) | 8238891 | completed, collected | about 0.42 (with the pilot) | 20/20 | recorded (every configuration 1000 toys) |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked

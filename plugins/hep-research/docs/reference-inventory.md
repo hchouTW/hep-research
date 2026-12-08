@@ -15,7 +15,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-measurement | 12 | 128 | 0 |
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
-| hep-statistics | 20 | 284 | 0 |
+| hep-statistics | 20 | 287 | 0 |
 | hep-theory | 31 | 250 | 0 |
 
 ## Overlapping pairs
@@ -363,7 +363,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `applicability.md` | hep-statistics | 10.6 | no | 28 | - | d70752a82 2026-12-07 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 6.0 | yes | 7 | - | 6a70f37eb 2026-10-29 |
-| `core-stats-commands.md` | hep-statistics | 81.0 | yes | 15 | hep-detector, hep-measurement | 0168606b7 2026-12-07 |
+| `core-stats-commands.md` | hep-statistics | 81.0 | yes | 15 | hep-detector, hep-measurement | ed6ce6f87 2026-12-07 |
 | `core-stats-guide.md` | hep-statistics | 6.5 | yes | 24 | hep-detector, hep-measurement | 28286392c 2026-12-07 |
 | `inference-recipes.md` | hep-statistics | 23.4 | yes | 14 | hep-detector, hep-measurement | 0168606b7 2026-12-07 |
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |
@@ -378,7 +378,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 10 | hep-authoring, hep-citations, hep-computing, hep-theory | af1960b48 2026-12-07 |
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
 | `time-series-inference.md` | hep-statistics | 24.6 | yes | 15 | hep-detector, hep-measurement | 18c9d0b37 2026-11-27 |
-| `two-sample.md` | hep-statistics | 9.2 | no | 9 | hep-ml | 0168606b7 2026-12-07 |
+| `two-sample.md` | hep-statistics | 12.3 | no | 9 | hep-ml | ed6ce6f87 2026-12-07 |
 | `unfolding.md` | hep-statistics | 7.9 | yes | 27 | hep-detector, hep-measurement | 97471b3fb 2026-10-19 |
 | `amplitudes-and-widths.md` | hep-theory | 8.3 | yes | 3 | - | 83ae4f6b3 2026-10-13 |
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |

@@ -19049,3 +19049,61 @@ because VALIDATION.md is over 2 MiB, a known integration-wide condition handled 
 are `claude-plugin-validate` and `codex-plugin-load`. Core-hours: about 2.4 for the four campaigns.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST1-POWER (2026-12-08, Slurm E6): power curves of the two-sample tests (task hep-statistics TST-1)
+
+Pre-registered study `power` (`docs/dev/hep-statistics-plan/studies/TST-1/power.prereg.json`, committed before the
+first request; seed moved before any run, recorded in its `pre_run_changes`), run at `123eee5b8` (requests
+TST-1-power2-11 pilot, chunk c0000, Slurm job 8238192; TST-1-power2-16 full, chunks c0001-c0019, array job 8238891);
+all 20 chunks merged once (`power2.merged.json`, status complete, no problems); 1000 toys in each of the 69
+configurations, B = 999 resamples per toy; about 0.42 core-hours. Verdict by the study's `verdict` subcommand on the
+merged counts, rule as pre-registered ("recorded when every configuration has exactly N toys, else inconclusive"):
+**recorded** (every configuration has 1000 toys). The spec states no power threshold, so no configuration passes or
+fails; the size of the tests is judged by the separate study `uniformity`.
+
+Rejection rate at alpha = 0.05 with its binomial error, and in parentheses at alpha = 0.01 (N = 1000 toys each):
+
+1D location shift (100 vs 100 events, permutation):
+
+| statistic | shift = 0.0 | shift = 0.1 | shift = 0.2 | shift = 0.3 | shift = 0.5 |
+|---|---|---|---|---|---|
+| energy | 0.061 ± 0.008 (0.013) | 0.104 ± 0.010 (0.034) | 0.276 ± 0.014 (0.125) | 0.515 ± 0.016 (0.282) | 0.941 ± 0.007 (0.822) |
+| mmd | 0.046 ± 0.007 (0.013) | 0.088 ± 0.009 (0.027) | 0.246 ± 0.014 (0.088) | 0.445 ± 0.016 (0.221) | 0.862 ± 0.011 (0.691) |
+| knn | 0.042 ± 0.006 (0.006) | 0.050 ± 0.007 (0.013) | 0.082 ± 0.009 (0.016) | 0.113 ± 0.010 (0.035) | 0.391 ± 0.015 (0.188) |
+| ad | 0.051 ± 0.007 (0.010) | 0.113 ± 0.010 (0.029) | 0.294 ± 0.014 (0.122) | 0.534 ± 0.016 (0.305) | 0.931 ± 0.008 (0.779) |
+| ks | 0.050 ± 0.007 (0.012) | 0.075 ± 0.008 (0.015) | 0.187 ± 0.012 (0.077) | 0.414 ± 0.016 (0.190) | 0.871 ± 0.011 (0.639) |
+
+1D scale factor (100 vs 100 events, permutation):
+
+| statistic | scale = 1.1 | scale = 1.2 | scale = 1.3 | scale = 1.5 |
+|---|---|---|---|---|
+| energy | 0.062 ± 0.008 (0.012) | 0.117 ± 0.010 (0.021) | 0.214 ± 0.013 (0.034) | 0.595 ± 0.016 (0.177) |
+| mmd | 0.076 ± 0.008 (0.019) | 0.177 ± 0.012 (0.053) | 0.391 ± 0.015 (0.136) | 0.771 ± 0.013 (0.489) |
+| knn | 0.072 ± 0.008 (0.015) | 0.099 ± 0.009 (0.023) | 0.152 ± 0.011 (0.038) | 0.387 ± 0.015 (0.173) |
+| ad | 0.071 ± 0.008 (0.010) | 0.100 ± 0.009 (0.018) | 0.229 ± 0.013 (0.054) | 0.580 ± 0.016 (0.188) |
+| ks | 0.057 ± 0.007 (0.013) | 0.085 ± 0.009 (0.016) | 0.097 ± 0.009 (0.020) | 0.254 ± 0.014 (0.067) |
+
+3D shift of coordinate 0 (sizes 100 vs 100, permutation):
+
+| statistic | shift = 0.2 | shift = 0.4 | shift = 0.6 |
+|---|---|---|---|
+| energy | 0.198 ± 0.013 (0.056) | 0.626 ± 0.015 (0.376) | 0.949 ± 0.007 (0.866) |
+| mmd | 0.182 ± 0.012 (0.060) | 0.608 ± 0.015 (0.356) | 0.952 ± 0.007 (0.844) |
+| knn | 0.059 ± 0.007 (0.011) | 0.197 ± 0.013 (0.059) | 0.478 ± 0.016 (0.263) |
+
+3D correlation rho of coordinates 0 and 1, marginals unchanged (sizes 100 vs 100, permutation):
+
+| statistic | rho = 0.3 | rho = 0.5 | rho = 0.7 |
+|---|---|---|---|
+| energy | 0.061 ± 0.008 (0.013) | 0.099 ± 0.009 (0.024) | 0.180 ± 0.012 (0.043) |
+| mmd | 0.068 ± 0.008 (0.012) | 0.136 ± 0.011 (0.027) | 0.258 ± 0.014 (0.062) |
+| knn | 0.104 ± 0.010 (0.024) | 0.275 ± 0.014 (0.120) | 0.709 ± 0.014 (0.482) |
+
+1D shift, unweighted data vs weighted simulation (200 vs 200 events, centered bootstrap):
+
+| statistic | shift = 0.0 | shift = 0.2 | shift = 0.4 |
+|---|---|---|---|
+| energy | 0.046 ± 0.007 (0.009) | 0.486 ± 0.016 (0.282) | 0.975 ± 0.005 (0.908) |
+| ks | 0.063 ± 0.008 (0.011) | 0.379 ± 0.015 (0.175) | 0.935 ± 0.008 (0.792) |
+
+Passing checks show software consistency, not physical validity.

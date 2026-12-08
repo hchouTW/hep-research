@@ -114,11 +114,61 @@ bootstrap). Runs beyond a cap carry the label `outside-validated-range`.
 ## Validation
 
 The uniformity of the p-values under the null (acceptance of TST-1) and the power curves are preregistered studies
-run as batch jobs (studies `uniformity` and `power` of TST-1; their results are appended to `VALIDATION.md` when
-the campaigns have run). The tested configurations: permutation with one and three coordinates, unequal sizes, weighted
+run as batch jobs (studies `uniformity` and `power` of TST-1; their results are in `VALIDATION.md`, sections
+HEPSTATS-TST1-POWER and, when its campaign has run, the uniformity section). The tested configurations: permutation with one and three coordinates, unequal sizes, weighted
 samples declared joint-exchangeable and three samples; the centered bootstrap of 200 unweighted against 200 weighted
 events (effective size about 165 in one coordinate, about 115 in three); the parametric bootstrap with fitted Gaussian
 and exponential parameters and the exact Kolmogorov reference with fixed parameters (n = 50). The centered bootstrap at
 50 against 50 events (effective size about 40) is recorded, not validated: a login-node exploration before the study
 (400 toys per point, B = 199) gave rejection rates of 0.05 to 0.07 at alpha = 0.05 there, and up to 0.09 (KS) at 30
 against 30 events.
+
+Power curves (study `power`, 1000 toys per point, B = 999; rejection rate at alpha = 0.05 with its binomial
+error, in parentheses at alpha = 0.01; recorded, no threshold):
+
+1D location shift (100 vs 100 events, permutation):
+
+| statistic | shift = 0.0 | shift = 0.1 | shift = 0.2 | shift = 0.3 | shift = 0.5 |
+|---|---|---|---|---|---|
+| energy | 0.061 ± 0.008 (0.013) | 0.104 ± 0.010 (0.034) | 0.276 ± 0.014 (0.125) | 0.515 ± 0.016 (0.282) | 0.941 ± 0.007 (0.822) |
+| mmd | 0.046 ± 0.007 (0.013) | 0.088 ± 0.009 (0.027) | 0.246 ± 0.014 (0.088) | 0.445 ± 0.016 (0.221) | 0.862 ± 0.011 (0.691) |
+| knn | 0.042 ± 0.006 (0.006) | 0.050 ± 0.007 (0.013) | 0.082 ± 0.009 (0.016) | 0.113 ± 0.010 (0.035) | 0.391 ± 0.015 (0.188) |
+| ad | 0.051 ± 0.007 (0.010) | 0.113 ± 0.010 (0.029) | 0.294 ± 0.014 (0.122) | 0.534 ± 0.016 (0.305) | 0.931 ± 0.008 (0.779) |
+| ks | 0.050 ± 0.007 (0.012) | 0.075 ± 0.008 (0.015) | 0.187 ± 0.012 (0.077) | 0.414 ± 0.016 (0.190) | 0.871 ± 0.011 (0.639) |
+
+1D scale factor (100 vs 100 events, permutation):
+
+| statistic | scale = 1.1 | scale = 1.2 | scale = 1.3 | scale = 1.5 |
+|---|---|---|---|---|
+| energy | 0.062 ± 0.008 (0.012) | 0.117 ± 0.010 (0.021) | 0.214 ± 0.013 (0.034) | 0.595 ± 0.016 (0.177) |
+| mmd | 0.076 ± 0.008 (0.019) | 0.177 ± 0.012 (0.053) | 0.391 ± 0.015 (0.136) | 0.771 ± 0.013 (0.489) |
+| knn | 0.072 ± 0.008 (0.015) | 0.099 ± 0.009 (0.023) | 0.152 ± 0.011 (0.038) | 0.387 ± 0.015 (0.173) |
+| ad | 0.071 ± 0.008 (0.010) | 0.100 ± 0.009 (0.018) | 0.229 ± 0.013 (0.054) | 0.580 ± 0.016 (0.188) |
+| ks | 0.057 ± 0.007 (0.013) | 0.085 ± 0.009 (0.016) | 0.097 ± 0.009 (0.020) | 0.254 ± 0.014 (0.067) |
+
+3D shift of coordinate 0 (sizes 100 vs 100, permutation):
+
+| statistic | shift = 0.2 | shift = 0.4 | shift = 0.6 |
+|---|---|---|---|
+| energy | 0.198 ± 0.013 (0.056) | 0.626 ± 0.015 (0.376) | 0.949 ± 0.007 (0.866) |
+| mmd | 0.182 ± 0.012 (0.060) | 0.608 ± 0.015 (0.356) | 0.952 ± 0.007 (0.844) |
+| knn | 0.059 ± 0.007 (0.011) | 0.197 ± 0.013 (0.059) | 0.478 ± 0.016 (0.263) |
+
+3D correlation rho of coordinates 0 and 1, marginals unchanged (sizes 100 vs 100, permutation):
+
+| statistic | rho = 0.3 | rho = 0.5 | rho = 0.7 |
+|---|---|---|---|
+| energy | 0.061 ± 0.008 (0.013) | 0.099 ± 0.009 (0.024) | 0.180 ± 0.012 (0.043) |
+| mmd | 0.068 ± 0.008 (0.012) | 0.136 ± 0.011 (0.027) | 0.258 ± 0.014 (0.062) |
+| knn | 0.104 ± 0.010 (0.024) | 0.275 ± 0.014 (0.120) | 0.709 ± 0.014 (0.482) |
+
+1D shift, unweighted data vs weighted simulation (200 vs 200 events, centered bootstrap):
+
+| statistic | shift = 0.0 | shift = 0.2 | shift = 0.4 |
+|---|---|---|---|
+| energy | 0.046 ± 0.007 (0.009) | 0.486 ± 0.016 (0.282) | 0.975 ± 0.005 (0.908) |
+| ks | 0.063 ± 0.008 (0.011) | 0.379 ± 0.015 (0.175) | 0.935 ± 0.008 (0.792) |
+
+On these alternatives energy and AD are the most powerful for a location shift in one coordinate, MMD for a scale
+change, kNN for a change of the correlation with unchanged marginals (where energy and MMD are weak); kNN is the
+weakest for shifts.
