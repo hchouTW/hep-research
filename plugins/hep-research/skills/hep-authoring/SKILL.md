@@ -1,11 +1,11 @@
 ---
 name: hep-authoring
-description: "Use when the deliverable is physics writing or its presentation, even one sentence for an abstract or summary; load it first: drafting or revising paper sections, abstracts and captions, papers from results (short summaries, terminology, numbers and units; English or Chinese), figures and tables, diagrams as editable sources, talks and posters, referee reports, theses, proposals, handover notes, packaging results with claim-to-result links, and independent review of a draft by agents that did not write it. Never cites from memory. Not for: what a paper states, the latest result, citations (hep-citations); producing results (hep-measurement, hep-detector, hep-theory, hep-statistics, hep-computing, hep-ml)."
+description: "Use when the deliverable is physics writing or its presentation, even one sentence for an abstract or summary; load it first: paper plans (argument map, content plan), drafting or revising paper sections (Introduction positioning, related work, Discussion; cutting to a length limit), abstracts and captions, papers from results (short summaries, terminology, numbers and units; English or Chinese), figures and tables, diagrams as editable sources, talks and posters, referee reports (also a quick referee read), theses, proposals, handover notes, packaging results with claim-to-result links, and independent review of a draft by agents that did not write it. Never cites from memory. Not for: what a paper states, the latest result, citations (hep-citations); producing results (hep-measurement, hep-detector, hep-theory, hep-statistics, hep-computing, hep-ml)."
 ---
 
 # hep-authoring: papers, figures, diagrams, talks
 
-**Owns:** writing and revising papers, theses, proposals and handover notes; related-work and review sections; figures, tables, diagrams and their rendering; talks and posters; referee reports and replies; packaging results with claim-to-result links; the `communication` extension and the shared audit report shape (`contracts/audit_report.py`); independent review of a draft by agents that did not write it (review packets, review records and the review log; `contracts/review.py`).
+**Owns:** writing and revising papers, theses, proposals and handover notes; paper plans and their argument map; related-work and review sections; figures, tables, diagrams and their rendering; talks and posters; referee reports and replies; packaging results with claim-to-result links; the `communication` extension and the shared audit report shape (`contracts/audit_report.py`); independent review of a draft by agents that did not write it (review packets, review records and the review log; `contracts/review.py`).
 **Typical artifacts:** `communication` (claims linked to results, sources with their read levels, figure inputs, limitations), manuscripts, figures with captions, diagram sources.
 **Never:** invent a result, a number or a citation; cite from memory; answer whether citations are verified yourself (load hep-citations, even mid-draft); upgrade a derivation or result status; describe synthetic or Asimov results as measurements.
 
@@ -68,7 +68,7 @@ Scripts in `<plugin root>/skills/hep-authoring/scripts/` (read `--help` first; w
 
 | Need | Hand to | Artifact |
 |---|---|---|
-| Citations, claim checks against sources, related-work sources; whether each citing sentence is supported (citation-context audit) | hep-citations | citation list in `unresolved_inputs` |
+| Citations, claim checks against sources, related-work sources, positioning against prior results; whether each citing sentence is supported (citation-context audit) | hep-citations | citation list in `unresolved_inputs` |
 | A missing or unclear result | the producing skill | request in `unresolved_inputs` |
 | Physics correctness of a diagram or equation | hep-theory | `theory-spec` |
 | Statistical wording of a claim | hep-statistics | `statistical-result` |

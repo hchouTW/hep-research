@@ -18,7 +18,7 @@ Physics writing and its presentation (papers, figures, diagrams, talks, referee 
 Use when:
 
 - The deliverable is physics writing or its presentation, even one sentence for an abstract or summary.
-- A draft, caption, figure, table, diagram, talk, poster, referee report, thesis, proposal or handover note is to be written, revised or checked.
+- A paper is to be planned (paper plan, argument map, content plan), or a draft, section (Introduction positioning, related work, Discussion), caption, figure, table, diagram, talk, poster, referee report (also a quick referee read), thesis, proposal or handover note is to be written, revised, cut to a length limit or checked.
 - Results are to be packaged with claim-to-result links and their status.
 - A draft needs an independent review by agents that did not write it.
 
@@ -26,7 +26,7 @@ Not for: what a paper states, the latest result, or citations themselves (hep-ci
 
 | Need | Hand to |
 |---|---|
-| Citations, claim checks against sources, related-work sources; whether each citing sentence is supported (citation-context audit) | hep-citations |
+| Citations, claim checks against sources, related-work sources, positioning against prior results; whether each citing sentence is supported (citation-context audit) | hep-citations |
 | A missing or unclear result | the producing skill |
 | Physics correctness of a diagram or equation | hep-theory |
 | Statistical wording of a claim | hep-statistics |

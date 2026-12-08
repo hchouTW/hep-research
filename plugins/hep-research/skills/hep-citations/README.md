@@ -23,7 +23,7 @@ Not for: writing (hep-authoring); results, even from published data (hep-theory,
 
 | Need | Hand to |
 |---|---|
-| Related work, a review section or any text built from the sources | hep-authoring |
+| Related work, a review section, an Introduction's positioning or any text built from the sources | hep-authoring |
 | A recorded review of a draft's citations (obligations, tiers, a report) | hep-review (citations card) |
 | Published data for a comparison (HEPData, CRDB import) | hep-theory |
 | Compatibility of two published results | hep-statistics |

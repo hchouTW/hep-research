@@ -218,6 +218,26 @@ Software checks establish contract consistency only, not physical validity.
   structure, genres, blueprints, interpretation and Introduction positioning, one for manuscript checks and review.
   The papers guide's routing table gains the manuscript-review row and its pre-submission pass names the structure,
   numbers, plan and citation-context checks. Tests: `tests/skills/hep_authoring/test_manuscript_review_route.py`.
+- **Routing X1 (M2 part): ownership and routing of paper planning, positioning and manuscript review.**
+  `docs/routing-contract.md`: new ownership rows "Manuscript review entry" (hep-authoring, term `referee reports`:
+  the request, the R0 referee-style read, the mock referee report and replies; a recorded review is driven through
+  hep-review's "Recorded manuscript review" row, which is unchanged) and "Paper planning" (hep-authoring, terms
+  `paper plan`, `argument map`; the plan file, its argument map and content coverage; matrix row "Paper planning and
+  argument-map check"); the related-work row now also covers the Introduction's positioning paragraph, written from
+  hep-citations' positioning output or a literature record (finding, matrices and novelty verdicts stay with
+  hep-citations, C3); the independent-review row names the lens engine's scope (design notes, handover notes and
+  other plain-text deliverables, not a manuscript). The per-skill triggers of hep-authoring and hep-citations, a
+  deliverable rule for plans, sections, positioning and related-work prose, and the hep-authoring description topics
+  (paper plans, Introduction positioning, a length limit, a quick referee read) follow. hep-authoring's description
+  (714 → 864 characters) names paper plans (argument map, content plan), Introduction positioning, related work,
+  Discussion, cutting to a length limit and a quick referee read; its Owns line adds paper plans and their argument
+  map. Handoffs agree across the three skills: hep-authoring hands positioning against prior results to
+  hep-citations, hep-citations hands an Introduction's positioning to hep-authoring (SKILL.md and README of both);
+  hep-review's table already matched (unchanged). hep-authoring SKILL.md 11,190 → 11,411 B, Resources table
+  unchanged. Routing cases `x1m2-plan-1`, `-plan-2`, `x1m2-discussion-1`, `x1m2-intro-1`, `x1m2-intro-neighbor-1`
+  (hep-citations, not hep-authoring), `x1m2-referee-quick-1` (quick, not hep-review), `x1m2-length-1`, `-length-2` in
+  `tests/routing/make_cases.py`; the existing `x1-cite-1`, `x1-review-1` and `lit-bound-table-1` cover the remaining
+  requests. No capability id, matrix state or claim changed.
 
 ## 0.79.0 (2026-12-07)
 
