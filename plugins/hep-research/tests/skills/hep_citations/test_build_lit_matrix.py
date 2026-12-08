@@ -144,23 +144,23 @@ class TestBuildLitMatrix(unittest.TestCase):
 
 # --- comparison mode (paper-quality C1); synthetic rows and drafts, invented experiments EXP-A and EXP-B -------------
 COMPARE_CSV = """identifier,key,read_level,quantity,quantity_definition,convention,regime,uncertainty,uncertainty_type,status,version,dataset,value,locator,superseded_by
-arXiv:2001.00001v1,alpha2020,page,ratio R,R = N_a/N_b,units=1; cl=68%,2-200 GV,0.03,stat+syst,published,v1,experiment=EXP-A; period=P1,1.02,Table 2,
-doi:10.9999/synthetic.b,beta2019,abstract+metadata,ratio R,R = N_a/N_b,units=1; cl=95%,1-100 GV,0.05,total,superseded,published,experiment=EXP-B,0.98,,arXiv:2101.00009
-arXiv:2101.00009v2,eps2021,full-text,ratio R,R = N_a/N_b,units=1; CL=68%,2-200 GV,0.02,stat+syst,published,v2,experiment=EXP-B,1.00,Fig. 4,
-arXiv:1801.00003v2,gamma2018,metadata-only,flux,dN/dR,units=m^-2 s^-1 sr^-1 GV^-1,1-1000 GV,0.1,syst,preliminary,v2,experiment=EXP-A; period=P0,,,
+arXiv:0000.00001v1,alpha2020,page,ratio R,R = N_a/N_b,units=1; cl=68%,2-200 GV,0.03,stat+syst,published,v1,experiment=EXP-A; period=P1,1.02,Table 2,
+doi:10.9999/synthetic.b,beta2019,abstract+metadata,ratio R,R = N_a/N_b,units=1; cl=95%,1-100 GV,0.05,total,superseded,published,experiment=EXP-B,0.98,,arXiv:0000.00009
+arXiv:0000.00009v2,eps2021,full-text,ratio R,R = N_a/N_b,units=1; CL=68%,2-200 GV,0.02,stat+syst,published,v2,experiment=EXP-B,1.00,Fig. 4,
+arXiv:0000.00003v2,gamma2018,metadata-only,flux,dN/dR,units=m^-2 s^-1 sr^-1 GV^-1,1-1000 GV,0.1,syst,preliminary,v2,experiment=EXP-A; period=P0,,,
 """
 DRAFT = "Synthetic draft: R was measured~\\cite{alpha2020,beta2019}. Also \\cite{gamma2018}.\n"
-BIB = "@article{alpha2020, eprint={2001.00001v3}, archivePrefix={arXiv}}\n@article{beta2019, doi={10.9999/synthetic.b}}\n"
+BIB = "@article{alpha2020, eprint={0000.00001v3}, archivePrefix={arXiv}}\n@article{beta2019, doi={10.9999/synthetic.b}}\n"
 POSITIONING = {
     "quantity": "ratio R", "regime": "2-200 GV", "gap_type": "precision",
-    "closest_prior": [{"identifier": "arXiv:2001.00001v1"}, {"identifier": "doi:10.9999/synthetic.b", "value": "0.98"}],
+    "closest_prior": [{"identifier": "arXiv:0000.00001v1"}, {"identifier": "doi:10.9999/synthetic.b", "value": "0.98"}],
     "advance_axis": "precision",
     "coverage": {"statement": "no other result on R above 200 GV in the sources searched",
                  "sources_searched": ["INSPIRE-HEP"], "queries": ["t ratio R"], "date": "2026-12-07"},
     "priority_claims": [
         {"claim": "most precise measurement of R", "location": "draft.tex:1", "verdict": "partially supported",
          "sources_searched": ["INSPIRE-HEP"], "query": "t ratio R", "date": "2026-12-07",
-         "sources": ["arXiv:2001.00001v1"], "recorded_by": "reader-1"},
+         "sources": ["arXiv:0000.00001v1"], "recorded_by": "reader-1"},
         {"claim": "first measurement above 200 GV", "location": "draft.tex:1"}]}
 
 
@@ -203,11 +203,11 @@ class TestComparisonMode(unittest.TestCase):
         code, rep = self.run_compare(positioning=None)
         self.assertEqual(code, 0)
         self.assertIn("equal declared fields do not prove", rep["comparability"]["statement"])
-        cl = self.pair(rep, "arXiv:2001.00001v1", "doi:10.9999/synthetic.b")["flags"]
+        cl = self.pair(rep, "arXiv:0000.00001v1", "doi:10.9999/synthetic.b")["flags"]
         self.assertIn({"field": "convention.cl", "kind": "convention-differs", "values": ["68%", "95%"]}, cl)
-        same = [p for p in rep["comparability"]["flags"] if p["rows"] == ["arXiv:2001.00001v1", "arXiv:2101.00009v2"]]
+        same = [p for p in rep["comparability"]["flags"] if p["rows"] == ["arXiv:0000.00001v1", "arXiv:0000.00009v2"]]
         self.assertEqual([f["kind"] for p in same for f in p["flags"]], [])  # CL=68% equals cl=68%: no flag
-        q = self.pair(rep, "arXiv:2001.00001v1", "arXiv:1801.00003v2")["flags"]
+        q = self.pair(rep, "arXiv:0000.00001v1", "arXiv:0000.00003v2")["flags"]
         self.assertIn("quantity-differs", {f["kind"] for f in q})
         self.assertIn("may-share-data", {f["kind"] for f in q})
         text = json.dumps(rep)
@@ -230,7 +230,7 @@ class TestComparisonMode(unittest.TestCase):
         self.assertEqual((recorded["verdict"], recorded["verdict_basis"]), ("partially-supported", "recorded by a reader"))
         self.assertEqual((missing["verdict"], missing["verdict_basis"]), ("unresolved", "missing"))
         self.assertEqual(len(missing["problems"]), 2)
-        self.assertEqual({r["identifier"] for r in rep["read_needed"]}, {"doi:10.9999/synthetic.b", "arXiv:1801.00003v2"})
+        self.assertEqual({r["identifier"] for r in rep["read_needed"]}, {"doi:10.9999/synthetic.b", "arXiv:0000.00003v2"})
 
     def test_advance_axis_needs_the_user_result(self):
         code, rep = self.run_compare()
@@ -241,8 +241,8 @@ class TestComparisonMode(unittest.TestCase):
         _, rep = self.run_compare("--draft", self.draft, "--draft", self.bib)
         comp = rep["completeness"]
         self.assertEqual([e["identifier"] for e in comp["prior_results"]],
-                         ["arXiv:2001.00001v1", "doi:10.9999/synthetic.b", "arXiv:2101.00009v2"])
-        self.assertEqual(comp["not_cited"], ["arXiv:2101.00009v2"])
+                         ["arXiv:0000.00001v1", "doi:10.9999/synthetic.b", "arXiv:0000.00009v2"])
+        self.assertEqual(comp["not_cited"], ["arXiv:0000.00009v2"])
         self.assertEqual(comp["cited_superseded"], ["doi:10.9999/synthetic.b"])
         alpha = comp["prior_results"][0]
         self.assertIn("cited-in-another-arxiv-version", alpha["marks"])
@@ -270,7 +270,7 @@ class TestComparisonMode(unittest.TestCase):
         with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
             self.assertEqual(blm.main([str(self.csv), "--compare"]), 2)  # nowhere to write the JSON
             self.assertEqual(blm.main([str(self.csv), "--draft", str(self.draft)]), 2)  # needs --compare
-            plain = self.write("plain.csv", "identifier,read_level\narXiv:2001.00001,page\n")
+            plain = self.write("plain.csv", "identifier,read_level\narXiv:0000.00001,page\n")
             self.assertEqual(blm.main([str(plain), "--compare", "--positioning-out", str(self.work_dir / "p.json")]), 2)
             bad = self.write("badpos.json", json.dumps({"gap_type": "novelty"}))
             self.assertEqual(blm.main([str(self.csv), "--compare", "--positioning", str(bad),

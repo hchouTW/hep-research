@@ -121,6 +121,8 @@ steps:
   T11: {status: pending, claims_changed: []}
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 H1_second_approval: {decided: 2026-12-08, choice: "staged T10", stage_1: "E-W, live routing, E-R round 1 (26 trials), hard cap USD 400, USD 15 per E-R trial", then: "measured E-R cost per word reported; user asked before E-R rounds 2-3 and graders"}
+T6_citations: {records: "$WR/citations/ (28 records fetched 2026-12-08, index.json with URL, time, sha256)", report: "$WR/citations/T6-report.md", found: 39, verified: 31, fixed: "6 mismatch + 2 full-text-only (D-14): 4 blueprint comparison items PRD -> to-verify; example arXiv id of a real unrelated paper -> 0000.00001v1; Wilks conditions linked to hep-statistics model comparison, not restated; direct-detection to-verify resolved (Baxter et al., EPJC 81 (2021) 907, abstract read); 3 test fixtures with real arXiv ids -> 0000.0000x", to_verify_left: "47 new blueprint items (field practice without a guideline source; A5b allows; listed in the final report), 14 at BASE"}
+T5_M2: {merge: fc2ab76a1, items: "A10a 0ae364d55, A1 5a3981c8d (holds the Argument map section moved from A9a), A8a e807aaa60, A9a f3a1eab81, A9b a6cf6844f, A3 f3fc151cf, A5b 26ad8c3b5, A2 b20f5e88a, A4 b3b86e8d6, A6 f1b9bc434, A7 aeae259da, X1 M2 c006a7883", depth_fix: 651f95ffa, content_check: "M1+M2 markers pass on the final text (A1/A2: 9 points scoped, pointer-only; D-15)"}
 m1_interim:
   head: 76a97a8e3 (M1 content: packages C, R, A, X1 M1 part; later commits are ledger and freeze only)
   gates: "§7.2 on 76a97a8e3 (Slurm 8240730-33): no new failure vs T1; check_example_diversity fails as at BASE (same 2 violations on the same 42 files); store location ok; skill test folders hep_authoring 527, hep_citations 74, hep_review 180 OK; sizes within rule 4 (hep-review SKILL.md 12,250 B, smaller than T1); scripts $WR/checks/{gates72.sh,submit72.sh,compare72.py}"
@@ -135,7 +137,7 @@ expected_merge_points:
 content_check_m1: {script: "$WR/checks/content_check.py (markers $WR/checks/content_markers_m1.json)", rev: 76a97a8e3, result: "207/208 before this entry; RV1.4c (merge point) added here", decisions: "card case sections (Positive/Negative/Missing-input) exempt from Done when, as in the existing statistics card; X1 M1 routing cases cover the new entry points (citation-context audit, recorded manuscript review); other M1 items reached through existing triggers (check_routing_static passes); P-AP literature-record condition not applicable (plan holds keys as ids only); RV3 host selection is a setting, not a procedure"}
 fix_rounds_used: {T9: 0}
 stops: []
-next_action: "T5 M2: item commits per $WR/T5/m2-commit-plan.md from the rebuilt M2 (worktree paper-quality-m2new), X1 M2 last; then T6 citations, T7 gates, T8 regression, T9 review, T10 stage 1 (approved, cap USD 400)"
+next_action: "T7 gates (§7.2) and T8 regression (full units on Slurm) on the T6 head; head after T8 = CONTENT_HEAD; then T9 independent review"
 T4_authoring: {jobs: [8229804, 8229806, 8229805], node: hpa-wn30, author: "fresh-context Claude opus (author mode)", cost_usd: {open: 8.08, card: 12.00, quality: 3.52}, structure_counts_only: {quality: "14 cases, 127 items, calibration 11 files + key", review: "26 instances (16 defect, 8 control, 2 missing-input), 4 long, 10 LaTeX (6 macros/siunitx), 10 Traditional Chinese, 6 PNG, 37 planted defects, calibration 26 files + key, control checklist, brief map"}, deviation: "one review instance between 3,000 and 6,000 words (brief: 800-3,000 or 6,000-12,000); kept, recorded"}
 RV3_measurement: {jobs: [8230494, 8230495], cost_usd: 1.25, result: "11 capabilities observed inside E0 bwrap; kernel computes R2 achieved for recorded review with fresh-context reviewers; R3 unreachable", evidence: WR/RV3/result.json}
 T4_ceiling: {first_try: "8237596-98: all 28 runs blocked before any session (login token 7 min left < 60); USD 0; chain cancelled", jobs: [8237660, 8237661, 8237662], cost_usd: {baseline: 4.14, grade: 11.39}, counts_only: "14 cases, 127 items: 108 moved to NR (held in both baseline runs), 15 kept, 4 dropped (grader disagreement); 28/28 graders calibrated; drop rule before replacements: 14/14 cases dropped", evidence: WR/T4/structure/count_ceiling.py}
@@ -151,6 +153,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-08 | T5/T6 | M2 items committed and merged (fc2ab76a1), depth fix, T6 citations verified and fixed | this commit
 2026-12-08 | T5 | M1 interim: gates pass, content check 208/208, E-R dry run USD 6.02 with two fixes, freeze point (b) at 050c7d163; interim report written | this commit
 2026-12-08 | T5 | M1 packages C, R, A committed and merged --no-ff; generated files regenerated; X1 M1 part, gates, content check and M2 commit plan started in parallel | this commit
 2026-12-08 | T4 | sealing done by the user (H1(b2) part 2); manifests and commitments committed; T4 complete | this commit

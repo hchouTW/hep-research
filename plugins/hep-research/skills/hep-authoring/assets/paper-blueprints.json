@@ -874,7 +874,7 @@
       "比較"
      ],
      "where": "text",
-     "source": "aps-prd-authors",
+     "source": "to-verify",
      "satisfied_by": [
       {
        "artifact_type": "comparison-spec"
@@ -1072,7 +1072,7 @@
       "比較"
      ],
      "where": "text",
-     "source": "aps-prd-authors",
+     "source": "to-verify",
      "satisfied_by": [
       {
        "artifact_type": "comparison-spec"
@@ -1265,7 +1265,7 @@
       "比較"
      ],
      "where": "text",
-     "source": "aps-prd-authors",
+     "source": "to-verify",
      "satisfied_by": [
       {
        "artifact_type": "comparison-spec"
@@ -1504,7 +1504,7 @@
       "比較"
      ],
      "where": "text",
-     "source": "aps-prd-authors",
+     "source": "to-verify",
      "satisfied_by": [
       {
        "artifact_type": "comparison-spec"

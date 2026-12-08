@@ -98,7 +98,7 @@ agreement as an independent test?
 - Is a confidence interval described as a credible interval, or the reverse?
 - Was the choice between a one- and a two-sided interval made before seeing the data (no flip-flopping)?
 - Is a two-parameter 68 % region drawn with Δχ² = 2.30, not 1?
-- Is Wilks' theorem applied where its conditions hold (no parameter at a boundary, nested models)?
+- Is Wilks' theorem applied where its conditions hold ([model comparison](../../hep-statistics/references/inference-recipes.md#model-comparison))?
 
 **Fits.**
 - Is a good fit taken as validation of the model? It shows only that the data do not disfavour it.

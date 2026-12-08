@@ -33,14 +33,14 @@ As shown in Fig.~\ref{fig:a}, the spectrum is expected to harden. Et al. style a
 本文的結果與先前的結果一致\cite{beta2019}。宇宙線通量預期在高能區變軟。這是首次測量\cite{delta2021}！
 \end{document}
 """
-BIB = """@article{alpha2020, eprint={2001.00001}, archivePrefix={arXiv}}
+BIB = """@article{alpha2020, eprint={0000.00001}, archivePrefix={arXiv}}
 @article{beta2019, doi={10.9999/synthetic.b}}
-@article{gamma2018, eprint={1801.00003}}
+@article{gamma2018, eprint={0000.00003}}
 """
 LEDGER = {"sources": [
-    {"id": "S1", "verification_level": "page", "verification_date": "2026-12-01", "arxiv_ids": ["2001.00001v1"]},
+    {"id": "S1", "verification_level": "page", "verification_date": "2026-12-01", "arxiv_ids": ["0000.00001v1"]},
     {"id": "S2", "verification_level": "full-text", "verification_date": "2026-12-01", "dois": ["10.9999/synthetic.b"]},
-    {"id": "S3", "verification_level": "metadata-only", "verification_date": "2026-12-01", "arxiv_ids": ["1801.00003"]}]}
+    {"id": "S3", "verification_level": "metadata-only", "verification_date": "2026-12-01", "arxiv_ids": ["0000.00003"]}]}
 MD = "Synthetic value 1.5 GeV [@alpha2020]. A general fact is well known.\n"
 
 

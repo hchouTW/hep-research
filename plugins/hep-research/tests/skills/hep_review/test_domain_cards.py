@@ -96,8 +96,8 @@ class MustState(unittest.TestCase):
                        "superseded version", "like with like", "earlier preliminary result", "rounded consistently",
                        "data and code availability", "reproduce the result"):
             self.assertIn(phrase.lower(), t.lower(), phrase)
-        line = next(x for x in t.splitlines() if "direct detection (`to-verify`" in x or "to-verify" in x)
-        self.assertIn("to-verify", line)
+        line = next(x for x in t.splitlines() if "reporting recommendations for direct detection" in x)
+        self.assertIn("10.1140/epjc/s10052-021-09655-y", line)
         self.assertNotIn("Lafferty", t)  # the rule is linked, not restated
         self.assertNotIn("2.7", t)
 

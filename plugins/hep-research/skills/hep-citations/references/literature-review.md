@@ -130,13 +130,13 @@ recorded; the script decides nothing in it. The reader writes `--positioning` as
 
 ```json
 {"quantity": "ratio R", "regime": "2-200 GV", "gap_type": "precision",
- "closest_prior": [{"identifier": "arXiv:2001.00001v1", "locator": "Table 2"}],
+ "closest_prior": [{"identifier": "arXiv:0000.00001v1", "locator": "Table 2"}],
  "advance_axis": "precision",
  "coverage": {"statement": "no other result on R above 200 GV in the sources searched",
               "sources_searched": ["INSPIRE-HEP"], "queries": ["t ratio R"], "date": "2026-12-07"},
  "priority_claims": [{"claim": "most precise measurement of R", "location": "draft.tex:12",
    "verdict": "partially supported", "sources_searched": ["INSPIRE-HEP"], "query": "t ratio R",
-   "date": "2026-12-07", "sources": ["arXiv:2001.00001v1"], "recorded_by": "reader"}]}
+   "date": "2026-12-07", "sources": ["arXiv:0000.00001v1"], "recorded_by": "reader"}]}
 ```
 
 (Synthetic values.) The output holds:

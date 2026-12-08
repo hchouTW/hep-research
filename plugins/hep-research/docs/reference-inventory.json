@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 416141,
+   "bytes": 416189,
    "uncited": 0
   },
   "hep-citations": {
@@ -35,7 +35,7 @@
   },
   "hep-review": {
    "references": 12,
-   "bytes": 56572,
+   "bytes": 56709,
    "uncited": 0
   },
   "hep-statistics": {
@@ -593,7 +593,7 @@
   {
    "path": "skills/hep-authoring/references/paper-argument-design.md",
    "owner": "hep-authoring",
-   "bytes": 10631,
+   "bytes": 10679,
    "lines": 147,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -609,7 +609,7 @@
     "tests/skills/hep_authoring/test_paper_plan_argument.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a6cf6844f 2026-12-08"
+   "last_commit": "651f95ffa 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-genre-variants.md",
@@ -654,7 +654,7 @@
     "tests/skills/hep_authoring/test_paper_plan.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "26ad8c3b5 2026-12-08"
+   "last_commit": "651f95ffa 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-structure.md",
@@ -5165,7 +5165,7 @@
   {
    "path": "skills/hep-review/references/domains/manuscript.md",
    "owner": "hep-review",
-   "bytes": 12412,
+   "bytes": 12549,
    "lines": 119,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -5429,12 +5429,14 @@
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
+    "skills/hep-authoring/references/paper-argument-design.md",
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
     "skills/hep-detector/references/multimessenger-analysis.md",
     "skills/hep-measurement/references/analysis-design.md",
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
+    "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5445,8 +5447,10 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
+    "hep-authoring",
     "hep-detector",
-    "hep-measurement"
+    "hep-measurement",
+    "hep-review"
    ],
    "last_commit": "2b221f928 2026-10-22"
   },

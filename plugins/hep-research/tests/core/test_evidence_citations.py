@@ -14,8 +14,8 @@ from core.evidence import citations as C  # noqa: E402
 
 TEX = ("\\documentclass{article}\n% \\cite{commented}\n\\begin{document}\n"
        "A synthetic value~\\cite{a2020,b2019}. A method \\citep[see][p.~3]{c2018}.\n\\end{document}\n")
-MD = "Synthetic claim [@a2020; @d2021]. Bare arXiv:2001.00001v2 and doi:10.9999/synthetic.x.\n"
-BIB = ("@article{a2020, eprint={2001.00001}, archivePrefix={arXiv}}\n@string{x = {y}}\n"
+MD = "Synthetic claim [@a2020; @d2021]. Bare arXiv:0000.00001v2 and doi:10.9999/synthetic.x.\n"
+BIB = ("@article{a2020, eprint={0000.00001}, archivePrefix={arXiv}}\n@string{x = {y}}\n"
        "@article{b2019, doi={https://doi.org/10.9999/SYNTHETIC.B}}\n")
 
 
@@ -39,7 +39,7 @@ class CitationParser(unittest.TestCase):
         cites, bib = C.extract([self.write("d.tex", TEX), self.write("r.bib", BIB), self.write("n.md", MD)])
         values = {(c["kind"], c["value"]) for c in cites}
         self.assertEqual(values, {("key", "a2020"), ("key", "b2019"), ("key", "c2018"), ("key", "d2021"),
-                                  ("arxiv", "2001.00001v2"), ("doi", "10.9999/synthetic.x")})
+                                  ("arxiv", "0000.00001v2"), ("doi", "10.9999/synthetic.x")})
         self.assertNotIn("commented", {c["value"] for c in cites})
         a = next(c for c in cites if c["value"] == "a2020")
         self.assertEqual(a["locations"], ["d.tex:4", "n.md:1"])
@@ -59,15 +59,15 @@ class CitationParser(unittest.TestCase):
         md = C.citation_spans(MD, ".md")
         self.assertEqual([s["kind"] for s in md], ["key", "arxiv", "doi"])
         self.assertEqual(md[0]["values"], ["a2020", "d2021"])
-        self.assertEqual(md[1]["identifiers"], {"arxiv": "2001.00001", "arxiv_version": "v2"})
+        self.assertEqual(md[1]["identifiers"], {"arxiv": "0000.00001", "arxiv_version": "v2"})
         self.assertEqual(MD[md[2]["start"]:md[2]["end"]], "doi:10.9999/synthetic.x")
         with self.assertRaises(ValueError):
             C.citation_spans("x", ".bib")
 
     def test_match_identifier_then_key(self):
-        sources = [{"id": "S1", "key": None, "ids": {"arxiv": "2001.00001"}, "level": "page"},
+        sources = [{"id": "S1", "key": None, "ids": {"arxiv": "0000.00001"}, "level": "page"},
                    {"id": "S2", "key": "k2", "ids": {}, "level": "page"}]
-        self.assertEqual(C.match({"kind": "key", "value": "a", "identifiers": {"arxiv": "2001.00001"}}, sources)[0]["id"], "S1")
+        self.assertEqual(C.match({"kind": "key", "value": "a", "identifiers": {"arxiv": "0000.00001"}}, sources)[0]["id"], "S1")
         self.assertEqual(C.match({"kind": "key", "value": "k2", "identifiers": {}}, sources), (sources[1], "citation key"))
         self.assertEqual(C.match({"kind": "doi", "value": "k2", "identifiers": {}}, sources), (None, ""))
 
@@ -91,10 +91,10 @@ class CitationParser(unittest.TestCase):
 
     def test_match_prefers_the_highest_read_level(self):
         """Review fix: the result never depends on the order of the records and ledgers."""
-        low = {"id": "R1", "key": "k", "ids": {"arxiv": "2001.00001"}, "level": "metadata-only"}
-        high = {"id": "L1", "key": "k", "ids": {"arxiv": "2001.00001"}, "level": "full-text"}
-        none = {"id": "N1", "key": "k", "ids": {"arxiv": "2001.00001"}, "level": None}
-        cite = {"kind": "key", "value": "k", "identifiers": {"arxiv": "2001.00001"}}
+        low = {"id": "R1", "key": "k", "ids": {"arxiv": "0000.00001"}, "level": "metadata-only"}
+        high = {"id": "L1", "key": "k", "ids": {"arxiv": "0000.00001"}, "level": "full-text"}
+        none = {"id": "N1", "key": "k", "ids": {"arxiv": "0000.00001"}, "level": None}
+        cite = {"kind": "key", "value": "k", "identifiers": {"arxiv": "0000.00001"}}
         for order in ([low, high, none], [high, none, low], [none, low, high]):
             self.assertEqual(C.match(cite, order), (high, "identifier"))
         key_only = {"kind": "key", "value": "k", "identifiers": {}}
