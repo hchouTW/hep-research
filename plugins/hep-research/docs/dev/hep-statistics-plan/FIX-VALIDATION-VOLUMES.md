@@ -3,7 +3,7 @@
 - Spec: orchestrator fix package (no Part B section); implements the user decision of 2026-12-07, "Split into volumes
   (Recommended)", a one-time A4 #9 exception to A2 point 6 for VALIDATION.md; procedure per A3
 - Branch / FORK: hepstats/fix-validation-volumes / fa7345440
-- Status: in progress (static campaigns compared; waiting for jobs: units3-fork-7, units3-head-8 pilots; units2 rejected at approval, not run)
+- Status: in progress (static campaigns compared; waiting for jobs: units3-fork-9, units3-head-10 full; pilots done; units2 rejected at approval, not run)
 
 ## Current state check
 - `tools/check_packaging.py` `MAX_BYTES = 2 * 1024 * 1024` (2,097,152); `VALIDATION.md` at FORK: 2,143,662 bytes,
@@ -194,6 +194,30 @@ same list at FORK and HEAD; c0000 unchanged), throttle 12:
 | FIX-VALIDATION-VOLUMES-units2-head-6 | pilot | ca2aa7320 | units2-head | rejected at approval (item 7), not run | - |
 | FIX-VALIDATION-VOLUMES-units3-fork-7 | pilot (c0000) | fa7345440 | units3-fork | 1 CPU, 2000 MB, 1 h; throttle 12 | 25 |
 | FIX-VALIDATION-VOLUMES-units3-head-8 | pilot (c0000) | ca2aa7320 | units3-head | same | 25 |
+| FIX-VALIDATION-VOLUMES-units3-fork-9 | full c0001-c0011 | fa7345440 | units3-fork | 1 CPU, 1000 MB, 30 min | 13 |
+| FIX-VALIDATION-VOLUMES-units3-head-10 | full c0001-c0011 | ca2aa7320 | units3-head | same | 13 |
+
+units3 pilots, chunk c0000 (collected by the orchestrator, 2026-12-07; the superseded units-fork/units-head campaigns
+were closed in the ledger by the orchestrator):
+
+| module | FORK job 8237723 | HEAD job 8237804 |
+|---|---|---|
+| test_validation_volumes | absent (ModuleNotFoundError), expected | 12 OK, 0.3 s |
+| test_batch_privacy | FAILED 1/4, 181.2 s: `test_planted_account_fails_the_packaging_check` (its clean copy of the tree fails `check_packaging.py` on VALIDATION.md large-file, 2,143,662 bytes; the defect this package fixes) | 4 OK, 236.1 s |
+| test_acts_tracking | 142 OK (35 skips), 19.9 s | 142 OK (35 skips), 18.6 s |
+| chunk | 214 s elapsed, max RSS 351 MB | 280 s elapsed, max RSS 376 MB |
+
+Sizing of the full requests (c0001-c0011, the same at FORK and HEAD):
+- Memory 1000 MB: the pilots ran 214 s and 280 s, well above the 15 s MaxRSS sampling interval, so the peaks (351 and
+  376 MB) are reliable. They come from test_batch_privacy, which copies the tracked tree and runs check_packaging.
+  No remaining chunk has a copier; the heaviest remaining modules walk the tree (test_no_bytecode,
+  test_check_retired_names, test_constant_literals). 1000 MB is about 2.7x the larger peak.
+- Time 30 min: c0000 has 132.5 s of recorded CI module time and took 214-280 s, about 1.6-2.1x. The largest
+  remaining chunk is c0003 (test_no_bytecode 110.0 s, test_check_retired_names 4.5 s, test_shipped_links 2.0 s =
+  116.5 s recorded), so about 245 s at 2.1x. Cold-cache tree walks can add more: test_check_retired_names took about
+  132 s on a cold run worktree on the login node, compared with 4.5 s recorded. That gives at most about 6.5 min, so
+  30 min is about 4.6x headroom. Every other chunk has 25 s or less recorded.
+- Throttle 12 (at most 11 chunks run), max 25 jobs, 13 core-hours per campaign.
 
 Expected: static `packaging_scan` fails at FORK (VALIDATION.md large-file) and passes at HEAD, every other check
 identical; modules identical except `test_validation_volumes` (absent at FORK) and the new
