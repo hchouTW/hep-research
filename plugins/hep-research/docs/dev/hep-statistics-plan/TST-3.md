@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
 - Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
-- Status: step-8 r4 B5 and N13-N16 addressed in 336fba7e7; WAITING_JOBS: static-final5-26, units-final5-27 (pilot c0000 of 3)
+- Status: step-8 r5 B6 and N17-N20 addressed in 07e3fc073; WAITING_JOBS: static-final6-28, units-final6-29 (pilot c0000 of 3)
 
 ## Current state check
 - Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
@@ -194,8 +194,10 @@ Files:
 | TST-3-units-final3-23 | pilot c0000 of a 3-chunk campaign | 853393643 | units-final3 | not submitted | | | | | superseded by the r3 text fix (22283e28a); the approver's coverage findings are folded into -25 |
 | TST-3-static-final4-24 | full | 22283e28a | static-final4 | not submitted | | | | | superseded by the r4 text fix (336fba7e7); the approver would have approved it |
 | TST-3-units-final4-25 | pilot c0000 of a 3-chunk campaign | 22283e28a | units-final4 | not submitted | | | | | superseded by the r4 text fix (336fba7e7); the approver's scan found no missed module |
-| TST-3-static-final5-26 | full | 336fba7e7 | static-final5 | requested | | | | | pending |
-| TST-3-units-final5-27 | pilot c0000 of a 3-chunk campaign | 336fba7e7 | units-final5 | requested | | | | | pending |
+| TST-3-static-final5-26 | full | 336fba7e7 | static-final5 | approved, not submitted | | | | | superseded by the r5 text fix (07e3fc073) |
+| TST-3-units-final5-27 | pilot c0000 of a 3-chunk campaign | 336fba7e7 | units-final5 | approved, not submitted | | | | | superseded by the r5 text fix (07e3fc073) |
+| TST-3-static-final6-28 | full | 07e3fc073 | static-final6 | requested | | | | | pending |
+| TST-3-units-final6-29 | pilot c0000 of a 3-chunk campaign | 07e3fc073 | units-final6 | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -557,7 +559,7 @@ Files:
 - Scope check before committing: every impact figure in the advisory, sci-fix entry, CHANGELOG and VALIDATION row
   now names its template count, bins, truth, number of data sets and seeds (or "one seed").
 
-## Final confirmation at 336fba7e7
+## Final confirmation at 336fba7e7 (superseded by 07e3fc073; -26 and -27 approved but not submitted)
 - `TST-3-static-final5-26`: a static check at 336fba7e7 (8 CPU / 16000 MB / 02:00:00).
 - `TST-3-units-final5-27`: pilot c0000 of a 3-chunk campaign at 336fba7e7, 1 CPU / 2000 MB / 01:00:00.
   - Same 316-module list as -25 (`units-final5.txt`; the approver's scan of final4 found no missed module). The
@@ -569,6 +571,47 @@ Files:
       from the release record, so there is no package signal;
     - `evals/routing/tests/test_make_name_variant.py` is left out: it copies the whole plugin tree but lies outside
       the plugin root, so `hepstats_job.py modules` cannot list it (as in earlier approvals).
+
+## Step-8 round 5 (2026-12-08, `$HUB/.hepstats/reviews/TST-3-step8-r5.md`): REJECT on B6 (text only), addressed in 07e3fc073
+- B5 confirmed for the geometry measured; N13-N16 handled.
+- B6: "O(1) at any count" for three or more templates was a general bound drawn from one well-separated geometry.
+  - Recomputed with `$HUB/.hepstats/TST-3/b6_correlated.py` (output `b6_correlated.txt`; single-row FORK fits, every
+    one flagged converged). A yield counts as at the boundary when it is <= 1e-6 of the total.
+  - Correlated templates, k = 10: flat, e^-x, e^-1.5x and a Gaussian (centre 0.5, width 0.1).
+    - Truth 0.4 flat + 0.3 e^-x + 0.3 e^-1.5x (one yield at zero), 200 data sets, seed 31:
+      - 100 events per bin: largest excess 1.81, 79% of data sets above 0.1, largest asymptotic p shift 0.13, 4
+        crossings of p = 0.05;
+      - 1e4 events per bin: 22.6, 50%, 0.57 and 19 crossings. gof on the worst set gave asymptotic p 8.5e-6 (FORK)
+        against 0.094 (fixed), and toy p 0.003 against 0.152.
+    - Truth 0.5 flat + 0.5 e^-x (two yields at zero), 300 data sets, seed 32:
+
+      | events per bin | largest excess | share above 0.1 | largest p shift | crossings of p = 0.05 |
+      |---|---|---|---|---|
+      | 100 | 5.29 | 92% | 0.50 | 24 |
+      | 1e3 | 18.1 | 85% | 0.83 | 120 |
+      | 1e4 | 94.7 | 59% | 0.94 | 114 |
+      | 1e5 | 361 | 68% | 0.98 | 149 |
+
+      gof on the worst set at 1e4 events per bin: asymptotic p 7e-21 against 0.047.
+  - Well-separated three templates (flat, e^-x, Gaussian; truth half flat and half e^-x; 1000 data sets, seed 33):
+    largest excess 1.22 at 10 and 1.39 at 100 events per bin; largest asymptotic p shift 0.13 and 0.14 (N17; the
+    reviewer found 0.16).
+  - In every configuration, each affected data set (excess > 1e-6) had a yield at the boundary in the fixed fit.
+  - The texts now say there is no general bound for three or more templates: O(1) for well-separated templates,
+    arbitrarily large and growing with N for strongly correlated ones. They give both examples with their
+    configurations and mention the case where all but one yield sit at zero (a total shortfall, as with two
+    templates). Changed: the advisory summary, impact.bias and remedy (the remedy action and how_to_recognize are
+    unchanged), the sci-fix title and gaps, CHANGELOG (31 additions against FORK) and the VALIDATION row (48).
+- N18: `b5_three_templates.py` used an exact `== 0` test. It now uses <= 1e-6 of the total and was rerun. The
+  boundary fraction is 0.49 to 0.87, and the other columns are unchanged.
+- N19/N20: the texts now say "about 0.8 to 0.9" at 1e4 and "about 2.5 to 3" (2.5, 2.9, 3.2) at 1e5 events per bin.
+- Reasons file: the identity wording nit is fixed. The check trips on the file count first, before file sizes.
+
+## Final confirmation at 07e3fc073
+- `TST-3-static-final6-28`: a static check at 07e3fc073 (8 CPU / 16000 MB / 02:00:00).
+- `TST-3-units-final6-29`: pilot c0000 of a 3-chunk campaign at 07e3fc073, 1 CPU / 2000 MB / 01:00:00. It uses
+  the same 316 modules (`units-final6.txt`) and the reasons file `units-final6-reasons.json` (final5's, with the
+  identity wording fixed). The full request for c0001-c0002 follows the pilot.
 
 ## Open issues
 - Follow-up (step-8 r3 N10): `chi2-fit` is flagged not converged on a few percent of valid inputs at N >= 1e5. The
