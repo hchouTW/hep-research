@@ -428,6 +428,17 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   (test_ams_flux_ratio 17 tests, test_collider_angular 13, test_detector_resolution_and_recasting 13,
   test_ml_classifier_to_inference 10, test_spectrum_plot_com5 5, test_ci_plan 26; hpa-wn23, 245 s). They are
   compared with the final units campaign.
+- Final freeze after step-8 round 2 (2026-12-08), at 4d1ff934d (the round-2 fixes, the uniformity result and the
+  uniformity3 preregistration in one commit): uniformity3-25 (pilot of the retest; seed 20263001, chunk 4000 toys),
+  static-final3-26 and units-final3-27. Coverage rule rerun on `git diff 123eee5b8 4d1ff934d` (13 files: the 12 of
+  35de34843 plus `uniformity3.prereg.json`): class 1 31, class 2 2, class 3 90, sweep 738 (32 direct readers, 704
+  with importers), union 744, plus the 2 routing tests kept from units-final: 746, identical to units-final2.txt
+  (`units-final3.txt`; 46 of units-v4 left out, reasons as for units-final2). Readers of `distribution_tests.py`,
+  `pairwise_distances` and the new `difference_distances` rechecked by name over every .py file: `two_sample.py`,
+  `uniformity.py` (study code, not a unit module), `test_two_sample`, `test_core_stats_guide`, `test_cli_input_fuzz`
+  (the three test modules are in the list, with `test_split_consistency`); no other module imports them. The 6 font
+  modules are in the list. Comparison plan as for units-final2 (font modules against units-fork-font-22).
+  `uniformity3.prereg.json` commit: 4d1ff934d.
 ## Independent review
 
 ## Step 0 default tools
@@ -460,12 +471,15 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-power2-16 | full | 123eee5b8 | power2 | requested (chunks c0001-c0019; the pilot's configuration unchanged, throttle 20) | 8238891 | completed, collected | 0.4617 (with the pilot; corrected from "about 0.42", step-8 B4) | 20/20 | recorded (every configuration 1000 toys) |
 | TST-1-units-fork4-17 | full | fa7345440 | units-fork4 | approved, submitted after the pause | 8240914 | completed, collected; NUL scan clean | | 25/25 | 779 OK, 13 failed (see Verification) |
 | TST-1-units-head4-18 | full | 123eee5b8 | units-head4 | approved, submitted after the pause; FORK vs 123eee5b8 evidence, not for the final commit | 8241019 | completed, collected; NUL scan clean | | 25/25 | 781 OK, 11 failed: no new failure |
-| TST-1-uniformity2-19 | full | 123eee5b8 | uniformity2 | requested (chunks c0001-c0049; the pilot's configuration unchanged) | | | | | |
+| TST-1-uniformity2-19 | full | 123eee5b8 | uniformity2 | approved, submitted | 8243578 | completed, collected (hpa-wn19, -20, -23); NUL scan clean | 1.5392 (with the pilot) | 50/50 | **fail** (G-exponential-ad at 0.01: 0.0136 vs bound 0.0032); retest uniformity3 |
 | TST-1-static-final-20 | full | c9bccd6c7 | static-final | requested; superseded by static-final2-23 (step-8 fixes change code after c9bccd6c7): context only, not evidence for the final commit | | | | | |
 | TST-1-units-final-21 | pilot | c9bccd6c7 | units-final | requested (742 modules, 25 chunks of 30, throttle 25); superseded by units-final2-24 (step-8 fixes): context only | | | | | |
-| TST-1-units-fork-font-22 | pilot | fa7345440 | units-fork-font | requested (6 font-affected modules, 1 chunk, throttle 1; `$HUB/.hepstats/TST-1/units-font.txt`); stays valid (FORK unchanged) | | | | | |
-| TST-1-static-final2-23 | full | 35de34843 | static-final2 | requested (final-commit confirmation after the step-8 fixes; 8 CPU / 16000 MB / 2 h) | | | | | |
-| TST-1-units-final2-24 | pilot | 35de34843 | units-final2 | requested (746 modules, `$HUB/.hepstats/TST-1/units-final2.txt`, 25 chunks of 30, throttle 25; pilot c0000, then the full request c0001-c0024) | | | | | |
+| TST-1-units-fork-font-22 | pilot | fa7345440 | units-fork-font | approved, submitted; stays valid (FORK unchanged) | 8243575 | completed (hpa-wn23, 245 s), collected; NUL scan clean | | 1/1 | 6/6 modules OK, no DejaVu error |
+| TST-1-static-final2-23 | full | 35de34843 | static-final2 | approved; stopped before submission (step-8 round 2 REJECT), superseded by static-final3-26 | | | | | |
+| TST-1-units-final2-24 | pilot | 35de34843 | units-final2 | approved; stopped before submission (step-8 round 2 REJECT), superseded by units-final3-27 | | | | | |
+| TST-1-uniformity3-25 | pilot | 4d1ff934d | uniformity3 | requested (preregistered retest of G-exponential-ad, 40000 toys, 10 chunks of 4000, about 1 min each; pilot c0000, then c0001-c0009) | | | | | |
+| TST-1-static-final3-26 | full | 4d1ff934d | static-final3 | requested (final-commit confirmation; 8 CPU / 16000 MB / 2 h) | | | | | |
+| TST-1-units-final3-27 | pilot | 4d1ff934d | units-final3 | requested (746 modules, `$HUB/.hepstats/TST-1/units-final3.txt`, 25 chunks of 30, throttle 25; pilot c0000, then c0001-c0024) | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
