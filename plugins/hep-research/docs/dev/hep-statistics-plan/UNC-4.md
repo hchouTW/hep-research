@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (units3-fork and units4-head pilots done and agree; full c0001-c0019 requests prepared)
+- Status: WAITING_JOBS (full c0001-c0019 requests for units3-fork and units4-head; test_collider_angular redo pair angular-fork and angular-head)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -161,6 +161,12 @@ Files:
     HEAD, and the module passed in units2-head-7 before the cache was rewritten. Removing the cache file is left to
     the orchestrator or the user (shared state outside the worktree). While the cache is broken, modules that render
     text with matplotlib fail at both ends, which can hide a difference but cannot create one.
+  - Font cache fix and redo. With the user's approval, the orchestrator deleted and rebuilt the matplotlib font cache
+    (now 137 fonts; DejaVu Sans resolves and `tight_layout` works) and kept a copy of the broken file. The full requests
+    units3-fork-12 and units4-head-13 run after the fix. The c0000 result of `tests.examples.test_collider_angular`
+    was a font failure at both ends, so it is redone as the single-chunk campaign pair angular-fork (fa7345440) and
+    angular-head (7829e53ce): 1 CPU / 2000 MB / 01:00:00, throttle 1. Under the single-chunk ruling, each counts as
+    its own pilot. The other 39 c0000 modules stand.
   - Approver note on units2-head: the subprocess in `tests.core.test_provider` wrote `__pycache__` into
     `run-UNC-4-units2-head`. Git ignores it and the bundle is still identical, so it is not a blocker.
   - Commits of record. The full HEAD run stays in the campaign of its pilot, units2-head at 7829e53ce; a full run at
@@ -195,6 +201,8 @@ Files:
 | UNC-4-units4-head-11 | pilot (c0000; same list) | 7829e53ce | units4-head | orchestrator | 8240946 | COMPLETED (6:59) | | c0000 | hpa-wn20, 419 s, 178 MB RSS; 40 logs, 0 NUL bytes, all summaries present; same outcome as FORK module by module (39 OK, test_collider_angular failed) |
 | UNC-4-units3-fork-12 | full c0001-c0019 | fa7345440 | units3-fork | pending approval | | | | | config hash 20e7504d (as pilot), 1 CPU / 2000 MB / 01:00:00 |
 | UNC-4-units4-head-13 | full c0001-c0019 | 7829e53ce | units4-head | pending approval | | | | | config hash 6f52740c (as pilot), 1 CPU / 2000 MB / 01:00:00 |
+| UNC-4-angular-fork-14 | single chunk, its own pilot (tests.examples.test_collider_angular) | fa7345440 | angular-fork | pending approval | | | | | redo of the c0000 font failure after the cache fix; config hash dcf188c8, throttle 1 |
+| UNC-4-angular-head-15 | single chunk, its own pilot (same module) | 7829e53ce | angular-head | pending approval | | | | | as angular-fork; config hash 4227662d |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
