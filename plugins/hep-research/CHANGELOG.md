@@ -43,6 +43,9 @@ Software checks establish contract consistency only, not physical validity.
   drafting; publication unit; venue fit from the venue's own scope; data availability planned up front; depth levels
   and missing-input behaviour. It becomes step 1 of the papers guide's core writing workflow, with pointers from
   `supplementary-material-planning.md`, `multi-venue-reformatting.md` and `collaboration-results-lifecycle.md`.
+- hep-authoring, argument brief (paper-quality A1, pointer only: the baseline was not observed to lack it): a
+  one-sentence brief line at the top of the new `references/paper-argument-design.md` (shape of the adaptation brief)
+  and step 2 of the papers guide's core writing workflow.
 - **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
   lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
   its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy

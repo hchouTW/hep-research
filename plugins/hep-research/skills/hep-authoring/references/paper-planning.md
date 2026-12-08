@@ -2,8 +2,9 @@
 
 How a paper, a thesis chapter or a proposal is planned before prose and kept as a plan file beside the draft: the
 content plan (what the paper contains and where), the paper plan (sections, floats, claims per section) and the plan
-file with its checker. Length limits come from `latex-venue-setup.md`, never from memory; stage rules from
-`collaboration-results-lifecycle.md`.
+file with its checker. The argument map that completes the plan, and the brief it serves, are in
+[argument design](paper-argument-design.md). Length limits come from `latex-venue-setup.md`, never from memory; stage
+rules from `collaboration-results-lifecycle.md`.
 
 Planning order for a paper: inventory → brief → placement → paper plan → argument map → drafting → revision passes →
 checks (`check_manuscript.py --structure`, hep-citations's citation-context audit, `check_paper_plan.py`). A sentence,

@@ -102,34 +102,36 @@ and disclosure modes, each with its file, is in [review modes](papers-review-mod
    NeurIPS / thesis chapter / proceedings / internal note), length limit, single result or full analysis, and whether
    this is a new draft or an edit; ask only if genuinely unclear. For a paper, thesis chapter or proposal, list every
    candidate result, check and figure with its stage in `paper-plan.json` (`paper-planning.md`, "Content plan").
-2. **Build the skeleton first.** Write section headers and one-sentence placeholders for
+2. **Brief** (a paper or a long section; not a sentence, caption or local edit): reader and venue, central claim with
+   its status, supporting results, what the paper does not claim (`paper-argument-design.md`).
+3. **Build the skeleton first.** Write section headers and one-sentence placeholders for
    each ("This section will show the fit is consistent with SM at 1.2σ.") before
    writing full prose. This catches structural problems — missing systematics
    discussion, no comparison to prior measurements — while they're cheap to fix.
    See `paper-structure.md`.
-3. **Draft section by section, result-first.** For physics papers, write the abstract
+4. **Draft section by section, result-first.** For physics papers, write the abstract
    *last* even though it's read first — it's a compressed version of everything else.
    For a measurement paper the default order is Results → Analysis/Methods → Introduction →
    Discussion/Conclusion → Abstract → Title; a theory, method, review or thesis text starts
    from its own backbone (`paper-genre-variants.md`). See `paper-structure.md` for what belongs
    in each section and `scientific-style.md` for sentence-level guidance.
-4. **Build figures and tables alongside the text**, not after. A figure that needs a
+5. **Build figures and tables alongside the text**, not after. A figure that needs a
    paragraph of caption to be understood usually needs redesigning, not more caption.
    See `figures-and-tables.md`.
-5. **Manage citations as you write**, not in a final sweep: every citation comes from a
+6. **Manage citations as you write**, not in a final sweep: every citation comes from a
    hep-citations `literature-record` or a profile evidence ledger (exported from the venue's database as
    [citation databases](../../hep-citations/references/citation-databases.md) describes), never from memory; a
    citation without a record goes to hep-citations first or is marked `[CITATION NEEDED: ...]`. Run
    `<plugin root>/skills/hep-authoring/scripts/check_citations.py` on the draft; it lists every citation it cannot find
    as `not-verified`. See `citations-and-bibliography.md` for `.bib` hygiene.
-6. **Typeset in the target class file** from early on if the venue is known (REVTeX,
+7. **Typeset in the target class file** from early on if the venue is known (REVTeX,
    JHEP, etc.) — page/length limits interact with formatting in ways that are painful
    to discover after the fact. See `latex-venue-setup.md`.
-7. **Run a pre-submission pass.** Use `<plugin root>/skills/hep-authoring/scripts/check_manuscript.py` to catch undefined
+8. **Run a pre-submission pass.** Use `<plugin root>/skills/hep-authoring/scripts/check_manuscript.py` to catch undefined
    references, duplicate labels and `.bib` keys, leftover TODOs, cited keys missing from the `.bib`, and unused `.bib` entries
    before the user sends the draft anywhere. Then do a human read-aloud pass for prose
    using `scientific-style.md`.
-8. **If reviews come back**, use `submission-and-peer-review.md` for how to
+9. **If reviews come back**, use `submission-and-peer-review.md` for how to
    structure a referee response and cover letter, or a single-shot conference
    rebuttal if the venue uses that process instead.
 

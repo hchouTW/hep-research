@@ -4,8 +4,8 @@
  "threshold": 0.08,
  "by_skill": {
   "hep-authoring": {
-   "references": 50,
-   "bytes": 374639,
+   "references": 51,
+   "bytes": 379795,
    "uncited": 0
   },
   "hep-citations": {
@@ -68,8 +68,8 @@
   {
    "path": "skills/hep-authoring/references/academic-papers-guide.md",
    "owner": "hep-authoring",
-   "bytes": 13296,
-   "lines": 177,
+   "bytes": 13509,
+   "lines": 179,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/README.md",
@@ -92,7 +92,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "0bac705e5 2026-10-29"
+   "last_commit": "0ae364d55 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/artifact-packaging-for-release.md",
@@ -210,7 +210,7 @@
     "tests/skills/hep_authoring/test_paper_plan.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "0ae364d55 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/comment-and-reply-exchange.md",
@@ -510,6 +510,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/manuscript-consistency-auditing.md",
+    "skills/hep-authoring/references/paper-argument-design.md",
     "skills/hep-authoring/references/paper-structure.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-citations/references/claim-evidence-mapping.md",
@@ -566,7 +567,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "0ae364d55 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/outreach-and-public-facing-summaries.md",
@@ -584,6 +585,19 @@
    ],
    "cited_by_other_skills": [],
    "last_commit": "ebb581365 2026-10-19"
+  },
+  {
+   "path": "skills/hep-authoring/references/paper-argument-design.md",
+   "owner": "hep-authoring",
+   "bytes": 4824,
+   "lines": 59,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-authoring/references/academic-papers-guide.md",
+    "skills/hep-authoring/references/paper-planning.md"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/paper-genre-variants.md",
@@ -607,8 +621,8 @@
   {
    "path": "skills/hep-authoring/references/paper-planning.md",
    "owner": "hep-authoring",
-   "bytes": 10938,
-   "lines": 127,
+   "bytes": 11057,
+   "lines": 128,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
@@ -616,13 +630,14 @@
     "skills/hep-authoring/references/academic-papers-guide.md",
     "skills/hep-authoring/references/collaboration-results-lifecycle.md",
     "skills/hep-authoring/references/multi-venue-reformatting.md",
+    "skills/hep-authoring/references/paper-argument-design.md",
     "skills/hep-authoring/references/paper-genre-variants.md",
     "skills/hep-authoring/references/supplementary-material-planning.md",
     "skills/hep-authoring/scripts/check_paper_plan.py",
     "tests/skills/hep_authoring/test_paper_plan.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "baca6683f 2026-12-08"
+   "last_commit": "0ae364d55 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-structure.md",
@@ -908,7 +923,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "0ae364d55 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/thesis-by-publication-assembly.md",
@@ -6214,6 +6229,10 @@
    "skills/hep-ml/references/particle-and-jet-architectures.md",
    "skills/hep-ml/references/serving-architecture.md",
    "skills/hep-ml/references/transformer-architectures.md"
+  ],
+  "argument": [
+   "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
+   "skills/hep-authoring/references/paper-argument-design.md"
   ],
   "auditing": [
    "skills/hep-authoring/references/equation-and-notation-auditing.md",
