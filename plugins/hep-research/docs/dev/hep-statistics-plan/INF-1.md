@@ -3,8 +3,8 @@
 - Spec: Part B §6.2 INF-1 (with §2, §3.5–§3.8, §4 R1/R2/R8, §5, §7.1–§7.4; cited by §3.7 "intervals `route` to a
   toy-calibrated profile likelihood ratio or FC (INF-1)" and by UNC-4 "toy CLs in the pyhf adapter … added by INF-1")
 - Branch / FORK: hepstats/inf-1 / 49eb6d038 (INTEGRATION 49eb6d038; R1a, R1b, R2, R6a, R6b, R8 integrated)
-- Status: step 6, WAITING_JOBS (A4 #10 / #6 answered 2026-12-08: option (b), Open issues item 1; studies
-  pre-registered, campaigns requested 2026-12-08)
+- Status: STOPPED 2026-12-08 at the user's request (step 6). The 7 batch requests are prepared but none is approved
+  or submitted. The coordinator's self-check is pending (Open issues item 4).
 
 ## Current state check
 - Search commands (plugin root, `docs/dev/` read only for records): `grep -rniE 'def .*wald|def .*cls|def .*neyman|def
@@ -324,3 +324,27 @@ c0000 first; full requests follow after the pilot check.
 3. Follow-up for the final report (R7b M3, decision confirmed by the orchestrating agent 2026-12-08):
    `isotope_fraction.py` stays unchanged in INF-1; wiring its boundary-minimum intervals to the INF-1 route (a
    model-spec adapter of the fraction model, then the toy-calibrated profile construction) is a follow-up package.
+4. **Pending coordinator self-check (2026-12-08; work stopped at the user's request before it was done).**
+   None of the 7 requests (INF-1-static-fork-1 to INF-1-grid-cov-7) has been approved or submitted. Nothing has
+   changed for the self-check yet. On resume:
+   - Module-list coverage: the 57/60-module lists are too narrow.
+     - Readers of the regenerated `applicability_table.json`: every test module whose static import closure reaches
+       `core/stats/applicability.py` (via poisson_diagnostics, statistical_toys, likelihood_limits, resample,
+       tail_estimation, contracts.validate, contracts.tool_contract, contracts.conditions; about 269 for INF-3).
+     - Users of `contracts/design.py` `Registry()` and recipe_semantics (new `intervals.json`): evaluate_design.py
+       runners, design_fixtures, test_contract_baseline_gaps, the hep_detector design modules.
+     - Readers of model_card.py, datacard_card.py and extension points; docs, the capability map and SKILL.md
+       routing; CHANGELOG/VALIDATION readers; whole-tree scanners; `--help` runners; modules outside tests/.
+     - Same list at FORK and HEAD (the 3 new modules fail at FORK), throttle <= 50, chunks under 1 h, refrozen under
+       new campaign names.
+   - Seed disjointness.
+     - `toy_seed` hashes `hep-research-toy:{seed}:{index}`, so streams collide only on equal base integers.
+     - INF-1 bases:
+       - toy_cls: 20261208 + 100c + {0, 25, 50}, c = 1..10;
+       - boundary: 20261218..20261220, inner 20261718..20261720;
+       - grid: 20261228..20261232, inner 20261728..20261732;
+       - pyhf: 20261238 + 100c + {0, 25, 50, 75}.
+     - Check them against every `studies/**/*.prereg.json` on the integration and all package branches (INF-2,
+       INF-3, R1b, R2, SEL-1, TST-1), each with its own derivation.
+     - On any overlap: new prereg files with only the seeds changed; the old ones marked superseded and never
+       edited (A4 #5 ruling, 2026-12-08); the decision recorded.
