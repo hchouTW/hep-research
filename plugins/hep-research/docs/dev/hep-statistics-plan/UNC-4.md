@@ -441,6 +441,8 @@ Files:
 | UNC-4-units-final4-22 | pilot (c0000 of 3; final3.list) | d373263de | units-final4 | rejected at approval (item 7) | | | | | missing the whole-folder contract loaders (contracts/design.py Registry users, recipe_semantics runners) that reach the regenerated expected_bands.json |
 | UNC-4-units-final5-23 | pilot (c0000 of 5; 165-module final5.list) | d373263de | units-final5 | orchestrator | 8244983 | COMPLETED (9:13), collected | | c0000 | 33 modules on hpa-wn23, 553 s, 382 MB RSS; 0 NUL bytes, all summaries; identical to units4-head module by module, and to units3-fork except test_expected_bands_acceptance (absent at FORK) |
 | UNC-4-units-final5-24 | full c0001-c0004 | d373263de | units-final5 | orchestrator | 8245138 | COMPLETED (7:04-10:10), collected | | c0001-c0004 | same config hash d3141bca and bundle 7c9ddb40 as the pilot; all on hpa-wn23, 424-610 s, at most 214 MB RSS; 0 NUL bytes, all summaries; merged 165 modules, 162 OK, 3 failed (2 predate UNC-4, `test_multiple_testing` flaky, see Open issues) |
+| UNC-4-valreaders-final-25 | pilot (single chunk; 51-module valreaders.list, step 10) | d06a798e4 | valreaders-final | pending approval | | | | c0000 | config 954affe0, bundle 481c7e60; 1 CPU / 2000 MB / 01:00:00; about 745 s by module_timings |
+| UNC-4-static-final5-26 | full (static check, step 10) | d06a798e4 | static-final5 | pending approval | | | | c0000 | config 47f953fb, bundle d4d00d76; 8 CPU / 16000 MB / 02:00:00 |
 
 ## Open issues
 - Pre-existing defect, outside UNC-4 (found by units-final5 c0004): `Properties.test_adjusted_bounds_and_nesting`
