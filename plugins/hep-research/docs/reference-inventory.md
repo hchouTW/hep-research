@@ -147,7 +147,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `paper-argument-design.md` | hep-authoring | 10.6 | no | 8 | - | a6cf6844f 2026-12-08 |
 | `paper-genre-variants.md` | hep-authoring | 14.5 | yes | 8 | - | 26ad8c3b5 2026-12-08 |
 | `paper-planning.md` | hep-authoring | 15.3 | yes | 13 | - | 26ad8c3b5 2026-12-08 |
-| `paper-structure.md` | hep-authoring | 19.7 | yes | 16 | hep-citations | f3fc151cf 2026-12-08 |
+| `paper-structure.md` | hep-authoring | 20.0 | yes | 16 | hep-citations | f3fc151cf 2026-12-08 |
 | `papers-review-modes-and-reference-index.md` | hep-authoring | 12.4 | no | 2 | - | ebb581365 2026-10-19 |
 | `physics-plots.md` | hep-authoring | 8.2 | yes | 11 | hep-review | ebb581365 2026-10-19 |
 | `plagiarism-and-text-reuse-checking.md` | hep-authoring | 3.0 | no | 2 | - | ebb581365 2026-10-19 |
@@ -158,7 +158,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `reproducibility-auditing.md` | hep-authoring | 3.1 | no | 9 | hep-citations, hep-computing | ebb581365 2026-10-19 |
 | `reviewer-style-assessment.md` | hep-authoring | 2.3 | yes | 3 | - | 9d16210fc 2026-10-29 |
 | `revision-impact-tracking.md` | hep-authoring | 4.4 | yes | 15 | - | c888be495 2026-10-29 |
-| `scientific-style.md` | hep-authoring | 15.5 | no | 19 | hep-citations, hep-review, hep-statistics | f3fc151cf 2026-12-08 |
+| `scientific-style.md` | hep-authoring | 15.5 | no | 19 | hep-citations, hep-review, hep-statistics | b20f5e88a 2026-12-08 |
 | `statistics-and-ml-papers.md` | hep-authoring | 15.3 | yes | 11 | hep-citations | f3fc151cf 2026-12-08 |
 | `submission-and-peer-review.md` | hep-authoring | 16.9 | no | 12 | - | 5b94e1bfc 2026-10-29 |
 | `supplementary-material-planning.md` | hep-authoring | 2.2 | no | 2 | - | 0ae364d55 2026-12-08 |

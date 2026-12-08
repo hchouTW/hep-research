@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 408113,
+   "bytes": 408417,
    "uncited": 0
   },
   "hep-citations": {
@@ -653,8 +653,8 @@
   {
    "path": "skills/hep-authoring/references/paper-structure.md",
    "owner": "hep-authoring",
-   "bytes": 19670,
-   "lines": 325,
+   "bytes": 19974,
+   "lines": 328,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
@@ -878,7 +878,7 @@
     "hep-review",
     "hep-statistics"
    ],
-   "last_commit": "f3fc151cf 2026-12-08"
+   "last_commit": "b20f5e88a 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/statistics-and-ml-papers.md",

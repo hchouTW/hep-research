@@ -92,8 +92,9 @@ Software checks establish contract consistency only, not physical validity.
   `check_manuscript.py --blueprint-variant NAME` and `check_paper_plan.py --mode content-coverage --blueprint-variant
   NAME` (exit 2 when the type does not declare it). Sections in
   `references/paper-genre-variants.md`; tests in `test_paper_blueprints.py`.
-- hep-authoring, pointer (paper-quality A2): one line in `references/scientific-style.md` on given-new order,
-  ordered revision levels and length limits.
+- hep-authoring, pointers (paper-quality A2, A4): one line in `references/scientific-style.md` on given-new order,
+  ordered revision levels and length limits; one line in the Introduction of `references/paper-structure.md` pointing
+  to the hep-citations positioning output.
 - **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
   lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
   its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy

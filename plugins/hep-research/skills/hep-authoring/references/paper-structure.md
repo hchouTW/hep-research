@@ -135,6 +135,9 @@ moves and remaining logical gaps.
   citations, and what its limitations were (precision, assumptions, energy regime).
 - State explicitly what this paper adds that is new — do not make the reader infer
   it from the rest of the paper.
+- Position the paper from the hep-citations positioning output (gap type, closest prior results, priority-claim
+  verdicts: [positioning output](../../hep-citations/references/literature-review.md#positioning-output)); without
+  one, write `[CITATION NEEDED: ...]` and hand the sources to hep-citations.
 - End with a one-sentence roadmap only if the paper is long or has an unusual
   structure; for a 4-page PRL this is often unnecessary.
 - Avoid a literature-review tone that reads as padding — every citation here should
