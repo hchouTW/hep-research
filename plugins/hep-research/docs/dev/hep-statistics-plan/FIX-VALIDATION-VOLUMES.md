@@ -3,11 +3,11 @@
 - Spec: orchestrator fix package (no Part B section); implements the user decision of 2026-12-07, "Split into volumes
   (Recommended)", a one-time A4 #9 exception to A2 point 6 for VALIDATION.md; procedure per A3
 - Branch / FORK: hepstats/fix-validation-volumes / fa7345440
-- Status: in progress (static campaigns compared; waiting for jobs: units3-fork-9, units3-head-10 full; pilots done; units2 rejected at approval, not run)
+- Status: done (ready for review); step-8 review ACCEPT (2026-12-08), record notes N1-N9 handled below
 
 ## Current state check
 - `tools/check_packaging.py` `MAX_BYTES = 2 * 1024 * 1024` (2,097,152); `VALIDATION.md` at FORK: 2,143,662 bytes,
-  19,052 lines, 407 `## ` sections, SHA-256 `2664f99c408ca3a4aa2095710d92e749ec9ee23676de8d2d851efba66569ec9f`.
+  19,051 lines, 407 `## ` sections, SHA-256 `2664f99c408ca3a4aa2095710d92e749ec9ee23676de8d2d851efba66569ec9f`.
   `packaging_scan` fails with `large-file` at FORK (also recorded by FIX-AUDIT-TIMEOUT's static campaigns).
 - VALIDATION.md at BASE_COMMIT f687d6425 (17,962 lines, 2,053,012 bytes) is a byte prefix of the FORK file; the task's
   sections start at FORK line 17964 (`HEPSTATS-R4-ROUTING`), after a blank line 17963.
@@ -55,12 +55,16 @@ the moved lines; no pre-existing docs/dev record changes.
 ## Design
 - Split points (at `## ` boundaries, in order): vol1 = FORK lines 1-9324 (header + `Acceptance criteria` …
   `0.58.0 release check`, 289 sections, 1,017,563 B); vol2 = 9325-17963 (`ACTS-TRACKING-T07` … `SIMCAL-P3-PRODUCTS`,
-  78 sections, 1,035,450 B); VALIDATION.md = preamble + 17964-19052 (`HEPSTATS-R4-ROUTING` …
+  78 sections, 1,035,450 B); VALIDATION.md = preamble + 17964-19051 (`HEPSTATS-R4-ROUTING` …
   `HEPSTATS-FIX-AUDIT-TIMEOUT`, 40 sections, 90,649 B), then this package's section. Margin: about 1.06 MB per volume.
   vol2 starts at `ACTS-TRACKING-T07`, near the byte midpoint, so the README's "sections `ACTS-TRACKING-T07` to
   `RECO-SIX-CRITERIA`" lie in one volume.
-- Why this task's sections stay in VALIDATION.md: packages in flight append at the end of the FORK file; their diff
-  context (the last lines) is still at the end of VALIDATION.md, so their appends merge cleanly after this branch.
+- Why this task's sections stay in VALIDATION.md: packages in flight append at the end of the FORK file, and that
+  end is still the end of VALIDATION.md, not inside vol1 or vol2. Procedure when a later branch is merged after this
+  one: its appended section and this branch's sections conflict at the end of VALIDATION.md. Resolve by union into
+  the current volume (keep both appended sections, in merge order). Nothing from vol1 or vol2 is duplicated, because
+  the other branch never touches the moved lines. Block 3 compares against the merge base, so after this branch is in
+  the integration branch, a later branch's own diff to VALIDATION.md is append-only again.
 - Header in vol1 (choice asked for): the header moves with lines 1-31 into vol1, so the verbatim proof is a plain
   `cat vol1 vol2 <body>`, and the preamble of VALIDATION.md points to vol1's Environments table ("Each entry in every
   volume, this one included, names one of these environments unless it says otherwise"). Keeping the header in
@@ -69,7 +73,7 @@ the moved lines; no pre-existing docs/dev record changes.
 - Preamble (new lines, between `<!-- validation-volumes:begin -->` and `<!-- validation-volumes:end -->`, then one blank
   line): title `# VALIDATION — hep-research (current volume)`, table of volumes (links, contents, section counts),
   Environments pointer, section names per volume (`vol1: …`, `vol2: …`), dated decision with the pre-split SHA-256 and
-  the rule for the next volume. 9,412 B. `body()` strips exactly this.
+  the rule for the next volume. 9,434 B (corrected from 9,412 B, review N2). `body()` strips exactly this.
 - Helper `tools/validation_volumes.py`: `volumes()`, `record_files()`, `body()`, `preamble()`, `text()`,
   `section_name()`, `section_names()`, `file_with_section()`; CLI (`--root`, `--section`), exit 0/1/2.
 - Shipping: `docs/validation/` is under the shipped `docs/` (not export-ignored); VALIDATION.md was shipped, so the
@@ -106,7 +110,27 @@ the moved lines; no pre-existing docs/dev record changes.
   frozen sha256 found in the moved sections.
 - Path-join check: the only new path literal in shipped Python is `docs/validation` (shipped).
 
+- What guards the volumes (review N6): block 3, the A3.1 step-7 append-only check and the merge resolver look only at
+  `CHANGELOG.md` and `VALIDATION.md`. An edit to `docs/validation/VALIDATION-vol*.md` is caught only by
+  `tests/tools/test_validation_volumes.py` (the recorded SHA-256 of the pre-split record as a prefix of the
+  combined text).
+- Rerun logs (review N9): the login-node FORK rerun of test_no_bytecode and test_check_packaging_size, through
+  `hepstats_job.py modules` from `run-FIX-VALIDATION-VOLUMES-units3-fork`, is kept at
+  `$HUB/.hepstats/FIX-VALIDATION-VOLUMES/rerun-fork/` (both module logs and `out.json`: 2/2 modules OK, 1 + 28
+  tests). The step-8 reviewer reran both modules on their own from the same run worktree (29 tests OK in 248.9 s;
+  the worktree stayed clean; `$HUB/.hepstats/reviews/FIX-VALIDATION-VOLUMES-step8.md`, section 4).
+
 ## Independent review
+2026-12-08, run by the orchestrator (step 8): ACCEPT, no blocking findings
+(`$HUB/.hepstats/reviews/FIX-VALIDATION-VOLUMES-step8.md`). Record notes, all handled in this record-only commit:
+- N1: FORK's VALIDATION.md has 19,051 lines, not 19,052; the current body is FORK lines 17964-19051. Corrected
+  above. The VALIDATION section's line count is corrected by an appended line, not an edit.
+- N2: preamble 9,434 B. Corrected above.
+- N3: Status line updated.
+- N6: what guards the volumes is now stated (Verification).
+- N7: "merge cleanly" replaced with the merge procedure (Design).
+- N9: rerun log path added (Verification).
+- N4, N5: follow-ups under Open issues.
 
 ## Test timings and optional modules
 - New module `tests.tools.test_validation_volumes`: about 0.2 s (login node). No pyhf or ROOT.
@@ -261,6 +285,10 @@ units-fork,units-head,units2-fork,units2-head,units3-fork,units3-head}` can be r
 created but never run. VALIDATION section: HEPSTATS-FIX-VALIDATION-VOLUMES-CAMPAIGNS.
 
 ## Open issues
+- Follow-up N4 (step-8 review, non-blocking): `contracts/rules/registry.json` has no mapping for
+  `docs/validation/**` (VALIDATION.md is mapped). Not changed here; it is a contract file (A4 #3), for a follow-up.
+- Follow-up N5 (step-8 review, non-blocking): `evals/routing/make_name_variant.py` (repository root, outside the
+  plugin) does not know about `docs/validation/`. Not changed here; for a follow-up.
 - 2026-12-07 user decision (relayed by the orchestrator): "Split into volumes (Recommended)", 2026-12-07; a one-time
   A4 #9 exception: move the text verbatim into `docs/validation/VALIDATION-vol1.md` and `VALIDATION-vol2.md`, each
   under 2 MiB with margin; VALIDATION.md becomes the current volume with an index and a dated note; the 2 MiB limit and

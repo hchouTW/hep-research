@@ -1268,3 +1268,7 @@ chunk: 214 s at FORK and 280 s at HEAD (both pilots). Core-hours: about 2.4 for 
 superseded pilots of the first 24-module list (units-fork, units-head; 32 s and 26 s).
 
 Passing checks show software consistency, not physical validity.
+
+Correction to HEPSTATS-FIX-VALIDATION-VOLUMES (2026-12-08, step-8 review N1): VALIDATION.md at FORK `fa7345440` had
+19,051 lines, so the current volume holds FORK lines 17964-19051, not 17964-19052 as its table says. The bytes and
+SHA-256 stated there are unchanged.
