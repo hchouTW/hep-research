@@ -106,7 +106,7 @@ and disclosure modes, each with its file, is in [review modes](papers-review-mod
    its status, supporting results, what the paper does not claim (`paper-argument-design.md`).
 3. **Plan before prose.** Place each item (main, supplement, companion, data record, omitted) and hand missing studies
    to their owner skill; plan floats first, then sections with their claims, citations and length shares
-   (`paper-planning.md`); run
+   (`paper-planning.md`); build the argument map with its qualifiers (`paper-argument-design.md`); run
    `check_paper_plan.py`. One section needs only one-sentence placeholders per paragraph. See `paper-structure.md`.
 4. **Draft section by section, result-first.** For physics papers, write the abstract
    *last* even though it's read first — it's a compressed version of everything else.

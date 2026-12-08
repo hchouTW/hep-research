@@ -92,7 +92,8 @@ in full.
    in an earlier section or in itself) and its `status` (`planned`, `drafted`, `checked`).
 3. **Abstract and conclusions carry no new claim.** List their claim ids, and check that each is carried by a body
    section. A statement planned only for the conclusions (an explanation, a "does not require" conclusion, an
-   alternative named for the first time) is first given to the body section that argues it, or dropped.
+   alternative named for the first time) is first given to the body section that argues it, or dropped. Their
+   qualifiers follow the claims they summarise (argument design, "Qualifiers travel").
 4. **The abstract stands alone.** Its `prerequisites` list every symbol and acronym it uses; each is defined in the
    abstract itself or replaced by words. A symbol that means two things in the paper (σ for a cross section and for a
    significance) gets one meaning in the abstract.

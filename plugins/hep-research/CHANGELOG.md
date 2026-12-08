@@ -52,6 +52,12 @@ Software checks establish contract consistency only, not physical validity.
   abstract defines its own symbols; the plan as the state of a multi-session job. New synthetic template
   `assets/paper/paper-plan-template.json` with its rendering `paper-plan-template.md`; papers guide step 3; pointer from
   `paper-structure.md` (Argument restructuring).
+- hep-authoring, argument construction (paper-quality A9a): new reference `references/paper-argument-design.md`: the
+  argument map (typed claims with status, support by id, warrant, qualifier ids, rebuttals with where they are
+  answered), the assumption register (tested, cited, adopted; inherited as qualifiers), qualifiers that travel to the
+  abstract and conclusions unless an explicit removal is recorded, warrants from the owner skill or
+  `[WARRANT NEEDED: …]`, and inference patterns of physics papers phrased as questions. Pointer from
+  `logical-consistency-and-argument-uniformity.md` (the audit takes the map as input).
 - **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
   lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
   its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy

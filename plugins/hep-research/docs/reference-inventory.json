@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 383658,
+   "bytes": 388139,
    "uncited": 0
   },
   "hep-citations": {
@@ -68,7 +68,7 @@
   {
    "path": "skills/hep-authoring/references/academic-papers-guide.md",
    "owner": "hep-authoring",
-   "bytes": 13516,
+   "bytes": 13589,
    "lines": 178,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -92,7 +92,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "5a3981c8d 2026-12-08"
+   "last_commit": "e807aaa60 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/artifact-packaging-for-release.md",
@@ -505,8 +505,8 @@
   {
    "path": "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
    "owner": "hep-authoring",
-   "bytes": 4981,
-   "lines": 87,
+   "bytes": 5114,
+   "lines": 88,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/manuscript-consistency-auditing.md",
@@ -589,11 +589,12 @@
   {
    "path": "skills/hep-authoring/references/paper-argument-design.md",
    "owner": "hep-authoring",
-   "bytes": 4824,
-   "lines": 59,
+   "bytes": 9006,
+   "lines": 123,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/academic-papers-guide.md",
+    "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
     "skills/hep-authoring/references/paper-planning.md",
     "skills/hep-authoring/references/paper-structure.md"
    ],
@@ -622,8 +623,8 @@
   {
    "path": "skills/hep-authoring/references/paper-planning.md",
    "owner": "hep-authoring",
-   "bytes": 14759,
-   "lines": 174,
+   "bytes": 14852,
+   "lines": 175,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
@@ -641,7 +642,7 @@
     "tests/skills/hep_authoring/test_paper_plan.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "5a3981c8d 2026-12-08"
+   "last_commit": "e807aaa60 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-structure.md",
@@ -669,7 +670,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "ff442a1b7 2026-12-08"
+   "last_commit": "e807aaa60 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
@@ -854,6 +855,7 @@
     "skills/hep-authoring/references/grant-and-fellowship-proposal-writing.md",
     "skills/hep-authoring/references/latex-venue-setup.md",
     "skills/hep-authoring/references/outreach-and-public-facing-summaries.md",
+    "skills/hep-authoring/references/paper-argument-design.md",
     "skills/hep-authoring/references/paper-genre-variants.md",
     "skills/hep-authoring/references/paper-structure.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
