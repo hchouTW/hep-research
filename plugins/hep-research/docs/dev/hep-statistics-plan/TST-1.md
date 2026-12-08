@@ -374,7 +374,7 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   whole-tree scanners 90; class 5 sweep 32 direct readers, 704 readers with importers, 738 test modules; union 744,
   plus `tests.routing.test_ml_inference_routing` and `tests.routing.test_theory_routing` kept from units-final (class 3
   routing tests, judged there) = 746. All 6 font modules are in it (they rerun at the final commit here; at FORK in
-  units-fork-font-22). Every module is in units-v4 (no new module). Left out, 48 modules of units-v4, none reached:
+  units-fork-font-22). Every module is in units-v4 (no new module). Left out, 46 modules of units-v4 (792 - 746; the rule's own union leaves out 48, two of which, the routing tests, are kept), none reached:
   they import no changed module and read only fixed files TST-1 does not change (checked by hand for the ones that
   glob or name hep-statistics: `test_schema_keywords` contracts/schemas, `test_constants` core/constants/data,
   `test_recasting_templates` its own template folder, `test_review_question_tables` combinations.md,
