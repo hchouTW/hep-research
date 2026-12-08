@@ -3,7 +3,7 @@
 - Spec: Part B §6.2 INF-1 (with §2, §3.5–§3.8, §4 R1/R2/R8, §5, §7.1–§7.4; cited by §3.7 "intervals `route` to a
   toy-calibrated profile likelihood ratio or FC (INF-1)" and by UNC-4 "toy CLs in the pyhf adapter … added by INF-1")
 - Branch / FORK: hepstats/inf-1 / 49eb6d038 (INTEGRATION 49eb6d038; R1a, R1b, R2, R6a, R6b, R8 integrated)
-- Status: waiting for user (A4 #10 / #6, Open issues item 1), after steps 3–5; no code change yet
+- Status: in progress (A4 #10 / #6 answered 2026-12-08: option (b), Open issues item 1)
 
 ## Current state check
 - Search commands (plugin root, `docs/dev/` read only for records): `grep -rniE 'def .*wald|def .*cls|def .*neyman|def
@@ -70,7 +70,8 @@
   b ≤ 5, not the whole tables; INF-1 reuses that range).
 
 ## Scope
-(a) As specified, narrowed as follows; the pyhf/RooStats/Combine part waits for the answer to Open issues item 1.
+(a) As specified, narrowed as follows; the pyhf/RooStats/Combine part follows the user's decision of 2026-12-08
+(option (b), Open issues item 1).
 - One new `core/stats` subcommand module for the general engine (pattern of INF-2's `resample.py`): every
   construction takes any model-spec (document through `model_spec.from_document`, or a `ModelSpec` in Python).
 - Existing tools keep their behaviour and outputs; they are the oracles of the agreement tests (R1 tolerances). No
@@ -237,3 +238,14 @@ None yet.
    asymptotic interval to the toy-calibrated profile construction for any model-spec). Wiring `isotope_fraction.py`
    to it needs a model-spec adapter of its fraction model and changes its verdicts (A4 #2, outside the Q3 outline):
    a follow-up package, or phase 2 as R7b suggested.
+   - **User answer (2026-12-08, relayed by the orchestrating agent): option (b), no new dependencies.** In scope: a
+     toy generator in the `pyhf-workspace` adapter (lazy pyhf import, tests skip without pyhf); a pure-Python reader
+     of Combine counting datacards that refuses shape datacards; the core-side verification (`profile_cls`,
+     `shape-limit --cls-toys`, and the translated card against its `binned-poisson` builtin twin). Recorded, not run
+     here: the pyhf/RooStats agreement clause of the INF-1 acceptance is **not verified in this environment**; the
+     user agreed to this adjustment under A6.1 item 1 on 2026-12-08 (spec deviation). Its pre-registered study script
+     is committed so it can run wherever pyhf and ROOT exist. Still forbidden: installs, network access, CVMFS ROOT.
+     Pre-registrations follow the spec's own rules only and are committed before any run.
+3. Follow-up for the final report (R7b M3, decision confirmed by the orchestrating agent 2026-12-08):
+   `isotope_fraction.py` stays unchanged in INF-1; wiring its boundary-minimum intervals to the INF-1 route (a
+   model-spec adapter of the fraction model, then the toy-calibrated profile construction) is a follow-up package.
