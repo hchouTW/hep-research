@@ -381,6 +381,13 @@
    ]
   },
   {
+   "path": "skills/hep-citations/scripts/audit_citation_support.py",
+   "depth": 3,
+   "skills": [
+    "hep-citations"
+   ]
+  },
+  {
    "path": "skills/hep-citations/scripts/build_lit_matrix.py",
    "depth": 3,
    "skills": [
@@ -1738,19 +1745,19 @@
   {
    "skill": "hep-citations",
    "name": "audit_claims.py",
-   "source": "skills/hep-citations/references/citation-verification.md:82",
+   "source": "skills/hep-citations/references/citation-verification.md:83",
    "matches": []
   },
   {
    "skill": "hep-citations",
    "name": "check_citations.py",
-   "source": "skills/hep-citations/references/literature-guide.md:117",
+   "source": "skills/hep-citations/references/citation-verification.md:103",
    "matches": []
   },
   {
    "skill": "hep-citations",
    "name": "check_manuscript.py",
-   "source": "skills/hep-citations/references/citation-verification.md:95",
+   "source": "skills/hep-citations/references/citation-verification.md:142",
    "matches": []
   },
   {
@@ -1774,7 +1781,7 @@
   {
    "skill": "hep-citations",
    "name": "render_results.py",
-   "source": "skills/hep-citations/references/claim-evidence-mapping.md:43",
+   "source": "skills/hep-citations/references/claim-evidence-mapping.md:45",
    "matches": []
   },
   {
@@ -2145,8 +2152,8 @@
   }
  ],
  "counts": {
-  "scripts": 229,
+  "scripts": 230,
   "unresolved": 72,
-  "named_without_main": 28
+  "named_without_main": 29
  }
 }

@@ -1,0 +1,431 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "literature-positioning",
+ "description": "Positioning output of build_lit_matrix.py --compare (hep-citations), schema_version 1.0.0. A separate versioned report, not literature-record fields (paper-quality OQ-6/V-05). Verdicts and the gap type are a reader's recorded inputs; the script never decides them.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "report_type",
+  "tool",
+  "status",
+  "exit_code",
+  "comparability",
+  "positioning",
+  "read_needed",
+  "read_needed_rule",
+  "completeness",
+  "problems",
+  "notes"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": "1.0.0"
+  },
+  "report_type": {
+   "const": "literature-positioning"
+  },
+  "tool": {
+   "const": "build_lit_matrix"
+  },
+  "status": {
+   "enum": [
+    "pass",
+    "incomplete"
+   ]
+  },
+  "exit_code": {
+   "enum": [
+    0,
+    3
+   ]
+  },
+  "comparability": {
+   "type": "object",
+   "required": [
+    "statement",
+    "rows_compared",
+    "flags"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "statement": {
+     "type": "string",
+     "minLength": 1
+    },
+    "rows_compared": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "flags": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "rows",
+       "flags"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "rows": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+         "type": "string"
+        }
+       },
+       "flags": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "$ref": "#/$defs/flag"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "positioning": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "gap_type",
+      "closest_prior",
+      "advance_axis",
+      "coverage",
+      "priority_claims"
+     ],
+     "properties": {
+      "gap_type": {
+       "anyOf": [
+        {
+         "type": "null"
+        },
+        {
+         "type": "object",
+         "required": [
+          "value",
+          "basis"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "value": {
+           "enum": [
+            "coverage",
+            "precision",
+            "consistency",
+            "method"
+           ]
+          },
+          "basis": {
+           "const": "recorded by a reader"
+          }
+         }
+        }
+       ]
+      },
+      "closest_prior": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/closest"
+       }
+      },
+      "advance_axis": {
+       "anyOf": [
+        {
+         "type": "null"
+        },
+        {
+         "type": "object",
+         "required": [
+          "axis",
+          "user_result_artifact",
+          "sha256",
+          "basis"
+         ],
+         "properties": {
+          "axis": {
+           "type": "string"
+          },
+          "user_result_artifact": {
+           "type": "string"
+          },
+          "sha256": {
+           "type": "string",
+           "pattern": "^[0-9a-f]{64}$"
+          },
+          "basis": {
+           "const": "recorded by a reader"
+          }
+         }
+        }
+       ]
+      },
+      "coverage": {
+       "type": "object",
+       "required": [
+        "caveat"
+       ],
+       "properties": {
+        "caveat": {
+         "const": "not found in the sources searched is never proof of absence"
+        }
+       }
+      },
+      "priority_claims": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/claim"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "read_needed": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "identifier",
+     "read_level"
+    ]
+   }
+  },
+  "read_needed_rule": {
+   "type": "string"
+  },
+  "completeness": {
+   "type": "object",
+   "required": [
+    "quantity",
+    "regime",
+    "prior_results",
+    "not_cited",
+    "cited_superseded",
+    "cross_experiment_differences",
+    "drafts",
+    "note"
+   ],
+   "properties": {
+    "prior_results": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "identifier",
+       "status",
+       "version",
+       "read_level",
+       "regime_declared_equal",
+       "cited",
+       "cited_at",
+       "marks"
+      ],
+      "properties": {
+       "marks": {
+        "type": "array",
+        "items": {
+         "enum": [
+          "not-cited",
+          "cited-only-in-superseded-version",
+          "cited-in-another-arxiv-version"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "problems": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "notes": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ },
+ "$defs": {
+  "flag": {
+   "type": "object",
+   "required": [
+    "field",
+    "kind",
+    "values"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "field": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "values": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2
+    }
+   }
+  },
+  "closest": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "identifier",
+    "in_matrix",
+    "locator",
+    "read_level",
+    "status",
+    "version",
+    "value",
+    "read_needed"
+   ],
+   "properties": {
+    "identifier": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "in_matrix": {
+     "type": "boolean"
+    },
+    "locator": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "read_level": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "enum": [
+        "not-verified",
+        "not-opened",
+        "metadata-only",
+        "abstract+metadata",
+        "page",
+        "full-text"
+       ]
+      }
+     ]
+    },
+    "status": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "version": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "value": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "read_needed": {
+     "type": "boolean"
+    }
+   }
+  },
+  "claim": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "claim",
+    "location",
+    "verdict",
+    "verdict_basis",
+    "recorded_by",
+    "sources_searched",
+    "query",
+    "date",
+    "sources",
+    "problems"
+   ],
+   "properties": {
+    "claim": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "location": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "verdict": {
+     "enum": [
+      "supported",
+      "partially-supported",
+      "unsupported",
+      "unresolved"
+     ]
+    },
+    "verdict_basis": {
+     "enum": [
+      "recorded by a reader",
+      "missing"
+     ]
+    },
+    "recorded_by": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "sources_searched": {
+     "type": "array"
+    },
+    "query": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "date": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "problems": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

@@ -46,7 +46,7 @@ description: "Use when the deliverable is physics writing or its presentation, e
 |---|---|
 | Writing, revising, reviewing papers | [papers guide](references/academic-papers-guide.md) |
 | Paper structure and genres (search, measurement, instrumentation, letter content lists) | [paper structure](references/paper-structure.md), [genre variants](references/paper-genre-variants.md); `check_manuscript.py --blueprint` |
-| Citations in a draft: each from a record or ledger | `check_citations.py` lists those without one; whether they are verified, sources and lookups: load hep-citations |
+| Citations in a draft: each from a record or ledger | `check_citations.py` lists those without one; whether they are verified or support each citing sentence (citation-context audit), sources and lookups: load hep-citations |
 | Bibliography hygiene and citation style | [bibliography](references/citations-and-bibliography.md) |
 | Claims linked to results; numbers from artifacts (macros, tables, PDG rounding, version compare) | [linked writing](references/evidence-linked-writing.md); `audit_claims.py`, `render_results.py` |
 | Figures, tables, physics plots; spectra from dataset-records (E^gamma, bin position, overlays) | [figures](references/figures-and-tables.md), [physics plots](references/physics-plots.md); `spectrum_plot.py` |

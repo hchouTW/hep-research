@@ -15,6 +15,7 @@ than the whole file when time-pressed.
 - [Abstract and title variants](#abstract-and-title-variants)
 - [Argument restructuring](#argument-restructuring)
 - [Introduction](#introduction)
+  - [Related work and literature reviews: synthesis, not a list](#related-work-and-literature-reviews-synthesis-not-a-list)
 - [Detector / Dataset / Methods](#detector--dataset--methods)
 - [Analysis](#analysis)
 - [Systematic uncertainties](#systematic-uncertainties)
@@ -135,6 +136,59 @@ moves and remaining logical gaps.
 - Avoid a literature-review tone that reads as padding — every citation here should
   be doing work (establishing precedent, motivating the measurement, or setting up
   a comparison used later in Results).
+
+### Related work and literature reviews: synthesis, not a list
+
+This is the home of the prose of a related-work passage, a review section or a review article's body. What it rests
+on comes from hep-citations: the comparison matrix, the gap type, the closest prior results with their read levels
+and the verdict on every priority claim ("first", "most precise") are built there
+([literature review](../../hep-citations/references/literature-review.md)); write from that record, never from memory.
+
+**Organize by one principle** and keep it through the section:
+
+- *Thematic* — group by sub-question or physical effect, whatever the date. The default for most related-work
+  sections and reviews.
+- *Chronological* — when understanding evolved in a clear sequence; each transition must say *why* the field moved
+  on, or it reads as "and then X happened".
+- *Methodological* — group by technique (cut-based, multivariate, unfolding-based) when the paper's own contribution
+  is a method compared with earlier ones.
+
+In a paper's Introduction keep it short: it sets up what is new here, not an exhaustive survey. A review article's
+structure is in `paper-genre-variants.md`.
+
+**Synthesize.** A paragraph groups papers by what they share or where they disagree and states the takeaway; it does
+not narrate a bibliography in citation order.
+
+> **List (avoid):** Smith et al. measured X using method A [1]. Jones et al. later measured X using method B [2].
+> Lee et al. extended this to a wider energy range [3].
+>
+> **Synthesis (prefer):** Two independent measurements of X, using different methods [1, 2], agree within
+> uncertainties, and an extension to a wider energy range [3] found no significant energy dependence — together they
+> establish X as largely constant over the range relevant here.
+
+(Synthetic illustration.) "Agree within uncertainties" is a compatibility statement: write it only when
+hep-statistics or the cited papers establish it. End the passage with the gap the matrix identified, in one or two
+sentences tied to what this paper does about it; a gap never addressed later reads as an unfulfilled promise.
+
+Writing pitfalls:
+
+- **Citation stuffing** — four or more references for an uncontroversial statement with no differentiation; cite the
+  one or two most relevant, or say briefly how the grouped papers differ.
+- **A review as a to-do list** — if a paragraph could be replaced by "see refs. [1-8]" without losing information, it
+  is not yet synthesis.
+- **Unsupported superlatives** — "first", "most precise", "widest range" only as far as the recorded priority-claim
+  verdict allows; an unresolved verdict means the word goes or is scoped ("the first measurement above X in the
+  sources searched").
+
+Depth: **quick** (one paragraph from records already read: one principle, synthesized, the gap); **standard** (the
+section, every sentence citing what it rests on, each comparison checked against the matrix's declared-field flags);
+**audit** (also the citation-context audit of hep-citations on the finished text). Missing inputs: without a
+literature record or matrix, draft the structure with `[CITATION NEEDED: ...]` markers and hand the sources to
+hep-citations; without a priority-claim verdict, drop or scope the superlative; for a non-English draft, apply the
+same rules in its language.
+
+**Done when:** the passage follows one organizing principle, every paragraph states a takeaway, every citation comes
+from a record, and every superlative matches a recorded verdict.
 
 ## Detector / Dataset / Methods
 
