@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (units2-head full c0001-c0019 submitted; FORK side moved to new campaign units3-fork, pilot prepared)
+- Status: WAITING_JOBS (units2-fork and units2-head closed after the ceph fault; pilots of new campaigns units3-fork and units4-head prepared; submissions paused)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -144,6 +144,13 @@ Files:
     UNC-4-units2-fork-8 was rejected at approval, because the attempt is recorded as failed and would need a reset
     (resets are forbidden), and because its chunks field was empty. The FORK side runs as the new campaign units3-fork at
     fa7345440, with the same list, chunking and resources (throttle 20) and a new config hash.
+  - Campaign units2-head is closed in the ledger as invalid. The cluster's ceph fault spread to hpa-wn22, wn23 and wn24,
+    which are drained or draining with "ceph_write_problem". Every chunk of the full request units2-head-9 ran on
+    hpa-wn24: 12 failed, several logs are NUL-corrupted, and the orchestrator cancelled the 7 still running (user
+    decision: pause, cancel, redo). Its c0000 pilot (units2-head-7) also ran on hpa-wn24, so it is not trusted either.
+    The HEAD side runs again as the new campaign units4-head at 7829e53ce, with the same list, chunking and resources
+    (throttle 20), a new config hash, and its own pilot. units4-head is at the same commit as its pilot, so the
+    commit-of-record statement below still applies. No submission until the orchestrator reports the cluster healthy.
   - Approver note on units2-head: the subprocess in `tests.core.test_provider` wrote `__pycache__` into
     `run-UNC-4-units2-head`. Git ignores it and the bundle is still identical, so it is not a blocker.
   - Commits of record. The full HEAD run stays in the campaign of its pilot, units2-head at 7829e53ce; a full run at
@@ -171,10 +178,11 @@ Files:
 | UNC-4-units-head-4 | pilot (95 modules, chunk 4) | 7829e53ce | units-head | orchestrator | 8229683 | COMPLETED (0:38) | | c0000 (not merged) | superseded, as units-fork |
 | UNC-4-acceptance-slow-5 | pilot (one chunk: the study) | 7829e53ce | acceptance-slow | orchestrator | 8229899 | COMPLETED (0:15) | | c0000 | 3/3 ran; H1-H15 pass, control rejected, L1-L2 hold |
 | UNC-4-units2-fork-6 | pilot (793 modules, 20 chunks of 40) | fa7345440 | units2-fork | orchestrator | 8239184 | FAILED (6:33), SIGBUS on hpa-wn23 | | c0000 a01 | node or file-system fault, not a test failure: the 8 modules that ran all OK; 3 logs NUL-padded to 29,360,128 bytes; test_simcal_phase3_g4 starting (0-byte log); no traceback; R8's FORK pilot failed on hpa-wn23 at the same time |
-| UNC-4-units2-head-7 | pilot (same list) | 7829e53ce | units2-head | orchestrator | 8239666 | COMPLETED (7:10) | | c0000 | 40/40 modules OK, 430 s, max RSS 249 MB (hpa-wn24) |
+| UNC-4-units2-head-7 | pilot (same list) | 7829e53ce | units2-head | orchestrator | 8239666 | COMPLETED (7:10), not trusted | | c0000 | 40/40 modules OK on hpa-wn24, a node later drained for ceph_write_problem; campaign closed as invalid |
 | UNC-4-units2-fork-8 | resubmit of c0000 (attempt 2) | fa7345440 | units2-fork | rejected at approval | | | | | the failed attempt needs a reset (resets forbidden) and the chunks field was empty; replaced by the new campaign units3-fork (user A4 #14, 2026-12-08) |
-| UNC-4-units2-head-9 | full c0001-c0019 | 7829e53ce | units2-head | approved, submitted | | | | | 1 CPU / 2000 MB / 01:00:00 kept: pilot used 7:10 of 60 min and 249 of 2000 MB |
-| UNC-4-units3-fork-10 | pilot (c0000; same 793-module units2.list, 20 chunks of 40) | fa7345440 | units3-fork | pending approval | | | | | new FORK campaign, new config hash; full c0001-c0019 after the pilot passes |
+| UNC-4-units2-head-9 | full c0001-c0019 | 7829e53ce | units2-head | approved, submitted | | invalid: 12 chunks FAILED, 7 cancelled by the orchestrator (user: pause, cancel, redo) | | | every chunk on hpa-wn24 (ceph_write_problem); several logs NUL-corrupted; campaign closed in the ledger as invalid |
+| UNC-4-units3-fork-10 | pilot (c0000; same 793-module units2.list, 20 chunks of 40) | fa7345440 | units3-fork | prepared, not submitted (submissions paused) | | | | | new FORK campaign, new config hash; full c0001-c0019 after the pilot passes |
+| UNC-4-units4-head-11 | pilot (c0000; same 793-module units2.list, 20 chunks of 40) | 7829e53ce | units4-head | prepared, not submitted (submissions paused) | | | | | new HEAD campaign, config hash 6f52740c; full c0001-c0019 after the pilot passes |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
