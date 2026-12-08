@@ -114,8 +114,9 @@ Files:
     `chi2-fit` (5, 0.1) are overridable defaults (§3.5 convention), not pre-registered criteria.
 
 ## Verification
-- Commits compared: FORK fa7345440 against HEAD 84ce85e81. 84ce85e81 is the last code commit: it renames the
-  forbidden variable name `tmp` in test_chi2_forms. Later commits change only this record.
+- Commits compared: FORK fa7345440 against HEAD 84ce85e81, the campaigns' commit; 84ce85e81 renames the forbidden
+  variable name `tmp` in test_chi2_forms. The final code commit is 106e40faf, which adds one FILL entry to
+  test_cli_input_fuzz (rerun on the login node).
 - Static checks:
   - FORK: `TST-3-static-fork-1` (job 8230100) completed with 29 pass, 1 fail and 2 skip. The fail is
     `packaging_scan`, known: VALIDATION.md is over 2 MiB (FIX-VALIDATION-VOLUMES).
@@ -131,7 +132,8 @@ Files:
   - `TST-3-units-head-all3-12` at 0c2a63001 was submitted (2026-12-08T00:04Z) before the fix. It is superseded for
     the comparison, which uses 84ce85e81; the orchestrator closes it once its jobs are collected.
   - The 71 registered-profile modules are covered by the static `profile-tests:<id>` checks.
-- Results pending: Batch runs.
+- Results: Batch runs. Static checks are identical at FORK and HEAD. Unit modules differ only as expected or as
+  explained, after the test_cli_input_fuzz fix in 106e40faf.
 - Login node (S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
   - At 84ce85e81: `test_chi2_forms` 28 OK, and the full-tree `tools/check_naming.py` passes with no new findings.
   - At 0c2a63001:
@@ -180,8 +182,8 @@ Files:
 | TST-3-units-head-all3-12 | pilot | 0c2a63001 | units-head-all3 | approved, submitted 2026-12-08T00:04Z (before the fix) | | | | | superseded for the comparison (uses 84ce85e81, TST-3-units-head-n-14); closed by the orchestrator after collection |
 | TST-3-static-head-n-13 | full | 84ce85e81 | static-head-n | approved, submitted by the orchestrator | 8239460 | COMPLETED (hpa-wn07, 8:30) | 1.13 (8 CPU) | 1/1 chunk | 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-fork-1; NUL scan clean |
 | TST-3-units-head-n-14 | pilot | 84ce85e81 | units-head-n | approved, submitted by the orchestrator | 8240211 | COMPLETED (hpa-wn21, 3:32) | 0.06 | chunk c0000 | 32/32 modules OK (same modules as the FORK pilot, all OK there); NUL scan clean |
-| TST-3-units-head-n-15 | full | 84ce85e81 | units-head-n | requested (submissions paused: cluster health) | | | | | pending |
-| TST-3-units-fork-all3-16 | full | fa7345440 | units-fork-all3 | requested (submissions paused: cluster health) | | | | | pending |
+| TST-3-units-head-n-15 | full | 84ce85e81 | units-head-n | submitted by the orchestrator | 8240962 | 24/24 COMPLETED (hpa-wn23) | about 1.5 | 25/25 chunks with the pilot | 780 OK, 12 failed: 11 as at FORK, plus test_cli_input_fuzz (TST-3 defect, fixed in 106e40faf); NUL scan clean |
+| TST-3-units-fork-all3-16 | full | fa7345440 | units-fork-all3 | submitted by the orchestrator | 8240883 | 24/24 COMPLETED (hpa-wn20, hpa-wn23) | about 1.7 | 25/25 chunks with the pilot | 779 OK, 13 failed (11 pre-existing, test_chi2_forms absent, test_hep_detector_audit timeout); NUL scan clean |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -288,6 +290,33 @@ Files:
 - Full requests, with the resources kept from the pilots (1 CPU / 2000 MB / 01:00:00, 25 chunks, throttle 25,
   max 51 core-hours each): `TST-3-units-head-n-15` (HEAD) and `TST-3-units-fork-all3-16` (FORK). The FORK full run is
   needed for a module-by-module FORK/HEAD comparison. Both wait for submissions to resume.
+
+- Full unit runs, FORK fa7345440 (`TST-3-units-fork-all3-16`, job 8240883) against HEAD 84ce85e81
+  (`TST-3-units-head-n-15`, job 8240962), each merged with its pilot chunk to 25/25 chunks and 792 modules:
+  - NUL-byte scan, byte by byte over `records/` and `outputs/`: 842 files in each campaign, 0 NUL bytes, no empty
+    file. Every one of the 792 module logs in each campaign has its unittest summary line. I searched the whole log,
+    not only its tail: `test_g4proto_reacquire` and `test_reference_inventory` print subprocess JSON after the summary.
+  - Hosts: FORK ran on hpa-wn13 (pilot), hpa-wn20 (11 chunks) and hpa-wn23 (13). HEAD ran on hpa-wn21 (pilot) and
+    hpa-wn23 (24), starting from 03:38Z on 2026-12-08. hpa-wn23 is one of the nodes named in the ceph fault. The
+    orchestrator reports it was not drained when these chunks ran; their records are complete and free of NUL bytes,
+    and FORK and HEAD agree module by module except for the cases explained below. The HEAD pilot chunk ran on
+    hpa-wn21 at about 01:35Z, before wn21 began draining for ceph, and its scan was clean, so it stays valid.
+  - Same verdict and test count at both commits for 777 modules. Of these, 11 fail identically at both and are not
+    TST-3 defects: `test_batch_privacy`, seven `tests.examples` modules (`ams_flux_ratio`, `collider_angular`,
+    `detector_resolution_and_recasting`, `geant4_thin_silicon`, `ml_classifier_to_inference`, `published_comparison`,
+    `qed_prediction`), `test_spectrum_plot_com5`, `test_ci_plan` and `test_run_all_checks`.
+  - Expected differences:
+    - `test_chi2_forms` errors at FORK because the module does not exist there; 28 OK at HEAD.
+    - `test_metamorphic` has 21 tests OK at FORK and 24 OK at HEAD (the three TST-3 cases).
+  - `test_hep_detector_audit` fails at FORK and is OK at HEAD. The failure is a timeout: `cherenkov_time_imaging.py
+    reconstruct` did not finish within 60 s. This is load-dependent and outside TST-3, which does not touch
+    hep-detector.
+  - `test_cli_input_fuzz` is OK at FORK and fails 3 subtests at HEAD. This is a TST-3 defect: the fuzz fills required
+    options that have no FILL entry with "1", and argparse refused `chi2-fit --form 1` with a usage error. Fixed in
+    106e40faf (FILL gains `"--form": "pearson"`); the module passes at 106e40faf on the login node (5 OK, 267 s).
+- Final code commit: 106e40faf. It changes only one entry in that test file's FILL dict since the campaigns' 84ce85e81.
+  The static checks and the other 791 modules were not rerun at 106e40faf; whether a confirming run is needed is the
+  orchestrator's decision.
 
 ## Open issues
 - Follow-up (outside TST-3): `profiles/theory/cr-positron-phenomenology` has tests but is missing from
