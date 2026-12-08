@@ -1764,7 +1764,7 @@
   {
    "skill": "hep-citations",
    "name": "check_manuscript.py",
-   "source": "skills/hep-citations/references/citation-verification.md:142",
+   "source": "skills/hep-citations/references/citation-verification.md:143",
    "matches": []
   },
   {
@@ -2159,8 +2159,8 @@
   }
  ],
  "counts": {
-  "scripts": 230,
+  "scripts": 231,
   "unresolved": 72,
-  "named_without_main": 29
+  "named_without_main": 30
  }
 }
