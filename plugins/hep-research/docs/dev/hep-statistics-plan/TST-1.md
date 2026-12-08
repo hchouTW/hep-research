@@ -363,6 +363,29 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   - Local checks after the fix: `test_two_sample` 35 tests OK; `build_applicability_table.py --check`,
     `skill_scripts.py --check` (regenerated), `reference_inventory.py --check` (regenerated), `check_layering`,
     `check_wiring`, `check_naming --base fa7345440` as recorded in the commit's Verification line.
+- Final-commit confirmation pair after the step-8 fixes (2026-12-08), at 35de34843: static-final2-23
+  (`--layout static`) and units-final2-24 over `$HUB/.hepstats/TST-1/units-final2.txt` (746 modules). They supersede
+  static-final-20 and units-final-21 (at c9bccd6c7; context only). Files changed from 123eee5b8: CHANGELOG.md,
+  VALIDATION.md, `contracts/tool_contracts/two_sample.json`, `core/stats/applicability_table.json`,
+  `core/stats/distribution_tests.py`, this record, `docs/reference-inventory.json` and `.md`, `two-sample.md`,
+  `two_sample.py`, `test_two_sample.py`, `tools/skill_scripts.json`. Coverage rule (classes 1 to 5 as above, private
+  scripts rerun on `git diff 123eee5b8 35de34843`): class 1 named readers 31 modules; class 2 import closure 2
+  (`test_two_sample`, `test_split_consistency`: the only test modules whose closure reaches a changed .py); class 3
+  whole-tree scanners 90; class 5 sweep 32 direct readers, 704 readers with importers, 738 test modules; union 744,
+  plus `tests.routing.test_ml_inference_routing` and `tests.routing.test_theory_routing` kept from units-final (class 3
+  routing tests, judged there) = 746. All 6 font modules are in it (they rerun at the final commit here; at FORK in
+  units-fork-font-22). Every module is in units-v4 (no new module). Left out, 48 modules of units-v4, none reached:
+  they import no changed module and read only fixed files TST-1 does not change (checked by hand for the ones that
+  glob or name hep-statistics: `test_schema_keywords` contracts/schemas, `test_constants` core/constants/data,
+  `test_recasting_templates` its own template folder, `test_review_question_tables` combinations.md,
+  `test_weighted_unbinned_fit` likelihood-fitting.md, `test_step0_decision_tree` and `test_handoff_text` routing rows
+  and SKILL.md, `test_p2_fit_driver` (the word VALIDATION only in a docstring), `test_skill_resources` checks that the
+  scripts SKILL.md names exist (two_sample.py's path is unchanged), `test_design_search_lib` and
+  `test_astroparticle_essentials` their own skills' scripts; the rest as listed for units-final). Comparison plan:
+  static-final2 against static-fork; units-final2 against units-fork4 module by module (the 6 font modules against
+  units-fork-font-22); NUL-byte scan of records/ and outputs/ first. The uniformity request uniformity2-19 stays at
+  123eee5b8 (kNN unchanged on its continuous data, checked above). If the uniformity evidence is appended after
+  35de34843 (VALIDATION.md, two-sample.md, inventories), a last static check plus the same reader set confirms it.
 ## Independent review
 
 ## Step 0 default tools
@@ -396,9 +419,11 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-fork4-17 | full | fa7345440 | units-fork4 | approved, submitted after the pause | 8240914 | completed, collected; NUL scan clean | | 25/25 | 779 OK, 13 failed (see Verification) |
 | TST-1-units-head4-18 | full | 123eee5b8 | units-head4 | approved, submitted after the pause; FORK vs 123eee5b8 evidence, not for the final commit | 8241019 | completed, collected; NUL scan clean | | 25/25 | 781 OK, 11 failed: no new failure |
 | TST-1-uniformity2-19 | full | 123eee5b8 | uniformity2 | requested (chunks c0001-c0049; the pilot's configuration unchanged) | | | | | |
-| TST-1-static-final-20 | full | c9bccd6c7 | static-final | requested (final-commit confirmation) | | | | | |
-| TST-1-units-final-21 | pilot | c9bccd6c7 | units-final | requested (742 modules, 25 chunks of 30, throttle 25) | | | | | |
-| TST-1-units-fork-font-22 | pilot | fa7345440 | units-fork-font | requested (6 font-affected modules, 1 chunk, throttle 1; `$HUB/.hepstats/TST-1/units-font.txt`) | | | | | |
+| TST-1-static-final-20 | full | c9bccd6c7 | static-final | requested; superseded by static-final2-23 (step-8 fixes change code after c9bccd6c7): context only, not evidence for the final commit | | | | | |
+| TST-1-units-final-21 | pilot | c9bccd6c7 | units-final | requested (742 modules, 25 chunks of 30, throttle 25); superseded by units-final2-24 (step-8 fixes): context only | | | | | |
+| TST-1-units-fork-font-22 | pilot | fa7345440 | units-fork-font | requested (6 font-affected modules, 1 chunk, throttle 1; `$HUB/.hepstats/TST-1/units-font.txt`); stays valid (FORK unchanged) | | | | | |
+| TST-1-static-final2-23 | full | 35de34843 | static-final2 | requested (final-commit confirmation after the step-8 fixes; 8 CPU / 16000 MB / 2 h) | | | | | |
+| TST-1-units-final2-24 | pilot | 35de34843 | units-final2 | requested (746 modules, `$HUB/.hepstats/TST-1/units-final2.txt`, 25 chunks of 30, throttle 25; pilot c0000, then the full request c0001-c0024) | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
