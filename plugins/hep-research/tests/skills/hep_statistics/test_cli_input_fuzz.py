@@ -49,6 +49,7 @@ FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl"
         "--mc-bkg": "100", "--n1": "100", "--n2": "200", "--s": "2", "--k": "3", "--y": "5", "--x": "3",
         "--label": "observed", "--poi": "mu", "--construction": "asymptotic", "--test-statistic": "q_mu",
         "--statistic": "mean", "--scheme": "moving", "--family": "gaussian",  # resample.py (INF-2)
+        "--form": "pearson",  # sensitivity_and_gof.py chi2-fit (TST-3)
         "--artifact-id": "fuzz", "--out": str(Path(tempfile.gettempdir()) / "hep-fuzz-never-written.json")}
 # (option, value) pairs that are valid inputs: they must still give JSON and no traceback, but may succeed
 VALID_EDGE = {("--y", "0")}  # pcl_efficiency_ratio.py ratio: the Fieller set exists for y = 0 (no point estimate)
