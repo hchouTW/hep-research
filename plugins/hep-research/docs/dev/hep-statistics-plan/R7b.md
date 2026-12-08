@@ -2,7 +2,7 @@
 
 - Spec: Part B §3.7, §4 R7 (phase-2 acceptance), §7.4 (task edition v10.16); depends on R2, R6b, R7a
 - Branch / FORK: hepstats/r7b / fa7345440913d527b9d8b145f0238f437f7469fa
-- Status: done-ready-for-review (code a53a6a313; static and module campaigns complete at FORK and HEAD)
+- Status: waiting for jobs (step-8 review REJECT on B1, reworked; HEAD campaigns at the rework commit pending)
 
 ## Current state check
 
@@ -115,6 +115,11 @@ Changed verdicts and outputs (tool, input, old -> new):
 | `isotope_fraction.py fit` (`fit_bin`) | identical templates | fractions with Hessian or no errors, covariance-warning | value and error null, `identified: false`, warning |
 | `likelihood_limits.py shape-limit` | n below b (mu-hat = 0) | ledger without it | `boundary-minimum` item; `fit_diagnostics.observed.boundary_minima` |
 | `covariance_fit.py fit` | a parameter on a valid bound | no item | output `boundary_minimum`; ledger `boundary-minimum` |
+| `isotope_fraction.py fit` (rework, B1) | two separated isotopes, data A + B, a flat background whose yield goes to 0 (covariance-warning) | at a53a6a313 (never released): `identified: true`, interval [6069897.5, 0.05], negative uncertainty; at FORK: Hessian errors 0.028 | `identified: true`, intervals [0.484, 0.516], uncertainty 0.016 |
+| `isotope_fraction.py fit` (rework) | one-isotope config with a background | at a53a6a313: interval [1.13e7, 0.05]; at FORK: value 1, error null | value 1, error null, not scanned |
+| `isotope_fraction.py fit` (rework) | a scan whose lowest point lies above the best fit, or whose interval excludes the fraction | (not detected) | `identified: null`, `inconclusive_parameters`, warning, Hessian error kept |
+| `covariance_fit.py fit` (rework, N1 option b) | nonlinear model from one start with p < 1e-3 (E3: a = 3.37, p 0) | status ok, no warning | status ok, `warnings` (possible local minimum) |
+| `combine_measurements.py` (rework, N8) | smallest correlation eigenvalue below n eps lambda_max (3 x 3 at 1 - 1e-15) | condition number inf (Infinity in JSON) | finite lower bound, `lower_bound: true`, warning "at least" |
 | `template_fit.py bb-toys`, `wbb-toys` | many failed or skipped toys | status ok, counts only | plus `warnings` |
 | `template_fit.py wbb-fit` | weighted template with < 10 effective entries | converged | converged-with-warnings, `small_effective_samples`, warning |
 | `toy_ensemble.coverage`, `coverage_gate` | F/N above the binomial error; count-as-covering pass that depends on failures | no warning | `warnings` |
@@ -130,7 +135,10 @@ Changed verdicts and outputs (tool, input, old -> new):
   FORK code (FORK tree exported with `git show`, the new test file copied in) 16 of the new tests fail or error, one or
   more for every class R7b fixes (E1 x3, E2 x2, boundary ledger x3, toy failure x3, ESS, look_elsewhere, calorimeter,
   decorations). The tests of already-caught classes pass; one more errors only because the export lacks
-  `contracts/fixtures`.
+  `contracts/fixtures`. Correction (step-8 review N4): the count is 17, not 16 (15 in `test_fault_injection`, 2 in
+  `test_numerical_guards`, on a full-tree FORK export with `contracts/fixtures`); the breakdown above sums to 15 and
+  omits the two `test_numerical_guards` tests (`test_engine_inner_fit`, `test_fitlog_counts_boundary_minima_by_context`).
+  After the rework see Step 8 review and rework.
 - Step 7 (login node): reference_inventory, skill_scripts, check_wiring --since FORK, check_layering,
   check_instruction_text, capability_map, append-only CHANGELOG/VALIDATION, signed-off sci-fixes unchanged, path-join:
   pass. `check_naming --base` passed there, but the check run's `check_naming` (no `--base`) found five new local names
@@ -154,6 +162,9 @@ Changed verdicts and outputs (tool, input, old -> new):
 
 - Changed modules: `tests.core.test_fault_injection` 6.0 s (42 tests, was 3.2 s), `tests.core.test_numerical_guards`
   2.8 s (31 tests). No pyhf or ROOT (NumPy, SciPy optional; dependent cases skip).
+- After the step-8 rework (login node): `tests.core.test_fault_injection` 16.5 s (51 tests; the isotope scans of the
+  `ProfileScanOnAYieldPlateau` class and the 30-start oracle take most of it), `tests.core.test_numerical_guards`
+  32 tests; both well inside the 60 s fast tier.
 
 ## Deferred metamorphic tests
 
@@ -240,6 +251,99 @@ Changed verdicts and outputs (tool, input, old -> new):
 - Known condition: `packaging_scan` fails at FORK (VALIDATION.md over 2 MiB, package FIX-VALIDATION-VOLUMES), not an
   R7b defect.
 
+- After the step-8 rework (code d49bfefd4; the FORK campaigns static-fork-1 and units-fork4 stay valid):
+  `R7b-static-head3-13` (check, 8 CPU / 16000 MB / 02:00:00) and `R7b-units-head6-14` (modules pilot, the same 475
+  modules, 1 CPU / 2000 MB / 01:00:00, chunks of 24: 20 chunks, throttle 20 as the orchestrator asked; longest chunk
+  about 20 min by `tools/module_timings.json`). The chunking differs from units-fork4 (chunks of 20); the comparison is
+  per module. Coverage re-check: the files changed since FORK are the list's set plus `VALIDATION.md`; its readers
+  (`test_batch_privacy`, `test_check_packaging_size`) are in the list, and the six other modules that name it do so in
+  comments only (`test_literature_lookup`, `test_anisotropy_cl_range`, `test_p2_fit_driver`, `test_p2_slim_fit`,
+  `test_periodicity_refit_null`, `test_cosmic_ray_phenomenology_th13`). The rework adds no import to plugin code.
+- Login node after the rework: 20 affected modules in one process, 476 tests, all OK except 6 errors in
+  `test_toy_ensemble_model` (the adapter registry left by an earlier module in the same process; alone it gives 19 OK,
+  and the campaigns run each module in its own process).
+
+## Step 8 review and rework
+
+Review: `$HUB/.hepstats/reviews/R7b-step8.md` (independent, 2026-12-08): REJECT on one blocking defect (B1), eight
+non-blocking items (N1-N8). All addressed in the rework (code commits after cc272ec5d).
+
+- B1 (fixed): the isotope identifiability scan floored the total isotope yield (`tot = max(w[1], 1e-9)`), so an
+  inner fit that drove it negative sat on a flat plateau, and `profile_scan`'s warm start carried that solution
+  through the scan. A constant offset read as identified; `_crossings` gave lower > upper; `_uncertainty` a negative
+  value. Fix in `isotope_fraction.py`:
+  - reflected coordinates (|S|, |share|, |background yield|) instead of floors (only the final yields keep the 1e-9
+    floor for the logarithm);
+  - every grid point fitted from the warm start and from the best fit's coordinates, the lower converged result kept
+    (`_two_start_fit`);
+  - the best-fit fraction added to the grid (`fit_diagnostics.profile_scan(..., grid=...)`, new additive option), so
+    the profile there must reproduce f(x_hat); a scan whose lowest point lies above f(x_hat) by more than DNLL_TOL
+    (1e-4) is inconclusive (identified None, Hessian error kept, warning); so is a scan whose interval does not satisfy
+    lo <= value <= hi. Without the grid point the DNLL_TOL rule would misfire for an interior best fit between grid
+    points;
+  - a one-isotope bin is not scanned (f = Y / Y = 1 by definition);
+  - `_uncertainty` raises on a negative, non-finite or inverted value (never written).
+  - Verified against a 40-random-start brute-force profile at f_A = 0, 0.2, 0.4, 0.45 (equal to 1e-3); the profile's
+    plateau near 12.26 is real (the Barlow-Beeston template-statistics terms bound the cost), and the interval is
+    [0.484, 0.516].
+  - Tests (`ProfileScanOnAYieldPlateau`, 6 tests): all fail by assertion at a53a6a313 (mock-injected faults use
+    functions that exist there).
+  - `spectrum_transform.py` still accepts a negative finite `fraction_uncertainty` from other producers; R7b guards the
+    producer only (changing the consumer's input rule is outside this fix).
+- N1 (E3 as a spec deviation): E3 is a deviation from the R7 phase-2 acceptance ("every class is caught") and from
+  section 7.4 ("never a wrong ok without a warning"), decided by the orchestrator under auto-continue (2026-12-07),
+  not by the user. Option (b) was cheap and within Q6 in a narrowed form, and is implemented: a warning when a
+  nonlinear model (exponential-normalized, broken power laws, plugin) fitted from one start has p < 1e-3
+  `[Proposal]`. The unconditional form (every single-start nonlinear fit) was not taken: it would add a warning to every
+  CRFLUX-R3 plugin fit and say nothing about the fit. The narrowed warning catches E3 (p = 0) and leaves good fits,
+  linear models and CRFLUX-R3 unchanged. Remaining escape E3b (pinned as an expected failure): a trapped fit with an
+  acceptable p (sigma 1.5, start 3.0: a = 3.06, chi2 33.9, p 0.019, 8.5 above the global minimum).
+- N2 (sci-fix ledger, planned for step 9; nothing written to `docs/evidence/sci-fixes.json`, no `review` field):
+  - Planned entries, one per fix:
+
+    | Entry | Severity | Evidence tests failing on FORK by assertion (D2 candidates) | Oracle (C) and gaps |
+    |---|---|---|---|
+    | E2 isotope fraction Hessian error replaced by the profile interval or null | S1 | `Degeneracy::test_E2_indistinguishable_isotopes_get_a_profile_interval`, `::test_identical_isotope_templates_are_not_identified`, `::test_isotope_identifiability_is_invariant_under_swapping_the_isotopes` | exact symmetry of identical templates (general result); swap invariance (invariant); gap: an oracle for the interval independent of `isotope_fraction`'s helpers (the 30-start test is a consistency check, not an oracle), needed for C3 |
+    | E1 near-singular joint covariance warned | S2 | `NearSingularCovariance::test_E1_near_singular_carries_a_warning`, `::test_E1_ledger_item_and_one_warning_from_the_cli` | eigenvalues 1 +- rho (analytic, transcribed formula) |
+    | look_elsewhere low-count warning | S2 | `AsymptoticOutsideItsDomain::test_low_count_local_p_is_warned` | exact Poisson tail (analytic) |
+    | toy failure rate warnings | S2 | `HighToyFailureRate::test_coverage_warns...`, `::test_gate_pass_that_relies...`, `::test_bb_toys_warn...` | uniform-v coverage 0.9 (analytic) |
+    | wbb-fit small effective sample (status change) | S2 | `SmallEffectiveSample::test_weighted_template_with_few_effective_entries_is_warned` | Kish 17^2/75 (analytic) |
+    | calorimeter warnings kept | S2 | `MultipleMinimaFromOneStart::test_calorimeter_shape_fit_keeps_the_fit_warnings` | C1 (behavioral); gap: no independent oracle |
+    | covariance_fit poor single-start fit warned | S2 | `MultipleMinimaFromOneStart::test_E3_badly_fitting_trap_is_warned` | global minimum from the start 1.3 (consistency); gap: an independent oracle (grid search) |
+    | `stats.unidentified_point_estimate` decorations | S2 | `UnidentifiedPointEstimateKeys::test_case_stacked_and_prefix_decorations_are_refused` | C1 |
+  - The evidence tests read new keys with `.get`, so that a parent without the guard fails by assertion on the missing
+    verdict, not by KeyError (maintenance.md: a missing key new in the fix is a parent error). On a full-tree FORK
+    export every test above fails by assertion. The tests of new helpers (`boundary_ledger_item`, `guard_item`,
+    `profile_scan(fit=, grid=)`, `FitLog.boundary_minimum`, `conditioning`, the B1 internals) still error there; they
+    are not D2 evidence.
+  - B1 was introduced and fixed inside R7b, before any release: a follow-up commit of the E2 entry, not a separate
+    entry and not a `regression_of`.
+  - The boundary-minimum ledger item, `boundary_minimum` and `joint_covariance_conditioning` are additive outputs
+    (no number or verdict changes): not sci-fixes.
+  - Commits: maintenance.md asks for scientific corrections in separate `sci-fix:` commits. a821208bd bundled the
+    S1/S2 changes with additive ones under the A3.2 subject `hep-statistics(R7b): ...`. The branch history is not
+    rewritten (the commits are named by reviewed records and frozen campaigns). Step 9 names a821208bd as the `fix`
+    commit of these entries and the rework commits as `follow_up`, and records the deviation from the separate-commit
+    rule for the orchestrator.
+- N3 (Q3 condition): the CRFLUX-R3 and CRFLUX-R4 reproductions are kept. CRFLUX-R3 `r3_campaign.py data` is
+  identical at FORK and after the rework in all 630 fields except wall and CPU time
+  (`$HUB/.hepstats/R7b/review/crflux-r3-fork/out` against `.../crflux-r3/out`). That includes `covariance_fit.py`'s
+  bounds path: the free and null plugin fits have p = 0.94 and 0.56 (no poor-fit warning), and `at_bound` is empty in
+  the free, null and variant fits, so neither `boundary_minimum` nor a warning appears in the output.
+  CRFLUX-R4's `modulation_series_fit.py` uses only `toy_ensemble.toy_seed` (unchanged), and
+  `test_modulation_series_fit_t2` is identical in the FORK and HEAD module campaigns. The cross-owner changes rest on
+  the pre-approvals: hep-measurement `isotope_fraction.py` (changed verdicts, Q3; new fields, Q6) and hep-detector
+  `calorimeter_resolution.py` (new `minimizer.warnings`, Q6), each listed in CHANGELOG.
+- N4: corrected in Verification and in VALIDATION.md (HEPSTATS-R7B-CORRECTION).
+- N5: the swap test uses the scan input (`_separated_input`), asserts that the scan path is reached, and compares
+  values, verdicts and intervals per isotope. It fails on FORK by assertion (no scan there).
+- N6: the toy-failure rule is labelled `[Proposal]` (`toy_ensemble.coverage`, `template_fit.COVERAGE_REF`,
+  `_toy_failure_warning`, core-stats-commands).
+- N7: core-stats-commands names `skills/hep-measurement/scripts/isotope_fraction.py` and
+  `skills/hep-detector/scripts/calorimeter_resolution.py`; `tools/skill_scripts.json` unresolved back to 76 (FORK).
+- N8: `conditioning()` reports a finite lower bound with `lower_bound: true` when the smallest eigenvalue is below
+  n eps lambda_max (test `test_unresolved_smallest_eigenvalue_gives_a_finite_lower_bound`).
+
 ## Open issues
 
 - E3 (new escape, found exercising R7a's not-exercised risk "single-start fits in covariance_fit.py"): a nonlinear
@@ -254,3 +358,7 @@ Changed verdicts and outputs (tool, input, old -> new):
 - E3 decision (orchestrator, 2026-12-07, by the recommendation): option (c) in R7b: E3 stays a documented known escape
   (core-stats-commands.md) with the pinned expected-failure test; no default change in R7b. Option (a), multistart by
   default when every parameter has finite bounds, goes to a follow-up package that reruns the CRFLUX-R3 reproduction.
+- E3 after the step-8 review: partly caught by the poor-fit warning (option b, Q6); the remaining escape E3b (a trapped
+  fit with an acceptable p) is a declared deviation from the R7 acceptance, pinned as an expected failure; option (a)
+  stays with the follow-up package.
+- `spectrum_transform.py` accepts a negative finite `fraction_uncertainty` (input rule of another tool, not changed).

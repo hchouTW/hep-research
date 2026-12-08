@@ -19097,3 +19097,41 @@ Passing checks show software consistency, not physical validity.
       by FIX-STATUSES after the example was committed; FIX-G4-DIGESTS is in progress.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7B-CORRECTION (2026-12-08): step-8 review corrections to HEPSTATS-R7B-NUMERICAL-GUARDS (task hep-statistics R7b)
+
+Corrections to the section above, which stays as written:
+
+- The claim "every fault class of plan section 7.4 ends correct, failed or incomplete, or carries a warning or a
+  ledger item, with one documented exception (E3)" did not hold at a53a6a313. The E2 fix itself produced a wrong ok
+  in `isotope_fraction.py`.
+  - Cause: the identifiability scan floored the total isotope yield, and a warm-started inner fit carried a plateau
+    of that floor through the scan. With a background template that takes up the data (two separated isotopes, data
+    = A + B, a flat background whose yield goes to 0), the fraction was judged identified.
+  - Wrong output: the profile interval was [6069897.5, 0.05] (lower > upper), the Hessian error was dropped and the
+    composition uncertainty was negative. A one-isotope config gave the interval [1.13e7, 0.05].
+  - This is fixed in the R7b rework; the evidence is below.
+- E3 is a deviation from the R7 phase-2 acceptance ("every class is caught") and from section 7.4 ("never a wrong ok
+  without a warning"). The orchestrator decided to defer it on 2026-12-07, under auto-continue; the user did not
+  decide it.
+  - The rework adds the pre-approved additive option (b), within Q6: a warning when a nonlinear `covariance_fit.py`
+    model fitted from one start has p < 1e-3 `[Proposal]`. This catches E3 (p = 0).
+  - A trapped fit with an acceptable p is still not detected (E3b: sigma 1.5, start 3.0, a = 3.06, p = 0.019,
+    against a = 1.31 at the global minimum). It is pinned as an expected failure.
+  - Multistart by default stays deferred to a follow-up package, which must rerun CRFLUX-R3.
+- The count of new tests that fail on the FORK code is 17, not 16: 15 in `tests/core/test_fault_injection.py` and 2
+  in `tests/core/test_numerical_guards.py`, run on a full-tree FORK export with `contracts/fixtures` present.
+- Rework evidence (login node, a full-tree export of each commit with the current test files copied in):
+  - At a53a6a313, the six new tests of `ProfileScanOnAYieldPlateau` fail by assertion. They cover:
+    - the separated isotopes with a vanishing background (interval contains the value, width < 0.1, uncertainty in
+      (0, 0.05));
+    - the profile at f = 0 against a 30-random-start minimum, with tolerance 1e-3 and value 12.257;
+    - a one-isotope config, which is not scanned and gets no interval;
+    - inner fits injected 1 above the profile, which give an inconclusive scan;
+    - an injected interval that excludes the fraction, which gives an inconclusive scan;
+    - a negative or inverted uncertainty, which is refused.
+  - The isotope-swap metamorphic test now uses that scan input and reaches the scan.
+  - CRFLUX-R3 `r3_campaign.py data` is identical at FORK and after the rework in all 630 fields except wall and CPU
+    time. CRFLUX-R4's `modulation_series_fit.py` uses only `toy_ensemble.toy_seed`, which R7b does not change.
+
+Passing checks show software consistency, not physical validity.
