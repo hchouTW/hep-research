@@ -98,13 +98,10 @@ and disclosure modes, each with its file, is in [review modes](papers-review-mod
 
 ## Core workflow: writing
 
-1. **Scope the paper.** Before writing a word, pin down: target venue (PRL / PRD /
-   JHEP / EPJC / JCAP / ApJ / NeurIPS / ICML / ACL / JMLR / thesis chapter /
-   proceedings / internal note), length limit, single result or full analysis, and
-   whether this is a from-scratch draft or an edit of existing text. Ambiguity here
-   wastes the most time downstream — ask if it's genuinely unclear, but if the user
-   has already given enough (e.g. "PRL letter on the Higgs mass measurement" or
-   "NeurIPS submission on this method"), proceed without a clarifying round-trip.
+1. **Scope the paper and inventory its content.** Pin down the target venue (PRL / PRD / JHEP / EPJC / JCAP / ApJ /
+   NeurIPS / thesis chapter / proceedings / internal note), length limit, single result or full analysis, and whether
+   this is a new draft or an edit; ask only if genuinely unclear. For a paper, thesis chapter or proposal, list every
+   candidate result, check and figure with its stage in `paper-plan.json` (`paper-planning.md`, "Content plan").
 2. **Build the skeleton first.** Write section headers and one-sentence placeholders for
    each ("This section will show the fit is consistent with SM at 1.2σ.") before
    writing full prose. This catches structural problems — missing systematics

@@ -1,9 +1,72 @@
 # Paper planning
 
-How a paper, a thesis chapter or a proposal is planned before prose and kept as a plan file beside the draft. This
-file holds the plan file's format and its checker; the content plan and the section plan that fill it are added in a
-later release. Length limits come from `latex-venue-setup.md`, never from memory; stage rules from
+How a paper, a thesis chapter or a proposal is planned before prose and kept as a plan file beside the draft: the
+content plan (what the paper contains and where), the paper plan (sections, floats, claims per section) and the plan
+file with its checker. Length limits come from `latex-venue-setup.md`, never from memory; stage rules from
 `collaboration-results-lifecycle.md`.
+
+Planning order for a paper: inventory → brief → placement → paper plan → argument map → drafting → revision passes →
+checks (`check_manuscript.py --structure`, hep-citations's citation-context audit, `check_paper_plan.py`). A sentence,
+a caption, a local edit or one section skips the plan by rule; see each section's depth line.
+
+## Content plan
+
+Decide what the paper contains before deciding how it reads. The result is the `content` part of the plan file.
+The failures this prevents: every artifact in the folder lands in the main text; an internal result reaches a public
+draft; a study the paper type needs is missing and the prose papers over it; the data-availability statement is
+forgotten.
+
+**Depth.** Quick (one section): skip the inventory; list only the artifacts the section cites. Standard (a paper,
+thesis chapter or proposal): steps 1–6. Audit: also run `check_paper_plan.py --mode content-coverage` with the
+blueprint type and `intended_stage`, and resolve each finding.
+
+1. **Inventory.** List every candidate item as a `content.items` entry: each result artifact in `artifacts_dir`, each
+   claim of the `communication` record, each figure and table the user lists, each cross-check and systematic study.
+   Give its `kind`, its `artifact_id`, `claim_id` or `citation_key`, the blueprint item it serves, and its `stage`
+   (internal, approved preliminary, approved for publication, published; `collaboration-results-lifecycle.md`). Copy
+   no value: the artifact holds the number and its status labels. An item the user names but no artifact holds gets
+   an entry without `artifact_id`, and its number stays `[VALUE NEEDED]`.
+2. **Placement, after the brief.** For each item choose `main`, `supplement`, `appendix`, `companion-paper`,
+   `data-record` (HEPData or a repository) or `omitted`, with a `reason` tied to the brief and the blueprint
+   (`undecided` until then). Rules:
+   - **Stage.** An item is placed only in documents whose target stage the lifecycle allows for it: an internal result
+     may appear in an internal note or a draft for collaboration review, never in a public preprint or a journal
+     submission (`content-coverage` reports `content.item_stage_not_allowed`). Flag such an item to the user; do not
+     drop it silently.
+   - **Evidence first.** The main text carries the evidence for the central claim. Secondary checks do not crowd it
+     out: cross-checks and stability studies go to one summary table or figure, an appendix or the supplement
+     (`supplementary-material-planning.md`), unless the brief needs one to answer a named objection. A result outside
+     the brief's claim goes to a companion paper, a data record or `omitted`, each with its reason.
+   - **Never omitted to simplify the story:** contradicting evidence, a cross-check that disagrees, and caveats that
+     change what the claim means. Each stays where a reader judging the claim sees it.
+3. **Required-content gaps.** A blueprint item with no supporting artifact (`content-coverage` lists it with its owner
+   skill) becomes a request before drafting, never prose: in `unresolved_inputs`, to hep-measurement for a missing
+   study, hep-statistics for a missing interval or correlation matrix, hep-detector for a missing performance number.
+   Record it as an `open_markers` entry (`[VALUE NEEDED]`, `handed_to` the owner skill) and keep the marker visible in
+   any draft written meanwhile. Which analysis to run is decided by those skills, not here.
+4. **Publication unit.** State the options and their consequences, and let the user decide: one paper; a Letter with a
+   companion paper; results split across papers. Each unit has a self-contained central claim; no result is published
+   twice; units cross-reference each other; each unit meets the lifecycle's stage rules. Record the choice in
+   `content.publication_unit`; the relation between a Letter and its companion and the duplicate-publication
+   disclosure are `multi-venue-reformatting.md`'s.
+5. **Venue fit.** Judge fit from the venue's own published scope and article-type criteria, recorded with URL, date
+   opened and read level in `content.venue`; never from memory. The length limit comes from `latex-venue-setup.md` into
+   `length_budget.total`; without a source, leave `total` out and mark the limit `[VALUE NEEDED]`.
+6. **Data availability, planned up front.** List which tables go to HEPData or a repository (`render_results.py`
+   writes the records), which code or configuration is released, and what the availability statement will say. Each
+   is a content item (`data-record` for the tables). A plan for a public paper always has a data-availability item,
+   `undecided` when the release is not settled, so the draft carries a visible placeholder section rather than none.
+   Drafting the statement is `citations-and-bibliography.md` ("Availability statements").
+
+**Missing inputs.** No artifacts: work from the user's list, mark every number `[VALUE NEEDED]`, and expect
+`content-coverage` to list every declared item as unsatisfied. No `communication` record: items by artifact id only,
+and claim-based placement waits for the record. No blueprint type: take the closest genre from
+`paper-genre-variants.md` and say that coverage was not checked. No venue: skip venue fit and the length limit, and
+say so. A non-English draft: the plan's prose is in the user's language; ids, enum values and file names stay English.
+
+**Done when:** every candidate item has a placement with its reason, no item is placed beyond its stage, every
+required-content gap is a request to its owner skill, the publication unit is the user's choice, and data
+availability has an item.
 
 ## The plan file and its checker
 

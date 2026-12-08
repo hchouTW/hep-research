@@ -36,6 +36,13 @@ Software checks establish contract consistency only, not physical validity.
   text), the items with none and their owner skill, and the items whose only evidence carries a status the intended
   stage cannot show, from `assets/paper/stage-rules.json` (encoded from
   `references/collaboration-results-lifecycle.md`).
+- hep-authoring, content plan (paper-quality A10a): `references/paper-planning.md` gains "Content plan" as its first
+  section: inventory of result artifacts, `communication` claims, listed figures and tables, cross-checks and systematic
+  studies with their stage; placement after the brief (main, supplement, appendix, companion paper, data record,
+  omitted) with a reason and the lifecycle's stage rule; required-content gaps handed to the owner skill before
+  drafting; publication unit; venue fit from the venue's own scope; data availability planned up front; depth levels
+  and missing-input behaviour. It becomes step 1 of the papers guide's core writing workflow, with pointers from
+  `supplementary-material-planning.md`, `multi-venue-reformatting.md` and `collaboration-results-lifecycle.md`.
 - **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
   lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
   its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy

@@ -38,6 +38,10 @@ reconciling *two* versions of the same content.
    Check that neither version claims priority or credit inconsistent with the
    other's stated submission/acceptance dates.
 
+Choosing between one paper, a Letter with a companion paper, or a split is the
+publication-unit step of `paper-planning.md` ("Content plan"); this file converts
+between the versions once that is decided.
+
 Deliver a mapping table (source-version location → target-version location:
 kept as-is, cut, moved to supplement, or newly written) plus the venue's
 duplicate-publication disclosure text if required. Flag any content cut for
