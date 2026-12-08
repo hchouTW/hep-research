@@ -439,6 +439,16 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   (the three test modules are in the list, with `test_split_consistency`); no other module imports them. The 6 font
   modules are in the list. Comparison plan as for units-final2 (font modules against units-fork-font-22).
   `uniformity3.prereg.json` commit: 4d1ff934d.
+- units-final3-27 rejected (approver, 2026-12-08, item 7, first rejection of the campaign): the coverage rule must
+  be applied to every file changed since FORK (31), since the final commit is the evidence for the whole package; on
+  123eee5b8..4d1ff934d (13 files) it missed 4 modules: `test_step0_decision_tree` (imports `test_core_stats_guide`,
+  changed, and runs `split_consistency.py --help`, changed), `test_cli_input_fuzz_simcal_a` and `_b` (import
+  FuzzCases and base_args from `test_cli_input_fuzz`, changed), `test_era_changes_ml1` (reads hep-ml's
+  `robustness-and-distribution-shift.md`, changed). My exclusion reasons for them ("fixed files TST-1 does not change
+  since 123eee5b8") were scoped to the wrong diff. Added: `units-final4.txt`, 750 modules, all in units-v4 (42 of
+  units-v4 left out). The 4 pass on the login node at 4d1ff934d with lrun (step0 10 tests 18 s, simcal_a 3 tests
+  157 s, simcal_b 3 tests 150 s, era_changes 1 test 0.1 s). Chunks of 30 (25 chunks); per-chunk estimate from the
+  units-head4 module timings at most about 1000 s, well inside 1 h. Frozen as units-final4-28 (config 910683b3...).
 ## Independent review
 
 ## Step 0 default tools
@@ -477,9 +487,10 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-fork-font-22 | pilot | fa7345440 | units-fork-font | approved, submitted; stays valid (FORK unchanged) | 8243575 | completed (hpa-wn23, 245 s), collected; NUL scan clean | | 1/1 | 6/6 modules OK, no DejaVu error |
 | TST-1-static-final2-23 | full | 35de34843 | static-final2 | approved; stopped before submission (step-8 round 2 REJECT), superseded by static-final3-26 | | | | | |
 | TST-1-units-final2-24 | pilot | 35de34843 | units-final2 | approved; stopped before submission (step-8 round 2 REJECT), superseded by units-final3-27 | | | | | |
-| TST-1-uniformity3-25 | pilot | 4d1ff934d | uniformity3 | requested (preregistered retest of G-exponential-ad, 40000 toys, 10 chunks of 4000, about 1 min each; pilot c0000, then c0001-c0009) | | | | | |
-| TST-1-static-final3-26 | full | 4d1ff934d | static-final3 | requested (final-commit confirmation; 8 CPU / 16000 MB / 2 h) | | | | | |
-| TST-1-units-final3-27 | pilot | 4d1ff934d | units-final3 | requested (746 modules, `$HUB/.hepstats/TST-1/units-final3.txt`, 25 chunks of 30, throttle 25; pilot c0000, then c0001-c0024) | | | | | |
+| TST-1-uniformity3-25 | pilot | 4d1ff934d | uniformity3 | approved, submitting (preregistered retest of G-exponential-ad, 40000 toys, 10 chunks of 4000, about 200 s each as measured by the approver, not 1 min as first written; pilot c0000, then c0001-c0009) | | | | | |
+| TST-1-static-final3-26 | full | 4d1ff934d | static-final3 | approved, submitting (final-commit confirmation; 8 CPU / 16000 MB / 2 h) | | | | | |
+| TST-1-units-final3-27 | pilot | 4d1ff934d | units-final3 | rejected at approval (item 7, first rejection of this campaign): the list was built from the 13 files changed in 123eee5b8..4d1ff934d, not all 31 changed since FORK; not run; superseded by units-final4-28 | | | | | |
+| TST-1-units-final4-28 | pilot | 4d1ff934d | units-final4 | requested (750 modules, `$HUB/.hepstats/TST-1/units-final4.txt`, 25 chunks of 30, estimated at most about 1000 s per chunk from units-head4 timings; pilot c0000, then c0001-c0024) | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
