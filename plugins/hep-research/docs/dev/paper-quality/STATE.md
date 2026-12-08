@@ -104,8 +104,15 @@ steps:
   T6: {status: pending, verified: [], removed: []}
   T7: {status: pending}
   T8: {status: pending, content_head: TBD, one_sided: []}
-  T9: {status: pending, final_head: TBD, achieved_tier: TBD, host_profile: TBD, findings: {}, fixed: [], not_fixed: [],
-       re_review: TBD}
+  T9: {status: done, final_head: "the commit that adds review-dispositions.md (child of 48315a436)", achieved_tier: "none claimed (fresh-context Agent reviews, not recorded through hep-review)", host_profile: n/a,
+       findings: {critical: 1, major: 21, minor: 38, total: 60 incl. F-coord-1, plus F-phys-9 field part},
+       fixed: "59 fixed, F-tools-17 partly (deny list kept)", not_fixed: ["N-rr-5 (residual)"],
+       re_review: "55 resolved, 5 partly, 0 not resolved; new findings N-rr-1 (major) .. N-rr-5; N-rr-1..4 fixed 0157533a2",
+       merges: [457e98911, 13f408259, ff5a261ae, a445d0201, 3e60a738c, 48315a436],
+       gates: "§7.2 on 48315a436 (T5/gates-48315a436): 32 pass; check_example_diversity fails as at BASE",
+       content_check: "M1+M2 PASS at 48315a436 (markers re-chosen at 3e60a738c, marker_pre_t9 kept)",
+       units: "job 8244358 on 48315a436: 12,764 run, 2 failures + 1 error (test_ci_plan, test_g4sim_digi_assess, test_hep_detector_audit); all pass rerun alone on Slurm (job 8244665); evals all 0",
+       dispositions: docs/dev/paper-quality/review-dispositions.md}
   T10:
     status: pending
     freeze_check: TBD
@@ -137,9 +144,9 @@ expected_merge_points:
   - "hep-measurement measurement card: E-R has no measurement card (manuscript.md states the gap; soundness of the analysis behind the text is recorded as owner-card obligations or card gaps). A measurement card added by the hep-measurement task is kept beside manuscript.md and citations.md in skills/hep-review/references/domains/ and its index (RV1, TASK §5.2)"
   - "shared files (TASK §2.6): CHANGELOG.md, VALIDATION.md, routing cases (tests/routing/make_cases.py, cases.json), docs/reference-inventory.*, docs/routing-contract.md, skills/hep-review/references/domains/index.md; generated files regenerated after any rebase"
 content_check_m1: {script: "$WR/checks/content_check.py (markers $WR/checks/content_markers_m1.json)", rev: 76a97a8e3, result: "207/208 before this entry; RV1.4c (merge point) added here", decisions: "card case sections (Positive/Negative/Missing-input) exempt from Done when, as in the existing statistics card; X1 M1 routing cases cover the new entry points (citation-context audit, recorded manuscript review); other M1 items reached through existing triggers (check_routing_static passes); P-AP literature-record condition not applicable (plan holds keys as ids only); RV3 host selection is a setting, not a procedure"}
-fix_rounds_used: {T9: 0}
+fix_rounds_used: {T9: 1}
 stops: []
-next_action: "T9: four fresh-context reviewers on BASE..CONTENT_HEAD (brief $WR/briefs/t9-reviewer.md); one fix round; re-review; §7.2 and full units rerun -> FINAL_HEAD"
+next_action: "T10 stage 1 on FINAL_HEAD: freeze check; user decrypts public parts (H1(c)); E-W, live routing, E-R round 1 (cap USD 400, USD 15/trial); then report cost per word and ask"
 T4_authoring: {jobs: [8229804, 8229806, 8229805], node: hpa-wn30, author: "fresh-context Claude opus (author mode)", cost_usd: {open: 8.08, card: 12.00, quality: 3.52}, structure_counts_only: {quality: "14 cases, 127 items, calibration 11 files + key", review: "26 instances (16 defect, 8 control, 2 missing-input), 4 long, 10 LaTeX (6 macros/siunitx), 10 Traditional Chinese, 6 PNG, 37 planted defects, calibration 26 files + key, control checklist, brief map"}, deviation: "one review instance between 3,000 and 6,000 words (brief: 800-3,000 or 6,000-12,000); kept, recorded"}
 RV3_measurement: {jobs: [8230494, 8230495], cost_usd: 1.25, result: "11 capabilities observed inside E0 bwrap; kernel computes R2 achieved for recorded review with fresh-context reviewers; R3 unreachable", evidence: WR/RV3/result.json}
 T4_ceiling: {first_try: "8237596-98: all 28 runs blocked before any session (login token 7 min left < 60); USD 0; chain cancelled", jobs: [8237660, 8237661, 8237662], cost_usd: {baseline: 4.14, grade: 11.39}, counts_only: "14 cases, 127 items: 108 moved to NR (held in both baseline runs), 15 kept, 4 dropped (grader disagreement); 28/28 graders calibrated; drop rule before replacements: 14/14 cases dropped", evidence: WR/T4/structure/count_ceiling.py}
@@ -155,6 +162,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-08 | T9 | 4 reviews, 1 fix round (4 areas), re-review, follow-ups; §7.2 pass, content check pass, units: 3 ids pass on rerun; FINAL_HEAD = this commit | this commit
 2026-12-08 | T7/T8 | gates pass (no new failure); full units: 3 new ids, all pass on rerun (timing under load); CONTENT_HEAD = this commit | this commit
 2026-12-08 | T5/T6 | M2 items committed and merged (fc2ab76a1), depth fix, T6 citations verified and fixed | this commit
 2026-12-08 | T5 | M1 interim: gates pass, content check 208/208, E-R dry run USD 6.02 with two fixes, freeze point (b) at 050c7d163; interim report written | this commit
