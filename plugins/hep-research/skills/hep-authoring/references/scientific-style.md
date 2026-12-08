@@ -117,14 +117,14 @@ significance numbers hep-statistics'.
 |---|---|---|
 | "proves", "establishes that the model is correct" | never, for a measurement | one of the rows below |
 | "confirms" (a prediction, a model, an earlier result) | an independent test that could have failed passed: its compatibility is stated with the method, and the alternative it excludes is named; for an observed effect, its significance (Significance language) | "consistent with" |
-| "consistent with", "compatible with", "agrees within uncertainties", "in tension with", "differs by n σ", a p-value | the number comes from a hep-statistics artifact or from the cited source, with the uncertainties and correlations it used | the values side by side with their uncertainties and conditions, "compatibility not evaluated", and the request to hep-statistics |
+| "consistent with", "compatible with", "agrees within uncertainties", "in tension with", "differs by n σ", a p-value | the number comes from a hep-statistics artifact or from the cited source, with the uncertainties and correlations it used | the values side by side with their uncertainties and conditions, a `[VALUE NEEDED: compatibility (hep-statistics)]` marker with the request in `unresolved_inputs`; in a paper sent without the number, no agreement word |
 | "requires", "rules out", "implies" a source, mechanism or model | the assumptions and model it holds under are named in the same or the next sentence | scope it ("under <model>, ...") or mark `[WARRANT NEEDED: ...]` |
 | "favours model A over B" | a model-comparison number from hep-statistics, with its method | "both models describe the data", with the fit qualities as given |
 
 A compatibility statement is a computed result even when it is rough (papers guide rule 2):
 
-- Do not derive a p-value from a χ²/ndf, an n σ by dividing a difference by an uncertainty, or a combined uncertainty
-  in quadrature, in prose, on a slide or in a table. A caveat ("naive", "roughly", "by eye") does not make it
+- Do not derive a p-value from a χ²/ndf, an n σ by dividing a difference by an uncertainty, or the uncertainty of a
+  difference combined in quadrature for a compatibility claim, in prose, on a slide or in a table. A caveat ("naive", "roughly", "by eye") does not make it
   allowed: the number is still quoted.
 - Do not call values compatible by eye ("within uncertainties", "smaller than our uncertainty"). That is a test with
   unstated correlations. When uncertainties are correlated, or the values differ in convention (fit range, model,

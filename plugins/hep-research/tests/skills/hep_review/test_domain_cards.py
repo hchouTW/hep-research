@@ -107,7 +107,7 @@ class MustState(unittest.TestCase):
         for phrase in ("statistics.md", "computing.md", "detector.md", "no card yet", "There is no measurement card",
                        "keep the qualifiers and statuses of what they rest on", "model dependence",
                        "beyond the sensitivity", "confirmation", "independent test", "diagonal uncertainties",
-                       "modulation epochs", "local quoted as global", "flip-flopping", "2.30", "Wilks",
+                       "modulation epochs", "local quoted as global", "flip-flopping", "multi-parameter region", "Wilks",
                        "Peelle", "1σ shift", "unfolding-prior", "simplified-model"):
             self.assertIn(phrase, t, phrase)
 

@@ -403,7 +403,7 @@
     },
     {
      "id": "comparison",
-     "description": "a comparison with predictions or previous measurements",
+     "description": "a comparison with predictions or previous measurements (earlier values from hep-citations records, their compatibility from hep-statistics)",
      "detect": [
       "compar\\w* (with|to)"
      ],
@@ -868,7 +868,7 @@
     },
     {
      "id": "comparison",
-     "description": "a comparison with earlier measurements and models, stating the conventions (variable, epoch, meaning of the error bars) under which they are compared",
+     "description": "a comparison with earlier measurements and models, stating the conventions (variable, epoch, meaning of the error bars) under which they are compared (earlier values from hep-citations records, their compatibility from hep-statistics)",
      "detect": [
       "compar\\w* (with|to)",
       "比較"
@@ -998,7 +998,7 @@
     },
     {
      "id": "time-dependent-systematics",
-     "description": "which systematic uncertainties vary between time bins and which are common to all bins (and cancel in relative variations)",
+     "description": "which systematic uncertainties vary between time bins and which are common to all bins (fully correlated multiplicative ones cancel in relative variations; say which do)",
      "detect": [
       "time[- ]dependent systematic",
       "common to all",
@@ -1066,7 +1066,7 @@
     },
     {
      "id": "comparison",
-     "description": "a comparison with reference series or models over the same time intervals",
+     "description": "a comparison with reference series or models over the same time intervals (published series from hep-citations records, their compatibility from hep-statistics)",
      "detect": [
       "compar\\w* (with|to)",
       "比較"
@@ -1498,7 +1498,7 @@
     },
     {
      "id": "comparison",
-     "description": "a comparison with other measurements of the same parameters under the same ordering and parameter conventions",
+     "description": "a comparison with other measurements of the same parameters under the same ordering and parameter conventions (earlier values from hep-citations records, their compatibility from hep-statistics)",
      "detect": [
       "compar\\w* (with|to)",
       "比較"

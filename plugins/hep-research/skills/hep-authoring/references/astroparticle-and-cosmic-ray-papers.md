@@ -203,9 +203,8 @@ are in `paper-structure.md` ([Interpretation and Discussion](paper-structure.md#
   does the comparison assume, and does the conclusion hold under another treatment?
 - Over which range is the interpretation model-independent (a feature in the data with its significance), and where
   does it start to depend on a model (a source class, a mechanism, a propagation scenario)?
-- Is a spectral feature significant with the full bin-to-bin covariance, and could a scale-like systematic (energy or
-  rigidity scale, acceptance shape) create or hide it?
-- Is a species "predicted" by a model independent of the fit that fixed the model's parameters?
+- A spectral feature's significance and scale-like systematics, and a species "predicted" by the fitted model: the
+  [inference patterns](../../hep-review/references/domains/manuscript.md#inference-patterns).
 - Is each instrumental alternative (charge-sign confusion, interactions in the detector material, background
   contamination) excluded by a study, or still open and said to be open?
 - For composition or arrival-direction interpretations: how much does the conclusion change with the hadronic

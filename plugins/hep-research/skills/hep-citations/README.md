@@ -24,7 +24,7 @@ Not for: writing (hep-authoring); results, even from published data (hep-theory,
 | Need | Hand to |
 |---|---|
 | Related work, a review section, an Introduction's positioning or any text built from the sources | hep-authoring |
-| A recorded review of a draft's citations (obligations, tiers, a report) | hep-review (citations card) |
+| A recorded review of a draft's citations (obligations, tiers, a report) | hep-authoring (the entry for a manuscript review; recorded in hep-review with the citations card) |
 | Published data for a comparison (HEPData, CRDB import) | hep-theory |
 | Compatibility of two published results | hep-statistics |
 | Detector facts behind a cited number | hep-detector |

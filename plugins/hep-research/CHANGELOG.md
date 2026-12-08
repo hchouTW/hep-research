@@ -171,8 +171,9 @@ Software checks establish contract consistency only, not physical validity.
   the same node across two Slurm jobs; the profile's `scope` field says so and the report discloses it as
   `store_persistence_scope`) and the checkpoint round trip observed; "other sessions' transcripts not listable" is
   scoped as an absence inside the sandbox, not a host-wide negative; weaknesses observed: a reviewer can read sibling drop files and write its transcript folder, runtime
-  restrictions are not enforced, no filesystem isolation between reviewers. A recorded R2 review with fresh-context
-  reviewers reaches R2 with it (no-other-evaluations-seen advisory); R3 stays unreachable. Use outside the sandbox is
+  restrictions are not enforced, no filesystem isolation between reviewers. With it R2 is reachable: the kernel
+  computes the tier per obligation when every floor condition holds (no-other-evaluations-seen advisory); R3 stays
+  unreachable. Use outside the sandbox is
   not measured (`references/host-and-trust-boundaries.md`, support matrix Hosts row). The default profile's
   fingerprint and the shipped claims are unchanged (`tests/skills/hep_review/test_host_profile_selection.py`).
 - **hep-review RV1: manuscript and citations domain cards.** `references/domains/manuscript.md` (owner hep-authoring:
@@ -238,6 +239,36 @@ Software checks establish contract consistency only, not physical validity.
   (hep-citations, not hep-authoring), `x1m2-referee-quick-1` (quick, not hep-review), `x1m2-length-1`, `-length-2` in
   `tests/routing/make_cases.py`; the existing `x1-cite-1`, `x1-review-1` and `lit-bound-table-1` cover the remaining
   requests. No capability id, matrix state or claim changed.
+
+### Review fixes (paper-quality T9, guidance and routing)
+
+- **Claim wording.** The plugin README's hep-review row no longer says the review is "evaluated on multi-step
+  statistics reviews" (the claim is needs-reassessment); it points to the support matrix. `test_claim_statements.py`
+  now also fails on a present-tense "evaluated on/for" line in README.md, hep-review pages or top-level docs unless
+  it names a claim that `claims.json` holds as evaluated-scope. The RV3 entry above no longer states that a review
+  reaches R2: the host makes R2 reachable and the kernel computes the tier.
+- **Inference patterns: one home.** hep-review's manuscript card (owner hep-authoring) holds the questions;
+  `paper-argument-design.md` and the astroparticle interpretation questions link it instead of restating them. The
+  card links hep-statistics (profile likelihood, look-elsewhere, Peelle's pertinent puzzle in combinations) instead
+  of quoting a Δχ² value, states Peelle's condition (a normalisation built from the measured values into the
+  covariance), marks its field examples as cosmic-ray ones and adds non-cosmic-ray ones (a generator tune or PDF
+  "predicting" a correlated distribution; momentum scale, pile-up and beam periods).
+- **Routing.** hep-citations hands a recorded review of a draft's citations to hep-authoring, the manuscript-review
+  entry (SKILL.md and README), not straight to hep-review. The routing contract adds chain `MR1 hep-authoring ->
+  hep-citations -> hep-review` with why it terminates, and says hep-authoring prepares and hands over the review
+  (dispatch and tier are hep-review's) instead of "drives" it. hep-authoring's Owns line and description scope the
+  lens engine to design notes, handover notes and other plain-text drafts (routing cases `ir-direct-1`,
+  `ir-neighbor-1` take the new term). SKILL.md 11,411 → 11,525 B.
+- **Writing guidance.** A theory paper's Conclusions that hold the interpretation are the interpretation section; a
+  thesis's closing chapter may argue a synthesis across chapters; interpretation layer 1 covers a calculated result.
+  A missing compatibility number is a `[VALUE NEEDED: compatibility (hep-statistics)]` marker, not paper text. The
+  quadrature ban covers the uncertainty of a difference for a compatibility claim, not a total uncertainty. The
+  Introduction may position from a literature record. Common time-series systematics cancel in relative variations
+  only when fully correlated and multiplicative (genre variants and the blueprint item); blueprint comparison items
+  that name earlier measurements say their values come from hep-citations records and their compatibility from
+  hep-statistics. The citation-stuffing rule has one home (paper-structure.md related work). Tests:
+  `tests/skills/hep_authoring/test_guidance_routing_t9.py`, `test_manuscript_review_route.py` (one home of the
+  patterns), `tests/skills/hep_review/test_domain_cards.py`. No capability id, matrix state or claim changed.
 
 ## 0.79.0 (2026-12-07)
 

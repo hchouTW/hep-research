@@ -74,7 +74,7 @@ Scripts in `<plugin root>/skills/hep-citations/scripts/` (read `--help` first; w
 | Need | Hand to | Artifact |
 |---|---|---|
 | Related work, a review section, an Introduction's positioning or any text built from the sources | hep-authoring | `literature-record`, positioning output |
-| A recorded review of a draft's citations (obligations, tiers, a report) | hep-review (citations card) | citation-context audit report as material |
+| A recorded review of a draft's citations (obligations, tiers, a report) | hep-authoring (the entry for a manuscript review; recorded in hep-review with the citations card) | citation-context audit report as material |
 | Published data for a comparison (HEPData, CRDB import) | hep-theory | source identifiers, dataset record request |
 | Compatibility of two published results | hep-statistics | source identifiers |
 | Detector facts behind a cited number | hep-detector | source identifiers |

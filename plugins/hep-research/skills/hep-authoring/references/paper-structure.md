@@ -136,8 +136,9 @@ moves and remaining logical gaps.
 - State explicitly what this paper adds that is new — do not make the reader infer
   it from the rest of the paper.
 - Position the paper from the hep-citations positioning output (gap type, closest prior results, priority-claim
-  verdicts: [positioning output](../../hep-citations/references/literature-review.md#positioning-output)); without
-  one, write `[CITATION NEEDED: ...]` and hand the sources to hep-citations.
+  verdicts: [positioning output](../../hep-citations/references/literature-review.md#positioning-output)) or a
+  literature record; without either, write `[CITATION NEEDED: ...]` and hand the sources to hep-citations. Priority
+  words ("first", "most precise") still need a positioning verdict.
 - End with a one-sentence roadmap only if the paper is long or has an unusual
   structure; for a 4-page PRL this is often unnecessary.
 - Avoid a literature-review tone that reads as padding — every citation here should
@@ -270,12 +271,15 @@ where it is shown (the significance or comparison table).
 **Layers, in order:**
 
 1. *What is measured*: the result, its uncertainties, its regime (range, period, selection, model used to extract
-   it) and its status (preliminary, internal, published).
+   it) and its status (preliminary, internal, published). For a theory or phenomenology paper: the calculated
+   result, its order and its validity domain.
 2. *Comparison with predictions*: each prediction named with its source and the conventions it is compared under
    (like with like: papers guide rule 5), with the compatibility number from hep-statistics. Without that number,
-   give the values side by side and say the compatibility was not evaluated.
-3. *What is constrained or excluded, and under which assumptions*: the model, parameter point, propagation or
-   modulation set-up, priors; the constraint holds inside the tested range only.
+   give the values side by side with their uncertainties and conditions, and a
+   `[VALUE NEEDED: compatibility (hep-statistics)]` marker with the request in `unresolved_inputs`. If the paper goes
+   out without the number, the values stand side by side with no agreement word.
+3. *What is constrained or excluded, and under which assumptions*: the model, parameter point, priors, and the
+   set-up the model needs (for cosmic rays, propagation or modulation); the constraint holds inside the tested range only.
 4. *Alternative explanations and what would distinguish them*: every alternative the inputs name or imply
    (instrumental, background, astrophysical, another model), each with the observable or study that would separate
    it. An instrumental alternative not yet excluded is stated as open.
@@ -290,11 +294,13 @@ where it is shown (the significance or comparison table).
 | Neutrino oscillation | usually the collider pattern |
 | Rare-event search | the limit's interpretation in Results or a short Interpretation section |
 | Cosmic-ray and astroparticle papers, their theses | usually a Discussion |
-| Theory and phenomenology | a Discussion or the Conclusions |
+| Theory and phenomenology | a Discussion, or a Conclusions section that holds the interpretation |
 | Letter | folded into Results |
 
 New interpretation lives in that section. The Summary, the conclusions and the abstract restate it with its
-assumptions and status; they never add interpretation the section does not make. The questions referees in a field
+assumptions and status; they never add interpretation the section does not make. Where the Conclusions hold the
+interpretation (a theory paper without a Discussion), they are that section: they follow the layers above, and only
+the abstract restates them. The questions referees in a field
 ask are in [astroparticle papers](astroparticle-and-cosmic-ray-papers.md#interpretation-questions-referees-ask) and
 [statistics and ML papers](statistics-and-ml-papers.md#interpretation-questions).
 

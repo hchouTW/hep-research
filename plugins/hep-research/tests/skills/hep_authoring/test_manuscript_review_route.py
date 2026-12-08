@@ -106,5 +106,35 @@ class ManuscriptReviewRoute(unittest.TestCase):
         self.assertRegex(readme, r"lens engine.*(design notes|plain-text).*manuscript", "README states the lens scope")
 
 
+
+class InferencePatternsOneHome(unittest.TestCase):
+    """T9 F2: the inference-pattern questions live in hep-review's manuscript card; the writer side links them and
+    neither copy restates a hep-statistics number."""
+
+    CARD = PLUGIN / "skills" / "hep-review" / "references" / "domains" / "manuscript.md"
+    LINK = "../../hep-review/references/domains/manuscript.md#inference-patterns"
+
+    def test_argument_design_links_the_card_and_restates_nothing(self):
+        t = section((REF / "paper-argument-design.md").read_text(encoding="utf-8"), "## Inference patterns")
+        self.assertIn(self.LINK, t)
+        for restated in ("Peelle", "2.30", "flip-flop", "Wilks", "secondary-to-primary", "credible interval"):
+            self.assertNotIn(restated, t, restated)
+        self.assertIn("**Done when", t)
+
+    def test_astroparticle_questions_link_the_shared_patterns(self):
+        t = section((REF / "astroparticle-and-cosmic-ray-papers.md").read_text(encoding="utf-8"),
+                    "## Interpretation questions referees ask")
+        self.assertIn(self.LINK, t)
+        self.assertNotIn("full bin-to-bin covariance", t)
+
+    def test_card_links_hep_statistics_instead_of_restating_numbers(self):
+        t = section(self.CARD.read_text(encoding="utf-8"), "## Inference patterns")
+        self.assertNotIn("2.30", t)
+        for target in ("inference-recipes.md#profile-likelihood", "inference-recipes.md#look-elsewhere",
+                       "combinations.md#multiplicative-uncertainties-peelles-pertinent-puzzle"):
+            self.assertIn(target, t, target)
+        self.assertIn("one home", t)
+
+
 if __name__ == "__main__":
     unittest.main()

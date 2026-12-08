@@ -2441,7 +2441,7 @@
    "prompt": "Run an independent review of this design note by agents that did not write it, with a record a script can check.",
    "expected_primary": "hep-authoring",
    "trigger_terms": [
-    "independent review of a draft by agents that did not write it"
+    "independent review of a design note or other draft by agents that did not write it"
    ],
    "set": "IR-P1"
   },
@@ -2463,7 +2463,7 @@
    "prompt": "Have agents who did not write my draft section review it, and give me a review record a script can check.",
    "expected_primary": "hep-authoring",
    "trigger_terms": [
-    "independent review of a draft by agents that did not write it"
+    "independent review of a design note or other draft by agents that did not write it"
    ],
    "not": "hep-citations",
    "set": "IR-P1",

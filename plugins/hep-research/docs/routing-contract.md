@@ -57,11 +57,11 @@ Correlations: hep-measurement supplies the physical correlation evidence and a p
 | Claim-to-result links in a manuscript or a packaged result | hep-authoring | `claim-to-result links` | Claims linked to results, status preserved in text |
 | Writing a literature review or a related-work section from the sources (organization, synthesis, not a list), and the Introduction's positioning paragraph, from hep-citations' positioning output or a literature record (finding, reading, matrices and novelty verdicts stay with hep-citations: paper-quality C3) | hep-authoring | `related-work and review sections` | — |
 | Independent review packets, review records and the review log of the lens engine (`scripts/review.py`): design notes, handover notes and other plain-text deliverables, not a manuscript | hep-authoring | `independent review`, `review packet` | — |
-| Manuscript review entry: a request to review a manuscript, the referee-style read in chat (R0), the mock referee report and referee replies; a recorded review (R1, R2) is driven through hep-review (row "Recorded manuscript review") | hep-authoring | `referee reports` | — |
+| Manuscript review entry: a request to review a manuscript, the referee-style read in chat (R0), the mock referee report and referee replies; a recorded review (R1, R2) is handed to hep-review (row "Recorded manuscript review") | hep-authoring | `referee reports` | — |
 | Paper planning: the paper plan file beside a draft, its argument map and content coverage (`check_paper_plan.py` checks declared fields; the writer judges the argument) | hep-authoring | `paper plan`, `argument map` | Paper planning and argument-map check: content plan, paper plan and argument map guidance; structural check of the argument map (abstract and conclusion claims reach artifacts or citations without a cycle; qualifier ids, assumptions and non-`observed` statuses carried or an explicit removal entry; claim ids in the `communication` record) |
 | Semantic naming of identifiers, files and named objects: charter, engine, contract levels, change sets | hep-computing | `semantic naming` | Semantic naming governance (charter, engine, extractors for all 17 surfaces, cross-surface names, plugin gate) |
 | Recorded review of physics work: review obligations, assurance tiers, the review commit log | hep-review | `review obligations`, `assurance tiers` | — |
-| Recorded manuscript review: obligations on a manuscript's text and its citations from the manuscript and citations cards, tiers computed from the records; the request to review a manuscript enters through hep-authoring, which drives this review | hep-review | `recorded manuscript review` | — |
+| Recorded manuscript review: obligations on a manuscript's text and its citations from the manuscript and citations cards, tiers computed from the records; the request to review a manuscript enters through hep-authoring, which prepares the material and hands it here; the review, its dispatch and its tier are hep-review's | hep-review | `recorded manuscript review` | — |
 | Reconstruction method contract: method routing by subsystem and quantity, conditions as observation context, association versus counting, iterative calibration loops as contract steps | hep-detector | `reconstruction method routing` | — |
 | Research workflow control: evidence tiers, the research-task record, transition-period rules and the completion report (shared by every skill) | hep-computing | `evidence tiers`, `research task record` | — |
 <!-- /ownership-table -->
@@ -136,9 +136,15 @@ J5  hep-theory -> hep-detector -> hep-statistics -> hep-authoring   (ends: fit r
 J13 hep-citations -> hep-theory -> hep-statistics -> hep-authoring   (ends: published-data comparison written up)
 J7  hep-theory -> hep-detector -> hep-statistics                               (ends: limit)
 J9  hep-ml -> hep-statistics                                                    (ends: validated inference)
+MR1 hep-authoring -> hep-citations -> hep-review                                 (ends: review report with its computed tier)
 ```
 
 A chain stops at the user's deliverable or at a blocker reported to the user. A skill never hands an artifact back to the skill that produced it for the same purpose.
+
+MR1 is the recorded manuscript review: hep-citations' citation-context audit is material, and hep-review's handoffs
+to hep-authoring and hep-citations for judging rules load their cards and route no work back. A manuscript review
+request that reaches hep-review first goes once to hep-authoring, which prepares the material and hands the recorded
+review back; it never returns to hep-authoring.
 
 ## Reminder hook (evaluated, not shipped)
 

@@ -48,7 +48,8 @@ explaining.
 
 Each results chapter keeps its own interpretation (a discussion at its end, per
 [Interpretation and Discussion](paper-structure.md#interpretation-and-discussion)); the closing chapter connects
-and restates them without adding new interpretation. Blueprint type `thesis-chapter` (English and Chinese keywords)
+them, and an interpretation that combines chapters is argued there with the same layers (it is then that chapter's
+own); nothing else new is added. Blueprint type `thesis-chapter` (English and Chinese keywords)
 lists what a results chapter usually carries: an opening that links it to the previous chapters, the author's own
 contribution, fuller method detail, validation and cross-checks, approaches tried and not used, systematics, results,
 the relation to a published paper when there is one, and a closing summary.
@@ -170,7 +171,7 @@ Blueprint type `time-series-measurement`, for a flux, rate or ratio measured in 
 monthly) and for periodicity or variation searches. The measured quantity per time bin with the binning, the time
 standard and the gaps in data taking; how detector response, acceptance and live time are monitored or corrected
 over time, so that an instrumental change is not read as a physical variation; which systematic uncertainties vary
-between time bins and which are common to all (and cancel in relative variations); the method that characterises
+between time bins and which are common to all (fully correlated multiplicative ones cancel in relative variations; say which do); the method that characterises
 the variation (a fit, a periodogram, a correlation with a reference series) with the trials over the periods or
 windows scanned (`scientific-style.md`); a table of values per time bin; comparisons with reference series or models
 over the same intervals; data availability. The detection keywords include Chinese terms, for theses.
