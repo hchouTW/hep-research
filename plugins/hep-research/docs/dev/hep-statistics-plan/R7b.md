@@ -180,7 +180,17 @@ Changed verdicts and outputs (tool, input, old -> new):
   the FORK pilot module by module (same test counts); the failure is the same known `test_batch_privacy` packaging
   finding.
 - `R7b-units-head5-12`: the full HEAD run, chunks c0001-c0023, same configuration as its pilot, 1 CPU / 2000 MB /
-  01:00:00 kept. `R7b-units-fork4-11` is running.
+  01:00:00 kept (approver's correction: the HEAD pilot peaked at 520.7 MB, not 357 MB; 2000 MB is about 3.8x
+  headroom). Approved and submitted.
+- `R7b-units-fork4-11` (FORK, c0001-c0023): complete, array job 8238256; with the pilot 24 of 24 chunks merged,
+  475 modules, 473 OK, 2 failed, 0 timed out:
+  - `tests.adapters.test_batch_privacy` (c0000): the known VALIDATION.md size condition (FIX-VALIDATION-VOLUMES).
+  - `tests.examples.test_geant4_thin_silicon` (c0011): 7 failures of `J14Replay.test_reproduces_the_committed_output`,
+    each a difference in `extension.tools[].version` only (check_geant4_study.py 'bbc9a4e7ba067db9' vs committed
+    '1cdfbb85dc3ef34e', geant4_benchmarks.py '9958f9dd1728a926' vs '0fce726f210282bf'). A baseline failure at FORK, not
+    an R7b defect: FIX-STATUSES (c10f5c45d, a99687b6a) edited both scripts after the example output was committed,
+    and the example was not regenerated. R7b does not touch either script or the example.
+  The modules whose logs end without a status line on their last three lines all report OK (trailing output).
 - `R7b-units-fork2-3` and `R7b-units-head2-4`: rejected at approval (item 7: the module list missed modules that read
   changed files), not run; list kept as `$HUB/.hepstats/R7b/units.list.rejected-1` (389 modules).
 - `R7b-units-fork3-5` and `R7b-units-head3-6`: rejected at approval (item 7, second rejection, A4 #14: missed
