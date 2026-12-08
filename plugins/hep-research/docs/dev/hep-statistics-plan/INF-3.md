@@ -3,8 +3,9 @@
 - Spec: Part B §6.2 INF-3 (phase 2, order 2.4; depends on R1b, R8, R6b; P1; goals G, F, C); §2, §3.5, §3.6, §3.8,
   §5, §7.1; §4 R8 applicability table, Prior row
 - Branch / FORK: hepstats/inf-3 / 49eb6d038cd7623857bfc4558c5760ef025bf125 (integration with R1a, R1b, R6b, R8)
-- Status: step-8 r1 fixes committed (d832bc08e, the new code commit); waiting for static-head2, units2-fork/units2-head2
-  and the full study campaigns (Batch runs)
+- Status: step-8 r2 fixes committed (b263d0949); ready for step-8 review round 3. Waiting for units2-fork-15 and
+  units2-head2-16; 20 chunks of static-head2, evidence-gaussian2 and sbc-general2 failed on hpa-wn06 (site fault) and
+  need a user decision (Open issues 3)
 
 ## Current state check
 
@@ -366,6 +367,50 @@ N1, N2, N3, N6, the new finding F1 and the static-head-2 naming failure (Step-8 
   when `paramnames` lacks derived parameters; 4. R8: check other one-component-per-parameter users for repeated
   ledger sources (F1).
 
+### Step-8 r2 fixes (b263d0949)
+Round 2 (`$HUB/.hepstats/reviews/INF-3-step8-r2.md`, 2026-12-08): REJECT on B3; B1, B2, F1, N1-N3, N6 and the renames
+confirmed; study validity at d832bc08e confirmed by the reviewer (closure byte-identical after reverse renaming).
+- **B3** `bayes-factor-same-data` passed when neither model had data blocks: the hash of an empty block set is the
+  same for every model (reviewer's repro: two plugin NLLs with internal covariance 0.25 I and 25 I gave ln B = -39.63,
+  status ok). Fix: `_Setup.convention()` takes `data_sha256` from the data blocks when there are any, otherwise from a
+  declared `nll.data_sha256`, otherwise None (`data_from`: blocks, declared nll.data_sha256, not identified). A model
+  whose data are not identified fails the condition and the run is refused, with the reason asking for `data` blocks
+  or `nll.data_sha256` (evidence `data_not_identified`). Negative test `test_data_held_by_the_nll_is_refused` (the
+  reviewer's case); `test_declared_data_hash_is_used` checks that a declared hash is accepted. `model_spec.ledger_items()`
+  was not wired in: its `model-data-hash` item is a model-level gap, while this condition needs the pairwise
+  comparison; the refusal covers the same case.
+- **N10** with `constants` other than `full` the two models must also declare the same `nll.family` (absent means
+  `binned-poisson`, the schema default); `differ` then names `family`. Test `test_family_must_agree_unless_constants_are_full`.
+- **N11** `_retag` keeps a set of the sources taken in the run; a truncated method that repeats one gets
+  `<first 50 characters>_<12 hex of sha256(tag#k)>`. Test `test_sources_stay_unique` (parameters `p2` and `P2`).
+- **N12** the `prior_range_scan` of ln B and the `bayes-factor-prior-range` verdict use the non-shared parameters
+  only; the shift of a shared parameter's alternative stays in `models.<label>.sensitivity`, and each model's
+  `prior-sensitivity` obligation is fulfilled from its own rows. If every parameter is shared the verdict says so (no
+  empty min/max). Checked in `test_declared_data_hash_is_used` (scan parameters {b}, shared c only per model).
+- **N9** `extension-points.md` (the `sel.ctx` item) and `inference-recipes.md` (Bayes factor) name the sources:
+  `applicability:prior_<id>_<parameter>`, in bayes-factor `prior_<id>_m<k>-<parameter>`,
+  `sampler-optimizer_<id>_m<k>` and `bayes-factor_model-<k>`. CHANGELOG: one new bullet, nothing removed. The tool
+  contract's condition reason and the `--help` text say the same; `applicability_table.json`, `skill_scripts.json`
+  and the reference inventory regenerated.
+- **Study validity.** The fix changes only `bayes_diagnostics.py`, its contract, the applicability table, tests and
+  docs. `git diff d832bc08e b263d0949` touches none of `core/stats/mcmc.py`, `evidence.py`, `toy_ensemble.py`,
+  `tail_estimation.py` or `studies/`, so the study import closure is unchanged and the study runs stay valid.
+- Verification: `test_bayes_inference` 25 OK (4 new); readers on the login node, all OK: test_core_stats_guide (15),
+  test_applicability_contracts (18), test_applicability_tools (36), test_tool_contract (34), test_reference_inventory,
+  test_capability_map, test_doc_consistency, test_documented_output_claims, the three test_reference_links,
+  test_reference_soft_budget, test_bayes_diagnostics (9), test_bayes_arviz_oracle (1 skip), test_cli_input_fuzz
+  (274 s), test_check_naming, test_extension_points (37), test_skill_scripts. A3.1: check_layering, check_wiring
+  --since FORK, reference_inventory --check, skill_scripts --check, capability_map --check, check_instruction_text,
+  measure_entrypoints --no-cli (skip), insert_interpreter_guard --check, check_ownership,
+  build_applicability_table --check, contracts/tool_contract.py and tools/check_naming.py (exit 0; two test names
+  renamed first) all pass.
+- Coverage: the list builder rerun at b263d0949 (FORK..b263d0949, on the clean worktree) gives the same 684 modules
+  and the same 62 readers as at d832bc08e; the only module outside `units2.list` is the event-display page check,
+  excluded with its reason in `units2.excluded.tsv`. The step-10 final campaigns (after review round 3 and step 9) are
+  therefore static and units at the final commit with the `units2.list` list and order, compared with static-fork-1
+  and units2-fork; the builder is rerun at the final commit first. They are not frozen now (A3 step 10 follows the
+  review fixes and step 9); `resume.json` lists them.
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
@@ -405,11 +450,34 @@ Prepared 2026-12-08 with block 5 (not yet submitted; resume file `$HUB/.hepstats
 | INF-3-sbc-general2-12 | full | a0e6c4f5b | sbc-general2, chunks c0001-c0039 | 1 CPU, 1000 MB, 20 min | 27 | requested |
 | INF-3-static-head2-13 | full | d832bc08e | static-head2 (run_all_checks --part static) | 8 CPU, 16000 MB, 2 h | 48 | requested |
 | INF-3-units2-head2-14 | pilot | d832bc08e | units2-head2 (the units2-fork-9 list and order) | 1 CPU, 2000 MB, 1 h | 99 | requested |
+| INF-3-units2-fork-15 | full | 49eb6d038 | units2-fork, chunks c0001-c0048 | 1 CPU, 2000 MB, 30 min | 50 | requested |
+| INF-3-units2-head2-16 | full | d832bc08e | units2-head2, chunks c0001-c0048 | 1 CPU, 2000 MB, 30 min | 50 | requested |
+
+Ended (from the campaign state files written by block 7, 2026-12-08): evidence-gaussian2-11 12 chunks done (c0001 to
+c0011 and the pilot), 8 failed (c0012-c0019); sbc-general2-12 29 done, 11 failed (c0029-c0039); static-head2-13 its
+single chunk c0000 failed; units2-fork-9 and units2-head2-14 pilots done. The 20 failures are the hpa-wn06 incident
+below.
+
+**Incident 2026-12-08, hpa-wn06 (site fault, A9.8).** 20 array tasks ended FAILED on hpa-wn06 with exit 0:53 (signal
+53) after 2-8 s: static-head2 c0000 (8269502_0), evidence-gaussian2 c0012-c0019 (8269698_11 to _18), sbc-general2
+c0029-c0039 (8270108_28 to _38). No stdout/stderr log was created and every failed chunk's output folder is empty;
+Slurm could not open the output files, which points to the shared file system on that node. Every chunk that ran on
+another node (wn11, wn12, wn15, wn16, wn20, wn23) completed with exit 0. Not a code fault. Source: the attempt records
+in each campaign's `state.json` (host, native state, signal, elapsed time) and the orchestrator's sacct summary; this
+package queried no scheduler. The adapter classes Slurm FAILED as `failed`, which it never resubmits on its own
+(`needs-reset`); a `reset` is the user's action and block 5 sets `max_resets_per_chunk: 0`, so the adapter refuses it;
+`submit --chunks` refuses chunks with attempts. No request was frozen for these chunks: a `KIND=resubmit` request
+would resubmit nothing. Block 5 also has no option for `slurm.exclude_nodes`, which the adapter supports (rendered as
+`#SBATCH --exclude=`). User decision needed: Open issues 3.
 
 Results so far (collected by the orchestrator, 2026-12-08):
 - static-fork-1 (49eb6d038): 30 pass, 0 fail, 2 skip (claude-plugin-validate, codex-plugin-load).
 - static-head-2 (85d3da7e7): 29 pass, 1 fail (`naming`: 17 new INF-3 findings, fixed in d832bc08e), 2 skip. It is
   superseded by static-head2-13.
+- Pilots units2-fork-9 (49eb6d038) and units2-head2-14 (d832bc08e), chunk c0000 (14 modules) on hpa-wn19: exit 0,
+  435 s and 409 s, max RSS 260 MB and 133 MB, empty stdout and stderr, no NUL bytes. c0000 has the largest estimated
+  time of the 49 chunks (886 s from the login-node timings; the next is 756 s), so the full requests use 30 min
+  (about 4x the pilot) and keep the default 2000 MB (about 8x the pilot; other chunks hold other modules).
 - Pilots evidence-gaussian2-7 and sbc-general2-8 (chunk c0000, a0e6c4f5b): both done on hpa-wn23, exit 0, empty
   stdout and stderr, no NUL bytes in the outputs or logs. Evidence: 47 s, max RSS 48 MB; items 0-5 (one per model, G10C
   with 4 x 12000 draws included), all primary and secondary tests pass, no error, no bridge_not_run. SBC: 62 s, max
@@ -503,4 +571,22 @@ not exist and fail to import; that is expected and is not a regression.
      Before the commit, a smoke run on the login node (SBC items 0-3, evidence item 0, outputs discarded under
      `$HUB/.hepstats/tmp/INF-3`) checked that the new files load; the files were not changed after it. Pilots frozen at
      a0e6c4f5b: evidence-gaussian2-7 and sbc-general2-8.
+
+3. **A4 #14: 20 chunks failed on hpa-wn06 (2026-12-08; Batch runs, incident).** The chunks are static-head2 c0000,
+   evidence-gaussian2 c0012-c0019 and sbc-general2 c0029-c0039, all at their first attempt. The cause is the site, not
+   the code. The adapter cannot resubmit them under the current configurations (`failed` needs a reset, and
+   `max_resets_per_chunk` is 0). Options for the user:
+   - A (recommended): the user resets the 20 chunks with the reason "hpa-wn06 file-system fault, 2026-12-08" after
+     allowing one reset per chunk (`limits.max_resets_per_chunk` 1 in the three configurations; a limits change, so
+     the user's call), with `slurm.exclude_nodes: ["hpa-wn06"]` added to the same configurations; the package then
+     freezes `KIND=resubmit` requests (same campaigns, bundles, seeds and resources; only the chunks above), and the
+     merged results combine the completed chunks with the redone ones. Block 5 needs an exclude option (or the
+     orchestrator edits the configuration before the freeze); either way the configuration hash changes, the
+     resources hash does not.
+   - B: new campaigns for the failed chunks only (static-head3 at d832bc08e; the study chunks with the same prereg,
+     seeds and item ranges) excluding hpa-wn06, merged with the completed chunks of the old campaigns; needs a merge
+     across campaigns, which block 7 does not do.
+   - C: an administrator drains hpa-wn06 (sinfo still shows it idle with no reason), then A without the exclusion.
+   - Until hpa-wn06 is excluded or drained, any new request (units2-fork-15, units2-head2-16) may also land on it;
+     their chunks would then end in the same unrecoverable state.
 
