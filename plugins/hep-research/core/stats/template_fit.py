@@ -102,7 +102,8 @@ def _solve(a, b):
 
 LABEL = "[General method]"
 MIN_EFFECTIVE_ENTRIES = 10.0   # [Proposal] Kish effective entries of a weighted template below which wbb-fit warns (R7b)
-COVERAGE_REF = 0.6827          # the 1-sigma coverage whose binomial error bounds the toy failure fraction (R7b)
+COVERAGE_REF = 0.6827          # the 1-sigma coverage whose binomial error bounds the toy failure fraction (R7b; the
+                               # rule "lost fraction above that binomial error" is a [Proposal] threshold)
 NEG = -1e300
 MAX_TEMPLATES, MAX_BINS = 6, 60
 
@@ -386,7 +387,7 @@ def _mad_width(v):
 
 def _toy_failure_warning(toys: int, used: int, failed: int, skipped: int) -> list:
     """The high-toy-failure-rate guard (R7b): a warning when failed plus skipped toys exceed the binomial standard
-    error of a 1-sigma coverage on the toys used."""
+    error of a 1-sigma coverage on the toys used ([Proposal] threshold; the spec gives none)."""
     lost = failed + skipped
     limit = math.sqrt(COVERAGE_REF * (1.0 - COVERAGE_REF) / used) if used else 0.0
     if not lost or lost / toys <= limit:

@@ -590,7 +590,8 @@
    "path": "skills/hep-detector/scripts/calorimeter_resolution.py",
    "depth": 3,
    "skills": [
-    "hep-detector"
+    "hep-detector",
+    "hep-statistics"
    ]
   },
   {
@@ -877,7 +878,8 @@
    "path": "skills/hep-measurement/scripts/isotope_fraction.py",
    "depth": 3,
    "skills": [
-    "hep-measurement"
+    "hep-measurement",
+    "hep-statistics"
    ]
   },
   {
@@ -2001,12 +2003,6 @@
   },
   {
    "skill": "hep-statistics",
-   "name": "calorimeter_resolution.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:869",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
    "name": "check_definitions.py",
    "source": "skills/hep-statistics/references/core-stats-commands.md:721",
    "matches": []
@@ -2045,12 +2041,6 @@
    "skill": "hep-statistics",
    "name": "interpolators/code4p.py",
    "source": "skills/hep-statistics/references/nuisance-modeling.md:56",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "isotope_fraction.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:851",
    "matches": []
   },
   {
@@ -2218,7 +2208,7 @@
  ],
  "counts": {
   "scripts": 234,
-  "unresolved": 78,
+  "unresolved": 76,
   "named_without_main": 34
  }
 }

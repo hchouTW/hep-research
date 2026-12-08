@@ -39,6 +39,27 @@ Software checks establish contract consistency only, not physical validity.
     `tests/core/test_numerical_guards.py`. References: `core-stats-commands.md` (Numerical guards in phase 2),
     `applicability.md` (Numerical-guard items).
 
+- hep-statistics R7b, independent-review fixes (amends the entry above; step-8 review):
+  - `isotope_fraction.py fit`: the identifiability scan could judge a fraction identified on a flat plateau of the
+    likelihood (the total isotope yield floored at zero once an inner fit drove it negative) and then write a
+    profile interval with lower > upper and a negative `composition_table.fraction_uncertainty`, for example with two
+    separated isotopes and a background template whose yield goes to 0. Now the scan's coordinates are reflected, not
+    floored; each grid point is fitted from the warm start and from the best fit (the lower kept); the best-fit
+    fraction is a grid point; a scan whose lowest point lies above the best fit by more than 1e-4, or whose interval
+    does not contain the fitted fraction, is inconclusive (`identified: null`, new `inconclusive_parameters`, a
+    warning, the Hessian error kept); a one-isotope bin is not scanned (its fraction is 1 by definition); a negative,
+    non-finite or inverted uncertainty is an internal error, never written. `fit_diagnostics.profile_scan` gains
+    `grid=` (explicit sorted grid).
+  - `covariance_fit.py`: a nonlinear model (exponential-normalized, broken power laws, plugin) fitted from one start
+    with `p_value` below 1e-3 `[Proposal]` carries a `warnings` entry (possibly a local minimum, or the model does
+    not describe the data). A local minimum with an acceptable p is still not detected (known escape; multistart by
+    default left to a follow-up package). Fits with p >= 1e-3, linear models, and the CRFLUX-R3 reproduction are
+    unchanged.
+  - `combine_measurements.py`: when the smallest eigenvalue of the correlation matrix is below double-precision
+    resolution, `joint_covariance_conditioning.condition_number` is that resolution's lower bound (`lower_bound:
+    true`, warning "at least"), never infinite.
+  - The toy-failure warning threshold is labelled `[Proposal]`; `core-stats-commands.md` names the hep-measurement and
+    hep-detector scripts with their skill path.
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

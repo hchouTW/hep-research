@@ -502,11 +502,12 @@ def boundary_minimum(f, x, index, bound, free=None, *, upper=False, scale=1.0, t
 
 
 def profile_scan(f, x_hat, index: int, lo: float, hi: float, *, points: int = 21, flat_dnll: float = FLAT_DELTA_NLL,
-                 max_iter: int = 60, fit=None) -> dict:
+                 max_iter: int = 60, fit=None, grid=None) -> dict:
     """Profile of f along coordinate index over [lo, hi] (the other coordinates refitted by newton_fit at each
     point, warm-started from the last converged one; fit(g, start), if given, replaces newton_fit and returns an
     object with ok, x and fval, for an engine with its own minimizer and verdict (hep-statistics R7b), for example a
-    bounded simplex search) and the identifiability verdict. Only converged points count:
+    bounded simplex search) and the identifiability verdict. grid, if given, replaces the points equally spaced
+    values (sorted, inside [lo, hi]; for example with the best-fit value added, R7b). Only converged points count:
     dnll is measured from the lowest of them (and f(x_hat)), None at a failed or undefined point. identified: True
     when the converged profile rises by at least flat_dnll; False when every point converged and it does not; None
     (inconclusive) otherwise. below_x_hat: how far the profile falls below f(x_hat) (more than DNLL_TOL: x_hat was
@@ -514,9 +515,14 @@ def profile_scan(f, x_hat, index: int, lo: float, hi: float, *, points: int = 21
     "failed_points", "below_x_hat", "note"}."""
     if points < 2 or not hi > lo:
         raise ValueError("profile_scan needs points >= 2 and hi > lo")
+    if grid is not None:
+        grid = [float(v) for v in grid]
+        if len(grid) < 2 or grid != sorted(grid) or grid[0] < lo or grid[-1] > hi:
+            raise ValueError("profile_scan grid needs at least 2 sorted values inside [lo, hi]")
     f_hat = f(list(x_hat))
     others = [i for i in range(len(x_hat)) if i != index]
-    grid = [lo + (hi - lo) * k / (points - 1) for k in range(points)]
+    if grid is None:
+        grid = [lo + (hi - lo) * k / (points - 1) for k in range(points)]
     start = [x_hat[i] for i in others]
     vals, failed = [], 0
     for v in grid:

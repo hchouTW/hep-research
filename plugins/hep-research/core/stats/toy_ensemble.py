@@ -266,7 +266,9 @@ def coverage(result: dict, covered, nominal: float, interval_cl: float = 0.95) -
         out["headline"] = out["failures_as_covering"]
     else:
         out["headline"] = {"bounds": [c / n, (c + f) / n]}
-    if f and f / n > out["standard_error_at_nominal"]:   # high toy failure rate (R7b, plan section 7.4)
+    # high toy failure rate (R7b, plan section 7.4): the rule "failed fraction above the binomial standard error at
+    # nominal" is a [Proposal] threshold (the spec gives none)
+    if f and f / n > out["standard_error_at_nominal"]:
         out["warnings"] = [f"{f} of {n} toys failed ({f / n:.1%}), more than the binomial standard error at nominal "
                            f"({out['standard_error_at_nominal']:.1%}): the coverage depends on how failures are "
                            "counted (failures_as_noncovering, failures_as_covering, conditional_on_success differ by "

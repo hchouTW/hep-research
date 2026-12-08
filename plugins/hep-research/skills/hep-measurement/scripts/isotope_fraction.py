@@ -21,7 +21,10 @@ Method:
   Hessian cannot judge the fractions, so each fraction is profile-scanned over [0, 1] (21 points, the other yields
   refitted; core/stats/fit_diagnostics.py profile_scan): a profile that rises by less than 0.5 means not identified
   (value and error null, "identified": false, the scan in "identifiability" is the result); otherwise the 68.27%
-  profile interval ("profile_interval_68") replaces the Hessian error;
+  profile interval ("profile_interval_68") replaces the Hessian error. The scan is inconclusive ("identified": null,
+  the Hessian error kept, a warning) when its lowest point lies above the best fit by more than
+  fit_diagnostics.DNLL_TOL (the inner fits did not reach the profile; the best-fit fraction is a grid point) or its
+  interval does not contain the fitted fraction;
 - diagnostics: the Bhattacharyya overlap of each pair of normalized templates, and for each declared resolution
   nuisance the shift of every fraction when the parameter moves by +-1 sigma (templates rebuilt with the same seed);
 - MC-only templates whose tails were not validated on data (tails_validated_on_data false or missing) label the
@@ -221,7 +224,9 @@ def fit_bin(data: list[float], tmpl: dict, generated: dict, backgrounds: dict) -
     overlap = {f"{a}|{b}": bhattacharyya(tmpl[a], tmpl[b]) for i, a in enumerate(iso) for b in iso[i + 1:]}
     out = {"fractions": fr, "yields": {n: y[k] for k, n in enumerate(names)}, "overlap": overlap,
            "fit_outcome": diag["outcome"]}
-    if diag["outcome"] not in template_fit.FAILED_OUTCOMES and diag["outcome"] != "converged" and s > 0:
+    # one isotope: its fraction is 1 by definition (Y / Y), so there is nothing to scan (R7b step-8 review B1)
+    if (diag["outcome"] not in template_fit.FAILED_OUTCOMES and diag["outcome"] != "converged" and s > 0
+            and len(iso) > 1):
         # the Hessian cannot judge a fraction at its boundary or a covariance that does not separate the isotopes:
         # the profile scan of each fraction over [0, 1] decides whether it is identified (hep-statistics R7b, plan
         # section 3.7); an unidentified fraction has no point estimate (value and error null) and the scan is the result
@@ -254,17 +259,19 @@ def _crossings(grid, dnll, level: float):
 
 def _profile_point(bin_counts, m, mc, n_iso: int, i: int):
     """NLL of the fraction parametrization w = [f_i, S, shares of the other isotopes (when more than one), background
-    yields] and its inverse map from yields; the yields are floored as template_fit floors them."""
+    yields] and its inverse map from yields. The fitted coordinates are reflected (|S|, |share|, |yield|), not floored:
+    a floor makes the likelihood flat where a coordinate crosses zero, and an inner fit that enters that plateau stays
+    there (R7b step-8 review B1). Only the final yields keep template_fit's floor of 1e-9 for the logarithm."""
     others = [j for j in range(n_iso) if j != i]
     nq = len(others) if len(others) > 1 else 0
 
     def yields(w):
         v = min(max(w[0], 0.0), 1.0)
-        tot = max(w[1], 1e-9)
+        tot = abs(w[1])
         y = [0.0] * len(m)
         y[i] = tot * v
         if nq:
-            q = [max(x, 0.0) for x in w[2:2 + nq]]
+            q = [abs(x) for x in w[2:2 + nq]]
             sq = sum(q)
             q = [x / sq for x in q] if sq > 0 else [1.0 / nq] * nq
         else:
@@ -272,7 +279,7 @@ def _profile_point(bin_counts, m, mc, n_iso: int, i: int):
         for j, qj in zip(others, q):
             y[j] = tot * (1.0 - v) * qj
         for k, b in enumerate(w[2 + nq:]):
-            y[n_iso + k] = b
+            y[n_iso + k] = abs(b)
         return [max(v_, 1e-9) for v_ in y]
 
     def nll(w):
@@ -287,7 +294,7 @@ def _profile_point(bin_counts, m, mc, n_iso: int, i: int):
 
 
 def _simplex_fit(g, start):
-    """The profile's inner fit: template_fit's simplex search in two passes, as its yield fits (bounds by flooring)."""
+    """The profile's inner fit: template_fit's simplex search in two passes, as its yield fits."""
     from types import SimpleNamespace
     i1: dict = {}
     i2: dict = {}
@@ -296,39 +303,85 @@ def _simplex_fit(g, start):
     return SimpleNamespace(ok=bool(i2.get("converged")) and math.isfinite(val), x=list(x), fval=val)
 
 
+def _two_start_fit(z_hat):
+    """Inner fit for the profile scan: the simplex from the warm start and from the best fit's other coordinates
+    z_hat, keeping the lower converged result (R7b step-8 review B1: a warm start alone carries a failed point's
+    solution along the whole scan)."""
+    def fit(g, start):
+        runs = [_simplex_fit(g, start)]
+        if list(start) != list(z_hat):
+            runs.append(_simplex_fit(g, z_hat))
+        ok = [r for r in runs if r.ok]
+        return min(ok, key=lambda r: r.fval) if ok else runs[0]
+    return fit
+
+
 def fraction_identifiability(bin_counts, m, mc, n_iso: int, iso: list, y_hat) -> dict:
     """Profile scan of every isotope fraction over [0, 1] (core/stats/fit_diagnostics.profile_scan with the simplex
-    inner fit, the other yields refitted at each of 21 points): identified when the profile -ln L rises by at least
-    fit_diagnostics.FLAT_DELTA_NLL (0.5) in the range. Returns {"identified": True | False | None,
-    "identifiability": {"method": "profile-scan", "flat_dnll", "parameters", "flat_parameters", "note", "scans"}}."""
-    scans, flat = {}, []
+    inner fit from two starts, the other yields refitted at each of 21 points plus the best-fit fraction): identified
+    when the profile -ln L rises by at least fit_diagnostics.FLAT_DELTA_NLL (0.5) in the range. Inconclusive
+    (identified None, the Hessian error kept) when the lowest profile point lies above the best fit by more than
+    fit_diagnostics.DNLL_TOL (the profile at the best-fit fraction must reproduce the best fit), or when the 68.27%
+    interval does not contain the fitted fraction. Returns {"identified": True | False | None, "identifiability":
+    {"method": "profile-scan", "flat_dnll", "parameters", "flat_parameters", "inconclusive_parameters", "note",
+    "scans"}}."""
+    scans, flat, inconclusive = {}, [], []
+    uniform = [k / 20 for k in range(21)]
     for i, name in enumerate(iso):
         nll, point = _profile_point(bin_counts, m, mc, n_iso, i)
-        sc = fit_diagnostics.profile_scan(nll, point(list(y_hat)), 0, 0.0, 1.0, fit=_simplex_fit)
+        x_hat = point(list(y_hat))
+        v_hat = min(max(x_hat[0], 0.0), 1.0)
+        x_hat[0] = v_hat
+        grid = sorted(set(uniform) | ({v_hat} if all(abs(v_hat - u) > 1e-9 for u in uniform) else set()))
+        sc = fit_diagnostics.profile_scan(nll, x_hat, 0, 0.0, 1.0, grid=grid, fit=_two_start_fit(x_hat[1:]))
         scans[name] = {k: sc[k] for k in ("grid", "dnll", "identified", "failed_points", "note")}
-        if sc["identified"] and None not in sc["dnll"]:
+        scans[name]["best_fit_fraction"] = v_hat
+        done = [d for d in sc["dnll"] if d is not None]
+        lowest = min(done) if done else None
+        reason = None
+        if lowest is not None and lowest > fit_diagnostics.DNLL_TOL:
+            reason = (f"the lowest profile point lies {lowest:.3g} above the best fit (more than DNLL_TOL "
+                      f"{fit_diagnostics.DNLL_TOL}): the inner fits did not reach the profile")
+        elif sc["identified"] and None not in sc["dnll"]:
             # the 68.27% profile interval (Delta(-ln L) = 0.5), resolution of the 0.05 grid
-            scans[name]["interval_68"] = _crossings(sc["grid"], sc["dnll"], fit_diagnostics.FLAT_DELTA_NLL)
-        if sc["identified"] is False:
+            iv = _crossings(sc["grid"], sc["dnll"], fit_diagnostics.FLAT_DELTA_NLL)
+            if all(map(math.isfinite, iv)) and iv[0] <= v_hat <= iv[1]:
+                scans[name]["interval_68"] = iv
+            else:
+                reason = f"the profile interval {iv} does not contain the fitted fraction {v_hat:.6g}"
+        if reason:
+            scans[name]["identified"] = None
+            scans[name]["note"] = "inconclusive: " + reason + "; the Hessian error is kept"
+            inconclusive.append(f"fraction:{name}")
+        elif sc["identified"] is False:
             flat.append(f"fraction:{name}")
     states = [s_["identified"] for s_ in scans.values()]
     identified = False if flat else (True if all(states) else None)
     note = ("unconstrained over the whole range [0, 1]: no point estimate; the profile scan is the result"
             if flat else "every fraction's profile rises by at least flat_dnll in [0, 1]" if identified
-            else "a profile point failed: identifiability not decided; judge the fractions by the scans")
+            else "a profile scan is inconclusive (a failed point, the profile above the best fit, or an interval "
+                 "that does not contain the fitted fraction): Hessian errors kept; judge the fractions by the scans")
     return {"identified": identified,
             "identifiability": {"method": "profile-scan", "flat_dnll": fit_diagnostics.FLAT_DELTA_NLL,
-                                "parameters": [f"fraction:{n}" for n in iso], "flat_parameters": flat, "note": note,
-                                "scans": scans}}
+                                "parameters": [f"fraction:{n}" for n in iso], "flat_parameters": flat,
+                                "inconclusive_parameters": inconclusive, "note": note, "scans": scans}}
 
 
 def _uncertainty(f: dict) -> float:
     """A fraction's uncertainty for the composition table: the Hessian error, or half the profile interval where the
-    profile scan replaced it (R7b); 0 when neither exists (an unidentified fraction has a null value there)."""
+    profile scan replaced it (R7b); 0 when neither exists (an unidentified fraction has a null value there). A
+    negative, non-finite or inverted value is an internal error, never written (R7b step-8 review B1)."""
     if f.get("error") is not None:
-        return f["error"]
+        e = f["error"]
+        if not (math.isfinite(e) and e >= 0):
+            raise ValueError(f"fraction error {e!r} is not a finite non-negative number")
+        return e
     iv = f.get("profile_interval_68")
-    return 0.5 * (iv[1] - iv[0]) if iv else 0.0
+    if not iv:
+        return 0.0
+    if not (all(map(math.isfinite, iv)) and iv[0] <= iv[1]):
+        raise ValueError(f"profile interval {iv!r} is not a finite [lo, hi] with lo <= hi")
+    return 0.5 * (iv[1] - iv[0])
 
 
 def fit_all(cfg: dict, data: dict, seed: int, nuisance_shifts: bool = True) -> dict:
@@ -452,6 +505,11 @@ def main(argv=None) -> int:
                         warnings.append(f"bin {k + 1}: {', '.join(flat)} not identified (profile -ln L rises by less "
                                         f"than {fit_diagnostics.FLAT_DELTA_NLL} over [0, 1]): no point estimate, "
                                         "the profile scan (identifiability.scans) is the result")
+                    unsure = (r.get("identifiability") or {}).get("inconclusive_parameters")
+                    if unsure:   # R7b: the scan could not decide; the (warned) Hessian errors are kept
+                        warnings.append(f"bin {k + 1}: the profile scan of {', '.join(unsure)} is inconclusive "
+                                        "(identifiability.scans notes why): the Hessian errors are kept, judge "
+                                        "the fractions by the scans")
             if not cfg.get("tails_validated_on_data"):
                 warnings.append("MC-only templates: the resolution tails are not validated on data, so the output is "
                                 "labelled unvalidated")

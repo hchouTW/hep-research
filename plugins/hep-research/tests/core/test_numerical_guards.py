@@ -352,6 +352,19 @@ class ProfileScan(unittest.TestCase):
                             fit=lambda g, start: SimpleNamespace(ok=False, x=list(start), fval=math.nan))
         self.assertEqual((r["failed_points"], r["identified"]), (5, None))
 
+    def test_explicit_grid(self):
+        # hep-statistics R7b rework: grid= replaces the equally spaced points (for example with the best fit added);
+        # the profile at the best-fit value reproduces f(x_hat) (dnll 0), and a bad grid is refused
+        f = lambda x: 10 * (x[0] - 0.37) ** 2 + (x[1] - 1) ** 2  # noqa: E731
+        grid = [0.0, 0.25, 0.37, 0.5, 0.75, 1.0]
+        r = fd.profile_scan(f, [0.37, 1.0], 0, 0.0, 1.0, grid=grid)
+        self.assertEqual(r["grid"], grid)
+        self.assertAlmostEqual(r["dnll"][2], 0.0, delta=1e-9)
+        self.assertAlmostEqual(r["dnll"][0], 10 * 0.37 ** 2, delta=1e-6)
+        for bad in ([0.5], [0.5, 0.2], [-0.1, 0.5]):
+            with self.assertRaises(ValueError):
+                fd.profile_scan(f, [0.37, 1.0], 0, 0.0, 1.0, grid=bad)
+
     def test_fitlog_counts_boundary_minima_by_context(self):
         log = fd.FitLog()
         log.boundary_minimum("strict")

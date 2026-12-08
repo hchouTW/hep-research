@@ -403,6 +403,22 @@ def _rank_one(rel):
     return evec[:, -1] * math.sqrt(ev[-1])
 
 
+NONLINEAR_MODELS = ("exponential-normalized", "broken-power-law", "smoothly-broken-power-law", "plugin")
+POOR_FIT_P = 1e-3   # [Proposal] p-value below which a single-start nonlinear fit is warned as possibly trapped (R7b)
+
+
+def _single_start_warning(model, p_value):
+    """A warning for a nonlinear model fitted from one start whose fit is very poor (p < POOR_FIT_P): the minimizer
+    may have stopped in a local minimum (hep-statistics R7b, escape E3, option b); None otherwise. It cannot tell a
+    trapped fit from a model that does not describe the data, and a local minimum with an acceptable p is not
+    detected."""
+    if model in NONLINEAR_MODELS and p_value is not None and p_value < POOR_FIT_P:
+        return (f"the {model} model was fitted from one start and fits poorly (p = {p_value:.3g} < {POOR_FIT_P}): the "
+                "minimizer may have stopped in a local minimum; refit from other starts before reading theta, or the "
+                "model does not describe the data")
+    return None
+
+
 def fit(y, cov, model="constant", x=None, constraints=None, start=None, multiplicative=None, logdet=True,
         model_options=None, allow_plugin=False, base_dir=None) -> dict:
     y = np.asarray(y, dtype=float)
@@ -491,8 +507,12 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
         dof = info["rank_in_subspace"] - seen
     extra["edm"] = edm
     from scipy.stats import chi2 as chi2_dist
+    pv = float(chi2_dist.sf(chi2, dof)) if dof > 0 else None
+    trap = _single_start_warning(model, pv)
+    if trap:
+        extra["warnings"] = [trap]
     return {"label": LABEL, "model": model, "theta": theta.tolist(), "theta_errors": np.sqrt(np.diag(cov_theta)).tolist(),
-            "chi2": chi2, "dof": int(dof), "p_value": float(chi2_dist.sf(chi2, dof)) if dof > 0 else None,
+            "chi2": chi2, "dof": int(dof), "p_value": pv,
             "covariance": info, "multiplicative_mode": mode, "logdet": bool(logdet and mode == "model"), **extra,
             "note": ("chi2 and dof are counted in the subspace orthogonal to the declared constraints; a near-singular "
                      "covariance is fitted as given and flagged, never regularized; with multiplicative uncertainties the "
@@ -842,6 +862,9 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
                     "dof_note": "dof counts the model parameters that are not fixed; one at a bound still counts"})
         if boundary_regime is not None:   # a valid boundary minimum (first- and second-order KKT; R7b)
             out["boundary_minimum"] = {"regime": boundary_regime, "parameters": list(at_bound)}
+    trap = _single_start_warning(model, out["p_value"])
+    if trap:
+        out["warnings"] = [trap]
     return out
 
 

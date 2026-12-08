@@ -83,13 +83,21 @@ def conditioning(cov) -> dict:
     c = np.asarray(cov, float)
     d = np.sqrt(np.diag(c))
     ev = np.linalg.eigvalsh(c / np.outer(d, d))
-    cond = float(ev[-1] / ev[0]) if ev[0] > 0 else float("inf")
-    return {"condition_number": cond, "near_singular": not cond <= COND_WARN, "threshold": COND_WARN,
-            "judged_on": "correlation matrix (scale-free)"}
+    # below the double-precision resolution of the eigenvalues (n eps lambda_max) the smallest one is not resolved:
+    # the condition number is then reported as its lower bound, finite, never inf in the JSON (step-8 review N8)
+    floor = len(ev) * np.finfo(float).eps * float(ev[-1])
+    resolved = bool(ev[0] > floor)
+    cond = float(ev[-1] / (ev[0] if resolved else floor))
+    out = {"condition_number": cond, "near_singular": not cond <= COND_WARN, "threshold": COND_WARN,
+           "judged_on": "correlation matrix (scale-free)"}
+    if not resolved:
+        out["lower_bound"] = True
+    return out
 
 
 def conditioning_warning(info: dict) -> str:
-    return (f"the joint covariance is near-singular (condition number {info['condition_number']:.3g} > "
+    bound = "at least " if info.get("lower_bound") else ""
+    return (f"the joint covariance is near-singular (condition number {bound}{info['condition_number']:.3g} > "
             f"{COND_WARN:g} on its correlation matrix): the weights and chi2 depend on poorly determined directions "
             "(for example a correlation of almost 1, or a duplicated measurement); it is not regularized, check the "
             "correlation model")

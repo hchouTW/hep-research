@@ -32,8 +32,11 @@ import json
 import math
 import sys
 import tempfile
+import random
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -55,8 +58,10 @@ ISOTOPE_CONFIG = ROOT / "skills" / "hep-measurement" / "assets" / "isotope-fract
 ESCAPES = {
     # E1 (combine_measurements.py near-singular joint covariance) and E2 (isotope_fraction.py indistinguishable
     # isotopes) of R7a: fixed in R7b
-    "E3": "covariance_fit.py: a nonlinear plugin model fitted from one user start stops in a local minimum (chi2 "
-          "2023 against 25 at the global minimum, p-value 0) with status ok and no warning (R7b, open question)",
+    "E3b": "covariance_fit.py: a nonlinear plugin model fitted from one user start stops in a local minimum whose fit "
+           "is still acceptable (sigma 1.5: a = 3.06, chi2 33.9, p 0.019, against chi2 25.4 at a = 1.31) with status "
+           "ok and no warning; the R7b poor-fit warning (p < 1e-3) catches only the badly fitting traps (E3); "
+           "multistart by default is deferred to a follow-up package (spec deviation, R7b record)",
 }
 
 
@@ -183,9 +188,10 @@ class Degeneracy(unittest.TestCase):
         # identified, and the profile interval (Delta(-ln L) = 0.5, 0.05 grid) replaces the Hessian error
         out = _isotope_degenerate()
         row = out["bins"][0]
-        self.assertEqual(row["identifiability"]["method"], "profile-scan")
         a = row["fractions"]["A"]
-        self.assertIsNone(a["error"])
+        # the defect first: the parent's Hessian error (4.4e-4) is far narrower than the profile (a key it writes)
+        self.assertIsNone(a.get("error"), a)
+        self.assertEqual(row.get("identifiability", {}).get("method"), "profile-scan")
         lo, hi = a["profile_interval_68"]
         self.assertGreater(hi - lo, 0.1, row)
         self.assertLessEqual(lo, a["value"])
@@ -198,8 +204,8 @@ class Degeneracy(unittest.TestCase):
         t = [50, 120, 300, 120, 50, 20]
         for counts in (list(t), [60, 130, 310, 125, 48, 22]):
             res = iso.fit_bin([float(v) for v in counts], {"A": t, "B": list(t)}, {"A": 1000, "B": 1000}, {})
-            self.assertIs(res["identified"], False, res)
-            self.assertEqual(res["fractions"]["A"], {"value": None, "error": None})
+            self.assertEqual(res["fractions"]["A"], {"value": None, "error": None})   # no point estimate
+            self.assertIs(res.get("identified"), False, res)
             self.assertEqual(res["identifiability"]["flat_parameters"], ["fraction:A", "fraction:B"])
             d = res["identifiability"]["scans"]["A"]["dnll"]
             for k in range(len(d)):        # the oracle: the profile is symmetric about f = 1/2
@@ -207,19 +213,108 @@ class Degeneracy(unittest.TestCase):
             self.assertLess(max(d), 0.5)
 
     def test_isotope_identifiability_is_invariant_under_swapping_the_isotopes(self):
-        # metamorphic (R7b): naming the isotopes in the other order swaps the fractions and leaves the verdicts
+        # metamorphic (R7b; step-8 review N5): an input that reaches the profile scan (covariance-warning: two
+        # separated isotopes and a background whose yield goes to 0); naming the isotopes in the other order leaves
+        # every fraction, verdict and profile interval of each named isotope unchanged
         iso = _load("isotope_fraction_r7b_swap", ISOTOPE)
-        a, b = [50, 120, 300, 120, 50, 20], [52, 118, 305, 117, 49, 21]
-        counts = [102.0, 238.0, 605.0, 237.0, 99.0, 41.0]
-        r1 = iso.fit_bin(counts, {"A": a, "B": b}, {"A": 1000, "B": 1000}, {})
-        r2 = iso.fit_bin(counts, {"B": b, "A": a}, {"B": 1000, "A": 1000}, {})
-        self.assertEqual(r1.get("identified"), r2.get("identified"))
+        r1 = iso.fit_bin(*_separated_input())
+        counts, t, g, bkg = _separated_input()
+        r2 = iso.fit_bin(counts, {"B": t["B"], "A": t["A"]}, {"B": g["B"], "A": g["A"]}, bkg)
+        for r in (r1, r2):
+            self.assertEqual(r.get("identifiability", {}).get("method"), "profile-scan", r)   # the scan was reached
+        self.assertEqual(r1["identified"], r2["identified"])
         for name in ("A", "B"):
-            v1, v2 = r1["fractions"][name]["value"], r2["fractions"][name]["value"]
-            if v1 is None:
-                self.assertIsNone(v2)
-            else:
-                self.assertAlmostEqual(v1, v2, delta=0.02)
+            f1, f2 = r1["fractions"][name], r2["fractions"][name]
+            self.assertAlmostEqual(f1["value"], f2["value"], delta=1e-3)
+            for e1, e2 in zip(f1["profile_interval_68"], f2["profile_interval_68"]):
+                self.assertAlmostEqual(e1, e2, delta=2e-3)
+            self.assertEqual(r1["identifiability"]["scans"][name]["identified"],
+                             r2["identifiability"]["scans"][name]["identified"])
+
+
+def _separated_input():
+    """Two well-separated isotopes, data = A + B, and a flat background template whose fitted yield goes to 0: the fit
+    outcome is covariance-warning, so the profile scan runs (R7b step-8 review B1)."""
+    a, b = [200, 100, 30, 5, 1, 1], [1, 1, 5, 30, 100, 200]
+    return ([float(x + y) for x, y in zip(a, b)], {"A": a, "B": b}, {"A": 1000, "B": 1000}, {"flat": [10] * 6})
+
+
+class ProfileScanOnAYieldPlateau(unittest.TestCase):
+    """Fixed in R7b rework (step-8 review B1): the isotope profile scan floored the total isotope yield, so an inner
+    fit that drove it negative sat on a flat plateau and the warm start carried it through the scan: a constant
+    offset read as identified, an interval with lo > hi and a negative uncertainty. Now reflected coordinates, a
+    second start from the best fit at every point, and an inconclusive verdict when the scan cannot be trusted."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.iso = _load("isotope_fraction_r7b_plateau", ISOTOPE)
+        cls.res = cls.iso.fit_bin(*_separated_input())
+
+    def test_separated_isotopes_with_a_vanishing_background_get_a_valid_interval(self):
+        res = self.res
+        self.assertEqual(res["fit_outcome"], "covariance-warning")
+        self.assertIs(res["identified"], True, res)
+        for name in ("A", "B"):
+            f = res["fractions"][name]
+            lo, hi = f["profile_interval_68"]
+            self.assertLessEqual(lo, f["value"])
+            self.assertLessEqual(f["value"], hi)
+            self.assertLess(hi - lo, 0.1, f)               # the two templates barely overlap: a narrow interval
+            u = self.iso._uncertainty(f)
+            self.assertGreater(u, 0.0)
+            self.assertLess(u, 0.05)
+
+    def test_profile_at_zero_fraction_matches_a_many_start_minimum(self):
+        # oracle: the profile -ln L at f_A = 0, minimized from 30 random starts, equals the scan's value there
+        d, t, g, bkg = _separated_input()
+        m, mc = [t["A"], t["B"], bkg["flat"]], [g["A"], g["B"], max(sum(bkg["flat"]), 1e-300)]
+        y = [self.res["yields"][k] for k in ("A", "B", "flat")]
+        nll, point = self.iso._profile_point(d, m, mc, 2, 0)
+        f_hat = nll(point(y))
+        rng = random.Random(3)
+        best = min(self.iso._simplex_fit(lambda z: nll([0.0] + list(z)),
+                                         [rng.uniform(1, 3000), rng.uniform(0, 3000)]).fval for _ in range(30))
+        scan = self.res["identifiability"]["scans"]["A"]
+        self.assertEqual(scan["grid"][0], 0.0)
+        self.assertAlmostEqual(scan["dnll"][0], best - f_hat, delta=1e-3)
+        self.assertGreater(scan["dnll"][0], 0.5)
+
+    def test_one_isotope_config_has_no_scan_and_no_interval(self):
+        # a single isotope's fraction is 1 by definition: nothing to scan, never a profile interval
+        d, t, g, bkg = _separated_input()
+        res = self.iso.fit_bin([float(x) for x in t["A"]], {"A": t["A"]}, {"A": 1000}, bkg)
+        f = res["fractions"]["A"]
+        self.assertEqual(f["value"], 1.0)
+        self.assertNotIn("profile_interval_68", f)
+        self.assertIsNot(res.get("identified"), True)
+        self.assertEqual(self.iso._uncertainty(f), 0.0)
+
+    def test_a_scan_whose_inner_fits_miss_the_profile_is_inconclusive(self):
+        # inject inner fits that stop 1 above the profile: the lowest profile point then lies above the best fit, so
+        # the scan is inconclusive and the Hessian error is kept (no interval)
+        plain = self.iso._simplex_fit
+
+        def short(g, start):
+            r = plain(g, start)
+            return SimpleNamespace(ok=r.ok, x=r.x, fval=r.fval + 1.0)
+        with mock.patch.object(self.iso, "_simplex_fit", short):
+            res = self.iso.fit_bin(*_separated_input())
+        self.assertIsNone(res["identified"], res)
+        for name in ("A", "B"):
+            self.assertIsNone(res["identifiability"]["scans"][name]["identified"])
+            self.assertNotIn("profile_interval_68", res["fractions"][name])
+            self.assertAlmostEqual(res["fractions"][name]["value"], self.res["fractions"][name]["value"], delta=1e-9)
+
+    def test_an_interval_that_does_not_contain_the_fraction_is_inconclusive(self):
+        with mock.patch.object(self.iso, "_crossings", lambda grid, dnll, level: [0.9, 0.95]):
+            res = self.iso.fit_bin(*_separated_input())
+        self.assertIsNone(res["identified"], res)
+        self.assertNotIn("profile_interval_68", res["fractions"]["A"])
+
+    def test_negative_or_inverted_uncertainties_are_never_written(self):
+        for bad in ({"error": -0.1}, {"error": float("nan")}, {"error": None, "profile_interval_68": [0.6, 0.4]}):
+            with self.assertRaises(ValueError):
+                self.iso._uncertainty(dict(bad, value=0.5))
 
 
 _ISO_CACHE: dict = {}
@@ -274,6 +369,19 @@ class MultipleMinima(unittest.TestCase):
 
 class NearSingularCovariance(unittest.TestCase):
     @unittest.skipUnless(HAVE_NUMPY, "combine_measurements.py needs numpy")
+    def test_unresolved_smallest_eigenvalue_gives_a_finite_lower_bound(self):
+        # step-8 review N8: three measurements correlated at 1 - 1e-15 pass Cholesky, but the smallest eigenvalue of the
+        # correlation matrix is below double-precision resolution: a finite lower bound, flagged, never inf in JSON
+        cm = _load("combine_measurements_r7b_n8", ROOT / "skills" / "hep-statistics" / "scripts" / "combine_measurements.py")
+        c = [[1.0 if i == j else 1 - 1e-15 for j in range(3)] for i in range(3)]
+        info = cm.conditioning(c)
+        self.assertTrue(math.isfinite(info["condition_number"]))
+        self.assertIs(info["lower_bound"], True)
+        self.assertIs(info["near_singular"], True)
+        self.assertIn("at least", cm.conditioning_warning(info))
+        self.assertNotIn("lower_bound", cm.conditioning([[1.0, 0.5], [0.5, 1.0]]))
+
+    @unittest.skipUnless(HAVE_NUMPY, "combine_measurements.py needs numpy")
     def test_exactly_singular_is_refused(self):
         r = _combine(1.0)
         self.assertEqual(r["status"], "refused")
@@ -285,11 +393,12 @@ class NearSingularCovariance(unittest.TestCase):
         rho = 1.0 - 1e-12
         r = _combine(rho)
         self.assertEqual(r["status"], "combined")
+        # the verdict first (read with .get, so a parent without the guard fails by assertion, not by a missing key)
+        self.assertEqual(len(r.get("warnings", [])), 1, r)
+        self.assertIn("near-singular", r["warnings"][0])
         info = r["joint_covariance_conditioning"]
         self.assertTrue(info["near_singular"])
         self.assertAlmostEqual(info["condition_number"] / ((1 + rho) / (1 - rho)), 1.0, delta=1e-3)
-        self.assertEqual(len(r["warnings"]), 1)
-        self.assertIn("near-singular", r["warnings"][0])
         r = _combine(0.5)
         self.assertAlmostEqual(r["joint_covariance_conditioning"]["condition_number"], 3.0, places=9)
         self.assertNotIn("warnings", r)
@@ -306,10 +415,11 @@ class NearSingularCovariance(unittest.TestCase):
                 code = cm.main([str(p)])
         out = json.loads(buf.getvalue())
         self.assertEqual((code, out["status"]), (0, "combined"))
-        item = next(i for i in out["assumption_ledger"] if i["name"] == "joint-covariance-conditioning")
-        self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
-        self.assertEqual(len(out["warnings"]), 1)
+        self.assertEqual(len(out.get("warnings", [])), 1, out)
         self.assertTrue(out["warnings"][0].startswith("joint-covariance-conditioning: "))
+        items = [i for i in out["assumption_ledger"] if i["name"] == "joint-covariance-conditioning"]
+        self.assertEqual(len(items), 1, out["assumption_ledger"])
+        self.assertEqual((items[0]["result"], items[0]["action"]), ("fail", "warned"))
 
     @unittest.skipUnless(HAVE_NUMPY, "combine_measurements.py needs numpy")
     def test_conditioning_is_invariant_under_a_change_of_units(self):
@@ -397,18 +507,18 @@ def _need_scipy(scipy_case):
 class MultipleMinimaFromOneStart(unittest.TestCase):
     """R7a's not-exercised risks, exercised in R7b: single-start fits of covariance_fit.py and calorimeter_resolution.py."""
 
-    def _wave(self, start):
+    def _wave(self, start, sigma=0.1):
         _need_scipy(self)
         import covariance_fit as cf
         import random
         rng = random.Random(2)
         x = [0.5 * k for k in range(1, 21)]
-        y = [math.sin(1.3 * v) + 0.1 * rng.gauss(0, 1) for v in x]
+        y = [math.sin(1.3 * v) + sigma * rng.gauss(0, 1) for v in x]
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "plug.py").write_text("import numpy as np\n\ndef wave(th, x):\n    return np.sin(th[0] * "
                                              "np.asarray(x))\n", encoding="utf-8")
             doc = {"model": "plugin", "model_options": {"plugin": {"path": "plug.py", "function": "wave", "n_params": 1}},
-                   "x": x, "y": y, "cov": [[0.01 if i == j else 0.0 for j in range(20)] for i in range(20)],
+                   "x": x, "y": y, "cov": [[sigma ** 2 if i == j else 0.0 for j in range(20)] for i in range(20)],
                    "start": [start]}
             return cf.fit_datasets(doc, allow_plugin=True, base_dir=Path(d))
 
@@ -416,14 +526,34 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
         r = self._wave(1.3)
         self.assertAlmostEqual(r["theta"][0], 1.3, delta=0.01)
         self.assertLess(r["chi2"], 40.0)
+        self.assertNotIn("warnings", r)                    # a good fit is not warned
+
+    def test_E3_badly_fitting_trap_is_warned(self):
+        # caught in the R7b rework (escape E3, option b, step-8 review N1): from start 2.5 the fit stops at a = 3.37
+        # (chi2 about 2023, p 0) instead of the global minimum a = 1.30 (chi2 about 25.4, the oracle of the start 1.3);
+        # a nonlinear model fitted from one start with p < 1e-3 now carries a warning
+        r = self._wave(2.5)
+        self.assertGreater(abs(r["theta"][0] - 1.3), 0.5)
+        self.assertLess(r["p_value"], 1e-3)
+        self.assertTrue(any("local minimum" in w for w in r.get("warnings", [])), r)
+
+    def test_poor_fit_of_a_linear_model_is_not_warned_as_trapped(self):
+        # a linear model has one minimum: a poor fit there is the model, not the start (no trap warning)
+        _need_scipy(self)
+        import covariance_fit as cf
+        y = [0.0, 3.0, 0.0, 3.0, 0.0, 3.0]
+        r = cf.fit(y, [[0.01 if i == j else 0.0 for j in range(6)] for i in range(6)], "line")
+        self.assertLess(r["p_value"], 1e-3)
+        self.assertNotIn("warnings", r)
 
     @unittest.expectedFailure
-    def test_escape_E3_plugin_fit_trapped_in_a_local_minimum(self):
-        # from start 2.5 the fit stops at a = 3.37 (chi2 about 2023, p 0) with status ok: wanted a warning, a failure
-        # or the global minimum a = 1.30 (chi2 about 25.4, the oracle of the start 1.3)
-        r = self._wave(2.5)
+    def test_escape_e3b_acceptable_local_minimum_is_not_detected(self):
+        # with sigma 1.5 the start 3.0 stops at a = 3.06 (chi2 33.9, p 0.019): 8.5 above the global minimum
+        # (a = 1.31, chi2 25.4, the oracle of the start 1.3), status ok and no warning; wanted a warning, a failure or
+        # the global minimum (remaining escape, deferred: multistart by default)
+        r = self._wave(3.0, sigma=1.5)
         self.assertTrue(r.get("warnings") or r.get("status") not in (None, "ok")
-                        or abs(r["theta"][0] - 1.3) < 0.01, r)
+                        or abs(r["theta"][0] - 1.3) < 0.02, r)
 
     def test_broken_power_law_from_a_far_break_is_refused_not_trapped(self):
         # caught: from a break start 4 times too high the fit stops on a flat direction and is refused (exit 1)
@@ -459,7 +589,7 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
         r = cal._minimize(Problem(), ["a", "b"], {}, {"a": 0.3, "b": -0.2},
                           {"max_calls": 100000, "max_iter": 60, "edm_tol": 1e-5})
         self.assertTrue(r["converged"])
-        self.assertEqual(r["warnings"], ["hessian_ill_conditioned"])
+        self.assertEqual(r.get("warnings"), ["hessian_ill_conditioned"])
 
 
 class HighToyFailureRate(unittest.TestCase):
@@ -479,7 +609,7 @@ class HighToyFailureRate(unittest.TestCase):
         te, res = self._ensemble("count-as-noncovering")
         cov = te.coverage(res, lambda v: v < 0.9, 0.9)
         self.assertGreater(cov["failed"] / cov["generated"], cov["standard_error_at_nominal"])
-        self.assertEqual(len(cov["warnings"]), 1)
+        self.assertEqual(len(cov.get("warnings", [])), 1, cov)
         te, res = self._ensemble("count-as-noncovering", fail_rate=0.0)
         self.assertNotIn("warnings", te.coverage(res, lambda v: v < 0.9, 0.9))
 
@@ -490,6 +620,7 @@ class HighToyFailureRate(unittest.TestCase):
         cov = te.coverage(res, lambda v: v < 0.9, 0.9)
         gate = te.coverage_gate(cov, 0.01)
         self.assertEqual(gate["verdict"], "pass")
+        self.assertEqual(len(gate.get("warnings", [])), 1, gate)
         self.assertIn("counting the", gate["warnings"][0])
         te, res = self._ensemble("count-as-noncovering")
         self.assertNotIn("warnings", te.coverage_gate(te.coverage(res, lambda v: v < 0.9, 0.9), 0.01))
@@ -500,7 +631,7 @@ class HighToyFailureRate(unittest.TestCase):
                         "mc_events": {"a": 2, "b": 2}}, 60, 3)
         lost = r["toys_skipped_empty"] + r["toys_failed_fit"]
         self.assertGreater(lost / 60, math.sqrt(0.6827 * 0.3173 / r["toys_used"]))
-        self.assertEqual(len(r["warnings"]), 1)
+        self.assertEqual(len(r.get("warnings", [])), 1, r)
         r = tf.bb_toys({"data": [100, 90, 80, 70, 60], "templates": {"a": [50, 120, 300, 120, 50],
                                                                      "c": [100, 90, 80, 70, 60]}}, 20, 3)
         self.assertEqual(r["toys_skipped_empty"] + r["toys_failed_fit"], 0)
@@ -587,7 +718,7 @@ class AsymptoticOutsideItsDomain(unittest.TestCase):
         for cmd, extra in (("local", ()), ("gross-vitells", ("--toys", "200", "--seed", "1"))):
             code, out = self._lee(cmd, 0.05, [0, 0, 0, 2, 0, 0, 0, 0, 0, 0], *extra)
             self.assertEqual(code, 0)
-            self.assertEqual(len(out["warnings"]), 1, cmd)
+            self.assertEqual(len(out.get("warnings", [])), 1, cmd)
             self.assertIn("outside its domain", out["warnings"][0])
         code, out = self._lee("local", 100.0, [100, 95, 104, 130, 98, 101, 99, 102, 97, 100])
         self.assertNotIn("warnings", out)
@@ -648,7 +779,7 @@ class BoundaryMinimumLedger(unittest.TestCase):
                                      "bounds": [[0, None]], "start": [0.5]}))
             code, out = _run_main(cf.main, ["fit", "--input", str(p)])
         self.assertEqual(code, 0)
-        self.assertEqual(out["boundary_minimum"], {"regime": "strict", "parameters": [0]})
+        self.assertEqual(out.get("boundary_minimum"), {"regime": "strict", "parameters": [0]})
         self.assertEqual(out["theta_errors"], [None])           # no Hessian error at a boundary minimum
         it = next(i for i in out["assumption_ledger"] if i["name"] == "boundary-minimum")
         self.assertEqual((it["source"], it["result"], it["summary"]), ("numerical-guard", "pass", True))
