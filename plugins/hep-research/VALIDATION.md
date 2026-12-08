@@ -19097,3 +19097,18 @@ before the first run.
 skips. Ledger entry: C3 D2; no revert mutant; no maintainer sign-off.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST-3-CHECKS (2026-12-08, E6): static and unit check campaigns (task hep-statistics TST-3)
+
+Adds to sections HEPSTATS-TST-3 and HEPSTATS-TST-3-C3. The campaigns ran on Slurm through hepstats_job.py (record
+`docs/dev/hep-statistics-plan/TST-3.md`, Batch runs), at FORK fa7345440, at the development commit 84ce85e81, and at
+the final commit 06c378a79. Every collected campaign's records/ and outputs/ were scanned for NUL bytes; all were clean.
+
+| Campaign | Commit | Result |
+|---|---|---|
+| Static checks (`run_all_checks.py --layout static`), `TST-3-static-fork-1`, `-static-head-n-13`, `-static-final7-30` | fa7345440, 84ce85e81, 06c378a79 | 29 pass, 1 fail (packaging_scan: VALIDATION.md over 2 MiB, failing at FORK too), 2 skip (claude-plugin-validate, codex-plugin-load); identical check by check in the three runs; all 14 profile-tests checks pass |
+| Unit modules, all 792 test modules of the plugin, `TST-3-units-fork-all3-16` and `-units-head-n-15` | fa7345440, 84ce85e81 | 779 and 780 OK; the 11 failures common to both are pre-existing (6 of them font-cache errors on the batch nodes); FORK also lacks `test_chi2_forms` and timed out once in `test_hep_detector_audit`; HEAD failed `test_cli_input_fuzz`, a TST-3 defect fixed in 106e40faf |
+| The 6 font-cache modules, `TST-3-units-font-fork-21` | fa7345440 | 6 of 6 OK (FORK baseline for these modules) |
+| Unit modules, 316 readers of the files changed since 84ce85e81 (coverage rule of the record: named, tool-mediated, import closure incl. dynamic loads, whole-tree scanners and globs, the 6 font-cache modules), `TST-3-units-final7-31` (pilot) and `-32` | 06c378a79 | 312 OK, 4 failed. `test_batch_privacy`, `test_geant4_thin_silicon` and `test_run_all_checks` fail identically at FORK and 84ce85e81. `test_multiple_testing` failed one Hypothesis property (`test_adjusted_bounds_and_nesting`, falsifying example p = [0.25], level 0.25: Bonferroni rejects, Sidak does not: a floating-point edge at p = level); `core/stats/multiplicity.py` is unchanged since FORK, so the example fails at FORK too, and the FORK and 84ce85e81 runs did not draw it. The 6 font-cache modules equal the FORK baseline; the 21 profile modules pass; every other module equals 84ce85e81 in status and test count, except `test_cli_input_fuzz` (now OK) |
+
+Passing checks show software consistency, not physical validity.
