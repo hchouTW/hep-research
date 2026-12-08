@@ -628,6 +628,50 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   under the single-chunk ruling), comparison plan: module by module against units-fork4 (`test_ci_plan` against
   units-fork-font-22), FORK failures expected unchanged (`test_batch_privacy`, `test_run_all_checks`); NUL-byte and
   truncated-log scan first.
+- readers-final-33 rejected (approver, 2026-12-08, item 7, first rejection of this campaign; never submitted):
+  it missed `tests.skills.hep_computing.test_extract_names` (`test_n16_reads_the_plugin_vocabulary` calls
+  `extract_names.extract_n16(ROOT, ["."])`; `core/naming/extract.walk()` lists the tree with `iterdir` and its
+  TextIndex reads every text file under 2 MB). My sweep looked for `rglob`, `os.walk` and `git ls-files` only and
+  named `core/naming/extract.py` with `test_check_naming` as its only user. static-final4-32 was approved and is
+  unaffected.
+- Widened check for readers-final2 (2026-12-08). Static: every .py of the plugin with a walk primitive (`iterdir`,
+  `os.scandir`, `os.listdir`, `os.walk`, `glob`/`rglob`, `**`, `git ls-files`): 1141 files, 460 outside tests, too many to
+  judge by reading, so the decisive check is dynamic. Dynamic: every test module of units-v4 not already in the list
+  (716 modules, the two cr-positron-phenomenology profile modules included) was run once on the login node (lrun, one
+  process per module, two lanes) in an independent copy of the run worktree at b88427571 (cp -a, own git repository
+  with every file committed, so `git ls-files` sees the same tree), under a Python audit hook (sitecustomize on
+  PYTHONPATH, inherited by child processes) that logs every `open` of a file named like one of the six changed files,
+  in the tree or in any copy of it, and every child process. The hook was first checked on test_extract_names: it
+  logs the five opens the approver found. Children started with `python3 -I` ignore PYTHONPATH, so the 106 modules
+  that start any `-I` child were run again with a hook that replaces `-I` by `-s` in child command lines and keeps the
+  trace variables in an explicit `env` (7935 children traced). Non-Python children were listed: git (rev-parse,
+  ls-files, status, and commands in temporary repositories), the compiled g4sim tools and fixtures on temporary
+  inputs, compilers, lualatex, and fake scheduler commands of the batch tests (their test harness records the calls;
+  the trace submitted nothing). None of them reads a plugin file on its own.
+  Result: 10 test modules open changed files, and all 10 are added:
+  - `tests.skills.hep_computing.test_extract_names` (the approver's module): CHANGELOG.md, TST-1.md, both inventories,
+    two-sample.md (VALIDATION.md is above the 2 MB cap);
+  - 9 hep-authoring review modules, `test_review_canaries`, `test_review_end_to_end`, `test_review_expert_slot`,
+    `test_review_filter_pass`, `test_review_generator`, `test_review_lens_models`, `test_review_pilot_fixes`,
+    `test_review_receipt`, `test_review_repair_check`. They open all six files: `review_lib/units.py`
+    `_texts()` and `plugin_index()` walk the whole plugin by default (`os.walk(PLUGIN)`) to find copied text in a
+    review packet. My first sweep had `units.py` as a walker but did not follow it to these tests (two of them,
+    end_to_end and generator, were excluded as temp-tree walks; that reason was wrong).
+  No other module opened a changed file. Exit codes: 714 of 716 pass; `test_geant4_thin_silicon` and
+  `test_published_comparison` fail as at FORK. In the `-I` rerun only `test_t04_evaluation_layout` fails:
+  `test_a_module_not_found_child_is_a_crash_not_a_negative` tests isolated mode itself, so removing `-I` changes it.
+  Its child is a temporary script, and it passes in the plain trace. All 10 additions pass in the trace and at
+  units-fork4 (FORK references: 8, 14, 23, 19, 7, 7, 8, 39, 29 and 13 tests, all OK).
+  Exclusions: every module of units-v4 outside readers-final2 (706) is excluded because the trace shows that it opens
+  no changed file, in the process or in any child. The per-module reasons given for readers-final stand as static
+  context, except that end_to_end and generator are now in the list. Profile modules of registered profiles stay
+  covered by the static campaign (user ruling 2026-12-07);
+  `skills/hep-computing/assets/event-display/test_page.py` is not a unittest module. Trace logs:
+  `$HUB/.hepstats/tmp/TST-1/trace` and `trace3`.
+  List `$HUB/.hepstats/TST-1/readers-final2.txt`, 86 modules (readers-final plus these 10), all in units-v4. One chunk
+  at 1 CPU / 2000 MB / 01:00:00, its own pilot. Estimate about 980 s in-test plus test_batch_privacy (about 506 s
+  wall), well under 1 h. Frozen as readers-final2-34 at b88427571 (config 723eb285..., bundle 9dd02a10...).
+  Comparison plan as for readers-final.
 ## Independent review
 
 ## Step 0 default tools
@@ -673,8 +717,9 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-final4-28 | pilot | 4d1ff934d | units-final4 | rejected at approval (item 7, second rejection; user decision A4 #14, 2026-12-08: add the 3 modules and refreeze, rule not loosened); not run; superseded by units-final5-30 | | | | | |
 | TST-1-units-final5-30 | pilot | 4d1ff934d | units-final5 | approved, submitted (753 modules, `$HUB/.hepstats/TST-1/units-final5.txt`, 26 chunks of 30, last 3) | 8245321 | completed (5:44), collected; NUL scan clean | | c0000 | 30/30 modules OK, per module the same as units-fork4 |
 | TST-1-units-final5-31 | full | 4d1ff934d | units-final5 | approved, submitted (chunks c0001-c0025; the pilot's configuration unchanged, config 01f10888...; tag hepr-0b78204983894bcb-s002, 2026-12-08T11:00:10Z) | | completed, collected; NUL scan clean (805 files) | | c0001-c0025 | 747 OK, 6 FAILED: 4 as at FORK; 2 not FORK failures (test_executor_b2 timing, test_multiple_testing Hypothesis edge case), see Verification |
-| TST-1-static-final4-32 | full | b88427571 | static-final4 | requested (step-10 confirmation at the step-9 doc commit; 8 CPU / 16000 MB / 2 h; config 5008eca0..., bundle 3e4cc226...) | | | | | |
-| TST-1-readers-final-33 | pilot | b88427571 | readers-final | requested (76 reader modules, `$HUB/.hepstats/TST-1/readers-final.txt`, one chunk, own pilot; config 7a19629d..., bundle cfa353b1...) | | | | | |
+| TST-1-static-final4-32 | full | b88427571 | static-final4 | approved, submitting (step-10 confirmation at the step-9 doc commit; 8 CPU / 16000 MB / 2 h; config 5008eca0..., bundle 3e4cc226...) | | | | | |
+| TST-1-readers-final-33 | pilot | b88427571 | readers-final | rejected at approval (item 7, first rejection: missed test_extract_names); never submitted; superseded by readers-final2-34 | | | | | |
+| TST-1-readers-final2-34 | pilot | b88427571 | readers-final2 | requested (86 modules, `$HUB/.hepstats/TST-1/readers-final2.txt`, one chunk, own pilot; config 723eb285..., bundle 9dd02a10...) | | | | | |
 
 ## Open issues
 - Stopped on user request (2026-12-08) after the units-final5 comparison. Two failures not seen at FORK
