@@ -92,7 +92,10 @@ def check_acceptance() -> tuple[list[str], dict]:
     problems = []
     frozen_text = frozen_acceptance_text()
     frozen_sha = hashlib.sha256(frozen_text.encode("utf-8")).hexdigest()
-    validation = (PLUGIN_ROOT / "VALIDATION.md").read_text(encoding="utf-8")
+    # The record in volumes (tools/validation_volumes.py; standard library only, so read here): the volumes
+    # docs/validation/VALIDATION-vol<N>.md in order, then VALIDATION.md; a section never spans two files.
+    record = sorted(PLUGIN_ROOT.glob("docs/validation/VALIDATION-vol*.md"), key=lambda p: int(re.sub(r"\D", "", p.stem) or 0))
+    validation = "\n".join(p.read_text(encoding="utf-8") for p in record + [PLUGIN_ROOT / "VALIDATION.md"])
     section = re.search(r"^## CRFLUX-ACCEPTANCE.*?(?=^## |\Z)", validation, re.MULTILINE | re.DOTALL)
     if not section or frozen_sha not in section.group(0):
         problems.append(f"frozen sha256 {frozen_sha} not recorded in the CRFLUX-ACCEPTANCE section of VALIDATION.md")

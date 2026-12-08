@@ -5,6 +5,24 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
+  FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
+  `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new
+  `docs/validation/VALIDATION-vol1.md` (the record's header with the Environments table, then `Acceptance criteria` to
+  `0.58.0 release check`, 1,017,563 bytes) and `docs/validation/VALIDATION-vol2.md` (`ACTS-TRACKING-T07` to
+  `SIMCAL-P3-PRODUCTS`, 1,035,450 bytes); `VALIDATION.md` is the current volume, with an index of the volumes and their
+  section names and the dated decision at its top, then the sections from `HEPSTATS-R4-ROUTING` on. New evidence sections
+  are still appended to `VALIDATION.md`; the append-only rule stays. New `tools/validation_volumes.py` reads the record
+  as one text in order (`text()`) and finds a section's file (`file_with_section()`, CLI `--section`); the tests that
+  search the record (`test_doc_consistency`, `test_scifix_ledger`, `test_calo_records`,
+  `test_photon_likelihood_records`, `test_acts_tracking`) and the `workflow_check.py acceptance` checks of the
+  cr-propagation and cr-flux-fits development records read all volumes; `tests/skills/test_reference_links.py`
+  resolves a `VALIDATION.md#anchor` link against every volume; `tools/check_retired_names.py` treats
+  `docs/validation/` as history. New test `tests/tools/test_validation_volumes.py` (sizes, the index, and that the
+  volumes followed by `VALIDATION.md` begin with the pre-split record, SHA-256 `2664f99c…`). `README.md` and
+  `docs/capability-matrix.md` link the volume that holds the sections they cite; `docs/maintenance.md` gains a
+  Validation record section.
+
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

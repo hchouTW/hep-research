@@ -3,8 +3,8 @@
 
 The retired names are known only by their SHA-256 (contracts.skill_names.RETIRED_SHA256), so neither this tool nor
 the contract spells them. Every hyphenated word of a maintained text file is hashed and compared. History keeps the
-old names (restructuring plan 9.1) and is not scanned: CHANGELOG.md, VALIDATION.md, release-manifests/, docs/dev/,
-and evidence ledgers (profiles/*/*/evidence/, dated records).
+old names (restructuring plan 9.1) and is not scanned: CHANGELOG.md, VALIDATION.md and its older volumes under
+docs/validation/, release-manifests/, docs/dev/, and evidence ledgers (profiles/*/*/evidence/, dated records).
 
 Usage: python3 tools/check_retired_names.py [--root PLUGIN_ROOT]
 Exit 0 clean, 1 a retired name found, 2 bad input. Output: JSON with status and file, line per hit.
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from contracts import skill_names  # noqa: E402
 
-HISTORY = ("CHANGELOG.md", "VALIDATION.md", "release-manifests/", "docs/dev/")
+HISTORY = ("CHANGELOG.md", "VALIDATION.md", "docs/validation/", "release-manifests/", "docs/dev/")
 EVIDENCE = re.compile(r"^profiles/[^/]+/[^/]+/evidence/")
 SUFFIXES = (".md", ".py", ".json", ".txt", ".tex", ".sh", ".toml", ".yml", ".yaml", ".cfg", ".C", ".cpp", ".h")
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+")
