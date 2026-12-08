@@ -1232,3 +1232,39 @@ fa7345440` pass; `reference_inventory.py` regenerated (unchanged) and `--check` 
 (0 new findings). The static and targeted-module campaigns at FORK and HEAD are recorded in a later section.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-FIX-VALIDATION-VOLUMES-CAMPAIGNS (2026-12-08, Slurm E6): FORK-versus-HEAD campaigns of the volume split (task hep-statistics, orchestrator fix)
+
+FORK `fa7345440`, HEAD `ca2aa7320` (the branch's code commit; later commits change only the package record and this
+file). Partition `edr1-al9_short_serial`, Python 3.13.18 (NumPy 2.4.6, SciPy 1.17.1 in `env.lock`); every chunk
+COMPLETED in one attempt.
+
+| Campaign | Slurm jobs (nodes) | Configuration / bundle | Result |
+|---|---|---|---|
+| static-fork (8 CPU, 16000 MB, 2 h; `--layout static --shards 1 --jobs 2`) | 8228536 (hpa-wn06) | `1ce67ed61cea` / `c185e7fdf7c6` | 29 pass, 1 fail, 2 skip |
+| static-head (same) | 8228583 (hpa-wn06) | `e59964e1bb46` / `af06672ff9fd` | 30 pass, 0 fail, 2 skip |
+| units3-fork (36 modules, 12 chunks of 3; pilot c0000, then c0001-c0011 at 1 CPU, 1000 MB, 30 min) | 8237723, 8238970 (hpa-wn20/23/24) | `e42ab11ff39a`, `d5d40b5cbe0e` / `fc3b05ee9bb4` | 32/36 modules OK |
+| units3-head (same modules and resources) | 8237804, 8239100 (hpa-wn19/23/24) | `91acf611e2fe`, `689a49002d4d` / `ed36ac5ffdb0` | 36/36 modules OK |
+
+Static, check by check: only `packaging_scan` differs. It fails at FORK (`VALIDATION.md` large-file, 2,143,662
+bytes; 5,896 files scanned) and passes at HEAD (no finding; 5,901 files). The skips are `claude-plugin-validate`
+and `codex-plugin-load` at both commits.
+
+Modules, one by one: 30 modules have the same test count and status at both commits. The others:
+- `test_validation_volumes`: absent at FORK (import error), 12 OK at HEAD.
+- `test_reference_links`: 5 OK at FORK, 6 OK at HEAD (the new planted volume-anchor test).
+- `test_batch_privacy`: FORK fails 1 of 4. In `test_planted_account_fails_the_packaging_check`, its clean copy of the
+  tree fails `check_packaging.py` on the VALIDATION.md large-file finding. HEAD 4 OK.
+- `test_no_bytecode` (setUpClass) and `test_check_packaging_size` (`test_the_plugin_readme_is_within_margin`) fail
+  at FORK only with a missing `adapters/geant4/assets/g4sim_digi/_probe_scan.cc`. That is a probe file that
+  `test_g4sim_digi_packaging_scan` writes and removes in the same run worktree. Chunk c0010 ran it from about
+  00:18:16 to 00:18:30, overlapping both failing modules (each ended at 00:18:31). This is a race between parallel
+  chunks, not a FORK/HEAD difference. Rerun alone on the login node from the same FORK run worktree, through
+  `hepstats_job.py modules`, both pass: `test_no_bytecode` 1 OK, `test_check_packaging_size` 28 OK. The run worktree
+  stayed clean afterwards.
+
+Peak memory per chunk: up to 415 MB at FORK and 376 MB at HEAD (1000 MB requested for the full chunks). Longest
+chunk: 214 s at FORK and 280 s at HEAD (both pilots). Core-hours: about 2.4 for the four campaigns, plus the two
+superseded pilots of the first 24-module list (units-fork, units-head; 32 s and 26 s).
+
+Passing checks show software consistency, not physical validity.

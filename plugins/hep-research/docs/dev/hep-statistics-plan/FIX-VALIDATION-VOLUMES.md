@@ -229,6 +229,37 @@ Expected: static `packaging_scan` fails at FORK (VALIDATION.md large-file) and p
 identical; modules identical except `test_validation_volumes` (absent at FORK) and the new
 `test_validation_anchor_resolves_in_a_volume` in test_reference_links.
 
+Results of the full runs (collected by the orchestrator, 2026-12-08): units3-fork-9 job 8238970 and units3-head-10 job
+8239100, all 11 chunks COMPLETED in one attempt at both commits (nodes hpa-wn19/20/23/24).
+
+A9.6 evidence (partition `edr1-al9_short_serial`, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1):
+
+| request | commit | Slurm job ids | nodes | config / bundle | merged | verdict |
+|---|---|---|---|---|---|---|
+| static-fork-1 (check) | fa7345440 | 8228536 | hpa-wn06 | 1ce67ed61cea / c185e7fdf7c6 | 29/1/2 | baseline: packaging_scan fails (large-file) |
+| static-head-2 (check) | ca2aa7320 | 8228583 | hpa-wn06 | e59964e1bb46 / af06672ff9fd | 30/0/2 | only packaging_scan differs: pass |
+| units3-fork-7, -9 | fa7345440 | 8237723, 8238970 | hpa-wn20/23/24 | e42ab11ff39a, d5d40b5cbe0e / fc3b05ee9bb4 | 32/36 OK | 2 expected failures, 2 probe-file races |
+| units3-head-8, -10 | ca2aa7320 | 8237804, 8239100 | hpa-wn19/23/24 | 91acf611e2fe, 689a49002d4d / ed36ac5ffdb0 | 36/36 OK | fixed |
+
+Module comparison (test counts and status are the same at FORK and HEAD for the other 30 modules):
+- test_validation_volumes: absent at FORK, 12 OK at HEAD.
+- test_reference_links: 5 OK at FORK, 6 OK at HEAD.
+- test_batch_privacy: FORK 1 of 4 fails on the large-file finding; HEAD 4 OK.
+- test_no_bytecode and test_check_packaging_size fail at FORK only because
+  `adapters/geant4/assets/g4sim_digi/_probe_scan.cc` went missing during the run. test_g4sim_digi_packaging_scan
+  (c0010) writes that probe file and removes it while it runs, and its run (00:18:16 to 00:18:30) overlaps both
+  failures (each ended at 00:18:31). These are the approver's note 2 case. Rerun alone from the same FORK run
+  worktree through the job entry on the login node: test_no_bytecode 1 OK (216 s), test_check_packaging_size 28 OK
+  (39 s); the worktree stayed clean.
+  So they are not FORK/HEAD differences.
+- Timing differences are load-driven, for example test_ci_plan 130.6 s to 82.9 s and test_handoffs 27.2 s to
+  54.2 s.
+
+Chunk peaks: up to 415 MB at FORK and 376 MB at HEAD, against the 1000 MB requested. Longest full chunk 2:27 at FORK
+and 3:25 at HEAD, against the 30 min limit. Run worktrees `run-FIX-VALIDATION-VOLUMES-{static-fork,static-head,
+units-fork,units-head,units2-fork,units2-head,units3-fork,units3-head}` can be removed; the units2 worktrees were
+created but never run. VALIDATION section: HEPSTATS-FIX-VALIDATION-VOLUMES-CAMPAIGNS.
+
 ## Open issues
 - 2026-12-07 user decision (relayed by the orchestrator): "Split into volumes (Recommended)", 2026-12-07; a one-time
   A4 #9 exception: move the text verbatim into `docs/validation/VALIDATION-vol1.md` and `VALIDATION-vol2.md`, each
