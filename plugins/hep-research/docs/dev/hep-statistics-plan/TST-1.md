@@ -259,6 +259,44 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   VALIDATION.md, two-sample.md and the inventories again), prepare one final pair at the final commit: static-final
   (`--layout static`) and units-final covering only the modules the coverage rule (classes 1 to 5 as above) reaches
   from `git diff --name-only 123eee5b8 <final>`, with every candidate left out given a reason, as before.
+- Units comparison, FORK versus 123eee5b8 (2026-12-08; units-fork4-14/-17 and units-head4-15/-18, all 792 modules
+  of units-v4, 25/25 chunks each, merges complete with no problems). NUL-byte scan of records/ and outputs/: 842 files
+  each, none with a NUL byte; every module log has its unittest summary (searched in the whole file). Module by module
+  (test count, OK/FAILED and the failure/error/skip counts): 790 modules identical. Differences: (1)
+  `tests.skills.hep_statistics.test_two_sample`: absent at FORK (1 import error), 30 tests OK at HEAD (by design);
+  (2) `tests.contracts.test_tool_contract`: FAILED at FORK (`efficiency.json`: `efficiency.py weighted --help` timed
+  out after 60 s on the batch node, `tool.help_unchecked`), OK at HEAD; a timing failure in an unchanged tool, not a
+  TST-1 effect. The 11 modules that fail at both commits fail identically (same counts) and are not TST-1 defects
+  (environment of the batch nodes: missing DejaVu font for the example plots, `test_batch_privacy`, `test_ci_plan`,
+  `test_run_all_checks`, `test_geant4_thin_silicon`, `test_published_comparison`, `test_qed_prediction`,
+  `test_spectrum_plot_com5`, `test_ams_flux_ratio`, `test_collider_angular`, `test_detector_resolution_and_recasting`,
+  `test_ml_classifier_to_inference`). Result: no new failure at 123eee5b8.
+- Uniformity pilot (uniformity2-10, c0000, items 0-199): every one of the 28 configurations has 200 toys; 68 s on
+  one CPU (hpa-wn23). Full request uniformity2-19 (c0001-c0049) with the pilot's configuration (config hash
+  8983c82d..., same bundle; batch file unchanged).
+- Final-commit confirmation pair (planned 2026-12-08, before the uniformity evidence): at the commit of this
+  record entry, static-final (`--layout static`) and units-final over `$HUB/.hepstats/TST-1/units-final.txt` (742
+  modules). Files changed from 123eee5b8: `VALIDATION.md`, `docs/reference-inventory.json`,
+  `docs/reference-inventory.md`, `skills/hep-statistics/references/two-sample.md` and this record. Coverage rule as
+  above: class 1 named readers (17 modules), class 2 none (no .py changed), class 3 the whole-tree scanners that read
+  .md or .json files (`test_batch_privacy`, `test_e6_harness_carried`, `test_handoffs`, `test_cosmic_ray_flux`,
+  `test_coupled_backgrounds_m4`, `test_check_packaging_size`, `test_shipped_links`, `test_reference_soft_budget`,
+  `test_check_instruction_text`, `test_check_retired_names`, `test_no_bytecode`, the routing tests), class 5 the
+  sweep (13 direct readers: `tools/check_wiring.py` and `tools/reference_inventory.py` (they list the hep-statistics
+  references), `two_sample.py` (names two-sample.md), `tools/check_instruction_text.py`, `tools/check_retired_names.py`,
+  `propagation_fit.py`, the cr-flux-fits and cr-propagation workflow checks, `examples/bc-usine-reproduction/run.py`
+  and four cr_propagation fixture scripts (VALIDATION.md); then their importers and runners: 738 test modules). Three
+  heuristic hits were checked by hand and are not readers: `contracts/validate.py` (its `rglob` walks an artifact
+  root; "hep-statistics/references" occurs only in a message), `tests/core/simcal_phase5_gates.py` (globs log files),
+  `docs/dev/hep-statistics-plan/jobs/hepstats_job.py` (checks that a study script lies under studies/, reads no
+  record). Left out, 50 modules (about 480 s), none reached: they read only fixed files or trees TST-1 does not
+  change since 123eee5b8 (core code, schemas, adapters, examples, other skills' references and scripts, SKILL.md;
+  for example `test_constant_literals` reads only .py files, `test_schema_keywords` contracts/schemas,
+  `test_review_question_tables` combinations.md, `test_skill_resources` SKILL.md and scripts, the hep-detector and
+  hep-measurement `test_reference_links` their own skills, `test_step0_decision_tree` SKILL.md and unchanged scripts,
+  `test_cli_input_fuzz_simcal_a/_b` the simcal scripts; the list is in the scratch output of the sweep and can be
+  regenerated). The uniformity evidence will change VALIDATION.md, two-sample.md and the inventories again; if it
+  is appended after this pair, a last static check plus the same reader set confirms it.
 - Module list, fourth round (`$HUB/.hepstats/TST-1/units-v4.txt`, 792 modules, the same at FORK and 123eee5b8): the
   third list plus every test module outside `tests/` that the rule reaches, in the dotted `:` form:
   `profiles:theory:cr-positron-phenomenology:tests:test_model` and `...:test_artifacts` (the profile is not in
@@ -299,15 +337,16 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-static-head2-7 | full | 123eee5b8 | static-head2 | approved, submitted (coordinator, round 2) | 8238042 | completed (9:43), collected | | 1/1 | 29 pass, 1 fail (packaging_scan, known), 2 skip: same as FORK |
 | TST-1-units-fork2-8 | pilot | fa7345440 | units-fork2 | rejected at approval (item 7, second rejection; user A4 #14 "add both, resubmit"), not run; superseded by units-fork3-12 | | | | | |
 | TST-1-units-head2-9 | pilot | 123eee5b8 | units-head2 | rejected at approval (item 7, second rejection), not run; superseded by units-head3-13 | | | | | |
-| TST-1-uniformity2-10 | pilot | 123eee5b8 | uniformity2 | approved; refused at submission by block 6 (global throttle 208/200, S7); not submitted yet (submissions paused, ceph fault, user 2026-12-08) | | | | | |
+| TST-1-uniformity2-10 | pilot | 123eee5b8 | uniformity2 | approved; refused once by block 6 (global throttle), submitted after the pause | 8241081 | completed (1:18, hpa-wn23), collected; NUL scan clean | | c0000 | 200 toys in each of 28 configurations |
 | TST-1-power2-11 | pilot | 123eee5b8 | power2 | approved, submitted (coordinator, round 2) | 8238192 | completed (1:16), collected | | c0000 | 50 toys in each of 69 configurations |
 | TST-1-units-fork3-12 | pilot | fa7345440 | units-fork3 | withdrawn before approval (profile-module gap), not run; superseded by units-fork4-14 | | | | | |
 | TST-1-units-head3-13 | pilot | 123eee5b8 | units-head3 | withdrawn before approval (profile-module gap), not run; superseded by units-head4-15 | | | | | |
 | TST-1-units-fork4-14 | pilot | fa7345440 | units-fork4 | approved, submitted | | completed (hpa-wn14, 6.5 min), collected; NUL scan clean | | c0000 | 32/32 modules OK, 495 tests, 19 skipped |
 | TST-1-units-head4-15 | pilot | 123eee5b8 | units-head4 | approved, submitted | | completed (hpa-wn24, 5.1 min), collected; NUL scan clean, all 32 logs end with a summary | | c0000 | 32/32 modules OK, 495 tests, 19 skipped: same as FORK |
 | TST-1-power2-16 | full | 123eee5b8 | power2 | requested (chunks c0001-c0019; the pilot's configuration unchanged, throttle 20) | 8238891 | completed, collected | about 0.42 (with the pilot) | 20/20 | recorded (every configuration 1000 toys) |
-| TST-1-units-fork4-17 | full | fa7345440 | units-fork4 | approved, held (submissions paused) | | | | | |
-| TST-1-units-head4-18 | full | 123eee5b8 | units-head4 | approved, held (submissions paused); FORK vs 123eee5b8 evidence, not for the final commit | | | | | |
+| TST-1-units-fork4-17 | full | fa7345440 | units-fork4 | approved, submitted after the pause | 8240914 | completed, collected; NUL scan clean | | 25/25 | 779 OK, 13 failed (see Verification) |
+| TST-1-units-head4-18 | full | 123eee5b8 | units-head4 | approved, submitted after the pause; FORK vs 123eee5b8 evidence, not for the final commit | 8241019 | completed, collected; NUL scan clean | | 25/25 | 781 OK, 11 failed: no new failure |
+| TST-1-uniformity2-19 | full | 123eee5b8 | uniformity2 | requested (chunks c0001-c0049; the pilot's configuration unchanged) | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
