@@ -1,8 +1,10 @@
-# FIX-G4-DIGESTS geant4-thin-silicon replay fails on stale tool digests after FIX-STATUSES
+# FIX-G4-DIGESTS geant4-thin-silicon replay fails on stale tool digests (FIX-STATUSES) and code paths (R6b)
 
-- Spec: orchestrator fix package (no Part B section); follows FIX-STATUSES (c10f5c45d, a99687b6a)
+- Spec: orchestrator fix package (no Part B section); follows FIX-STATUSES (c10f5c45d, a99687b6a, stale digests) and R6b
+  (3819630f9, stale code_paths)
 - Branch / FORK: hepstats/fix-g4-digests / fa7345440
-- Status: in progress (waiting for jobs: FIX-G4-DIGESTS-static-fork-1, -static-head-2, -units4-fork-11, -units4-head-12)
+- Status: in progress (step 8 ACCEPT 2026-12-08, conditional on the full runs; waiting for jobs:
+  FIX-G4-DIGESTS-units4-fork-11, -units4-head-12; static campaigns and c0000 pilots done)
 
 ## Current state check
 - Found by R7b's FORK batch run: `$HUB/.hepstats/jobs/R7b/units-fork4`, chunk c0011,
@@ -16,9 +18,12 @@
   carry as `extension.tools[].version`; the example was not regenerated. At FORK the scripts hash to
   `bbc9a4e7ba067db9` and `9958f9dd1728a926` (sha256sum), the committed records hold `1cdfbb85dc3ef34e` and
   `0fce726f210282bf`.
-- The code_paths difference: `provenance.code_paths` (core/trace.py: the plugin .py files loaded when the envelope
-  is written) now includes `core/stats/applicability.py` (added by R6b, 3819630f9), which the replay loads. It is
-  provenance metadata, not a result.
+- The code_paths difference has a different, older cause: `provenance.code_paths` (core/trace.py: the plugin .py
+  files loaded when the envelope is written) now includes `core/stats/applicability.py`. R6b (3819630f9) added the
+  module-level import at `core/stats/poisson_diagnostics.py:71`, which the study loads through check_geant4_study ->
+  `core.stats.batch_means` -> `poisson_diagnostics` (step-8 review). So the 34-entry code_paths has been stale, and
+  this test failing on integration, since R6b was integrated; R6b's checks did not catch it. Only the two digests go
+  back to FIX-STATUSES. It is provenance metadata, not a result.
 - Precedent: a8b116578 and 51977aa4d ("docs: geant4-thin-silicon: regenerate the study records (… tool hash)")
   changed only the `tools[].version` lines of the same 7 files (14 and 7 lines).
 - Replay vs committed (login node, `python3 examples/geant4-thin-silicon/run.py --out <scratch>`, exit 0, all criteria
@@ -46,6 +51,13 @@ regeneration step, no wrong behaviour).
 - Method (precedent): replay with run.py into a scratch folder, compare field by field, then edit only the
   differing fields in the committed files: the two digests by exact string replacement, the code path by inserting
   one line after `core/stats/_poisson.py` (a script asserted that each patched list equals the replay's list).
+- Why hand-edited fields and not a full regeneration under `HEP_RESEARCH_REPRODUCIBLE=1` (A3.1,
+  `docs/maintenance.md:380-383`): the switch has no effect on this example. Neither `run.py`, `check_geant4_study.py`
+  nor `geant4_benchmarks.py` uses `core/repro`; the step-8 reviewer showed that a replay with the switch is
+  byte-identical to one without (`diff -rq` empty), and that for all 7 records its `code_paths`, `extension.tools` and
+  `code_tags` equal the committed HEAD values. A full rewrite would only have churned values the test tolerates:
+  writer versions, last-bit floats from the full regeneration in 409251789 on another libm (`docs/maintenance.md`
+  says not to commit last-digit float moves alone) and the input_manifest sha256 of `benchmarks-*.json`.
 - Commit 4e1d0afa6: 7 files, 21 insertions, 14 deletions:
   14 × `"version"` (7 × check_geant4_study.py 1cdfbb85dc3ef34e → bbc9a4e7ba067db9, 7 × geant4_benchmarks.py
   0fce726f210282bf → 9958f9dd1728a926) and 7 × `+ "core/stats/applicability.py",`.
@@ -65,9 +77,19 @@ regeneration step, no wrong behaviour).
 - Full checks: static check campaigns at FORK and HEAD and module pilots (Batch runs). Expected: static identical
   at FORK and HEAD, with the known `packaging_scan` VALIDATION.md large-file failure at both (FIX-VALIDATION-VOLUMES);
   units: test_geant4_thin_silicon fails at FORK and passes at HEAD, every other module the same.
-- VALIDATION.md evidence section: to be appended after the campaigns have merged (as FIX-AUDIT-TIMEOUT did).
+- VALIDATION.md evidence section: drafted in `$HUB/.hepstats/FIX-G4-DIGESTS/validation-section.md`; appended at
+  step 9 after the full-run comparison.
 
 ## Independent review
+2026-12-08, fresh-context reviewer (run by the orchestrator; `$HUB/.hepstats/reviews/FIX-G4-DIGESTS-step8.md`):
+ACCEPT, conditional on the full runs units4-fork-11 and units4-head-12 (c0001-c0013) matching FORK module by module
+except test_geant4_thin_silicon. No blocking findings. Verified: only the 7 records' three fields changed (key-by-key
+JSON over all 53 output files), digests recomputed from the git blobs, code_paths deterministic (snapshot in the
+checker subprocess), test FORK 7 failures -> HEAD OK, campaigns as recorded. Non-blocking notes, handled in the
+record only (no code or study record changed): (1) code_paths staleness dates from R6b: title, Spec line and Current
+state corrected; (2) switch equivalence named in Design; (3) design-minimal-spectrometer follow-up recorded as
+required, with the reviewer's scan, under Open issues; (4) the scan found no other unknown staleness; (5) Status line
+fixed; VALIDATION.md section prepared, appended after the full-run comparison.
 
 ## Step 0 default tools
 
@@ -192,6 +214,18 @@ so about 840 s expected at the FORK ratio, about 4.3x headroom (2.1x even at the
 ## Open issues
 - 2026-12-08 orchestrator decision: the `core/stats/applicability.py` addition to `provenance.code_paths` is accepted
   as provenance metadata (not a physics value), alongside the two tool digests.
-- Not in scope, for the orchestrator: `tests.adapters.test_batch_privacy` failed at FORK in R7b units-fork4 c0000;
-  the 9 design-minimal-spectrometer study records still carry the pre-FIX-STATUSES digests (their test does not
-  compare them).
+- Not in scope, for the orchestrator: `tests.adapters.test_batch_privacy` failed at FORK in R7b units-fork4 c0000.
+- REQUIRED follow-up (not optional; step-8 review finding 3): `docs/maintenance.md:380-383` names
+  design-minimal-spectrometer (with geant4-thin-silicon and design-search-j16) as an example to regenerate whenever
+  `check_geant4_study.py` changes. Its 9 `output/artifacts/studies/*/` records carry the pre-FIX-STATUSES
+  `1cdfbb85dc3ef34e` / `0fce726f210282bf`: N4-TRK1, N4-TRK100, N6-CAL10, N6-CC500, N6-TRK1 (study and
+  study-notails), N6-TRK100, N8-TRK1, N8-TRK100; through the same import chain they probably also hold the 34-entry
+  code_paths (not replayed). Its test compares only `results.json`, so it passes; left out of this package by the
+  narrowed scope and the orchestrator's decision, to be done as a separate package.
+- Reviewer's scan (step 8, every git-tracked JSON with `tools[]` entries named `*.py` and a 16-hex version, compared
+  with sha256[:16] of the current file): no unknown staleness. Outside the 9 records above, every stale entry is in a
+  `recorded/` folder or a byte copy of one, stale by design (`recorded/` is replayed, never re-recorded):
+  design-minimal-spectrometer `recorded/` 11 study records (`dedc2c52621c0505` / `42dde9ff11e315fe`) and 6
+  `geant4_verify.py` checks (`50cfe683fb8f1d58`); design-search-j16 `recorded/` 1 study record (`401158b903e87ec5` /
+  `8f38f67dc6ef8d00`); design-minimal-spectrometer `output/` ladder and msref (copytree copies of `recorded/`,
+  `run.py:358`). Release manifests 0.71.0-0.77.0 and VALIDATION.md line 17243 hold old values by rule.
