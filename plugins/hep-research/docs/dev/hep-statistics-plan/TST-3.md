@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
 - Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
-- Status: in progress (WAITING_JOBS: static check campaigns at FORK and HEAD)
+- Status: step 8 REJECT (B1, text only) addressed; WAITING_JOBS: final confirmation at the new final commit
 
 ## Current state check
 - Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
@@ -27,7 +27,8 @@
     of every yield when one yield headed to the y = 0 boundary and then declared convergence on the small relative
     step, before the other yields reached the maximum. On 15000 background-only gof inputs (20 bins, a signal
     template at zero yield) the reported deviance was too high by up to 1.3e-4; at about 0.5 events per bin the
-    fitted total was up to 0.3% below the observed total while flagged converged. Fixed here (in scope: TST-3's
+    fitted total was up to 0.61% below the observed total while flagged converged (22 of the 300 test data sets
+    above 0.3%; 0.88% in 20000 further data sets). Fixed here (in scope: TST-3's
     acceptance "the Baker-Cousins normalization equals sum N exactly" fails without it); registered as a sci-fix.
   - The weighted chi2 of `domain_shift_report.py` is algebraically the statistic (W1 w2 - W2 w1)^2 /
     (W1^2 s2_2 + W2^2 s2_1) (the same expression multiplied out). The spec's "replaced by Gagunashvili's statistic"
@@ -326,7 +327,55 @@ Files:
     - `tests.skills.test_documented_output_claims`, which names its test nodes.
     No other module names or imports it. Estimated about 560 s of CI time.
 
+- `TST-3-static-final-17` and `TST-3-units-final-18` (at 106e40faf) are superseded by the text fix after step 8 and
+  are kept as context only. The orchestrator collects them.
+
+## Step-8 review (2026-12-08, `$HUB/.hepstats/reviews/TST-3-step8.md`): REJECT on B1, addressed
+- B1 (blocking): "up to 0.3% below the observed total" was false. Recomputed with
+  `$HUB/.hepstats/TST-3/b1_shortfall.py` (FORK `fit_yields`, output in `b1_shortfall.txt`):
+  - On the test's 300 data sets every fit was flagged converged, with a shortfall of up to 0.6104%; 22 data sets were
+    more than 0.3% short.
+  - On 20000 further data sets (seed 1) the maximum was 0.8757%, the 99% quantile 0.4759% and the 99.9% quantile
+    0.6645%.
+  - The exhaustive figure is 7.5e-3 sum N (7.53e-3, 7.25e-3 and 6.98e-3 in the three domains).
+  - Corrected in: the SFA-2026-070 `impact.bias` (and `modified`); the sci-fix title; the CHANGELOG TST-3 entry;
+    VALIDATION HEPSTATS-TST-3 (the boundary row) and HEPSTATS-TST-3-C3 (7e-3 became 7.5e-3); the test_chi2_forms
+    docstrings (the 0.3% one, plus "3e-3 to 7e-3" and "7e-3"); and this record.
+  - For CHANGELOG and VALIDATION I edited lines that TST-3 itself added after FORK, so both files still have only
+    additions against FORK (26 and 48 insertions, 0 deletions). This keeps the append-only rule, which is measured
+    against FORK; no line that existed at FORK changed.
+- N1: the sci-fix note now says "121 SciPy subtests plus the total check".
+- N2: the compare-weighted docstring states the limits. The scaled Poisson is exact for one weight per bin and
+  matches only the mean and variance of a weight distribution within a bin; p_i is a plug-in estimate; the calibration
+  was validated with one weight per bin at 50 to 1000 events per bin, not at low effective counts. inference-recipes
+  gains a short version.
+- N3: follow-up, under Open issues.
+- N4 (pre-existing): a bin where every template and the count are zero gives a NaN Hessian (`n / nu**2` with
+  nu**2 underflowing), so `fit` and `gof` report "did not converge", exit 1, at FORK as at HEAD. It fails closed.
+  Noted, not changed in TST-3; follow-up under Open issues.
+- N5: "whatever the count per bin" became "leading order in 1/mu per bin; it does not vanish at high counts" in the
+  docstring and in the `expected_normalization_bias` label; inference-recipes says "at leading order".
+- N6: inference-recipes keeps the attribution on the weaker statement, as at FORK ("can still be biased when counts
+  are small (Baker and Cousins say so too)"), and states separately that the shape bias is O(1/N).
+- N7: noted. The 1.3e-4 deviance figure is a development measurement, disclosed in the sci-fix gaps. The reviewer's
+  own setup gave the same order (at most 4.1e-5).
+- N8: noted. The advisory `fixed_commit` is the first fix, 38dc2d7c3; the 3/242 non-converged residue, fixed in
+  3ea3c6bfc, was never silent. Both are disclosed in the gaps.
+- N9: noted. The toy p-value in the same-weights configuration has P(p <= 0.05) = 0.060, against the bound 0.0654
+  (+1.45 sigma): within the pre-registered rule, slightly anti-conservative.
+- Font cache (orchestrator, 2026-12-08): the shared matplotlib font cache was empty from 01:32Z to about 05:00Z.
+  Six modules in the full unit runs errored identically at FORK and HEAD for that reason and are not evidence:
+  `tests.examples.test_ams_flux_ratio`, `test_collider_angular`, `test_detector_resolution_and_recasting`,
+  `test_ml_classifier_to_inference`, `tests.skills.hep_authoring.test_spectrum_plot_com5` and
+  `tests.tools.test_ci_plan`. They are rerun in the final confirmation at FORK and HEAD.
+
 ## Open issues
+- Follow-up (hep-ml, step-8 N3): `domain_shift_report.py` still prints a chi2(k - 1) p-value for weighted samples with
+  no run-time label. Only the hep-ml reference page gained the warning (Q4 scope). The spec says that p-value is
+  wrong with bin-dependent weights; a run-time label, or calibration through `compare-weighted`, is for a hep-ml
+  package.
+- Follow-up (step-8 N4, pre-existing): a bin with every template and the count zero makes `fit` and `gof` fail
+  (NaN Hessian). Dropping such bins, or using `np.where(n > 0, ...)` in `_grad_hess`, is a later fix.
 - Follow-up (outside TST-3): `profiles/theory/cr-positron-phenomenology` has tests but is missing from
   `profiles/registry.json`, so no `profile-tests` check runs it. Registering it (or saying why it is not registered)
   belongs to the profile's owner.

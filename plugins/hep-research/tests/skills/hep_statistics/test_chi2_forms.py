@@ -7,7 +7,7 @@ Tolerances, fixed here before the first run (development record TST-3, Design):
                     1e-10 (Baker-Cousins total = observed total; single-template Pearson/Neyman closed forms).
   EXH_REL 1e-6      exhaustive boundary oracle (BoundaryFit): |fitted yield - profiled maximum| <= 1e-6 sum N on every
                     small histogram of the stated domains. The oracle's fraction is bisected to adjacent floats, so
-                    its own error is about 1e-16; the defect is 3e-3 to 7e-3 sum N (development record), three orders
+                    its own error is about 1e-16; the defect is up to 7.5e-3 sum N (development record), three orders
                     above the tolerance. The same bound (1e-9 sum N for permutations, which change only the floating-
                     point order of the sums) is used by the invariant test.
   OPT_REL 1e-6      agreement of a fitted yield with an independent SciPy minimization (trust-exact with the
@@ -208,7 +208,7 @@ class BoundaryFit(unittest.TestCase):
         """fit_yields (also the fit of gof): a template whose ML yield is 0 must not stall the others. At the
         maximum the score equation gives fitted total = observed total, so a fit flagged converged must meet it.
         Before TST-3 the Newton step of every yield was shortened by the yield heading to zero, the relative step
-        fell below the tolerance and the fit was flagged converged up to 0.3% (here) short of the observed total."""
+        fell below the tolerance and the fit was flagged converged up to 0.61% (here) short of the observed total."""
         rng = np.random.default_rng(15)
         k = 20
         t1, t2 = falling(k, 2.0), np.full(k, 1.0 / k)
@@ -287,7 +287,7 @@ class BoundaryFit(unittest.TestCase):
     def test_every_small_histogram_reaches_the_profiled_maximum(self):
         """Exhaustive: on every histogram of the domains above (1225 in all; about 60% have the maximum on the
         boundary y1 = 0 or y2 = 0), fit_yields is flagged converged and every yield is within EXH_REL sum N of the
-        profiled maximum. Before TST-3 the boundary cases stalled up to 7e-3 sum N short, flagged converged."""
+        profiled maximum. Before TST-3 the boundary cases stalled up to 7.5e-3 sum N short, flagged converged."""
         for k, c in self.DOMAINS:
             n, A, expect = self.domain(k, c)
             y, conv = sg.fit_yields(n, A)
@@ -417,7 +417,8 @@ class NormalizationBias(unittest.TestCase):
         t = falling(50)
         n = rng.poisson(1000 * t)
         code, out = cli("chi2-fit", template_doc(n, shape=t), "--form", "pearson")
-        self.assertEqual((code, out["status"], out["form"], out["requested_form"]), (0, "ok", "baker-cousins", "pearson"))
+        self.assertEqual((code, out["status"], out["form"], out["requested_form"]),
+                         (0, "ok", "baker-cousins", "pearson"))
         it = item(out, "chi2-normalization-bias")
         self.assertEqual((it["result"], it["action"], it["method_switched_to"]), ("fail", "method-switched", "fit"))
         self.assertAlmostEqual(it["evidence"]["value"]["bias_over_sqrt_total"], 25 / math.sqrt(n.sum()), delta=1e-12)

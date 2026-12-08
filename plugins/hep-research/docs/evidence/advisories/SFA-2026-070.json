@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-070",
  "published": "2026-12-07T00:00:00Z",
- "modified": "2026-12-07T00:00:00Z",
+ "modified": "2026-12-08T00:00:00Z",
  "severity": "S1",
  "ledger": [
   "GOF-YIELD-FIT-STALLED-BOUNDARY"
@@ -33,7 +33,7 @@
   "observables": [
    "sensitivity_and_gof.py gof fitted_yields, observed deviance and toy deviances"
   ],
-  "bias": "on 15000 background-only synthetic inputs (20 bins, 20 to 2000 events, a signal template at zero yield) the deviance was too high by at most 1.3e-4; at about 0.5 events per bin the fitted total was up to 0.3% below the observed total",
+  "bias": "on 15000 background-only synthetic inputs (20 bins, 20 to 2000 events, a signal template at zero yield) the deviance was too high by at most 1.3e-4; at about 0.5 events per bin the fitted total was up to 0.61% below the observed total (22 of the 300 test data sets above 0.3%; 0.88% in 20000 further data sets)",
   "trigger": "gof where the maximum-likelihood yield of one template is zero (a template not needed by the data)"
  },
  "applies_to": {

@@ -338,7 +338,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | 9257d7b5d 2026-10-15 |
 | `performance-memory.md` | hep-ml | 3.4 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `reproducibility.md` | hep-ml | 6.3 | no | 8 | hep-computing | 16214af17 2026-10-26 |
-| `robustness-and-distribution-shift.md` | hep-ml | 4.9 | yes | 12 | - | 1a844ba0d 2026-10-17 |
+| `robustness-and-distribution-shift.md` | hep-ml | 4.9 | yes | 12 | - | 1b28ec881 2026-12-07 |
 | `sbi-training.md` | hep-ml | 5.1 | yes | 5 | - | 24a2150d1 2026-11-14 |
 | `scientific-machine-learning.md` | hep-ml | 3.5 | yes | 7 | hep-statistics | fc8606a17 2026-10-29 |
 | `sequence-models.md` | hep-ml | 2.2 | no | 4 | - | 9257d7b5d 2026-10-15 |
@@ -360,12 +360,12 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `storage-continuity-and-export.md` | hep-review | 2.9 | yes | 2 | - | dbebc92ce 2026-10-29 |
 | `support-matrix.md` | hep-review | 3.2 | yes | 4 | - | 92975d122 2026-10-29 |
 | `workflow-and-tiers.md` | hep-review | 6.1 | yes | 3 | - | 53f6129bb 2026-12-05 |
-| `applicability.md` | hep-statistics | 10.8 | no | 25 | - | d70752a82 2026-12-07 |
+| `applicability.md` | hep-statistics | 10.8 | no | 25 | - | 1b28ec881 2026-12-07 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 6.0 | yes | 7 | - | 6a70f37eb 2026-10-29 |
 | `core-stats-commands.md` | hep-statistics | 79.1 | yes | 15 | hep-detector, hep-measurement | f7d45c778 2026-12-07 |
 | `core-stats-guide.md` | hep-statistics | 6.5 | yes | 24 | hep-detector, hep-measurement | 28286392c 2026-12-07 |
-| `inference-recipes.md` | hep-statistics | 23.6 | yes | 15 | hep-detector, hep-measurement, hep-ml | 05828e364 2026-12-07 |
+| `inference-recipes.md` | hep-statistics | 23.7 | yes | 15 | hep-detector, hep-measurement, hep-ml | 1b28ec881 2026-12-07 |
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `multiple-testing.md` | hep-statistics | 8.5 | no | 4 | - | 12c09eaef 2026-12-07 |

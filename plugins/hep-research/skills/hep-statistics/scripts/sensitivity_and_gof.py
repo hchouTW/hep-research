@@ -30,10 +30,10 @@ Subcommands:
   chi2-fit  --input FILE --form pearson|neyman
             The same model fitted by minimizing Pearson's sum (n - nu)^2/nu or Neyman's sum (n - nu)^2/n. Both bias
             the fitted normalization, and the bias accumulates over the k bins: the fitted total is about N + k/2
-            (Pearson) or N - k (Neyman) for N observed events, whatever the count per bin. Neyman with a zero count
-            is undefined and refused (exit 1); a count or fitted expectation below --min-expected (default 5
-            [Proposal]), or a normalization bias (k/2 or k) above 0.1 [Proposal] of the Poisson error sqrt(N) of the
-            total, routes to fit (Baker-Cousins).
+            (Pearson) or N - k (Neyman) for N observed events (leading order in 1/mu per bin; it does not vanish at
+            high counts). Neyman with a zero count is undefined and refused (exit 1); a count or fitted expectation
+            below --min-expected (default 5 [Proposal]), or a normalization bias (k/2 or k) above 0.1 [Proposal] of
+            the Poisson error sqrt(N) of the total, routes to fit (Baker-Cousins).
   compare-weighted  --input FILE --toys N --seed S
             Homogeneity of two weighted histograms (sum of weights w and of squared weights s2 per bin):
               X2 = sum_i (W1 w2_i - W2 w1_i)^2 / (W1^2 s2_2i + W2^2 s2_1i),  W_j = sum_i w_ji,
@@ -45,7 +45,10 @@ Subcommands:
             for its r), with the common bin probabilities p_i estimated from both histograms; toy p-value
             (1 + #{X2_toy >= X2_obs}) / (toys + 1). The asymptotic reference is printed only when the weight scale
             is uniform across bins and every effective count w^2/s2 is at least 5 [Proposal]. Negative weights are
-            rejected.
+            rejected. The scaled Poisson is exact for one event weight per bin and matches only the mean and variance
+            of a weight distribution within a bin; p_i is a plug-in estimate, not the maximum-likelihood one. The
+            calibration was validated with one weight per bin and 50 to 1000 events per bin (VALIDATION HEPSTATS-TST-3),
+            not at low effective counts.
 
 Input JSON for gof: {"observed": [n_i], "templates": {"name": [t_i], ...}} (templates are shapes; their yields are
 fitted, each >= 0). Output: JSON with the statistic, the observed value, the toy p-value (binomial Monte Carlo error,
@@ -339,7 +342,8 @@ def chi2_fit(n, A, names, form, start):
            "chi2": float(chi2_value(n, nu, form)), "ndof": int(k - len(names)),
            "expected_normalization_bias": {"value": bias, "relative": bias / total,
                                            "label": "asymptotic: the fitted total is about N + k/2 (Pearson) or N - k "
-                                                    "(Neyman); it accumulates over bins whatever the count per bin"},
+                                                    "(Neyman), leading order in 1/mu per bin; it accumulates over bins "
+                                                    "and does not vanish at high counts"},
            "note": "display or high-count use only; the Poisson likelihood (fit) gives the maximum-likelihood yields "
                    "and the exact total"}
     return res, 0

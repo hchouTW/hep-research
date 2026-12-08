@@ -136,10 +136,10 @@ counts the conditional test can over-cover severely because of discreteness (sam
 - That deviance is the Poisson likelihood-ratio chi-square of Baker and Cousins (NIM 221 (1984) 437): for fits to
   unweighted histograms it is the statistic to minimize and to use for goodness of fit, at any count. It gives the
   maximum-likelihood estimates; with a free normalization the fitted total equals `N` exactly. Minimizing Pearson's or
-  Neyman's chi-square biases the normalization, and the bias accumulates over the `k` bins: the fitted total is about
-  `N + k/2` (Pearson) or `N - k` (Neyman), so it matters whenever `k/N` is not negligible against `1/sqrt(N)`, not only
-  at small counts. Maximum-likelihood shape parameters keep an O(1/N) bias at small counts (Baker and Cousins say so
-  too), far smaller. The Poisson likelihood does not apply to weighted histograms.
+  Neyman's chi-square biases the normalization, and the bias accumulates over the `k` bins: at leading order the fitted
+  total is `N + k/2` (Pearson) or `N - k` (Neyman), so it matters whenever `k/N` is not negligible against `1/sqrt(N)`,
+  not only at small counts. Maximum-likelihood estimates can still be biased when counts are small (Baker and Cousins
+  say so too); the shape bias is O(1/N), far smaller. The Poisson likelihood does not apply to weighted histograms.
 - Pearson `sum (n - nu)^2/nu` and Neyman `sum (n - nu)^2/n`: for display, or goodness of fit at high counts (state the
   condition, for example every `nu >= 5`); Neyman's is undefined at `n = 0`. At low counts calibrate with toys.
   `sensitivity_and_gof.py fit` is the Poisson fit; `chi2-fit --form pearson|neyman` refuses Neyman with a zero count
@@ -147,7 +147,8 @@ counts the conditional test can over-cover severely because of discreteness (sam
 - Two weighted histograms: `X2 = sum (W1 w2 - W2 w1)^2 / (W1^2 s2_2 + W2^2 s2_1)` (`s2` the sum of squared weights,
   as in hep-ml's `domain_shift_report.py`) is chi-square with `k - 1` degrees of freedom only for uniform weights and
   large effective counts; with weights that differ between bins it ignores each bin's covariance with the total.
-  `compare-weighted --toys N --seed S` calibrates it with toys.
+  `compare-weighted --toys N --seed S` calibrates it with toys (scaled Poisson: exact for one weight per bin, validated
+  at large counts).
 - A good GoF p-value says the model is not rejected by this statistic; it says nothing about bias in the parameter of
   interest. Bias needs closure and injection tests.
 - `sensitivity_and_gof.py gof --input FILE --toys N --seed S` fits nonnegative template yields, reports the deviance,

@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 19,
-   "bytes": 273016,
+   "bytes": 273128,
    "uncited": 0
   },
   "hep-theory": {
@@ -4694,7 +4694,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1a844ba0d 2026-10-17"
+   "last_commit": "1b28ec881 2026-12-07"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
@@ -5197,7 +5197,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d70752a82 2026-12-07"
+   "last_commit": "1b28ec881 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5315,8 +5315,8 @@
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
-   "bytes": 23616,
-   "lines": 254,
+   "bytes": 23728,
+   "lines": 255,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5340,7 +5340,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "05828e364 2026-12-07"
+   "last_commit": "1b28ec881 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/likelihood-fitting.md",
