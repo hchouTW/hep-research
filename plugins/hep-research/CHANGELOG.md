@@ -18,21 +18,23 @@ Software checks establish contract consistency only, not physical validity.
   effective counts >= 5 `[Proposal]`, else withheld with a warning; sums that cannot come from nonnegative weights are
   rejected). `gof` output gains `fit_statistic`; `gof` rejects non-finite counts. Fix: the yield fit shared by `gof` and
   `fit` (`fit_yields`) shortened every yield's Newton step when one yield headed to zero and then reported convergence
-  on the small step, short of the maximum (fitted total up to 0.6% below the observed total at about 0.5 events per bin,
-  0.9% in 20000 data sets; gof deviances too high by about N s^2, s that relative shortfall (0.1 to 0.7%): up to about
-  5e-4 at 0.5 events per bin, and with a template at true yield zero 2.4e-2 at 100 and 2.5 at 1e5 events per bin, so
-  high-count gof p-values can change materially; rerun any gof result with a fitted yield at or near zero); it now holds
-  such yields at the boundary (projected Newton) and requires the KKT conditions for convergence (sci-fix
-  GOF-YIELD-FIT-STALLED-BOUNDARY, S1, evidence C3 D2, new advisory `docs/evidence/advisories/SFA-2026-070.json`); a free
-  yield at the floor no longer shortens the other yields' step (follow-up: such fits ended flagged not converged).
-  `skills/hep-statistics/references/inference-recipes.md` (Goodness of fit) now explains that the Neyman and Pearson
-  normalization biases accumulate over bins (fitted totals about N - k and N + k/2), so they appear whenever k/N is not
-  negligible, not only at small counts, and documents the new subcommands and the weighted-histogram rule;
-  `applicability.md`, hep-ml's `robustness-and-distribution-shift.md` (the binned chi2 of the domain-shift report needs
-  toys with bin-dependent weights) and `docs/capability-matrix.md` (a capability row; three declared operations) are
-  updated; `docs/capability-map.json`: TST-3 added to the items of `fits-and-limits`. New test module
-  `tests/skills/hep_statistics/test_chi2_forms.py` and metamorphic case module `tests/core/metamorphic_cases_tst3.py`
-  (registered in `tests/core/metamorphic.py`).
+  on the small step, short of the maximum (with two templates the fitted total fell short, up to 0.6% at about 0.5
+  events per bin in the test's generator, 0.9% in 20000 data sets, and gof deviances were too high by about N s^2, s
+  that relative shortfall: up to about 5e-4 in that generator and about 2 to 3 at 1e5 events per bin in a 5-bin example
+  with a template at true yield zero; with three or more templates the free yields froze in the wrong split with the
+  total nearly exact, and the deviance was too high by O(1) at any count, about 0.2 at 0.5 and up to about 2 at 100
+  events per bin in the recorded examples; gof p-values can change materially; rerun any gof result with a fitted yield
+  at or near zero); it now holds such yields at the boundary (projected Newton) and requires the KKT conditions for
+  convergence (sci-fix GOF-YIELD-FIT-STALLED-BOUNDARY, S1, evidence C3 D2, new advisory
+  `docs/evidence/advisories/SFA-2026-070.json`); a free yield at the floor no longer shortens the other yields' step
+  (follow-up: such fits ended flagged not converged). `skills/hep-statistics/references/inference-recipes.md` (Goodness
+  of fit) now explains that the Neyman and Pearson normalization biases accumulate over bins (fitted totals about N - k
+  and N + k/2), so they appear whenever k/N is not negligible, not only at small counts, and documents the new
+  subcommands and the weighted-histogram rule; `applicability.md`, hep-ml's `robustness-and-distribution-shift.md` (the
+  binned chi2 of the domain-shift report needs toys with bin-dependent weights) and `docs/capability-matrix.md` (a
+  capability row; three declared operations) are updated; `docs/capability-map.json`: TST-3 added to the items of
+  `fits-and-limits`. New test module `tests/skills/hep_statistics/test_chi2_forms.py` and metamorphic case module
+  `tests/core/metamorphic_cases_tst3.py` (registered in `tests/core/metamorphic.py`).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

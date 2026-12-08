@@ -7,7 +7,7 @@
  "ledger": [
   "GOF-YIELD-FIT-STALLED-BOUNDARY"
  ],
- "summary": "sensitivity_and_gof.py gof could report a template-yield fit as converged before it reached the maximum when one template's yield went to zero: the other yields stopped early, so the fitted yields and the deviance were off with status ok, the deviance by an amount that grows with the number of events.",
+ "summary": "sensitivity_and_gof.py gof could report a template-yield fit as converged before it reached the maximum when one template's yield went to zero: the other yields stopped early, so the fitted yields and the deviance were off with status ok. With two templates the deviance excess grows with the number of events; with three or more it can be O(1) at any count while the fitted total is nearly exact.",
  "affected": [
   {
    "paths": [
@@ -33,7 +33,7 @@
   "observables": [
    "sensitivity_and_gof.py gof fitted_yields, observed deviance and toy deviances"
   ],
-  "bias": "the deviance excess grows about as N s^2 (N events, s the relative shortfall of the fitted total, 0.1 to 0.7%); with a template at true yield zero about half of the data sets hit the boundary at every N, and the largest excess over 1000 to 2000 data sets was 2.4e-2 at 100, 0.17 at 1000, 0.85 at 1e4 and 2.5 at 1e5 events per bin (5 bins); at 5e5 events the other yield was short by about 1.6 sqrt(N) and high-count gof p-values can change materially (worst data set at 5e5 events: chi2 p 3e-4 against 1.1e-3; at 5e4 events 15 of 2000 data sets crossed p = 0.05). Scoped smaller figures: on 15000 background-only inputs (20 bins, 20 to 2000 events, a signal template at zero yield) at most 1.3e-4, growing linearly above (3.3e-3 at 2e5 events); at about 0.5 events per bin (equal mix of two templates, 20 bins) up to about 5e-4, with the fitted total up to 0.61% below the observed total (22 of the 300 test data sets above 0.3%; 0.88% in 20000 further data sets)",
+  "bias": "Two templates (one yield stays free once the other is at the boundary): the stall leaves the fitted total short by s (typically 0.1 to 0.7% when a template's true yield is zero; about 0.01% in the background-only setup below) and the deviance excess is about N s^2 (N events). Example with falling(5, 1) and flat over 5 bins, flat truth, about half of the data sets at the boundary, 2000 data sets per seed: largest excess 2.4e-2 at 100 and 0.17 at 1000 events per bin (one seed, 1000 and 2000 data sets), 0.83 to 0.88 at 1e4 and about 2 to 3 (2.5, 2.9 and 3.2 in three seeds) at 1e5 events per bin; the asymptotic chi2(3) p shifted by up to 0.07 at 5e4 events and 0.13 at 5e5 events, and 7 to 15 (5e4 events) and 19 to 33 (5e5 events) of 2000 data sets crossed p = 0.05, depending on the seed; on the worst data set at 5e5 events (one seed) the asymptotic chi2 p moved from 3e-4 to 1.1e-3 while the toy p barely changed (0.002 against 0.0015). Three or more templates: two or more yields stay free and are frozen in the wrong split while the total is nearly exact (relative difference 1e-9 to 8e-4), so N s^2 does not apply and the excess is O(1) at any count. Example with flat, falling(k, 1) and a Gaussian (centre 0.5, width 0.1) at true yield zero, truth half flat and half falling (two seeds): largest excess about 0.2 at 0.5 and 0.6 to 0.7 at 2 events per bin (k = 20, 3000 data sets), 1.3 at 10, 1.3 to 2.3 at 100 and 0.5 to 0.9 at 1000 events per bin (k = 10, 2000, 2000 and 1000 data sets), with 4 to 22% of the data sets above 0.1; on the worst 100-per-bin data set of one seed gof gave toy p 0.11 against 0.15 and asymptotic chi2 p 0.085 against 0.129. Scoped smaller figures (two templates): on 15000 background-only inputs (20 bins, 20 to 2000 events, a signal template at zero yield; two templates) at most 1.3e-4; in a similar setup (falling(20, 3) background, Gaussian signal of width 0.05, one seed) it grows linearly: 4.1e-5 at 2000 and 3.3e-3 at 2e5 events, with s about 0.01%; at about 0.5 events per bin (equal mix of falling(20, 2) and flat, 20 bins) up to about 5e-4, with the fitted total up to 0.61% below the observed total (22 of the 300 test data sets above 0.3%; 0.88% in 20000 further data sets)",
   "trigger": "gof where the maximum-likelihood yield of one template is zero (a template not needed by the data)"
  },
  "applies_to": {
@@ -42,10 +42,10 @@
    "producer": [
     "skills/hep-statistics/scripts/sensitivity_and_gof.py"
    ],
-   "how_to_recognize": "sensitivity_and_gof.py gof JSON with a fitted yield near zero and a sum of fitted yields that differs from the observed total"
+   "how_to_recognize": "sensitivity_and_gof.py gof JSON with a fitted yield at or near zero (the sum of the fitted yields can still equal the observed total to about 1e-4 relative or better, so it is not a usable check)"
   }
  },
- "remedy": "rerun every sensitivity_and_gof.py gof result that has a fitted yield at or near zero with the fixed version; do not assume the shift is small: the deviance excess grows about as N s^2 (N events, s the relative shortfall of the fitted total, typically 0.1 to 0.7%), with a template at true yield zero up to 2.4e-2 at 100, 0.17 at 1000, 0.85 at 1e4 and 2.5 at 1e5 events per bin (5 bins), and high-count gof p-values can change materially (worst data set at 5e5 events: chi2 p 3e-4 against 1.1e-3; at 5e4 events 15 of 2000 data sets crossed p = 0.05)",
+ "remedy": "rerun every sensitivity_and_gof.py gof result that has a fitted yield at or near zero with the fixed version, even when the fitted total matches the observed total; do not assume the shift is small: with two templates the deviance excess grows about as N s^2 (about 2 to 3 at 1e5 events per bin in the 5-bin example of impact.bias), with three or more templates it can be O(1) at any count (about 0.2 at 0.5 and up to about 2 at 100 events per bin in the examples), and gof p-values can change materially (impact.bias gives the configurations)",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/38dc2d7c30e5230a8a87a586f22145878775a9cf"
  ]
