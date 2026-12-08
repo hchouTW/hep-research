@@ -2,7 +2,7 @@
 
 - Spec: orchestrator fix package (no Part B section); follows FIX-STATUSES (c10f5c45d, a99687b6a)
 - Branch / FORK: hepstats/fix-g4-digests / fa7345440
-- Status: in progress (waiting for jobs: FIX-G4-DIGESTS-static-fork-1, -static-head-2, -units4-fork-9, -units4-head-10; submissions paused until the cluster is healthy)
+- Status: in progress (waiting for jobs: FIX-G4-DIGESTS-static-fork-1, -static-head-2, -units4-fork-11, -units4-head-12)
 
 ## Current state check
 - Found by R7b's FORK batch run: `$HUB/.hepstats/jobs/R7b/units-fork4`, chunk c0011,
@@ -127,6 +127,8 @@ Module list `$HUB/.hepstats/FIX-G4-DIGESTS/units.list` (791 modules; same list a
 | FIX-G4-DIGESTS-units3-head-8 | pilot (c0000) | 4e1d0afa6 | units3-head | ran (job 8240190, hpa-wn24); closed invalid (ceph fault) | 14 | 29 |
 | FIX-G4-DIGESTS-units4-fork-9 | pilot (c0000) | fa7345440 | units4-fork | 1 CPU, 2000 MB, 1 h | 14 | 29 |
 | FIX-G4-DIGESTS-units4-head-10 | pilot (c0000) | 4e1d0afa6 | units4-head | same | 14 | 29 |
+| FIX-G4-DIGESTS-units4-fork-11 | full c0001-c0013 | fa7345440 | units4-fork | 1 CPU, 2000 MB, 1 h | 14 | 29 |
+| FIX-G4-DIGESTS-units4-head-12 | full c0001-c0013 | 4e1d0afa6 | units4-head | same | 14 | 29 |
 
 Config / bundle: static-fork 1ce67ed61cea / ad0c4f601010; static-head e59964e1bb46 / 22162932ef40; units-fork
 9131537f5e26 / 23dd6a3e9da5 (rejected); units-head b0fffc3659bb / a745affcca7c (rejected); units2-fork 3b1ddcfe3471 /
@@ -164,7 +166,28 @@ none extra), no NUL byte in any log, every log ends with a `Ran N tests` line an
   one failure per study record (the 7 files of commit 4e1d0afa6), each with exactly the three differences
   `extension.tools[0].version` (bbc9a4e7ba067db9 vs 1cdfbb85dc3ef34e), `extension.tools[1].version`
   (9958f9dd1728a926 vs 0fce726f210282bf) and `provenance.code_paths: length 35 != 34`.
-- units4-head-10 is waiting for global throttle room; FORK/HEAD comparison and the full requests follow.
+
+units4-head-10 pilot (HEAD 4e1d0afa6, chunk c0000, job 8241088, hpa-wn23, 8:05 wall). Own scan, same method: 57/57 logs,
+no NUL bytes, every summary present; 57/57 modules OK, 848 tests, sum of unittest times 456 s; adapter status:
+elapsed 485 s, max RSS 259 MB.
+
+c0000 FORK vs HEAD, module by module (test count and final status): identical for 56 modules; the only difference
+is tests.examples.test_geant4_thin_silicon, FORK FAILED (failures=7, skipped=1) -> HEAD OK (skipped=1), 7 tests at
+both. Largest time changes (node load and cache, no file they read changed): test_design_minimal_spectrometer
+254 -> 67 s, test_cherenkov_ring_reconstruction 89 -> 39 s, test_review_end_to_end 89 -> 67 s.
+
+Font-cache note (orchestrator, 2026-12-08): the shared matplotlib font cache was empty from 01:32Z to about 05:00Z,
+so modules that draw text errored identically at both ends; fixed with the user's approval. c0000 holds none of the
+6 affected modules (tests.examples test_ams_flux_ratio, test_collider_angular,
+test_detector_resolution_and_recasting, test_ml_classifier_to_inference; test_spectrum_plot_com5; test_ci_plan), so
+both pilots are unaffected; the full runs start after the fix.
+
+Full requests (block 5, 2026-12-08): units4-fork-11 and units4-head-12, chunks c0001-c0013, same configuration as
+the pilots (config hashes unchanged: c59f1418b341, fd73f01784c3). Sizing: time stays 1 h: the pilots took 834 s
+(FORK) and 485 s (HEAD) for a chunk estimated at 1697 s (0.49x and 0.29x); the largest remaining estimate is 1712 s,
+so about 840 s expected at the FORK ratio, about 4.3x headroom (2.1x even at the full estimate). Memory stays
+2000 MB: the pilots peaked at 255-259 MB, but other chunks hold modules that reached 1009 MB in R7b units-fork4
+(one 20-module chunk), so the pilot peak alone would under-size them; 2000 MB is about 2x that observed maximum.
 
 ## Open issues
 - 2026-12-08 orchestrator decision: the `core/stats/applicability.py` addition to `provenance.code_paths` is accepted
