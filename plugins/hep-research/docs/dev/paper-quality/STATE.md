@@ -120,13 +120,21 @@ steps:
           resolved_model_ids: TBD, host_profile_id: TBD, store_path: TBD}
   T11: {status: pending, claims_changed: []}
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
+m1_interim:
+  head: 76a97a8e3 (M1 content: packages C, R, A, X1 M1 part; later commits are ledger and freeze only)
+  gates: "§7.2 on 76a97a8e3 (Slurm 8240730-33): no new failure vs T1; check_example_diversity fails as at BASE (same 2 violations on the same 42 files); store location ok; skill test folders hep_authoring 527, hep_citations 74, hep_review 180 OK; sizes within rule 4 (hep-review SKILL.md 12,250 B, smaller than T1); scripts $WR/checks/{gates72.sh,submit72.sh,compare72.py}"
+  content_check: "208/208 M1 must-state markers at 5f1e24719 ($WR/checks/content_check.py)"
+  er_dry_run: "jobs 8240729 (sp-mr1, sp-mr2) and 8240874 (sp-mr1 #2): USD 1.76 + 2.63 + 1.63 = 6.02; two fixes (D-13: adapter verify parsing; floor conditions at plan level); confirmation trial kernel-computed R2, export verified"
+  er_prompt_frozen_at: 050c7d163 (coordinator-prompt.md and infra/run_trials.py digests in manuscript-review/FREEZE.sha256)
+  findings_for_T9: "contracts/hep_review.py _tier_of: floor conditions listed per obligation are checked as extra plan conditions (no advisory basis) while plan-level floor conditions accept advisory; hep-review guidance does not warn (pre-existing since BASE, contract frozen)"
+  report: "M1 complete and reportable: comparability checks (C1), per-sentence citation audit (C2), positioning (C3), manuscript and citations review cards (RV1), LaTeX reader (RV2), measured Linux host profile inside the sandbox (RV3), claims records (RV5), paper-plan schema and checker (AP), blueprints (A5a), structure and numbers checks (A8b, A10b), one review story (X1 M1). No gate failed; M2 may start after the T10 budget question (H1, second approval)."
 expected_merge_points:
   - "hep-measurement measurement card: E-R has no measurement card (manuscript.md states the gap; soundness of the analysis behind the text is recorded as owner-card obligations or card gaps). A measurement card added by the hep-measurement task is kept beside manuscript.md and citations.md in skills/hep-review/references/domains/ and its index (RV1, TASK §5.2)"
   - "shared files (TASK §2.6): CHANGELOG.md, VALIDATION.md, routing cases (tests/routing/make_cases.py, cases.json), docs/reference-inventory.*, docs/routing-contract.md, skills/hep-review/references/domains/index.md; generated files regenerated after any rebase"
 content_check_m1: {script: "$WR/checks/content_check.py (markers $WR/checks/content_markers_m1.json)", rev: 76a97a8e3, result: "207/208 before this entry; RV1.4c (merge point) added here", decisions: "card case sections (Positive/Negative/Missing-input) exempt from Done when, as in the existing statistics card; X1 M1 routing cases cover the new entry points (citation-context audit, recorded manuscript review); other M1 items reached through existing triggers (check_routing_static passes); P-AP literature-record condition not applicable (plan holds keys as ids only); RV3 host selection is a setting, not a procedure"}
 fix_rounds_used: {T9: 0}
 stops: []
-next_action: "T5: commit M1 (packages A, C, R with review fixes, --no-ff, generated files, CORE_VERSION 2.3.0, X1 M1 part last), M1 interim gates, freeze E-R coordinator prompt, M1-interim E-R dry run on 2 real-length instances; then T10 budget re-estimate (second approval)"
+next_action: "H1 second approval: T10 budget (E-W, E-R from the dry run, live routing); then M2 item commits per $WR/T5/m2-commit-plan.md on the rebuilt M2 (worktree paper-quality-m2new), X1 M2 last; then T6"
 T4_authoring: {jobs: [8229804, 8229806, 8229805], node: hpa-wn30, author: "fresh-context Claude opus (author mode)", cost_usd: {open: 8.08, card: 12.00, quality: 3.52}, structure_counts_only: {quality: "14 cases, 127 items, calibration 11 files + key", review: "26 instances (16 defect, 8 control, 2 missing-input), 4 long, 10 LaTeX (6 macros/siunitx), 10 Traditional Chinese, 6 PNG, 37 planted defects, calibration 26 files + key, control checklist, brief map"}, deviation: "one review instance between 3,000 and 6,000 words (brief: 800-3,000 or 6,000-12,000); kept, recorded"}
 RV3_measurement: {jobs: [8230494, 8230495], cost_usd: 1.25, result: "11 capabilities observed inside E0 bwrap; kernel computes R2 achieved for recorded review with fresh-context reviewers; R3 unreachable", evidence: WR/RV3/result.json}
 T4_ceiling: {first_try: "8237596-98: all 28 runs blocked before any session (login token 7 min left < 60); USD 0; chain cancelled", jobs: [8237660, 8237661, 8237662], cost_usd: {baseline: 4.14, grade: 11.39}, counts_only: "14 cases, 127 items: 108 moved to NR (held in both baseline runs), 15 kept, 4 dropped (grader disagreement); 28/28 graders calibrated; drop rule before replacements: 14/14 cases dropped", evidence: WR/T4/structure/count_ceiling.py}
@@ -142,6 +150,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-08 | T5 | M1 interim: gates pass, content check 208/208, E-R dry run USD 6.02 with two fixes, freeze point (b) at 050c7d163; interim report written | this commit
 2026-12-08 | T5 | M1 packages C, R, A committed and merged --no-ff; generated files regenerated; X1 M1 part, gates, content check and M2 commit plan started in parallel | this commit
 2026-12-08 | T4 | sealing done by the user (H1(b2) part 2); manifests and commitments committed; T4 complete | this commit
 2026-12-08 | T4 | both protocol commits: E-W pq-ew/1 (estimation mode, 53ef26aec) and E-R pq-er/1 (this commit); FREEZE.sha256 per evaluation | this commit
