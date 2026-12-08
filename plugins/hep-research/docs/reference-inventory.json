@@ -5272,7 +5272,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "f7d45c778 2026-12-07"
+   "last_commit": "d92263d25 2026-12-07"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5325,7 +5325,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "8422fb8f5 2026-12-08"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
