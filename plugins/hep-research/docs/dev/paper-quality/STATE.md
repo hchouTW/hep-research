@@ -120,6 +120,10 @@ steps:
           resolved_model_ids: TBD, host_profile_id: TBD, store_path: TBD}
   T11: {status: pending, claims_changed: []}
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
+expected_merge_points:
+  - "hep-measurement measurement card: E-R has no measurement card (manuscript.md states the gap; soundness of the analysis behind the text is recorded as owner-card obligations or card gaps). A measurement card added by the hep-measurement task is kept beside manuscript.md and citations.md in skills/hep-review/references/domains/ and its index (RV1, TASK §5.2)"
+  - "shared files (TASK §2.6): CHANGELOG.md, VALIDATION.md, routing cases (tests/routing/make_cases.py, cases.json), docs/reference-inventory.*, docs/routing-contract.md, skills/hep-review/references/domains/index.md; generated files regenerated after any rebase"
+content_check_m1: {script: "$WR/checks/content_check.py (markers $WR/checks/content_markers_m1.json)", rev: 76a97a8e3, result: "207/208 before this entry; RV1.4c (merge point) added here", decisions: "card case sections (Positive/Negative/Missing-input) exempt from Done when, as in the existing statistics card; X1 M1 routing cases cover the new entry points (citation-context audit, recorded manuscript review); other M1 items reached through existing triggers (check_routing_static passes); P-AP literature-record condition not applicable (plan holds keys as ids only); RV3 host selection is a setting, not a procedure"}
 fix_rounds_used: {T9: 0}
 stops: []
 next_action: "T5: commit M1 (packages A, C, R with review fixes, --no-ff, generated files, CORE_VERSION 2.3.0, X1 M1 part last), M1 interim gates, freeze E-R coordinator prompt, M1-interim E-R dry run on 2 real-length instances; then T10 budget re-estimate (second approval)"
