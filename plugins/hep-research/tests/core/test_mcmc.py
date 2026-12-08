@@ -162,10 +162,14 @@ class AffineInvariance(unittest.TestCase):
     leaves them unchanged."""
     if HAVE_HYPOTHESIS:
         @settings(max_examples=25, deadline=None)
-        @given(st.floats(0.01, 100.0), st.floats(-1e3, 1e3), st.integers(0, 2 ** 31 - 1))
-        def test_affine_map(self, a, b, seed):
-            x = np.random.default_rng(seed).normal(size=(4, 200))
-            x[3] += 0.3
+        @given(st.integers(-6, 6), st.integers(-1000, 1000), st.integers(0, 2 ** 31 - 1))
+        def test_affine_map(self, e, b, seed):
+            # exact arithmetic: draws on the grid 2^-20 (|x| < 2^4), a = 2^e and integer b, so a x + b is computed
+            # without rounding and no near-tie of the folded draws |x - median| can flip (a rounded map such as
+            # x + 2.0 changed R-hat by 1e-4 that way)
+            a = 2.0 ** e
+            x = np.round(np.random.default_rng(seed).normal(size=(4, 200)) * 2 ** 20) / 2 ** 20
+            x[3] += 0.3125
             r1, r2 = mcmc.diagnose_param(x, (0.5,)), mcmc.diagnose_param(a * x + b, (0.5,))
             for k in ("rhat", "ess_bulk", "ess_tail"):
                 self.assertAlmostEqual(r1[k], r2[k], delta=1e-9 * max(1.0, abs(r1[k])), msg=k)
