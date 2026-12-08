@@ -22,6 +22,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 16. [`resample.py`: bootstrap, jackknife, permutation](#resamplepy-bootstrap-jackknife-permutation)
 17. [Covariances estimated from samples](#covariances-estimated-from-samples)
 18. [Extension points (`extension_points.py`)](#extension-points-extension_pointspy)
+19. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -610,6 +611,7 @@ Each module refuses inputs beyond its own range (exit 2); the ranges differ by s
 | `unfolding_diagnostics.py dagostini-unfold` (`UNFOLD_MAX_COUNTS`, `UNFOLD_MAX_MC_EVENTS`) | data <= 1e9, mc_events <= 1e12 | a dedicated framework |
 | `template_fit.py` (`MAX_TEMPLATES`, `MAX_BINS`) | templates <= 6 (o), bins <= 60 (o), nuisances <= 8 (o) | the pyhf adapter |
 | `resample.py` (`MAX_RESAMPLES`, `MAX_DRAWS`) | resamples 100 to 100000, resamples x sample size <= 5e7 (o) | partition the resamples and merge; more draws only with the override |
+| `intervals.py` (`MAX_TOYS`, `MAX_GRID`, `MAX_TOY_FITS`, `EXACT_MAX_MEAN`) | toys <= 100000 per hypothesis and grid value, grid values <= 2001, toy evaluations <= 4e6, exact single-count total mean <= 500 | partition the toys and merge; toys beyond the exact range |
 
 (o): overridable with `--allow-outside-validated-range` (`_caps.py`): the run goes ahead, lists each cap exceeded and is labeled `outside-validated-range`, which the publication gate refuses without a validation record. The other caps protect numerical accuracy or are handled by partitioning; a toy loop estimated above 10 s prints the estimate to stderr first.
 
@@ -847,3 +849,55 @@ a correctness requirement. User components come only from a declaration file the
 attached. The existing `--allow-plugin` options of `covariance_fit.py` and `tail_extrapolation.py` load their plugin
 through the registry's loader: their behaviour is unchanged, and they add an `extension_components` record. Points,
 interfaces, declaration format, Python API and closure rules: [extension points](extension-points.md).
+
+## `intervals.py`: general intervals and tests
+
+Intervals, limits and tests on any `model-spec/1` model ([model specification](#model-specification-model_specpy));
+hep-statistics INF-1. Common options: `--model FILE` (a model-spec document; the adapters of `model_adapters.py` are
+registered), `--dataset FILE` (data blocks overriding the model's), `--poi NAME` (default: the single poi row),
+`--cl`, `--allow-plugin` (a plugin NLL or user components), `--extension-registry FILE` (user test statistics and
+orderings, [extension points](extension-points.md)) and `--applicability FILE`. Fits keep the parameter bounds of
+the model; a fit that stops on a bound must be a valid boundary minimum (`fit_diagnostics.boundary_minimum`,
+condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys N` needs `--seed` and `--ensemble`
+(no default); `plug-in` needs `--theta-gen '{"nuisance": value}'`; failed toy fits are counted (status
+`incomplete`). A toy construction runs on the grid `--poi-range LO HI` with `--points` values (default 41).
+
+- `wald [--sides unified|upper|lower]`: mu-hat +- z sigma, sigma from the inverse finite-difference Hessian of the
+  free parameters; refused when the Hessian is not positive definite (`hessian-pd`), warns above condition number
+  1e6.
+- `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
+  Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
+- Both route to `neyman` (Feldman-Cousins for `unified`, `upper` for `--sides upper`) when the POI or a nuisance
+  sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
+  (`asymptotic-counts`). The route runs in-process (output `method_switched_from`) with the toy options given, or
+  exactly for a single count; else the run is `incomplete` and the asymptotic numbers are not reported.
+  `--step` and `--plain-construction` apply to the exact route.
+- `neyman [--ordering feldman-cousins|upper|central|ID] [--statistic ID]`: the Neyman construction. A one-bin
+  `binned-poisson` card without nuisances (a Poisson count with known background) is constructed exactly from the
+  R8 acceptance regions on a POI grid of `--step` (default 0.001); the Feldman-Cousins upper ends are made
+  non-increasing in the background as in the published tables (Feldman and Cousins 1998, Sec. IV.A) unless
+  `--plain-construction`; total means up to 500 (`exact-enumeration-range`). User orderings run only there. Other
+  models need toys: at each grid value the statistic's toy distribution at that value (two-sided t with the bounded
+  MLE for `feldman-cousins`, the `--statistic` for `upper`, two one-sided tests at (1 - cl)/2 for `central`).
+- `cls [--statistic q-tilde-mu|q-mu|ID]`: CLs = CLs+b / CLb upper limit with expected 1/2-sigma limits and the CLs+b
+  limit. Asymptotic with the background-only Asimov data set (builtin `binned-poisson` cards) when the R8 statistic's
+  `asymptotic-counts` holds; else toys (`--toys`; s+b toys at mu with seed `--seed`, b-only toys at the POI's lower
+  bound with seed + 1, the same toys at every grid value), the run `incomplete` without them.
+  `toy-cls-mc-error` warns when the relative MC error of CLs at the limit exceeds 0.1.
+- `pcl [--power-threshold P]`: the CLs+b limit, never below the expected CLs+b limit at the power threshold (default
+  Phi(-1), the -1 sigma band); with toys the threshold must be one of the reported bands.
+- `lrt --mu0 X [--sides ...] [--undefined-under-h0 NAME ...]`: t = 2 (NLL(mu0) - NLL_min); reference chi2(1), or half
+  chi2(0) + half chi2(1) when mu0 is on the POI's bound with every other parameter interior. A parameter undefined
+  under H0 (Davies), a nuisance on its bound at mu0 (`chernoff-single-boundary`) or few counts route to `lrt-toys`.
+- `lrt-toys --mu0 X --toys N --seed S --ensemble KIND`: the toy-calibrated test (`p_toys`: k exceedances of N with
+  the Clopper-Pearson interval, never p = 0).
+
+One-sided choices (`--sides upper|lower`, `cls`, `pcl`) are recorded as `flip-flopping` and bound to a decision
+record of `--applicability` (else not checked). Output is labeled `[General method]`. A Combine counting datacard
+becomes a card with `adapters/pyhf-combine/assets/datacard_card.py --datacard F --ensemble KIND` (symmetric `lnN`
+and `gmN` translated exactly; shape datacards refused); a pyhf workspace binds through the `pyhf-workspace` adapter,
+whose toy generator gives toy CLs here.
+
+Exit codes: 0 ok; 1 refused or failed (a fit on the data failed, a boundary stop that is not a valid minimum, a
+non-positive-definite Wald Hessian); 2 rejected input; 3 incomplete (a route or calibration needing toys not run,
+failed toy fits, a missing declaration). Standard library only.

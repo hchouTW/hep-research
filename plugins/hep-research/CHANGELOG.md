@@ -5,6 +5,22 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics INF-1 (general intervals and tests; additive, contract 1.2.0, no schema change): new
+  `core/stats/intervals.py` (standard library) with `wald`, `profile`, `neyman` (Feldman-Cousins, upper, central;
+  exact for a one-bin Poisson count with known background at POI step 0.001, upper ends non-increasing in b as in
+  Feldman and Cousins 1998; toys on a POI grid otherwise), `cls` and `pcl` (asymptotic with the background-only
+  Asimov data set of builtin cards, or toys with common seeds and expected bands), `lrt` and `lrt-toys` (chi2(1),
+  Chernoff half chi2 on a bound, Davies to toys), on any `model-spec/1` model. Bounded fits use an active set and
+  `fit_diagnostics.boundary_minimum`; a boundary minimum routes `wald`/`profile` to `neyman` in-process (incomplete,
+  exit 3, when the toys it needs are not given). Tool contract `intervals.json` and its rows in
+  `core/stats/applicability_table.json`; test statistics and orderings come from the R8 registry. New
+  `adapters/pyhf-combine/assets/datacard_card.py` translates Combine counting datacards (symmetric lnN, gmN) into
+  model-spec cards and refuses shape datacards and inexact constructs; the `pyhf-workspace` adapter of `model_card.py`
+  gains a toy generator (the numpy-pcg64 stream of `toy_ensemble`). Not verified here (spec deviation, user decision
+  2026-12-08): toy-CLs agreement with pyhf and RooStats, whose pre-registered study is committed under
+  `docs/dev/hep-statistics-plan/studies/INF-1/`. Tests `tests/core/test_intervals.py`,
+  `tests/core/test_intervals_tables.py` (Feldman-Cousins Tables IV and VI, slow tier).
+
 - Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
   FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
   `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new

@@ -20,6 +20,7 @@ The scripts are **diagnostics, not frameworks**: small counting, template and un
 | `statistical_toys.py`, `unfolding_diagnostics.py` | ok | — | rejected input |
 | `template_fit.py` | ok | fit `failed` (infeasible model or no convergence) | rejected input |
 | `resample.py` | ok | refused/failed | bad input |
+| `intervals.py` | ok | refused/failed (exit 3 incomplete: route or toys not run) | rejected input |
 | `validate_covariance.py` | pass (or warnings without `--strict`) | errors (or warnings with `--strict`) | unreadable or not JSON |
 | `validate_response.py` | pass (or warnings without `--strict`) | errors | unreadable or not JSON |
 

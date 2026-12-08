@@ -41,7 +41,8 @@
     "multiplicity",
     "resample",
     "sample_covariance",
-    "extension_points"
+    "extension_points",
+    "intervals"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },
