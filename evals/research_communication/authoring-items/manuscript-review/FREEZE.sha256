@@ -1,0 +1,18 @@
+282455e2437213edd2b686770277fa3ff40e557cc79f294b216f6ab795e1dfa7  evals/research_communication/authoring-items/manuscript-review/frozen-protocol.md
+9a0f291975b57675d0849b9f52c26fa8caf74ed7e42d41bf2bf76738fdf8510a  evals/research_communication/authoring-items/manuscript-review/plan.json
+3f906cac27ba694d6271f14d798087deaee614209ac1e10010869b7e6cbf6128  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.5-c10.json
+c9d139a7030c9abe7a9591de79ccbb602e9239f82cf526668660184180617f1f  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.5-c2.json
+c04659283455b5aa51e4854f80cc7acf6eddb77bbc727607a971d5e7ed2f1340  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.5.json
+8a69607825bb4787bfaf2f474d2d7ad9353d9b2ad41794807ca60c6fb4c84f46  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.7-c10.json
+7a7c1f72af48dede260d68ec43cb59618a5a0f6c1313a8c636afe9ba892b4d7d  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.7-c2.json
+cdce94a680c35a39e5f589084e30b1e683d68309bdb1aedc1a083cd60f8c07fb  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.7.json
+5731332833d64cb7e165b42ad2b79af45f9dd016d88fa086d1d004c7ec1881c9  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.8.json
+50d39637b5b5fd3a2c979eb6f2b788dfd4bfd6d0987c3d856535fc0686a19cce  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.85-c10.json
+14c4a2a9e9be5c33b560cc77892abe12b15a298c9bafcdd5c772502597f03daa  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.85-c2.json
+0937148285cc1aaeee859912731cf6ad05554310ffb1c7568a25efa0eb76117e  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.85.json
+db6da50fc8e8ed808691b8ca60f7deaf19d301fd6e77ccba56186f1148e439a8  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.9-c10.json
+cc132a9427949699f6130cd528bda6a78f7c438ed12dc202c469c244671eb888  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.9-c2.json
+de79703c069a359e34c91aed07814cbc4c5092bdee41219012243a203048a135  evals/research_communication/authoring-items/manuscript-review/sim/er-detect-0.9.json
+83a6e8756f802d4fb1fd7b58c50e772d2f291237f85ff053b7259cfa1f0cb884  plugins/hep-research/docs/dev/paper-quality/briefs/brief-review-card.md
+4fcd1c8b01851aa130a08d6afcc3410196712d75fe86ab10ee09c817192e175d  plugins/hep-research/docs/dev/paper-quality/briefs/brief-review-open.md
+# freeze point (b), M1 interim: coordinator-prompt.md and infra/run_trials.py digests are added here then
