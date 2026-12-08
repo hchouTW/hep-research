@@ -19144,3 +19144,24 @@ Passing checks show software consistency, not physical validity.
   - Both are fixed at a later commit, which is confirmed by its own final campaigns (results to be appended).
 - Wording (review N11): where this entry says the exact band is the "expectation" of the toy quantile, read "the
   large-N limit". The numbers are unaffected.
+
+### HEPSTATS-UNC4, appended 2026-12-08: confirmation runs at d373263de
+
+- The fix commit d373263de fixes both regressions above and folds in review N9, N10 and N12. It was confirmed by
+  two campaigns at that commit:
+  - Static checks, static-final4 (Slurm job 8244513): 32 checks, 29 pass, 2 skip, and `packaging_scan` fails as known.
+    The result is identical, check by check, to static-fork (FORK) and static-head (7829e53ce).
+  - Unit tests, units-final5 (Slurm jobs 8244983 and 8245138): 165 modules in 5 chunks, all on hpa-wn23. No log has
+    NUL bytes and every log has its summary. 162 modules pass and 3 fail.
+- Module comparison with units3-fork (FORK) and units4-head (7829e53ce):
+  - `test_reconstruction_old_recipes` and `test_cli_input_fuzz` pass again, as at FORK.
+  - `test_expected_bands` (22 tests) and `test_expected_bands_acceptance` pass. Both are absent at FORK.
+  - `test_batch_privacy` and `test_geant4_thin_silicon` fail with the same counts at all three commits, so they
+    predate UNC-4.
+  - `test_multiple_testing` fails in `test_adjusted_bounds_and_nesting`, and passes at FORK and at 7829e53ce.
+    - It is a Hypothesis property test, not derandomized. This run drew p = [0.25] at level 0.25.
+    - `core/stats/multiplicity.py` is unchanged since FORK, and FORK gives the same result for that input: with one
+      test, `sidak_level` returns 0.24999999999999997, so Sidak does not reject p = 0.25 but Bonferroni does.
+    - This is a floating-point boundary defect in the multiplicity code that predates UNC-4, not a regression. It is
+      reported, not fixed here.
+- All other modules give the same result as at both earlier commits.

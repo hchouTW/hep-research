@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (round 4 ACCEPT of d373263de; static-final4 matches; units-final5 c0000 matches; full c0001-c0004 prepared)
+- Status: WAITING_JOBS (round 4 ACCEPT of d373263de; units-final5 and static-final4 match; step 10: valreaders-final and static-final5 prepared at the record commit)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -377,6 +377,33 @@ Files:
   - N14: `[]` is now rejected earlier, with a different message.
   - N15: `--cl 0.5` at b = 60 gives "limit is not bracketed". This predates d373263de.
   - N16: argparse errors go to stderr, not JSON. This is the plugin's normal behaviour.
+- Confirmation of d373263de (2026-12-08). units-final5 (jobs 8244983, 8245138), all 165 modules, compared with
+  units3-fork and units4-head:
+  - no NUL bytes, every summary present, all 5 chunks on hpa-wn23 (not a drained node);
+  - `test_reconstruction_old_recipes` and `test_cli_input_fuzz` pass again, as at FORK;
+  - `test_expected_bands` (22) and `test_expected_bands_acceptance` pass (absent at FORK);
+  - `test_batch_privacy` and `test_geant4_thin_silicon` fail with the same counts at all three commits;
+  - `test_multiple_testing` fails once, and passes at FORK and 7829e53ce. It is a non-deterministic Hypothesis test
+    whose code (`core/stats/multiplicity.py`) is unchanged since FORK, and FORK gives the same output for the
+    falsifying input (see Open issues). It is not a regression;
+  - every other module matches both earlier runs. The results are appended to `VALIDATION.md`.
+- Step 10 (2026-12-08). After d373263de only this record and `VALIDATION.md` (appended) change. `VALIDATION.md` has
+  readers, so they run as a single-chunk modules campaign (valreaders-final, 1 CPU / 2000 MB / 01:00:00, its own
+  pilot under the single-chunk ruling), with a final static campaign (static-final5), both at the record commit.
+  - List: `$HUB/.hepstats/UNC-4/valreaders.list`, 51 modules, about 745 s by module_timings (3 untimed). It is the
+    union of:
+    - every test module that names VALIDATION (29, by path, file name or joined path);
+    - readers through code: `docs/dev/cr-propagation/test_workflow_check.py` (runs `workflow_check.py`, which reads
+      `VALIDATION.md`), and the tests of the whole-tree tools that scan it (`check_instruction_text`,
+      `check_retired_names`, `reference_inventory`, packaging rules and size, `shipped_links`, `check_wiring`,
+      `check_layering`, `scifix_ledger`, `scifix_advisories`, and the runners `test_skill_names`, `hep_review.test_store`,
+      `test_routing_tables`, `test_g4sim_digi_packaging_scan`, `test_reference_overlap_error`,
+      `test_reference_soft_budget`);
+    - whole-tree scanners: `test_batch_privacy` (file sizes from git ls-files, about 506 s), `integration.test_handoffs`
+      (all .md text), `test_identity_and_versions`, the three `test_reference_links`;
+    - `test_documented_output_claims`, as the orchestrator asked.
+  - Every module has a FORK reference log in units3-fork.
+  - A first local run of 18 of these modules was stopped before it finished, because the campaign replaces it.
 
 ## Step 0 default tools
 
@@ -413,9 +440,17 @@ Files:
 | UNC-4-static-final4-21 | full (static check) | d373263de | static-final4 | orchestrator | 8244513 | COMPLETED (7:04), merged | | c0000 | 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-head and static-fork check by check |
 | UNC-4-units-final4-22 | pilot (c0000 of 3; final3.list) | d373263de | units-final4 | rejected at approval (item 7) | | | | | missing the whole-folder contract loaders (contracts/design.py Registry users, recipe_semantics runners) that reach the regenerated expected_bands.json |
 | UNC-4-units-final5-23 | pilot (c0000 of 5; 165-module final5.list) | d373263de | units-final5 | orchestrator | 8244983 | COMPLETED (9:13), collected | | c0000 | 33 modules on hpa-wn23, 553 s, 382 MB RSS; 0 NUL bytes, all summaries; identical to units4-head module by module, and to units3-fork except test_expected_bands_acceptance (absent at FORK) |
-| UNC-4-units-final5-24 | full c0001-c0004 | d373263de | units-final5 | pending approval | | | | | same config hash d3141bca and bundle 7c9ddb40 as the pilot; 1 CPU / 2000 MB / 01:00:00 (pilot used 9:13 of 60 min, 382 of 2000 MB) |
+| UNC-4-units-final5-24 | full c0001-c0004 | d373263de | units-final5 | orchestrator | 8245138 | COMPLETED (7:04-10:10), collected | | c0001-c0004 | same config hash d3141bca and bundle 7c9ddb40 as the pilot; all on hpa-wn23, 424-610 s, at most 214 MB RSS; 0 NUL bytes, all summaries; merged 165 modules, 162 OK, 3 failed (2 predate UNC-4, `test_multiple_testing` flaky, see Open issues) |
 
 ## Open issues
+- Pre-existing defect, outside UNC-4 (found by units-final5 c0004): `Properties.test_adjusted_bounds_and_nesting`
+  in `tests/skills/hep_statistics/test_multiple_testing.py` drew p = [0.25] at level 0.25. With m = 1,
+  `core/stats/multiplicity.sidak_level` returns 0.24999999999999997, so Sidak does not reject p = 0.25 while
+  Bonferroni does, and the nesting assertion fails. The code is unchanged since FORK and gives the same output at
+  FORK. The test is not derandomized, so the failure depends on the draw. Hypothesis may have saved the example in
+  its database under the job's temporary directory (shared state, not changed here). Not fixed in UNC-4; for the
+  owner of `core/stats/multiplicity.py`. The orchestrator reports that FIX-G4-DIGESTS hit the same case (Sidak at
+  p = level = 0.25), where it is recorded as a pre-existing defect and a follow-up for the TST-2 area.
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
   gaussian-constraint-width 0.5 (as profile-cls).
 - Merge notes for the orchestrator: `docs/capability-matrix.md` (capability row after UNC-1's; applicability rows at
