@@ -146,7 +146,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `outreach-and-public-facing-summaries.md` | hep-authoring | 4.2 | yes | 6 | - | ebb581365 2026-10-19 |
 | `paper-argument-design.md` | hep-authoring | 10.6 | yes | 10 | - | a6cf6844f 2026-12-08 |
 | `paper-genre-variants.md` | hep-authoring | 14.5 | yes | 8 | - | 26ad8c3b5 2026-12-08 |
-| `paper-planning.md` | hep-authoring | 15.3 | yes | 15 | - | 26ad8c3b5 2026-12-08 |
+| `paper-planning.md` | hep-authoring | 15.4 | yes | 15 | - | 26ad8c3b5 2026-12-08 |
 | `paper-structure.md` | hep-authoring | 20.0 | yes | 16 | hep-citations | b3b86e8d6 2026-12-08 |
 | `papers-review-modes-and-reference-index.md` | hep-authoring | 12.5 | no | 2 | - | f1b9bc434 2026-12-08 |
 | `physics-plots.md` | hep-authoring | 8.2 | yes | 11 | hep-review | ebb581365 2026-10-19 |

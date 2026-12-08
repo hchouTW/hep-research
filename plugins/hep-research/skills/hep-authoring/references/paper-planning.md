@@ -79,7 +79,7 @@ first referenced out of order.
 **Depth.** Quick (one section): no plan; one-sentence placeholders per paragraph at most. Standard (a paper, thesis
 chapter or proposal): the plan below, checked with `--mode plan-structure` once a draft exists. A thesis built from
 papers: `thesis-by-publication-assembly.md`; each included paper is one entry, and only the framing chapters are planned
-in full.
+in full. Audit: also `--mode content-coverage` against the blueprint (see the plan file and its checker below).
 
 1. **Floats first.** List the figures and tables before the sections: one message per float (`floats[].message`), in
    the order the narrative needs them, `main` or `supplement` (`supplementary-material-planning.md`), and the artifact

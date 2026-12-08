@@ -16,8 +16,8 @@ cannot fall off between the body and the abstract. The failures it prevents: an 
 drops a condition the body attaches to the result (a modelling approximation, a regime, a missing systematic, a
 status); a claim stronger than its evidence's valid form (the patterns below).
 
-**Depth.** A section or a paper uses the map; a paragraph, a caption or a reply to a referee does not (check its
-qualifiers against the source sentence instead). Standard: claims of the abstract, the conclusions and the results
+**Depth.** Quick (a paragraph, a caption or a reply to a referee): no map; check its qualifiers against the source
+sentence instead. A section or a paper uses the map. Standard: claims of the abstract, the conclusions and the results
 they rest on. Audit: every claim the text states, with `check_paper_plan.py --mode argument`.
 
 1. **Claims.** One `claims` entry per claim the text makes, built from the brief before prose. `type` is `measured`,
@@ -115,8 +115,8 @@ agreement as an independent test?
 - Is an observed limit stronger than the expected one presented as the sensitivity?
 - Is an exclusion in a simplified model stated as a general exclusion?
 
-**Depth.** Standard: ask the patterns that match the paper's claims. Audit: ask every pattern of every warrant, and
-hand each failed warrant to its owner skill. A short text: ask only of the claims it states.
+**Depth.** Quick (a short text): ask only of the claims it states. Standard: ask the patterns that match the paper's
+claims. Audit: ask every pattern of every warrant, and hand each failed warrant to its owner skill.
 
 **Done when:** every warrant of the map has been asked the questions of its pattern, and each failure is narrowed,
 qualified or handed to its owner skill.
@@ -138,7 +138,8 @@ the report says so. Findings are advisory. A check of a map that the same writer
 consistent with itself; whether a warrant holds is the owner skill's, and the reading of the finished draft is
 `logical-consistency-and-argument-uniformity.md`'s.
 
-**Depth.** Standard: run it once the abstract and conclusions are planned. Audit: run it again after drafting, with the
+**Depth.** Quick (a text without a map): not run; check qualifiers by hand. Standard: run it once the abstract and
+conclusions are planned. Audit: run it again after drafting, with the
 record. Missing inputs: a plan without `claims` is not checked (exit 3); without a record, the claim-id check is
 reported as not run.
 

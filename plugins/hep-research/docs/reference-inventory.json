@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 415959,
+   "bytes": 416141,
    "uncited": 0
   },
   "hep-citations": {
@@ -593,8 +593,8 @@
   {
    "path": "skills/hep-authoring/references/paper-argument-design.md",
    "owner": "hep-authoring",
-   "bytes": 10552,
-   "lines": 146,
+   "bytes": 10631,
+   "lines": 147,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
@@ -633,7 +633,7 @@
   {
    "path": "skills/hep-authoring/references/paper-planning.md",
    "owner": "hep-authoring",
-   "bytes": 15284,
+   "bytes": 15387,
    "lines": 178,
    "linked_from_skill_md": true,
    "cited_by": [
