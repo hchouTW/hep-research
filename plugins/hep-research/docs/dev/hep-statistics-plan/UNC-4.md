@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (acceptance and static campaigns done; whole-tree module pilots units2-fork and units2-head prepared)
+- Status: WAITING_JOBS (units2-head pilot done, full c0001-c0019 prepared; units2-fork pilot failed on a node fault, retry prepared)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -163,8 +163,10 @@ Files:
 | UNC-4-units-fork-3 | pilot (93 modules, chunk 4) | fa7345440 | units-fork | orchestrator | 8229648 | COMPLETED (0:43) | | c0000 (not merged) | superseded: the list does not meet the coverage rule |
 | UNC-4-units-head-4 | pilot (95 modules, chunk 4) | 7829e53ce | units-head | orchestrator | 8229683 | COMPLETED (0:38) | | c0000 (not merged) | superseded, as units-fork |
 | UNC-4-acceptance-slow-5 | pilot (one chunk: the study) | 7829e53ce | acceptance-slow | orchestrator | 8229899 | COMPLETED (0:15) | | c0000 | 3/3 ran; H1-H15 pass, control rejected, L1-L2 hold |
-| UNC-4-units2-fork-6 | pilot (793 modules, 20 chunks of 40) | fa7345440 | units2-fork | pending approval | | | | | |
-| UNC-4-units2-head-7 | pilot (same list) | 7829e53ce | units2-head | pending approval | | | | | |
+| UNC-4-units2-fork-6 | pilot (793 modules, 20 chunks of 40) | fa7345440 | units2-fork | orchestrator | 8239184 | FAILED (6:33), SIGBUS on hpa-wn23 | | c0000 a01 | node or file-system fault, not a test failure: the 8 modules that ran all OK; 3 logs NUL-padded to 29,360,128 bytes; test_simcal_phase3_g4 starting (0-byte log); no traceback; R8's FORK pilot failed on hpa-wn23 at the same time |
+| UNC-4-units2-head-7 | pilot (same list) | 7829e53ce | units2-head | orchestrator | 8239666 | COMPLETED (7:10) | | c0000 | 40/40 modules OK, 430 s, max RSS 249 MB (hpa-wn24) |
+| UNC-4-units2-fork-8 | resubmit of c0000 (attempt 2) | fa7345440 | units2-fork | pending approval | | | | | same config hash 599389a7 and bundle as the pilot, resources unchanged |
+| UNC-4-units2-head-9 | full c0001-c0019 | 7829e53ce | units2-head | pending approval | | | | | 1 CPU / 2000 MB / 01:00:00 kept: pilot used 7:10 of 60 min and 249 of 2000 MB |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
