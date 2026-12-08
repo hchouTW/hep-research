@@ -2,7 +2,7 @@
 
 - Spec: orchestrator fix package (no Part B section); follows FIX-STATUSES (c10f5c45d, a99687b6a)
 - Branch / FORK: hepstats/fix-g4-digests / fa7345440
-- Status: in progress (waiting for jobs: FIX-G4-DIGESTS-static-fork-1, -static-head-2, -units-fork-3, -units-head-4)
+- Status: in progress (waiting for jobs: FIX-G4-DIGESTS-static-fork-1, -static-head-2, -units2-fork-5, -units2-head-6)
 
 ## Current state check
 - Found by R7b's FORK batch run: `$HUB/.hepstats/jobs/R7b/units-fork4`, chunk c0011,
@@ -93,24 +93,43 @@ Module list `$HUB/.hepstats/FIX-G4-DIGESTS/units.list` (791 modules; same list a
   campaigns' `profile-tests:<id>` checks at FORK and HEAD (user ruling 2026-12-07);
   `skills/hep-computing/assets/event-display/test_page.py` holds no unittest TestCase (a Playwright/Chromium CLI check
   of a built bundle; `python3 -m unittest` reports "NO TESTS RAN") and reads no example output.
-- Order and chunks: modules ordered by a capacity-limited greedy balance of `tools/module_timings.json` seconds
-  (unknown modules counted 15 s) into 12 chunks of 66 (last 65): about 921 recorded seconds per chunk. R7b units-fork4
-  ran at 0.5–3.0× recorded times, so up to about 46 min per chunk worst case, under the 1 h limit. Throttle 12
-  (= chunk count). Chunk c0000 starts with tests.examples.test_geant4_thin_silicon, so the pilots carry the key
-  evidence.
+- Order and chunks (superseded first attempt, `units.list`): 12 chunks of 66 balanced on `tools/module_timings.json`
+  with the 88 untimed modules counted 15 s; the record called that "up to about 46 min per chunk worst case". That
+  estimate was wrong: earlier campaigns measured some untimed modules far higher (test_momentum_scale_fit 525 s,
+  test_cherenkov_time_imaging 134 s, test_t_align_alignment_solver 82 s, test_t_hadbench_response 79 s), which put
+  c0011 at about 3200-4400 s. The approver rejected both pilots on item 5 (first rejection).
+- Order and chunks (current, `$HUB/.hepstats/FIX-G4-DIGESTS/units2.list`, the same 791 modules in a new order;
+  estimates in `units2.estimates.json`): per module, the maximum `Ran ... in X s` over every module log under
+  `$HUB/.hepstats/jobs/*/*/records/` (547 modules; `measured.json`), else 3x the recorded seconds (218), else 60 s
+  (26 modules with neither: 22 hep_detector f_/h_/t_ modules, test_repro, test_simcal_chain_rule_oracle,
+  test_numeric_comparator and the two cr-positron-phenomenology modules), plus 5 s start-up each. Total about
+  23,800 s. 12 chunks would need about 1990 s each, above the 1800 s target, so the list is balanced
+  (capacity-limited greedy) into 24 chunks of 33 (last 32): estimates 984-1009 s per chunk, max 1009 s (about 3.6x
+  under the 1 h limit). Chunk c0000 starts with tests.examples.test_geant4_thin_silicon.
+- Throttle: block 5 sets `throttle = min(throttle_campaign, chunks)`, so the units2 configurations say 24. A config
+  throttle of 12 and chunks of 1800 s or less cannot both come from block 5 with this list (14 chunks of 60 would
+  give 1749 s max with throttle 14). The pilots are one chunk each. Proposed for the full requests: two
+  `CHUNKS` requests per campaign of at most 12 chunks each (c0001-c0012, then c0013-c0023), so that no more than 12
+  jobs per campaign are queued at once. The orchestrator decides.
 
 | request | kind | commit | campaign | resources | throttle | max core-hours |
 |---|---|---|---|---|---|---|
 | FIX-G4-DIGESTS-static-fork-1 | full (check) | fa7345440 | static-fork | 8 CPU, 16000 MB, 2 h; static, 1 shard, jobs 2 | 1 | 48 |
 | FIX-G4-DIGESTS-static-head-2 | full (check) | 4e1d0afa6 | static-head | same | 1 | 48 |
-| FIX-G4-DIGESTS-units-fork-3 | pilot (c0000) | fa7345440 | units-fork | 1 CPU, 2000 MB, 1 h | 12 | 25 |
-| FIX-G4-DIGESTS-units-head-4 | pilot (c0000) | 4e1d0afa6 | units-head | same | 12 | 25 |
+| FIX-G4-DIGESTS-units-fork-3 | pilot (c0000) | fa7345440 | units-fork | rejected at approval (item 5, chunk timing), not run | - | - |
+| FIX-G4-DIGESTS-units-head-4 | pilot (c0000) | 4e1d0afa6 | units-head | rejected at approval (item 5, chunk timing), not run | - | - |
+| FIX-G4-DIGESTS-units2-fork-5 | pilot (c0000) | fa7345440 | units2-fork | 1 CPU, 2000 MB, 1 h | 24 (config) | 49 |
+| FIX-G4-DIGESTS-units2-head-6 | pilot (c0000) | 4e1d0afa6 | units2-head | same | 24 (config) | 49 |
 
 Config / bundle: static-fork 1ce67ed61cea / ad0c4f601010; static-head e59964e1bb46 / 22162932ef40; units-fork
-9131537f5e26 / 23dd6a3e9da5; units-head b0fffc3659bb / a745affcca7c. Full requests for c0001–c0011 follow the
-pilots (RES from the pilots' elapsed_s and max_rss_mb).
+9131537f5e26 / 23dd6a3e9da5 (rejected); units-head b0fffc3659bb / a745affcca7c (rejected); units2-fork 3b1ddcfe3471 /
+9550e622a127; units2-head 16ac77593bcd / 0775c0b0a7d8. static-fork-1 and static-head-2 approved (2026-12-08) and
+queued by the orchestrator. Full requests for c0001-c0023 follow the units2 pilots (RES from the pilots' elapsed_s
+and max_rss_mb).
 
 ## Open issues
+- 2026-12-08 orchestrator decision: the `core/stats/applicability.py` addition to `provenance.code_paths` is accepted
+  as provenance metadata (not a physics value), alongside the two tool digests.
 - Not in scope, for the orchestrator: `tests.adapters.test_batch_privacy` failed at FORK in R7b units-fork4 c0000;
   the 9 design-minimal-spectrometer study records still carry the pre-FIX-STATUSES digests (their test does not
   compare them).
