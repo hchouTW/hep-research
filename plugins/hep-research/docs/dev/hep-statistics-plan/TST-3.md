@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
 - Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
-- Status: step-8 re-review B2 and R1 addressed in 853393643; WAITING_JOBS: static-final3-22, units-final3-23 (pilot), units-font-fork-21
+- Status: step-8 r3 B3, B4, N11 addressed in 22283e28a; WAITING_JOBS: static-final4-24, units-final4-25 (pilot c0000 of 3)
 
 ## Current state check
 - Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
@@ -189,9 +189,11 @@ Files:
 | TST-3-units-final-18 | pilot (single chunk) | 106e40faf | units-final | approved (orchestrator) | | | | | superseded by the step-8 text fix; context only |
 | TST-3-static-final2-19 | full | b6fde8bfd | static-final2 | not submitted | | | | | superseded by the re-review text fix (853393643) |
 | TST-3-units-final2-20 | pilot (3 chunks) | b6fde8bfd | units-final2 | not submitted | | | | | superseded by the re-review text fix (853393643) |
-| TST-3-units-font-fork-21 | pilot (single chunk) | fa7345440 | units-font-fork | approved, submitted by the orchestrator | | | | | pending |
-| TST-3-static-final3-22 | full | 853393643 | static-final3 | requested | | | | | pending |
-| TST-3-units-final3-23 | pilot c0000 of a 3-chunk campaign | 853393643 | units-final3 | requested | | | | | pending |
+| TST-3-units-font-fork-21 | pilot (single chunk) | fa7345440 | units-font-fork | submitted by the orchestrator | 8242269 | 1/1 COMPLETED (4:15) | about 0.1 | 1/1 | 6/6 OK (FORK baseline for the 6 font-cache modules); NUL scan clean (orchestrator and mine, 8 files of records/ and outputs/) |
+| TST-3-static-final3-22 | full | 853393643 | static-final3 | not submitted | | | | | superseded by the r3 text fix (22283e28a); the approver judged it would have passed |
+| TST-3-units-final3-23 | pilot c0000 of a 3-chunk campaign | 853393643 | units-final3 | not submitted | | | | | superseded by the r3 text fix (22283e28a); the approver's coverage findings are folded into -25 |
+| TST-3-static-final4-24 | full | 22283e28a | static-final4 | requested | | | | | pending |
+| TST-3-units-final4-25 | pilot c0000 of a 3-chunk campaign | 22283e28a | units-final4 | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -406,7 +408,7 @@ Files:
 - R4: noted. The reference-inventory `last_commit` column lags because of the git columns, which are excluded from
   `--check`; it is cosmetic.
 
-## Final confirmation at 853393643
+## Final confirmation at 853393643 (superseded by 22283e28a; -22 and -23 not submitted)
 - `TST-3-static-final3-22`: a static check at 853393643 (8 CPU / 16000 MB / 02:00:00).
 - `TST-3-units-final3-23`: pilot c0000 of a 3-chunk campaign at 853393643, 1 CPU / 2000 MB / 01:00:00.
   - 304 modules in chunks of 102, 102 and 100, each about 2514 s of CI time. The full request for c0001-c0002 follows
@@ -444,7 +446,85 @@ Files:
       test_pyhf_adapter_statuses) read no changed file at run time. Any of them in the list are there through another
       class.
 
+## Step-8 round 3 (2026-12-08, `$HUB/.hepstats/reviews/TST-3-step8-r3.md`): REJECT on B3 and B4 (text only), addressed in 22283e28a
+- B3: the FORK gof deviance excess grows about as N s^2, where s is the relative shortfall of the fitted total (0.1 to
+  0.7%). B2's equal-mix generator has no boundary cases above about 10 events per bin, which hid this.
+  - Recomputed with `$HUB/.hepstats/TST-3/b3_deviance_scaling.py` (single-row FORK fits; outputs in
+    `b3_deviance_scaling.txt` and `b3_pshift.txt`). Templates are falling(k) and flat, with the falling yield 0 in
+    the truth.
+  - Largest excess:
+    - k = 5: 2.4e-2 at 100 events per bin, 0.17 at 1000, 0.85 at 1e4 and 2.5 at 1e5;
+    - k = 20: 8.2e-2 at 100 and 2.4 at 2.5e4 events per bin.
+  - Boundary fraction: 0.48 to 0.73. N s^2 against the largest excess: 0.92 to 1.00.
+  - Background-only setup (falling slope 3, a Gaussian signal at zero yield, 20 bins): 2.4e-6, 5.2e-6, 4.1e-5,
+    3.7e-4 and 3.3e-3 at N = 20 to 2e5. That is linear above 2000 events.
+  - gof on the worst k = 5 data set (2000 toys):
+    - N = 5e4: chi2 p 1.0e-3 (FORK) against 1.4e-3 (fixed);
+    - N = 5e5: 3e-4 against 1.1e-3; the flat yield was short by 1119 events, about 1.6 sqrt(N).
+  - Over 2000 data sets the asymptotic p shifted by up to 0.07 at 5e4 events and 0.13 at 5e5. Fifteen and 33 data
+    sets, respectively, crossed p = 0.05.
+  - The reviewer's example (0.037 to 0.051 at 5e4; 0.009 to 0.023 at 5e5) is the same effect.
+  - Corrected:
+    - SFA-2026-070: summary ("off", growing with N), remedy (rerun any gof result with a yield at or near zero, the
+      scaling, examples) and impact.bias (scaling and examples; 1.3e-4 and 5e-4 kept with their scope; the
+      background-only figure grows linearly);
+    - the sci-fix title and gaps;
+    - CHANGELOG (TST-3's own lines);
+    - the VALIDATION boundary row (TST-3's own row).
+  - CHANGELOG and VALIDATION are still additions only against FORK (28 and 48).
+- B4: VALIDATION normalization-bias row now reads "a mean of at least 20 and at least 11.8 expected events in every
+  bin (61.2, 11.8 and 117.6)".
+- N11: test docstring now gives the 1/k offset (10% at k = 10, 2% at k = 50) and an MC error of 1 to 2.3% of k/2 or k
+  (from the recorded runs).
+- N10: recorded as a follow-up (Open issues). No code change.
+- N12: noted (FORK batch fits keep stepping converged rows); B3 uses single-row FORK fits.
+- Sweep of the remaining quantitative claims in the diff since FORK, checked for hidden scale or scope:
+  - The 0.6%/0.61%/0.88% shortfalls are scoped to 0.5 events per bin; the general range 0.1 to 0.7% is now stated
+    with the N s^2 scaling.
+  - 7.5e-3 sum N: the exhaustive domains, stated as such.
+  - The normalization biases are leading terms with the high-count limits (R1). The routing thresholds are 5 and
+    0.1 [Proposal].
+  - The calibration rates, "13-22%" and "bias 0.79 sqrt(N)" are configuration-stated.
+  - 1225 histograms, 121 subtests and 128/139/402 are counts.
+  - No other impact figure lacks a scope.
+
+## Final confirmation at 22283e28a
+- `TST-3-static-final4-24`: a static check at 22283e28a (8 CPU / 16000 MB / 02:00:00).
+- `TST-3-units-final4-25`: pilot c0000 of a 3-chunk campaign at 22283e28a, 1 CPU / 2000 MB / 01:00:00.
+  - 316 modules in chunks of 106, 106 and 104, each about 2587 s of CI time. The full request for c0001-c0002
+    follows the pilot.
+  - List: `$HUB/.hepstats/TST-3/units-final4.txt`. Reasons: `units-final4-reasons.json`.
+  - It folds in the approver's coverage findings on -23. These were added:
+    - `tests.core.test_metamorphic`: CASE_MODULES loads metamorphic_cases_tst3 via import_module;
+    - `tests.skills.test_cli_contract`: globs skills/*/scripts/*.py;
+    - `tests.skills.hep_statistics.test_step0_decision_tree`: runs `sensitivity_and_gof.py --help`;
+    - `tests.tools.test_check_naming`: loads check_naming, then extract_names.
+  - `units-coverage-final.py` was fixed. It now:
+    - follows relative imports;
+    - resolves dotted names and .py paths held in non-docstring strings, in files that use import_module,
+      spec_from_file_location, run_path or subprocess, transitively;
+    - treats wildcard globs over skills/*/scripts, references, evidence or advisories as scanners, in the module and
+      in its import-closure helpers (class 3g), including patterns held in string lists.
+  - The rerun found 8 more modules: test_toy_ensemble_model (via test_applicability_tools), five hep_authoring
+    test_review_* modules, test_skill_resources and test_example_authoring. All are included. Nothing from -23 was
+    dropped.
+  - Left out explicitly: modules that reach `core/protected/identity.py` only through `contracts/validate.py` and
+    `guard.py`. identity hashes the whole tree only in protected mode, and the digest changes at every commit, so it
+    carries no package-specific signal (approver, 2026-12-08).
+- FORK baseline for the 6 font-cache modules: `TST-3-units-font-fork-21` (job 8242269), 6/6 OK. It replaces the
+  font-cache errors of the earlier full FORK run.
+  - My NUL scan of its records/ and outputs/ (8 files) is clean.
+  - Per module: test_ams_flux_ratio 17, test_collider_angular 13, test_detector_resolution_and_recasting 13,
+    test_ml_classifier_to_inference 10, test_spectrum_plot_com5 5 and test_ci_plan 26 tests, all OK.
+
 ## Open issues
+- Follow-up (step-8 r3 N10): `chi2-fit` is flagged not converged on a few percent of valid inputs at N >= 1e5. The
+  reviewer measured, at k = 5 with two templates:
+  - N = 1e6: Pearson 48 of 1000, Neyman 22 of 1000;
+  - N = 1e5: Pearson 8 of 500.
+  The point is the optimum, but the KKT tolerance (`_KKT_ABS + 1e-12 (|f| + N)`, about 2e-6) is below the reachable
+  |y g|. It fails closed (exit 1). Suggested fix: a relative |y g| criterion, or accept a zero restart step. The
+  Poisson fit is not affected.
 - Follow-up (hep-ml, step-8 N3): `domain_shift_report.py` still prints a chi2(k - 1) p-value for weighted samples with
   no run-time label. Only the hep-ml reference page gained the warning (Q4 scope). The spec says that p-value is
   wrong with bin-dependent weights; a run-time label, or calibration through `compare-weighted`, is for a hep-ml
