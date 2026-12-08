@@ -15,7 +15,7 @@ Source-backed answers, citations and literature records, each from the bound pro
 
 Use when:
 
-- A request asks what a named experiment published, whether a paper exists, which result is the latest, what a paper states, whether a result supports a claim, or for a citation.
+- A request asks what a named experiment published, whether a paper exists, which result is the latest, what a paper states, whether a result supports a claim, whether each citing sentence of a draft is supported (citation-context audit), or for a citation.
 - Literature or citations are to be found or verified (INSPIRE-HEP, ADS, arXiv).
 - Source and claim ledgers, planned claims to recheck, literature matrices, research gaps or novelty verdicts are needed.
 
@@ -24,6 +24,7 @@ Not for: writing (hep-authoring); results, even from published data (hep-theory,
 | Need | Hand to |
 |---|---|
 | Related work, a review section or any text built from the sources | hep-authoring |
+| A recorded review of a draft's citations (obligations, tiers, a report) | hep-review (citations card) |
 | Published data for a comparison (HEPData, CRDB import) | hep-theory |
 | Compatibility of two published results | hep-statistics |
 | Detector facts behind a cited number | hep-detector |

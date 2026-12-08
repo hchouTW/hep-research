@@ -18,7 +18,7 @@ Recorded, tiered review of physics work: review obligations, assurance tiers R0-
 
 Use when:
 
-- the deliverable is a recorded review of physics work: an analysis, derivation, fit, statistical treatment or physics code;
+- the deliverable is a recorded review of physics work: an analysis, derivation, fit, statistical treatment or physics code, or a manuscript and its citations (the recorded manuscript review; the request enters through hep-authoring);
 - a request asks to review, check or audit such work for defects with a record, even a quick look;
 - review obligations, assurance tiers R0-R3, review records, checkpoints or carry-over to a revised version are needed.
 
@@ -29,7 +29,8 @@ Not for:
 | Judging a statistics obligation (likelihood, covariance, intervals) | hep-statistics (rules), recorded here |
 | Judging an implementation obligation (code matches method) | hep-computing (rules), recorded here |
 | Measurement design review itself | hep-measurement |
-| Review of a manuscript draft's text and figures | hep-authoring |
+| Judging a manuscript or citation obligation | hep-authoring, hep-citations (rules; citation-context rows as material), recorded here |
+| A request to review a manuscript (the entry), writing or refereeing it | hep-authoring |
 | Doing the analysis, fit, derivation or code itself | hep-measurement, hep-statistics, hep-theory, hep-computing, hep-detector, hep-ml |
 | What a source states | hep-citations |
 

@@ -217,6 +217,73 @@
    "set": "AR"
   },
   {
+   "id": "x1-cite-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Check that every citing sentence in my draft is supported by the source it cites, at the read level its claim needs.",
+   "expected_primary": "hep-citations",
+   "trigger_terms": [
+    "each citing sentence supported"
+   ],
+   "set": "X1",
+   "note": "citation-context audit (audit_citation_support.py lists the rows; a reader records each verdict)"
+  },
+  {
+   "id": "x1-cite-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "請檢查我草稿裡每一個引用句是否真的被所引文獻支持（each citing sentence supported），並標出需要的閱讀層級。",
+   "expected_primary": "hep-citations",
+   "trigger_terms": [
+    "each citing sentence supported"
+   ],
+   "set": "X1"
+  },
+  {
+   "id": "x1-review-1",
+   "lang": "en",
+   "kind": "multi-turn",
+   "prompt": "Review my manuscript as a referee, with a record of what was checked.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "referee reports"
+   ],
+   "set": "X1",
+   "note": "the request enters hep-authoring (OQ-8); the recorded review runs in hep-review",
+   "turns": [
+    {
+     "prompt": "Record that review with review obligations for the manuscript and its citations, and tell me the assurance tier it reaches.",
+     "expected": "hep-review",
+     "trigger_terms": [
+      "review obligations",
+      "a manuscript and its citations",
+      "assurance tiers"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "x1-review-2",
+   "lang": "zh-Hant",
+   "kind": "multi-turn",
+   "prompt": "請以審稿人（referee reports）的角度審查我的稿件，並留下檢查紀錄。",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "referee reports"
+   ],
+   "set": "X1",
+   "turns": [
+    {
+     "prompt": "請把這次審查記錄成 review obligations（稿件與其引用），並說明達到哪個 assurance tier。",
+     "expected": "hep-review",
+     "trigger_terms": [
+      "review obligations",
+      "assurance tiers"
+     ]
+    }
+   ]
+  },
+  {
    "id": "aw-short-1",
    "lang": "en",
    "kind": "direct",

@@ -26,13 +26,15 @@ Not for: what a paper states, the latest result, or citations themselves (hep-ci
 
 | Need | Hand to |
 |---|---|
-| Citations, claim checks against sources, related-work sources | hep-citations |
+| Citations, claim checks against sources, related-work sources; whether each citing sentence is supported (citation-context audit) | hep-citations |
 | A missing or unclear result | the producing skill |
 | Physics correctness of a diagram or equation | hep-theory |
 | Statistical wording of a claim | hep-statistics |
 | Measurement design or selection behind a claim | hep-measurement |
 | Detector performance numbers | hep-detector |
 | Code or scripts behind a figure or table | hep-computing |
+| A recorded review of the analysis, fit, derivation or code behind a claim | hep-review |
+| A recorded review of the manuscript itself (the request enters here; manuscript and citations cards) | hep-review |
 
 ## Workspace directory architecture
 
