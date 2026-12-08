@@ -27,6 +27,10 @@ Software checks establish contract consistency only, not physical validity.
   The centered bootstrap enforces its validated range: a smallest effective sample size below 100 is rejected (exit 2)
   unless `--allow-outside-validated-range` is given, and the output is then labeled `outside-validated-range`
   (`split_consistency.py --mode unbinned` gains the same option).
+  Tied data: kNN takes its neighbours without reference to the event order (events tied at the k-th neighbour
+  distance share the remaining places equally; unchanged without such ties), so its permutation test keeps its size on
+  integer or rounded data; `gof-parametric-bootstrap` gains the `no-ties` warning of `gof-reference`, whose reason now
+  says that ties against the continuous families make both tests anti-conservative.
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

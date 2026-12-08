@@ -319,6 +319,50 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
     Chromium), so a unittest run would collect nothing from it; TST-1 changes nothing that it serves or drives.
   25 chunks of 32 (the last holds the three additions), throttle 25.
 
+- Step-8 review response (2026-12-08; review `$HUB/.hepstats/reviews/TST-1-step8.md`, REJECT with B1 to B4):
+  - B1 (kNN with tied distances): `Statistic("knn")` took the k nearest by a stable argsort, so equal distances were
+    broken by pooled index, which encodes the labels. Fixed in `core/stats/distribution_tests.py`
+    (`Statistic._boundary_ties`): for an event whose k-th neighbour distance r is tied (equal up to the relative
+    1e-12, distance 0 included), the events closer than r count 1 each and the remaining places are shared equally by
+    every event at distance r. The weights depend on the pooled distance matrix only, so the permutation null is exact
+    again; `split_consistency.py --statistic knn` uses the same code. When no event has more candidates than places,
+    the old neighbour index and the old mean are used unchanged, so the statistic is bit-identical (the info field
+    `events_with_tied_kth_neighbour` counts the affected events). Checks: the reviewer's tied configurations (B = 199,
+    alpha 0.05, 300 toys, scratch script) give 0.030 (integers 0..4, 90 then 30; was 1.000), 0.043 (30 then 90; was
+    0.000), 0.057 (integers 0..19, 90 then 30; was 0.917), 0.060 (4x4 lattice, 60 and 60; was 0.080). No-tie
+    equivalence: power2 chunk c0000 (toys 0-49, all 69 configurations, 15 kNN) and uniformity2 chunk c0000 (toys
+    0-199, all 28 configurations, P1-knn and P2-knn) rerun locally with the fixed code reproduce the batch counts
+    exactly (207 and 112 keys, no difference). So the power evidence (power2-16) and the uniformity request
+    uniformity2-19 (frozen at 123eee5b8, continuous generators) stay valid. New tests (class `Ties`, 5 tests): a direct
+    loop of the shared places on integer data; invariance under sample order and event order on a 2D integer lattice;
+    continuous data have no tied boundary; permutation size on integers 0..4 in both size orders (100 toys, B = 99,
+    1 to 15 rejections at alpha 0.05); the GoF ties warning. `test_invariances` now also checks the sample order for
+    knn (it was skipped).
+  - B2 (ties in goodness of fit): the `no-ties` reason claimed the Kolmogorov reference is conservative with ties,
+    which holds only for a discrete hypothesized model; every family here is continuous, so ties make the test
+    anti-conservative. Corrected in `two_sample.py` (`TIES_MESSAGE`), the contract (regenerated with the private
+    generator) and `core/stats/applicability_table.json` (regenerated, `--check` ok). `gof-parametric-bootstrap` now
+    checks `no-ties` too (warn, same reason; contract condition added). `two-sample.md` gains "Ties and discrete
+    data" (permutation exact with ties for all five statistics, centered bootstrap asymptotic, GoF families
+    continuous: model the resolution or treat a rejection as possibly caused by rounding).
+  - B3 (overclaim): "never below its nominal size" in `two-sample.md` and "stays super-uniform" in the
+    `distribution_tests.py` docstring now hold only for the permutation test of exchangeable pairs and the parametric
+    bootstrap of a pivotal statistic; the centered bootstrap is asymptotic and points to its enforced validated range.
+  - B4 (power evidence): appended to HEPSTATS-TST1-POWER in VALIDATION.md (preregistration commits 271a4f7ff and
+    ed6ce6f87, run commit, config hash d0790806..., bundle 2eac23c3..., jobs, partition `edr1-al9_short_serial`,
+    nine nodes, env.lock versions, 20/20 done with no failure or retry, and the correction to 0.4617 core-hours). The
+    Batch runs row of power2-16 said "about 0.42": corrected below to 0.4617 (`power2.run.json`).
+  - N1 (uniformity, for the coming section): P3-ks, B1-ks and B1-ad are continuous statistics although the
+    preregistration lists them as discrete (one-sided). The preregistration is not edited; the verdict report and the
+    VALIDATION section will also give, for these three, the lower-side comparison (rate >= alpha - z sigma) as a
+    recorded, non-gating observation, and say that only anti-conservativeness was tested for them. The
+    `two-sample.md` ks row now says the p-values are discrete only for unweighted samples.
+  - N3 (p < alpha in `split_consistency.py --mode unbinned`): kept as in the binned mode, documented in
+    `two-sample.md` (size at most 1/(B + 1) below the rule p <= alpha). N4: `two-sample.md` says that with ties the AD
+    statistic is the right-continuous A2kN, not the midrank A2akN. N2, N5: Open issues.
+  - Local checks after the fix: `test_two_sample` 35 tests OK; `build_applicability_table.py --check`,
+    `skill_scripts.py --check` (regenerated), `reference_inventory.py --check` (regenerated), `check_layering`,
+    `check_wiring`, `check_naming --base fa7345440` as recorded in the commit's Verification line.
 ## Independent review
 
 ## Step 0 default tools
@@ -348,7 +392,7 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-head3-13 | pilot | 123eee5b8 | units-head3 | withdrawn before approval (profile-module gap), not run; superseded by units-head4-15 | | | | | |
 | TST-1-units-fork4-14 | pilot | fa7345440 | units-fork4 | approved, submitted | | completed (hpa-wn14, 6.5 min), collected; NUL scan clean | | c0000 | 32/32 modules OK, 495 tests, 19 skipped |
 | TST-1-units-head4-15 | pilot | 123eee5b8 | units-head4 | approved, submitted | | completed (hpa-wn24, 5.1 min), collected; NUL scan clean, all 32 logs end with a summary | | c0000 | 32/32 modules OK, 495 tests, 19 skipped: same as FORK |
-| TST-1-power2-16 | full | 123eee5b8 | power2 | requested (chunks c0001-c0019; the pilot's configuration unchanged, throttle 20) | 8238891 | completed, collected | about 0.42 (with the pilot) | 20/20 | recorded (every configuration 1000 toys) |
+| TST-1-power2-16 | full | 123eee5b8 | power2 | requested (chunks c0001-c0019; the pilot's configuration unchanged, throttle 20) | 8238891 | completed, collected | 0.4617 (with the pilot; corrected from "about 0.42", step-8 B4) | 20/20 | recorded (every configuration 1000 toys) |
 | TST-1-units-fork4-17 | full | fa7345440 | units-fork4 | approved, submitted after the pause | 8240914 | completed, collected; NUL scan clean | | 25/25 | 779 OK, 13 failed (see Verification) |
 | TST-1-units-head4-18 | full | 123eee5b8 | units-head4 | approved, submitted after the pause; FORK vs 123eee5b8 evidence, not for the final commit | 8241019 | completed, collected; NUL scan clean | | 25/25 | 781 OK, 11 failed: no new failure |
 | TST-1-uniformity2-19 | full | 123eee5b8 | uniformity2 | requested (chunks c0001-c0049; the pilot's configuration unchanged) | | | | | |
@@ -377,6 +421,13 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
   `test_skill_scripts`, `test_reference_overlap_error`, `test_scifix_ledger`, `test_constant_literals`,
   `test_subprocess_timeouts`); first rejection, a second goes to the user (A4 #14). The list is rebuilt under the
   coverage rule in Verification.
+- Step-8 review, non-blocking items left open: N2, the power preregistration was edited in place before any run
+  (ed6ce6f87, user condition 5, with a `pre_run_changes` entry), a deviation from A9.6 ("a change is a new study
+  file"), transparent in git and in the file. N5, hand-off to hep-ml: `domain_shift_report.py` keeps its own
+  asymptotic weighted KS with n_eff; hep-ml may later import `core/stats/distribution_tests.py` (a change in hep-ml's
+  files, not made here: `check_layering` forbids importing another skill's script, and moving hep-ml code is A4).
+  N3 (p < alpha in the unbinned split verdict, as in the binned mode) and N4 (the AD variant with ties) are documented
+  in `two-sample.md`.
 - Coordination (A5, Q4): hep-ml's `robustness-and-distribution-shift.md` gets one appended paragraph linking
   `two-sample.md`; `domain_shift_report.py` is not changed (moving or merging it would be A4).
 - Sibling same-line edits at integration: the README reference count ("nineteen" -> "twenty"; other packages adding a

@@ -19107,3 +19107,18 @@ Rejection rate at alpha = 0.05 with its binomial error, and in parentheses at al
 | ks | 0.063 ± 0.008 (0.011) | 0.379 ± 0.015 (0.175) | 0.935 ± 0.008 (0.792) |
 
 Passing checks show software consistency, not physical validity.
+
+Supplement (2026-12-08, step-8 review B4; appended, the text above is unchanged). Evidence of the run (A9.6):
+- preregistration commit `271a4f7ff` (study files), seed moved before any run in `ed6ce6f87` (its `pre_run_changes`
+  entry); run commit `123eee5b8`;
+- configuration hash `d079080646bd2e03f70f9778b1a3dbf353ee29130dcd2fb44d3cb910a1cc86ca` and bundle digest
+  `2eac23c33bdf59b92a8f8535c64a4b8b032c5af4094d370043241dabbaae92e2` (pilot and full request, the same campaign);
+- Slurm jobs 8238192 (pilot) and 8238891 (array), partition `edr1-al9_short_serial`, 1 CPU / 2000 MB / 01:00:00 per
+  chunk; nodes hpa-wn08, hpa-wn12, hpa-wn13, hpa-wn14, hpa-wn15, hpa-wn16, hpa-wn19, hpa-wn21, hpa-wn24;
+- `env.lock`: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1;
+- failures by outcome: 20 of 20 chunks done on their first attempt, 0 failed, 0 retried, 0 quarantined;
+- correction: the campaign used 0.4617 core-hours (`core_hours` 0.461667 of the run record, elapsed time x CPUs summed
+  over the 20 attempts), not "about 0.42" as written above.
+The kNN rows above were run before the kNN tie fix of the step-8 review (B1). The fix changes the statistic only when
+an event's k-th neighbour distance is tied; the generators here are continuous, and rerunning chunk c0000 (toys 0-49,
+all 69 configurations) with the fixed code reproduces the batch counts exactly, so the table stands.

@@ -16,6 +16,9 @@ uniformity and power judge; docs/dev/hep-statistics-plan/studies/TST-1, developm
   ad -> gof-parametric-bootstrap), knn refused by the bootstrap (exit 1), caps.
 - label and ledger propagation: the route reaches result_artifact.py and the publication gate summary; the contract
   equals the generated table and passes tool_contract.check.
+Ties (step-8 review): kNN with tied distances equals a direct loop that shares the places at the k-th distance, does
+not depend on the event or sample order, keeps its size on integer data (100 toys, B = 99, at most 15 rejections at
+alpha 0.05), and is unchanged on continuous data; both goodness-of-fit operations warn on tied values.
 Metamorphic tests: event order within a sample, sample order, a common weight factor per sample, a translation of all
 events, and relabelling (the median bandwidth is label-free) leave the statistic unchanged; the same seed gives the
 same p-value. All inputs SYNTHETIC.
@@ -364,9 +367,9 @@ class Metamorphic(unittest.TestCase):
             # a translation of all events
             self.assertAlmostEqual(ref, self.value(name, self.a + 5.0, self.b + 5.0, self.wa, self.wb, d1),
                                    delta=1e-7 * max(1, abs(ref)), msg=name)
-            if name != "knn":  # the sample order (knn weights each event by its own sample's weights: symmetric too)
-                self.assertAlmostEqual(ref, self.value(name, self.b, self.a, self.wb, self.wa, d1),
-                                       delta=1e-9 * max(1, abs(ref)), msg=name)
+            # the sample order
+            self.assertAlmostEqual(ref, self.value(name, self.b, self.a, self.wb, self.wa, d1),
+                                   delta=1e-9 * max(1, abs(ref)), msg=name)
 
     def test_median_bandwidth_is_label_free(self):
         pooled = np.vstack([self.a, self.b])
@@ -387,6 +390,74 @@ class Metamorphic(unittest.TestCase):
         stat = self.dt.Statistic("energy", self.dt.Pooled([self.a, self.b], [self.wa, self.wb]))
         zeros = [np.zeros((71, 1)), np.zeros((71, 1))]
         self.assertEqual(float(stat.value(zeros)[0]), 0.0)
+
+
+@unittest.skipIf(np is None, "NumPy and SciPy are needed")
+class Ties(unittest.TestCase):
+    """Tied and discrete data (step-8 review B1, B2): the kNN neighbours must not depend on the event order, and the
+    goodness-of-fit operations warn on ties."""
+
+    def setUp(self):
+        from core.stats import distribution_tests as dt
+        self.dt = dt
+
+    def neighbour_statistic(self, a, b, kk=5):
+        return self.dt.Statistic("knn", self.dt.Pooled([a, b]), neighbours=kk)
+
+    def test_tied_neighbours_share_the_remaining_places(self):
+        rng = np.random.default_rng(41)
+        a, b = rng.integers(0, 5, 25).astype(float), rng.integers(0, 5, 15).astype(float)
+        x, lab, kk = np.r_[a, b], np.r_[np.zeros(25), np.ones(15)], 5
+        same = 0.0
+        for e in range(40):
+            others = [j for j in range(40) if j != e]
+            d = np.abs(x[others] - x[e])
+            r = np.sort(d)[kk - 1]
+            closer = [j for j, dj in zip(others, d) if dj < r]
+            tied = [j for j, dj in zip(others, d) if dj == r]
+            same += (sum(lab[j] == lab[e] for j in closer)
+                     + (kk - len(closer)) / len(tied) * sum(lab[j] == lab[e] for j in tied)) / kk
+        s = self.neighbour_statistic(a, b)
+        self.assertAlmostEqual(s.observed(), same / 40, delta=1e-12)
+        self.assertGreater(s.info["events_with_tied_kth_neighbour"], 0)
+
+    def test_tied_neighbours_do_not_depend_on_the_event_order(self):
+        rng = np.random.default_rng(42)
+        a, b = rng.integers(0, 4, (60, 2)).astype(float), rng.integers(0, 4, (30, 2)).astype(float)
+        ref = self.neighbour_statistic(a, b).observed()
+        self.assertAlmostEqual(ref, self.neighbour_statistic(b, a).observed(), delta=1e-12)
+        shuffled = self.neighbour_statistic(a[rng.permutation(60)], b[rng.permutation(30)])
+        self.assertAlmostEqual(ref, shuffled.observed(), delta=1e-12)
+
+    def test_continuous_neighbours_are_unchanged(self):
+        rng = np.random.default_rng(43)
+        s = self.neighbour_statistic(rng.normal(size=(50, 3)), rng.normal(size=(40, 3)))
+        self.assertIsNone(s.nn_tied)
+        self.assertEqual(s.info["events_with_tied_kth_neighbour"], 0)
+
+    def test_neighbour_permutation_keeps_its_size_on_integer_data(self):
+        # integers 0..4 under H0, 90 then 30 events: the pooled-order tie-break rejected in every sample (review B1)
+        rng = np.random.default_rng(20261208)
+        for sizes in ((90, 30), (30, 90)):
+            rejected = 0
+            for _ in range(100):
+                a, b = (rng.integers(0, 5, n).astype(float) for n in sizes)
+                rejected += self.dt.permutation_null(self.neighbour_statistic(a, b), 99, rng)["p_value"] <= 0.05
+            self.assertLessEqual(rejected, 15, sizes)
+            self.assertGreaterEqual(rejected, 1, sizes)
+
+    def test_goodness_of_fit_warns_on_ties(self):
+        ts = load_script("two_sample")
+        x = np.random.default_rng(44).normal(size=200)
+        doc = {"family": "gaussian", "parameters": {"mu": 0.0, "sigma": 1.0}, "parameters_source": "external"}
+        for op in ("gof-reference", "gof-parametric-bootstrap"):
+            argv = [op, "--statistic", "ks", "--seed", "1"] + (["--resamples", "199"] if "bootstrap" in op else [])
+            code, out = cli(ts, argv, {**doc, "sample": (np.round(x * 4) / 4).tolist()})
+            it = item(out, "no-ties")
+            self.assertEqual((code, it["result"], it["action"]), (0, "fail", "warned"), op)
+            self.assertIn("anti-conservative", it["note"])
+            code, out = cli(ts, argv, {**doc, "sample": x.tolist()})
+            self.assertEqual(item(out, "no-ties")["result"], "pass", op)
 
 
 @unittest.skipIf(np is None, "NumPy and SciPy are needed")

@@ -13,14 +13,18 @@ vector m_i on the pooled events (m_i = w 1[event in i] / W_i), and every statist
           (median heuristic: the median pooled pairwise distance) or given, so it is permutation invariant.
   knn     Schilling (1986): the fraction of the k nearest pooled neighbours of each event that carry its own label,
           sum_e v_e (1/k) sum_r 1[l(nn_r(e)) = l(e)] with v_e = (n_i / N) w_e / W_i for e in sample i (1/N unweighted;
-          neighbours from the pooled events, ties by index); depends on the labels, so permutation only.
+          neighbours from the pooled events; where the k-th neighbour distance is tied, the places left after the
+          closer events are shared equally by every event at that distance, so the neighbour weights depend on the
+          pooled distances only, never on the event order or the labels; without such ties this is the plain
+          statistic); depends on the labels, so permutation only.
   ad      one dimension: sum_i n_i sum_t (F_i(t) - H(t))^2 h_t / (H(t) (1 - H(t))) over the distinct pooled values t
           with H(t) < 1, F_i the weighted ECDF of sample i, H = sum_i (n_i / N) F_i and h_t its jump; unweighted and
           without ties this is the k-sample Anderson-Darling statistic A2_kN of Scholz and Stephens (1987), for k = 2
           Pettitt's (1976).
   ks      one dimension: the largest over pairs of sup_t |F_i(t) - F_j(t)| (evaluated at the ends of tie groups).
 Null distributions (p = (1 + #{T_b >= T_obs}) / (B + 1), never k/B; T_b >= T_obs up to a relative 1e-12, so ties
-count as exceedances and the p-value stays super-uniform):
+count as exceedances; for the permutation null of exchangeable pairs and for the parametric bootstrap of a pivotal
+statistic this makes P(p <= alpha) <= alpha; the centered bootstrap is asymptotic, valid only in its validated range):
   permutation  the event labels are permuted with the (x, w) pairs; exact for exchangeable (x, w) pairs under H0.
   bootstrap    centered bootstrap of the null of equal weighted distributions: each sample's (x, w) pairs are
                resampled with replacement within the sample, and the statistic is evaluated on the centered masses
@@ -191,7 +195,9 @@ class Statistic:
                 raise DistributionTestError(f"neighbours must be an integer in [1, {n - 1}]")
             big = dist + np.diag(np.full(n, np.inf))
             self.nn = np.argsort(big, axis=1, kind="stable")[:, :kk]
-            self.info.update(neighbours=kk)
+            self.nn_tied = self._boundary_ties(big, kk)
+            self.info.update(neighbours=kk, events_with_tied_kth_neighbour=0 if self.nn_tied is None
+                             else int(self.nn_tied[2].size))
         else:
             x = pooled.z[:, 0]
             self.order = np.argsort(x, kind="stable")
@@ -202,6 +208,30 @@ class Statistic:
             obs = [np.cumsum(m[self.order])[ends] for m in pooled.observed_masses()]
             self.reference = self._ad_weight(sum(self.lam[i] * obs[i] for i in range(k)))  # for centered masses
             self.info.update(distinct_values=int(ends.size))
+
+    @staticmethod
+    def _boundary_ties(big, kk):
+        """Label-free neighbour weights where the k-th neighbour distance is tied (B1 of the TST-1 review): the events
+        closer than the k-th distance r_e count 1 each, and the k - (their number) remaining places are shared equally
+        by all events at distance r_e (equal up to the relative TIE_RTOL, distance 0 included). None when no event has
+        more candidates than places; then the k nearest are unambiguous and the statistic is unchanged.
+        Returns (index N x m, place weights N x m summing to k per row, rows with a tied boundary)."""
+        import numpy as np
+        n = big.shape[0]
+        r = np.partition(big, kk - 1, axis=1)[:, kk - 1:kk]
+        eps = TIE_RTOL * r
+        inside = big < r - eps
+        tied = np.abs(big - r) <= eps
+        rows = np.flatnonzero(inside.sum(axis=1) + tied.sum(axis=1) > kk)
+        if rows.size == 0:
+            return None
+        cand = inside | tied
+        m = int(cand.sum(axis=1).max())
+        index = np.argsort(~cand, axis=1, kind="stable")[:, :m]          # candidates first (their order is immaterial)
+        share = (kk - inside.sum(axis=1)) / tied.sum(axis=1)             # places per boundary event
+        weight = np.where(np.take_along_axis(inside, index, axis=1), 1.0,
+                          np.where(np.take_along_axis(tied, index, axis=1), share[:, None], 0.0))
+        return index, weight, rows
 
     @staticmethod
     def _ad_weight(mix):
@@ -247,6 +277,10 @@ class Statistic:
         import numpy as np
         p = self.pooled
         same = (labels[self.nn] == labels[:, None, :]).mean(axis=1)  # N x B
+        if self.nn_tied is not None:  # rows with a tied k-th distance: the label-free shared places
+            index, weight, rows = self.nn_tied
+            eq = labels[index[rows]] == labels[rows][:, None, :]
+            same[rows] = (weight[rows][:, :, None] * eq).sum(axis=1) / self.nn.shape[1]
         out = np.zeros(labels.shape[1])
         for i in range(p.k):
             wi = np.where(labels == i, p.w[:, None], 0.0)

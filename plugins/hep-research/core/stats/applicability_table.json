@@ -2345,7 +2345,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "tied values: the exact Kolmogorov distribution assumes a continuous model and is conservative with ties"
+      "reason": "tied values: every family offered is continuous, so tied (rounded or discretized) values make the test anti-conservative, rejecting a correct model far more often than alpha (conservativeness with ties holds only for a discrete hypothesized model); a rejection may come from the finite resolution alone: model the resolution, or compare with model events rounded the same way by a two-sample permutation test"
      },
      {
       "id": "independent-events",
@@ -2386,6 +2386,15 @@
    "gof-parametric-bootstrap": {
     "method": "parametric-bootstrap-goodness-of-fit",
     "conditions": [
+     {
+      "id": "no-ties",
+      "check": {
+       "computed": "values_distinct",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "tied values: every family offered is continuous, so tied (rounded or discretized) values make the test anti-conservative, rejecting a correct model far more often than alpha (conservativeness with ties holds only for a discrete hypothesized model); a rejection may come from the finite resolution alone: model the resolution, or compare with model events rounded the same way by a two-sample permutation test"
+     },
      {
       "id": "independent-events",
       "check": {

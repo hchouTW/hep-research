@@ -346,6 +346,17 @@ def _gof_size(doc) -> None:
                                        f"at most {MAX_POOLED} values")
 
 
+TIES_MESSAGE = ("tied values: every family offered is continuous, so tied (rounded or discretized) values make the "
+                "test anti-conservative, rejecting a correct model far more often than alpha (conservativeness with "
+                "ties holds only for a discrete hypothesized model); a rejection may come from the finite resolution "
+                "alone: model the resolution, or compare with model events rounded the same way by a two-sample "
+                "permutation test")
+
+
+def _check_ties(ctx, x) -> None:
+    ctx.check("no-ties", len(set(x)) == len(x), evidence={"distinct": len(set(x)), "n": len(x)}, message=TIES_MESSAGE)
+
+
 def op_gof_reference(run: Run, doc: dict) -> dict:
     dt = _plugin_import("distribution_tests")
     args = run.args
@@ -364,9 +375,7 @@ def op_gof_reference(run: Run, doc: dict) -> dict:
     if item.get("action") == "method-switched":
         return _switch(run, "gof-parametric-bootstrap", doc, "gof-reference")
     x = doc["sample"]
-    ctx.check("no-ties", len(set(x)) == len(x), evidence={"distinct": len(set(x)), "n": len(x)},
-              message="tied values: the exact Kolmogorov distribution assumes a continuous model and is conservative "
-                      "with ties")
+    _check_ties(ctx, x)
     ctx.check("independent-events", message="the values are assumed to be independent draws; declare "
                                             "independent-events")
     d = float(dt.gof_statistic("ks", doc["family"], doc["parameters"], x))
@@ -386,6 +395,7 @@ def op_gof_bootstrap(run: Run, doc: dict) -> dict:
         raise TwoSampleError("--seed is required: every resampling run records its seed")
     seed, b = args.seed, _resamples(args.resamples)
     refit = doc["parameters_source"] == "fitted-to-this-sample"
+    _check_ties(ctx, doc["sample"])
     ctx.check("independent-events", message="the values are assumed to be independent draws; declare "
                                             "independent-events")
     ctx.check("enough-resamples", b, message=f"{b} resamples: the Monte Carlo error of small p-values is large")

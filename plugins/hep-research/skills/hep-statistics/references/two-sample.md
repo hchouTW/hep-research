@@ -24,9 +24,9 @@ classifier test); it uses asymptotic KS p-values with effective sizes, these tes
 |---|---|---|---|
 | `energy` | any | location, scale, correlation; good all-round power | Euclidean distances; no tuning parameter |
 | `mmd` | any | depends on the kernel width | Gaussian kernel; `--bandwidth median` (median pooled distance) or a width fixed in advance |
-| `knn` | any | local differences, many dimensions | Schilling's same-label neighbour fraction, `--neighbours` (5); permutation only |
-| `ad` | 1 | tails and shape | k-sample Anderson-Darling (Scholz-Stephens; Pettitt for two samples) |
-| `ks` | 1 | the largest CDF difference; weak in the tails | rank statistic: p-values are discrete |
+| `knn` | any | local differences, many dimensions | Schilling's same-label neighbour fraction, `--neighbours` (5); permutation only; a tied k-th neighbour distance shares the remaining places equally ([Ties](#ties-and-discrete-data)) |
+| `ad` | 1 | tails and shape | k-sample Anderson-Darling (Scholz-Stephens; Pettitt for two samples); with ties the right-continuous A2kN, not the midrank A2akN |
+| `ks` | 1 | the largest CDF difference; weak in the tails | for unweighted samples a rank statistic with discrete p-values; weighted ECDF differences are continuous |
 
 `--scale pooled-std` (default) divides each coordinate by its pooled standard deviation, so coordinates with
 different units weigh alike; `none` keeps the units. The scale and the median bandwidth use the pooled events without
@@ -39,8 +39,11 @@ distinguished by this statistic at this size; it does not show they are identica
 
 ## Calibration
 
-Every resampled p-value is `(1 + #{T_b >= T_obs}) / (B + 1)`, never `k/B`; ties count as exceedances, so the p-value
-is never below its nominal size. The default `--resamples 999` makes alpha (B + 1) an integer at 0.01, 0.05 and 0.1.
+Every resampled p-value is `(1 + #{T_b >= T_obs}) / (B + 1)`, never `k/B`; ties count as exceedances. For the
+permutation test of exchangeable pairs and for the parametric bootstrap of a pivotal statistic (the goodness-of-fit
+families below) this gives P(p <= alpha) <= alpha at any size. The centered bootstrap has no such guarantee: it is
+asymptotic and can reject too often at small sizes, which is why its validated range below is enforced. The default
+`--resamples 999` makes alpha (B + 1) an integer at 0.01, 0.05 and 0.1.
 
 - `permutation`: the labels are permuted together with the (x, w) pairs. Exact for any sample size when the pairs are
   exchangeable under the null: independent events, the same joint distribution of (x, w) in every sample.
@@ -62,6 +65,23 @@ is never below its nominal size. The default `--resamples 999` makes alpha (B + 
   (`weight-exchangeability`, ledger `method-switched`), unless every sample is the same kind of weighted events and
   `--applicability` declares `joint-exchangeable` with a justification.
 - The output reports each sample's effective size n_eff = (sum w)^2 / sum w^2.
+
+## Ties and discrete data
+
+- Permutation p-values stay exact with tied or discrete data (integer features such as multiplicities, clipped or
+  rounded values, repeated events) for every statistic: `energy`, `mmd`, `ks` and `ad` depend only on the pooled
+  events and the tie groups, and `knn` takes its neighbours without reference to the event order: when several events
+  lie at the k-th neighbour distance of an event, the places left after the closer events are shared equally among
+  all of them (distance 0 included). Without such ties this is the usual statistic. (Taking the first neighbours in
+  the pooled order instead would favour the sample listed first and make the test invalid on tied data.)
+- The centered bootstrap is asymptotic with or without ties; ties add nothing that its validated range covers.
+- The goodness-of-fit families are continuous. Tied or rounded values compared with a continuous model make both the
+  Kolmogorov reference and the parametric bootstrap anti-conservative: values rounded to a grid of a quarter of the
+  width are rejected in tens of percent of samples at alpha 0.05 even when the model is right. Both operations warn
+  (`no-ties`). Resolve it by modelling the resolution (round the model the same way and compare with a two-sample
+  permutation test against rounded model events), or treat a rejection as possibly caused by the rounding alone.
+  (Conservative behaviour of the Kolmogorov test with ties holds only for a discrete hypothesized model, which this
+  tool does not offer.)
 
 ## Goodness of fit with fitted parameters
 
@@ -85,7 +105,9 @@ it with a parametric bootstrap that repeats the fit (declare `reference-not-fitt
 one overall p-value for all splits, with the ledger of the operation run. Run it before deciding to merge eras: the
 default remains the joint fit with era nuisance parameters, since merging only when the test does not reject makes a
 pretest estimator. The centered bootstrap's validated range holds here too: splits with an effective size below 100
-need `--allow-outside-validated-range`, and the result is labeled `outside-validated-range`.
+need `--allow-outside-validated-range`, and the result is labeled `outside-validated-range`. With `--alpha` the
+verdict is `inconsistent` when p < alpha (strictly, as in the binned mode); with a resampled p-value its size is
+then at most 1/(B + 1) below that of the rule p <= alpha used elsewhere here (slightly conservative).
 
 ## Applicability conditions
 
@@ -104,7 +126,7 @@ Declared in `contracts/tool_contracts/two_sample.json` (operations `permutation`
 | `enough-resamples` (B >= 999, `[Proposal]`) | permutation, bootstrap, gof-parametric-bootstrap | warn |
 | `reference-distribution-known` (`ks` only) | gof-reference | route to gof-parametric-bootstrap |
 | `parameters-independent-of-sample` | gof-reference | route to gof-parametric-bootstrap |
-| `no-ties` | gof-reference | warn |
+| `no-ties` | gof-reference, gof-parametric-bootstrap | warn |
 
 Caps: resamples <= 100000 (partition beyond); pooled events <= 5000 for `energy`, `mmd`, `knn` and <= 100000 for
 `ad`, `ks` and a goodness-of-fit sample (overridable with `--allow-outside-validated-range`); the centered bootstrap's
