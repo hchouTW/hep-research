@@ -185,7 +185,9 @@ class Degeneracy(unittest.TestCase):
     def test_E2_indistinguishable_isotopes_get_a_profile_interval(self):
         # fixed in R7b (R7a's escape E2): the fraction sat at 1 with a Hessian error of 4e-4; the profile scan of the
         # fraction over [0, 1] rises by about 2.4 (the two MC templates differ by their statistics), so it is
-        # identified, and the profile interval (Delta(-ln L) = 0.5, 0.05 grid) replaces the Hessian error
+        # identified, and the profile interval (Delta(-ln L) = 0.5, ends located on the profile) replaces the Hessian
+        # error: [0.7840, 1.0] (the profile is nearly linear over the crossing step, so the grid interpolation gave
+        # 0.7844)
         out = _isotope_degenerate()
         row = out["bins"][0]
         a = row["fractions"]["A"]
@@ -194,6 +196,8 @@ class Degeneracy(unittest.TestCase):
         self.assertEqual(row.get("identifiability", {}).get("method"), "profile-scan")
         lo, hi = a["profile_interval_68"]
         self.assertGreater(hi - lo, 0.1, row)
+        self.assertAlmostEqual(lo, 0.7840, delta=1e-3)
+        self.assertEqual(hi, 1.0)
         self.assertLessEqual(lo, a["value"])
         self.assertLessEqual(a["value"], hi)
 
@@ -259,10 +263,7 @@ class ProfileScanOnAYieldPlateau(unittest.TestCase):
             lo, hi = f["profile_interval_68"]
             self.assertLessEqual(lo, f["value"])
             self.assertLessEqual(f["value"], hi)
-            self.assertLess(hi - lo, 0.1, f)               # the two templates barely overlap: a narrow interval
-            u = self.iso._uncertainty(f)
-            self.assertGreater(u, 0.0)
-            self.assertLess(u, 0.05)
+            self.assertAlmostEqual(self.iso._uncertainty(f), 0.5 * (hi - lo), delta=1e-12)
 
     def test_profile_at_zero_fraction_matches_a_many_start_minimum(self):
         # oracle: the profile -ln L at f_A = 0, minimized from 30 random starts, equals the scan's value there
@@ -306,7 +307,7 @@ class ProfileScanOnAYieldPlateau(unittest.TestCase):
             self.assertAlmostEqual(res["fractions"][name]["value"], self.res["fractions"][name]["value"], delta=1e-9)
 
     def test_an_interval_that_does_not_contain_the_fraction_is_inconclusive(self):
-        with mock.patch.object(self.iso, "_crossings", lambda grid, dnll, level: [0.9, 0.95]):
+        with mock.patch.object(self.iso, "_profile_interval", lambda *a, **k: ([0.9, 0.95], None)):
             res = self.iso.fit_bin(*_separated_input())
         self.assertIsNone(res["identified"], res)
         self.assertNotIn("profile_interval_68", res["fractions"]["A"])
@@ -315,6 +316,71 @@ class ProfileScanOnAYieldPlateau(unittest.TestCase):
         for bad in ({"error": -0.1}, {"error": float("nan")}, {"error": None, "profile_interval_68": [0.6, 0.4]}):
             with self.assertRaises(ValueError):
                 self.iso._uncertainty(dict(bad, value=0.5))
+
+
+# The 68.27% profile intervals below come from an independent minimization (R7b step-8 re-review B1, probe fine.py):
+# the profile -ln L of f_A in the natural yields y_A = f S, y_B = (1 - f) S (and a background >= 0), minimized by
+# scipy L-BFGS-B from three starts then Nelder-Mead on a 201-point grid in f, each end by brentq on that profile.
+# Neither the scan, its inner fit, nor its fraction parametrization is used. FORK's Hessian error for the separated
+# input, 0.0283, agrees with the half-width.
+ORACLE_SEPARATED_68 = (0.47171, 0.52829)
+ORACLE_PURE_A_LOWER_68 = 0.99321
+
+
+@unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py fit needs numpy")
+class ProfileIntervalEnds(unittest.TestCase):
+    """Fixed in R7b (step-8 re-review B1): the interval's ends were interpolated linearly in Delta(-ln L) between the
+    0.05 grid points; near the minimum the profile is convex, so each end landed too close to the best fit ([0.484,
+    0.516] for the separated input, 43% too narrow; a lower end of 0.99755 for pure A, 2.8 times too narrow). Now each
+    end is located on the profile by bisection between the bracketing grid points."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.iso = _load("isotope_fraction_r7b_ends", ISOTOPE)
+        cls.sep = cls.iso.fit_bin(*_separated_input())
+        a, b = _separated_input()[1]["A"], _separated_input()[1]["B"]
+        cls.pure = cls.iso.fit_bin([float(x) for x in a], {"A": a, "B": b}, {"A": 1000, "B": 1000}, {})
+
+    def test_separated_input_matches_the_independent_profile_interval(self):
+        lo, hi = self.sep["fractions"]["A"]["profile_interval_68"]
+        self.assertAlmostEqual(lo, ORACLE_SEPARATED_68[0], delta=1e-3)
+        self.assertAlmostEqual(hi, ORACLE_SEPARATED_68[1], delta=1e-3)
+        self.assertAlmostEqual(self.iso._uncertainty(self.sep["fractions"]["A"]), 0.0283, delta=1e-3)
+
+    def test_fraction_at_its_boundary_matches_the_independent_lower_end(self):
+        self.assertEqual(self.pure["fit_outcome"], "converged-at-boundary")
+        lo, hi = self.pure["fractions"]["A"]["profile_interval_68"]
+        self.assertAlmostEqual(lo, ORACLE_PURE_A_LOWER_68, delta=1e-3)
+        self.assertEqual(hi, 1.0)
+
+    def test_the_ends_lie_where_an_independent_minimizer_finds_a_rise_of_one_half(self):
+        # independent of the scan: scipy minimizes -ln L in the natural yields at each reported end and at the best
+        # fit; the profile there must rise by 0.5 (the ends are located to 1e-5 in f)
+        try:
+            from scipy.optimize import minimize
+        except ImportError:
+            self.skipTest("the independent minimizer needs scipy")
+        d, t, g, bkg = _separated_input()
+        m, mc = [t["A"], t["B"], bkg["flat"]], [g["A"], g["B"], float(sum(bkg["flat"]))]
+        tot = sum(d)
+
+        def nll(f, z):
+            return -tf._ll_bb(d, m, mc, [max(v, 1e-9) for v in (f * z[0], (1 - f) * z[0], z[1])])
+
+        def prof(f):
+            return min(minimize(lambda z: nll(f, z), z0, method="L-BFGS-B",
+                                bounds=[(1e-6, 10 * tot), (0.0, 10 * tot)]).fun
+                       for z0 in ([tot, 1.0], [0.8 * tot, 0.1 * tot], [1.2 * tot, 0.0]))
+        base = min(prof(f) for f in (0.499, 0.5, 0.501))
+        for end in self.sep["fractions"]["A"]["profile_interval_68"]:
+            self.assertAlmostEqual(prof(end) - base, 0.5, delta=0.01)
+
+    def test_an_interval_end_that_cannot_be_located_is_inconclusive(self):
+        with mock.patch.object(self.iso, "_profile_crossing", lambda *a, **k: None):
+            res = self.iso.fit_bin(*_separated_input())
+        self.assertIsNone(res["identified"], res)
+        self.assertNotIn("profile_interval_68", res["fractions"]["A"])
+        self.assertIn("locating the", res["identifiability"]["scans"]["A"]["note"])
 
 
 _ISO_CACHE: dict = {}
@@ -536,6 +602,42 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
         self.assertGreater(abs(r["theta"][0] - 1.3), 0.5)
         self.assertLess(r["p_value"], 1e-3)
         self.assertTrue(any("local minimum" in w for w in r.get("warnings", [])), r)
+
+    def _wave_from_samples(self, start, hotelling_p):
+        # the same wave fit with a covariance estimated from 400 replicas (fit --covariance-from-samples); the
+        # Hotelling p-value it reports is replaced by hotelling_p, so the reported p and fit()'s chi2 p disagree
+        _need_scipy(self)
+        import covariance_fit as cf
+        import numpy as np
+        rng = np.random.default_rng(5)
+        x = [0.5 * k for k in range(1, 21)]
+        y = [math.sin(1.3 * v) for v in x]                   # the noiseless curve: the global minimum is a = 1.3
+        samples = (np.array([math.sin(1.3 * v) for v in x]) + 0.1 * rng.standard_normal((400, 20))).tolist()
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "plug.py").write_text("import numpy as np\n\ndef wave(th, x):\n    return np.sin(th[0] * "
+                                             "np.asarray(x))\n", encoding="utf-8")
+            (Path(d) / "app.json").write_text(json.dumps({"declarations": [
+                {"name": "data-independent-of-samples", "justification": "SYNTHETIC replicas, independent draws"}]}))
+            doc = {"model": "plugin", "model_options": {"plugin": {"path": "plug.py", "function": "wave", "n_params": 1}},
+                   "x": x, "y": y, "cov_samples": samples, "start": [start]}
+            (Path(d) / "in.json").write_text(json.dumps(doc))
+            buf = io.StringIO()
+            with mock.patch("core.stats.sample_covariance.hotelling_sf", lambda *a: hotelling_p), \
+                    contextlib.redirect_stdout(buf):
+                cf.main(["fit", "--input", str(Path(d) / "in.json"), "--covariance-from-samples", "400",
+                         "--allow-plugin", "--applicability", str(Path(d) / "app.json")])
+        return json.loads(buf.getvalue())
+
+    def test_trap_warning_judges_the_reported_hotelling_p(self):
+        # fixed in R7b (step-8 re-review N2): with a sample covariance the reported p_value is the Hotelling value,
+        # and the single-start warning is now judged on it, not on fit()'s chi2 p-value with the uncorrected S
+        trapped = self._wave_from_samples(2.5, 0.5)          # chi2 p about 0, reported p 0.5: no warning
+        self.assertEqual(trapped["p_value"], 0.5)
+        self.assertFalse(any("local minimum" in w for w in trapped.get("warnings", [])), trapped.get("warnings"))
+        good = self._wave_from_samples(1.3, 1e-6)            # chi2 p large, reported p 1e-6: warned, quoting it
+        self.assertEqual(good["p_value"], 1e-6)
+        self.assertTrue(any("local minimum" in w and "p = 1e-06" in w for w in good.get("warnings", [])),
+                        good.get("warnings"))
 
     def test_poor_fit_of_a_linear_model_is_not_warned_as_trapped(self):
         # a linear model has one minimum: a poor fit there is the model, not the start (no trap warning)

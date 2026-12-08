@@ -2,7 +2,7 @@
 
 - Spec: Part B §3.7, §4 R7 (phase-2 acceptance), §7.4 (task edition v10.16); depends on R2, R6b, R7a
 - Branch / FORK: hepstats/r7b / fa7345440913d527b9d8b145f0238f437f7469fa
-- Status: waiting for jobs (step-8 review REJECT on B1, reworked; HEAD campaigns at the rework commit pending)
+- Status: waiting for jobs (step-8 re-review REJECT on the new B1, fixed; HEAD campaigns at the fix commit pending)
 
 ## Current state check
 
@@ -85,7 +85,8 @@ Files and interfaces:
 - `skills/hep-measurement/scripts/isotope_fraction.py` (hep-measurement; changed verdict under Q3/Q6, listed below):
   `fraction_identifiability` (parametrization f_i, total isotope yield, shares of the other isotopes, background
   yields; inner fit = template_fit's simplex in two passes; 21 points over [0, 1]); unidentified -> value and error
-  null; identified -> `profile_interval_68` (Delta(-ln L) = 0.5, linear interpolation on the 0.05 grid) replaces the
+  null; identified -> `profile_interval_68` (Delta(-ln L) = 0.5, each end located on the profile by bisection between the
+  bracketing grid points to 1e-5; step-8 re-review B1 corrected the earlier linear interpolation) replaces the
   Hessian error; `_uncertainty` for `composition_table.fraction_uncertainty`; warning per unidentified bin.
 - `core/stats/template_fit.py`: `COVERAGE_REF`, `_toy_failure_warning` (bb-toys, wbb-toys: failed + skipped >
   sqrt(0.6827 x 0.3173 / toys_used)); `MIN_EFFECTIVE_ENTRIES = 10 [Proposal]` (as SEL-1's `effective-sample-size`),
@@ -111,15 +112,15 @@ Changed verdicts and outputs (tool, input, old -> new):
 | Tool | Input | Old | New |
 |---|---|---|---|
 | `combine_measurements.py` | any combined input | no conditioning field | `joint_covariance_conditioning`; near-singular (rho = 1 - 1e-12): warning + ledger item warned (status combined, exit 0 unchanged) |
-| `isotope_fraction.py fit` | R7a degenerate isotopes (equal mass 8.39 GeV) | fraction A 1.0 +- 4.4e-4 (Hessian), warning converged-at-boundary | A 1.0, error null, `profile_interval_68` [0.784, 1.0], `identified: true`, scans; composition uncertainty uses half the interval |
+| `isotope_fraction.py fit` | R7a degenerate isotopes (equal mass 8.39 GeV) | fraction A 1.0 +- 4.4e-4 (Hessian), warning converged-at-boundary | A 1.0, error null, `profile_interval_68` [0.7840, 1.0] (0.7844 with the earlier grid interpolation), `identified: true`, scans; composition uncertainty uses half the interval |
 | `isotope_fraction.py fit` (`fit_bin`) | identical templates | fractions with Hessian or no errors, covariance-warning | value and error null, `identified: false`, warning |
 | `likelihood_limits.py shape-limit` | n below b (mu-hat = 0) | ledger without it | `boundary-minimum` item; `fit_diagnostics.observed.boundary_minima` |
 | `covariance_fit.py fit` | a parameter on a valid bound | no item | output `boundary_minimum`; ledger `boundary-minimum` |
-| `isotope_fraction.py fit` (rework, B1) | two separated isotopes, data A + B, a flat background whose yield goes to 0 (covariance-warning) | at a53a6a313 (never released): `identified: true`, interval [6069897.5, 0.05], negative uncertainty; at FORK: Hessian errors 0.028 | `identified: true`, intervals [0.484, 0.516], uncertainty 0.016 |
-| `isotope_fraction.py fit` (rework) | one-isotope config with a background | at a53a6a313: interval [1.13e7, 0.05]; at FORK: value 1, error null | value 1, error null, not scanned |
+| `isotope_fraction.py fit` (rework, B1) | two separated isotopes, data A + B, a flat background whose yield goes to 0 (covariance-warning) | at a53a6a313 (never released): `identified: true`, interval [6069897.5, 0.05], negative uncertainty; at FORK: Hessian errors 0.028 | `identified: true`, intervals [0.4717, 0.5283], uncertainty 0.0283 (agrees with FORK's Hessian 0.0283 and an independent profile; d49bfefd4 gave [0.484, 0.516], 0.016, too narrow, step-8 re-review B1) |
+| `isotope_fraction.py fit` (rework) | one-isotope config with a background | at a53a6a313: an inverted interval that depends on the input, for example [1.13e7, 0.05] (one of my login-node probes, input not recorded) or [1.59e9, 0.05] (data = template A, a flat background; re-review N4); at FORK: value 1, error null | value 1, error null, not scanned |
 | `isotope_fraction.py fit` (rework) | a scan whose lowest point lies above the best fit, or whose interval excludes the fraction | (not detected) | `identified: null`, `inconclusive_parameters`, warning, Hessian error kept |
 | `covariance_fit.py fit` (rework, N1 option b) | nonlinear model from one start with p < 1e-3 (E3: a = 3.37, p 0) | status ok, no warning | status ok, `warnings` (possible local minimum) |
-| `combine_measurements.py` (rework, N8) | smallest correlation eigenvalue below n eps lambda_max (3 x 3 at 1 - 1e-15) | condition number inf (Infinity in JSON) | finite lower bound, `lower_bound: true`, warning "at least" |
+| `combine_measurements.py` (rework, N8) | smallest correlation eigenvalue below n eps lambda_max (3 x 3 at 1 - 1e-15) | for some inputs condition number inf (Infinity in JSON), for example 3 x 3 at rho = 0.9999999999999997 (smallest eigenvalue -3.4e-17); at 1 - 1e-15 a53a6a313 gave a finite 4.71e15 (smallest eigenvalue 6.4e-16, unresolved) | finite lower bound, `lower_bound: true`, warning "at least" |
 | `template_fit.py bb-toys`, `wbb-toys` | many failed or skipped toys | status ok, counts only | plus `warnings` |
 | `template_fit.py wbb-fit` | weighted template with < 10 effective entries | converged | converged-with-warnings, `small_effective_samples`, warning |
 | `toy_ensemble.coverage`, `coverage_gate` | F/N above the binomial error; count-as-covering pass that depends on failures | no warning | `warnings` |
@@ -138,7 +139,7 @@ Changed verdicts and outputs (tool, input, old -> new):
   `contracts/fixtures`. Correction (step-8 review N4): the count is 17, not 16 (15 in `test_fault_injection`, 2 in
   `test_numerical_guards`, on a full-tree FORK export with `contracts/fixtures`); the breakdown above sums to 15 and
   omits the two `test_numerical_guards` tests (`test_engine_inner_fit`, `test_fitlog_counts_boundary_minima_by_context`).
-  After the rework see Step 8 review and rework.
+  After the rework see Step 8 review and rework; after the re-review fix see Step 8 re-review and fix.
 - Step 7 (login node): reference_inventory, skill_scripts, check_wiring --since FORK, check_layering,
   check_instruction_text, capability_map, append-only CHANGELOG/VALIDATION, signed-off sci-fixes unchanged, path-join:
   pass. `check_naming --base` passed there, but the check run's `check_naming` (no `--base`) found five new local names
@@ -165,6 +166,10 @@ Changed verdicts and outputs (tool, input, old -> new):
 - After the step-8 rework (login node): `tests.core.test_fault_injection` 16.5 s (51 tests; the isotope scans of the
   `ProfileScanOnAYieldPlateau` class and the 30-start oracle take most of it), `tests.core.test_numerical_guards`
   32 tests; both well inside the 60 s fast tier.
+- After the step-8 re-review fix (login node, lrun): `tests.core.test_fault_injection` 25 s (56 tests, 1 expected
+  failure), `tests.core.test_numerical_guards` 2 s (32), `test_isotope_fraction` 2 s, `test_spectrum_transform` 2 s,
+  `test_sample_covariance_fit` 3 s, all OK; `test_covariance_fit` 83 s OK (23 tests, 1 skip; R7b does not change
+  that test file, its time is the FORK tier's).
 
 ## Deferred metamorphic tests
 
@@ -334,8 +339,9 @@ non-blocking items (N1-N8). All addressed in the rework (code commits after cc27
   - a one-isotope bin is not scanned (f = Y / Y = 1 by definition);
   - `_uncertainty` raises on a negative, non-finite or inverted value (never written).
   - Verified against a 40-random-start brute-force profile at f_A = 0, 0.2, 0.4, 0.45 (equal to 1e-3); the profile's
-    plateau near 12.26 is real (the Barlow-Beeston template-statistics terms bound the cost), and the interval is
-    [0.484, 0.516].
+    plateau near 12.26 is real (the Barlow-Beeston template-statistics terms bound the cost). The interval quoted here
+    at d49bfefd4, [0.484, 0.516], was too narrow (grid interpolation, step-8 re-review B1); the corrected interval is
+    [0.4717, 0.5283].
   - Tests (`ProfileScanOnAYieldPlateau`, 6 tests): all fail by assertion at a53a6a313 (mock-injected faults use
     functions that exist there).
   - `spectrum_transform.py` still accepts a negative finite `fraction_uncertainty` from other producers; R7b guards the
@@ -353,13 +359,13 @@ non-blocking items (N1-N8). All addressed in the rework (code commits after cc27
 
     | Entry | Severity | Evidence tests failing on FORK by assertion (D2 candidates) | Oracle (C) and gaps |
     |---|---|---|---|
-    | E2 isotope fraction Hessian error replaced by the profile interval or null | S1 | `Degeneracy::test_E2_indistinguishable_isotopes_get_a_profile_interval`, `::test_identical_isotope_templates_are_not_identified`, `::test_isotope_identifiability_is_invariant_under_swapping_the_isotopes` | exact symmetry of identical templates (general result); swap invariance (invariant); gap: an oracle for the interval independent of `isotope_fraction`'s helpers (the 30-start test is a consistency check, not an oracle), needed for C3 |
+    | E2 isotope fraction Hessian error replaced by the profile interval or null | S1 | `Degeneracy::test_E2_indistinguishable_isotopes_get_a_profile_interval`, `::test_identical_isotope_templates_are_not_identified`, `::test_isotope_identifiability_is_invariant_under_swapping_the_isotopes`; after the re-review also `ProfileIntervalEnds::test_separated_input_matches_the_independent_profile_interval`, `::test_fraction_at_its_boundary_matches_the_independent_lower_end`, `::test_the_ends_lie_where_an_independent_minimizer_finds_a_rise_of_one_half` (fail by assertion at d49bfefd4 and at FORK) | exact symmetry of identical templates (general result); swap invariance (invariant); the interval against an independent minimization (scipy L-BFGS-B and Nelder-Mead in the natural yields, brentq on a 201-point profile: [0.47171, 0.52829], pure A lower end 0.99321; independent implementation, C2 or C3 to be graded at step 9) and an in-test scipy profile at the reported ends (rise 0.5 +- 0.01). E2's own input: [0.7840, 1.0] |
     | E1 near-singular joint covariance warned | S2 | `NearSingularCovariance::test_E1_near_singular_carries_a_warning`, `::test_E1_ledger_item_and_one_warning_from_the_cli` | eigenvalues 1 +- rho (analytic, transcribed formula) |
     | look_elsewhere low-count warning | S2 | `AsymptoticOutsideItsDomain::test_low_count_local_p_is_warned` | exact Poisson tail (analytic) |
     | toy failure rate warnings | S2 | `HighToyFailureRate::test_coverage_warns...`, `::test_gate_pass_that_relies...`, `::test_bb_toys_warn...` | uniform-v coverage 0.9 (analytic) |
     | wbb-fit small effective sample (status change) | S2 | `SmallEffectiveSample::test_weighted_template_with_few_effective_entries_is_warned` | Kish 17^2/75 (analytic) |
     | calorimeter warnings kept | S2 | `MultipleMinimaFromOneStart::test_calorimeter_shape_fit_keeps_the_fit_warnings` | C1 (behavioral); gap: no independent oracle |
-    | covariance_fit poor single-start fit warned | S2 | `MultipleMinimaFromOneStart::test_E3_badly_fitting_trap_is_warned` | global minimum from the start 1.3 (consistency); gap: an independent oracle (grid search) |
+    | covariance_fit poor single-start fit warned | S2 | `MultipleMinimaFromOneStart::test_E3_badly_fitting_trap_is_warned`, `::test_trap_warning_judges_the_reported_hotelling_p` (re-review N2) | global minimum from the start 1.3 (consistency); gap: an independent oracle (grid search) |
     | `stats.unidentified_point_estimate` decorations | S2 | `UnidentifiedPointEstimateKeys::test_case_stacked_and_prefix_decorations_are_refused` | C1 |
   - The evidence tests read new keys with `.get`, so that a parent without the guard fails by assertion on the missing
     verdict, not by KeyError (maintenance.md: a missing key new in the fix is a parent error). On a full-tree FORK
@@ -394,6 +400,58 @@ non-blocking items (N1-N8). All addressed in the rework (code commits after cc27
 - N8: `conditioning()` reports a finite lower bound with `lower_bound: true` when the smallest eigenvalue is below
   n eps lambda_max (test `test_unresolved_smallest_eigenvalue_gives_a_finite_lower_bound`).
 
+## Step 8 re-review and fix
+
+Re-review: `$HUB/.hepstats/reviews/R7b-step8-r2.md` (independent, 2026-12-08): REJECT on one new blocking defect
+(B1), the first B1 confirmed fixed, the inconclusive rule confirmed not to misfire; non-blocking N1-N6.
+
+- B1 (fixed): `profile_interval_68` was systematically too narrow. `_crossings` interpolated Delta(-ln L) = 0.5
+  linearly between grid points 0.05 apart; the profile is convex near its minimum, so the chord crosses 0.5 closer to
+  the best fit than the profile does. At d49bfefd4: the separated input gave [0.4840, 0.5160] (true [0.4717, 0.5283],
+  43% too narrow), pure A a lower end of 0.99755 (true 0.99321, 2.8 times too narrow). FORK's Hessian 0.0283 was
+  right there. Introduced in R7b (FORK has no profile interval) and never released.
+  - Fix in `isotope_fraction.py`: `_brackets` finds, on each side of the scan minimum, the grid points between which
+    the scanned profile first reaches 0.5; `_profile_crossing` bisects on the profile itself between them to
+    `CROSSING_XTOL` = 1e-5 in the fraction, each point refitted by the scan's two-start inner fit (warm start from
+    the previous point and the best fit's coordinates); `_profile_interval` combines them. An inner fit that fails
+    while locating an end makes the scan inconclusive (identified None, Hessian error kept, warning). The base of
+    Delta(-ln L) is the scan's own minimum (f(x_hat) - below_x_hat). Quadratic interpolation was not taken (asymmetric
+    profiles at a boundary).
+  - Results: separated input [0.47171, 0.52830] (A), uncertainty 0.02830; pure A [0.99321, 1.0]; E2's degenerate
+    input [0.78404, 1.0] (0.7844 before: the profile is nearly linear over that step, dnll 0.591 at 0.75 and 0.459 at
+    0.8). I reproduced the reviewer's independent minimization (`probe/fine.py`, run on the worktree): [0.47171,
+    0.52829] and 0.99321, dnll(0.47) = 0.5622, dnll(0.99) = 0.9787 for pure A.
+  - Tests: new class `ProfileIntervalEnds` (4 tests). The oracle tests compare with the independent values within
+    1e-3 (separated input, pure A) and minimize the profile at each reported end with scipy in the natural yields
+    (rise 0.5 +- 0.01); they fail by assertion at d49bfefd4 (0.48402, 0.99755, rise 0.159). A fourth test injects a
+    failed crossing (inconclusive). The plateau test's "narrower than 0.1" and "uncertainty below 0.05" checks, which
+    rewarded the defect, are replaced by uncertainty = half the interval; the containment test patches
+    `_profile_interval`; the E2 test also checks lo = 0.7840 +- 1e-3. `_crossings` is removed (added in R7b, never
+    released, no other reader).
+  - Cost: two crossings per identified fraction, about 13 bisection points each (1-2 simplex fits per point); the
+    separated input fits in about 2.5 s per bin, pure A in about 1 s. `test_fault_injection` 56 tests in about 25 s.
+- N1 (record): the N8 row is corrected: inf occurred for inputs such as 3 x 3 at rho = 0.9999999999999997 (smallest
+  eigenvalue -3.4e-17); at rho = 1 - 1e-15 a53a6a313 gave a finite 4.71e15 (HEAD 1.50e15 with `lower_bound: true`,
+  analytic 3 / (1 - rho) = 3.0e15).
+- N2 (fixed): with a sample covariance, `fit_from_samples` now judges the single-start warning on the reported
+  `p_value` (the Hotelling value), dropping the warning `fit()` judged on its chi2 p with the uncorrected S. Test
+  `test_trap_warning_judges_the_reported_hotelling_p` (the Hotelling p patched to 0.5 for a trapped fit and to 1e-6
+  for a good one) fails by assertion at d49bfefd4. The Ledoit-Wolf path reports the chi2 p, which the warning
+  already used.
+- N3 (process): E3b means the phase-2 gate condition "every section 7.4 class is caught" cannot be met as written.
+  This is A4 #11 (Phase gates); the orchestrator raises it with the user at the gate. Recorded in Open issues.
+- N4 (record): "[1.13e7, 0.05]" is now an example with its input named (the one-isotope row).
+- N5 (noted, unchanged since a53a6a313): a scan with a failed point whose converged points still rise by 0.5 keeps
+  `identified: true` and the Hessian error; the failed point shows only in `scans[...].failed_points`. Listing it in
+  `inconclusive_parameters` is left open (not a wrong number: the Hessian error is kept and the scan is reported).
+- N6 (noted): a scanned bin costs 2 x 22 simplex fits per fraction plus the crossings (above).
+- Font cache (orchestrator, 2026-12-08: the shared matplotlib font cache was empty from 01:32Z to about 05:00Z):
+  three of the six affected modules are in the 475-module list (`tests.examples.test_ams_flux_ratio`,
+  `tests.examples.test_ml_classifier_to_inference`, `tests.tools.test_ci_plan`). No record of any R7b campaign
+  contains "Failed to find font" (static-fork, static-head2, static-head3, units-fork4, units-head5, units-head6,
+  units-extra-fork, units-extra-head). units-fork4 ran 2026-12-07T18:44Z to 12-08T00:03Z, before the window; the
+  three modules are OK there (17, 10, 26 tests). No extra FORK campaign is needed.
+
 ## Open issues
 
 - E3 (new escape, found exercising R7a's not-exercised risk "single-start fits in covariance_fit.py"): a nonlinear
@@ -412,3 +470,8 @@ non-blocking items (N1-N8). All addressed in the rework (code commits after cc27
   fit with an acceptable p) is a declared deviation from the R7 acceptance, pinned as an expected failure; option (a)
   stays with the follow-up package.
 - `spectrum_transform.py` accepts a negative finite `fraction_uncertainty` (input rule of another tool, not changed).
+- Phase-2 gate (re-review N3): because of E3b, the gate condition "every section 7.4 class is caught" cannot be met
+  as written. This goes to the user at the phase-2 gate under A4 #11 (the orchestrator raises it there); it also
+  belongs in the A7 report.
+- N5 (re-review): a failed scan point with a converged rise of 0.5 keeps `identified: true` (see the re-review
+  section); open.

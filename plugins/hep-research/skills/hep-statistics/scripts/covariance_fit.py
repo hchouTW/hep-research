@@ -1763,6 +1763,14 @@ def fit_from_samples(doc: dict, op: str, ctx: applicability.Context, n_samples: 
                      + ("" if exact_u is not None else " (none here: nu - 1 <= p - n_theta)")),
             "frequentist_errors": exact_rec}
     res["p_value"] = p_value
+    # the single-start warning judges the reported p-value (the Hotelling value), not fit()'s chi2 p-value with the
+    # uncorrected sample covariance (R7b step-8 re-review N2)
+    warns = [w for w in res.pop("warnings", []) if not w.startswith(f"the {model} model was fitted from one start")]
+    trap = _single_start_warning(model, p_value)
+    if trap:
+        warns.append(trap)
+    if warns:
+        res["warnings"] = warns
     res["sample_covariance"] = rec
     return res
 

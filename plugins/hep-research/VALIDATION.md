@@ -19135,3 +19135,46 @@ Corrections to the section above, which stays as written:
     time. CRFLUX-R4's `modulation_series_fit.py` uses only `toy_ensemble.toy_seed`, which R7b does not change.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7B-CORRECTION-2 (2026-12-08): step-8 re-review corrections to HEPSTATS-R7B-NUMERICAL-GUARDS and HEPSTATS-R7B-CORRECTION (task hep-statistics R7b)
+
+Corrections to the two sections above, which stay as written:
+
+- The profile interval of `isotope_fraction.py` at d49bfefd4 was too narrow, and the rework's results quoted from it
+  are wrong: the separated isotopes (data A + B, a flat background whose yield goes to 0) gave [0.484, 0.516],
+  uncertainty 0.016. The test "interval width < 0.1, uncertainty in (0, 0.05)" accepted it.
+  - Cause: the ends were interpolated linearly in Delta(-ln L) = 0.5 between grid points 0.05 apart. The profile is
+    convex near its minimum, so the chord crosses 0.5 closer to the best fit than the profile does.
+  - Fixed: each end is located on the profile by bisection between the bracketing grid points, to 1e-5, with the
+    scan's two-start inner fit.
+- Evidence (login node, lrun; SYNTHETIC inputs):
+  - Oracle: an independent minimization of the profile in the natural yields y_A = f S, y_B = (1 - f) S (scipy
+    L-BFGS-B from three starts, then Nelder-Mead, on a 201-point grid; each end by brentq). It does not use the scan,
+    its inner fit or its parametrization. The independent re-reviewer's probe gives the same values, reproduced on the
+    worktree.
+
+    | input | independent profile interval | after the fix | at d49bfefd4 |
+    |---|---|---|---|
+    | separated isotopes | [0.47171, 0.52829] | [0.47171, 0.52830] | [0.48402, 0.51599] |
+    | pure A, templates A and B | [0.99321, 1] | [0.99321, 1] | [0.99755, 1] |
+
+    FORK's Hessian error for the separated input, 0.0283, agrees with the corrected half-width 0.0283.
+  - R7a's degenerate input (E2): [0.78404, 1.0] after the fix, against 0.7844 before (the profile is nearly linear
+    over that step).
+  - Tests: `ProfileIntervalEnds` in `tests/core/test_fault_injection.py`. The two oracle tests (within 1e-3) and an
+    in-test scipy profile at each reported end (rise 0.5 +- 0.01) fail by assertion at d49bfefd4; a fourth test
+    injects a failed crossing (inconclusive). The plateau test now checks uncertainty = half the interval instead of
+    the width bounds.
+  - `covariance_fit.py fit --covariance-from-samples`: the poor-fit warning is judged on the reported Hotelling
+    `p_value`. `test_trap_warning_judges_the_reported_hotelling_p` fails by assertion at d49bfefd4.
+  - `test_fault_injection` 56 tests OK (1 expected failure, E3b) in 25 s; `test_numerical_guards` 32,
+    `test_isotope_fraction`, `test_spectrum_transform`, `test_covariance_fit` and `test_sample_covariance_fit` OK.
+- Other corrections:
+  - The one-isotope inverted interval at a53a6a313 depends on the input: for example [1.59e9, 0.05] with data =
+    template A and a flat background.
+  - The N8 example: at rho = 1 - 1e-15 (3 x 3) a53a6a313 gave a finite 4.71e15, not inf. inf occurred for inputs that
+    pass Cholesky with a negative computed smallest eigenvalue, for example rho = 0.9999999999999997.
+  - E3b: the phase-2 gate condition "every section 7.4 class is caught" cannot be met as written; it goes to the user
+    at the phase-2 gate.
+
+Passing checks show software consistency, not physical validity.

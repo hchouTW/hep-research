@@ -60,6 +60,17 @@ Software checks establish contract consistency only, not physical validity.
     true`, warning "at least"), never infinite.
   - The toy-failure warning threshold is labelled `[Proposal]`; `core-stats-commands.md` names the hep-measurement and
     hep-detector scripts with their skill path.
+- hep-statistics R7b, re-review fixes (amends the two entries above; step-8 re-review):
+  - `isotope_fraction.py fit`: the ends of `profile_interval_68` were interpolated linearly in Delta(-ln L) between
+    grid points 0.05 apart, so the interval was too narrow wherever the profile curves within a step (for example
+    [0.484, 0.516] instead of [0.4717, 0.5283] for two separated isotopes, and a lower end of 0.9975 instead of 0.9932
+    for a fraction at 1). Each end is now located on the profile by bisection between the bracketing grid points (to
+    1e-5, the same two-start inner fit); an end that cannot be located makes the scan inconclusive (Hessian error
+    kept, warning). Changed verdict against the unreleased entry above only: `profile_interval_68` and
+    `composition_table.fraction_uncertainty` widen to the profile's own interval (R7a's degenerate input: [0.7840, 1]
+    instead of [0.7844, 1]). Never released.
+  - `covariance_fit.py fit --covariance-from-samples`: the single-start poor-fit warning is judged on the reported
+    `p_value` (the Hotelling value), not on the chi2 p-value with the uncorrected sample covariance.
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

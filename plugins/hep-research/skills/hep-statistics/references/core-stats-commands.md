@@ -853,9 +853,10 @@ warning; no number is changed or repaired. One known escape remains (last item).
   floored, coordinates) in each bin with two or more isotopes whose fit outcome is converged-at-boundary or
   covariance-warning. A fraction whose profile rises by less than 0.5 has a null value and error
   (`identified: false`, `identifiability.scans` is the result); otherwise the 68.27% profile interval
-  (`profile_interval_68`, 0.05 grid) replaces the Hessian error there. The scan is inconclusive (`identified: null`,
-  `inconclusive_parameters`, a warning, the Hessian error kept) when its lowest point lies above the best fit by more
-  than `DNLL_TOL` (1e-4) or its interval does not contain the fitted fraction.
+  (`profile_interval_68`, each end located on the profile by bisection between the bracketing grid points, to 1e-5)
+  replaces the Hessian error there. The scan is inconclusive (`identified: null`, `inconclusive_parameters`, a
+  warning, the Hessian error kept) when its lowest point lies above the best fit by more than `DNLL_TOL` (1e-4), an
+  end of its interval cannot be located, or its interval does not contain the fitted fraction.
 - **Boundary minimum in the ledger**: a valid boundary minimum of the reported fit (first- and second-order KKT) is the
   ledger item `boundary-minimum` (source `numerical-guard`, result pass, `summary: true`): `shape-limit` at `mu = 0`
   (counted in `fit_diagnostics.observed.boundary_minima`) and `covariance_fit.py fit` at its active bounds (output
@@ -874,7 +875,8 @@ warning; no number is changed or repaired. One known escape remains (last item).
   `hessian_ill_conditioned` in `minimizer.warnings`.
 - **Multiple minima from one start**: `covariance_fit.py` warns when a nonlinear model (exponential-normalized, broken
   power laws, plugin) fitted from one start fits very poorly (`p_value` below 1e-3 `[Proposal]`): the minimizer may
-  have stopped in a local minimum, or the model does not describe the data.
+  have stopped in a local minimum, or the model does not describe the data. With a sample covariance it is judged on
+  the reported `p_value` (the Hotelling value).
 - **Known escape** (open, a deviation from "every class caught"): a local minimum whose fit is still acceptable (for
   example p = 0.02) is not detected; refit a nonlinear model from other starts (`fit_diagnostics.multistart`).
   Multistart by default is left to a follow-up package.

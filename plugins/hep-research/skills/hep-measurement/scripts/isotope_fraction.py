@@ -21,10 +21,11 @@ Method:
   Hessian cannot judge the fractions, so each fraction is profile-scanned over [0, 1] (21 points, the other yields
   refitted; core/stats/fit_diagnostics.py profile_scan): a profile that rises by less than 0.5 means not identified
   (value and error null, "identified": false, the scan in "identifiability" is the result); otherwise the 68.27%
-  profile interval ("profile_interval_68") replaces the Hessian error. The scan is inconclusive ("identified": null,
-  the Hessian error kept, a warning) when its lowest point lies above the best fit by more than
-  fit_diagnostics.DNLL_TOL (the inner fits did not reach the profile; the best-fit fraction is a grid point) or its
-  interval does not contain the fitted fraction;
+  profile interval ("profile_interval_68", each end located on the profile by bisection between the bracketing grid
+  points) replaces the Hessian error. The scan is inconclusive ("identified": null, the Hessian error kept, a warning)
+  when its lowest point lies above the best fit by more than fit_diagnostics.DNLL_TOL (the inner fits did not reach
+  the profile; the best-fit fraction is a grid point), an end of its interval cannot be located, or its interval does
+  not contain the fitted fraction;
 - diagnostics: the Bhattacharyya overlap of each pair of normalized templates, and for each declared resolution
   nuisance the shift of every fraction when the parameter moves by +-1 sigma (templates rebuilt with the same seed);
 - MC-only templates whose tails were not validated on data (tails_validated_on_data false or missing) label the
@@ -239,22 +240,60 @@ def fit_bin(data: list[float], tmpl: dict, generated: dict, backgrounds: dict) -
     return out
 
 
-def _crossings(grid, dnll, level: float):
-    """[lo, hi] where the profile dnll crosses level on each side of its minimum (linear interpolation between grid
-    points; a side that does not cross ends at the range end)."""
+# the 68.27% profile interval's ends are located on the profile itself to this resolution in the fraction (R7b step-8
+# re-review B1: a linear interpolation of Delta(-ln L) between the 0.05 grid points puts each end too close to the
+# minimum, because the profile is convex there)
+CROSSING_XTOL = 1e-5
+
+
+def _brackets(grid, dnll, level: float):
+    """For each side of the profile minimum, the neighbouring grid points (outer, inner) between which the scanned
+    profile first rises to level (dnll[outer] >= level > dnll[inner]), or None when that side never reaches level (the
+    interval then ends at the range end). Returns (low side, high side)."""
     k0 = min(range(len(grid)), key=lambda k: dnll[k])
-    lo, hi = grid[0], grid[-1]
-    for k in range(k0, 0, -1):
-        if dnll[k - 1] >= level:
-            a, b = dnll[k - 1], dnll[k]
-            lo = grid[k - 1] + (grid[k] - grid[k - 1]) * (a - level) / (a - b) if a != b else grid[k]
-            break
-    for k in range(k0, len(grid) - 1):
-        if dnll[k + 1] >= level:
-            a, b = dnll[k], dnll[k + 1]
-            hi = grid[k] + (grid[k + 1] - grid[k]) * (level - a) / (b - a) if a != b else grid[k]
-            break
-    return [lo, hi]
+    lo = next(((grid[k - 1], grid[k]) for k in range(k0, 0, -1) if dnll[k - 1] >= level), None)
+    hi = next(((grid[k + 1], grid[k]) for k in range(k0, len(grid) - 1) if dnll[k + 1] >= level), None)
+    return lo, hi
+
+
+def _profile_crossing(nll, z_start, base: float, level: float, bracket, fit):
+    """The fraction where the profile -ln L rises to base + level, by bisection inside bracket = (outer, inner) to
+    CROSSING_XTOL. Each point is a profile point: the other coordinates refitted by fit (the scan's two-start inner
+    fit), warm-started from the previous point. None when an inner fit fails (the end is then unknown)."""
+    outer, inner = bracket
+    start = list(z_start)
+    while abs(outer - inner) > CROSSING_XTOL:
+        mid = 0.5 * (outer + inner)
+        r = fit(lambda z, v=mid: nll([v] + list(z)), start)
+        if not r.ok or not math.isfinite(r.fval):
+            return None
+        start = list(r.x)
+        if r.fval - base >= level:
+            outer = mid
+        else:
+            inner = mid
+    return 0.5 * (outer + inner)
+
+
+def _profile_interval(nll, x_hat, sc: dict, level: float, fit):
+    """([lo, hi], None) for the profile interval at Delta(-ln L) = level from the scan sc (grid, dnll measured from the
+    scan's minimum, below_x_hat), each end found on the profile by _profile_crossing; (None, reason) when an end
+    cannot be found."""
+    f_hat = nll(list(x_hat))
+    if sc.get("below_x_hat") is None or not math.isfinite(f_hat):
+        return None, "the profile minimum is undefined (the likelihood at the best fit is not finite)"
+    base = f_hat - sc["below_x_hat"]
+    ends = []
+    for side, bracket, default in zip(("lower", "upper"), _brackets(sc["grid"], sc["dnll"], level),
+                                      (sc["grid"][0], sc["grid"][-1])):
+        if bracket is None:
+            ends.append(default)
+            continue
+        v = _profile_crossing(nll, x_hat[1:], base, level, bracket, fit)
+        if v is None:
+            return None, f"an inner fit failed while locating the {side} end of the profile interval"
+        ends.append(v)
+    return ends, None
 
 
 def _profile_point(bin_counts, m, mc, n_iso: int, i: int):
@@ -321,8 +360,10 @@ def fraction_identifiability(bin_counts, m, mc, n_iso: int, iso: list, y_hat) ->
     inner fit from two starts, the other yields refitted at each of 21 points plus the best-fit fraction): identified
     when the profile -ln L rises by at least fit_diagnostics.FLAT_DELTA_NLL (0.5) in the range. Inconclusive
     (identified None, the Hessian error kept) when the lowest profile point lies above the best fit by more than
-    fit_diagnostics.DNLL_TOL (the profile at the best-fit fraction must reproduce the best fit), or when the 68.27%
-    interval does not contain the fitted fraction. Returns {"identified": True | False | None, "identifiability":
+    fit_diagnostics.DNLL_TOL (the profile at the best-fit fraction must reproduce the best fit), when an end of the
+    68.27% interval cannot be located (an inner fit fails), or when the interval does not contain the fitted
+    fraction. The interval's ends are found on the profile by bisection between the bracketing grid points
+    (CROSSING_XTOL), not interpolated on the grid. Returns {"identified": True | False | None, "identifiability":
     {"method": "profile-scan", "flat_dnll", "parameters", "flat_parameters", "inconclusive_parameters", "note",
     "scans"}}."""
     scans, flat, inconclusive = {}, [], []
@@ -333,7 +374,8 @@ def fraction_identifiability(bin_counts, m, mc, n_iso: int, iso: list, y_hat) ->
         v_hat = min(max(x_hat[0], 0.0), 1.0)
         x_hat[0] = v_hat
         grid = sorted(set(uniform) | ({v_hat} if all(abs(v_hat - u) > 1e-9 for u in uniform) else set()))
-        sc = fit_diagnostics.profile_scan(nll, x_hat, 0, 0.0, 1.0, grid=grid, fit=_two_start_fit(x_hat[1:]))
+        fit = _two_start_fit(x_hat[1:])
+        sc = fit_diagnostics.profile_scan(nll, x_hat, 0, 0.0, 1.0, grid=grid, fit=fit)
         scans[name] = {k: sc[k] for k in ("grid", "dnll", "identified", "failed_points", "note")}
         scans[name]["best_fit_fraction"] = v_hat
         done = [d for d in sc["dnll"] if d is not None]
@@ -343,12 +385,13 @@ def fraction_identifiability(bin_counts, m, mc, n_iso: int, iso: list, y_hat) ->
             reason = (f"the lowest profile point lies {lowest:.3g} above the best fit (more than DNLL_TOL "
                       f"{fit_diagnostics.DNLL_TOL}): the inner fits did not reach the profile")
         elif sc["identified"] and None not in sc["dnll"]:
-            # the 68.27% profile interval (Delta(-ln L) = 0.5), resolution of the 0.05 grid
-            iv = _crossings(sc["grid"], sc["dnll"], fit_diagnostics.FLAT_DELTA_NLL)
-            if all(map(math.isfinite, iv)) and iv[0] <= v_hat <= iv[1]:
-                scans[name]["interval_68"] = iv
-            else:
-                reason = f"the profile interval {iv} does not contain the fitted fraction {v_hat:.6g}"
+            # the 68.27% profile interval (Delta(-ln L) = 0.5), each end located on the profile to CROSSING_XTOL
+            iv, reason = _profile_interval(nll, x_hat, sc, fit_diagnostics.FLAT_DELTA_NLL, fit)
+            if iv is not None:
+                if all(map(math.isfinite, iv)) and iv[0] <= v_hat <= iv[1]:
+                    scans[name]["interval_68"] = iv
+                else:
+                    reason = f"the profile interval {iv} does not contain the fitted fraction {v_hat:.6g}"
         if reason:
             scans[name]["identified"] = None
             scans[name]["note"] = "inconclusive: " + reason + "; the Hessian error is kept"
@@ -359,8 +402,9 @@ def fraction_identifiability(bin_counts, m, mc, n_iso: int, iso: list, y_hat) ->
     identified = False if flat else (True if all(states) else None)
     note = ("unconstrained over the whole range [0, 1]: no point estimate; the profile scan is the result"
             if flat else "every fraction's profile rises by at least flat_dnll in [0, 1]" if identified
-            else "a profile scan is inconclusive (a failed point, the profile above the best fit, or an interval "
-                 "that does not contain the fitted fraction): Hessian errors kept; judge the fractions by the scans")
+            else "a profile scan is inconclusive (a failed point, the profile above the best fit, an interval end "
+                 "that cannot be located, or an interval that does not contain the fitted fraction): Hessian errors "
+                 "kept; judge the fractions by the scans")
     return {"identified": identified,
             "identifiability": {"method": "profile-scan", "flat_dnll": fit_diagnostics.FLAT_DELTA_NLL,
                                 "parameters": [f"fraction:{n}" for n in iso], "flat_parameters": flat,
