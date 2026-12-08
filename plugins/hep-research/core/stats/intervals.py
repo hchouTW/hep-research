@@ -1,0 +1,1531 @@
+#!/usr/bin/env python3
+"""General intervals and tests on any model-spec/1 model (hep-statistics INF-1).
+
+Every construction takes a bound model (core/stats/model_spec.py: a model-spec document through from_document, or a
+ModelSpec in Python) and one parameter of interest (POI). The likelihood is the model's NLL = -ln L; parameters keep
+the bounds of the model's parameter table, and every fit that stops on a bound is judged by the constrained
+first- and second-order conditions (fit_diagnostics.boundary_minimum, Part B section 3.7). Output is labeled
+[General method]; nothing here is the performance of any experiment. Toys follow toy_ensemble.EnsembleSpec: the
+ensemble kind is declared (--ensemble, no default), every toy has a seed toy_seed(seed, i), failed toys are counted.
+
+Subcommands:
+  wald     mu-hat +- z sigma from the finite-difference Hessian of the free parameters at the MLE (inverse Hessian).
+  profile  the profile-likelihood interval: the POI values where -ln L_profile rises by z^2/2 above its minimum
+           (two-sided: z = Phi^-1((1 + cl)/2); one-sided upper or lower: z = Phi^-1(cl), the q-mu form).
+  neyman   Neyman construction on a POI grid: at each grid value the critical value of the ordering's statistic from
+           toys generated at that value (nuisances as the declared ensemble says), accepted when the toy p-value
+           exceeds 1 - cl. Orderings (R8 ordering point): feldman-cousins (the two-sided profile likelihood ratio
+           with the bounded MLE: Feldman-Cousins, the profile construction with nuisances), upper (the one-sided
+           statistic of --statistic: an upper limit), central (two one-sided tests at (1 - cl)/2 each). A single-bin
+           Poisson count with a known background (a binned-poisson card with one bin, no nuisance) is constructed
+           exactly, without toys, from the R8 acceptance regions on a grid of step --step (default 0.001); the
+           Feldman-Cousins upper ends are made non-increasing in the background as in Feldman and Cousins (1998)
+           Sec. IV.A (the published tables), unless --plain-construction.
+  cls      CLs = CLs+b / CLb upper limit with the statistic of --statistic (q-tilde-mu by default, R8 test-statistic
+           point): asymptotic (Cowan, Cranmer, Gross, Vitells 2011 with the background-only Asimov data set) or, with
+           --toys, toy-based on a POI grid (s+b toys at mu and b-only toys at mu = 0, the same toy seeds at every
+           grid value; the b-only ensemble uses seed + 1), with expected 1/2-sigma limits and the Monte Carlo error of
+           CLs propagated as sigma^2(CLs)/CLs^2 = sigma^2(p_sb)/p_sb^2 + sigma^2(1 - p_b)/(1 - p_b)^2.
+  pcl      power-constrained limit: the CLs+b limit, never below the expected CLs+b limit at the power threshold
+           (default 0.16, the -1 sigma band; CCGV 2011); asymptotic or toys as cls.
+  lrt      likelihood-ratio test of POI = --mu0: t = 2 (NLL(mu0, nuisances profiled) - NLL_min); reference chi2(1)
+           for an interior mu0, half chi2(0) + half chi2(1) when mu0 is on the POI's bound and every other
+           parameter is interior (Chernoff), or toys (--toys). Parameters undefined under H0 (--undefined-under-h0)
+           make it a Davies case: the asymptotic reference is never used, only toys.
+
+Sidedness (flip-flopping, Part B section 3.5): --sides unified (default: two-sided, the unified construction) needs
+no declaration; a one-sided choice is recorded in the ledger and bound to a decision record when --applicability
+names one, else it stays not-checked (the publication gate holds it).
+Boundary route: a POI or nuisance at a valid boundary minimum routes wald and profile to the neyman construction
+(Feldman-Cousins for two-sided, upper for --sides upper), run in-process; without the toy settings it needs (or the
+exact single-count path) the run is incomplete and the asymptotic numbers are reported only under not_used.
+Input: --model FILE (a model-spec document; the adapters of core/stats/model_adapters.py are registered),
+optional --dataset FILE (data blocks overriding the model's), --poi NAME (default: the single poi row).
+Applicability (hep-statistics R6b pattern): the conditions of contracts/tool_contracts/intervals.json (through
+core/stats/applicability_table.json) are printed as "assumption_ledger"; --applicability FILE takes overrides,
+declarations and decision records (hep-statistics reference applicability.md); the ordering and test-statistic
+components come from the R8 registry (--extension-registry FILE --allow-plugin for user components).
+Exit codes: 0 ok; 1 refused or failed (a fit on the data failed, a boundary stop that is not a valid minimum, a
+non-positive-definite Hessian for wald); 2 rejected input; 3 incomplete (a route or calibration that needs toys was
+not run, toy fits failed, or the applicability declaration is missing). Standard library only.
+Importable: Problem, load_model, toy_dataset, asimov_dataset, wald_interval, profile_interval, neyman_grid,
+exact_count_interval, cls_scan, likelihood_ratio_test.
+"""
+from __future__ import annotations
+if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
+    import sys as _sys
+    from pathlib import Path as _Path
+    _sys.dont_write_bytecode = True
+    _root = str(_Path(__file__).resolve().parents[2])
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    try:
+        from core.interpreter_guard import guard as _guard
+    except ImportError:  # copied outside the plugin
+        pass
+    else:
+        _guard()
+
+import sys as _sys
+from pathlib import Path as _Path
+
+if __package__ in (None, ""):  # run as a script: put the plugin root on sys.path
+    _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+from statistics import NormalDist
+
+from core import trace
+from core.stats import applicability
+from core.stats import extension_points as xp
+from core.stats import model_spec as ms
+from core.stats import toy_ensemble as te
+from core.stats._linalg import LinAlgError, cholesky, solve
+from core.stats.fit_diagnostics import DNLL_TOL, FitLog, boundary_minimum, newton_fit
+
+LABEL = "[General method]"
+ENTRY = "core/stats/intervals.py"   # the key of this module's declarations in the applicability table
+SIDES = ("unified", "upper", "lower")
+ORDERING_STATISTIC = {"feldman-cousins": "two-sided", "upper": "upper", "central": "central"}
+MIN_EXPECTED_COUNT = 10.0           # [Proposal] asymptotic-counts threshold (the contract's default)
+BOUND_TOL = 1e-4                    # a fitted value within BOUND_TOL max(1, |bound|) of a bound is tested as on it
+STALL_TOL = 0.05                    # a failed fit within this relative distance of a bound is retried on it
+MAX_TOYS = 100000                   # toys per hypothesis and grid value (partitioning cap, not overridable)
+MAX_GRID = 2001                     # grid values of a toy construction
+MAX_TOY_FITS = 4_000_000            # grid values x toys x hypotheses of one run (partition the study instead)
+EXACT_MAX_MEAN = 500.0              # the exact single-count construction sums Poisson terms up to this total mean
+FC_MONOTONE_WINDOW = 6.0            # as poisson_diagnostics (FC-MONOTONE): b' searched in [b, b + 6]
+FC_MONOTONE_COARSE = 0.05
+FC_MONOTONE_FINE = 0.005             # b' step of the fine rescans (poisson_diagnostics: its signal grid step)
+ENSEMBLE_SAMPLE_TOYS = 50           # toys whose aux and generation points the ensemble check inspects
+CLS_MC_REL = 0.1                    # [Proposal] relative MC error of CLs at the limit above which toy-cls-mc-error warns
+BANDS = (("-2sigma", -2), ("-1sigma", -1), ("median", 0), ("+1sigma", 1), ("+2sigma", 2))
+_ND = NormalDist()
+
+
+class IntervalsError(ValueError):
+    """Unusable input (rejected, exit 2)."""
+
+
+class RouteNeeded(Exception):
+    """A route fired whose target could not run with the given settings (incomplete, exit 3)."""
+
+
+# ------------------------------------------------------------------------------------------------ the model
+def load_model(path, *, allow_plugin: bool = False, dataset_path=None) -> ms.ModelSpec:
+    """Bind a model-spec document (adapters of core/stats/model_adapters.py registered)."""
+    from core.stats import model_adapters  # noqa: F401  (registers the core adapters)
+    doc = _read_json(path, "model")
+    blocks = _read_json(dataset_path, "dataset") if dataset_path else None
+    if blocks is not None and not isinstance(blocks, dict):
+        raise IntervalsError("--dataset must be a JSON object of data blocks")
+    try:
+        return ms.from_document(doc, allow_plugin=allow_plugin, base_dir=Path(path).resolve().parent, dataset=blocks)
+    except ms.ModelSpecError as exc:
+        raise IntervalsError(f"model-binds: {exc}") from exc
+
+
+def _read_json(path, what: str):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise IntervalsError(f"cannot read the {what} file: {exc}") from exc
+    except ValueError as exc:
+        raise IntervalsError(f"the {what} file is not JSON: {exc}") from exc
+
+
+def _main_block(model) -> str:
+    for name in ("observed", "y", "pyhf_data"):
+        if name in model.blocks:
+            return name
+    raise IntervalsError("the model exposes no main data block (observed, y or pyhf_data): toys cannot be evaluated")
+
+
+def toy_dataset(model, toy) -> dict:
+    """The data blocks of one generated Toy: main (a dict of blocks, or a list for the model's main block) and the
+    auxiliary observables in the model's aux block."""
+    blocks = dict(toy.main) if isinstance(toy.main, dict) else {_main_block(model): list(toy.main)}
+    aux_name = getattr(model._binding, "aux_block", None)
+    if aux_name and toy.aux:
+        blocks[aux_name] = list(toy.aux)
+    return blocks
+
+
+def _card(model):
+    """The card of a builtin binned-poisson model (None for other implementations)."""
+    impl = (model.doc.get("nll") or {}).get("implementation") if isinstance(model.doc.get("nll"), dict) else None
+    builtin = impl is None or (impl.get("kind") == "builtin" and impl.get("ref") == "binned-poisson")
+    if not builtin or "channels" not in model.doc:
+        return None
+    return ms._Card(model.doc, model.parameters)
+
+
+def expected_counts(model, theta) -> list | None:
+    card = _card(model)
+    return None if card is None else card.expected(list(theta))
+
+
+def asimov_dataset(model, theta) -> dict | None:
+    """The Asimov data set of a builtin binned-poisson model at theta: expected counts as the main data and the
+    constraint parameters as their auxiliary observables. None for other implementations (adapters such as
+    likelihood-limits-shape take integer counts only, so asymptotic CLs on them needs the tool itself or toys)."""
+    card = _card(model)
+    if card is None:
+        return None
+    aux = [theta[i] for i, _form, _w in card.constraints]
+    return {"observed": card.expected(list(theta)), "aux": aux}
+
+
+# --------------------------------------------------------------------------------------------- fitting
+class Fit:
+    """One bounded fit: x (all parameters), nll, ok, reasons, the parameters stopped on a bound (name -> side) and
+    whether that stop is a valid boundary minimum."""
+
+    def __init__(self, x, nll, ok, reasons=(), at_bound=None, boundary=None):
+        self.x, self.nll, self.ok, self.reasons = list(x), nll, ok, list(reasons)
+        self.at_bound = dict(at_bound or {})
+        self.boundary = boundary
+
+    def as_dict(self, names) -> dict:
+        out = {"ok": self.ok, "nll": self.nll if math.isfinite(self.nll) else None,
+               "theta": {n: v for n, v in zip(names, self.x)}}
+        if self.reasons:
+            out["reasons"] = self.reasons
+        if self.at_bound:
+            out["at_bound"] = self.at_bound
+            out["boundary_minimum"] = self.boundary
+        return out
+
+
+class Problem:
+    """A model and its POI, with bounded fits counted in a FitLog."""
+
+    def __init__(self, model, poi: str | None = None, log: FitLog | None = None) -> None:
+        self.model = model
+        pois = [p.name for p in model.parameters if p.role == "poi"]
+        if poi is None:
+            if len(pois) != 1:
+                raise IntervalsError(f"poi-declared: name the POI with --poi (the model's poi rows: {pois})")
+            poi = pois[0]
+        if poi not in model.names:
+            raise IntervalsError(f"poi-declared: {poi!r} is not a parameter of the model ({list(model.names)})")
+        self.poi = poi
+        self.p = model.index(poi)
+        if model.parameters[self.p].role == "fixed":
+            raise IntervalsError(f"poi-declared: {poi!r} is a fixed parameter")
+        self.free = [i for i, q in enumerate(model.parameters) if q.role != "fixed"]
+        self.lower = [q.lower for q in model.parameters]
+        self.upper = [q.upper for q in model.parameters]
+        self.log = log or FitLog()
+
+    @property
+    def poi_bounds(self) -> tuple:
+        return self.lower[self.p], self.upper[self.p]
+
+    def nll_fn(self, dataset=None):
+        return lambda x: self.model.nll(x, dataset)
+
+    def fit(self, dataset=None, mu: float | None = None, starts=()) -> Fit:
+        """Global fit (mu None) or conditional fit at POI = mu, from the starts given then the model's init."""
+        f = self.nll_fn(dataset)
+        free = [i for i in self.free if mu is None or i != self.p]
+        base = self.model.init()
+        best = None
+        for s in list(starts) + [base]:
+            x0 = [float(v) for v in s]
+            if mu is not None:
+                x0[self.p] = float(mu)
+            x0 = [self._inside(i, v) if i in free else v for i, v in enumerate(x0)]
+            r = _bounded_fit(f, x0, free, self.lower, self.upper)
+            if r.ok and (best is None or not best.ok or r.nll < best.nll - 1e-12):
+                best = r
+            elif best is None:
+                best = r
+            if best.ok:
+                break
+        assert best is not None
+        self.log.record(_Verdict(best))
+        return best
+
+    def _inside(self, i: int, v: float) -> float:
+        lo, hi = self.lower[i], self.upper[i]
+        if lo is not None and v < lo:
+            return lo
+        if hi is not None and v > hi:
+            return hi
+        return v
+
+    def profile(self, dataset, mu: float, glob: Fit, start=None) -> Fit:
+        starts = [s for s in (start, glob.x) if s is not None]
+        return self.fit(dataset, mu, starts)
+
+    def t_stat(self, dataset, mu: float, glob: Fit, cond: Fit | None = None) -> tuple[float, Fit, Fit]:
+        """Two-sided t = 2 (NLL(mu, profiled) - NLL_min) >= 0; a conditional NLL below the global one by more than
+        DNLL_TOL triggers a global refit from the conditional point (and failure if it stays below)."""
+        cond = cond or self.profile(dataset, mu, glob)
+        if cond.ok and glob.ok and cond.nll < glob.nll - DNLL_TOL:
+            refit = self.fit(dataset, None, [cond.x])
+            if refit.ok and refit.nll < glob.nll:
+                glob = refit
+            if cond.nll < glob.nll - DNLL_TOL:
+                self.log.fail("global_above_conditional")
+                return math.nan, glob, cond
+        return max(0.0, 2.0 * (cond.nll - glob.nll)), glob, cond
+
+    def fit_record(self, dataset, glob: Fit) -> dict:
+        """The fit object of an R8 test statistic: mu_hat, nll_hat and profile(mu) -> conditional NLL."""
+        cache: dict = {}
+
+        def prof(mu):
+            key = float(mu)
+            if key not in cache:
+                c = self.profile(dataset, key, glob)
+                if not c.ok:
+                    raise te.ToyFailure("fit_failed")
+                cache[key] = c.nll
+            return cache[key]
+        return {"mu_hat": glob.x[self.p], "nll_hat": glob.nll, "profile": prof}
+
+
+class _Verdict:
+    """Adapter of a Fit to FitLog.record (status, reasons, warnings)."""
+
+    def __init__(self, fit: Fit) -> None:
+        self.ok = fit.ok
+        self.reasons = fit.reasons
+        self.warnings = []
+
+
+def _bounded_fit(f, x0, free, lower, upper, _release: bool = True) -> Fit:
+    """newton_fit on the free parameters; parameters that stop on (or fail next to) a bound are fixed there and the
+    rest refitted (an active set), and the stop is then judged by boundary_minimum (first- and second-order KKT)."""
+    x = list(x0)
+    active: dict[int, tuple[float, bool]] = {}
+    sub = list(free)
+    r = None
+    for _ in range(len(free) + 1):
+        sub = [i for i in free if i not in active]
+
+        def g(z, _sub=sub, _x=x):
+            w = list(_x)
+            for a, i in enumerate(_sub):
+                w[i] = z[a]
+            return f(w)
+        if sub:
+            r = newton_fit(g, [x[i] for i in sub])
+            for a, i in enumerate(sub):
+                x[i] = r.x[a]
+        else:
+            r = None                     # every free parameter sits on a bound: nothing left to fit
+        fx = f(x)
+        near = []
+        for i in sub:
+            for bound, up in ((lower[i], False), (upper[i], True)):
+                if bound is None:
+                    continue
+                gap = (bound - x[i]) if up else (x[i] - bound)
+                tol = (BOUND_TOL if (r is None or r.ok) else STALL_TOL) * max(1.0, abs(bound))
+                if gap <= tol:
+                    near.append((i, bound, up))
+        if not near:
+            if r is None or r.ok:
+                break
+            return Fit(x, fx, False, r.reasons)
+        for i, bound, up in near:
+            active[i] = (bound, up)
+            x[i] = bound
+    else:
+        return Fit(x, f(x), False, ["active_set_not_settled"])
+    fx = f(x)
+    if not math.isfinite(fx):
+        return Fit(x, fx, False, ["invalid_domain"])
+    if not active:
+        return Fit(x, fx, True)
+    idx = list(active)
+    br = boundary_minimum(f, x, idx, [active[i][0] for i in idx], free=sub, upper=[active[i][1] for i in idx])
+    names = {i: ("upper" if active[i][1] else "lower") for i in idx}
+    if not br.ok and _release:
+        # a parameter pinned after a stalled step may belong inside: refit once with the active set released, from a
+        # point moved inward by STALL_TOL of the bound scale, and keep that fit when it ends inside the bounds
+        x1 = list(x)
+        for i in idx:
+            bound, up = active[i]
+            x1[i] = bound - STALL_TOL * max(1.0, abs(bound)) if up else bound + STALL_TOL * max(1.0, abs(bound))
+        again = _bounded_fit(f, x1, free, lower, upper, _release=False)
+        if again.ok:
+            return again
+    if not br.ok:
+        return Fit(x, fx, False, ["boundary_not_a_minimum"] + list(br.reasons), names, br.as_dict())
+    return Fit(x, fx, True, [], names, br.as_dict())
+
+
+# ---------------------------------------------------------------------------------- statistics and p-values
+def one_sided(t: float, mu_hat: float, mu: float, side: str) -> float:
+    """q for an upper limit (0 when mu_hat > mu) or a lower limit (0 when mu_hat < mu); t itself when two-sided."""
+    if side == "upper":
+        return 0.0 if mu_hat > mu else t
+    if side == "lower":
+        return 0.0 if mu_hat < mu else t
+    return t
+
+
+def z_level(cl: float, sides: str) -> float:
+    return _ND.inv_cdf((1.0 + cl) / 2.0) if sides == "unified" else _ND.inv_cdf(cl)
+
+
+def _check_cl(cl) -> float:
+    if isinstance(cl, bool) or not isinstance(cl, (int, float)) or not 0.0 < cl < 1.0:
+        raise IntervalsError("--cl must lie in (0, 1)")
+    return float(cl)
+
+
+# --------------------------------------------------------------------------------------------------- wald
+def _hessian(f, x, idx) -> list:
+    n = len(idx)
+    h = [1e-4 * max(1.0, abs(x[i])) for i in idx]
+    f0 = f(x)
+    m = [[0.0] * n for _ in range(n)]
+
+    def at(**shift):
+        z = list(x)
+        for k, d in shift.items():
+            z[idx[int(k)]] += d
+        return f(z)
+    for a in range(n):
+        m[a][a] = (at(**{str(a): h[a]}) - 2.0 * f0 + at(**{str(a): -h[a]})) / (h[a] * h[a])
+        for c in range(a):
+            v = (at(**{str(a): h[a], str(c): h[c]}) - at(**{str(a): h[a], str(c): -h[c]})
+                 - at(**{str(a): -h[a], str(c): h[c]}) + at(**{str(a): -h[a], str(c): -h[c]})) / (4.0 * h[a] * h[c])
+            m[a][c] = m[c][a] = v
+    return m
+
+
+def wald_interval(prob: Problem, glob: Fit, cl: float, sides: str) -> dict:
+    """sigma from the inverse Hessian of the free parameters at the MLE; refuses (hessian_pd False) a Hessian that is
+    not positive definite (returned, not raised)."""
+    f = prob.nll_fn()
+    idx = list(prob.free)
+    hess = _hessian(f, glob.x, idx)
+    try:
+        cholesky(hess, "Hessian", error=IntervalsError)
+        cols = solve(hess, [[1.0 if r == c else 0.0 for c in range(len(idx))] for r in range(len(idx))],
+                     error=IntervalsError, what="Hessian")
+    except (IntervalsError, LinAlgError):
+        return {"hessian_pd": False}
+    a = idx.index(prob.p)
+    var = cols[a][a]
+    if not var > 0:
+        return {"hessian_pd": False}
+    sigma = math.sqrt(var)
+    mu = glob.x[prob.p]
+    z = z_level(cl, sides)
+    lo = mu - z * sigma if sides in ("unified", "lower") else None
+    hi = mu + z * sigma if sides in ("unified", "upper") else None
+    diag = [hess[k][k] for k in range(len(idx))]
+    cond = None
+    if all(v > 0 for v in diag):
+        from core.stats._linalg import jacobi_eigh
+        corr = [[hess[r][c] / math.sqrt(diag[r] * diag[c]) for c in range(len(idx))] for r in range(len(idx))]
+        ev = jacobi_eigh(corr)[0]
+        cond = max(ev) / min(ev) if min(ev) > 0 else math.inf
+    return {"hessian_pd": True, "sigma": sigma, "lower": lo, "upper": hi, "condition_number": cond}
+
+
+# ------------------------------------------------------------------------------------------------ profile
+def _crossing(g, start: float, step: float, limit: float | None, direction: int, level: float):
+    """The POI where g(mu) (the profile rise, >= 0, 0 at start) first reaches level, moving from start in direction;
+    (value, at_bound, ok). Steps double until bracketed, then bisection to 1e-7 of the step scale."""
+    a, ga = start, 0.0
+    s = step
+    for _ in range(80):
+        b = a + direction * s
+        if limit is not None and (b - limit) * direction >= 0:
+            b = limit
+        gb = g(b)
+        if gb is None:
+            return None, False, False
+        if gb >= level:
+            lo, hi = a, b
+            for _ in range(100):
+                m = 0.5 * (lo + hi)
+                gm = g(m)
+                if gm is None:
+                    return None, False, False
+                if gm >= level:
+                    hi = m
+                else:
+                    lo = m
+                if abs(hi - lo) <= 1e-7 * max(step, abs(m) * 1e-3):
+                    break
+            return 0.5 * (lo + hi), False, True
+        if limit is not None and b == limit:
+            return limit, True, True
+        a, ga = b, gb
+        s *= 2.0
+    return None, False, False
+
+
+def profile_interval(prob: Problem, glob: Fit, cl: float, sides: str, scale: float) -> dict:
+    z = z_level(cl, sides)
+    level = 0.5 * z * z
+    mu_hat = glob.x[prob.p]
+    lo_b, hi_b = prob.poi_bounds
+    cache: dict = {}
+
+    def rise(mu):
+        if mu not in cache:
+            c = prob.profile(None, mu, glob)
+            cache[mu] = (c.nll - glob.nll) if c.ok else None
+        return cache[mu]
+    out: dict = {"level_delta_nll": level, "z": z}
+    for key, direction, limit, wanted in (("upper", +1, hi_b, sides in ("unified", "upper")),
+                                          ("lower", -1, lo_b, sides in ("unified", "lower"))):
+        if not wanted:
+            out[key] = None
+            continue
+        v, at_bound, ok = _crossing(rise, mu_hat, scale, limit, direction, level)
+        if not ok:
+            out[key], out[f"{key}_bracketed"] = None, False
+        else:
+            out[key], out[f"{key}_at_bound"] = v, at_bound
+            out[f"{key}_bracketed"] = True
+    return out
+
+
+# ------------------------------------------------------------------------------------------- toy machinery
+def _grid(lo: float, hi: float, points: int) -> list:
+    if points < 2 or points > MAX_GRID:
+        raise IntervalsError(f"--points must lie in [2, {MAX_GRID}]")
+    if not hi > lo:
+        raise IntervalsError("--poi-range needs LO < HI")
+    return [lo + (hi - lo) * k / (points - 1) for k in range(points)]
+
+
+def _theta_gen(prob: Problem, mu: float, kind: str, plug: dict | None) -> list:
+    th = prob.model.init()
+    if kind == "plug-in":
+        if plug is None:
+            raise IntervalsError("the plug-in ensemble needs --theta-gen (the nuisance point the toys are generated at)")
+        for name, v in plug.items():
+            if name not in prob.model.names or name == prob.poi:
+                raise IntervalsError(f"--theta-gen: {name!r} is not a nuisance of the model")
+            th[prob.model.index(name)] = float(v)
+    th[prob.p] = float(mu)
+    return th
+
+
+def _toy_values(prob: Problem, kind: str, seed: int, toys: int, mu_gen: float, evaluate, plug=None, sample=None):
+    """Run toys generated at POI = mu_gen; evaluate(dataset) -> value; returns the run() result. sample (a list) gets
+    the (aux, theta_gen) of the first ENSEMBLE_SAMPLE_TOYS toys for the ensemble check."""
+    spec = te.EnsembleSpec(kind=kind, seed=seed, n_toys=toys)
+    th = _theta_gen(prob, mu_gen, kind, plug)
+
+    def ev(toy, index):
+        if sample is not None and len(sample) < ENSEMBLE_SAMPLE_TOYS:
+            sample.append((list(toy.aux), list(toy.theta_gen)))
+        return evaluate(toy_dataset(prob.model, toy))
+    try:
+        return te.run_model(spec, prob.model, th, ev)
+    except te.EnsembleError as exc:
+        raise IntervalsError(f"ensemble: {exc}") from exc
+
+
+def _ok_values(res) -> list:
+    return [v for _, o, v in res["rows"] if o == "ok" and v is not None and math.isfinite(v)]
+
+
+def _stat_on(prob: Problem, dataset, mu: float, kind: str, sel=None):
+    """The statistic of one data set at mu: kind two-sided, upper or lower (t with the bounded MLE), or the R8
+    selection's statistic (sel) for upper limits."""
+    glob = prob.fit(dataset, None)
+    if not glob.ok:
+        raise te.ToyFailure("fit_failed")
+    if sel is not None:
+        return sel.statistic(mu, prob.fit_record(dataset, glob))
+    t, glob, cond = prob.t_stat(dataset, mu, glob)
+    if not cond.ok or not math.isfinite(t):
+        raise te.ToyFailure("fit_failed")
+    return one_sided(t, glob.x[prob.p], mu, kind)
+
+
+def _count_check(budget: int) -> None:
+    if budget > MAX_TOY_FITS:
+        raise IntervalsError(f"this run needs {budget} toy evaluations, above {MAX_TOY_FITS}: partition it "
+                             "(toy_ensemble.partition) or use fewer grid values")
+
+
+def neyman_grid(prob: Problem, ordering: str, cl: float, grid: list, toys: int, seed: int, kind: str,
+                plug=None, stat_sel=None, sample=None) -> dict:
+    """Toy Neyman construction on a POI grid (general models). Returns rows (mu, statistic on the data, toy
+    p-values, accepted) and the accepted set's ends."""
+    alpha = 1.0 - cl
+    rows = []
+    failed = 0
+    for mu in grid:
+        prob.log.context = "observed"
+        parts = ("two-sided",) if ordering == "feldman-cousins" else (
+            ("upper",) if ordering == "upper" else ("upper", "lower"))
+        pv = {}
+        for part in parts:
+            sel = stat_sel if part == "upper" and stat_sel is not None else None
+            try:
+                t_obs = _stat_on(prob, None, mu, part, sel)
+            except te.ToyFailure:
+                raise IntervalsError("fit-converged: the fit on the data failed at mu = %g" % mu) from None
+            prob.log.context = "toy"
+            res = _toy_values(prob, kind, seed, toys, mu,
+                              lambda ds, _mu=mu, _part=part, _sel=sel: _stat_on(prob, ds, _mu, _part, _sel),
+                              plug, sample if mu == grid[0] else None)
+            vals = _ok_values(res)
+            failed += res["generated"] - len(vals)
+            k = sum(1 for v in vals if v >= t_obs - 1e-9)
+            pv[part] = {"t_obs": t_obs, "k": k, "n": len(vals), "p": (k / len(vals)) if vals else None,
+                        "failed": res["generated"] - len(vals)}
+        if ordering == "central":
+            acc = all(pv[s]["p"] is not None and pv[s]["p"] > alpha / 2.0 for s in parts)
+        else:
+            acc = pv[parts[0]]["p"] is not None and pv[parts[0]]["p"] > alpha
+        rows.append({"mu": mu, "accepted": acc, "tests": pv})
+    prob.log.context = "observed"
+    acc_mu = [r["mu"] for r in rows if r["accepted"]]
+    out = {"grid_step": grid[1] - grid[0] if len(grid) > 1 else None, "rows": rows, "toys_per_grid_value": toys, "failed_toys": failed}
+    if acc_mu:
+        out["lower"], out["upper"] = min(acc_mu), max(acc_mu)
+        out["lower_at_grid_end"], out["upper_at_grid_end"] = acc_mu[0] == grid[0], acc_mu[-1] == grid[-1]
+        inside = [r["mu"] for r in rows if out["lower"] <= r["mu"] <= out["upper"] and not r["accepted"]]
+        out["convex"] = not inside
+    else:
+        out["lower"] = out["upper"] = None
+        out["empty"] = True
+    return out
+
+
+# ------------------------------------------------------------------------------- exact single-count construction
+def single_count(prob: Problem) -> dict | None:
+    """(n, s0, b) when the model is a builtin binned-poisson card with one bin, no free parameter but the POI, the POI
+    scaling one sample linearly and a POI lower bound of 0: a Poisson count with a known background."""
+    card = _card(prob.model)
+    if card is None or card.nbins != 1 or card.constraints or prob.free != [prob.p]:
+        return None
+    if prob.lower[prob.p] != 0.0:
+        return None
+    th0 = prob.model.init()
+    th0[prob.p] = 0.0
+    b = card.expected(th0)[0]
+    th0[prob.p] = 1.0
+    s0 = card.expected(th0)[0] - b
+    th0[prob.p] = 2.0
+    if not s0 > 0 or abs(card.expected(th0)[0] - (b + 2.0 * s0)) > 1e-9 * max(1.0, b + 2 * s0):
+        return None
+    n = prob.model.blocks["observed"][0]
+    if n != int(n) or n < 0:
+        return None
+    return {"n": int(n), "s0": s0, "b": b}
+
+
+class _Membership:
+    """Is n in the acceptance region of the R8 ordering at signal s and background b? For the built-in
+    feldman-cousins ordering the region is computed here with the same rank (P(x | s + b) / P(x | max(0, x - b) + b),
+    xp._poisson_pmf), the same tie rule (larger rank first, then smaller x) and the same x_max as
+    extension_points.acceptance_region, with the background-only denominators cached per b (one pass per test, no
+    sort; tests/core/test_intervals.py checks equality with Selection.acceptance). Other orderings call
+    Selection.acceptance."""
+
+    def __init__(self, sel, cl: float) -> None:
+        self.sel, self.cl = sel, cl
+        comp = sel.component
+        self.fast = comp.origin == "builtin" and comp.implementation is xp._fc_rank
+        self._den: dict = {}
+
+    def _denominators(self, b: float, x_max: int) -> list:
+        den = self._den.get(b)
+        if den is None or len(den) <= x_max:
+            den = [xp._poisson_pmf(x, max(0.0, x - b) + b) for x in range(max(x_max + 1, 2 * (len(den or ()) + 1)))]
+            self._den[b] = den
+        return den
+
+    def stats(self, n: int, s: float, b: float) -> tuple[bool, int]:
+        """(n accepted, smallest accepted count)."""
+        if not self.fast:
+            self.sel.params["background"] = b
+            counts = self.sel.acceptance(s, self.cl)["counts"]
+            return n in counts, min(counts)
+        lam = s + b
+        x_max = int(lam + 12 * math.sqrt(lam + 1) + 20)
+        den = self._denominators(b, x_max)
+        pmf = [xp._poisson_pmf(x, lam) for x in range(x_max + 1)]
+        rank = [p / d if d > 0 else 0.0 for p, d in zip(pmf, den)]
+        # the region: counts in decreasing (rank, then smaller x) until the probability reaches cl
+        order = sorted(range(x_max + 1), key=lambda x: (-rank[x], x))
+        prob, acc_min, accepted = 0.0, None, False
+        for x in order:
+            prob += pmf[x]
+            acc_min = x if acc_min is None or x < acc_min else acc_min
+            accepted = accepted or x == n
+            if prob >= self.cl:
+                break
+        if prob < self.cl:
+            raise IntervalsError("exact construction: the enumeration range does not reach the confidence level")
+        return accepted, acc_min
+
+    def accepts(self, n: int, s: float, b: float) -> bool:
+        return self.stats(n, s, b)[0]
+
+    def far(self, n: int, s: float, b: float) -> bool:
+        return self.stats(n, s, b)[1] > n + 2
+
+
+def _exact_upper_plain(mem, n: int, b: float, step: float, top: float, start: float | None = None):
+    """Largest grid signal value accepting n (the plain construction at b), scanned down one grid step at a time,
+    as poisson_diagnostics._fc_upper_plain: from the last value whose region starts at or below n + 2 (found by
+    bisection, since the region's smallest count rises with the signal) or, when start is given, from start (a
+    caller's upper bound). The step-by-step scan finds an accepted island of any width on the grid."""
+    kmax = int(round(top / step))
+    if start is not None:
+        k = min(kmax, int(math.floor(start / step + 1e-9)))
+    elif mem.far(n, kmax * step, b):
+        lo, hi = 0, kmax
+        if mem.far(n, 0.0, b):
+            return None
+        while hi - lo > 1:
+            m = (lo + hi) // 2
+            if mem.far(n, m * step, b):
+                hi = m
+            else:
+                lo = m
+        k = lo
+    else:
+        k = kmax
+    while k >= 0:
+        if mem.accepts(n, k * step, b):
+            return k * step
+        k -= 1
+    return None
+
+
+def _exact_lower(mem, n: int, b: float, step: float, top: float) -> float | None:
+    """Smallest grid signal value accepting n, scanned up one grid step at a time."""
+    for k in range(int(round(top / step)) + 1):
+        if mem.accepts(n, k * step, b):
+            return k * step
+    return None
+
+
+def _exact_upper_monotone(mem, n: int, b: float, step: float, top: float, plain: float) -> tuple[float, float]:
+    """The upper end made non-increasing in b: the supremum of the plain upper end over b' in [b, b + 6], with
+    poisson_diagnostics._fc_upper_monotone's search (Feldman and Cousins 1998, Sec. IV.A). Between its jumps the plain
+    upper end falls with b' at a slope no steeper than -1, so a cell of the coarse b' scan (0.05) can hold no value
+    above its right end plus the cell width. The coarse scan takes the plain values on the signal grid of
+    poisson_diagnostics (0.005, at most 0.005 low against this grid); cells that could beat the running maximum are
+    rescanned in b' steps of 0.005 with this grid's plain values, each scan starting at that bound; a jump found
+    there is located by bisection; and when the maximum is attained above b, signal values up to one grid step above
+    it are tried at step/5 on b' just before the jump."""
+    best, arg, width = plain, b, FC_MONOTONE_COARSE
+    coarse_step = max(step, FC_MONOTONE_FINE)
+    coarse = [(b, plain)]
+    for j in range(1, int(round(FC_MONOTONE_WINDOW / width)) + 1):
+        coarse.append((b + j * width, _exact_upper_plain(mem, n, b + j * width, coarse_step, top)))
+    fine = max(1, int(round(width / FC_MONOTONE_FINE)))
+    slack = coarse_step - step + 1e-9
+    for (b_left, prev_c), (b_right, v_c) in zip(coarse, coarse[1:]):
+        if v_c is None or v_c + slack + width < best:
+            continue
+        bound = v_c + slack + width + step
+        v = _exact_upper_plain(mem, n, b_right, step, top, start=bound)
+        prev = _exact_upper_plain(mem, n, b_left, step, top, start=bound + width) if prev_c is not None else None
+        for i in range(1, fine + 1):
+            bi = b_right if i == fine else b_left + i * width / fine
+            u = v if i == fine else _exact_upper_plain(mem, n, bi, step, top, start=bound)
+            peak, at = u, bi
+            if u is not None and prev is not None and u > prev:   # a jump inside this fine cell: bisect to its edge
+                left, right = bi - width / fine, bi
+                for _ in range(12):
+                    m = 0.5 * (left + right)
+                    um = _exact_upper_plain(mem, n, m, step, top, start=bound)
+                    if um is not None and um >= peak:
+                        right, peak, at = m, um, m
+                    else:
+                        left = m
+            if peak is not None and peak > best:
+                best, arg = peak, at
+            prev = u
+    if arg > b:
+        fine_s = step / 5.0
+        for i in range(40):
+            bi = arg - i * 0.0005
+            if bi <= b:
+                break
+            for j in range(5, 0, -1):
+                if mem.accepts(n, best + j * fine_s, bi):
+                    best = best + j * fine_s
+                    break
+    return best, arg
+
+
+def exact_count_interval(sel, n: int, s0: float, b: float, cl: float, step: float, monotone: bool) -> dict:
+    """Neyman interval on the POI mu (signal mean mu s0) of a Poisson count with known background b, from the R8
+    ordering's acceptance regions on a POI grid of step step (signal step step * s0)."""
+    top_signal = max(n, 1) + 10.0 * math.sqrt(max(n, 1)) + 10.0
+    if b + top_signal + FC_MONOTONE_WINDOW > EXACT_MAX_MEAN:
+        raise IntervalsError(f"exact-enumeration-range: the exact construction is limited to total means up to "
+                             f"{EXACT_MAX_MEAN:g}; use toys (--toys, --ensemble)")
+    sstep = step * s0
+    mem = _Membership(sel, cl)
+    lo = _exact_lower(mem, n, b, sstep, top_signal)
+    plain = _exact_upper_plain(mem, n, b, sstep, top_signal)
+    if lo is None or plain is None:
+        raise IntervalsError("no signal value in the scan range accepts this n")
+    out = {"construction": "exact single count (R8 acceptance regions)", "n_obs": n, "signal_per_unit_poi": s0,
+           "background": b, "grid_step": step, "lower": lo / s0, "upper_plain": plain / s0}
+    if monotone:
+        hi, b_at = _exact_upper_monotone(mem, n, b, sstep, top_signal, plain)
+        out.update(upper=hi / s0, monotone_in_b=True, upper_attained_at_b=b_at, upper_lengthened=hi > plain)
+    else:
+        out.update(upper=plain / s0, monotone_in_b=False)
+    sel.params["background"] = b
+    probs = [sel.acceptance(k * sstep, cl)["probability"] for k in range(0, int(top_signal / sstep) + 1,
+                                                                             max(1, int(0.1 / sstep)))]
+    out["min_acceptance_probability"] = min(probs)
+    return out
+
+
+# --------------------------------------------------------------------------------------------------- CLs
+def _clsb_asymptotic(q: float, qa: float) -> float:
+    """Asymptotic p_mu (CLs+b) of q-tilde given q-tilde on the Asimov data (CCGV 2011 eq. (66))."""
+    if q <= qa or qa <= 0:
+        return 1.0 - _ND.cdf(math.sqrt(max(q, 0.0)))
+    return 1.0 - _ND.cdf((q + qa) / (2.0 * math.sqrt(qa)))
+
+
+def _root_decreasing(f, lo: float, hi: float) -> float | None:
+    """x in [lo, hi] where a decreasing f crosses 0 (f(lo) > 0); None when f(hi) > 0."""
+    flo, fhi = f(lo), f(hi)
+    if fhi > 0:
+        return None
+    if flo <= 0:
+        return lo
+    for _ in range(100):
+        m = 0.5 * (lo + hi)
+        if f(m) > 0:
+            lo = m
+        else:
+            hi = m
+        if hi - lo <= 1e-7 * max(1.0, abs(m)):
+            break
+    return 0.5 * (lo + hi)
+
+
+def _log_crossing(grid, values, alpha: float):
+    prev_mu, prev = None, None
+    for mu, v in zip(grid, values):
+        if v is not None and v < alpha:
+            if prev is None:
+                return mu
+            lp, lv = math.log(max(prev, 1e-300)), math.log(max(v, 1e-300))
+            return prev_mu + (mu - prev_mu) * (lp - math.log(alpha)) / (lp - lv) if lp != lv else mu
+        prev_mu, prev = mu, v
+    return None
+
+
+def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, kind: str, plug=None,
+             sample=None) -> dict:
+    """Toy CLs and CLs+b on a POI grid (common random numbers across the grid); expected limits from the b-only
+    quantiles; exceedance counts per grid value and the MC error of CLs."""
+    alpha = 1.0 - cl
+    lo_b = prob.poi_bounds[0]
+    mu_b = 0.0 if lo_b is None or lo_b <= 0.0 else lo_b
+    prob.log.context = "toy"
+    stored: list = []
+    spec_b = te.EnsembleSpec(kind=kind, seed=seed + 1, n_toys=toys)
+    try:
+        res_b = te.run_model(spec_b, prob.model, _theta_gen(prob, mu_b, kind, plug),
+                             lambda toy, i: stored.append(toy_dataset(prob.model, toy)) or 0.0)
+    except te.EnsembleError as exc:
+        raise IntervalsError(f"ensemble: {exc}") from exc
+    del res_b
+    globs_b = []
+    for ds in stored:
+        g = prob.fit(ds, None)
+        globs_b.append(g if g.ok else None)
+    prob.log.context = "observed"
+    glob = prob.fit(None, None)
+    if not glob.ok:
+        raise IntervalsError("fit-converged: the global fit on the data failed")
+    rows, curves = [], {"observed": [], "clsb": [], **{nm: [] for nm, _ in BANDS}, **{"clsb_" + nm: [] for nm, _ in BANDS}}
+    failed = 0
+    for mu in grid:
+        prob.log.context = "observed"
+        q_obs = sel.statistic(mu, prob.fit_record(None, glob))
+        prob.log.context = "toy"
+
+        def evaluate(ds, _mu=mu):
+            g = prob.fit(ds, None)
+            if not g.ok:
+                raise te.ToyFailure("fit_failed")
+            return sel.statistic(_mu, prob.fit_record(ds, g))
+        res = _toy_values(prob, kind, seed, toys, mu, evaluate, plug, sample if mu == grid[0] else None)
+        q_sb = _ok_values(res)
+        q_b = []
+        for ds, g in zip(stored, globs_b):
+            if g is None:
+                continue
+            try:
+                q_b.append(sel.statistic(mu, prob.fit_record(ds, g)))
+            except te.ToyFailure:
+                continue
+        failed += (res["generated"] - len(q_sb)) + (len(stored) - len(q_b))
+        n_sb, n_b = len(q_sb), len(q_b)
+        if not n_sb or not n_b:
+            raise IntervalsError("every toy fit failed at mu = %g" % mu)
+        k_sb = sum(1 for v in q_sb if v >= q_obs - 1e-9)
+        k_b = sum(1 for v in q_b if v >= q_obs - 1e-9)
+        p_sb, one_m_pb = k_sb / n_sb, k_b / n_b
+        cls = p_sb / one_m_pb if k_b else None
+        rel = None
+        if k_sb and k_b:
+            rel = math.sqrt((1 - p_sb) / (k_sb) + (1 - one_m_pb) / (k_b))
+        rows.append({"mu": mu, "q_obs": q_obs, "k_sb": k_sb, "n_sb": n_sb, "k_b": k_b, "n_b": n_b, "cls": cls,
+                     "clsb": p_sb, "cls_relative_mc_error": rel})
+        curves["observed"].append(cls if cls is not None else (p_sb * n_b if k_sb else 0.0))
+        curves["clsb"].append(p_sb)
+        qb_sorted = sorted(q_b)
+        for nm, k in BANDS:
+            qn = qb_sorted[min(n_b - 1, max(0, int(math.floor((1.0 - _ND.cdf(k)) * n_b))))]
+            ksb = sum(1 for v in q_sb if v >= qn - 1e-9)
+            kb = sum(1 for v in q_b if v >= qn - 1e-9)
+            curves[nm].append((ksb / n_sb) / (kb / n_b) if kb else None)
+            curves["clsb_" + nm].append(ksb / n_sb)
+    prob.log.context = "observed"
+    lim = {key: _log_crossing(grid, vals, alpha) for key, vals in curves.items()}
+    obs = lim["observed"]
+    rel_at = None
+    if obs is not None:
+        near = min(rows, key=lambda r: abs(r["mu"] - obs))
+        rel_at = near["cls_relative_mc_error"]
+    return {"observed_upper_limit": obs, "observed_clsb_upper_limit": lim["clsb"],
+            "expected": {nm: lim[nm] for nm, _ in BANDS},
+            "expected_clsb": {nm: lim["clsb_" + nm] for nm, _ in BANDS},
+            "grid": grid, "rows": rows, "toys_per_hypothesis": toys, "seed": seed, "b_only_seed": seed + 1,
+            "b_only_generated_at": mu_b, "failed_toys": failed, "cls_relative_mc_error_at_limit": rel_at}
+
+
+def cls_asymptotic(prob: Problem, sel, cl: float, hi: float) -> dict:
+    """Asymptotic CLs and CLs+b limits with the background-only Asimov data set (builtin binned-poisson models)."""
+    from core.stats.likelihood_limits import _asymptotic_cls_results
+    lo_b = prob.poi_bounds[0]
+    mu_b = 0.0 if lo_b is None or lo_b <= 0.0 else lo_b
+    glob = prob.fit(None, None)
+    if not glob.ok:
+        raise IntervalsError("fit-converged: the global fit on the data failed")
+    cond0 = prob.fit(None, mu_b, [glob.x])
+    if not cond0.ok:
+        raise IntervalsError("fit-converged: the background-only fit on the data failed")
+    asimov = asimov_dataset(prob.model, cond0.x)
+    if asimov is None:
+        raise IntervalsError("asymptotic-model: asymptotic CLs needs the Asimov data set, available for builtin "
+                             "binned-poisson card models; give --toys and --ensemble for this model")
+    glob_a = prob.fit(asimov, None, [cond0.x])
+    if not glob_a.ok:
+        raise IntervalsError("fit-converged: the fit on the Asimov data failed")
+
+    def q_obs(mu):
+        return sel.statistic(mu, prob.fit_record(None, glob))
+
+    def q_a(mu):
+        return sel.statistic(mu, prob.fit_record(asimov, glob_a))
+    try:
+        res = _asymptotic_cls_results(q_obs, q_a, cl, hi)
+    except Exception as exc:  # noqa: BLE001 - LikelihoodError: the limit lies beyond the range
+        raise IntervalsError(f"asymptotic CLs: {exc}") from exc
+    clsb_obs = _root_decreasing(lambda m: _clsb_asymptotic(q_obs(m), q_a(m)) - (1.0 - cl), mu_b, hi * 64)
+    return {"observed_upper_limit": res["asymptotic_observed_cls_upper_limit"],
+            "observed_clsb_upper_limit": clsb_obs, "b_only_generated_at": mu_b,
+            "expected": res["asymptotic_expected_limits"]["cls"],
+            "expected_clsb": res["asymptotic_expected_limits"]["clsb"], "asimov_at": cond0.x,
+            "q_asimov": q_a, "q_observed": q_obs}
+
+
+# --------------------------------------------------------------------------------------------------- LRT
+def likelihood_ratio_test(prob: Problem, glob: Fit, mu0: float, sides: str) -> dict:
+    t, glob, cond = prob.t_stat(None, mu0, glob)
+    if not cond.ok or not math.isfinite(t):
+        raise IntervalsError("fit-converged: the fit at mu0 failed")
+    q = one_sided(t, glob.x[prob.p], mu0, sides)
+    lo, hi = prob.poi_bounds
+    on_bound = (lo is not None and mu0 == lo) or (hi is not None and mu0 == hi)
+    others_at_bound = [prob.model.names[i] for i in cond.at_bound if i != prob.p] if isinstance(cond.at_bound, dict) \
+        else []
+    return {"t": t, "q": q, "mu_hat": glob.x[prob.p], "mu0_on_bound": on_bound,
+            "nuisances_at_bound_under_h0": others_at_bound, "glob": glob, "cond": cond}
+
+
+def p_reference(q: float, reference: str) -> float:
+    if q <= 0:
+        return 1.0 if reference == "chi2-1" else 0.5
+    tail = 2.0 * (1.0 - _ND.cdf(math.sqrt(q)))   # P(chi2_1 >= q)
+    return tail if reference == "chi2-1" else 0.5 * tail
+
+
+# ------------------------------------------------------------------------------------------------- the CLI
+class Run:
+    """One CLI run: the model, the applicability Context, the R8 selections and the toy settings."""
+
+    def __init__(self, args, options) -> None:
+        self.args, self.options = args, options
+        self.contexts: list = []
+        self.selections: list = []
+        self.reg = xp.registry()
+        if getattr(args, "extension_registry", None):
+            try:
+                xp.load_user_file(self.reg, args.extension_registry, allow_plugin=args.allow_plugin)
+            except xp.ExtensionError as exc:
+                raise IntervalsError(str(exc)) from exc
+        self.model = load_model(args.model, allow_plugin=args.allow_plugin, dataset_path=args.dataset)
+        self.prob = Problem(self.model, args.poi)
+        self.ensemble_sample: list = []
+
+    def context(self, op: str) -> applicability.Context:
+        ctx = applicability.Context(applicability.load(ENTRY, op), self.options, error=IntervalsError)
+        self.contexts.append(ctx)
+        return ctx
+
+    def select(self, point: str, cid: str, params=None):
+        try:
+            sel = xp.select(self.reg, point, cid, params=params or {}, options=self.options, error=IntervalsError)
+        except xp.ExtensionError as exc:
+            raise IntervalsError(str(exc)) from exc
+        self.selections.append(sel)
+        return sel
+
+    def toy_settings(self) -> tuple | None:
+        a = self.args
+        toys = getattr(a, "toys", 0) or 0
+        if not toys:
+            return None
+        if a.seed is None or a.ensemble is None:
+            raise IntervalsError("toys need --seed and --ensemble (the ensemble kind has no default)")
+        if toys < 1 or toys > MAX_TOYS:
+            raise IntervalsError(f"--toys must lie in [1, {MAX_TOYS}] (partition larger studies)")
+        plug = json.loads(a.theta_gen) if getattr(a, "theta_gen", None) else None
+        if plug is not None and not isinstance(plug, dict):
+            raise IntervalsError("--theta-gen must be a JSON object {nuisance: value}")
+        return toys, a.seed, a.ensemble, plug
+
+
+def _min_expected(prob: Problem, theta) -> float | None:
+    nu = expected_counts(prob.model, theta)
+    return min(nu) if nu else None
+
+
+def _boundary_checks(run: Run, ctx, glob: Fit) -> bool:
+    """regular-mle and boundary-minimum: True when a parameter sits on a valid boundary minimum (route)."""
+    if glob.at_bound:
+        ctx.check("boundary-minimum", glob.ok, evidence={"parameters": {run.model.names[i]: s for i, s in
+                                                                         glob.at_bound.items()}})
+    regular = not glob.at_bound
+    ctx.check("regular-mle", regular, evidence=None if regular else
+              {"at_bound": [run.model.names[i] for i in glob.at_bound]})
+    return not regular
+
+
+def _global(run: Run, ctx) -> Fit:
+    glob = run.prob.fit(None, None)
+    ctx.check("fit-converged", glob.ok, evidence={"reasons": glob.reasons} if not glob.ok else None)
+    return glob
+
+
+def _fit_out(run: Run, glob: Fit) -> dict:
+    return {"global_fit": glob.as_dict(run.model.names), "fit_diagnostics": run.prob.log.summary()}
+
+
+def _common(run: Run, op: str) -> dict:
+    a = run.args
+    return {"label": LABEL, "operation": op, "poi": run.prob.poi, "cl": getattr(a, "cl", None),
+            "model": {"implementation": (run.model.doc.get("nll") or {}).get("implementation",
+                                                                              {"kind": "builtin", "ref": "binned-poisson"}),
+                      "data_sha256": run.model.data_sha256() if run.model.blocks else None}}
+
+
+def _sides_check(run: Run, ctx, sides: str) -> None:
+    if sides != "unified":
+        ctx.flip_flopping()
+
+
+def _route_neyman(run: Run, reason: str, sides: str) -> dict:
+    """Run the neyman construction in-process for a route (Feldman-Cousins for unified, upper for upper)."""
+    a = run.args
+    ordering = "feldman-cousins" if sides == "unified" else ("upper" if sides == "upper" else None)
+    if ordering is None:
+        raise RouteNeeded("a lower one-sided route has no neyman ordering here; use --sides unified")
+    sub = argparse.Namespace(**vars(a))
+    sub.ordering, sub.statistic = ordering, getattr(a, "statistic", None) or "q-mu"
+    sub.plain_construction = getattr(a, "plain_construction", False)
+    sub.step = getattr(a, "step", None)
+    sub.points = getattr(a, "points", None) or 41
+    sub.poi_range = getattr(a, "poi_range", None)
+    single = single_count(run.prob)
+    if single is None and (not getattr(a, "toys", 0) or sub.poi_range is None):
+        raise RouteNeeded(f"{reason}: the route to neyman needs --toys, --seed, --ensemble and --poi-range")
+    out = run_neyman(run, sub)
+    out["method_switched_from"] = a.command
+    return out
+
+
+def run_wald(run: Run) -> dict:
+    a = run.args
+    cl = _check_cl(a.cl)
+    ctx = run.context("wald")
+    _sides_check(run, ctx, a.sides)
+    glob = _global(run, ctx)
+    out = _common(run, "wald")
+    out.update(_fit_out(run, glob), sides=a.sides)
+    if not glob.ok:
+        return out
+    if _boundary_checks(run, ctx, glob):
+        return _route_or_incomplete(run, out, "regular-mle", a.sides)
+    mexp = _min_expected(run.prob, glob.x)
+    ctx.check("asymptotic-counts", mexp)
+    w = wald_interval(run.prob, glob, cl, a.sides)
+    ctx.check("hessian-pd", w["hessian_pd"])
+    if not w["hessian_pd"]:
+        return out
+    ctx.check("hessian-conditioning", w["condition_number"])
+    out.update(mu_hat=glob.x[run.prob.p], sigma=w["sigma"], interval={"lower": w["lower"], "upper": w["upper"]},
+               method="Wald: mu-hat +- z sigma, sigma from the inverse finite-difference Hessian at the MLE",
+               condition_number=w["condition_number"])
+    return out
+
+
+def _route_or_incomplete(run: Run, out: dict, cond: str, sides: str) -> dict:
+    try:
+        routed = _route_neyman(run, cond, sides)
+    except RouteNeeded as exc:
+        out["route"] = {"to": "neyman", "run": False, "reason": str(exc)}
+        out["status"] = "incomplete"
+        out["incomplete_reasons"] = ["route-target-not-run"]
+        return out
+    routed["route"] = {"to": "neyman", "run": True, "from": out["operation"], "condition": cond}
+    routed["fit_before_route"] = out.get("global_fit")
+    return routed
+
+
+def run_profile(run: Run) -> dict:
+    a = run.args
+    cl = _check_cl(a.cl)
+    ctx = run.context("profile")
+    _sides_check(run, ctx, a.sides)
+    glob = _global(run, ctx)
+    out = _common(run, "profile")
+    out.update(_fit_out(run, glob), sides=a.sides)
+    if not glob.ok:
+        return out
+    if _boundary_checks(run, ctx, glob):
+        return _route_or_incomplete(run, out, "regular-mle", a.sides)
+    mexp = _min_expected(run.prob, glob.x)
+    item = ctx.check("asymptotic-counts", mexp)
+    if item.get("action") == "method-switched":
+        return _route_or_incomplete(run, out, "asymptotic-counts", a.sides)
+    w = wald_interval(run.prob, glob, cl, a.sides)
+    scale = w.get("sigma") or max(0.1, 0.1 * abs(glob.x[run.prob.p]))
+    iv = profile_interval(run.prob, glob, cl, a.sides, scale)
+    bracketed = all(iv.get(f"{k}_bracketed", True) for k in ("lower", "upper"))
+    ctx.check("profile-bracketed", bracketed)
+    out.update(mu_hat=glob.x[run.prob.p], interval={k: iv.get(k) for k in ("lower", "upper")},
+               interval_detail=iv, method="profile likelihood ratio: -ln L_profile rises by z^2/2 (asymptotic)")
+    return out
+
+
+def run_neyman(run: Run, a=None) -> dict:
+    a = a or run.args
+    cl = _check_cl(a.cl)
+    ctx = run.context("neyman")
+    ordering = a.ordering
+    sides = "upper" if ordering == "upper" else "unified"
+    _sides_check(run, ctx, sides)
+    out = _common(run, "neyman")
+    out.update(ordering=ordering)
+    single = single_count(run.prob)
+    toys = run.toy_settings()
+    if single is not None and toys is None:
+        sel = run.select("ordering", ordering, {"background": single["b"]})
+        step = a.step if a.step is not None else 0.001
+        if not 0 < step <= 0.1:
+            raise IntervalsError("--step must lie in (0, 0.1]")
+        monotone = ordering == "feldman-cousins" and not a.plain_construction
+        top = max(single["n"], 1) + 10.0 * math.sqrt(max(single["n"], 1)) + 10.0
+        ctx.check("exact-enumeration-range", single["b"] + top + FC_MONOTONE_WINDOW)
+        iv = exact_count_interval(sel, single["n"], single["s0"], single["b"], cl, step, monotone)
+        if sel.component.user_supplied:
+            sel.fulfil("coverage-toys", {"method": "exact acceptance probability", "n_toys": 0,
+                                         "outcome": "holds" if iv["min_acceptance_probability"] >= cl else "fails",
+                                         "verdict": f"min acceptance probability {iv['min_acceptance_probability']:.6g}"})
+        out.update(interval={"lower": iv["lower"], "upper": iv["upper"]}, exact=iv,
+                   method="Neyman construction, exact single Poisson count with known background")
+        return out
+    if ordering not in ORDERING_STATISTIC:
+        raise IntervalsError(f"ordering {ordering!r}: user orderings rank a single count; this model needs toys with "
+                             "a built-in ordering (feldman-cousins, upper, central)")
+    if toys is None:
+        raise IntervalsError("neyman on this model needs toys: --toys, --seed, --ensemble and --poi-range")
+    if a.poi_range is None:
+        raise IntervalsError("neyman with toys needs --poi-range LO HI")
+    run.select("ordering", ordering)
+    n_toys, seed, kind, plug = toys
+    grid = _grid(a.poi_range[0], a.poi_range[1], a.points)
+    stat_sel = run.select("test-statistic", a.statistic) if ordering in ("upper", "central") else None
+    parts = 2 if ordering == "central" else 1
+    _count_check(len(grid) * n_toys * parts)
+    res = neyman_grid(run.prob, ordering, cl, grid, n_toys, seed, kind, plug, stat_sel, run.ensemble_sample)
+    _ensemble_check(run, ctx, kind)
+    ctx.check("grid-resolution", _resolution(res))
+    ctx.check("toy-failure-rate", res["failed_toys"] / max(1, len(grid) * n_toys * parts))
+    out.update(interval={"lower": res["lower"], "upper": res["upper"]}, construction=res,
+               ensemble=kind, toys=n_toys, seed=seed, fit_diagnostics=run.prob.log.summary(),
+               method=f"Neyman construction with toys, ordering {ordering}")
+    if res["failed_toys"]:
+        out["status"] = "incomplete"
+        out["incomplete_reasons"] = ["toy-fits-failed"]
+    return out
+
+
+def _resolution(res: dict) -> float | None:
+    if res.get("lower") is None or res.get("upper") is None or res.get("grid_step") is None:
+        return None
+    width = res["upper"] - res["lower"]
+    return res["grid_step"] / width if width > 0 else math.inf
+
+
+def _ensemble_check(run: Run, ctx, kind: str) -> None:
+    sample = run.ensemble_sample
+    if not sample:
+        return
+    aux = [s[0] for s in sample] if any(s[0] for s in sample) else None
+    gen = [s[1] for s in sample]
+    if any(v is None for row in gen for v in row):
+        gen = None
+    conditional = None
+    if kind == "plug-in":
+        conditional = run.prob.fit(None, gen[0][run.prob.p] if gen else 0.0).x if gen else None
+    ctx.ensemble(kind, aux, gen, conditional)
+
+
+def _limit_common(run: Run, op: str) -> tuple:
+    a = run.args
+    cl = _check_cl(a.cl)
+    ctx = run.context(op)
+    ctx.flip_flopping()      # a limit is a one-sided choice
+    out = _common(run, op)
+    sel = run.select("test-statistic", a.statistic)
+    glob = _global(run, ctx)
+    out.update(_fit_out(run, glob))
+    return a, cl, ctx, out, sel, glob
+
+
+def _limits(run: Run, op: str) -> tuple:
+    a, cl, ctx, out, sel, glob = _limit_common(run, op)
+    if not glob.ok:
+        return out, None, ctx, sel
+    toys = run.toy_settings()
+    mexp = _min_expected(run.prob, glob.x)
+    mode = sel.calibration(mexp)
+    out["calibration_mode"] = mode
+    if toys is None:
+        if mode == "toys":
+            out["status"], out["incomplete_reasons"] = "incomplete", ["calibration-not-done"]
+            out["route"] = {"to": "toys", "run": False, "reason": "asymptotic-counts failed or the statistic is "
+                                                                    "user-defined: give --toys, --seed, --ensemble"}
+            return out, None, ctx, sel
+        if a.poi_range is not None:
+            hi = a.poi_range[1]
+        else:
+            hi = max(1.0, 10.0 * abs(glob.x[run.prob.p]) + 10.0)
+        res = cls_asymptotic(run.prob, sel, cl, hi)
+        res["q_asimov_fn"] = res.pop("q_asimov")
+        res.pop("q_observed")
+        res["scan_top"] = hi * 64
+        out["method"] = "asymptotic (CCGV 2011, background-only Asimov data set)"
+        return out, res, ctx, sel
+    if a.poi_range is None:
+        raise IntervalsError("toy CLs needs --poi-range LO HI (the grid of tested POI values)")
+    n_toys, seed, kind, plug = toys
+    grid = _grid(a.poi_range[0], a.poi_range[1], a.points)
+    _count_check(len(grid) * n_toys * 2)
+    res = cls_scan(run.prob, sel, cl, grid, n_toys, seed, kind, plug, run.ensemble_sample)
+    _ensemble_check(run, ctx, kind)
+    ctx.check("toy-failure-rate", res["failed_toys"] / max(1, len(grid) * n_toys * 2))
+    out.update(method="toys (s+b at mu, b-only at the POI's lower bound, common seeds across the grid)",
+               ensemble=kind, toys=n_toys, seed=seed)
+    if res["failed_toys"]:
+        out["status"] = "incomplete"
+        out["incomplete_reasons"] = ["toy-fits-failed"]
+    return out, res, ctx, sel
+
+
+def run_cls(run: Run) -> dict:
+    out, res, ctx, _ = _limits(run, "cls")
+    if res is None:
+        return out
+    out.update(upper_limit=res["observed_upper_limit"], clsb_upper_limit=res["observed_clsb_upper_limit"],
+               expected=res["expected"], expected_clsb=res["expected_clsb"], detail=res)
+    if "cls_relative_mc_error_at_limit" in res:
+        ctx.check("toy-cls-mc-error", res["cls_relative_mc_error_at_limit"])
+    out["fit_diagnostics"] = run.prob.log.summary()
+    return out
+
+
+def run_pcl(run: Run) -> dict:
+    a = run.args
+    thr = a.power_threshold
+    if isinstance(thr, bool) or not isinstance(thr, (int, float)) or not 0.0 < thr < 0.5:
+        raise IntervalsError("power-threshold-declared: --power-threshold must lie in (0, 0.5)")
+    band = next((nm for nm, k in BANDS if abs(_ND.cdf(k) - thr) < 1e-9), None)
+    out, res, ctx, _ = _limits(run, "pcl")
+    if res is None:
+        return out
+    if band is not None:
+        exp = res["expected_clsb"][band]
+    elif "q_asimov_fn" in res:
+        z, n_band = _ND.inv_cdf(_check_cl(a.cl)), _ND.inv_cdf(thr)
+        target = z + n_band if n_band >= 0 else n_band + math.sqrt(n_band * n_band + z * z)
+        q_a = res["q_asimov_fn"]
+        exp = _root_decreasing(lambda m: target - math.sqrt(max(q_a(m), 0.0)), res["b_only_generated_at"],
+                               res["scan_top"])
+    else:
+        raise IntervalsError("power-threshold-declared: with toys the power threshold must be one of the reported "
+                             "bands, Phi(k) for k = -2..2 (0.02275, 0.15866, 0.5, ...)")
+    res.pop("q_asimov_fn", None)
+    obs = res["observed_clsb_upper_limit"]
+    lim = None if obs is None or exp is None else max(obs, exp)
+    out.update(upper_limit=lim, clsb_upper_limit=obs, power_constraint=exp, power_threshold=thr,
+               constrained=bool(lim is not None and exp is not None and exp > obs), detail=res,
+               fit_diagnostics=run.prob.log.summary())
+    return out
+
+
+def _lrt_base(run: Run, op: str):
+    a = run.args
+    ctx = run.context(op)
+    if a.sides != "unified":
+        ctx.flip_flopping()
+    glob = _global(run, ctx)
+    out = _common(run, op)
+    out.update(_fit_out(run, glob), mu0=a.mu0, sides=a.sides)
+    if not glob.ok:
+        return ctx, out, None
+    lo, hi = run.prob.poi_bounds
+    if (lo is not None and a.mu0 < lo) or (hi is not None and a.mu0 > hi):
+        raise IntervalsError("--mu0 lies outside the POI's bounds")
+    for name in a.undefined_under_h0 or []:
+        if name not in run.model.names:
+            raise IntervalsError(f"--undefined-under-h0: {name!r} is not a parameter")
+    r = likelihood_ratio_test(run.prob, glob, a.mu0, a.sides)
+    reference = "half-chi2" if r["mu0_on_bound"] else "chi2-1"
+    out.update(t=r["t"], q=r["q"], mu_hat=r["mu_hat"], reference=reference,
+               conditional_fit=r["cond"].as_dict(run.model.names))
+    return ctx, out, r
+
+
+def run_likelihood_ratio(run: Run) -> dict:
+    """Asymptotic LRT; the Davies, Chernoff and asymptotic-counts conditions route to lrt-toys (run in-process when
+    the toy settings are given)."""
+    a = run.args
+    ctx, out, r = _lrt_base(run, "lrt")
+    if r is None:
+        return out
+    undefined = list(a.undefined_under_h0 or [])
+    routed = []
+    dav = ctx.davies(undefined, True)
+    if dav is not None and dav.get("action") == "method-switched":
+        routed.append("davies")
+    if r["mu0_on_bound"]:
+        it = ctx.check("chernoff-single-boundary", not r["nuisances_at_bound_under_h0"],
+                       evidence={"nuisances_at_bound": r["nuisances_at_bound_under_h0"]})
+        if it.get("action") == "method-switched":
+            routed.append("chernoff-single-boundary")
+    it = ctx.check("asymptotic-counts", _min_expected(run.prob, r["cond"].x))
+    if it.get("action") == "method-switched":
+        routed.append("asymptotic-counts")
+    if routed:
+        if not run.toy_settings():
+            out["route"] = {"to": "lrt-toys", "run": False, "conditions": routed,
+                            "reason": "give --toys, --seed and --ensemble to run the toy-calibrated test"}
+            out["not_used"] = {"p_asymptotic": None if undefined else p_reference(r["q"], out["reference"])}
+            out["status"], out["incomplete_reasons"] = "incomplete", ["route-target-not-run"]
+            return out
+        res = run_likelihood_ratio_toys(run)
+        res["method_switched_from"] = "lrt"
+        res["route"] = {"to": "lrt-toys", "run": True, "conditions": routed}
+        return res
+    out["p_asymptotic"] = p_reference(r["q"], out["reference"])
+    out["z_asymptotic"] = _ND.inv_cdf(1.0 - out["p_asymptotic"]) if 0 < out["p_asymptotic"] < 1 else None
+    out["method"] = ("asymptotic: chi2(1)" if out["reference"] == "chi2-1" else
+                     "asymptotic: half chi2(0) + half chi2(1) (Chernoff, one parameter on its bound)")
+    return out
+
+
+def run_likelihood_ratio_toys(run: Run) -> dict:
+    a = run.args
+    toys = run.toy_settings()
+    if toys is None:
+        raise IntervalsError("lrt-toys needs --toys, --seed and --ensemble")
+    ctx, out, r = _lrt_base(run, "lrt-toys")
+    if r is None:
+        return out
+    ctx.davies(list(a.undefined_under_h0 or []), False)
+    n_toys, seed, kind, plug = toys
+    _count_check(n_toys)
+    part = a.sides if a.sides != "unified" else "two-sided"
+    run.prob.log.context = "toy"
+    res = _toy_values(run.prob, kind, seed, n_toys, a.mu0, lambda ds: _stat_on(run.prob, ds, a.mu0, part), plug,
+                      run.ensemble_sample)
+    run.prob.log.context = "observed"
+    vals = _ok_values(res)
+    fails = res["generated"] - len(vals)
+    ctx.check("toy-failure-rate", fails / max(1, n_toys))
+    from core.stats.tail_estimation import toy_tail
+    k = sum(1 for v in vals if v >= r["q"] - 1e-9)
+    out.update(p_toys=toy_tail(k, len(vals)) if vals else None, exceedances=k, toys_ok=len(vals), toys=n_toys,
+               seed=seed, ensemble=kind, failed_toys=fails,
+               p_asymptotic_for_comparison=None if a.undefined_under_h0 else p_reference(r["q"], out["reference"]),
+               method="toy-calibrated likelihood-ratio test")
+    _ensemble_check(run, ctx, kind)
+    if fails:
+        out["status"], out["incomplete_reasons"] = "incomplete", ["toy-fits-failed"]
+    out["fit_diagnostics"] = run.prob.log.summary()
+    return out
+
+
+RUNNERS = {"wald": run_wald, "profile": run_profile, "neyman": run_neyman, "cls": run_cls, "pcl": run_pcl,
+           "lrt": run_likelihood_ratio, "lrt-toys": run_likelihood_ratio_toys}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    def common(p, cl: float):
+        p.add_argument("--model", required=True, help="model-spec document (JSON)")
+        p.add_argument("--dataset", help="JSON object of data blocks overriding the model's")
+        p.add_argument("--poi", help="the parameter of interest (default: the single poi row)")
+        p.add_argument("--cl", type=float, default=cl, help=f"confidence level (default {cl})")
+        p.add_argument("--allow-plugin", action="store_true", help="run user code (plugin NLL, user components)")
+        p.add_argument("--extension-registry", help="extension-registry/1 file with user components (R8)")
+        applicability.add_argument(p)
+
+    def toys(p, required_range=False):
+        p.add_argument("--toys", type=int, default=0, help=f"toys per hypothesis and grid value (1 to {MAX_TOYS})")
+        p.add_argument("--seed", type=int, help="required with --toys")
+        p.add_argument("--ensemble", choices=te.ENSEMBLES, help="required with --toys: the toy ensemble kind")
+        p.add_argument("--theta-gen", help="plug-in ensemble: JSON object of nuisance values the toys are made at")
+        p.add_argument("--poi-range", type=float, nargs=2, metavar=("LO", "HI"),
+                       help="POI grid range of a toy construction" + (" (required with --toys)" if required_range
+                                                                         else ""))
+        p.add_argument("--points", type=int, default=41, help="grid values in --poi-range (default 41)")
+
+    for name, cl in (("wald", 0.6827), ("profile", 0.6827)):
+        p = sub.add_parser(name, help=f"{name} interval")
+        common(p, cl)
+        p.add_argument("--sides", choices=SIDES, default="unified", help="unified (two-sided, default), upper, lower")
+        toys(p)
+        p.add_argument("--step", type=float, help="exact single-count route: POI grid step (default 0.001)")
+        p.add_argument("--plain-construction", action="store_true", help="exact route: no monotone-in-b adjustment")
+    p = sub.add_parser("neyman", help="Neyman / Feldman-Cousins construction")
+    common(p, 0.6827)
+    p.add_argument("--ordering", default="feldman-cousins", help="feldman-cousins (default), upper, central, or a user "
+                                                                 "ordering id (single count only)")
+    p.add_argument("--statistic", default="q-mu", help="test statistic of upper/central (R8; default q-mu)")
+    p.add_argument("--step", type=float, help="exact single-count path: POI grid step (default 0.001)")
+    p.add_argument("--plain-construction", action="store_true",
+                   help="exact Feldman-Cousins: no monotone-in-b adjustment of the upper ends")
+    toys(p, True)
+    for name in ("cls", "pcl"):
+        p = sub.add_parser(name, help=f"{name} upper limit")
+        common(p, 0.95)
+        p.add_argument("--statistic", default="q-tilde-mu", help="test statistic (R8; default q-tilde-mu)")
+        if name == "pcl":
+            p.add_argument("--power-threshold", type=float, default=_ND.cdf(-1.0),
+                           help="power threshold (default Phi(-1) = 0.1587, the -1 sigma expected limit)")
+        toys(p, True)
+    for name in ("lrt", "lrt-toys"):
+        p = sub.add_parser(name, help="likelihood-ratio test of POI = mu0" + (" (toy-calibrated)" if name != "lrt"
+                                                                                 else ""))
+        common(p, 0.95)
+        p.add_argument("--mu0", type=float, default=0.0, help="tested POI value (default 0)")
+        p.add_argument("--sides", choices=SIDES, default="unified",
+                       help="unified (two-sided t, default), upper (q = 0 when mu-hat > mu0), lower")
+        p.add_argument("--undefined-under-h0", nargs="+", metavar="NAME",
+                       help="parameters undefined when POI = mu0 (a Davies case: toys only)")
+        p.add_argument("--toys", type=int, default=0, help=f"toys (1 to {MAX_TOYS})" +
+                       ("; lrt: used only when a route to lrt-toys fires" if name == "lrt" else ""))
+        p.add_argument("--seed", type=int, help="required with --toys")
+        p.add_argument("--ensemble", choices=te.ENSEMBLES, help="required with --toys: the toy ensemble kind")
+        p.add_argument("--theta-gen", help="plug-in ensemble: JSON object of nuisance values the toys are made at")
+    return parser
+
+
+def finish(run: Run, result: dict) -> dict:
+    """The ledgers of the operations run (routing one first) and the R8 selections, warnings and the worst status."""
+    base = result.get("status", "ok")
+    ledger: list = []
+    warnings: list = list(result.get("warnings") or [])
+    status = base
+    reasons = list(result.get("incomplete_reasons") or [])
+    for ctx in run.contexts:
+        part = ctx.finish({"status": "ok"})
+        ledger += part["assumption_ledger"]
+        warnings += [w for w in part.get("warnings", []) if w not in warnings]
+        status = ctx.status(status)
+        reasons += [r for r in part.get("incomplete_reasons", []) if r not in reasons]
+    result["assumption_ledger"] = ledger
+    result["status"] = status
+    if warnings:
+        result["warnings"] = warnings
+    if reasons and status == "incomplete":
+        result["incomplete_reasons"] = reasons
+    xp.finish(result, run.selections)
+    led = run.model.ledger_items()
+    if led:
+        result["assumption_ledger"] = result["assumption_ledger"] + [i for i in led if i not in result["assumption_ledger"]]
+    return result
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        options = applicability.read_options(args.applicability, IntervalsError)
+        run = Run(args, options)
+        try:
+            result = RUNNERS[args.command](run)
+        except RouteNeeded as exc:
+            raise IntervalsError(str(exc)) from exc
+        result = finish(run, result)
+    except applicability.DeclarationMissing as exc:
+        print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=2))
+        return 3
+    except (IntervalsError, ms.ModelSpecError, xp.ComponentRefused) as exc:
+        if isinstance(exc, xp.ComponentRefused):
+            print(json.dumps({"label": LABEL, "status": "refused", "error": str(exc)}, indent=2))
+            return 1
+        print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))
+        return 2
+    except xp.UserCodeError as exc:
+        print(json.dumps({"label": LABEL, "status": "failed", "error": str(exc)}, indent=2))
+        return 1
+    print(json.dumps({**result, "trace": trace.provenance()}, indent=2, default=_jsonable))
+    from core.status import exit_code
+    return exit_code(result["status"])
+
+
+def _jsonable(x):
+    if isinstance(x, float) and not math.isfinite(x):
+        return None
+    return str(x)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

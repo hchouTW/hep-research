@@ -1,0 +1,2028 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "intervals",
+ "entry": "core/stats/intervals.py",
+ "operations": [
+  {
+   "operation_id": "wald",
+   "summary": "Wald interval mu-hat +- z sigma on any model-spec model (inverse finite-difference Hessian)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--sides",
+      "input": "sides"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--theta-gen",
+      "input": "theta_gen"
+     },
+     {
+      "flag": "--poi-range",
+      "input": "poi_range"
+     },
+     {
+      "flag": "--points",
+      "input": "points"
+     },
+     {
+      "flag": "--step",
+      "input": "step"
+     },
+     {
+      "flag": "--plain-construction",
+      "input": "plain_construction"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec document (JSON; card or spec form, contracts/schemas/statistical_model.json 3.33.0)"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks that override the model's (model-spec data blocks)"
+    },
+    {
+     "name": "poi",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the parameter of interest (default: the single poi row)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "allow user code: a plugin NLL or user extension components"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 file with user components (core/stats/extension_points.py)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "sides",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "unified (two-sided, default), upper or lower; a one-sided choice is bound to a decision record",
+     "default": "unified"
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys per hypothesis and grid value, integer in [0, 100000] (0: none)"
+    },
+    {
+     "name": "seed",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer seed of the toys (required with --toys)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toy ensemble kind: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (required with --toys, no default)"
+    },
+    {
+     "name": "theta_gen",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "plug-in ensemble: JSON object {nuisance: value} of the generation point"
+    },
+    {
+     "name": "poi_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "two numbers LO < HI: the POI grid of a toy construction"
+    },
+    {
+     "name": "points",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "grid values in --poi-range, integer in [2, 2001]",
+     "default": 41
+    },
+    {
+     "name": "step",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "exact single-count construction: POI grid step in (0, 0.1] (default 0.001)"
+    },
+    {
+     "name": "plain_construction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "exact Feldman-Cousins: no monotone-in-b adjustment of the upper ends"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "interval",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused or failed: a fit on the data failed, a boundary stop is not a valid minimum, the Wald Hessian is not positive definite, an admission check of a user component failed, or user code raised (status failed or refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument, the model or the dataset is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a route or calibration that needs toys was not run, toy fits failed, an obligation of a user component is open, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "general-wald",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the global fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops on a parameter bound must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "regular-mle",
+      "check": {
+       "computed": "parameters_interior",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "neyman",
+      "reason": "the POI or a nuisance sits on a valid boundary minimum: Wald and profile intervals are not valid there, so the interval comes from the toy-calibrated profile construction (Feldman-Cousins) or the exact single-count construction (spec Part B section 3.7)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the asymptotic (Wilks, Wald) approximation needs enough expected counts in every bin; below the threshold the Wald interval is reported with a warning (use neyman for a toy construction)"
+     },
+     {
+      "id": "hessian-pd",
+      "check": {
+       "computed": "hessian_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the Hessian of the free parameters at the MLE must be positive definite; otherwise no Wald error exists (use profile or neyman)"
+     },
+     {
+      "id": "hessian-conditioning",
+      "check": {
+       "computed": "condition_number",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "an ill-conditioned Hessian (condition number of its unit-diagonal form above the threshold, fit_diagnostics COND_MAX) makes Wald errors unreliable: prefer the profile interval"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an interval or limit on one POI tests values at which every parameter is defined; no global p-value or extremum over a parameter undefined under a hypothesis is formed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: a Hessian or profile computation on the data only (a route runs the neyman operation, which declares the check)"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_intervals.py",
+     "tests/core/test_intervals_tables.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "profile",
+   "summary": "profile-likelihood-ratio interval on any model-spec model (asymptotic, Delta(-ln L) = z^2/2)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--sides",
+      "input": "sides"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--theta-gen",
+      "input": "theta_gen"
+     },
+     {
+      "flag": "--poi-range",
+      "input": "poi_range"
+     },
+     {
+      "flag": "--points",
+      "input": "points"
+     },
+     {
+      "flag": "--step",
+      "input": "step"
+     },
+     {
+      "flag": "--plain-construction",
+      "input": "plain_construction"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec document (JSON; card or spec form, contracts/schemas/statistical_model.json 3.33.0)"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks that override the model's (model-spec data blocks)"
+    },
+    {
+     "name": "poi",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the parameter of interest (default: the single poi row)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "allow user code: a plugin NLL or user extension components"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 file with user components (core/stats/extension_points.py)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "sides",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "unified (two-sided, default), upper or lower; a one-sided choice is bound to a decision record",
+     "default": "unified"
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys per hypothesis and grid value, integer in [0, 100000] (0: none)"
+    },
+    {
+     "name": "seed",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer seed of the toys (required with --toys)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toy ensemble kind: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (required with --toys, no default)"
+    },
+    {
+     "name": "theta_gen",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "plug-in ensemble: JSON object {nuisance: value} of the generation point"
+    },
+    {
+     "name": "poi_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "two numbers LO < HI: the POI grid of a toy construction"
+    },
+    {
+     "name": "points",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "grid values in --poi-range, integer in [2, 2001]",
+     "default": 41
+    },
+    {
+     "name": "step",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "exact single-count construction: POI grid step in (0, 0.1] (default 0.001)"
+    },
+    {
+     "name": "plain_construction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "exact Feldman-Cousins: no monotone-in-b adjustment of the upper ends"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "interval",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused or failed: a fit on the data failed, a boundary stop is not a valid minimum, the Wald Hessian is not positive definite, an admission check of a user component failed, or user code raised (status failed or refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument, the model or the dataset is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a route or calibration that needs toys was not run, toy fits failed, an obligation of a user component is open, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "general-profile",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the global fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops on a parameter bound must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "regular-mle",
+      "check": {
+       "computed": "parameters_interior",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "neyman",
+      "reason": "the POI or a nuisance sits on a valid boundary minimum: Wald and profile intervals are not valid there, so the interval comes from the toy-calibrated profile construction (Feldman-Cousins) or the exact single-count construction (spec Part B section 3.7)"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "neyman",
+      "reason": "the asymptotic (Wilks, Wald) approximation needs enough expected counts in every bin; below the threshold the interval comes from the toy construction (neyman)"
+     },
+     {
+      "id": "profile-bracketed",
+      "check": {
+       "computed": "endpoints_bracketed",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "each requested endpoint must be bracketed by the profile scan inside the POI's range; an unbracketed end is not reported as a number"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an interval or limit on one POI tests values at which every parameter is defined; no global p-value or extremum over a parameter undefined under a hypothesis is formed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: a Hessian or profile computation on the data only (a route runs the neyman operation, which declares the check)"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_intervals.py",
+     "tests/core/test_intervals_tables.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "neyman",
+   "summary": "Neyman / Feldman-Cousins construction on any model-spec model: toys at each POI grid value, or exact for a single Poisson count with known background",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--ordering",
+      "input": "ordering"
+     },
+     {
+      "flag": "--statistic",
+      "input": "statistic"
+     },
+     {
+      "flag": "--step",
+      "input": "step"
+     },
+     {
+      "flag": "--plain-construction",
+      "input": "plain_construction"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--theta-gen",
+      "input": "theta_gen"
+     },
+     {
+      "flag": "--poi-range",
+      "input": "poi_range"
+     },
+     {
+      "flag": "--points",
+      "input": "points"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec document (JSON; card or spec form, contracts/schemas/statistical_model.json 3.33.0)"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks that override the model's (model-spec data blocks)"
+    },
+    {
+     "name": "poi",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the parameter of interest (default: the single poi row)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "allow user code: a plugin NLL or user extension components"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 file with user components (core/stats/extension_points.py)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "ordering",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "feldman-cousins (default), upper, central, or a user ordering id (exact single count only)",
+     "default": "feldman-cousins"
+    },
+    {
+     "name": "statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "test statistic id of the R8 test-statistic point (q-mu, q-tilde-mu or a user id)",
+     "default": "q-mu"
+    },
+    {
+     "name": "step",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "exact single-count construction: POI grid step in (0, 0.1] (default 0.001)"
+    },
+    {
+     "name": "plain_construction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "exact Feldman-Cousins: no monotone-in-b adjustment of the upper ends"
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys per hypothesis and grid value, integer in [0, 100000] (0: none)"
+    },
+    {
+     "name": "seed",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer seed of the toys (required with --toys)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toy ensemble kind: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (required with --toys, no default)"
+    },
+    {
+     "name": "theta_gen",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "plug-in ensemble: JSON object {nuisance: value} of the generation point"
+    },
+    {
+     "name": "poi_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "two numbers LO < HI: the POI grid of a toy construction"
+    },
+    {
+     "name": "points",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "grid values in --poi-range, integer in [2, 2001]",
+     "default": 41
+    }
+   ],
+   "outputs": [
+    {
+     "name": "interval",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused or failed: a fit on the data failed, a boundary stop is not a valid minimum, the Wald Hessian is not positive definite, an admission check of a user component failed, or user code raised (status failed or refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument, the model or the dataset is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a route or calibration that needs toys was not run, toy fits failed, an obligation of a user component is open, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "general-neyman",
+    "conditions": [
+     {
+      "id": "exact-enumeration-range",
+      "check": {
+       "computed": "total_mean",
+       "op": "<="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 500.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the exact single-count construction sums Poisson terms up to a total mean of 500 (the scan top plus the monotone-in-b window); beyond it use toys"
+     },
+     {
+      "id": "grid-resolution",
+      "check": {
+       "computed": "relative_grid_step",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the toy construction's interval ends are known to one grid step; a step above this fraction of the interval width is coarse"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted, never dropped; a failure fraction above the threshold can bias the toy p-values and the run is incomplete"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an interval or limit on one POI tests values at which every parameter is defined; no global p-value or extremum over a parameter undefined under a hypothesis is formed"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_intervals.py",
+     "tests/core/test_intervals_tables.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "cls",
+   "summary": "CLs upper limit on any model-spec model: asymptotic (Asimov data set) or toys on a POI grid, with expected bands and CLs+b",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--statistic",
+      "input": "statistic"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--theta-gen",
+      "input": "theta_gen"
+     },
+     {
+      "flag": "--poi-range",
+      "input": "poi_range"
+     },
+     {
+      "flag": "--points",
+      "input": "points"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec document (JSON; card or spec form, contracts/schemas/statistical_model.json 3.33.0)"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks that override the model's (model-spec data blocks)"
+    },
+    {
+     "name": "poi",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the parameter of interest (default: the single poi row)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "allow user code: a plugin NLL or user extension components"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 file with user components (core/stats/extension_points.py)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "test statistic id of the R8 test-statistic point (q-mu, q-tilde-mu or a user id)",
+     "default": "q-tilde-mu"
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys per hypothesis and grid value, integer in [0, 100000] (0: none)"
+    },
+    {
+     "name": "seed",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer seed of the toys (required with --toys)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toy ensemble kind: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (required with --toys, no default)"
+    },
+    {
+     "name": "theta_gen",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "plug-in ensemble: JSON object {nuisance: value} of the generation point"
+    },
+    {
+     "name": "poi_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "two numbers LO < HI: the POI grid of a toy construction"
+    },
+    {
+     "name": "points",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "grid values in --poi-range, integer in [2, 2001]",
+     "default": 41
+    }
+   ],
+   "outputs": [
+    {
+     "name": "upper_limit",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused or failed: a fit on the data failed, a boundary stop is not a valid minimum, the Wald Hessian is not positive definite, an admission check of a user component failed, or user code raised (status failed or refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument, the model or the dataset is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a route or calibration that needs toys was not run, toy fits failed, an obligation of a user component is open, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "general-cls",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the global fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted, never dropped; a failure fraction above the threshold can bias the toy p-values and the run is incomplete"
+     },
+     {
+      "id": "toy-cls-mc-error",
+      "check": {
+       "computed": "cls_relative_mc_error_at_limit",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the relative Monte Carlo error of toy CLs at the grid value nearest the limit should not exceed the threshold (R1 propagation of the s+b and b-only errors); give more toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an interval or limit on one POI tests values at which every parameter is defined; no global p-value or extremum over a parameter undefined under a hypothesis is formed"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_intervals.py",
+     "tests/core/test_intervals_tables.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "pcl",
+   "summary": "power-constrained limit (CLs+b limit never below the expected limit at the power threshold) on any model-spec model",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--statistic",
+      "input": "statistic"
+     },
+     {
+      "flag": "--power-threshold",
+      "input": "power_threshold"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--theta-gen",
+      "input": "theta_gen"
+     },
+     {
+      "flag": "--poi-range",
+      "input": "poi_range"
+     },
+     {
+      "flag": "--points",
+      "input": "points"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec document (JSON; card or spec form, contracts/schemas/statistical_model.json 3.33.0)"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks that override the model's (model-spec data blocks)"
+    },
+    {
+     "name": "poi",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the parameter of interest (default: the single poi row)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "allow user code: a plugin NLL or user extension components"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 file with user components (core/stats/extension_points.py)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "test statistic id of the R8 test-statistic point (q-mu, q-tilde-mu or a user id)",
+     "default": "q-tilde-mu"
+    },
+    {
+     "name": "power_threshold",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "power threshold in (0, 0.5) (default Phi(-1) = 0.1587)",
+     "default": 0.15865525393145707
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys per hypothesis and grid value, integer in [0, 100000] (0: none)"
+    },
+    {
+     "name": "seed",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer seed of the toys (required with --toys)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toy ensemble kind: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (required with --toys, no default)"
+    },
+    {
+     "name": "theta_gen",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "plug-in ensemble: JSON object {nuisance: value} of the generation point"
+    },
+    {
+     "name": "poi_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "two numbers LO < HI: the POI grid of a toy construction"
+    },
+    {
+     "name": "points",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "grid values in --poi-range, integer in [2, 2001]",
+     "default": 41
+    }
+   ],
+   "outputs": [
+    {
+     "name": "upper_limit",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused or failed: a fit on the data failed, a boundary stop is not a valid minimum, the Wald Hessian is not positive definite, an admission check of a user component failed, or user code raised (status failed or refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument, the model or the dataset is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a route or calibration that needs toys was not run, toy fits failed, an obligation of a user component is open, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "general-pcl",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the global fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted, never dropped; a failure fraction above the threshold can bias the toy p-values and the run is incomplete"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "an interval or limit on one POI tests values at which every parameter is defined; no global p-value or extremum over a parameter undefined under a hypothesis is formed"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_intervals.py",
+     "tests/core/test_intervals_tables.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "lrt",
+   "summary": "asymptotic likelihood-ratio test of POI = mu0 on any model-spec model (chi2(1), or half chi2(0) + half chi2(1) on a bound)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--mu0",
+      "input": "mu0"
+     },
+     {
+      "flag": "--sides",
+      "input": "sides"
+     },
+     {
+      "flag": "--undefined-under-h0",
+      "input": "undefined_under_h0"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--theta-gen",
+      "input": "theta_gen"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec document (JSON; card or spec form, contracts/schemas/statistical_model.json 3.33.0)"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks that override the model's (model-spec data blocks)"
+    },
+    {
+     "name": "poi",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the parameter of interest (default: the single poi row)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "allow user code: a plugin NLL or user extension components"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 file with user components (core/stats/extension_points.py)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "mu0",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "tested POI value inside the POI's bounds"
+    },
+    {
+     "name": "sides",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "unified (two-sided, default), upper or lower; a one-sided choice is bound to a decision record",
+     "default": "unified"
+    },
+    {
+     "name": "undefined_under_h0",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "parameters undefined when POI = mu0 (a Davies case)"
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys per hypothesis and grid value, integer in [0, 100000] (0: none)"
+    },
+    {
+     "name": "seed",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer seed of the toys (required with --toys)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toy ensemble kind: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (required with --toys, no default)"
+    },
+    {
+     "name": "theta_gen",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "plug-in ensemble: JSON object {nuisance: value} of the generation point"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "p_asymptotic",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused or failed: a fit on the data failed, a boundary stop is not a valid minimum, the Wald Hessian is not positive definite, an admission check of a user component failed, or user code raised (status failed or refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument, the model or the dataset is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a route or calibration that needs toys was not run, toy fits failed, an obligation of a user component is open, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "general-lrt",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the global fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "chernoff-single-boundary",
+      "check": {
+       "computed": "other_parameters_interior",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "lrt-toys",
+      "reason": "half chi2(0) + half chi2(1) holds only when mu0 is on the POI's bound and every other parameter is interior and identified under H0 (Chernoff; Self-Liang); otherwise the toy-calibrated test"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "lrt-toys",
+      "reason": "the asymptotic (Wilks, Wald) approximation needs enough expected counts in every bin; below the threshold the p-value comes from toys (lrt-toys)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": true,
+      "route_to": "lrt-toys"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: a Hessian or profile computation on the data only (a route runs the neyman operation, which declares the check)"
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_intervals.py",
+     "tests/core/test_intervals_tables.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "lrt-toys",
+   "summary": "toy-calibrated likelihood-ratio test of POI = mu0 on any model-spec model",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--mu0",
+      "input": "mu0"
+     },
+     {
+      "flag": "--sides",
+      "input": "sides"
+     },
+     {
+      "flag": "--undefined-under-h0",
+      "input": "undefined_under_h0"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--theta-gen",
+      "input": "theta_gen"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec document (JSON; card or spec form, contracts/schemas/statistical_model.json 3.33.0)"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks that override the model's (model-spec data blocks)"
+    },
+    {
+     "name": "poi",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the parameter of interest (default: the single poi row)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.95
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "allow user code: a plugin NLL or user extension components"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 file with user components (core/stats/extension_points.py)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "mu0",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "tested POI value inside the POI's bounds"
+    },
+    {
+     "name": "sides",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "unified (two-sided, default), upper or lower; a one-sided choice is bound to a decision record",
+     "default": "unified"
+    },
+    {
+     "name": "undefined_under_h0",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "parameters undefined when POI = mu0 (a Davies case)"
+    },
+    {
+     "name": "toys",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys per hypothesis and grid value, integer in [0, 100000] (0: none)"
+    },
+    {
+     "name": "seed",
+     "kind": "count",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer seed of the toys (required with --toys)"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toy ensemble kind: conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (required with --toys, no default)"
+    },
+    {
+     "name": "theta_gen",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "plug-in ensemble: JSON object {nuisance: value} of the generation point"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "p_toys",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused or failed: a fit on the data failed, a boundary stop is not a valid minimum, the Wald Hessian is not positive definite, an admission check of a user component failed, or user code raised (status failed or refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument, the model or the dataset is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a route or calibration that needs toys was not run, toy fits failed, an obligation of a user component is open, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "general-lrt-toys",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the global fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toy fits are counted, never dropped; a failure fraction above the threshold can bias the toy p-values and the run is incomplete"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": true,
+      "route_to": "neyman"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": true
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_intervals.py",
+     "tests/core/test_intervals_tables.py"
+    ]
+   }
+  }
+ ]
+}
