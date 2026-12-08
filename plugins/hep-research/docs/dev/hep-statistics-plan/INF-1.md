@@ -3,7 +3,8 @@
 - Spec: Part B §6.2 INF-1 (with §2, §3.5–§3.8, §4 R1/R2/R8, §5, §7.1–§7.4; cited by §3.7 "intervals `route` to a
   toy-calibrated profile likelihood ratio or FC (INF-1)" and by UNC-4 "toy CLs in the pyhf adapter … added by INF-1")
 - Branch / FORK: hepstats/inf-1 / 49eb6d038 (INTEGRATION 49eb6d038; R1a, R1b, R2, R6a, R6b, R8 integrated)
-- Status: in progress (A4 #10 / #6 answered 2026-12-08: option (b), Open issues item 1)
+- Status: step 6, WAITING_JOBS (A4 #10 / #6 answered 2026-12-08: option (b), Open issues item 1; studies
+  pre-registered, campaigns requested 2026-12-08)
 
 ## Current state check
 - Search commands (plugin root, `docs/dev/` read only for records): `grep -rniE 'def .*wald|def .*cls|def .*neyman|def
@@ -194,17 +195,81 @@ implementations × 10 points × 2 ms ≈ 2.7 CPU-hours; study 3: about 2,200 out
 CPU-hours per configuration, 20 configurations ≈ 50 CPU-hours. Both far above the fast and slow tiers: studies. The
 benchmark is repeated on the engine itself at step 6 before the preregs are frozen.
 
+## Implementation (step 6, as built)
+Differences from the planned design (the plan above is kept as written):
+- Subcommands: `wald`, `profile`, `neyman` (ordering `feldman-cousins`, `central`, `upper` or a user ordering;
+  exact single-count path or toys), `cls`, `pcl`, `lrt`, `lrt-toys`. `lrt-toys` is separate so the Davies route of
+  `lrt` (to toys) and the route of `lrt-toys` (to `neyman`) do not form a cycle in the contract.
+- Contract conditions as in `contracts/tool_contracts/intervals.json`: `fit-converged`, `boundary-minimum`,
+  `regular-mle` (route `neyman`), `asymptotic-counts` (min expected count 10 `[Proposal]`: warn for `wald`, route
+  `neyman` for `profile`, `lrt-toys` for `lrt`), `hessian-pd` (refuse), `hessian-conditioning` (warn, 1e6),
+  `profile-bracketed` (fail), `exact-enumeration-range` (reject above total mean 500), `grid-resolution` (warn, 1%),
+  `toy-failure-rate` (warn, 1%), `toy-cls-mc-error` (warn, 0.1 CLs), `chernoff-single-boundary` (route
+  `lrt-toys`); shared `davies`, `ensemble-consistency`, `flip-flopping`.
+- Exact single-count path (FC tables): the R8 ordering's acceptance regions; for the built-in `feldman-cousins` a
+  cached membership test with the same rank, tie rule and x_max as `extension_points.acceptance_region` (equality
+  is a unit test). Lower and plain upper ends are scanned one grid step at a time (0.001), as
+  `poisson_diagnostics`; the monotone-in-b upper end is the supremum of the plain upper end over b' in [b, b + 6]
+  (FC 1998 Sec. IV.A) by a coarse 0.05 b' scan, 0.005 rescans of the cells that can beat the running maximum (the
+  plain end falls with slope >= -1 between jumps), bisection of a jump, and a step/5 signal refinement just
+  before the jump. A faster bisection variant tried first missed narrow accepted islands (IV n = 0, b = 2: 1.232
+  against 1.26) and was replaced. Full Tables IV and VI (420 entries: n0 = 0..20, b in {0, 0.5, ..., 4, 5}) agree within
+  0.0052 (login node, lrun, 1564 s under contention); the slow tier runs n0 = 0..10, b = 0..5 as
+  `test_published_tables.py`.
+- pyhf: `model_card.toy_generator` (lazy pyhf; main Poisson around `expected_actualdata`, auxiliary data per
+  constraint row: normal theta + sigma N(0, 1), poisson Poisson(tau theta); `numpy-pcg64`; kinds plug-in,
+  conditional-fixed-aux, conditional-fluctuated-aux, unconditional-prior). Tests use a fake pyhf model (no pyhf).
+- Combine: `adapters/pyhf-combine/assets/datacard_card.py` (standard library) translates counting datacards (lnN
+  symmetric, kappa < 1 flips theta and is listed, gmN N > 0) to the card form; shapes, autoMCStats, rateParam,
+  shape systematics, asymmetric lnN, per-column kappas, gmN 0 and observation -1 are refused. The translated card's
+  NLL equals its hand-written `binned-poisson` twin (unit test).
+- Fixed during step 6: a fit with every free parameter pinned at a bound returned the stale failed Newton result
+  (now no Newton step; one retry released from a point moved inward); `neyman_grid` at a single POI value (the
+  coverage studies' use) indexed a second grid point.
+
+Tier decision (A9.6), engine micro-benchmark (login node, lrun, 2026-12-08): coverage, one outer toy with 1000
+inner toys for FC and upper together 3.57 s; toy CLs (shape model S, one s+b and one b toy with fits) 5.6 ms;
+existing `_toy_cls` one toy pair 3.1 ms. Studies: toy_cls_agreement 57,500 toys x 10 comparisons ≈ 1.4 CPU-h;
+boundary_coverage 6,528 outer toys ≈ 6.5 CPU-h; nuisance_grid_coverage 10,880 ≈ 10.8 CPU-h. Above the fast and
+slow tiers: studies (A9.6 tier 3).
+
+Studies (pre-registered and committed before the first request; `docs/dev/hep-statistics-plan/studies/INF-1/`):
+| study | criterion part | m | toys | chunks | rule |
+|---|---|---|---|---|---|
+| toy_cls_agreement | agreement with the existing tools (R1), toy CLs | 10 (2 models x 5 POI values) | 57,500 per ensemble per implementation (N from the R1 power formula, tolerance 0.1 CLs, pilot of the old implementation, R1b precedent) | 23 x 2500 | R1 |
+| boundary_coverage | boundary-case coverage with toys | 12 (mu_true = 0, theta in {-2, 0, 2}, FC and upper, 68% and 95%) | 2176 per configuration | 24 x 272 | §7.1 CMB-2 |
+| nuisance_grid_coverage | FC and Neyman with nuisances on a declared grid incl. +-2 sigma | 20 (mu_true = 1, theta in {-2..2}) | 2176 per configuration | 40 x 272 | §7.1 CMB-2 |
+| pyhf_toy_cls | pyhf vs core and vs RooStats (R1) | 10 | 47,500 | 19 x 2500 | R1; NOT RUN (spec deviation, Open issues item 1) |
+
 ## Verification
-- Baseline: not yet run (the step-2 static and targeted-module campaigns at FORK are prepared together with the HEAD
-  campaigns once the module list is known, per brief-common "Parallelism").
-- Tests: none yet.
-- Full checks: none yet.
+- Baseline: static-fork and modules-fork campaigns at FORK 49eb6d038, requested together with the HEAD campaigns
+  (brief-common "Parallelism"); results in Batch runs.
+- Tests (login node, lrun, 2026-12-08): `tests.core.test_intervals`, `test_intervals_tables`,
+  `test_intervals_studies`: 40 tests OK, 2 skipped (pyhf run of the pyhf study; slow FC tier), 39.6 s. FC Tables IV
+  and VI (all 420 entries) through the engine at step 0.001: worst 0.0052, none above 0.01.
+- Static (login node, 2026-12-08, at the working tree of 733da0e75): check_layering, check_instruction_text,
+  check_routing_static, check_wiring --since FORK, insert_interpreter_guard --check, build_applicability_table
+  --check, tool_contract.py intervals.json, check_ownership, reference_inventory --check, skill_scripts --check,
+  capability_map --check, check_naming --base FORK (after renames: lrt_test -> likelihood_ratio_test, run_lrt ->
+  run_likelihood_ratio, generic names in tests and studies): pass.
+- Targeted modules: 57 at FORK, 60 at HEAD (the three new INF-1 modules), in the modules campaigns: the INF-2 set
+  (registries, contracts, docs, capability map) minus `test_stats_resample`, plus the pyhf-combine adapter modules,
+  model-spec and toy-ensemble modules, extension points, CLI contract, CI plan and pyproject modules.
 
 ## Independent review
 
 ## Step 0 default tools
 
 ## Test timings and optional modules
+
+## Spec deviation (A6.1 item 1, agreed by the user 2026-12-08)
+The INF-1 acceptance clause "pyhf toy CLs agree with the core result and with the existing RooStats cross-check
+(`roofit_fit_check.py crosscheck --cls-toys`) within the R1 criterion" is **not verified in this environment**:
+pyhf and ROOT are not installed, and installs, network access and CVMFS ROOT stay forbidden (user decision of
+2026-12-08, option (b)). Delivered instead: the pyhf toy generator and the Combine counting-datacard reader with
+unit tests, the core-side verification (toy_cls_agreement; the translated card against its builtin twin), and the
+committed pre-registration `studies/INF-1/pyhf_toy_cls.prereg.json` with its script, runnable where pyhf 0.7.x,
+NumPy and PyROOT exist. Listed for the final report.
 
 ## Deferred metamorphic tests
 None (T1 is integrated; INF-1 adds its own property and metamorphic tests).
