@@ -52,3 +52,11 @@ moves the bin edges (`scale_nuisance` with `shape`), not part of this model.
 - No propagation, energy losses or source distribution: the source term with a cutoff is a parametrization, not an
   attribution to pulsars or dark matter (interpretation follows `skills/hep-theory/references/cosmic-ray-phenomenology.md`).
 - Degenerate directions: E_s and gamma_s when C_s = 0; C_d, gamma_d and the shift at low energy.
+
+## Extension registry
+
+The plug-in of `covariance_fit.py fit --allow-plugin` is loaded through the hep-statistics extension registry
+(`core/provider/extensions.py`; points and closure rules in `skills/hep-statistics/references/extension-points.md`).
+Its fit output gains an `extension_components` record (the file hash of `scripts/positron_model.py`, closure
+`not-assessed`) and is otherwise unchanged. It is not labeled `component-unclosed` in phase 2. The evidence for this
+model is the reproduction in `VALIDATION.md` (CRFLUX-R3), not an injection-and-recovery closure.

@@ -23,6 +23,51 @@ Software checks establish contract consistency only, not physical validity.
   `docs/capability-matrix.md` link the volume that holds the sections they cite; `docs/maintenance.md` gains a
   Validation record section.
 
+- hep-statistics R8 (controlled extension-point registry; no contract change): new `core/provider/extensions.py`
+  (steward hep-computing; format `extension-registry/1`, the pattern of the `cr-provider/1` registry: nothing is
+  searched, user components come only from a declaration file the caller names and run only with `--allow-plugin`,
+  entrypoints are regular files relative to the declaration (links and `..` refused), a user id never shadows a
+  built-in, every component declares its applicability conditions, closure records `builtin` / `attached` / `missing`,
+  and the shared plugin-code loader `exec_user_module` / `load_callable`) and new `core/stats/extension_points.py` (the
+  seven points model, prior, correlation, test-statistic, ordering, regularization and sampler-optimizer, with the
+  built-ins `gaussian-chi2-line`, `uniform`, `jeffreys-poisson`, `exponential`, `q-mu`, `q-tilde-mu`,
+  `feldman-cousins`, `central`, `upper`, `tikhonov` and `core-newton`; admission checks prior normalization,
+  covariance symmetry and positive semidefiniteness (never repaired; the matrix is labeled `[Proposal]`), the
+  regularization interface and the comparison of a user optimizer or sampler with the core oracle; obligations
+  prior-sensitivity, toy-calibration, coverage-toys and coverage-report; `select()` / `Selection` / `finish()` write
+  the ledger items, `extension_components` and `component_label: component-unclosed` for a user component without
+  closure evidence). New reference `skills/hep-statistics/references/extension-points.md`, linked from
+  `core-stats-commands.md` (Contents item 18). `result_artifact.py` carries a CLI's `component_label` into the artifact
+  labels (additive). The `--allow-plugin` loaders of `covariance_fit.py`, `tail_extrapolation.py` and `model_spec.py`
+  now import the plugin through the registry's loader with unchanged messages, exit codes and results;
+  `covariance_fit.py` and `tail_extrapolation.py` add the additive output key `extension_components` (closure
+  `not-assessed`) when a plugin model ran, and add no label in phase 2. The profile model page
+  `profiles/theory/cr-positron-phenomenology/models/positron-diffuse-source.md` gains an "Extension registry" section
+  (append). New tests `tests/core/test_extension_points.py` with the user test components
+  `tests/core/data/extension_points/user_components.py` and `components.json`.
+- hep-statistics R8, corrections after the step-8 review (append; the entry above stays as written):
+  - The built-in ordering `central` now gives central (equal-tailed) Neyman regions by the per-tail construction
+    (`central_region`: at most (1 - cl)/2 excluded from each tail). The first version filled counts greedily by the
+    smaller tail and could exclude more than (1 - cl)/2 from one tail; for example mu = 5.5, b = 0, 90% CL gave [2, 9]
+    instead of [2, 10].
+  - `extension_components` of `covariance_fit.py` and `tail_extrapolation.py` now names only the plugins of the
+    current run: `main()` clears the record, so a later in-process run without a plugin has none.
+    `covariance_fit.py` records every (file, function) used, not only the first function of a file.
+  - Entrypoint paths are now enforced as the entry above says: an absolute path, a path with `..`, and a path through
+    a link (the file or any folder below the declaration folder) are refused. The first version accepted absolute
+    paths and linked folders.
+  - The model point's ledger item is renamed `model-spec-binds` (it was `model-spec-valid`). It records what is
+    checked: the document binds through `model_spec.from_document` and the NLL evaluates at init.
+    `contracts/validate.check_model_spec` is not run.
+  - "Unchanged messages" holds for `.py` plugins only. For a file that Python cannot import as a module (no `.py`
+    suffix): `covariance_fit.py` now says `failed to load: cannot import <path>` (it printed an AttributeError).
+    `tail_extrapolation.py` now gives status `rejected`, `plugin <path> failed to load: cannot import <path>`, exit 2
+    (it gave a traceback). `model_spec.py` raises `ModelSpecError` (it gave a traceback).
+  - After the re-review: `acceptance_region` and `central_region` refuse an `x_max` too small to hold the region
+    (`ExtensionError`; they truncated silently before), and an entrypoint path with a NUL character is refused with
+    `ExtensionError`. `covariance_fit.py` keeps the resolved path of every cached plugin, so a plugin loaded first by a
+    relative path and then by `main()` through the same absolute path is recorded correctly (the per-run fix above
+    raised a TypeError in that sequence).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

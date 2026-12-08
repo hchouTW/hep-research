@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 19,
-   "bytes": 271783,
+   "references": 20,
+   "bytes": 286743,
    "uncited": 0
   },
   "hep-theory": {
@@ -5186,6 +5186,7 @@
     "core/stats/statistical_toys.py",
     "examples/stats-benchmarks/published-likelihood-sbottom/output/artifact_validation.json",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/extension-points.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/scripts/combine_measurements.py",
@@ -5247,8 +5248,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 79100,
-   "lines": 838,
+   "bytes": 80144,
+   "lines": 850,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5310,6 +5311,21 @@
     "hep-measurement"
    ],
    "last_commit": "28286392c 2026-12-07"
+  },
+  {
+   "path": "skills/hep-statistics/references/extension-points.md",
+   "owner": "hep-statistics",
+   "bytes": 13916,
+   "lines": 159,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "core/provider/extensions.py",
+    "profiles/theory/cr-positron-phenomenology/models/positron-diffuse-source.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "tools/skill_scripts.json"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",

@@ -1272,3 +1272,89 @@ Passing checks show software consistency, not physical validity.
 Correction to HEPSTATS-FIX-VALIDATION-VOLUMES (2026-12-08, step-8 review N1): VALIDATION.md at FORK `fa7345440` had
 19,051 lines, so the current volume holds FORK lines 17964-19051, not 17964-19052 as its table says. The bytes and
 SHA-256 stated there are unchanged.
+
+## HEPSTATS-R8-EXTENSION-REGISTRY (2026-12-07, login node and Slurm E6): controlled extension-point registry (task hep-statistics R8)
+
+Branch `hepstats/r8` from integration fa7345440. Code: `core/provider/extensions.py` (registry `extension-registry/1`,
+loader, closure records) and `core/stats/extension_points.py` (seven points, eleven built-ins). Reference
+`skills/hep-statistics/references/extension-points.md`. No contract or vocabulary change.
+
+- Acceptance (spec Part B §4 R8): each extension point has one built-in component and one user-defined test component
+  (`tests/core/data/extension_points/components.json`). Without closure, results from the user-defined components carry
+  `component_label: component-unclosed`. `result_artifact.py` writes it as an artifact label, and the publication
+  gate gives `unresolved` with `gate.component_unclosed`. With a `component-closure` evidence item the record says
+  `attached` and no label is added (`tests/core/test_extension_points.py`, 32 tests, 4.7 s on the login node, Python 3.13).
+- Oracles: Feldman-Cousins Table I (mu = 0.5, b = 3.0, 90%): acceptance n = 0..6 with probability 0.935. Tanh-sinh
+  normalization error < 1e-7 for the standard normal, exponential, 1/(2 sqrt x) on (0, 1) and uniform densities.
+  Tikhonov gives the exact inverse at tau = 0 and a straight line as tau -> inf. q_mu and q-tilde-mu match their closed
+  forms. User optimizer (Nelder-Mead) and sampler (Metropolis) pass the core-oracle comparison.
+- Negative benchmarks: an unnormalized prior (integral 5) is refused. A kernel with rho = -0.9 (smallest eigenvalue
+  -0.8) is refused and never repaired. Also refused: a wrong-length regularization, an optimizer that does not move, a
+  raising sampler. User code without `--allow-plugin`, links, `..`, shadowed built-in ids and eleven malformed
+  declarations are rejected. An open obligation makes the run incomplete (exit 3).
+- `--allow-plugin`: `covariance_fit.py`, `tail_extrapolation.py` and `model_spec.py` load plugins through the registry
+  loader. Messages, exit codes and results are unchanged. The two scripts add `extension_components` (closure
+  `not-assessed`). Plugin results are not labeled in phase 2 (record R8, Open issues 1). The targeted module
+  campaigns (`tests.skills.hep_statistics.test_covariance_fit`, `test_e1_positron_fit`, `test_tail_extrapolation`, ...)
+  compare FORK and HEAD (record R8, Batch runs).
+
+### HEPSTATS-R8-EXTENSION-REGISTRY, correction after the step-8 review (2026-12-08, login node)
+
+The section above stays as written. These corrections follow the step-8 review
+(`$HUB/.hepstats/reviews/R8-step8.md`, verdict REJECT on B1-B3).
+- B1: the built-in `central` ordering now uses the per-tail construction (`central_region`). New test
+  `test_central_is_equal_tailed`. It checks mu = 0.1-19.9 in steps of 0.3, b in {0, 3} and CL in {0.68, 0.90, 0.95}
+  against the explicit tail sums. It also checks mu = 5.5, b = 0, 90% CL, which gives [2, 10] (the old code gave
+  [2, 9], with upper tail 0.0538), and mu = 5.0, 95% CL, which gives [1, 10].
+- B2: `extension_components` is now per run. New tests `test_covariance_fit_record_is_per_run` (main() twice in one
+  process, plugin then `line`; two functions of one file) and `test_tail_extrapolation_record` (the record's id,
+  hash, closure and no label, then a run without a plugin has no record).
+- B3: absolute entrypoints, entrypoints with `..` and entrypoints through a linked folder are refused. New test
+  `test_absolute_paths_and_linked_folders_are_refused`.
+- Correction of the text above: the module campaigns are not "targeted". The final list is all 789 modules of
+  `tests/` plus 3 modules outside it (792, record R8, module list).
+- `tests.core.test_extension_points`: 36 tests OK in 11.4 s on the login node (py313 environment).
+  `test_tail_extrapolation`, `test_model_spec` and `test_core_stats_guide`: 60 tests OK (1 skipped, the slow tier).
+  Batch evidence at the new code commit: record R8, Batch runs.
+
+### HEPSTATS-R8-EXTENSION-REGISTRY, second correction after the step-8 re-review (2026-12-08, login node)
+
+The re-review (`$HUB/.hepstats/reviews/R8-step8-r2.md`) confirms B1-B3 fixed. B1 was checked on 8,680 cases with 0
+mismatches; B3 was checked against the reviewer's escape attempts. It found one new blocker, NB1. covariance_fit.py
+could record (None, function), and then fail with a TypeError, when a plugin was loaded first by a relative path and
+then by `main()` through the same absolute path. Fixed: the resolved path is kept for every cached module. New test
+`test_covariance_fit_record_after_a_relative_load`, which fails with that TypeError on b42e5b5e1. M3: a too-small
+`x_max` is refused (tested at mu = 50, x_max = 10, for `central` and `feldman-cousins`). M4: an entrypoint path with a
+NUL character is refused (tested). `tests.core.test_extension_points`: 37 tests OK on the login node (py313).
+
+### HEPSTATS-R8-EXTENSION-REGISTRY, batch evidence at code commit 8422fb8f5 (2026-12-08, Slurm E6)
+
+All campaigns below were collected and scanned: no NUL bytes, every module log has its unittest summary, and no chunk
+ran on a node that later reported ceph_write_problem, apart from units5-fork c0000, which was scanned clean before
+that node drained. FORK is fa7345440; HEAD is 8422fb8f5.
+- Static checks. static-fork (job 8228837) against static-head4 (job 8243036): 29 pass / 1 fail / 2 skip at both
+  commits, the same check by check.
+  - The only failure is `packaging_scan` at both: the known VALIDATION.md large-file finding
+    (FIX-VALIDATION-VOLUMES), 2,143,662 bytes at FORK and 2,148,580 at HEAD.
+  - The skips are `claude-plugin-validate` and `codex-plugin-load` at both.
+  - All 14 `profile-tests:*` checks pass.
+- Unit modules. 792 modules: all 789 of `tests/` plus
+  `profiles.theory.cr-positron-phenomenology.tests.test_model`, `...test_artifacts` and
+  `docs.dev.cr-propagation.test_workflow_check`, in 25 chunks.
+  - FORK: units5-fork (jobs 8240215 and 8240991). The 6 font-cache modules are replaced by font-fork (job 8242110,
+    6/6 OK), because the shared matplotlib font cache was empty from 01:32Z to about 05:00Z. Result: 786 ok, 6 failed.
+  - HEAD: units8-head (jobs 8242767 and 8244326, 06:19-08:22Z). Result: 788 ok, 4 failed, 0 timed out.
+  - The 4 HEAD failures also fail at FORK, with the same unittest summary at both:
+    - `test_geant4_thin_silicon`: failures=7, skipped=1. This is the known integration-wide J14Replay digest
+      condition (FIX-G4-DIGESTS).
+    - `test_published_comparison`: failures=1.
+    - `test_run_all_checks`: failures=1.
+    - `test_batch_privacy`: failures=1.
+  - Two modules fail at FORK and pass at HEAD:
+    - `tests.core.test_extension_points`: the module does not exist at FORK; at HEAD, 37 tests OK in 7.8 s.
+    - `tests.examples.test_qed_prediction`: at FORK, setUpClass found no `results.json` from the example subprocess.
+      That chunk ran at 04:06Z, inside the font-cache outage, and the example imports matplotlib. R8 does not touch
+      this example, so the outage is the likely cause, though it is not proven. At HEAD, 8 tests OK.
+  - `tests.skills.hep_statistics.test_multiple_testing`: 24 tests OK at both FORK and HEAD. The property case another
+    package saw fail at FORK did not show up here.
+- No new failure at HEAD.
