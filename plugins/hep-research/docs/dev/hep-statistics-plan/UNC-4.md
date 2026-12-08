@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (round 4 ACCEPT of d373263de; static-final4 matches static-head and static-fork; units-final5 pilot prepared)
+- Status: WAITING_JOBS (round 4 ACCEPT of d373263de; static-final4 matches; units-final5 c0000 matches; full c0001-c0004 prepared)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -412,7 +412,8 @@ Files:
 | UNC-4-units-final3-20 | pilot (c0000 of 3; 113-module final3.list) | 1b5763f18 | units-final3 | approved, stopped before submission | | | | | superseded by the regression fix d373263de |
 | UNC-4-static-final4-21 | full (static check) | d373263de | static-final4 | orchestrator | 8244513 | COMPLETED (7:04), merged | | c0000 | 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-head and static-fork check by check |
 | UNC-4-units-final4-22 | pilot (c0000 of 3; final3.list) | d373263de | units-final4 | rejected at approval (item 7) | | | | | missing the whole-folder contract loaders (contracts/design.py Registry users, recipe_semantics runners) that reach the regenerated expected_bands.json |
-| UNC-4-units-final5-23 | pilot (c0000 of 5; 165-module final5.list) | d373263de | units-final5 | pending approval | | | | | final3.list plus the contract-folder readers; full c0001-c0004 after the pilot passes |
+| UNC-4-units-final5-23 | pilot (c0000 of 5; 165-module final5.list) | d373263de | units-final5 | orchestrator | 8244983 | COMPLETED (9:13), collected | | c0000 | 33 modules on hpa-wn23, 553 s, 382 MB RSS; 0 NUL bytes, all summaries; identical to units4-head module by module, and to units3-fork except test_expected_bands_acceptance (absent at FORK) |
+| UNC-4-units-final5-24 | full c0001-c0004 | d373263de | units-final5 | pending approval | | | | | same config hash d3141bca and bundle 7c9ddb40 as the pilot; 1 CPU / 2000 MB / 01:00:00 (pilot used 9:13 of 60 min, 382 of 2000 MB) |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
