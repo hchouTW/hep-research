@@ -1,6 +1,6 @@
 {
- "version": "1.0.0",
- "note": "Advisory content lists per paper type for check_manuscript.py --blueprint TYPE. An item cites the public author guideline it was read from, or says to-verify when it is field practice that no guideline states. Length limits are not repeated here: references/latex-venue-setup.md holds them. Detection is a keyword heuristic: a listed item may be present in other words.",
+ "version": "1.1.0",
+ "note": "Advisory content lists per paper type for check_manuscript.py --blueprint TYPE. An item cites the public author guideline it was read from, or says to-verify when it is field practice that no guideline states. Length limits are not repeated here: references/latex-venue-setup.md holds them. Detection is a keyword heuristic: a listed item may be present in other words. satisfied_by lists the declared artifact kinds (envelope artifact_type, optionally with an extension field) or communication claim types and fields that satisfy an item, for check_paper_plan.py --mode content-coverage; owner_skill is the skill to ask when none exists. The format is assets/paper-blueprints.schema.json.",
  "sources": {
   "aps-prl-authors": {
    "url": "https://journals.aps.org/prl/authors",
@@ -39,7 +39,13 @@
       "\\\\section\\*?\\{\\s*Introduction"
      ],
      "where": "text",
-     "source": "aps-prd-authors"
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "literature-record"
+      }
+     ],
+     "owner_skill": "hep-citations"
     },
     {
      "id": "signal-model",
@@ -50,7 +56,19 @@
       "signal hypothes"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "theory-spec"
+      },
+      {
+       "artifact_type": "prediction"
+      },
+      {
+       "claim_type": "theory-prediction"
+      }
+     ],
+     "owner_skill": "hep-theory"
     },
     {
      "id": "event-selection",
@@ -61,7 +79,14 @@
       "event selection"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "selections"
+      }
+     ],
+     "owner_skill": "hep-measurement"
     },
     {
      "id": "background-estimation",
@@ -71,7 +96,14 @@
       "control region"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "backgrounds"
+      }
+     ],
+     "owner_skill": "hep-measurement"
     },
     {
      "id": "systematics-table",
@@ -80,7 +112,21 @@
       "systematic"
      ],
      "where": "table-caption",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "systematics"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "uncertainty_breakdown"
+      },
+      {
+       "communication_field": "reporting_context.fields.systematic_uncertainty"
+      }
+     ],
+     "owner_skill": "hep-measurement"
     },
     {
      "id": "observed-and-expected",
@@ -89,7 +135,14 @@
       "observed"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "expected"
+      }
+     ],
+     "owner_skill": "hep-statistics"
     },
     {
      "id": "statistical-method",
@@ -101,7 +154,18 @@
       "significance"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "construction"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "test_statistic"
+      }
+     ],
+     "owner_skill": "hep-statistics"
     },
     {
      "id": "data-availability",
@@ -112,7 +176,13 @@
       "repositor(y|ies)"
      ],
      "where": "text",
-     "source": "jhep-authors"
+     "source": "jhep-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record"
+      }
+     ],
+     "owner_skill": "hep-authoring"
     },
     {
      "id": "conclusion",
@@ -145,7 +215,13 @@
       "\\\\section\\*?\\{\\s*Introduction"
      ],
      "where": "text",
-     "source": "aps-prd-authors"
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "literature-record"
+      }
+     ],
+     "owner_skill": "hep-citations"
     },
     {
      "id": "measured-quantity",
@@ -157,7 +233,18 @@
       "definition of the"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "observable"
+      },
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "estimand"
+      }
+     ],
+     "owner_skill": "hep-measurement"
     },
     {
      "id": "corrections",
@@ -168,7 +255,17 @@
       "acceptance"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "corrections"
+      },
+      {
+       "artifact_type": "response"
+      }
+     ],
+     "owner_skill": "hep-measurement"
     },
     {
      "id": "systematics-table",
@@ -177,7 +274,21 @@
       "systematic"
      ],
      "where": "table-caption",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "measurement-spec",
+       "extension_field": "systematics"
+      },
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "uncertainty_breakdown"
+      },
+      {
+       "communication_field": "reporting_context.fields.systematic_uncertainty"
+      }
+     ],
+     "owner_skill": "hep-measurement"
     },
     {
      "id": "uncertainty-breakdown",
@@ -188,7 +299,17 @@
       "statistical and systematic"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "statistical-result",
+       "extension_field": "uncertainty_breakdown"
+      },
+      {
+       "communication_field": "reporting_context.fields.systematic_uncertainty"
+      }
+     ],
+     "owner_skill": "hep-statistics"
     },
     {
      "id": "comparison",
@@ -197,7 +318,19 @@
       "compar\\w* (with|to)"
      ],
      "where": "text",
-     "source": "aps-prd-authors"
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "prediction"
+      },
+      {
+       "artifact_type": "comparison-spec"
+      },
+      {
+       "claim_type": "comparison"
+      }
+     ],
+     "owner_skill": "hep-theory"
     },
     {
      "id": "data-availability",
@@ -208,7 +341,13 @@
       "repositor(y|ies)"
      ],
      "where": "text",
-     "source": "jhep-authors"
+     "source": "jhep-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "dataset-record"
+      }
+     ],
+     "owner_skill": "hep-authoring"
     },
     {
      "id": "conclusion",
@@ -241,7 +380,13 @@
       "\\\\section\\*?\\{\\s*Introduction"
      ],
      "where": "text",
-     "source": "aps-prd-authors"
+     "source": "aps-prd-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "literature-record"
+      }
+     ],
+     "owner_skill": "hep-citations"
     },
     {
      "id": "setup",
@@ -254,7 +399,17 @@
       "detector description"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "design-spec"
+      },
+      {
+       "artifact_type": "response",
+       "extension_field": "conditions"
+      }
+     ],
+     "owner_skill": "hep-detector"
     },
     {
      "id": "performance-conditions",
@@ -265,7 +420,14 @@
       "performance"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "response",
+       "extension_field": "conditions"
+      }
+     ],
+     "owner_skill": "hep-detector"
     },
     {
      "id": "calibration",
@@ -274,7 +436,14 @@
       "calibrat"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "response",
+       "extension_field": "provenance"
+      }
+     ],
+     "owner_skill": "hep-detector"
     },
     {
      "id": "performance-uncertainties",
@@ -283,7 +452,13 @@
       "uncertaint"
      ],
      "where": "text",
-     "source": "to-verify"
+     "source": "to-verify",
+     "satisfied_by": [
+      {
+       "artifact_type": "response"
+      }
+     ],
+     "owner_skill": "hep-detector"
     },
     {
      "id": "conclusion",
@@ -338,7 +513,22 @@
       "\\\\textit\\{"
      ],
      "where": "text",
-     "source": "aps-prl-authors"
+     "source": "aps-prl-authors",
+     "satisfied_by": [
+      {
+       "artifact_type": "statistical-result"
+      },
+      {
+       "claim_type": "measurement"
+      },
+      {
+       "claim_type": "search"
+      },
+      {
+       "claim_type": "limit"
+      }
+     ],
+     "owner_skill": "hep-statistics"
     },
     {
      "id": "conclusion",

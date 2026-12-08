@@ -5,6 +5,38 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-authoring, paper plan file (paper-quality AP): `assets/paper/paper-plan.schema.json` (`schema_version` 1.0.0)
+  for a plan kept beside the draft (`paper-plan.json`, never in `artifacts_dir`, not an artifact type): `content`,
+  `sections` (each with a `status`), `claims`, `assumptions`, `open_markers`; ids only, and the schema refuses numbers
+  of results (decimals, percentages, uncertainties, exponent forms, integers with a unit or count word, siunitx in free
+  text, section titles and aliases included, by a heuristic pattern; ids that are or start with a number form; claim
+  status entries that are not labels). New
+  `scripts/check_paper_plan.py` validates the shape first (exit 2 on an invalid plan) and runs `--mode plan-structure`
+  and `--mode content-coverage`; partial plans run in the modes they support (exit 3 when a requested mode lacks its
+  part); findings are advisory and labelled. The argument-map mode is left for a later release. New reference
+  `references/paper-planning.md` (the plan file and its checker). Tests: `tests/skills/hep_authoring/test_paper_plan.py`.
+- hep-authoring, blueprint schema (paper-quality A5a): `assets/paper-blueprints.schema.json` documents and validates
+  `assets/paper-blueprints.json` (now version 1.1.0), so a new paper type is a data change; items may declare
+  `satisfied_by` (artifact types with an optional extension field, `communication` claim types or record fields) and
+  the `owner_skill` to ask; the existing items declare them where an artifact can satisfy them. Described in
+  `references/paper-genre-variants.md`; tested in `test_paper_blueprints.py`.
+- hep-authoring, manuscript structure checks (paper-quality A8b): `check_manuscript.py --structure` (needs `--main`;
+  advisory, heuristic, exit code unchanged) reports floats never referenced, referenced only from their own caption or
+  placed out of first-reference order; abbreviations and symbols used before their definition, the abstract checked on
+  its own, with English and Chinese definition patterns and the conventionally undefined symbols, units and
+  abbreviations in `assets/paper/manuscript-definition-patterns.json` (glossary-driven checks stay
+  `check_terminology.py`'s); numbers of the abstract and conclusions absent from the body within their rounding, a
+  quadrature sum of uncertainties quoted together counted as derived, after expanding argument-free macros and siunitx
+  (`\SI`, `\num`, `\qty`), with what cannot be expanded listed. `--main` may name a Markdown file, read only by
+  `--structure` (a new reader). `--numbers` keeps its exit behaviour. Section order, length against budget shares and
+  float placement against a plan are `check_paper_plan.py --mode plan-structure`. Tests:
+  `tests/skills/hep_authoring/test_manuscript_structure.py`.
+- hep-authoring, content coverage (paper-quality A10b): `check_paper_plan.py --mode content-coverage` lists per
+  blueprint item the artifacts, claims and record fields that satisfy it by declared kind or field (never by reading
+  text), the items with none and their owner skill, and the items whose only evidence carries a status the intended
+  stage cannot show, from `assets/paper/stage-rules.json` (encoded from
+  `references/collaboration-results-lifecycle.md`).
+
 ## 0.79.0 (2026-12-07)
 
 Minor release (PRs #472 to #476); contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no file under `contracts/` or

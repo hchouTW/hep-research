@@ -35,6 +35,18 @@ biblatex multicite commands (\\cites, \\textcites, ...) are read group by
 group. .bib files are read by brace depth: an entry inside a field or an
 @comment is not an entry, and a crossref parent counts as cited.
 
+With --structure (needs --main), advisory structure checks that read only the manuscript (they never change the exit
+code; every result is labelled heuristic): every figure and table referenced from the text, first references in
+float order, a float referenced only from its own caption; abbreviations and symbols used before their definition (the
+abstract on its own), with definition patterns and the conventionally undefined symbols, units and abbreviations in
+assets/paper/manuscript-definition-patterns.json (English and Chinese, extendable); numbers of the abstract and the
+conclusions that occur nowhere in the body, within the rounding of the number as written, a quadrature sum of
+uncertainties quoted together in the body counted as derived, after expanding argument-free macros and siunitx
+(\\SI, \\num, \\qty); what cannot be expanded is listed. check_terminology.py is the glossary-driven abbreviation check
+over a communication record; --structure needs neither. --main may name a Markdown file (.md): it is read only by
+--structure (ATX headings, pandoc-crossref figures and tables, @fig:/@tbl: references); the LaTeX checks are not run.
+Plan-level checks (sections against a paper plan) are check_paper_plan.py's.
+
 Two modes, neither a compile nor a check of scientific content:
   - directory mode (positional DIR): a repository-wide source scan that merges
     every .tex, .bib and .bbl under DIR. A label in any file satisfies a
@@ -102,6 +114,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from core.protected.guard import protected_main  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from communication_lib import blueprints as _blueprints  # noqa: E402
+from communication_lib import manuscript_text as _mtext  # noqa: E402
+from communication_lib import structure as _structure  # noqa: E402
 
 # Any natbib/biblatex/plain citation command (\cite, \citep, \Citet, \citeauthor,
 # \parencite, \textcite, \autocite, \footcite, \nocite, ...). Arguments are read by
@@ -784,6 +798,10 @@ def main(argv=None) -> int:
                              "body, tables and conclusions (macros expanded)")
     parser.add_argument("--blueprint", choices=sorted(_blueprints.load()["types"]),
                         help="advisory content list of a paper type (assets/paper-blueprints.json); exit code unaffected")
+    parser.add_argument("--structure", action="store_true",
+                        help="advisory structure checks (float references and order, definitions before use, abstract and "
+                             "conclusion numbers absent from the body); needs --main, which may be a .md file; exit code "
+                             "unaffected")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
@@ -798,9 +816,15 @@ def main(argv=None) -> int:
         return 2
     if args.main is None and args.path is None:
         return fail("give a manuscript directory or --main MAIN.tex")
+    if args.structure and args.main is None:
+        return fail("--structure reads the document in reading order: give --main MAIN.tex (or MAIN.md)")
     if args.main is not None:
         if not args.main.is_file():
             return fail(f"{args.main} is not a file")
+        if args.main.suffix.lower() in _mtext.MD_SUFFIXES:
+            if not args.structure or args.numbers or args.blueprint or args.style or args.strict or args.bbl or args.external_bib:
+                return fail("a Markdown manuscript is read only by --structure (the other checks are LaTeX-only)")
+            return _markdown_structure(args)
         build_root = args.build_root or args.main.resolve().parent
         project_root = args.project_root or build_root
         if args.bbl is not None and not args.bbl.is_file():
@@ -817,6 +841,10 @@ def main(argv=None) -> int:
             return fail(f"no manuscript files (.tex) under {args.path}: nothing was checked")
         style_root = args.path
     style_findings = style_scan(style_root) if args.style else None
+    structure = None
+    if args.structure:
+        build_root = args.build_root or args.main.resolve().parent
+        structure = _structure.run(_mtext.read_manuscript(args.main, args.project_root or build_root, build_root))
     blueprint = numbers = None
     tex = "\n".join(Path(p).read_text(encoding="utf-8", errors="replace") for p in results["tex_files"])
     if args.numbers:
@@ -849,7 +877,13 @@ def main(argv=None) -> int:
                                             "location": "-", "message": f"{item['id']}: {item['description']}",
                                             "suggested_action": f"add it if this {args.blueprint} paper needs it "
                                                                 f"(source: {item['source']})"})
-        print(json.dumps(rep, indent=1))
+        if structure is not None:
+            rep["structure"] = structure
+            rep["checks_run"].append("structure (advisory)")
+            rep["findings"].extend(structure["findings"])
+        elif args.main is None:
+            rep["checks_not_run"].append({"check": "structure", "reason": "needs --main (reading order)", "required": False})
+        print(json.dumps(rep, indent=1, ensure_ascii=False))
         return code
     if args.style:
         report_style(style_findings)
@@ -866,7 +900,35 @@ def main(argv=None) -> int:
         for item in blueprint["items"]:
             print(f"  [{'x' if item['present'] else ' '}] {item['id']}: {item['description']}")
         print("  missing: " + (", ".join(blueprint["missing"]) or "none"))
+    if structure is not None:
+        _print_structure(structure)
     return code
+
+
+def _print_structure(structure: dict) -> None:
+    print(f"\nStructure (advisory, heuristic; the exit code is unaffected): {len(structure['findings'])} finding(s)")
+    for f in structure["findings"]:
+        print(f"  - {f['location']}: {f['message']}")
+    if structure["coverage"] != "complete":
+        print(f"  coverage incomplete: {len(structure['unresolved_includes'])} include(s) not followed")
+
+
+def _markdown_structure(args) -> int:
+    """--structure on a Markdown manuscript: the structure checks only; nothing confirmed wrong, exit 0."""
+    structure = _structure.run(_mtext.read_manuscript(args.main))
+    if args.format == "json":
+        latex_only = ("citations", "bibliography-keys", "labels", "references", "markers", "style", "numbers", "blueprint")
+        print(json.dumps({"report_version": "1.0.0", "tool": "check_manuscript", "status": "pass", "exit_code": 0,
+                          "scope": {"mode": "markdown", "main": str(args.main), "note": "Markdown manuscript: structure "
+                                    "checks only"},
+                          "coverage": "complete", "checks_run": ["structure (advisory)"],
+                          "checks_not_run": [{"check": c, "reason": "LaTeX only", "required": False} for c in latex_only],
+                          "structure": structure, "findings": structure["findings"],
+                          "counts": {"findings": len(structure["findings"])}}, indent=1, ensure_ascii=False))
+    else:
+        print(f"Read the Markdown manuscript {args.main.name} (structure checks only; the LaTeX checks do not apply).")
+        _print_structure(structure)
+    return 0
 
 
 if __name__ == "__main__":

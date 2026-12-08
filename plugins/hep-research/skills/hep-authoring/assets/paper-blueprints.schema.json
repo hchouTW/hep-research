@@ -1,0 +1,246 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "paper-blueprints/1.1",
+ "title": "Paper-type blueprints (hep-authoring assets/paper-blueprints.json; references/paper-genre-variants.md)",
+ "$comment": "A new paper type is a data change: add an entry under types that validates here, a genre section it names, and sources for its items; no code changes. Read by scripts/communication_lib/blueprints.py (check_manuscript.py --blueprint: keyword detection in a draft, advisory) and scripts/check_paper_plan.py --mode content-coverage (satisfied_by: which declared artifact kinds or communication fields satisfy an item; matching by declared kind and field only, never by reading text). Validated with contracts/schema.py (a JSON Schema subset) by tests/skills/hep_authoring/test_paper_blueprints.py.",
+ "type": "object",
+ "required": [
+  "version",
+  "note",
+  "sources",
+  "types"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "version": {
+   "const": "1.1.0",
+   "$comment": "the data format version this schema describes (1.1.0 adds satisfied_by and owner_skill)"
+  },
+  "note": {
+   "type": "string",
+   "minLength": 1
+  },
+  "sources": {
+   "type": "object",
+   "$comment": "public author guidelines or community recommendations an item was read from: URL, title, date and the sections read",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "url",
+     "title",
+     "read"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "url": {
+      "type": "string",
+      "pattern": "^https://"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1
+     },
+     "read": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}"
+     }
+    }
+   }
+  },
+  "types": {
+   "type": "object",
+   "$comment": "type names are lower-case words joined by hyphens; they must not collide with capability ids of docs/capability-map.json",
+   "additionalProperties": {
+    "$ref": "#/$defs/type"
+   }
+  }
+ },
+ "$defs": {
+  "type": {
+   "type": "object",
+   "required": [
+    "genre_section",
+    "items"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "genre_section": {
+     "type": "string",
+     "pattern": "^## ",
+     "$comment": "a heading of references/paper-genre-variants.md that describes the type in prose"
+    },
+    "items": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/item"
+     }
+    }
+   }
+  },
+  "item": {
+   "type": "object",
+   "required": [
+    "id",
+    "description",
+    "detect",
+    "where",
+    "source"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "description": {
+     "type": "string",
+     "minLength": 1
+    },
+    "detect": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "$comment": "case-insensitive regular expressions searched in the draft's TeX (keyword heuristic)"
+    },
+    "where": {
+     "type": "string",
+     "enum": [
+      "text",
+      "table-caption"
+     ]
+    },
+    "source": {
+     "type": "string",
+     "minLength": 1,
+     "$comment": "a key of sources, or to-verify when no guideline read states it"
+    },
+    "satisfied_by": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/satisfier"
+     },
+     "$comment": "alternatives: any one entry matching is enough. Absent for an item that only the text can satisfy (an abstract, a conclusion)"
+    },
+    "owner_skill": {
+     "type": "string",
+     "enum": [
+      "hep-measurement",
+      "hep-statistics",
+      "hep-detector",
+      "hep-theory",
+      "hep-computing",
+      "hep-ml",
+      "hep-citations",
+      "hep-authoring"
+     ],
+     "$comment": "the skill to ask when no artifact satisfies the item; required with satisfied_by"
+    }
+   },
+   "anyOf": [
+    {
+     "not": {
+      "required": [
+       "satisfied_by"
+      ]
+     }
+    },
+    {
+     "required": [
+      "satisfied_by",
+      "owner_skill"
+     ]
+    }
+   ],
+   "$comment": "owner_skill is required when satisfied_by is present (the anyOf)"
+  },
+  "satisfier": {
+   "type": "object",
+   "additionalProperties": false,
+   "$comment": "exactly one of artifact_type, claim_type, communication_field; extension_field only with artifact_type",
+   "oneOf": [
+    {
+     "required": [
+      "artifact_type"
+     ]
+    },
+    {
+     "required": [
+      "claim_type"
+     ]
+    },
+    {
+     "required": [
+      "communication_field"
+     ]
+    }
+   ],
+   "properties": {
+    "artifact_type": {
+     "type": "string",
+     "enum": [
+      "measurement-spec",
+      "response",
+      "theory-spec",
+      "prediction",
+      "comparison-spec",
+      "statistical-result",
+      "ml-artifact",
+      "computational-run",
+      "dataset-record",
+      "literature-record",
+      "design-spec",
+      "design-candidate",
+      "design-evaluation"
+     ],
+     "$comment": "an envelope artifact_type (contracts/schemas/envelope.json) of an artifact in artifacts_dir"
+    },
+    "extension_field": {
+     "type": "string",
+     "pattern": "^[a-z_]+(\\.[a-z_]+)*$",
+     "$comment": "a dotted path under the artifact's extension that must be present and non-empty"
+    },
+    "claim_type": {
+     "type": "string",
+     "enum": [
+      "measurement",
+      "search",
+      "limit",
+      "theory-prediction",
+      "ml-result",
+      "comparison",
+      "method",
+      "interpretation",
+      "illustration",
+      "background",
+      "other"
+     ],
+     "$comment": "a claim_type of a claim in the communication record (contracts/schemas/ext_communication_traceability.json)"
+    },
+    "communication_field": {
+     "type": "string",
+     "pattern": "^[a-z_]+(\\.[a-z_]+)*$",
+     "$comment": "a dotted path under the communication record's extension; an object with a state counts only when its state is provided"
+    }
+   },
+   "anyOf": [
+    {
+     "not": {
+      "required": [
+       "extension_field"
+      ]
+     }
+    },
+    {
+     "required": [
+      "artifact_type"
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -339,6 +339,13 @@
    ]
   },
   {
+   "path": "skills/hep-authoring/scripts/check_paper_plan.py",
+   "depth": 3,
+   "skills": [
+    "hep-authoring"
+   ]
+  },
+  {
    "path": "skills/hep-authoring/scripts/check_terminology.py",
    "depth": 3,
    "skills": [
@@ -2145,7 +2152,7 @@
   }
  ],
  "counts": {
-  "scripts": 229,
+  "scripts": 230,
   "unresolved": 72,
   "named_without_main": 28
  }

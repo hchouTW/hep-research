@@ -99,7 +99,11 @@ The four experimental types below have machine-readable content lists in `assets
 `check_manuscript.py --blueprint TYPE` lists what a draft seems to lack (advisory, keyword-based; the exit code is
 unchanged). An item cites the author guideline it was read from (APS PRL and PRD Information for Authors, the JHEP
 author guidelines; read 2026-10-17) or says to-verify when it is field practice no guideline states. Length limits
-are in `latex-venue-setup.md`, not repeated here.
+are in `latex-venue-setup.md`, not repeated here. The format is `assets/paper-blueprints.schema.json`, so a new type
+is a data change: a `types` entry naming its section here, with items (`id`, `description`, `detect`, `where`,
+`source`) that may declare `satisfied_by` (artifact types, optionally with an extension field, `communication` claim
+types or record fields) and the `owner_skill` to ask when nothing satisfies them, for `check_paper_plan.py --mode
+content-coverage` ([planning](paper-planning.md)).
 
 ## Search papers
 

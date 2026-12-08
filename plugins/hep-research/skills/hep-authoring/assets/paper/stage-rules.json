@@ -1,0 +1,37 @@
+{
+ "version": "1.0.0",
+ "source": "references/collaboration-results-lifecycle.md (Stages and the rules that follow); the publication gate of contracts/validate.py (--gate publication) for statistical-result artifacts",
+ "note": "Stage rules for scripts/check_paper_plan.py --mode content-coverage, encoded from the lifecycle reference, which stays the home of the rules. blocked_statuses: artifact status labels that cannot appear as the evidence for a content item in a document of that stage; caution_statuses: labels that must be established (validated, approved) before that stage. allowed_item_stages: the result stages (a plan content item's stage) that may appear in it. A labelled illustration is not evidence and is not judged here. Collaboration rules differ and are the collaboration's: this file says what the lifecycle reference says, never what a collaboration has approved. Extend or tighten it as data; the checker reads only these lists.",
+ "stages": {
+  "internal-note": {
+   "description": "internal analysis note, wiki or meeting slides; never quoted or shown outside",
+   "blocked_statuses": ["failed"],
+   "caution_statuses": [],
+   "allowed_item_stages": ["internal", "approved-preliminary", "approved-for-publication", "published"]
+  },
+  "collaboration-review": {
+   "description": "a draft circulated for the collaboration's review rounds",
+   "blocked_statuses": ["failed"],
+   "caution_statuses": ["synthetic", "asimov", "projection", "outside-validated-range"],
+   "allowed_item_stages": ["internal", "approved-preliminary", "approved-for-publication", "published"]
+  },
+  "approved-preliminary": {
+   "description": "a conference note or approved plots; numbers carry the preliminary label",
+   "blocked_statuses": ["failed", "synthetic", "asimov", "projection", "outside-validated-range"],
+   "caution_statuses": ["unvalidated"],
+   "allowed_item_stages": ["approved-preliminary", "approved-for-publication", "published"]
+  },
+  "public-paper": {
+   "description": "a public preprint or journal submission; supersedes the preliminary result",
+   "blocked_statuses": ["failed", "synthetic", "asimov", "projection", "outside-validated-range", "preliminary"],
+   "caution_statuses": ["unvalidated"],
+   "allowed_item_stages": ["approved-for-publication", "published"]
+  },
+  "proceedings": {
+   "description": "conference proceedings: no new results; each number points to the approved note or paper it comes from",
+   "blocked_statuses": ["failed", "synthetic", "asimov", "projection", "outside-validated-range"],
+   "caution_statuses": ["unvalidated"],
+   "allowed_item_stages": ["approved-preliminary", "published"]
+  }
+ }
+}
