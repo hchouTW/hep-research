@@ -37,6 +37,16 @@ C = [
    "turns": [{"prompt": "Record that review with review obligations for the manuscript and its citations, and tell me the assurance tier it reaches.", "expected": "hep-review", "trigger_terms": ["review obligations", "a manuscript and its citations", "assurance tiers"]}]}),
  ("x1-review-2", "zh-Hant", "multi-turn", "請以審稿人（referee reports）的角度審查我的稿件，並留下檢查紀錄。", "hep-authoring", ["referee reports"], None, None,
   {"set": "X1", "turns": [{"prompt": "請把這次審查記錄成 review obligations（稿件與其引用），並說明達到哪個 assurance tier。", "expected": "hep-review", "trigger_terms": ["review obligations", "assurance tiers"]}]}),
+ # paper-quality X1 (M2 part): planning, sections, Introduction positioning, a quick referee read and length cuts are
+ # hep-authoring's; finding the prior results and the novelty verdict behind the positioning stay with hep-citations
+ ("x1m2-plan-1", "en", "direct", "Plan this paper from my results: which sections, which claim each one makes, and the order of the argument.", "hep-authoring", ["paper plans", "papers from results"], None, None, {"set": "X1M2", "note": "paper plan, argument map, content coverage (check_paper_plan.py)"}),
+ ("x1m2-plan-2", "zh-Hant", "direct", "請根據我的結果規劃這篇論文（paper plans）：要哪些章節、每節的主張、論證的順序。", "hep-authoring", ["paper plans"], None, None, {"set": "X1M2"}),
+ ("x1m2-discussion-1", "en", "direct", "Write the Discussion section of my paper: what the result means and where it stops.", "hep-authoring", ["drafting or revising paper sections", "discussion"], None, None, {"set": "X1M2"}),
+ ("x1m2-intro-1", "en", "direct", "Write the introduction and position it against prior measurements.", "hep-authoring", ["introduction positioning", "drafting or revising paper sections"], None, None, {"set": "X1M2", "note": "written from hep-citations' positioning output or literature records; without them, [CITATION NEEDED] and a handoff"}),
+ ("x1m2-intro-neighbor-1", "en", "neighboring", "Which prior measurements does my result improve on, and is my claim to be the first measurement supported?", "hep-citations", ["research gaps and novelty verdicts"], "hep-authoring", None, {"set": "X1M2", "note": "the positioning verdict behind an Introduction (C1, C3)"}),
+ ("x1m2-referee-quick-1", "en", "neighboring", "Give me a quick referee read of this draft.", "hep-authoring", ["a quick referee read", "referee reports"], "hep-review", None, {"set": "X1M2", "variant": "quick", "note": "R0 in chat; a record is asked for -> hep-review through hep-authoring"}),
+ ("x1m2-length-1", "en", "direct", "Cut this letter to the length limit without losing the main result.", "hep-authoring", ["cutting to a length limit"], None, None, {"set": "X1M2"}),
+ ("x1m2-length-2", "zh-Hant", "direct", "請把這篇 letter 刪到期刊的長度上限（cutting to a length limit），主要結果不能丟。", "hep-authoring", ["cutting to a length limit"], None, None, {"set": "X1M2"}),
  # hep-authoring: short writing requests (one sentence)
  ("aw-short-1", "en", "direct", "Write a one-sentence summary of this result for the abstract: the measured B/C ratio agrees with the model within 1 sigma.", "hep-authoring", ["even one sentence for an abstract or summary"], None, None, {"set": "AR"}),
  ("aw-short-2", "zh-Hant", "direct", "幫我把這個結果寫成摘要裡的一句話（one sentence for an abstract）：量到的 B/C 比與模型在 1σ 內一致。", "hep-authoring", ["one sentence for an abstract"], None, None, {"set": "AR"}),

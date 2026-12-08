@@ -10,6 +10,7 @@
 | Changed result during revision | baseline and revised records | `revision-impact-tracking.md` | `track_revision_impact.py` report, reopened assessments | stale occurrences fixed and re-checked |
 | Referee reply or derived draft | reviewer and revision items; a manifest for the draft | `submission-and-peer-review.md`, `../assets/paper/audience-adaptation-templates.md` | `check_adaptation.py` report and generated wording | no assertion of uncompleted work; caveats kept |
 | Terminology pass | glossary, documents | `equation-and-notation-auditing.md` | `check_terminology.py` report | findings reviewed by a reader |
+| Manuscript review or mock referee report | the manuscript source; cited artifacts and literature records if any | `reviewer-style-assessment.md` | concerns with locator and severity (R0), or a hep-review report (R1, R2) | the depth is stated and nothing is claimed beyond it |
 
 
 This file holds the routing and rules for work on scientific papers. Read it when a hep-authoring task falls in its scope; the reference files it routes to are linked relative to this file.
@@ -98,41 +99,39 @@ and disclosure modes, each with its file, is in [review modes](papers-review-mod
 
 ## Core workflow: writing
 
-1. **Scope the paper.** Before writing a word, pin down: target venue (PRL / PRD /
-   JHEP / EPJC / JCAP / ApJ / NeurIPS / ICML / ACL / JMLR / thesis chapter /
-   proceedings / internal note), length limit, single result or full analysis, and
-   whether this is a from-scratch draft or an edit of existing text. Ambiguity here
-   wastes the most time downstream — ask if it's genuinely unclear, but if the user
-   has already given enough (e.g. "PRL letter on the Higgs mass measurement" or
-   "NeurIPS submission on this method"), proceed without a clarifying round-trip.
-2. **Build the skeleton first.** Write section headers and one-sentence placeholders for
-   each ("This section will show the fit is consistent with SM at 1.2σ.") before
-   writing full prose. This catches structural problems — missing systematics
-   discussion, no comparison to prior measurements — while they're cheap to fix.
-   See `paper-structure.md`.
-3. **Draft section by section, result-first.** For physics papers, write the abstract
+1. **Scope the paper and inventory its content.** Pin down the target venue (PRL / PRD / JHEP / EPJC / JCAP / ApJ /
+   NeurIPS / thesis chapter / proceedings / internal note), length limit, single result or full analysis, and whether
+   this is a new draft or an edit; ask only if genuinely unclear. For a paper, thesis chapter or proposal, list every
+   candidate result, check and figure with its stage in `paper-plan.json` (`paper-planning.md`, "Content plan").
+2. **Brief** (a paper or a long section; not a sentence, caption or local edit): reader and venue, central claim with
+   its status, supporting results, what the paper does not claim (`paper-argument-design.md`).
+3. **Plan before prose.** Place each item (main, supplement, companion, data record, omitted) and hand missing studies
+   to their owner skill; plan floats first, then sections with their claims, citations and length shares
+   (`paper-planning.md`); build the argument map with its qualifiers (`paper-argument-design.md`); run
+   `check_paper_plan.py`. One section needs only one-sentence placeholders per paragraph. See `paper-structure.md`.
+4. **Draft section by section, result-first.** For physics papers, write the abstract
    *last* even though it's read first — it's a compressed version of everything else.
    For a measurement paper the default order is Results → Analysis/Methods → Introduction →
    Discussion/Conclusion → Abstract → Title; a theory, method, review or thesis text starts
    from its own backbone (`paper-genre-variants.md`). See `paper-structure.md` for what belongs
    in each section and `scientific-style.md` for sentence-level guidance.
-4. **Build figures and tables alongside the text**, not after. A figure that needs a
+5. **Build figures and tables alongside the text**, not after. A figure that needs a
    paragraph of caption to be understood usually needs redesigning, not more caption.
    See `figures-and-tables.md`.
-5. **Manage citations as you write**, not in a final sweep: every citation comes from a
+6. **Manage citations as you write**, not in a final sweep: every citation comes from a
    hep-citations `literature-record` or a profile evidence ledger (exported from the venue's database as
    [citation databases](../../hep-citations/references/citation-databases.md) describes), never from memory; a
    citation without a record goes to hep-citations first or is marked `[CITATION NEEDED: ...]`. Run
    `<plugin root>/skills/hep-authoring/scripts/check_citations.py` on the draft; it lists every citation it cannot find
    as `not-verified`. See `citations-and-bibliography.md` for `.bib` hygiene.
-6. **Typeset in the target class file** from early on if the venue is known (REVTeX,
+7. **Typeset in the target class file** from early on if the venue is known (REVTeX,
    JHEP, etc.) — page/length limits interact with formatting in ways that are painful
    to discover after the fact. See `latex-venue-setup.md`.
-7. **Run a pre-submission pass.** Use `<plugin root>/skills/hep-authoring/scripts/check_manuscript.py` to catch undefined
-   references, duplicate labels and `.bib` keys, leftover TODOs, cited keys missing from the `.bib`, and unused `.bib` entries
-   before the user sends the draft anywhere. Then do a human read-aloud pass for prose
-   using `scientific-style.md`.
-8. **If reviews come back**, use `submission-and-peer-review.md` for how to
+8. **Run a pre-submission pass** before the user sends the draft anywhere: `check_manuscript.py --main MAIN.tex`
+   (references, labels, keys, markers) with `--numbers` and `--structure` (abstract and conclusion numbers against the
+   body, floats, definitions before use); `check_paper_plan.py` against the plan (`paper-planning.md`); hep-citations'
+   citation-context audit. Then a read-aloud pass with `scientific-style.md`; a review: `reviewer-style-assessment.md`.
+9. **If reviews come back**, use `submission-and-peer-review.md` for how to
    structure a referee response and cover letter, or a single-shot conference
    rebuttal if the venue uses that process instead.
 
@@ -160,10 +159,8 @@ Which file to read for each topic: [reference index](papers-review-modes-and-ref
 
 ## Bundled scripts
 
-`check_manuscript.py` (`--main MAIN.tex` for a submission check: references, labels, citation keys, `.bib`
-entries, markers, include coverage) and `check_citations.py` (each citation against literature records and ledgers)
-are described in the skill's README ("Scripts"); read `--help` first. The literature matrix (`build_lit_matrix.py`) is
-hep-citations's.
+Every script, `check_manuscript.py` and `check_citations.py` among them, is described in the skill's README
+("Scripts"); read `--help` first. The literature matrix (`build_lit_matrix.py`) is hep-citations's.
 
 ## Working style within this skill
 

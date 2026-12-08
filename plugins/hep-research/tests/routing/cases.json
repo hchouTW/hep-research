@@ -284,6 +284,105 @@
    ]
   },
   {
+   "id": "x1m2-plan-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Plan this paper from my results: which sections, which claim each one makes, and the order of the argument.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "paper plans",
+    "papers from results"
+   ],
+   "set": "X1M2",
+   "note": "paper plan, argument map, content coverage (check_paper_plan.py)"
+  },
+  {
+   "id": "x1m2-plan-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "請根據我的結果規劃這篇論文（paper plans）：要哪些章節、每節的主張、論證的順序。",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "paper plans"
+   ],
+   "set": "X1M2"
+  },
+  {
+   "id": "x1m2-discussion-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Write the Discussion section of my paper: what the result means and where it stops.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "drafting or revising paper sections",
+    "discussion"
+   ],
+   "set": "X1M2"
+  },
+  {
+   "id": "x1m2-intro-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Write the introduction and position it against prior measurements.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "introduction positioning",
+    "drafting or revising paper sections"
+   ],
+   "set": "X1M2",
+   "note": "written from hep-citations' positioning output or literature records; without them, [CITATION NEEDED] and a handoff"
+  },
+  {
+   "id": "x1m2-intro-neighbor-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Which prior measurements does my result improve on, and is my claim to be the first measurement supported?",
+   "expected_primary": "hep-citations",
+   "trigger_terms": [
+    "research gaps and novelty verdicts"
+   ],
+   "not": "hep-authoring",
+   "set": "X1M2",
+   "note": "the positioning verdict behind an Introduction (C1, C3)"
+  },
+  {
+   "id": "x1m2-referee-quick-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Give me a quick referee read of this draft.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "a quick referee read",
+    "referee reports"
+   ],
+   "not": "hep-review",
+   "set": "X1M2",
+   "variant": "quick",
+   "note": "R0 in chat; a record is asked for -> hep-review through hep-authoring"
+  },
+  {
+   "id": "x1m2-length-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Cut this letter to the length limit without losing the main result.",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "cutting to a length limit"
+   ],
+   "set": "X1M2"
+  },
+  {
+   "id": "x1m2-length-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "請把這篇 letter 刪到期刊的長度上限（cutting to a length limit），主要結果不能丟。",
+   "expected_primary": "hep-authoring",
+   "trigger_terms": [
+    "cutting to a length limit"
+   ],
+   "set": "X1M2"
+  },
+  {
    "id": "aw-short-1",
    "lang": "en",
    "kind": "direct",

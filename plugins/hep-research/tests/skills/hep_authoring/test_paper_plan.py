@@ -178,7 +178,7 @@ class Cli(unittest.TestCase):
         self.assertEqual([s["found"] is not None for s in ps["sections"]], [True] * 4)
         self.assertEqual(rep["findings"], [], rep["findings"])
         self.assertIn("CJK", ps["lengths"]["convention"])
-        self.assertEqual(rep["modes"]["argument"]["ran"], False)  # documented: comes in a later release
+        self.assertNotIn("argument", rep["modes"])  # the argument mode runs only when requested (test_paper_plan_argument.py)
 
     def test_structure_findings_are_advisory(self):
         plan = json.loads(json.dumps(FULL_PLAN))

@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "paper-blueprints/1.1",
+ "$id": "paper-blueprints/1.2",
  "title": "Paper-type blueprints (hep-authoring assets/paper-blueprints.json; references/paper-genre-variants.md)",
  "$comment": "A new paper type is a data change: add an entry under types that validates here, a genre section it names, and sources for its items; no code changes. Read by scripts/communication_lib/blueprints.py (check_manuscript.py --blueprint: keyword detection in a draft, advisory) and scripts/check_paper_plan.py --mode content-coverage (satisfied_by: which declared artifact kinds or communication fields satisfy an item; matching by declared kind and field only, never by reading text). Validated with contracts/schema.py (a JSON Schema subset) by tests/skills/hep_authoring/test_paper_blueprints.py.",
  "type": "object",
@@ -13,8 +13,8 @@
  "additionalProperties": false,
  "properties": {
   "version": {
-   "const": "1.1.0",
-   "$comment": "the data format version this schema describes (1.1.0 adds satisfied_by and owner_skill)"
+   "const": "1.2.0",
+   "$comment": "the data format version this schema describes (1.1.0 adds satisfied_by and owner_skill; 1.2.0 adds variants of a type)"
   },
   "note": {
    "type": "string",
@@ -74,6 +74,13 @@
      "minItems": 1,
      "items": {
       "$ref": "#/$defs/item"
+     }
+    },
+    "variants": {
+     "type": "object",
+     "$comment": "named variants of the type (for example a null-result search): the type's items with omit, replace and add applied in that order; check_manuscript.py --blueprint TYPE --blueprint-variant NAME",
+     "additionalProperties": {
+      "$ref": "#/$defs/variant"
      }
     }
    }
@@ -241,6 +248,45 @@
      ]
     }
    ]
+  },
+  "variant": {
+   "type": "object",
+   "required": [
+    "description"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "description": {
+     "type": "string",
+     "minLength": 1
+    },
+    "genre_section": {
+     "type": "string",
+     "pattern": "^## "
+    },
+    "omit": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "$comment": "ids of the type's items the variant drops"
+    },
+    "replace": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/item"
+     },
+     "$comment": "items that replace the type's item with the same id"
+    },
+    "add": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/item"
+     },
+     "$comment": "items the variant adds after the type's items"
+    }
+   }
   }
  }
 }

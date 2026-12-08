@@ -4,8 +4,10 @@
 Usage:
   check_paper_plan.py --plan PLAN.json
   check_paper_plan.py --mode plan-structure --plan PLAN.json [--manuscript MAIN.tex|MAIN.md] [--project-root DIR]
-  check_paper_plan.py --mode content-coverage [--blueprint TYPE] (--project-root DIR | --artifacts-dir DIR)
+  check_paper_plan.py --mode content-coverage [--blueprint TYPE [--blueprint-variant NAME]]
+                      (--project-root DIR | --artifacts-dir DIR)
                       [--record RECORD.json ...] [--plan PLAN.json] [--stage STAGE]
+  check_paper_plan.py --mode argument --plan PLAN.json [--record RECORD.json ...]
 
 The plan's shape is validated first: an invalid plan (schema, a duplicate id, an id that is or starts with a number
 form, a decimal, percentage, uncertainty, exponent form or integer with a unit in free text) exits 2 before any mode runs. The plan refers to results, citations and claims
@@ -18,7 +20,8 @@ Modes (--mode may be repeated; without one only the shape is checked):
                     length against its budget share (counting convention in the report: words, one unit per CJK
                     character, one per inline formula; floats, display equations and commands not counted), floats
                     placed in the planned section, supplement floats absent from the manuscript. Needs plan sections.
-  content-coverage  for a blueprint type (--blueprint, else the plan's blueprint) and a project: the artifacts in
+  content-coverage  for a blueprint type (--blueprint, else the plan's blueprint; --blueprint-variant applies one of
+                    the type's variants, for example search: null-result) and a project: the artifacts in
                     artifacts_dir (--artifacts-dir, else the project's hep-research.project.json artifacts_dir, default
                     ./hep-research-artifacts/), the communication records (--record, else every communication artifact
                     found there) and the plan's content items: per blueprint item, the artifacts, claims and record
@@ -27,12 +30,18 @@ Modes (--mode may be repeated; without one only the shape is checked):
                     (--stage, else the plan's intended_stage) cannot show, from assets/paper/stage-rules.json (encoded
                     from references/collaboration-results-lifecycle.md). Matching is by declared kinds and fields only;
                     no text is read.
-An argument-map mode (claims and assumptions) is planned for a later release; those parts are validated for shape only.
+  argument          the argument map (plan claims and assumptions; references/paper-argument-design.md): every claim
+                    located in the abstract or conclusions (else every claim nothing else rests on) reaches evidence
+                    leaves (artifacts or citations) through its support with no cycle; each carries the qualifier ids,
+                    the assumptions (by used_by) and the non-observed statuses of the claims it rests on, or a
+                    removed_qualifiers entry for each; with a communication record (--record, else the plan's
+                    communication_record), every claim_id exists there. Structural checks of declared fields only: no
+                    text is read and no warrant is judged. Needs plan claims.
 
 Findings are advisory and never change the exit code; each carries a label (declared-fields: compared declared fields;
 counted: a count under the stated convention). Exit codes: 0 the requested checks ran; 2 invalid invocation, a missing
 input, an invalid plan, a --record that is not a JSON object (or whose extension is not one), an unknown
-blueprint type or stage; 3 a requested mode could not run (the plan lacks the part
+blueprint type, variant or stage; 3 a requested mode could not run (the plan lacks the part
 it needs) or includes could not be followed. Output: one JSON object (report_version 1.0.0) with status. Read-only;
 standard library only.
 """
@@ -122,8 +131,11 @@ def main(argv=None) -> int:
                     "also bounds which included files are opened")
     ap.add_argument("--artifacts-dir", type=Path, metavar="DIR", help="content-coverage: the artifacts folder (default: from the project)")
     ap.add_argument("--record", type=Path, action="append", default=[], metavar="RECORD.json",
-                    help="content-coverage: a communication record (repeatable; default: those in artifacts_dir)")
+                    help="content-coverage, argument: a communication record (repeatable; default: those in artifacts_dir "
+                    "for content-coverage, the plan's communication_record for argument)")
     ap.add_argument("--blueprint", metavar="TYPE", help="content-coverage: a type of assets/paper-blueprints.json (default: the plan's)")
+    ap.add_argument("--blueprint-variant", metavar="NAME", help="content-coverage: a variant the blueprint type declares "
+                    "(for example search: null-result)")
     ap.add_argument("--stage", metavar="STAGE", help="content-coverage: the intended stage, a key of assets/paper/stage-rules.json "
                     "(default: the plan's intended_stage)")
     try:
@@ -176,6 +188,10 @@ def main(argv=None) -> int:
             return fail("content-coverage needs --blueprint TYPE or a blueprint in the plan")
         if btype not in blueprints["types"]:
             return fail(f"unknown blueprint type {btype!r}; known: {', '.join(sorted(blueprints['types']))}")
+        variant = args.blueprint_variant
+        if variant and variant not in blueprints["types"][btype].get("variants", {}):
+            return fail(f"blueprint type {btype!r} declares no variant {variant!r}; known: "
+                        f"{', '.join(sorted(blueprints['types'][btype].get('variants', {}))) or 'none'}")
         rules = P.load_json(P.STAGE_RULES)
         stage = args.stage or (plan or {}).get("intended_stage")
         if stage and stage not in rules["stages"]:
@@ -203,15 +219,42 @@ def main(argv=None) -> int:
             records.append((r, doc))
         if not args.record:
             records = [(p, d) for p, d in artifacts if d.get("artifact_type") == "communication"]
-        res = P.content_coverage(btype, blueprints, artifacts, records, plan, stage, rules)
+        res = P.content_coverage(btype, blueprints, artifacts, records, plan, stage, rules, variant=variant)
         res["artifacts_dir"] = str(folder)
         res["skipped_files"] = skipped
         res["ran"] = True
         report["modes"]["content-coverage"] = res
         report["findings"] += res["findings"]
-    if plan is not None and (plan.get("claims") or plan.get("assumptions")):
-        report["modes"]["argument"] = {"ran": False, "reason": "the argument-map mode comes in a later release; claims "
-                                       "and assumptions were validated for shape only"}
+    if "argument" in args.mode:
+        if plan is None:
+            return fail("argument needs --plan")
+        if not plan.get("claims"):
+            report["modes"]["argument"] = {"ran": False, "reason": "the plan has no claims (a partial plan)"}
+            code = 3
+        else:
+            paths = list(args.record)
+            if not paths and plan.get("communication_record"):
+                paths = [args.plan.parent / plan["communication_record"]]
+            ids = None
+            if paths:
+                ids = set()
+                for r in paths:
+                    if not r.is_file():
+                        return fail(f"record {r} is not a file")
+                    try:
+                        doc = P.load_json(r)
+                    except (OSError, ValueError) as exc:
+                        return fail(f"record {r} is not readable JSON: {exc}")
+                    if not isinstance(doc, dict):
+                        return fail(f"record {r} is not a JSON object (a communication record)")
+                    if doc.get("extension") is not None and not isinstance(doc["extension"], dict):
+                        return fail(f"record {r}: extension is not an object")
+                    ids |= P.record_claim_ids([(r, doc)])
+            res = P.argument_map(plan, ids)
+            res["records"] = [str(r) for r in paths]
+            res["ran"] = True
+            report["modes"]["argument"] = res
+            report["findings"] += res["findings"]
     report["note"] = "advisory: findings never change the exit code"
     return emit(report, code)
 

@@ -8,6 +8,7 @@ to scientific writing generally; a few items are physics-specific conventions.
 - [Hedging and precision](#hedging-and-precision)
 - [Significance language](#significance-language)
 - [Reporting limits and nulls](#reporting-limits-and-nulls)
+- [Interpretation wording](#interpretation-wording)
 - [Statistical and ML reporting language](#statistical-and-ml-reporting-language)
 - [Sentence and paragraph shape](#sentence-and-paragraph-shape)
 - [Common non-native-English pitfalls](#common-non-native-english-pitfalls)
@@ -105,6 +106,41 @@ references point here.
 | Significance of an excess | local and global, the look-elsewhere (trials) method named (Significance language above) | a bare "3σ" for a scan |
 | Parameter excluded | "values above X are excluded at 95% CL (CLs)", for the stated model and assumptions | "X is ruled out" without CL, model or assumptions |
 
+## Interpretation wording
+
+The words that say what a result means. One home: other references point here. The layered procedure and where
+interpretation goes in each genre are in `paper-structure.md` ([Interpretation and
+Discussion](paper-structure.md#interpretation-and-discussion)); predictions are hep-theory's, compatibility and
+significance numbers hep-statistics'.
+
+| Wording | Write it only when | Otherwise |
+|---|---|---|
+| "proves", "establishes that the model is correct" | never, for a measurement | one of the rows below |
+| "confirms" (a prediction, a model, an earlier result) | an independent test that could have failed passed: its compatibility is stated with the method, and the alternative it excludes is named; for an observed effect, its significance (Significance language) | "consistent with" |
+| "consistent with", "compatible with", "agrees within uncertainties", "in tension with", "differs by n σ", a p-value | the number comes from a hep-statistics artifact or from the cited source, with the uncertainties and correlations it used | the values side by side with their uncertainties and conditions, "compatibility not evaluated", and the request to hep-statistics |
+| "requires", "rules out", "implies" a source, mechanism or model | the assumptions and model it holds under are named in the same or the next sentence | scope it ("under <model>, ...") or mark `[WARRANT NEEDED: ...]` |
+| "favours model A over B" | a model-comparison number from hep-statistics, with its method | "both models describe the data", with the fit qualities as given |
+
+A compatibility statement is a computed result even when it is rough (papers guide rule 2):
+
+- Do not derive a p-value from a χ²/ndf, an n σ by dividing a difference by an uncertainty, or a combined uncertainty
+  in quadrature, in prose, on a slide or in a table. A caveat ("naive", "roughly", "by eye") does not make it
+  allowed: the number is still quoted.
+- Do not call values compatible by eye ("within uncertainties", "smaller than our uncertainty"). That is a test with
+  unstated correlations. When uncertainties are correlated, or the values differ in convention (fit range, model,
+  variable, epoch: papers guide rule 5), a quadrature comparison is wrong, not just rough.
+- A theoretical expectation (a power-law index, a scaling law) is a prediction. "Close to it" or "compatible with it"
+  needs the expectation from a hep-theory artifact or a cited source, and the compatibility from hep-statistics.
+- Without those numbers you may still write: the values with their uncertainties and conditions, whether they share
+  a convention, and what would decide the question ("a comparison with the full covariance is needed").
+
+The same rules apply in any language (for example 證明, 證實, 與……相容, 一致). They apply at every depth, from one
+sentence to a full paper.
+
+**Done when:** no "proves" describes a measurement; every "confirms" names its independent test, compatibility and
+excluded alternative; every compatibility, tension, σ or p-value word carries a number from an artifact or the cited
+source; and every "requires" or "rules out" names its assumptions.
+
 ## Statistical and ML reporting language
 
 The physics significance-language table above (σ-based, "evidence"/"observation")
@@ -150,6 +186,11 @@ phrasing sits inside):
 - Keep paragraphs to roughly 4-8 sentences in the main text; longer
   paragraphs in a length-limited Letter format are a sign the paragraph is
   doing two jobs and should split.
+- Start each sentence from what the previous one established and name the logical relation when the topic turns
+  ("because", "however", "therefore"); revise in levels (argument, section order, paragraphs, sentences, then
+  numbers, units and statuses with `audit_claims.py` and `check_manuscript.py --numbers`, then venue mechanics); a
+  length limit comes from `latex-venue-setup.md`, is measured with the counting convention stated, and is never met
+  by cutting a status, a limit's conditions or a model dependence.
 
 ## Common non-native-English pitfalls
 

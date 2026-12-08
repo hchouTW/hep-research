@@ -13,7 +13,7 @@ Software checks establish contract consistency only, not physical validity.
   status entries that are not labels). New
   `scripts/check_paper_plan.py` validates the shape first (exit 2 on an invalid plan) and runs `--mode plan-structure`
   and `--mode content-coverage`; partial plans run in the modes they support (exit 3 when a requested mode lacks its
-  part); findings are advisory and labelled. The argument-map mode is left for a later release. New reference
+  part); findings are advisory and labelled. The argument-map mode is A9b's (below). New reference
   `references/paper-planning.md` (the plan file and its checker). Tests: `tests/skills/hep_authoring/test_paper_plan.py`.
 - hep-authoring, blueprint schema (paper-quality A5a): `assets/paper-blueprints.schema.json` documents and validates
   `assets/paper-blueprints.json` (now version 1.1.0), so a new paper type is a data change; items may declare
@@ -36,6 +36,65 @@ Software checks establish contract consistency only, not physical validity.
   text), the items with none and their owner skill, and the items whose only evidence carries a status the intended
   stage cannot show, from `assets/paper/stage-rules.json` (encoded from
   `references/collaboration-results-lifecycle.md`).
+- hep-authoring, content plan (paper-quality A10a): `references/paper-planning.md` gains "Content plan" as its first
+  section: inventory of result artifacts, `communication` claims, listed figures and tables, cross-checks and systematic
+  studies with their stage; placement after the brief (main, supplement, appendix, companion paper, data record,
+  omitted) with a reason and the lifecycle's stage rule; required-content gaps handed to the owner skill before
+  drafting; publication unit; venue fit from the venue's own scope; data availability planned up front; depth levels
+  and missing-input behaviour. It becomes step 1 of the papers guide's core writing workflow, with pointers from
+  `supplementary-material-planning.md`, `multi-venue-reformatting.md` and `collaboration-results-lifecycle.md`.
+- hep-authoring, argument brief (paper-quality A1, pointer only: the baseline was not observed to lack it): a
+  one-sentence brief line at the top of the new `references/paper-argument-design.md` (shape of the adaptation brief)
+  and step 2 of the papers guide's core writing workflow.
+- hep-authoring, paper plan (paper-quality A8a): `references/paper-planning.md` gains "Paper plan": floats first (one
+  message each, order, main or supplement, artifact), sections with role, claims, artifacts, citations or open markers,
+  length share, prerequisites and status; abstract and conclusions carry only claims a body section carries; the
+  abstract defines its own symbols; the plan as the state of a multi-session job. New synthetic template
+  `assets/paper/paper-plan-template.json` with its rendering `paper-plan-template.md`; papers guide step 3; pointer from
+  `paper-structure.md` (Argument restructuring).
+- hep-authoring, argument construction (paper-quality A9a): new reference `references/paper-argument-design.md`: the
+  argument map (typed claims with status, support by id, warrant, qualifier ids, rebuttals with where they are
+  answered), the assumption register (tested, cited, adopted; inherited as qualifiers), qualifiers that travel to the
+  abstract and conclusions unless an explicit removal is recorded, warrants from the owner skill or
+  `[WARRANT NEEDED: …]`, and inference patterns of physics papers phrased as questions. Pointer from
+  `logical-consistency-and-argument-uniformity.md` (the audit takes the map as input).
+- hep-authoring, argument-map check (paper-quality A9b): `check_paper_plan.py --mode argument` runs two structural
+  checks of declared fields: every abstract and conclusion claim reaches artifacts or citations with no cycle, and
+  carries the qualifier ids, assumptions and non-`observed` statuses of the claims it rests on or a `removed_qualifiers`
+  entry; with a `communication` record (`--record` or the plan's `communication_record`), its claim ids exist there.
+  Advisory; a plan without claims exits 3. Tests: `tests/skills/hep_authoring/test_paper_plan_argument.py`.
+- hep-authoring, interpretation (paper-quality A3): new section "Interpretation and Discussion" in
+  `references/paper-structure.md` (layers in order: what is measured with its status, comparison with predictions,
+  what is constrained under which assumptions, alternative explanations and what would separate them, limits;
+  predictions from hep-theory and compatibility numbers from hep-statistics, never computed in prose; placement by
+  genre; depth levels and missing-input behaviour), an optional Interpretation / Discussion row in the backbone, and
+  the Results and Summary bullets reconciled (a pull is quoted from an artifact; the Summary restates, never adds,
+  interpretation). New section "Interpretation wording" in `references/scientific-style.md`, its home: "proves" never
+  for a measurement, "confirms" only after an independent test that could have failed, otherwise "consistent with";
+  every compatibility, tension, σ or p-value word needs a number from an artifact or the cited source (no p-value from
+  a χ²/ndf, no n σ by division, no "within uncertainties" by eye, even with a caveat). Letters fold interpretation
+  into Results and thesis chapters keep it per chapter (`references/paper-genre-variants.md`); referee questions for
+  interpretation in `references/astroparticle-and-cosmic-ray-papers.md` and `references/statistics-and-ml-papers.md`.
+- hep-authoring, new paper types (paper-quality A5b): `assets/paper-blueprints.json` gains
+  `cosmic-ray-flux-measurement` (flux or ratio: definition, exposure, selection and backgrounds, unfolding or
+  resolution, systematics table, bin-to-bin correlations, data-taking period, values table, comparison conventions,
+  data availability) and `time-series-measurement` (time binning, response stability, time-dependent systematics,
+  variation method with trials, values table, comparison over the same intervals), with English and Chinese detection
+  keywords and declared `satisfied_by` kinds for `check_paper_plan.py --mode content-coverage`; field items say
+  to-verify. Also `differential-measurement` (fiducial phase space, binning, unfolding, covariance between bins,
+  comparison at the same level), `oscillation` (flux and exposure, interaction model, flux and cross-section
+  constraint, samples and energy reconstruction, oscillation fit, interval construction), `phenomenology` (model and
+  validity, calculation method, theory uncertainties, experimental inputs, confrontation with data, code
+  availability) and `thesis-chapter` (English and Chinese keywords: opening, own contribution, method detail,
+  validation, approaches not used, systematics, results, relation to a publication, summary). A type may declare
+  variants (schema and data version 1.2.0): `search` gains `null-result` (largest deviation with look-elsewhere,
+  observed and expected limits with bands, limit construction, exclusion scope), selected with the new
+  `check_manuscript.py --blueprint-variant NAME` and `check_paper_plan.py --mode content-coverage --blueprint-variant
+  NAME` (exit 2 when the type does not declare it). Sections in
+  `references/paper-genre-variants.md`; tests in `test_paper_blueprints.py`.
+- hep-authoring, pointers (paper-quality A2, A4): one line in `references/scientific-style.md` on given-new order,
+  ordered revision levels and length limits; one line in the Introduction of `references/paper-structure.md` pointing
+  to the hep-citations positioning output.
 - **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
   lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
   its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy
@@ -140,6 +199,45 @@ Software checks establish contract consistency only, not physical validity.
   manuscript review" (hep-review), a hep-review row in the per-skill triggers, a deliverable rule for manuscript
   review, and description topics for hep-citations and hep-review. Routing cases `x1-cite-1`, `x1-cite-2`,
   `x1-review-1` and `x1-review-2` (multi-turn: hep-authoring, then hep-review) in `tests/routing/make_cases.py`.
+- **hep-authoring A6: manuscript review and referee reports through hep-review.**
+  `references/reviewer-style-assessment.md` now routes a manuscript review by depth: R0, a referee-style read in chat
+  with hep-review's manuscript and citations cards as the checklist, nothing stored and never a no-defect summary; R1
+  or R2 through hep-review, with obligations from the two cards plus owner-card obligations for the analysis, the
+  achieved tier quoted from hep-review's report and never declared (manuscript review has no measured capability
+  claim). It adds the material to prepare (`check_manuscript.py --numbers --structure`, `check_paper_plan.py`,
+  hep-citations' citation-context rows; outputs are material, never verdicts), a review read that starts from the
+  abstract and conclusions, the behaviour with missing artifacts, literature records, venue or a non-English draft, and
+  keeps the mock referee report (a judgement unless a record is asked for) with its major/minor classification. The
+  independent-review lens engine (`scripts/review.py`) is scoped to design notes, handover notes and other plain-text
+  deliverables (`references/independent-review.md`, SKILL.md, README); a manuscript goes the hep-review path. No
+  lens, card, kernel or hep-review script changed.
+- **hep-authoring A7: reachability of the references.** The SKILL.md Workflow gains a read step: before writing a
+  paragraph or more, read the task's reference (planning first for a paper, thesis chapter or proposal, keeping
+  `paper-plan.json` beside the draft; the brief for a section; the review route for a manuscript review). The
+  Resources table is consolidated: one row for planning (content, sections, argument, `check_paper_plan.py`), one for
+  structure, genres, blueprints, interpretation and Introduction positioning, one for manuscript checks and review.
+  The papers guide's routing table gains the manuscript-review row and its pre-submission pass names the structure,
+  numbers, plan and citation-context checks. Tests: `tests/skills/hep_authoring/test_manuscript_review_route.py`.
+- **Routing X1 (M2 part): ownership and routing of paper planning, positioning and manuscript review.**
+  `docs/routing-contract.md`: new ownership rows "Manuscript review entry" (hep-authoring, term `referee reports`:
+  the request, the R0 referee-style read, the mock referee report and replies; a recorded review is driven through
+  hep-review's "Recorded manuscript review" row, which is unchanged) and "Paper planning" (hep-authoring, terms
+  `paper plan`, `argument map`; the plan file, its argument map and content coverage; matrix row "Paper planning and
+  argument-map check"); the related-work row now also covers the Introduction's positioning paragraph, written from
+  hep-citations' positioning output or a literature record (finding, matrices and novelty verdicts stay with
+  hep-citations, C3); the independent-review row names the lens engine's scope (design notes, handover notes and
+  other plain-text deliverables, not a manuscript). The per-skill triggers of hep-authoring and hep-citations, a
+  deliverable rule for plans, sections, positioning and related-work prose, and the hep-authoring description topics
+  (paper plans, Introduction positioning, a length limit, a quick referee read) follow. hep-authoring's description
+  (714 → 864 characters) names paper plans (argument map, content plan), Introduction positioning, related work,
+  Discussion, cutting to a length limit and a quick referee read; its Owns line adds paper plans and their argument
+  map. Handoffs agree across the three skills: hep-authoring hands positioning against prior results to
+  hep-citations, hep-citations hands an Introduction's positioning to hep-authoring (SKILL.md and README of both);
+  hep-review's table already matched (unchanged). hep-authoring SKILL.md 11,190 → 11,411 B, Resources table
+  unchanged. Routing cases `x1m2-plan-1`, `-plan-2`, `x1m2-discussion-1`, `x1m2-intro-1`, `x1m2-intro-neighbor-1`
+  (hep-citations, not hep-authoring), `x1m2-referee-quick-1` (quick, not hep-review), `x1m2-length-1`, `-length-2` in
+  `tests/routing/make_cases.py`; the existing `x1-cite-1`, `x1-review-1` and `lit-bound-table-1` cover the remaining
+  requests. No capability id, matrix state or claim changed.
 
 ## 0.79.0 (2026-12-07)
 

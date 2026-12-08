@@ -798,6 +798,9 @@ def main(argv=None) -> int:
                              "body, tables and conclusions (macros expanded)")
     parser.add_argument("--blueprint", choices=sorted(_blueprints.load()["types"]),
                         help="advisory content list of a paper type (assets/paper-blueprints.json); exit code unaffected")
+    parser.add_argument("--blueprint-variant", choices=_blueprints.variant_names(_blueprints.load()), metavar="VARIANT",
+                        help="a variant the --blueprint type declares (for example search: null-result); exit 2 when the "
+                             "type does not declare it")
     parser.add_argument("--structure", action="store_true",
                         help="advisory structure checks (float references and order, definitions before use, abstract and "
                              "conclusion numbers absent from the body); needs --main, which may be a .md file; exit code "
@@ -816,6 +819,10 @@ def main(argv=None) -> int:
         return 2
     if args.main is None and args.path is None:
         return fail("give a manuscript directory or --main MAIN.tex")
+    if args.blueprint_variant and not args.blueprint:
+        return fail("--blueprint-variant needs --blueprint TYPE")
+    if args.blueprint_variant and args.blueprint_variant not in _blueprints.load()["types"][args.blueprint].get("variants", {}):
+        return fail(f"blueprint type {args.blueprint!r} declares no variant {args.blueprint_variant!r}")
     if args.structure and args.main is None:
         return fail("--structure reads the document in reading order: give --main MAIN.tex (or MAIN.md)")
     if args.main is not None:
@@ -851,7 +858,10 @@ def main(argv=None) -> int:
         numbers = _blueprints.number_consistency(tex)
     if args.blueprint:
         doc = _blueprints.load()
-        blueprint = dict(_blueprints.check(tex, doc["types"][args.blueprint], doc["sources"]), type=args.blueprint)
+        blueprint = dict(_blueprints.check(tex, _blueprints.resolve(doc, args.blueprint, args.blueprint_variant),
+                                           doc["sources"]), type=args.blueprint)
+        if args.blueprint_variant:
+            blueprint["variant"] = args.blueprint_variant
     if args.format == "json":
         import contextlib
         import io
@@ -896,7 +906,8 @@ def main(argv=None) -> int:
         if numbers["mismatches"]:
             code = 1
     if blueprint is not None:
-        print(f"\nBlueprint {args.blueprint} (advisory; the exit code is unaffected):")
+        shown = args.blueprint + (f" ({args.blueprint_variant})" if args.blueprint_variant else "")
+        print(f"\nBlueprint {shown} (advisory; the exit code is unaffected):")
         for item in blueprint["items"]:
             print(f"  [{'x' if item['present'] else ' '}] {item['id']}: {item['description']}")
         print("  missing: " + (", ".join(blueprint["missing"]) or "none"))

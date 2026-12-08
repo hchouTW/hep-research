@@ -4,7 +4,9 @@ Use to organize appendices, supplemental files, or supporting artifacts around a
 paper's argument. Consult `paper-structure.md` for the main narrative and
 `reproducibility-auditing.md` for artifact completeness.
 
-Inventory candidate material and map it to the claim or method it supports.
+Inventory candidate material and map it to the claim or method it supports; for a
+whole paper this is the content plan of `paper-planning.md`, and this file decides
+the supplement side of its placements.
 Distinguish an appendix in the manuscript from a separately submitted supplement
 and a data/code repository. Check the target venue's current official rules for
 file types, length, review visibility, anonymization, and independent references
