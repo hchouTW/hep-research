@@ -289,6 +289,29 @@ Changed verdicts and outputs (tool, input, old -> new):
 - Submission status (2026-12-08): the approver passed all four requests. They are held, not submitted, because the
   user paused submissions after a ceph fault on hpa-wn22/23/24. The coordinator checked the units-fork4 evidence: its
   3 chunks on those nodes are clean (no NUL bytes, every log ends properly).
+- Submissions resumed about 02:40Z on 2026-12-08 (user decision: resume with scanning). Results, collected by the
+  orchestrator. All four ran on hpa-wn23, which is back in service:
+  - `R7b-static-head3-13`: job 8240947, 7:35, exit 0.
+  - `R7b-units-extra-fork-15`: job 8241044, 0:07, exit 0.
+  - `R7b-units-extra-head-16`: job 8241058, 0:03, exit 0.
+  - `R7b-units-head6-14` pilot (c0000): job 8241069, 4:47, exit 0.
+- My own scan of these four campaigns. I read every file under `records/` in Python. There are no NUL bytes
+  (static-head3 3 files, extra-fork 2, extra-head 2, units-head6 24). I searched each whole module log for its unittest
+  summary, because some logs print JSON after it. Every module log has a `Ran N tests` line and an `OK`/`FAILED` line.
+  Every runner meta has exit 0 and no runner error. Script: `scan/scan.py` in the session scratchpad.
+- `static-head3` vs `static-fork-1`: identical, 32 checks each, 29 pass / 1 fail / 2 skip. The fail is
+  `packaging_scan` (VALIDATION.md over 2 MiB, FIX-VALIDATION-VOLUMES). The skips are `claude-plugin-validate` and
+  `codex-plugin-load`. Per-check status shows no difference (static-head2-9 is the same).
+- `units-extra-fork` vs `units-extra-head`: identical, both modules OK at FORK and HEAD.
+  `docs.dev.cr-propagation.test_workflow_check` ran 3 tests and
+  `profiles.theory.cr-positron-phenomenology.tests.test_artifacts` ran 5.
+- `units-head6` pilot vs `units-fork4`, per module (the chunking differs: 24 vs 20 modules per chunk): all 24 modules
+  in c0000 have the same status and test count as at FORK, and as in units-head5. 23 are OK. 1 failed:
+  `tests.adapters.test_batch_privacy`, 4 tests, failures=1, which is the known FORK failure. Its packaging scan finds
+  VALIDATION.md `large-file`: 2,143,662 bytes at FORK and 2,147,660 bytes at d49bfefd4, over the limit at both. The
+  ugrep "exceeds complexity limits" line in the log is stderr only, and the same at FORK.
+- `R7b-units-head6-17`: the full HEAD run, chunks c0001-c0019, same configuration as its pilot (config hash
+  0c40848d2c30, manifest unchanged), 1 CPU / 2000 MB / 01:00:00, throttle 20, at most 41 core hours.
 
 ## Step 8 review and rework
 
