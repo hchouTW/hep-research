@@ -210,14 +210,20 @@ were closed in the ledger by the orchestrator):
 Sizing of the full requests (c0001-c0011, the same at FORK and HEAD):
 - Memory 1000 MB: the pilots ran 214 s and 280 s, well above the 15 s MaxRSS sampling interval, so the peaks (351 and
   376 MB) are reliable. They come from test_batch_privacy, which copies the tracked tree and runs check_packaging.
-  No remaining chunk has a copier; the heaviest remaining modules walk the tree (test_no_bytecode,
-  test_check_retired_names, test_constant_literals). 1000 MB is about 2.7x the larger peak.
+  Correction (approver's note, 2026-12-08): remaining chunks do copy part of the tree. test_no_bytecode (c0003)
+  copies skills/, core/, contracts/, adapters/ and profiles/, and packaging scans run in c0003, c0004 and c0010. That
+  is the same kind of work that produced the pilot peak, so 1000 MB (about 2.7x the larger peak) is still adequate.
 - Time 30 min: c0000 has 132.5 s of recorded CI module time and took 214-280 s, about 1.6-2.1x. The largest
   remaining chunk is c0003 (test_no_bytecode 110.0 s, test_check_retired_names 4.5 s, test_shipped_links 2.0 s =
   116.5 s recorded), so about 245 s at 2.1x. Cold-cache tree walks can add more: test_check_retired_names took about
   132 s on a cold run worktree on the login node, compared with 4.5 s recorded. That gives at most about 6.5 min, so
   30 min is about 4.6x headroom. Every other chunk has 25 s or less recorded.
 - Throttle 12 (at most 11 chunks run), max 25 jobs, 13 core-hours per campaign.
+- Comparison notes (approver, 2026-12-08), to apply when the full runs come back:
+  - test_g4sim_digi_packaging_scan (c0010) briefly writes two probe files into the run worktree. A packaging or tree
+    scanner that fails in c0003 or c0004 is checked against that before it is counted as a FORK/HEAD difference.
+  - Known condition at FORK: tests.examples.test_geant4_thin_silicon fails with tool-digest drift (from FIX-STATUSES;
+    a fix package is in progress). It is not in units3.list, so it does not affect this comparison.
 
 Expected: static `packaging_scan` fails at FORK (VALIDATION.md large-file) and passes at HEAD, every other check
 identical; modules identical except `test_validation_volumes` (absent at FORK) and the new
