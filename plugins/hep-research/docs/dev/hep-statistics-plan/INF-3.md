@@ -3,8 +3,8 @@
 - Spec: Part B §6.2 INF-3 (phase 2, order 2.4; depends on R1b, R8, R6b; P1; goals G, F, C); §2, §3.5, §3.6, §3.8,
   §5, §7.1; §4 R8 applicability table, Prior row
 - Branch / FORK: hepstats/inf-3 / 49eb6d038cd7623857bfc4558c5760ef025bf125 (integration with R1a, R1b, R6b, R8)
-- Status: step 7 in progress (resumed 2026-12-08): waiting for the static campaigns (approved), the units2 FORK/HEAD
-  pilots and the evidence-gaussian2/sbc-general2 pilots (Batch runs)
+- Status: step-8 r1 fixes committed (d832bc08e, the new code commit); waiting for static-head2, units2-fork/units2-head2
+  and the full study campaigns (Batch runs)
 
 ## Current state check
 
@@ -304,6 +304,68 @@ Implementation notes (step 6, 2026-12-08):
 
 ## Independent review
 
+Round 1 (2026-12-08, `$HUB/.hepstats/reviews/INF-3-step8-r1.md`): REJECT on B1 and B2; fixed in d832bc08e, with
+N1, N2, N3, N6, the new finding F1 and the static-head-2 naming failure (Step-8 r1 fixes below).
+
+### Step-8 r1 fixes (d832bc08e)
+- **B1** `bayes-factor` subtracted two ln Z without checking that the data and the constant-term convention agree.
+  New contract condition `bayes-factor-same-data` (refuse): model-spec `data_sha256`, `nll.constants` and
+  `dropped_terms` of both models must agree, and `constants` must be declared. `evidence` and every model of
+  `bayes-factor` report `ln_z_convention` (constants, dropped terms, data hash). Tests: different data (the reviewer's
+  case: same y, covariance 0.25 I against 25 I; before: ln B = -39.7, status ok) and a `full` against a
+  `theta-free-dropped` convention are both refused, with no `ln_bayes_factor`.
+- **N6** new condition `bayes-factor-shared-priors` (refuse): a shared parameter needs the same prior component and
+  parameters in both models. Test added.
+- **B2** each model's evidence and posterior now run on their own Context (source
+  `applicability:bayes-factor_model-1`, `_model-2`; the label-to-source map is `models.<label>.ledger_source`);
+  their items, warnings, incomplete reasons and status are merged into the run's ledger. Test: model 1 unconverged
+  (200 draws, burn 0, scale 1e-3, start -15) and model 2 fine gives exit 1, `rhat-max` fail for model 1 and pass for
+  model 2, the bridge agreement of model 2 present (model 1 has none: no converged draws), and no repeated
+  (source, name).
+- **F1 (new, found while testing B2)** one R8 prior Selection per parameter wrote its items under the same source
+  `applicability:prior_<id>`. With two parameters on the same prior component, (source, name) repeated and
+  `validate_artifact` refused the result (`stats.ledger_duplicate`, error; reproduced with `posterior` on
+  `gaussian-chi2/line` with two uniform priors through `result_artifact.py`). `bayes_diagnostics.py` now tags each
+  Selection's source with its parameter (`applicability:prior_uniform_a`), and with the model in `bayes-factor`
+  (`..._m1-c`; sampler `..._m1`). `core/stats/extension_points.py` (R8) is unchanged. Test: two-parameter
+  posterior gives a valid artifact. Other R8 users that select one component per parameter may have the same
+  repetition; that is R8's scope (follow-up 4).
+- **static-head-2 naming failure** (29 pass, 1 fail `naming`, 2 skip at 85d3da7e7; static-fork-1 30/0/2). All 17 new
+  findings were INF-3 names, so the failure is caused by INF-3. Renamed: local variables `new` in
+  `core/stats/evidence.py` (`logz_next`, `r_next`) and `core/stats/mcmc.py` (`refit`); `read_arviz_npz`,
+  `read_dynesty_npz` become `read_arviz_arrays`, `read_dynesty_results` (new and unreleased, so no A4 #8 rename; the
+  `import --format` values are unchanged); test names `tmp`, `DATA`, `DATA_PTS`, `data`. `tools/check_naming.py`
+  now passes with 990 violations, all known gaps, as at FORK. The known-gaps file is unchanged.
+- **N1** CHANGELOG (a new bullet appended under Unreleased; the INF-3 bullet is not edited) and the `--help` text:
+  `demo-sampler` output gains `"sampler": "demo"` and three provenance code paths. Correction to this record's
+  Design: "the default demo output is unchanged" means unchanged apart from these two additions.
+- **N2** `inference-recipes.md`: `quantile-mcse` requires a defined MCSE for every reported quantile; it does not
+  compare the MCSE with the spread.
+- **N3** capability-matrix row and `core-stats-commands.md`: the studies are pre-registered with results pending (no
+  VALIDATION entry yet); the output readers are tested on synthetic files in the documented layouts only.
+- **Study validity (A9.6).** The studies import `core/stats/mcmc.py` and `evidence.py`, which this commit changes
+  only by local renames. Chunk c0000 of both studies was rerun on the login node with the d832bc08e code: the counts
+  are identical to the Slurm pilot outputs (evidence 72 fields, SBC 112, float sums included). So the pilots and the
+  full runs at a0e6c4f5b stay valid at the final commit. **N5 is deferred** (follow-up 1), so the study code is
+  unchanged.
+- Verification: `test_bayes_inference` 21 OK (5 new); `test_mcmc`, `test_evidence`, `test_sampler_formats` 36 OK with
+  4 skips; readers of the changed files on the login node, all OK: test_core_stats_guide, test_applicability_contracts,
+  test_applicability_tools, test_tool_contract, test_reference_inventory, test_capability_map, test_doc_consistency,
+  test_documented_output_claims, test_reference_links, test_reference_soft_budget, test_bayes_diagnostics,
+  test_bayes_arviz_oracle, test_cli_input_fuzz (262 s), test_check_naming, test_extension_points. A3.1 checks:
+  check_layering ok, check_wiring --since FORK pass, reference_inventory --check pass after regeneration (size warnings
+  only), skill_scripts, capability_map, check_instruction_text, measure_entrypoints --no-cli,
+  build_applicability_table --check, contracts/tool_contract.py, insert_interpreter_guard --check, check_ownership
+  all ok. Coverage: every file changed in d832bc08e was already in the change set of list v2. Rerunning the builder
+  at d832bc08e gives the same 62 readers and no module outside `units2.list`, so units2-fork-9 stays valid and
+  units2-head2 uses the same list.
+- Follow-ups (not blocking, per the review): 1. N5, `evidence_gaussian.py` counts a SamplerError from
+  `sample_chains`/`bridge_sampling` as a primary failure (prereg text unchanged); 2. N4, drop the double-counted dead
+  point at the end of `nested_sampling` (below 3e-5 in ln Z at the defaults); 3. N7, the extra sampler Selection in
+  `_overrides_used` reruns the R8 oracle for a user sampler; 3b. N8, `read_ultranest_dir` should prefer the header
+  when `paramnames` lacks derived parameters; 4. R8: check other one-component-per-parameter users for repeated
+  ledger sources (F1).
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
@@ -338,7 +400,22 @@ Prepared 2026-12-08 with block 5 (not yet submitted; resume file `$HUB/.hepstats
 | INF-3-evidence-gaussian2-7 | pilot | a0e6c4f5b | evidence-gaussian2 (`evidence_gaussian2.prereg.json`, 120 items, 20 chunks of 6, seed 202613001) | 1 CPU, 2000 MB, 1 h | 41 | requested |
 | INF-3-sbc-general2-8 | pilot | a0e6c4f5b | sbc-general2 (`sbc_general2.prereg.json`, 8000 items, 40 chunks of 200, seed 202613011) | 1 CPU, 2000 MB, 1 h | 81 | requested |
 | INF-3-units2-fork-9 | pilot | 49eb6d038 | units2-fork (683 modules, 49 chunks of 14, list v2) | 1 CPU, 2000 MB, 1 h | 99 | requested |
-| INF-3-units2-head-10 | pilot | 85d3da7e7 | units2-head (same list and order) | 1 CPU, 2000 MB, 1 h | 99 | requested |
+| INF-3-units2-head-10 | pilot | 85d3da7e7 | units2-head (same list and order) | 1 CPU, 2000 MB, 1 h | 99 | withdrawn (code changed in d832bc08e) |
+| INF-3-evidence-gaussian2-11 | full | a0e6c4f5b | evidence-gaussian2, chunks c0001-c0019 | 1 CPU, 1000 MB, 20 min | 14 | requested |
+| INF-3-sbc-general2-12 | full | a0e6c4f5b | sbc-general2, chunks c0001-c0039 | 1 CPU, 1000 MB, 20 min | 27 | requested |
+| INF-3-static-head2-13 | full | d832bc08e | static-head2 (run_all_checks --part static) | 8 CPU, 16000 MB, 2 h | 48 | requested |
+| INF-3-units2-head2-14 | pilot | d832bc08e | units2-head2 (the units2-fork-9 list and order) | 1 CPU, 2000 MB, 1 h | 99 | requested |
+
+Results so far (collected by the orchestrator, 2026-12-08):
+- static-fork-1 (49eb6d038): 30 pass, 0 fail, 2 skip (claude-plugin-validate, codex-plugin-load).
+- static-head-2 (85d3da7e7): 29 pass, 1 fail (`naming`: 17 new INF-3 findings, fixed in d832bc08e), 2 skip. It is
+  superseded by static-head2-13.
+- Pilots evidence-gaussian2-7 and sbc-general2-8 (chunk c0000, a0e6c4f5b): both done on hpa-wn23, exit 0, empty
+  stdout and stderr, no NUL bytes in the outputs or logs. Evidence: 47 s, max RSS 48 MB; items 0-5 (one per model, G10C
+  with 4 x 12000 draws included), all primary and secondary tests pass, no error, no bridge_not_run. SBC: 62 s, max
+  RSS 44 MB; 200 replications (50 per model), no error, none unconverged. Full requests sized from them: 1 CPU,
+  1000 MB, 20 min (about 20x the time and memory seen); same prereg, seeds and bundle. hpa-wn23 is one of the
+  nodes of the 2026-12-08 ceph fault; if it later shows ceph_write_problem, these chunks are redone under that ruling.
 
 States after approval (2026-12-08): static-fork-1 and static-head-2 approved; units-fork-3 and units-head-4 rejected
 (coverage; replaced by units2-fork-9 and units2-head-10, never run); evidence-gaussian-5 and sbc-general-6 rejected
