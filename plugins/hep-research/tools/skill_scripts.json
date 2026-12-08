@@ -339,6 +339,13 @@
    ]
   },
   {
+   "path": "skills/hep-authoring/scripts/check_paper_plan.py",
+   "depth": 3,
+   "skills": [
+    "hep-authoring"
+   ]
+  },
+  {
    "path": "skills/hep-authoring/scripts/check_terminology.py",
    "depth": 3,
    "skills": [

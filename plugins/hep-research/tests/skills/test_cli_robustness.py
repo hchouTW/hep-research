@@ -225,6 +225,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-authoring/scripts/check_communication.py": [M, "--project-root", "/tmp"],
     "skills/hep-authoring/scripts/check_diagram_sources.py": [M],
     "skills/hep-authoring/scripts/check_manuscript.py": [M],
+    "skills/hep-authoring/scripts/check_paper_plan.py": ["--plan", M, "--mode", "plan-structure"],
     "skills/hep-authoring/scripts/check_citations.py": [M],
     "skills/hep-authoring/scripts/review.py": ["start", M],
     "skills/hep-authoring/scripts/check_terminology.py": [M, "--project-root", "/tmp", "--glossary", M],

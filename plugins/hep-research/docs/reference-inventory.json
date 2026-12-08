@@ -4,13 +4,13 @@
  "threshold": 0.08,
  "by_skill": {
   "hep-authoring": {
-   "references": 49,
-   "bytes": 362898,
+   "references": 50,
+   "bytes": 368594,
    "uncited": 0
   },
   "hep-citations": {
    "references": 11,
-   "bytes": 94455,
+   "bytes": 94609,
    "uncited": 0
   },
   "hep-computing": {
@@ -34,8 +34,8 @@
    "uncited": 0
   },
   "hep-review": {
-   "references": 10,
-   "bytes": 33949,
+   "references": 12,
+   "bytes": 55556,
    "uncited": 0
   },
   "hep-statistics": {
@@ -199,8 +199,14 @@
    "lines": 58,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-authoring/assets/paper/paper-plan.schema.json",
+    "skills/hep-authoring/assets/paper/stage-rules.json",
+    "skills/hep-authoring/references/paper-planning.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
-    "skills/hep-authoring/references/physics-plots.md"
+    "skills/hep-authoring/references/physics-plots.md",
+    "skills/hep-authoring/scripts/check_paper_plan.py",
+    "skills/hep-authoring/scripts/communication_lib/paper_plan.py",
+    "tests/skills/hep_authoring/test_paper_plan.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "ebb581365 2026-10-19"
@@ -463,12 +469,14 @@
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
     "skills/hep-authoring/assets/paper-blueprints.json",
+    "skills/hep-authoring/assets/paper/paper-plan.schema.json",
     "skills/hep-authoring/references/academic-papers-guide.md",
     "skills/hep-authoring/references/astroparticle-and-cosmic-ray-papers.md",
     "skills/hep-authoring/references/comment-and-reply-exchange.md",
     "skills/hep-authoring/references/latex-mechanics-and-tooling.md",
     "skills/hep-authoring/references/multi-venue-reformatting.md",
     "skills/hep-authoring/references/paper-genre-variants.md",
+    "skills/hep-authoring/references/paper-planning.md",
     "skills/hep-authoring/references/paper-structure.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-authoring/references/submission-and-peer-review.md",
@@ -502,10 +510,12 @@
     "skills/hep-authoring/references/paper-structure.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-citations/references/claim-evidence-mapping.md",
+    "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-theory/references/mathematical-reasoning-and-proof.md"
    ],
    "cited_by_other_skills": [
     "hep-citations",
+    "hep-review",
     "hep-theory"
    ],
    "last_commit": "ebb581365 2026-10-19"
@@ -520,10 +530,12 @@
     "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-authoring/references/revision-impact-tracking.md",
-    "skills/hep-citations/references/interpreting-scientific-graphics.md"
+    "skills/hep-citations/references/interpreting-scientific-graphics.md",
+    "skills/hep-review/references/domains/manuscript.md"
    ],
    "cited_by_other_skills": [
-    "hep-citations"
+    "hep-citations",
+    "hep-review"
    ],
    "last_commit": "ebb581365 2026-10-19"
   },
@@ -572,11 +584,12 @@
   {
    "path": "skills/hep-authoring/references/paper-genre-variants.md",
    "owner": "hep-authoring",
-   "bytes": 7621,
-   "lines": 133,
+   "bytes": 8081,
+   "lines": 137,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
+    "skills/hep-authoring/assets/paper-blueprints.schema.json",
     "skills/hep-authoring/references/academic-papers-guide.md",
     "skills/hep-authoring/references/paper-structure.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
@@ -585,6 +598,22 @@
    ],
    "cited_by_other_skills": [],
    "last_commit": "ebb581365 2026-10-19"
+  },
+  {
+   "path": "skills/hep-authoring/references/paper-planning.md",
+   "owner": "hep-authoring",
+   "bytes": 5236,
+   "lines": 64,
+   "linked_from_skill_md": true,
+   "cited_by": [
+    "skills/hep-authoring/SKILL.md",
+    "skills/hep-authoring/assets/paper/paper-plan.schema.json",
+    "skills/hep-authoring/references/paper-genre-variants.md",
+    "skills/hep-authoring/scripts/check_paper_plan.py",
+    "tests/skills/hep_authoring/test_paper_plan.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/paper-structure.md",
@@ -641,9 +670,13 @@
     "skills/hep-authoring/references/legends-panels-and-export.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-authoring/scripts/spectrum_plot.py",
+    "skills/hep-review/references/domains/manuscript.md",
+    "tests/skills/hep_review/test_domain_cards.py",
     "tools/skill_scripts.json"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-review"
+   ],
    "last_commit": "ebb581365 2026-10-19"
   },
   {
@@ -797,11 +830,14 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-authoring/references/statistics-and-ml-papers.md",
     "skills/hep-citations/references/reading-papers.md",
+    "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-statistics/references/statistical-inference-for-physics.md",
-    "tests/skills/hep_authoring/test_handoff_text.py"
+    "tests/skills/hep_authoring/test_handoff_text.py",
+    "tests/skills/hep_review/test_domain_cards.py"
    ],
    "cited_by_other_skills": [
     "hep-citations",
+    "hep-review",
     "hep-statistics"
    ],
    "last_commit": "5f4489eed 2026-10-29"
@@ -918,8 +954,8 @@
   {
    "path": "skills/hep-citations/references/citation-verification.md",
    "owner": "hep-citations",
-   "bytes": 11616,
-   "lines": 170,
+   "bytes": 11770,
+   "lines": 171,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/naming/surfaces.json",
@@ -936,6 +972,7 @@
     "skills/hep-citations/references/literature-lookup-recipes.md",
     "skills/hep-citations/references/literature-review.md",
     "skills/hep-computing/references/semantic-naming.md",
+    "skills/hep-review/references/domains/citations.md",
     "skills/hep-theory/references/cosmic-ray-phenomenology.md",
     "tests/skills/hep_authoring/test_handoff_text.py",
     "tools/skill_scripts.json"
@@ -943,6 +980,7 @@
    "cited_by_other_skills": [
     "hep-authoring",
     "hep-computing",
+    "hep-review",
     "hep-theory"
    ],
    "last_commit": "16214af17 2026-10-26"
@@ -964,12 +1002,15 @@
     "skills/hep-citations/references/interpreting-scientific-graphics.md",
     "skills/hep-citations/references/literature-guide.md",
     "skills/hep-citations/references/literature-review.md",
+    "skills/hep-review/references/domains/citations.md",
     "skills/hep-statistics/references/statistical-inference-for-physics.md",
     "skills/hep-theory/references/mathematical-reasoning-and-proof.md",
+    "tests/skills/hep_review/test_domain_cards.py",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-authoring",
+    "hep-review",
     "hep-statistics",
     "hep-theory"
    ],
@@ -1059,10 +1100,12 @@
     "skills/hep-citations/references/literature-discovery-and-search.md",
     "skills/hep-citations/references/literature-guide.md",
     "skills/hep-citations/references/reading-papers.md",
-    "skills/hep-citations/references/systematic-review-screening.md"
+    "skills/hep-citations/references/systematic-review-screening.md",
+    "skills/hep-review/references/domains/manuscript.md"
    ],
    "cited_by_other_skills": [
-    "hep-authoring"
+    "hep-authoring",
+    "hep-review"
    ],
    "last_commit": "ebb581365 2026-10-19"
   },
@@ -3465,6 +3508,7 @@
     "skills/hep-ml/SKILL.md",
     "skills/hep-review/README.md",
     "skills/hep-review/SKILL.md",
+    "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/core-stats-guide.md",
     "skills/hep-theory/SKILL.md",
@@ -3472,6 +3516,7 @@
     "tests/contracts/test_project_preflight.py",
     "tests/contracts/test_reference_profile_kind_d13.py",
     "tests/skills/hep_authoring/test_handoff_text.py",
+    "tests/skills/hep_review/test_domain_cards.py",
     "tests/skills/test_reference_links.py",
     "tests/skills/test_review_question_tables.py",
     "tests/tools/test_check_layering.py",
@@ -3816,13 +3861,15 @@
     "skills/hep-measurement/references/histograms-efficiencies.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-measurement/references/review-and-artifacts.md",
+    "skills/hep-review/references/domains/manuscript.md",
     "tests/skills/hep_measurement/test_method_references.py",
     "tests/skills/hep_measurement/test_review_eras_m3.py",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-computing",
-    "hep-detector"
+    "hep-detector",
+    "hep-review"
    ],
    "last_commit": "16214af17 2026-10-26"
   },
@@ -4872,6 +4919,26 @@
    "last_commit": "485e96cb0 2026-10-17"
   },
   {
+   "path": "skills/hep-review/references/domains/citations.md",
+   "owner": "hep-review",
+   "bytes": 4831,
+   "lines": 64,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-citations/README.md",
+    "skills/hep-citations/examples/README.md",
+    "skills/hep-review/README.md",
+    "skills/hep-review/assets/registry.json",
+    "skills/hep-review/references/domains/index.md",
+    "skills/hep-review/references/domains/manuscript.md",
+    "tests/skills/hep_review/test_domain_cards.py"
+   ],
+   "cited_by_other_skills": [
+    "hep-citations"
+   ],
+   "last_commit": "untracked"
+  },
+  {
    "path": "skills/hep-review/references/domains/computing.md",
    "owner": "hep-review",
    "bytes": 1755,
@@ -4880,7 +4947,9 @@
    "cited_by": [
     "skills/hep-review/README.md",
     "skills/hep-review/assets/registry.json",
-    "skills/hep-review/references/domains/index.md"
+    "skills/hep-review/references/domains/index.md",
+    "skills/hep-review/references/domains/manuscript.md",
+    "tests/skills/hep_review/test_domain_cards.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "dbebc92ce 2026-10-29"
@@ -4896,7 +4965,9 @@
     "skills/hep-review/README.md",
     "skills/hep-review/assets/registry.json",
     "skills/hep-review/references/domains/index.md",
-    "tests/core/test_simcal_specialization.py"
+    "skills/hep-review/references/domains/manuscript.md",
+    "tests/core/test_simcal_specialization.py",
+    "tests/skills/hep_review/test_domain_cards.py"
    ],
    "cited_by_other_skills": [
     "hep-detector"
@@ -4906,8 +4977,8 @@
   {
    "path": "skills/hep-review/references/domains/index.md",
    "owner": "hep-review",
-   "bytes": 1939,
-   "lines": 27,
+   "bytes": 2313,
+   "lines": 29,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/fixtures/projects/local_profile/local-profiles/exp-local/profile.json",
@@ -5006,6 +5077,7 @@
     "skills/hep-ml/SKILL.md",
     "skills/hep-review/README.md",
     "skills/hep-review/SKILL.md",
+    "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/core-stats-guide.md",
     "skills/hep-theory/SKILL.md",
@@ -5013,6 +5085,7 @@
     "tests/contracts/test_project_preflight.py",
     "tests/contracts/test_reference_profile_kind_d13.py",
     "tests/skills/hep_authoring/test_handoff_text.py",
+    "tests/skills/hep_review/test_domain_cards.py",
     "tests/skills/test_reference_links.py",
     "tests/skills/test_review_question_tables.py",
     "tests/tools/test_check_layering.py",
@@ -5031,6 +5104,22 @@
     "hep-theory"
    ],
    "last_commit": "e661b3fde 2026-11-13"
+  },
+  {
+   "path": "skills/hep-review/references/domains/manuscript.md",
+   "owner": "hep-review",
+   "bytes": 12412,
+   "lines": 119,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-review/README.md",
+    "skills/hep-review/assets/registry.json",
+    "skills/hep-review/references/domains/citations.md",
+    "skills/hep-review/references/domains/index.md",
+    "tests/skills/hep_review/test_domain_cards.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-review/references/domains/statistics.md",
@@ -5054,6 +5143,7 @@
     "skills/hep-review/assets/registry.json",
     "skills/hep-review/references/domains/detector.md",
     "skills/hep-review/references/domains/index.md",
+    "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/core-stats-guide.md",
     "skills/hep-statistics/references/inference-recipes.md",
@@ -5063,6 +5153,7 @@
     "skills/hep-statistics/scripts/pdf_reweighting.py",
     "skills/hep-theory/references/global-fits-theory-inputs.md",
     "skills/hep-theory/references/hadron-structure-essentials.md",
+    "tests/skills/hep_review/test_domain_cards.py",
     "tests/skills/hep_statistics/test_li_ma_significance.py"
    ],
    "cited_by_other_skills": [
@@ -5077,8 +5168,8 @@
   {
    "path": "skills/hep-review/references/evaluation-and-claims.md",
    "owner": "hep-review",
-   "bytes": 3860,
-   "lines": 54,
+   "bytes": 3554,
+   "lines": 52,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-review/README.md",
@@ -5103,8 +5194,8 @@
   {
    "path": "skills/hep-review/references/host-and-trust-boundaries.md",
    "owner": "hep-review",
-   "bytes": 3855,
-   "lines": 53,
+   "bytes": 6077,
+   "lines": 87,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-review/README.md",
@@ -5116,8 +5207,8 @@
   {
    "path": "skills/hep-review/references/storage-continuity-and-export.md",
    "owner": "hep-review",
-   "bytes": 2924,
-   "lines": 45,
+   "bytes": 3394,
+   "lines": 49,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-review/README.md",
@@ -5129,14 +5220,16 @@
   {
    "path": "skills/hep-review/references/support-matrix.md",
    "owner": "hep-review",
-   "bytes": 3178,
-   "lines": 40,
+   "bytes": 4522,
+   "lines": 44,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/rules/registry.json",
     "skills/hep-review/README.md",
     "skills/hep-review/SKILL.md",
-    "skills/hep-review/references/evaluation-and-claims.md"
+    "skills/hep-review/references/evaluation-and-claims.md",
+    "skills/hep-review/references/workflow-and-tiers.md",
+    "tests/skills/hep_review/test_claim_statements.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "92975d122 2026-10-29"
@@ -5144,7 +5237,7 @@
   {
    "path": "skills/hep-review/references/workflow-and-tiers.md",
    "owner": "hep-review",
-   "bytes": 6136,
+   "bytes": 6396,
    "lines": 72,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5850,13 +5943,15 @@
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
+    "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-theory/SKILL.md",
     "skills/hep-theory/references/astroparticle-essentials.md",
     "skills/hep-theory/references/particle-physics-essentials.md",
     "skills/hep-theory/scripts/neutrino_oscillation.py"
    ],
    "cited_by_other_skills": [
-    "hep-measurement"
+    "hep-measurement",
+    "hep-review"
    ],
    "last_commit": "69f359f5b 2026-10-17"
   },
@@ -6322,6 +6417,10 @@
   "phenomenology": [
    "skills/hep-theory/references/cosmic-ray-phenomenology.md",
    "skills/hep-theory/references/dark-matter-phenomenology.md"
+  ],
+  "planning": [
+   "skills/hep-authoring/references/paper-planning.md",
+   "skills/hep-authoring/references/supplementary-material-planning.md"
   ],
   "processing": [
    "skills/hep-detector/references/front-end-electronics-and-signal-processing.md",
