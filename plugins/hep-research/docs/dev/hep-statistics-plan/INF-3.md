@@ -275,6 +275,18 @@ test_propagation_fit_m1 303 s, test_propagation_fit_n2_breaktoys 274 s, test_che
 None (T1 is integrated; INF-3 adds its own property and metamorphic tests).
 
 ## Batch runs
+Prepared 2026-12-08 with block 5 (not yet submitted; resume file `$HUB/.hepstats/jobs/INF-3/resume.json`):
+| request | kind | commit | campaign | resources | max core-hours | state |
+|---|---|---|---|---|---|---|
+| INF-3-static-fork-1 | full | 49eb6d038 | static-fork (run_all_checks --part static) | 8 CPU, 16000 MB, 2 h | 48 | requested |
+| INF-3-static-head-2 | full | 85d3da7e7 | static-head | 8 CPU, 16000 MB, 2 h | 48 | requested |
+| INF-3-units-fork-3 | pilot | 49eb6d038 | units-fork (261 modules, 24 chunks of 11, slowest dealt first) | 1 CPU, 2000 MB, 1 h | 49 | requested |
+| INF-3-units-head-4 | pilot | 85d3da7e7 | units-head (same list and order) | 1 CPU, 2000 MB, 1 h | 49 | requested |
+| INF-3-evidence-gaussian-5 | pilot | 85d3da7e7 | evidence-gaussian (120 items, 20 chunks of 6, seed 20261208) | 1 CPU, 2000 MB, 1 h | 41 | requested |
+| INF-3-sbc-general-6 | pilot | 85d3da7e7 | sbc-general (8000 items, 40 chunks of 200, seed 20261209) | 1 CPU, 2000 MB, 1 h | 81 | requested |
+The module list and its classes: `$HUB/.hepstats/INF-3/modules.tsv`; the chunk order: `$HUB/.hepstats/INF-3/units.list`.
+At FORK the four new test modules (`test_mcmc`, `test_evidence`, `test_sampler_formats`, `test_bayes_inference`) do
+not exist and fail to import; that is expected and is not a regression.
 
 ## Open issues
 
