@@ -488,6 +488,22 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   Result: the 3 approver modules are the only additions. List `units-final5.txt`, 753 modules, all in units-v4
   (39 left out); 26 chunks of 30 (the last 3), estimated at most about 930 s per chunk from units-head4 timings.
   Frozen as units-final5-30 (config 01f10888...).
+- uniformity3 result (2026-12-08): merged 10/10 chunks (uniformity3.merged.json, status complete, no problems,
+  sha256 5369ba55...), 40000 toys. `uniformity.py verdict` with `uniformity3.prereg.json` exactly as preregistered
+  (m 3, z 2.1280): **pass**. G-exponential-ad: 390, 1969 and 4001 rejections, rates 0.00975, 0.04922 and 0.10003 at
+  alpha 0.01, 0.05 and 0.10, bounds 0.00106, 0.00232 and 0.00319 (deviations 0.00025, 0.00078, 0.00003). Verdict file
+  `$HUB/.hepstats/TST-1/uniformity3.verdict.json` (sha256 1fce00cd...). A9.6 evidence: preregistration and run commit
+  4d1ff934d (the preregistration committed before any run); config hash ad1eeda37808f591..., bundle digest
+  39df43d94be8cba5... (pilot and full request); Slurm jobs 8245041 (pilot) and 8245255 (array), partition
+  `edr1-al9_short_serial`, 1 CPU / 2000 MB / 01:00:00; node hpa-wn23; env.lock Python 3.13.18, NumPy 2.4.6, SciPy
+  1.17.1; 10 of 10 chunks done on the first attempt, 0 failed, 0 retried; 0.0478 core-hours; NUL scan of its 20
+  output files clean. The acceptance status of G-exponential-ad follows this retest (pass); the uniformity2 verdict
+  fail stays the result of record of that study. The VALIDATION section (HEPSTATS-TST1-UNIFORMITY3) is appended in
+  the step-9 doc commit, with the N-1, N-3 and N-4 corrections.
+- units-final5 pilot (units-final5-30, c0000, 30 modules): NUL scan clean (32 files); every module log has its
+  summary; per module (test count and OK/FAILED with counts) identical to units-fork4 (font modules against
+  units-fork-font-22): 30/30 OK, no difference. Full request units-final5-31 (c0001-c0025) frozen with the pilot's
+  configuration (config 01f10888..., batch file unchanged).
 ## Independent review
 
 ## Step 0 default tools
@@ -527,11 +543,12 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-static-final2-23 | full | 35de34843 | static-final2 | approved; stopped before submission (step-8 round 2 REJECT), superseded by static-final3-26 | | | | | |
 | TST-1-units-final2-24 | pilot | 35de34843 | units-final2 | approved; stopped before submission (step-8 round 2 REJECT), superseded by units-final3-27 | | | | | |
 | TST-1-uniformity3-25 | pilot | 4d1ff934d | uniformity3 | approved, submitted (preregistered retest of G-exponential-ad, 40000 toys, 10 chunks of 4000) | 8245041 | completed (10 s, hpa-wn23), collected; NUL scan clean; output checked: 4000 toys, all three levels, exit 0, and reproduced exactly on the login node (11 s) | | c0000 | pilot only (no verdict before the full run) |
-| TST-1-uniformity3-29 | full | 4d1ff934d | uniformity3 | requested (chunks c0001-c0009; the pilot's configuration unchanged, config ad1eeda3...) | | | | | |
+| TST-1-uniformity3-29 | full | 4d1ff934d | uniformity3 | approved, submitted (chunks c0001-c0009; the pilot's configuration unchanged, config ad1eeda3...) | 8245255 | completed (hpa-wn23), collected; NUL scan clean | 0.0478 (with the pilot) | 10/10 | **pass** (0.00975, 0.04922, 0.10003 at 0.01, 0.05, 0.10; 40000 toys) |
 | TST-1-static-final3-26 | full | 4d1ff934d | static-final3 | approved, submitted (final-commit confirmation; 8 CPU / 16000 MB / 2 h) | 8245055 | completed (6:59), collected; NUL scan clean | | 1/1 | 29 pass, 1 fail (packaging_scan, known), 2 skip: check by check the same as static-fork |
 | TST-1-units-final3-27 | pilot | 4d1ff934d | units-final3 | rejected at approval (item 7, first rejection of this campaign): the list was built from the 13 files changed in 123eee5b8..4d1ff934d, not all 31 changed since FORK; not run; superseded by units-final4-28 | | | | | |
 | TST-1-units-final4-28 | pilot | 4d1ff934d | units-final4 | rejected at approval (item 7, second rejection; user decision A4 #14, 2026-12-08: add the 3 modules and refreeze, rule not loosened); not run; superseded by units-final5-30 | | | | | |
-| TST-1-units-final5-30 | pilot | 4d1ff934d | units-final5 | requested (753 modules, `$HUB/.hepstats/TST-1/units-final5.txt`, 26 chunks of 30 (last 3), estimated at most about 930 s per chunk; pilot c0000, then c0001-c0025) | | | | | |
+| TST-1-units-final5-30 | pilot | 4d1ff934d | units-final5 | approved, submitted (753 modules, `$HUB/.hepstats/TST-1/units-final5.txt`, 26 chunks of 30, last 3) | 8245321 | completed (5:44), collected; NUL scan clean | | c0000 | 30/30 modules OK, per module the same as units-fork4 |
+| TST-1-units-final5-31 | full | 4d1ff934d | units-final5 | requested (chunks c0001-c0025; the pilot's configuration unchanged, config 01f10888...) | | | | | |
 
 ## Open issues
 - Step-8 round 3 (2026-12-08, `$HUB/.hepstats/reviews/TST-1-step8-r3.md`): ACCEPT on conditions: static-final3-26
