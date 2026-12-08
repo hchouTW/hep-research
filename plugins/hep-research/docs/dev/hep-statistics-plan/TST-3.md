@@ -114,27 +114,40 @@ Files:
     `chi2-fit` (5, 0.1) are overridable defaults (§3.5 convention), not pre-registered criteria.
 
 ## Verification
-- Baseline (FORK fa7345440): static checks as Slurm campaign `static-fork` (request TST-3-static-fork-1, 8 CPU,
-  16000 MB, 02:00:00). Targeted unit modules (85, from `$HUB/.hepstats/TST-3/units-fork.txt`; their recorded times
-  sum above 300 s) as campaign `units-fork`, pilot request TST-3-units-fork-3 (MODE=modules, 4 modules per chunk,
-  1 CPU, 2000 MB, 01:00:00). Known at FORK: `packaging_scan` fails (VALIDATION.md over 2 MiB; FIX-VALIDATION-VOLUMES).
-- HEAD (0c2a63001, after the C3 evidence and the follow-up fix): `static-head-c3` (TST-3-static-head-c3-5) and
-  `units-head-c3` pilot (TST-3-units-head-c3-6; 86 modules, adds `test_chi2_forms`). The requests at 1b28ec881
-  (TST-3-static-head-2, TST-3-units-head-4) are superseded, not submitted. FORK side unchanged (same commit and
-  module list): TST-3-static-fork-1 and TST-3-units-fork-3 kept. Results pending: Batch runs.
-- After the follow-up (login node, 0c2a63001): `test_chi2_forms` 28 OK, `test_sensitivity_and_gof`,
-  `test_metamorphic`, `test_applicability_contracts`, `test_applicability_tools` OK; sci-fix ledger, schema and
-  advisory tests 58 OK; `check_wiring --since FORK` pass; step-7 git checks pass again.
-- Login node (S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1), at the working tree of HEAD: `test_chi2_forms` +
-  `test_metamorphic` 49 tests OK (8 s); `test_applicability_contracts`, `test_applicability_tools`,
-  `test_sensitivity_and_gof`, `test_shipped_links`, `test_domain_shift_report`, `test_reference_links`,
-  `test_capability_map`, `test_reference_soft_budget` 153 tests OK (3 skipped, 175 s); `test_scifix_ledger`,
-  `test_scifix_schemas`, `test_scifix_advisories` 58 OK; `scifix_advisories.py check` passed; tool contract check,
-  `build_applicability_table --check`, `capability_map --check`, `reference_inventory --check`, `skill_scripts
-  --check`, `insert_interpreter_guard --check`, `check_wiring --since FORK` (pass, no new gaps), `check_layering`
-  (ok), `check_naming --base BASE` (exit 0) pass. Step-7 git checks: CHANGELOG/VALIDATION append-only, no signed-off
-  sci-fix entry changed, no path join into left-out folders.
-- Measured values: VALIDATION `HEPSTATS-TST-3`.
+- Commits compared: FORK fa7345440 against HEAD 84ce85e81. 84ce85e81 is the last code commit: it renames the
+  forbidden variable name `tmp` in test_chi2_forms. Later commits change only this record.
+- Static checks:
+  - FORK: `TST-3-static-fork-1` (job 8230100) completed with 29 pass, 1 fail and 2 skip. The fail is
+    `packaging_scan`, known: VALIDATION.md is over 2 MiB (FIX-VALIDATION-VOLUMES).
+  - HEAD: `TST-3-static-head-n-13` at 84ce85e81 is approved and queued.
+  - The earlier HEAD run `TST-3-static-head-c3-5` at 0c2a63001 (job 8230378) agreed with FORK except `naming`. That
+    difference was a TST-3 defect, fixed in 84ce85e81; the comparison is in Batch runs. All 14 profile-tests checks
+    pass at FORK and at 0c2a63001.
+- Unit modules (coverage rule and list in Batch runs): the same 792 modules (`$HUB/.hepstats/TST-3/units-all3.txt`)
+  at both commits.
+  - FORK: `TST-3-units-fork-all3-11` (job 8238428).
+  - HEAD: `TST-3-units-head-n-14` at 84ce85e81, approved and queued.
+  - `TST-3-units-head-all3-12` at 0c2a63001 was submitted (2026-12-08T00:04Z) before the fix. It is superseded for
+    the comparison, which uses 84ce85e81; the orchestrator closes it once its jobs are collected.
+  - The 71 registered-profile modules are covered by the static `profile-tests:<id>` checks.
+- Results pending: Batch runs.
+- Login node (S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
+  - At 84ce85e81: `test_chi2_forms` 28 OK, and the full-tree `tools/check_naming.py` passes with no new findings.
+  - At 0c2a63001:
+    - `test_sensitivity_and_gof`, `test_metamorphic`, `test_applicability_contracts` and `test_applicability_tools`
+      OK.
+    - `test_scifix_ledger`, `test_scifix_schemas` and `test_scifix_advisories` 58 OK; `scifix_advisories.py check`
+      passed.
+    - `check_wiring --since FORK` passes with no new gaps; `insert_interpreter_guard --check` passes.
+    - Step-7 git checks pass: CHANGELOG/VALIDATION append-only, no signed-off sci-fix entry changed, no path join into
+      left-out folders.
+  - At 1b28ec881:
+    - `test_shipped_links`, `test_domain_shift_report`, `test_reference_links`, `test_capability_map` and
+      `test_reference_soft_budget`, together with the four 0c2a63001 modules above: 153 tests OK, 3 skipped.
+    - Tool contract check, `build_applicability_table --check`, `capability_map --check`, `reference_inventory
+      --check`, `skill_scripts --check` and `check_layering` pass.
+    - The `check_naming --base` result recorded at that time was misread; see the naming finding above.
+- Measured values: VALIDATION `HEPSTATS-TST-3` and `HEPSTATS-TST-3-C3`.
 
 ## Independent review
 
@@ -163,9 +176,9 @@ Files:
 | TST-3-units-fork-all2-9 | pilot | fa7345440 | units-fork-all2 | rejected at approval, not run | | | | | item 7 (third): unregistered profile's modules missing |
 | TST-3-units-head-all2-10 | pilot | 0c2a63001 | units-head-all2 | rejected at approval, not run | | | | | item 7 (third): unregistered profile's modules missing |
 | TST-3-units-fork-all3-11 | pilot | fa7345440 | units-fork-all3 | approved, submitted by the orchestrator | 8238428 | | | | pending |
-| TST-3-units-head-all3-12 | pilot | 0c2a63001 | units-head-all3 | approved, queued under the global throttle | | | | | superseded by TST-3-units-head-n-14 (HEAD changed) if not yet submitted |
-| TST-3-static-head-n-13 | full | 84ce85e81 | static-head-n | requested | | | | | pending |
-| TST-3-units-head-n-14 | pilot | 84ce85e81 | units-head-n | requested | | | | | pending |
+| TST-3-units-head-all3-12 | pilot | 0c2a63001 | units-head-all3 | approved, submitted 2026-12-08T00:04Z (before the fix) | | | | | superseded for the comparison (uses 84ce85e81, TST-3-units-head-n-14); closed by the orchestrator after collection |
+| TST-3-static-head-n-13 | full | 84ce85e81 | static-head-n | approved, queued | | | | | pending |
+| TST-3-units-head-n-14 | pilot | 84ce85e81 | units-head-n | approved, queued | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -252,9 +265,9 @@ Files:
     login-node `check_naming --base` run was misread as a pass. Fixed in 84ce85e81 (`work_dir`); the full-tree
     `tools/check_naming.py` passes on the login node with no new findings.
   - Because HEAD changed, the static check and the unit pilot are re-prepared at 84ce85e81: `TST-3-static-head-n-13`
-    and `TST-3-units-head-n-14` (same 792-module list, 25 chunks, throttle 25). `TST-3-units-head-all3-12` (queued at
-    0c2a63001) is superseded if it is not yet submitted. If it has already run, it still tests the same code (the fix
-    only renames a test variable), but the comparison uses the 84ce85e81 runs.
+    and `TST-3-units-head-n-14` (same 792-module list, 25 chunks, throttle 25). `TST-3-units-head-all3-12` (at 0c2a63001)
+    had already been submitted (2026-12-08T00:04Z) before the fix. It is superseded for the comparison, which uses
+    84ce85e81.
 
 ## Open issues
 - Follow-up (outside TST-3): `profiles/theory/cr-positron-phenomenology` has tests but is missing from
