@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (units2-fork and units2-head closed after the ceph fault; pilots of new campaigns units3-fork and units4-head prepared; submissions paused)
+- Status: WAITING_JOBS (units3-fork and units4-head pilots done and agree; full c0001-c0019 requests prepared)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -151,6 +151,16 @@ Files:
     The HEAD side runs again as the new campaign units4-head at 7829e53ce, with the same list, chunking and resources
     (throttle 20), a new config hash, and its own pilot. units4-head is at the same commit as its pilot, so the
     commit-of-record statement below still applies. No submission until the orchestrator reports the cluster healthy.
+  - c0000 at FORK (units3-fork-10) and HEAD (units4-head-11): own scan of all 40 logs at each end found no NUL bytes,
+    and every log has its "Ran" line and OK/FAILED summary (searched over the whole file). The outcomes are identical
+    module by module. `tests.examples.test_collider_angular` fails at both ends in setUpClass with "ValueError: Failed to
+    find font DejaVu Sans … fallback to the default font was disabled" (raised in `fig.tight_layout()`). This comes
+    from the environment, not from this package. The shared matplotlib font cache
+    `~/.cache/matplotlib/fontlist-v3.11.0.json` was rewritten at 01:32:39Z, during the ceph fault, with an empty font
+    list, while the font file in the environment is intact. `examples/` and `tests/examples/` are the same at FORK and
+    HEAD, and the module passed in units2-head-7 before the cache was rewritten. Removing the cache file is left to
+    the orchestrator or the user (shared state outside the worktree). While the cache is broken, modules that render
+    text with matplotlib fail at both ends, which can hide a difference but cannot create one.
   - Approver note on units2-head: the subprocess in `tests.core.test_provider` wrote `__pycache__` into
     `run-UNC-4-units2-head`. Git ignores it and the bundle is still identical, so it is not a blocker.
   - Commits of record. The full HEAD run stays in the campaign of its pilot, units2-head at 7829e53ce; a full run at
@@ -181,8 +191,10 @@ Files:
 | UNC-4-units2-head-7 | pilot (same list) | 7829e53ce | units2-head | orchestrator | 8239666 | COMPLETED (7:10), not trusted | | c0000 | 40/40 modules OK on hpa-wn24, a node later drained for ceph_write_problem; campaign closed as invalid |
 | UNC-4-units2-fork-8 | resubmit of c0000 (attempt 2) | fa7345440 | units2-fork | rejected at approval | | | | | the failed attempt needs a reset (resets forbidden) and the chunks field was empty; replaced by the new campaign units3-fork (user A4 #14, 2026-12-08) |
 | UNC-4-units2-head-9 | full c0001-c0019 | 7829e53ce | units2-head | approved, submitted | | invalid: 12 chunks FAILED, 7 cancelled by the orchestrator (user: pause, cancel, redo) | | | every chunk on hpa-wn24 (ceph_write_problem); several logs NUL-corrupted; campaign closed in the ledger as invalid |
-| UNC-4-units3-fork-10 | pilot (c0000; same 793-module units2.list, 20 chunks of 40) | fa7345440 | units3-fork | prepared, not submitted (submissions paused) | | | | | new FORK campaign, new config hash; full c0001-c0019 after the pilot passes |
-| UNC-4-units4-head-11 | pilot (c0000; same 793-module units2.list, 20 chunks of 40) | 7829e53ce | units4-head | prepared, not submitted (submissions paused) | | | | | new HEAD campaign, config hash 6f52740c; full c0001-c0019 after the pilot passes |
+| UNC-4-units3-fork-10 | pilot (c0000; same 793-module units2.list, 20 chunks of 40) | fa7345440 | units3-fork | orchestrator | 8240952 | COMPLETED (5:13) | | c0000 | hpa-wn23 (back in service), 313 s, 198 MB RSS; 40 logs, 0 NUL bytes, all summaries present; 39 OK, 1 failed: test_collider_angular (environment, see Full checks) |
+| UNC-4-units4-head-11 | pilot (c0000; same list) | 7829e53ce | units4-head | orchestrator | 8240946 | COMPLETED (6:59) | | c0000 | hpa-wn20, 419 s, 178 MB RSS; 40 logs, 0 NUL bytes, all summaries present; same outcome as FORK module by module (39 OK, test_collider_angular failed) |
+| UNC-4-units3-fork-12 | full c0001-c0019 | fa7345440 | units3-fork | pending approval | | | | | config hash 20e7504d (as pilot), 1 CPU / 2000 MB / 01:00:00 |
+| UNC-4-units4-head-13 | full c0001-c0019 | 7829e53ce | units4-head | pending approval | | | | | config hash 6f52740c (as pilot), 1 CPU / 2000 MB / 01:00:00 |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
