@@ -317,6 +317,19 @@ Changed verdicts and outputs (tool, input, old -> new):
   ugrep "exceeds complexity limits" line in the log is stderr only, and the same at FORK.
 - `R7b-units-head6-17`: the full HEAD run, chunks c0001-c0019, same configuration as its pilot (config hash
   0c40848d2c30, manifest unchanged), 1 CPU / 2000 MB / 01:00:00, throttle 20, at most 41 core hours.
+- `R7b-units-head6-17` was approved but not submitted: the step-8 re-review (REJECT, B1) superseded d49bfefd4.
+  The units-head6 pilot and static-head3 results above stay as the record of d49bfefd4. The FORK campaigns
+  (static-fork-1, units-fork4, units-extra-fork-15) stay valid.
+- After the re-review fix (code 515e4df64), new HEAD campaigns:
+  - `R7b-static-head4-18`: check, 8 CPU / 16000 MB / 02:00:00, one chunk.
+  - `R7b-units-head7-19`: modules pilot (c0000), the same 475-module list, chunks of 24 (20 chunks), 1 CPU / 2000 MB /
+    01:00:00, throttle 20, at most 41 core hours. The full run (c0001-c0019) follows the pilot.
+  - `R7b-units-extra-head2-20`: the same 2 out-of-tree modules, one chunk, 1 CPU / 2000 MB / 01:00:00, throttle 1,
+    compared with `R7b-units-extra-fork-15`.
+  - Coverage: since d49bfefd4 the fix changes only files already in the changed set since FORK (`isotope_fraction.py`,
+    `covariance_fit.py`, `test_fault_injection.py`, `core-stats-commands.md`, `docs/reference-inventory.*`,
+    CHANGELOG.md, VALIDATION.md, this record) and adds none, so the 475-module list and the extra pair still cover
+    every reader.
 
 ## Step 8 review and rework
 
