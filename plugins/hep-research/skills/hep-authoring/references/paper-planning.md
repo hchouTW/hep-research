@@ -136,13 +136,17 @@ Top-level fields name the draft, the blueprint type (`assets/paper-blueprints.js
 `communication` record and the length budget (total, unit, counting convention, tolerance).
 
 **Ids, never numbers.** The plan refers to results, citations and claims by id only. It holds no value, uncertainty
-or percentage of a result, so it cannot become a second source of truth: the schema refuses a decimal number, a
-percentage, an uncertainty, an exponent form, an integer with a unit or count word (125 GeV, 17 events) or a siunitx
-command in free text (section titles and aliases included; a heuristic pattern: a year or Run 2 passes), an id that
-is or starts with a number form (2.3pb, sigma=3.2), and any number outside the length budget and the budget shares. Claim ids link to the `communication` record without copying it.
+or percentage of a result, so it cannot become a second source of truth. The schema guards this with a heuristic
+pattern, not a guarantee (a number written in words passes): free text may not carry a decimal number, a percentage,
+an uncertainty, an exponent form, name = number, an integer with a unit or count word (125 GeV, 3-sigma, 17 events) or
+a siunitx command; a year or Run 2 passes, and a section title or alias may name an integer run condition (13 TeV). An
+id may not be or start with a number form (2.3pb, sigma=3.2) nor carry a percentage or a decimal with a unit; the
+draft and record paths are plain paths; numbers stand only in the length budget and the budget shares. Claim ids link
+to the `communication` record without copying it.
 
 **Checker.** `scripts/check_paper_plan.py` validates the shape first and refuses an invalid plan (exit 2) before any
-mode runs. Modes, each run on the parts it needs (a mode whose part is absent is reported as not run, exit 3):
+mode runs. Modes, each run on the parts it needs (a mode whose part is absent is reported as not run, exit 3; an
+option of a mode not requested is refused, exit 2):
 
 - `plan-structure` (sections): planned sections present and in order; each section's length against its budget
   share, counted as words, one unit per CJK character and one per inline formula (the report states the
@@ -153,9 +157,11 @@ mode runs. Modes, each run on the parts it needs (a mode whose part is absent is
   blueprint declares (`satisfied_by`); items with none and
   the owner skill to ask; items whose only evidence carries a status the intended stage cannot show
   (`assets/paper/stage-rules.json`, encoded from `collaboration-results-lifecycle.md`, which stays the home of the
-  rules). Matching reads declared kinds and fields, never text, and says nothing about adequacy.
+  rules; evidence with no status label counts like caution). Matching reads declared kinds and fields, never text,
+  and says nothing about adequacy.
 - `argument` (claims, assumptions): the two structural checks of the argument map, described in argument design
-  ("Checking the map"): every abstract and conclusion claim reaches evidence leaves without a cycle, and carries the
+  ("Checking the map"): every abstract and conclusion claim (else every top-level claim, else every claim) reaches
+  evidence leaves without a cycle (a cycle elsewhere in the map is reported too), and carries the
   qualifiers and statuses of what it rests on or an explicit removal entry; with a `communication` record, the
   claim ids exist there. It shows that the map is consistent, not that the argument is sound.
 

@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 416189,
+   "bytes": 416616,
    "uncited": 0
   },
   "hep-citations": {
@@ -609,7 +609,7 @@
     "tests/skills/hep_authoring/test_paper_plan_argument.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "651f95ffa 2026-12-08"
+   "last_commit": "48abcacd6 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-genre-variants.md",
@@ -633,8 +633,8 @@
   {
    "path": "skills/hep-authoring/references/paper-planning.md",
    "owner": "hep-authoring",
-   "bytes": 15387,
-   "lines": 178,
+   "bytes": 15814,
+   "lines": 184,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
@@ -1160,7 +1160,7 @@
     "hep-authoring",
     "hep-review"
    ],
-   "last_commit": "ff442a1b7 2026-12-08"
+   "last_commit": "48abcacd6 2026-12-08"
   },
   {
    "path": "skills/hep-citations/references/primary-sources-and-version-checks.md",
@@ -5182,7 +5182,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "a238b86a9 2026-12-08"
+   "last_commit": "48abcacd6 2026-12-08"
   },
   {
    "path": "skills/hep-review/references/domains/statistics.md",

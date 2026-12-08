@@ -106,8 +106,17 @@ class Shape(unittest.TestCase):
         def sec(**kw):
             return {"schema_version": "1.0.0", "sections": [dict({"id": "s", "title": "Results", "status": "planned"}, **kw)]}
         self.assertFalse(self.check(sec(title="Cross section 3.2 pb")))
-        self.assertFalse(self.check(sec(aliases=["Results at 125 GeV"])))
+        self.assertFalse(self.check(sec(aliases=["Results at 125 pb"])))
         self.assertTrue(self.check(sec(title="W boson production", aliases=["\u6458\u8981", "Section 3 results"])))
+        # T9 F-tools-6: an integer run condition with TeV or GeV may name a section, in titles and aliases only
+        for good in ("Results at 13 TeV", "Data at $\\sqrt{s} = 13$ TeV", "Results at sqrt(s) = 13 TeV", "The 13-TeV data"):
+            with self.subTest(good=good):
+                self.assertTrue(self.check(sec(title=good)))
+                self.assertTrue(self.check(sec(aliases=[good])))
+        self.assertFalse(self.check(sec(role="data at 13 TeV")))  # elsewhere free text still refuses it
+        for bad in ("Data at 13.6 TeV", "A 5 sigma excess", "N = 12 candidates", "A 3% effect", "Mass = 125"):
+            with self.subTest(bad=bad):
+                self.assertFalse(self.check(sec(title=bad)))
 
     def test_prose_refuses_numbers_with_units_and_exponent_forms(self):
         def plan(text):
@@ -184,7 +193,7 @@ class Cli(unittest.TestCase):
         plan = json.loads(json.dumps(FULL_PLAN))
         plan["sections"][1], plan["sections"][2] = plan["sections"][2], plan["sections"][1]  # order swapped
         plan["sections"][1]["floats"].append({"label": "fig:absent"})
-        plan["sections"][1]["floats"].append({"label": "tab:yields", "placement": "supplement"})
+        next(f for f in plan["sections"][1]["floats"] if f["label"] == "tab:yields")["placement"] = "supplement"
         plan["sections"].append({"id": "syst", "title": "Systematic uncertainties", "status": "planned"})
         plan["sections"][3]["budget_share"] = 0.6  # conclusions planned large, written short
         code, rep = run("--plan", self.plan(plan), "--mode", "plan-structure")

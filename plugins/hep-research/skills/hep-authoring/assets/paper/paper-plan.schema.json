@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "paper-plan/1",
  "title": "Paper plan file (hep-authoring, references/paper-planning.md)",
- "$comment": "A working document kept beside the draft (for example paper-plan.json, with an optional Markdown rendering), never in artifacts_dir and never an artifact type. It refers to results, citations and claims by id only (artifact_id, citation key, communication claim id): it holds no number of a result, so it cannot become a second source of truth. The only numbers it may hold are layout parameters (length_budget.total, length_budget.tolerance, sections[].budget_share). Free text may not carry a decimal number, a percentage or an uncertainty. Every part is optional: a plan with only content or only sections is valid and is checked by scripts/check_paper_plan.py in the modes it supports. Validated with contracts/schema.py (a JSON Schema subset).",
+ "$comment": "A working document kept beside the draft (for example paper-plan.json, with an optional Markdown rendering), never in artifacts_dir and never an artifact type. It refers to results, citations and claims by id only (artifact_id, citation key, communication claim id): it holds no number of a result, so it cannot become a second source of truth. The only numbers it may hold are layout parameters (length_budget.total, length_budget.tolerance, sections[].budget_share). Free text may not carry a decimal number, a percentage, an uncertainty or an integer with a unit (a heuristic pattern, $defs.prose). Every part is optional: a plan with only content or only sections is valid and is checked by scripts/check_paper_plan.py in the modes it supports. Validated with contracts/schema.py (a JSON Schema subset).",
  "type": "object",
  "required": [
   "schema_version"
@@ -16,8 +16,7 @@
    "$ref": "#/$defs/id"
   },
   "draft": {
-   "type": "string",
-   "minLength": 1,
+   "$ref": "#/$defs/path",
    "$comment": "path of the main draft, relative to the plan file"
   },
   "language": {
@@ -41,8 +40,7 @@
    "$comment": "stages of references/collaboration-results-lifecycle.md as encoded in assets/paper/stage-rules.json"
   },
   "communication_record": {
-   "type": "string",
-   "minLength": 1,
+   "$ref": "#/$defs/path",
    "$comment": "path of the communication record whose claim ids the plan uses, relative to the plan file"
   },
   "length_budget": {
@@ -122,8 +120,8 @@
  "$defs": {
   "id": {
    "type": "string",
-   "pattern": "^(?![-+.][0-9]|[0-9]+([.,][0-9]|%|[eE][-+]?[0-9]|$)|[0-9]+(?:[kMGTPE]?eV|[afpnµμm]b|sigma)(?![A-Za-z]))(?!.*=\\s*[-+.]?[0-9])[^\\s]+$",
-   "$comment": "an identifier: no whitespace; never a number form: a bare number, a sign or decimal number at the start (2.3pb, 0.5%, 3e-5, +3), an integer with an energy, cross-section or sigma unit (125GeV), or name=number (sigma=3.2). Decimals after the start (sec-3.2) and a leading year (an ADS-style key) are allowed"
+   "pattern": "^(?![-+.][0-9]|[0-9]+([.,][0-9]|%|[eE][-+]?[0-9]|$)|[0-9]+(?:[kMGTPE]?eV|[afpnµμm]b|sigma)(?![A-Za-z]))(?!.*\\d%)(?!.*\\d[.,]\\d+(?:[kMGTPE]?eV|[afpnµμm]b|sigma)(?![A-Za-z]))(?!.*=\\s*[-+.]?[0-9])[^\\s]+$",
+   "$comment": "an identifier: no whitespace; never a number form: a bare number, a sign or decimal number at the start (2.3pb, 0.5%, 3e-5, +3), an integer with an energy, cross-section or sigma unit at the start (125GeV), name=number (sigma=3.2), a percentage anywhere (eff-95%) or a decimal with a unit anywhere (mass-125.1GeV, xsec_2.3pb). Decimals without a unit after the start (sec-3.2), integers after the start (run2-13TeV) and a leading year (an ADS-style key) are allowed"
   },
   "ids": {
    "type": "array",
@@ -135,9 +133,9 @@
    "type": "string",
    "minLength": 1,
    "not": {
-    "pattern": "[0-9][.,][0-9]|[0-9]\\s*(%|\\\\%)|(\\\\pm|±|\\+/-|\\+-)\\s*[0-9]|[0-9]\\s*(\\\\pm|±|\\+/-|\\+-)|\\\\(SI|num|qty)\\b|[0-9]\\s*[eE][-+]?[0-9]|(\\\\times|\\\\cdot|×|·)\\s*10|(^|[^0-9])10\\s*\\^|(?<![Rr]un )(?<![Rr]un~)[0-9]+(\\s|~|\\\\[,;:! ])*\\\\?((mathrm|text|textrm|rm|mbox|unit)\\s*\\{\\s*)?(?:[kMGTPE]?eV|[afpnµμm]b|[kcmµμn]?m|[mµμnpf]?s|[kMG]?Hz|T|K|m?rad|sr|sigma|σ|events?|candidates?)(?![A-Za-z-])"
+    "pattern": "\\d[.,]\\d|\\d\\s*(%|\\\\%|％|‰|percent\\b|per\\s*cent\\b|per\\s*mille\\b)|(\\\\pm|±|\\+/-|\\+-)\\s*\\d|\\d\\s*(\\\\pm|±|\\+/-|\\+-)|\\\\(SI|num|qty)\\b|\\d\\s*[eE][-+]?\\d|(\\\\times|\\\\cdot|×|·)\\s*10|(^|[^\\d])10\\s*\\^|=\\s*\\$?\\s*[-+]?\\d|(?<![Rr]un )(?<![Rr]un~)\\d+(\\s|~|-|\\$|\\\\[,;:! ])*\\\\?((mathrm|text|textrm|rm|mbox|unit)\\s*\\{\\s*)?(?:[kMGTPE]?eV|[afpnµμm]b|[kcmµμn]?m|[mµμnpf]?s|[kMG]?Hz|T|K|m?rad|sr|sigma|σ|events?|candidates?)(?![A-Za-z-])"
    },
-   "$comment": "free text; a decimal number, a percentage, an uncertainty, an exponent form (3e-5, 3\\times10^{-5}, 10^{-5}) or an integer with a unit or a count word (125 GeV, 36 fb^{-1}, 5 sigma, 17 events) belongs in an artifact, not in the plan. A heuristic pattern: integers without a unit (a year, a section number, Run 2) pass"
+   "$comment": "free text; a decimal number, a percentage (3%, 40 percent), an uncertainty, an exponent form (3e-5, 3\\times10^{-5}, 10^{-5}), name = number (N = 1234) or an integer with a unit or a count word (125 GeV, 125-GeV, 5$\\sigma$, 3-sigma, 36 fb^{-1}, 17 events) belongs in an artifact, not in the plan; digits of any script count. A heuristic pattern, not a guarantee: integers without a unit (a year, a section number, Run 2) pass, and a number written in words is not seen"
   },
   "status": {
    "type": "string",
@@ -256,13 +254,13 @@
      "$ref": "#/$defs/id"
     },
     "title": {
-     "$ref": "#/$defs/prose",
+     "$ref": "#/$defs/heading",
      "$comment": "matched against the manuscript heading, case and spacing ignored"
     },
     "aliases": {
      "type": "array",
      "items": {
-      "$ref": "#/$defs/prose"
+      "$ref": "#/$defs/heading"
      },
      "$comment": "other headings that count as this section (for example a translated title)"
     },
@@ -476,6 +474,20 @@
    "type": "string",
    "pattern": "^[a-z][a-z0-9-]*(:[A-Za-z0-9_.+-]+)?$",
    "$comment": "a status label as written in contracts/vocab/core.json artifact_statuses, or a profile's namespaced extension (contracts/vocab.py form ns:term); copied, never upgraded, never a number"
+  },
+  "heading": {
+   "type": "string",
+   "minLength": 1,
+   "not": {
+    "pattern": "\\d[.,]\\d|\\d\\s*(%|\\\\%|％|‰|percent\\b|per\\s*cent\\b|per\\s*mille\\b)|(\\\\pm|±|\\+/-|\\+-)\\s*\\d|\\d\\s*(\\\\pm|±|\\+/-|\\+-)|\\\\(SI|num|qty)\\b|\\d\\s*[eE][-+]?\\d|(\\\\times|\\\\cdot|×|·)\\s*10|(^|[^\\d])10\\s*\\^|=\\s*\\$?\\s*[-+]?\\d(?!\\d*(\\s|~|\\$|\\\\[,;:! ])*(?:TeV|GeV)(?![A-Za-z-]))|(?<![Rr]un )(?<![Rr]un~)\\d+(\\s|~|-|\\$|\\\\[,;:! ])*\\\\?((mathrm|text|textrm|rm|mbox|unit)\\s*\\{\\s*)?(?!(?:TeV|GeV)(?![A-Za-z-]))(?:[kMGTPE]?eV|[afpnµμm]b|[kcmµμn]?m|[mµμnpf]?s|[kMG]?Hz|T|K|m?rad|sr|sigma|σ|events?|candidates?)(?![A-Za-z-])"
+   },
+   "$comment": "a section title or alias: prose (see prose), except that an integer with TeV or GeV passes, so a run condition such as 13 TeV or sqrt(s) = 13 TeV may name a section (a decimal energy such as 13.6 TeV is still refused: name the run); a heading never states a result"
+  },
+  "path": {
+   "type": "string",
+   "minLength": 1,
+   "pattern": "^[^\\s=%$\\\\±×]+$",
+   "$comment": "a file path relative to the plan file: no whitespace, =, %, $, backslash, ± or ×, so a path cannot carry a statement of a result; digits in a file name (paper-v2.tex) pass"
   }
  }
 }

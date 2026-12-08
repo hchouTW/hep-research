@@ -239,6 +239,39 @@ Software checks establish contract consistency only, not physical validity.
   `tests/routing/make_cases.py`; the existing `x1-cite-1`, `x1-review-1` and `lit-bound-table-1` cover the remaining
   requests. No capability id, matrix state or claim changed.
 
+### Review fixes (paper-quality T9, hep-authoring tools)
+
+- `check_paper_plan.py` argument mode: a map whose claims all rest on one another (no abstract, conclusion or
+  top-level claim) is checked claim by claim instead of passing empty, and a cycle among claims outside the checked
+  set is reported (`argument.cycle`, advisory).
+- Plan schema (`assets/paper/paper-plan.schema.json`): the free-text number guard also refuses hyphenated or
+  math-delimited units (125-GeV, 3-sigma, 5$\sigma$), name = number, percent words and digits of any script; ids
+  refuse a percentage or a decimal with a unit anywhere (mass-125.1GeV); `draft` and `communication_record` are plain
+  paths; section titles and aliases may name an integer run condition (13 TeV, sqrt(s) = 13 TeV). The template still
+  validates; `references/paper-planning.md` now calls the guard a heuristic pattern, not a guarantee.
+- `check_paper_plan.py` no longer crashes on malformed inputs: an envelope with a non-string id or type is skipped, a
+  record claim without a string id is not read, a `--record` whose `extension.claims` is not a list and a project
+  config that is not an object or whose `artifacts_dir` is not a string exit 2 with one JSON object; argparse errors
+  are JSON too.
+- `check_paper_plan.py`: a plan without sections gives exit 3 in plan-structure even without a manuscript; an option
+  of a mode that was not requested (for example `--stage` without content-coverage) is refused (exit 2).
+- plan-structure compares a section's length with its budget share over the same sections (those with a
+  `budget_share`; `budgeted_share`, `budgeted_total`); `share` stays the share of all planned sections found.
+- content-coverage: evidence without a status label is `status-missing`, counted like caution, with a
+  `content.status_missing` finding, instead of allowed for any stage.
+- A float label planned in two places is an invalid plan (`plan.duplicate_id`).
+- `communication_lib/blueprints.resolve` raises KeyError for a variant that omits or replaces an id the type does not
+  have, or adds an id that repeats or that the type keeps; every shipped variant resolves (tested).
+- `assets/paper-blueprints.json`: the `comparison` items that compare with earlier or other measurements or reference
+  series (precision-measurement, cosmic-ray-flux-measurement, time-series-measurement, oscillation) name
+  `owner_skill: hep-statistics` and accept a `literature-record` artifact; differential-measurement and phenomenology
+  (predictions or calculations only) keep hep-theory.
+- The manuscript readers (`communication_lib/manuscript_text.py`, `blueprints.strip_comments`) treat a `%` after
+  `\\` (a line break) as a comment.
+- `check_manuscript.py` prints one JSON object with status `input-error` (exit 2) on every refused input and argparse
+  error, in either `--format`; the text format still reports a scan that ran. It leaves the CLI-contract follow-up
+  list. Tests: `tests/skills/hep_authoring/test_authoring_tools_robustness.py`.
+
 ## 0.79.0 (2026-12-07)
 
 Minor release (PRs #472 to #476); contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no file under `contracts/` or
