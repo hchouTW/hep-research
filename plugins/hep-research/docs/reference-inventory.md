@@ -137,7 +137,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `graphviz-patterns.md` | hep-authoring | 3.5 | no | 2 | - | ebb581365 2026-10-19 |
 | `independent-review.md` | hep-authoring | 16.9 | yes | 5 | hep-detector, hep-review | 53f6129bb 2026-12-05 |
 | `latex-mechanics-and-tooling.md` | hep-authoring | 14.9 | no | 9 | hep-computing | 16214af17 2026-10-26 |
-| `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 15 | - | 4eae529bb 2026-10-22 |
+| `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 16 | - | 4eae529bb 2026-10-22 |
 | `legends-panels-and-export.md` | hep-authoring | 6.6 | no | 2 | - | ebb581365 2026-10-19 |
 | `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.1 | no | 7 | hep-citations, hep-review, hep-theory | f3a1eab81 2026-12-08 |
 | `manuscript-consistency-auditing.md` | hep-authoring | 3.6 | no | 5 | hep-citations, hep-review | ebb581365 2026-10-19 |
@@ -145,8 +145,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `multi-venue-reformatting.md` | hep-authoring | 3.2 | no | 2 | - | 0ae364d55 2026-12-08 |
 | `outreach-and-public-facing-summaries.md` | hep-authoring | 4.2 | yes | 6 | - | ebb581365 2026-10-19 |
 | `paper-argument-design.md` | hep-authoring | 10.6 | no | 8 | - | a6cf6844f 2026-12-08 |
-| `paper-genre-variants.md` | hep-authoring | 14.5 | yes | 8 | - | f3fc151cf 2026-12-08 |
-| `paper-planning.md` | hep-authoring | 15.3 | yes | 13 | - | a6cf6844f 2026-12-08 |
+| `paper-genre-variants.md` | hep-authoring | 14.5 | yes | 8 | - | 26ad8c3b5 2026-12-08 |
+| `paper-planning.md` | hep-authoring | 15.3 | yes | 13 | - | 26ad8c3b5 2026-12-08 |
 | `paper-structure.md` | hep-authoring | 19.7 | yes | 16 | hep-citations | f3fc151cf 2026-12-08 |
 | `papers-review-modes-and-reference-index.md` | hep-authoring | 12.4 | no | 2 | - | ebb581365 2026-10-19 |
 | `physics-plots.md` | hep-authoring | 8.2 | yes | 11 | hep-review | ebb581365 2026-10-19 |
@@ -158,7 +158,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `reproducibility-auditing.md` | hep-authoring | 3.1 | no | 9 | hep-citations, hep-computing | ebb581365 2026-10-19 |
 | `reviewer-style-assessment.md` | hep-authoring | 2.3 | yes | 3 | - | 9d16210fc 2026-10-29 |
 | `revision-impact-tracking.md` | hep-authoring | 4.4 | yes | 15 | - | c888be495 2026-10-29 |
-| `scientific-style.md` | hep-authoring | 15.0 | no | 19 | hep-citations, hep-review, hep-statistics | f3fc151cf 2026-12-08 |
+| `scientific-style.md` | hep-authoring | 15.5 | no | 19 | hep-citations, hep-review, hep-statistics | f3fc151cf 2026-12-08 |
 | `statistics-and-ml-papers.md` | hep-authoring | 15.3 | yes | 11 | hep-citations | f3fc151cf 2026-12-08 |
 | `submission-and-peer-review.md` | hep-authoring | 16.9 | no | 12 | - | 5b94e1bfc 2026-10-29 |
 | `supplementary-material-planning.md` | hep-authoring | 2.2 | no | 2 | - | 0ae364d55 2026-12-08 |

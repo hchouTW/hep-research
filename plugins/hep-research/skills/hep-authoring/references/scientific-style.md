@@ -186,6 +186,11 @@ phrasing sits inside):
 - Keep paragraphs to roughly 4-8 sentences in the main text; longer
   paragraphs in a length-limited Letter format are a sign the paragraph is
   doing two jobs and should split.
+- Start each sentence from what the previous one established and name the logical relation when the topic turns
+  ("because", "however", "therefore"); revise in levels (argument, section order, paragraphs, sentences, then
+  numbers, units and statuses with `audit_claims.py` and `check_manuscript.py --numbers`, then venue mechanics); a
+  length limit comes from `latex-venue-setup.md`, is measured with the counting convention stated, and is never met
+  by cutting a status, a limit's conditions or a model dependence.
 
 ## Common non-native-English pitfalls
 

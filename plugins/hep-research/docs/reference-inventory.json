@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 407593,
+   "bytes": 408113,
    "uncited": 0
   },
   "hep-citations": {
@@ -483,6 +483,7 @@
     "skills/hep-authoring/references/paper-planning.md",
     "skills/hep-authoring/references/paper-structure.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
+    "skills/hep-authoring/references/scientific-style.md",
     "skills/hep-authoring/references/submission-and-peer-review.md",
     "tests/skills/hep_authoring/test_paper_blueprints.py",
     "tests/skills/hep_authoring/test_venues_and_sources_com4.py"
@@ -623,7 +624,7 @@
     "tests/skills/hep_authoring/test_paper_blueprints.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f3fc151cf 2026-12-08"
+   "last_commit": "26ad8c3b5 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-planning.md",
@@ -647,7 +648,7 @@
     "tests/skills/hep_authoring/test_paper_plan.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a6cf6844f 2026-12-08"
+   "last_commit": "26ad8c3b5 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-structure.md",
@@ -848,8 +849,8 @@
   {
    "path": "skills/hep-authoring/references/scientific-style.md",
    "owner": "hep-authoring",
-   "bytes": 15027,
-   "lines": 228,
+   "bytes": 15547,
+   "lines": 233,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/assets/reporting-policies.json",
