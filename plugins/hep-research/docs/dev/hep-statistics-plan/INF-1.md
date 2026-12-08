@@ -3,8 +3,10 @@
 - Spec: Part B §6.2 INF-1 (with §2, §3.5–§3.8, §4 R1/R2/R8, §5, §7.1–§7.4; cited by §3.7 "intervals `route` to a
   toy-calibrated profile likelihood ratio or FC (INF-1)" and by UNC-4 "toy CLs in the pyhf adapter … added by INF-1")
 - Branch / FORK: hepstats/inf-1 / 49eb6d038 (INTEGRATION 49eb6d038; R1a, R1b, R2, R6a, R6b, R8 integrated)
-- Status: STOPPED 2026-12-08 at the user's request (step 6). The 7 batch requests are prepared but none is approved
-  or submitted. The coordinator's self-check is pending (Open issues item 4).
+- Status: STOPPED 2026-12-08 (second stop, coordinator: the user limited the task to 2 concurrent agents), step 6.
+  Self-check (Open issues item 4) done for seeds and module coverage; requests 1 (static-fork), 8 (static-head2),
+  9/10 (units2-fork/-head) and 11 (toy-cls2) prepared, none approved or submitted; requests 2-7 withdrawn, never
+  submitted. Not yet frozen: boundary-cov2 and grid-cov2 (see resume.json).
 
 ## Current state check
 - Search commands (plugin root, `docs/dev/` read only for records): `grep -rniE 'def .*wald|def .*cls|def .*neyman|def
@@ -287,6 +289,19 @@ c0000 first; full requests follow after the pilot check.
 | INF-1-boundary-cov-6 | pilot | 02077cad1 | boundary-cov (6528 items, 24 chunks of 272) | | | requested | | | |
 | INF-1-grid-cov-7 | pilot | 02077cad1 | grid-cov (10880 items, 40 chunks of 272) | | | requested | | | |
 
+Self-check of 2026-12-08 (Open issues item 4): requests INF-1-static-head-2 to INF-1-grid-cov-7 are **withdrawn,
+never approved or submitted** (module lists too narrow; study seeds collided, superseded preregs). INF-1-static-fork-1
+stays valid (FORK unchanged). New requests (block 5), HEAD 8be53fdad (new preregs and study tests):
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-static-fork-1 | full | 49eb6d038 | static-fork (8 CPU, 2 h; unchanged) | | | requested | | | |
+| INF-1-static-head2-8 | full | 8be53fdad | static-head2 (8 CPU, 2 h) | | | requested | | | |
+| INF-1-units2-fork-9 | pilot | 49eb6d038 | units2-fork (778 modules, 39 chunks of 20, 1 CPU, 2000 MB, 1 h; throttle 39) | | | requested | | | |
+| INF-1-units2-head-10 | pilot | 8be53fdad | units2-head (the same 778-module list and order) | | | requested | | | |
+| INF-1-toy-cls2-11 | pilot | 8be53fdad | toy-cls2 (`toy_cls_agreement2.prereg.json`, 57500 toys, 23 chunks of 2500) | | | requested | | | |
+| (not frozen) | pilot | 8be53fdad | boundary-cov2 (`boundary_coverage2.prereg.json`, 6528 items, 24 chunks of 272) | | | pending: stop came first | | | |
+| (not frozen) | pilot | 8be53fdad | grid-cov2 (`nuisance_grid_coverage2.prereg.json`, 10880 items, 40 chunks of 272) | | | pending: stop came first | | | |
+
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
    pyhf and Combine workspaces" and the acceptance clause "pyhf toy CLs agree with the core result and with the
@@ -348,3 +363,40 @@ c0000 first; full requests follow after the pilot check.
        INF-3, R1b, R2, SEL-1, TST-1), each with its own derivation.
      - On any overlap: new prereg files with only the seeds changed; the old ones marked superseded and never
        edited (A4 #5 ruling, 2026-12-08); the decision recorded.
+   - **Result, seeds (2026-12-08).** Scan of all 14 `studies/**/*.prereg.json` on the 30 local branches (integration
+     and every package branch, incl. INF-2, INF-3, R1b, R2, SEL-1, TST-1), each with its own derivation
+     (`$HUB/.hepstats/INF-1/seed_check.py`, output `seed_check.txt`): the old INF-1 bases collide 10 times:
+     boundary 20261218-20 and grid 20261228-32 with TST-1 uniformity (20261207 + c, c <= 27) and R1b toy_cls
+     (20261207 + 1000 mi + 10 pi + 0..3); toy_cls c = 8 (20262008/33/58) and pyhf (20262013/38/63) with TST-1 power
+     (20262001-20262069); toy_cls 20262208 and pyhf 20262238 with R1b. Under the A4 #5 ruling: new files
+     `toy_cls_agreement2`, `boundary_coverage2`, `nuisance_grid_coverage2`, `pyhf_toy_cls2` `.prereg.json` (commit
+     8be53fdad) with only the seed bases changed (plus the documentary fields `supersedes`, `seed_disjointness`):
+     toy_cls seed 202614000 (streams 202614100-202615050, offsets 0/25/50), boundary 202614010 + k / inner 202614020
+     + k (k = 0..2), grid 202614030 + k / inner 202614040 + k (k = 0..4), pyhf 202614060 (202614160-202615135, offsets
+     0/25/50/75). **INF-1 seed range: 202614000-202615999**, apart from INF-3's new range around 202613000-202613399
+     and from every 8-digit base; 0 collisions, also between the four INF-1 studies (the new
+     `SupersededPreregTests` check both). **The 2026-12-08 files `toy_cls_agreement.prereg.json`,
+     `boundary_coverage.prereg.json`, `nuisance_grid_coverage.prereg.json` and `pyhf_toy_cls.prereg.json` are
+     superseded, unedited and never run.** Seeds the studies pass on to the engine (neyman_grid, b-only seed + 1) are
+     63-bit toy_seed hashes, not small integers.
+   - **Result, module coverage (2026-12-08).** Rule and builder `$HUB/.hepstats/INF-1/modlist.py`; one row per test
+     module (868, tests/ and outside) with class and evidence or exclusion reason in `$HUB/.hepstats/INF-1/modules.tsv`.
+     Edges: imports at module and function level (transitive through package `__init__`), sys.path folders by literal
+     tails, importlib/run_module/run_path/spec_from_file_location literals, string literals naming a plugin .py file
+     (subprocess) or a dotted module (`-m`). Hot files: changed .py files; any file naming a changed data/doc file,
+     the INF-1 study folder or preregs, CHANGELOG.md or VALIDATION.md, counting mentions in comments and docstrings
+     (the INF-3 approver's rule; contracts/__init__.py names applicability_table.json); loaders (tool_contracts,
+     Registry(), recipe_semantics, applicability_table, capability-map, reference-inventory, skill_scripts.json,
+     OWNERS.json). Plus whole-tree scanners, --help runners, routing/SKILL.md and CHANGELOG/VALIDATION readers, the
+     brief's fixed list, the pyhf-combine adapter's tests (model_card.py, datacard_card.py changed) and the INF-3
+     approver's `cov.py` reader set (run on this tree: 0 missing apart from the profile-registry exclusions,
+     `cov_approver_check.json`). Selected: 778 (incl. every Registry()/recipe_semantics user and the closure of
+     core/stats/applicability.py). Excluded: 66 tests of registry profiles under hyphenated folders (static
+     profile-tests checks, ruling 2026-12-07) and 24 with no edge of any kind listed above (names in modules.tsv).
+     8 fixed-list names do not exist as modules. Same list and order at FORK and HEAD (`units2.list`); the 3 new
+     modules fail at FORK as expected. Chunks: 39 of 20, ordered by recorded per-module times (max of earlier
+     campaigns' logs, `module_timings.json`, 60 s if unknown): estimated 678-843 s of test time per chunk, < 1 h.
+     Login-node pre-run of the direct readers under 30 s each (24 modules incl. test_intervals*, lrun): all OK
+     (`login_readers.txt`); slower direct readers (test_skill_scripts, test_core_stats_guide, test_toy_ensemble_model,
+     test_check_retired_names, test_reference_soft_budget, test_check_layering, test_efficiency, test_cap_override_s7,
+     test_ci_plan, test_applicability_tools, test_cli_robustness) run in the campaigns only.
