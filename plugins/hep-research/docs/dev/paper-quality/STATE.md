@@ -122,10 +122,12 @@ steps:
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T9: 0}
 stops: []
-next_action: "T4: user starts the ceiling check (WR/T4/start-ceiling.sh); then replacement pass, protocols, sealing (H1(b2))"
+next_action: "T4: user starts the replacement pass (WR/T4/start-replacement.sh); then E-W counts and simulation, protocol finalization, sealing (H1(b2)). M2 prepared uncommitted in WT-M2P/M2I/M2V on the combined M1 state WT-M1PRE"
 T4_authoring: {jobs: [8229804, 8229806, 8229805], node: hpa-wn30, author: "fresh-context Claude opus (author mode)", cost_usd: {open: 8.08, card: 12.00, quality: 3.52}, structure_counts_only: {quality: "14 cases, 127 items, calibration 11 files + key", review: "26 instances (16 defect, 8 control, 2 missing-input), 4 long, 10 LaTeX (6 macros/siunitx), 10 Traditional Chinese, 6 PNG, 37 planted defects, calibration 26 files + key, control checklist, brief map"}, deviation: "one review instance between 3,000 and 6,000 words (brief: 800-3,000 or 6,000-12,000); kept, recorded"}
 RV3_measurement: {jobs: [8230494, 8230495], cost_usd: 1.25, result: "11 capabilities observed inside E0 bwrap; kernel computes R2 achieved for recorded review with fresh-context reviewers; R3 unreachable", evidence: WR/RV3/result.json}
-stage1_spent_usd: 24.85   # authoring 23.60 + RV3 1.25, of the USD 222 staged cap
+T4_ceiling: {first_try: "8237596-98: all 28 runs blocked before any session (login token 7 min left < 60); USD 0; chain cancelled", jobs: [8237660, 8237661, 8237662], cost_usd: {baseline: 4.14, grade: 11.39}, counts_only: "14 cases, 127 items: 108 moved to NR (held in both baseline runs), 15 kept, 5 dropped (grader disagreement); 28/28 graders calibrated; drop rule before replacements: 14/14 cases dropped", evidence: WR/T4/structure/count_ceiling.py}
+T4_replacement: {planned: WR/slurm/T4-replacement, start: WR/T4/start-replacement.sh, author_masks: "ceiling/runs and ceiling/graders hidden by author_mode --mask-inside (D-10)"}
+stage1_spent_usd: 40.38   # authoring 23.60 + RV3 1.25 + ceiling 15.53, of the USD 222 staged cap
 H1_b1: {decided: 2026-12-07, budget: "staged: USD 222 cap (authoring, ceiling check, M1-interim E-R dry run, RV3, T9); T10 needs a second approval", cuts: none, blind_pairs: 8, case_author: "Claude only (Codex needs a non-refreshing key; user declined)", runs: slurm}
 T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0.095", review_trials: "2/2 ok, mean USD 1.09", spike_usd: 4.267, behavioural: "GA3, GA7, GA8, GA9 deficit observed; GA1, GA2, GA4 not observed (GA2, GA4 borderline); GA5, GA6, GA10 not testable"}
 ```
@@ -133,6 +135,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-08 | T4 | ceiling check done (108/127 items held by the baseline -> NR; 15 kept); replacement pass planned with masked baseline outputs; D-09, D-10; author_mode --mask-inside | this commit
 2026-12-07 | T0 | MAIN located (clean, idle clone); origin/main fetched = a16ff24a5 (0.79.0); worktree task/paper-quality and WR created; env.sh, isolation guard written; guard ok; OQ-1..OQ-11 defaulted | this commit
 2026-12-07 | T1 | baseline: static gates pass except check_example_diversity (base failure); units 12536 run, 1 base failure (g4sim_digi_assess WithBinary); V-02,03,04,08,10,13 resolved; V-01 partial (user chose access-token-from-login) | this commit
 2026-12-07 | T2 | E0 built by a worker (33 tests pass, untracked in WT); fresh-context E0 review started; M1 code prepared UNCOMMITTED in WT-A/WT-C/WT-R (user: high parallel, max 4 agents; commits only after T4 protocol commits) | none

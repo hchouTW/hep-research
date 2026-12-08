@@ -157,6 +157,33 @@ class Author(Tmp):
         self.assertEqual(code, 0, p.stdout + p.stderr)
         self.check(author)
 
+    def test_mask_inside_hides_ceiling_runs(self):
+        author = self.tmp / "author"
+        author.mkdir(mode=0o700)
+        runs = author / "quality" / "private" / "ceiling" / "runs"
+        runs.mkdir(parents=True)
+        (runs / "x.txt").write_text("baseline output")
+        status = write(author / "quality" / "private" / "ceiling" / "items-status.json", "{}")
+        code, doc, p = self.run_cli(
+            "author_mode.py", "start", "--author", author, "--evaluation", "quality", "--brief", self.brief,
+            "--wr", self.wr, "--work-root", self.work, "--credential", "none", "--engine", "claude", "--model", "m",
+            "--claude-bin", self.cli, "--mask-inside", "/author/quality/private/ceiling/runs",
+            "--prompt-extra", "PROBE:/author/quality/private/ceiling/runs/x.txt "
+                              "PROBE:/author/quality/private/ceiling/items-status.json")
+        self.assertEqual(code, 0, p.stdout + p.stderr)
+        state = next((author / "quality" / "private" / "_author-cli-state").iterdir())
+        probes = json.loads((state / "out" / "seen.json").read_text())["probes"]
+        self.assertFalse(probes["/author/quality/private/ceiling/runs/x.txt"])
+        self.assertTrue(probes["/author/quality/private/ceiling/items-status.json"])
+        self.assertEqual((runs / "x.txt").read_text(), "baseline output")  # hidden, not removed
+        self.assertTrue(status.exists())
+        for bad in ("/author/review/private", "/author/quality/../x", "/author/quality/private/nope"):
+            code, doc, _ = self.run_cli(
+                "author_mode.py", "start", "--author", author, "--evaluation", "quality", "--brief", self.brief,
+                "--wr", self.wr, "--work-root", self.work, "--credential", "none", "--engine", "claude",
+                "--model", "m", "--claude-bin", self.cli, "--mask-inside", bad)
+            self.assertEqual(code, 2, bad)
+
     def test_mode_must_be_0700(self):
         author = self.tmp / "author"
         author.mkdir(mode=0o755)

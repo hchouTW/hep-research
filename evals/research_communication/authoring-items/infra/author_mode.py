@@ -3,7 +3,8 @@
 
   author_mode.py start --author AUTHOR --evaluation EVAL --brief BRIEF.md [--engine codex|claude] [--model M]
                        [--codex-bin PATH]
-                       [--codex-key-file FILE] [--prompt-extra TEXT] [common sandbox options]
+                       [--codex-key-file FILE] [--prompt-extra TEXT] [--mask-inside /author/EVAL/...]...
+                       [common sandbox options]
 
 AUTHOR (node-local, e.g. /var/tmp/author; fallback $WR/author) must be a folder of mode 0700 owned by the user. The
 sandbox binds AUTHOR writable at /author (the cwd) and the brief read-only at /brief/<name>; nothing of the plugin
@@ -87,6 +88,9 @@ def main(argv=None) -> int:
     s.add_argument("--codex-bin", default=shutil.which("codex") or "codex")
     s.add_argument("--codex-key-file", default=None)
     s.add_argument("--prompt-extra", default="")
+    s.add_argument("--mask-inside", action="append", default=[],
+                   help="a folder under /author/<EVAL>/ hidden from the session by an empty tmpfs (repeatable; e.g. the\n"
+                        "ceiling-check runs and graders during the replacement pass)")
     s.add_argument("--max-turns", type=int, default=200)
     s.add_argument("--budget-usd", type=float, default=20.0)
     add_common(s)
@@ -106,6 +110,15 @@ def main(argv=None) -> int:
     for p in (author / a.evaluation, author / a.evaluation / "private"):
         os.chmod(p, 0o700)
     inside_state = f"/author/{a.evaluation}/private/_author-cli-state"
+    masks = [inside_state]
+    for m in a.mask_inside:
+        parts = Path(m).parts
+        if not m.startswith(f"/author/{a.evaluation}/") or ".." in parts or len(parts) < 4:
+            raise InputError(f"--mask-inside must name a folder under /author/{a.evaluation}/")
+        host = author / Path(*parts[2:])
+        if not host.is_dir() or host.is_symlink():
+            raise InputError(f"--mask-inside {m}: no such folder in AUTHOR")
+        masks.append(m)
     forb, env_forb = default_forbidden(r["wr"], a.protect)
     forb = carve(forb, author)
     env_forb = [x for x in env_forb if not inside(str(author), [x])]
@@ -114,7 +127,7 @@ def main(argv=None) -> int:
     spec = Spec(bwrap=a.bwrap, cli=r["cli"], interp_prefix=a.interp_prefix, plugin=None, case=None,
                 run_dir=new_run_dir(r["work"], dest), extra_ro=[(brief, f"/brief/{brief.name}")],
                 extra_rw=[(author, "/author")], forbidden=forb, env_forbidden=env_forb, chdir="/author",
-                masks_inside=[inside_state])
+                masks_inside=masks)
     prompt = PROMPT.format(brief=f"/brief/{brief.name}", extra=a.prompt_extra, evaluation=a.evaluation)
     if a.engine == "codex":
         cmd = [spec.cli_inside, "exec", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox",
