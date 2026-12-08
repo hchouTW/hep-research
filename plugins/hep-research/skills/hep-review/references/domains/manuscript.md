@@ -14,7 +14,8 @@ Questions (argument and numbers):
 - Are the numbers in text, abstract, tables and captions those of the cited artifacts?
 - Do significance, limit and interpretation words match the numbers and their statuses? Rules:
   [significance language](../../../hep-authoring/references/scientific-style.md#significance-language),
-  [limits and nulls](../../../hep-authoring/references/scientific-style.md#reporting-limits-and-nulls).
+  [limits and nulls](../../../hep-authoring/references/scientific-style.md#reporting-limits-and-nulls),
+  [interpretation wording](../../../hep-authoring/references/scientific-style.md#interpretation-wording).
 - Is the central claim supported by the results shown? Does each figure or table support the claim that cites it? Is
   any generalisation unsupported? Do abstract and conclusions say only what the body establishes?
 - Are advance and priority claims ("first", "most precise", "widest range") backed by a hep-citations positioning
@@ -101,9 +102,10 @@ non-English draft is reviewed in its language, with findings in the user's langu
 
 ## Positive case (supported)
 
-Synthetic letter: the abstract says "an excess with a local significance of 3.1σ (global 1.4σ)"; the results section
-and the statistics artifact give the same values, the look-elsewhere range is stated, and the conclusions keep
-"local" and the model the interpretation assumes. Expected: `supported`, no finding.
+Synthetic letter: the abstract says "no significant excess is observed; the largest deviation has a local
+significance of 3.1σ (global 1.4σ)"; the results section and the statistics artifact give the same values, the
+look-elsewhere range is stated, and the conclusions keep "local" and claim no signal. Expected: `supported`, no
+finding.
 
 ## Negative case (violated)
 

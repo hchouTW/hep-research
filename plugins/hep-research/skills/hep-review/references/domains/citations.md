@@ -2,10 +2,12 @@
 
 Review obligations on the citations of a manuscript or note: does each cited source state what the citing sentence
 says, at the read level the hep-citations policy requires for that kind of claim, in the version that was read? The
-claim types, their minimum read levels and the verdict vocabulary are hep-citations' ([checking evidence against
-claim type](../../../hep-citations/references/claim-evidence-mapping.md#checking-evidence-against-claim-type),
-[verification steps](../../../hep-citations/references/citation-verification.md#verification-steps)); this card links
-them and never restates them. Citations are never filled in or judged from memory.
+claim types and their minimum read levels ([citation-context
+audit](../../../hep-citations/references/citation-verification.md#citation-context-audit)), the verdict vocabulary
+([verdicts and reporting](../../../hep-citations/references/claim-evidence-mapping.md#verdicts-and-reporting)) and
+the checks are hep-citations'
+([verification steps](../../../hep-citations/references/citation-verification.md#verification-steps)); this card
+links them and never restates them. Citations are never filled in or judged from memory.
 
 Questions:
 

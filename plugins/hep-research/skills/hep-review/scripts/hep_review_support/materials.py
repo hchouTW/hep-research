@@ -195,6 +195,9 @@ def snapshot(root: Path | str, rels: list[str], snapdir: Path | str, *, max_byte
         for rel in [r for r in rels if LATEX.is_latex(r) and r in raw]:
             def load(target: str, including: str = rel) -> bytes | None:
                 if target not in raw and target not in refused:
+                    if not os.path.lexists(root / target):  # an absent candidate (TeX tries name.tex, then name):
+                        refused.add(target)  # no capture gap here; the reader reports a missing include
+                        return None
                     if not capture(target, (f"captured as a literal include of {including}",)):
                         refused.add(target)
                 return raw.get(target)

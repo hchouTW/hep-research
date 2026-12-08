@@ -31,7 +31,12 @@ Reasons a tier drops, as the projection reports them: the plan's independence co
 assignment's basis is not accepted (self-reported fresh context, unknown non-author); the reviewer is an author of the
 obligation's material; the reviewer saw other evaluations (contamination recorded on the assignment); fidelity below
 file-transfer; an extra plan condition unmet. R3 additionally needs required restrictions observed as enforced and a
-committed claim binding (not reachable on this host).
+committed claim binding (not reachable on any measured host).
+
+List the floor conditions once, in the plan's `independence_requirements`; keep an obligation's own
+`independence_requirements` for conditions beyond the floor. A floor condition named on an obligation is checked as
+an extra plan condition, which accepts no advisory basis, so "no other evaluations seen" (advisory on the measured
+hosts) would cap that obligation at R1.
 
 ## 3. Outcomes, flags and the no-defect summary
 

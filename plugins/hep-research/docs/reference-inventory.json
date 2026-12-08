@@ -35,7 +35,7 @@
   },
   "hep-review": {
    "references": 12,
-   "bytes": 56709,
+   "bytes": 57815,
    "uncited": 0
   },
   "hep-statistics": {
@@ -609,7 +609,7 @@
     "tests/skills/hep_authoring/test_paper_plan_argument.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "651f95ffa 2026-12-08"
+   "last_commit": "48abcacd6 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-genre-variants.md",
@@ -1028,6 +1028,7 @@
     "skills/hep-review/references/domains/citations.md",
     "skills/hep-theory/references/cosmic-ray-phenomenology.md",
     "tests/skills/hep_authoring/test_handoff_text.py",
+    "tests/skills/hep_review/test_domain_cards.py",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
@@ -1160,7 +1161,7 @@
     "hep-authoring",
     "hep-review"
    ],
-   "last_commit": "ff442a1b7 2026-12-08"
+   "last_commit": "48abcacd6 2026-12-08"
   },
   {
    "path": "skills/hep-citations/references/primary-sources-and-version-checks.md",
@@ -4974,8 +4975,8 @@
   {
    "path": "skills/hep-review/references/domains/citations.md",
    "owner": "hep-review",
-   "bytes": 4831,
-   "lines": 64,
+   "bytes": 4929,
+   "lines": 66,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/reviewer-style-assessment.md",
@@ -5165,8 +5166,8 @@
   {
    "path": "skills/hep-review/references/domains/manuscript.md",
    "owner": "hep-review",
-   "bytes": 12549,
-   "lines": 119,
+   "bytes": 12680,
+   "lines": 121,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/paper-structure.md",
@@ -5182,7 +5183,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "a238b86a9 2026-12-08"
+   "last_commit": "48abcacd6 2026-12-08"
   },
   {
    "path": "skills/hep-review/references/domains/statistics.md",
@@ -5231,7 +5232,7 @@
   {
    "path": "skills/hep-review/references/evaluation-and-claims.md",
    "owner": "hep-review",
-   "bytes": 3554,
+   "bytes": 3563,
    "lines": 52,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5257,8 +5258,8 @@
   {
    "path": "skills/hep-review/references/host-and-trust-boundaries.md",
    "owner": "hep-review",
-   "bytes": 6077,
-   "lines": 87,
+   "bytes": 6472,
+   "lines": 90,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-review/README.md",
@@ -5283,7 +5284,7 @@
   {
    "path": "skills/hep-review/references/support-matrix.md",
    "owner": "hep-review",
-   "bytes": 5538,
+   "bytes": 5631,
    "lines": 47,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5303,8 +5304,8 @@
   {
    "path": "skills/hep-review/references/workflow-and-tiers.md",
    "owner": "hep-review",
-   "bytes": 6396,
-   "lines": 72,
+   "bytes": 6776,
+   "lines": 77,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-review/README.md",

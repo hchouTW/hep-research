@@ -257,7 +257,12 @@ def report(store: Store, state: C.CoordinatorState, context_id: str, *, validato
     if "migrated_from" in origin:
         disclosure.append(f"the head segment {bundle['segment_id']} is a schema migration of "
                           f"{origin['migrated_from']['segment_id']} at seq {origin['migrated_from']['seq']}")
-    if host.get("measured") == "not-measured":
+    # The profile the capabilities (and so the tier's bases) come from, always named, with its measurement scope.
+    scope = host.get("measurement_scope")
+    if host.get("measured") != "not-measured":
+        disclosure.append(f"host profile {host.get('id')} (measured {host.get('measured')})"
+                          + (f": {scope}" if isinstance(scope, str) and scope else ""))
+    else:
         disclosure.append(f"host profile {host.get('id')} is not measured: every capability is unknown, and the tiers "
                           "are what the kernel computes from that")
     persistence, persistence_scope = store_persistence, None

@@ -13,8 +13,8 @@ cases. Repeated trials measure variance; they are not new cases.
 
 Before the first trial, for each gold or rubric: a random nonce of 32 bytes (`secrets.token_bytes(32)`) and the
 commitment `SHA-256(nonce ‖ gold bytes)` written to the evaluation log. The gold and nonce are kept where reviewers
-cannot read them (on this host that means off the host, held by the user); otherwise held-out isolation is recorded
-unmet and the scores' use is limited. Scoring is private; the nonce is published only after every planned trial using
+cannot read them (on the measured hosts that means off the host, held by the user); otherwise held-out isolation is
+recorded unmet and the scores' use is limited. Scoring is private; the nonce is published only after every planned trial using
 that gold has finished; a nonce published early makes later trials no longer held-out. A mismatch between gold and
 commitment makes that batch unscorable (outputs kept). An unsalted digest of low-entropy gold is binding but not
 hiding: candidate answers can be hashed one by one.
