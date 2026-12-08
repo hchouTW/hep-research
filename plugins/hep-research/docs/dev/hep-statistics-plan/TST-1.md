@@ -266,11 +266,16 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   `tests.skills.hep_statistics.test_two_sample`: absent at FORK (1 import error), 30 tests OK at HEAD (by design);
   (2) `tests.contracts.test_tool_contract`: FAILED at FORK (`efficiency.json`: `efficiency.py weighted --help` timed
   out after 60 s on the batch node, `tool.help_unchecked`), OK at HEAD; a timing failure in an unchanged tool, not a
-  TST-1 effect. The 11 modules that fail at both commits fail identically (same counts) and are not TST-1 defects
-  (environment of the batch nodes: missing DejaVu font for the example plots, `test_batch_privacy`, `test_ci_plan`,
-  `test_run_all_checks`, `test_geant4_thin_silicon`, `test_published_comparison`, `test_qed_prediction`,
-  `test_spectrum_plot_com5`, `test_ams_flux_ratio`, `test_collider_angular`, `test_detector_resolution_and_recasting`,
-  `test_ml_classifier_to_inference`). Result: no new failure at 123eee5b8.
+  TST-1 effect. 11 modules fail at both commits, identically (same counts). Corrected 2026-12-08 (orchestrator):
+  6 of them are font failures and are not evidence: the shared matplotlib font cache was rewritten empty at 01:32Z
+  during the ceph fault (rebuilt about 05:00Z with the user's approval), so `Failed to find font DejaVu Sans` errored
+  `test_ams_flux_ratio`, `test_collider_angular`, `test_detector_resolution_and_recasting`,
+  `test_ml_classifier_to_inference` (setUpClass errors), `test_spectrum_plot_com5` and `test_ci_plan` (a plotting
+  subprocess fails). They are rerun: at HEAD by units-final-21 (all 6 are in units-final.txt), at FORK by the
+  single-chunk campaign units-fork-font. The other 5 fail identically at both commits for reasons unrelated to
+  TST-1 (`test_batch_privacy`, `test_run_all_checks` (modules without a timing), `test_geant4_thin_silicon` (tool
+  version), `test_published_comparison` (schema list), `test_qed_prediction` (missing results file in its temp run)).
+  Result: no new failure at 123eee5b8 among the modules with valid evidence; the 6 font modules are pending rerun.
 - Uniformity pilot (uniformity2-10, c0000, items 0-199): every one of the 28 configurations has 200 toys; 68 s on
   one CPU (hpa-wn23). Full request uniformity2-19 (c0001-c0049) with the pilot's configuration (config hash
   8983c82d..., same bundle; batch file unchanged).
@@ -349,6 +354,7 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-uniformity2-19 | full | 123eee5b8 | uniformity2 | requested (chunks c0001-c0049; the pilot's configuration unchanged) | | | | | |
 | TST-1-static-final-20 | full | c9bccd6c7 | static-final | requested (final-commit confirmation) | | | | | |
 | TST-1-units-final-21 | pilot | c9bccd6c7 | units-final | requested (742 modules, 25 chunks of 30, throttle 25) | | | | | |
+| TST-1-units-fork-font-22 | pilot | fa7345440 | units-fork-font | requested (6 font-affected modules, 1 chunk, throttle 1; `$HUB/.hepstats/TST-1/units-font.txt`) | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
