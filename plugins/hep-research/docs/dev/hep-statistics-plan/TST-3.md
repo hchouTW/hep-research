@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-3 (phase 2, order 2.3; depends on R2, R6b)
 - Branch / FORK: hepstats/tst-3 / fa7345440 (fa734544077, merge of hepstats/fix-audit-timeout)
-- Status: step 8 accepted (r7); final7 confirmation matches; step 9 done (8011f49e9); step 10 WAITING_JOBS: static-final8-33, units-final8-34 (pilot c0000 of 3)
+- Status: step 8 accepted (r7); final7 confirmation matches; step 9 done (8011f49e9); step 10: static-final8 and pilot match; WAITING_JOBS: units-final8-35 (c0001-c0002)
 
 ## Current state check
 - Search commands (plugin, docs/dev excluded): `rg -n -i 'neyman|pearson|baker.?cousins|saturated|deviance'`,
@@ -201,8 +201,9 @@ Files:
 | TST-3-static-final7-30 | full | 06c378a79 | static-final7 | approved, submitted by the orchestrator | 8244508 | COMPLETED (7:09) | about 1.0 (8 CPU x 7:09) | 1/1 chunk | 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-fork-1 and static-head-n-13 check by check; all 14 profile-tests pass; NUL scan clean (orchestrator and mine, 5 files) |
 | TST-3-units-final7-31 | pilot c0000 of a 3-chunk campaign | 06c378a79 | units-final7 | approved, submitted by the orchestrator | 8244644 | COMPLETED | | 1/3 chunks | 106 modules: 104 OK, 2 failed (test_batch_privacy, test_geant4_thin_silicon; the same at FORK and HEAD); test counts equal HEAD; NUL scan clean (orchestrator and mine, 108 files) |
 | TST-3-units-final7-32 | full (c0001-c0002) | 06c378a79 | units-final7 | approved, submitted by the orchestrator | 8245057 | COMPLETED (20 and 21 min) | | 3/3 chunks with the pilot | 316 modules: 312 OK, 4 failed (3 pre-existing; test_multiple_testing Hypothesis edge in unchanged code, see below); NUL scan clean (orchestrator and mine, 322 files) |
-| TST-3-static-final8-33 | full | 8011f49e9 | static-final8 | requested | | | | | pending |
-| TST-3-units-final8-34 | pilot c0000 of a 3-chunk campaign | 8011f49e9 | units-final8 | requested | | | | | pending |
+| TST-3-static-final8-33 | full | 8011f49e9 | static-final8 | approved, submitted by the orchestrator | 8245231 | COMPLETED (7:06) | about 0.9 (8 CPU x 7:06) | 1/1 chunk | 29 pass, 1 fail (packaging_scan, known), 2 skip; identical to static-fork-1 check by check; 14 profile-tests pass; NUL scan clean (orchestrator and mine, 5 files) |
+| TST-3-units-final8-34 | pilot c0000 of a 3-chunk campaign | 8011f49e9 | units-final8 | approved, submitted by the orchestrator | 8245311 | COMPLETED (18:01) | 0.3 | 1/3 chunks | 99 modules: 96 OK, 3 failed (test_run_all_checks, test_geant4_thin_silicon, test_batch_privacy; pre-existing); every module equal to units-final7 in status and test count; NUL scan clean (orchestrator and mine, 101 files) |
+| TST-3-units-final8-35 | full (c0001-c0002) | 8011f49e9 | units-final8 | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -701,6 +702,14 @@ Files:
   - That exceeds 300 s, so they run as a campaign: `TST-3-units-final8-34`, pilot c0000 of a 3-chunk campaign (99
     modules per chunk, about 2323 s each). List: `units-final8.txt`; reasons: `units-final8-reasons.json`.
   - A final static campaign runs alongside: `TST-3-static-final8-33`. Both are at 8011f49e9.
+
+- Step 10, collected:
+  - `TST-3-static-final8-33` (job 8245231) matches `TST-3-static-fork-1` check by check: 29 pass, 1 fail
+    (packaging_scan), 2 skip. All 14 profile-tests checks pass.
+  - `TST-3-units-final8-34` (pilot c0000, job 8245311): 99 modules, 96 OK. The 3 failures are pre-existing.
+    Every module equals its result in units-final7.
+  - Both NUL scans are clean (mine: 5 and 101 files).
+  - The full request `TST-3-units-final8-35` (c0001-c0002) is frozen.
 
 ## Open issues
 - Follow-up (multiplicity owner): `test_multiple_testing::Properties::test_adjusted_bounds_and_nesting` can fail on
