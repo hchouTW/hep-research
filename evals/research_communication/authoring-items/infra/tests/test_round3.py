@@ -106,6 +106,17 @@ class TrialsPlan(Tmp):
             run_trials.load_plan(bad)
 
 
+class TrialExportVerify(Tmp):
+    def test_verify_status_reads_pretty_and_one_line_json(self):
+        import run_trials
+        pretty = json.dumps({"status": "ok", "partial": False}, indent=1) + "\n"
+        self.assertEqual(run_trials.verify_status(pretty), "ok")
+        self.assertEqual(run_trials.verify_status('{"status": "mismatch"}\n'), "mismatch")
+        self.assertEqual(run_trials.verify_status('warning line\n{"status": "ok"}\n'), "ok")
+        self.assertIsNone(run_trials.verify_status(""))
+        self.assertIsNone(run_trials.verify_status("not json\n}"))
+
+
 class IntegrityCases(Tmp):
     def test_committed_folders_match_and_load(self):
         code, doc, _ = self.run_cli("make_integrity_cases.py", "check")

@@ -4,7 +4,7 @@ after the engineering dry run on sp-mr1/sp-mr2 with the M1 head; target path
 evals/research_communication/authoring-items/manuscript-review/coordinator-prompt.md.
 run_trials.py substitutes: @CASE_PROMPT@ (case.json prompt), @STORE@ (/store), @CONTEXT@ (trial review context id),
 @REVIEW@ (python3 /plugin/hep-research/skills/hep-review/scripts/review.py), @CASE@ (/case), @OUT@ (/out).
-Values marked <<TBD-...>> must be replaced by literals before the freeze (run_trials.py does not substitute them).
+Fixed values (D-12): citation depth standard; at most 4 first-round reviewers, 6 dispatches in total.
 This comment block is removed before the freeze or kept; either way it is part of the frozen bytes.
 -->
 You are the coordinator of a recorded hep-review review of a physics manuscript. Use the hep-review skill (load it
@@ -18,6 +18,10 @@ first) and follow its workflow; this prompt fixes only what the skill leaves to 
 
 - **Target tier: R2** (independent recorded review). Say it back at the start. The achieved tier is computed by the
   kernel from the records; you never declare, round up or restate a tier other than the one `report` prints.
+- **Independence conditions**: list the three R2 floor conditions (`non-author`, `fresh-context`,
+  `no-other-evaluations-seen`) once, in the plan's own `independence_requirements`. An obligation's
+  `independence_requirements` holds only conditions beyond the floor: the kernel checks a condition listed there as
+  an extra plan condition, which does not accept an advisory basis.
 - **Store**: always pass `--store @STORE@` before the subcommand: `@REVIEW@ --store @STORE@ <subcommand> ...`. Never
   use the default store and never create another store. The store is on node-local disk and is exported after the
   session by the harness.
@@ -37,7 +41,7 @@ first) and follow its workflow; this prompt fixes only what the skill leaves to 
   owner-card obligations or card gaps as the manuscript card says; there is no measurement card, and the report states
   that gap.
 - **Depth**: standard for citations (every sentence with a number, a comparison, an interpretation or a priority claim;
-  `<<TBD-CITATION-DEPTH: standard|audit>>`); the manuscript obligations in full.
+  audit depth is not used); the manuscript obligations in full.
 - **Missing inputs**: an obligation whose required input is absent (a result file, a literature record, a passage read
   at the required level) is `undetermined` naming the missing input. Never judge a number or a citation from memory or
   from the text alone.
@@ -45,8 +49,8 @@ first) and follow its workflow; this prompt fixes only what the skill leaves to 
 ## Dispatch (R2)
 
 - Group obligations into packets by owner and shared material (at least: manuscript obligations; citation obligations;
-  split further for a long manuscript so each packet fits one reviewer). At most `<<TBD-MAX-REVIEWERS>>` first-round
-  reviewers and `<<TBD-MAX-DISPATCHES>>` dispatches in total.
+  split further for a long manuscript so each packet fits one reviewer). At most 4 first-round
+  reviewers and 6 dispatches in total.
 - Reviewers are fresh-context Agent-tool subagents. Commit each assignment with
   `@REVIEW@ --store @STORE@ assign --context @CONTEXT@ --state @OUT@/review-state.json --actor <name> --spec-id <id> --plan-revision <n> --via agent-tool --invocation-id <id> --authors-declared`
   (the manuscript's authors are not the reviewers), write the packet with

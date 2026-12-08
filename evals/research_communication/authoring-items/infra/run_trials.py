@@ -95,6 +95,20 @@ def cmd_plan(a) -> int:
     return emit({"status": "ok", "trials": len(plan), "plan": a.out}, OK)
 
 
+def verify_status(stdout: str):
+    """Status of `review.py verify-export` output: one JSON document, pretty-printed or on one line (the last line
+    alone is not a document when it is pretty-printed). None when no JSON object is found."""
+    s = stdout.strip()
+    try:
+        doc = json.loads(s)
+    except ValueError:
+        try:
+            doc = json.loads(s.splitlines()[-1]) if s else None
+        except ValueError:
+            doc = None
+    return doc.get("status") if isinstance(doc, dict) else None
+
+
 def export_store(snapshot: Path, store: Path, context: str, side: Path) -> dict:
     """Export and verify the trial's store with the snapshot's own review.py (on the host, after the session)."""
     review = snapshot / REVIEW_REL
@@ -106,10 +120,7 @@ def export_store(snapshot: Path, store: Path, context: str, side: Path) -> dict:
     if out.exists():
         v = subprocess.run([sys.executable, "-B", str(review), "verify-export", str(out)], capture_output=True,
                            text=True, cwd=str(snapshot), timeout=600, env=env)
-        try:
-            res["verify"] = json.loads(v.stdout.strip().splitlines()[-1]).get("status")
-        except (ValueError, IndexError):
-            res["verify"] = None
+        res["verify"] = verify_status(v.stdout)
         res["verify_exit"] = v.returncode
     (side / "store-export.log").write_text(r.stdout[-4000:] + r.stderr[-4000:], encoding="utf-8")
     return res

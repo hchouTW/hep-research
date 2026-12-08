@@ -18,3 +18,5 @@ de79703c069a359e34c91aed07814cbc4c5092bdee41219012243a203048a135  evals/research
 # freeze point (b), M1 interim: coordinator-prompt.md and infra/run_trials.py digests are added here then
 ca3694b147929a41475b04cc661eb6a4b1bf88094b8a28049f06343b6b3f58ee  evals/research_communication/authoring-items/manuscript-review/manifest.json
 4832a9d5824a135398a5ba1a36e92ef8980f04a60bc5cea7e89ed7ef932c8caa  evals/research_communication/authoring-items/manuscript-review/commitments.json
+5ddac418e47ca86b5feda1aac68f45d6b55b98d30a9515148668eae62bb2038a  evals/research_communication/authoring-items/manuscript-review/coordinator-prompt.md
+4012bad86ee9c7138989b9d881776dd70545166ebf1a734d01df9846bbfc21a0  evals/research_communication/authoring-items/infra/run_trials.py
