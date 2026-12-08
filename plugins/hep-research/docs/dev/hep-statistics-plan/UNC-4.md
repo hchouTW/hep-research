@@ -346,6 +346,9 @@ Files:
   - Other final3.list modules: all 113 ran against UNC-4 code in units4-head at 7829e53ce, and only the two
     regressions differed from FORK. Since then only `expected_bands.py`, its contract, the fast test, the
     old-recipes test, the docs and `band_scan.py` changed. Their readers are the modules run above.
+  - Final pair at d373263de: static-final4 and units-final4, on the same final3.list. All 31 test modules that read
+    `contracts/tool_contracts/` or `expected_bands.py` are in it. `test_reconstruction_records` is left out: it only
+    matches the phrase "old recipe" and does not read the changed test.
 
 ## Step 0 default tools
 
