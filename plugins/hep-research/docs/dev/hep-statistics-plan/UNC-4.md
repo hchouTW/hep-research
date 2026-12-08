@@ -139,6 +139,11 @@ Files:
     failure there.
   - Chunking: 20 chunks of 40 (the last 33), balanced by `tools/module_timings.json` (90 untimed modules counted as
     30 s), about 627 s recorded per chunk. Throttle 20, pilot resources; full requests follow the pilots.
+  - Commits of record. The full HEAD run stays in the campaign of its pilot, units2-head at 7829e53ce; a full run at
+    another commit would need a new pilot. `git diff --stat 7829e53ce e4205a659` (commits 992fc5d86 and e4205a659)
+    touches only `docs/dev/hep-statistics-plan/UNC-4.md` (this record) and `VALIDATION.md`, with 35 lines appended
+    and none removed: the HEPSTATS-UNC4 entry. As for every package, that A9.6 evidence entry is appended after the
+    runs and is record, not code, so the runs at 7829e53ce stand for the code at the package HEAD.
 ## Independent review
 
 ## Step 0 default tools
