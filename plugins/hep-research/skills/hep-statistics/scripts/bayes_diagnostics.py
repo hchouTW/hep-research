@@ -46,7 +46,8 @@ Subcommands:
              (seed, n_live, ...) at the top}: ln B of the first label over the second with its error. Refused when a
              parameter not shared by both models has an improper prior (bayes-factor-proper-nonshared), when the
              models differ in data or constant-term convention (bayes-factor-same-data: model-spec data hash,
-             nll.constants and dropped_terms must agree, or the dropped terms do not cancel), or when a shared
+             nll.constants and dropped_terms must agree, and the family unless constants is full; an NLL that holds
+             its data itself must declare nll.data_sha256), or when a shared
              parameter has different priors (bayes-factor-shared-priors); incomplete without an alternative prior
              for every non-shared parameter (bayes-factor-prior-range: the scan of ln B over those alternatives is
              required). Each model's convergence items are in the ledger under applicability:bayes-factor_model-<k>.
@@ -231,7 +232,8 @@ def _quantiles(doc):
 class _Setup:
     """One model with its priors, start point and the R8 selections of the run."""
 
-    def __init__(self, doc: dict, args, opts, reg, base_dir: Path, label: str = "", tag: str = "") -> None:
+    def __init__(self, doc: dict, args, opts, reg, base_dir: Path, label: str = "", tag: str = "",
+                 used: set | None = None) -> None:
         from core.stats import extension_points as xp
         from core.stats import model_spec
         where = f"{label}: " if label else ""
@@ -252,9 +254,10 @@ class _Setup:
                                   "not a flat prior)")
         self.selections, self.priors, self.prior_kind, self.improper = [], {}, {}, {}
         self.tag = tag
+        self.used = used if used is not None else set()
         for n, t in zip(self.names, _tags(self.names)):
             sel, lp, support = self._prior(xp, reg, priors[n], opts, f"{where}priors.{n}")
-            _retag(sel, f"{tag}-{t}" if tag else t)
+            _retag(sel, f"{tag}-{t}" if tag else t, self.used)
             self.selections.append(sel)
             self.priors[n] = (lp, support)
             self.prior_kind[n] = "uniform" if sel.component.component_id == "uniform" and not sel.component.user_supplied \
@@ -317,8 +320,13 @@ class _Setup:
         """The constant-term convention of exp(-nll): ln Z is defined only up to the terms nll drops (model-spec
         nll.constants and dropped_terms), so two ln Z values compare only on the same data and convention."""
         nll = self.model.doc.get("nll") if isinstance(self.model.doc.get("nll"), dict) else {}
+        # no data blocks: the hash of an empty block set says nothing; only a declared nll.data_sha256 identifies
+        # the data a plugin NLL holds itself (None: the data are not identified)
+        sha = self.model.data_sha256() if self.model.blocks else nll.get("data_sha256")
         return {"constants": nll.get("constants"), "dropped_terms": sorted(nll.get("dropped_terms") or []),
-                "data_sha256": self.model.data_sha256()}
+                "data_sha256": sha, "data_from": "blocks" if self.model.blocks else (
+                    "declared nll.data_sha256" if sha else "not identified"),
+                "family": nll.get("family", "binned-poisson")}
 
     def prior_key(self, n):
         s = self.by_name[n]
@@ -346,12 +354,20 @@ def _sampler(xp, reg, doc, opts, setup, burn):
     return sel
 
 
-def _retag(sel, tag: str) -> None:
+def _retag(sel, tag: str, used: set) -> None:
     """Give an R8 Selection's ledger items the source applicability:<point>_<id>_<tag>. One Selection per parameter
     (and per model of a bayes-factor run) would otherwise repeat (source, name), which contracts.validate refuses
-    (stats.ledger_duplicate)."""
+    (stats.ledger_duplicate). used: the sources taken in this run; a truncated source that repeats one gets a hashed
+    suffix instead."""
+    import hashlib
     old = sel.ctx.source
-    sel.ctx.decl = dict(sel.ctx.decl, method=f"{sel.ctx.decl['method']}_{tag}"[:63])
+    base = sel.ctx.decl["method"]
+    method, k = f"{base}_{tag}"[:63], 0
+    while method in used:
+        k += 1
+        method = f"{base[:50]}_{hashlib.sha256(f'{tag}#{k}'.encode()).hexdigest()[:12]}"
+    used.add(method)
+    sel.ctx.decl = dict(sel.ctx.decl, method=method)
     for item in sel.ctx.items:
         if item["source"] == old:
             item["source"] = sel.ctx.source
@@ -603,7 +619,7 @@ def cmd_bayes_factor(args) -> tuple[dict, int]:
     quantiles = _quantiles(doc)
     ctx = _context("bayes-factor", opts)
     base = Path(args.input).resolve().parent
-    setups, sels, ev_out, subs = {}, [], {}, {}
+    setups, sels, ev_out, subs, used = {}, [], {}, {}, set()
     try:
         for lab, m in models.items():
             if not isinstance(m, dict):
@@ -612,7 +628,8 @@ def cmd_bayes_factor(args) -> tuple[dict, int]:
             for k in ("seed", "n_live", "n_steps", "dlogz", "draws", "chains", "burn", "sampler", "sampler_params"):
                 if k in doc and k not in m:
                     m[k] = doc[k]
-            setups[lab] = (_Setup(m, args, opts, reg, base, label=f"models.{lab}", tag=f"m{len(setups) + 1}"), m)
+            setups[lab] = (_Setup(m, args, opts, reg, base, label=f"models.{lab}", tag=f"m{len(setups) + 1}",
+                                  used=used), m)
             sels += setups[lab][0].selections
         _overrides_used(opts, ctx, sels + [_sampler(xp, reg, doc, opts, next(iter(setups.values()))[0],
                                                      doc.get("burn"))])
@@ -637,14 +654,20 @@ def cmd_bayes_factor(args) -> tuple[dict, int]:
         conv = {lab: st.convention() for lab, (st, _) in setups.items()}
         (ca, cb) = conv.values()
         differ = [k for k in ("data_sha256", "constants", "dropped_terms") if ca[k] != cb[k]]
+        if ca["constants"] != "full" and ca["family"] != cb["family"]:
+            differ.append("family")     # dropped or saturated terms depend on the likelihood family too
         undeclared = [lab for lab, c in conv.items() if c["constants"] is None]
-        ctx.check("bayes-factor-same-data", not differ and not undeclared,
-                  evidence={"differ": differ, "constants_undeclared": undeclared, "models": conv})
+        unidentified = [lab for lab, c in conv.items() if c["data_sha256"] is None]
+        ctx.check("bayes-factor-same-data", not differ and not undeclared and not unidentified,
+                  evidence={"differ": differ, "constants_undeclared": undeclared,
+                            "data_not_identified": unidentified, "models": conv})
         if ctx.status() != "ok":
             out = ctx.finish({"status": "ok", "operation": "bayes-factor", "models": conv,
-                              "reason": "the two ln Z are not on the same data with the same constant-term convention "
-                                        "(model-spec nll.constants and dropped_terms): the dropped terms do not "
-                                        "cancel and ln B would be arbitrary"})
+                              "reason": "the two ln Z are not shown to be on the same data with the same constant-term "
+                                        "convention (model-spec data blocks or nll.data_sha256, nll.constants, "
+                                        "dropped_terms, and the family unless constants is full): the dropped terms "
+                                        "may not cancel and ln B would be arbitrary. A model whose NLL holds its data "
+                                        "itself must declare nll.data_sha256 or receive the data as data blocks"})
             return xp.finish(out, sels), 1
         (sa, _), (sb, _) = setups.values()
         diff_prior = [n for n in shared if sa.prior_key(n) != sb.prior_key(n)]
@@ -659,7 +682,7 @@ def cmd_bayes_factor(args) -> tuple[dict, int]:
             subs[lab] = _context("bayes-factor", opts, part=f"model-{k + 1}")
             ev_out[lab] = _evidence_of(st, subs[lab], m, xp, reg, opts, quantiles, seed_offset=k)
             smp = ev_out[lab].pop("sampler_selection")
-            _retag(smp, f"m{k + 1}")
+            _retag(smp, f"m{k + 1}", used)
             sels.append(smp)
     except xp.ComponentRefused as exc:
         for sub in subs.values():
@@ -671,17 +694,20 @@ def cmd_bayes_factor(args) -> tuple[dict, int]:
     (la, ea), (lb, eb) = ev_out.items()
     ln_b = ea["nested"]["ln_z"] - eb["nested"]["ln_z"]
     err = math.hypot(ea["nested"]["ln_z_error"], eb["nested"]["ln_z_error"])
+    # the scan of ln B covers the non-shared parameters only: an alternative prior of a shared parameter in one
+    # model would no longer cancel (bayes-factor-shared-priors); its ln Z shift stays in models.<label>.sensitivity
     scan = [{"model": lab, **r, "ln_b": (ln_b + r["shift"]) if lab == la else (ln_b - r["shift"])}
-            for lab, e in ev_out.items() for r in e["sensitivity"]]
+            for lab, e in ev_out.items() for r in e["sensitivity"] if r["parameter"] not in shared]
     for lab, (st, _) in setups.items():
-        _fulfil_rerun(st, [r for r in scan if r["model"] == lab], "ln Z")
+        _fulfil_rerun(st, ev_out[lab]["sensitivity"], "ln Z")
     need = [f"{lab}.{n}" for lab, (st, _) in setups.items() for n in st.names if n not in shared]
     have = {f"{r['model']}.{r['parameter']}" for r in scan}
     missing = [x for x in need if x not in have]
     calib = None if missing else {"method": "prior-range scan (nested sampling rerun per alternative prior)",
                                   "outcome": "holds",
-                                  "verdict": f"ln B in [{min(r['ln_b'] for r in scan):.4g}, "
-                                             f"{max(r['ln_b'] for r in scan):.4g}] over {len(scan)} alternative(s)"}
+                                  "verdict": (f"ln B in [{min(r['ln_b'] for r in scan):.4g}, "
+                                              f"{max(r['ln_b'] for r in scan):.4g}] over {len(scan)} alternative(s)"
+                                              if scan else "every parameter is shared: no non-shared prior to scan")}
     ctx.check("bayes-factor-prior-range", False, calibration=calib,
               evidence={"non_shared": need, "without_alternative": missing})
     out = {"status": "ok", "operation": "bayes-factor", "paradigm": "bayesian", "numerator": la, "denominator": lb,

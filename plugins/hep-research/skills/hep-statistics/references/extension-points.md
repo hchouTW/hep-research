@@ -102,7 +102,12 @@ out = xp.finish(out, [sel])                                 # ledger, warnings, 
   generic rank fill, and `xp.central_region` the per-tail region used by the built-in `central`), `unfold(response, observed, strength)`, `minimize(f, x0)` and `sample(logp, x0, n, seed)`.
 - `sel.ctx` is the applicability `Context` of the selection, with method `<point>_<id>` and ledger source
   `applicability:<point>_<id>`. It holds the point's conditions and the component's own; overrides go through the
-  usual `--applicability` file.
+  usual `--applicability` file. A tool that makes several selections of one component in a run must keep the
+  sources distinct (a repeated source and name is refused by `contracts/validate.py`, `stats.ledger_duplicate`):
+  `bayes_diagnostics.py` writes `applicability:prior_<id>_<parameter>` for the prior of each parameter, and in
+  `bayes-factor` `applicability:prior_<id>_m<k>-<parameter>` and `applicability:sampler-optimizer_<id>_m<k>` for
+  model k (k = 1, 2 in input order); a name that would repeat after the 63-character limit gets a hashed suffix.
+  Write publication-gate obligations (`ledger:<source>#<name>`) against these sources.
 - `sel.fulfil(obligation, calibration)` takes the same calibration object as an `on_fail: calibrate` condition.
   Outcome `holds` writes `result fail, action calibrated` to the ledger. Outcome `fails` together with
   `method_switched_to` writes `method-switched`. Outcome `fails` alone and `undecided` leave the run `incomplete`.

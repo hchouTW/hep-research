@@ -230,7 +230,12 @@ the [extension points](extension-points.md):
   different constant-term conventions (model-spec data hash, `nll.constants`, `dropped_terms`: the ln Z of
   exp(-nll) is defined only up to the dropped terms, which then do not cancel), and a shared parameter with a
   different prior in each model. The scan over the non-shared priors' ranges is required, and its absence leaves the
-  result `incomplete` (Bartlett's effect, above). Compare an `evidence` ln Z with another (for example one read by
+  result `incomplete` (Bartlett's effect, above); the scan covers the non-shared parameters only (an alternative
+  prior of a shared parameter is reported per model under `models.<label>.sensitivity`). A model whose NLL holds its
+  data itself (a plugin with no `data` blocks) must declare `nll.data_sha256`, or the data are not identified and the
+  run is refused; with `constants` other than `full` the two models must also share the likelihood family. Each
+  model's convergence and agreement items are in the ledger under `applicability:bayes-factor_model-<k>` (k = 1, 2 in
+  input order; `models.<label>.ledger_source`). Compare an `evidence` ln Z with another (for example one read by
   `import`) only when their `ln_z_convention` agrees.
 - `import --format emcee|arviz-npz|dynesty-npz|ultranest-dir --input PATH`: reads a saved emcee chain array, an
   ArviZ/PyMC posterior saved as `.npz` (with `diverging`), a dynesty results `.npz` or an UltraNest output folder,

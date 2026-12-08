@@ -46,6 +46,15 @@ Software checks establish contract consistency only, not physical validity.
   its artifact lists three more modules in `provenance.code_paths` (`core/stats/applicability.py`, `mcmc.py`,
   `toy_ensemble.py`). Tool contract and `core/stats/applicability_table.json` regenerated.
 
+- hep-statistics INF-3, step-8 review round 2 (2026-12-08). `bayes-factor-same-data` no longer passes for models
+  without data blocks (the hash of an empty block set is the same for every model): a model whose NLL holds its data
+  itself must declare `nll.data_sha256`, or the run is refused (`data_not_identified`). Before, two plugin NLLs with
+  internal data (covariance 0.25 I and 25 I) gave ln B = -39.63 with status ok. With `constants` other than `full`,
+  the two models must also share `nll.family`. `ln_z_convention` gains `data_from` and `family`. The `bayes-factor`
+  prior-range scan and its verdict cover the non-shared parameters only. Ledger sources of the prior and sampler
+  selections stay unique after truncation (hashed suffix); the source names are documented in `extension-points.md`
+  and `inference-recipes.md`.
+
 - Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
   FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
   `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new

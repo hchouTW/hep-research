@@ -312,6 +312,105 @@ class BayesFactor(unittest.TestCase):
         self.assertEqual(len(items), len(out["assumption_ledger"]))       # (source, name) unique
 
 
+PLUGIN_SOURCE = """
+import math
+Y = [1.1, 2.9, 5.2, 6.8]
+X = [0.0, 1.0, 2.0, 3.0]
+
+
+def _chi2(mu, var):
+    return 0.5 * sum((y - m) ** 2 for y, m in zip(Y, mu)) / var
+
+
+def nll_narrow(theta, blocks):          # data held inside the function, covariance 0.25 I
+    return _chi2([theta[0]] * 4, 0.25)
+
+
+def nll_wide(theta, blocks):            # the same y, covariance 25 I
+    return _chi2([theta[0]] * 4, 25.0)
+
+
+def nll_blocks(theta, blocks):          # data from the blocks
+    y = [float(v) for v in blocks["y"]]
+    return 0.5 * sum((v - theta[0]) ** 2 for v in y) / 0.25
+
+
+def nll_line(theta, blocks):            # parameters c (intercept), b (slope), data held inside
+    return _chi2([theta[0] + theta[1] * x for x in X], 0.25)
+
+
+def nll_pair(theta, blocks):            # parameters p2 and P2
+    return _chi2([theta[0] + theta[1]] * 4, 0.25) + 0.5 * (theta[0] - theta[1]) ** 2
+"""
+
+
+def plugin_model(ref, params=("c",), **nll):
+    return {"schema": "model-spec/1", "parameters": [{"name": n, "role": "poi", "init": 0.0} for n in params],
+            "nll": dict({"family": "user-supplied", "implementation": {"kind": "plugin", "ref": ref},
+                         "constants": "theta-free-dropped", "dropped_terms": ["ln det C"]}, **nll)}
+
+
+class PluginBayesFactor(unittest.TestCase):
+    """Review r2: models whose NLL holds its data (B3), family (N10), unique sources (N11), shared scan (N12)."""
+
+    def setUp(self):
+        self.scratch = tempfile.mkdtemp()
+        (Path(self.scratch) / "nlls.py").write_text(PLUGIN_SOURCE)
+
+    def tearDown(self):
+        shutil.rmtree(self.scratch)
+
+    @staticmethod
+    def entry(model, params=("c",), lo=-20, hi=20, **kw):
+        return dict({"model": model, "priors": {n: uni(lo, hi) for n in params},
+                     "sensitivity": {n: [uni(-10, 10)] for n in params}}, **kw)
+
+    def bayes_factor(self, a, b, shared=()):
+        return run(["bayes-factor", "--allow-plugin"], {"models": {"A": a, "B": b}, "shared": list(shared), "seed": 5,
+                                                        "n_live": 100, "draws": 1000}, self.scratch)
+
+    def test_data_held_by_the_nll_is_refused(self):
+        """B3: no data blocks and no nll.data_sha256: the empty-block hash must not count as the same data."""
+        code, out = self.bayes_factor(self.entry(plugin_model("nlls.py:nll_narrow")), self.entry(plugin_model("nlls.py:nll_wide")))
+        self.assertEqual((code, out["status"]), (1, "refused"), out)
+        self.assertEqual(ledger(out)["bayes-factor-same-data"], ("fail", "none"))
+        item = next(i for i in out["assumption_ledger"] if i["name"] == "bayes-factor-same-data")
+        self.assertEqual(item["evidence"]["data_not_identified"], ["A", "B"])
+        self.assertNotIn("ln_bayes_factor", out)
+
+    def test_declared_data_hash_is_used(self):
+        sha = "ab" * 32
+        code, out = self.bayes_factor(self.entry(plugin_model("nlls.py:nll_narrow", data_sha256=sha)),
+                            self.entry(plugin_model("nlls.py:nll_line", params=("c", "b"), data_sha256=sha),
+                                       params=("c", "b")), shared=["c"])
+        self.assertEqual(ledger(out)["bayes-factor-same-data"], ("pass", "none"), out)
+        self.assertEqual(out["models"]["A"]["ln_z_convention"]["data_from"], "declared nll.data_sha256")
+        # N12: the scan of ln B has the non-shared parameter b only; the shift of shared c stays per model
+        self.assertEqual({r["parameter"] for r in out["prior_range_scan"]}, {"b"})
+        self.assertEqual(ledger(out)["bayes-factor-prior-range"], ("fail", "calibrated"))
+        self.assertTrue(any(r["parameter"] == "c" for r in out["models"]["A"]["sensitivity"]))
+
+    def test_family_must_agree_unless_constants_are_full(self):
+        """N10: the same blocks and dropped terms, different families: the dropped terms need not cancel."""
+        a = self.entry(plugin_model("nlls.py:nll_blocks", constants="saturated", dropped_terms=[]), data=POINTS)
+        b = self.entry(plugin_model("nlls.py:nll_blocks", family="gaussian-chi2", constants="saturated",
+                                    dropped_terms=[]), data=POINTS)
+        code, out = self.bayes_factor(a, b)
+        self.assertEqual((code, out["status"]), (1, "refused"), out)
+        item = next(i for i in out["assumption_ledger"] if i["name"] == "bayes-factor-same-data")
+        self.assertEqual(item["evidence"]["differ"], ["family"])
+
+    def test_sources_stay_unique(self):
+        """N11: parameter names p2 and P2 map to the same tag; the final sources must still differ."""
+        doc = dict(self.entry(plugin_model("nlls.py:nll_pair", params=("p2", "P2")), params=("p2", "P2"), lo=-10,
+                              hi=10), seed=3, draws=2000)
+        doc["sensitivity"] = {}
+        code, out = run(["posterior", "--allow-plugin"], doc, self.scratch)
+        keys = [(i["source"], i["name"]) for i in out["assumption_ledger"]]
+        self.assertEqual(len(keys), len(set(keys)), keys)
+        self.assertEqual(len({s for s, n in keys if n == "prior-normalized"}), 2)
+
+
 class ImportAndDemo(unittest.TestCase):
     def test_import_emcee_and_arviz(self):
         rng = np.random.default_rng(4)
