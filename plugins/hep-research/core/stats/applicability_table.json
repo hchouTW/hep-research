@@ -1049,6 +1049,388 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/bayes_diagnostics.py": {
+   "posterior": {
+    "method": "bayes-posterior",
+    "conditions": [
+     {
+      "id": "chains-min",
+      "check": {
+       "computed": "chains",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 2,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "R-hat compares chains: fewer than 2 chains cannot show convergence (4 or more are recommended)"
+     },
+     {
+      "id": "draws-min",
+      "check": {
+       "computed": "draws_per_chain",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 50,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "fewer than 50 kept draws per chain: the rank-normalized diagnostics are not reliable"
+     },
+     {
+      "id": "rhat-max",
+      "check": {
+       "computed": "max_rank_normalized_split_rhat",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "rank-normalized split R-hat (the larger of bulk and folded, maximum over parameters) above the limit: the chains have not converged to one distribution (Vehtari et al. 2021); undefined R-hat (a chain that never moves) counts as a failure"
+     },
+     {
+      "id": "ess-bulk-min",
+      "check": {
+       "computed": "min_bulk_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "bulk ESS below the floor: the posterior location and quantiles near the centre are not established"
+     },
+     {
+      "id": "ess-tail-min",
+      "check": {
+       "computed": "min_tail_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "tail ESS below the floor: the 5% and 95% quantiles, and credible bounds, are not established"
+     },
+     {
+      "id": "quantile-mcse",
+      "check": {
+       "computed": "every_quantile_has_mcse",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reported quantile (upper limit, credible bound) carries its Monte Carlo standard error; an undefined MCSE (ties, a degenerate quantile) makes the quantile unusable"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no frequentist test statistic and no extremum over a scan: the operation integrates over the priors"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated from the model: the sampler draws from the posterior of the observed data"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "credible quantiles are reported as requested by the user; no frequentist one- or two-sided interval is chosen from the data"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_mcmc.py",
+     "tests/core/test_evidence.py",
+     "tests/skills/hep_statistics/test_bayes_inference.py"
+    ],
+    "note": "INF-3 thresholds R-hat <= 1.01 and bulk and tail ESS >= 400 are [Proposal] defaults (spec Part B 6.2 INF-3); diagnose keeps its own defaults (R-hat < 1.01, ESS >= 100 per chain). Evidence of record: core nested sampling, cross-checked by bridge sampling (user decision 2026-12-08)"
+   },
+   "evidence": {
+    "method": "bayes-evidence",
+    "conditions": [
+     {
+      "id": "chains-min",
+      "check": {
+       "computed": "chains",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 2,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "R-hat compares chains: fewer than 2 chains cannot show convergence (4 or more are recommended)"
+     },
+     {
+      "id": "draws-min",
+      "check": {
+       "computed": "draws_per_chain",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 50,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "fewer than 50 kept draws per chain: the rank-normalized diagnostics are not reliable"
+     },
+     {
+      "id": "rhat-max",
+      "check": {
+       "computed": "max_rank_normalized_split_rhat",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "rank-normalized split R-hat (the larger of bulk and folded, maximum over parameters) above the limit: the chains have not converged to one distribution (Vehtari et al. 2021); undefined R-hat (a chain that never moves) counts as a failure"
+     },
+     {
+      "id": "ess-bulk-min",
+      "check": {
+       "computed": "min_bulk_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "bulk ESS below the floor: the posterior location and quantiles near the centre are not established"
+     },
+     {
+      "id": "ess-tail-min",
+      "check": {
+       "computed": "min_tail_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "tail ESS below the floor: the 5% and 95% quantiles, and credible bounds, are not established"
+     },
+     {
+      "id": "quantile-mcse",
+      "check": {
+       "computed": "every_quantile_has_mcse",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reported quantile (upper limit, credible bound) carries its Monte Carlo standard error; an undefined MCSE (ties, a degenerate quantile) makes the quantile unusable"
+     },
+     {
+      "id": "evidence-proper-priors",
+      "check": {
+       "computed": "all_priors_proper",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "an improper prior leaves the evidence defined only up to an arbitrary constant: the evidence of a model with an improper prior is undefined"
+     },
+     {
+      "id": "evidence-bridge-agreement",
+      "check": {
+       "computed": "nested_bridge_difference_in_combined_errors",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 3.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the nested-sampling ln Z (the evidence of record) disagrees with the bridge-sampling ln Z beyond the combined standard error: one of the two estimates is wrong"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no frequentist test statistic and no extremum over a scan: the operation integrates over the priors"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated from the model: the sampler draws from the posterior of the observed data"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "credible quantiles are reported as requested by the user; no frequentist one- or two-sided interval is chosen from the data"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_mcmc.py",
+     "tests/core/test_evidence.py",
+     "tests/skills/hep_statistics/test_bayes_inference.py"
+    ],
+    "note": "INF-3 thresholds R-hat <= 1.01 and bulk and tail ESS >= 400 are [Proposal] defaults (spec Part B 6.2 INF-3); diagnose keeps its own defaults (R-hat < 1.01, ESS >= 100 per chain). Evidence of record: core nested sampling, cross-checked by bridge sampling (user decision 2026-12-08)"
+   },
+   "bayes-factor": {
+    "method": "bayes-factor",
+    "conditions": [
+     {
+      "id": "chains-min",
+      "check": {
+       "computed": "chains",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 2,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "R-hat compares chains: fewer than 2 chains cannot show convergence (4 or more are recommended)"
+     },
+     {
+      "id": "draws-min",
+      "check": {
+       "computed": "draws_per_chain",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 50,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "fewer than 50 kept draws per chain: the rank-normalized diagnostics are not reliable"
+     },
+     {
+      "id": "rhat-max",
+      "check": {
+       "computed": "max_rank_normalized_split_rhat",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "rank-normalized split R-hat (the larger of bulk and folded, maximum over parameters) above the limit: the chains have not converged to one distribution (Vehtari et al. 2021); undefined R-hat (a chain that never moves) counts as a failure"
+     },
+     {
+      "id": "ess-bulk-min",
+      "check": {
+       "computed": "min_bulk_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "bulk ESS below the floor: the posterior location and quantiles near the centre are not established"
+     },
+     {
+      "id": "ess-tail-min",
+      "check": {
+       "computed": "min_tail_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "tail ESS below the floor: the 5% and 95% quantiles, and credible bounds, are not established"
+     },
+     {
+      "id": "quantile-mcse",
+      "check": {
+       "computed": "every_quantile_has_mcse",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reported quantile (upper limit, credible bound) carries its Monte Carlo standard error; an undefined MCSE (ties, a degenerate quantile) makes the quantile unusable"
+     },
+     {
+      "id": "evidence-proper-priors",
+      "check": {
+       "computed": "all_priors_proper",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "an improper prior leaves the evidence defined only up to an arbitrary constant: the evidence of a model with an improper prior is undefined"
+     },
+     {
+      "id": "evidence-bridge-agreement",
+      "check": {
+       "computed": "nested_bridge_difference_in_combined_errors",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 3.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the nested-sampling ln Z (the evidence of record) disagrees with the bridge-sampling ln Z beyond the combined standard error: one of the two estimates is wrong"
+     },
+     {
+      "id": "bayes-factor-proper-nonshared",
+      "check": {
+       "computed": "nonshared_priors_proper",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "with an improper prior on a parameter not shared by both models the Bayes factor is undefined: the prior's arbitrary constant does not cancel"
+     },
+     {
+      "id": "bayes-factor-prior-range",
+      "check": {
+       "computed": "prior_range_scan_done",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "a Bayes factor depends on the prior range of the parameters not shared by the models (Bartlett, Lindley): ln B is reported with its scan over alternative priors of every non-shared parameter"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no frequentist test statistic and no extremum over a scan: the operation integrates over the priors"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated from the model: the sampler draws from the posterior of the observed data"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "credible quantiles are reported as requested by the user; no frequentist one- or two-sided interval is chosen from the data"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_mcmc.py",
+     "tests/core/test_evidence.py",
+     "tests/skills/hep_statistics/test_bayes_inference.py"
+    ],
+    "note": "INF-3 thresholds R-hat <= 1.01 and bulk and tail ESS >= 400 are [Proposal] defaults (spec Part B 6.2 INF-3); diagnose keeps its own defaults (R-hat < 1.01, ESS >= 100 per chain). Evidence of record: core nested sampling, cross-checked by bridge sampling (user decision 2026-12-08)"
+   }
+  },
   "skills/hep-statistics/scripts/combine_measurements.py": {
    "combine": {
     "method": "gls-combination",

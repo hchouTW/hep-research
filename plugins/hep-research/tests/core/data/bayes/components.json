@@ -1,0 +1,8 @@
+{"format": "extension-registry/1",
+ "description": "INF-3 test components: a user sampler (random-walk Metropolis written independently of core/stats/mcmc.py) and a user prior",
+ "components": [
+  {"point": "sampler-optimizer", "id": "plain-metropolis", "version": "1", "entrypoint": "user_bayes.py:plain_metropolis",
+   "applicability": {"conditions": []}, "declares": {"kind": "sampler"}},
+  {"point": "prior", "id": "triangle", "version": "1", "entrypoint": "user_bayes.py:triangle",
+   "applicability": {"conditions": []}, "declares": {"normalized": true}}
+ ]}

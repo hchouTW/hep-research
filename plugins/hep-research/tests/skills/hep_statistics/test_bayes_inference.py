@@ -1,0 +1,271 @@
+"""INF-3: bayes_diagnostics.py posterior, evidence, bayes-factor, import and demo-sampler --sampler core-metropolis.
+SYNTHETIC models (model-spec builtins gaussian-chi2/constant and /line) with analytic posteriors and evidences.
+Four-part set of Part B section 7.1 at the fast tier: oracles, negative benchmarks, label and ledger propagation
+(into result_artifact.py and the publication gate); the coverage-type acceptance criteria are the pre-registered
+studies evidence_gaussian and sbc_general (development record; source repository only)."""
+import json
+import math
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+PLUGIN = Path(__file__).resolve().parents[3]
+SCRIPTS = PLUGIN / "skills" / "hep-statistics" / "scripts"
+SCRIPT = SCRIPTS / "bayes_diagnostics.py"
+DATA = PLUGIN / "tests" / "core" / "data" / "bayes"
+sys.path.insert(0, str(PLUGIN))
+sys.path.insert(0, str(PLUGIN / "skills" / "hep-measurement" / "scripts"))
+
+from contracts.validate import validate_artifact  # noqa: E402
+
+CONST = {"schema": "model-spec/1", "parameters": [{"name": "c", "role": "poi", "init": 0.0}],
+         "nll": {"family": "gaussian-chi2", "implementation": {"kind": "builtin", "ref": "gaussian-chi2/constant"},
+                 "constants": "theta-free-dropped", "dropped_terms": ["ln det C"]}}
+LINE = {"schema": "model-spec/1", "parameters": [{"name": "a", "role": "poi", "init": 0.0},
+                                                 {"name": "b", "role": "nuisance", "init": 0.0}],
+        "nll": {"family": "gaussian-chi2", "implementation": {"kind": "builtin", "ref": "gaussian-chi2/line"},
+                "constants": "theta-free-dropped", "dropped_terms": ["ln det C"]}}
+DATA_PTS = {"x": [0.0, 1.0, 2.0, 3.0], "y": [1.1, 2.9, 5.2, 6.8], "cov": np.diag([0.25] * 4).tolist()}
+
+
+def uni(lo, hi):
+    return {"component": "uniform", "params": {"lower": lo, "upper": hi}}
+
+
+def run(args, doc=None, tmp=None, name="in.json"):
+    extra = []
+    if doc is not None:
+        p = Path(tmp) / name
+        p.write_text(json.dumps(doc))
+        extra = ["--input", str(p)]
+    r = subprocess.run([sys.executable, str(SCRIPT), *args, *extra], capture_output=True, text=True, timeout=600)
+    try:
+        return r.returncode, json.loads(r.stdout)
+    except json.JSONDecodeError:
+        raise AssertionError(f"exit {r.returncode}: {r.stdout[-2000:]} {r.stderr[-2000:]}") from None
+
+
+def ledger(out):
+    return {i["name"]: (i["result"], i["action"]) for i in out.get("assumption_ledger", [])}
+
+
+def const_doc(**kw):
+    d = {"model": CONST, "data": DATA_PTS, "priors": {"c": uni(-20, 20)}, "sensitivity": {"c": [uni(-10, 10)]},
+         "seed": 3, "draws": 2000, "quantiles": [0.05, 0.5, 0.95]}
+    d.update(kw)
+    return d
+
+
+def const_posterior():
+    """Analytic posterior of c (flat prior, covariance 0.25 I): Normal(mean(y), 0.25 / 4)."""
+    return float(np.mean(DATA_PTS["y"])), math.sqrt(0.25 / 4)
+
+
+class Posterior(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_oracle_ledger_and_components(self):
+        code, out = run(["posterior"], const_doc(), self.tmp)
+        self.assertEqual(code, 0, out)
+        mu, sd = const_posterior()
+        z = {"0.05": -1.6448536269514722, "0.5": 0.0, "0.95": 1.6448536269514722}
+        for p, q in out["parameters"]["c"]["quantiles"].items():
+            self.assertLess(abs(q["value"] - (mu + sd * z[p])), 4 * q["mcse"], (p, q))
+        led = ledger(out)
+        for c in ("chains-min", "draws-min", "rhat-max", "ess-bulk-min", "ess-tail-min", "quantile-mcse",
+                  "prior-normalized"):
+            self.assertEqual(led[c], ("pass", "none"), c)
+        self.assertEqual(led["prior-sensitivity"], ("fail", "calibrated"))
+        self.assertEqual({(r["point"], r["id"], r["closure"]) for r in out["extension_components"]},
+                         {("prior", "uniform", "builtin"), ("sampler-optimizer", "core-metropolis", "builtin")})
+        self.assertNotIn("component_label", out)
+        row = out["prior_sensitivity"]["alternatives"][0]
+        self.assertTrue(row["representable"])
+
+    def test_artifact_carries_the_ledger(self):
+        code, out = run(["posterior"], const_doc(), self.tmp)
+        self.assertEqual(code, 0)
+        cli = Path(self.tmp) / "post.json"
+        cli.write_text(json.dumps(out))
+        smp = Path(self.tmp) / "sampler.json"
+        smp.write_text(json.dumps({"name": "core-metropolis", "chains": 4, "draws": 2000}))
+        art = Path(self.tmp) / "art.json"
+        r = subprocess.run([sys.executable, str(SCRIPTS / "result_artifact.py"), "--paradigm", "bayesian",
+                            "--cli-output", str(cli), "--poi", "c", "--prior", "c=uniform(-20, 20)", "--sampler",
+                            str(smp), "--label", "synthetic", "--artifact-id", "inf3-posterior", "--out", str(art)],
+                           capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        doc = json.loads(art.read_text())
+        self.assertEqual({i["name"] for i in doc["extension"]["assumption_ledger"]}, set(ledger(out)))
+        self.assertTrue(validate_artifact(doc).ok)
+
+    def test_missing_sensitivity_is_incomplete(self):
+        code, out = run(["posterior"], const_doc(sensitivity={}), self.tmp)
+        self.assertEqual((code, out["status"]), (3, "incomplete"), out)
+        self.assertIn("calibration-not-done", out["incomplete_reasons"])
+        self.assertEqual(ledger(out)["prior-sensitivity"], ("fail", "none"))
+
+    def test_unrepresentable_alternative_is_incomplete(self):
+        code, out = run(["posterior"], const_doc(sensitivity={"c": [uni(-40, 40)]}), self.tmp)
+        self.assertEqual(code, 3, out)
+        self.assertFalse(out["prior_sensitivity"]["representable"])
+        self.assertEqual(ledger(out)["prior-sensitivity"][0], "inconclusive")
+
+    def test_unconverged_chains_fail(self):
+        doc = const_doc(draws=60, burn=0, scales={"c": 1e-4}, start={"c": -15.0})
+        code, out = run(["posterior"], doc, self.tmp)
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertEqual(ledger(out)["rhat-max"], ("fail", "none"))
+
+    def test_threshold_override_is_recorded(self):
+        ap = Path(self.tmp) / "appl.json"
+        ap.write_text(json.dumps({"overrides": [{"condition": "ess-bulk-min", "value": 1e9,
+                                                 "justification": "negative test: an unreachable floor"}]}))
+        code, out = run(["posterior", "--applicability", str(ap)], const_doc(), self.tmp)
+        self.assertEqual(code, 1, out)
+        item = next(i for i in out["assumption_ledger"] if i["name"] == "ess-bulk-min")
+        self.assertEqual(item["override"]["value"], 1e9)
+
+    def test_rejections(self):
+        for doc, why in ((const_doc(chains=1), "chains-min"), (const_doc(draws=10), "draws-min"),
+                         (const_doc(priors={}), "priors"), (const_doc(seed=None), "seed"),
+                         (const_doc(sampler="core-newton"), "optimizer")):
+            code, out = run(["posterior"], doc, self.tmp)
+            self.assertEqual((code, out["status"]), (2, "rejected"), (why, out))
+            self.assertIn(why, out["error"])
+
+    def test_user_sampler_and_prior_are_labeled(self):
+        for f in DATA.iterdir():
+            shutil.copy(f, self.tmp)
+        doc = const_doc(priors={"c": {"component": "triangle", "params": {"lower": -20, "upper": 20}}},
+                        sensitivity={"c": [uni(-20, 20)]}, sampler="plain-metropolis", sampler_params={"step": 0.5})
+        reg = str(Path(self.tmp) / "components.json")
+        code, out = run(["posterior", "--extension-registry", reg], doc, self.tmp)
+        self.assertEqual(code, 2, out)          # user code needs --allow-plugin
+        code, out = run(["posterior", "--extension-registry", reg, "--allow-plugin"], doc, self.tmp)
+        self.assertIn(code, (0, 1, 3), out)
+        self.assertEqual(out["component_label"], "component-unclosed")
+        self.assertEqual({r["closure"] for r in out["extension_components"]}, {"missing"})
+        self.assertIn("oracle-comparison", ledger(out))
+
+
+class Evidence(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    @staticmethod
+    def exact_const(lo=-20.0, hi=20.0):
+        y = np.asarray(DATA_PTS["y"])
+        chi2 = float(np.sum((y - y.mean()) ** 2) / 0.25)
+        return -0.5 * chi2 + 0.5 * math.log(2 * math.pi * 0.25 / 4) - math.log(hi - lo)
+
+    def test_oracle_and_bridge_agreement(self):
+        code, out = run(["evidence"], const_doc(n_live=200), self.tmp)
+        self.assertEqual(code, 0, out)
+        self.assertLess(abs(out["ln_z"] - self.exact_const()), 0.1 + 4 * out["ln_z_error"], out["ln_z"])
+        self.assertLess(abs(out["bridge"]["ln_z"] - self.exact_const()), 0.01)
+        self.assertEqual(ledger(out)["evidence-bridge-agreement"], ("pass", "none"))
+        sens = out["sensitivity"][0]
+        self.assertLess(abs(sens["shift"] - math.log(2.0)), 0.1 + 4 * math.hypot(sens["ln_z_error"], out["ln_z_error"]))
+
+    def test_disagreement_fails(self):
+        ap = Path(self.tmp) / "appl.json"
+        ap.write_text(json.dumps({"overrides": [{"condition": "evidence-bridge-agreement", "value": 1e-12,
+                                                 "justification": "negative test: no difference tolerated"}]}))
+        code, out = run(["evidence", "--applicability", str(ap)], const_doc(n_live=100), self.tmp)
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+
+    def test_improper_prior_is_refused(self):
+        doc = const_doc(priors={"c": {"component": "jeffreys-poisson", "params": {}}}, sensitivity={})
+        code, out = run(["evidence"], doc, self.tmp)
+        self.assertEqual((code, out["status"]), (1, "refused"), out)
+        self.assertEqual(ledger(out)["evidence-proper-priors"], ("fail", "none"))
+
+
+class BayesFactor(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def doc(self, line_priors=None, line_sens=None):
+        return {"models": {
+            "line": {"model": LINE, "data": DATA_PTS, "priors": line_priors or {"a": uni(-10, 10), "b": uni(-10, 10)},
+                     "sensitivity": line_sens if line_sens is not None else {"a": [uni(-5, 5)], "b": [uni(-20, 20)]}},
+            "const": {"model": CONST, "data": DATA_PTS, "priors": {"c": uni(-20, 20)},
+                      "sensitivity": {"c": [uni(-10, 10)]}}},
+            "shared": [], "seed": 5, "n_live": 150, "draws": 2000}
+
+    @staticmethod
+    def exact():
+        x, y = np.asarray(DATA_PTS["x"]), np.asarray(DATA_PTS["y"])
+        X = np.column_stack([x * 0 + 1, x])
+        A = X.T @ X / 0.25
+        beta = np.linalg.solve(A, X.T @ y / 0.25)
+        chi2 = float(np.sum((y - X @ beta) ** 2) / 0.25)
+        ln_line = -0.5 * chi2 + 0.5 * math.log(np.linalg.det(2 * math.pi * np.linalg.inv(A))) - 2 * math.log(20)
+        return ln_line - Evidence.exact_const()
+
+    def test_oracle_and_scan(self):
+        code, out = run(["bayes-factor"], self.doc(), self.tmp)
+        self.assertEqual(code, 0, out)
+        self.assertLess(abs(out["ln_bayes_factor"] - self.exact()), 0.2 + 4 * out["ln_bayes_factor_error"])
+        self.assertEqual(ledger(out)["bayes-factor-prior-range"], ("fail", "calibrated"))
+        self.assertEqual(len(out["prior_range_scan"]), 3)
+
+    def test_without_scan_is_incomplete(self):
+        code, out = run(["bayes-factor"], self.doc(line_sens={"a": [uni(-5, 5)]}), self.tmp)
+        self.assertEqual(code, 3, out)
+        self.assertEqual(ledger(out)["bayes-factor-prior-range"], ("fail", "none"))
+
+    def test_improper_nonshared_prior_is_refused(self):
+        doc = self.doc(line_priors={"a": uni(-10, 10), "b": {"component": "jeffreys-poisson", "params": {}}},
+                       line_sens={})
+        code, out = run(["bayes-factor"], doc, self.tmp)
+        self.assertEqual((code, out["status"]), (1, "refused"), out)
+        self.assertEqual(ledger(out)["bayes-factor-proper-nonshared"], ("fail", "none"))
+
+
+class ImportAndDemo(unittest.TestCase):
+    def test_import_emcee_and_arviz(self):
+        rng = np.random.default_rng(4)
+        with tempfile.TemporaryDirectory() as tmp:
+            np.save(Path(tmp) / "c.npy", rng.normal(size=(1000, 8, 2)))
+            code, out = run(["import", "--format", "emcee", "--input", str(Path(tmp) / "c.npy"), "--names", "a,b"])
+            self.assertEqual(code, 0, out)
+            self.assertEqual(set(out["parameters"]), {"a", "b"})
+            div = np.zeros((4, 500), bool)
+            div[0, 3] = True
+            np.savez(Path(tmp) / "p.npz", mu=rng.normal(size=(4, 500)), diverging=div)
+            code, out = run(["import", "--format", "arviz-npz", "--input", str(Path(tmp) / "p.npz")])
+            self.assertEqual((code, out["divergences"], out["fit_status"]), (0, 1, "converged-with-warnings"))
+            (Path(tmp) / "bad.npy").write_text("not numpy")
+            code, out = run(["import", "--format", "emcee", "--input", str(Path(tmp) / "bad.npy")])
+            self.assertEqual(code, 2, out)
+
+    def test_demo_check_with_the_general_sampler(self):
+        from counting_reference import bayesian_upper  # skills/hep-measurement/scripts
+        exact = bayesian_upper(0, 0.0, 0.95)
+        code, out = run(["demo-sampler", "--n", "0", "--b", "0", "--chains", "4", "--draws", "20000", "--seed", "11",
+                         "--sampler", "core-metropolis"])
+        self.assertEqual(code, 0, out)
+        ub = out["upper_bound"]
+        self.assertLess(abs(ub["value"] - exact), 3 * ub["mcse"], (ub, exact))
+        self.assertEqual(out["sampler"], "core-metropolis")
+
+
+if __name__ == "__main__":
+    unittest.main()
