@@ -449,6 +449,45 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   units-v4 left out). The 4 pass on the login node at 4d1ff934d with lrun (step0 10 tests 18 s, simcal_a 3 tests
   157 s, simcal_b 3 tests 150 s, era_changes 1 test 0.1 s). Chunks of 30 (25 chunks); per-chunk estimate from the
   units-head4 module timings at most about 1000 s, well inside 1 h. Frozen as units-final4-28 (config 910683b3...).
+- uniformity3 pilot (uniformity3-25, job 8245041): the chunk took 10 s against the approver's estimate of about
+  200 s, so I checked it: 4000 toys, counts at all three levels (40, 183, 388 at 0.01, 0.05, 0.10), exit code 0, no
+  runner error, start 09:19:48Z and end 09:19:54Z on hpa-wn23. Rerunning items 0-3999 of uniformity3.prereg.json at
+  4d1ff934d on the login node (run worktree, lrun) reproduces the counts exactly in 11 s (2.7 ms per toy: one
+  vectorized parametric bootstrap of 999 replicates of 50 values). My earlier "about 1 min" was the wall time of a
+  wait for a login slot, and the approver's 200 s is an overestimate. The pilot is valid; the full request
+  uniformity3-29 (c0001-c0009) uses the pilot's configuration (config ad1eeda3..., batch file unchanged). No verdict
+  is computed before the full run.
+- static-final3-26 (job 8245055, 4d1ff934d): 29 pass, 1 fail (packaging_scan, the known VALIDATION size), 2 skip;
+  check by check (32 checks) identical to static-fork. NUL scan of its 5 record and output files clean. Matches its
+  comparison plan.
+- units-final4-28 rejected (approver, 2026-12-08, item 7, second rejection of the final units list). User decision
+  under A4 #14, 2026-12-08: add the 3 modules and refreeze; the coverage rule is not loosened. Missing:
+  `tests.core.test_metamorphic` (importlib loads `metamorphic_cases_t1`, which imports likelihood_limits,
+  poisson_diagnostics and statistical_toys, reaching `core/stats/applicability.py`, the reader of the changed
+  applicability_table.json), `tests.adapters.test_simreco_spec_strip` (through sys.path: simreco_spec, batch_means,
+  poisson_diagnostics, applicability) and `tests.adapters.test_acts_refit_field` (an in-function import at
+  `acts_native_product.py:463` reaching contracts.conditions and recipe_semantics, which load the contracts folder
+  with the new two_sample.json, and applicability). My closure missed them because it resolves only absolute module
+  names and script folders, not importlib by file name or sys.path insertions. The 3 pass on the login node with
+  lrun (21 tests 3.7 s; 2 tests 1.0 s; 35 tests 2.8 s, 8 skipped without ACTS).
+- Recheck of every other exclusion before the freeze (39 modules of units-v4 outside the 753), for chains reaching
+  `core/stats/applicability.py`, `contracts/recipe_semantics.py` or `contracts/design.py`, or reads of any of the 31
+  files changed since FORK:
+  - dynamic: each of the 39 (and the 3 additions) run once with lrun under a Python audit hook (sitecustomize on
+    PYTHONPATH, so subprocesses are traced too), logging every import and every opened file. The 3 additions show
+    `core.stats.applicability` imported (test_metamorphic, test_simreco_spec_strip; the refit-field branch is in a
+    test skipped without ACTS), which validates the tracer. None of the 39 imports any of the three modules or opens
+    a changed file; all 39 pass.
+  - static, for paths a run does not execute (8 of the 39 skip tests: the pyhf modules without pyhf,
+    test_combine_datacard_template, test_constants): an over-approximate import closure that resolves every
+    imported name, including in-function imports and sys.path imports, to every .py file of that stem. Its only
+    hits among the 39 come through the name `validate` (`from contracts.schema import validate`) resolving to
+    `contracts/validate.py`, a false edge; a variant that also follows .py names in string constants adds chains
+    through message and doc strings only (checked by hand for test_constants, test_status, test_repro,
+    test_design_search_lib and the g4sim modules: no import of the three modules).
+  Result: the 3 approver modules are the only additions. List `units-final5.txt`, 753 modules, all in units-v4
+  (39 left out); 26 chunks of 30 (the last 3), estimated at most about 930 s per chunk from units-head4 timings.
+  Frozen as units-final5-30 (config 01f10888...).
 ## Independent review
 
 ## Step 0 default tools
@@ -487,10 +526,12 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-fork-font-22 | pilot | fa7345440 | units-fork-font | approved, submitted; stays valid (FORK unchanged) | 8243575 | completed (hpa-wn23, 245 s), collected; NUL scan clean | | 1/1 | 6/6 modules OK, no DejaVu error |
 | TST-1-static-final2-23 | full | 35de34843 | static-final2 | approved; stopped before submission (step-8 round 2 REJECT), superseded by static-final3-26 | | | | | |
 | TST-1-units-final2-24 | pilot | 35de34843 | units-final2 | approved; stopped before submission (step-8 round 2 REJECT), superseded by units-final3-27 | | | | | |
-| TST-1-uniformity3-25 | pilot | 4d1ff934d | uniformity3 | approved, submitting (preregistered retest of G-exponential-ad, 40000 toys, 10 chunks of 4000, about 200 s each as measured by the approver, not 1 min as first written; pilot c0000, then c0001-c0009) | | | | | |
-| TST-1-static-final3-26 | full | 4d1ff934d | static-final3 | approved, submitting (final-commit confirmation; 8 CPU / 16000 MB / 2 h) | | | | | |
+| TST-1-uniformity3-25 | pilot | 4d1ff934d | uniformity3 | approved, submitted (preregistered retest of G-exponential-ad, 40000 toys, 10 chunks of 4000) | 8245041 | completed (10 s, hpa-wn23), collected; NUL scan clean; output checked: 4000 toys, all three levels, exit 0, and reproduced exactly on the login node (11 s) | | c0000 | pilot only (no verdict before the full run) |
+| TST-1-uniformity3-29 | full | 4d1ff934d | uniformity3 | requested (chunks c0001-c0009; the pilot's configuration unchanged, config ad1eeda3...) | | | | | |
+| TST-1-static-final3-26 | full | 4d1ff934d | static-final3 | approved, submitted (final-commit confirmation; 8 CPU / 16000 MB / 2 h) | 8245055 | completed (6:59), collected; NUL scan clean | | 1/1 | 29 pass, 1 fail (packaging_scan, known), 2 skip: check by check the same as static-fork |
 | TST-1-units-final3-27 | pilot | 4d1ff934d | units-final3 | rejected at approval (item 7, first rejection of this campaign): the list was built from the 13 files changed in 123eee5b8..4d1ff934d, not all 31 changed since FORK; not run; superseded by units-final4-28 | | | | | |
-| TST-1-units-final4-28 | pilot | 4d1ff934d | units-final4 | requested (750 modules, `$HUB/.hepstats/TST-1/units-final4.txt`, 25 chunks of 30, estimated at most about 1000 s per chunk from units-head4 timings; pilot c0000, then c0001-c0024) | | | | | |
+| TST-1-units-final4-28 | pilot | 4d1ff934d | units-final4 | rejected at approval (item 7, second rejection; user decision A4 #14, 2026-12-08: add the 3 modules and refreeze, rule not loosened); not run; superseded by units-final5-30 | | | | | |
+| TST-1-units-final5-30 | pilot | 4d1ff934d | units-final5 | requested (753 modules, `$HUB/.hepstats/TST-1/units-final5.txt`, 26 chunks of 30 (last 3), estimated at most about 930 s per chunk; pilot c0000, then c0001-c0025) | | | | | |
 
 ## Open issues
 - Step-8 round 3 (2026-12-08, `$HUB/.hepstats/reviews/TST-1-step8-r3.md`): ACCEPT on conditions: static-final3-26
