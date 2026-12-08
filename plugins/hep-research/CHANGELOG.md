@@ -45,6 +45,11 @@ Software checks establish contract consistency only, not physical validity.
     suffix): `covariance_fit.py` now says `failed to load: cannot import <path>` (it printed an AttributeError).
     `tail_extrapolation.py` now gives status `rejected`, `plugin <path> failed to load: cannot import <path>`, exit 2
     (it gave a traceback). `model_spec.py` raises `ModelSpecError` (it gave a traceback).
+  - After the re-review: `acceptance_region` and `central_region` refuse an `x_max` too small to hold the region
+    (`ExtensionError`; they truncated silently before), and an entrypoint path with a NUL character is refused with
+    `ExtensionError`. `covariance_fit.py` keeps the resolved path of every cached plugin, so a plugin loaded first by a
+    relative path and then by `main()` through the same absolute path is recorded correctly (the per-run fix above
+    raised a TypeError in that sequence).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

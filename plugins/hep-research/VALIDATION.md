@@ -19093,3 +19093,13 @@ The section above stays as written. These corrections follow the step-8 review
 - `tests.core.test_extension_points`: 36 tests OK in 11.4 s on the login node (py313 environment).
   `test_tail_extrapolation`, `test_model_spec` and `test_core_stats_guide`: 60 tests OK (1 skipped, the slow tier).
   Batch evidence at the new code commit: record R8, Batch runs.
+
+### HEPSTATS-R8-EXTENSION-REGISTRY, second correction after the step-8 re-review (2026-12-08, login node)
+
+The re-review (`$HUB/.hepstats/reviews/R8-step8-r2.md`) confirms B1-B3 fixed. B1 was checked on 8,680 cases with 0
+mismatches; B3 was checked against the reviewer's escape attempts. It found one new blocker, NB1. covariance_fit.py
+could record (None, function), and then fail with a TypeError, when a plugin was loaded first by a relative path and
+then by `main()` through the same absolute path. Fixed: the resolved path is kept for every cached module. New test
+`test_covariance_fit_record_after_a_relative_load`, which fails with that TypeError on b42e5b5e1. M3: a too-small
+`x_max` is refused (tested at mu = 50, x_max = 10, for `central` and `feldman-cousins`). M4: an entrypoint path with a
+NUL character is refused (tested). `tests.core.test_extension_points`: 37 tests OK on the login node (py313).

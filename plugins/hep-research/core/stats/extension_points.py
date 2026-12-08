@@ -576,7 +576,8 @@ def _poisson_pmf(x: int, lam: float) -> float:
 def acceptance_region(rank: Callable[[int, float], float], mu: float, background: float, cl: float,
                       x_max: int | None = None) -> dict:
     """Neyman acceptance region of n ~ Poisson(mu + background): counts enter in decreasing rank (ties: smaller n
-    first) until their probability reaches cl. Returns {"counts": sorted accepted n, "probability", "x_max"}; the
+    first) until their probability reaches cl; an x_max below which the probability never reaches cl is ExtensionError.
+    Returns {"counts": sorted accepted n, "probability", "x_max"}; the
     probability is the exact coverage at mu (>= cl by construction when x_max covers the tail)."""
     if not 0 < cl < 1 or mu < 0 or background < 0:
         raise ExtensionError("acceptance_region needs 0 < cl < 1, mu >= 0 and background >= 0")
@@ -595,13 +596,16 @@ def acceptance_region(rank: Callable[[int, float], float], mu: float, background
         prob += _poisson_pmf(x, lam)
         if prob >= cl:
             break
+    if prob < cl:
+        raise ExtensionError(f"acceptance_region: x_max = {x_max} is too small, P(n <= x_max) = {prob:.6g} < cl = {cl}")
     return {"counts": sorted(acc), "probability": prob, "x_max": x_max}
 
 
 def central_region(mu: float, background: float, cl: float, x_max: int | None = None) -> dict:
     """The central (equal-tailed) Neyman acceptance region of n ~ Poisson(mu + background): [lo, hi] with lo the
     largest count such that P(n < lo) <= (1 - cl)/2 and hi the smallest count such that P(n > hi) <= (1 - cl)/2. Each
-    tail excludes at most (1 - cl)/2, so the coverage is >= cl. Returns the keys of acceptance_region() and
+    tail excludes at most (1 - cl)/2, so the coverage is >= cl. An x_max with P(n > x_max) > (1 - cl)/2 is
+    ExtensionError. Returns the keys of acceptance_region() and
     "construction": "per-tail"."""
     if not 0 < cl < 1 or mu < 0 or background < 0:
         raise ExtensionError("central_region needs 0 < cl < 1, mu >= 0 and background >= 0")
@@ -616,6 +620,9 @@ def central_region(mu: float, background: float, cl: float, x_max: int | None = 
     while hi < x_max and 1.0 - upto > half:
         hi += 1
         upto += pmf[hi]
+    if 1.0 - upto > half:
+        raise ExtensionError(f"central_region: x_max = {x_max} is too small, P(n > x_max) = {1.0 - upto:.6g} > "
+                             f"(1 - cl)/2 = {half:.6g}")
     return {"counts": list(range(lo, hi + 1)), "probability": upto - below, "x_max": x_max,
             "construction": "per-tail"}
 

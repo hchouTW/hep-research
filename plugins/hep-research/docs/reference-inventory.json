@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 20,
-   "bytes": 286460,
+   "bytes": 286743,
    "uncited": 0
   },
   "hep-theory": {
@@ -5315,7 +5315,7 @@
   {
    "path": "skills/hep-statistics/references/extension-points.md",
    "owner": "hep-statistics",
-   "bytes": 13633,
+   "bytes": 13916,
    "lines": 159,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -5325,7 +5325,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d92263d25 2026-12-07"
+   "last_commit": "b42e5b5e1 2026-12-08"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",

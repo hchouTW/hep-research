@@ -132,6 +132,8 @@ def resolve_user_path(path_text: str, base_dir, *, refuse_links: bool = True) ->
     """The user file named by path_text, relative to base_dir (the declaration file's folder). With refuse_links (the
     default) the path must be relative, must not contain '..', and no component below base_dir may be a link; the
     file must be a regular file. ExtensionError otherwise, or if the file is missing."""
+    if "\0" in str(path_text):
+        raise ExtensionError("the entrypoint path contains a NUL character")
     rel = Path(str(path_text))
     if refuse_links:
         if rel.is_absolute():
@@ -139,7 +141,7 @@ def resolve_user_path(path_text: str, base_dir, *, refuse_links: bool = True) ->
         if ".." in rel.parts:
             raise ExtensionError(f"the entrypoint {path_text} must not contain '..'")
         if base_dir is None:
-            raise ExtensionError(f"the entrypoint {path_text} needs the declaration file's folder")
+            raise ExtensionError(f"the entrypoint {path_text} needs the declaration file's folder (base_dir is None)")
     path = rel if rel.is_absolute() else (Path(base_dir) / rel if base_dir is not None else rel)
     if refuse_links:
         step = Path(base_dir)

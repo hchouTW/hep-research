@@ -280,6 +280,9 @@ def _plugin(spec, allow=False, base_dir=None):
         except UserCodeError as exc:  # any failure of user code is reported, never a traceback
             raise CovFitPluginError(f"the plugin {path} failed to load: {exc}") from exc
         _PLUGIN_MODULES[key] = mod
+        _PLUGIN_RESOLVED[key] = key  # a later absolute path equal to the resolved one hits the cache with its key
+    if key is None:  # a module cached under this absolute path without its resolved path: resolve once
+        key = _PLUGIN_RESOLVED[given] = str(path.resolve())
     if given:
         _PLUGIN_MODULES[given] = mod
         _PLUGIN_RESOLVED[given] = key

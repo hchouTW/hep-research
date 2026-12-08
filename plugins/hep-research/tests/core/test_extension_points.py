@@ -177,6 +177,10 @@ class BuiltinOracles(unittest.TestCase):
                         self.assertLessEqual(1 - cdf(hi, lam), half + 1e-12)
                         self.assertGreaterEqual(acc["probability"], cl - 1e-12)
         cen = xp.select(reg, "ordering", "central", params={"background": 0.0})
+        with self.assertRaisesRegex(ext.ExtensionError, "too small"):    # re-review M3: never a silent truncation
+            cen.acceptance(50.0, 0.90, x_max=10)
+        with self.assertRaisesRegex(ext.ExtensionError, "too small"):
+            xp.select(reg, "ordering", "feldman-cousins").acceptance(50.0, 0.90, x_max=10)
         self.assertEqual(cen.acceptance(5.5, 0.90)["counts"], list(range(2, 11)))   # the greedy fill gave [2, 9]
         self.assertEqual(cen.acceptance(5.0, 0.95)["counts"], list(range(1, 11)))   # the greedy fill gave [1, 9]
 
@@ -412,6 +416,7 @@ class NegativeBenchmarks(unittest.TestCase):
             p = write_decl(folder, [component("ordering", "x", "probability_rank")], copy_module=False)
             doc = json.loads(p.read_text(encoding="utf-8"))
             for entry, why in ((f"{other / 'uc.py'}:probability_rank", "relative"),
+                               ("uc\0.py:probability_rank", "NUL"),
                                ("linkdir/uc.py:probability_rank", "links refused")):
                 if entry.startswith("linkdir"):
                     os.symlink(other, folder / "linkdir")
@@ -561,6 +566,39 @@ class AllowPluginRecord(unittest.TestCase):
             for fn in ("predict", "predict2"):    # the same file with two functions: both are recorded
                 cf._plugin({"path": "lin.py", "function": fn, "n_params": 2}, allow=True, base_dir=folder)
             self.assertEqual(sorted(f for _, f in cf._PLUGIN_USED), ["predict", "predict2"])
+
+    def test_covariance_fit_record_after_a_relative_load(self):
+        """The plugin loaded first by a relative path (fit() with base_dir None, from the working folder), then by
+        main() with the same file as an absolute path: the record names the resolved file, no traceback
+        (step-8 re-review NB1)."""
+        try:
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("NumPy and SciPy are needed by covariance_fit.py")
+        old = sys.dont_write_bytecode
+        self.addCleanup(setattr, sys, "dont_write_bytecode", old)
+        self.addCleanup(os.chdir, os.getcwd())
+        cf = self.load_script("covariance_fit")
+        with tempfile.TemporaryDirectory() as scratch_dir:
+            folder = Path(os.path.realpath(scratch_dir))
+            os.chdir(folder)
+            (folder / "lin.py").write_text("def predict(theta, x):\n    return theta[0] + theta[1] * x\n",
+                                           encoding="utf-8")
+            x, y = [1.0, 2.0, 3.0, 4.0], [2.1, 3.9, 6.2, 7.8]
+            cov = [[0.04 if i == j else 0.0 for j in range(4)] for i in range(4)]
+            cf.fit(y, cov, "plugin", x=x, start=[0.0, 1.0], allow_plugin=True,
+                   model_options={"plugin": {"path": "lin.py", "function": "predict", "n_params": 2}})
+            doc = {"x": x, "y": y, "cov": cov, "start": [0.0, 1.0], "model": "plugin",
+                   "model_options": {"plugin": {"path": str(folder / "lin.py"), "function": "predict",
+                                                "n_params": 2}}}
+            (folder / "abs.json").write_text(json.dumps(doc), encoding="utf-8")
+            code, out = self.call_main(cf, ["fit", "--input", str(folder / "abs.json"), "--allow-plugin"])
+            os.chdir(Path(__file__).resolve().parent)
+            self.assertEqual(code, 0, out)
+            self.assertEqual([r["source"] for r in out["extension_components"]], [f"{folder / 'lin.py'}:predict"])
+            self.assertEqual(out["extension_components"][0]["sha256"],
+                             hashlib.sha256((folder / "lin.py").read_bytes()).hexdigest())
 
     def test_tail_extrapolation_record(self):
         """tail_extrapolation.py --allow-plugin adds the additive record (id allow-plugin, file hash, closure
