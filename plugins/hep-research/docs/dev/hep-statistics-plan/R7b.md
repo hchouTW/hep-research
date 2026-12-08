@@ -263,6 +263,24 @@ Changed verdicts and outputs (tool, input, old -> new):
   `test_toy_ensemble_model` (the adapter registry left by an earlier module in the same process; alone it gives 19 OK,
   and the campaigns run each module in its own process).
 
+- Out-of-tree test modules (supplementary pair, after the out-of-tree rulings; the 475-module campaigns are kept as
+  approved): `R7b-units-extra-fork` (FORK fa7345440) and `R7b-units-extra-head` (d49bfefd4), the same 2 modules
+  (`$HUB/.hepstats/R7b/units-extra.list`) in one chunk, 1 CPU / 2000 MB / 01:00:00, throttle 1; under the user's
+  single-chunk ruling each counts as its own pilot.
+  - `docs.dev.cr-propagation.test_workflow_check`: in, it runs `docs/dev/cr-propagation/workflow_check.py`, which
+    reads the plugin's `VALIDATION.md` (changed by R7b).
+  - `profiles.theory.cr-positron-phenomenology.tests.test_artifacts`: in, it runs `contracts/validate.py` (changed by
+    R7b) on the profile's theory spec and prediction.
+  - `profiles.theory.cr-positron-phenomenology.tests.test_model`: out, my rule does not reach it: it imports only the
+    profile's `scripts/positron_model.py` (standard library and NumPy; SciPy in the test), reads the profile's own
+    benchmark files and runs `positron_model.py`; none of these is a file R7b changes.
+  - Registered profiles are covered by the static profile-tests checks: the 14 profiles in `profiles/registry.json`
+    give 14 `profile-tests:*` checks, all passing in static-fork-1 and static-head2-9. `theory:cr-positron-phenomenology`
+    is not in the registry, so no static check runs its tests; this is why its test modules are listed here.
+  - `skills/hep-computing/assets/event-display/test_page.py` is excluded: it has no TestCase and R7b does not touch it.
+  - The coverage rule above (classes 1-4) was applied to `tests/` only; these modules are the out-of-tree readers of
+    the changed files.
+
 ## Step 8 review and rework
 
 Review: `$HUB/.hepstats/reviews/R7b-step8.md` (independent, 2026-12-08): REJECT on one blocking defect (B1), eight
