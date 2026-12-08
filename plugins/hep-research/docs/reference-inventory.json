@@ -10,7 +10,7 @@
   },
   "hep-citations": {
    "references": 11,
-   "bytes": 94609,
+   "bytes": 96357,
    "uncited": 0
   },
   "hep-computing": {
@@ -1007,8 +1007,8 @@
   {
    "path": "skills/hep-citations/references/citation-verification.md",
    "owner": "hep-citations",
-   "bytes": 11770,
-   "lines": 171,
+   "bytes": 12618,
+   "lines": 178,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/naming/surfaces.json",
@@ -1042,8 +1042,8 @@
   {
    "path": "skills/hep-citations/references/claim-evidence-mapping.md",
    "owner": "hep-citations",
-   "bytes": 7217,
-   "lines": 113,
+   "bytes": 7391,
+   "lines": 115,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/references/logical-consistency-and-argument-uniformity.md",
@@ -1106,7 +1106,7 @@
   {
    "path": "skills/hep-citations/references/literature-guide.md",
    "owner": "hep-citations",
-   "bytes": 9665,
+   "bytes": 9739,
    "lines": 121,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -1114,7 +1114,9 @@
     "skills/hep-authoring/references/academic-papers-guide.md",
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-citations/README.md",
-    "skills/hep-citations/SKILL.md"
+    "skills/hep-citations/SKILL.md",
+    "skills/hep-citations/assets/citation-claim-policy.json",
+    "skills/hep-citations/references/citation-verification.md"
    ],
    "cited_by_other_skills": [
     "hep-authoring"
@@ -1142,8 +1144,8 @@
   {
    "path": "skills/hep-citations/references/literature-review.md",
    "owner": "hep-citations",
-   "bytes": 11746,
-   "lines": 191,
+   "bytes": 12398,
+   "lines": 197,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/references/paper-structure.md",
@@ -4994,7 +4996,7 @@
     "hep-authoring",
     "hep-citations"
    ],
-   "last_commit": "a238b86a9 2026-12-08"
+   "last_commit": "0d25b5538 2026-12-08"
   },
   {
    "path": "skills/hep-review/references/domains/computing.md",
@@ -5183,7 +5185,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "48abcacd6 2026-12-08"
+   "last_commit": "0d25b5538 2026-12-08"
   },
   {
    "path": "skills/hep-review/references/domains/statistics.md",
@@ -5240,7 +5242,7 @@
     "skills/hep-review/SKILL.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a238b86a9 2026-12-08"
+   "last_commit": "0d25b5538 2026-12-08"
   },
   {
    "path": "skills/hep-review/references/evidence-and-adjudication.md",
@@ -5266,7 +5268,7 @@
     "skills/hep-review/SKILL.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a238b86a9 2026-12-08"
+   "last_commit": "0d25b5538 2026-12-08"
   },
   {
    "path": "skills/hep-review/references/storage-continuity-and-export.md",
@@ -5299,7 +5301,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "308aaf439 2026-12-08"
+   "last_commit": "0d25b5538 2026-12-08"
   },
   {
    "path": "skills/hep-review/references/workflow-and-tiers.md",
@@ -5313,7 +5315,7 @@
     "tests/skills/hep_review/test_g1_review_fixes.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a238b86a9 2026-12-08"
+   "last_commit": "0d25b5538 2026-12-08"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",

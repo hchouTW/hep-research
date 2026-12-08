@@ -201,7 +201,8 @@ class TestComparisonMode(unittest.TestCase):
 
     def test_declared_field_flags_never_rank_or_convert(self):
         code, rep = self.run_compare(positioning=None)
-        self.assertEqual(code, 0)
+        self.assertEqual((code, rep["status"]), (3, "incomplete"))  # T9 F-src-5: nothing positioned is no pass
+        self.assertIn("no --positioning input: nothing was positioned", rep["problems"])
         self.assertIn("equal declared fields do not prove", rep["comparability"]["statement"])
         cl = self.pair(rep, "arXiv:0000.00001v1", "doi:10.9999/synthetic.b")["flags"]
         self.assertIn({"field": "convention.cl", "kind": "convention-differs", "values": ["68%", "95%"]}, cl)
@@ -253,7 +254,8 @@ class TestComparisonMode(unittest.TestCase):
         self.assertIn("does not judge", comp["note"])
 
     def test_complete_positioning_passes(self):
-        pos = dict(POSITIONING, priority_claims=POSITIONING["priority_claims"][:1], advance_axis=None,
+        claim = dict(POSITIONING["priority_claims"][0], sources=["arXiv:0000.00009v2"])  # read at full-text
+        pos = dict(POSITIONING, priority_claims=[claim], advance_axis=None,
                    closest_prior=POSITIONING["closest_prior"][:1])
         code, rep = self.run_compare(positioning=pos)
         self.assertEqual((code, rep["status"]), (0, "pass"))
@@ -297,6 +299,123 @@ class TestComparisonMode(unittest.TestCase):
             self.assertEqual(blm.main([str(self.csv), "-o", str(missing / "m.md")]), 2)
             self.assertEqual(blm.main([str(self.csv), "--compare", "-o", str(self.work_dir / "m.md"),
                                        "--positioning-out", str(missing / "p.json")]), 2)
+
+    # --- T9 review fixes -------------------------------------------------------------------------------------------
+    def complete(self, **changes):
+        claim = dict(POSITIONING["priority_claims"][0], sources=["arXiv:0000.00009v2"])
+        base = dict(POSITIONING, priority_claims=[claim], advance_axis=None, closest_prior=POSITIONING["closest_prior"][:1])
+        return dict(base, **changes)
+
+    def claim_problems(self, **claim_changes):
+        claim = dict(POSITIONING["priority_claims"][0], **claim_changes)
+        code, rep = self.run_compare(positioning=self.complete(priority_claims=[claim]))
+        return code, rep["positioning"]["priority_claims"][0]["problems"]
+
+    def test_priority_floor_equals_the_policy(self):
+        policy = json.loads((SKILL_ROOT / "assets" / "citation-claim-policy.json").read_text(encoding="utf-8"))
+        self.assertEqual(blm.PRIORITY_FLOOR, policy["claim_types"]["priority"]["min_read_level"])
+
+    def test_supported_priority_claim_needs_full_text_matrix_rows(self):
+        """F-src-3: a page read, a source outside the matrix and a supported claim with no source are problems."""
+        code, problems = self.claim_problems(verdict="supported", sources=["arXiv:0000.00001v1"])
+        self.assertEqual((code, problems), (3, ["arXiv:0000.00001v1 was read at page, below full-text"]))
+        code, problems = self.claim_problems(verdict="supported", sources=["arXiv:0000.99999"])
+        self.assertEqual((code, problems), (3, ["arXiv:0000.99999 is not a row of the matrix (no read level)"]))
+        code, problems = self.claim_problems(verdict="supported", sources=[])
+        self.assertEqual((code, problems), (3, ["a supported priority claim names no source read"]))
+        code, problems = self.claim_problems(verdict="unsupported", sources=["arXiv:0000.99999"])
+        self.assertEqual((code, problems), (0, []))
+
+    def test_retracted_and_erratum_rows_are_acted_on(self):
+        """F-src-4: a retracted closest prior result or priority source is a problem, an erratum a note; the draft's
+        citation of either is marked in the completeness list."""
+        self.csv = self.write("r.csv", COMPARE_CSV.replace(",published,v1,", ",retracted,v1,").replace(
+            ",published,v2,", ",erratum,v2,"))
+        pos = self.complete()
+        code, rep = self.run_compare("--draft", self.draft, "--draft", self.bib, positioning=pos)
+        self.assertEqual(code, 3)
+        self.assertIn("closest prior result arXiv:0000.00001v1 has status retracted", rep["problems"])
+        self.assertTrue(any("arXiv:0000.00009v2 has an erratum" in n for n in rep["notes"]), rep["notes"])
+        alpha = rep["completeness"]["prior_results"][0]
+        self.assertIn("cited-retracted", alpha["marks"])
+        self.assertEqual(rep["completeness"]["cited_retracted"], ["arXiv:0000.00001v1"])
+        claim = dict(POSITIONING["priority_claims"][0], verdict="supported", sources=["arXiv:0000.00001v1"])
+        self.csv = self.write("r2.csv", COMPARE_CSV.replace(",page,ratio R", ",full-text,ratio R", 1).replace(
+            ",published,v1,", ",retracted,v1,"))
+        _, rep = self.run_compare(positioning=self.complete(priority_claims=[claim], closest_prior=[]))
+        self.assertEqual(rep["positioning"]["priority_claims"][0]["problems"],
+                         ["source arXiv:0000.00001v1 has status retracted"])
+        self.csv = self.write("r3.csv", COMPARE_CSV.replace(",page,ratio R", ",full-text,ratio R", 1).replace(
+            ",published,v1,", ",erratum,v1,"))
+        _, rep = self.run_compare("--draft", self.draft, "--draft", self.bib, positioning=self.complete())
+        self.assertIn("cited-with-erratum", rep["completeness"]["prior_results"][0]["marks"])
+
+    def test_empty_matrix_is_incomplete(self):
+        """F-src-5: a header-only CSV gives no pass."""
+        self.csv = self.write("empty.csv", COMPARE_CSV.splitlines()[0] + "\n")
+        code, rep = self.run_compare(positioning=self.complete(closest_prior=[]))
+        self.assertEqual((code, rep["status"], rep["comparability"]["rows_compared"]), (3, "incomplete", 0))
+        self.assertIn("the matrix has no rows", rep["problems"])
+
+    def test_optional_field_declared_in_one_row_only_is_flagged(self):
+        """F-src-7: energy_variable or phase_space declared by one row only is flagged, as key=value sub-keys are."""
+        csv = COMPARE_CSV.splitlines()
+        csv[0] += ",energy_variable,phase_space"
+        csv[1] += ",rigidity,total"
+        csv[2] += ",,"
+        csv[3] += ",rigidity,"
+        csv[4] += ",,"
+        self.csv = self.write("opt.csv", "\n".join(csv) + "\n")
+        _, rep = self.run_compare(positioning=None)
+        flags = self.pair(rep, "arXiv:0000.00001v1", "doi:10.9999/synthetic.b")["flags"]
+        self.assertIn({"field": "energy_variable", "kind": "declared-in-one-row-only", "values": ["rigidity", None]},
+                      flags)
+        self.assertIn({"field": "phase_space", "kind": "declared-in-one-row-only", "values": ["total", None]}, flags)
+        same = self.pair(rep, "arXiv:0000.00001v1", "arXiv:0000.00009v2")["flags"]
+        self.assertEqual([f["field"] for f in same], ["phase_space"])
+
+    def run_cli(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = blm.main([str(a) for a in argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_malformed_positioning_input_exit_2(self):
+        """F-tools-9: wrong types in the positioning input are exit 2 with a JSON status, never a traceback."""
+        cases = [{"closest_prior": [{"identifier": ["arXiv:0000.00001v1"]}]},
+                 {"priority_claims": [{"claim": "first", "verdict": True}]},
+                 {"priority_claims": [{"claim": "first", "verdict": "supported", "sources": 3}]},
+                 {"quantity": 3}, {"coverage": ["x"]}, {"coverage": {"sources_searched": "INSPIRE-HEP"}},
+                 {"closest_prior": [{"identifier": "arXiv:0000.00001v1", "value": 1.02}]}]
+        for bad in cases:
+            with self.subTest(bad=bad):
+                pos = self.write("bad.json", json.dumps(bad))
+                code, out, _ = self.run_cli([self.csv, "--compare", "--positioning", pos,
+                                             "--positioning-out", self.work_dir / "p.json"])
+                self.assertEqual(code, 2)
+                self.assertEqual(json.loads(out)["status"], "input-error")
+
+    def test_every_exit_2_prints_one_json_status(self):
+        """F-tools-10: every refused input and a usage error print one JSON object with a status on stdout."""
+        for argv in ([self.work_dir / "missing.csv"], [self.csv, "--compare"], [self.csv, "--draft", self.draft],
+                     [self.csv, "--no-such-option"], [self.csv, "--sort-by", "nope"],
+                     [self.csv, "--compare", "--positioning-out", self.csv]):
+            with self.subTest(argv=argv):
+                code, out, _ = self.run_cli(argv)
+                self.assertEqual(code, 2)
+                doc = json.loads(out)
+                self.assertEqual((doc["status"], doc["exit_code"], doc["tool"]), ("input-error", 2, "build_lit_matrix"))
+        code, out, _ = self.run_cli([self.csv, "--help"])
+        self.assertEqual(code, 0)
+
+    def test_compare_with_output_prints_one_json_summary_line(self):
+        """F-tools-10: in --compare with -o stdout holds exactly one JSON summary line."""
+        pos = self.write("pos.json", json.dumps(self.complete()))
+        code, out, _ = self.run_cli([self.csv, "--compare", "--positioning", pos, "-o", self.work_dir / "m.md"])
+        self.assertEqual(len(out.splitlines()), 1)
+        doc = json.loads(out)
+        self.assertEqual((code, doc["status"], doc["exit_code"], doc["rows"]), (0, "pass", 0, 4))
+        self.assertEqual(doc["positioning_out"], str(self.work_dir / "m.positioning.json"))
 
 
 if __name__ == "__main__":

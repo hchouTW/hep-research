@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "citation-support-report",
- "description": "Report of audit_citation_support.py (hep-citations), schema_version 1.0.0: one row per (citing sentence, key). A separate versioned report, not a literature-record field (paper-quality OQ-6/V-05): the record's closed claim types and missing verdict field do not fit these rows.",
+ "description": "Report of audit_citation_support.py (hep-citations), schema_version 1.1.0 (1.1.0 added not_followed and claim_type_candidates, T9 review fixes): one row per (citing sentence, key). A separate versioned report, not a literature-record field (paper-quality OQ-6/V-05): the record's closed claim types and missing verdict field do not fit these rows.",
  "type": "object",
  "required": [
   "schema_version",
@@ -15,6 +15,7 @@
   "rows",
   "read_needed",
   "source_not_found",
+  "not_followed",
   "unsourced_statements",
   "counts",
   "checks_not_run",
@@ -22,7 +23,7 @@
  ],
  "properties": {
   "schema_version": {
-   "const": "1.0.0"
+   "const": "1.1.0"
   },
   "report_type": {
    "const": "citation-support-audit"
@@ -80,6 +81,27 @@
    "type": "array",
    "items": {
     "type": "string"
+   }
+  },
+  "not_followed": {
+   "description": "\\input/\\include/\\subfile targets of a .tex draft that are not DRAFT files and were not read; any entry makes the audit incomplete",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "locator",
+     "target"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "locator": {
+      "$ref": "#/$defs/locator"
+     },
+     "target": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
    }
   },
   "unsourced_statements": {
@@ -180,6 +202,7 @@
     "claim_type",
     "claim_type_basis",
     "claim_type_cue",
+    "claim_type_candidates",
     "min_read_level",
     "read_gap",
     "verdict",
@@ -294,6 +317,14 @@
       "string",
       "null"
      ]
+    },
+    "claim_type_candidates": {
+     "description": "every claim type whose cue matched, in the policy's cue_order; claim_type is the one with the highest minimum read level (heuristic)",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
     },
     "min_read_level": {
      "enum": [

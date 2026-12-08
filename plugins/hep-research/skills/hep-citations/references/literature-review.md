@@ -125,7 +125,7 @@ claim has a recorded verdict or is marked unresolved.
 
 ## Positioning output
 
-The positioning JSON (`schema_version` 1.0.0, `assets/literature-positioning.schema.json`) assembles what a reader
+The positioning JSON (`schema_version` 1.1.0, `assets/literature-positioning.schema.json`) assembles what a reader
 recorded; the script decides nothing in it. The reader writes `--positioning` as JSON:
 
 ```json
@@ -143,20 +143,26 @@ recorded; the script decides nothing in it. The reader writes `--positioning` as
 
 - the **gap type**, one of the four patterns above, as recorded;
 - the **closest prior results** with locator, read level, status and version from the matrix; a row read below
-  `page` never supports a number here (its value is withheld and it is listed in `read_needed`);
+  `page` never supports a number here (its value is withheld and it is listed in `read_needed`); a retracted one is a
+  problem, one with an erratum a note (check the erratum's effect on the value);
 - the **advance axis** the user's result would move, only with `--user-result` (the user's result artifact, recorded
   with its sha256); without it the axis is omitted and flagged;
 - the **coverage statement** with sources, queries and date, always with "not found in the sources searched is never
   proof of absence";
 - per **priority claim** ("first", "most precise", "widest range") the verdict a reader recorded (supported,
   partially supported, unsupported, unresolved) with sources searched, query and date; a missing verdict is reported
-  as `unresolved` with basis `missing`, and an incomplete search record is flagged;
+  as `unresolved` with basis `missing`, and an incomplete search record is flagged; a supported or partially supported
+  claim needs every source it names to be a matrix row read at `full-text` (the policy's priority level) and not
+  retracted, and names at least one source;
 - the **comparison completeness** list (with `--draft`): for the stated quantity, the matrix's prior results with
-  status, marked `not-cited`, `cited-only-in-superseded-version` or `cited-in-another-arxiv-version`, and
-  cross-experiment pairs whose declared fields differ. It serves the author and the manuscript card; the script does
+  status, marked `not-cited`, `cited-only-in-superseded-version`, `cited-in-another-arxiv-version`, `cited-retracted`
+  or `cited-with-erratum`, and cross-experiment pairs whose declared fields differ. It serves the author and the manuscript card; the script does
   not judge whether a comparison is fair, and a result missing from the matrix is not listed.
 
-Exit 3 while anything above is missing or flagged. The output is its own versioned report, not `literature-record`
+Exit 3 while a positioning item above is missing (no positioning input or an empty matrix included), a number rests
+on a row read below `page`, or a priority claim or closest prior result fails the checks above; comparability flags
+(an optional field declared in one row only is flagged too) and completeness marks are reported but do not change the
+exit code. The output is its own versioned report, not `literature-record`
 fields: the record's claim types are a closed list and it has no verdict field, so these would pass unvalidated
 there (a contract change would be needed to hold them). Claim-level support of the draft's citing sentences is
 [claim-evidence mapping](claim-evidence-mapping.md#positioning-and-priority-claims).
@@ -164,7 +170,7 @@ there (a contract change would be needed to hold them). Claim-level support of t
 Depth: **quick**, the matrix with `--require-provenance` and the gap stated inline; **standard**, `--compare` with a
 positioning input (gap type, closest prior results, coverage); **audit**, also `--draft` for the completeness list,
 a verdict and search record for every priority claim in the draft, and `--user-result` for the advance axis.
-Missing inputs: no positioning input, only the flags and the completeness list are written (noted); no draft, the
+Missing inputs: no positioning input, only the flags and the completeness list are written (`incomplete`); no draft, the
 list does not say what is cited; no user result, no advance axis; no literature records at all, build the matrix
 first (`reading-papers.md`); a non-English draft is parsed the same way (citation syntax, not language).
 

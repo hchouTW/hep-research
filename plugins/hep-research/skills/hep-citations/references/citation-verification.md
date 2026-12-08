@@ -87,7 +87,7 @@ claim to a source whose only ledger claims are planned, and a measured claim mar
 
 Deliver a ledger with: manuscript location and claim; citation key and stable
 identifier/version; evidence locator and source link; metadata/status findings;
-support verdict (supported, partial, unsupported, or unverified); proposed fix.
+support verdict (supported, partially supported, unsupported, or unresolved); proposed fix.
 Keep metadata correctness separate from evidentiary support. Report unresolved
 items explicitly, including sources available only as abstracts.
 
@@ -104,14 +104,20 @@ python3 <plugin root>/skills/hep-citations/scripts/audit_citation_support.py dra
   (`core/evidence/citations.py`): locator, sentence, key, resolved source and read level, claim type, the minimum read
   level for it, and verdict `unresolved`. `\cite{a,b,c}` gives one row per key with one locator and group id. A
   citation closing the last sentence of a paragraph is `paragraph_level`: the reader may extend its scope to the
-  paragraph. Sentences end at `. ! ?` and at `。！？`, never at a listed abbreviation.
+  paragraph. Sentences end at `. ! ?` and at `。！？`, never at a listed abbreviation; a heading, `\begin`/`\end` of a
+  non-math environment or `\item` opening a line ends the paragraph and never feeds the claim type. `\nocite` cites
+  no sentence: its keys get no row and are named in the notes.
 - **Claim types** come from `assets/citation-claim-policy.json` (edit it or pass `--policy`; no code change). The
-  pre-filled type is `heuristic` (surface cues: a number with a unit, "first", 首次); the reader confirms or changes it.
-  Defaults and why:
+  pre-filled type is `heuristic` (surface cues: a number with a unit, "first", 首次); when cues of several types fire,
+  all are listed in `claim_type_candidates` and the strictest (highest minimum read level) is pre-filled. The reader
+  confirms or changes it. A support verdict needs `page` or `full-text`, as the
+  [guide](literature-guide.md#when-to-read-this-file) says: `abstract+metadata` suffices only for `existence`, a bare
+  pointer that makes no support claim, and a policy may set no level below it. Defaults and why:
 
   | Claim type | Minimum read level | Why |
   |---|---|---|
-  | existence-attribution | `abstract+metadata` | metadata shows a paper exists, not what it did; the abstract states that |
+  | attribution (default, no cue) | `page` | the sentence attributes a finding to the source; abstracts compress and drop conditions |
+  | existence ("see", "for a review, see") | `abstract+metadata` | the sentence is only the pointer; no support verdict is recorded |
   | method | `page` | the abstract names a method; its assumptions are in the body |
   | quoted-number | `page` | read where the number is stated, with its uncertainty and conditions; abstracts round and drop conditions |
   | comparison-interpretation | `full-text` | conditions and caveats are spread over the paper |
@@ -119,12 +125,13 @@ python3 <plugin root>/skills/hep-citations/scripts/audit_citation_support.py dra
 
 - **Read needed.** A row whose source was read below its level is `read-needed`; a key in no record is
   `source-not-found` (never filled from memory). Exit 3 while any remain, and exit 3 (`incomplete`, "no citing
-  sentence found") when the drafts give no row: `\input` and `\include` are not followed, so name each section file.
+  sentence found") when the drafts give no row, and while an `\input`, `\include` or `\subfile` target is not a DRAFT
+  (listed in `not_followed`): included files are not followed, so name each section file.
 - **Verdicts.** The script never writes `supported`. A reader records supported, partially supported, unsupported or
   unresolved per `row_id` in the [claim-evidence matrix](claim-evidence-mapping.md#rows-from-the-citation-context-audit).
 - **Unsourced statements.** Sentences with no citation and no artifact link (`\ref`, a result macro) that match a
   policy cue ("is expected", 預期) are listed as `heuristic` candidates; no recall or precision is claimed.
-- **Report.** A separate JSON report (`schema_version` 1.0.0, `assets/citation-support-report.schema.json`), not
+- **Report.** A separate JSON report (`schema_version` 1.1.0, `assets/citation-support-report.schema.json`), not
   `literature-record` fields: the record's claim types are a closed list and it has no verdict field, so storing rows
   there would bypass its validation.
 

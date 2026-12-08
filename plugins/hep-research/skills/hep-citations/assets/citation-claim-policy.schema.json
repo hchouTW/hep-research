@@ -47,10 +47,8 @@
       "type": "string"
      },
      "min_read_level": {
+      "description": "a read level at which a source can carry a claim; a metadata hit or an unopened source never can (T9 F-src-13)",
       "enum": [
-       "not-verified",
-       "not-opened",
-       "metadata-only",
        "abstract+metadata",
        "page",
        "full-text"
