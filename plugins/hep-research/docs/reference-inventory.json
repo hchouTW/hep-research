@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 414095,
+   "bytes": 414237,
    "uncited": 0
   },
   "hep-citations": {
@@ -135,7 +135,7 @@
     "hep-citations",
     "hep-measurement"
    ],
-   "last_commit": "f3fc151cf 2026-12-08"
+   "last_commit": "f3bd1f95d 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/citations-and-bibliography.md",
@@ -166,7 +166,7 @@
     "hep-citations",
     "hep-computing"
    ],
-   "last_commit": "16214af17 2026-10-26"
+   "last_commit": "f3bd1f95d 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/code-review-report.md",
@@ -595,8 +595,8 @@
   {
    "path": "skills/hep-authoring/references/paper-argument-design.md",
    "owner": "hep-authoring",
-   "bytes": 7321,
-   "lines": 97,
+   "bytes": 7463,
+   "lines": 98,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/SKILL.md",
@@ -611,7 +611,7 @@
     "tests/skills/hep_authoring/test_paper_plan_argument.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "48abcacd6 2026-12-08"
+   "last_commit": "f3bd1f95d 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-genre-variants.md",
@@ -631,7 +631,7 @@
     "tests/skills/hep_authoring/test_paper_blueprints.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "26ad8c3b5 2026-12-08"
+   "last_commit": "f3bd1f95d 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/paper-planning.md",
@@ -688,7 +688,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "b3b86e8d6 2026-12-08"
+   "last_commit": "f3bd1f95d 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
@@ -896,7 +896,7 @@
     "hep-review",
     "hep-statistics"
    ],
-   "last_commit": "b20f5e88a 2026-12-08"
+   "last_commit": "f3bd1f95d 2026-12-08"
   },
   {
    "path": "skills/hep-authoring/references/statistics-and-ml-papers.md",
@@ -5193,7 +5193,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "0d25b5538 2026-12-08"
+   "last_commit": "a445d0201 2026-12-08"
   },
   {
    "path": "skills/hep-review/references/domains/statistics.md",

@@ -144,7 +144,7 @@ Software checks establish contract consistency only, not physical validity.
   tables (`tests/skills/hep_review/test_store.py`).
 - **hep-review RV2: minimal LaTeX material reader (experimental); contracts CV-RV2 (decision D-01).** `snapshot` reads
   a `.tex` file and its literal `\input`/`\include` files as raw materials of record (controlled read, size limit,
-  digest unchanged) and adds a derived plain-text view, `latex-plain-text/1` (new
+  digest unchanged) and adds a derived plain-text view, `latex-plain-text/2` (new
   `scripts/hep_review_support/latex_reader.py`, added to `evaluation.READER_FILES`): reproducible from the raw bytes
   (`materials.rerender`), with a line map back to source file and line, `\newcommand`/`\def` result macros and
   siunitx `\num`, `\SI`, `\qty` (and `\si`, `\unit`, ranges) expanded or listed as unexpanded, and constructs it does

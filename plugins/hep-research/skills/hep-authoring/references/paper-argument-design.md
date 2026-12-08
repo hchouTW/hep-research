@@ -78,7 +78,8 @@ qualified or handed to its owner skill.
 
 1. **Reachability.** Every claim located in the abstract or the conclusions reaches evidence leaves (artifacts or
    citations) through its support, with no cycle; a claim with no support, an unknown claim id or a cycle on the way
-   is reported.
+   is reported. Without abstract or conclusion claims the top-level claims are checked, else every claim; a cycle
+   outside the checked set is reported too.
 2. **Qualifier transport.** Each such claim carries the qualifier ids, the assumptions (by `used_by`) and the
    non-`observed` statuses of the claims it rests on, or a `removed_qualifiers` entry for each one missing.
 
