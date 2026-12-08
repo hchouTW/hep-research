@@ -154,6 +154,18 @@ Results, static campaigns (collected by the orchestrator, 2026-12-08; partition 
   same resources (1 CPU, 2000 MB, 1 h) and throttle 14; c0000 pilot requests units4-fork-9 and units4-head-10.
   Submission waits until the cluster is healthy.
 
+units4-fork-9 pilot (FORK fa7345440, chunk c0000, job 8241053, hpa-wn23, 13:54 wall; submitted after the user resumed
+submissions with scanning, about 02:40Z 2026-12-08). Own scan of
+`$HUB/.hepstats/jobs/FIX-G4-DIGESTS/units4-fork/records/c0000/`: 57 module logs for the 57 listed modules (none missing,
+none extra), no NUL byte in any log, every log ends with a `Ran N tests` line and an OK/FAILED summary.
+- 56/57 modules OK, 848 tests, sum of unittest-reported times 806 s; adapter status: elapsed 834 s, max RSS 255 MB
+  (estimate for c0000 was 1697 s, so about 0.5x).
+- The one failure is the expected baseline: tests.examples.test_geant4_thin_silicon FAILED (failures=7, skipped=1),
+  one failure per study record (the 7 files of commit 4e1d0afa6), each with exactly the three differences
+  `extension.tools[0].version` (bbc9a4e7ba067db9 vs 1cdfbb85dc3ef34e), `extension.tools[1].version`
+  (9958f9dd1728a926 vs 0fce726f210282bf) and `provenance.code_paths: length 35 != 34`.
+- units4-head-10 is waiting for global throttle room; FORK/HEAD comparison and the full requests follow.
+
 ## Open issues
 - 2026-12-08 orchestrator decision: the `core/stats/applicability.py` addition to `provenance.code_paths` is accepted
   as provenance metadata (not a physics value), alongside the two tool digests.
