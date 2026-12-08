@@ -20,6 +20,7 @@ than the whole file when time-pressed.
 - [Analysis](#analysis)
 - [Systematic uncertainties](#systematic-uncertainties)
 - [Results](#results)
+- [Interpretation and Discussion](#interpretation-and-discussion)
 - [Summary / Conclusion](#summary--conclusion)
 
 ## Section backbone (quick reference)
@@ -35,7 +36,8 @@ A typical experimental HEP paper (PRL/PRD/JHEP style) runs, roughly (venue limit
 | Analysis / Event Selection | Cuts, reconstruction, background estimation | 1–3 pages |
 | Systematic Uncertainties | Sources, sizes, correlations, how propagated | 0.5–1.5 pages |
 | Results | The number(s), with statistical + systematic uncertainty, comparison to theory/prior results | 0.5–1.5 pages |
-| Summary / Conclusion | Restate result, implications, outlook — no new claims | 3–8 sentences |
+| Interpretation / Discussion (optional; placement by genre) | What the result constrains and under which assumptions, alternatives, limits | 0–1.5 pages |
+| Summary / Conclusion | Restate result and the interpretation already made, outlook — no new claims | 3–8 sentences |
 | Acknowledgments | Funding agencies, collaboration boilerplate | fixed by collaboration |
 
 ## Title
@@ -236,7 +238,9 @@ from a record, and every superlative matches a recorded verdict.
 - Lead with the headline number, stated plainly, before any supporting plot
   discussion.
 - Compare explicitly to the Standard Model prediction or the previous best
-  measurement — state the pull/tension in standard deviations if that's the
+  measurement — quote the pull/tension in standard deviations from the
+  hep-statistics artifact or the cited source (never computed in prose; see
+  [Interpretation and Discussion](#interpretation-and-discussion)) if that's the
   relevant metric, and avoid over- or under-stating significance (see
   `scientific-style.md` for phrasing conventions around "evidence" vs.
   "observation" vs. "excess").
@@ -244,12 +248,71 @@ from a record, and every superlative matches a recorded verdict.
   Figure 1 candidate) usually communicates more than a results table alone —
   but include both if space allows.
 
+## Interpretation and Discussion
+
+What a result means: what it constrains, under which assumptions, against which alternatives. The wording ("proves",
+"confirms", "consistent with", compatibility and tension words) has its home in `scientific-style.md`
+([Interpretation wording](scientific-style.md#interpretation-wording)).
+
+**When:** any text that says what a result implies: a Discussion or Interpretation section, Results that interpret,
+a thesis chapter's discussion, conclusions, the last sentence of an abstract. Not for a methods paragraph; a
+translation keeps the source's wording.
+
+**Inputs:** the result with its status (an artifact or the user's numbers); predictions from a hep-theory artifact
+(`prediction`, `theory-spec`) or a cited source; compatibility, significance and model-comparison numbers from a
+hep-statistics artifact (`statistical-result`, `comparison-spec`) or the cited source; the claims and assumptions of
+the paper plan when one exists ([planning](paper-planning.md)). Interpretation words follow the number and point to
+where it is shown (the significance or comparison table).
+
+**Layers, in order:**
+
+1. *What is measured*: the result, its uncertainties, its regime (range, period, selection, model used to extract
+   it) and its status (preliminary, internal, published).
+2. *Comparison with predictions*: each prediction named with its source and the conventions it is compared under
+   (like with like: papers guide rule 5), with the compatibility number from hep-statistics. Without that number,
+   give the values side by side and say the compatibility was not evaluated.
+3. *What is constrained or excluded, and under which assumptions*: the model, parameter point, propagation or
+   modulation set-up, priors; the constraint holds inside the tested range only.
+4. *Alternative explanations and what would distinguish them*: every alternative the inputs name or imply
+   (instrumental, background, astrophysical, another model), each with the observable or study that would separate
+   it. An instrumental alternative not yet excluded is stated as open.
+5. *Limits of the interpretation*: where it is model-independent and where it starts to depend on a model, the
+   studies still open, and what the paper does not claim.
+
+**Placement by genre** (venue and collaboration style decide in the end; [genre variants](paper-genre-variants.md)):
+
+| Genre | Where the interpretation goes |
+|---|---|
+| Collider measurement or search | comparison with predictions in Results; model constraints in an Interpretation section; no Discussion required |
+| Neutrino oscillation | usually the collider pattern |
+| Rare-event search | the limit's interpretation in Results or a short Interpretation section |
+| Cosmic-ray and astroparticle papers, their theses | usually a Discussion |
+| Theory and phenomenology | a Discussion or the Conclusions |
+| Letter | folded into Results |
+
+New interpretation lives in that section. The Summary, the conclusions and the abstract restate it with its
+assumptions and status; they never add interpretation the section does not make. The questions referees in a field
+ask are in [astroparticle papers](astroparticle-and-cosmic-ray-papers.md#interpretation-questions-referees-ask) and
+[statistics and ML papers](statistics-and-ml-papers.md#interpretation-questions).
+
+**Depth:** *quick* (a paragraph or an abstract sentence: layers 1, 2 and 5, one sentence each); *standard* (a
+section: all five layers); *audit* (also each interpretation sentence linked to its artifact or source, and a read
+against hep-review's [manuscript card](../../hep-review/references/domains/manuscript.md)). **Missing inputs:** no
+prediction artifact or source, name the prediction `[CITATION NEEDED: ...]` or request it from hep-theory and write
+no agreement word; no compatibility number, the side-by-side wording above and a request to hep-statistics in
+`unresolved_inputs`; no venue, the genre default above; a non-English draft, the same layers and wording rule in its
+language.
+
+**Done when:** every interpretation sentence names its measured input, the source of its comparison number and its
+assumptions; the alternatives the inputs imply are named with what would separate them; no compatibility, σ or
+p-value is computed in prose; and the Summary adds no interpretation the section lacks.
+
 ## Summary / Conclusion
 
 - Restate the result in one or two sentences, without new numbers not already
   given in Results.
-- One sentence on implications (what this constrains or rules out) and,
-  optionally, one on outlook (what would improve it — more data, next-gen
+- One sentence on implications, restating the Interpretation or Discussion with
+  its assumptions (no new interpretation here) and, optionally, one on outlook (what would improve it — more data, next-gen
   detector). Do not oversell; referees notice.
 - No new citations here except perhaps a forward pointer to planned/ongoing work.
 

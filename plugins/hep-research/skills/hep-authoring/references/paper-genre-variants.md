@@ -46,6 +46,10 @@ still be written in the author's own words, not pasted from the paper, both
 for originality and because the fuller thesis context changes what needs
 explaining.
 
+Each results chapter keeps its own interpretation (a discussion at its end, per
+[Interpretation and Discussion](paper-structure.md#interpretation-and-discussion)); the closing chapter connects
+and restates them without adding new interpretation.
+
 ## Proceedings
 
 Short (often 4-10 pages), summarizing a talk rather than presenting a full new
@@ -131,6 +135,8 @@ what was measured as opposed to designed or simulated.
 PRL's structure: a title that conveys the main result, an abstract that summarizes it, an introduction that gives
 the general reader the context, a central set of sections that establish the result, a concluding section; End
 Matter (up to two pages) for specialists; a justification of the importance submitted with the paper. A PRD Letter
-may be followed by a longer Regular Article. Run-in heads replace `\section` in PRL (`latex-venue-setup.md`).
+may be followed by a longer Regular Article. Run-in heads replace `\section` in PRL (`latex-venue-setup.md`). A Letter has no separate Discussion: the
+interpretation is folded into the results sections, with its assumptions
+([Interpretation and Discussion](paper-structure.md#interpretation-and-discussion)).
 
 **Done when:** the draft follows the genre's backbone and its genre-specific sections are present.

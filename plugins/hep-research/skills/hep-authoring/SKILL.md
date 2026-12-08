@@ -45,7 +45,7 @@ description: "Use when the deliverable is physics writing or its presentation, e
 | Request | Read or run |
 |---|---|
 | Writing, revising, reviewing papers | [papers guide](references/academic-papers-guide.md) |
-| Paper structure and genres (search, measurement, instrumentation, letter content lists); plan file | [paper structure](references/paper-structure.md), [genre variants](references/paper-genre-variants.md), [planning](references/paper-planning.md); `check_manuscript.py --blueprint`, `--structure`; `check_paper_plan.py` |
+| Paper structure, interpretation, genres (search, measurement, instrumentation, letter content lists); plan file | [paper structure](references/paper-structure.md), [genre variants](references/paper-genre-variants.md), [planning](references/paper-planning.md); `check_manuscript.py --blueprint`, `--structure`; `check_paper_plan.py` |
 | Citations in a draft: each from a record or ledger | `check_citations.py` lists those without one; whether they are verified or support each citing sentence (citation-context audit), sources and lookups: load hep-citations |
 | Bibliography hygiene and citation style | [bibliography](references/citations-and-bibliography.md) |
 | Claims linked to results; numbers from artifacts (macros, tables, PDG rounding, version compare) | [linked writing](references/evidence-linked-writing.md); `audit_claims.py`, `render_results.py` |

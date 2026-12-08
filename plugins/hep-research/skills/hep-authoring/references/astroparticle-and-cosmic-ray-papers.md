@@ -24,6 +24,7 @@ that physics is already worked out and focuses on how to write it up.
 <!-- /example -->
 - [Figures: spectra, skymaps, and exposure](#figures-spectra-skymaps-and-exposure)
 - [Phrasing conventions specific to this field](#phrasing-conventions-specific-to-this-field)
+- [Interpretation questions referees ask](#interpretation-questions-referees-ask)
 - [Reading checklist additions](#reading-checklist-additions)
 
 ## How the structure differs from collider HEP
@@ -188,6 +189,29 @@ lives in `scientific-style.md` (Significance language). Specific to this field:
   to infer it — composition inferences are strongly model-dependent (choice of
   hadronic-interaction model), and stating a composition claim without that caveat
   overstates certainty.
+
+## Interpretation questions referees ask
+
+Questions to answer in the Discussion of a flux, ratio, spectrum or anisotropy paper. They are prompts, not facts:
+the answers come from the analysis owners (hep-theory for production and propagation models, hep-statistics for
+significances, hep-measurement and hep-detector for instrumental alternatives). The procedure and the wording rule
+are in `paper-structure.md` ([Interpretation and Discussion](paper-structure.md#interpretation-and-discussion)).
+
+- Which production cross sections and which propagation set-up does an interpretation of a secondary-to-primary
+  ratio rest on, and how far do their uncertainties move the conclusion?
+- Below which rigidity or energy does solar modulation matter for this result, which modulation treatment and epoch
+  does the comparison assume, and does the conclusion hold under another treatment?
+- Over which range is the interpretation model-independent (a feature in the data with its significance), and where
+  does it start to depend on a model (a source class, a mechanism, a propagation scenario)?
+- Is a spectral feature significant with the full bin-to-bin covariance, and could a scale-like systematic (energy or
+  rigidity scale, acceptance shape) create or hide it?
+- Is a species "predicted" by a model independent of the fit that fixed the model's parameters?
+- Is each instrumental alternative (charge-sign confusion, interactions in the detector material, background
+  contamination) excluded by a study, or still open and said to be open?
+- For composition or arrival-direction interpretations: how much does the conclusion change with the hadronic
+  interaction model, and is the significance post-trial?
+
+**Done when:** the Discussion answers each question that applies, or says it is open.
 
 ## Reading checklist additions
 

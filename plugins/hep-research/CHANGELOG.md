@@ -63,6 +63,18 @@ Software checks establish contract consistency only, not physical validity.
   carries the qualifier ids, assumptions and non-`observed` statuses of the claims it rests on or a `removed_qualifiers`
   entry; with a `communication` record (`--record` or the plan's `communication_record`), its claim ids exist there.
   Advisory; a plan without claims exits 3. Tests: `tests/skills/hep_authoring/test_paper_plan_argument.py`.
+- hep-authoring, interpretation (paper-quality A3): new section "Interpretation and Discussion" in
+  `references/paper-structure.md` (layers in order: what is measured with its status, comparison with predictions,
+  what is constrained under which assumptions, alternative explanations and what would separate them, limits;
+  predictions from hep-theory and compatibility numbers from hep-statistics, never computed in prose; placement by
+  genre; depth levels and missing-input behaviour), an optional Interpretation / Discussion row in the backbone, and
+  the Results and Summary bullets reconciled (a pull is quoted from an artifact; the Summary restates, never adds,
+  interpretation). New section "Interpretation wording" in `references/scientific-style.md`, its home: "proves" never
+  for a measurement, "confirms" only after an independent test that could have failed, otherwise "consistent with";
+  every compatibility, tension, σ or p-value word needs a number from an artifact or the cited source (no p-value from
+  a χ²/ndf, no n σ by division, no "within uncertainties" by eye, even with a caveat). Letters fold interpretation
+  into Results and thesis chapters keep it per chapter (`references/paper-genre-variants.md`); referee questions for
+  interpretation in `references/astroparticle-and-cosmic-ray-papers.md` and `references/statistics-and-ml-papers.md`.
 - **hep-citations: citation-context support audit (paper-quality C2).** New `skills/hep-citations/scripts/audit_citation_support.py`
   lists one row per (citing sentence, key) of a `.tex` or `.md` draft: locator, sentence, key, the resolved source and
   its read level, a claim type pre-filled from surface cues (`heuristic`), the minimum read level the new policy
