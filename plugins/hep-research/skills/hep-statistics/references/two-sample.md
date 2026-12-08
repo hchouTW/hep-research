@@ -50,10 +50,11 @@ asymptotic and can reject too often at small sizes, which is why its validated r
 - `bootstrap` (centered bootstrap): each sample's (x, w) pairs are resampled with replacement within the sample, and
   the statistic is evaluated on the differences between the resampled and the observed sample measures (the null of
   equal weighted distributions). It keeps each sample's own weight distribution and its dependence on x, which the
-  permutation null does not. It is asymptotic; its size is validated at effective sizes of 100 or more
-  ([Validation](#validation)), and the tool enforces that range: a smallest effective size below 100 is rejected
-  unless `--allow-outside-validated-range` is given, and such a run is labeled `outside-validated-range`. Not for
-  `knn` (refused).
+  permutation null does not. It is asymptotic; its size is validated only at the configurations listed under
+  [Validation](#validation) (200 against 200 events, smallest effective size about 165 in one coordinate and about
+  115 in three, one weight distribution), and 100 is the enforced lower bound: a smallest effective size below 100 is
+  rejected unless `--allow-outside-validated-range` is given, and such a run is labeled `outside-validated-range`.
+  Not for `knn` (refused).
 
 ## Weights
 
@@ -72,16 +73,32 @@ asymptotic and can reject too often at small sizes, which is why its validated r
   rounded values, repeated events) for every statistic: `energy`, `mmd`, `ks` and `ad` depend only on the pooled
   events and the tie groups, and `knn` takes its neighbours without reference to the event order: when several events
   lie at the k-th neighbour distance of an event, the places left after the closer events are shared equally among
-  all of them (distance 0 included). Without such ties this is the usual statistic. (Taking the first neighbours in
-  the pooled order instead would favour the sample listed first and make the test invalid on tied data.)
+  all of them (distance 0 included). Its distances are computed from the coordinate differences of each pair, so
+  coincident events are exactly 0 apart whatever their position in the input. Without such ties this is the usual
+  statistic; the output field `events_with_tied_kth_neighbour` counts the events that share places. (Taking the
+  first neighbours in the pooled order instead would favour the sample listed first and make the test invalid on
+  tied data.)
 - The centered bootstrap is asymptotic with or without ties; ties add nothing that its validated range covers.
-- The goodness-of-fit families are continuous. Tied or rounded values compared with a continuous model make both the
-  Kolmogorov reference and the parametric bootstrap anti-conservative: values rounded to a grid of a quarter of the
-  width are rejected in tens of percent of samples at alpha 0.05 even when the model is right. Both operations warn
-  (`no-ties`). Resolve it by modelling the resolution (round the model the same way and compare with a two-sample
-  permutation test against rounded model events), or treat a rejection as possibly caused by the rounding alone.
-  (Conservative behaviour of the Kolmogorov test with ties holds only for a discrete hypothesized model, which this
-  tool does not offer.)
+- The goodness-of-fit families are continuous. Tied or rounded values compared with a continuous model distort both
+  the Kolmogorov reference and the parametric bootstrap, by an amount that grows with n and with the grid in units of
+  the width (roughly with sqrt(n) times the grid over the width). Rejection rate of the correct N(0, 1) model at
+  alpha 0.05 for N(0, 1) values rounded to a grid (login-node check, 4000 toys per reference entry, 1000 per
+  bootstrap entry, B = 199):
+
+  | n | reference, grid 0.25 | reference, grid 0.1 | parametric bootstrap, grid 0.25: ks | ad |
+  |---|---|---|---|---|
+  | 10 | 0.031 | 0.051 | 0.082 | 0.056 |
+  | 20 | 0.088 | 0.045 | 0.121 | 0.071 |
+  | 50 | 0.126 | 0.066 | 0.250 | 0.121 |
+  | 100 | 0.200 | 0.080 | 0.510 | 0.215 |
+  | 200 | 0.395 | 0.105 | | |
+  | 1000 | 1.000 | 0.409 | | |
+
+  At small n the error can go either way (the reference is conservative at n = 10 on the 0.25 grid); at large n
+  ties make both tests anti-conservative. Both operations warn (`no-ties`). Resolve it by modelling the resolution
+  (round the model the same way and compare with a two-sample permutation test against rounded model events), or
+  treat a rejection as possibly caused by the rounding alone. (Conservative behaviour of the Kolmogorov test with
+  ties is guaranteed only for a discrete hypothesized model, which this tool does not offer.)
 
 ## Goodness of fit with fitted parameters
 
@@ -106,8 +123,9 @@ one overall p-value for all splits, with the ledger of the operation run. Run it
 default remains the joint fit with era nuisance parameters, since merging only when the test does not reject makes a
 pretest estimator. The centered bootstrap's validated range holds here too: splits with an effective size below 100
 need `--allow-outside-validated-range`, and the result is labeled `outside-validated-range`. With `--alpha` the
-verdict is `inconsistent` when p < alpha (strictly, as in the binned mode); with a resampled p-value its size is
-then at most 1/(B + 1) below that of the rule p <= alpha used elsewhere here (slightly conservative).
+verdict is `inconsistent` when p < alpha (strictly, as in the binned mode), which is at least as conservative as the
+rule p <= alpha used elsewhere here: for a continuous statistic (energy, mmd) the size is lower by 1/(B + 1); for a
+statistic whose resampled values tie (unweighted ks, knn) by P(p = alpha), which can be larger.
 
 ## Applicability conditions
 
@@ -137,13 +155,21 @@ bootstrap). Runs beyond a cap carry the label `outside-validated-range`.
 
 The uniformity of the p-values under the null (acceptance of TST-1) and the power curves are preregistered studies
 run as batch jobs (studies `uniformity` and `power` of TST-1; their results are in `VALIDATION.md`, sections
-HEPSTATS-TST1-POWER and, when its campaign has run, the uniformity section). The tested configurations: permutation with one and three coordinates, unequal sizes, weighted
+HEPSTATS-TST1-POWER and HEPSTATS-TST1-UNIFORMITY). The tested configurations: permutation with one and three
+coordinates, unequal sizes, weighted
 samples declared joint-exchangeable and three samples; the centered bootstrap of 200 unweighted against 200 weighted
 events (effective size about 165 in one coordinate, about 115 in three); the parametric bootstrap with fitted Gaussian
 and exponential parameters and the exact Kolmogorov reference with fixed parameters (n = 50). The centered bootstrap at
 50 against 50 events (effective size about 40) is recorded, not validated: a login-node exploration before the study
 (400 toys per point, B = 199) gave rejection rates of 0.05 to 0.07 at alpha = 0.05 there, and up to 0.09 (KS) at 30
 against 30 events.
+
+Uniformity (10000 toys per configuration, B = 999): every tested configuration lies within its preregistered bound
+at alpha = 0.01, 0.05 and 0.10 except G-exponential-ad (parametric bootstrap of AD, exponential family, n = 50) at
+0.01, 0.0136 against 0.01 +- 0.0032, so the preregistered verdict is fail; no code cause was found (the statistic is
+pivotal and the test exact in theory), and a preregistered retest of that configuration (40000 toys) decides its
+status (VALIDATION.md). The centered bootstrap at 50 against 50 events (recorded) rejects above alpha: up to 0.063
+(ks) at 0.05.
 
 Power curves (study `power`, 1000 toys per point, B = 999; rejection rate at alpha = 0.05 with its binomial
 error, in parentheses at alpha = 0.01; recorded, no threshold):

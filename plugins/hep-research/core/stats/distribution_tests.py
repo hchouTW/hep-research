@@ -15,7 +15,8 @@ vector m_i on the pooled events (m_i = w 1[event in i] / W_i), and every statist
           sum_e v_e (1/k) sum_r 1[l(nn_r(e)) = l(e)] with v_e = (n_i / N) w_e / W_i for e in sample i (1/N unweighted;
           neighbours from the pooled events; where the k-th neighbour distance is tied, the places left after the
           closer events are shared equally by every event at that distance, so the neighbour weights depend on the
-          pooled distances only, never on the event order or the labels; without such ties this is the plain
+          pooled distances only, never on the event order or the labels (the distances come from the coordinate
+          differences of each pair, so coincident events are exactly 0 apart); without such ties this is the plain
           statistic); depends on the labels, so permutation only.
   ad      one dimension: sum_i n_i sum_t (F_i(t) - H(t))^2 h_t / (H(t) (1 - H(t))) over the distinct pooled values t
           with H(t) < 1, F_i the weighted ECDF of sample i, H = sum_i (n_i / N) F_i and h_t its jump; unweighted and
@@ -50,6 +51,7 @@ FITTABLE = ("gaussian", "exponential")
 GOF_STATISTICS = ("ks", "ad")
 BATCH = 256                        # resamples evaluated per matrix product
 TIE_RTOL = 1e-12
+TIED_BLOCK_BYTES = 32e6             # kNN neighbour search and tied rows work in blocks of about this many bytes
 
 
 class DistributionTestError(ValueError):
@@ -150,6 +152,21 @@ def pairwise_distances(z):
     return np.sqrt(d2)
 
 
+def difference_distances(z):
+    """Euclidean distances from the coordinate differences, pair by pair: each entry depends only on the two events
+    (unlike the Gram form, whose rounding depends on the matrix position), so coincident events are exactly 0 apart and
+    the matrix is exactly permutation-equivariant. Used for the kNN neighbours, where ties decide the weights."""
+    import numpy as np
+    n = z.shape[0]
+    d2, diff = np.zeros((n, n)), np.empty((n, n))
+    for k in range(z.shape[1]):
+        np.subtract.outer(z[:, k], z[:, k], out=diff)
+        np.multiply(diff, diff, out=diff)
+        d2 += diff
+    del diff
+    return np.sqrt(d2, out=d2)
+
+
 def median_bandwidth(dist) -> float:
     """Median of the pooled pairwise distances (i < j): the label-free median heuristic."""
     import numpy as np
@@ -176,8 +193,10 @@ class Statistic:
         sizes = np.array(pooled.sizes, dtype=float)
         self.pair_factor = {(i, j): sizes[i] * sizes[j] / n for i in range(k) for j in range(i + 1, k)}
         self.info: dict = {}
-        if name in ("energy", "mmd", "knn"):
+        if name in ("energy", "mmd"):
             dist = pairwise_distances(pooled.z)
+        elif name == "knn":
+            dist = difference_distances(pooled.z)
         if name == "energy":
             self.matrix = -dist
         elif name == "mmd":
@@ -193,9 +212,9 @@ class Statistic:
             kk = 5 if neighbours is None else neighbours
             if isinstance(kk, bool) or not isinstance(kk, int) or not 1 <= kk < n:
                 raise DistributionTestError(f"neighbours must be an integer in [1, {n - 1}]")
-            big = dist + np.diag(np.full(n, np.inf))
-            self.nn = np.argsort(big, axis=1, kind="stable")[:, :kk]
-            self.nn_tied = self._boundary_ties(big, kk)
+            np.fill_diagonal(dist, np.inf)  # an event is not its own neighbour
+            self.nn, self.nn_tied = self._neighbours(dist, kk)
+            del dist
             self.info.update(neighbours=kk, events_with_tied_kth_neighbour=0 if self.nn_tied is None
                              else int(self.nn_tied[2].size))
         else:
@@ -210,28 +229,40 @@ class Statistic:
             self.info.update(distinct_values=int(ends.size))
 
     @staticmethod
-    def _boundary_ties(big, kk):
-        """Label-free neighbour weights where the k-th neighbour distance is tied (B1 of the TST-1 review): the events
-        closer than the k-th distance r_e count 1 each, and the k - (their number) remaining places are shared equally
-        by all events at distance r_e (equal up to the relative TIE_RTOL, distance 0 included). None when no event has
-        more candidates than places; then the k nearest are unambiguous and the statistic is unchanged.
-        Returns (index N x m, place weights N x m summing to k per row, rows with a tied boundary)."""
+    def _neighbours(big, kk):
+        """Label-free neighbours from the pooled distances big (diagonal infinite), row block by row block (memory
+        O(N^2) for the matrix only). For each event, r is its k-th neighbour distance; the candidates are the events
+        at distance <= r (equal up to the relative TIE_RTOL, distance 0 included). With exactly k candidates the
+        neighbours are unambiguous (index N x k; their order is immaterial). With more (a tie at r, B1 of the TST-1
+        review), the events closer than r count 1 each and the k - (their number) remaining places are shared
+        equally by all events at distance r: tied = (index R x m, place weights R x m summing to k per row, the R
+        rows), None without such rows. Nothing depends on the event order or the labels."""
         import numpy as np
         n = big.shape[0]
-        r = np.partition(big, kk - 1, axis=1)[:, kk - 1:kk]
-        eps = TIE_RTOL * r
-        inside = big < r - eps
-        tied = np.abs(big - r) <= eps
-        rows = np.flatnonzero(inside.sum(axis=1) + tied.sum(axis=1) > kk)
-        if rows.size == 0:
-            return None
-        cand = inside | tied
-        m = int(cand.sum(axis=1).max())
-        index = np.argsort(~cand, axis=1, kind="stable")[:, :m]          # candidates first (their order is immaterial)
-        share = (kk - inside.sum(axis=1)) / tied.sum(axis=1)             # places per boundary event
-        weight = np.where(np.take_along_axis(inside, index, axis=1), 1.0,
-                          np.where(np.take_along_axis(tied, index, axis=1), share[:, None], 0.0))
-        return index, weight, rows
+        nn = np.empty((n, kk), dtype=np.intp)
+        extra = []
+        block = max(1, int(TIED_BLOCK_BYTES // (8 * n)))
+        for lo in range(0, n, block):
+            sub = big[lo:lo + block]
+            r = np.partition(sub, kk - 1, axis=1)[:, kk - 1:kk]
+            eps = TIE_RTOL * r
+            inside = sub < r - eps
+            cand = inside | (np.abs(sub - r) <= eps)
+            for i in range(sub.shape[0]):
+                idx = np.flatnonzero(cand[i])
+                nn[lo + i] = idx[:kk]
+                if idx.size > kk:
+                    closer = inside[i, idx]
+                    share = (kk - closer.sum()) / (idx.size - closer.sum())   # places per boundary event
+                    extra.append((lo + i, idx, np.where(closer, 1.0, share)))
+        if not extra:
+            return nn, None
+        m = max(e[1].size for e in extra)
+        index = np.zeros((len(extra), m), dtype=np.intp)
+        weight = np.zeros((len(extra), m))
+        for j, (_, idx, w) in enumerate(extra):
+            index[j, :idx.size], weight[j, :idx.size] = idx, w
+        return nn, (index, weight, np.array([e[0] for e in extra], dtype=np.intp))
 
     @staticmethod
     def _ad_weight(mix):
@@ -279,8 +310,11 @@ class Statistic:
         same = (labels[self.nn] == labels[:, None, :]).mean(axis=1)  # N x B
         if self.nn_tied is not None:  # rows with a tied k-th distance: the label-free shared places
             index, weight, rows = self.nn_tied
-            eq = labels[index[rows]] == labels[rows][:, None, :]
-            same[rows] = (weight[rows][:, :, None] * eq).sum(axis=1) / self.nn.shape[1]
+            step = max(1, int(TIED_BLOCK_BYTES // (9 * index.shape[1] * labels.shape[1])))  # bool + float64 per entry
+            for lo in range(0, rows.size, step):
+                sl = slice(lo, lo + step)
+                eq = labels[index[sl]] == labels[rows[sl]][:, None, :]
+                same[rows[sl]] = (weight[sl][:, :, None] * eq).sum(axis=1) / self.nn.shape[1]
         out = np.zeros(labels.shape[1])
         for i in range(p.k):
             wi = np.where(labels == i, p.w[:, None], 0.0)

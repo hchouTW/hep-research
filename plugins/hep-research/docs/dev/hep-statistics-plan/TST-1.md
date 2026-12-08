@@ -386,6 +386,48 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   units-fork-font-22); NUL-byte scan of records/ and outputs/ first. The uniformity request uniformity2-19 stays at
   123eee5b8 (kNN unchanged on its continuous data, checked above). If the uniformity evidence is appended after
   35de34843 (VALIDATION.md, two-sample.md, inventories), a last static check plus the same reader set confirms it.
+- Step-8 round-2 response (2026-12-08; review `$HUB/.hepstats/reviews/TST-1-step8-r2.md`, REJECT with R2-B1 to
+  R2-B3; static-final2-23 and units-final2-24 were stopped before submission and are superseded):
+  - R2-B1 (order dependence through the Gram distances): the kNN distances now come from `difference_distances`
+    (pair-by-pair coordinate differences, in place), so each entry depends only on its two events: coincident events
+    are exactly 0 apart and the matrix is exactly permutation-equivariant. energy and mmd keep `pairwise_distances`
+    (unchanged, so their evidence is untouched). The record's earlier claim ("the weights depend on the pooled
+    distance matrix only, so the permutation null is exact again") was true of the design but not of the Gram
+    matrix at N >= 500 in several coordinates; it holds now. Check (scratch `r2check.py`): 3D integers 0..3 and a 0.5
+    grid in 2D at 1125 against 375, six seeds each, shuffled events and swapped samples: max |dT| 1.1e-16 (summation
+    order of the swapped samples), against up to 3.9e-3 before.
+  - R2-B2 (memory): the neighbour search (`Statistic._neighbours`, replacing `_boundary_ties`) works in row blocks
+    of about 32 MB and needs no N x N argsort; the tied rows of `label_value` are evaluated in blocks of about 32 MB
+    (`TIED_BLOCK_BYTES`). Peak RSS of `permutation_null` with 256 resamples on integers 0..4 (k = 5): 154 MB at
+    N = 2000 (was 2051 MB per the review), 428 MB at N = 5000 (the cap; about 12 GB before), same p-values as the
+    unblocked code. New test: a subprocess at N = 5000 asserts a peak below 1 GB.
+  - Bit-identity without ties, after both changes: 300 random continuous configurations (1 to 4 coordinates, 20 to
+    400 events per sample, k 1 to 11, half weighted; the observed value and 20 permutations each) give identical
+    values with the 35de34843 module (scratch `bitid.py`); power2 c0000 and c0019 and uniformity2 c0000 and c0007
+    rerun locally reproduce the batch counts exactly (207, 207, 112, 112 keys, no difference).
+  - R2-B3 (unscoped GoF ties text): recomputed (scratch `gof_ties.py`, seed 20264001, alpha 0.05, true N(0, 1)): the
+    Kolmogorov reference on a 0.25 grid 0.031, 0.088, 0.126, 0.200, 0.395, 1.000 at n = 10, 20, 50, 100, 200, 1000
+    (0.1 grid: 0.051, 0.045, 0.066, 0.080, 0.105, 0.409); the parametric bootstrap with refit on the 0.25 grid
+    (B = 199, 1000 toys) ks 0.082, 0.121, 0.250, 0.510 and ad 0.056, 0.071, 0.121, 0.215 at n = 10, 20, 50, 100. The
+    reason (TIES_MESSAGE, both contract conditions, both table entries) now states the growth with n and the grid,
+    the scoped figures and that small n can err either way; two-sample.md gets the table.
+  - Non-blocking: `events_with_tied_kth_neighbour` and `distinct_values` documented in the two_sample.py output list
+    and two-sample.md (N-a); the p < alpha sentence scoped to continuous statistics, "at least as conservative" for
+    tied resampled values (N-b); the bootstrap's validated range phrased as the tested configurations with 100 as the
+    enforced lower bound (N-c); tie tests strengthened (N-d): 1500-event invariance in 2D and 3D, the memory bound.
+- Uniformity result (uniformity2, 2026-12-08; collected by the orchestrator, scans clean; my own NUL scan of the 100
+  output files clean): merged 50/50 chunks, every configuration 10000 toys. `uniformity.py verdict` with the
+  preregistration (m 72, z 3.197): **fail**, one comparison of 69: G-exponential-ad at alpha 0.01, 0.0136 against
+  the bound 0.0032. Verdict file `$HUB/.hepstats/TST-1/uniformity2.verdict.json` (sha256 0267d34d...). Diagnosis,
+  exploration (seed 777, 2000 toys: 0.0125; seed 20261299, 10000 toys: 0.0088 at 0.01), N1 lower side and B3 in
+  VALIDATION.md HEPSTATS-TST1-UNIFORMITY. User decision A4 #5 (2026-12-08): record the fail, retest with a new
+  preregistered study. `uniformity3.prereg.json` (G-exponential-ad only, N = 40000, m = 3, z 2.128, bounds 0.00106,
+  0.00232, 0.00319, seed 20263001, disjoint from every earlier seed, listed in the file) is committed in the final
+  commit, before any run; the study code is `uniformity.py`, unchanged.
+- Font baseline at FORK (units-fork-font-22, collected, NUL scan clean): all 6 font modules OK with no DejaVu error
+  (test_ams_flux_ratio 17 tests, test_collider_angular 13, test_detector_resolution_and_recasting 13,
+  test_ml_classifier_to_inference 10, test_spectrum_plot_com5 5, test_ci_plan 26; hpa-wn23, 245 s). They are
+  compared with the final units campaign.
 ## Independent review
 
 ## Step 0 default tools

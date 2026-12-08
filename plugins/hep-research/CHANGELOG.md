@@ -31,6 +31,10 @@ Software checks establish contract consistency only, not physical validity.
   distance share the remaining places equally; unchanged without such ties), so its permutation test keeps its size on
   integer or rounded data; `gof-parametric-bootstrap` gains the `no-ties` warning of `gof-reference`, whose reason now
   says that ties against the continuous families make both tests anti-conservative.
+  kNN distances are computed from the coordinate differences of each pair (exactly order-independent, coincident
+  events exactly 0 apart), and its tied rows are evaluated in blocks (at most about 0.4 GB at 5000 integer events);
+  the knn output gains `events_with_tied_kth_neighbour`. The `no-ties` reason now gives the size of the distortion
+  and its growth with n (at small n it can be conservative).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

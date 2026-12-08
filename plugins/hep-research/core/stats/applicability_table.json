@@ -2345,7 +2345,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "tied values: every family offered is continuous, so tied (rounded or discretized) values make the test anti-conservative, rejecting a correct model far more often than alpha (conservativeness with ties holds only for a discrete hypothesized model); a rejection may come from the finite resolution alone: model the resolution, or compare with model events rounded the same way by a two-sample permutation test"
+      "reason": "tied values: every family offered is continuous, and ties (rounded or discretized values) distort the test by an amount that grows with n and with the grid in units of the width: for N(0, 1) values on a grid of 0.25 the rejection rate of the correct model at alpha 0.05 is 0.03 at n = 10 (conservative), 0.09 at n = 20, 0.20 at n = 100 and 0.40 at n = 200 with the Kolmogorov reference, and 0.25 (KS) or 0.12 (AD) at n = 50 with the parametric bootstrap; at small n the error can go either way. A rejection may come from the finite resolution alone: model the resolution, or compare with model events rounded the same way by a two-sample permutation test"
      },
      {
       "id": "independent-events",
@@ -2393,7 +2393,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "tied values: every family offered is continuous, so tied (rounded or discretized) values make the test anti-conservative, rejecting a correct model far more often than alpha (conservativeness with ties holds only for a discrete hypothesized model); a rejection may come from the finite resolution alone: model the resolution, or compare with model events rounded the same way by a two-sample permutation test"
+      "reason": "tied values: every family offered is continuous, and ties (rounded or discretized values) distort the test by an amount that grows with n and with the grid in units of the width: for N(0, 1) values on a grid of 0.25 the rejection rate of the correct model at alpha 0.05 is 0.03 at n = 10 (conservative), 0.09 at n = 20, 0.20 at n = 100 and 0.40 at n = 200 with the Kolmogorov reference, and 0.25 (KS) or 0.12 (AD) at n = 50 with the parametric bootstrap; at small n the error can go either way. A rejection may come from the finite resolution alone: model the resolution, or compare with model events rounded the same way by a two-sample permutation test"
      },
      {
       "id": "independent-events",

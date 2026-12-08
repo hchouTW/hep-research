@@ -38,8 +38,10 @@ Goodness of fit: {"sample": [x, ...], "family": "gaussian" | "exponential" | "un
   likelihood), "parameters_source": "external" | "fitted-to-this-sample" (required with parameters)}.
 Output JSON: status, label, operation, method_switched_from (after a route), statistic, statistic_observed,
 p_value, resamples, exceedances, p_value_rule, smallest_reportable_p, seed, samples [{id, n, n_eff, weighted}],
-scale, bandwidth and bandwidth_rule (mmd), neighbours (knn), assumption_ledger, warnings. The applicability
-conditions are declared in the tool contract (through core/stats/applicability_table.json); --applicability FILE
+scale, bandwidth and bandwidth_rule (mmd), neighbours and events_with_tied_kth_neighbour (knn: the events whose k-th
+neighbour distance is tied, which share their remaining places; 0 without ties), distinct_values (ad, ks),
+assumption_ledger, warnings. The applicability conditions are declared in the tool contract (through
+core/stats/applicability_table.json); --applicability FILE
 gives overrides and declarations (skills/hep-statistics/references/applicability.md).
 Usage:
   python3 two_sample.py permutation --input two.json --statistic energy --resamples 999 --seed 1
@@ -346,11 +348,13 @@ def _gof_size(doc) -> None:
                                        f"at most {MAX_POOLED} values")
 
 
-TIES_MESSAGE = ("tied values: every family offered is continuous, so tied (rounded or discretized) values make the "
-                "test anti-conservative, rejecting a correct model far more often than alpha (conservativeness with "
-                "ties holds only for a discrete hypothesized model); a rejection may come from the finite resolution "
-                "alone: model the resolution, or compare with model events rounded the same way by a two-sample "
-                "permutation test")
+TIES_MESSAGE = ("tied values: every family offered is continuous, and ties (rounded or discretized values) distort "
+                "the test by an amount that grows with n and with the grid in units of the width: for N(0, 1) values "
+                "on a grid of 0.25 the rejection rate of the correct model at alpha 0.05 is 0.03 at n = 10 "
+                "(conservative), 0.09 at n = 20, 0.20 at n = 100 and 0.40 at n = 200 with the Kolmogorov reference, "
+                "and 0.25 (KS) or 0.12 (AD) at n = 50 with the parametric bootstrap; at small n the error can go "
+                "either way. A rejection may come from the finite resolution alone: model the resolution, or compare "
+                "with model events rounded the same way by a two-sample permutation test")
 
 
 def _check_ties(ctx, x) -> None:

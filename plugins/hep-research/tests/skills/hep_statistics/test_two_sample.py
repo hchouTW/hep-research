@@ -17,8 +17,9 @@ uniformity and power judge; docs/dev/hep-statistics-plan/studies/TST-1, developm
 - label and ledger propagation: the route reaches result_artifact.py and the publication gate summary; the contract
   equals the generated table and passes tool_contract.check.
 Ties (step-8 review): kNN with tied distances equals a direct loop that shares the places at the k-th distance, does
-not depend on the event or sample order, keeps its size on integer data (100 toys, B = 99, at most 15 rejections at
-alpha 0.05), and is unchanged on continuous data; both goodness-of-fit operations warn on tied values.
+not depend on the event or sample order (also at 1500 events in 2 and 3 coordinates), keeps its size on integer data
+(100 toys, B = 99, at most 15 rejections at alpha 0.05), stays below 1 GB at the 5000-event cap on integer data, and
+is unchanged on continuous data; both goodness-of-fit operations warn on tied values.
 Metamorphic tests: event order within a sample, sample order, a common weight factor per sample, a translation of all
 events, and relabelling (the median bandwidth is label-free) leave the statistic unchanged; the same seed gives the
 same p-value. All inputs SYNTHETIC.
@@ -28,6 +29,7 @@ import importlib.util
 import io
 import json
 import math
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -429,6 +431,34 @@ class Ties(unittest.TestCase):
         shuffled = self.neighbour_statistic(a[rng.permutation(60)], b[rng.permutation(30)])
         self.assertAlmostEqual(ref, shuffled.observed(), delta=1e-12)
 
+    def test_tied_neighbours_do_not_depend_on_the_order_of_many_events(self):
+        # review R2-B1: at N = 1500 the Gram form of the distances put coincident events 0 or about 3e-8 apart by
+        # matrix position; the kNN distances are now computed pair by pair from the coordinate differences
+        rng = np.random.default_rng(45)
+        for gen in ("integers", "grid"):
+            if gen == "integers":
+                a, b = rng.integers(0, 4, (1125, 3)).astype(float), rng.integers(0, 4, (375, 3)).astype(float)
+            else:
+                a, b = np.round(rng.normal(size=(1125, 2)) * 2) / 2, np.round(rng.normal(size=(375, 2)) * 2) / 2
+            scale = np.vstack([a, b]).std(axis=0)
+            a, b = a / scale, b / scale
+            ref = self.neighbour_statistic(a, b).observed()
+            shuffled = self.neighbour_statistic(a[rng.permutation(1125)], b[rng.permutation(375)]).observed()
+            self.assertAlmostEqual(ref, shuffled, delta=1e-12, msg=gen)
+            self.assertAlmostEqual(ref, self.neighbour_statistic(b, a).observed(), delta=1e-12, msg=gen)
+
+    def test_tied_neighbours_stay_within_memory_at_the_cap(self):
+        # review R2-B2: the tied rows are evaluated in blocks; integers 0..4 at the cap of 5000 pooled events (tie
+        # groups of about 1000) peaked at 0.43 GB with 256 resamples, about 12 GB before the blocks
+        code = ("import resource, sys, numpy as np; sys.path.insert(0, sys.argv[1]); "
+                "from core.stats import distribution_tests as dt; rng = np.random.default_rng(1); "
+                "s = dt.Statistic('knn', dt.Pooled([rng.integers(0, 5, 2500).astype(float), "
+                "rng.integers(0, 5, 2500).astype(float)])); dt.permutation_null(s, 256, rng); "
+                "print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)")
+        out = subprocess.run([sys.executable, "-c", code, str(ROOT)], capture_output=True, text=True, timeout=300,
+                             check=True)
+        self.assertLess(float(out.stdout.split()[-1]), 1000.0)
+
     def test_continuous_neighbours_are_unchanged(self):
         rng = np.random.default_rng(43)
         s = self.neighbour_statistic(rng.normal(size=(50, 3)), rng.normal(size=(40, 3)))
@@ -455,7 +485,7 @@ class Ties(unittest.TestCase):
             code, out = cli(ts, argv, {**doc, "sample": (np.round(x * 4) / 4).tolist()})
             it = item(out, "no-ties")
             self.assertEqual((code, it["result"], it["action"]), (0, "fail", "warned"), op)
-            self.assertIn("anti-conservative", it["note"])
+            self.assertIn("grows with n", it["note"])
             code, out = cli(ts, argv, {**doc, "sample": x.tolist()})
             self.assertEqual(item(out, "no-ties")["result"], "pass", op)
 
