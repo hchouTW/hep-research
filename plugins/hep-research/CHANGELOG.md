@@ -21,6 +21,11 @@ Software checks establish contract consistency only, not physical validity.
   `tests/skills/hep_statistics/test_expected_bands.py` and `test_expected_bands_acceptance.py` (slow tier);
   `inference-recipes.md` "Expected sensitivity" gains the unified definitions; `skill-scripts.md`,
   `applicability.md`, the capability matrix and map (`fits-and-limits` item UNC-4) list it.
+- hep-statistics UNC-4 review fixes: toy bands of a document without nuisances (`toy-limit-bands --input`, and the
+  low-count route of `asymptotic-limit-bands --input`) now say `nuisances: none` in `band_definition`, as the
+  asymptotic path does, instead of `profiled`. `power-curve --sigma-b` says that the per-toy Z is asymptotic. `--help`
+  names the two inputs for which the low-count route is rejected (exit 2) and the validated range of the Asimov bands
+  (b >= 50).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

@@ -14,7 +14,11 @@ Subcommands:
             Vitells 2011, sec. 4.3): a counting experiment (one bin of multibin-limit; --sigma-b: independent Gaussian
             constraint), a multibin-limit JSON or a shape-limit JSON (a "nuisances" list). Below the
             asymptotic-band-counts threshold (smallest expected background of a bin with signal) the run is routed to
-            toy-limit-bands (method switched; needs --toys and --seed).
+            toy-limit-bands (method switched; needs --toys and --seed). The route cannot complete, and the run is
+            rejected (exit 2), for a multibin-limit JSON with a background_uncertainty other than "none" (give it
+            as a shape-limit JSON with a background_norm nuisance) and for --sigma-b without --n (the toys need the
+            observed count). Agreement of the Asimov bands with toys is validated for b >= 50 (relative tolerance
+            0.15, VALIDATION HEPSTATS-UNC4); between the threshold and b = 50 the -2 sigma band can be about 13% low.
   toy-limit-bands         (--b B [--n N] [--sigma-b SB --n N] | --input FILE) --toys T --seed S [--cl CL]
             Known background: T background-only pseudo-experiments n ~ Pois(b), the exact CLs limit of each, bands as
             lower empirical quantiles, with the exact enumerated band beside them. --sigma-b: profile-cls with
@@ -325,13 +329,18 @@ def _shape_toy_bands(doc: dict, cl: float, toys: int, seed: int, rec) -> dict:
     except limits_mod.LikelihoodError as exc:
         raise BandsError(str(exc)) from None
     t = res["toy_cls"]
+    if doc.get("nuisances"):
+        nuis = "profiled"
+        values = ("background-only post-fit: background-only toys at the nuisances profiled at mu = 0 on the observed "
+                  "data, auxiliaries redrawn")
+    else:
+        nuis = "none"   # the label of the asymptotic --input path for the same document
+        values = "not applicable: background-only toys at the stated backgrounds"
     return {"bands": t["expected"], "observed_upper_limit": t["observed_upper_limit"], "toys": toys, "seed": seed,
             "backend": "likelihood_limits.py shape-limit --cls-toys", "grid_step": t["grid_step"],
             "toys_with_a_failed_fit": t["toys_with_a_failed_fit"], "fit_status": res["fit_diagnostics"]["status"],
             "band_definition": {"construction": "toys", "statistic": "CLs with the one-sided profile q-tilde",
-                                "nuisances": "profiled",
-                                "nuisance_values": "background-only post-fit: background-only toys at the nuisances "
-                                                   "profiled at mu = 0 on the observed data, auxiliaries redrawn",
+                                "nuisances": nuis, "nuisance_values": values,
                                 "quantile_convention": "shape-limit --cls-toys: the background-only q quantile at index "
                                                        "floor((1 - Phi(k)) N) of the sorted toys, limit by log-linear "
                                                        "interpolation of CLs on a 16-point grid"}}
@@ -471,7 +480,8 @@ def power_curve(s_values, b: float, z: float = 3.0, sigma_b: float = 0.0, toys: 
             lo, hi = _wilson(k, toys)
             rows.append({"s": s, "discovery_probability": k / toys, "wilson_68": [lo, hi], "toys": toys,
                          "seed": seed + i})
-        meta = {"method": "toys: Z = sqrt(q0), background profiled under a Gaussian constraint, auxiliary redrawn"}
+        meta = {"method": "toys: Z = sqrt(q0), background profiled under a Gaussian constraint, auxiliary redrawn; "
+                          "the per-toy Z is the asymptotic half-chi2 significance, not a toy p-value"}
     return {"b": b, "sigma_b": sigma_b, "z": z, "curve": rows, **meta,
             "definition": "discovery probability (power) P(Z >= z | s + b) against the signal s"}
 

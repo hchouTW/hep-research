@@ -19084,3 +19084,28 @@ Each has 32 checks: 29 pass, 1 fail, 2 skip, and no check differs between them. 
 units2-fork and units2-head.
 
 Passing checks show software consistency, not physical validity.
+
+### HEPSTATS-UNC4, appended 2026-12-08: disclosure of the tolerance choice, and corrections (step-8 review)
+
+- **Disclosure (review B2).** The tolerance tau = 0.15 and the high-count settings b = 50, 100, 200 were chosen after a
+  deterministic, exploratory comparison of the Asimov bands with exact enumeration at b = 0.5 to 200. No toys were
+  involved. That comparison was made before the pre-registration was committed (00060f432); no toy comparison ran before
+  that commit.
+  - Exact enumeration is the expectation of the toy quantile, so the H1-H15 outcome was known in advance, up to Monte
+    Carlo noise.
+  - The sentence in the pre-registration header "nothing here is tuned after seeing results" is qualified by this
+    disclosure. The header itself is unchanged.
+  - Largest Asimov-versus-exact differences: at most 6.1% at b >= 50; -13.5% to +5.5% at b = 10; -12.2% to +7.0% at
+    b = 25.
+  - The choice did not change the verdict. It does mean the acceptance validates Asimov-toy agreement for b >= 50
+    only, at tau = 0.15. Between the routing threshold (b = 10, `[Proposal]`) and b = 50, the -2 sigma band can be
+    about 13% low.
+  - tau = 0.15 is within the spec's bound for this control (0.616 / (1 + (2.935 + 3.1)/(2.935 + 0.84)) = 0.237), and
+    the power requirement holds (3.776 x 0.0179 = 0.068 <= 0.15).
+- **Correction to the entry above.** The targeted-module comparison does not run as units2-fork and units2-head. Both
+  were closed as invalid after the shared file system failed on hpa-wn23 and hpa-wn24 (ceph_write_problem). It runs
+  as units3-fork (FORK) and units4-head (7829e53ce), with tests.examples.test_collider_angular redone as
+  angular-fork and angular-head after the matplotlib font cache was rebuilt. Results will be appended.
+- **Label fix (review B1).** At 7829e53ce, toy bands of a document without nuisances were labeled `nuisances:
+  profiled`. The acceptance used only known-background counting toys, whose label was right, so the results above are
+  unaffected. The fixed commit is confirmed by its own campaigns.

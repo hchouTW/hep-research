@@ -94,7 +94,10 @@ Files:
     pre-registration, exploratory runs compared the Asimov bands with the exact enumeration (not with toys) at b = 0.5,
     3, 10, 25, 50, 100, 200 (largest high-count difference 6.1%, at b = 100, -2 sigma) and timed 20,000 toys; tau = 0.15
     (stricter than the spec's 0.2 example) and the settings b >= 50 were chosen after that. No toy comparison of the
-    acceptance settings was run before the commit. Micro-benchmark: 20,000 toys take 0.5 s (b = 100) and 0.9 s
+    acceptance settings was run before the commit. The pre-registration header's sentence "nothing here is tuned after
+    seeing results" is qualified by this disclosure (step-8 review B2). The header is not edited (A9.6); the disclosure
+    is appended to VALIDATION HEPSTATS-UNC4 (2026-12-08). The acceptance therefore validates the Asimov bands for
+    b >= 50 only. Micro-benchmark: 20,000 toys take 0.5 s (b = 100) and 0.9 s
     (b = 200), so the module runs well under the 1800 s slow-tier cap; it is slow tier because it claims the criterion
     (A9.6).
   - Negative benchmarks: 11 rejections (exit 2), a non-shape `--input` to toy-limit-bands, an unknown override.
@@ -169,17 +172,41 @@ Files:
     its own pilot. The other 39 c0000 modules stand.
   - Approver note on units2-head: the subprocess in `tests.core.test_provider` wrote `__pycache__` into
     `run-UNC-4-units2-head`. Git ignores it and the bundle is still identical, so it is not a blocker.
-  - Commits of record. The full HEAD run stays in the campaign of its pilot, units2-head at 7829e53ce; a full run at
-    another commit would need a new pilot. `git diff --stat 7829e53ce e4205a659` (commits 992fc5d86 and e4205a659)
-    touches only `docs/dev/hep-statistics-plan/UNC-4.md` (this record) and `VALIDATION.md`, with 35 lines appended
-    and none removed: the HEPSTATS-UNC4 entry. As for every package, that A9.6 evidence entry is appended after the
-    runs and is record, not code, so the runs at 7829e53ce stand for the code at the package HEAD.
+  - Commits of record. The comparison of FORK with 7829e53ce runs as units3-fork (FORK) and units4-head
+    (7829e53ce), with the angular pair; units2-head is closed. Each full run stays at the commit of its own pilot.
+    `git diff --stat 7829e53ce e4205a659` touches only this record and `VALIDATION.md` (35 lines appended, none
+    removed: the HEPSTATS-UNC4 entry, which is record, not code). The step-8 review fix changes code after
+    7829e53ce, so the fixed commit is confirmed by its own final campaigns (static and a targeted units chunk, see
+    Batch runs).
 ## Independent review
+- Step 8 (fresh-context subagent, 2026-12-08, `$HUB/.hepstats/reviews/UNC-4-step8.md`): REJECT on two small blocking
+  items. The statistics are confirmed independently: Asimov bands to 1.2e-11, exact bands to 5e-13, Cowan eq. 97,
+  FC averages and Punzi all match, and the acceptance reproduces on the login node.
+  - B1 (fixed): `_shape_toy_bands` labeled toy bands of a document without nuisances `nuisances: profiled`. The label
+    now follows `doc["nuisances"]` (`none`, as the asymptotic path says). New test
+    `test_toy_band_definition_follows_the_model` covers the asymptotic path, the route and the direct toy path; it
+    fails before the fix and passes after. The acceptance used only known-background toys, whose label was right.
+  - B2 (fixed, append only): disclosure of the tolerance choice appended to VALIDATION HEPSTATS-UNC4, and the note
+    in the Design above. The pre-registration is not edited.
+  - N1 (fixed): the validated range (b >= 50, tau = 0.15) is stated in `--help` and the capability-matrix row; the
+    routing threshold b = 10 stays a `[Proposal]`.
+  - N2 (documented): `--help` names the two inputs for which the low-count route is rejected (exit 2): a
+    multibin-limit document with a background uncertainty other than none, and `--sigma-b` without `--n`.
+  - N3 (fixed): the Commits of record paragraph names units3-fork and units4-head; a correction is appended to
+    VALIDATION HEPSTATS-UNC4, and the results will be appended when they arrive.
+  - N4 (noted, not changed): the front end recomputes eq. 97 and the Poisson-auxiliary Z_A inline instead of calling
+    `sensitivity_and_gof.z_asimov`. The tests pin equality to 1e-12, so drift would be caught.
+  - N5 (fixed): `power-curve --sigma-b` says that the per-toy Z is the asymptotic half-chi2 significance.
+  - N6 (open): the section number "Feldman and Cousins 1998, sec. VI" has not been checked against the paper (no
+    access from this session). The values agree with FC's published average upper limits.
+  - N7 (noted): sigma = 0 for b = 50, -2 sigma, is a property of this ensemble (both worst-case ranks on the n = 36
+    atom, a margin of about 2 binomial standard deviations), not a guarantee. tau alone covers it, so the verdict
+    stands.
 
 ## Step 0 default tools
 
 ## Test timings and optional modules
-- `tests.skills.hep_statistics.test_expected_bands`: 10.1 s (login node, lrun). `test_expected_bands_acceptance`:
+- `tests.skills.hep_statistics.test_expected_bands`: 10.1 s (login node, lrun); 17.5 s with the B1 test (20 tests). `test_expected_bands_acceptance`:
   skipped in the default tier; slow tier measured in the campaign. None needs pyhf or ROOT (Hypothesis optional).
 
 ## Deferred metamorphic tests

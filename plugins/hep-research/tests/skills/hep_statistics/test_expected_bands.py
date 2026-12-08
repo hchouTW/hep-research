@@ -215,6 +215,25 @@ class LedgerPropagation(unittest.TestCase):
         self.assertEqual((item["result"], item["override"]["value"]), ("pass", 0.4))
         self.assertEqual(out["band_definition"]["construction"], "asimov")
 
+    def test_toy_band_definition_follows_the_model(self):
+        # a document without nuisances (kind none): the asymptotic path, the route and the direct toy path all say so
+        doc = {"bins": [{"n": 0, "b": 0.5, "s": 1.0}, {"n": 2, "b": 2.0, "s": 1.0}],
+               "background_uncertainty": {"kind": "none"}}
+        none = "none"
+        self.assertEqual(E.asymptotic_bands(doc=doc)["band_definition"]["nuisances"], none)
+        for op in ("asymptotic-limit-bands", "toy-limit-bands"):
+            code, out = cli_file(op, doc, "--toys", "200", "--seed", "1")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out.get("routed_from"), "asymptotic-limit-bands" if op != "toy-limit-bands" else None)
+            definition = out["band_definition"]
+            self.assertEqual((definition["construction"], definition["nuisances"]), ("toys", none), op)
+            self.assertNotIn("redrawn", definition["nuisance_values"], op)
+        # with a nuisance the toy path says profiled
+        res = E._shape_toy_bands({"bins": [{"n": 2, "b": 2.0, "s": 1.0}],
+                                  "nuisances": [{"name": "bkg_norm", "kind": "background_norm", "sigma": 0.1}]},
+                                 0.95, 100, 1, L.ToyRecord(L.ENSEMBLE_SAMPLE_TOYS))
+        self.assertEqual(res["band_definition"]["nuisances"], "profiled")
+
     def test_warnings_fire(self):
         code, out = cli("compare-bands", "--b", "0.5", "--toys", "200", "--seed", "1")
         self.assertEqual(code, 0)
