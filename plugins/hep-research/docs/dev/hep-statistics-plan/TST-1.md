@@ -226,6 +226,13 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   third list's count and reason were incomplete. Estimated 9864 s by `tools/module_timings.json`; the list is ordered by a longest-first
   packing so that the 25 chunks of 32 modules stay short (longest about 760 s); throttle 25 (block 5 sets min(50,
   chunks)).
+- Static comparison (2026-12-08): static-fork-1 (fa7345440) and static-head2-7 (123eee5b8), the same 32 checks of
+  `run_all_checks.py --part static --no-cli`: 29 pass, 2 skip (`claude-plugin-validate`, `codex-plugin-load`), 1 fail
+  at both: `packaging_scan`, its only finding `VALIDATION.md` large-file (2143662 bytes), the known integration-wide
+  condition (FIX-VALIDATION-VOLUMES). No check changed status: no new failure.
+- Power pilot (power2-11, c0000, 50 toys): every one of the 69 configurations has 50 toys; 71 s wall on one CPU. The
+  full request power2-16 covers c0001-c0019 with the pilot's configuration (config hash d0790806..., same bundle),
+  so the 1 CPU / 2000 MB / 01:00:00 limit has a wide margin and the throttle stays 20.
 - Module list, fourth round (`$HUB/.hepstats/TST-1/units-v4.txt`, 792 modules, the same at FORK and 123eee5b8): the
   third list plus every test module outside `tests/` that the rule reaches, in the dotted `:` form:
   `profiles:theory:cr-positron-phenomenology:tests:test_model` and `...:test_artifacts` (the profile is not in
@@ -257,21 +264,22 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| TST-1-static-fork-1 | full | fa7345440 | static-fork | approved, submitted (kept: FORK unchanged) | | | | | |
+| TST-1-static-fork-1 | full | fa7345440 | static-fork | approved, submitted (kept: FORK unchanged) | | completed, collected | | 1/1 | 29 pass, 1 fail (packaging_scan, known), 2 skip |
 | TST-1-static-head-2 | full | 0168606b7 | static-head | approved, submitted; superseded by static-head2-7 (code changed) | | | | | |
 | TST-1-units-fork-3 | pilot | fa7345440 | units-fork | rejected (item 7, module list); superseded by units-fork2-8 | | | | | |
 | TST-1-units-head-4 | pilot | 0168606b7 | units-head | rejected (item 7, module list); superseded by units-head2-9 | | | | | |
 | TST-1-uniformity-5 | pilot | 0168606b7 | uniformity | approved, held, never submitted; superseded by uniformity2-10 | | | | | |
 | TST-1-power-6 | pilot | 0168606b7 | power | approved, held, never submitted; superseded by power2-11 (seed moved) | | | | | |
-| TST-1-static-head2-7 | full | 123eee5b8 | static-head2 | approved, submitted (coordinator, round 2) | | | | | |
+| TST-1-static-head2-7 | full | 123eee5b8 | static-head2 | approved, submitted (coordinator, round 2) | 8238042 | completed (9:43), collected | | 1/1 | 29 pass, 1 fail (packaging_scan, known), 2 skip: same as FORK |
 | TST-1-units-fork2-8 | pilot | fa7345440 | units-fork2 | rejected at approval (item 7, second rejection; user A4 #14 "add both, resubmit"), not run; superseded by units-fork3-12 | | | | | |
 | TST-1-units-head2-9 | pilot | 123eee5b8 | units-head2 | rejected at approval (item 7, second rejection), not run; superseded by units-head3-13 | | | | | |
-| TST-1-uniformity2-10 | pilot | 123eee5b8 | uniformity2 | approved, submitted (coordinator, round 2) | | | | | |
-| TST-1-power2-11 | pilot | 123eee5b8 | power2 | approved, submitted (coordinator, round 2) | | | | | |
+| TST-1-uniformity2-10 | pilot | 123eee5b8 | uniformity2 | approved; refused at submission by block 6 (global throttle 208/200, S7), to be submitted unchanged when campaigns close | | | | | |
+| TST-1-power2-11 | pilot | 123eee5b8 | power2 | approved, submitted (coordinator, round 2) | 8238192 | completed (1:16), collected | | c0000 | 50 toys in each of 69 configurations |
 | TST-1-units-fork3-12 | pilot | fa7345440 | units-fork3 | withdrawn before approval (profile-module gap), not run; superseded by units-fork4-14 | | | | | |
 | TST-1-units-head3-13 | pilot | 123eee5b8 | units-head3 | withdrawn before approval (profile-module gap), not run; superseded by units-head4-15 | | | | | |
 | TST-1-units-fork4-14 | pilot | fa7345440 | units-fork4 | requested | | | | | |
 | TST-1-units-head4-15 | pilot | 123eee5b8 | units-head4 | requested | | | | | |
+| TST-1-power2-16 | full | 123eee5b8 | power2 | requested (chunks c0001-c0019; the pilot's configuration unchanged, throttle 20) | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
