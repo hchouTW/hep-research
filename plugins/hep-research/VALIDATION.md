@@ -19049,3 +19049,51 @@ because VALIDATION.md is over 2 MiB, a known integration-wide condition handled 
 are `claude-plugin-validate` and `codex-plugin-load`. Core-hours: about 2.4 for the four campaigns.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7B-NUMERICAL-GUARDS (2026-12-08, Slurm E6): numerical guards, phase 2 (task hep-statistics R7b)
+
+- Claim: every fault class of plan section 7.4 ends correct, failed or incomplete, or carries a warning or a ledger
+  item, with one documented exception (E3 below). R7a's escapes E1 (near-singular joint covariance in
+  `combine_measurements.py`) and E2 (indistinguishable isotopes in `isotope_fraction.py`) are fixed. A valid boundary
+  minimum is the ledger item `boundary-minimum` (source numerical-guard) in `shape-limit` and `covariance_fit.py fit`.
+  High toy failure rates, small effective sample sizes and a low-count half-chi2 local p in `look_elsewhere.py` carry
+  warnings.
+- Evidence (`tests/core/test_fault_injection.py`, 42 tests, 1 expected failure, 7.9 s on the batch node;
+  `tests/core/test_numerical_guards.py`, 31 tests):
+  - oracles: correlation eigenvalues 1 +- rho; Kish (sum w)^2 / sum w^2 = 17^2/75; the exact symmetry of identical
+    templates; the global minimum of sin(a x); the exact Poisson tail against the half-chi2 local p;
+  - a negative benchmark for each class; the ledger item through the CLI and `_ledger_rules`;
+  - metamorphic tests: the conditioning is unchanged by a change of units, and the isotope identifiability is
+    unchanged by swapping the isotope order.
+  - Run on the FORK code (exported tree, new test file copied in), the 16 tests that cover the R7b fixes fail or
+    error; the tests of already-caught classes pass.
+- Changed verdicts (all listed in CHANGELOG Unreleased and the record): a near-singular combination now warns.
+  Isotope fractions in bins whose fit stopped at a boundary or has a covariance warning get a profile interval
+  instead of the Hessian error: [0.784, 1.0] instead of +-4.4e-4 on R7a's degenerate input. An unidentified fraction
+  has a null value and error.
+- Known escape E3 (decided 2026-12-07: documented, pinned as an expected failure; multistart by default goes to a
+  follow-up package that reruns CRFLUX-R3): a nonlinear `covariance_fit.py` plugin model fitted from one start can stop
+  in a local minimum with status ok (sin(a x) from a = 2.5: a = 3.37, chi2 2023, p = 0).
+- Static checks:
+  - static-fork-1 (FORK fa7345440, job 8229358) and static-head2-9 (a53a6a313, job 8237899) both give 29 pass /
+    1 fail / 2 skip, identical check by check.
+  - The first HEAD run (static-head-2 at ad139b24a, job 8229388) failed `naming` with five new findings: local
+    names in R7b code. They were renamed in a53a6a313, and the re-run passes.
+  - The failure at every commit is `packaging_scan`, because VALIDATION.md is over 2 MiB (2143662 bytes): a known
+    integration-wide condition (FIX-VALIDATION-VOLUMES).
+- Module campaigns: units-fork4 (FORK, pilot job 8230496, array job 8238256) and units-head5 (a53a6a313, pilot job
+  8237937, array job 8238781).
+  - The 475 modules are listed in the R7b record, with the coverage rule: named readers, the static import closure,
+    whole-tree scanners and copiers, and the R7a lists. They ran in 24 chunks of 20, at 1 CPU / 2000 MB / 01:00:00
+    (HEAD pilot peak 520.7 MB).
+  - Both runs have 473 modules OK and 2 failed, and the same modules fail with the same failures.
+  - Per module, the test counts and outcomes are identical except in `test_fault_injection` (17 tests, 2 expected
+    failures -> 42 tests, 1 expected failure) and `test_numerical_guards` (29 -> 31 tests).
+  - The two failures are known conditions at FORK, identical at HEAD:
+    - `tests.adapters.test_batch_privacy`: its packaging check on a copy of the tree finds the same VALIDATION.md
+      large-file finding.
+    - `tests.examples.test_geant4_thin_silicon`: 7 failures of `J14Replay`, each only a stale
+      `extension.tools[].version` digest of check_geant4_study.py and geant4_benchmarks.py. Both scripts were edited
+      by FIX-STATUSES after the example was committed; FIX-G4-DIGESTS is in progress.
+
+Passing checks show software consistency, not physical validity.

@@ -2,7 +2,7 @@
 
 - Spec: Part B §3.7, §4 R7 (phase-2 acceptance), §7.4 (task edition v10.16); depends on R2, R6b, R7a
 - Branch / FORK: hepstats/r7b / fa7345440913d527b9d8b145f0238f437f7469fa
-- Status: waiting for jobs (static and module campaigns at FORK and HEAD; see Batch runs)
+- Status: done-ready-for-review (code a53a6a313; static and module campaigns complete at FORK and HEAD)
 
 ## Current state check
 
@@ -124,13 +124,27 @@ Changed verdicts and outputs (tool, input, old -> new):
 
 ## Verification
 
-- Baseline: static and module campaigns at FORK prepared together with HEAD (Batch runs); results on resume.
-- Tests (login node, lrun): `tests.core.test_fault_injection` 42 tests OK, 1 expected failure (E3), 6.0 s;
-  `tests.core.test_numerical_guards` 31 OK, 2.8 s. On the FORK code (FORK tree exported with `git show`, the new test
-  file copied in): 16 of the new tests fail or error (every "fixed in R7b" test: E1 x3, E2 x2, boundary ledger x3,
-  toy failure x3, ESS, look_elsewhere, calorimeter, decorations), the caught classes pass (one more errors only because
-  the export lacks `contracts/fixtures`).
-- Full checks: pending (Batch runs).
+- Baseline: FORK fa7345440, the same checks and the same 475 modules as HEAD (Batch runs).
+- Tests (login node, lrun): `tests.core.test_fault_injection` 42 tests OK, 1 expected failure (E3);
+  `tests.core.test_numerical_guards` 31 OK; 17 affected modules 372 tests OK (5 skipped, 1 expected failure). On the
+  FORK code (FORK tree exported with `git show`, the new test file copied in) 16 of the new tests fail or error, one or
+  more for every class R7b fixes (E1 x3, E2 x2, boundary ledger x3, toy failure x3, ESS, look_elsewhere, calorimeter,
+  decorations). The tests of already-caught classes pass; one more errors only because the export lacks
+  `contracts/fixtures`.
+- Step 7 (login node): reference_inventory, skill_scripts, check_wiring --since FORK, check_layering,
+  check_instruction_text, capability_map, append-only CHANGELOG/VALIDATION, signed-off sci-fixes unchanged, path-join:
+  pass. `check_naming --base` passed there, but the check run's `check_naming` (no `--base`) found five new local names
+  at ad139b24a, fixed in a53a6a313.
+- Static checks, FORK vs HEAD: static-fork-1 (8229358) and static-head2-9 (8237899) both give 29 pass / 1 fail /
+  2 skip, identical check by check. The failure is `packaging_scan`, the known VALIDATION.md size condition.
+- Modules, FORK vs HEAD: units-fork4 (8230496 + 8238256) and units-head5 (8237937 + 8238781), 24 of 24 chunks merged
+  each.
+  - Both have 473 of 475 OK. Per module, test counts and outcomes are identical except the intended changes:
+    `test_fault_injection` 17 tests (2 expected failures) -> 42 (1 expected failure), and `test_numerical_guards`
+    29 -> 31.
+  - The two failures are identical at both commits and known at FORK: `test_batch_privacy` (VALIDATION.md size) and
+    `test_geant4_thin_silicon` (stale tool digests since FIX-STATUSES; FIX-G4-DIGESTS in progress).
+- Evidence: VALIDATION.md section HEPSTATS-R7B-NUMERICAL-GUARDS.
 
 ## Independent review
 
