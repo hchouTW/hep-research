@@ -228,11 +228,25 @@ class LedgerPropagation(unittest.TestCase):
             definition = out["band_definition"]
             self.assertEqual((definition["construction"], definition["nuisances"]), ("toys", none), op)
             self.assertNotIn("redrawn", definition["nuisance_values"], op)
-        # with a nuisance the toy path says profiled
+        median_without = out["bands"]["median"]
+        # per-bin MC statistics add Barlow-Beeston-lite nuisances: all three paths say profiled, and the band moves
+        mc = {**doc, "bins": [{**doc["bins"][0], "mc_stat": 0.2}, {**doc["bins"][1], "mc_stat": 0.5}]}
+        mc_label = "profiled (MC statistics, Barlow-Beeston-lite)"
+        high = {"bins": [{"n": 60, "b": 60.0, "s": 1.0, "mc_stat": 10.0}, {"n": 80, "b": 80.0, "s": 1.0, "mc_stat": 10.0}],
+                "background_uncertainty": {"kind": "none"}}
+        self.assertEqual(E.asymptotic_bands(doc=high)["band_definition"]["nuisances"], mc_label)
+        self.assertEqual(E.asymptotic_bands(doc=mc)["band_definition"]["nuisances"], mc_label)
+        for op in ("asymptotic-limit-bands", "toy-limit-bands"):
+            code, out = cli_file(op, mc, "--toys", "200", "--seed", "1")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out["band_definition"]["nuisances"], mc_label, op)
+            self.assertIn("redrawn", out["band_definition"]["nuisance_values"], op)
+        self.assertNotAlmostEqual(out["bands"]["median"], median_without, places=3)
+        # declared nuisances
         res = E._shape_toy_bands({"bins": [{"n": 2, "b": 2.0, "s": 1.0}],
                                   "nuisances": [{"name": "bkg_norm", "kind": "background_norm", "sigma": 0.1}]},
                                  0.95, 100, 1, L.ToyRecord(L.ENSEMBLE_SAMPLE_TOYS))
-        self.assertEqual(res["band_definition"]["nuisances"], "profiled")
+        self.assertEqual(res["band_definition"]["nuisances"], "profiled (declared nuisances)")
 
     def test_warnings_fire(self):
         code, out = cli("compare-bands", "--b", "0.5", "--toys", "200", "--seed", "1")

@@ -17,8 +17,10 @@ Subcommands:
             toy-limit-bands (method switched; needs --toys and --seed). The route cannot complete, and the run is
             rejected (exit 2), for a multibin-limit JSON with a background_uncertainty other than "none" (give it
             as a shape-limit JSON with a background_norm nuisance) and for --sigma-b without --n (the toys need the
-            observed count). Agreement of the Asimov bands with toys is validated for b >= 50 (relative tolerance
-            0.15, VALIDATION HEPSTATS-UNC4); between the threshold and b = 50 the -2 sigma band can be about 13% low.
+            observed count). Agreement of the Asimov bands with toys is validated for b >= 50 for a single-bin
+            counting experiment with a known background at 95% CL (relative tolerance 0.15, VALIDATION
+            HEPSTATS-UNC4; a fine scan gives at most 8.6% there). Between the threshold and b = 50 the bands can
+            be up to about 20% off (-2 sigma band -19% at b = 10.4, +2 sigma band +11% at b = 10.5).
   toy-limit-bands         (--b B [--n N] [--sigma-b SB --n N] | --input FILE) --toys T --seed S [--cl CL]
             Known background: T background-only pseudo-experiments n ~ Pois(b), the exact CLs limit of each, bands as
             lower empirical quantiles, with the exact enumerated band beside them. --sigma-b: profile-cls with
@@ -263,6 +265,26 @@ def _min_background(doc: dict) -> float | None:
     return min(vals) if vals else None
 
 
+def doc_nuisances(doc: dict) -> str:
+    """The nuisance treatment of a multibin-limit or shape-limit document: "none", or "profiled (...)" naming what is
+    profiled (declared nuisances, the background uncertainty, per-bin MC statistics as Barlow-Beeston-lite factors)."""
+    parts = []
+    if doc.get("nuisances"):
+        parts.append("declared nuisances")
+    kind = (doc.get("background_uncertainty") or {}).get("kind", "none")
+    if kind != "none":
+        parts.append(f"background uncertainty ({kind})")
+
+    def _positive(v) -> bool:
+        try:
+            return float(v) > 0
+        except (TypeError, ValueError):
+            return True   # the backend rejects it; never call a bad value "none"
+    if any(isinstance(x, dict) and _positive(x.get("mc_stat", 0)) for x in doc.get("bins") or []):
+        parts.append("MC statistics, Barlow-Beeston-lite")
+    return "profiled (" + ", ".join(parts) + ")" if parts else "none"
+
+
 def asymptotic_bands(b: float | None = None, sigma_b: float = 0.0, n: int | None = None, cl: float = 0.95,
                      doc: dict | None = None) -> dict:
     """Asimov expected CLs (and CLs+b) bands: a counting experiment through one bin of multibin-limit, or a multibin-limit
@@ -279,8 +301,7 @@ def asymptotic_bands(b: float | None = None, sigma_b: float = 0.0, n: int | None
                                                                           else "none (known background)")
     else:
         backend = "likelihood_limits.py " + ("shape-limit" if "nuisances" in doc else "multibin-limit")
-        nuis = "profiled" if doc.get("nuisances") or (doc.get("background_uncertainty") or {}).get("kind", "none") != "none" \
-            else "none"
+        nuis = doc_nuisances(doc)
     try:
         if "nuisances" in doc:
             res = limits_mod.shape_limit(doc, cl, 0, 0)
@@ -329,12 +350,11 @@ def _shape_toy_bands(doc: dict, cl: float, toys: int, seed: int, rec) -> dict:
     except limits_mod.LikelihoodError as exc:
         raise BandsError(str(exc)) from None
     t = res["toy_cls"]
-    if doc.get("nuisances"):
-        nuis = "profiled"
+    nuis = doc_nuisances(doc)   # the same label as the asymptotic --input path for the same document
+    if nuis != "none":
         values = ("background-only post-fit: background-only toys at the nuisances profiled at mu = 0 on the observed "
                   "data, auxiliaries redrawn")
     else:
-        nuis = "none"   # the label of the asymptotic --input path for the same document
         values = "not applicable: background-only toys at the stated backgrounds"
     return {"bands": t["expected"], "observed_upper_limit": t["observed_upper_limit"], "toys": toys, "seed": seed,
             "backend": "likelihood_limits.py shape-limit --cls-toys", "grid_step": t["grid_step"],
@@ -481,7 +501,8 @@ def power_curve(s_values, b: float, z: float = 3.0, sigma_b: float = 0.0, toys: 
             rows.append({"s": s, "discovery_probability": k / toys, "wilson_68": [lo, hi], "toys": toys,
                          "seed": seed + i})
         meta = {"method": "toys: Z = sqrt(q0), background profiled under a Gaussian constraint, auxiliary redrawn; "
-                          "the per-toy Z is the asymptotic half-chi2 significance, not a toy p-value"}
+                          "the per-toy Z is the asymptotic sqrt(q0) significance (Wilks/Chernoff), not a toy-calibrated "
+                          "p-value"}
     return {"b": b, "sigma_b": sigma_b, "z": z, "curve": rows, **meta,
             "definition": "discovery probability (power) P(Z >= z | s + b) against the signal s"}
 

@@ -244,10 +244,29 @@ Files:
     atom, a margin of about 2 binomial standard deviations), not a guarantee. tau alone covers it, so the verdict
     stands.
 
+- Step 8 round 2 (fresh-context subagent, 2026-12-08, `$HUB/.hepstats/reviews/UNC-4-step8-r2.md`): REJECT on two
+  small blocking items. B1, B2, N1-N3 and N5 are verified as fixed; N4, N6 and N7 are accepted as recorded. Because
+  this supersedes e4e754692, static-final-16 is not submitted and units-final2-18 is replaced.
+  - B3 (fixed): documents with per-bin `mc_stat` (Barlow-Beeston-lite factors) were labeled `none`. This affected
+    the asymptotic `--input` path at both commits, and the toy path after the B1 fix. A shared helper
+    `doc_nuisances` now names what is profiled (declared nuisances, background uncertainty, MC statistics) for both
+    paths. `test_toy_band_definition_follows_the_model` covers the `mc_stat` case on all three paths, at low and high
+    counts. It fails before the fix and passes after; the fast module is 20 OK in 25.9 s.
+  - B4 (fixed, append only): the disclosed differences were values at the tested b, not range bounds. My own scan,
+    `docs/dev/hep-statistics-plan/studies/UNC-4/band_scan.py` (deterministic, 23 s, login node), gives -19.2% at
+    b = 10.4 and +10.7% at b = 10.5 for b = 10-50, and -8.6% at b = 51.3 and +4.8% at b = 53.4 for b = 50-200. This
+    matches the reviewer. `--help` and the capability-matrix row are corrected, and a correction is appended to
+    VALIDATION HEPSTATS-UNC4. The verdict stands (8.6% < 0.15). The Design sentence "largest high-count difference
+    6.1%" is scoped to the tested grid and stays.
+  - N8 (fixed): the validated range is qualified as single-bin counting, known background, 95% CL, in `--help` and
+    in the capability row.
+  - Wording (optional, done): the `power-curve` method text says "asymptotic sqrt(q0) significance (Wilks/Chernoff),
+    not a toy-calibrated p-value".
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
-- `tests.skills.hep_statistics.test_expected_bands`: 10.1 s (login node, lrun); 17.5 s with the B1 test (20 tests). `test_expected_bands_acceptance`:
+- `tests.skills.hep_statistics.test_expected_bands`: 10.1 s (login node, lrun); 17.5 s with the B1 test, 25.9 s with the mc_stat cases (20 tests). `test_expected_bands_acceptance`:
   skipped in the default tier; slow tier measured in the campaign. None needs pyhf or ROOT (Hypothesis optional).
 
 ## Deferred metamorphic tests

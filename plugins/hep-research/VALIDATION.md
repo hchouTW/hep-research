@@ -19109,3 +19109,22 @@ Passing checks show software consistency, not physical validity.
 - **Label fix (review B1).** At 7829e53ce, toy bands of a document without nuisances were labeled `nuisances:
   profiled`. The acceptance used only known-background counting toys, whose label was right, so the results above are
   unaffected. The fixed commit is confirmed by its own campaigns.
+
+### HEPSTATS-UNC4, appended 2026-12-08: correction of the disclosed differences, and the mc_stat label (step-8 review r2)
+
+- **Correction (review r2, B4).** The paragraph above gives "at most 6.1% at b >= 50", "-13.5% to +5.5% at b = 10",
+  "-12.2% to +7.0% at b = 25", and "about 13% low" between b = 10 and 50. These are values at the tested points
+  b = 50/100/200, 10 and 25 only, not bounds over ranges. The exact band is discrete, so the difference jumps with b.
+  - A fine scan over the range of a single-bin counting experiment with a known background at 95% CL, using
+    `docs/dev/hep-statistics-plan/studies/UNC-4/band_scan.py` (b = 10-50 in steps of 0.05, 50-200 in steps of 0.1;
+    deterministic, 23 s), gives these worst relative differences of the Asimov from the exact band:
+    - b = 10-50: -19.2% (b = 10.4, -2 sigma: 3.770 against 4.665) and +10.7% (b = 10.5, +2 sigma);
+    - b = 50-200: -8.6% (b = 51.3, -2 sigma) and +4.8% (b = 53.4, +2 sigma).
+  - The reviewer's independent scan with scipy agrees and adds -4.2% for b = 200-1000, which is beyond the counting
+    range of the tool. Toys confirm the b = 10.4 point (`compare-bands --b 10.4 --toys 20000 --seed 7`, -0.1918).
+  - The verdict stands: 8.6% < tau = 0.15. The validated range is b >= 50 for this model only (single bin, known
+    background, 95% CL).
+- **Label (review r2, B3).** Documents with per-bin `mc_stat` have Barlow-Beeston-lite nuisances, but the label said
+  `nuisances: none`: on the asymptotic `--input` path at both 7829e53ce and e4e754692, and on the toy path at
+  e4e754692. The label now names what is profiled. The acceptance used counting toys without `mc_stat`, so its
+  results are unaffected. The fixed commit is confirmed by its own campaigns.

@@ -26,6 +26,11 @@ Software checks establish contract consistency only, not physical validity.
   asymptotic path does, instead of `profiled`. `power-curve --sigma-b` says that the per-toy Z is asymptotic. `--help`
   names the two inputs for which the low-count route is rejected (exit 2) and the validated range of the Asimov bands
   (b >= 50).
+- hep-statistics UNC-4 second review fixes: documents with per-bin `mc_stat` (Barlow-Beeston-lite factors) are labeled
+  `profiled (MC statistics, Barlow-Beeston-lite)` on the asymptotic and the toy `--input` paths. Before, the
+  asymptotic path said `none` and, after the first fix, so did the toy path. The `nuisances` label names what is
+  profiled. `--help` gives the scanned size of the Asimov-versus-exact difference (up to about 20% between b = 10 and
+  50, at most 8.6% for b >= 50) and its scope (single-bin counting, known background, 95% CL).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged
