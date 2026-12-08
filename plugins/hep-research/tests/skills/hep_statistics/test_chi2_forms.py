@@ -18,8 +18,9 @@ Tolerances, fixed here before the first run (development record TST-3, Design):
                     count per bin N/k >= 20 (every bin passes the old ">= 5 per bin" rule). Asymptotically the
                     fitted total is about N + k/2 (Pearson) and N - k (Neyman) (exactly (k - 1)/2 and k - 1 at
                     high counts with one free normalization; both lie in the band); the mean bias must lie
-                    within 25% of k/2 or k (the O(k/N, 1/mu) corrections and the Monte Carlo error, about 1% of k
-                    here, are far smaller) and be more than 10 Monte Carlo standard errors from zero.
+                    within 25% of k/2 or k (the k/2 or k against (k - 1)/2 or k - 1 offset is 1/k: 10% at k = 10, 2%
+                    at k = 50; the O(k/N, 1/mu) corrections are smaller; the Monte Carlo standard error is 1 to 2.3%
+                    of k/2 or k in the recorded runs) and be more than 10 Monte Carlo standard errors from zero.
   Shape bias (acceptance: "consistent with the O(1/N) ML bias and much smaller than the Neyman and Pearson
                     normalization biases"): T = 20000 datasets, two templates, true fraction f = 0.3. Asserted:
                     |bias of f| <= 3 sigma_MC + 2/N (consistent with O(1/N)), and the upper bound
