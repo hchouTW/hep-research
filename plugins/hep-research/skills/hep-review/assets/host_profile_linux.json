@@ -1,7 +1,7 @@
 {
  "id": "claude-code-cli-linux",
  "measured": "2026-12-07",
- "source": "paper-quality RV3 host measurement HP1-HP6 and V-06, headless claude -p inside the E0 bwrap sandbox (fresh config, HOME and TMPDIR per session; node-local store) on a Slurm compute node in two consecutive jobs, plugin snapshot a0eb71121621; host-side checker check_probe.py (raw runs kept outside the repository)",
+ "source": "paper-quality RV3 host measurement HP1-HP6 and V-06, headless claude -p inside the E0 bwrap sandbox (fresh config, HOME and TMPDIR per session; node-local store) on a Slurm compute node in two consecutive jobs, plugin snapshot a0eb71121621; host-side checker check_probe.py (raw runs kept outside the repository; the per-probe evidence summary is in the development ledger docs/dev/paper-quality/rv3-linux-measurement.json in the repository, not shipped in thin packages)",
  "note": "Measured inside the E0 sandbox only: the host's own ~/.claude and sessions outside the sandbox were not measured. A capability is claimed only as observed; unknown stays unknown. Nothing is copied from the macOS profile. Select it with HEP_REVIEW_HOST_PROFILE=claude-code-cli-linux.",
  "measurement_scope": "measured inside the E0 sandbox only: the host's own ~/.claude and sessions outside the sandbox lay outside the measurement",
  "reviewer_executor": "claude-code-subagent",

@@ -34,8 +34,9 @@ class ManuscriptReviewEntry(unittest.TestCase):
     def test_routing_contract_has_the_manuscript_review_chain(self):
         t = (PLUGIN / "docs" / "routing-contract.md").read_text(encoding="utf-8")
         chains = t.split("## Handoff chains (must terminate)", 1)[1].split("\n## ", 1)[0]
-        self.assertRegex(chains, r"MR1 hep-authoring -> hep-citations -> hep-review\s+\(ends: review report with its "
-                                 r"computed tier\)")
+        self.assertRegex(chains, r"MR1 hep-authoring -> hep-citations -> hep-authoring -> hep-review\s+\(ends: review "
+                                 r"report with its computed tier\)")
+        self.assertNotIn("hep-citations -> hep-review", chains)  # N-rr-4: the audit returns to hep-authoring
         self.assertIn("it never returns to hep-authoring", re.sub(r"\s+", " ", chains))
 
     def test_routing_contract_names_no_driver_of_the_review(self):
@@ -117,7 +118,7 @@ class BlueprintItemTexts(unittest.TestCase):
     from; the common-systematics item is scoped."""
 
     def items(self):
-        data = json.loads((AUTH / "assets" / "paper-blueprints.json").read_text(encoding="utf-8"))
+        blueprints_doc = json.loads((AUTH / "assets" / "paper-blueprints.json").read_text(encoding="utf-8"))
         out = []
 
         def walk(node):
@@ -129,7 +130,7 @@ class BlueprintItemTexts(unittest.TestCase):
             elif isinstance(node, list):
                 for v in node:
                     walk(v)
-        walk(data)
+        walk(blueprints_doc)
         return out
 
     def test_comparisons_with_measurements_name_their_sources(self):

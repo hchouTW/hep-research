@@ -167,9 +167,9 @@ class T9Fixes(Base):
 
     def view(self, src: bytes, files: dict[str, bytes] | None = None):
         (self.root / "main.tex").write_bytes(src)
-        for rel, data in (files or {}).items():
+        for rel, content in (files or {}).items():
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / rel).write_bytes(data)
+            (self.root / rel).write_bytes(content)
         out = self.snapshot()
         r = out["materials"][0]["rendering"]
         return out, r, M.read_snapshot(self.snap, r["view_ref"]["digest"]).decode("utf-8")

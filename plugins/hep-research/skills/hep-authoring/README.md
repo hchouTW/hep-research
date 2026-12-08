@@ -133,7 +133,7 @@ Entry references: `references/academic-papers-guide.md` (its routing table names
 
 ## Validation
 
-- `tests/skills/hep_authoring/` (thirty-six test modules: the communication audits, manuscripts, diagrams, the citation check, the golden evidence-linked scenario).
+- `tests/skills/hep_authoring/` (thirty-eight test modules: the communication audits, manuscripts, diagrams, the citation check, the golden evidence-linked scenario, the robustness of the plan and manuscript tools in `test_authoring_tools_robustness.py`, and the T9 guidance and routing texts in `test_guidance_routing_t9.py`).
 - The cross-skill link test `tests/skills/test_reference_links.py`.
 - The contracts tests for the communication format under `tests/contracts/`.
 - The behavioral evaluation outside the plugin under `evals/research_communication/` at the repository root (the folder keeps the former skill name and records which of hep-citations and hep-authoring each case should load; fixture-driven cases, a replay scorer with self-tests, and two recorded live runs, 2026-10-13 and 2026-10-15).

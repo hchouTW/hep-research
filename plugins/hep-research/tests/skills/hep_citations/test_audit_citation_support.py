@@ -290,6 +290,30 @@ class AuditCitationSupport(unittest.TestCase):
                                  "\\end{figure}\n\\end{document}\n")
         self.assertTrue(rep["rows"][0]["paragraph_level"])
 
+    def test_citation_in_a_heading_or_item_label_gets_a_row(self):
+        """N-rr-1: a structure command's words are blanked but a citation in its argument keeps its row, so an unread
+        or unknown source cited only in a heading or an \\item label makes the audit incomplete (exit 3)."""
+        code, rep = self.audit_text("\\begin{document}\n\\section{Comparison with the excess of~\\cite{gamma2018}}\n"
+                                    "A method was described in~\\cite{beta2019}.\n\\end{document}\n")
+        heading = self.rows(rep, "gamma2018")
+        self.assertEqual(len(heading), 1, rep["rows"])
+        self.assertEqual((heading[0]["read_gap"], heading[0]["locator"]["line"]), ("read-needed", 2))
+        self.assertEqual(heading[0]["claim_type"], "attribution")  # heading words never drive the claim type
+        self.assertEqual(self.rows(rep, "beta2019")[0]["sentence"], "A method was described in~\\cite{beta2019}.")
+        self.assertEqual((code, rep["status"]), (3, "incomplete"))
+        code, rep = self.audit_text("\\begin{document}\n\\subsection*{Data from~\\cite{zzzUnknown}}\n\\begin{description}\n"
+                                    "\\item[Note~\\cite{yyyUnknown}] A method was described in~\\cite{beta2019}.\n"
+                                    "\\end{description}\n\\end{document}\n")
+        self.assertEqual(sorted(rep["source_not_found"]), sorted(
+            r["row_id"] for r in rep["rows"] if r["key"] in ("zzzUnknown", "yyyUnknown")))
+        self.assertEqual(len(rep["source_not_found"]), 2, rep["rows"])
+        self.assertEqual(code, 3)
+
+    def test_nocite_is_not_part_of_the_sentence_text(self):
+        """F-src-8 residual: \\nocite{...} is stripped from the text of the sentence it follows."""
+        _, rep = self.audit_text("\\begin{document}\nA method was proposed~\\cite{beta2019}. \\nocite{*}\n\\end{document}\n")
+        self.assertEqual(rep["rows"][0]["sentence"], "A method was proposed~\\cite{beta2019}.")
+
     def test_input_not_named_as_draft_is_incomplete(self):
         """F-tools-5: an \\input/\\include target that is not a DRAFT makes the audit incomplete (exit 3)."""
         (self.work_dir / "sec").mkdir()

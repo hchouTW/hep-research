@@ -127,9 +127,12 @@ class InferencePatternsOneHome(unittest.TestCase):
         self.assertIn(self.LINK, t)
         self.assertNotIn("full bin-to-bin covariance", t)
 
-    def test_card_links_hep_statistics_instead_of_restating_numbers(self):
+    def test_card_links_hep_statistics_for_the_methods(self):
         t = section(self.CARD.read_text(encoding="utf-8"), "## Inference patterns")
-        self.assertNotIn("2.30", t)
+        # N-rr-2: hep-statistics states no per-dimension threshold, so the card is the home of this one value
+        self.assertEqual(t.count("2.30"), 1)
+        self.assertIn("(Δχ² = 2.30, not 1, for a two-parameter 68 % region)", t)
+        self.assertIn("biasing the fit low", t)
         for target in ("inference-recipes.md#profile-likelihood", "inference-recipes.md#look-elsewhere",
                        "combinations.md#multiplicative-uncertainties-peelles-pertinent-puzzle"):
             self.assertIn(target, t, target)
