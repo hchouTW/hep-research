@@ -152,18 +152,20 @@ Files:
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| TST-3-static-fork-1 | full | fa7345440 | static-fork | approved, submitted by the orchestrator | | | | | pending |
+| TST-3-static-fork-1 | full | fa7345440 | static-fork | approved, submitted by the orchestrator | 8230100 | COMPLETED | 1.15 (8 CPU x 8:39) | 1/1 chunk | 29 pass, 1 fail (packaging_scan, known), 2 skip |
 | TST-3-static-head-2 | full | 1b28ec881 | static-head | superseded, not submitted | | | | | superseded by TST-3-static-head-c3-5 |
 | TST-3-units-fork-3 | pilot | fa7345440 | units-fork | rejected at approval, not run | | | | | item 7: list missed readers |
 | TST-3-units-head-4 | pilot | 1b28ec881 | units-head | superseded, not submitted | | | | | superseded by TST-3-units-head-c3-6 |
-| TST-3-static-head-c3-5 | full | 0c2a63001 | static-head-c3 | approved, submitted by the orchestrator | | | | | pending |
+| TST-3-static-head-c3-5 | full | 0c2a63001 | static-head-c3 | approved, submitted by the orchestrator | 8230378 | COMPLETED | 0.96 (8 CPU x 7:14) | 1/1 chunk | 28 pass, 2 fail (packaging_scan, known; naming, new: TST-3 defect, fixed in 84ce85e81), 2 skip |
 | TST-3-units-head-c3-6 | pilot | 0c2a63001 | units-head-c3 | rejected at approval, not run | | | | | item 7: list missed readers |
 | TST-3-units-fork-all-7 | pilot | fa7345440 | units-fork-all | rejected at approval, not run | | | | | item 7 (second, A4 #14): profile and two other test modules missing |
 | TST-3-units-head-all-8 | pilot | 0c2a63001 | units-head-all | rejected at approval, not run | | | | | item 7 (second, A4 #14): profile and two other test modules missing |
 | TST-3-units-fork-all2-9 | pilot | fa7345440 | units-fork-all2 | rejected at approval, not run | | | | | item 7 (third): unregistered profile's modules missing |
 | TST-3-units-head-all2-10 | pilot | 0c2a63001 | units-head-all2 | rejected at approval, not run | | | | | item 7 (third): unregistered profile's modules missing |
-| TST-3-units-fork-all3-11 | pilot | fa7345440 | units-fork-all3 | requested | | | | | pending |
-| TST-3-units-head-all3-12 | pilot | 0c2a63001 | units-head-all3 | requested | | | | | pending |
+| TST-3-units-fork-all3-11 | pilot | fa7345440 | units-fork-all3 | approved, submitted by the orchestrator | 8238428 | | | | pending |
+| TST-3-units-head-all3-12 | pilot | 0c2a63001 | units-head-all3 | approved, queued under the global throttle | | | | | superseded by TST-3-units-head-n-14 (HEAD changed) if not yet submitted |
+| TST-3-static-head-n-13 | full | 84ce85e81 | static-head-n | requested | | | | | pending |
+| TST-3-units-head-n-14 | pilot | 84ce85e81 | units-head-n | requested | | | | | pending |
 
 - `TST-3-units-fork-3` and `TST-3-units-head-c3-6`: rejected at approval (item 7, first rejection: the 85/86-module
   lists missed `test_batch_privacy`, `test_shipped_links`, `test_check_layering`, `test_check_packaging_size`,
@@ -235,7 +237,24 @@ Files:
   2000 MB / 01:00:00. Both use the same 792 modules (`$HUB/.hepstats/TST-3/units-all3.txt`: the 789 `tests/` modules,
   `test_workflow_check` and the two cr-positron-phenomenology modules) in chunks of 32 (25 chunks, throttle 25). The
   chunks are balanced at about 602 s of CI time each.
-- Profile-tests comparison (static-fork-1 vs static-head-c3-5, the 14 registered profiles): pending.
+- Static comparison, FORK (static-fork-1, job 8230100) against HEAD 0c2a63001 (static-head-c3-5, job 8230378), check
+  by check from the two check-run records:
+  - All 14 `profile-tests:<id>` checks pass at both commits: ams-02, eic, synthetic-collider, detector-atlas,
+    geometry-cases, cr-secondary-antiprotons, cr-secondary-ratio, dis-parton-model, drell-yan-lo,
+    heliospheric-modulation, higgs-bb-width, qcd-r-ratio, qed-benchmark, tmd-gaussian-lo. Profile-tests comparison:
+    agree.
+  - Same at both: check_layering, host_manifests, host_neutral, instruction_text, measure_entrypoints,
+    naming_registry, ownership, reference_inventory, registry, retired_names, routing_static, rule_registry,
+    stanza_consistency and wiring pass; claude-plugin-validate and codex-plugin-load skip; packaging_scan fails at
+    both (known, VALIDATION.md over 2 MiB, FIX-VALIDATION-VOLUMES).
+  - Differs: `naming` passes at FORK and fails at HEAD with 2 new findings (`naming.common.forbidden`, the variable
+    name `tmp` at `tests/skills/hep_statistics/test_chi2_forms.py:71` and `:641`). This is a TST-3 defect. My earlier
+    login-node `check_naming --base` run was misread as a pass. Fixed in 84ce85e81 (`work_dir`); the full-tree
+    `tools/check_naming.py` passes on the login node with no new findings.
+  - Because HEAD changed, the static check and the unit pilot are re-prepared at 84ce85e81: `TST-3-static-head-n-13`
+    and `TST-3-units-head-n-14` (same 792-module list, 25 chunks, throttle 25). `TST-3-units-head-all3-12` (queued at
+    0c2a63001) is superseded if it is not yet submitted. If it has already run, it still tests the same code (the fix
+    only renames a test variable), but the comparison uses the 84ce85e81 runs.
 
 ## Open issues
 - Follow-up (outside TST-3): `profiles/theory/cr-positron-phenomenology` has tests but is missing from
