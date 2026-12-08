@@ -280,6 +280,15 @@ Changed verdicts and outputs (tool, input, old -> new):
   - `skills/hep-computing/assets/event-display/test_page.py` is excluded: it has no TestCase and R7b does not touch it.
   - The coverage rule above (classes 1-4) was applied to `tests/` only; these modules are the out-of-tree readers of
     the changed files.
+- Campaign commit vs. branch tip (approver's note, does not block): the HEAD campaigns run at d49bfefd4. The record
+  commit 12a0d8548 (and the tip after it) adds the 38-line `HEPSTATS-R7B-CORRECTION` section to `VALIDATION.md`,
+  so that section is not in the tree the HEAD campaigns test. Since d49bfefd4, only `VALIDATION.md` and this record
+  have changed (`git diff --name-only d49bfefd4..tip`); no code or test changed. Readers of `VALIDATION.md`
+  (`test_batch_privacy`, `packaging_scan`, `docs.dev.cr-propagation.test_workflow_check`) therefore see 38 fewer
+  lines in the campaign tree than at the tip.
+- Submission status (2026-12-08): the approver passed all four requests. They are held, not submitted, because the
+  user paused submissions after a ceph fault on hpa-wn22/23/24. The coordinator checked the units-fork4 evidence: its
+  3 chunks on those nodes are clean (no NUL bytes, every log ends properly).
 
 ## Step 8 review and rework
 
