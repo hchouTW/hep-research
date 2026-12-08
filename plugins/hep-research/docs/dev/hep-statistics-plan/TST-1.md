@@ -242,6 +242,15 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   mmd 0.771; 3D correlation 0.7 knn 0.709, energy 0.180. The shift-0 points are recorded only (size is judged by the
   uniformity study). These two edits come after 123eee5b8, so a final static and targeted-module run at the final
   commit is still needed (with the uniformity evidence, in one campaign pair).
+- Collected-output integrity (user decision 2026-12-08, after a ceph fault on hpa-wn22/23/24): every collected
+  campaign gets a NUL-byte scan of its records/ (and outputs/) before use. Scanned 2026-12-08: static-fork (5 files),
+  static-head2 (5), power2 (40), units-fork4 (34), units-head4 (34): no file contains a NUL byte. units-head4 ran on
+  hpa-wn24 (a node that later went bad); the orchestrator also checked that all 32 module logs end with a summary.
+  The power verdict above used power2 outputs that pass this scan.
+- Units pilots (c0000, the first 32 modules of units-v4): units-fork4-14 and units-head4-15 both 32/32 modules OK;
+  per module the same test count and status at FORK and HEAD (495 tests, 19 skipped at both); no difference. Full
+  requests units-fork4-17 and units-head4-18 cover c0001-c0024 with each pilot's configuration (config hash and bundle
+  equal to the pilot's; batch files unchanged).
 - Module list, fourth round (`$HUB/.hepstats/TST-1/units-v4.txt`, 792 modules, the same at FORK and 123eee5b8): the
   third list plus every test module outside `tests/` that the rule reaches, in the dotted `:` form:
   `profiles:theory:cr-positron-phenomenology:tests:test_model` and `...:test_artifacts` (the profile is not in
@@ -282,13 +291,15 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-static-head2-7 | full | 123eee5b8 | static-head2 | approved, submitted (coordinator, round 2) | 8238042 | completed (9:43), collected | | 1/1 | 29 pass, 1 fail (packaging_scan, known), 2 skip: same as FORK |
 | TST-1-units-fork2-8 | pilot | fa7345440 | units-fork2 | rejected at approval (item 7, second rejection; user A4 #14 "add both, resubmit"), not run; superseded by units-fork3-12 | | | | | |
 | TST-1-units-head2-9 | pilot | 123eee5b8 | units-head2 | rejected at approval (item 7, second rejection), not run; superseded by units-head3-13 | | | | | |
-| TST-1-uniformity2-10 | pilot | 123eee5b8 | uniformity2 | approved; refused at submission by block 6 (global throttle 208/200, S7), to be submitted unchanged when campaigns close | | | | | |
+| TST-1-uniformity2-10 | pilot | 123eee5b8 | uniformity2 | approved; refused at submission by block 6 (global throttle 208/200, S7); not submitted yet (submissions paused, ceph fault, user 2026-12-08) | | | | | |
 | TST-1-power2-11 | pilot | 123eee5b8 | power2 | approved, submitted (coordinator, round 2) | 8238192 | completed (1:16), collected | | c0000 | 50 toys in each of 69 configurations |
 | TST-1-units-fork3-12 | pilot | fa7345440 | units-fork3 | withdrawn before approval (profile-module gap), not run; superseded by units-fork4-14 | | | | | |
 | TST-1-units-head3-13 | pilot | 123eee5b8 | units-head3 | withdrawn before approval (profile-module gap), not run; superseded by units-head4-15 | | | | | |
-| TST-1-units-fork4-14 | pilot | fa7345440 | units-fork4 | requested | | | | | |
-| TST-1-units-head4-15 | pilot | 123eee5b8 | units-head4 | requested | | | | | |
+| TST-1-units-fork4-14 | pilot | fa7345440 | units-fork4 | approved, submitted | | completed (hpa-wn14, 6.5 min), collected; NUL scan clean | | c0000 | 32/32 modules OK, 495 tests, 19 skipped |
+| TST-1-units-head4-15 | pilot | 123eee5b8 | units-head4 | approved, submitted | | completed (hpa-wn24, 5.1 min), collected; NUL scan clean, all 32 logs end with a summary | | c0000 | 32/32 modules OK, 495 tests, 19 skipped: same as FORK |
 | TST-1-power2-16 | full | 123eee5b8 | power2 | requested (chunks c0001-c0019; the pilot's configuration unchanged, throttle 20) | 8238891 | completed, collected | about 0.42 (with the pilot) | 20/20 | recorded (every configuration 1000 toys) |
+| TST-1-units-fork4-17 | full | fa7345440 | units-fork4 | requested (chunks c0001-c0024; the pilot's configuration unchanged) | | | | | |
+| TST-1-units-head4-18 | full | 123eee5b8 | units-head4 | requested (chunks c0001-c0024; the pilot's configuration unchanged) | | | | | |
 
 ## Open issues
 - A4 #5 (preregistration), user decision 2026-12-07 "Accept with conditions": (1) KS, AD and kNN discrete and checked
