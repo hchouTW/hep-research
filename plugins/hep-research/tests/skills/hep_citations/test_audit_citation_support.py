@@ -74,7 +74,7 @@ class AuditCitationSupport(unittest.TestCase):
     def test_policy_is_valid_and_covers_the_claim_types(self):
         policy = json.loads((ASSETS / "citation-claim-policy.json").read_text(encoding="utf-8"))
         self.assertEqual(validate(policy, str(ASSETS / "citation-claim-policy.schema.json")).errors, [])
-        self.assertEqual(set(policy["claim_types"]), {"existence-attribution", "method", "quoted-number",
+        self.assertEqual(set(policy["claim_types"]), {"attribution", "existence", "method", "quoted-number",
                                                       "comparison-interpretation", "priority"})
         acs.load_policy(ASSETS / "citation-claim-policy.json")  # every cue compiles
 
@@ -183,7 +183,7 @@ class AuditCitationSupport(unittest.TestCase):
         out = self.work_dir / "report.json"
         code, summary = self.run_main(self.tex, self.bib, "--ledger", self.ledger, "--out", out)
         self.assertEqual(summary["status"], "incomplete")
-        self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["schema_version"], "1.0.0")
+        self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["schema_version"], "1.1.0")
 
     def test_biblatex_commands_give_rows(self):
         """Review fix: biblatex citation commands and multicite groups are read (they gave 0 rows and a pass)."""
@@ -213,6 +213,120 @@ class AuditCitationSupport(unittest.TestCase):
         rec = self.write("rec.json", json.dumps({"record_version": "1.0.0", "sources": {"a": "x"}}))
         code, rep = self.run_main(self.tex, self.bib, "--record", rec)
         self.assertEqual((code, rep["status"]), (2, "input-error"))
+
+    # --- T9 review fixes -------------------------------------------------------------------------------------------
+    def audit_text(self, text, *extra, name="t9.tex"):
+        tex = self.write(name, text)
+        code, rep = self.run_main(tex, self.bib, "--ledger", self.ledger, *extra)
+        self.assertEqual(validate(rep, str(ASSETS / "citation-support-report.schema.json")).errors, [])
+        return code, rep
+
+    def test_strictest_matching_claim_type_is_prefilled(self):
+        """F-src-1: a quoted number that is also interpreted gets comparison-interpretation (full-text), not page."""
+        code, rep = self.audit_text("\\begin{document}\nThe ratio was measured as $0.31 \\pm 0.03$ and agrees with the "
+                                    "model prediction~\\cite{alpha2020}.\n\\end{document}\n")
+        row = rep["rows"][0]
+        self.assertEqual(row["claim_type_candidates"], ["comparison-interpretation", "quoted-number"])
+        self.assertEqual((row["claim_type"], row["min_read_level"], row["read_gap"]),
+                         ("comparison-interpretation", "full-text", "read-needed"))
+        self.assertEqual(code, 3)
+
+    def test_support_needs_page_and_abstract_only_for_a_bare_pointer(self):
+        """F-src-2: a sentence without a cue attributes a finding (attribution, page); abstract+metadata suffices only
+        for a citation that points to a source and makes no support claim (existence)."""
+        ledger = self.write("abs.json", json.dumps({"sources": [
+            {"id": "A1", "verification_level": "abstract+metadata", "arxiv_ids": ["0000.00001"]}]}))
+        tex = self.write("abs.tex", "\\begin{document}\nA significant excess was observed by Ref.~\\cite{alpha2020}.\n"
+                         "\nFor a review of such spectra, see Ref.~\\cite{alpha2020}.\n\\end{document}\n")
+        code, rep = self.run_main(tex, self.bib, "--ledger", ledger)
+        attributed, pointer = rep["rows"]
+        self.assertEqual((attributed["claim_type"], attributed["claim_type_basis"], attributed["min_read_level"],
+                          attributed["read_gap"]), ("attribution", "policy-default", "page", "read-needed"))
+        self.assertEqual((pointer["claim_type"], pointer["min_read_level"], pointer["read_gap"]),
+                         ("existence", "abstract+metadata", None))
+        self.assertEqual(code, 3)
+        policy = acs.load_policy(ASSETS / "citation-claim-policy.json")
+        support = [n for n, t in policy["claim_types"].items() if t["min_read_level"] == "abstract+metadata"]
+        self.assertEqual(support, ["existence"])  # every other type carries a support claim: page or full-text
+        # a pointer phrase inside a sentence that also attributes something is not a bare pointer
+        self.assertEqual(acs.prefill_claim_type("An excess was reported (see  ).", policy)[0], "attribution")
+
+    def test_policy_schema_refuses_a_level_below_abstract(self):
+        """F-src-13: a minimum read level of not-verified, not-opened or metadata-only is refused (exit 2)."""
+        for level in ("not-verified", "not-opened", "metadata-only"):
+            policy = json.loads((ASSETS / "citation-claim-policy.json").read_text(encoding="utf-8"))
+            policy["claim_types"]["attribution"]["min_read_level"] = level
+            pol = self.write("low.json", json.dumps(policy))
+            code, rep = self.run_main(self.tex, "--policy", pol)
+            self.assertEqual((code, rep["status"]), (2, "input-error"), level)
+
+    def test_nocite_gives_no_row(self):
+        """F-src-8, F-tools-20: \\nocite (and \\nocite{*}) cites no sentence; its keys are named in the notes."""
+        code, rep = self.audit_text("\\begin{document}\nA method was proposed~\\cite{beta2019}. \\nocite{*}\\nocite{gamma2018}\n"
+                                    "\\end{document}\n")
+        self.assertEqual([r["key"] for r in rep["rows"]], ["beta2019"])
+        self.assertEqual((code, rep["status"]), (0, "pass"))
+        self.assertTrue(any("nocite" in n and "*" in n and "gamma2018" in n for n in rep["notes"]), rep["notes"])
+
+    def test_macro_containing_cite_is_not_a_citation(self):
+        """F-src-9: \\excited{X} and \\recited{Q} are user macros, not citations."""
+        code, rep = self.audit_text("\\begin{document}\nThe excited state \\excited{X} is long lived \\recited{Q}. "
+                                    "A method was proposed~\\cite{beta2019}.\n\\end{document}\n")
+        self.assertEqual([r["key"] for r in rep["rows"]], ["beta2019"])
+        self.assertEqual(code, 0)
+
+    def test_structure_lines_end_paragraphs_and_never_drive_the_claim_type(self):
+        """F-src-10: a heading is blanked and ends the paragraph; \\end{...} closes the last paragraph; nothing after
+        \\end{document} is read."""
+        code, rep = self.audit_text("\\begin{document}\n\\section{Best practice}\nA method was described in~\\cite{beta2019}.\n"
+                                    "One more sentence. Another one closes it \\cite{beta2019}.\n\\end{document}\n"
+                                    "Trailing text \\cite{zzz}.\n")
+        first, last = rep["rows"]
+        self.assertEqual(first["sentence"], "A method was described in~\\cite{beta2019}.")
+        self.assertEqual(first["claim_type"], "method")
+        self.assertTrue(last["paragraph_level"])
+        self.assertNotIn("zzz", [r["key"] for r in rep["rows"]])
+        _, rep = self.audit_text("\\begin{document}\nA first one. A method closes it \\cite{beta2019}.\n\\begin{figure}\n"
+                                 "\\end{figure}\n\\end{document}\n")
+        self.assertTrue(rep["rows"][0]["paragraph_level"])
+
+    def test_input_not_named_as_draft_is_incomplete(self):
+        """F-tools-5: an \\input/\\include target that is not a DRAFT makes the audit incomplete (exit 3)."""
+        (self.work_dir / "sec").mkdir()
+        section = self.write("sec/intro.tex", "A method was proposed~\\cite{beta2019}.\n")
+        main = self.write("main.tex", "\\begin{document}\nA method was proposed~\\cite{beta2019}.\n\\input{sec/intro}\n"
+                          "\\include{results}\n\\includegraphics{fig}\n\\end{document}\n")
+        code, rep = self.run_main(main, self.bib, "--ledger", self.ledger)
+        self.assertEqual(validate(rep, str(ASSETS / "citation-support-report.schema.json")).errors, [])
+        self.assertEqual([n["target"] for n in rep["not_followed"]], ["sec/intro", "results"])
+        self.assertEqual(rep["not_followed"][0]["locator"], {"file": "main.tex", "line": 3})
+        self.assertEqual((code, rep["status"]), (3, "incomplete"))
+        results = self.write("results.tex", "A method was proposed~\\cite{beta2019}.\n")
+        code, rep = self.run_main(main, section, results, self.bib, "--ledger", self.ledger)
+        self.assertEqual((code, rep["not_followed"]), (0, []))
+
+    def test_lines_counted_at_line_endings_only(self):
+        """F-tools-2: a form feed or U+2028 is not a line break for the locator."""
+        for sep in ("\x0c", "\u2028"):
+            code, rep = self.audit_text(f"\\begin{{document}}\nA method{sep}was proposed~\\cite{{beta2019}}.\n\\end{{document}}\n")
+            self.assertEqual(rep["rows"][0]["locator"]["line"], 2, repr(sep))
+
+    def test_malformed_records_ledgers_and_traceability_exit_2_or_are_skipped(self):
+        """F-tools-8: malformed values give the exit-2 JSON, never a traceback; a non-string passage is ignored."""
+        for bad in ({"sources": [{"id": "S1", "verification_level": ["page"], "arxiv_ids": ["0000.00001"]}]},
+                    {"sources": [{"id": "S1", "verification_level": "page", "dois": 7}]}):
+            led = self.write("bad-ledger.json", json.dumps(bad))
+            code, rep = self.run_main(self.tex, self.bib, "--ledger", led)
+            self.assertEqual((code, rep["status"]), (2, "input-error"), bad)
+        rec = self.write("bad-rec.json", json.dumps({"record_version": "1.0.0", "sources": {
+            "a": {"verification_level": "page", "identifiers": {"doi": ["10.9999/x"]}}}}))
+        code, rep = self.run_main(self.tex, self.bib, "--record", rec)
+        self.assertEqual((code, rep["status"]), (2, "input-error"))
+        trace = self.write("trace.json", json.dumps({"traceability_version": "1.0.0", "occurrences": [
+            {"claim_id": "claim:C1", "passage": ["x"]}, {"claim_id": 3, "passage": "precision"}]}))
+        code, rep = self.report("audit", "--traceability", trace)
+        self.assertEqual(code, 3)
+        self.assertTrue(all(r.get("traceability_claim_ids", []) == [] for r in rep["rows"]))
 
 
 if __name__ == "__main__":

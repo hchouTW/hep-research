@@ -22,22 +22,28 @@ compared key by key), regime (energy or rigidity range, period, channel), uncert
 declare them: phase_space (fiducial or total), unfolding_level (unfolded or detector), energy_variable, dataset
 (experiment=...; period=...; selection=...: rows declaring the same experiment or the same dataset are flagged as
 possibly sharing data), oscillation_conventions, correlation_matrix; also key (citation key), locator, value,
-superseded_by. Rows whose declared fields differ are flagged, never ranked; values are never converted (hep-theory's)
+superseded_by. Rows whose declared fields differ are flagged (an optional field only one row declares is flagged
+declared-in-one-row-only), never ranked; values are never converted (hep-theory's)
 and compatibility is never judged (hep-statistics'); equal declared fields do not prove comparability. The table is
-written as usual and a positioning JSON (schema_version 1.0.0, assets/literature-positioning.schema.json) beside it
+written as usual and a positioning JSON (schema_version 1.1.0, assets/literature-positioning.schema.json) beside it
 (--positioning-out, default <output>.positioning.json): the comparability flags; with --positioning (the reader's
 recorded inputs: gap type, closest prior results, coverage, priority-claim verdicts with sources searched, query and
-date) the positioning output, where a row read below `page` never supports a number and a missing verdict or search
-record is flagged; the advance axis only with --user-result (the user's result artifact); with --draft the
-comparison completeness list (prior results the draft does not cite, cites only in a superseded version or in another
-arXiv version, and cross-experiment comparisons whose declared fields differ). The script records verdicts a reader
-gave; it decides none.
+date) the positioning output, where a row read below `page` never supports a number, a supported priority claim needs
+every source it names read at `full-text` (the policy's priority level), a retracted closest prior result or source is
+a problem (an erratum a note), and a missing verdict or search record is flagged; the advance axis only with
+--user-result (the user's result artifact); with --draft the comparison completeness list (prior results the draft
+does not cite, cites only in a superseded version or in another arXiv version, cites although retracted or with an
+erratum, and cross-experiment comparisons whose declared fields differ). The script records verdicts a reader gave; it
+decides none.
 
 Exit codes: 0 written; 1 a row without a valid identifier or read level (--require-provenance), or without a required
-comparison field or a known status (--compare); 2 bad input, an output naming an input (-o and --positioning-out are
-checked against the CSV and every --compare input) or an unwritable output; 3 (--compare) written, but the positioning is incomplete
-(a missing priority verdict or search record, a number from a row read below page, a closest prior result not in the
-matrix, no coverage statement).
+comparison field or a known status (--compare); 2 bad input (invalid invocation, a missing or malformed input, an
+output naming an input: -o and --positioning-out are checked against the CSV and every --compare input) or an
+unwritable output, with one JSON object holding "status" on stdout; 3 (--compare) written, but the positioning is
+incomplete (no positioning input, an empty matrix, a missing priority verdict or search record, a supported priority
+claim on a source not read at full-text, not in the matrix or retracted, a number from a row read below page, a
+retracted closest prior result or one not in the matrix, no coverage statement); comparability flags and completeness
+marks are reported but never change the exit code. In --compare with -o, stdout holds one JSON summary line.
 
 Usage:
     python3 build_lit_matrix.py notes.csv --compare --positioning positioning.json --draft draft.tex --draft refs.bib -o lit_matrix.md
@@ -166,7 +172,11 @@ GAP_TYPES = ("coverage", "precision", "consistency", "method")
 VERDICTS = {"supported": "supported", "partially supported": "partially-supported",
             "partially-supported": "partially-supported", "unsupported": "unsupported", "unresolved": "unresolved"}
 NUMBER_FLOOR = "page"
-POSITIONING_SCHEMA_VERSION = "1.0.0"
+# a priority claim needs the source read in full: the minimum read level of claim type "priority" in
+# assets/citation-claim-policy.json (tests/skills/hep_citations/test_build_lit_matrix.py keeps the two equal)
+PRIORITY_FLOOR = "full-text"
+POSITIONING_SCHEMA_VERSION = "1.1.0"
+TOOL = "build_lit_matrix"
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 COMPARABILITY_STATEMENT = ("rows are flagged where their declared fields differ; equal declared fields do not prove "
                            "that two results are comparable, values are not converted (hep-theory) and compatibility "
@@ -200,9 +210,13 @@ def compare_problems(rows: list[dict[str, str]]) -> list[str]:
     return out
 
 
-def _field_flags(a: dict, b: dict, field: str, kind: str) -> list[dict]:
+def _field_flags(a: dict, b: dict, field: str, kind: str, one_sided: bool = False) -> list[dict]:
+    """The flags of one field of two rows; with one_sided (optional fields) a field only one row declares is flagged
+    declared-in-one-row-only (T9 F-src-7), as a key of a key=value cell is."""
     va, vb = a.get(field, "").strip(), b.get(field, "").strip()
     if not va or not vb:
+        if one_sided and (va or vb):
+            return [{"field": field, "kind": "declared-in-one-row-only", "values": [va or None, vb or None]}]
         return []
     pa, pb = pairs_of(va), pairs_of(vb)
     if pa is not None and pb is not None:
@@ -227,7 +241,7 @@ def comparability_flags(rows: list[dict[str, str]]) -> list[dict]:
                 flags += _field_flags(a, b, field, f"{field}-differs")
             for field in COMPARE_OPTIONAL:
                 if field != "dataset":
-                    flags += _field_flags(a, b, field, f"{field}-differs")
+                    flags += _field_flags(a, b, field, f"{field}-differs", one_sided=True)
             da, db = a.get("dataset", "").strip(), b.get("dataset", "").strip()
             if da and db:
                 ea, eb = (pairs_of(da) or {}).get("experiment"), (pairs_of(db) or {}).get("experiment")
@@ -276,6 +290,10 @@ def completeness(rows: list[dict], flags: list[dict], drafts: list[Path], quanti
              "marks": []}
         if drafts and not hits:
             e["marks"].append("not-cited")
+        if hits and e["status"] == "retracted":
+            e["marks"].append("cited-retracted")
+        if hits and e["status"] == "erratum":
+            e["marks"].append("cited-with-erratum")
         if hits and e["status"] == "superseded":
             newer = r.get("superseded_by", "").strip()
             newer_key = (by_id.get(newer) or {}).get("key", "").strip()
@@ -303,6 +321,7 @@ def completeness(rows: list[dict], flags: list[dict], drafts: list[Path], quanti
     return {"quantity": quantity, "regime": regime, "prior_results": entries,
             "not_cited": [e["identifier"] for e in entries if "not-cited" in e["marks"]],
             "cited_superseded": [e["identifier"] for e in entries if "cited-only-in-superseded-version" in e["marks"]],
+            "cited_retracted": [e["identifier"] for e in entries if "cited-retracted" in e["marks"]],
             "cross_experiment_differences": cross,
             "drafts": [str(p) for p in drafts],
             "note": ("lists what the matrix holds for the stated quantity, for the author and the manuscript card; the "
@@ -314,11 +333,24 @@ def _rank(levels: list[str], level: str) -> int:
     return levels.index(level) if level in levels else 0
 
 
-def positioning(inp: dict, rows: list[dict], levels: list[str], user_result: Path | None) -> tuple[dict, list[str]]:
-    """The positioning output assembled from a reader's recorded inputs, and the problems that leave it incomplete."""
+def _status_notice(r: dict, problems: list[str], notes: list[str], what: str) -> None:
+    """A retracted source is a problem; a source with an erratum gets a note (T9 F-src-4)."""
+    status = norm(r.get("status", ""))
+    if status == "retracted":
+        problems.append(f"{what} {r['identifier']} has status retracted")
+    elif status == "erratum":
+        notes.append(f"{what} {r['identifier']} has an erratum: check the erratum's effect on the value")
+
+
+def positioning(inp: dict, rows: list[dict], levels: list[str], user_result: Path | None
+                ) -> tuple[dict, list[str], list[str]]:
+    """The positioning output assembled from a reader's recorded inputs, the problems that leave it incomplete and
+    notes."""
     problems: list[str] = []
+    notes: list[str] = []
     by_id = {r["identifier"]: r for r in rows}
     floor = _rank(levels, NUMBER_FLOOR)
+    priority_floor = _rank(levels, PRIORITY_FLOOR)
     gap = inp.get("gap_type")
     closest = []
     for c in inp.get("closest_prior", []):
@@ -328,6 +360,7 @@ def positioning(inp: dict, rows: list[dict], levels: list[str], user_result: Pat
             closest.append({"identifier": c.get("identifier"), "in_matrix": False, "locator": c.get("locator"),
                             "read_level": None, "status": None, "version": None, "value": None, "read_needed": True})
             continue
+        _status_notice(r, problems, notes, "closest prior result")
         below = _rank(levels, r["read_level"]) < floor
         value = c.get("value") or r.get("value") or None
         if value and below:
@@ -360,10 +393,19 @@ def positioning(inp: dict, rows: list[dict], levels: list[str], user_result: Pat
             cp.append(f"verdict {pc.get('verdict')!r} is not supported, partially supported, unsupported or unresolved")
         if not pc.get("sources_searched") or not pc.get("query") or not DAY.match(str(pc.get("date", ""))):
             cp.append("the search record needs sources_searched, query and date (YYYY-MM-DD)")
-        for ident in pc.get("sources", []):
-            r = by_id.get(ident)
-            if r is not None and _rank(levels, r["read_level"]) < floor and verdict in ("supported", "partially-supported"):
-                cp.append(f"{ident} was read at {r['read_level']}, below {NUMBER_FLOOR}")
+        if verdict in ("supported", "partially-supported"):  # T9 F-src-3: the policy's full-text bar, every source
+            if not pc.get("sources"):
+                cp.append(f"a {verdict} priority claim names no source read")
+            for ident in pc.get("sources", []):
+                r = by_id.get(ident)
+                if r is None:
+                    cp.append(f"{ident} is not a row of the matrix (no read level)")
+                    continue
+                if _rank(levels, r["read_level"]) < priority_floor:
+                    cp.append(f"{ident} was read at {r['read_level']}, below {PRIORITY_FLOOR}")
+                sp: list[str] = []
+                _status_notice(r, sp, notes, "source")
+                cp += sp
         problems += [f"priority claim {pc.get('claim')!r}: {x}" for x in cp]
         claims.append({"claim": pc.get("claim"), "location": pc.get("location"),
                        "verdict": verdict if verdict and raw else "unresolved",
@@ -375,10 +417,23 @@ def positioning(inp: dict, rows: list[dict], levels: list[str], user_result: Pat
            "closest_prior": closest, "advance_axis": axis, "coverage": coverage, "priority_claims": claims}
     if not gap:
         problems.append("no gap_type recorded (coverage, precision, consistency or method)")
-    return out, problems
+    return out, problems, notes
+
+
+def _type_problem(entry: dict, where: str, strings=(), lists=()) -> str | None:
+    """The first field of entry that is neither absent/null nor of its type: strings, or lists of strings."""
+    for key in strings:
+        if entry.get(key) is not None and not isinstance(entry.get(key), str):
+            return f"{where}{key} must be a string, not {type(entry.get(key)).__name__}"
+    for key in lists:
+        v = entry.get(key)
+        if v is not None and (not isinstance(v, list) or not all(isinstance(x, str) for x in v)):
+            return f"{where}{key} must be a list of strings"
+    return None
 
 
 def check_positioning_input(inp) -> str | None:
+    """None when every field of the reader's positioning input has its type, else the first problem (T9 F-tools-9)."""
     if not isinstance(inp, dict):
         return "the positioning input is not a JSON object"
     if inp.get("gap_type") not in (None, *GAP_TYPES):
@@ -386,6 +441,26 @@ def check_positioning_input(inp) -> str | None:
     for key in ("closest_prior", "priority_claims"):
         if not isinstance(inp.get(key, []), list) or not all(isinstance(x, dict) for x in inp.get(key, [])):
             return f"{key} must be a list of objects"
+    bad = _type_problem(inp, "", strings=("quantity", "regime", "advance_axis"))
+    if bad:
+        return bad
+    if inp.get("coverage") is not None:
+        if not isinstance(inp["coverage"], dict):
+            return "coverage must be an object"
+        bad = _type_problem(inp["coverage"], "coverage.", strings=("statement", "date"),
+                            lists=("sources_searched", "queries"))
+        if bad:
+            return bad
+    for i, c in enumerate(inp.get("closest_prior", [])):
+        bad = _type_problem(c, f"closest_prior[{i}].", strings=("identifier", "locator", "value"))
+        if bad:
+            return bad
+    for i, pc in enumerate(inp.get("priority_claims", [])):
+        bad = _type_problem(pc, f"priority_claims[{i}].", strings=("claim", "location", "verdict", "query", "date",
+                                                                  "recorded_by"),
+                            lists=("sources", "sources_searched"))
+        if bad:
+            return bad
     return None
 
 
@@ -394,20 +469,29 @@ def build_positioning(rows: list[dict], levels: list[str], inp: dict | None, dra
     flags = comparability_flags(rows)
     below = [{"identifier": r["identifier"], "read_level": r["read_level"]} for r in rows
              if _rank(levels, r["read_level"]) < _rank(levels, NUMBER_FLOOR)]
-    pos, problems = (positioning(inp, rows, levels, user_result) if inp is not None else (None, []))
-    status, code = ("incomplete", 3) if problems else ("pass", 0)
-    notes = []
-    if inp is None:
+    pos, problems, notes = (positioning(inp, rows, levels, user_result) if inp is not None else (None, [], []))
+    if inp is None:  # T9 F-src-5: nothing positioned is never a pass
+        problems.append("no --positioning input: nothing was positioned")
         notes.append("no --positioning input: gap type, closest prior results, coverage and priority verdicts were not assembled")
+    if not rows:
+        problems.append("the matrix has no rows")
+    status, code = ("incomplete", 3) if problems else ("pass", 0)
     if not drafts:
         notes.append("no --draft: the completeness list does not say what the draft cites")
     return {"schema_version": POSITIONING_SCHEMA_VERSION, "report_type": "literature-positioning",
-            "tool": "build_lit_matrix", "status": status, "exit_code": code,
+            "tool": TOOL, "status": status, "exit_code": code,
             "comparability": {"statement": COMPARABILITY_STATEMENT, "rows_compared": len(rows), "flags": flags},
             "positioning": pos, "read_needed": below,
             "read_needed_rule": f"a row read below {NUMBER_FLOOR} never supports a number here; read it first",
             "completeness": completeness(rows, flags, drafts, (inp or {}).get("quantity"), (inp or {}).get("regime")),
             "problems": problems, "notes": notes}
+
+
+def fail(msg: str, hint: str = "") -> int:
+    """Exit 2 (bad input): one JSON object with the status on stdout, the message on stderr (CLI contract, rule 9)."""
+    print(json.dumps({"tool": TOOL, "status": "input-error", "exit_code": 2, "error": msg + hint}))
+    print(f"error: {msg}{hint}", file=sys.stderr)
+    return 2
 
 
 def main(argv=None) -> int:
@@ -428,63 +512,56 @@ def main(argv=None) -> int:
                         help="(--compare) draft file (.tex, .md, .bib) for the completeness list (repeatable)")
     parser.add_argument("--user-result", type=Path, default=None,
                         help="(--compare) the user's result artifact; the advance axis is reported only with it")
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:  # --help exits 0; a usage error (argparse already printed it) is bad input
+        if not exc.code:
+            return 0
+        return fail("invalid invocation (see the usage message above)")
 
     if not args.csv_path.is_file():
-        print(f"error: {args.csv_path} is not a file", file=sys.stderr)
-        return 2
+        return fail(f"{args.csv_path} is not a file")
     compare_inputs = [p for p in [args.positioning, args.user_result, *args.draft] if p is not None]
     if args.output is not None and output_aliases_input(args.output, [args.csv_path, *compare_inputs]):
-        print(f"error: --output {args.output} names an input (the CSV or a --compare input); inputs are never "
-              "overwritten", file=sys.stderr)
-        return 2
+        return fail(f"--output {args.output} names an input (the CSV or a --compare input); inputs are never overwritten")
     if not args.compare and (compare_inputs or args.positioning_out):
-        print("error: --positioning, --positioning-out, --draft and --user-result need --compare", file=sys.stderr)
-        return 2
+        return fail("--positioning, --positioning-out, --draft and --user-result need --compare")
     if args.compare:
         for p in compare_inputs:
             if not p.is_file():
-                print(f"error: {p} is not a file", file=sys.stderr)
-                return 2
+                return fail(f"{p} is not a file")
         if args.positioning_out is None:
             if args.output is None:
-                print("error: --compare needs --positioning-out (or -o, to write it beside the table)", file=sys.stderr)
-                return 2
+                return fail("--compare needs --positioning-out (or -o, to write it beside the table)")
             args.positioning_out = args.output.with_name(args.output.stem + ".positioning.json")
         if output_aliases_input(args.positioning_out, [args.csv_path, *compare_inputs]) or \
                 (args.output is not None and output_aliases_input(args.positioning_out, [args.output])):
-            print(f"error: --positioning-out {args.positioning_out} names an input or the table", file=sys.stderr)
-            return 2
+            return fail(f"--positioning-out {args.positioning_out} names an input or the table")
         args.require_provenance = True
 
     try:
         fieldnames, rows = read_rows(args.csv_path)
     except ValueError as exc:  # includes UnicodeDecodeError
         hint = " (save the CSV as UTF-8)" if isinstance(exc, UnicodeDecodeError) else ""
-        print(f"error: {args.csv_path}: {exc}{hint}", file=sys.stderr)
-        return 2
+        return fail(f"{args.csv_path}: {exc}", hint)
 
     if args.sort_by and args.sort_by not in fieldnames:
-        print(f"error: --sort-by '{args.sort_by}' is not a column in {args.csv_path} "
-              f"(columns: {', '.join(fieldnames)})", file=sys.stderr)
-        return 2
+        return fail(f"--sort-by '{args.sort_by}' is not a column in {args.csv_path} (columns: {', '.join(fieldnames)})")
 
     if args.require_provenance:
         missing = [c for c in ("identifier", "read_level") if c not in fieldnames]
         if missing:
-            print(f"error: --require-provenance needs the column(s) {', '.join(missing)} in {args.csv_path}",
-                  file=sys.stderr)
-            return 2
+            return fail(f"--require-provenance needs the column(s) {', '.join(missing)} in {args.csv_path}")
         problems = provenance_problems(fieldnames, rows)
         if args.compare:
             missing = [c for c in COMPARE_REQUIRED if c not in fieldnames]
             if missing:
-                print(f"error: --compare needs the column(s) {', '.join(missing)} in {args.csv_path}", file=sys.stderr)
-                return 2
+                return fail(f"--compare needs the column(s) {', '.join(missing)} in {args.csv_path}")
             problems += compare_problems(rows)
         if problems:
             for line in problems:
                 print(f"error: {line}", file=sys.stderr)
+            print(json.dumps({"tool": TOOL, "status": "fail", "exit_code": 1, "problems": problems}))
             return 1
 
     rows = sort_rows(rows, args.sort_by, args.descending)
@@ -497,34 +574,36 @@ def main(argv=None) -> int:
             try:
                 inp = json.loads(args.positioning.read_text(encoding="utf-8"))
             except (OSError, ValueError) as exc:
-                print(f"error: {args.positioning}: {exc}", file=sys.stderr)
-                return 2
+                return fail(f"{args.positioning}: {exc}")
             bad = check_positioning_input(inp)
             if bad:
-                print(f"error: {args.positioning}: {bad}", file=sys.stderr)
-                return 2
+                return fail(f"{args.positioning}: {bad}")
         try:
             report = build_positioning(rows, read_levels(), inp, args.draft, args.user_result)
         except (OSError, ValueError) as exc:  # an unreadable or unsupported draft
-            print(f"error: {exc}", file=sys.stderr)
-            return 2
+            return fail(str(exc))
+        # the positioning JSON is written before the table goes to stdout, so a refused output never follows the table
+        try:
+            args.positioning_out.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        except OSError as exc:
+            return fail(f"cannot write --positioning-out {args.positioning_out}: {exc}")
 
     if args.output:
         try:
             args.output.write_text(table + "\n", encoding="utf-8")
         except OSError as exc:
-            print(f"error: cannot write --output {args.output}: {exc}", file=sys.stderr)
-            return 2
-        print(f"Wrote {len(rows)} row(s) to {args.output}")
+            return fail(f"cannot write --output {args.output}: {exc}")
+        if report is None:
+            print(f"Wrote {len(rows)} row(s) to {args.output}")
     else:
         print(table)
     if report is not None:
-        try:
-            args.positioning_out.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        except OSError as exc:
-            print(f"error: cannot write --positioning-out {args.positioning_out}: {exc}", file=sys.stderr)
-            return 2
         n = sum(len(p["flags"]) for p in report["comparability"]["flags"])
+        if args.output:  # stdout holds nothing else: one JSON summary line (CLI contract)
+            print(json.dumps({"tool": TOOL, "status": report["status"], "exit_code": report["exit_code"],
+                              "output": str(args.output), "positioning_out": str(args.positioning_out),
+                              "rows": len(rows), "declared_field_differences": n,
+                              "problems": len(report["problems"])}))
         print(f"positioning ({report['status']}): {n} declared-field difference(s), {len(report['problems'])} "
               f"problem(s); written to {args.positioning_out}", file=sys.stderr)
         return report["exit_code"]

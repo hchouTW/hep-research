@@ -1,6 +1,7 @@
 """core/evidence/citations.py (paper-quality C2): the citation parser moved from hep-authoring's check_citations.py.
 The script re-exports the same objects (one implementation), extract() reads .tex/.bib/.md as before, and
 citation_spans() gives the same keys with offsets. Synthetic drafts only; no real paper or experiment is named."""
+import json
 import shutil
 import sys
 import tempfile
@@ -77,9 +78,10 @@ class CitationParser(unittest.TestCase):
                 "\\cites{m1}{m2,m3} \\parencites(pre)(post)[see][p.~2]{m4}[][]{m5} \\nocite{n1} \\citep*{s1} "
                 "\\supercite{u1} \\cite{x1} {not-a-key} \\ref{fig:a} \\label{lab}")
         spans = C.citation_spans(text, ".tex")
-        self.assertEqual([s["values"] for s in spans],
-                         [["p1"], ["t1"], ["a1"], ["f1"], ["c1"], ["c2"], ["m1", "m2", "m3"], ["m4", "m5"], ["n1"],
+        self.assertEqual([s["values"] for s in spans],  # \\nocite cites no sentence (T9 F-src-8)
+                         [["p1"], ["t1"], ["a1"], ["f1"], ["c1"], ["c2"], ["m1", "m2", "m3"], ["m4", "m5"],
                           ["s1"], ["u1"], ["x1"]])
+        self.assertEqual(len(C.citation_spans(text, ".tex", include_nocite=True)), 12)
         cites, _ = C.extract([self.write("bl.tex", text)])
         self.assertEqual({c["value"] for c in cites},
                          {"p1", "t1", "a1", "f1", "c1", "c2", "m1", "m2", "m3", "m4", "m5", "n1", "s1", "u1", "x1"})
@@ -108,6 +110,58 @@ class CitationParser(unittest.TestCase):
         import json
         vocab = json.loads((ROOT / "contracts" / "vocab" / "core.json").read_text(encoding="utf-8"))
         self.assertEqual(list(C.READ_LEVELS), list(vocab["vocabularies"]["verification_levels"]))
+
+    # --- T9 review fixes -------------------------------------------------------------------------------------------
+    def test_macros_merely_containing_cite_are_not_citations(self):
+        """F-src-9: \\excited{X}, \\recited{Q}, \\incite{R} are not citations; the known forms still are."""
+        text = ("\\excited{X} \\recited{Q} \\incite{R} \\citet{a} \\citealp{b} \\citeauthor*{c} \\citeyearpar{d} "
+                "\\Textcite{e} \\footcitetext{f} \\footfullcite{g} \\fullcite{h} \\smartcites{i}{j} \\citeA{k}")
+        self.assertEqual([s["values"] for s in C.citation_spans(text, ".tex")],
+                         [["a"], ["b"], ["c"], ["d"], ["e"], ["f"], ["g"], ["h"], ["i", "j"], ["k"]])
+
+    def test_nocite_star_is_never_a_key(self):
+        """F-src-8: extract keeps \\nocite keys (they enter the bibliography) but never the key "*"."""
+        cites, _ = C.extract([self.write("n.tex", "\\nocite{*}\\nocite{n1}\n")])
+        self.assertEqual({c["value"] for c in cites}, {"n1"})
+        self.assertEqual(C.nocite_keys("\\nocite{*} \\nocite{n1,n2} \\cite{x}"), ["*", "n1", "n2"])
+
+    def test_extract_reads_a_citation_split_over_lines(self):
+        """F-src-14: extract reads \\cite{k7,\\n k8} as citation_spans does, located at the line where it starts."""
+        tex = self.write("m.tex", "Line one.\nSynthetic \\cite{k7,\n k8} value.\n")
+        cites, _ = C.extract([tex])
+        self.assertEqual({c["value"]: c["locations"] for c in cites}, {"k7": ["m.tex:2"], "k8": ["m.tex:2"]})
+
+    def test_lines_split_at_line_endings_only(self):
+        """F-tools-2: a form feed, vertical tab, U+0085 or U+2028/2029 is not a line break; \\r\\n and \\r are."""
+        self.assertEqual(C.split_lines("a\x0cb\x0bc\x85d\u2028e\u2029f\r\ng\rh\ni"),
+                         ["a\x0cb\x0bc\x85d\u2028e\u2029f", "g", "h", "i"])
+        for sep in ("\x0c", "\u2028"):
+            tex = self.write("ff.tex", f"first{sep}page\nSynthetic \\cite{{k1}}.\n")
+            md = self.write("ff.md", f"first{sep}page\nSynthetic [@k2].\n")
+            cites, _ = C.extract([tex, md])
+            self.assertEqual({c["value"]: c["locations"] for c in cites}, {"k1": ["ff.tex:2"], "k2": ["ff.md:2"]})
+            self.assertEqual(C.strip_tex_comments(f"a{sep}b % c\nd").split("\n"), [f"a{sep}b ", "d"])
+
+    def test_line_break_then_comment_is_a_comment(self):
+        """F-tools-19: in "\\\\%" the % starts a comment; "\\%" stays a percent sign."""
+        self.assertEqual(C.strip_tex_comments("a\\\\% \\cite{hidden}\nb\\% \\cite{shown}\nc\\\\\\% d"),
+                         "a\\\\\nb\\% \\cite{shown}\nc\\\\\\% d")
+        cites, _ = C.extract([self.write("c.tex", "x\\\\% \\cite{hidden}\n")])
+        self.assertEqual(cites, [])
+
+    def test_load_sources_rejects_malformed_values(self):
+        """F-tools-8: a non-string read level, a non-list dois or a non-string record identifier is a ValueError."""
+        for bad in ([{"id": "S1", "verification_level": ["page"]}], [{"id": "S1", "dois": 7}],
+                    [{"id": "S1", "verification_level": "page", "citation_key": 3}]):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                C.load_sources([], [self.write("led.json", json.dumps(bad))])
+        rec = self.write("rec.json", json.dumps({"record_version": "1.0.0", "sources": {
+            "a": {"verification_level": "page", "identifiers": {"doi": ["10.9999/x"]}}}}))
+        with self.assertRaises(ValueError):
+            C.load_sources([rec], [])
+        ok = self.write("ok.json", json.dumps({"record_version": "1.0.0", "sources": {
+            "a": {"verification_level": "page", "identifiers": {"inspire": 123}}}}))
+        self.assertEqual(C.load_sources([ok], [])[0]["ids"]["inspire"], "123")
 
 
 if __name__ == "__main__":

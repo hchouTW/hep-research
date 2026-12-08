@@ -9,7 +9,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | Skill | References | KB | Cited nowhere |
 |---|---|---|---|
 | hep-authoring | 51 | 416 | 0 |
-| hep-citations | 11 | 95 | 0 |
+| hep-citations | 11 | 96 | 0 |
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 83 | 1420 | 0 |
 | hep-measurement | 12 | 125 | 0 |
@@ -144,7 +144,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `mermaid-patterns.md` | hep-authoring | 4.5 | no | 2 | - | ebb581365 2026-10-19 |
 | `multi-venue-reformatting.md` | hep-authoring | 3.2 | no | 2 | - | 0ae364d55 2026-12-08 |
 | `outreach-and-public-facing-summaries.md` | hep-authoring | 4.2 | yes | 6 | - | ebb581365 2026-10-19 |
-| `paper-argument-design.md` | hep-authoring | 10.7 | yes | 10 | - | 651f95ffa 2026-12-08 |
+| `paper-argument-design.md` | hep-authoring | 10.7 | yes | 10 | - | 48abcacd6 2026-12-08 |
 | `paper-genre-variants.md` | hep-authoring | 14.5 | yes | 8 | - | 26ad8c3b5 2026-12-08 |
 | `paper-planning.md` | hep-authoring | 15.4 | yes | 15 | - | 651f95ffa 2026-12-08 |
 | `paper-structure.md` | hep-authoring | 20.0 | yes | 16 | hep-citations | b3b86e8d6 2026-12-08 |
@@ -165,13 +165,13 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `thesis-by-publication-assembly.md` | hep-authoring | 4.0 | no | 3 | - | ff442a1b7 2026-12-08 |
 | `tikz-patterns.md` | hep-authoring | 5.9 | no | 8 | - | ebb581365 2026-10-19 |
 | `citation-databases.md` | hep-citations | 7.5 | yes | 6 | hep-authoring | ebb581365 2026-10-19 |
-| `citation-verification.md` | hep-citations | 11.8 | yes | 18 | hep-authoring, hep-computing, hep-review, hep-theory | ff442a1b7 2026-12-08 |
-| `claim-evidence-mapping.md` | hep-citations | 7.2 | yes | 15 | hep-authoring, hep-review, hep-statistics, hep-theory | ff442a1b7 2026-12-08 |
+| `citation-verification.md` | hep-citations | 12.6 | yes | 18 | hep-authoring, hep-computing, hep-review, hep-theory | ff442a1b7 2026-12-08 |
+| `claim-evidence-mapping.md` | hep-citations | 7.4 | yes | 15 | hep-authoring, hep-review, hep-statistics, hep-theory | ff442a1b7 2026-12-08 |
 | `interpreting-scientific-graphics.md` | hep-citations | 8.5 | yes | 7 | hep-authoring | ebb581365 2026-10-19 |
 | `literature-discovery-and-search.md` | hep-citations | 5.2 | yes | 2 | - | ebb581365 2026-10-19 |
-| `literature-guide.md` | hep-citations | 9.7 | yes | 5 | hep-authoring | ff442a1b7 2026-12-08 |
+| `literature-guide.md` | hep-citations | 9.7 | yes | 7 | hep-authoring | ff442a1b7 2026-12-08 |
 | `literature-lookup-recipes.md` | hep-citations | 6.0 | yes | 7 | - | ebb581365 2026-10-19 |
-| `literature-review.md` | hep-citations | 11.7 | yes | 10 | hep-authoring, hep-review | ff442a1b7 2026-12-08 |
+| `literature-review.md` | hep-citations | 12.4 | yes | 10 | hep-authoring, hep-review | 48abcacd6 2026-12-08 |
 | `primary-sources-and-version-checks.md` | hep-citations | 14.0 | yes | 11 | hep-detector, hep-measurement | 1d562e0d0 2026-11-30 |
 | `reading-papers.md` | hep-citations | 9.9 | yes | 10 | hep-authoring, hep-statistics | ebb581365 2026-10-19 |
 | `systematic-review-screening.md` | hep-citations | 3.1 | yes | 3 | - | ebb581365 2026-10-19 |
@@ -358,7 +358,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `domains/computing.md` | hep-review | 1.8 | no | 5 | - | dbebc92ce 2026-10-29 |
 | `domains/detector.md` | hep-review | 4.8 | no | 7 | hep-detector | 1ea77d4ce 2026-11-16 |
 | `domains/index.md` | hep-review | 2.3 | yes | 111 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | a238b86a9 2026-12-08 |
-| `domains/manuscript.md` | hep-review | 12.5 | no | 9 | hep-authoring | a238b86a9 2026-12-08 |
+| `domains/manuscript.md` | hep-review | 12.5 | no | 9 | hep-authoring | 48abcacd6 2026-12-08 |
 | `domains/statistics.md` | hep-review | 2.1 | no | 27 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
 | `evaluation-and-claims.md` | hep-review | 3.6 | yes | 2 | - | a238b86a9 2026-12-08 |
 | `evidence-and-adjudication.md` | hep-review | 3.4 | yes | 2 | - | dbebc92ce 2026-10-29 |

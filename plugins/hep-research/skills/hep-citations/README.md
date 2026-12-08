@@ -67,8 +67,8 @@ Outputs:
 ### Scripts
 
 - `manage_literature.py`: offline import of ledgers, search logs and notices into a `literature-record` artifact written to `--out`, never one of its inputs; flags arXiv version changes, notices, incomplete searches, old verification dates and planned claims past their `recheck_by` date; never a lookup; one JSON report; exit codes input-error 2, fail 1, incomplete 3, pass 0.
-- `build_lit_matrix.py`: a literature matrix from reading notes; `--require-provenance` requires an identifier and a read level per paper; prints or writes a Markdown table; exit 0, 1 with `--require-provenance` when a row lacks either, 2 on bad input.
-- `audit_citation_support.py`: one row per (citing sentence, key) of a `.tex` or `.md` draft with the resolved source, its read level, a heuristic claim type and the minimum read level `assets/citation-claim-policy.json` requires; verdict always `unresolved` (a reader records it); heuristic unsourced-statement candidates; `--depth quick|standard|audit`; one JSON report; exit 0, 3 when a row needs a read or its source is in no record, 2 on bad input.
+- `build_lit_matrix.py`: a literature matrix from reading notes; `--require-provenance` requires an identifier and a read level per paper; prints or writes a Markdown table; `--compare` adds declared-field flags and the positioning JSON; exit 0, 1 with `--require-provenance` when a row lacks either, 3 when the positioning is incomplete, 2 on bad input (one JSON status on stdout).
+- `audit_citation_support.py`: one row per (citing sentence, key) of a `.tex` or `.md` draft with the resolved source, its read level, a heuristic claim type and the minimum read level `assets/citation-claim-policy.json` requires; verdict always `unresolved` (a reader records it); heuristic unsourced-statement candidates; `--depth quick|standard|audit`; one JSON report; exit 0, 3 when a row needs a read, its source is in no record or an `\input` file is not named as a draft, 2 on bad input.
 - `extract_names.py`: naming extractor for literature record ids.
 - Every script takes `--help`.
 

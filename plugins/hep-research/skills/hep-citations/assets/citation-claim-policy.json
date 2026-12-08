@@ -1,12 +1,13 @@
 {
- "policy_version": "1.0.0",
- "description": "Claim types of citing sentences and the minimum read level each needs before a reader may record a support verdict (audit_citation_support.py). Cues are surface patterns (Python regular expressions, case-insensitive) that pre-fill a claim type, labelled heuristic; a reader confirms or changes it. Defaults justified in references/citation-verification.md#citation-context-audit. Edit this file, or pass --policy, to tune it; no code change is needed.",
- "default_claim_type": "existence-attribution",
+ "policy_version": "1.1.0",
+ "description": "Claim types of citing sentences and the minimum read level each needs before a reader may record a support verdict (audit_citation_support.py). A support verdict needs `page` or `full-text` (literature-guide.md); `abstract+metadata` only suffices for a citation that points to a source and makes no support claim (claim type existence). Cues are surface patterns (Python regular expressions, case-insensitive) that pre-fill a claim type, labelled heuristic; when cues of several types match, the type with the highest minimum read level is pre-filled; a reader confirms or changes it. Defaults justified in references/citation-verification.md#citation-context-audit. Edit this file, or pass --policy, to tune it; no code change is needed.",
+ "default_claim_type": "attribution",
  "cue_order": [
   "priority",
-  "quoted-number",
   "comparison-interpretation",
-  "method"
+  "quoted-number",
+  "method",
+  "existence"
  ],
  "claim_types": {
   "priority": {
@@ -32,18 +33,6 @@
     "最嚴格",
     "最严格",
     "前所未有"
-   ]
-  },
-  "quoted-number": {
-   "description": "a number taken from the source: a value, uncertainty, limit or significance",
-   "min_read_level": "page",
-   "verdict_at_standard": true,
-   "cues": [
-    "\\d\\s*(?:\\\\pm|±|\\+/-|\\\\%|%)",
-    "\\d\\s*(?:~|\\\\,|\\\\ |\\s)?(?:\\\\mathrm\\{)?(?:[kMGTP]?eV|GV|TV|fb|pb|nb|mb|sr|ns|ps|mm|cm|km|Hz|yr|K)\\b",
-    "\\d\\s*(?:\\\\sigma|σ)",
-    "\\\\(?:SI|num|qty)\\{",
-    "\\b(?:CL|C\\.L\\.)\\b"
    ]
   },
   "comparison-interpretation": {
@@ -78,6 +67,18 @@
     "排除"
    ]
   },
+  "quoted-number": {
+   "description": "a number taken from the source: a value, uncertainty, limit or significance",
+   "min_read_level": "page",
+   "verdict_at_standard": true,
+   "cues": [
+    "\\d\\s*(?:\\\\pm|±|\\+/-|\\\\%|%)",
+    "\\d\\s*(?:~|\\\\,|\\\\ |\\s)?(?:\\\\mathrm\\{)?(?:[kMGTP]?eV|GV|TV|fb|pb|nb|mb|sr|ns|ps|mm|cm|km|Hz|yr|K)\\b",
+    "\\d\\s*(?:\\\\sigma|σ)",
+    "\\\\(?:SI|num|qty)\\{",
+    "\\b(?:CL|C\\.L\\.)\\b"
+   ]
+  },
   "method": {
    "description": "a method, technique, algorithm or procedure attributed to the source",
    "min_read_level": "page",
@@ -99,11 +100,21 @@
     "程序"
    ]
   },
-  "existence-attribution": {
-   "description": "the source exists and did what the sentence attributes to it (measured X, proposed Y), without a number, comparison or priority",
-   "min_read_level": "abstract+metadata",
+  "attribution": {
+   "description": "the sentence attributes a result, observation, statement or proposal to the source (measured X, observed Y, proposed Z) without a number, comparison or priority: a support claim",
+   "min_read_level": "page",
    "verdict_at_standard": false,
    "cues": []
+  },
+  "existence": {
+   "description": "the citation only points to the source (see, for a review see; 參見): the sentence holds nothing but the pointer and makes no support claim, so no support verdict is recorded on it",
+   "min_read_level": "abstract+metadata",
+   "verdict_at_standard": false,
+   "cues": [
+    "^[\\s(]*(?:see|cf\\.)(?:\\s+also)?(?:\\s+(?:e\\.g\\.|for example)\\s*,?)?(?:\\s+(?:Refs?\\.|references?))?[\\s~,;]*(?:and references therein)?[\\s~,;).]*$",
+    "^[\\s(]*for (?:a |an )?(?:recent )?(?:review|overview|summary|introduction)\\b[^.;]{0,80}?,?\\s*see(?:\\s+also)?(?:\\s+(?:Refs?\\.|references?))?[\\s~,;).]*$",
+    "^[\\s（(]*(?:參見|参见|詳見|详见)(?:文獻|文献)?[\\s~，,；;。.）)]*$"
+   ]
   }
  },
  "unsourced_statement_cues": [

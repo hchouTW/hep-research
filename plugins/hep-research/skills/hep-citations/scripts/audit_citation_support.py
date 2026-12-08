@@ -7,16 +7,20 @@ Usage: python3 audit_citation_support.py DRAFT [DRAFT ...] [--record LITERATURE.
 
 DRAFT files are read as check_citations.py reads them, through the shared parser core/evidence/citations.py: `.tex`
 (\\cite-family keys, % comments and the preamble skipped), `.md` (pandoc [@key] citations, bare arXiv: or DOI
-identifiers) and `.bib` (resolves keys to identifiers). Sentences end at . ! ? followed by a space (with a citation
-right after the stop kept in its sentence), at 。！？ without a space, and at a blank line; the abbreviations of the
-policy never end one. One row per (citing sentence, key): a group citation \\cite{a,b,c} gives one row per key with a
-shared locator and group id; a citation that closes the last sentence of a paragraph is marked paragraph_level (the
-reader may extend its scope to the paragraph). Each row carries the resolved source and its read level, a claim type
-pre-filled from surface cues of the policy (claim_type_basis "heuristic", or "policy-default" when no cue fires; the
-reader confirms or changes it), the minimum read level the policy requires for that type, read_gap ("read-needed" when
-the source was read below that level, "source-not-found" when no record holds it), and verdict "unresolved": a reader
-records supported, partially supported, unsupported or unresolved through the claim-evidence mapping; this script
-never writes supported. Sentences with no citation and no artifact link that match an unsourced-statement cue are
+identifiers) and `.bib` (resolves keys to identifiers); lines are counted at line endings only. Sentences end at . ! ?
+followed by a space (with a citation right after the stop kept in its sentence), at 。！？ without a space, at a blank
+line and at a structure command opening a line (a heading, \\begin/\\end of a non-math environment, \\item: blanked, so
+its words never pre-fill a claim type); text from \\end{document} on is not read; the abbreviations of the policy never
+end one. \\nocite cites no sentence: its keys get no row and are named in the notes. One row per (citing sentence,
+key): a group citation \\cite{a,b,c} gives one row per key with a shared locator and group id; a citation that closes
+the last sentence of a paragraph is marked paragraph_level (the reader may extend its scope to the paragraph). Each row
+carries the resolved source and its read level, a claim type pre-filled from surface cues of the policy
+(claim_type_basis "heuristic", or "policy-default" when no cue fires; when cues of several types fire, every one is
+listed in claim_type_candidates and the type with the highest minimum read level is pre-filled; the reader confirms or
+changes it), the minimum read level the policy requires for that type, read_gap ("read-needed" when the source was
+read below that level, "source-not-found" when no record holds it), and verdict "unresolved": a reader records
+supported, partially supported, unsupported or unresolved through the claim-evidence mapping; this script never writes
+supported. Sentences with no citation and no artifact link that match an unsourced-statement cue are
 listed as heuristic candidates (no recall or precision is claimed).
 
 --depth quick: rows and read gaps only; standard (default): also verdict_needed on rows whose claim type the policy
@@ -24,11 +28,12 @@ marks (quoted numbers and priority claims by default) and the unsourced candidat
 and traceability_rows ready to merge into a hep-authoring `communication` traceability record (--traceability names an
 existing one; rows whose sentence holds one of its occurrence passages get that claim id).
 
-One JSON report (schema_version 1.0.0, assets/citation-support-report.schema.json) on stdout or --out (never an input
+One JSON report (schema_version 1.1.0, assets/citation-support-report.schema.json) on stdout or --out (never an input
 path). The default policy is assets/citation-claim-policy.json. Exit codes: 0 every cited source is recorded at or
-above the level its row needs; 3 a row needs a read or its source is in no record, or no citing sentence was found
-(incomplete: \\input and \\include are not followed, so name each section file); 2 invalid invocation, unreadable
-input, invalid policy or record, or an unwritable --out. Read-only; no lookup; never decides whether a sentence is supported.
+above the level its row needs; 3 a row needs a read or its source is in no record, no citing sentence was found, or an
+\\input/\\include/\\subfile target is not a DRAFT (incomplete: included files are not followed, so name each section
+file; they are listed in not_followed); 2 invalid invocation, unreadable or malformed input, invalid policy or record,
+or an unwritable --out. Read-only; no lookup; never decides whether a sentence is supported.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -60,11 +65,11 @@ if str(PLUGIN) not in sys.path:
 
 from contracts.communication_project import output_aliases_input  # noqa: E402
 from contracts.schema import validate as schema_validate  # noqa: E402
-from core.evidence.citations import (CITE_PATTERN, citation_spans, load_sources, match, parse_bib,  # noqa: E402
-                                     strip_tex_comments)
+from core.evidence.citations import (CITE_PATTERN, READ_LEVELS, citation_spans, load_sources, match,  # noqa: E402
+                                     nocite_keys, parse_bib, strip_tex_comments)
 
 TOOL = "audit_citation_support"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 ASSETS = HERE.parent / "assets"
 DEFAULT_POLICY = ASSETS / "citation-claim-policy.json"
 POLICY_SCHEMA = ASSETS / "citation-claim-policy.schema.json"
@@ -74,8 +79,20 @@ _CITE_TAIL = r"(?:\s*~?" + CITE_PATTERN + ")*"
 SENTENCE_END_RE = re.compile(r"(?P<ascii>[.!?]+[\"'”’)\]]*" + _CITE_TAIL + r"(?=\s|$))"
                              r"|(?P<cjk>[。！？]+[」』）”’\"']*" + _CITE_TAIL + ")")
 PARAGRAPH_RE = re.compile(r"\n[ \t]*\n")
+# a structure command opening a line: a heading, \begin/\end of a non-math environment, \item. It is blanked (its words
+# never pre-fill a claim type) and ends the paragraph before it (T9 F-src-10)
+_MATH_ENVS = r"(?:equation|align|alignat|eqnarray|gather|multline|split|flalign|math|displaymath|subequations)\*?"
+STRUCTURE_RE = re.compile(
+    r"(?m)^[ \t]*\\(?:(?:(?:sub)*section|chapter|(?:sub)?paragraph|part)\*?(?:\[[^\]\n]*\])?"
+    r"\{(?:[^{}\n]|\{[^{}\n]*\})*\}"
+    r"|(?:begin|end)\{(?!" + _MATH_ENVS + r"\})[^{}\n]*\}(?:\[[^\]\n]*\])?"
+    r"|item\b(?:\[[^\]\n]*\])?)")
+# a file the draft reads in: \input{x}, \input x, \include{x}, \subfile{x}
+INCLUDE_RE = re.compile(r"\\(?:input|include|subfile)(?:\s*\{([^{}\n]+)\}|\s+([^\s{}\\%]+))")
 EMPTY_NOTE = ("no citing sentence found; \\input/\\include are not followed (name each section file as a DRAFT): an "
               "audit with no row is incomplete, never a pass")
+NOT_FOLLOWED_NOTE = ("\\input/\\include/\\subfile targets that are not DRAFT files were not read (not_followed): name each "
+                     "included file as a DRAFT; until then the audit is incomplete")
 NOTE = ("rows list where a reader must check support; claim types and unsourced candidates are heuristic; verdicts are "
         "recorded by a reader through the claim-evidence mapping, never by this script")
 
@@ -121,14 +138,43 @@ def _blank(text: str, start: int, end: int) -> str:
     return text[:start] + re.sub(r"[^\n]", " ", text[start:end]) + text[end:]
 
 
-def body_text(path: Path) -> str:
+def body_text(path: Path) -> tuple[str, list[int]]:
+    """(text, cuts): the draft text with, for .tex, comments stripped (lines split at line endings only), the preamble
+    and everything from \\end{document} on blanked, and structure commands blanked; cuts are the offsets where a
+    structure command starts or ends (paragraph boundaries). Offsets and line numbers stay those of the file."""
     text = path.read_text(encoding="utf-8")
+    cuts: list[int] = []
     if path.suffix.lower() == ".tex":
         text = strip_tex_comments(text)
         begin = text.find("\\begin{document}")
         if begin >= 0:
             text = _blank(text, 0, begin + len("\\begin{document}"))
-    return text
+        end = text.find("\\end{document}")
+        if end >= 0:
+            text = _blank(text, end, len(text))
+            cuts.append(end)
+        for m in list(STRUCTURE_RE.finditer(text)):
+            text = _blank(text, m.start(), m.end())
+            cuts += [m.start(), m.end()]
+    return text, cuts
+
+
+def not_followed(path: Path, text: str, drafts: list[Path]) -> list[dict]:
+    """The \\input/\\include/\\subfile targets of a .tex body that are not among the DRAFT files (resolved against the
+    draft's folder, with and without .tex, or matching the end of a DRAFT path)."""
+    named = {d.resolve() for d in drafts}
+    posix = [d.as_posix() for d in drafts]
+    newlines = [i for i, ch in enumerate(text) if ch == "\n"]
+    out = []
+    for m in INCLUDE_RE.finditer(text):
+        target = (m.group(1) or m.group(2)).strip()
+        cands = [path.parent / target, path.parent / (target + ".tex")]
+        if any(c.resolve() in named for c in cands) or \
+                any(d == t or d.endswith("/" + t) for d in posix for t in (target, target + ".tex")):
+            continue
+        out.append({"locator": {"file": path.name, "line": bisect.bisect_left(newlines, m.start()) + 1},
+                    "target": target})
+    return out
 
 
 def _ends_with_abbreviation(text: str, stop: int, abbreviations: list[str]) -> bool:
@@ -140,12 +186,12 @@ def _ends_with_abbreviation(text: str, stop: int, abbreviations: list[str]) -> b
     return bool(re.search(r"(?:^|[\s(~])[A-Z]\.$", head))  # an initial: "A. Author"
 
 
-def sentences(text: str, abbreviations: list[str]) -> list[dict]:
-    """Sentence spans {start, end, paragraph, index_in_paragraph}; end punctuation is not assumed to be English."""
+def sentences(text: str, abbreviations: list[str], breaks: list[int] | tuple = ()) -> list[dict]:
+    """Sentence spans {start, end, paragraph, index_in_paragraph}; end punctuation is not assumed to be English. A blank
+    line and every offset in breaks (structure commands) end a paragraph."""
     out: list[dict] = []
-    bounds = [0]
-    bounds += [m.end() for m in PARAGRAPH_RE.finditer(text)]
-    bounds.append(len(text))
+    bounds = sorted({0, len(text), *(m.end() for m in PARAGRAPH_RE.finditer(text)),
+                     *(c for c in breaks if 0 < c < len(text))})
     for p, (ps, pe) in enumerate(zip(bounds, bounds[1:])):
         para = text[ps:pe]
         cuts, cur = [], 0
@@ -170,13 +216,20 @@ def clean(text: str) -> str:
     return t if len(t) <= SENTENCE_MAX else t[:SENTENCE_MAX - 1] + "…"
 
 
-def prefill_claim_type(sentence: str, policy: dict) -> tuple[str, str, str | None]:
-    """(claim type, basis, cue): the first claim type of cue_order whose cue matches; heuristic, never a decision."""
+def prefill_claim_type(sentence: str, policy: dict) -> tuple[str, str, str | None, list[str]]:
+    """(claim type, basis, cue, candidates): every claim type whose cue matches is a candidate (in cue_order); the one
+    with the highest minimum read level is pre-filled, ties going to the first in cue_order (T9 F-src-1: a number that
+    is also interpreted gets the interpretation's bar). Heuristic, never a decision."""
+    rank = {lv: i for i, lv in enumerate(READ_LEVELS)}
+    hits: list[tuple[str, str]] = []
     for name in policy["cue_order"]:
-        for cue, rx in policy["_cues"][name]:
-            if rx.search(sentence):
-                return name, "heuristic", cue
-    return policy["default_claim_type"], "policy-default", None
+        cue = next((c for c, rx in policy["_cues"][name] if rx.search(sentence)), None)
+        if cue is not None:
+            hits.append((name, cue))
+    if not hits:
+        return policy["default_claim_type"], "policy-default", None, []
+    best = max(hits, key=lambda h: (rank[policy["claim_types"][h[0]]["min_read_level"]], -hits.index(h)))
+    return best[0], "heuristic", best[1], [h[0] for h in hits]
 
 
 def load_traceability(path: Path) -> list[dict]:
@@ -184,7 +237,8 @@ def load_traceability(path: Path) -> list[dict]:
     ext = doc.get("extension") if isinstance(doc, dict) and doc.get("artifact_type") == "communication" else doc
     if not isinstance(ext, dict) or not isinstance(ext.get("occurrences", []), list) or "traceability_version" not in ext:
         raise InputError(f"{path} is not a communication traceability record (artifact or extension with traceability_version)")
-    return [o for o in ext.get("occurrences", []) if isinstance(o, dict) and o.get("passage") and o.get("claim_id")]
+    return [o for o in ext.get("occurrences", []) if isinstance(o, dict) and isinstance(o.get("passage"), str)
+            and o["passage"].strip() and isinstance(o.get("claim_id"), str) and o["claim_id"]]
 
 
 def audit(drafts: list[Path], records: list[Path], ledgers: list[Path], policy: dict, depth: str,
@@ -200,15 +254,18 @@ def audit(drafts: list[Path], records: list[Path], ledgers: list[Path], policy: 
             raise InputError(f"{p}: unsupported draft type {p.suffix!r} (use .tex, .md or .bib)")
     occurrences = load_traceability(traceability) if traceability else []
     abbreviations = policy["no_split_abbreviations"]
-    rows, unsourced = [], []
+    rows, unsourced, skipped, nocited = [], [], [], []
     for p in drafts:
         suffix = p.suffix.lower()
         if suffix == ".bib":
             continue
-        text = body_text(p)
+        text, cuts = body_text(p)
+        if suffix == ".tex":
+            skipped += not_followed(p, text, drafts)
+            nocited += [k for k in nocite_keys(text) if k not in nocited]
         newlines = [i for i, ch in enumerate(text) if ch == "\n"]
         spans = citation_spans(text, suffix)
-        sents = sentences(text, abbreviations)
+        sents = sentences(text, abbreviations, cuts)
         starts = [s["start"] for s in sents]
         by_sentence: dict[int, list[dict]] = {}
         for sp in spans:
@@ -236,7 +293,7 @@ def audit(drafts: list[Path], records: list[Path], ledgers: list[Path], policy: 
                         unsourced.append({"locator": {"file": p.name, "line": line}, "sentence": sentence,
                                           "cue": cue, "basis": "heuristic"})
                 continue
-            ctype, basis, cue = prefill_claim_type(plain, policy)
+            ctype, basis, cue, candidates = prefill_claim_type(plain, policy)
             needed = policy["claim_types"][ctype]["min_read_level"]
             tail_after = lambda sp: re.sub(r"[\s.,;:!?。！？~)\]]", "", text[sp["end"]:s["end"]])  # noqa: E731
             for g, sp in enumerate(cited):
@@ -264,6 +321,7 @@ def audit(drafts: list[Path], records: list[Path], ledgers: list[Path], policy: 
                            "source": ({"source_id": src["id"], "origin": src["origin"], "matched_by": how,
                                        "verification_date": src["date"]} if src else None),
                            "read_level": level, "claim_type": ctype, "claim_type_basis": basis, "claim_type_cue": cue,
+                           "claim_type_candidates": candidates,
                            "min_read_level": needed, "read_gap": gap, "verdict": "unresolved",
                            "verdict_needed": (depth == "audit" or
                                               (depth == "standard" and policy["claim_types"][ctype]["verdict_at_standard"]))}
@@ -278,10 +336,14 @@ def audit(drafts: list[Path], records: list[Path], ledgers: list[Path], policy: 
             r["row_id"] += f"@{seen[r['row_id']]}"
     read_needed = [r["row_id"] for r in rows if r["read_gap"] == "read-needed"]
     not_found = [r["row_id"] for r in rows if r["read_gap"] == "source-not-found"]
-    status, code = ("incomplete", 3) if (read_needed or not_found or not rows) else ("pass", 0)
+    status, code = ("incomplete", 3) if (read_needed or not_found or not rows or skipped) else ("pass", 0)
     notes = [NOTE]
     if not rows:
         notes.append(EMPTY_NOTE)
+    if skipped:
+        notes.append(NOT_FOLLOWED_NOTE)
+    if nocited:
+        notes.append("\\nocite keys cite no sentence and get no row: " + ", ".join(nocited))
     if depth == "quick":
         notes.append("depth quick: no verdict is asked for and unsourced statements were not listed")
     rep = {"schema_version": SCHEMA_VERSION, "report_type": "citation-support-audit", "tool": TOOL,
@@ -289,9 +351,10 @@ def audit(drafts: list[Path], records: list[Path], ledgers: list[Path], policy: 
            "policy": {"policy_version": policy["policy_version"], "path": policy["_path"]},
            "inputs": {"drafts": [str(p) for p in drafts], "records": [str(p) for p in records],
                       "ledgers": [str(p) for p in ledgers], "traceability": str(traceability) if traceability else None},
-           "rows": rows, "read_needed": read_needed, "source_not_found": not_found,
+           "rows": rows, "read_needed": read_needed, "source_not_found": not_found, "not_followed": skipped,
            "unsourced_statements": unsourced if depth != "quick" else None,
            "counts": {"rows": len(rows), "read_needed": len(read_needed), "source_not_found": len(not_found),
+                      "not_followed": len(skipped),
                       "verdict_needed": sum(r["verdict_needed"] for r in rows),
                       "paragraph_level": sum(r["paragraph_level"] for r in rows),
                       "unsourced_candidates": len(unsourced) if depth != "quick" else None},
@@ -346,6 +409,8 @@ def main(argv=None) -> int:
         return fail(f"cannot read an input: {exc}")
     except ValueError as exc:
         return fail(str(exc))
+    except (TypeError, AttributeError) as exc:  # a malformed input the checks above did not name (T9 F-tools-8)
+        return fail(f"malformed input: {type(exc).__name__}: {exc}")
     text = json.dumps(rep, indent=1, ensure_ascii=False) + "\n"
     if args.out:
         try:

@@ -92,7 +92,8 @@ per (citing sentence, key) with verdict `unresolved`. Record each verdict in thi
 the confirmed claim type, the evidence locator read, the verdict (the four words above), reader and date. Read the
 passage first, by steps 3-5 of [citation verification](citation-verification.md#verification-steps); a row marked
 `read-needed` gets no verdict other than unresolved until its source is read at the policy's level. For a
-`paragraph_level` row, record the scope you checked (the sentence or the paragraph). Rerunning the script never
+`paragraph_level` row, record the scope you checked (the sentence or the paragraph). An `existence` row (a bare
+pointer) gets no support verdict: confirm it makes no claim, or change its type. Rerunning the script never
 changes a recorded verdict; a changed sentence gets a new row and needs a new reading.
 
 Depth: quick records no verdicts; standard records them for quoted numbers and priority claims; audit for every row,
@@ -106,7 +107,8 @@ by hand as above.
 A novelty or priority claim ("first", "most precise", "widest range") and the paper's position against prior
 results are recorded in the positioning output of `build_lit_matrix.py --compare`
 ([positioning output](literature-review.md#positioning-output)): the verdict uses the four words above, with the
-sources searched, query and date, and a row read below `page` never supports a number there. Use that record as the
+sources searched, query and date; a row read below `page` never supports a number there, and a supported priority
+claim needs its sources read at `full-text`. Use that record as the
 evidence row for such a claim here instead of a second verdict.
 
 **Done when:** every priority claim of the draft points to its positioning verdict, or is marked unresolved.

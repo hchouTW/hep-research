@@ -239,6 +239,39 @@ Software checks establish contract consistency only, not physical validity.
   `tests/routing/make_cases.py`; the existing `x1-cite-1`, `x1-review-1` and `lit-bound-table-1` cover the remaining
   requests. No capability id, matrix state or claim changed.
 
+### Review fixes (paper-quality T9, hep-citations)
+
+- Citation-context audit (`audit_citation_support.py`, report `schema_version` 1.0.0 → 1.1.0, policy 1.0.0 → 1.1.0):
+  when cues of several claim types fire, all are listed in the new row field `claim_type_candidates` and the type with
+  the highest minimum read level is pre-filled (a quoted number that is also interpreted gets `full-text`, F-src-1). A
+  support verdict needs `page` or `full-text`, as literature-guide says: the default claim type is now `attribution`
+  (`page`), and `abstract+metadata` is left only to the new type `existence`, a sentence that is nothing but a pointer
+  ("see", "for a review, see", 參見) and makes no support claim; `existence-attribution` is gone (F-src-2). The policy
+  schema refuses a minimum read level below `abstract+metadata` (F-src-13). An `\input`, `\include` or `\subfile`
+  target that is not a DRAFT is listed in the new report field `not_followed` and makes the audit incomplete (exit 3,
+  F-tools-5). A heading, `\begin`/`\end` of a non-math environment or `\item` opening a line ends the paragraph and is
+  blanked, so its words never pre-fill a claim type; text from `\end{document}` on is not read (F-src-10). `\nocite`
+  gives no row; its keys are named in the notes (F-src-8, F-tools-20). Malformed records, ledgers and traceability
+  occurrences give the exit-2 JSON or are skipped, never a traceback (F-tools-8). citation-verification.md (claim-type
+  table, `not_followed`, the Deliverable's verdict words now supported, partially supported, unsupported, unresolved:
+  F-src-12), literature-guide.md and claim-evidence-mapping.md follow.
+- Shared citation parser (`core/evidence/citations.py`, also read by hep-authoring's `check_citations.py`): only the
+  natbib and biblatex citation commands are read, never another macro whose name contains "cite" (`\excited`,
+  F-src-9); lines are split at line endings only, never at a form feed or U+2028 (F-tools-2); `\\%` starts a comment
+  (F-tools-19); `extract` reads the spans of the whole text, so a citation split over lines is no longer missed by
+  `check_citations.py` and the completeness list (F-src-14); `\nocite{*}` never gives the key `*`; non-string read
+  levels or identifiers are a ValueError naming the file.
+- Literature positioning (`build_lit_matrix.py --compare`, `schema_version` 1.0.0 → 1.1.0): a supported or partially
+  supported priority claim needs every source it names to be a matrix row read at `full-text` (the policy's priority
+  level), and at least one source (F-src-3); a retracted closest prior result or priority-claim source is a problem
+  and one with an erratum a note, and the completeness list marks `cited-retracted` (also listed in
+  `cited_retracted`) and `cited-with-erratum` (F-src-4); no positioning input or an empty matrix is `incomplete`, exit
+  3, never `pass` (F-src-5); an optional comparison field declared in one row only is flagged
+  `declared-in-one-row-only` (F-src-7); wrong types in the positioning input are exit 2 (F-tools-9). Every exit 2 now
+  prints one JSON object with `status` on stdout (usage errors included), and `--compare` with `-o` prints one JSON
+  summary line; the script leaves `JSON_STATUS_FOLLOW_UP` (F-tools-10). literature-review.md states that flags and
+  completeness marks never change the exit code (F-src-6).
+
 ## 0.79.0 (2026-12-07)
 
 Minor release (PRs #472 to #476); contracts 3.30.0 and `CORE_VERSION` 2.2.0 unchanged (no file under `contracts/` or

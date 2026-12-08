@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "literature-positioning",
- "description": "Positioning output of build_lit_matrix.py --compare (hep-citations), schema_version 1.0.0. A separate versioned report, not literature-record fields (paper-quality OQ-6/V-05). Verdicts and the gap type are a reader's recorded inputs; the script never decides them.",
+ "description": "Positioning output of build_lit_matrix.py --compare (hep-citations), schema_version 1.1.0 (1.1.0 added the completeness marks cited-retracted and cited-with-erratum and the list cited_retracted, T9 review fixes). A separate versioned report, not literature-record fields (paper-quality OQ-6/V-05). Verdicts and the gap type are a reader's recorded inputs; the script never decides them.",
  "type": "object",
  "additionalProperties": false,
  "required": [
@@ -20,7 +20,7 @@
  ],
  "properties": {
   "schema_version": {
-   "const": "1.0.0"
+   "const": "1.1.0"
   },
   "report_type": {
    "const": "literature-positioning"
@@ -210,6 +210,7 @@
     "prior_results",
     "not_cited",
     "cited_superseded",
+    "cited_retracted",
     "cross_experiment_differences",
     "drafts",
     "note"
@@ -236,11 +237,19 @@
          "enum": [
           "not-cited",
           "cited-only-in-superseded-version",
-          "cited-in-another-arxiv-version"
+          "cited-in-another-arxiv-version",
+          "cited-retracted",
+          "cited-with-erratum"
          ]
         }
        }
       }
+     }
+    },
+    "cited_retracted": {
+     "type": "array",
+     "items": {
+      "type": "string"
      }
     }
    }
