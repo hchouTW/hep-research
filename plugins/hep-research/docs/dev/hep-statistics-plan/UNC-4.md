@@ -3,7 +3,7 @@
 - Spec: Part B §6.5 UNC-4 (A5.2 row 2.3, depends on R2 and R6b, P1); rules: §4 R2 (R1 approximation rule and its
   UNC-4 negative control), §3.5–§3.8 (applicability, ledger), §7.1–§7.3, A9.6 (tiers, pre-registration)
 - Branch / FORK: hepstats/unc-4 / fa7345440 (hepstats/integration after R2 and FIX-AUDIT-TIMEOUT)
-- Status: WAITING_JOBS (full c0001-c0019 requests for units3-fork and units4-head; test_collider_angular redo pair angular-fork and angular-head)
+- Status: WAITING_JOBS (step-8 REJECT fixed at e4e754692; FORK vs 7829e53ce runs continue; final confirmation static-final and units-final pilot prepared)
 
 ## Current state check
 - Search commands: `rg -n -i 'expected.bands|expected_bands|power.curve|punzi|average upper limit|discovery potential|asimov-z|expected-toys|cls-toys'`
@@ -172,6 +172,33 @@ Files:
     its own pilot. The other 39 c0000 modules stand.
   - Approver note on units2-head: the subprocess in `tests.core.test_provider` wrote `__pycache__` into
     `run-UNC-4-units2-head`. Git ignores it and the bundle is still identical, so it is not a blocker.
+  - Final confirmation at the fixed commit e4e754692 (step-8 review fix). Changed since 7829e53ce: `expected_bands.py`,
+    `test_expected_bands.py`, `docs/capability-matrix.md`, `CHANGELOG.md`, `VALIDATION.md` and this record. Campaigns:
+    static-final, a full static check run, and units-final, 109 modules in `$HUB/.hepstats/UNC-4/final.list`. units-final
+    has 3 chunks (37, 37, 35), balanced to about 1040 s of recorded time each (19 untimed modules counted as 30 s). A
+    single chunk would be about 52 min of recorded time, too close to the 1 h pilot limit, so c0000 is the pilot and
+    c0001-c0002 follow as a full request. The list is the union of:
+    - test modules that name a changed file (path, file name or stem; 39 modules, including both new modules and
+      `test_cli_robustness`, which runs `expected_bands.py`);
+    - test modules that run a tool that opens a changed file: `check_ownership` and `check_wiring` (capability matrix,
+      CHANGELOG), `check_instruction_text` (VALIDATION.md, docs/), `check_retired_names`, `reference_inventory`, and
+      `docs/dev/cr-propagation/workflow_check.py` (VALIDATION.md), the last through
+      `docs:dev:cr-propagation:test_workflow_check`;
+    - the whole-tree scanners named in the brief, and the routing and capability-map tests;
+    - test modules that walk files or iterate over the scripts, contracts or applicability table (`glob`, `rglob`,
+      `os.walk`, `skill_scripts`, `tool_contracts`, `applicability_table`), included without checking whether each
+      walk reaches the plugin tree.
+    Left out, with reasons:
+    - Modules whose only link is a prose citation such as "VALIDATION.md CRFLUX-…" in an example, adapter asset,
+      fixture or library docstring (examples/pbar-*, examples/modulation-series-fit, adapters/cr-propagation assets,
+      tests/adapters/fixtures/cr_propagation, `core/status.py`, `core/stats/likelihood_limits.py`,
+      `propagation_fit.py`, `convection_decay.py`). None of them opens a changed file.
+    - `contracts/validate.py`: it names the code `stats.expected_bands_missing`, not the script.
+    - `docs/dev/cr-flux-fits/workflow_check.py`: it reads VALIDATION.md, but it has no test module.
+    - The cr-positron-phenomenology profile tests: they do not read any changed file.
+    - Registered profile tests: the static profile-tests checks cover them.
+    - `test_page.py`: as above.
+    - No changed .py is imported by anything other than its own tests.
   - Commits of record. The comparison of FORK with 7829e53ce runs as units3-fork (FORK) and units4-head
     (7829e53ce), with the angular pair; units2-head is closed. Each full run stays at the commit of its own pilot.
     `git diff --stat 7829e53ce e4205a659` touches only this record and `VALIDATION.md` (35 lines appended, none
@@ -230,6 +257,8 @@ Files:
 | UNC-4-units4-head-13 | full c0001-c0019 | 7829e53ce | units4-head | pending approval | | | | | config hash 6f52740c (as pilot), 1 CPU / 2000 MB / 01:00:00 |
 | UNC-4-angular-fork-14 | single chunk, its own pilot (tests.examples.test_collider_angular) | fa7345440 | angular-fork | pending approval | | | | | redo of the c0000 font failure after the cache fix; config hash dcf188c8, throttle 1 |
 | UNC-4-angular-head-15 | single chunk, its own pilot (same module) | 7829e53ce | angular-head | pending approval | | | | | as angular-fork; config hash 4227662d |
+| UNC-4-static-final-16 | full (static check) | e4e754692 | static-final | pending approval | | | | c0000 | final confirmation of the review fix; compare with static-head check by check |
+| UNC-4-units-final-17 | pilot (c0000 of 3; 109-module final.list) | e4e754692 | units-final | pending approval | | | | | full c0001-c0002 after the pilot passes |
 
 ## Open issues
 - `[Proposal]` thresholds: asymptotic-band-counts 10, toys-in-lower-band 10, punzi-background 1,
