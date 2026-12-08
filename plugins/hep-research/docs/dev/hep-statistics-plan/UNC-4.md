@@ -276,6 +276,25 @@ Files:
   - Wording (optional, done): the `power-curve` method text says "asymptotic sqrt(q0) significance (Wilks/Chernoff),
     not a toy-calibrated p-value".
 
+- Step 8 round 3 (fresh-context subagent, 2026-12-08, `$HUB/.hepstats/reviews/UNC-4-step8-r3.md`): ACCEPT, on the
+  condition that the pending runs match:
+  - units4-head against units3-fork, module by module, with the angular pair standing in for test_collider_angular;
+  - static-final3 against static-head;
+  - units-final3 against the FORK results.
+  No blocking findings. B3, B4 and N8 are verified as fixed. The code is frozen at 1b5763f18, because a new code
+  commit would restart the runs. These follow-ups are recorded and not changed:
+  - N9: a shape-limit document (with "nuisances") that also carries `background_uncertainty` is labeled
+    "profiled (background uncertainty)", but the shape backend ignores that key. Suggested one-line fix: count
+    `background_uncertainty` in `doc_nuisances` only when "nuisances" is absent, or reject documents that have both.
+  - N10: a `background_uncertainty` that is not an object gives a traceback with exit 1 instead of a rejection
+    (exit 2). This predates UNC-4.
+  - N11: the wording "the exact band is the expectation of the toy quantile" (record, VALIDATION, band_scan.py)
+    should say "the limit of the toy quantile" (large N). The numbers are unaffected.
+  - N12: the `band_scan.py` docstring says "a few minutes", but the run takes about 20 s. `significance-bands` still
+    says "half-chi2" where `power-curve` now says "asymptotic sqrt(q0) significance (Wilks/Chernoff)".
+  - Approver note on units-final3: `test_check_naming` and `test_g4sim_digi_packaging_scan` do not actually reach
+    `band_scan.py`. Including them only adds coverage.
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
