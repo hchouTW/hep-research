@@ -2,7 +2,7 @@
 
 - Spec: orchestrator fix package (no Part B section); follows FIX-STATUSES (c10f5c45d, a99687b6a)
 - Branch / FORK: hepstats/fix-g4-digests / fa7345440
-- Status: in progress (waiting for jobs: FIX-G4-DIGESTS-static-fork-1, -static-head-2, -units3-fork-7, -units3-head-8)
+- Status: in progress (waiting for jobs: FIX-G4-DIGESTS-static-fork-1, -static-head-2, -units4-fork-9, -units4-head-10; submissions paused until the cluster is healthy)
 
 ## Current state check
 - Found by R7b's FORK batch run: `$HUB/.hepstats/jobs/R7b/units-fork4`, chunk c0011,
@@ -123,14 +123,17 @@ Module list `$HUB/.hepstats/FIX-G4-DIGESTS/units.list` (791 modules; same list a
 | FIX-G4-DIGESTS-units-head-4 | pilot (c0000) | 4e1d0afa6 | units-head | rejected at approval (item 5, chunk timing), not run | - | - |
 | FIX-G4-DIGESTS-units2-fork-5 | pilot (c0000) | fa7345440 | units2-fork | superseded before approval (throttle 24), never run | - | - |
 | FIX-G4-DIGESTS-units2-head-6 | pilot (c0000) | 4e1d0afa6 | units2-head | superseded before approval (throttle 24), never run | - | - |
-| FIX-G4-DIGESTS-units3-fork-7 | pilot (c0000) | fa7345440 | units3-fork | 1 CPU, 2000 MB, 1 h | 14 | 29 |
-| FIX-G4-DIGESTS-units3-head-8 | pilot (c0000) | 4e1d0afa6 | units3-head | same | 14 | 29 |
+| FIX-G4-DIGESTS-units3-fork-7 | pilot (c0000) | fa7345440 | units3-fork | ran (job 8240054, hpa-wn24); closed invalid (ceph fault) | 14 | 29 |
+| FIX-G4-DIGESTS-units3-head-8 | pilot (c0000) | 4e1d0afa6 | units3-head | ran (job 8240190, hpa-wn24); closed invalid (ceph fault) | 14 | 29 |
+| FIX-G4-DIGESTS-units4-fork-9 | pilot (c0000) | fa7345440 | units4-fork | 1 CPU, 2000 MB, 1 h | 14 | 29 |
+| FIX-G4-DIGESTS-units4-head-10 | pilot (c0000) | 4e1d0afa6 | units4-head | same | 14 | 29 |
 
 Config / bundle: static-fork 1ce67ed61cea / ad0c4f601010; static-head e59964e1bb46 / 22162932ef40; units-fork
 9131537f5e26 / 23dd6a3e9da5 (rejected); units-head b0fffc3659bb / a745affcca7c (rejected); units2-fork 3b1ddcfe3471 /
 9550e622a127 (superseded); units2-head 16ac77593bcd / 0775c0b0a7d8 (superseded); units3-fork 8a23a36abec8 /
-8c0e58a28179; units3-head bbf85e2314f2 / 3074b9ae7ec2. static-fork-1 and static-head-2 approved (2026-12-08) and
-queued by the orchestrator. Full requests for c0001-c0013 follow the units3 pilots (RES from the pilots' elapsed_s
+8c0e58a28179; units3-head bbf85e2314f2 / 3074b9ae7ec2 (both closed invalid); units4-fork c59f1418b341 /
+ebfa56278824; units4-head fd73f01784c3 / e5a9a11b007e. static-fork-1 and static-head-2 approved (2026-12-08) and
+queued by the orchestrator. Full requests for c0001-c0013 follow the units4 pilots (RES from the pilots' elapsed_s
 and max_rss_mb).
 
 Results, static campaigns (collected by the orchestrator, 2026-12-08; partition `edr1-al9_short_serial`):
@@ -142,8 +145,14 @@ Results, static campaigns (collected by the orchestrator, 2026-12-08; partition 
   FIX-VALIDATION-VOLUMES (merged into integration at aaee53c1b after this package's FORK; FORK stays fa7345440).
 - Skips at both: claude-plugin-validate, codex-plugin-load (host CLIs absent). Largest time changes: naming 130 -> 98 s,
   tmd-gaussian-lo profile tests 53 -> 43 s (node load; no file they read changed).
-- units3-fork-7 and units3-head-8 approved 2026-12-08; fork-7 submitted (job 8240054), head-8 queued for global
-  throttle room.
+- units3-fork-7 and units3-head-8 approved 2026-12-08 and both ran on hpa-wn24, inside the cluster's ceph fault
+  (spread to hpa-wn22-24): units3-fork-7 (job 8240054) ended "completed" but its module log
+  `tests.skills.test_documented_output_claims.log` contains NUL bytes (file-system corruption); units3-head-8 (job
+  8240190) FAILED after 92 s with exit 120. User decision (relayed by the orchestrator, 2026-12-08): pause, cancel,
+  redo. The orchestrator closed both campaigns as invalid in the ledger; their outputs are not used as evidence.
+- Redo: new campaigns units4-fork (FORK) and units4-head (HEAD) frozen with the same `units3.list`, 14 chunks of 57,
+  same resources (1 CPU, 2000 MB, 1 h) and throttle 14; c0000 pilot requests units4-fork-9 and units4-head-10.
+  Submission waits until the cluster is healthy.
 
 ## Open issues
 - 2026-12-08 orchestrator decision: the `core/stats/applicability.py` addition to `provenance.code_paths` is accepted
