@@ -399,8 +399,8 @@ the final report, `docs/dev/detector-reconstruction/final-report.md` (developmen
   `reconstruction-photon-likelihood/` replay recordings made on a Slurm node; `--live` reruns them where the backend
   or generator is available (ACTS is not installed on E2).
 - A development binding is plugin code written for this plan. It is not a native backend and stands for none.
-- Evidence per job: [VALIDATION.md](VALIDATION.md), sections `ACTS-TRACKING-T07` to `RECO-SIX-CRITERIA`. Plan records:
-  `docs/dev/detector-reconstruction/` (development record; source repository only).
+- Evidence per job: [VALIDATION-vol2.md](docs/validation/VALIDATION-vol2.md), sections `ACTS-TRACKING-T07` to
+  `RECO-SIX-CRITERIA`. Plan records: `docs/dev/detector-reconstruction/` (development record; source repository only).
 
 ## Validation and maintainer checks
 

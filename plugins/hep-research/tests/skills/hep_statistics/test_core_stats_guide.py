@@ -45,6 +45,7 @@ HELPERS = (
     "model_spec",
     "model_adapters",
     "sample_covariance",
+    "extension_points",
 )
 
 

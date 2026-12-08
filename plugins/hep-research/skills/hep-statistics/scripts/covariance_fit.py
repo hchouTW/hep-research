@@ -242,6 +242,9 @@ def bpl_log(theta, x, smoothness=0.0):
     return _bpl.log_flux(np.asarray(x, dtype=float), theta[0], theta[1], theta[2], theta[3], smoothness)
 
 
+_PLUGIN_USED: dict = {}     # (resolved path, function) of each plugin model used in this run (main() clears it):
+# extension_components
+_PLUGIN_RESOLVED: dict = {}  # absolute path as given -> resolved path, so the record needs no file-system call
 _PLUGIN_MODULES: dict = {}  # plugin path (resolved, and absolute as given) -> loaded module, so a likelihood
 # evaluation never re-imports it and never touches the file system
 
@@ -250,8 +253,8 @@ def _plugin(spec, allow=False, base_dir=None):
     """A user model: {"path": "model.py", "function": "predict", "n_params": k}; predict(theta, x) -> one value per row
     of x (x is the abscissae, or the (n, 2) bin edges of a dataset that gives "bins"). It runs user code, so only with
     allow (--allow-plugin); a relative path is resolved against base_dir (the input file's folder); the module is
-    loaded once per path; its exceptions become CovFitPluginError (F-09). Returns (call, k) with call(theta, x)."""
-    import importlib.util
+    loaded once per path, through the extension registry's loader (core/provider/extensions.py, R8); its exceptions
+    become CovFitPluginError (F-09). Returns (call, k) with call(theta, x)."""
     if not isinstance(spec, dict) or not all(k in spec for k in ("path", "function", "n_params")):
         raise CovFitInputError('a plugin model needs {"path", "function", "n_params"}')
     if not allow:
@@ -265,26 +268,30 @@ def _plugin(spec, allow=False, base_dir=None):
     # shared file system with many jobs per node cost more kernel time than the fit (cr-flux-fits E1, Slurm 7916744)
     given = str(path) if path.is_absolute() else None
     mod = _PLUGIN_MODULES.get(given) if given else None
+    key = _PLUGIN_RESOLVED.get(given) if given else None
     if mod is None:
         if not path.is_file():
             raise CovFitInputError(f"plugin file {path} not found")
         key = str(path.resolve())
         mod = _PLUGIN_MODULES.get(key)
     if mod is None:
-        sys.dont_write_bytecode = True  # importing the plugin leaves no __pycache__ next to it
+        from core.provider.extensions import UserCodeError, exec_user_module  # the registry's loader (R8)
         try:
-            mod_spec = importlib.util.spec_from_file_location("covariance_fit_plugin", path)
-            mod = importlib.util.module_from_spec(mod_spec)
-            mod_spec.loader.exec_module(mod)  # type: ignore[union-attr]
-        except Exception as exc:  # noqa: BLE001 - any failure of user code is reported, never a traceback
-            raise CovFitPluginError(f"the plugin {path} failed to load: {type(exc).__name__}: {exc}") from exc
+            mod = exec_user_module(path, "covariance_fit_plugin")  # no __pycache__ next to the plugin
+        except UserCodeError as exc:  # any failure of user code is reported, never a traceback
+            raise CovFitPluginError(f"the plugin {path} failed to load: {exc}") from exc
         _PLUGIN_MODULES[key] = mod
+        _PLUGIN_RESOLVED[key] = key  # a later absolute path equal to the resolved one hits the cache with its key
+    if key is None:  # a module cached under this absolute path without its resolved path: resolve once
+        key = _PLUGIN_RESOLVED[given] = str(path.resolve())
     if given:
         _PLUGIN_MODULES[given] = mod
+        _PLUGIN_RESOLVED[given] = key
     fn = getattr(mod, spec["function"], None)
     k = spec["n_params"]
     if not callable(fn) or not (isinstance(k, int) and not isinstance(k, bool) and k >= 1):
         raise CovFitInputError("the plugin function must exist and n_params must be a positive integer")
+    _PLUGIN_USED.setdefault((key, str(spec["function"])), None)  # each (file, function) used, recorded at use
 
     def call(th, x):
         n = len(x)
@@ -1814,6 +1821,7 @@ def _ledger_ok(ctx: applicability.Context, out: dict) -> None:
 
 
 def main(argv=None) -> int:
+    _PLUGIN_USED.clear()  # extension_components names only the plugins of this run, also when main() is called again
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="command", required=True)
     p = sub.add_parser("fit")
@@ -1920,13 +1928,23 @@ def main(argv=None) -> int:
             f"cross-section set {f.get('alternative')!r}: {f.get('optimizer_message')}" for f in stalled))
         if ctx is not None:
             out = ctx.finish(out, "failed")
+        _plugin_components(out)
         print(json.dumps(out, indent=1))
         return 1
     out["status"] = "ok"
     if ctx is not None:
         out = ctx.finish(out)
+    _plugin_components(out)
     print(json.dumps(out, indent=1))
     return 0
+
+
+def _plugin_components(out: dict) -> None:
+    """The additive extension_components record of the --allow-plugin models this run used (R8): a user model
+    component of the registry, unlabeled in phase 2 (the existing --allow-plugin behaviour is unchanged)."""
+    if _PLUGIN_USED:
+        from core.provider.extensions import legacy_plugin_record
+        out["extension_components"] = [legacy_plugin_record("model", path, fn) for path, fn in _PLUGIN_USED]
 
 
 

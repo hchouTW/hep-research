@@ -39,6 +39,9 @@ Added since: `covariance_fit.py fit-sellentin-heavens`, and the conditions of `c
 samples](core-stats-commands.md#covariances-estimated-from-samples)). Its `data-independent-of-samples` is the first
 declared check: the run warns until the file's `declarations` name it with a justification, and the gate then
 holds the declaration until a review approves it.
+Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-statistics UNC-4) is declared too;
+`asymptotic-limit-bands` routes in-process to `toy-limit-bands` below its `asymptotic-band-counts` threshold
+([expected sensitivity](inference-recipes.md#expected-sensitivity)).
 
 ## What happens when a condition fails
 
@@ -103,6 +106,8 @@ Every migrated operation addresses three conditions; its contract says why one d
   cap 1e5, the Feldman-Cousins scan limit 500) are never overridable.
 - `sensitivity_and_gof.py gof --min-expected E` with E other than the declared default is recorded as a threshold
   override of `chi2-expected-counts`.
+- Likewise `sensitivity_and_gof.py fit --min-expected E` (`chi2-expected-counts`) and `chi2-fit --min-expected E`
+  (`chi2-fit-counts`); `fit`, `chi2-fit` and `compare-weighted` are declared too (hep-statistics TST-3).
 - Validated-range caps stay on `--allow-outside-validated-range` (see the [command reference](core-stats-commands.md#caps)).
 
 ## At the publication gate

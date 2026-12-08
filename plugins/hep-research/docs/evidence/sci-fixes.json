@@ -13147,6 +13147,143 @@
     "reason": "the stats.unidentified_point_estimate check (POINT_ESTIMATE_KEY) was added by hep-statistics R7a after 0.77.0 and has not been released, so no released result changed",
     "decided": "2026-12-08, hep-statistics R7b step 9 (proposed by the package agent; for the maintainer's confirmation)"
    }
+  },
+  {
+   "id": "GOF-YIELD-FIT-STALLED-BOUNDARY",
+   "title": "sensitivity_and_gof.py fit_yields (the Poisson yield fit of gof) shortened every yield's Newton step when one yield headed to zero and declared convergence on the small relative step, short of the maximum: with two templates the fitted total fell short (up to 0.6% at about 0.5 events per bin in the test's generator, 0.9% in 20000 data sets) and gof deviances were too high by about N s^2 (N events, s the shortfall; up to about 5e-4 in that generator, about 2.5 to 3.2 at 1e5 events per bin in a 5-bin example with a template at true yield zero); with three or more templates the free yields could freeze in the wrong split with the total nearly exact, and the excess depends on the template geometry with no general bound (about 0.2 to 2.3 for well-separated templates; up to 361 at 1e5 events per bin for strongly correlated templates in a recorded example); p-values could change completely, with status ok; it now holds boundary yields (projected Newton) and requires the KKT conditions (hep-statistics TST-3)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics TST-3"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_fit_yields_reaches_the_maximum_with_a_yield_at_zero",
+    "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_boundary_fits_match_scipy_bounded_minimization",
+    "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_every_small_histogram_reaches_the_profiled_maximum",
+    "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_fit_is_equivariant_under_bin_and_template_permutations"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "exhaustive",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C3",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "one configuration per oracle: the SciPy oracle on one generator (20 bins, two templates, about 0.5 events per bin, 300 seeded data sets) and the exhaustive oracle on two templates only (the profile reduces to one fraction); more templates are covered by the permutation invariant, not by an oracle. The gof deviance figures were measured by development and step-8 scripts, not tests: at most 1.3e-4 on 15000 background-only inputs of 20, 200 and 2000 events (two templates), growing linearly with the number of events in a similar setup (3.3e-3 at 2e5 events, one seed); the two-template N s^2 scaling (about 2.5 to 3.2 at 5e5 events, three seeds); the three-template misallocation for well-separated templates (O(1), two or three seeds) and the four-template correlated case (growing with N, up to 361 at 1e6 events, one seed); all in docs/dev/hep-statistics-plan/TST-3.md (development record; source repository only). No general bound is claimed for three or more templates",
+    "the first fix commit (38dc2d7c3) fails the exhaustive test on 3 of the 242 five-bin histograms: flagged not converged there (no silent result); the follow-up commit (3ea3c6bfc) repairs it and the parent records' fix column refers to the follow-up",
+    "no revert mutant recorded (D3 not claimed)",
+    "the fix commits are on the hepstats/tst-3 branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics TST-3 (choice of the chi2 form and goodness of fit). Found when the TST-3 acceptance test 'the Baker-Cousins normalization equals sum N exactly' failed at low counts: fit_yields scaled the whole Newton step by 0.9 y_j/|step_j| of the yield heading to zero, so every other yield barely moved and the relative-step criterion fired. The fixed fitter is shared by gof and the new fit and chi2-fit subcommands. Parent records: the parent tree (fa7345440) with the new test module tests/skills/hep_statistics/test_chi2_forms.py added (it calls only fit_yields, which the parent has); both tests fail by assertion there (121 SciPy subtests plus the total check) and pass on the fix. C3 evidence (orchestrator decision 2026-12-07): the exhaustive oracle, the bin/template permutation invariant on 200 random problems (2 to 30 bins, 1 to 4 templates) and a negative control that emulates the pre-fix fitter inside the test (it fails the exhaustive oracle while flagged converged). On the parent tree with the test module added, the exhaustive test fails by assertion in all three domains (128, 139 and 402 histograms) and the invariant test fails too; both pass on the follow-up. The negative control is tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_negative_control_the_pre_fix_fitter_fails_the_exhaustive_oracle (correctness evidence, not a parent record).",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_boundary_fits_match_scipy_bounded_minimization",
+     "basis": "third-party",
+     "detail": "scipy.optimize.minimize L-BFGS-B with the bound y >= 0 (ftol 1e-15, gtol 1e-12) on the boundary data sets: yields within 1e-4 events, -ln L of fit_yields not above SciPy's by more than 1e-9; the objective is written in the test and does not import the module's helpers",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_every_small_histogram_reaches_the_profiled_maximum",
+     "basis": "exhaustive",
+     "detail": "every histogram (all-zero excluded) of 5 bins with counts 0..2, 4 bins with 0..3 and 3 bins with 0..8 (242 + 255 + 728 = 1225; about 60% with the maximum at y1 = 0 or y2 = 0), templates exp(-2x) and flat: the Poisson maximum by profiling, total = sum N and the fraction from the sign of the concave profile's derivative at 0 and 1 or by bisection to adjacent floats (written in the test, no module helper); every fit flagged converged and every yield within 1e-6 sum N",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
+    "fix": "38dc2d7c30e5230a8a87a586f22145878775a9cf",
+    "follow_up": [
+     "3ea3c6bfc7341d4ef3824fb3076f8111e76b2ca7"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_fit_yields_reaches_the_maximum_with_a_yield_at_zero",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "HEPSTATS-TST-3",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_boundary_fits_match_scipy_bounded_minimization",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "HEPSTATS-TST-3",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_every_small_histogram_reaches_the_profiled_maximum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "HEPSTATS-TST-3",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_chi2_forms.py::BoundaryFit::test_fit_is_equivariant_under_bin_and_template_permutations",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "adaptation": "adds new modules",
+     "validation": "HEPSTATS-TST-3",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [

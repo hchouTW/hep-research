@@ -24,6 +24,7 @@ import scifix_ledger  # noqa: E402
 
 from core.evidence.ledger import check_ledger  # noqa: E402
 from core.evidence.render_index import check_index  # noqa: E402
+from tools.validation_volumes import text as validation_text  # noqa: E402  (the record in volumes, in order)
 
 LEDGER = ROOT / "docs" / "evidence" / "sci-fixes.json"
 SOURCES = ROOT / "docs" / "evidence" / "scifix-sources.json"
@@ -554,7 +555,7 @@ class StructuredDiscrimination(unittest.TestCase):
 
     def setUp(self):
         self.doc = json.loads(LEDGER.read_text(encoding="utf-8"))
-        self.sections = validation_sections((ROOT / "VALIDATION.md").read_text(encoding="utf-8"))
+        self.sections = validation_sections(validation_text(ROOT))
 
     def test_commits_are_full_hashes(self):
         self.assertEqual(commit_problems(self.doc), [])

@@ -78,7 +78,8 @@ class ComputingReadmeUproot(unittest.TestCase):
 
 class CommunicationEvalRow(unittest.TestCase):
     def test_row_names_the_latest_recorded_run(self):
-        runs = sorted(set(re.findall(r"`(live-\d{8}(?:-\d{4})?-[a-z0-9]+)`", text("VALIDATION.md"))))
+        from tools.validation_volumes import text as validation_text   # the record in volumes, in order
+        runs = sorted(set(re.findall(r"`(live-\d{8}(?:-\d{4})?-[a-z0-9]+)`", validation_text(ROOT))))
         self.assertTrue(runs)
         row = next(r for r in text("docs/capability-matrix.md").splitlines() if r.startswith("| Behavioral evaluation"))
         status = row.split("|")[3]

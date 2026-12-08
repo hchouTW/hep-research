@@ -408,6 +408,18 @@ state the current contract. So a version bump needs no reference machine, and th
   right before the manifest exists). Generate `release-manifests/X.Y.Z.json` last, after the VALIDATION release
   check and any README change, and verify it on a `git archive` export.
 
+## Validation record
+
+Append each evidence section at the end of `VALIDATION.md`, the current volume, in the existing format. Older sections
+are in `docs/validation/VALIDATION-vol<N>.md`, oldest first; the index at the top of `VALIDATION.md` links each volume
+and lists its section names (maintainer decision 2026-12-07, "Split into volumes"). Sections are never rewritten.
+Every file of the record stays under the 2 MiB per-file limit of `tools/check_packaging.py`: when `VALIDATION.md`
+nears it, move its sections, whole, in order and verbatim, into the next volume, add that volume and its section names
+to the index, and keep the preamble between the `validation-volumes` markers. Code that searches the record reads it
+through `tools/validation_volumes.py` (`text()` for the whole record in order, `file_with_section()`), not through
+`VALIDATION.md` alone; `tests/tools/test_validation_volumes.py` checks the sizes, the index, and that the volumes
+followed by `VALIDATION.md` begin with the record as it was before the split.
+
 ## Evidence ledgers
 
 Update sources and claims through the ledger files, keep ids stable (renaming an id is breaking), set the

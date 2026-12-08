@@ -36,6 +36,10 @@ ml-artifact (`--domain-shift-out`, for `write_ml_artifact.py --domain-shift`) wi
 about a shift (`--outcome`, with `--nuisance` for bounded-by-nuisance or uncorrected) is the analyst's declaration.
 With large samples tiny shifts are significant: read the distances and the driver ranking, then decide whether the
 shift matters for the output (slices of the score, not only the inputs).
+The binned chi2 p-value uses chi2 with bins - 1 degrees of freedom, which holds only for unweighted or uniformly
+weighted samples; when the event weights differ between bins (reweighted simulation) its distribution is not chi2.
+For a test of the binned shapes calibrate it with toys, as hep-statistics `sensitivity_and_gof.py compare-weighted`
+does from the two weighted histograms ([inference recipes](../../hep-statistics/references/inference-recipes.md#goodness-of-fit)).
 
 ## Detector configuration change (eras)
 

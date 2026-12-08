@@ -120,6 +120,23 @@ Quote the expected sensitivity with every observed result, computed before unbli
 `<plugin root>/skills/hep-statistics/scripts/sensitivity_and_gof.py asimov-z --s S --b B [--sigma-b SB]`
 computes both forms (checked in `tests/skills/hep_statistics/test_sensitivity_and_gof.py`).
 
+**Sensitivity definitions** (one owner, `expected_bands.py`; `--help` per subcommand):
+- *Median expected limit* and its bands: quantiles of the limit over background-only data. State the band
+  definition: Asimov or toys, nuisances profiled or not, and at pre-fit or background-only post-fit values.
+  `asymptotic-limit-bands` routes to `toy-limit-bands` below 10 expected background events per bin `[Proposal]`;
+  `compare-bands` shows both. Toy bands of a discrete count use the lower quantile; at low b the lower bands sit on
+  the n = 0 limit (b = 0.5: the -2 sigma, -1 sigma and median 95% CLs limits are all 2.996; the Asimov -2 sigma band is
+  62% lower).
+- *Feldman-Cousins average upper limit*: the mean of the FC upper end over n ~ Pois(b) (Feldman and Cousins 1998,
+  sec. VI); a limit sensitivity that never uses the data.
+- *Discovery potential*: the smallest s with P(Z >= z | s + b) at least a chosen probability (the exact Poisson
+  threshold); the Asimov s with Z_A = z is its median version. `power-curve` gives P(Z >= z) against s, and
+  `significance-bands` the median and 1/2-sigma bands of Z.
+- *Punzi figure* `eps / (a/2 + sqrt(b))`: for choosing a selection when the signal rate is unknown; a ranking, not
+  a significance.
+
+`sensitivity` prints all four side by side.
+
 **On/off and ratio-of-Poisson-means significance.** For a signal region count against a background measured in a
 control region (ratio of exposures tau), the frequentist test conditional on the total count (a binomial test of the
 ratio of Poisson means, the Z_Bi of the HEP literature) is recommended over the Bayesian-frequentist hybrid, which can
@@ -134,11 +151,22 @@ counts the conditional test can over-cover severely because of discreteness (sam
   asymptotic; with fitted parameters, boundaries and small counts calibrate it with toys drawn from the fitted model,
   **refitting each toy**.
 - That deviance is the Poisson likelihood-ratio chi-square of Baker and Cousins (NIM 221 (1984) 437): for fits to
-  histograms it is the statistic to minimize and to use for goodness of fit: it gives the maximum-likelihood
-  estimates, whereas minimizing Pearson's or Neyman's chi-square biases the fitted normalization at small counts. Its
-  estimates can still be biased when counts are small (Baker and Cousins say so too).
-- Pearson `sum (n - nu)^2/nu` and Neyman `sum (n - nu)^2/n` chi-square need large expectations in every bin (state
-  the condition, for example every `nu >= 5`); Neyman's is undefined at `n = 0`.
+  unweighted histograms it is the statistic to minimize and to use for goodness of fit, at any count. It gives the
+  maximum-likelihood estimates; with a free normalization the fitted total equals `N` exactly. Minimizing Pearson's or
+  Neyman's chi-square biases the normalization, and the bias accumulates over the `k` bins: with one free normalization
+  the fitted total tends to `N + (k - 1)/2` (Pearson) or `N - (k - 1)` (Neyman) at high counts (about `k/2` and `k`), so
+  it matters whenever `k/N` is not negligible against `1/sqrt(N)`, not only at small counts. Maximum-likelihood
+  estimates can still be biased when counts are small (Baker and Cousins say so too); the shape bias is O(1/N), far
+  smaller. The Poisson likelihood does not apply to weighted histograms.
+- Pearson `sum (n - nu)^2/nu` and Neyman `sum (n - nu)^2/n`: for display, or goodness of fit at high counts (state the
+  condition, for example every `nu >= 5`); Neyman's is undefined at `n = 0`. At low counts calibrate with toys.
+  `sensitivity_and_gof.py fit` is the Poisson fit; `chi2-fit --form pearson|neyman` refuses Neyman with a zero count
+  and routes to `fit` at low counts or when the bias exceeds 0.1 `[Proposal]` of `sqrt(N)`.
+- Two weighted histograms: `X2 = sum (W1 w2 - W2 w1)^2 / (W1^2 s2_2 + W2^2 s2_1)` (`s2` the sum of squared weights,
+  as in hep-ml's `domain_shift_report.py`) is chi-square with `k - 1` degrees of freedom only for uniform weights and
+  large effective counts; with weights that differ between bins it ignores each bin's covariance with the total.
+  `compare-weighted --toys N --seed S` calibrates it with toys (scaled Poisson: exact for one weight per bin, validated
+  at large counts).
 - A good GoF p-value says the model is not rejected by this statistic; it says nothing about bias in the parameter of
   interest. Bias needs closure and injection tests.
 - `sensitivity_and_gof.py gof --input FILE --toys N --seed S` fits nonnegative template yields, reports the deviance,

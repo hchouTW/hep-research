@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 43,
-   "bytes": 207721,
+   "bytes": 208196,
    "uncited": 0
   },
   "hep-review": {
@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 19,
-   "bytes": 276803,
+   "references": 20,
+   "bytes": 295005,
    "uncited": 0
   },
   "hep-theory": {
@@ -4676,8 +4676,8 @@
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
    "owner": "hep-ml",
-   "bytes": 4390,
-   "lines": 53,
+   "bytes": 4865,
+   "lines": 57,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -4690,7 +4690,8 @@
     "skills/hep-ml/references/space-and-astroparticle-ml.md",
     "skills/hep-ml/references/uncertainty-and-calibration.md",
     "skills/hep-ml/scripts/domain_shift_report.py",
-    "tests/skills/hep_ml/test_era_changes_ml1.py"
+    "tests/skills/hep_ml/test_era_changes_ml1.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
    "last_commit": "1a844ba0d 2026-10-17"
@@ -5165,14 +5166,15 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 11357,
-   "lines": 159,
+   "bytes": 11866,
+   "lines": 164,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
     "contracts/tool_contracts/combine_measurements.json",
     "contracts/tool_contracts/covariance_fit.json",
     "contracts/tool_contracts/efficiency.json",
+    "contracts/tool_contracts/expected_bands.json",
     "contracts/tool_contracts/likelihood_limits.json",
     "contracts/tool_contracts/multiple_testing.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
@@ -5186,11 +5188,13 @@
     "core/stats/statistical_toys.py",
     "examples/stats-benchmarks/published-likelihood-sbottom/output/artifact_validation.json",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/extension-points.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/scripts/combine_measurements.py",
     "skills/hep-statistics/scripts/covariance_fit.py",
     "skills/hep-statistics/scripts/efficiency.py",
+    "skills/hep-statistics/scripts/expected_bands.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
     "tests/contracts/test_applicability_contracts.py"
@@ -5247,8 +5251,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 83342,
-   "lines": 883,
+   "bytes": 84386,
+   "lines": 895,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5271,7 +5275,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "d49bfefd4 2026-12-08"
+   "last_commit": "515e4df64 2026-12-08"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5312,10 +5316,25 @@
    "last_commit": "28286392c 2026-12-07"
   },
   {
+   "path": "skills/hep-statistics/references/extension-points.md",
+   "owner": "hep-statistics",
+   "bytes": 13916,
+   "lines": 159,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "core/provider/extensions.py",
+    "profiles/theory/cr-positron-phenomenology/models/positron-diffuse-source.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "tools/skill_scripts.json"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
+  },
+  {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
-   "bytes": 22602,
-   "lines": 245,
+   "bytes": 25091,
+   "lines": 273,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5325,17 +5344,21 @@
     "skills/hep-measurement/references/cosmic-ray-measurements.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
+    "skills/hep-ml/references/robustness-and-distribution-shift.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
+    "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
     "skills/hep-statistics/references/ml-assisted-inference.md",
     "skills/hep-statistics/references/roofit-and-roostats-methods.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/scripts/project_uncertainty.py",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-detector",
-    "hep-measurement"
+    "hep-measurement",
+    "hep-ml"
    ],
    "last_commit": "05828e364 2026-12-07"
   },
@@ -5496,8 +5519,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 4263,
-   "lines": 29,
+   "bytes": 4507,
+   "lines": 30,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

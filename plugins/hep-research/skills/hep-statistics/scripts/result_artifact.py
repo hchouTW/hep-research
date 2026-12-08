@@ -5,7 +5,9 @@ The CLI's status decides the artifact's (audit T04): ok -> fit_status converged;
 -> converged-with-warnings; failed (a fit on the observed or Asimov data failed) -> fit_status failed and the
 'failed' status label; rejected -> no artifact. The CLI's fit_diagnostics block is copied, and its identified verdict
 with identifiability (contracts 3.31.0), and its assumption_ledger into extension.assumption_ledger (contracts 3.32.0;
-the publication gate reads it: a result without one is unresolved, gate.ledger_missing). An incomplete status whose only
+the publication gate reads it: a result without one is unresolved, gate.ledger_missing); a CLI's component_label
+component-unclosed (a user component of the extension registry without closure evidence, R8) becomes an artifact
+label. An incomplete status whose only
 incomplete_reasons are calibration-not-done, calibration-not-applied or calibration-undecided (an approximation
 outside its domain, not calibrated or not shown to hold; the fit itself converged) becomes fit_status converged,
 not converged-with-warnings: the ledger item (result fail or inconclusive, action none) holds the gate unresolved and
@@ -187,6 +189,8 @@ def build(cli: dict, a: argparse.Namespace, model_bytes: bytes | None) -> dict:
     for carried in ("range_label", "label"):  # S7 and S2: a tool's own label travels with the result
         if cli.get(carried) in ("outside-validated-range", "projection") and cli[carried] not in labels:
             labels.append(cli[carried])
+    if cli.get("component_label") == "component-unclosed" and "component-unclosed" not in labels:
+        labels.append("component-unclosed")  # R8: a user component without closure evidence (sticky, gate unresolved)
     ext: dict = {"paradigm": a.paradigm,
                  "likelihood": {"form": cli.get("method", "see results"), "backend": a.backend or cli.get("label", "core/stats")},
                  "parameters_of_interest": a.poi, "nuisances": cli.get("nuisances", []),

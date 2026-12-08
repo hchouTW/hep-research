@@ -40,7 +40,8 @@
     "applicability",
     "multiplicity",
     "resample",
-    "sample_covariance"
+    "sample_covariance",
+    "extension_points"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },
@@ -208,7 +209,7 @@
   "provider": {
    "steward": "hep-computing",
    "status": "implemented",
-   "purpose": "Provider protocol cr-provider/1 (cosmic-ray propagation plan r3 5.2): the rules of requests, responses and provider declarations (mirroring contracts/schemas/cr_provider.json), the point hash and its cache, the registry the caller passes in (never a search for providers), the runner that calls a provider as a subprocess (single shot or one --serve JSON Lines session, batches of points, refusals with reasons, out-of-domain unless --allow-outside-validated-range), the provider-side command line of every entrypoint, and the conformance checks PRV-1/PRV-2; the period grammar of phi_<period>_gv and the observable semantics, axes and isotopic-lis want item of the cr-flux-fits plan (G3)",
+   "purpose": "Provider protocol cr-provider/1 (cosmic-ray propagation plan r3 5.2): the rules of requests, responses and provider declarations (mirroring contracts/schemas/cr_provider.json), the point hash and its cache, the registry the caller passes in (never a search for providers), the runner that calls a provider as a subprocess (single shot or one --serve JSON Lines session, batches of points, refusals with reasons, out-of-domain unless --allow-outside-validated-range), the provider-side command line of every entrypoint, and the conformance checks PRV-1/PRV-2; the period grammar of phi_<period>_gv and the observable semantics, axes and isotopic-lis want item of the cr-flux-fits plan (G3); and the controlled extension-point registry extension-registry/1 (extensions.py, hep-statistics R8, the same pattern for in-process components: explicit declaration files, user code only with --allow-plugin, closure records)",
    "files": [
     "protocol",
     "hashing",
@@ -216,13 +217,15 @@
     "entrypoint",
     "runner",
     "conformance",
-    "periods"
+    "periods",
+    "extensions"
    ],
    "consumers": [
     "tools/provider_registry.py",
     "theory-domain profile provider entrypoints (scripts/provider.py)",
     "adapters/cr-propagation (provider entrypoints of B1, D1, D2, E2)",
-    "skills/hep-statistics/scripts (propagation fit, C2)"
+    "skills/hep-statistics/scripts (propagation fit, C2)",
+    "core/stats/extension_points.py and the --allow-plugin loaders of covariance_fit.py, tail_extrapolation.py and model_spec.py (extensions.py, hep-statistics R8)"
    ],
    "source": "new in this plugin (cr-propagation campaign r4, work package C1, 2026-10-26); the adapter and hep-statistics consumers are the planned work packages that follow, the closed-form profile provider is the first"
   },

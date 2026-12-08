@@ -21,7 +21,8 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 15. [Efficiencies and ratios (`efficiency.py`)](#efficiencies-and-ratios-efficiencypy)
 16. [`resample.py`: bootstrap, jackknife, permutation](#resamplepy-bootstrap-jackknife-permutation)
 17. [Covariances estimated from samples](#covariances-estimated-from-samples)
-18. [Numerical guards in phase 2](#numerical-guards-in-phase-2)
+18. [Extension points (`extension_points.py`)](#extension-points-extension_pointspy)
+19. [Numerical guards in phase 2](#numerical-guards-in-phase-2)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -836,6 +837,17 @@ are in `sample_covariance.py` (helper, no CLI; needs NumPy, and SciPy for the Ho
 - **Refusals** (exit 1): nu < p (S singular); a `y` equal to a replica or to their mean. A warning when the
   independence of `y` from the replicas is not declared (`--applicability` with `"declarations": [{"name":
   "data-independent-of-samples", "justification": ...}]`). Conditions and ledger: [applicability](applicability.md).
+
+## Extension points (`extension_points.py`)
+
+`extension_points.py` (helper, no CLI; standard library only; hep-statistics R8) defines the seven extension points
+of the controlled registry (`core/provider/extensions.py`, format `extension-registry/1`): model, prior, correlation
+model, test statistic, ordering rule, regularization, and sampler or optimizer. Each point has built-in components and
+a correctness requirement. User components come only from a declaration file the caller names, and run only with
+`--allow-plugin`. A result made with a user component is labeled `component-unclosed` until closure evidence is
+attached. The existing `--allow-plugin` options of `covariance_fit.py` and `tail_extrapolation.py` load their plugin
+through the registry's loader: their behaviour is unchanged, and they add an `extension_components` record. Points,
+interfaces, declaration format, Python API and closure rules: [extension points](extension-points.md).
 
 ## Numerical guards in phase 2
 
