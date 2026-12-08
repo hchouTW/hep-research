@@ -19211,3 +19211,41 @@ module log, runner exit 0, no font-cache errors.
   The sweep and the reasons per module are in the package record (docs/dev/hep-statistics-plan/R7b.md, Batch runs).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7B-SCIFIX (2026-12-08, E6): sci-fix entries of hep-statistics R7b
+
+Eight ledger entries (`docs/evidence/sci-fixes.json`): ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR (S1),
+COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED, LOOK-ELSEWHERE-LOW-COUNT-ASYMPTOTIC-UNWARNED, TOY-FAILURE-RATE-UNWARNED,
+WBB-FIT-SMALL-EFFECTIVE-SAMPLE-STATUS, CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED,
+COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED and VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED (S2). Advisories
+SFA-2026-071 to SFA-2026-077; the last entry carries an advisory waiver (its check was never released). Parent
+records: the evidence test files at 515e4df64 copied into a full-tree export (temporary index and checkout-index) of
+the parent fa7345440, the method with no adaptation; the fix column is the result at each entry's fix commit
+(a821208bd, or d49bfefd4 for the covariance_fit warning). Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1. None is signed
+off (no `review`).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/core/test_fault_injection.py::Degeneracy::test_E2_indistinguishable_isotopes_get_a_profile_interval` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | behavioral | fail (assertion: 0.00043516401765531144 is not None : {'value': 0.9999999999999499, 'error': 0.000435164017) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::Degeneracy::test_identical_isotope_templates_are_not_identified` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | behavioral | fail (assertion: {'value': 0.5458126671485184, 'error': None} != {'value': None, 'error': None}) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::Degeneracy::test_isotope_identifiability_is_invariant_under_swapping_the_isotopes` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | invariant (isotope swap) | fail (assertion: None != 'profile-scan' : {'fractions': {'A': {'value': 0.5000193275382534, 'error': 0.0283) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::ProfileIntervalEnds::test_separated_input_matches_the_independent_profile_interval` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | independent implementation (scipy profile, third-party) | error (error: KeyError: 'profile_interval_68') | fail (assertion: 6069897.476411515 != 0.47171 within 0.001 delta (6069897.004701515 difference)) at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::ProfileIntervalEnds::test_fraction_at_its_boundary_matches_the_independent_lower_end` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | independent implementation (scipy profile, third-party) | error (error: KeyError: 'profile_interval_68') | fail (assertion: 0.9975474295525752 != 0.99321 within 0.001 delta (0.004337429552575212 difference)) at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::ProfileIntervalEnds::test_the_ends_lie_where_an_independent_minimizer_finds_a_rise_of_one_half` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | independent implementation (scipy profile, third-party) | error (error: KeyError: 'profile_interval_68') | fail (assertion: np.float64(12.257454758424501) != 0.5 within 0.01 delta (np.float64(11.757454758424501) di) at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_near_singular_carries_a_warning` (COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED) | behavioral | fail (assertion: 0 != 1 : {'status': 'combined', 'plan': {'combinable': True, 'treatment': 'joint-gls', 'pr) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_ledger_item_and_one_warning_from_the_cli` (COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED) | behavioral | fail (assertion: 0 != 1 : {'status': 'combined', 'plan': {'combinable': True, 'treatment': 'joint-gls', 'pr) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::AsymptoticOutsideItsDomain::test_low_count_local_p_is_warned` (LOOK-ELSEWHERE-LOW-COUNT-ASYMPTOTIC-UNWARNED) | behavioral | fail (assertion: 0 != 1 : local) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::HighToyFailureRate::test_coverage_warns_when_failures_exceed_the_binomial_error` (TOY-FAILURE-RATE-UNWARNED) | behavioral | fail (assertion: 0 != 1 : {'ensemble': 'plug-in', 'nominal': 0.9, 'generated': 400, 'covered': 292, 'failed) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::HighToyFailureRate::test_gate_pass_that_relies_on_failures_counted_as_covering_is_warned` (TOY-FAILURE-RATE-UNWARNED) | behavioral | fail (assertion: 0 != 1 : {'pass': True, 'verdict': 'pass', 'lower_bound': 0.8996454952191495, 'upper_bound) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::HighToyFailureRate::test_bb_toys_warn_when_many_toys_are_lost` (TOY-FAILURE-RATE-UNWARNED) | behavioral | fail (assertion: 0 != 1 : {'label': '[General method]', 'method': 'multi-template fit toys: naive versus fu) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::SmallEffectiveSample::test_weighted_template_with_few_effective_entries_is_warned` (WBB-FIT-SMALL-EFFECTIVE-SAMPLE-STATUS) | behavioral | fail (assertion: 'converged' != 'converged-with-warnings') | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_calorimeter_shape_fit_keeps_the_fit_warnings` (CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED) | behavioral | fail (assertion: None != ['hessian_ill_conditioned']) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_E3_badly_fitting_trap_is_warned` (COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED) | behavioral | fail (assertion: False is not true : {'label': '[General method]', 'model': 'plugin', 'mode': 'datasets', ') | pass at d49bfefd4; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_trap_warning_judges_the_reported_hotelling_p` (COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED) | behavioral | fail (assertion: False is not true) | fail (assertion: True is not false : ['the plugin model was fitted from one start and fits poorly (p = 0 < ) at d49bfefd4; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::UnidentifiedPointEstimateKeys::test_case_stacked_and_prefix_decorations_are_refused` (VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED) | behavioral | fail (assertion: 'stats.unidentified_point_estimate' not found in [] : MU_HAT) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+
+Grades: ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR C2 and D1 (below the S1 minimum; its oracle nodes error on the parent,
+because the interval is an output new in the fix, and they discriminate the follow-up defect at d49bfefd4 instead);
+the S2 entries C1 and D2 (below the S2 minimum on C). The gaps are in the ledger. No mutants were run.
+
+Passing checks show software consistency, not physical validity.

@@ -607,6 +607,39 @@ Re-review: `$HUB/.hepstats/reviews/R7b-step8-r2.md` (independent, 2026-12-08): R
   units-extra-fork, units-extra-head). units-fork4 ran 2026-12-07T18:44Z to 12-08T00:03Z, before the window; the
   three modules are OK there (17, 10, 26 tests). No extra FORK campaign is needed.
 
+## Step 9 sci-fix registration
+
+- Eight entries appended to `docs/evidence/sci-fixes.json` (no `review` field; the user signs), advisories
+  SFA-2026-071 to -077 for the first seven entries (VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED carries an
+  `advisory_waiver` instead, because POINT_ESTIMATE_KEY was added by R7a after 0.77.0 and never released; the waiver
+  is proposed by the package agent for the maintainer's confirmation), their `outputs_only` rows in
+  `tests/tools/fixtures/advisory_matrix.json` and the two id sets of `test_scifix_advisories.py` (as R7a did for -069),
+  VALIDATION HEPSTATS-R7B-SCIFIX, one CHANGELOG bullet.
+- Parent records: the evidence test files at 515e4df64 copied into full-tree exports (temporary index and
+  checkout-index, under the package TMPDIR) of FORK fa7345440, a821208bd, d49bfefd4 and 515e4df64; E6 node, Python
+  3.13.18, NumPy 2.4.6, SciPy 1.17.1, lrun. Results of the 88 tests of both modules: FORK 55 pass, 16 fail, 16 error,
+  1 expected failure; a821208bd 73/10/4/1; d49bfefd4 81 pass, 4 fail, 2 error, 1 expected failure; 515e4df64 87 pass,
+  1 expected failure. Every D2 candidate of the plan fails on FORK by assertion, as planned.
+- Grades and commits differ from the plan:
+  - C: the plan named "analytic" oracles (1 +- rho, the exact Poisson tail, the uniform-v coverage, the Kish value).
+    The ledger counts an independent kind only with a qualifying basis (locator, third-party, exhaustive or person);
+    these closed forms are written in the tests with no such basis, so the S2 entries are C1 with the gap stated
+    (S2 needs C2). A maintainer who accepts a `person` basis for them can raise them to C2.
+  - E2: C2 (scipy's minimizers on the Barlow-Beeston likelihood, third-party, transcribed formula) and D1, not D2:
+    its oracle nodes (`ProfileIntervalEnds`) error on FORK (KeyError: `profile_interval_68` is new in the fix), and a
+    record of a function or key new in the fix does not count. They fail by assertion at d49bfefd4 and pass at
+    515e4df64, so they discriminate the follow-up defect B1. The entry is below the S1 minimum (C3 and D2); gaps listed.
+  - COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED names d49bfefd4 as its `fix` (the warning came with the step-8
+    rework), 515e4df64 as the follow-up; the other S2 entries name a821208bd.
+- No mutants were run (no D3 claim).
+- Advisory id collision risk: branch `hepstats/tst-3` already holds SFA-2026-070 (R7b skipped 070). If another
+  unmerged package also takes 071-077, the later merge renumbers.
+- Checks after the registration (login node, lrun): `test_scifix_ledger` 23 OK, `test_scifix_schemas` 3 OK,
+  `test_scifix_advisories` 32 OK, `scifix_advisories.py check` 70 advisories, no problems, `scifix_ledger.py report`
+  exit 0, `insert_interpreter_guard.py --check` ok (0 changed). Committed examples that run R7b-touched scripts
+  (`bc-propagation-fit`, `pbar-p-curvature-offset`, through covariance_fit.py) are checked by their test modules in
+  units-head7 and match units-fork4; no example output regenerated. No new test module, so no `module_timings` key.
+
 ## Open issues
 
 - E3 (new escape, found exercising R7a's not-exercised risk "single-start fits in covariance_fit.py"): a nonlinear

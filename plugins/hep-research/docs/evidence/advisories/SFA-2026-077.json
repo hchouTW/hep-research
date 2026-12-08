@@ -1,0 +1,52 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-077",
+ "published": "2026-12-08T00:00:00Z",
+ "modified": "2026-12-08T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED"
+ ],
+ "summary": "covariance_fit.py could report a nonlinear fit stuck in a local minimum, from its single start, with status ok and no warning.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.11"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f866d4afa5fabadfea5258f7dd2427d17e539057",
+    "fixed_commit": "d49bfefd46b76eefc312e15452e6fa32f3e12d2e"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "covariance_fit.py theta, errors and p-value of nonlinear models"
+  ],
+  "bias": "a trapped fit gave parameters far from the global minimum (for example a = 3.37 instead of 1.30) with status ok",
+  "trigger": "covariance_fit.py with a nonlinear model fitted from a start outside the global minimum's basin"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "how_to_recognize": "covariance_fit.py JSON of a nonlinear model with a very small p-value and no warnings key"
+  }
+ },
+ "remedy": "rerun with the fixed version and read the new warning, interval or status",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/d49bfefd46b76eefc312e15452e6fa32f3e12d2e"
+ ]
+}

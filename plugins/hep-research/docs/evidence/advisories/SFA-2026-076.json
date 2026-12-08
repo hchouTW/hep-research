@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-076",
+ "published": "2026-12-08T00:00:00Z",
+ "modified": "2026-12-08T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED"
+ ],
+ "summary": "calorimeter_resolution.py --shape-fit dropped the minimizer's ill-conditioned-Hessian warning.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/calorimeter_resolution.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.71.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "99d4baf4e8c426e506094a415cae10767ee1f54c",
+    "fixed_commit": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
+    "introduced_basis": "calorimeter_resolution.py exists since 0.11.0, but its --shape-fit mode, whose minimizer block dropped the warnings, was added in 99d4baf4e (first released in 0.71.0)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "calorimeter_resolution.py --shape-fit minimizer block"
+  ],
+  "bias": "an ill-conditioned shape fit was reported without the warning, so its parameter errors looked reliable",
+  "trigger": "calorimeter_resolution.py --shape-fit where the shape fit's Hessian is ill conditioned"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/calorimeter_resolution.py"
+   ],
+   "how_to_recognize": "--shape-fit JSON whose minimizer block has no warnings key"
+  }
+ },
+ "remedy": "rerun with the fixed version and read the new warning, interval or status",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/a821208bd61fac6e9606ece2f36603e9ff95d79a"
+ ]
+}

@@ -12549,6 +12549,604 @@
      ]
     }
    ]
+  },
+  {
+   "id": "ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR",
+   "title": "isotope_fraction.py fit reported the Hessian fraction error in bins whose fit is converged-at-boundary or covariance-warning, where it does not describe the fraction (for example 1.0 +- 4.4e-4 for two isotope templates of equal mass whose profile interval is [0.784, 1]; an exactly unidentified fraction got a value and error); each fraction is now profile-scanned over [0, 1]: unidentified gives value and error null, identified gives the 68.27% profile interval in place of the Hessian error (hep-statistics R7b, R7a escape E2)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics R7b"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_fault_injection.py::Degeneracy::test_E2_indistinguishable_isotopes_get_a_profile_interval",
+    "tests/core/test_fault_injection.py::Degeneracy::test_identical_isotope_templates_are_not_identified",
+    "tests/core/test_fault_injection.py::Degeneracy::test_isotope_identifiability_is_invariant_under_swapping_the_isotopes",
+    "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_fraction_at_its_boundary_matches_the_independent_lower_end",
+    "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_separated_input_matches_the_independent_profile_interval",
+    "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_the_ends_lie_where_an_independent_minimizer_finds_a_rise_of_one_half"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D1",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "below the S1 minimum (C3 and D2): one counted independent kind (scipy's minimizers on the repository's Barlow-Beeston likelihood, expected_from transcribed-formula, imported from template_fit, which the code under test shares: the oracle checks the profiling and the interval, not the likelihood); no second independent kind and no negative control",
+    "D1: the oracle nodes error on the parent (KeyError: profile_interval_68 is an output new in the fix), so they are not parent failures; the Degeneracy regression tests fail on the parent by assertion. The oracle nodes discriminate the follow-up defect instead: at d49bfefd4 (grid-interpolated ends) they fail by assertion (0.48402, 0.99755, rise 0.159) and pass at 515e4df64",
+    "the parent records' fix column is the result at the fix commit a821208bd; the oracle nodes fail there (the plateau defect of step-8 review B1) and pass only at the follow-up 515e4df64",
+    "at a valid boundary minimum the interval is the asymptotic Delta(-ln L) = 0.5 interval, not a toy-calibrated or Feldman-Cousins one (plan section 3.7; follow-up M3), labelled by the bin warning",
+    "brackets come from a 21-point grid: a narrow excursion between grid points is not seen (the interval only widens; follow-up M1)",
+    "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics R7b (numerical guards, phase 2). Found by R7a's fault injection (escape E2). Fix a821208bd: fraction_identifiability profile-scans each fraction where the Hessian cannot judge it; follow-ups d49bfefd4 (reflected coordinates, two-start inner fit, inconclusive verdicts, one-isotope bins not scanned; step-8 review B1) and 515e4df64 (each interval end located on the profile by bisection; step-8 re-review B1). Parent records: the head test files copied into a full-tree export of the parent fa7345440 (the method, no adaptation). VALIDATION HEPSTATS-R7B-SCIFIX.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_separated_input_matches_the_independent_profile_interval",
+     "basis": "third-party",
+     "detail": "the 68.27% profile interval of f_A from scipy's own minimizers (L-BFGS-B from three starts then Nelder-Mead on a 201-point grid, each end by brentq) applied to the Barlow-Beeston likelihood in the natural yields y_A = f S, y_B = (1 - f) S; it does not use isotope_fraction's scan, inner fit or parametrization. Expected values frozen from that computation (scipy 1.17.1): [0.47171, 0.52829] for two separated isotopes, tolerance 1e-3",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_fraction_at_its_boundary_matches_the_independent_lower_end",
+     "basis": "third-party",
+     "detail": "the 68.27% profile interval of f_A from scipy's own minimizers (L-BFGS-B from three starts then Nelder-Mead on a 201-point grid, each end by brentq) applied to the Barlow-Beeston likelihood in the natural yields y_A = f S, y_B = (1 - f) S; it does not use isotope_fraction's scan, inner fit or parametrization. Expected value frozen from that computation (scipy 1.17.1): pure A lower end 0.99321, tolerance 1e-3",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_the_ends_lie_where_an_independent_minimizer_finds_a_rise_of_one_half",
+     "basis": "third-party",
+     "detail": "the 68.27% profile interval of f_A from scipy's own minimizers (L-BFGS-B from three starts then Nelder-Mead on a 201-point grid, each end by brentq) applied to the Barlow-Beeston likelihood in the natural yields y_A = f S, y_B = (1 - f) S; it does not use isotope_fraction's scan, inner fit or parametrization. Run in the test: scipy L-BFGS-B at each reported end, rise 0.5 +- 0.01",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    }
+   ],
+   "commits": {
+    "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
+    "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
+    "follow_up": [
+     "d49bfefd46b76eefc312e15452e6fa32f3e12d2e",
+     "515e4df642cfd360689918f56fe3be2d15ef6728"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fault_injection.py::Degeneracy::test_E2_indistinguishable_isotopes_get_a_profile_interval",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::Degeneracy::test_identical_isotope_templates_are_not_identified",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::Degeneracy::test_isotope_identifiability_is_invariant_under_swapping_the_isotopes",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_separated_input_matches_the_independent_profile_interval",
+     "parent": "error",
+     "fix": "fail",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_fraction_at_its_boundary_matches_the_independent_lower_end",
+     "parent": "error",
+     "fix": "fail",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::ProfileIntervalEnds::test_the_ends_lie_where_an_independent_minimizer_finds_a_rise_of_one_half",
+     "parent": "error",
+     "fix": "fail",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED",
+   "title": "combine_measurements.py combined measurements through a near-singular joint covariance (smallest correlation eigenvalue about 1e-12) with status combined and no warning; it now reports joint_covariance_conditioning, warns above a condition number of 1e10 and records the declared condition joint-covariance-conditioning (hep-statistics R7b, R7a escape E1)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics R7b"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_ledger_item_and_one_warning_from_the_cli",
+    "tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_near_singular_carries_a_warning"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): the expected eigenvalues 1 +- rho are a closed form in the test with no qualifying basis (locator, third-party, exhaustive or person)",
+    "the follow-up d49bfefd4 reports a finite lower bound (lower_bound: true) when the smallest eigenvalue is below double-precision resolution; its test errors on the parent (conditioning is new in the fix) and is not a parent record",
+    "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics R7b. Fix a821208bd; follow-up d49bfefd4 (step-8 review N8). Parent records as for ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR. VALIDATION HEPSTATS-R7B-SCIFIX.",
+   "independence": [],
+   "commits": {
+    "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
+    "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
+    "follow_up": [
+     "d49bfefd46b76eefc312e15452e6fa32f3e12d2e"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_near_singular_carries_a_warning",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_ledger_item_and_one_warning_from_the_cli",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "LOOK-ELSEWHERE-LOW-COUNT-ASYMPTOTIC-UNWARNED",
+   "title": "look_elsewhere.py reported the asymptotic (half-chi2) local p-value and the Gross-Vitells global p-value built on it without a warning when the expected background under the signal is far below the asymptotic regime; it now warns when that background is below 10 [Proposal] (hep-statistics R7b)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics R7b"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_fault_injection.py::AsymptoticOutsideItsDomain::test_low_count_local_p_is_warned"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): the exact Poisson tail the test compares with is computed in the test without a qualifying basis",
+    "the threshold 10 is a [Proposal], not a calibrated limit",
+    "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics R7b. Fix a821208bd. VALIDATION HEPSTATS-R7B-SCIFIX.",
+   "independence": [],
+   "commits": {
+    "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
+    "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fault_injection.py::AsymptoticOutsideItsDomain::test_low_count_local_p_is_warned",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "TOY-FAILURE-RATE-UNWARNED",
+   "title": "toy_ensemble.coverage, coverage_gate and template_fit.py bb-toys and wbb-toys reported coverage and toy results without a warning when the failed (or failed plus skipped) toys exceed the binomial standard error at nominal, so a coverage pass could rest on failures counted as covering; they now warn (threshold [Proposal]) (hep-statistics R7b)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics R7b"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_fault_injection.py::HighToyFailureRate::test_bb_toys_warn_when_many_toys_are_lost",
+    "tests/core/test_fault_injection.py::HighToyFailureRate::test_coverage_warns_when_failures_exceed_the_binomial_error",
+    "tests/core/test_fault_injection.py::HighToyFailureRate::test_gate_pass_that_relies_on_failures_counted_as_covering_is_warned"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): the uniform-v coverage 0.9 is computed in the test without a qualifying basis",
+    "the threshold sqrt(0.6827 x 0.3173 / toys_used) is a [Proposal]",
+    "one entry for one rule applied in two modules (toy_ensemble and template_fit's toy commands)",
+    "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics R7b. Fix a821208bd. VALIDATION HEPSTATS-R7B-SCIFIX.",
+   "independence": [],
+   "commits": {
+    "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
+    "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fault_injection.py::HighToyFailureRate::test_coverage_warns_when_failures_exceed_the_binomial_error",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::HighToyFailureRate::test_gate_pass_that_relies_on_failures_counted_as_covering_is_warned",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::HighToyFailureRate::test_bb_toys_warn_when_many_toys_are_lost",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "WBB-FIT-SMALL-EFFECTIVE-SAMPLE-STATUS",
+   "title": "template_fit.py wbb-fit reported status converged for weighted templates with very few effective entries, where the Barlow-Beeston weighted treatment is not reliable; it now reports converged-with-warnings with small_effective_samples when a template has fewer than 10 [Proposal] Kish effective entries (hep-statistics R7b)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics R7b"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_fault_injection.py::SmallEffectiveSample::test_weighted_template_with_few_effective_entries_is_warned"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): the Kish value 17^2/75 is computed in the test without a qualifying basis",
+    "the threshold 10 is a [Proposal] (as SEL-1's effective-sample-size)",
+    "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics R7b. Fix a821208bd. VALIDATION HEPSTATS-R7B-SCIFIX.",
+   "independence": [],
+   "commits": {
+    "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
+    "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fault_injection.py::SmallEffectiveSample::test_weighted_template_with_few_effective_entries_is_warned",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED",
+   "title": "calorimeter_resolution.py --shape-fit dropped the fit's hessian_ill_conditioned warning, so an ill-conditioned shape fit read as a clean one; it now carries the fit's warnings in minimizer.warnings (hep-statistics R7b)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics R7b"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_calorimeter_shape_fit_keeps_the_fit_warnings"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): behavioral assertion only, no independent oracle",
+    "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics R7b (cross-owner change under pre-approval Q6). Fix a821208bd. VALIDATION HEPSTATS-R7B-SCIFIX.",
+   "independence": [],
+   "commits": {
+    "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
+    "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_calorimeter_shape_fit_keeps_the_fit_warnings",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED",
+   "title": "covariance_fit.py fitted nonlinear models (exponential-normalized, broken power laws, plugin) from one start and reported a fit trapped in a local minimum with status ok and no warning (for example a = 3.37, chi2 2023, where the global minimum is a = 1.30, chi2 25.4); a single-start nonlinear fit with p below 1e-3 [Proposal] now carries a warning, judged on the reported p-value (hep-statistics R7b, escape E3)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics R7b"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_E3_badly_fitting_trap_is_warned",
+    "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_trap_warning_judges_the_reported_hotelling_p"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): the global minimum comes from the same tool from another start (a consistency check), not an independent oracle",
+    "partial: a trapped fit with an acceptable p (E3b: sigma 1.5, start 3.0, a = 3.06, p = 0.019) is still not detected; pinned as an expected failure; multistart by default is left to a follow-up package",
+    "test_trap_warning_judges_the_reported_hotelling_p covers the follow-up 515e4df64 (step-8 re-review N2): it fails at the fix commit d49bfefd4 by assertion and passes at 515e4df64",
+    "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics R7b. Fix d49bfefd4 (step-8 review N1, option b); follow-up 515e4df64 (the warning judged on the Hotelling p with a sample covariance). The CRFLUX-R3 reproduction is unchanged (630 fields). VALIDATION HEPSTATS-R7B-SCIFIX.",
+   "independence": [],
+   "commits": {
+    "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
+    "fix": "d49bfefd46b76eefc312e15452e6fa32f3e12d2e",
+    "follow_up": [
+     "515e4df642cfd360689918f56fe3be2d15ef6728"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_E3_badly_fitting_trap_is_warned",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_trap_warning_judges_the_reported_hotelling_p",
+     "parent": "fail",
+     "fix": "fail",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
+  },
+  {
+   "id": "VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED",
+   "title": "contracts/validate.py's stats.unidentified_point_estimate check did not recognize point-estimate keys with other case, stacked or prefixed decorations (MU_HAT, mu_hat_err, sigma_mu, err_mu), so an unidentified parameter's point estimate under such a key passed without the finding; they are now recognized (hep-statistics R7b)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics R7b"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_fault_injection.py::UnidentifiedPointEstimateKeys::test_case_stacked_and_prefix_decorations_are_refused"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): behavioral assertions only",
+    "the fix commits are on the hepstats/r7b branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics R7b. Fix a821208bd. VALIDATION HEPSTATS-R7B-SCIFIX.",
+   "independence": [],
+   "commits": {
+    "parent": "fa7345440913d527b9d8b145f0238f437f7469fa",
+    "fix": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fault_injection.py::UnidentifiedPointEstimateKeys::test_case_stacked_and_prefix_decorations_are_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R7B-SCIFIX",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "advisory_waiver": {
+    "reason": "the stats.unidentified_point_estimate check (POINT_ESTIMATE_KEY) was added by hep-statistics R7a after 0.77.0 and has not been released, so no released result changed",
+    "decided": "2026-12-08, hep-statistics R7b step 9 (proposed by the package agent; for the maintainer's confirmation)"
+   }
   }
  ],
  "documentation_fixes": [

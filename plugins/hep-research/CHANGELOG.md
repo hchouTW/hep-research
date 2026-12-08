@@ -71,6 +71,13 @@ Software checks establish contract consistency only, not physical validity.
     instead of [0.7844, 1]). Never released.
   - `covariance_fit.py fit --covariance-from-samples`: the single-start poor-fit warning is judged on the reported
     `p_value` (the Hotelling value), not on the chi2 p-value with the uncorrected sample covariance.
+- hep-statistics R7b, sci-fix registration (no code change): eight ledger entries in `docs/evidence/sci-fixes.json`,
+  ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR (S1), COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED,
+  LOOK-ELSEWHERE-LOW-COUNT-ASYMPTOTIC-UNWARNED, TOY-FAILURE-RATE-UNWARNED, WBB-FIT-SMALL-EFFECTIVE-SAMPLE-STATUS,
+  CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED, COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED and
+  VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED (S2), none signed off; new advisories
+  `docs/evidence/advisories/SFA-2026-071.json` to `SFA-2026-077.json` (the last entry has an advisory waiver: its
+  check was never released); VALIDATION section HEPSTATS-R7B-SCIFIX.
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged
