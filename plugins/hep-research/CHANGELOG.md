@@ -35,6 +35,11 @@ Software checks establish contract consistency only, not physical validity.
   events exactly 0 apart), and its tied rows are evaluated in blocks (at most about 0.4 GB at 5000 integer events);
   the knn output gains `events_with_tied_kth_neighbour`. The `no-ties` reason now gives the size of the distortion
   and its growth with n (at small n it can be conservative).
+  Correction (2026-12-08): "at most about 0.4 GB at 5000 integer events" holds for 5 distinct values (integers 0..4;
+  `permutation_null` with 256 resamples, k = 5); with the same settings 2 distinct values need about 0.64 GB and
+  5000 identical events about 1 GB, since the stored tied rows grow with the tie group. The preregistered retest of
+  G-exponential-ad passes (VALIDATION.md HEPSTATS-TST1-UNIFORMITY3; the earlier uniformity verdict fail stays on
+  record).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

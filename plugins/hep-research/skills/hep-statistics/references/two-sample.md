@@ -124,7 +124,7 @@ default remains the joint fit with era nuisance parameters, since merging only w
 pretest estimator. The centered bootstrap's validated range holds here too: splits with an effective size below 100
 need `--allow-outside-validated-range`, and the result is labeled `outside-validated-range`. With `--alpha` the
 verdict is `inconsistent` when p < alpha (strictly, as in the binned mode), which is at least as conservative as the
-rule p <= alpha used elsewhere here: for a continuous statistic (energy, mmd) the size is lower by 1/(B + 1); for a
+rule p <= alpha used elsewhere here: for a continuous statistic (energy, mmd) the size is lower by at most 1/(B + 1); for a
 statistic whose resampled values tie (unweighted ks, knn) by P(p = alpha), which can be larger.
 
 ## Applicability conditions
@@ -155,7 +155,7 @@ bootstrap). Runs beyond a cap carry the label `outside-validated-range`.
 
 The uniformity of the p-values under the null (acceptance of TST-1) and the power curves are preregistered studies
 run as batch jobs (studies `uniformity` and `power` of TST-1; their results are in `VALIDATION.md`, sections
-HEPSTATS-TST1-POWER and HEPSTATS-TST1-UNIFORMITY). The tested configurations: permutation with one and three
+HEPSTATS-TST1-POWER, HEPSTATS-TST1-UNIFORMITY and HEPSTATS-TST1-UNIFORMITY3). The tested configurations: permutation with one and three
 coordinates, unequal sizes, weighted
 samples declared joint-exchangeable and three samples; the centered bootstrap of 200 unweighted against 200 weighted
 events (effective size about 165 in one coordinate, about 115 in three); the parametric bootstrap with fitted Gaussian
@@ -167,8 +167,10 @@ against 30 events.
 Uniformity (10000 toys per configuration, B = 999): every tested configuration lies within its preregistered bound
 at alpha = 0.01, 0.05 and 0.10 except G-exponential-ad (parametric bootstrap of AD, exponential family, n = 50) at
 0.01, 0.0136 against 0.01 +- 0.0032, so the preregistered verdict is fail; no code cause was found (the statistic is
-pivotal and the test exact in theory), and a preregistered retest of that configuration (40000 toys) decides its
-status (VALIDATION.md). The centered bootstrap at 50 against 50 events (recorded) rejects above alpha: up to 0.063
+pivotal and the test exact in theory). The preregistered retest of that configuration (40000 toys, fresh seeds)
+passes: 0.00975, 0.0492 and 0.1000 at alpha = 0.01, 0.05 and 0.10, within 0.0011, 0.0023 and 0.0032, so its
+acceptance follows the retest, while the first verdict stays on record (VALIDATION.md HEPSTATS-TST1-UNIFORMITY3). With
+it every tested configuration passes. The centered bootstrap at 50 against 50 events (recorded) rejects above alpha: up to 0.063
 (ks) at 0.05.
 
 Power curves (study `power`, 1000 toys per point, B = 999; rejection rate at alpha = 0.05 with its binomial

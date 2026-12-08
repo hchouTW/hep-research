@@ -19204,3 +19204,51 @@ Recorded items (no pass or fail):
   bit-identical without ties), so they stand.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST1-UNIFORMITY3 (2026-12-08, Slurm E6): preregistered retest of G-exponential-ad (task hep-statistics TST-1)
+
+Pre-registered study `uniformity3` (`docs/dev/hep-statistics-plan/studies/TST-1/uniformity3.prereg.json`, development
+record; source repository only), the retest decided by the user under A4 #5 (2026-12-08) after the failure recorded in
+HEPSTATS-TST1-UNIFORMITY. Configuration G-exponential-ad only: parametric bootstrap of the one-sample Anderson-Darling
+statistic against the exponential family, rate refitted by maximum likelihood in every replicate, n = 50 values drawn
+with rate 1, B = 999 replicates per toy; N = 40000 toys; levels 0.01, 0.05, 0.10; m = 3, z = z_{1 - 0.05/3} = 2.1280;
+two-sided rule; seed base 20263001 (disjoint from every earlier TST-1 seed base, listed in the file); chunks of 4000
+toys. The study code is `uniformity.py` of the same folder, unchanged since `271a4f7ff`. Evidence (A9.6):
+- preregistration committed in `4d1ff934d` before the first request, unchanged since; run commit `4d1ff934d`;
+- requests TST-1-uniformity3-25 (pilot, chunk c0000, Slurm job 8245041) and TST-1-uniformity3-29 (full, chunks
+  c0001-c0009, array job 8245255); configuration hash
+  `ad1eeda37808f5918f305ba58309477b290365df3298ba3ae4492b78877314df`, bundle digest
+  `39df43d94be8cba5ac3e83dfaf3f3c7d496d051217d33c473837a0d59812c4d7` (pilot and full request);
+- partition `edr1-al9_short_serial`, 1 CPU / 2000 MB / 01:00:00 per chunk; node hpa-wn23 (all 10 chunks);
+- `env.lock`: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1;
+- failures by outcome: 10 of 10 chunks done on their first attempt, 0 failed, 0 retried, 0 quarantined; 0.0478
+  core-hours (`core_hours` 0.047778 of the run record); NUL-byte scan of the 20 output files clean; the pilot's 4000
+  toys were reproduced exactly on the login node at the same commit;
+- merged once (`uniformity3.merged.json`, status complete, no problems, sha256 `5369ba55f0165a7a...`), 40000 toys.
+
+Verdict by the study's `verdict` subcommand on the merged counts, rule as pre-registered: **pass**.
+
+| configuration | rule | alpha = 0.01 | alpha = 0.05 | alpha = 0.10 | result |
+|---|---|---|---|---|---|
+| G-exponential-ad | tested, two-sided | 390 / 40000 = 0.00975 ± 0.00049 (bound ± 0.00106) | 1969 / 40000 = 0.04922 ± 0.00108 (bound ± 0.00232) | 4001 / 40000 = 0.10003 ± 0.00150 (bound ± 0.00319) | pass |
+
+Deviations from alpha: -0.00025, -0.00078, +0.00003 (0.5, 0.7 and 0.02 binomial errors). The acceptance status of
+G-exponential-ad follows this retest (pass); the uniformity verdict **fail** of HEPSTATS-TST1-UNIFORMITY stays the
+result of record of that study and is not edited. With this retest every tested configuration of TST-1's uniformity
+studies lies within its preregistered bound.
+
+Corrections to earlier TST-1 statements (step-8 review round 3, 2026-12-08):
+- Memory of the kNN tied rows (CHANGELOG, TST-1 entry): "at most about 0.4 GB at 5000 integer events" holds for
+  integers 0..4 (5 distinct values; peak RSS 428 MB, `Statistic` plus `permutation_null` with 256 resamples, k = 5).
+  With the same settings the reviewer measured 641 MB (about 0.64 GB) at 5000 events with 2 distinct values and
+  1013 MB (about 1 GB) when every event is identical (scale none): the stored tied index and weights grow with the
+  size of the tie group. All stay below the 2000 MB batch slot. A dated correction is in CHANGELOG.md.
+- Order invariance of the tied kNN statistic at 1500 events (development record): "up to 1e-16" should read "to
+  rounding, about 1e-15": the reviewer found the observed statistic varying by up to 2.2e-16 and resampled values by
+  up to 7.8e-16 under reordering (2D and 3D integer data, pooled-std scaling); the exceedance counts were identical,
+  since ties count within a relative 1e-12.
+- `split_consistency.py --mode unbinned` with `--alpha` (`two-sample.md`): for a continuous statistic the size under
+  the strict rule p < alpha is lower than under p <= alpha by at most 1/(B + 1) (exactly 1/(B + 1) when alpha (B + 1)
+  is an integer, otherwise the two rules coincide); the reference now says "at most".
+
+Passing checks show software consistency, not physical validity.

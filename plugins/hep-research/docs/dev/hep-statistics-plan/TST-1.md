@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.3 TST-1 (phase 2, order 2.3; depends on INF-2)
 - Branch / FORK: hepstats/tst-1 / fa7345440
-- Status: in progress (waiting for jobs, second round)
+- Status: in progress (step 10: waiting for jobs)
 
 ## Current state check
 - Search commands: `rg -n -il 'two.sample|two_sample|energy.distance|energy_distance|maximum mean discrepancy|\bMMD\b|anderson|kolmogorov|ks_2samp|kstest|lilliefors|kruskal'`
@@ -520,6 +520,44 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
     an edge case at p = level (floating point in 1 - (1 - p)^m), pre-existing, reached by an unseeded Hypothesis
     search. Not diagnosed further (stop requested).
   Neither is classed as a known failure here; both go to the coordinator (open issue below).
+- Orchestrator decision on the two non-FORK failures of units-final5 (2026-12-08, by recommendation; no rerun):
+  - `tests.skills.hep_statistics.test_multiple_testing` (c0018): recorded as the known pre-existing flake, the Sidak
+    tie at p = level = 0.25 in `core/stats/multiplicity.py` (Hypothesis falsifying example `p=[0.25], level=0.25`,
+    ('bonferroni', 'sidak') nesting; 24 tests, 1 failure). FIX-G4-DIGESTS, UNC-4 and TST-3 classified it the same way.
+  - `tests.skills.hep_computing.test_executor_b2` (c0022): log read in full. The only failure is
+    `BoundedChildren.test_a_child_that_stops_short_of_its_acknowledgements_is_bounded` (line 454,
+    `assertIn("acknowledged 1 of 2", ...)`); measured message "a G5 fault-injection child acknowledged 0 of 2 within
+    2 s": the child (`python3 -B -c` of an inline script that prints `ACK t0` at once, then sleeps) did not print its
+    first line within the patched 2 s window (`SPAWN_ACK_S` = 2). The other 30 tests pass (2 skipped); the module
+    took 103.9 s against 66.3 s (units-fork4) and 80.7 s (units-head4), a sign of node load. The module reads nothing
+    TST-1 changed: it imports `core.hostcaps`, `tests._platform` and hep-computing's `executor_capabilities.py`
+    (copying only `skills/hep-computing/scripts` and symlinking the rest of the plugin for one other test); none of
+    these names any of the 31 files changed since FORK (checked by grep over the module, `core/hostcaps.py`,
+    `executor_capabilities.py`, `control_layer.py` and `control_layer_support/`; the `contracts` hits there are
+    task-log contract records, not the contracts folder), and the failing test's child reads no plugin file.
+    Recorded as a timing flake; no FORK + HEAD pair needed.
+  Result of units-final5 with these two classifications: no failure attributable to TST-1.
+- Step-9 doc commit (2026-12-08, append-only for CHANGELOG.md and VALIDATION.md):
+  - VALIDATION.md: section HEPSTATS-TST1-UNIFORMITY3 with the A9.6 evidence of the retest (preregistration and run
+    commit 4d1ff934d, config hash ad1eeda3..., bundle 39df43d9..., jobs 8245041 and 8245255, partition, node
+    hpa-wn23, env.lock versions, 10/10 chunks first attempt, 0.0478 core-hours, merged sha256 5369ba55..., counts,
+    rates, bounds, verdict pass), the statement that the uniformity2 fail stays the result of record, and the three
+    corrections N-1, N-3, N-4 of the step-8 round-3 review with their configurations.
+  - CHANGELOG.md: a dated correction line appended to the TST-1 entry (N-1: 0.4 GB holds for 5 distinct values,
+    integers 0..4, 256 resamples, k = 5; 2 values about 0.64 GB; 5000 identical events about 1 GB) and the retest
+    result.
+  - `two-sample.md`: the uniformity summary now gives the retest (pass: 0.00975, 0.0492, 0.1000 within 0.0011, 0.0023,
+    0.0032) and names the new section; N-4 "lower by at most 1/(B + 1)".
+  - N-3 (correction of this record, Step-8 round-2 response, R2-B1 check): the 1500-event invariance holds to
+    rounding, about 1e-15 (reviewer: observed statistic up to 2.2e-16, resampled values up to 7.8e-16, exceedance
+    counts identical), not "1e-16"; the earlier line is left as written (append-only).
+  - Regenerated `docs/reference-inventory.json` and `.md` (two-sample.md size).
+  - A3.1 checks on the working tree (TMPDIR on ceph): `reference_inventory --check` pass; `skill_scripts --check` up to
+    date; `check_wiring --since fa7345440` pass, no findings; `check_routing_static` ok; `capability_map --check` ok;
+    `build_applicability_table --check` not stale; `check_layering` no violations; `check_instruction_text` no
+    findings; `check_retired_names` ok; `measure_entrypoints --no-cli` ok; `check_naming --base BASE_COMMIT` pass, 0
+    new findings; append-only (CHANGELOG 35/0, VALIDATION 203/0 against FORK); signed-off sci-fix entries none
+    changed; no path join into left-out folders.
 ## Independent review
 
 ## Step 0 default tools
@@ -570,6 +608,8 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 - Stopped on user request (2026-12-08) after the units-final5 comparison. Two failures not seen at FORK
   (`test_executor_b2`, `test_multiple_testing`, Verification) need a coordinator decision (rerun or known flake)
   before the step-10 campaigns. Step 9 (doc commit) not started; no partial edits.
+  Resolved 2026-12-08: the orchestrator classified both (known Sidak-tie flake; timing flake after the log check,
+  Verification); step 9 done, step-10 campaigns frozen (Batch runs).
 - Step-8 round 3 (2026-12-08, `$HUB/.hepstats/reviews/TST-1-step8-r3.md`): ACCEPT on conditions: static-final3-26
   and units-final4-28 must match their comparison plans; uniformity3 runs as preregistered and its result is recorded
   as it comes out; if the retest fails, the preregistration has no further rule, so stop and return A4 #5 with
