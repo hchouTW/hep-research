@@ -3,8 +3,8 @@
 - Spec: Part B §6.2 INF-3 (phase 2, order 2.4; depends on R1b, R8, R6b; P1; goals G, F, C); §2, §3.5, §3.6, §3.8,
   §5, §7.1; §4 R8 applicability table, Prior row
 - Branch / FORK: hepstats/inf-3 / 49eb6d038cd7623857bfc4558c5760ef025bf125 (integration with R1a, R1b, R6b, R8)
-- Status: in progress (A4 #10 answered 2026-12-08: option B; steps 3-6 done; step 7: FORK/HEAD static and module
-  campaigns and the two study pilots prepared, waiting for jobs)
+- Status: STOPPED 2026-12-08 at a safe point on the user's request (steps 3-6 done; step 7 in progress: see Open
+  issues 2 for the pending items)
 
 ## Current state check
 
@@ -324,3 +324,32 @@ not exist and fail to import; that is expected and is not a regression.
      agreed by the user (A6.1 item 1):** "evidence through a nested-sampling adapter (dynesty or UltraNest)" becomes
      "core nested-sampling evidence plus a reader for dynesty/UltraNest evidence outputs". No installs, no network.
      Preregistrations follow the spec's rules (§7.1, A9.6); any rule beyond the spec is A4 #5.
+
+2. **Stopped 2026-12-08 (user request relayed by the orchestrator); approval results of the six requests.** The tree is
+   clean; no prereg was edited after its commit; no freeze or run was started after the stop.
+   - INF-3-static-fork-1 and INF-3-static-head-2: approved but NOT submitted (the orchestrator stopped the queue first).
+   - INF-3-units-fork-3 and INF-3-units-head-4: rejected on item 7 (coverage), first rejection. The list missed:
+     modules whose import closure reaches `core/stats/applicability.py` (it reads the regenerated
+     `core/stats/applicability_table.json`; through poisson_diagnostics, statistical_toys, likelihood_limits, resample,
+     tail_estimation, contracts.validate, contracts.tool_contract; about 269 per the approver; a static import of a
+     loader counts even if it is not called, user decision for TST-1 2026-12-08), every `contracts/design.py`
+     `Registry()` / `recipe_semantics` user (the new `bayes_diagnostics.json` contract), tests running such tools as
+     subprocesses (test_stats_likelihood_limits, test_sensitivity_and_gof, test_hep_detector_audit, test_script_guards),
+     and in-function chains to `bayes_diagnostics.py` / `mcmc.py` (test_p2_slim_fit and tests.examples.test_pbar_r2_setup1
+     via p2_likelihood -> propagation_fit; test_crflux_job via test_cr_propagation -> usine_two_dataset_family_study ->
+     propagation_fit). Pending: rebuild the list from the full closure (treat every module that names a changed data
+     file as changed; follow in-function, importlib, sys.path and subprocess-script edges), give a reason for every
+     exclusion, re-chunk to < 1 h per chunk at throttle <= 50, freeze `units2-fork` and `units2-head` (same list), pilots
+     first.
+   - INF-3-evidence-gaussian-5 and INF-3-sbc-general-6: rejected on item 7 (seeds). The seed bases overlap: evidence
+     uses 20261208/09/10, SBC 20261209/10 (+k, +100+k), the SBC power seed 20261210 equals POISSON's seed + 1, and both
+     collide with INF-2 (bca_coverage 20261207 + k, block_coverage 20261208 + k). **User decision (A4 #5, 2026-12-08):**
+     commit NEW preregistration files with the same rules, thresholds and counts, changing only the seed bases, chosen
+     disjoint (every base + offset stream, `toy_seed` hashes (base, index), so distinct bases give distinct streams)
+     from each other and from every earlier package's preregs on the integration and all package branches; keep the
+     old prereg files unedited, marked superseded (here) before any run. **The 2026-12-08 files
+     `studies/INF-3/evidence_gaussian.prereg.json` and `sbc_general.prereg.json` are superseded and were never run.**
+     Pending: the new preregs (a scan of the 14 prereg files on all branches found bases 20261207 to 20263001 plus
+     offsets up to about +100 c + 75; new bases far outside that range are intended), fix the `sbc_general.py`
+     docstring (still says 4 x 1000 draws), then freeze the pilots `evidence-gaussian2` and `sbc-general2`.
+
