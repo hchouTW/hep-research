@@ -3,10 +3,10 @@
 - Spec: Part B §6.2 INF-1 (with §2, §3.5–§3.8, §4 R1/R2/R8, §5, §7.1–§7.4; cited by §3.7 "intervals `route` to a
   toy-calibrated profile likelihood ratio or FC (INF-1)" and by UNC-4 "toy CLs in the pyhf adapter … added by INF-1")
 - Branch / FORK: hepstats/inf-1 / 49eb6d038 (INTEGRATION 49eb6d038; R1a, R1b, R2, R6a, R6b, R8 integrated)
-- Status: STOPPED 2026-12-08 (second stop, coordinator: the user limited the task to 2 concurrent agents), step 6.
-  Self-check (Open issues item 4) done for seeds and module coverage; requests 1 (static-fork), 8 (static-head2),
-  9/10 (units2-fork/-head) and 11 (toy-cls2) prepared, none approved or submitted; requests 2-7 withdrawn, never
-  submitted. Not yet frozen: boundary-cov2 and grid-cov2 (see resume.json).
+- Status: WAITING_JOBS (2026-12-09, resumed at step 6). All 7 requests frozen and prepared, none approved or
+  submitted: INF-1-static-fork-1, INF-1-static-head2-8, INF-1-units2-fork-9, INF-1-units2-head-10,
+  INF-1-toy-cls2-11, INF-1-boundary-cov2-12, INF-1-grid-cov2-13 (Batch runs). Requests 2-7 withdrawn, never
+  submitted. Integration moved to d7b346168 (TST-3, R7b merged); INF-1's FORK stays 49eb6d038 as recorded.
 
 ## Current state check
 - Search commands (plugin root, `docs/dev/` read only for records): `grep -rniE 'def .*wald|def .*cls|def .*neyman|def
@@ -299,8 +299,17 @@ stays valid (FORK unchanged). New requests (block 5), HEAD 8be53fdad (new prereg
 | INF-1-units2-fork-9 | pilot | 49eb6d038 | units2-fork (778 modules, 39 chunks of 20, 1 CPU, 2000 MB, 1 h; throttle 39) | | | requested | | | |
 | INF-1-units2-head-10 | pilot | 8be53fdad | units2-head (the same 778-module list and order) | | | requested | | | |
 | INF-1-toy-cls2-11 | pilot | 8be53fdad | toy-cls2 (`toy_cls_agreement2.prereg.json`, 57500 toys, 23 chunks of 2500) | | | requested | | | |
-| (not frozen) | pilot | 8be53fdad | boundary-cov2 (`boundary_coverage2.prereg.json`, 6528 items, 24 chunks of 272) | | | pending: stop came first | | | |
-| (not frozen) | pilot | 8be53fdad | grid-cov2 (`nuisance_grid_coverage2.prereg.json`, 10880 items, 40 chunks of 272) | | | pending: stop came first | | | |
+| INF-1-boundary-cov2-12 | pilot | 8be53fdad | boundary-cov2 (`boundary_coverage2.prereg.json`, 6528 items, 24 chunks of 272, seed 202614010; 1 CPU, 2000 MB, 1 h; max 49 core-hours) | | | requested | | | |
+| INF-1-grid-cov2-13 | pilot | 8be53fdad | grid-cov2 (`nuisance_grid_coverage2.prereg.json`, 10880 items, 40 chunks of 272, seed 202614030; 1 CPU, 2000 MB, 1 h; max 81 core-hours) | | | requested | | | |
+
+Consistency check of the 7 requests (2026-12-09, before return): each run worktree `run-INF-1-<campaign>` is at the
+request's commit (FORK 49eb6d038 for static-fork and units2-fork; 8be53fdad for the other five) with no tracked
+changes; each freeze's approval-request config hash equals the request's; no submissions, polls or collected chunks;
+no `exclude_nodes` in any config; resources are the site defaults (static: check-job defaults). The `--list` argument
+of units2-fork and units2-head is byte-identical (778 modules, sha256 prefix 9ae00d7170dbd75a, equal to `units2.list`),
+and the rest of the two command lines differs only in the run worktree path. The study commands name
+`toy_cls_agreement2`, `boundary_coverage2` and `nuisance_grid_coverage2` `.prereg.json`; 8be53fdad..de32e1e1c changes
+only this record.
 
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
@@ -400,3 +409,9 @@ stays valid (FORK unchanged). New requests (block 5), HEAD 8be53fdad (new prereg
      (`login_readers.txt`); slower direct readers (test_skill_scripts, test_core_stats_guide, test_toy_ensemble_model,
      test_check_retired_names, test_reference_soft_budget, test_check_layering, test_efficiency, test_cap_override_s7,
      test_ci_plan, test_applicability_tools, test_cli_robustness) run in the campaigns only.
+5. **Node-fault risk (2026-12-08/09).** hpa-wn06 failed jobs with exit 53 and no logs and is not drained; hpa-wn19
+   is drained (ceph_write_problem). The user allowed node exclusion for INF-3 only, so INF-1's configs carry no
+   `exclude_nodes`. Risk: INF-1 chunks may land on hpa-wn06 and fail. Handling (user ruling 2026-12-08, A4 #14): a
+   chunk that fails from a node or filesystem fault is not reset; a new campaign is frozen (same list and resources,
+   new config hash), pilot then full, and the failed one closed with the reason. Every collected chunk gets the NUL
+   and truncated-log scan, and chunks on a node that later shows ceph_write_problem are redone.
