@@ -1422,3 +1422,9 @@ Branch `hepstats/inf-1` from integration 49eb6d038 (FORK). Code: `core/stats/int
   2 skip `--no-cli`); `tests.adapters.test_batch_privacy` OK on both sides; targeted modules (781): FORK baseline
   775 OK, 6 FAILED (the 3 INF-1 modules absent at FORK; 3 known FORK failures), final pilot chunk 32/32 OK, the rest
   pending (record INF-1, Batch runs). Every collected chunk passed the content scan; no ceph_write_problem drain.
+- Targeted modules (Slurm E6, 2026-12-09, completing the batch evidence above): at cc1817752, 780 modules plus
+  `test_batch_privacy`, 777 OK; against FORK the only differences are the 3 INF-1 modules (absent at FORK, OK at the
+  final commit) and one known random failure (`test_multiple_testing`, Hypothesis Sidak tie, code unchanged by
+  INF-1); the 3 failures common to both sides fail with the same tests (`test_geant4_thin_silicon`,
+  `test_published_comparison`, `test_run_all_checks` timing coverage: 90 untimed modules against 87, the 3 new
+  modules). No new failure. Every chunk passed the content scan; no ceph_write_problem drain.

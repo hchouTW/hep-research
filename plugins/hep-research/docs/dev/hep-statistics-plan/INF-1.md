@@ -415,6 +415,22 @@ new in this package).
   both sides, the same 32 checks. privacy-final2 (job 8309440_0) against units3-fork c0022:
   `tests.adapters.test_batch_privacy` OK on both sides (4 tests; 253 s and 248 s). units-final2: pilot c0000 32/32
   OK (job 8309499_0); full campaign requested (Batch runs); the comparison with units3-fork follows it.
+- **Step-10 targeted modules at cc1817752 against FORK (2026-12-09 14:08Z).** units-final2 (pilot -39 c0000, full -43
+  c0001-c0024, jobs 8309499_0 and 8309952; merged complete 25/25, 780 modules, 776 OK, 4 FAILED) plus privacy-final2
+  (`test_batch_privacy` OK) against units3-fork (781 modules, 775 OK, 6 FAILED), module by module
+  (`$HUB/.hepstats/INF-1/units_compare_final2_vs_fork.txt`): the same 781 modules on both sides.
+  - FORK only: `tests.core.test_intervals`, `test_intervals_studies`, `test_intervals_tables` (ModuleNotFoundError at
+    FORK; OK at final, the studies and tables modules with their 1 expected skip each: pyhf, slow tier).
+  - Both sides, same failing tests: `tests.examples.test_geant4_thin_silicon` (7 J14Replay failures, 1 skip),
+    `tests.examples.test_published_comparison` (T24 `test_files_read_match_the_committed_output`),
+    `tests.tools.test_run_all_checks` (`test_at_most_a_tenth_of_the_modules_lack_a_timing`: 87 untimed modules at FORK,
+    90 at final against the limit 79; the 3 more are the new INF-1 test modules, whose timings are in Step 9 and r3
+    for `tools/module_timings.json`).
+  - Final only: `tests.skills.hep_statistics.test_multiple_testing` (Hypothesis `test_adjusted_bounds_and_nesting`,
+    falsifying example `('bonferroni', 'sidak', [0.25], 0.25)`): the known random Sidak tie failure named before the
+    campaigns (brief-common, step 10); `core/stats/multiplicity.py` and `scripts/multiple_testing.py` are unchanged
+    FORK..cc1817752 and INF-1 changes nothing they import. Not an INF-1 regression.
+  - No other difference; no new failure.
 
 ## Independent review
 
@@ -667,6 +683,15 @@ rescan after 15:46Z closes them (with the units-final2 full scan).
 | INF-1-units-final2-39 | pilot | cc1817752 | units-final2 c0000 | | 8309499_0 | done (hpa-wn19, 6:17), 32/32 OK, scan clean | | | pilot |
 | INF-1-units-final2-42 | full | cc1817752 | units-final2 (no exclusion) | never | | withdrawn (-43) | | | |
 | INF-1-units-final2-43 | full | cc1817752 | units-final2 c0001-c0024 (pilot resources 1 CPU, 2000 MB, 1 h: the pilot passed within them and units3-fork chunks reached 924 MB; throttle 25; max 51 core-hours; config a47d0ff98c4517dd..., equal to the pilot's; exclusion) | | | requested | | | |
+
+units-final2 collected 14:08Z (block 7; merged complete 25/25) and scanned at 14:08:11Z
+(`$HUB/.hepstats/INF-1/scan_20261209_units_final2.txt`): content clean (880 files, 780 unit logs all complete, no NUL
+byte, font message, bad JSON or truncated log; every last attempt done with exit 0, no earlier attempt); nodes hpa-wn14
+(20 chunks), -15 (4), -19 (c0000); no ceph_write_problem event after 07:58:59Z, so no chunk is suspect. Windows open at
+the scan: 15:46Z (c0000) to 16:06Z; the orchestrator rechecks them before merging.
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-units-final2-43 | full | cc1817752 | units-final2 c0001-c0024 | | 8309952 | done (hpa-wn14, -15), scan clean | | complete 25/25 (776 OK, 4 FAILED) | matches units3-fork (Verification) |
 
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
