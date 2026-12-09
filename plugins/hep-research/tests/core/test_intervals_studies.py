@@ -177,11 +177,11 @@ class SupersededPreregTests(unittest.TestCase):
 
     def test_only_the_seeds_changed(self):
         for name in STUDIES:
-            old, new = prereg(name, superseded=True), prereg(name)
-            changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+            old, current = prereg(name, superseded=True), prereg(name)
+            changed = {k for k in set(old) | set(current) if old.get(k) != current.get(k)}
             self.assertLessEqual(changed, SEED_KEYS, name)
-            self.assertNotEqual(old["seed"], new["seed"], name)
-            self.assertIn(f"{name}.prereg.json", new["supersedes"], name)
+            self.assertNotEqual(old["seed"], current["seed"], name)
+            self.assertIn(f"{name}.prereg.json", current["supersedes"], name)
 
     def test_seed_bases_are_disjoint_and_in_the_inf1_range(self):
         seen = {}

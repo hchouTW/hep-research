@@ -891,6 +891,15 @@
     "method": "general-neyman",
     "conditions": [
      {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fits on the data (global, and the conditional fit at each grid value) must converge; a failed fit is not a result (toy path; the exact single-count path fits nothing)"
+     },
+     {
       "id": "exact-enumeration-range",
       "check": {
        "computed": "total_mean",
@@ -1151,7 +1160,7 @@
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "a route or calibration that needs toys was not run, toy fits failed, an obligation of a user component is open, or the applicability declaration is missing"
+     "meaning": "a route or calibration that needs toys was not run, toy fits failed, no limit inside the scanned range (limit-beyond-grid), an obligation of a user component is open, or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],
@@ -1436,7 +1445,7 @@
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "a route or calibration that needs toys was not run, toy fits failed, an obligation of a user component is open, or the applicability declaration is missing"
+     "meaning": "a route or calibration that needs toys was not run, toy fits failed, no limit inside the scanned range (limit-beyond-grid), an obligation of a user component is open, or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],

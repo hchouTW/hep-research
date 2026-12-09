@@ -326,6 +326,151 @@ class RejectionTests(Cli, unittest.TestCase):
         self.assertIn("cannot read", out["error"])
 
 
+def free_count_card(n, b, s=1.0):
+    """count_card with an unbounded POI (no lower bound)."""
+    doc = count_card(n, b, s=s)
+    del doc["parameters"][0]["lower"]
+    return doc
+
+
+class ReviewFixTests(Cli, unittest.TestCase):
+    """Step-8 review r1 of INF-1 (2026-12-09): B1-B3 and N1-N4, N10; each test fails at 8be53fdad."""
+
+    def test_b1_one_sided_likelihood_ratio_uses_half_chi2_at_an_interior_mu0(self):
+        # n = 100, b = 50, s = 1, POI unbounded, mu0 = 70 (interior): q = t = 3.5357; one-sided p = 1 - Phi(sqrt q)
+        m = self.file(free_count_card(100, 50.0))
+        code, out = self.run_cli("lrt", "--model", m, "--mu0", "70", "--sides", "upper")
+        self.assertEqual(code, 0, out)
+        self.assertFalse(out.get("mu0_on_bound", False))
+        self.assertEqual(out["reference"], "half-chi2")
+        self.assertAlmostEqual(out["q"], 3.5357, delta=1e-3)
+        self.assertAlmostEqual(out["p_asymptotic"], 1.0 - iv._ND.cdf(math.sqrt(out["q"])), places=12)
+        self.assertAlmostEqual(out["p_asymptotic"], 0.03003, delta=5e-5)
+        self.assertAlmostEqual(out["z_asymptotic"], 1.880, delta=1e-3)
+        # the two-sided t keeps chi2(1): twice the one-sided value
+        code, two = self.run_cli("lrt", "--model", m, "--mu0", "70")
+        self.assertEqual(two["reference"], "chi2-1")
+        self.assertAlmostEqual(two["p_asymptotic"], 0.06006, delta=5e-5)
+        # lrt-toys reports the same asymptotic reference for comparison
+        code, toys = self.run_cli("lrt-toys", "--model", m, "--mu0", "70", "--sides", "upper", "--toys", "20",
+                                  "--seed", "3", "--ensemble", "plug-in", "--theta-gen", "{}")
+        self.assertEqual(toys["reference"], "half-chi2", toys)    # (status: the ensemble check of a model without
+        # nuisances is outside this test)
+        self.assertAlmostEqual(toys["p_asymptotic_for_comparison"], out["p_asymptotic"], places=12)
+
+    def test_b2_expected_signal_plus_background_bands_below_the_median_match_the_band_data_sets(self):
+        # b = 10000, s = 1, POI >= 0: sigma ~ 100. The -1 sigma band's expected CLs+b limit is the observed CLs+b
+        # limit of the data set at mu-hat = -sigma (n = 9900); at -2 sigma (n = 9800) z + N < 0 gives 0
+        args = ("--poi-range", "0", "2000")
+        code, med = self.run_cli("pcl", "--model", self.file(count_card(10000, 10000.0)), *args)
+        self.assertEqual(code, 0, med)
+        _, m1 = self.run_cli("cls", "--model", self.file(count_card(9900, 10000.0)), *args)
+        _, m2 = self.run_cli("cls", "--model", self.file(count_card(9800, 10000.0)), *args)
+        self.assertAlmostEqual(med["detail"]["expected_clsb"]["median"], med["clsb_upper_limit"], delta=0.05)
+        self.assertAlmostEqual(med["detail"]["expected_clsb"]["-1sigma"], m1["clsb_upper_limit"], delta=1.0)
+        self.assertLess(abs(med["power_constraint"] - m1["clsb_upper_limit"]), 1.0)    # not 92.78
+        self.assertEqual(med["detail"]["expected_clsb"]["-2sigma"], 0.0)
+        self.assertLess(m2["clsb_upper_limit"], 0.05)          # the observed CLs+b limit is at the bound too
+        # cls reports the same corrected bands
+        _, c = self.run_cli("cls", "--model", self.file(count_card(10000, 10000.0)), *args)
+        self.assertAlmostEqual(c["expected_clsb"]["-1sigma"], med["power_constraint"], delta=1e-6)
+
+    def test_b3_empty_exact_acceptance_set_is_a_flagged_empty_interval(self):
+        m = self.file(count_card(0, 3.0))
+        for args in (("--ordering", "upper", "--cl", "0.9"), ("--ordering", "upper", "--cl", "0.95"),
+                     ("--ordering", "central", "--cl", "0.9")):
+            with self.subTest(args=args):
+                code, out = self.run_cli("neyman", "--model", m, *args)
+                self.assertEqual(code, 0, out)
+                self.assertEqual(out["status"], "ok")
+                self.assertTrue(out["empty"])
+                self.assertEqual(out["interval"], {"lower": None, "upper": None})
+                self.assertTrue(any(w.startswith("empty-interval") for w in out["warnings"]))
+        # b = 0.5 still gives the classical upper limit
+        code, out = self.run_cli("neyman", "--model", self.file(count_card(0, 0.5)), "--ordering", "upper",
+                                 "--cl", "0.95")
+        self.assertEqual(code, 0, out)
+        self.assertAlmostEqual(out["interval"]["upper"], 2.495, delta=2e-3)
+        self.assertFalse(out.get("empty", False))
+
+    def test_b3_one_sided_boundary_route_goes_to_feldman_cousins(self):
+        code, out = self.run_cli("wald", "--model", self.file(count_card(0, 3.0)), "--sides", "upper", "--cl", "0.9")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(out["route"]["run"])
+        self.assertEqual(out["ordering"], "feldman-cousins")
+        self.assertAlmostEqual(out["interval"]["upper"], 1.078, delta=2e-3)    # FC 1998 Table IV: 1.08
+
+    def _main(self, argv):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = iv.main(argv)
+        return code, json.loads(buf.getvalue())
+
+    def test_n2_data_fit_failure_inside_a_construction_is_failed(self):
+        from unittest import mock
+        m = self.file(count_card(30, 40.0, s=10.0))
+
+        def boom(*a, **k):
+            raise iv.FitFailed("fit-converged: the background-only fit on the data failed")
+        with mock.patch.object(iv, "cls_asymptotic", boom):
+            code, out = self._main(["cls", "--model", m])
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual(self.ledger(out)["fit-converged"]["result"], "fail")
+        # neyman on a toy model checks fit-converged on the data
+        bad = iv.Fit([0.5, 0.0], math.nan, False, ["not_converged"])
+        with mock.patch.object(iv.Problem, "fit", lambda self, *a, **k: bad):
+            code, out = self._main(["neyman", "--model", self.file(nuisance_card(9, 5.0, 3.0, 0.1)), "--toys", "5",
+                                    "--seed", "1", "--ensemble", "conditional-fluctuated-aux", "--poi-range", "0", "2"])
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.ledger(out)["fit-converged"]["result"], "fail")
+
+    def test_n3_invalid_boundary_stop_fails_boundary_minimum(self):
+        from unittest import mock
+        bad = iv.Fit([0.0, 0.0], 1.0, False, ["boundary_not_a_minimum"], {0: "lower"})
+        with mock.patch.object(iv.Problem, "fit", lambda self, *a, **k: bad):
+            code, out = self._main(["wald", "--model", self.file(nuisance_card(2, 5.0, 3.0, 0.1))])
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.ledger(out)["boundary-minimum"]["result"], "fail")
+
+    def test_n1_toy_limit_beyond_the_grid_is_incomplete(self):
+        code, out = self.run_cli("cls", "--model", self.file(nuisance_card(2, 5.0, 3.0, 0.1)), "--toys", "30",
+                                 "--seed", "4", "--ensemble", "conditional-fluctuated-aux", "--poi-range", "0", "0.2",
+                                 "--points", "3")
+        self.assertEqual(code, 3, out)
+        self.assertIn("limit-beyond-grid", out["incomplete_reasons"])
+        self.assertIsNone(out["upper_limit"])
+        self.assertIn("observed", out["detail"]["grid_flags"]["limit_beyond_grid"])
+
+    def test_n1_unresolved_observed_cls_is_skipped_not_replaced(self):
+        # n = 0 with b = 8: no b-only toy reaches q_obs (k_b = 0), so CLs = p_sb / CLb is unresolved there. The
+        # observed curve carries None (skipped in the crossing), not the lower bound p_sb n_b of the old stand-in
+        from unittest import mock
+        prob = iv.Problem(ms.from_document(nuisance_card(0, 1.0, 8.0, 0.1)))
+        sel = xp.select(xp.registry(), "test-statistic", "q-tilde-mu", options={}, error=ValueError)
+        curves = []
+        orig = iv._log_crossing
+        with mock.patch.object(iv, "_log_crossing", lambda g, v, a: curves.append(list(v)) or orig(g, v, a)):
+            res = iv.cls_scan(prob, sel, 0.95, [1.0, 2.0, 4.0], 30, 7, "conditional-fluctuated-aux")
+        unresolved = [i for i, r in enumerate(res["rows"]) if r["cls"] is None]
+        self.assertTrue(unresolved, res["rows"])
+        self.assertTrue(all(curves[0][i] is None for i in unresolved), curves[0])
+        self.assertEqual(res["grid_flags"]["observed_cls_unresolved_at"], [res["rows"][i]["mu"] for i in unresolved])
+        self.assertEqual(iv._log_crossing([1.0, 2.0, 3.0], [0.5, None, 0.01], 0.05), 3.0)
+
+    def test_n10_nuisance_on_its_bound_under_h0_routes_an_interior_likelihood_ratio_test(self):
+        doc = nuisance_card(60, 20.0, 40.0, 0.1)
+        doc["parameters"][1]["lower"] = 0.0          # the background scale cannot fall: at mu0 = 1.5 it sits on 0
+        code, out = self.run_cli("lrt", "--model", self.file(doc), "--mu0", "1.5")
+        led = self.ledger(out)
+        self.assertIn("chernoff-single-boundary", led, out)
+        self.assertEqual(led["chernoff-single-boundary"]["action"], "method-switched")
+        self.assertEqual(code, 3, out)
+        self.assertEqual(out["route"]["to"], "lrt-toys")
+
+
 DATACARD = """imax 1
 jmax 1
 kmax 2
@@ -344,6 +489,10 @@ ctrl     gmN 40  -  0.5
 
 
 class DatacardTests(unittest.TestCase):
+    def test_non_integer_process_id_is_refused(self):
+        with self.assertRaises(dc.DatacardRefused):
+            dc.read_datacard(DATACARD.replace("process   0      1", "process   0.5    1"), "plug-in")
+
     def test_translation_matches_the_handwritten_twin(self):
         card = dc.read_datacard(DATACARD, "conditional-fluctuated-aux")
         twin = {"schema": "model-spec/1", "poi": "r", "ensemble": "conditional-fluctuated-aux",

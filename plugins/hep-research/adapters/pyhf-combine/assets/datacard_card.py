@@ -162,7 +162,12 @@ def read_datacard(text: str, ensemble: str) -> dict:
         raise DatacardRefused(f"jmax {counts['jmax']} differs from the {len(procs) - 1} processes beyond the first")
     if counts.get("kmax", "*") != "*" and int(_num(counts["kmax"], "kmax")) != len(systs):
         raise DatacardRefused(f"kmax {counts['kmax']} differs from the {len(systs)} systematic lines")
-    pid = [int(_num(x, "process id")) for x in ids]
+    pid = []
+    for x in ids:
+        v = _num(x, "process id")
+        if v != int(v):
+            raise DatacardRefused(f"process id {x!r} is not an integer")
+        pid.append(int(v))
     rate = [_num(x, "rate") for x in rates]
     if any(r < 0 for r in rate):
         raise DatacardRefused("a rate is negative (rate -1 reads a shape file)")

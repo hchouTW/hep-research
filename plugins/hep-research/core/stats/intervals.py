@@ -29,15 +29,16 @@ Subcommands:
   pcl      power-constrained limit: the CLs+b limit, never below the expected CLs+b limit at the power threshold
            (default 0.16, the -1 sigma band; CCGV 2011); asymptotic or toys as cls.
   lrt      likelihood-ratio test of POI = --mu0: t = 2 (NLL(mu0, nuisances profiled) - NLL_min); reference chi2(1)
-           for an interior mu0, half chi2(0) + half chi2(1) when mu0 is on the POI's bound and every other
-           parameter is interior (Chernoff), or toys (--toys). Parameters undefined under H0 (--undefined-under-h0)
+           for the two-sided t at an interior mu0; half chi2(0) + half chi2(1) for a one-sided q (--sides upper or
+           lower: p = 1 - Phi(sqrt q), CCGV 2011) and when mu0 is on the POI's bound and every other parameter is
+           interior (Chernoff); or toys (--toys). A nuisance on its bound under H0 routes to toys. Parameters undefined under H0 (--undefined-under-h0)
            make it a Davies case: the asymptotic reference is never used, only toys.
 
 Sidedness (flip-flopping, Part B section 3.5): --sides unified (default: two-sided, the unified construction) needs
 no declaration; a one-sided choice is recorded in the ledger and bound to a decision record when --applicability
 names one, else it stays not-checked (the publication gate holds it).
-Boundary route: a POI or nuisance at a valid boundary minimum routes wald and profile to the neyman construction
-(Feldman-Cousins for two-sided, upper for --sides upper), run in-process; without the toy settings it needs (or the
+Boundary route: a POI or nuisance at a valid boundary minimum routes wald and profile to the Feldman-Cousins
+neyman construction (for --sides unified and upper; the upper end is the one-sided result), run in-process; without the toy settings it needs (or the
 exact single-count path) the run is incomplete and the asymptotic numbers are reported only under not_used.
 Input: --model FILE (a model-spec document; the adapters of core/stats/model_adapters.py are registered),
 optional --dataset FILE (data blocks overriding the model's), --poi NAME (default: the single poi row).
@@ -45,6 +46,8 @@ Applicability (hep-statistics R6b pattern): the conditions of contracts/tool_con
 core/stats/applicability_table.json) are printed as "assumption_ledger"; --applicability FILE takes overrides,
 declarations and decision records (hep-statistics reference applicability.md); the ordering and test-statistic
 components come from the R8 registry (--extension-registry FILE --allow-plugin for user components).
+An empty Neyman acceptance set (for example n = 0 with b = 3 and ordering upper or central) is a result: the interval
+is reported empty ("empty": true, a warning), status ok, as on the toy path.
 Exit codes: 0 ok; 1 refused or failed (a fit on the data failed, a boundary stop that is not a valid minimum, a
 non-positive-definite Hessian for wald); 2 rejected input; 3 incomplete (a route or calibration that needs toys was
 not run, toy fits failed, or the applicability declaration is missing). Standard library only.
@@ -109,6 +112,11 @@ _ND = NormalDist()
 
 class IntervalsError(ValueError):
     """Unusable input (rejected, exit 2)."""
+
+
+class FitFailed(IntervalsError):
+    """A fit on the data failed inside a construction (fit-converged fails: status failed, exit 1 from the CLI).
+    A subclass of IntervalsError, so library callers that catch IntervalsError (the INF-1 studies) are unchanged."""
 
 
 class RouteNeeded(Exception):
@@ -575,7 +583,7 @@ def neyman_grid(prob: Problem, ordering: str, cl: float, grid: list, toys: int, 
             try:
                 t_obs = _stat_on(prob, None, mu, part, sel)
             except te.ToyFailure:
-                raise IntervalsError("fit-converged: the fit on the data failed at mu = %g" % mu) from None
+                raise FitFailed("fit-converged: the fit on the data failed at mu = %g" % mu) from None
             prob.log.context = "toy"
             res = _toy_values(prob, kind, seed, toys, mu,
                               lambda ds, _mu=mu, _part=part, _sel=sel: _stat_on(prob, ds, _mu, _part, _sel),
@@ -777,14 +785,18 @@ def exact_count_interval(sel, n: int, s0: float, b: float, cl: float, step: floa
     mem = _Membership(sel, cl)
     lo = _exact_lower(mem, n, b, sstep, top_signal)
     plain = _exact_upper_plain(mem, n, b, sstep, top_signal)
-    if lo is None or plain is None:
-        raise IntervalsError("no signal value in the scan range accepts this n")
     out = {"construction": "exact single count (R8 acceptance regions)", "n_obs": n, "signal_per_unit_poi": s0,
-           "background": b, "grid_step": step, "lower": lo / s0, "upper_plain": plain / s0}
-    if monotone:
+           "background": b, "grid_step": step}
+    if lo is None or plain is None:
+        # the classical empty set: no signal value accepts n (e.g. ordering upper, P(N <= n | b) < 1 - cl at s = 0);
+        # a result, reported empty as on the toy path, not an input error
+        out.update(lower=None, upper=None, upper_plain=None, empty=True)
+    else:
+        out.update(lower=lo / s0, upper_plain=plain / s0, empty=False)
+    if not out["empty"] and monotone:
         hi, b_at = _exact_upper_monotone(mem, n, b, sstep, top_signal, plain)
         out.update(upper=hi / s0, monotone_in_b=True, upper_attained_at_b=b_at, upper_lengthened=hi > plain)
-    else:
+    elif not out["empty"]:
         out.update(upper=plain / s0, monotone_in_b=False)
     sel.params["background"] = b
     probs = [sel.acceptance(k * sstep, cl)["probability"] for k in range(0, int(top_signal / sstep) + 1,
@@ -799,6 +811,16 @@ def _clsb_asymptotic(q: float, qa: float) -> float:
     if q <= qa or qa <= 0:
         return 1.0 - _ND.cdf(math.sqrt(max(q, 0.0)))
     return 1.0 - _ND.cdf((q + qa) / (2.0 * math.sqrt(qa)))
+
+
+def expected_band_limit_asymptotic(q_a, cl: float, n_band: float, mu_b: float, top: float) -> float | None:
+    """Expected CLs+b upper limit of the band N (the data set at mu-hat = N sigma) with the Asimov q_A(mu): for N < 0
+    q-tilde = m^2 - 2 m N > q_A = m^2, so the second branch of CCGV 2011 eq. (66) gives p = 1 - Phi(m - N), the same
+    m = z + N as above the median (and as q-mu); the limit is the POI's lower bound when z + N <= 0."""
+    target = _ND.inv_cdf(cl) + n_band
+    if target <= 0.0:
+        return mu_b
+    return _root_decreasing(lambda m: target - math.sqrt(max(q_a(m), 0.0)), mu_b, top)
 
 
 def _root_decreasing(f, lo: float, hi: float) -> float | None:
@@ -854,7 +876,7 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
     prob.log.context = "observed"
     glob = prob.fit(None, None)
     if not glob.ok:
-        raise IntervalsError("fit-converged: the global fit on the data failed")
+        raise FitFailed("fit-converged: the global fit on the data failed")
     rows, curves = [], {"observed": [], "clsb": [], **{nm: [] for nm, _ in BANDS}, **{"clsb_" + nm: [] for nm, _ in BANDS}}
     failed = 0
     for mu in grid:
@@ -890,7 +912,9 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
             rel = math.sqrt((1 - p_sb) / (k_sb) + (1 - one_m_pb) / (k_b))
         rows.append({"mu": mu, "q_obs": q_obs, "k_sb": k_sb, "n_sb": n_sb, "k_b": k_b, "n_b": n_b, "cls": cls,
                      "clsb": p_sb, "cls_relative_mc_error": rel})
-        curves["observed"].append(cls if cls is not None else (p_sb * n_b if k_sb else 0.0))
+        # k_b = 0: CLs = p_sb / CLb is unresolved (CLb < 1 / n_b); no stand-in (p_sb n_b is a lower bound of CLs and
+        # could cross alpha early): the point is skipped, so the crossing moves to a later grid value (conservative)
+        curves["observed"].append(cls)
         curves["clsb"].append(p_sb)
         qb_sorted = sorted(q_b)
         for nm, k in BANDS:
@@ -902,6 +926,9 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
     prob.log.context = "observed"
     lim = {key: _log_crossing(grid, vals, alpha) for key, vals in curves.items()}
     obs = lim["observed"]
+    flags = {"observed_cls_unresolved_at": [r["mu"] for r in rows if r["cls"] is None],
+             "limit_at_grid_start": sorted(k for k, v in lim.items() if v is not None and v == grid[0]),
+             "limit_beyond_grid": sorted(k for k, v in lim.items() if v is None)}
     rel_at = None
     if obs is not None:
         near = min(rows, key=lambda r: abs(r["mu"] - obs))
@@ -910,7 +937,8 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
             "expected": {nm: lim[nm] for nm, _ in BANDS},
             "expected_clsb": {nm: lim["clsb_" + nm] for nm, _ in BANDS},
             "grid": grid, "rows": rows, "toys_per_hypothesis": toys, "seed": seed, "b_only_seed": seed + 1,
-            "b_only_generated_at": mu_b, "failed_toys": failed, "cls_relative_mc_error_at_limit": rel_at}
+            "b_only_generated_at": mu_b, "failed_toys": failed, "cls_relative_mc_error_at_limit": rel_at,
+            "grid_flags": flags}
 
 
 def cls_asymptotic(prob: Problem, sel, cl: float, hi: float) -> dict:
@@ -920,17 +948,17 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float) -> dict:
     mu_b = 0.0 if lo_b is None or lo_b <= 0.0 else lo_b
     glob = prob.fit(None, None)
     if not glob.ok:
-        raise IntervalsError("fit-converged: the global fit on the data failed")
+        raise FitFailed("fit-converged: the global fit on the data failed")
     cond0 = prob.fit(None, mu_b, [glob.x])
     if not cond0.ok:
-        raise IntervalsError("fit-converged: the background-only fit on the data failed")
+        raise FitFailed("fit-converged: the background-only fit on the data failed")
     asimov = asimov_dataset(prob.model, cond0.x)
     if asimov is None:
         raise IntervalsError("asymptotic-model: asymptotic CLs needs the Asimov data set, available for builtin "
                              "binned-poisson card models; give --toys and --ensemble for this model")
     glob_a = prob.fit(asimov, None, [cond0.x])
     if not glob_a.ok:
-        raise IntervalsError("fit-converged: the fit on the Asimov data failed")
+        raise FitFailed("fit-converged: the fit on the Asimov data failed")
 
     def q_obs(mu):
         return sel.statistic(mu, prob.fit_record(None, glob))
@@ -945,7 +973,10 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float) -> dict:
     return {"observed_upper_limit": res["asymptotic_observed_cls_upper_limit"],
             "observed_clsb_upper_limit": clsb_obs, "b_only_generated_at": mu_b,
             "expected": res["asymptotic_expected_limits"]["cls"],
-            "expected_clsb": res["asymptotic_expected_limits"]["clsb"], "asimov_at": cond0.x,
+            # not likelihood_limits' clsb bands: below the median they use the first branch of eq. (66) outside its
+            # domain (record INF-1, Open issues: the likelihood_limits follow-up)
+            "expected_clsb": {nm: expected_band_limit_asymptotic(q_a, cl, k, mu_b, hi * 64) for nm, k in BANDS},
+            "asimov_at": cond0.x,
             "q_asimov": q_a, "q_observed": q_obs}
 
 
@@ -953,7 +984,7 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float) -> dict:
 def likelihood_ratio_test(prob: Problem, glob: Fit, mu0: float, sides: str) -> dict:
     t, glob, cond = prob.t_stat(None, mu0, glob)
     if not cond.ok or not math.isfinite(t):
-        raise IntervalsError("fit-converged: the fit at mu0 failed")
+        raise FitFailed("fit-converged: the fit at mu0 failed")
     q = one_sided(t, glob.x[prob.p], mu0, sides)
     lo, hi = prob.poi_bounds
     on_bound = (lo is not None and mu0 == lo) or (hi is not None and mu0 == hi)
@@ -1034,6 +1065,10 @@ def _boundary_checks(run: Run, ctx, glob: Fit) -> bool:
 
 def _global(run: Run, ctx) -> Fit:
     glob = run.prob.fit(None, None)
+    if not glob.ok and glob.reasons[:1] == ["boundary_not_a_minimum"] and "boundary-minimum" in ctx.conditions:
+        # a boundary stop that is not a valid minimum: boundary-minimum fails before fit-converged reports it
+        ctx.check("boundary-minimum", False, evidence={"parameters": {run.model.names[i]: v for i, v in
+                                                                     (glob.at_bound or {}).items()}})
     ctx.check("fit-converged", glob.ok, evidence={"reasons": glob.reasons} if not glob.ok else None)
     return glob
 
@@ -1056,9 +1091,10 @@ def _sides_check(run: Run, ctx, sides: str) -> None:
 
 
 def _route_neyman(run: Run, reason: str, sides: str) -> dict:
-    """Run the neyman construction in-process for a route (Feldman-Cousins for unified, upper for upper)."""
+    """Run the neyman construction in-process for a route: Feldman-Cousins for unified and for upper (Part B section
+    6.2: switch to FC or toys; an upper-ordering construction can be empty exactly in the boundary case)."""
     a = run.args
-    ordering = "feldman-cousins" if sides == "unified" else ("upper" if sides == "upper" else None)
+    ordering = "feldman-cousins" if sides in ("unified", "upper") else None
     if ordering is None:
         raise RouteNeeded("a lower one-sided route has no neyman ordering here; use --sides unified")
     sub = argparse.Namespace(**vars(a))
@@ -1165,6 +1201,10 @@ def run_neyman(run: Run, a=None) -> dict:
                                          "verdict": f"min acceptance probability {iv['min_acceptance_probability']:.6g}"})
         out.update(interval={"lower": iv["lower"], "upper": iv["upper"]}, exact=iv,
                    method="Neyman construction, exact single Poisson count with known background")
+        if iv["empty"]:
+            out["empty"] = True
+            out["warnings"] = [f"empty-interval: no POI value in the scan range accepts n = {single['n']} at cl {cl:g} "
+                               f"with ordering {ordering} (the classical empty Neyman set); the interval is empty"]
         return out
     if ordering not in ORDERING_STATISTIC:
         raise IntervalsError(f"ordering {ordering!r}: user orderings rank a single count; this model needs toys with "
@@ -1173,6 +1213,10 @@ def run_neyman(run: Run, a=None) -> dict:
         raise IntervalsError("neyman on this model needs toys: --toys, --seed, --ensemble and --poi-range")
     if a.poi_range is None:
         raise IntervalsError("neyman with toys needs --poi-range LO HI")
+    glob = _global(run, ctx)
+    if not glob.ok:
+        out.update(_fit_out(run, glob))
+        return out
     run.select("ordering", ordering)
     n_toys, seed, kind, plug = toys
     grid = _grid(a.poi_range[0], a.poi_range[1], a.points)
@@ -1183,6 +1227,10 @@ def run_neyman(run: Run, a=None) -> dict:
     _ensemble_check(run, ctx, kind)
     ctx.check("grid-resolution", _resolution(res))
     ctx.check("toy-failure-rate", res["failed_toys"] / max(1, len(grid) * n_toys * parts))
+    if res.get("empty"):
+        out["empty"] = True
+        out["warnings"] = ["empty-interval: no grid value of the toy construction accepts the data; the interval is "
+                           "empty"]
     out.update(interval={"lower": res["lower"], "upper": res["upper"]}, construction=res,
                ensemble=kind, toys=n_toys, seed=seed, fit_diagnostics=run.prob.log.summary(),
                method=f"Neyman construction with toys, ordering {ordering}")
@@ -1259,9 +1307,27 @@ def _limits(run: Run, op: str) -> tuple:
     ctx.check("toy-failure-rate", res["failed_toys"] / max(1, len(grid) * n_toys * 2))
     out.update(method="toys (s+b at mu, b-only at the POI's lower bound, common seeds across the grid)",
                ensemble=kind, toys=n_toys, seed=seed)
+    reasons = []
     if res["failed_toys"]:
+        reasons.append("toy-fits-failed")
+    flags = res["grid_flags"]
+    if {"observed", "clsb"} & set(flags["limit_beyond_grid"]):
+        reasons.append("limit-beyond-grid")
+    warn = []
+    if flags["limit_at_grid_start"]:
+        warn.append("limit-at-grid-start: " + ", ".join(flags["limit_at_grid_start"]) + " cross alpha at or before the "
+                    "first grid value; extend --poi-range downwards")
+    if flags["limit_beyond_grid"]:
+        warn.append("limit-beyond-grid: " + ", ".join(flags["limit_beyond_grid"]) + " do not cross alpha inside "
+                    "--poi-range; extend it upwards")
+    if flags["observed_cls_unresolved_at"]:
+        warn.append(f"observed CLs unresolved (no b-only toy exceeds q_obs) at {len(flags['observed_cls_unresolved_at'])}"
+                    " grid value(s); those points are skipped in the crossing (more b-only toys resolve them)")
+    if warn:
+        out["warnings"] = warn
+    if reasons:
         out["status"] = "incomplete"
-        out["incomplete_reasons"] = ["toy-fits-failed"]
+        out["incomplete_reasons"] = reasons
     return out, res, ctx, sel
 
 
@@ -1271,6 +1337,7 @@ def run_cls(run: Run) -> dict:
         return out
     out.update(upper_limit=res["observed_upper_limit"], clsb_upper_limit=res["observed_clsb_upper_limit"],
                expected=res["expected"], expected_clsb=res["expected_clsb"], detail=res)
+    _no_limit(out)
     if "cls_relative_mc_error_at_limit" in res:
         ctx.check("toy-cls-mc-error", res["cls_relative_mc_error_at_limit"])
     out["fit_diagnostics"] = run.prob.log.summary()
@@ -1286,14 +1353,11 @@ def run_pcl(run: Run) -> dict:
     out, res, ctx, _ = _limits(run, "pcl")
     if res is None:
         return out
-    if band is not None:
+    if "q_asimov_fn" in res:
+        exp = expected_band_limit_asymptotic(res["q_asimov_fn"], _check_cl(a.cl), _ND.inv_cdf(thr),
+                                       res["b_only_generated_at"], res["scan_top"])
+    elif band is not None:
         exp = res["expected_clsb"][band]
-    elif "q_asimov_fn" in res:
-        z, n_band = _ND.inv_cdf(_check_cl(a.cl)), _ND.inv_cdf(thr)
-        target = z + n_band if n_band >= 0 else n_band + math.sqrt(n_band * n_band + z * z)
-        q_a = res["q_asimov_fn"]
-        exp = _root_decreasing(lambda m: target - math.sqrt(max(q_a(m), 0.0)), res["b_only_generated_at"],
-                               res["scan_top"])
     else:
         raise IntervalsError("power-threshold-declared: with toys the power threshold must be one of the reported "
                              "bands, Phi(k) for k = -2..2 (0.02275, 0.15866, 0.5, ...)")
@@ -1303,7 +1367,14 @@ def run_pcl(run: Run) -> dict:
     out.update(upper_limit=lim, clsb_upper_limit=obs, power_constraint=exp, power_threshold=thr,
                constrained=bool(lim is not None and exp is not None and exp > obs), detail=res,
                fit_diagnostics=run.prob.log.summary())
+    _no_limit(out)
     return out
+
+
+def _no_limit(out: dict) -> None:
+    """No upper limit found inside the scanned range is not a result: incomplete (exit 3)."""
+    if out.get("upper_limit") is None and out.get("status", "ok") == "ok":
+        out["status"], out["incomplete_reasons"] = "incomplete", ["limit-beyond-grid"]
 
 
 def _lrt_base(run: Run, op: str):
@@ -1323,7 +1394,8 @@ def _lrt_base(run: Run, op: str):
         if name not in run.model.names:
             raise IntervalsError(f"--undefined-under-h0: {name!r} is not a parameter")
     r = likelihood_ratio_test(run.prob, glob, a.mu0, a.sides)
-    reference = "half-chi2" if r["mu0_on_bound"] else "chi2-1"
+    # half chi2(0) + half chi2(1): a one-sided q at any mu0 (CCGV 2011), or the two-sided t with mu0 on its bound
+    reference = "half-chi2" if (r["mu0_on_bound"] or a.sides != "unified") else "chi2-1"
     out.update(t=r["t"], q=r["q"], mu_hat=r["mu_hat"], reference=reference,
                conditional_fit=r["cond"].as_dict(run.model.names))
     return ctx, out, r
@@ -1341,7 +1413,7 @@ def run_likelihood_ratio(run: Run) -> dict:
     dav = ctx.davies(undefined, True)
     if dav is not None and dav.get("action") == "method-switched":
         routed.append("davies")
-    if r["mu0_on_bound"]:
+    if r["mu0_on_bound"] or r["nuisances_at_bound_under_h0"]:
         it = ctx.check("chernoff-single-boundary", not r["nuisances_at_bound_under_h0"],
                        evidence={"nuisances_at_bound": r["nuisances_at_bound_under_h0"]})
         if it.get("action") == "method-switched":
@@ -1363,7 +1435,9 @@ def run_likelihood_ratio(run: Run) -> dict:
     out["p_asymptotic"] = p_reference(r["q"], out["reference"])
     out["z_asymptotic"] = _ND.inv_cdf(1.0 - out["p_asymptotic"]) if 0 < out["p_asymptotic"] < 1 else None
     out["method"] = ("asymptotic: chi2(1)" if out["reference"] == "chi2-1" else
-                     "asymptotic: half chi2(0) + half chi2(1) (Chernoff, one parameter on its bound)")
+                     "asymptotic: half chi2(0) + half chi2(1) (Chernoff, one parameter on its bound)"
+                     if r["mu0_on_bound"] else
+                     "asymptotic: half chi2(0) + half chi2(1) (one-sided q, CCGV 2011)")
     return out
 
 
@@ -1503,6 +1577,13 @@ def main(argv: list[str] | None = None) -> int:
             result = RUNNERS[args.command](run)
         except RouteNeeded as exc:
             raise IntervalsError(str(exc)) from exc
+        except FitFailed as exc:
+            # a fit on the data failed inside a construction: fit-converged fails (on_fail fail: failed, exit 1)
+            ctx = run.contexts[-1] if run.contexts else None
+            if ctx is not None and "fit-converged" in ctx.conditions:
+                ctx.check("fit-converged", False, evidence={"reasons": [str(exc)]})
+            result = {**_common(run, args.command), "status": "failed", "error": str(exc),
+                      "fit_diagnostics": run.prob.log.summary()}
         result = finish(run, result)
     except applicability.DeclarationMissing as exc:
         print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=2))

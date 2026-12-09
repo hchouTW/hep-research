@@ -867,7 +867,8 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   1e6.
 - `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
   Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
-- Both route to `neyman` (Feldman-Cousins for `unified`, `upper` for `--sides upper`) when the POI or a nuisance
+- Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
+  has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
   (`asymptotic-counts`). The route runs in-process (output `method_switched_from`) with the toy options given, or
   exactly for a single count; else the run is `incomplete` and the asymptotic numbers are not reported.
@@ -879,16 +880,26 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   `--plain-construction`; total means up to 500 (`exact-enumeration-range`). User orderings run only there. Other
   models need toys: at each grid value the statistic's toy distribution at that value (two-sided t with the bounded
   MLE for `feldman-cousins`, the `--statistic` for `upper`, two one-sided tests at (1 - cl)/2 for `central`).
+  An empty acceptance set (for example `n = 0`, `b = 3` with `upper` or `central`: P(N <= 0 | b) < 1 - cl at s = 0)
+  is a result: `"empty": true`, both ends null, an `empty-interval` warning, status ok. On the toy path the fit on
+  the data must converge (`fit-converged`, failed, exit 1).
 - `cls [--statistic q-tilde-mu|q-mu|ID]`: CLs = CLs+b / CLb upper limit with expected 1/2-sigma limits and the CLs+b
   limit. Asymptotic with the background-only Asimov data set (builtin `binned-poisson` cards) when the R8 statistic's
   `asymptotic-counts` holds; else toys (`--toys`; s+b toys at mu with seed `--seed`, b-only toys at the POI's lower
   bound with seed + 1, the same toys at every grid value), the run `incomplete` without them.
-  `toy-cls-mc-error` warns when the relative MC error of CLs at the limit exceeds 0.1.
+  `toy-cls-mc-error` warns when the relative MC error of CLs at the limit exceeds 0.1. Toys: a grid value where
+  no b-only toy reaches the observed statistic leaves CLs unresolved and is skipped in the crossing (warning); a
+  limit that does not cross inside `--poi-range` is `incomplete` (`limit-beyond-grid`), and one at the first grid
+  value warns. Asymptotic expected CLs+b limits are z + N in units of the Asimov sigma for every band N (CCGV 2011
+  eq. (66), second branch below the median), the POI's lower bound when z + N <= 0.
 - `pcl [--power-threshold P]`: the CLs+b limit, never below the expected CLs+b limit at the power threshold (default
-  Phi(-1), the -1 sigma band); with toys the threshold must be one of the reported bands.
-- `lrt --mu0 X [--sides ...] [--undefined-under-h0 NAME ...]`: t = 2 (NLL(mu0) - NLL_min); reference chi2(1), or half
-  chi2(0) + half chi2(1) when mu0 is on the POI's bound with every other parameter interior. A parameter undefined
-  under H0 (Davies), a nuisance on its bound at mu0 (`chernoff-single-boundary`) or few counts route to `lrt-toys`.
+  Phi(-1), the -1 sigma band; asymptotic: z + N as for `cls`); with toys the threshold must be one of the reported
+  bands.
+- `lrt --mu0 X [--sides ...] [--undefined-under-h0 NAME ...]`: t = 2 (NLL(mu0) - NLL_min); reference chi2(1) for the
+  two-sided t (`--sides unified`) at an interior mu0; half chi2(0) + half chi2(1) for a one-sided q (`--sides upper`
+  or `lower`, p = 1 - Phi(sqrt q), CCGV 2011) and when mu0 is on the POI's bound with every other parameter interior.
+  A parameter undefined under H0 (Davies), a nuisance on its bound at mu0 (`chernoff-single-boundary`, at any mu0)
+  or few counts route to `lrt-toys`.
 - `lrt-toys --mu0 X --toys N --seed S --ensemble KIND`: the toy-calibrated test (`p_toys`: k exceedances of N with
   the Clopper-Pearson interval, never p = 0).
 

@@ -171,6 +171,15 @@
     "method": "general-neyman",
     "conditions": [
      {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the fits on the data (global, and the conditional fit at each grid value) must converge; a failed fit is not a result (toy path; the exact single-count path fits nothing)"
+     },
+     {
       "id": "exact-enumeration-range",
       "check": {
        "computed": "total_mean",

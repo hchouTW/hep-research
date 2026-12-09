@@ -243,6 +243,70 @@ Studies (pre-registered and committed before the first request; `docs/dev/hep-st
 | nuisance_grid_coverage | FC and Neyman with nuisances on a declared grid incl. +-2 sigma | 20 (mu_true = 1, theta in {-2..2}) | 2176 per configuration | 40 x 272 | §7.1 CMB-2 |
 | pyhf_toy_cls | pyhf vs core and vs RooStats (R1) | 10 | 47,500 | 19 x 2500 | R1; NOT RUN (spec deviation, Open issues item 1) |
 
+Step-8 review r1 fixes (REJECT of 2026-12-09, `$HUB/.hepstats/reviews/INF-1-step8.md`; orchestrator instructions of
+the same day). Code: `core/stats/intervals.py`, `adapters/pyhf-combine/assets/datacard_card.py`,
+`contracts/tool_contracts/intervals.json` (+ regenerated `core/stats/applicability_table.json`), docs. Each fix has a
+regression test in `tests/core/test_intervals.py` (`ReviewFixTests`, `DatacardTests.test_non_integer_process_id_is_refused`)
+that fails with the 8be53fdad code (all 10 tests: 10 failures incl. subtests, 2 errors;
+`$HUB/.hepstats/INF-1/r1_tests_before_fix.txt`) and passes now.
+- B1: `_lrt_base` uses the half chi2(0) + half chi2(1) reference whenever `--sides` is not `unified` (and, as
+  before, when mu0 is on its bound); `lrt-toys` `p_asymptotic_for_comparison` and the `not_used` value follow.
+  Test: one-bin card n = 100, b = 50, s = 1, POI unbounded, mu0 = 70: q = 3.5357, p = 0.03003, Z = 1.880 for
+  `--sides upper`; 0.06006 with chi2(1) for the two-sided t. CHANGELOG correction appended (the entry is not
+  rewritten); `core-stats-commands.md` and the module docstring corrected.
+- B2: `expected_band_limit_asymptotic`: the asymptotic expected CLs+b limit of band N is m = z + N in Asimov sigma
+  units for every N (CCGV eq. (66), second branch below the median), the POI's lower bound when z + N <= 0. `cls`
+  (`expected_clsb`) and `pcl` (the power constraint, band or not) use it; neither takes `expected_clsb` from
+  `likelihood_limits` any more. Test (the reviewer's repro, b = 10000, s = 1, POI >= 0, cl 0.95, `--poi-range 0
+  2000`): the -1 sigma band equals the observed CLs+b limit of the n = 9900 data set within 1.0 (about 64.7; was
+  92.78), -2 sigma is 0 (was 59.07) as the n = 9800 data set's observed limit (< 0.05). The same formula in
+  `likelihood_limits._asymptotic_cls_results` is NOT changed here (Open issues item 7).
+- B3: an empty exact acceptance set is a result: `"empty": true`, both ends null, an `empty-interval` warning,
+  status ok (the toy path now carries the same flag and warning). The boundary route of `wald`/`profile` with
+  `--sides upper` runs Feldman-Cousins (Part B §6.2), as for `unified`; `--sides lower` still has no route. Tests:
+  n = 0, b = 3, `neyman --ordering upper` at 0.9 and 0.95 and `central` at 0.9 give exit 0, empty; b = 0.5 still
+  gives 2.495 at 95%; `wald --sides upper --cl 0.9` routes to FC, upper 1.078 (FC Table IV: 1.08).
+- N1 (fixed): the toy CLs observed curve no longer uses p_sb n_b (a lower bound of CLs) when no b-only toy reaches
+  q_obs: the point is unresolved and skipped in the crossing (conservative), listed in `grid_flags` with a warning;
+  an observed or CLs+b limit beyond `--poi-range` makes the run `incomplete` (`limit-beyond-grid`; also for `pcl`
+  without a power constraint inside the range and an asymptotic limit beyond the scan), a limit at the first grid
+  value warns.
+- N2 (fixed): a failed fit on the data inside a construction raises `FitFailed` (a subclass of `IntervalsError`, so
+  library callers such as the studies see no change); the CLI reports `failed`, exit 1, with `fit-converged`
+  failed in the ledger. `neyman` declares `fit-converged` (fail) and checks it on the toy path (the exact path fits
+  nothing); capability-matrix row updated.
+- N3 (fixed): a boundary stop that is not a valid minimum now fails `boundary-minimum` (before `fit-converged`) in
+  `wald` and `profile`.
+- N4 (fixed): non-integer process ids are refused. A `shapes * * FAKE` line stays refused (conservative; recorded).
+- N5 (fixed): the capability-matrix row states the scope: n0 = 0..10, b <= 5 (`fc1998_tables.json`, slow tier);
+  the 420 entries with n0 = 0..20 are the login-node run above.
+- N6 (fixed): the Spec deviation section names `pyhf_toy_cls2.prereg.json`.
+- N7: `toy_cls_agreement` checks the engine's parts (the model-spec toy generator, `Problem`'s bounded fits, R8
+  q-tilde) with the study's own toy loop, not `cls_scan`/`run_cls`; the grid logic, the b-only seed + 1 and the
+  curve handling of `cls_scan` are covered by unit tests only (`ClsTests`, `ReviewFixTests`).
+- N8: in `boundary_coverage2` the six `upper` (q-mu) tests at mu_true = 0 cannot fail (mu-hat >= 0 gives q_mu = 0
+  at mu = 0, p = 1); the boundary verdict rests on the six FC tests. The prereg is not edited; the verdict text
+  will say so.
+- N9: the coverage studies use 1000 inner toys per test; their MC noise in p (about 0.007 at p = 0.05) smears the
+  accept decision, so the verdicts are about the procedure as run. Ties count as exceeding (`>= t_obs - 1e-9`,
+  conservative).
+- N10 (fixed): `chernoff-single-boundary` is also checked at an interior mu0 when a nuisance sits on its bound under
+  H0 (chi2(1) is not valid there either); it routes to `lrt-toys`.
+- N11: no change (the reviewer found INF-1 does not use `multiplicity.py`).
+- Also: `check_naming --base FORK` found `new` in `test_intervals_studies.py` (from 8be53fdad) and three new names;
+  renamed (`current`, `expected_band_limit_asymptotic`, test names). `docs/reference-inventory.*` regenerated.
+- Observation (not changed, outside the review): `lrt-toys --ensemble plug-in --theta-gen {}` on a model without
+  nuisances fails `ensemble-consistency` (status failed), because the toy signature of a model with no constraint
+  matches the conditional kinds too. The B1 test therefore checks only the reference and p.
+
+Study closure after the r1 fixes. The three study scripts import `core/stats/intervals.py`, so their file-level
+closure reaches the changed file. The functions they execute are `Problem` (fits), `expected_counts`,
+`toy_dataset`, `neyman_grid` and `IntervalsError`; none of them changed behaviour. The only edit in their path:
+`neyman_grid` raises `FitFailed`, a subclass of the `IntervalsError` the scripts catch, with the same message, on
+a failed data fit. Check: `run` at 8be53fdad (a temporary export) and at the fix commit, same preregs (`*2`), item
+ranges toy_cls [0, 20) and [50000, 50020), boundary [0, 2) and [3000, 3002), grid [0, 2) and [8000, 8002): the six
+output files are byte-identical (`$HUB/.hepstats/INF-1/r1_study_equivalence.txt`).
+
 ## Verification
 - Baseline: static-fork and modules-fork campaigns at FORK 49eb6d038, requested together with the HEAD campaigns
   (brief-common "Parallelism"); results in Batch runs.
@@ -270,7 +334,7 @@ The INF-1 acceptance clause "pyhf toy CLs agree with the core result and with th
 pyhf and ROOT are not installed, and installs, network access and CVMFS ROOT stay forbidden (user decision of
 2026-12-08, option (b)). Delivered instead: the pyhf toy generator and the Combine counting-datacard reader with
 unit tests, the core-side verification (toy_cls_agreement; the translated card against its builtin twin), and the
-committed pre-registration `studies/INF-1/pyhf_toy_cls.prereg.json` with its script, runnable where pyhf 0.7.x,
+committed pre-registration `studies/INF-1/pyhf_toy_cls2.prereg.json` (it supersedes `pyhf_toy_cls.prereg.json`, seeds only, A4 #5) with its script, runnable where pyhf 0.7.x,
 NumPy and PyROOT exist. Listed for the final report.
 
 ## Deferred metamorphic tests
@@ -353,6 +417,15 @@ chunk. `units3.list` (sha256 dacaee5899da1b31...) is byte-identical in both froz
 | INF-1-units3-fork-14 | pilot | 49eb6d038 | units3-fork (781 modules, 25 chunks of 32, 1 CPU, 2000 MB, 1 h; throttle 25; max 51 core-hours; config 11f5ad6a10207d18...) | | | requested | | | |
 | INF-1-units3-head-15 | pilot | 8be53fdad | units3-head (the same 781-module list and order; throttle 25; max 51 core-hours; config 352c0a026d4497b0...) | | | requested | | | |
 At FORK the three INF-1 modules (`tests.core.test_intervals`, `_tables`, `_studies`) do not exist and fail, as expected.
+
+After the step-8 r1 REJECT (2026-12-09): INF-1-units3-head-15 (at 8be53fdad) is stale; the step-10 campaigns at the
+final commit replace it. INF-1-units3-fork-14 stays the FORK baseline. The study pilots toy-cls2-11,
+boundary-cov2-12 and grid-cov2-13 (at 8be53fdad) run the code paths the r1 fixes leave unchanged (Verification:
+study closure; byte-identical outputs on six item ranges). No new campaign is frozen before the r2 review.
+Login-node runs at the fix commit (lrun, 2026-12-09): 43 modules (the changed test modules, the contract-folder and
+table readers, routing, docs, CHANGELOG and adapter readers of the reviewer's lists, plus test_timing_pid): all OK
+(`$HUB/.hepstats/INF-1/r1_login_tests.txt`). The full class-1 set of the regenerated applicability table (about 780
+modules) runs in the step-10 campaigns.
 
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
@@ -461,3 +534,20 @@ At FORK the three INF-1 modules (`tests.core.test_intervals`, `_tables`, `_studi
 6. **units2 rejected (2026-12-09), superseded by units3.** The module-coverage result in item 4 (778 modules, 39
    chunks, throttle 39) is replaced by the units3 list (781 modules, 25 chunks, throttle 25) described under Batch
    runs; the 24 "no edge" exclusions there are now 21, each with its own reason in `modules.tsv`.
+7. **likelihood_limits asymptotic CLs+b bands below the median (B2, follow-up; not changed in INF-1).**
+   `core/stats/likelihood_limits._asymptotic_cls_results` (used by `shape_limit` / `profile-cls` asymptotic
+   output `asymptotic_expected_limits.clsb`) gives band N < 0 as N + sqrt(N^2 + z^2) Asimov sigmas: the first branch
+   of CCGV eq. (66) outside its domain. Correct: z + N (0 when z + N <= 0). Repro (reviewer, checked here through
+   `intervals.py`): b = 10000, s = 1, POI >= 0, cl 0.95: -1 sigma 92.78 against 64.7 (the observed CLs+b limit of
+   the n = 9900 data set), -2 sigma 59.07 against 0. The CLs bands are not affected. Pinned by
+   `tests/core/test_stats_asymptotic_bands.py` (and checked in `test_properties.py`). Ownership: `core/OWNERS.json`
+   puts `likelihood_limits` in the `stats` module, steward hep-statistics (the same steward as INF-1's skill), so it
+   is not cross-owner; but the change alters an existing tool's output (not additive, Q6/A4 #8) and is outside
+   INF-1's Part B outline, and sci-fix ids are allocated by the orchestrating agent. Draft for the sci-fix process
+   (id to be allocated; S1 candidate, unsigned, no `review` field): wrong behaviour "asymptotic expected CLs+b
+   limits below the median too high (first branch of eq. (66) outside its domain)", fix "z + N, clamped at 0",
+   evidence test "band data set consistency at b = 10000 (the -1 sigma band equals the observed CLs+b limit of the
+   n = 9900 data set)", advisory affecting `likelihood_limits.py` asymptotic `clsb` bands and the PCL power
+   constraints built on them. Options: (a) a follow-up package or the orchestrator registers it and fixes
+   likelihood_limits (with the advisory); (b) INF-1 does it after explicit approval (A4). Recommendation: (a).
+
