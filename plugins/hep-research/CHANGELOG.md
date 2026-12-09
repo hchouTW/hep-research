@@ -36,6 +36,14 @@ Software checks establish contract consistency only, not physical validity.
   unresolved observed CLs (no b-only toy above q_obs) is skipped instead of replaced by a lower bound; a nuisance on
   its bound under H0 routes an interior `lrt` to toys; the datacard reader refuses non-integer process ids.
 
+- hep-statistics INF-1 correction (step-8 reviews r2 and r3, 2026-12-09; the entries above stay as written): `pcl
+  --toys` accepts a `--threshold` within 5e-6 of a band probability Phi(k), so the printed values (0.02275, 0.15866)
+  select their band, and its refusal lists the exact values; a toy `neyman` construction (`upper` or `central`) that
+  accepts only the POI's bound, by the q-mu test identically 0 there, is `incomplete` (exit 3, `refine-grid`, both
+  ends null, `degenerate_bound_only`, `upper_end_below` = the next grid value) instead of [bound, bound]: the grid
+  cannot separate an upper end below the next grid value from an empty set (n = 0, b = 0.5, `--poi-range 0 100`:
+  exact [0, 1.802]).
+
 - Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
   FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
   `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new

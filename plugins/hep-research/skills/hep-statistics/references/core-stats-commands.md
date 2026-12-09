@@ -891,8 +891,11 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   An empty acceptance set (for example `n = 0`, `b = 3` with `upper` or `central`: P(N <= 0 | b) < 1 - cl at s = 0)
   is a result: `"empty": true`, both ends null, an `empty-interval` warning, status ok. On the toy path the fit on
   the data must converge (`fit-converged`, failed, exit 1). A toy construction (`upper` or `central`) that accepts
-  only the POI's bound, by the q-mu test that is identically 0 there, is reported empty in the same way (it was
-  [bound, bound] before; `degenerate_bound_only` in the construction).
+  only the POI's bound, by the q-mu test that is identically 0 there, is not a result: the grid cannot tell an upper
+  end below the next grid value from an empty set (n = 0, b = 0.5, `--poi-range 0 100` with 41 points: exact
+  [0, 1.802], but only mu = 0 is accepted). Status `incomplete` (exit 3, reason `refine-grid`), both ends null, a
+  `refine-grid` warning naming the next grid value, `degenerate_bound_only` and `upper_end_below` in the
+  construction; refine the grid between the bound and that value (or use the exact path for a single count).
 - `cls [--statistic q-tilde-mu|q-mu|ID]`: CLs = CLs+b / CLb upper limit with expected 1/2-sigma limits and the CLs+b
   limit. Asymptotic with the background-only Asimov data set (builtin `binned-poisson` cards) when the R8 statistic's
   `asymptotic-counts` holds; else toys (`--toys`; s+b toys at mu with seed `--seed`, b-only toys at the POI's lower

@@ -1401,3 +1401,11 @@ Branch `hepstats/inf-1` from integration 49eb6d038 (FORK). Code: `core/stats/int
   not CCGV CLs+b bands (documented in `core-stats-commands.md`; one bin, b = 100, s = 1, cl 0.95: -1 sigma 9.537
   against 6.588); a change of that tool's definition is a separate decision (record INF-1, Open issues item 7).
 - Batch evidence (static and module campaigns at the final commit against FORK): pending (record INF-1, Batch runs).
+- Correction (step-8 r3, 2026-12-09; the lines above stay as written): the toy-path clause "also on the toy path when
+  only the POI's bound is accepted by the degenerate q-mu test" no longer holds. Such a construction is `incomplete`
+  (exit 3, `refine-grid`, both ends null, `upper_end_below` = the next grid value), never empty: with 10% Gaussian
+  background uncertainty, ordering upper, cl 0.9, 300 toys, `--poi-range 0 100` (41 points), n = 0, b = 0.5 and
+  n = 1, b = 3 accept only mu = 0, while the exact intervals are [0, 1.802] and [0, 0.889]. The exact path's empty
+  set (n = 0, b = 3) is unchanged; on the toy path that case is `incomplete` too (mu = 0.1 rejected on a 0.1 grid).
+  `tests.core.test_intervals`: 44 tests OK at the final code (`ReviewRoundThreeTests` fail on the code before the
+  fix).

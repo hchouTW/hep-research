@@ -316,8 +316,9 @@ code fix has a regression test (`ReviewRoundTwoTests` in `tests/core/test_interv
   the docstring default reads Phi(-1) = 0.158655.
 - R2-3 (fixed): on a model with no nuisance and no auxiliary data, `plug-in` toys pass `ensemble-consistency` (plug-in
   and the conditional kinds generate the same toys there; the conditional point is not used to tell them apart).
-- R2-4 (fixed): a toy construction (`upper`/`central`) that accepts only the POI's lower bound, by the q-mu test that
-  is identically 0 there (q_obs = 0, every toy at or above it), is reported empty (`degenerate_bound_only`, warning),
+- R2-4 (fixed; the "empty" reading is superseded by R3-1 below): a toy construction (`upper`/`central`) that accepts
+  only the POI's lower bound, by the q-mu test that is identically 0 there (q_obs = 0, every toy at or above it), is
+  reported empty (`degenerate_bound_only`, warning),
   as the exact path. This is in `run_neyman`, not in `neyman_grid`, so the coverage studies (which call
   `neyman_grid` and count the trivial upper tests, N8) are unchanged.
 - R2-5 (fixed, docs): the `--sides upper` route's FC upper end is conservative at the boundary (docstring,
@@ -328,6 +329,35 @@ code fix has a regression test (`ReviewRoundTwoTests` in `tests/core/test_interv
   unchanged; changed only `run_pcl`, `run_neyman`, `_ensemble_check`, the new `_degenerate_bound_only` and the
   constant `BAND_MATCH_TOL` (`$HUB/.hepstats/INF-1/r2_study_closure.txt`). The study campaigns at 094d6da98
   (toy-cls3-17, boundary-cov3-19, grid-cov3-21) stay valid evidence for the final code.
+
+Step-8 review r3 (REJECT on R3-1, 2026-12-09, `$HUB/.hepstats/reviews/INF-1-step8-r3.md`; R2-1, R2-2, R2-3, R2-5 and
+the study closure confirmed) and its fix:
+- R3-1 (fixed): the R2-4 rule called a set empty whenever only the bound was accepted, also when the grid is coarser
+  than the true upper end (10% Gaussian background uncertainty, upper, cl 0.9, 300 toys, `--poi-range 0 100`, 41
+  points: n = 0, b = 0.5 and n = 1, b = 3 gave empty, status ok, while the exact intervals are [0, 1.802] and
+  [0, 0.889]). Now, in `run_neyman` only (not `neyman_grid`), such a construction is `incomplete` (exit 3, reason
+  `refine-grid`): both ends null, no `empty` key, a `refine-grid` warning ("the upper end lies below the next grid
+  value x, or the set is empty; refine the grid between the bound and x"), and `degenerate_bound_only` plus
+  `upper_end_below` = x in the construction. The genuine empty case (n = 0, b = 3) stays consistent with the exact
+  path's empty set: incomplete with x = 1 on the 4-point grid and x = 0.1 on `0 1 --points 11` (mu = 0.1 rejected);
+  it is never reported as a non-empty interval. Tool contract `intervals.json`: the neyman exit-3 meaning names
+  refine-grid (the applicability table does not carry failure states; `--check` current).
+- Tests: `ReviewRoundThreeTests` (both repros) and the rewritten R2-4 test fail on the acf09ba1e code (3 failures:
+  exit 0, status ok, empty; `$HUB/.hepstats/INF-1/r3_tests_before_fix.txt`) and pass now; `tests.core.test_intervals`
+  44 tests OK.
+- Documents: `core-stats-commands.md` (`neyman`) corrected; VALIDATION `HEPSTATS-INF1` gets an appended correction
+  bullet (no line rewritten); CHANGELOG gets a new correction bullet for the R2-2 and R2-4/R3-1 user-visible
+  behaviour (earlier entries unchanged); the module docstring states the refine-grid case and exit 3.
+- Study closure for the R3-1 fix: AST comparison of the working tree against 094d6da98, closure from the study
+  scripts' entry points (`IntervalsError`, `Problem`, `expected_counts`, `neyman_grid`, `toy_dataset`; 19 items, as
+  the r3 reviewer's): none changed; changed top-level items `BAND_MATCH_TOL`, `_degenerate_bound_only`,
+  `_ensemble_check`, `run_neyman`, `run_pcl` (`$HUB/.hepstats/INF-1/r3_study_closure.txt`). The study campaigns at
+  094d6da98 stay valid.
+- Login-node runs with the fix (lrun): 20 modules (the INF-1 modules, doc and reference readers, contracts and
+  applicability readers, handoffs, packaging size, skill scripts, python compat) OK (`$HUB/.hepstats/INF-1/r3_login_tests.txt`);
+  `docs/reference-inventory.*` regenerated; applicability table `--check` current; layering clean. Timing update for
+  `tools/module_timings.json` (orchestrator): `tests.core.test_intervals` 108 s (the two R3-1 tests run 41-point toy
+  constructions with 300 toys).
 
 Step 9 (documentation and registries, A3.1): `core-stats-commands.md` documents every subcommand (Contents entry from
 step 6), the R2 notes and the `likelihood_limits` note; `core/OWNERS.json` lists `intervals`; `test_core_stats_guide`
@@ -506,6 +536,64 @@ failure on both sides: `tests.skills.hep_statistics.test_multiple_testing` (Hypo
 | INF-1-privacy-final-29 | pilot | acf09ba1e | privacy-final (`tests.adapters.test_batch_privacy`, 1 chunk, its own pilot; 1 CPU, 2000 MB, 1 h; max 3 core-hours; config a1c547d9fa02a322...; exclusion) | | | requested | | | |
 Login-node runs at acf09ba1e (lrun): 20 reader modules of the r2 and step-9 changes (docs, VALIDATION readers,
 handoffs, packaging size, skill scripts, python compat, the INF-1 modules) all OK (`$HUB/.hepstats/INF-1/r2_login_tests.txt`).
+
+Collected 2026-12-09 (orchestrator; block 7 closed units3-fork; static-fork-1 collected earlier). Content scan and
+2-h rule (user ruling A4 #14 of 2026-12-09): `$HUB/.hepstats/INF-1/scan_chunks.py` reads every file of each collected
+attempt (records, outputs, the attempt's Slurm logs) for NUL bytes, "Failed to find font", empty or bad JSON and
+truncated unit logs (no `Ran N tests` or no final OK/FAILED line), checks the outputs' module counts, and looks up
+`sacctmgr show event` (since 2026-12-08) for a ceph_write_problem drain of the chunk's node from its start to 2 h after
+its end (`$HUB/.hepstats/INF-1/scan_20261209_pilots_fork.txt`, scan at 12:13Z).
+- Content scan: clean for all 30 attempts (toy-cls3, boundary-cov3, grid-cov3 c0000; units3-fork c0000-c0024;
+  static-fork c0000): no NUL byte, no font message, no empty or bad JSON, no truncated unit log, every last attempt
+  `done` with exit 0, no earlier attempt.
+- 2-h rule: no ceph_write_problem drain on hpa-wn14, -15, -16 or -20 after 07:58:59Z (the last such event in the
+  history, before every chunk here started). Windows closed: static-fork c0000 (hpa-wn14, ended 09:34:59Z) and
+  units3-fork c0000 (hpa-wn14, 10:04:57Z). Windows open at the scan: units3-fork c0001-c0024 (hpa-wn16 and -15, ended
+  11:42:59Z-11:49:51Z, open until 13:42Z-13:49Z) and the three study pilots (until 13:30Z, 13:47Z, 13:44Z); a rescan
+  with the same script after 13:50Z settles them (to be recorded with the step-10 comparison).
+- **static-fork-1** (FORK 49eb6d038): job 8296754_0, hpa-wn14, 537 s, max RSS 1753 MB; check record 30 pass, 0 fail,
+  2 skip (`claude-plugin-validate`, `codex-plugin-load`: `--no-cli`). FORK baseline for step 10.
+- **units3-fork** (pilot -14, full -23; FORK): 25 chunks, jobs 8298315_0 and 8305256_0-23 (hpa-wn14, -16, -15),
+  194-606 s, max RSS 113-924 MB (limit 1000 MB); 781 modules: 775 OK, 6 FAILED. Three are the INF-1 modules, absent at
+  FORK (`tests.core.test_intervals`, `_studies`, `_tables`: ModuleNotFoundError). Three fail at FORK as in other
+  packages' baselines (INF-3 record, Batch runs): `tests.examples.test_geant4_thin_silicon` (J14Replay digests),
+  `tests.examples.test_published_comparison` (T24 `test_files_read_match_the_committed_output`),
+  `tests.tools.test_run_all_checks` (`test_at_most_a_tenth_of_the_modules_lack_a_timing`, 87 untimed modules against
+  the limit 79). FORK baseline for step 10.
+- Study pilots (code 094d6da98; plausibility only, no verdict; the preregs fix the toy counts and allow no extension):
+  `$HUB/.hepstats/INF-1/pilot_plausibility_toy_cls3.txt`, `pilot_plausibility_cov3.txt`.
+  - toy-cls3 c0000 (job 8304595_0, hpa-wn15, 124 s, max RSS 67 MB): items 0-2499 of all ten comparisons; every
+    ensemble n + failed = 2500 (one failed fit, c02 new s+b); CLs of both implementations within 1-2 sigma of the
+    prereg's 1000-toy pilot of the old implementation (for example c01 0.622/0.622 against 0.613, c10 0.053/0.055
+    against 0.054); per-chunk new-old differences |z| <= 1.76.
+  - boundary-cov3 c0000 (job 8304801_0, hpa-wn20, 968 s, max RSS 61 MB): items 0-271 = configuration b0
+    (mu_true = 0, theta_true = -2) by the item map, b1 and b2 counters 0; FC covered 191/272 (0.70) at 68%, 262/272
+    (0.96) at 95%; upper 271/272 at both CLs (the trivial q-mu test, N8; the one miss is the one failed observed fit,
+    counted as non-covering); inner fit failures 104 of 272000 (3.8e-4).
+  - grid-cov3 c0000 (job 8304993_0, hpa-wn20, 567 s, max RSS 36 MB): items 0-271 = configuration n0 (mu_true = 1,
+    theta_true = -2), n1-n4 counters 0; FC 179/272 (0.66) and 263/272 (0.97), upper 187/272 (0.69) and 260/272
+    (0.96); inner fit failures 2 of 272000.
+- Full study requests (KIND=full, same campaigns, code 094d6da98 unchanged and run worktrees clean; chunks
+  c0001-c(N-1) named, c0000 done and not submitted again; block 5 with RES, then `exclude_refreeze.sh`, which now
+  carries the chunk list; bundles unchanged). Resources from the pilots: memory 512 MB for all three (pilot RSS
+  36-67 MB, at least 7x headroom); time 30 min for toy-cls3 (equal chunks of the same ten comparisons, 124 s: 14x),
+  1 h for boundary-cov3 (968 s: 3.7x; b1/b2 have higher counts but the same per-toy grid work) and grid-cov3 (567 s:
+  6.3x). The pre-exclusion requests -30, -32, -34 are withdrawn. An accidental first run of the script (block 5
+  skipped for a missing variable) re-froze the three pilot configs unchanged (config hashes equal to -17, -19, -21)
+  and appended no request.
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-toy-cls3-17 | pilot | 094d6da98 | toy-cls3 c0000 | | 8304595_0 | done (hpa-wn15, 124 s, 67 MB), scan clean | | | pilot |
+| INF-1-boundary-cov3-19 | pilot | 094d6da98 | boundary-cov3 c0000 | | 8304801_0 | done (hpa-wn20, 968 s, 61 MB), scan clean | | | pilot |
+| INF-1-grid-cov3-21 | pilot | 094d6da98 | grid-cov3 c0000 | | 8304993_0 | done (hpa-wn20, 567 s, 36 MB), scan clean | | | pilot |
+| INF-1-units3-fork-23 | full | 49eb6d038 | units3-fork c0001-c0024 | | 8305256_0-23 | done, collected, closed (block 7), scan clean | | | FORK baseline |
+| INF-1-static-fork-1 | full | 49eb6d038 | static-fork c0000 | | 8296754_0 | done, collected, scan clean | | | FORK baseline |
+| INF-1-toy-cls3-30 | full | 094d6da98 | toy-cls3 (no exclusion) | never | | withdrawn (-31) | | | |
+| INF-1-toy-cls3-31 | full | 094d6da98 | toy-cls3 c0001-c0022 (1 CPU, 512 MB, 30 min; max 24 core-hours; config ef6d583729744a58...; exclusion) | | | requested | | | |
+| INF-1-boundary-cov3-32 | full | 094d6da98 | boundary-cov3 (no exclusion) | never | | withdrawn (-33) | | | |
+| INF-1-boundary-cov3-33 | full | 094d6da98 | boundary-cov3 c0001-c0023 (1 CPU, 512 MB, 1 h; max 49 core-hours; config 167aaa522d473249...; exclusion) | | | requested | | | |
+| INF-1-grid-cov3-34 | full | 094d6da98 | grid-cov3 (no exclusion) | never | | withdrawn (-35) | | | |
+| INF-1-grid-cov3-35 | full | 094d6da98 | grid-cov3 c0001-c0039 (1 CPU, 512 MB, 1 h; max 81 core-hours; config 6e31f2950437621c...; exclusion) | | | requested | | | |
 
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both

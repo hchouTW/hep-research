@@ -494,16 +494,30 @@ class ReviewRoundTwoTests(Cli, unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.ledger(out)["ensemble-consistency"]["result"], "pass")
 
-    def test_r2_4_toy_construction_accepting_only_the_degenerate_bound_is_empty(self):
+    def test_r2_4_toy_construction_accepting_only_the_degenerate_bound_is_not_a_result(self):
+        # n = 0, b = 3: the exact path's empty set; the toy grid accepts only the bound (R2-4), and since R3-1 the run
+        # says "below the next grid value or empty" (incomplete), never a categorical [0, 0] or empty
         m = self.file(nuisance_card(0, 1.0, 3.0, 0.1))
         code, out = self.run_cli("neyman", "--model", m, "--ordering", "upper", "--cl", "0.9", "--toys", "300",
                                  "--seed", "2", "--ensemble", "conditional-fluctuated-aux", "--poi-range", "0", "3",
                                  "--points", "4")
-        self.assertEqual(code, 0, out)
-        self.assertTrue(out["empty"], out["interval"])
+        self.assertEqual(code, 3, out)
+        self.assertEqual(out["status"], "incomplete")
+        self.assertIn("refine-grid", out["incomplete_reasons"])
+        self.assertNotIn("empty", out)
         self.assertEqual(out["interval"], {"lower": None, "upper": None})
         self.assertTrue(out["construction"]["degenerate_bound_only"])
-        self.assertTrue(any(w.startswith("empty-interval") for w in out["warnings"]))
+        self.assertEqual(out["construction"]["upper_end_below"], 1.0)
+        self.assertTrue(any(w.startswith("refine-grid") for w in out["warnings"]))
+        # a finer grid still rejects mu = 0.1: consistent with the exact path's empty set, still not claimed empty
+        code, out = self.run_cli("neyman", "--model", m, "--ordering", "upper", "--cl", "0.9", "--toys", "300",
+                                 "--seed", "2", "--ensemble", "conditional-fluctuated-aux", "--poi-range", "0", "1",
+                                 "--points", "11")
+        self.assertEqual(code, 3, out)
+        self.assertAlmostEqual(out["construction"]["upper_end_below"], 0.1)
+        exact = self.run_cli("neyman", "--model", self.file(count_card(0, 3.0), "c.json"), "--ordering", "upper",
+                             "--cl", "0.9")[1]
+        self.assertTrue(exact["empty"], exact)
         # a count that accepts more than the bound keeps its interval
         code, out = self.run_cli("neyman", "--model", self.file(nuisance_card(4, 1.0, 3.0, 0.1)), "--ordering",
                                  "upper", "--cl", "0.9", "--toys", "300", "--seed", "2", "--ensemble",
@@ -511,6 +525,33 @@ class ReviewRoundTwoTests(Cli, unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertFalse(out.get("empty", False))
         self.assertEqual(out["interval"]["lower"], 0.0)
+
+
+class ReviewRoundThreeTests(Cli, unittest.TestCase):
+    """Step-8 r3 finding R3-1: a coarse grid must not turn a valid [0, x] interval into an empty set."""
+
+    def check_coarse(self, n, b, exact_upper):
+        exact = self.run_cli("neyman", "--model", self.file(count_card(n, b), "c.json"), "--ordering", "upper",
+                             "--cl", "0.9")[1]
+        self.assertAlmostEqual(exact["interval"]["upper"], exact_upper, places=3)
+        code, out = self.run_cli("neyman", "--model", self.file(nuisance_card(n, 1.0, b, 0.1)), "--ordering", "upper",
+                                 "--cl", "0.9", "--toys", "300", "--seed", "2", "--ensemble",
+                                 "conditional-fluctuated-aux", "--poi-range", "0", "100")
+        self.assertEqual(code, 3, out)
+        self.assertEqual(out["status"], "incomplete")
+        self.assertIn("refine-grid", out["incomplete_reasons"])
+        self.assertNotIn("empty", out)
+        self.assertEqual(out["interval"], {"lower": None, "upper": None})
+        self.assertTrue(out["construction"]["degenerate_bound_only"])
+        below = out["construction"]["upper_end_below"]
+        self.assertEqual(below, 2.5)
+        self.assertGreater(below, exact_upper)  # the true upper end lies inside the stated gap
+
+    def test_r3_1_n0_b05_coarse_grid_is_incomplete_not_empty(self):
+        self.check_coarse(0, 0.5, 1.802)
+
+    def test_r3_1_n1_b3_coarse_grid_is_incomplete_not_empty(self):
+        self.check_coarse(1, 3.0, 0.889)
 
 
 DATACARD = """imax 1

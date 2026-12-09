@@ -873,7 +873,7 @@
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "a route or calibration that needs toys was not run, toy fits failed, an obligation of a user component is open, or the applicability declaration is missing"
+     "meaning": "a route or calibration that needs toys was not run, toy fits failed, the toy construction accepts only the POI's bound and needs a finer grid (refine-grid), an obligation of a user component is open, or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],

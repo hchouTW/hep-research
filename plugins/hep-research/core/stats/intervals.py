@@ -50,10 +50,14 @@ core/stats/applicability_table.json) are printed as "assumption_ledger"; --appli
 declarations and decision records (hep-statistics reference applicability.md); the ordering and test-statistic
 components come from the R8 registry (--extension-registry FILE --allow-plugin for user components).
 An empty Neyman acceptance set (for example n = 0 with b = 3 and ordering upper or central) is a result: the interval
-is reported empty ("empty": true, a warning), status ok, as on the toy path.
+is reported empty ("empty": true, a warning), status ok, as on the toy path when no grid value accepts the data. On
+the toy path a construction that accepts only the POI's bound, by the q-mu test identically 0 there, cannot tell an
+upper end below the next grid value from an empty set: status incomplete (reason refine-grid, interval null,
+construction flag degenerate_bound_only and upper_end_below); refine the grid between the bound and that value.
 Exit codes: 0 ok; 1 refused or failed (a fit on the data failed, a boundary stop that is not a valid minimum, a
 non-positive-definite Hessian for wald); 2 rejected input; 3 incomplete (a route or calibration that needs toys was
-not run, toy fits failed, or the applicability declaration is missing). Standard library only.
+not run, toy fits failed, a toy construction needs a finer grid, or the applicability declaration is missing).
+Standard library only.
 Importable: Problem, load_model, toy_dataset, asimov_dataset, wald_interval, profile_interval, neyman_grid,
 exact_count_interval, cls_scan, likelihood_ratio_test.
 """
@@ -1231,21 +1235,30 @@ def run_neyman(run: Run, a=None) -> dict:
     _ensemble_check(run, ctx, kind)
     ctx.check("grid-resolution", _resolution(res))
     ctx.check("toy-failure-rate", res["failed_toys"] / max(1, len(grid) * n_toys * parts))
+    refine = None
     if not res.get("empty") and _degenerate_bound_only(run.prob, ordering, res):
-        # only the POI's bound is accepted, by the q-mu test that is identically 0 there (mu-hat >= bound): the test
-        # carries no information, as in the exact path's empty set (R2-4); the construction rows are kept
-        res = dict(res, lower=None, upper=None, empty=True, degenerate_bound_only=True)
+        # only the POI's bound is accepted, by the q-mu test that is identically 0 there (mu-hat >= bound): that test
+        # carries no information, so the grid cannot tell an upper end below the next grid value from an empty set
+        # (R2-4, R3-1); not a result: incomplete, refine the grid; the construction rows are kept
+        nxt = res["rows"][1]["mu"] if len(res["rows"]) > 1 else None
+        res = dict(res, lower=None, upper=None, degenerate_bound_only=True, upper_end_below=nxt)
+        refine = (f"refine-grid: only the POI's bound {run.prob.poi_bounds[0]:g} is accepted, by a q-mu test "
+                  f"identically 0 there; the upper end lies below the next grid value "
+                  f"{'%g' % nxt if nxt is not None else '(none)'}, or the set is empty; refine the grid between the "
+                  f"bound and that value")
     if res.get("empty"):
         out["empty"] = True
-        out["warnings"] = ["empty-interval: no grid value of the toy construction accepts the data" +
-                           (" (only the POI's bound, by a q-mu test identically 0 there)"
-                            if res.get("degenerate_bound_only") else "") + "; the interval is empty"]
+        out["warnings"] = ["empty-interval: no grid value of the toy construction accepts the data; the interval is "
+                           "empty"]
+    if refine:
+        out["warnings"] = [refine]
     out.update(interval={"lower": res["lower"], "upper": res["upper"]}, construction=res,
                ensemble=kind, toys=n_toys, seed=seed, fit_diagnostics=run.prob.log.summary(),
                method=f"Neyman construction with toys, ordering {ordering}")
-    if res["failed_toys"]:
+    reasons = (["refine-grid"] if refine else []) + (["toy-fits-failed"] if res["failed_toys"] else [])
+    if reasons:
         out["status"] = "incomplete"
-        out["incomplete_reasons"] = ["toy-fits-failed"]
+        out["incomplete_reasons"] = reasons
     return out
 
 
