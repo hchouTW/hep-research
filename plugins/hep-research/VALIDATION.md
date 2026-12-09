@@ -18110,7 +18110,7 @@ masked verdicts. Checks: the infra suite 84/84 (10 new tests in `tests/test_foll
 fixed tier reader applied to the 74 completed E-R trials reads R2 in 70 and R1 in 4 (the 4 left obligations open or
 undetermined).
 
-**Plugin.** Blueprint sources for 4 items, each quote checked against the fetched record (pypdf text of the saved
+**Plugin.** Blueprint sources for 11 items (24 collider and statistics items researched: 11 cited, 13 partial), each quote checked against the fetched record (pypdf text of the saved
 PDFs); the claims host test generalised; `STATE.md` YAML block parses. Checks: `test_paper_blueprints` 23/23,
 `test_host_profile_selection`, `test_claims`, `test_claim_statements` OK, and with an experimental Linux claim written
 temporarily (then removed) as well.

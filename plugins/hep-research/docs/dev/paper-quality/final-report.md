@@ -168,8 +168,10 @@ Items for follow-up:
 **Follow-ups status** (branch `task/paper-quality-followups`, 2026-12-09, after the user asked to fix them): the
 three tool defects and the calibration-disclosure check fixed in `infra/` with tests (FREEZE digests no longer match
 there, by design); the claims host test generalised; the `STATE.md` YAML block parses; the tier is read from the report
-text (R2 70, R1 4); of the 46 to-verify items a sample of 10 was researched: 4 now cite a fetched and checked source,
-6 had partial support only and stay to-verify, 36 not yet researched (`$WR/followups/to-verify-sample.md`).
+text (R2 70, R1 4); 24 collider and statistics items researched (10 sampled, then 14 more on the user's request, including 6 older
+search items): 11 now cite a fetched and checked source (4 of the 46 new items, 7 search items), 13 had partial support
+only and stay to-verify; cosmic-ray, time-series, thesis and neutrino-flux items not researched
+(`$WR/followups/to-verify-sample.md`, `to-verify-batch2.md`).
 
 **Expected merge points** (§2.6): `CHANGELOG.md`, `VALIDATION.md`, routing cases (`tests/routing/make_cases.py`,
 `cases.json`), `docs/reference-inventory.*`, `docs/routing-contract.md`, `skills/hep-review/references/domains/index.md`

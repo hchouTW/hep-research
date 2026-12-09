@@ -20,12 +20,27 @@
   "lhc-reinterpretation-2020": {
    "url": "https://arxiv.org/abs/2003.07868",
    "title": "Reinterpretation of LHC Results for New Physics: Status and Recommendations after Run 2 (LHC Reinterpretation Forum, arXiv:2003.07868)",
-   "read": "2026-12-09, sections II.A.6 Statistical method, II.B.3 Correlations, II.B.8 Summary of key recommendations, Appendix A (publishing correlations)"
+   "read": "2026-12-09, sections II.A.1 Background estimates, II.A.5 (recommendation 4), II.A.6 Statistical method, II.B.3 Correlations, II.B.8 Summary of key recommendations, Appendix A (publishing correlations)"
   },
   "lyons-5-sigma-2013": {
    "url": "https://arxiv.org/abs/1310.1284",
    "title": "L. Lyons, Discovering the Significance of 5 sigma (arXiv:1310.1284)",
    "read": "2026-12-09, section 2 Look Elsewhere Effect"
+  },
+  "kraml-2012": {
+   "url": "https://arxiv.org/abs/1203.2489",
+   "title": "Searches for New Physics: Les Houches Recommendations for the Presentation of LHC Results (Kraml et al., arXiv:1203.2489)",
+   "read": "2026-12-09, section 3.1, Recommendation 1a"
+  },
+  "pdg-statistics-2024": {
+   "url": "https://pdg.lbl.gov/2024/reviews/rpp2024-rev-statistics.pdf",
+   "title": "Particle Data Group, Review of Particle Physics 2024, 40. Statistics (G. Cowan, revised August 2023)",
+   "read": "2026-12-09, section 40.5 Experimental sensitivity"
+  },
+  "lhc-dm-wg-2016": {
+   "url": "https://arxiv.org/abs/1603.04156",
+   "title": "Recommendations on presenting LHC searches for missing transverse energy signals using simplified s-channel models of dark matter (LHC Dark Matter Working Group, arXiv:1603.04156)",
+   "read": "2026-12-09, section 3.1 Mass-mass plane"
   }
  },
  "types": {
@@ -66,7 +81,7 @@
       "signal hypothes"
      ],
      "where": "text",
-     "source": "to-verify",
+     "source": "lhc-reinterpretation-2020",
      "satisfied_by": [
       {
        "artifact_type": "theory-spec"
@@ -89,7 +104,7 @@
       "event selection"
      ],
      "where": "text",
-     "source": "to-verify",
+     "source": "kraml-2012",
      "satisfied_by": [
       {
        "artifact_type": "measurement-spec",
@@ -106,7 +121,7 @@
       "control region"
      ],
      "where": "text",
-     "source": "to-verify",
+     "source": "lhc-reinterpretation-2020",
      "satisfied_by": [
       {
        "artifact_type": "measurement-spec",
@@ -145,7 +160,7 @@
       "observed"
      ],
      "where": "text",
-     "source": "to-verify",
+     "source": "lhc-reinterpretation-2020",
      "satisfied_by": [
       {
        "artifact_type": "statistical-result",
@@ -164,7 +179,7 @@
       "significance"
      ],
      "where": "text",
-     "source": "to-verify",
+     "source": "lhc-reinterpretation-2020",
      "satisfied_by": [
       {
        "artifact_type": "statistical-result",
@@ -218,7 +233,7 @@
         "band"
        ],
        "where": "text",
-       "source": "to-verify",
+       "source": "pdg-statistics-2024",
        "satisfied_by": [
         {
          "artifact_type": "statistical-result",
@@ -279,7 +294,7 @@
         "simplified model"
        ],
        "where": "text",
-       "source": "to-verify",
+       "source": "lhc-dm-wg-2016",
        "satisfied_by": [
         {
          "artifact_type": "theory-spec"

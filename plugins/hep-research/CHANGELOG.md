@@ -257,11 +257,15 @@ Software checks establish contract consistency only, not physical validity.
 
 ### Follow-ups after the paper-quality evaluations
 
-- **hep-authoring: four blueprint items cite a source.** `assets/paper-blueprints.json` gains the sources
-  `lhc-reinterpretation-2020` (LHC Reinterpretation Forum, arXiv:2003.07868) and `lyons-5-sigma-2013` (arXiv:1310.1284),
-  read 2026-12-09; they now back `differential-measurement` `bin-correlations` and `fiducial-definition`, and `search`
-  `limit-construction` (the reinterpretation report) and `largest-deviation` (Lyons). The other new items stay
-  `to-verify`: a sample of ten found partial support only for the remaining six (no source asks for the whole item).
+- **hep-authoring: eleven blueprint items cite a source.** `assets/paper-blueprints.json` gains the sources
+  `lhc-reinterpretation-2020` (LHC Reinterpretation Forum, arXiv:2003.07868), `lyons-5-sigma-2013` (arXiv:1310.1284),
+  `kraml-2012` (Les Houches recommendations, arXiv:1203.2489), `pdg-statistics-2024` (PDG review 40, section 40.5) and
+  `lhc-dm-wg-2016` (LHC Dark Matter Working Group, arXiv:1603.04156), all read 2026-12-09 with each quoted passage
+  checked against the fetched record. They back `differential-measurement` `bin-correlations` and `fiducial-definition`
+  and, for `search`, `limit-construction`, `largest-deviation`, `exclusion-scope`, `signal-model`, `event-selection`,
+  `background-estimation`, both `observed-and-expected` items and `statistical-method`. Collider and statistics items
+  whose sources state only part of the item stay `to-verify` (13 researched: for example a breakdown of systematics by
+  source is recommended, a table is not); cosmic-ray, time-series, thesis and neutrino-flux items were not researched.
 - **hep-review: claims may come from any measured host.** `test_host_profile_selection` checked that every shipped
   claim was measured on macOS; it now checks each claim against the recorded digest of its own host profile (macOS or
   Linux). No claim changed.
