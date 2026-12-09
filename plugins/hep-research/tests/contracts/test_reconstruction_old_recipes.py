@@ -29,6 +29,7 @@ LATER_CONTRACTS = frozenset({"solar_modulation_models.json",
 LATER_CONTRACTS = LATER_CONTRACTS | {"multiple_testing.json"}  # hep-statistics TST-2 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"efficiency.json"}  # hep-statistics SEL-1 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"resample.json"}  # hep-statistics INF-2 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"bayes_diagnostics.json"}  # hep-statistics INF-3 (applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

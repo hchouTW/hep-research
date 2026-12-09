@@ -235,7 +235,10 @@ the [extension points](extension-points.md):
   data itself (a plugin with no `data` blocks) must declare `nll.data_sha256` (64 lower-case hex digits), or the data
   are not identified and the run is refused; with `constants` other than `full` the two models must also share the
   likelihood family (a builtin's comes from its `ref`; any other kind must declare `nll.family`, or the run is
-  refused). Each
+  refused). `user-supplied` says nothing about the dropped terms: two models that both declare it with `constants`
+  other than `full` pass this check, and the user then asserts that their dropped terms are equal. A card-form model
+  (no `nll` block) has the convention model-spec builds for it: `binned-poisson`, `theta-free-dropped`, no
+  `dropped_terms` named; compare it with another card, or write both models in the spec form. Each
   model's convergence and agreement items are in the ledger under `applicability:bayes-factor_model-<k>` (k = 1, 2 in
   input order; `models.<label>.ledger_source`). Compare an `evidence` ln Z with another (for example one read by
   `import`) only when their `ln_z_convention` agrees.

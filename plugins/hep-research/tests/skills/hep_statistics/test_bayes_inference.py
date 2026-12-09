@@ -456,6 +456,58 @@ class PluginBayesFactor(unittest.TestCase):
         self.assertEqual(len({s for s, n in keys if n == "prior-normalized"}), 2)
 
 
+def card(n=7, s=3.0, b=2.0):
+    """A single-bin card (no nll block): model_spec binds it to the binned-poisson builtin, theta-free-dropped."""
+    return {"poi": "mu", "ensemble": "plug-in",
+            "channels": [{"name": "c", "role": "signal-region", "observed": [n]}],
+            "samples": [{"name": "s", "channel": "c", "yields": [s], "modifiers": [{"type": "poi", "parameter": "mu"}]},
+                        {"name": "b", "channel": "c", "yields": [b], "modifiers": []}],
+            "constraints": []}
+
+
+class CardFormBayesFactor(unittest.TestCase):
+    """r4 N16: a card-form model's convention is the nll block model_spec builds for it (theta-free-dropped,
+    binned-poisson), so two cards on the same data are not refused as constants_undeclared."""
+
+    def setUp(self):
+        self.scratch = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.scratch)
+
+    def doc(self, a, b):
+        return {"models": {"A": {"model": a, "priors": {"mu": uni(0, 10)}},
+                           "B": {"model": b, "priors": {"mu": uni(0, 10)}}},
+                "shared": ["mu"], "seed": 5, "n_live": 100, "draws": 1000}
+
+    def test_card_convention_is_what_model_spec_builds(self):
+        from core.stats import model_spec as ms
+        spec = dict(card(), schema="model-spec/1",
+                    nll={"family": "binned-poisson", "implementation": {"kind": "builtin", "ref": "binned-poisson"},
+                         "constants": "theta-free-dropped"})
+        mc, mspec = ms.from_document(card()), ms.from_document(spec)
+        for mu in (0.0, 0.7, 2.5):
+            self.assertEqual(mc.nll([mu]), mspec.nll([mu]))
+        code, out = run(["evidence"], {"model": card(), "priors": {"mu": uni(0, 10)}, "seed": 5, "n_live": 100,
+                                       "draws": 1000}, self.scratch)
+        conv = out["ln_z_convention"]
+        self.assertEqual((conv["constants"], conv["dropped_terms"], conv["family"]),
+                         ("theta-free-dropped", [], "binned-poisson"), out)
+        self.assertEqual(conv["data_from"], "blocks")
+
+    def test_two_cards_on_the_same_data_are_compared(self):
+        code, out = run(["bayes-factor"], self.doc(card(), card()), self.scratch)
+        self.assertEqual(ledger(out)["bayes-factor-same-data"][0], "pass", out)
+        self.assertNotEqual(out["status"], "refused", out)
+        self.assertLess(abs(out["ln_bayes_factor"]), 4 * out["ln_bayes_factor_error"] + 0.05, out)
+
+    def test_cards_on_different_data_are_refused(self):
+        code, out = run(["bayes-factor"], self.doc(card(), card(n=9)), self.scratch)
+        self.assertEqual((code, out["status"]), (1, "refused"), out)
+        ev = [i for i in out["assumption_ledger"] if i["name"] == "bayes-factor-same-data"][0]["evidence"]
+        self.assertEqual((ev["differ"], ev["constants_undeclared"]), (["data_sha256"], []), ev)
+
+
 class ImportAndDemo(unittest.TestCase):
     def test_import_emcee_and_arviz(self):
         rng = np.random.default_rng(4)

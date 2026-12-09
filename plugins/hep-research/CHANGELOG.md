@@ -62,6 +62,12 @@ Software checks establish contract consistency only, not physical validity.
   default of `binned-poisson` for an absent family is withdrawn. `models.<label>.model` reports the same
   `data_sha256` and family as `ln_z_convention`, and each `priors` entry gains `ledger_source`.
 
+- hep-statistics INF-3, step-8 review round 4 (2026-12-09). A card-form model (no `nll` block) now reports the
+  convention model-spec builds for it (`constants` `theta-free-dropped`, no `dropped_terms`, family `binned-poisson`)
+  in `ln_z_convention` and `models.<label>.model`, where `constants` was null; two cards on the same data are no
+  longer refused by `bayes-factor-same-data` as `constants_undeclared`. `inference-recipes.md` says that
+  `user-supplied` says nothing about the dropped terms.
+
 - Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
   FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
   `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new

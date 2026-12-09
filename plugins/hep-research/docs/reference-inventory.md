@@ -15,7 +15,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-measurement | 12 | 128 | 0 |
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
-| hep-statistics | 20 | 295 | 0 |
+| hep-statistics | 20 | 296 | 0 |
 | hep-theory | 31 | 250 | 0 |
 
 ## Overlapping pairs
@@ -365,8 +365,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `combinations.md` | hep-statistics | 6.0 | yes | 7 | - | 6a70f37eb 2026-10-29 |
 | `core-stats-commands.md` | hep-statistics | 82.8 | yes | 16 | hep-detector, hep-measurement | d832bc08e 2026-12-08 |
 | `core-stats-guide.md` | hep-statistics | 6.5 | yes | 24 | hep-detector, hep-measurement | 28286392c 2026-12-07 |
-| `extension-points.md` | hep-statistics | 14.9 | no | 6 | - | b263d0949 2026-12-08 |
-| `inference-recipes.md` | hep-statistics | 27.3 | yes | 15 | hep-detector, hep-measurement | b263d0949 2026-12-08 |
+| `extension-points.md` | hep-statistics | 14.9 | no | 6 | - | 28fa74495 2026-12-09 |
+| `inference-recipes.md` | hep-statistics | 27.7 | yes | 15 | hep-detector, hep-measurement | 28fa74495 2026-12-09 |
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `multiple-testing.md` | hep-statistics | 8.5 | no | 4 | - | 12c09eaef 2026-12-07 |

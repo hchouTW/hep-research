@@ -83,6 +83,10 @@ import sys
 from pathlib import Path
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
+# the nll block model_spec.from_document binds a card-form document (no nll) to: the binned-poisson builtin with
+# constants theta-free-dropped and no dropped_terms named; the card form's convention and family are read from it
+_CARD_NLL = {"family": "binned-poisson", "implementation": {"kind": "builtin", "ref": "binned-poisson"},
+             "constants": "theta-free-dropped"}
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -318,10 +322,17 @@ class _Setup:
                 return -math.inf
         return lp + self.log_likelihood(free)
 
+    def _nll(self) -> dict:
+        """The model's nll block; for the card form (no nll) the block model_spec builds for it (_CARD_NLL)."""
+        nll = self.model.doc.get("nll")
+        if nll is None:
+            return _CARD_NLL
+        return nll if isinstance(nll, dict) else {}
+
     def convention(self) -> dict:
         """The constant-term convention of exp(-nll): ln Z is defined only up to the terms nll drops (model-spec
         nll.constants and dropped_terms), so two ln Z values compare only on the same data and convention."""
-        nll = self.model.doc.get("nll") if isinstance(self.model.doc.get("nll"), dict) else {}
+        nll = self._nll()
         # no data blocks: the hash of an empty block set says nothing; only a declared nll.data_sha256 (64 lower-case
         # hex digits, the schema's form) identifies the data a plugin NLL holds itself (None: not identified)
         if self.model.blocks:
@@ -339,9 +350,7 @@ class _Setup:
         """The likelihood family: a builtin's from its ref (model_spec checks a declared family against it), the
         card form's binned-poisson, otherwise the declared nll.family when it is one of model_spec.FAMILIES; None
         when undeclared or unknown (the schema has no default)."""
-        nll = self.model.doc.get("nll")
-        if nll is None:
-            return "binned-poisson"         # card form: model_spec builds the binned-poisson builtin
+        nll = self._nll()
         impl = nll.get("implementation") or {}
         if impl.get("kind") == "builtin":
             return impl["ref"].split("/", 1)[0]
