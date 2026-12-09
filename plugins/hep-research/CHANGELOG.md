@@ -206,6 +206,41 @@ Software checks establish contract consistency only, not physical validity.
   VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED (S2), none signed off; new advisories
   `docs/evidence/advisories/SFA-2026-071.json` to `SFA-2026-077.json` (the last entry has an advisory waiver: its
   check was never released); VALIDATION section HEPSTATS-R7B-SCIFIX.
+- hep-statistics TST-1 (multivariate and unbinned goodness-of-fit and two-sample tests; no schema change): new skill
+  script `skills/hep-statistics/scripts/two_sample.py` with four operations, `permutation` and `bootstrap` (k >= 2
+  samples of unbinned, optionally weighted events in any number of coordinates; statistics energy, MMD with the
+  label-free median bandwidth, kNN, and in one coordinate Anderson-Darling and Kolmogorov-Smirnov; p-values
+  (1 + #{T_b >= T_obs}) / (B + 1)), `gof-reference` (exact Kolmogorov distribution, external parameters only) and
+  `gof-parametric-bootstrap` (KS or AD, refitting every replicate when the parameters were fitted: the Lilliefors
+  problem routes there). Negative weights are rejected; weights that vary within a sample route the permutation to the
+  centered bootstrap of equal weighted distributions unless `joint-exchangeable` is declared; knn under the bootstrap
+  is refused. New helper `core/stats/distribution_tests.py` (statistics, permutation and centered-bootstrap nulls,
+  family fits; NumPy, SciPy for the family CDFs), new tool contract `contracts/tool_contracts/two_sample.json` (1.2.0;
+  regenerated `core/stats/applicability_table.json`), new reference `skills/hep-statistics/references/two-sample.md`.
+  `split_consistency.py` gains `--mode unbinned` (k-sample test of event lists through `two_sample.py`, with
+  `--statistic`, `--calibration`, `--resamples`, `--scale`, `--applicability`; the output carries the
+  `assumption_ledger`); the default `--mode gaussian` is unchanged. The "Goodness of fit" section of
+  `inference-recipes.md` gains the unbinned and fitted-parameter cases; hep-ml's
+  `robustness-and-distribution-shift.md` links the new reference. New test module
+  `tests/skills/hep_statistics/test_two_sample.py`; preregistered studies (development record; source repository
+  only) `docs/dev/hep-statistics-plan/studies/TST-1/uniformity.py`, `uniformity.prereg.json`, `power.py`,
+  `power.prereg.json`.
+  The centered bootstrap enforces its validated range: a smallest effective sample size below 100 is rejected (exit 2)
+  unless `--allow-outside-validated-range` is given, and the output is then labeled `outside-validated-range`
+  (`split_consistency.py --mode unbinned` gains the same option).
+  Tied data: kNN takes its neighbours without reference to the event order (events tied at the k-th neighbour
+  distance share the remaining places equally; unchanged without such ties), so its permutation test keeps its size on
+  integer or rounded data; `gof-parametric-bootstrap` gains the `no-ties` warning of `gof-reference`, whose reason now
+  says that ties against the continuous families make both tests anti-conservative.
+  kNN distances are computed from the coordinate differences of each pair (exactly order-independent, coincident
+  events exactly 0 apart), and its tied rows are evaluated in blocks (at most about 0.4 GB at 5000 integer events);
+  the knn output gains `events_with_tied_kth_neighbour`. The `no-ties` reason now gives the size of the distortion
+  and its growth with n (at small n it can be conservative).
+  Correction (2026-12-08): "at most about 0.4 GB at 5000 integer events" holds for 5 distinct values (integers 0..4;
+  `permutation_null` with 256 resamples, k = 5); with the same settings 2 distinct values need about 0.64 GB and
+  5000 identical events about 1 GB, since the stored tied rows grow with the tie group. The preregistered retest of
+  G-exponential-ad passes (VALIDATION.md HEPSTATS-TST1-UNIFORMITY3; the earlier uniformity verdict fail stays on
+  record).
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

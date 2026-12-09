@@ -25,6 +25,17 @@ Exit codes: 0 ok; 1 inconsistent at --alpha (a negative verdict); 2 bad input (f
 sizes, duplicate ids, a matrix that is not symmetric positive definite); 3 NumPy or SciPy missing.
 Run: python3 <plugin root>/skills/hep-statistics/scripts/split_consistency.py --input splits.json [--alpha 0.01]
      [--toys 10000 --seed 1]
+
+Unbinned mode (--mode unbinned, hep-statistics TST-1): the splits are event lists, not Gaussian vectors, and the
+overall test is the k-sample test of two_sample.py (same directory) on them: --statistic energy (default), mmd, knn,
+ad or ks; --calibration permutation (default; labels permuted with the (x, w) pairs, which routes to the centered
+bootstrap for weights that vary within a split) or bootstrap; --resamples B (default 999) and --seed (required);
+--scale, --applicability and --allow-outside-validated-range as in two_sample.py. Input: {"splits": [{"id": "era-1",
+"events": [x, ...] or [[x1, .., xd], ...], "weights": [...] (optional)}, ...]}. Output: status, mode, overall {statistic, statistic_observed, p_value,
+resamples, exceedances, p_value_rule, operation}, splits [{id, n, n_eff, weighted}], verdict (with --alpha on the
+overall p-value), assumption_ledger and warnings of the two_sample.py operation. Pairwise tests are not run in this
+mode (run two_sample.py on a pair). A large p-value says the splits are not distinguished by this statistic at this
+sample size; it does not show that they are identical (low power at low statistics).
 Requires NumPy and SciPy (not needed for --help).
 """
 from __future__ import annotations
@@ -53,6 +64,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import add_status_argument, exit_code  # noqa: E402
 
 LABEL = "[General method]"
+UNBINNED_STATISTICS = ("energy", "mmd", "knn", "ad", "ks")  # two_sample.py statistics (--mode unbinned)
 NOT_SUBTRACTED = "shared systematic uncertainties not subtracted: no cross_covariance declared for {pairs}"
 
 
@@ -193,8 +205,23 @@ def main(argv=None) -> int:
     ap.add_argument("--toys", type=int, default=0, help="number of Gaussian toys for toy p-values (default 0: none)")
     ap.add_argument("--seed", type=int, help="seed of the toys (required with --toys)")
     ap.add_argument("--out", help="also write the JSON result to this path")
+    ap.add_argument("--mode", choices=("gaussian", "unbinned"), default="gaussian",
+                    help="gaussian (default: values with covariances) or unbinned (event lists, two_sample.py tests)")
+    ap.add_argument("--statistic", choices=UNBINNED_STATISTICS, default="energy", help="unbinned: k-sample statistic")
+    ap.add_argument("--calibration", choices=("permutation", "bootstrap"), default="permutation",
+                    help="unbinned: permutation (default) or centered bootstrap")
+    ap.add_argument("--resamples", type=int, default=999, help="unbinned: resamples B (default 999)")
+    ap.add_argument("--scale", choices=("pooled-std", "none"), default="pooled-std",
+                    help="unbinned: coordinate scaling (default pooled-std)")
+    ap.add_argument("--applicability", default=None, metavar="FILE",
+                    help="unbinned: overrides and declarations for the two_sample.py conditions")
+    ap.add_argument("--allow-outside-validated-range", dest="allow_outside_validated_range", action="store_true",
+                    help="unbinned: run beyond the validated range of two_sample.py (for example a centered bootstrap "
+                         "below its smallest validated effective sample size); output labeled outside-validated-range")
     add_status_argument(ap)
     args = ap.parse_args(argv)
+    if args.mode == "unbinned":
+        return main_unbinned(args, argv)
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
     defaults = [k for k in ("status", "toys", "alpha") if f"--{k}" not in given]
@@ -224,6 +251,95 @@ def main(argv=None) -> int:
     except (InputError, ValueError, TypeError) as exc:
         status, body = "rejected", {"error": str(exc)}
     result = {"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults, **body}
+    text = json.dumps(result, indent=1)
+    if args.out and status in ("ok", "fail"):
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+    print(text)
+    return exit_code(status)
+
+
+def _two_sample():
+    """two_sample.py of this directory (imported when the unbinned mode first needs it)."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import two_sample
+    return two_sample
+
+
+def analyse_unbinned(splits, args, options):
+    """The unbinned k-sample consistency test (importable; raises the InputError of this module on bad input)."""
+    ts = _two_sample()
+    if not isinstance(splits, list) or len(splits) < 2:
+        raise InputError("give at least two splits")
+    samples = []
+    for s in splits:
+        if not isinstance(s, dict) or set(s) - {"id", "events", "weights"}:
+            raise InputError("every unbinned split is {id, events, weights (optional)}")
+        samples.append(dict(s))
+    run_args = argparse.Namespace(command=args.calibration, statistic=args.statistic, resamples=args.resamples,
+                                  seed=args.seed, scale=args.scale, bandwidth="median", neighbours=5)
+    try:
+        out = ts.execute(run_args, {"samples": samples}, options)
+    except ts.TwoSampleError as exc:
+        raise InputError(str(exc)) from None
+    overall = {k: out.get(k) for k in ("operation", "statistic", "statistic_observed", "p_value", "resamples",
+                                        "exceedances", "p_value_rule", "smallest_reportable_p", "null",
+                                        "method_switched_from", "bandwidth", "bandwidth_rule", "neighbours")
+               if k in out}
+    body = {"overall": overall, "splits": out.get("samples"), "assumption_ledger": out["assumption_ledger"],
+            "warnings": out.get("warnings", []), "method_kind": f"unbinned {args.statistic}, {out.get('operation')}",
+            "label": LABEL}
+    for k in ("range_label", "outside_validated_range", "outside_validated_range_note", "incomplete_reasons"):
+        if k in out:
+            body[k] = out[k]
+    return out["status"], body
+
+
+def main_unbinned(args, argv) -> int:
+    given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
+    inputs = {k: v for k, v in vars(args).items() if k != "status"}
+    defaults = [k for k in ("status", "alpha", "statistic", "calibration", "resamples", "scale")
+                if f"--{k}" not in given]
+    status, body = "ok", {}
+    try:
+        if args.alpha is not None and not (0.0 < args.alpha < 1.0 and math.isfinite(args.alpha)):
+            raise InputError("--alpha must lie in (0, 1)")
+        if args.toys:
+            raise InputError("--toys belongs to the gaussian mode; the unbinned mode resamples (--resamples)")
+        if args.seed is None:
+            raise InputError("--seed is required in the unbinned mode")
+        try:
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            status, body = "missing-dependency", {"error": "NumPy and SciPy are required: pip install numpy scipy"}
+        else:
+            ts = _two_sample()
+            ap_mod = ts._plugin_import("applicability")
+            caps = ts._plugin_import("_caps")
+            caps.allow_outside(args.allow_outside_validated_range)
+            try:
+                options = ap_mod.read_options(args.applicability, InputError)
+            except ts.TwoSampleError as exc:
+                raise InputError(str(exc)) from None
+            doc = ts.read_json(args.input)
+            if not isinstance(doc, dict) or set(doc) != {"splits"}:
+                raise InputError('the unbinned input is {"splits": [{"id", "events", "weights"?}, ...]}')
+            try:
+                status, body = analyse_unbinned(doc["splits"], args, options)
+            except ap_mod.DeclarationMissing as exc:
+                status, body = "incomplete", {"error": str(exc)}
+            verdict = None
+            p = (body.get("overall") or {}).get("p_value")
+            if args.alpha is not None and status == "ok" and p is not None:
+                verdict = "inconsistent" if p < args.alpha else "consistent"
+                status = "fail" if verdict == "inconsistent" else "ok"
+            body["verdict"] = verdict
+    except (InputError, ValueError, TypeError, OSError) as exc:  # TwoSampleError is a ValueError
+        status, body = "rejected", {"error": str(exc)}
+    result = {"status": status, "status_label": args.status, "mode": "unbinned", "inputs": inputs,
+              "defaults_used": defaults, **body}
     text = json.dumps(result, indent=1)
     if args.out and status in ("ok", "fail"):
         Path(args.out).write_text(text + "\n", encoding="utf-8")

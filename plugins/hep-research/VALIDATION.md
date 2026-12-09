@@ -1766,3 +1766,206 @@ because the interval is an output new in the fix, and they discriminate the foll
 the S2 entries C1 and D2 (below the S2 minimum on C). The gaps are in the ledger. No mutants were run.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST1-POWER (2026-12-08, Slurm E6): power curves of the two-sample tests (task hep-statistics TST-1)
+
+Pre-registered study `power` (`docs/dev/hep-statistics-plan/studies/TST-1/power.prereg.json`, committed before the
+first request; seed moved before any run, recorded in its `pre_run_changes`), run at `123eee5b8` (requests
+TST-1-power2-11 pilot, chunk c0000, Slurm job 8238192; TST-1-power2-16 full, chunks c0001-c0019, array job 8238891);
+all 20 chunks merged once (`power2.merged.json`, status complete, no problems); 1000 toys in each of the 69
+configurations, B = 999 resamples per toy; about 0.42 core-hours. Verdict by the study's `verdict` subcommand on the
+merged counts, rule as pre-registered ("recorded when every configuration has exactly N toys, else inconclusive"):
+**recorded** (every configuration has 1000 toys). The spec states no power threshold, so no configuration passes or
+fails; the size of the tests is judged by the separate study `uniformity`.
+
+Rejection rate at alpha = 0.05 with its binomial error, and in parentheses at alpha = 0.01 (N = 1000 toys each):
+
+1D location shift (100 vs 100 events, permutation):
+
+| statistic | shift = 0.0 | shift = 0.1 | shift = 0.2 | shift = 0.3 | shift = 0.5 |
+|---|---|---|---|---|---|
+| energy | 0.061 ± 0.008 (0.013) | 0.104 ± 0.010 (0.034) | 0.276 ± 0.014 (0.125) | 0.515 ± 0.016 (0.282) | 0.941 ± 0.007 (0.822) |
+| mmd | 0.046 ± 0.007 (0.013) | 0.088 ± 0.009 (0.027) | 0.246 ± 0.014 (0.088) | 0.445 ± 0.016 (0.221) | 0.862 ± 0.011 (0.691) |
+| knn | 0.042 ± 0.006 (0.006) | 0.050 ± 0.007 (0.013) | 0.082 ± 0.009 (0.016) | 0.113 ± 0.010 (0.035) | 0.391 ± 0.015 (0.188) |
+| ad | 0.051 ± 0.007 (0.010) | 0.113 ± 0.010 (0.029) | 0.294 ± 0.014 (0.122) | 0.534 ± 0.016 (0.305) | 0.931 ± 0.008 (0.779) |
+| ks | 0.050 ± 0.007 (0.012) | 0.075 ± 0.008 (0.015) | 0.187 ± 0.012 (0.077) | 0.414 ± 0.016 (0.190) | 0.871 ± 0.011 (0.639) |
+
+1D scale factor (100 vs 100 events, permutation):
+
+| statistic | scale = 1.1 | scale = 1.2 | scale = 1.3 | scale = 1.5 |
+|---|---|---|---|---|
+| energy | 0.062 ± 0.008 (0.012) | 0.117 ± 0.010 (0.021) | 0.214 ± 0.013 (0.034) | 0.595 ± 0.016 (0.177) |
+| mmd | 0.076 ± 0.008 (0.019) | 0.177 ± 0.012 (0.053) | 0.391 ± 0.015 (0.136) | 0.771 ± 0.013 (0.489) |
+| knn | 0.072 ± 0.008 (0.015) | 0.099 ± 0.009 (0.023) | 0.152 ± 0.011 (0.038) | 0.387 ± 0.015 (0.173) |
+| ad | 0.071 ± 0.008 (0.010) | 0.100 ± 0.009 (0.018) | 0.229 ± 0.013 (0.054) | 0.580 ± 0.016 (0.188) |
+| ks | 0.057 ± 0.007 (0.013) | 0.085 ± 0.009 (0.016) | 0.097 ± 0.009 (0.020) | 0.254 ± 0.014 (0.067) |
+
+3D shift of coordinate 0 (sizes 100 vs 100, permutation):
+
+| statistic | shift = 0.2 | shift = 0.4 | shift = 0.6 |
+|---|---|---|---|
+| energy | 0.198 ± 0.013 (0.056) | 0.626 ± 0.015 (0.376) | 0.949 ± 0.007 (0.866) |
+| mmd | 0.182 ± 0.012 (0.060) | 0.608 ± 0.015 (0.356) | 0.952 ± 0.007 (0.844) |
+| knn | 0.059 ± 0.007 (0.011) | 0.197 ± 0.013 (0.059) | 0.478 ± 0.016 (0.263) |
+
+3D correlation rho of coordinates 0 and 1, marginals unchanged (sizes 100 vs 100, permutation):
+
+| statistic | rho = 0.3 | rho = 0.5 | rho = 0.7 |
+|---|---|---|---|
+| energy | 0.061 ± 0.008 (0.013) | 0.099 ± 0.009 (0.024) | 0.180 ± 0.012 (0.043) |
+| mmd | 0.068 ± 0.008 (0.012) | 0.136 ± 0.011 (0.027) | 0.258 ± 0.014 (0.062) |
+| knn | 0.104 ± 0.010 (0.024) | 0.275 ± 0.014 (0.120) | 0.709 ± 0.014 (0.482) |
+
+1D shift, unweighted data vs weighted simulation (200 vs 200 events, centered bootstrap):
+
+| statistic | shift = 0.0 | shift = 0.2 | shift = 0.4 |
+|---|---|---|---|
+| energy | 0.046 ± 0.007 (0.009) | 0.486 ± 0.016 (0.282) | 0.975 ± 0.005 (0.908) |
+| ks | 0.063 ± 0.008 (0.011) | 0.379 ± 0.015 (0.175) | 0.935 ± 0.008 (0.792) |
+
+Passing checks show software consistency, not physical validity.
+
+Supplement (2026-12-08, step-8 review B4; appended, the text above is unchanged). Evidence of the run (A9.6):
+- preregistration commit `271a4f7ff` (study files), seed moved before any run in `ed6ce6f87` (its `pre_run_changes`
+  entry); run commit `123eee5b8`;
+- configuration hash `d079080646bd2e03f70f9778b1a3dbf353ee29130dcd2fb44d3cb910a1cc86ca` and bundle digest
+  `2eac23c33bdf59b92a8f8535c64a4b8b032c5af4094d370043241dabbaae92e2` (pilot and full request, the same campaign);
+- Slurm jobs 8238192 (pilot) and 8238891 (array), partition `edr1-al9_short_serial`, 1 CPU / 2000 MB / 01:00:00 per
+  chunk; nodes hpa-wn08, hpa-wn12, hpa-wn13, hpa-wn14, hpa-wn15, hpa-wn16, hpa-wn19, hpa-wn21, hpa-wn24;
+- `env.lock`: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1;
+- failures by outcome: 20 of 20 chunks done on their first attempt, 0 failed, 0 retried, 0 quarantined;
+- correction: the campaign used 0.4617 core-hours (`core_hours` 0.461667 of the run record, elapsed time x CPUs summed
+  over the 20 attempts), not "about 0.42" as written above.
+The kNN rows above were run before the kNN tie fix of the step-8 review (B1). The fix changes the statistic only when
+an event's k-th neighbour distance is tied; the generators here are continuous, and rerunning chunk c0000 (toys 0-49,
+all 69 configurations) with the fixed code reproduces the batch counts exactly, so the table stands.
+
+## HEPSTATS-TST1-UNIFORMITY (2026-12-08, Slurm E6): null size of the two-sample and goodness-of-fit tests (task hep-statistics TST-1)
+
+Pre-registered study `uniformity` (`docs/dev/hep-statistics-plan/studies/TST-1/uniformity.prereg.json`, committed in
+`271a4f7ff` before the first request, unchanged since), run at `123eee5b8` (requests TST-1-uniformity2-10 pilot, chunk
+c0000, Slurm job 8241081; TST-1-uniformity2-19 full, chunks c0001-c0049, array job 8243578). Evidence (A9.6):
+- configuration hash `8983c82df073611254ddc7fa6f3110e749437e91939cd6e8559a814bdb4b265c`, bundle digest
+  `6b51f84c2d044f2adcdd887d55939b60acda05e21eb37ae8e0acddd4bcb857d4` (pilot and full request);
+- partition `edr1-al9_short_serial`, 1 CPU / 2000 MB / 01:00:00 per chunk; nodes hpa-wn19, hpa-wn20, hpa-wn23;
+- `env.lock`: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1;
+- failures by outcome: 50 of 50 chunks done on their first attempt, 0 failed, 0 retried, 0 quarantined; 1.5392
+  core-hours (`core_hours` 1.539167 of the run record); NUL-byte scan of the 100 output files clean;
+- merged once (`uniformity2.merged.json`, status complete, no problems, sha256 `eac717de...`); 10000 toys in each of
+  the 28 configurations, B = 999 resamples per toy; 23 tested configurations and 1 negative control at 3 levels give
+  m = 72 and z = z_{1 - 0.05/72} = 3.1970.
+
+Verdict by the study's `verdict` subcommand on the merged counts, rule as pre-registered: **fail**. One of the 69
+judged comparisons misses its bound: G-exponential-ad (parametric bootstrap of the one-sample Anderson-Darling
+statistic, exponential family, rate refitted in every replicate, n = 50) at alpha = 0.01, rate 0.0136 against
+alpha +- 0.0032 (deviation 0.0036, about 3.6 binomial errors). Every other tested comparison and the negative control
+pass. This is the result of record; the preregistration is not edited.
+
+Rejection rate P(p <= alpha) with its binomial error (N = 10000 toys each; bounds z sigma = 0.0032, 0.0070, 0.0096 at
+alpha = 0.01, 0.05, 0.10):
+
+| configuration | role, rule | alpha = 0.01 | alpha = 0.05 | alpha = 0.10 | result |
+|---|---|---|---|---|---|
+| P1-energy | tested, two-sided | 0.0097 ± 0.0010 | 0.0460 ± 0.0021 | 0.0969 ± 0.0030 | pass |
+| P1-mmd | tested, two-sided | 0.0100 ± 0.0010 | 0.0501 ± 0.0022 | 0.1030 ± 0.0030 | pass |
+| P1-knn | tested, one-sided | 0.0106 ± 0.0010 | 0.0477 ± 0.0021 | 0.0940 ± 0.0029 | pass |
+| P1-ad | tested, one-sided | 0.0093 ± 0.0010 | 0.0501 ± 0.0022 | 0.0997 ± 0.0030 | pass |
+| P1-ks | tested, one-sided | 0.0097 ± 0.0010 | 0.0497 ± 0.0022 | 0.1014 ± 0.0030 | pass |
+| P2-energy | tested, two-sided | 0.0086 ± 0.0009 | 0.0499 ± 0.0022 | 0.0993 ± 0.0030 | pass |
+| P2-mmd | tested, two-sided | 0.0091 ± 0.0009 | 0.0502 ± 0.0022 | 0.1007 ± 0.0030 | pass |
+| P2-knn | tested, one-sided | 0.0088 ± 0.0009 | 0.0474 ± 0.0021 | 0.0953 ± 0.0029 | pass |
+| P3-energy | tested, two-sided | 0.0091 ± 0.0009 | 0.0488 ± 0.0022 | 0.0993 ± 0.0030 | pass |
+| P3-ks | tested, one-sided | 0.0088 ± 0.0009 | 0.0491 ± 0.0022 | 0.1016 ± 0.0030 | pass |
+| P4-energy | tested, two-sided | 0.0090 ± 0.0009 | 0.0469 ± 0.0021 | 0.1009 ± 0.0030 | pass |
+| P4-ad | tested, one-sided | 0.0106 ± 0.0010 | 0.0515 ± 0.0022 | 0.1064 ± 0.0031 | pass |
+| B1-energy | tested, two-sided | 0.0093 ± 0.0010 | 0.0504 ± 0.0022 | 0.1018 ± 0.0030 | pass |
+| B1-mmd | tested, two-sided | 0.0093 ± 0.0010 | 0.0525 ± 0.0022 | 0.1045 ± 0.0031 | pass |
+| B1-ks | tested, one-sided | 0.0115 ± 0.0011 | 0.0530 ± 0.0022 | 0.1073 ± 0.0031 | pass |
+| B1-ad | tested, one-sided | 0.0089 ± 0.0009 | 0.0451 ± 0.0021 | 0.0957 ± 0.0029 | pass |
+| B2-energy | tested, two-sided | 0.0090 ± 0.0009 | 0.0464 ± 0.0021 | 0.0964 ± 0.0030 | pass |
+| B2-mmd | tested, two-sided | 0.0084 ± 0.0009 | 0.0500 ± 0.0022 | 0.0983 ± 0.0030 | pass |
+| B3-energy | recorded | 0.0139 ± 0.0012 | 0.0556 ± 0.0023 | 0.1068 ± 0.0031 | recorded |
+| B3-mmd | recorded | 0.0124 ± 0.0011 | 0.0510 ± 0.0022 | 0.1011 ± 0.0030 | recorded |
+| B3-ks | recorded | 0.0146 ± 0.0012 | 0.0630 ± 0.0024 | 0.1185 ± 0.0032 | recorded |
+| B3-ad | recorded | 0.0117 ± 0.0011 | 0.0524 ± 0.0022 | 0.1054 ± 0.0031 | recorded |
+| G-gaussian-ks | tested, two-sided | 0.0100 ± 0.0010 | 0.0498 ± 0.0022 | 0.1021 ± 0.0030 | pass |
+| G-gaussian-ad | tested, two-sided | 0.0115 ± 0.0011 | 0.0518 ± 0.0022 | 0.1035 ± 0.0030 | pass |
+| G-exponential-ks | tested, two-sided | 0.0076 ± 0.0009 | 0.0484 ± 0.0021 | 0.0964 ± 0.0030 | pass |
+| G-exponential-ad | tested, two-sided | 0.0136 ± 0.0012 | 0.0529 ± 0.0022 | 0.1001 ± 0.0030 | **fail** at 0.01 |
+| G-reference-ks | tested, two-sided | 0.0094 ± 0.0010 | 0.0510 ± 0.0022 | 0.0994 ± 0.0030 | pass |
+| G-naive-fitted-ks | negative-control, below alpha - z sigma | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0.0008 ± 0.0003 | pass |
+
+Diagnosis of the failure (no code cause found):
+- The exponential family is a scale family and A2_n depends on the values only through x times the fitted rate, so
+  the statistic is pivotal under refitting; with B = 999 the parametric-bootstrap p-value then has P(p <= alpha) =
+  alpha exactly at the three levels (the 1e-12 tie tolerance can only lower it). The same configuration passes at
+  0.05 (0.0529) and 0.10 (0.1001), and G-exponential-ks, G-gaussian-ad and G-gaussian-ks pass at every level.
+- Exploration only (login node, not preregistered, cannot change the verdict): the same computation with fresh
+  `numpy.random.default_rng` streams gave 0.0125 at alpha 0.01 with 2000 toys (seed 777) and 0.0088 with 10000 toys
+  (seed 20261299), 0.0511 and 0.1017 at 0.05 and 0.10.
+- User decision (A4 #5, 2026-12-08): record the failure and retest with a new preregistered study,
+  `uniformity3.prereg.json` (G-exponential-ad only, 40000 toys, fresh seeds, m = 3); the acceptance status of this
+  configuration follows that retest, and both results stay on record (its section follows when it has run).
+
+Recorded items (no pass or fail):
+- B3 (centered bootstrap at 50 against 50 events, effective size about 41, outside the enforced range): 0.0139,
+  0.0124, 0.0146, 0.0117 at alpha 0.01 and up to 0.0630 (ks) at 0.05; above alpha for every statistic, so runs there
+  stay labeled `outside-validated-range`.
+- Lower side for P3-ks, B1-ks and B1-ad (step-8 review N1): the preregistration lists them as discrete (one-sided),
+  but their statistics are continuous (weighted ECDF differences; B1 is the asymptotic centered bootstrap), so the
+  study tested only anti-conservativeness for them. The lower-side comparison rate >= alpha - z sigma, recorded and
+  not gating: P3-ks 0.0088, 0.0491, 0.1016; B1-ks 0.0115, 0.0530, 0.1073; B1-ad 0.0089, 0.0451, 0.0957, all inside
+  alpha +- z sigma on both sides.
+- The kNN rows (P1-knn, P2-knn) were run before the kNN tie fixes of the step-8 reviews. Chunks c0000 and c0007
+  rerun with the fixed code reproduce the batch counts exactly (continuous generators: the statistic is
+  bit-identical without ties), so they stand.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST1-UNIFORMITY3 (2026-12-08, Slurm E6): preregistered retest of G-exponential-ad (task hep-statistics TST-1)
+
+Pre-registered study `uniformity3` (`docs/dev/hep-statistics-plan/studies/TST-1/uniformity3.prereg.json`, development
+record; source repository only), the retest decided by the user under A4 #5 (2026-12-08) after the failure recorded in
+HEPSTATS-TST1-UNIFORMITY. Configuration G-exponential-ad only: parametric bootstrap of the one-sample Anderson-Darling
+statistic against the exponential family, rate refitted by maximum likelihood in every replicate, n = 50 values drawn
+with rate 1, B = 999 replicates per toy; N = 40000 toys; levels 0.01, 0.05, 0.10; m = 3, z = z_{1 - 0.05/3} = 2.1280;
+two-sided rule; seed base 20263001 (disjoint from every earlier TST-1 seed base, listed in the file); chunks of 4000
+toys. The study code is `uniformity.py` of the same folder, unchanged since `271a4f7ff`. Evidence (A9.6):
+- preregistration committed in `4d1ff934d` before the first request, unchanged since; run commit `4d1ff934d`;
+- requests TST-1-uniformity3-25 (pilot, chunk c0000, Slurm job 8245041) and TST-1-uniformity3-29 (full, chunks
+  c0001-c0009, array job 8245255); configuration hash
+  `ad1eeda37808f5918f305ba58309477b290365df3298ba3ae4492b78877314df`, bundle digest
+  `39df43d94be8cba5ac3e83dfaf3f3c7d496d051217d33c473837a0d59812c4d7` (pilot and full request);
+- partition `edr1-al9_short_serial`, 1 CPU / 2000 MB / 01:00:00 per chunk; node hpa-wn23 (all 10 chunks);
+- `env.lock`: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1;
+- failures by outcome: 10 of 10 chunks done on their first attempt, 0 failed, 0 retried, 0 quarantined; 0.0478
+  core-hours (`core_hours` 0.047778 of the run record); NUL-byte scan of the 20 output files clean; the pilot's 4000
+  toys were reproduced exactly on the login node at the same commit;
+- merged once (`uniformity3.merged.json`, status complete, no problems, sha256 `5369ba55f0165a7a...`), 40000 toys.
+
+Verdict by the study's `verdict` subcommand on the merged counts, rule as pre-registered: **pass**.
+
+| configuration | rule | alpha = 0.01 | alpha = 0.05 | alpha = 0.10 | result |
+|---|---|---|---|---|---|
+| G-exponential-ad | tested, two-sided | 390 / 40000 = 0.00975 ± 0.00049 (bound ± 0.00106) | 1969 / 40000 = 0.04922 ± 0.00108 (bound ± 0.00232) | 4001 / 40000 = 0.10003 ± 0.00150 (bound ± 0.00319) | pass |
+
+Deviations from alpha: -0.00025, -0.00078, +0.00003 (0.5, 0.7 and 0.02 binomial errors). The acceptance status of
+G-exponential-ad follows this retest (pass); the uniformity verdict **fail** of HEPSTATS-TST1-UNIFORMITY stays the
+result of record of that study and is not edited. With this retest every tested configuration of TST-1's uniformity
+studies lies within its preregistered bound.
+
+Corrections to earlier TST-1 statements (step-8 review round 3, 2026-12-08):
+- Memory of the kNN tied rows (CHANGELOG, TST-1 entry): "at most about 0.4 GB at 5000 integer events" holds for
+  integers 0..4 (5 distinct values; peak RSS 428 MB, `Statistic` plus `permutation_null` with 256 resamples, k = 5).
+  With the same settings the reviewer measured 641 MB (about 0.64 GB) at 5000 events with 2 distinct values and
+  1013 MB (about 1 GB) when every event is identical (scale none): the stored tied index and weights grow with the
+  size of the tie group. All stay below the 2000 MB batch slot. A dated correction is in CHANGELOG.md.
+- Order invariance of the tied kNN statistic at 1500 events (development record): "up to 1e-16" should read "to
+  rounding, about 1e-15": the reviewer found the observed statistic varying by up to 2.2e-16 and resampled values by
+  up to 7.8e-16 under reordering (2D and 3D integer data, pooled-std scaling); the exceedance counts were identical,
+  since ties count within a relative 1e-12.
+- `split_consistency.py --mode unbinned` with `--alpha` (`two-sample.md`): for a continuous statistic the size under
+  the strict rule p < alpha is lower than under p <= alpha by at most 1/(B + 1) (exactly 1/(B + 1) when alpha (B + 1)
+  is an integer, otherwise the two rules coincide); the reference now says "at most".
+
+Passing checks show software consistency, not physical validity.

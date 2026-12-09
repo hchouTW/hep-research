@@ -40,6 +40,7 @@ HELPERS = (
     "distributions",
     "fit_diagnostics",
     "multiplicity",
+    "distribution_tests",
     "tail_estimation",
     "toy_ensemble",
     "model_spec",

@@ -30,6 +30,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"multiple_testing.json"}  # hep-statistics 
 LATER_CONTRACTS = LATER_CONTRACTS | {"efficiency.json"}  # hep-statistics SEL-1 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"resample.json"}  # hep-statistics INF-2 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"expected_bands.json"}  # hep-statistics UNC-4 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"two_sample.json"}  # hep-statistics TST-1 (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

@@ -25,5 +25,6 @@ Marked scripts exit 2 with a JSON message without NumPy (and SciPy); all print `
 - `multiple_testing.py`: FWER and FDR.
 - `efficiency.py` (needs NumPy and SciPy).
 - `expected_bands.py`: expected-limit bands (Asimov, toys, their comparison and the n = 0 collapse), expected-significance bands, power curves and the sensitivity definitions ([expected sensitivity](inference-recipes.md#expected-sensitivity)).
+- `two_sample.py`: unbinned k-sample tests (energy, MMD, kNN, AD, KS; permutation or centered bootstrap) and 1D goodness of fit; `split_consistency.py --mode unbinned` uses it; [two-sample tests](two-sample.md).
 - Inference scripts elsewhere (hep-measurement, pyhf/Combine, unbinned fit): [command
   reference](core-stats-commands.md#inference-scripts-outside-hep-statistics).

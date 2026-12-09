@@ -175,6 +175,14 @@ counts the conditional test can over-cover severely because of discreteness (sam
   datasets from the true model, each calibrated with 200 refitted toys, the p-values pass a KS test for uniformity at
   alpha = 0.01 (`HEP_SLOW_TESTS=1`; KS p = 0.71); fitting the same data with the background shape alone gives a median
   p-value below 0.05 over 40 datasets (no toy reached the observed deviance in most of them).
+- Unbinned and multivariate samples: compare two or more samples without binning (energy, MMD, kNN, and in one
+  dimension Anderson-Darling and Kolmogorov-Smirnov) with `two_sample.py`, whose p-values come from permutations or a
+  centered bootstrap (`(1 + #{T_b >= T_obs}) / (B + 1)`); weighted samples whose weights differ between the samples
+  (data versus weighted simulation) need the bootstrap, not a permutation of (x, w) pairs. A KS or AD test against a
+  model whose parameters were fitted to the same sample must not use the standard KS or AD distributions (the
+  Lilliefors problem: the p-values come out far too large); use the parametric bootstrap that refits every
+  replicate (`two_sample.py gof-parametric-bootstrap`). Choice of statistic, weights and validation:
+  [two-sample tests](two-sample.md).
 
 ## Model comparison
 

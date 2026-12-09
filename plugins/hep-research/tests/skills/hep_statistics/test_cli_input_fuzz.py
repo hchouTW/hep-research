@@ -37,6 +37,7 @@ NO_CLI = {
     "distributions.py",
     "fit_diagnostics.py",
     "multiplicity.py",
+    "distribution_tests.py",
     "tail_estimation.py",
     "toy_ensemble.py",
     "model_spec.py",
@@ -52,6 +53,8 @@ FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl"
         "--statistic": "mean", "--scheme": "moving", "--family": "gaussian",  # resample.py (INF-2)
         "--form": "pearson",  # sensitivity_and_gof.py chi2-fit (TST-3)
         "--artifact-id": "fuzz", "--out": str(Path(tempfile.gettempdir()) / "hep-fuzz-never-written.json")}
+# Per-script values that override FILL where the shared value is not a valid choice of that script.
+FILL_BY_SCRIPT = {"two_sample.py": {"--statistic": "ks"}}  # TST-1: ks is valid for every subcommand
 # (option, value) pairs that are valid inputs: they must still give JSON and no traceback, but may succeed
 VALID_EDGE = {("--y", "0")}  # pcl_efficiency_ratio.py ratio: the Fieller set exists for y = 0 (no point estimate)
 
@@ -98,7 +101,7 @@ def base_args(script, sub, required, methods, input_path):
         elif meta == "" or meta is None:
             args += [name]
         else:
-            args += [name, FILL.get(name) or "1"]
+            args += [name, FILL_BY_SCRIPT.get(script.name, {}).get(name) or FILL.get(name) or "1"]
     return args
 
 

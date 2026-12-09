@@ -2605,6 +2605,353 @@
      "tests/skills/hep_statistics/test_chi2_forms.py"
     ]
    }
+  },
+  "skills/hep-statistics/scripts/two_sample.py": {
+   "permutation": {
+    "method": "permutation-two-sample",
+    "conditions": [
+     {
+      "id": "non-negative-weights",
+      "check": {
+       "computed": "no_negative_weights",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "negative weights: the tests need w >= 0; no signed-weight mode is implemented, so negative weights are rejected explicitly"
+     },
+     {
+      "id": "weight-exchangeability",
+      "check": {
+       "computed": "weights_exchangeable",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bootstrap",
+      "reason": "permuting (x, w) pairs tests equal joint (x, w) distributions; with weights that vary within a sample (for example data versus weighted simulation) that null is not the null of equal weighted distributions, so the centered bootstrap replaces it. Holds for unweighted samples, weights constant within each sample, or the declaration joint-exchangeable"
+     },
+     {
+      "id": "exchangeable-under-null",
+      "check": {
+       "declared": "exchangeable-under-null"
+      },
+      "on_fail": "warn",
+      "reason": "the permutation null is exchangeability: independent events with the same distribution in every sample (not only the same mean); the assumption is declared"
+     },
+     {
+      "id": "reference-not-fitted",
+      "check": {
+       "declared": "reference-not-fitted"
+      },
+      "on_fail": "warn",
+      "reason": "no sample is assumed to come from a model fitted or tuned to another of the samples; otherwise the p-value is conservative (the Lilliefors problem of two-sample tests); the assumption is declared"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 999,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 999 resamples: the Monte Carlo error of p-values near 0.01 is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter is scanned or fitted: an omnibus test of equal distributions"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "rearrangements or resamples of the observed events, not toys generated from a fitted model: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "an omnibus test without an interval or a sidedness choice: large values of the statistic reject"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     },
+     {
+      "cap": "pairwise events",
+      "limit": 5000,
+      "unit": "1",
+      "overridable": true,
+      "note": "pooled events of energy, mmd and knn (an N x N matrix): the validated runtime and memory"
+     },
+     {
+      "cap": "pooled events",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": true,
+      "note": "pooled events of ad and ks: the validated runtime"
+     },
+     {
+      "cap": "bootstrap smallest effective sample size",
+      "limit": 100.0,
+      "unit": "1",
+      "overridable": true,
+      "note": "a lower bound (MIN_BOOTSTRAP_N_EFF): a centered bootstrap whose smallest effective sample size is below it is rejected, and runs only with the override (label outside-validated-range); a permutation run that routes to the bootstrap meets the same bound"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_two_sample.py"
+    ]
+   },
+   "bootstrap": {
+    "method": "centered-bootstrap-two-sample",
+    "conditions": [
+     {
+      "id": "non-negative-weights",
+      "check": {
+       "computed": "no_negative_weights",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "negative weights: the tests need w >= 0; no signed-weight mode is implemented, so negative weights are rejected explicitly"
+     },
+     {
+      "id": "mass-statistic",
+      "check": {
+       "computed": "statistic_is_not_label_based",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the centered bootstrap applies to statistics of the sample measures (energy, mmd, ad, ks); knn depends on the labels only"
+     },
+     {
+      "id": "independent-events",
+      "check": {
+       "declared": "independent-events"
+      },
+      "on_fail": "warn",
+      "reason": "the events (values) are assumed to be independent draws of one distribution per sample; the assumption is declared"
+     },
+     {
+      "id": "validated-sample-size",
+      "check": {
+       "computed": "min_effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 100.0,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "the centered bootstrap is asymptotic: its p-values are tested for uniformity (TST-1 study uniformity) at smallest effective sample sizes of about 165 (one coordinate, 200 events against 200 weighted events) and about 110 (three coordinates); at an effective size of about 40 the measured size is recorded, not validated (two-sample.md). Below the threshold the run is rejected unless --allow-outside-validated-range is given, and its output is then labeled outside-validated-range (cap 'bootstrap smallest effective sample size')"
+     },
+     {
+      "id": "reference-not-fitted",
+      "check": {
+       "declared": "reference-not-fitted"
+      },
+      "on_fail": "warn",
+      "reason": "no sample is assumed to come from a model fitted or tuned to another of the samples; otherwise the p-value is conservative (the Lilliefors problem of two-sample tests); the assumption is declared"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 999,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 999 resamples: the Monte Carlo error of p-values near 0.01 is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter is scanned or fitted: an omnibus test of equal distributions"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "rearrangements or resamples of the observed events, not toys generated from a fitted model: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "an omnibus test without an interval or a sidedness choice: large values of the statistic reject"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "resamples",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": false,
+      "note": "resample counts are partitioned, never lifted"
+     },
+     {
+      "cap": "pairwise events",
+      "limit": 5000,
+      "unit": "1",
+      "overridable": true,
+      "note": "pooled events of energy, mmd and knn (an N x N matrix): the validated runtime and memory"
+     },
+     {
+      "cap": "pooled events",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": true,
+      "note": "pooled events of ad and ks: the validated runtime"
+     },
+     {
+      "cap": "bootstrap smallest effective sample size",
+      "limit": 100.0,
+      "unit": "1",
+      "overridable": true,
+      "note": "a lower bound (MIN_BOOTSTRAP_N_EFF): a centered bootstrap whose smallest effective sample size is below it is rejected, and runs only with the override (label outside-validated-range); a permutation run that routes to the bootstrap meets the same bound"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_two_sample.py"
+    ]
+   },
+   "gof-reference": {
+    "method": "kolmogorov-smirnov-reference",
+    "conditions": [
+     {
+      "id": "reference-distribution-known",
+      "check": {
+       "computed": "statistic_is_ks",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "gof-parametric-bootstrap",
+      "reason": "only the Kolmogorov distribution of the KS statistic is implemented; the Anderson-Darling statistic is calibrated by the parametric bootstrap"
+     },
+     {
+      "id": "parameters-independent-of-sample",
+      "check": {
+       "computed": "parameters_source_is_external",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "gof-parametric-bootstrap",
+      "reason": "parameters fitted to the same sample: the Kolmogorov (and Anderson-Darling) distributions do not apply and the p-value is far too large (the Lilliefors problem); the parametric bootstrap refits every replicate"
+     },
+     {
+      "id": "no-ties",
+      "check": {
+       "computed": "values_distinct",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "tied values: every family offered is continuous, and ties (rounded or discretized values) distort the test by an amount that grows with n and with the grid in units of the width: for N(0, 1) values on a grid of 0.25 the rejection rate of the correct model at alpha 0.05 is 0.03 at n = 10 (conservative), 0.09 at n = 20, 0.20 at n = 100 and 0.40 at n = 200 with the Kolmogorov reference, and 0.25 (KS) or 0.12 (AD) at n = 50 with the parametric bootstrap; at small n the error can go either way. A rejection may come from the finite resolution alone: model the resolution, or compare with model events rounded the same way by a two-sample permutation test"
+     },
+     {
+      "id": "independent-events",
+      "check": {
+       "declared": "independent-events"
+      },
+      "on_fail": "warn",
+      "reason": "the events (values) are assumed to be independent draws of one distribution per sample; the assumption is declared"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter is undefined under the null: the family's parameters are fixed or fitted in closed form"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "replicates drawn from the declared family at the fixed or fitted parameters (no auxiliary measurements or nuisance parameters): no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "an omnibus goodness-of-fit test without an interval or a sidedness choice"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "pooled events",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": true,
+      "note": "values of the sample: the validated runtime"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_two_sample.py"
+    ]
+   },
+   "gof-parametric-bootstrap": {
+    "method": "parametric-bootstrap-goodness-of-fit",
+    "conditions": [
+     {
+      "id": "no-ties",
+      "check": {
+       "computed": "values_distinct",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "tied values: every family offered is continuous, and ties (rounded or discretized values) distort the test by an amount that grows with n and with the grid in units of the width: for N(0, 1) values on a grid of 0.25 the rejection rate of the correct model at alpha 0.05 is 0.03 at n = 10 (conservative), 0.09 at n = 20, 0.20 at n = 100 and 0.40 at n = 200 with the Kolmogorov reference, and 0.25 (KS) or 0.12 (AD) at n = 50 with the parametric bootstrap; at small n the error can go either way. A rejection may come from the finite resolution alone: model the resolution, or compare with model events rounded the same way by a two-sample permutation test"
+     },
+     {
+      "id": "independent-events",
+      "check": {
+       "declared": "independent-events"
+      },
+      "on_fail": "warn",
+      "reason": "the events (values) are assumed to be independent draws of one distribution per sample; the assumption is declared"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 999,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 999 resamples: the Monte Carlo error of p-values near 0.01 is not small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter is undefined under the null: the family's parameters are fixed or fitted in closed form"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "replicates drawn from the declared family at the fixed or fitted parameters (no auxiliary measurements or nuisance parameters): no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "an omnibus goodness-of-fit test without an interval or a sidedness choice"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "pooled events",
+      "limit": 100000,
+      "unit": "1",
+      "overridable": true,
+      "note": "values of the sample: the validated runtime"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_two_sample.py"
+    ]
+   }
   }
  }
 }
