@@ -114,20 +114,21 @@ steps:
        units: "job 8244358 on 48315a436: 12,764 run, 2 failures + 1 error (test_ci_plan, test_g4sim_digi_assess, test_hep_detector_audit); all pass rerun alone on Slurm (job 8244665); evals all 0",
        dispositions: docs/dev/paper-quality/review-dispositions.md}
   T10:
-    status: in_progress (stage 1 done; stage 2 needs user approval)
+    status: in_progress (stage 1 done; stage 2 E-R rounds 2-3 done; reveal and grading next)
     freeze_check: "pass at 363dc6929 (FREEZE.sha256 quality 45/45, manuscript-review 22/22)"
     public_decrypt: "2026-12-08 by the user (quality 66 files, review 244); I1-I3 copied into sealed/quality/public (byte-identical)"
     smoke_check: "sp-mr1 on FINAL_HEAD (job 8245740): ok, coordinator-prompt and adapter digests match FREEZE, export verified, USD 1.82"
-    digests_committed_before_reveal: "docs/dev/paper-quality/t10-digests.json (stage 1: E-W 102 runs + infra attempts, E-R round 1 26 trials + infra attempts); private parts still encrypted"
+    digests_committed_before_reveal: "docs/dev/paper-quality/t10-digests.json (stage 1: E-W 102 runs + infra attempts, E-R round 1 26 trials + infra attempts; stage 2: E-R rounds 2-3 52 trials); private parts still encrypted"
     deviation_429: "2026-12-08 13:23 UTC the account usage limit refused sessions on the first request (HTTP 429, 0 cost, no tool use); user chose retry once: 80 E-W and 18 E-R runs kept as <run>.infra-1 and rerun once. Cut mid-session, counted as failed: E-R r22358373, r738abfef, r7cf9f316, r81eb7cf7 (trial 1); E-W q29454cab candidate r1"
     execution: "D-16 ($WR/decisions/D-16-T10-stage1-execution.md): one-run-per-job afterok chains; E-R parallel chains (max 4 sessions, user 2026-12-09)"
+    stage2: {approved: "2026-12-09 by the user: rounds 2-3 and all graders, hard cap USD 470, USD 15 per trial, max 4 sessions", E-R_rounds_2_3: "52 ok of 52 (jobs 8298325-8298376, 4 afterok chains)", E-R_rounds_2_3_usd: 213.53, graders_usd: TBD}
     stage1_usd: {E-W: 14.30, E-R_round1: 102.55, smoke: 1.82, routing: 13.60, total: 132.27, cap: 400}
     held_out_isolation: {E-W: TBD, E-R: TBD}
     live_routing: "73 cases (expected owner hep-authoring, hep-citations, hep-review), claude-sonnet-5-5, CLI 2.1.337: BASE 73/73, FINAL_HEAD 71/73; the two misses repeated 3 more times per arm: d-cc-spectrum-1 BASE 1/4, FINAL_HEAD 1/4 (stochastic at both); lit-bound-table-1 BASE 4/4, FINAL_HEAD 3/4. No new misroute shown"
     E-W: {runs: "101 ok, 1 failed (of 102)", decision: "TBD (estimation study)", evidence_level: engineering, p_improvement: TBD, effect_interval: TBD, regression_tests: TBD,
           critical_failures: TBD, blind_check: {candidate_preferred: TBD, correct_guesses: TBD, veto: TBD},
           reference_read_rate: {}, tool_use_rate: {}}
-    E-R: {round1: "22 ok, 4 failed (of 26)", cost_per_trial: "affine USD 3.44 + 0.27 per 1000 words (22 ok trials; 65,575 words over 26 instances); a round of 26 about USD 107",
+    E-R: {round1: "22 ok, 4 failed (of 26)", rounds_2_3: "52 ok (of 52)", all: "74 ok, 4 failed (of 78), USD 316.08", cost_per_trial: "affine USD 3.44 + 0.27 per 1000 words (22 ok trials; 65,575 words over 26 instances); a round of 26 about USD 107",
           claim_state: TBD, D: TBD, D_interval: TBD, majority_detection_interval: TBD, precision: TBD,
           false_alarm_primary: TBD, false_alarm_g3_literal: TBD, undetermined: TBD, warnings: [],
           resolved_model_ids: TBD, host_profile_id: TBD, store_path: TBD}
@@ -152,7 +153,7 @@ expected_merge_points:
 content_check_m1: {script: "$WR/checks/content_check.py (markers $WR/checks/content_markers_m1.json)", rev: 76a97a8e3, result: "207/208 before this entry; RV1.4c (merge point) added here", decisions: "card case sections (Positive/Negative/Missing-input) exempt from Done when, as in the existing statistics card; X1 M1 routing cases cover the new entry points (citation-context audit, recorded manuscript review); other M1 items reached through existing triggers (check_routing_static passes); P-AP literature-record condition not applicable (plan holds keys as ids only); RV3 host selection is a setting, not a procedure"}
 fix_rounds_used: {T9: 1}
 stops: []
-next_action: "T10 stage 2: user approval for E-R rounds 2-3 (52 trials) and graders (E-W + E-R adjudication); then the user decrypts the private parts (reveal), grading, blind check"
+next_action: "T10 stage 2: the user decrypts the private parts (reveal, T10/decrypt-private.sh); then graders (E-W + E-R adjudication), blind check"
 T4_authoring: {jobs: [8229804, 8229806, 8229805], node: hpa-wn30, author: "fresh-context Claude opus (author mode)", cost_usd: {open: 8.08, card: 12.00, quality: 3.52}, structure_counts_only: {quality: "14 cases, 127 items, calibration 11 files + key", review: "26 instances (16 defect, 8 control, 2 missing-input), 4 long, 10 LaTeX (6 macros/siunitx), 10 Traditional Chinese, 6 PNG, 37 planted defects, calibration 26 files + key, control checklist, brief map"}, deviation: "one review instance between 3,000 and 6,000 words (brief: 800-3,000 or 6,000-12,000); kept, recorded"}
 RV3_measurement: {jobs: [8230494, 8230495], cost_usd: 1.25, result: "11 capabilities observed inside E0 bwrap; kernel computes R2 achieved for recorded review with fresh-context reviewers; R3 unreachable", evidence: WR/RV3/result.json}
 T4_ceiling: {first_try: "8237596-98: all 28 runs blocked before any session (login token 7 min left < 60); USD 0; chain cancelled", jobs: [8237660, 8237661, 8237662], cost_usd: {baseline: 4.14, grade: 11.39}, counts_only: "14 cases, 127 items: 108 moved to NR (held in both baseline runs), 15 kept, 4 dropped (grader disagreement); 28/28 graders calibrated; drop rule before replacements: 14/14 cases dropped", evidence: WR/T4/structure/count_ceiling.py}
@@ -168,6 +169,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-09 | T10 | stage 2: E-R rounds 2-3 52/52 ok, USD 213.53; digests committed before the reveal | this commit
 2026-12-09 | T10 | stage 1 done: freeze check, smoke, live routing, E-W 102 runs, E-R round 1 26 trials; usage-limit deviation (retry once, user); digests committed before the reveal | this commit
 2026-12-08 | T9 | 4 reviews, 1 fix round (4 areas), re-review, follow-ups; §7.2 pass, content check pass, units: 3 ids pass on rerun; FINAL_HEAD = this commit | this commit
 2026-12-08 | T7/T8 | gates pass (no new failure); full units: 3 new ids, all pass on rerun (timing under load); CONTENT_HEAD = this commit | this commit

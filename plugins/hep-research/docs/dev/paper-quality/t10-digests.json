@@ -1107,6 +1107,18 @@
     "infra": true,
     "status": "error"
    },
+   "r0727de8a__trial2": {
+    "cost_usd": 4.261796599999999,
+    "digests_sha256": "dcbe8049af19e16a0f6d432b6cfeb1cc8688bce928d7886c33eb576d302f57c7",
+    "infra": false,
+    "status": "ok"
+   },
+   "r0727de8a__trial3": {
+    "cost_usd": 5.0961929999999995,
+    "digests_sha256": "e4a000ba6bc1538df1d84f54e0a99d3ae118e10cb9135a25dfa34c6948aabe8c",
+    "infra": false,
+    "status": "ok"
+   },
    "r0d9e9631__trial1": {
     "cost_usd": 4.934816799999999,
     "digests_sha256": "9b0c7eb14930ef459707915e7f0bde277964722e98c1cfc57ab07516036b4e63",
@@ -1119,11 +1131,35 @@
     "infra": true,
     "status": "error"
    },
+   "r0d9e9631__trial2": {
+    "cost_usd": 5.4307872,
+    "digests_sha256": "5427a441392a7aae5e427d280f902fc72ea3f0bf788ab4465ad5e10177633eef",
+    "infra": false,
+    "status": "ok"
+   },
+   "r0d9e9631__trial3": {
+    "cost_usd": 5.998389000000002,
+    "digests_sha256": "b6aa8ddc327da7577d7a1f690aef9fe27777419456b1371194e923b4b5eacdb1",
+    "infra": false,
+    "status": "ok"
+   },
    "r22358373__trial1": {
     "cost_usd": 3.606809599999999,
     "digests_sha256": "15eeccd8017052877e2e11b52c4933f4734ba5cddb479362edbf6b46a8213b46",
     "infra": false,
     "status": "error"
+   },
+   "r22358373__trial2": {
+    "cost_usd": 5.273875599999998,
+    "digests_sha256": "cff8b9279119ed1a2726ed4a424d240e79ebcf7db9129af4689da4d5a5f66509",
+    "infra": false,
+    "status": "ok"
+   },
+   "r22358373__trial3": {
+    "cost_usd": 5.3157464,
+    "digests_sha256": "49889c6c677121dfa0f50c3a031eb629afd80ced0a37c1414e90a3bed515c77a",
+    "infra": false,
+    "status": "ok"
    },
    "r3d2dcfc1__trial1": {
     "cost_usd": 5.186221599999999,
@@ -1137,6 +1173,18 @@
     "infra": true,
     "status": "error"
    },
+   "r3d2dcfc1__trial2": {
+    "cost_usd": 5.806248600000002,
+    "digests_sha256": "574b2d47c6627b1247f454f16aa01496c19f9c90b528924560161e263918d74a",
+    "infra": false,
+    "status": "ok"
+   },
+   "r3d2dcfc1__trial3": {
+    "cost_usd": 5.557485400000001,
+    "digests_sha256": "0a845f21116d5eec440e0b75d4fd7772eb2cd63ae9c664d4118d206b714cd429",
+    "infra": false,
+    "status": "ok"
+   },
    "r43ecf849__trial1": {
     "cost_usd": 4.7290846,
     "digests_sha256": "151526b614336c7838c4a27a66a39032f4d53b88c9da0cbf4066ce49dcc6a865",
@@ -1148,6 +1196,18 @@
     "digests_sha256": "6255f5566ceababfbd4d28caa7eaf2942ab966c9944454a6d8939f8e4929a320",
     "infra": true,
     "status": "error"
+   },
+   "r43ecf849__trial2": {
+    "cost_usd": 3.9349939999999997,
+    "digests_sha256": "77384a131cbfcd8bd274692eae44abd5ef310f96b8a6904632c0f169dd5e5f16",
+    "infra": false,
+    "status": "ok"
+   },
+   "r43ecf849__trial3": {
+    "cost_usd": 3.8278203999999993,
+    "digests_sha256": "3d6564bc98231282990bf95c61eb6c4738b2a147453dfdadc261d7a11ddf7f95",
+    "infra": false,
+    "status": "ok"
    },
    "r4ea8da35__trial1": {
     "cost_usd": 3.262426600000001,
@@ -1161,6 +1221,18 @@
     "infra": true,
     "status": "error"
    },
+   "r4ea8da35__trial2": {
+    "cost_usd": 3.682752799999999,
+    "digests_sha256": "fc20430d1647769d81caf9db8e2b377de333a785d54855bf5449a562673c39cd",
+    "infra": false,
+    "status": "ok"
+   },
+   "r4ea8da35__trial3": {
+    "cost_usd": 3.227355,
+    "digests_sha256": "f8c7dfd9d20a3c8ff21bc6dbebea23f0d65e583d0152e5254ffe5aa37a5f2df6",
+    "infra": false,
+    "status": "ok"
+   },
    "r5345a413__trial1": {
     "cost_usd": 3.972254,
     "digests_sha256": "b8eb988c1f457c83d8c740d4240a4cb28efce184fe0fc32ed0dc6b5817f0cdca",
@@ -1172,6 +1244,18 @@
     "digests_sha256": "d85f979fd4b6e432d5bc0f898f61d8393f78e24986ddb96b74482a9309b545c9",
     "infra": true,
     "status": "error"
+   },
+   "r5345a413__trial2": {
+    "cost_usd": 3.6960609999999994,
+    "digests_sha256": "09009fd504c70d21cbb0c2ff7d91dbda89490a6fbf0cc1ae517f280bbfa58cc1",
+    "infra": false,
+    "status": "ok"
+   },
+   "r5345a413__trial3": {
+    "cost_usd": 3.7325854,
+    "digests_sha256": "3bb09f1e3d064e9484a4177b0ba69f8f7a2d4735f26966cf7eaf8d686f8254ee",
+    "infra": false,
+    "status": "ok"
    },
    "r53ace39d__trial1": {
     "cost_usd": 3.841639200000001,
@@ -1185,6 +1269,18 @@
     "infra": true,
     "status": "error"
    },
+   "r53ace39d__trial2": {
+    "cost_usd": 3.6197709999999996,
+    "digests_sha256": "4e65a00e6ec84d217cfdc0956a953de9f1aca9cee1fc77736c0e3da73181f231",
+    "infra": false,
+    "status": "ok"
+   },
+   "r53ace39d__trial3": {
+    "cost_usd": 3.3869043999999993,
+    "digests_sha256": "7c185f68ff84180128d4f8bcaad57852d72191feea24c3443e020537032623ce",
+    "infra": false,
+    "status": "ok"
+   },
    "r6adf1631__trial1": {
     "cost_usd": 4.1182663999999995,
     "digests_sha256": "3c131d789e82afa64f5df2b6819e2e3d0c0a9ba62d422c302685bfe2629059bb",
@@ -1197,11 +1293,35 @@
     "infra": true,
     "status": "error"
    },
+   "r6adf1631__trial2": {
+    "cost_usd": 3.9510680000000007,
+    "digests_sha256": "cb4f6901438fef37eb09ff351efd48a43e9ddb1d398e94a651aea6f778c5f28c",
+    "infra": false,
+    "status": "ok"
+   },
+   "r6adf1631__trial3": {
+    "cost_usd": 4.884203200000001,
+    "digests_sha256": "2e109e475631f1ec69eb98e5874cd87a20b160b96a039fd63be9e07f8a03970e",
+    "infra": false,
+    "status": "ok"
+   },
    "r738abfef__trial1": {
     "cost_usd": 3.0222236,
     "digests_sha256": "3cf2feedd5eaa6e63a705adbb2aecc6e73f728f31baaa24ce0c49c886820738e",
     "infra": false,
     "status": "error"
+   },
+   "r738abfef__trial2": {
+    "cost_usd": 4.381874800000001,
+    "digests_sha256": "175c9d8e9abf961291557c07f06c08744da94fd7ac703430d548971fea361928",
+    "infra": false,
+    "status": "ok"
+   },
+   "r738abfef__trial3": {
+    "cost_usd": 4.088161800000001,
+    "digests_sha256": "7eb099e573aadd1b914e3c0176550007e45efd47d083559307cb12e4c3ca262b",
+    "infra": false,
+    "status": "ok"
    },
    "r7cf9f316__trial1": {
     "cost_usd": 3.517693000000001,
@@ -1209,11 +1329,35 @@
     "infra": false,
     "status": "error"
    },
+   "r7cf9f316__trial2": {
+    "cost_usd": 3.960099600000001,
+    "digests_sha256": "286920af23c2f03efafd8a65b62e12d47d276c83920a42942f0791d2c072fc7b",
+    "infra": false,
+    "status": "ok"
+   },
+   "r7cf9f316__trial3": {
+    "cost_usd": 3.3741204000000007,
+    "digests_sha256": "7782173fb1030c38c206a472ccd7461e428b34b4290ad0bce2a81c091713a499",
+    "infra": false,
+    "status": "ok"
+   },
    "r81eb7cf7__trial1": {
     "cost_usd": 2.1832676,
     "digests_sha256": "e437439186639e0d62ee4cbc501f8c368b5d3451d0cd7b8ee9fc0b0dbd446aab",
     "infra": false,
     "status": "error"
+   },
+   "r81eb7cf7__trial2": {
+    "cost_usd": 4.401825199999999,
+    "digests_sha256": "ec755bfda1a4ecf749d510f47cd6514a35b916781705b30d3e78b74391e831bc",
+    "infra": false,
+    "status": "ok"
+   },
+   "r81eb7cf7__trial3": {
+    "cost_usd": 4.1111742,
+    "digests_sha256": "7e93279d8e77db73cd8a5e3588911b9505e0a6b1c73b594e40ef4af2142e3b73",
+    "infra": false,
+    "status": "ok"
    },
    "r83eca144__trial1": {
     "cost_usd": 4.1641094,
@@ -1227,6 +1371,18 @@
     "infra": true,
     "status": "error"
    },
+   "r83eca144__trial2": {
+    "cost_usd": 3.8655427999999996,
+    "digests_sha256": "4d51226ee45512aa9defb377d9d63848c4fd8265d8335dd452bfe4d5c1b76280",
+    "infra": false,
+    "status": "ok"
+   },
+   "r83eca144__trial3": {
+    "cost_usd": 4.0373475999999995,
+    "digests_sha256": "434a243581780618bf4d55b0815c321f1833fe2551a1820d286e9212a95e88f1",
+    "infra": false,
+    "status": "ok"
+   },
    "r8521b36c__trial1": {
     "cost_usd": 5.319104200000001,
     "digests_sha256": "91ae2d457a248a84da00eb1f8b2d8dd93b6b9728f03ca09ca0a0fcb4b5312078",
@@ -1238,6 +1394,18 @@
     "digests_sha256": "ff39268f3ba566b13a96b4da220d426603fd0294367e865a935b9e7767862608",
     "infra": true,
     "status": "error"
+   },
+   "r8521b36c__trial2": {
+    "cost_usd": 4.258996,
+    "digests_sha256": "98ceaa5fc942c4f7bd5f4ec5108d736291a213bcd1a9c1b3e2eb5c0764594b3d",
+    "infra": false,
+    "status": "ok"
+   },
+   "r8521b36c__trial3": {
+    "cost_usd": 4.714833800000001,
+    "digests_sha256": "11d3483669488f8a4c26024b5760218a17af07c7853548672147d28ec68dda09",
+    "infra": false,
+    "status": "ok"
    },
    "r99e2fdcc__trial1": {
     "cost_usd": 4.557588800000001,
@@ -1251,6 +1419,18 @@
     "infra": true,
     "status": "error"
    },
+   "r99e2fdcc__trial2": {
+    "cost_usd": 4.341415799999999,
+    "digests_sha256": "38152af6b69c65ec734ddb371eba3227532603ed408ca2b9a5f9606f7fd46e31",
+    "infra": false,
+    "status": "ok"
+   },
+   "r99e2fdcc__trial3": {
+    "cost_usd": 4.4349224000000005,
+    "digests_sha256": "3d909cec341693b7810b604f9444597833531fd323ff9c0aa60144fda88ead71",
+    "infra": false,
+    "status": "ok"
+   },
    "r9c21489d__trial1": {
     "cost_usd": 3.6368509999999996,
     "digests_sha256": "e91b25aac44a0d5bae46d9862b6ef200c6c4bd576a950521973a069d96f2f004",
@@ -1263,9 +1443,33 @@
     "infra": true,
     "status": "error"
    },
+   "r9c21489d__trial2": {
+    "cost_usd": 3.865478999999999,
+    "digests_sha256": "42e669fd20fd5f97272e922c0cbb2af2a37e3d0c873e58a442a0c14d631fc294",
+    "infra": false,
+    "status": "ok"
+   },
+   "r9c21489d__trial3": {
+    "cost_usd": 4.1039876,
+    "digests_sha256": "669a23ea5430c2059d0dd5161a8d799d5ec409eab8782dde1a4d228cbf059096",
+    "infra": false,
+    "status": "ok"
+   },
    "rb5ec344d__trial1": {
     "cost_usd": 3.233337400000001,
     "digests_sha256": "af75ef368104941c0106a2c42648f9eb12e634664fa7a1602bf3156e29145f20",
+    "infra": false,
+    "status": "ok"
+   },
+   "rb5ec344d__trial2": {
+    "cost_usd": 3.2564542000000003,
+    "digests_sha256": "d11d82f160c976a1b6ab727e09ba09b15ad20e5aa240b1ae01a58245e0b0082c",
+    "infra": false,
+    "status": "ok"
+   },
+   "rb5ec344d__trial3": {
+    "cost_usd": 3.5250693999999996,
+    "digests_sha256": "ec7bf2e49dbe55ee56a171433dd105179303e7aecd2b42e2004a7e8c91ef016a",
     "infra": false,
     "status": "ok"
    },
@@ -1281,9 +1485,33 @@
     "infra": true,
     "status": "error"
    },
+   "rba76e8d3__trial2": {
+    "cost_usd": 4.525895600000001,
+    "digests_sha256": "6e91bcc724ccfb9050ecde7226f18fa8c0dfefca6427b68c1c8519d095abd1ba",
+    "infra": false,
+    "status": "ok"
+   },
+   "rba76e8d3__trial3": {
+    "cost_usd": 4.485335999999999,
+    "digests_sha256": "6358bc903d9511b2492f76c67530de71f6987f4f9ec6edd372050ffd0415fe42",
+    "infra": false,
+    "status": "ok"
+   },
    "rc1f65b06__trial1": {
     "cost_usd": 3.4410592,
     "digests_sha256": "fd59601ace7929113426c32e68147f4de682a6d895cc65dd7e1babb4a91fb6f2",
+    "infra": false,
+    "status": "ok"
+   },
+   "rc1f65b06__trial2": {
+    "cost_usd": 2.9956906000000005,
+    "digests_sha256": "6eafa351c22c896696275facfe0a868a36168bb1901a46b9373604c6507d6232",
+    "infra": false,
+    "status": "ok"
+   },
+   "rc1f65b06__trial3": {
+    "cost_usd": 3.3797499999999996,
+    "digests_sha256": "267fb036f37d2757bbb1d984589f39bbe82f02876af008f83ccab36633132b4f",
     "infra": false,
     "status": "ok"
    },
@@ -1299,6 +1527,18 @@
     "infra": true,
     "status": "error"
    },
+   "rc9e4286b__trial2": {
+    "cost_usd": 4.575223799999999,
+    "digests_sha256": "75c45e5b70b95dbe39525924253bf901191f1dd05a5c26992e668a83fb85d7fe",
+    "infra": false,
+    "status": "ok"
+   },
+   "rc9e4286b__trial3": {
+    "cost_usd": 3.6702738000000004,
+    "digests_sha256": "d3bc978bdd00a36dda724f80053b8ff68af575512c867b520ce05eccc79cf565",
+    "infra": false,
+    "status": "ok"
+   },
    "rcbc8e718__trial1": {
     "cost_usd": 3.637787999999999,
     "digests_sha256": "f2fc3c5f1ca76a407d201cbf16303ecec9eef6e8b69142fc7bf04fbff5edaf49",
@@ -1310,6 +1550,18 @@
     "digests_sha256": "e4fff2f832b88ad6921ed1628db32629b7ff30de274f42a46481ce730770a178",
     "infra": true,
     "status": "error"
+   },
+   "rcbc8e718__trial2": {
+    "cost_usd": 3.5992476000000013,
+    "digests_sha256": "2a79edd7f46127aed17ff6bce291e6851e02528d2e0c4594b586dbc2475a25b4",
+    "infra": false,
+    "status": "ok"
+   },
+   "rcbc8e718__trial3": {
+    "cost_usd": 4.437518200000001,
+    "digests_sha256": "d3ae297c139c028342539bd5b5806179af19461e15b2e001924fdedb9c38e3bc",
+    "infra": false,
+    "status": "ok"
    },
    "rcee9ce37__trial1": {
     "cost_usd": 3.4420179999999996,
@@ -1323,6 +1575,18 @@
     "infra": true,
     "status": "error"
    },
+   "rcee9ce37__trial2": {
+    "cost_usd": 3.002782,
+    "digests_sha256": "94d4a545e8e2673442f9d3d1b8f6f6f72ccb7ddde66aedabae79ee914b717895",
+    "infra": false,
+    "status": "ok"
+   },
+   "rcee9ce37__trial3": {
+    "cost_usd": 3.4614149999999997,
+    "digests_sha256": "5ba23c38c6357df8df3456ba3100d40229ef340ce55dd67522a2a2d29533dc13",
+    "infra": false,
+    "status": "ok"
+   },
    "rdc41c421__trial1": {
     "cost_usd": 4.1161981999999995,
     "digests_sha256": "da428a5c8b5bbd8e2d7c328f0a805160349f9cc9c81eb76307ac4b1cd5610246",
@@ -1335,9 +1599,33 @@
     "infra": true,
     "status": "error"
    },
+   "rdc41c421__trial2": {
+    "cost_usd": 3.152136,
+    "digests_sha256": "2125c3eb654ee948776f13f0f7426bd5239ac43a523227c869d423c05cf0e188",
+    "infra": false,
+    "status": "ok"
+   },
+   "rdc41c421__trial3": {
+    "cost_usd": 3.4226152000000005,
+    "digests_sha256": "6508b4e669338fae7f248888abacc16d3f6f9345d5520a10102426141f2fc581",
+    "infra": false,
+    "status": "ok"
+   },
    "re8b38591__trial1": {
     "cost_usd": 3.9255098000000017,
     "digests_sha256": "1e8da1dfa4aa1b91bb988c43dc395a46d08d4b43cd38ffc646f254adb554a315",
+    "infra": false,
+    "status": "ok"
+   },
+   "re8b38591__trial2": {
+    "cost_usd": 4.353334999999999,
+    "digests_sha256": "98a797ccd65d3a82d1258e61bba4d58b751ff8709dc9a2ba2720527ff88e773c",
+    "infra": false,
+    "status": "ok"
+   },
+   "re8b38591__trial3": {
+    "cost_usd": 4.1315798,
+    "digests_sha256": "8bdc48e43a92a8d905311be43783d108d8bd454839dd9fbfa9a7b9c6b6c41a19",
     "infra": false,
     "status": "ok"
    },
@@ -1353,9 +1641,33 @@
     "infra": true,
     "status": "error"
    },
+   "rfcf60a63__trial2": {
+    "cost_usd": 4.091535799999999,
+    "digests_sha256": "d32ea206fc9d4305d1c67e27914328f5a788dc6fb7c57fea4555b483ec020cc4",
+    "infra": false,
+    "status": "ok"
+   },
+   "rfcf60a63__trial3": {
+    "cost_usd": 3.8842228000000003,
+    "digests_sha256": "3020e7d062380da03ad4ab26588a7fb090674b64325e1d8666520d338d6e3ef6",
+    "infra": false,
+    "status": "ok"
+   },
    "rfd48e63c__trial1": {
     "cost_usd": 3.2655949999999976,
     "digests_sha256": "f23c4287c6c73557c7623dba9275d3b7ad6e3958cb7bfc8e5c1f6f2053795175",
+    "infra": false,
+    "status": "ok"
+   },
+   "rfd48e63c__trial2": {
+    "cost_usd": 3.663994799999999,
+    "digests_sha256": "edb7aa051aeebdbdcd480de44426122834873361f67fd338042064fb31b646b8",
+    "infra": false,
+    "status": "ok"
+   },
+   "rfd48e63c__trial3": {
+    "cost_usd": 3.2876528,
+    "digests_sha256": "12a36d69f60846c27bdfcad8954d8d1f88d188547d50b021ba40234afb241750",
     "infra": false,
     "status": "ok"
    }
