@@ -28,6 +28,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -59,6 +60,46 @@ def gen(th, rng):
 '''
 
 
+QUAD_PLUGIN = '''import math
+X = [0.25 * i for i in range(16)]
+
+def nll(th, blocks):
+    a, c, b = th
+    return 0.5 * math.fsum((y - (b + a * x + c * x * x)) ** 2 for y, x in zip(blocks["y"], X))
+
+def gen(th, rng):
+    a, c, b = th
+    return {"y": [b + a * x + c * x * x + rng.gauss(0.0, 1.0) for x in X]}
+'''
+
+FLAKY_PLUGIN = '''import math
+X = [0.5 * i for i in range(12)]
+
+def nll(th, blocks):
+    a, b = th
+    return 0.5 * math.fsum(((y - (b + a * x)) / 0.4) ** 2 for y, x in zip(blocks["y"], X))
+
+def gen(th, rng):
+    a, b = th
+    bad = rng.random() < 0.1
+    return {"y": [float("nan") if bad else b + a * x + rng.gauss(0.0, 0.4) for x in X]}
+'''
+
+WIDTH_PLUGIN = '''import math
+X = [0.5 + i for i in range(20)]
+
+def nll(th, blocks):
+    a, c, w = th
+    return 0.5 * math.fsum((y - c - a * math.exp(-0.5 * ((x - 10.0) / w) ** 2)) ** 2 for y, x in zip(blocks["y"], X))
+'''
+
+
+def plugin_model(params, ref):
+    return {"schema": "model-spec/1", "parameters": params,
+            "nll": {"family": "user-supplied", "implementation": {"kind": "plugin", "ref": ref},
+                    "constants": "theta-free-dropped", "dropped_terms": ["ln 2 pi"]}}
+
+
 def load_script(name):
     spec = importlib.util.spec_from_file_location(f"inf4_{name}", SCRIPTS / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
@@ -79,7 +120,11 @@ def cli(module, op, doc, *extra, appl=None, files=None):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             code = module.main(argv)
-    return code, json.loads(buf.getvalue())
+    return code, json.loads(buf.getvalue(), parse_constant=_strict)
+
+
+def _strict(name):
+    raise AssertionError(f"{name} in the JSON output (strict JSON has no NaN or Infinity)")
 
 
 def item(out, name, source=None):
@@ -327,6 +372,140 @@ class Negative(unittest.TestCase):
                         {"models": {"a": {"model": CONST, "data": self.points}, "b": {"model": LINE, "data": self.points}},
                          "folds": 1, "seed": 1})
         self.assertEqual((code, out["status"]), (2, "rejected"), out)
+
+
+@unittest.skipIf(np is None, "NumPy and SciPy are needed")
+class StepEightFixes(unittest.TestCase):
+    """Step-8 r1 (2026-12-09): B1 mixed bound sides, B3 rejected weights, N1 lower tail, N4 strict JSON, N5 probe at
+    a bound edge, N7 failed toys, override and bayes-factor delegation, N8 n_obs against the data."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mc = load_script("model_comparison")
+
+    def quad_doc(self, upper_c):
+        x = 0.25 * np.arange(16)
+        y = (1.0 + 0.9 * x - 0.22 * x * x + np.random.default_rng(3).normal(0.0, 1.0, 16)).tolist()
+        c = {"name": "c", "role": "poi", "init": -0.1, "upper": 0.0} if upper_c else \
+            {"name": "c", "role": "poi", "init": 0.1, "lower": 0.0}
+        m = plugin_model([{"name": "a", "role": "poi", "init": 0.5, "lower": 0.0}, c,
+                          {"name": "b", "role": "nuisance", "init": 1.0}], "quad.py:nll")
+        return {"model": m, "data": {"y": y}, "generator": "quad.py:gen", "null": {"fixed": {"a": 0.0, "c": 0.0}}}
+
+    def test_mixed_bound_sides_weights(self):
+        """a >= 0, c <= 0 on y = b + a x + c x^2: the weights of the cone {a >= 0, c <= 0} are those of F V F; with the
+        correlation rho of (a_hat, c_hat), w_0 = 1/4 + asin(rho)/(2 pi), w_2 = 1/4 - asin(rho)/(2 pi)."""
+        x = 0.25 * np.arange(16)
+        A = np.column_stack([x, x * x, np.ones(16)])
+        V = np.linalg.inv(A.T @ A)
+        rho = V[0, 1] / math.sqrt(V[0, 0] * V[1, 1])
+        self.assertLess(rho, -0.9)
+        for upper_c, sign in ((True, 1.0), (False, -1.0)):
+            code, out = cli(self.mc, "lrt", self.quad_doc(upper_c), "--allow-plugin", files={"quad.py": QUAD_PLUGIN})
+            self.assertEqual(code, 0, out)
+            ref = out["reference"]
+            self.assertEqual(ref["kind"], "chi-bar-square")
+            self.assertEqual(ref["boundary_sides"], {"a": "lower", "c": "upper" if upper_c else "lower"})
+            t = math.asin(rho) / (2 * math.pi)
+            for got, want in zip(ref["weights"], (0.25 + sign * t, 0.5, 0.25 - sign * t)):
+                self.assertAlmostEqual(got, want, delta=2e-4)
+
+    def test_mixed_bound_sides_against_toys(self):
+        """End to end: the asymptotic p of the mixed-side cone agrees with lrt-toys (999 toys, four binomial errors);
+        the weights of the all-lower cone (the old error) give 0.13 against about 0.32 here."""
+        doc = dict(self.quad_doc(True), toys={"n": 999, "seed": 20261209, "ensemble": "plug-in"})
+        code, asym = cli(self.mc, "lrt", doc, "--allow-plugin", files={"quad.py": QUAD_PLUGIN})
+        code2, toys = cli(self.mc, "lrt-toys", doc, "--allow-plugin", files={"quad.py": QUAD_PLUGIN})
+        self.assertEqual((code, code2), (0, 0), (asym, toys))
+        p = asym["p_value"]
+        self.assertLess(abs(toys["p_value"] - p), 4 * math.sqrt(p * (1 - p) / 999) + 1 / 1000, (p, toys["p_value"]))
+
+    def test_rejected_weights_route(self):
+        real = self.mc.orthant_probability
+        doc = {"model": LINE, "data": line_data(), "null": {"fixed": {"a": 0.0}}}
+        with mock.patch.object(self.mc, "orthant_probability", lambda c: real(c) + 1e-3):
+            code, out = cli(self.mc, "lrt", doc)
+            self.assertEqual((code, out["status"]), (3, "incomplete"), out)
+            self.assertIsNone(out["p_value"])
+            self.assertEqual(out["route_not_run"], "lrt-toys")
+            self.assertEqual(item(out, "chibar-weights")["method_switched_to"], "lrt-toys")
+            self.assertIn("weights_rejected", out["reference"])
+            code, out = cli(self.mc, "lrt", dict(doc, toys={"n": 99, "seed": 1, "ensemble": "plug-in"}))
+            self.assertEqual((code, out["operation"]), (0, "lrt-toys"), out)
+        code, out = cli(self.mc, "lrt", doc)
+        self.assertEqual(item(out, "chibar-weights")["result"], "pass")
+
+    def test_lower_tail_of_the_second_model(self):
+        """Data from a line, labels in the order {line, const}: T = 2 (NLL_line - NLL_const) is very negative; p under
+        const is the lower tail P(T <= T_obs | const) and must be small, p under line must not be."""
+        points = line_data(slope=0.5)
+        doc = {"models": {"line": {"model": LINE_FREE, "data": points}, "const": {"model": CONST, "data": points}},
+               "toys": {"n": 99, "seed": 11, "ensemble": "plug-in"}}
+        code, out = cli(self.mc, "non-nested", doc)
+        self.assertEqual(code, 0, out)
+        self.assertLess(out["T_observed"], 0)
+        self.assertEqual(out["calibration"]["const"]["tail"], "lower")
+        self.assertEqual(out["calibration"]["line"]["tail"], "upper")
+        self.assertLessEqual(out["p_values"]["const"], 0.02)
+        self.assertGreater(out["p_values"]["line"], 0.05)
+        self.assertLess(out["p_values"]["line"], 1.0)
+
+    def test_no_nan_in_json(self):
+        m = plugin_model([{"name": "a", "role": "poi", "init": 0.5}, {"name": "b", "role": "nuisance", "init": 0.4}],
+                         "inf.py:nll")
+        plugin = "import math\n\ndef nll(th, blocks):\n    return math.inf if th[0] == 0.0 else (th[0] - 1) ** 2 + th[1] ** 2\n"
+        code, out = cli(self.mc, "lrt", {"model": m, "data": {"y": [0.0]}, "null": {"fixed": {"a": 0.0}}},
+                        "--allow-plugin", files={"inf.py": plugin})
+        self.assertEqual(code, 1, out)
+        self.assertIsNone(out["q_observed"])
+
+    def test_probe_at_bound_edge(self):
+        """A width in [0, 5] that the NLL divides by: the probe must not evaluate it at 0 and fail the run."""
+        m = plugin_model([{"name": "a", "role": "poi", "init": 1.0, "lower": 0.0}, {"name": "c", "role": "nuisance", "init": 5.0},
+                          {"name": "w", "role": "nuisance", "init": 1.0, "lower": 0.0, "upper": 5.0}], "width.py:nll")
+        doc = {"model": m, "data": {"y": [5.0 + 0.1 * ((7 * i) % 5) for i in range(20)]}, "null": {"fixed": {"a": 0.0}}}
+        code, out = cli(self.mc, "lrt", doc, "--allow-plugin", files={"width.py": WIDTH_PLUGIN})
+        self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        self.assertIn("not identified under the null", out["error"])
+        code, out = cli(self.mc, "lrt", dict(doc, scan={"w": [0.5, 1.0, 2.0]}), "--allow-plugin",
+                        files={"width.py": WIDTH_PLUGIN})
+        self.assertEqual((code, out["route_not_run"]), (3, "lrt-toys"), out)
+
+    def flaky_doc(self):
+        m = plugin_model([{"name": "a", "role": "poi", "init": 0.5, "lower": 0.0}, {"name": "b", "role": "nuisance", "init": 0.4}],
+                         "flaky.py:nll")
+        y = line_data()["y"]
+        return {"model": m, "data": {"y": y}, "generator": "flaky.py:gen", "null": {"fixed": {"a": 0.0}},
+                "toys": {"n": 199, "seed": 5, "ensemble": "plug-in"}}
+
+    def test_failed_toys_fail_the_run_and_count_in_the_tail(self):
+        code, out = cli(self.mc, "lrt-toys", self.flaky_doc(), "--allow-plugin", files={"flaky.py": FLAKY_PLUGIN})
+        self.assertEqual((code, out["status"]), (1, "failed"), out.get("toys"))
+        f = out["n_failed"]
+        self.assertGreater(f / 199, 0.02)
+        self.assertEqual(item(out, "toy-failures-max")["result"], "fail")
+        self.assertAlmostEqual(out["p_value"], (1 + out["exceedances"] + f) / 200, places=12)
+        self.assertEqual(out["bracket"][1], out["p_value"])
+        appl = {"overrides": [{"condition": "toy-failures-max", "value": 0.2, "justification": "INF-4 test"}]}
+        code, out = cli(self.mc, "lrt-toys", self.flaky_doc(), "--allow-plugin", files={"flaky.py": FLAKY_PLUGIN},
+                        appl=appl)
+        self.assertEqual((code, out["status"]), (0, "ok"), out.get("assumption_ledger"))
+
+    def test_bayes_factor_delegation(self):
+        spec = importlib.util.spec_from_file_location("inf4_tbi", Path(__file__).with_name("test_bayes_inference.py"))
+        tbi = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tbi)
+        code, out = cli(self.mc, "bayes-factor", tbi.BayesFactor.doc(None))
+        self.assertEqual(code, 0, out)
+        self.assertLess(abs(out["ln_bayes_factor"] - tbi.BayesFactor.exact()), 0.2 + 4 * out["ln_bayes_factor_error"])
+
+    def test_n_obs_against_data_points(self):
+        points = line_data()
+        doc = {"models": {"c": {"model": CONST, "data": points}, "l": {"model": LINE_FREE, "data": points}}}
+        code, out = cli(self.mc, "information-criteria", dict(doc, n_obs=3))
+        self.assertEqual(item(out, "ic-sample-size")["result"], "fail")
+        code, out = cli(self.mc, "information-criteria", dict(doc, n_obs=12))
+        self.assertEqual(item(out, "ic-sample-size")["result"], "pass")
 
 
 @unittest.skipIf(np is None, "NumPy and SciPy are needed")

@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 329896,
+   "bytes": 330578,
    "uncited": 0
   },
   "hep-theory": {
@@ -5260,8 +5260,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 92801,
-   "lines": 983,
+   "bytes": 93219,
+   "lines": 987,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5285,7 +5285,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "395f3a2be 2026-12-09"
+   "last_commit": "fb9bb9c6d 2026-12-09"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5345,8 +5345,8 @@
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
-   "bytes": 33162,
-   "lines": 352,
+   "bytes": 33378,
+   "lines": 354,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5374,7 +5374,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "395f3a2be 2026-12-09"
+   "last_commit": "fb9bb9c6d 2026-12-09"
   },
   {
    "path": "skills/hep-statistics/references/likelihood-fitting.md",
@@ -5533,7 +5533,7 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 5283,
+   "bytes": 5331,
    "lines": 32,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -5545,7 +5545,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "395f3a2be 2026-12-09"
+   "last_commit": "fb9bb9c6d 2026-12-09"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",

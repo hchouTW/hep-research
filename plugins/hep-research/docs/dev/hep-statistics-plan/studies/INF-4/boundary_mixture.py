@@ -101,8 +101,8 @@ def verdict(prereg: dict, merged: dict) -> dict:
                        "reference": ref["name"], "role": ref["role"], "toys": n, "failed": f, "tail_count": kk,
                        "p_toy": p_toy, "p_reference": p_ref, "relative_deviation": dev, "sigma_rel": sigma_rel,
                        "bound": bound}
-                if ref["role"] == "tested":
-                    row["pass"] = abs(dev) <= bound
+                if ref["role"] == "tested":   # no toy in the tail: no comparison, never a pass (step-8 r1 N2)
+                    row["pass"] = kk > 0 and abs(dev) <= bound
                 elif ref["role"] == "negative-control":
                     row["pass"] = abs(dev) > bound
                     if "tf_min" in ref:   # the control is wrong enough only with TF >= tf_min: else no verdict

@@ -27,6 +27,19 @@ Software checks establish contract consistency only, not physical validity.
   `tests/contracts/test_reconstruction_old_recipes.py` and `tests/skills/test_cli_robustness.py`. Pre-registered
   studies `docs/dev/hep-statistics-plan/studies/INF-4/` (development record).
 
+- hep-statistics INF-4, step-8 review fixes (2026-12-09). `model_comparison.py lrt` computed the chi-bar-square
+  weights of the cone theta_B >= 0 also when tested parameters sit on bounds of different sides; with one parameter
+  tested at a lower and one at an upper bound the weights were wrong (example: y = b + a x + c x^2 on 16 points
+  x = 0 .. 3.75, unit errors, a >= 0 and c <= 0 tested at 0, corr(a_hat, c_hat) = -0.96: weights
+  [0.4575, 0.5, 0.0425] instead of [0.0425, 0.5, 0.4575], p = 0.129 instead of 0.323 on the reviewer's data). The
+  weights now come from F V F (F = -1 on upper-bounded parameters) and `reference.boundary_sides` names the sides.
+  Weights that fail their sum checks now route to `lrt-toys` (new condition `chibar-weights`; without toys exit 3,
+  incomplete) instead of `ok` without a p-value. Output JSON writes null for NaN and infinities. The probe for
+  parameters not identified under the null uses interior points and no longer fails a run whose NLL cannot be
+  evaluated at a bound. `information-criteria` warns (`ic-sample-size`) when a declared n_obs differs from the number
+  of points of a gaussian-chi2 builtin. `references/skill-scripts.md` no longer marks the script "needs NumPy and
+  SciPy" (it imports them when used and exits 3 without them).
+
 - hep-statistics INF-3 (completing Bayesian support; no new dependency: user decision 2026-12-08, A4 #10 option B):
   new `core/stats/mcmc.py` (the R-hat, ESS and MCSE diagnostics moved unchanged from `bayes_diagnostics.py`, which
   re-exports them; adaptive random-walk Metropolis with adaptation during burn-in only, multi-chain sampling with

@@ -204,10 +204,12 @@ counts the conditional test can over-cover severely because of discreteness (sam
   `yield >= 0`), the others interior and identified: the half mixture `1/2 chi2_{k-1} + 1/2 chi2_k` (Chernoff 1954;
   Self and Liang 1987). Several tested parameters on bounds: the chi-bar-square whose weights follow from the Fisher
   information of those parameters (Kudo 1963; Shapiro 1985); with independent estimates they are binomial(b, j)/2^b,
-  with correlated ones they move, so 1/2-1/2 per parameter is wrong. A nuisance on its bound at the null fit, a
+  with correlated ones they move, so 1/2-1/2 per parameter is wrong; a parameter tested at an upper bound flips the
+  sign of its correlations in the weights. A nuisance on its bound at the null fit, a
   singular information or a parameter not identified under the null (Davies 1987: a peak position when the yield is
   zero): no asymptotic reference; calibrate with toys that maximize over the same scan as the data. The local p at a
-  fixed position may still use the half mixture, and is labelled local.
+  fixed position may still use the half mixture, and is labelled local. Declare a parameter that is not identified
+  under the null (`unidentified_under_null`) rather than relying on its detection.
 - **Tool.** `scripts/model_comparison.py` (needs NumPy and SciPy) on model-spec models: `lrt` chooses the reference
   above from the information at the null point and routes to `lrt-toys` or `non-nested` where none holds (the route
   runs when the input gives toys, otherwise the result is incomplete); `non-nested` calibrates T = 2 (NLL_A - NLL_B)

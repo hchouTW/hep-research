@@ -12,11 +12,13 @@ Subcommands (each but bayes-factor is an operation of contracts/tool_contracts/m
   lrt                   nested likelihood ratio q = 2 (NLL_0 - NLL_1), the null being the model with the parameters of
                         null.fixed held at the given values (k tested parameters). Asymptotic reference: the
                         chi-bar-square sum_j w_j chi2_{k-b+j} over the b tested parameters whose null value lies on
-                        one of their bounds, weights from the Fisher geometry (Kudo 1963; Shapiro 1985), so Wilks
+                        one of their bounds, weights from the Fisher geometry (Kudo 1963; Shapiro 1985) of the
+                        cone F theta_B >= 0 (F = -1 for a parameter tested at its upper bound), so Wilks
                         chi2_k for b = 0 and the Chernoff / Self-Liang half mixture 1/2 chi2_{k-1} + 1/2 chi2_k for
                         b = 1. It holds only when every other free parameter is interior and identified under the
                         null. Otherwise the run routes: a nuisance on a bound at the null fit, a singular information
-                        matrix or b above 10 route to lrt-toys; a parameter not identified under the null (Davies:
+                        matrix, b above 10 or weights that fail their sum checks route to lrt-toys; a parameter not
+                        identified under the null (Davies:
                         the null NLL does not change with it, or the input declares it) routes the global p-value to
                         lrt-toys, and the fixed-position reference gives the local p only; a two-model input (no
                         null.fixed) is not shown to be nested and routes to non-nested. A route runs when the input
@@ -523,6 +525,7 @@ def detect_unidentified(model, tested: dict, scan: dict) -> list:
     values, the others at the start): probed over the scan grid if given, else at five points across finite bounds
     (or the start +-1 and +-10 times max(1, |start|) without them). |Delta NLL| <= FLAT_REL max(1, |NLL|): not
     identified under the null (the Davies problem)."""
+    ms = _plugin_import("model_spec")
     th0 = list(model.start)
     for n, v in tested.items():
         th0[model.index(n)] = float(v)
@@ -537,7 +540,7 @@ def detect_unidentified(model, tested: dict, scan: dict) -> list:
         if p.name in scan:
             probes = [float(v) for v in scan[p.name]]
         elif p.lower is not None and p.upper is not None:
-            probes = [p.lower + (p.upper - p.lower) * t for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
+            probes = [p.lower + (p.upper - p.lower) * t for t in (0.05, 0.25, 0.5, 0.75, 0.95)]
         else:
             s = max(1.0, abs(th0[i]))
             probes = [th0[i] + d * s for d in (-10.0, -1.0, 1.0, 10.0)]
@@ -546,7 +549,10 @@ def detect_unidentified(model, tested: dict, scan: dict) -> list:
         for v in probes:
             z = list(th0)
             z[i] = v
-            fz = model.nll(z)
+            try:
+                fz = model.nll(z)
+            except ms.ModelEvaluationError:   # an NLL that fails at a probe point depends on the parameter there
+                fz = math.inf
             diffs.append(abs(fz - f0) if math.isfinite(fz) else math.inf)
         if probes and max(diffs) <= FLAT_REL * max(1.0, abs(f0)):
             out.append(p.name)
@@ -704,12 +710,14 @@ def asymptotic_reference(model, problem: Nested, null_fit: Fit, dataset=None) ->
     """The chi-bar-square reference of q at the null fit: boundary parameters, information, weights."""
     import numpy as np
     k = len(problem.tested)
-    boundary = [n for n, v in problem.tested.items() if _on_bound(model.parameters[model.index(n)], v)]
+    sides = {n: _on_bound(model.parameters[model.index(n)], v) for n, v in problem.tested.items()}
+    boundary = [n for n in problem.tested if sides[n]]
     nuis = [n for n in problem.free if n not in problem.tested and n not in problem.davies]
     nuis_on_bound = [n for n in nuis if _on_bound(model.parameters[model.index(n)],
                                                   null_fit.theta[model.index(n)])]
     names = [n for n in problem.free if n not in problem.davies]
     out = {"tested": list(problem.tested), "k": k, "boundary_parameters": boundary,
+           "boundary_sides": {n: ("upper" if sides[n] > 0 else "lower") for n in boundary},
            "nuisances_on_bound": nuis_on_bound}
     H = information(model, null_fit.theta, names, dataset)
     ev = np.linalg.eigvalsh(H) if np.all(np.isfinite(H)) else np.array([math.nan])
@@ -722,12 +730,16 @@ def asymptotic_reference(model, problem: Nested, null_fit: Fit, dataset=None) ->
     if boundary:
         V = np.linalg.inv(H)
         ib = [names.index(n) for n in boundary]
-        Vb = V[np.ix_(ib, ib)]
+        # the cone of the alternative is F theta_B >= 0 with F = diag(-1 on upper-bounded parameters): the weights
+        # are those of F Vb F (a correlation between an upper- and a lower-bounded parameter changes sign)
+        F = np.diag([-1.0 if sides[n] > 0 else 1.0 for n in boundary])
+        Vb = F @ V[np.ix_(ib, ib)] @ F
         w = chibar_weights(Vb)
         even = sum(w[0::2])
         if abs(sum(w) - 1.0) > WEIGHT_TOL or abs(even - 0.5) > WEIGHT_TOL:
             out["valid"] = False
             out["weights_rejected"] = w
+            out["weights_check"] = {"sum": sum(w), "sum_even": even, "tolerance": WEIGHT_TOL}
             return out
         d = np.sqrt(np.diag(Vb))
         out["boundary_correlation"] = (Vb / np.outer(d, d)).tolist()
@@ -795,11 +807,16 @@ def op_likelihood_ratio(run: Run, doc: dict) -> dict:
     ctx.check("fisher-positive-definite", ref["information"]["positive_definite"],
               evidence=ref["information"]["min_eigenvalue"])
     ctx.check("chibar-dimension", len(ref["boundary_parameters"]), evidence=len(ref["boundary_parameters"]))
+    if "weights_rejected" in ref:
+        ctx.check("chibar-weights", False, evidence=ref["weights_check"])
+    elif ref.get("valid"):
+        ctx.check("chibar-weights", True, evidence={"sum": sum(ref["weights"])})
     route = None
     if davies:
         ctx.davies(davies, asymptotic_global=True)
         route = "lrt-toys"
-    if any(ctx.fired.get(c) == "route" for c in ("nuisance-interior", "fisher-positive-definite", "chibar-dimension")):
+    if any(ctx.fired.get(c) == "route" for c in ("nuisance-interior", "fisher-positive-definite", "chibar-dimension",
+                                                  "chibar-weights")):
         route = "lrt-toys"
     if ref.get("valid") and "weights" in ref:
         p = mixture_sf(st["q"], ref["weights"], ref["dof"][0])
@@ -965,7 +982,11 @@ def op_information_criteria(run: Run, doc: dict) -> dict:
               evidence={lab: f.verdict.get("status") for lab, f in fits.items()})
     on_bound = {lab: f.active for lab, f in fits.items() if f.active}
     ctx.check("ic-interior", not on_bound, evidence={"on_bound": on_bound})
-    ctx.check("ic-sample-size", n_obs is not None, evidence={"n_obs": n_obs})
+    points = {lab: len(m.blocks["y"]) for lab, m in models.items()
+              if (m.doc.get("nll") or {}).get("family") == "gaussian-chi2" and isinstance(m.blocks.get("y"), list)}
+    mismatch = {lab: n for lab, n in points.items() if n_obs is not None and n != n_obs}
+    ctx.check("ic-sample-size", n_obs is not None and not mismatch,
+              evidence={"n_obs": n_obs, "data_points": points, "differs_from_data_points": mismatch})
     rows = {}
     for lab, m in models.items():
         k = sum(1 for p in m.parameters if p.role != "fixed")
@@ -1188,6 +1209,25 @@ def execute(args, doc: dict, options: dict, base_dir: Path) -> dict:
     return out
 
 
+def _json_safe(x):
+    """NaN and infinities as null (strict JSON parsers refuse NaN)."""
+    if isinstance(x, float):
+        return x if math.isfinite(x) else None
+    if isinstance(x, dict):
+        return {k: _json_safe(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_json_safe(v) for v in x]
+    try:
+        import numpy as np
+        if isinstance(x, np.generic):
+            return _json_safe(x.item())
+        if isinstance(x, np.ndarray):
+            return _json_safe(x.tolist())
+    except ImportError:
+        pass
+    return x
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], allow_abbrev=False,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1234,7 +1274,7 @@ def main(argv=None) -> int:
     except (ComparisonError, ap.ApplicabilityError) as exc:
         print(json.dumps({"label": LABEL, "status": "rejected", "operation": args.command, "error": str(exc)}))
         return 2
-    print(json.dumps({"label": LABEL, **out}, indent=1, default=float))
+    print(json.dumps(_json_safe({"label": LABEL, **out}), indent=1, default=float, allow_nan=False))
     from core.status import exit_code
     return exit_code(out["status"])
 

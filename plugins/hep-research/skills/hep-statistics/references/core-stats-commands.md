@@ -955,12 +955,16 @@ their bounds and `boundary_minimum` on the active ones. Subcommands (one JSON `-
 - `lrt`: q = 2 (NLL_0 - NLL_1), the null holding the parameters of `null.fixed`. The asymptotic reference is the
   chi-bar-square `sum_j w_j chi2_{k-b+j}` over the b tested parameters whose null value is on a bound, weights from the
   observed information at the null point (Kudo 1963; Shapiro 1985; Silvapulle and Sen 2005, 3.6): Wilks `chi2_k` for
-  b = 0, the half mixture `1/2 chi2_{k-1} + 1/2 chi2_k` for b = 1. Orthant probabilities are closed forms up to three
+  b = 0, the half mixture `1/2 chi2_{k-1} + 1/2 chi2_k` for b = 1. With parameters tested at upper bounds the cone is
+  `F theta_B >= 0` (F = -1 on them), so the weights come from `F V F` (`reference.boundary_sides`). Orthant probabilities are closed forms up to three
   dimensions and SciPy's seeded multivariate normal CDF above. The run routes to `lrt-toys` when an untested
-  parameter is on a bound at the null fit, the information is not positive definite or b is above 10, and for the
+  parameter is on a bound at the null fit, the information is not positive definite, b is above 10 or the weights
+  fail their sum checks (`chibar-weights`), and for the
   global p of a parameter not identified under the null (Davies: declared in `unidentified_under_null`, or detected
   because the null NLL does not change with it; its values come from `scan`); the fixed-position local p is reported
-  beside it. A two-model input (`models: {null, alternative}`) is not shown to be nested and routes to `non-nested`.
+  beside it. The detection probes the NLL at a few points and misses a dependence that is only numerical noise (a
+  numerically integrated normalization, for example): declare such parameters in `unidentified_under_null`. A
+  two-model input (`models: {null, alternative}`) is not shown to be nested and routes to `non-nested`.
   A route runs when the input has `toys {n, seed, ensemble}`; without them the run is incomplete (exit 3).
 - `lrt-toys`: the same q calibrated by toys generated at the null fit by the model's generator (or a `generator`
   plugin `path:function` for a plugin NLL, kind `plug-in`), seeds `toy_ensemble.toy_seed(seed, i)`; with a scan every

@@ -185,6 +185,16 @@
       "reason": "the exact chi-bar-square weights sum 2^b orthant probabilities; above 10 boundary parameters the tool does not compute them"
      },
      {
+      "id": "chibar-weights",
+      "check": {
+       "computed": "chibar_weights_accepted",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "lrt-toys",
+      "reason": "the chi-bar-square weights are accepted only when they sum to 1 and the even and odd weights each sum to 1/2 within 1e-6 (WEIGHT_TOL); above three boundary parameters the orthant probabilities are numerical (Genz) and can miss this, and then no asymptotic p-value is reported"
+     },
+     {
       "id": "toys-for-route",
       "check": {
        "computed": "toys_given",
@@ -707,7 +717,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "BIC and AICc need the number of independent observations n_obs, which a binned or correlated likelihood does not define by itself; without it only AIC is reported"
+      "reason": "BIC and AICc need the number of independent observations n_obs, which a binned or correlated likelihood does not define by itself; without it only AIC is reported; for a gaussian-chi2 builtin a declared n_obs that differs from the number of data points is flagged"
      }
     ],
     "shared": {
