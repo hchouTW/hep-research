@@ -47,6 +47,9 @@ HELPERS = (
     "model_adapters",
     "sample_covariance",
     "extension_points",
+    "mcmc",
+    "evidence",
+    "sampler_formats",
 )
 
 
@@ -249,6 +252,15 @@ RATIO = {"numerator": [400.0, 300.0], "denominator": [900.0, 800.0],
 # (script path relative to the plugin, subcommand or None) -> (arguments, input document or None). Every tool named in
 # the SKILL.md task-to-tool table must have a route here, and each route runs on a tiny SYNTHETIC input (STH-T2.8):
 # argparse choices alone would accept a method the code then refuses (regularized-scan lists dagostini).
+# INF-3: a one-parameter posterior (model-spec builtin gaussian-chi2/constant, uniform prior, one sensitivity prior)
+POSTERIOR = {"model": {"schema": "model-spec/1", "parameters": [{"name": "c", "role": "poi", "init": 0.0}],
+                       "nll": {"family": "gaussian-chi2",
+                               "implementation": {"kind": "builtin", "ref": "gaussian-chi2/constant"},
+                               "constants": "theta-free-dropped", "dropped_terms": ["ln det C"]}},
+             "data": {"x": [0.0, 1.0], "y": [1.0, 3.0], "cov": [[1.0, 0.0], [0.0, 1.0]]},
+             "priors": {"c": {"component": "uniform", "params": {"lower": -10, "upper": 10}}},
+             "sensitivity": {"c": [{"component": "uniform", "params": {"lower": -5, "upper": 5}}]},
+             "seed": 1, "draws": 500}
 ROUTES = {
     ("core/stats/poisson_diagnostics.py", "cls-limit"): (["--n", "2", "--b", "3.7", "--cl", "0.95"], None),
     ("core/stats/poisson_diagnostics.py", "fc-interval"): (["--n", "2", "--b", "1", "--cl", "0.9"], None),
@@ -285,6 +297,7 @@ ROUTES = {
     ("core/stats/unfolding_diagnostics.py", "regularized-scan"): (["--input", "@IN", "--method", "tikhonov", "--toys", "50",
                                                                    "--seed", "1"], RESP),
     ("skills/hep-statistics/scripts/bayes_diagnostics.py", "diagnose"): (["--input", "@IN"], CHAINS),
+    ("skills/hep-statistics/scripts/bayes_diagnostics.py", "posterior"): (["--input", "@IN"], POSTERIOR),  # INF-3
     ("skills/hep-statistics/scripts/bayes_calibration.py", "sbc"): (["--reps", "40", "--draws", "19", "--bins", "5", "--seed", "1",
                                                                      "--power-runs", "2"], None),
     ("skills/hep-statistics/scripts/covariance_fit.py", "fit"): (["--input", "@IN"], COVFIT),

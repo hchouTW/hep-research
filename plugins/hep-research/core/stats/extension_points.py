@@ -42,6 +42,8 @@ Points (name: implementation interface; requirement; obligation checked at finis
   sampler-optimizer   declares kind optimizer: minimize(f, x0, params) -> {"x", "fun"}; kind sampler:
                       sample(logp, x0, n, seed, params) -> draws. A user component is compared against the core oracle
                       (fit_diagnostics.newton_fit on fixed problems; analytic moments for a sampler) at selection.
+                      Built-ins: core-newton (optimizer) and core-metropolis (sampler, core/stats/mcmc.py, INF-3;
+                      params burn, scales, cov).
 Every component declares its own applicability conditions (tool contract 1.2.0 condition format); the consumer
 evaluates them with sel.ctx.check(condition_id, value) (core/stats/applicability.py Context). Built-in and user
 conditions together with the point's own conditions form one applicability Context per selection, whose method is
@@ -738,6 +740,11 @@ def _tikhonov(response, observed, strength, params):
     return [row[0] for row in sol]
 
 
+def _core_metropolis(logp, x0, n, seed, params):
+    from core.stats.mcmc import core_metropolis
+    return core_metropolis(logp, x0, n, seed, params)
+
+
 def _core_newton(f, x0, params):
     from core.stats.fit_diagnostics import newton_fit
     r = newton_fit(f, list(x0), max_iter=int(params.get("max_iter", 200)))
@@ -773,6 +780,8 @@ def _builtins() -> list:
         b("regularization", "tikhonov", _tikhonov, desc="second-difference Tikhonov penalty, absolute strength"),
         b("sampler-optimizer", "core-newton", _core_newton, {"kind": "optimizer"},
           desc="fit_diagnostics.newton_fit, the core oracle"),
+        b("sampler-optimizer", "core-metropolis", _core_metropolis, {"kind": "sampler"},
+          desc="mcmc.metropolis_chain: adaptive random-walk Metropolis (adaptation during burn-in only; INF-3)"),
     ]
 
 

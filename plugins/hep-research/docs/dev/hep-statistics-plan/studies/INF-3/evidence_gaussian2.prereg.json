@@ -1,0 +1,153 @@
+{
+ "study": "INF-3 evidence_gaussian",
+ "package": "INF-3",
+ "date": "2026-12-08",
+ "criterion_part_b_6_2_inf3_verbatim": "Acceptance: on Gaussian models with analytic evidence, the error is within the declared range (pre-registered in the record, for example |Δ ln Z| ≤ 0.1 plus z_{1−α/m} times the sampler's reported error); [...] Correctness conditions: [...] nested-sampling evidence reports its error and is checked against bridge sampling within the combined error",
+ "user_decision": "2026-12-08 (A4 #10, option B): the evidence of record is the core nested sampler (core/stats/evidence.py nested_sampling), cross-checked by core bridge sampling (bridge_sampling) and validated against analytic Gaussian ln Z",
+ "implementation": "core/stats/evidence.py nested_sampling (defaults n_live 400, n_steps 20 + 10 d, dlogz 0.01) with prior_transform of uniform priors; bridge_sampling on draws of core/stats/mcmc.py sample_chains (core-metropolis defaults: 4 chains, burn-in equal to the kept draws; kept draws per chain: draws_per_chain); analytic ln Z from gaussian_box_log_evidence",
+ "likelihood": "normalized Gaussian N(theta; mean, cov) (ln L includes -0.5 ln det(2 pi cov)); priors uniform on the box [lo, hi] in every parameter",
+ "models": [
+  {
+   "name": "G1",
+   "d": 1,
+   "mean": [
+    0.3
+   ],
+   "sd": [
+    1.0
+   ],
+   "rho": 0.0,
+   "lo": -10.0,
+   "hi": 10.0
+  },
+  {
+   "name": "G2C",
+   "d": 2,
+   "mean": [
+    0.2,
+    -0.4
+   ],
+   "sd": [
+    1.0,
+    1.0
+   ],
+   "rho": 0.9,
+   "lo": -10.0,
+   "hi": 10.0
+  },
+  {
+   "name": "G5",
+   "d": 5,
+   "mean": [
+    -0.5,
+    -0.25,
+    0.0,
+    0.25,
+    0.5
+   ],
+   "sd": [
+    1.0,
+    0.5,
+    2.0,
+    1.0,
+    0.8
+   ],
+   "rho": 0.0,
+   "lo": -10.0,
+   "hi": 10.0
+  },
+  {
+   "name": "G10C",
+   "d": 10,
+   "mean": [
+    -0.45,
+    -0.35,
+    -0.25,
+    -0.15,
+    -0.05,
+    0.05,
+    0.15,
+    0.25,
+    0.35,
+    0.45
+   ],
+   "sd": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rho": 0.5,
+   "lo": -10.0,
+   "hi": 10.0
+  },
+  {
+   "name": "T1",
+   "d": 1,
+   "mean": [
+    0.5
+   ],
+   "sd": [
+    1.0
+   ],
+   "rho": 0.0,
+   "lo": 0.0,
+   "hi": 3.0
+  },
+  {
+   "name": "T2",
+   "d": 2,
+   "mean": [
+    0.0,
+    1.0
+   ],
+   "sd": [
+    1.0,
+    0.5
+   ],
+   "rho": 0.0,
+   "lo_vec": [
+    -1.0,
+    0.0
+   ],
+   "hi_vec": [
+    2.0,
+    4.0
+   ]
+  }
+ ],
+ "covariance_rule": "cov_ij = rho sd_i sd_j (i != j), sd_i^2 on the diagonal; analytic ln Z exact (erf) for rho = 0, and for rho != 0 every box edge is >= 8 marginal sd from the mean (G2C, G10C: >= 9.5 sd), so ln P(box) = 0 within the recorded error bound (< 1e-13)",
+ "replications_per_model": 20,
+ "items": 120,
+ "item_map": "item i: model i % 6 (order of models), replication i // 6",
+ "seed": 202613001,
+ "seed_rule": "nested sampling of item i uses seed toy_ensemble.toy_seed(seed, i) as its seed argument; the posterior draws for bridge sampling use sample_chains(seed=toy_seed(seed + 1, i)) and bridge_sampling(seed=toy_seed(seed + 2, i)); MCMC starts at the mean with scales sd",
+ "alpha": 0.05,
+ "m": 120,
+ "m_derivation": "6 models x 20 replications: every nested run is one test",
+ "z": 3.3414789560386255,
+ "z_derivation": "z_{1 - alpha/m} with alpha = 0.05 family-wise, m = 120: 3.3415",
+ "primary_test": "per item: |ln Z_ns - ln Z_exact| <= 0.1 + z * sigma_ns, sigma_ns the nested sampler's reported error sqrt(H / n_live) (the spec's example rule)",
+ "secondary_test": "per item: |ln Z_ns - ln Z_bridge| <= z * sqrt(sigma_ns^2 + sigma_bridge^2), only when the posterior draws pass the INF-3 convergence conditions (R-hat <= 1.01, bulk and tail ESS >= 400); an item whose draws fail them is counted bridge_not_run",
+ "verdict_rule": "pass when all 120 primary and all 120 secondary tests pass and no item is bridge_not_run; fail when any primary or secondary test fails; inconclusive when an item is missing or bridge_not_run > 0 with no failure",
+ "recorded": "per model (additive counts): the sums and sums of squares of (ln Z_ns - ln Z_exact), of the pull (ln Z_ns - ln Z_exact) / sigma_ns, of (ln Z_bridge - ln Z_exact) and of its pull with sigma_bridge; bridge versus analytic is recorded, not tested",
+ "toy_count": "fixed by the design (20 replications per model); no power requirement in the spec beyond the stated tolerance",
+ "ensemble": "not applicable: no toys of data; each item reruns the samplers on the same synthetic likelihood with a new seed",
+ "failure_policy": "a SamplerError in an item counts as a primary failure (counted errors); no item is retried",
+ "chunk_size": 6,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "draws_per_chain": {
+  "d <= 2": 4000,
+  "d >= 5": 12000
+ },
+ "draws_basis": "login-node micro-benchmark 2026-12-08 (seed 5): G10C with 4 x 4000 draws gave R-hat 1.017 and bulk ESS 423 (below the INF-3 conditions), with 4 x 12000 draws R-hat 1.003 and bulk ESS 1374; G5: 797 and 2591; fixed before any study run",
+ "supersedes": "evidence_gaussian.prereg.json (2026-12-08; never run: request INF-3-evidence-gaussian-5 was rejected because its seed streams overlapped other studies). User decision 2026-12-08 (A4 #5): a new preregistration that changes only the seed bases; rules, thresholds, models and counts are unchanged.",
+ "seed_streams": "toy_seed bases 202613001 (nested sampling), 202613002 (seed + 1, posterior draws), 202613003 (seed + 2, bridge sampling)",
+ "seed_disjointness": "seed bases of every studies/**/*.prereg.json on hepstats/integration and all 29 hepstats/* package branches (R1b, R2, SEL-1, INF-1, INF-2, TST-1, the superseded INF-3 files), with their in-study offsets: 20261207 to 20263001 (largest: R2 20261207 + 100 c + 50 with c <= 16, i.e. <= 20262857; INF-1 pyhf_toy_cls 20261238 + 100 c + 75 with c <= 10; INF-1 inner seeds 20261718 to 20261732; TST-1 uniformity3 20263001), plus raw numpy/random seeds 0 to 44, 777 and 20261299. The INF-3 bases are the 9-digit range 202613001 to 202613114, none of them; toy_seed hashes the string 'hep-research-toy:{base}:{index}' with SHA-256, so distinct bases give distinct streams. Checked 2026-12-08."
+}

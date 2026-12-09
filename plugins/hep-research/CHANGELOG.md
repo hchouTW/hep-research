@@ -5,6 +5,75 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics INF-3 (completing Bayesian support; no new dependency: user decision 2026-12-08, A4 #10 option B):
+  new `core/stats/mcmc.py` (the R-hat, ESS and MCSE diagnostics moved unchanged from `bayes_diagnostics.py`, which
+  re-exports them; adaptive random-walk Metropolis with adaptation during burn-in only, multi-chain sampling with
+  per-chain seeds, the convergence conditions R-hat <= 1.01 and bulk and tail ESS >= 400 `[Proposal]`, and prior
+  sensitivity by reweighting), new `core/stats/evidence.py` (static nested sampling with its ln Z error, iterative
+  bridge sampling, the analytic Gaussian-box evidence and the agreement rule) and new `core/stats/sampler_formats.py`
+  (readers of saved emcee, ArviZ/PyMC `.npz`, dynesty `.npz` and UltraNest outputs, `allow_pickle=False`). The
+  built-in `sampler-optimizer` component `core-metropolis` is added to `core/stats/extension_points.py`.
+  `skills/hep-statistics/scripts/bayes_diagnostics.py` gains `posterior`, `evidence`, `bayes-factor` and `import`
+  and `demo-sampler --sampler demo|core-metropolis` (default `demo`, unchanged); the existing subcommands and their
+  outputs are unchanged. New tool contract `contracts/tool_contracts/bayes_diagnostics.json` (1.2.0, applicability
+  declared for the three operations; `core/stats/applicability_table.json` regenerated). Spec deviation agreed by the
+  user: "evidence through a nested-sampling adapter" became core nested-sampling evidence plus a reader for dynesty and
+  UltraNest outputs. Docs: `inference-recipes.md` (an update after the Bayesian section's sampler sentence: engine,
+  evidence, Bayes factors, Bayesian limits versus CLs, a posterior predictive check procedure),
+  `core-stats-commands.md` (Contents item 19, Bayesian engine), `extension-points.md` (`core-metropolis`),
+  `docs/capability-map.json` and `docs/capability-matrix.md` (Bayesian row and three applicability rows), the
+  hep-statistics `SKILL.md` routing row for MCMC posteriors, `README.md` and `references/skill-scripts.md`; generated
+  `docs/reference-inventory.*`, `docs/capability-map.md` and `tools/skill_scripts.json` refreshed. Tests:
+  new `tests/core/test_mcmc.py`, `tests/core/test_evidence.py`, `tests/core/test_sampler_formats.py` (real-package
+  tests skip when emcee, PyMC/ArviZ, dynesty or UltraNest is missing), `tests/skills/hep_statistics/test_bayes_inference.py`,
+  fixtures `tests/core/data/bayes/components.json` and `tests/core/data/bayes/user_bayes.py`; helper registries in
+  `test_core_stats_guide.py`, `test_cli_input_fuzz.py` and `core/OWNERS.json`. Pre-registered studies
+  `docs/dev/hep-statistics-plan/studies/INF-3/evidence_gaussian` and `sbc_general` (development record).
+
+- hep-statistics INF-3, step-8 review fixes (2026-12-08). `bayes_diagnostics.py bayes-factor` now refuses two models
+  that are not on the same data with the same constant-term convention (new condition `bayes-factor-same-data`:
+  model-spec `data_sha256`, `nll.constants` and `dropped_terms` must agree; before, two ln Z with different dropped
+  terms were subtracted, e.g. ln B = -39.7 with status ok for the builtin `gaussian-chi2/constant` on the same y with
+  covariance 0.25 I against 25 I) and a shared parameter with a different prior in each model (new condition
+  `bayes-factor-shared-priors`). Each model's convergence and nested-versus-bridge items now stay in the ledger under
+  their own source `applicability:bayes-factor_model-1` and `_model-2` (before, the second model's items replaced the
+  first's, so an unconverged first model failed the run with no failing item in the ledger); `models.<label>` gains
+  `ledger_source` and `ln_z_convention`. `evidence` reports `ln_z_convention` (constants, dropped terms, data hash)
+  next to `ln_z`. The ledger source of each prior selection now names its parameter
+  (`applicability:prior_<id>_<parameter>`, and the model in `bayes-factor`): with two parameters on the same prior
+  component the items repeated, and `contracts/validate.py` refused the artifact (`stats.ledger_duplicate`).
+  Correction to the entry above: `demo-sampler` output is unchanged apart from an added `"sampler": "demo"` key, and
+  its artifact lists three more modules in `provenance.code_paths` (`core/stats/applicability.py`, `mcmc.py`,
+  `toy_ensemble.py`). Tool contract and `core/stats/applicability_table.json` regenerated.
+
+- hep-statistics INF-3, step-8 review round 2 (2026-12-08). `bayes-factor-same-data` no longer passes for models
+  without data blocks (the hash of an empty block set is the same for every model): a model whose NLL holds its data
+  itself must declare `nll.data_sha256`, or the run is refused (`data_not_identified`). Before, two plugin NLLs with
+  internal data (covariance 0.25 I and 25 I) gave ln B = -39.63 with status ok. With `constants` other than `full`,
+  the two models must also share `nll.family`. `ln_z_convention` gains `data_from` and `family`. The `bayes-factor`
+  prior-range scan and its verdict cover the non-shared parameters only. Ledger sources of the prior and sampler
+  selections stay unique after truncation (hashed suffix); the source names are documented in `extension-points.md`
+  and `inference-recipes.md`.
+
+- hep-statistics INF-3, step-8 review round 3 (2026-12-08). A declared `nll.data_sha256` identifies the data only
+  in the schema's form (64 lower-case hex digits); an empty string, a number or upper-case hex no longer makes
+  `bayes-factor-same-data` pass. The likelihood family of a builtin comes from its `ref`; for other kinds an absent or
+  unknown `nll.family` is undeclared (`family_undeclared`, refused unless `constants` is `full`). The round-2 entry's
+  default of `binned-poisson` for an absent family is withdrawn. `models.<label>.model` reports the same
+  `data_sha256` and family as `ln_z_convention`, and each `priors` entry gains `ledger_source`.
+
+- hep-statistics INF-3, step-8 review round 4 (2026-12-09). A card-form model (no `nll` block) now reports the
+  convention model-spec builds for it (`constants` `theta-free-dropped`, no `dropped_terms`, family `binned-poisson`)
+  in `ln_z_convention` and `models.<label>.model`, where `constants` was null; two cards on the same data are no
+  longer refused by `bayes-factor-same-data` as `constants_undeclared`. `inference-recipes.md` says that
+  `user-supplied` says nothing about the dropped terms.
+
+- hep-statistics INF-3, files of the development record (2026-12-09): `docs/dev/hep-statistics-plan/INF-3.md`;
+  the study scripts `docs/dev/hep-statistics-plan/studies/INF-3/evidence_gaussian.py` and `sbc_general.py`; the
+  preregistrations of record `evidence_gaussian2.prereg.json` and `sbc_general2.prereg.json`; the superseded, never
+  run `evidence_gaussian.prereg.json` and `sbc_general.prereg.json` (their seed bases overlapped other studies), all in
+  that folder. Validation section `HEPSTATS-INF-3-BAYESIAN` in `VALIDATION.md`.
+
 - Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
   FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
   `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new

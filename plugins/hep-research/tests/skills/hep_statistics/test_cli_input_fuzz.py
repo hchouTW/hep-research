@@ -44,6 +44,9 @@ NO_CLI = {
     "model_adapters.py",
     "sample_covariance.py",
     "extension_points.py",
+    "mcmc.py",
+    "evidence.py",
+    "sampler_formats.py",
 }
 # Values used for required options that are not under test.
 FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl": "0.95", "--n": "3", "--b": "2",
@@ -52,6 +55,7 @@ FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl"
         "--label": "observed", "--poi": "mu", "--construction": "asymptotic", "--test-statistic": "q_mu",
         "--statistic": "mean", "--scheme": "moving", "--family": "gaussian",  # resample.py (INF-2)
         "--form": "pearson",  # sensitivity_and_gof.py chi2-fit (TST-3)
+        "--format": "emcee",  # bayes_diagnostics.py import (INF-3)
         "--artifact-id": "fuzz", "--out": str(Path(tempfile.gettempdir()) / "hep-fuzz-never-written.json")}
 # Per-script values that override FILL where the shared value is not a valid choice of that script.
 FILL_BY_SCRIPT = {"two_sample.py": {"--statistic": "ks"}}  # TST-1: ks is valid for every subcommand

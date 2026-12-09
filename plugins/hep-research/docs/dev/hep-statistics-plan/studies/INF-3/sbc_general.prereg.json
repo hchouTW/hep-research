@@ -1,0 +1,94 @@
+{
+ "study": "INF-3 sbc_general",
+ "package": "INF-3",
+ "date": "2026-12-08",
+ "criterion_part_b_6_2_inf3_verbatim": "SBC passes (rank histograms uniform by a pre-registered χ² or KS test at α/m per parameter)",
+ "implementation": "core/stats/mcmc.py sample_chains with the built-in core-metropolis (defaults: dispersed starts x0 + scales z, burn-in equal to the kept draws, proposal adaptation during burn-in only), 4 chains x 4000 kept draws per replication",
+ "method": "simulation-based calibration (Talts, Betancourt, Simpson, Vehtari, Gelman 2018, arXiv:1804.06788): theta from the prior, data from the model given theta, posterior draws of the general sampler, the rank of theta among L thinned draws; ranks are uniform on {0, ..., L} when the posterior computation is correct for data from the prior predictive",
+ "models": [
+  {
+   "name": "NORMAL",
+   "parameters": [
+    "mu"
+   ],
+   "prior": "mu ~ Uniform(-5, 5)",
+   "data": "y_k ~ Normal(mu, 1), k = 1..5",
+   "start": [
+    0.0
+   ],
+   "scales": [
+    0.5
+   ]
+  },
+  {
+   "name": "POISSON",
+   "parameters": [
+    "s"
+   ],
+   "prior": "s ~ Uniform(0, 20)",
+   "data": "n ~ Poisson(s + 3), background 3 known",
+   "start": [
+    10.0
+   ],
+   "scales": [
+    3.0
+   ]
+  },
+  {
+   "name": "LINE",
+   "parameters": [
+    "a",
+    "b"
+   ],
+   "prior": "a, b ~ Uniform(-3, 3) independently",
+   "data": "y_k ~ Normal(a + b x_k, 0.5^2), x = (1, 1.5, 2, 2.5, 3) (posterior correlation of a and b about -0.94)",
+   "start": [
+    0.0,
+    0.0
+   ],
+   "scales": [
+    1.0,
+    0.5
+   ]
+  }
+ ],
+ "negative_control": {
+  "name": "NORMAL_NARROW",
+  "description": "NORMAL with the sampler's draws shrunk about their pooled mean by the factor 0.7 before ranking (a posterior too narrow by 0.7, the alternative of bayes_calibration.py sbc)",
+  "rule": "the uniformity test must reject the negative control at alpha/m; otherwise the verdict is inconclusive"
+ },
+ "replications_per_model": 2000,
+ "draws_per_chain": 4000,
+ "chains": 4,
+ "thinned_draws_L": 99,
+ "thinning_rule": "the 4 x 4000 kept draws, pooled chain after chain, are thinned to L = 99 draws at indices floor(k * 16000 / 99), k = 0..98 (about every 162nd draw; at the login-node micro-benchmark on LINE, the hardest model, 4 x 4000 draws gave bulk ESS 1143 to 1570 for 16000 draws, so the thinned draws are close to independent)",
+ "rank_rule": "rank = number of thinned draws strictly below the true parameter value (0..99)",
+ "bins": 20,
+ "binning": "rank r goes to bin floor(r / 5): 20 bins of 5 rank values each; expected 100 per bin at 2000 replications",
+ "test": "Pearson chi-square of the 20 bin counts against uniform, 19 degrees of freedom, one test per parameter (NORMAL mu, POISSON s, LINE a, LINE b)",
+ "alpha": 0.05,
+ "m": 4,
+ "per_test_alpha": 0.0125,
+ "chi2_critical": 35.39856170266233,
+ "verdict_rule": "pass when none of the 4 tests rejects (p >= alpha/m = 0.0125), the negative control rejects (p < 0.0125) and the simulated power is at least 0.9; fail when any of the 4 tests rejects; inconclusive when the negative control does not reject, the power is below 0.9, a replication is missing or a replication errored",
+ "unconverged_rule": "every replication's ranks are used, converged or not (dropping replications would bias SBC); replications whose chains fail the INF-3 convergence conditions (R-hat <= 1.01, bulk and tail ESS >= 400) are counted and recorded",
+ "seed": 20261209,
+ "seed_rule": "model k (order NORMAL, POISSON, LINE, NORMAL_NARROW), replication j: theta and data from numpy.random.default_rng(toy_ensemble.toy_seed(seed + k, j)); the sampler seed is toy_seed(seed + 100 + k, j)",
+ "items": 8000,
+ "item_map": "item i: model i % 4, replication i // 4",
+ "chunk_size": 200,
+ "toy_count": "2000 replications per model (100 expected per bin); the power against a posterior too narrow by 0.7 is simulated (power section) and checked by the sampled negative control",
+ "ensemble": "unconditional-prior (theta drawn from the prior of the analysis, as SBC requires)",
+ "failure_policy": "a SamplerError in a replication is counted as an error and the replication's ranks are not added; any error makes the verdict inconclusive",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "power": {
+  "alternative": "posterior too narrow by the factor 0.7 (bayes_calibration.py SBC power_alternative_width_factor)",
+  "method": "simulated exactly, without a sampler: per run, 2000 replications of a Gaussian posterior N(0, 1) with theta ~ N(0, 1) and L = 99 draws from N(0, 0.7^2), the same 20-bin chi-square test at alpha/m; the power is the fraction of rejecting runs",
+  "runs": 200,
+  "seed": 20261210,
+  "seed_rule": "run r: numpy.random.default_rng(toy_ensemble.toy_seed(power seed, r))",
+  "minimum": 0.9,
+  "rule": "power below 0.9 makes the verdict inconclusive (underpowered), as in bayes_calibration.py"
+ },
+ "pilot_basis": "login-node micro-benchmark 2026-12-08: LINE with 4 x 1000 draws gave R-hat up to 1.02 and bulk ESS 254 to 409 (4 of 5 replications unconverged), with 4 x 4000 draws R-hat <= 1.003 and bulk ESS >= 1143 (3 replications); 4000 draws per chain were fixed before any study run"
+}

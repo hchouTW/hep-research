@@ -39,7 +39,7 @@ session, so this map was rebuilt rather than copied; differences from the plan's
 | fits-and-limits | Likelihoods, binned and unbinned fits, template fits, intervals and limits, significance and look-elsewhere effects | hep-statistics | tool | yes | S7, S8, TST-2, INF-2, UNC-4, TST-3 |  |
 | covariance-and-combinations | Covariance assembly and validation, combinations, comparisons with published records | hep-statistics | tool | yes | S3, S4, UNC-1 |  |
 | unfolding | Unfolding with regularization and coverage | hep-statistics | tool | yes | S10 |  |
-| bayesian | Bayesian posteriors, priors, samplers and convergence diagnostics | hep-statistics | tool | yes |  |  |
+| bayesian | Bayesian posteriors, priors, samplers and convergence diagnostics | hep-statistics | tool | yes | INF-3 |  |
 | time-series | Binned time-series inference and periodicity | hep-statistics | documentation | yes | S5, S9 |  |
 | split-consistency | Consistency of split samples and multi-era joint fits | hep-statistics | tool | yes | S1, S6, TST-1 |  |
 | roofit-status | RooFit/RooStats fit-status mapping and cross-checks | hep-statistics | tool | yes | S11 |  |

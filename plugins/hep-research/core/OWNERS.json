@@ -42,7 +42,10 @@
     "distribution_tests",
     "resample",
     "sample_covariance",
-    "extension_points"
+    "extension_points",
+    "mcmc",
+    "evidence",
+    "sampler_formats"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },

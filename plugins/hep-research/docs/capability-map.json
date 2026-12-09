@@ -239,7 +239,10 @@
    "capability": "Bayesian posteriors, priors, samplers and convergence diagnostics",
    "owner": "hep-statistics",
    "state": "tool",
-   "v1": true
+   "v1": true,
+   "items": [
+    "INF-3"
+   ]
   },
   {
    "id": "time-series",

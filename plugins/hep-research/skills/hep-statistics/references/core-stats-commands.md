@@ -24,6 +24,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 18. [Extension points (`extension_points.py`)](#extension-points-extension_pointspy)
 19. [Numerical guards in phase 2](#numerical-guards-in-phase-2)
 20. [Two-sample and goodness-of-fit tests](#two-sample-and-goodness-of-fit-tests)
+21. [Bayesian engine (`bayes_diagnostics.py`)](#bayesian-engine-bayes_diagnosticspy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -911,3 +912,32 @@ negative weights are rejected. `split_consistency.py --mode unbinned` runs the s
 The statistics, null distributions and family fits are in `distribution_tests.py` (helper, no CLI; needs NumPy, and
 SciPy for the goodness-of-fit CDFs). Choice of statistic, weights, the Lilliefors problem and validation:
 [two-sample tests](two-sample.md).
+
+## Bayesian engine (`bayes_diagnostics.py`)
+
+The general Bayesian subcommands of `skills/hep-statistics/scripts/bayes_diagnostics.py` (hep-statistics INF-3) rest
+on three helpers without a CLI (NumPy needed; the rest standard library):
+
+- `mcmc.py`: the rank-normalized split R-hat, bulk and tail ESS and quantile MCSE that `diagnose` has always used
+  (moved here unchanged and re-exported by the script), `metropolis_chain` (adaptive random-walk Metropolis: proposal
+  covariance and scale tuned toward acceptance 0.234, or 0.44 in one dimension, during burn-in only; the kept draws
+  use a fixed kernel), `sample_chains` (dispersed starts, chain c seeded `toy_seed(seed, c)`), `summarize`,
+  `convergence` (the tool-contract conditions), `prior_sensitivity` (importance reweighting to alternative priors;
+  representable when the weight ESS is at least 10% and the support lies inside the base prior's) and `posterior`.
+  `core_metropolis` is the built-in `sampler-optimizer` component `core-metropolis` of `extension_points.py`.
+- `evidence.py`: `prior_transform` (exact for uniform priors, a tabulated inverse CDF otherwise; infinite support
+  refused), `nested_sampling` (static nested sampling with a constrained random walk in the unit cube; ln Z error
+  sqrt(H / n_live); defaults n_live 400, 20 + 10 d steps, stop at a remaining ln Z below 0.01), `bridge_sampling`
+  (iterative Meng-Wong with a Gaussian proposal fitted to the draws; error from the relative mean square error),
+  `gaussian_box_log_evidence` (the analytic oracle: exact for a diagonal covariance; for a correlated one only when
+  every box edge is at least 8 standard deviations from the mean) and `agreement`.
+- `sampler_formats.py`: readers of saved sampler output (`read_emcee`, `read_arviz_arrays`, `read_dynesty_results`,
+  `read_ultranest_dir`; NumPy files are loaded with `allow_pickle=False`) and `weighted_summary`. Tested on synthetic
+  files in the documented layouts only, not against the packages themselves.
+
+Subcommands (one JSON `--input`; `--extension-registry`, `--allow-plugin` and `--applicability` as for the other
+extension-point scripts): `posterior`, `evidence`, `bayes-factor`, plus `import --format
+emcee|arviz-npz|dynesty-npz|ultranest-dir` and `demo-sampler --sampler demo|core-metropolis`. Exit codes 0 ok, 1
+failed or refused, 2 rejected, 3 incomplete. Input keys and conditions (the accuracy studies are pre-registered;
+results pending): [inference recipes](inference-recipes.md#bayesian-inference) and the tool contract
+`contracts/tool_contracts/bayes_diagnostics.json`.

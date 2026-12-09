@@ -243,6 +243,58 @@ Specify priors and parameterization, and check posterior propriety. A flat prior
 No production sampler is shipped: run one (Stan, PyMC, emcee or a framework's own) and feed its chains to
 `diagnose`.
 
+Update (hep-statistics INF-3): the sentence above describes the state before INF-3. A general engine now exists in
+`bayes_diagnostics.py`; an external sampler (Stan, PyMC, emcee, dynesty, UltraNest) remains a valid choice, and its
+saved output can be read with `import`. Every subcommand reads one JSON input; the model is a
+[model specification](core-stats-commands.md#model-specification-model_specpy) and every prior is a `prior` component of
+the [extension points](extension-points.md):
+
+- `posterior --input SPEC`: `core-metropolis` (adaptive random-walk Metropolis, adaptation only during burn-in, then a
+  fixed kernel; 4 chains from dispersed starts, seeded per chain) or a declared `sampler` component. It reports the
+  quantiles with their MCSE and checks the conditions of its tool contract: at least 2 chains and 50 draws (reject),
+  R-hat <= 1.01 and bulk and tail ESS >= 400 `[Proposal]` (fail), and a defined MCSE for every reported quantile
+  (fail when one is undefined; how small the MCSE must be is the user's judgement against the precision needed). The
+  prior-sensitivity study is the `sensitivity` alternatives of the input, each reweighted from the same draws; an
+  alternative with a weight ESS below 10% or support outside the base prior is not representable, and the run is
+  `incomplete` until it is rerun with that prior.
+- `evidence --input SPEC`: ln Z by core nested sampling (static, constrained random walk, error sqrt(H / n_live)),
+  cross-checked by bridge sampling on the posterior draws; disagreement beyond 3 combined standard deviations
+  `[Proposal]` is `failed`. Improper priors are refused. Accuracy on Gaussian models with analytic ln Z: the
+  pre-registered study `evidence_gaussian` (VALIDATION.md).
+- `bayes-factor --input SPEC`: ln B between models from their evidences. An improper prior on a parameter not shared
+  by the models is refused (the Bayes factor is then arbitrary); so are two models on different data or with
+  different constant-term conventions (model-spec data hash, `nll.constants`, `dropped_terms`: the ln Z of
+  exp(-nll) is defined only up to the dropped terms, which then do not cancel), and a shared parameter with a
+  different prior in each model. The scan over the non-shared priors' ranges is required, and its absence leaves the
+  result `incomplete` (Bartlett's effect, above); the scan covers the non-shared parameters only (an alternative
+  prior of a shared parameter is reported per model under `models.<label>.sensitivity`). A model whose NLL holds its
+  data itself (a plugin with no `data` blocks) must declare `nll.data_sha256` (64 lower-case hex digits), or the data
+  are not identified and the run is refused; with `constants` other than `full` the two models must also share the
+  likelihood family (a builtin's comes from its `ref`; any other kind must declare `nll.family`, or the run is
+  refused). `user-supplied` says nothing about the dropped terms: two models that both declare it with `constants`
+  other than `full` pass this check, and the user then asserts that their dropped terms are equal. A card-form model
+  (no `nll` block) has the convention model-spec builds for it: `binned-poisson`, `theta-free-dropped`, no
+  `dropped_terms` named; compare it with another card, or write both models in the spec form. Each
+  model's convergence and agreement items are in the ledger under `applicability:bayes-factor_model-<k>` (k = 1, 2 in
+  input order; `models.<label>.ledger_source`). Compare an `evidence` ln Z with another (for example one read by
+  `import`) only when their `ln_z_convention` agrees.
+- `import --format emcee|arviz-npz|dynesty-npz|ultranest-dir --input PATH`: reads a saved emcee chain array, an
+  ArviZ/PyMC posterior saved as `.npz` (with `diverging`), a dynesty results `.npz` or an UltraNest output folder,
+  and reports the diagnostics (weighted quantiles and ln Z for the nested samplers). Divergences turn a converged
+  run into `converged-with-warnings`.
+
+**Bayesian limits vs CLs.** A credible upper limit with a flat prior in the signal strength and a CLs upper limit
+coincide for a counting experiment with known background (the classic Helene result), and differ once nuisances are
+marginalized rather than profiled, the prior is not flat in the quoted parameter, or the background is uncertain.
+Report which one was computed; never quote a credible bound as a CLs limit or the reverse.
+
+**Posterior predictive check.** Draw parameter sets from the posterior, simulate a replicated data set from each,
+compute a test quantity chosen before seeing the comparison (for example the chi-square to the model, or a feature
+the fit was not tuned to) for both replicated and observed data, and report the fraction of replicas at least as
+extreme as the observation. It is evidence about model adequacy, not proof of it, and it is not calibrated as a
+frequentist p-value (it uses the data twice); see [inference reasoning](statistical-inference-for-physics.md#bayesian-inference).
+Commands, conditions and outputs: [core statistics commands](core-stats-commands.md#bayesian-engine-bayes_diagnosticspy).
+
 ## Extrapolating a background tail
 
 A background that is only known in a control region (CR) and must be carried into a signal region (SR) further along

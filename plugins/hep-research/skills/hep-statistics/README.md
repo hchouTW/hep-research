@@ -78,7 +78,7 @@ Scripts:
 - `expected_bands.py`: expected-limit bands (Asimov, toys, their comparison), expected-significance bands, power curves and the sensitivity definitions (median expected limit, Feldman-Cousins average upper limit, discovery potential, Punzi figure).
 - `multiple_testing.py`: Bonferroni, Holm, Sidak (FWER) and Benjamini-Hochberg, Benjamini-Yekutieli (FDR) over a family of p-values, with the declared dependence; [multiple testing](references/multiple-testing.md).
 - `two_sample.py`: two-sample and k-sample tests of unbinned, weighted, multivariate events (energy, MMD, kNN, Anderson-Darling, Kolmogorov-Smirnov) with permutation or centered-bootstrap p-values, and 1D goodness of fit with fitted parameters by the parametric bootstrap; `split_consistency.py --mode unbinned` applies it to split samples; [two-sample tests](references/two-sample.md).
-- `bayes_diagnostics.py` (R-hat, ESS, MCSE, prior reweighting), `bayes_calibration.py` (SBC).
+- `bayes_diagnostics.py` (R-hat, ESS, MCSE, prior reweighting; posterior, evidence, Bayes factor, import of saved sampler outputs), `bayes_calibration.py` (SBC).
 - `combine_measurements.py` (generalized least squares once a combination plan accepts the inputs), `combine_asymmetric.py` (Barlow's asymmetric errors).
 - `tail_extrapolation.py`: a control-region tail extrapolated into the signal region, validated on a cut of the control region, the envelope between models kept apart.
 - `project_uncertainty.py`: an uncertainty budget and Asimov significance projected to k times the exposure with the M5 scaling classes, and the reach; every output labelled `projection`.

@@ -2,7 +2,8 @@
 """Convergence diagnostics for MCMC chains, prior-sensitivity reweighting, and a demonstration sampler.
 
 Purpose: the Bayesian invariant "state the priors, the sampler and its convergence diagnostics" needs numbers. This
-script computes them for chains you supply; it is not a sampler package. Needs NumPy.
+script computes them for chains you supply, and (INF-3) runs the general sampler, the evidence and Bayes factors on a
+model-spec model. Needs NumPy.
 
 Subcommands:
   diagnose   chains from JSON {"param": [[chain 1 draws], [chain 2 draws], ...], ...} or a .npy array of shape
@@ -25,8 +26,39 @@ Subcommands:
              on s >= 0 (the model of skills/hep-measurement/scripts/counting_reference.py). A DEMONSTRATION and test
              oracle only, not a production sampler. Prints the upper credible bound with its MCSE and the diagnostics;
              --artifact FILE writes a statistical-result (paradigm bayesian, status synthetic) with them.
+             --sampler core-metropolis runs the same model on the general sampler (default demo: unchanged apart
+             from an added "sampler" key and three more provenance code paths in the artifact).
+  posterior  general posterior (INF-3): JSON {"model": model-spec document, "data"?: blocks, "priors": {param:
+             {"component": <R8 prior id>, "params": {...}}} for every free parameter, "sensitivity"?: {param: [prior,
+             ...]}, "start"?, "scales"?, "seed", "draws"? (5000), "chains"? (4), "burn"? (= draws), "quantiles"?,
+             "sampler"? (R8 sampler id, default core-metropolis), "sampler_params"?}. Quantiles with their MCSE,
+             R-hat, bulk and tail ESS per parameter, the prior-sensitivity report (importance reweighting to the
+             alternatives) and the assumption ledger. Conditions (--applicability overrides): rhat-max <= 1.01,
+             ess-bulk-min and ess-tail-min >= 400 [Proposal] (on_fail fail: status failed, exit 1), chains-min 2 and
+             draws-min 50 (reject), quantile-mcse (fail); every prior needs a sensitivity report (else incomplete,
+             exit 3). --extension-registry FILE with --allow-plugin adds user priors and samplers (R8).
+  evidence   ln Z of the same input by core nested sampling ("n_live"? 400, "n_steps"? 20 + 10 d, "dlogz"? 0.01),
+             the evidence of record, cross-checked by bridge sampling on draws of the general sampler
+             (evidence-bridge-agreement: |difference| <= 3 [Proposal] combined standard errors, else failed); priors
+             must be proper with a finite support (evidence-proper-priors: refused); the sensitivity alternatives are
+             rerun with the nested sampler.
+  bayes-factor  {"models": {label: evidence input, label: evidence input}, "shared": [params], shared keys
+             (seed, n_live, ...) at the top}: ln B of the first label over the second with its error. Refused when a
+             parameter not shared by both models has an improper prior (bayes-factor-proper-nonshared), when the
+             models differ in data or constant-term convention (bayes-factor-same-data: model-spec data hash,
+             nll.constants and dropped_terms must agree, and the family unless constants is full; an NLL that holds
+             its data itself must declare nll.data_sha256), or when a shared
+             parameter has different priors (bayes-factor-shared-priors); incomplete without an alternative prior
+             for every non-shared parameter (bayes-factor-prior-range: the scan of ln B over those alternatives is
+             required). Each model's convergence items are in the ledger under applicability:bayes-factor_model-<k>.
+  import     saved output of an external sampler (core/stats/sampler_formats.py; not run against the packages in
+             the plugin's test environment): --format emcee (get_chain() .npy), arviz-npz (posterior arrays and
+             diverging, numpy.savez), dynesty-npz (logz, logzerr, samples, logwt) or ultranest-dir (log_dir). Chains
+             are diagnosed as by diagnose (--out writes them as diagnose input); divergences > 0 give fit_status
+             converged-with-warnings at best; evidence formats report the package's own ln Z and weighted quantiles.
 
-Exit codes: 0 converged / ok; 1 not converged, or reweighting not representable; 2 rejected input; 3 incomplete.
+Exit codes: 0 converged / ok; 1 not converged, or reweighting not representable, or (posterior, evidence,
+bayes-factor) failed or refused; 2 rejected input; 3 incomplete.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -46,8 +78,15 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
+
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+# the nll block model_spec.from_document binds a card-form document (no nll) to: the binned-poisson builtin with
+# constants theta-free-dropped and no dropped_terms named; the card form's convention and family are read from it
+_CARD_NLL = {"family": "binned-poisson", "implementation": {"kind": "builtin", "ref": "binned-poisson"},
+             "constants": "theta-free-dropped"}
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -58,164 +97,9 @@ try:
 except ImportError:  # pragma: no cover
     np = None
 
-MIN_CHAINS, MIN_DRAWS, RECOMMENDED_CHAINS = 2, 50, 4
-
-
-# ---------------------------------------------------------------- diagnostics (Vehtari et al. 2021)
-def _normal_quantile(p):
-    """Inverse standard normal CDF (Acklam's rational approximation refined by one Newton step)."""
-    p = np.asarray(p, float)
-    a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02,
-         -3.066479806614716e+01, 2.506628277459239e+00]
-    b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01,
-         -1.328068155288572e+01]
-    c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00,
-         4.374664141464968e+00, 2.938163982698783e+00]
-    d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00]
-    q = np.empty_like(p)
-    lo, hi = p < 0.02425, p > 1 - 0.02425
-    mid = ~(lo | hi)
-    r = p[mid] - 0.5
-    s = r * r
-    q[mid] = (((((a[0] * s + a[1]) * s + a[2]) * s + a[3]) * s + a[4]) * s + a[5]) * r / \
-             (((((b[0] * s + b[1]) * s + b[2]) * s + b[3]) * s + b[4]) * s + 1)
-    for mask, sign, pp in ((lo, 1, p[lo]), (hi, -1, 1 - p[hi])):
-        t = np.sqrt(-2 * np.log(pp))
-        q[mask] = sign * (((((c[0] * t + c[1]) * t + c[2]) * t + c[3]) * t + c[4]) * t + c[5]) / \
-            ((((d[0] * t + d[1]) * t + d[2]) * t + d[3]) * t + 1)
-    erfc = np.vectorize(math.erfc)
-    e = 0.5 * erfc(-q / math.sqrt(2)) - p
-    return q - e * math.sqrt(2 * math.pi) * np.exp(q * q / 2)
-
-
-def _rank_normalize(x):
-    flat = x.ravel()
-    order = flat.argsort(kind="mergesort")
-    ranks = np.empty(flat.size)
-    ranks[order] = np.arange(1, flat.size + 1)
-    # average ranks over ties
-    _, inv, counts = np.unique(flat, return_inverse=True, return_counts=True)
-    sums = np.bincount(inv, weights=ranks)
-    ranks = (sums / counts)[inv]
-    return _normal_quantile((ranks - 3 / 8) / (flat.size + 1 / 4)).reshape(x.shape)
-
-
-def _split(x):
-    n = x.shape[1] // 2
-    return np.concatenate([x[:, :n], x[:, x.shape[1] - n:]], axis=0)
-
-
-def _rhat(x):
-    m, n = x.shape
-    w = x.var(axis=1, ddof=1).mean()
-    b = n * x.mean(axis=1).var(ddof=1)
-    if w <= 0:
-        return math.inf if b > 0 else float("nan")   # constant chains: R-hat is undefined, never 1.0
-    return math.sqrt(((n - 1) / n * w + b / n) / w)
-
-
-def _autocov(chain):
-    n = chain.size
-    f = np.fft.rfft(chain - chain.mean(), n=2 * n)
-    ac = np.fft.irfft(f * np.conj(f))[:n] / n
-    return ac
-
-
-def _ess(x):
-    """ESS of chains x (m, n): Geyer's initial positive sequence, the improved last term and the initial monotone
-    sequence by pair averaging, as in Vehtari et al. (2021) and Stan (and ArviZ 0.23, checked to 1e-9 in
-    tests/skills/hep_statistics/test_bayes_arviz_oracle.py)."""
-    m, n = x.shape
-    if n < 4:
-        return float("nan")
-    acov = np.array([_autocov(c) for c in x])
-    mean_var = acov[:, 0].mean() * n / (n - 1)
-    var_plus = mean_var * (n - 1) / n + (x.mean(axis=1).var(ddof=1) if m > 1 else 0.0)
-    if var_plus <= 0:
-        return float("nan")
-    rho = np.zeros(n)
-    rho_even, rho[0] = 1.0, 1.0
-    rho_odd = 1.0 - (mean_var - acov[:, 1].mean()) / var_plus
-    rho[1] = rho_odd
-    t = 1
-    while t < n - 3 and rho_even + rho_odd > 0.0:
-        rho_even = 1.0 - (mean_var - acov[:, t + 1].mean()) / var_plus
-        rho_odd = 1.0 - (mean_var - acov[:, t + 2].mean()) / var_plus
-        if rho_even + rho_odd >= 0:
-            rho[t + 1], rho[t + 2] = rho_even, rho_odd
-        t += 2
-    max_t = t - 2
-    if rho_even > 0:
-        rho[max_t + 1] = rho_even
-    t = 1
-    while t <= max_t - 2:
-        if rho[t + 1] + rho[t + 2] > rho[t - 1] + rho[t]:
-            rho[t + 1] = rho[t + 2] = (rho[t - 1] + rho[t]) / 2.0
-        t += 2
-    tau = -1.0 + 2.0 * rho[: max_t + 1].sum() + rho[max_t + 1: max_t + 2].sum()
-    tau = max(tau, 1 / math.log10(m * n))
-    return m * n / tau
-
-
-def _beta_ppf(q, a, b):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-    from core.stats.tail_estimation import beta_ppf
-    return beta_ppf(q, a, b)
-
-
-def diagnose_param(x, quantiles=(0.05, 0.5, 0.95)):
-    x = np.asarray(x, float)
-    m, n = x.shape
-    flags = []
-    if m < RECOMMENDED_CHAINS:
-        flags.append(f"{m} chain(s): at least {RECOMMENDED_CHAINS} are recommended")
-    if m < MIN_CHAINS or n < MIN_DRAWS:
-        return {"chains": m, "draws_per_chain": n, "status": "incomplete",
-                "flags": flags + [f"needs >= {MIN_CHAINS} chains and >= {MIN_DRAWS} draws per chain"]}
-    if not np.all(np.isfinite(x)):
-        return {"chains": m, "draws_per_chain": n, "status": "incomplete", "flags": flags + ["non-finite draws"]}
-    if np.any(x.std(axis=1) == 0):
-        const = int(np.sum(x.std(axis=1) == 0))
-        return {"chains": m, "draws_per_chain": n, "rhat": float("nan"), "ess_bulk": float("nan"), "ess_tail": float("nan"),
-                "quantiles": {}, "constant_chains": const,
-                "flags": flags + [f"{const} chain(s) never move: the diagnostics are undefined and say nothing about "
-                                  "convergence (a stuck sampler, a fixed parameter or a bug)"]}
-    xs = _split(x)
-    z = _rank_normalize(xs)
-    folded = _rank_normalize(np.abs(xs - np.median(xs)))
-    rhat = max(_rhat(z), _rhat(folded))
-    ess_bulk = _ess(z)
-    q05, q95 = np.quantile(x, [0.05, 0.95])
-    ess_tail = min(_ess(_split((x <= q05).astype(float))), _ess(_split((x >= q95).astype(float))))
-    out_q = {}
-    for p in quantiles:
-        ind = _split((x <= np.quantile(x, p)).astype(float))
-        e = _ess(ind)
-        se_p = math.sqrt(p * (1 - p) / e) if e and e > 0 else float("nan")
-        if not math.isfinite(se_p):
-            out_q[str(p)] = {"value": float(np.quantile(x, p)), "mcse": None, "ess": None,
-                             "note": "undefined: the quantile indicator is constant (ties or a degenerate quantile)"}
-            flags.append(f"MCSE of the {p} quantile is undefined (ties or a degenerate quantile)")
-            continue
-        # Vehtari et al. (2021): the MCSE of a quantile from the Beta(e p + 1, e (1 - p) + 1) interval of its rank
-        srt = np.sort(x.ravel())
-        lo_q, hi_q = (_beta_ppf(c, e * p + 1, e * (1 - p) + 1) * srt.size - 1 for c in (0.15865525393145707, 0.8413447460685429))
-        th1 = srt[int(math.floor(max(lo_q, 0.0)))]
-        th2 = srt[int(math.ceil(min(hi_q, srt.size - 1)))]
-        out_q[str(p)] = {"value": float(np.quantile(x, p)), "mcse": float((th2 - th1) / 2), "ess": float(e)}
-    return {"chains": m, "draws_per_chain": n, "rhat": float(rhat), "ess_bulk": float(ess_bulk),
-            "ess_tail": float(ess_tail), "quantiles": out_q, "flags": flags}
-
-
-def classify(res, rhat_max=1.01, min_ess_per_chain=100):
-    if res.get("status") == "incomplete":
-        return "incomplete"
-    need = min_ess_per_chain * res["chains"]
-    finite = all(math.isfinite(res[k]) for k in ("rhat", "ess_bulk", "ess_tail"))
-    ok = finite and res["rhat"] < rhat_max and res["ess_bulk"] >= need and res["ess_tail"] >= need
-    if not ok:
-        res["flags"].append(f"converged requires R-hat < {rhat_max} and bulk and tail ESS >= {need}")
-    return "converged" if ok else "not-converged"
+from core.stats.mcmc import (MIN_CHAINS, MIN_DRAWS, RECOMMENDED_CHAINS, _autocov, _beta_ppf, _ess,  # noqa: E402,F401
+                              _normal_quantile, _rank_normalize, _rhat, _split, classify, diagnose_param,
+                              weighted_quantile)
 
 
 def diagnose(chains, quantiles, rhat_max, min_ess_per_chain):
@@ -270,13 +154,6 @@ def _support_exceeds(old, new):
     return nl < ol or nh > oh
 
 
-def weighted_quantile(x, w, p):
-    o = np.argsort(x)
-    cw = np.cumsum(w[o])
-    cw /= cw[-1]
-    return float(np.interp(p, cw, x[o]))
-
-
 def reweight(doc, min_ess_fraction=0.10):
     x = np.asarray(doc["draws"], float)
     if x.ndim != 1 or x.size < MIN_DRAWS or not np.all(np.isfinite(x)):
@@ -327,6 +204,607 @@ def demo_sampler(n, b, chains, draws, seed, step=1.0, burn=1000):
     return out
 
 
+# ---------------------------------------------------------------- general engine (INF-3)
+ENTRY = "skills/hep-statistics/scripts/bayes_diagnostics.py"
+DEFAULT_QUANTILES = (0.05, 0.5, 0.95)
+EXIT = {"ok": 0, "failed": 1, "refused": 1, "incomplete": 3}
+
+
+class BayesInputError(ValueError):
+    """Unusable input of posterior, evidence, bayes-factor or import (rejected, exit 2)."""
+
+
+def _read_json(path) -> dict:
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(doc, dict):
+        raise BayesInputError("the input is a JSON object")
+    return doc
+
+
+def _int(doc, key, default, lo=1):
+    v = doc.get(key, default)
+    if isinstance(v, bool) or not isinstance(v, int) or v < lo:
+        raise BayesInputError(f"{key} must be an integer >= {lo}")
+    return v
+
+
+def _quantiles(doc):
+    qs = doc.get("quantiles", list(DEFAULT_QUANTILES))
+    if not isinstance(qs, list) or not qs or not all(isinstance(q, (int, float)) and 0 < q < 1 for q in qs):
+        raise BayesInputError("quantiles is a non-empty list of numbers in (0, 1)")
+    return tuple(float(q) for q in qs)
+
+
+class _Setup:
+    """One model with its priors, start point and the R8 selections of the run."""
+
+    def __init__(self, doc: dict, args, opts, reg, base_dir: Path, label: str = "", tag: str = "",
+                 used: set | None = None) -> None:
+        from core.stats import extension_points as xp
+        from core.stats import model_spec
+        where = f"{label}: " if label else ""
+        if not isinstance(doc.get("model"), dict):
+            raise BayesInputError(f"{where}model is a model-spec document (core/stats/model_spec.py)")
+        try:
+            self.model = model_spec.from_document(doc["model"], allow_plugin=bool(getattr(args, "allow_plugin", False)),
+                                                  base_dir=base_dir, dataset=doc.get("data"))
+        except model_spec.ModelSpecError as exc:
+            raise BayesInputError(f"{where}model: {exc}") from None
+        self.free = [p for p in self.model.parameters if p.role != "fixed"]
+        self.names = [p.name for p in self.free]
+        if not self.names:
+            raise BayesInputError(f"{where}the model has no free parameter")
+        priors = doc.get("priors")
+        if not isinstance(priors, dict) or set(priors) != set(self.names):
+            raise BayesInputError(f"{where}priors names exactly the free parameters {self.names} (a missing prior is "
+                                  "not a flat prior)")
+        self.selections, self.priors, self.prior_kind, self.improper = [], {}, {}, {}
+        self.tag = tag
+        self.used = used if used is not None else set()
+        for n, t in zip(self.names, _tags(self.names)):
+            sel, lp, support = self._prior(xp, reg, priors[n], opts, f"{where}priors.{n}")
+            _retag(sel, f"{tag}-{t}" if tag else t, self.used)
+            self.selections.append(sel)
+            self.priors[n] = (lp, support)
+            self.prior_kind[n] = "uniform" if sel.component.component_id == "uniform" and not sel.component.user_supplied \
+                else "tabulated"
+            self.improper[n] = bool(sel.notes.get("improper"))
+        self.by_name = dict(zip(self.names, self.selections))
+        alts = doc.get("sensitivity", {})
+        if not isinstance(alts, dict) or set(alts) - set(self.names):
+            raise BayesInputError(f"{where}sensitivity maps free parameters to lists of alternative priors")
+        self.alternatives, self.alt_records = {}, []
+        for n, lst in alts.items():
+            if not isinstance(lst, list) or not lst:
+                raise BayesInputError(f"{where}sensitivity.{n} is a non-empty list of priors")
+            rows = []
+            for k, spec in enumerate(lst):
+                sel, lp, support = self._prior(xp, reg, spec, opts, f"{where}sensitivity.{n}[{k}]")
+                label_k = f"{spec['component']}{json.dumps(spec.get('params', {}), sort_keys=True)}"
+                rows.append((label_k, lp, support, sel))
+                self.alt_records.append(dict(sel.record(), parameter=n, alternative=label_k))
+            self.alternatives[n] = rows
+        init = {p.name: p.init for p in self.model.parameters}
+        start = doc.get("start", {})
+        scales = doc.get("scales", {})
+        for key, val in (("start", start), ("scales", scales)):
+            if not isinstance(val, dict) or set(val) - set(self.names) or not all(
+                    isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in val.values()):
+                raise BayesInputError(f"{where}{key} maps free parameters to finite numbers")
+        if any(v <= 0 for v in scales.values()):
+            raise BayesInputError(f"{where}scales must be positive")
+        self.x0 = [float(start.get(n, init[n])) for n in self.names]
+        self.scales = [float(scales.get(n, 1.0)) for n in self.names]
+        self._fixed = init
+
+    @staticmethod
+    def _prior(xp, reg, spec, opts, where):
+        if not isinstance(spec, dict) or not isinstance(spec.get("component"), str) or not isinstance(
+                spec.get("params", {}), dict):
+            raise BayesInputError(f"{where}: a prior is {{'component': <id>, 'params': {{...}}}}")
+        sel = _select(xp, reg, "prior", spec["component"], spec.get("params", {}), opts)
+        lp = sel.prior()
+        return sel, lp, tuple(sel.notes["support"])
+
+    def theta(self, free):
+        full = dict(self._fixed)
+        full.update(zip(self.names, free))
+        return [full[p.name] for p in self.model.parameters]
+
+    def log_likelihood(self, free) -> float:
+        return -self.model.nll(self.theta(free))
+
+    def log_posterior(self, free) -> float:
+        lp = 0.0
+        for n, v in zip(self.names, free):
+            lp += self.priors[n][0](float(v))
+            if lp == -math.inf:
+                return -math.inf
+        return lp + self.log_likelihood(free)
+
+    def _nll(self) -> dict:
+        """The model's nll block; for the card form (no nll) the block model_spec builds for it (_CARD_NLL)."""
+        nll = self.model.doc.get("nll")
+        if nll is None:
+            return _CARD_NLL
+        return nll if isinstance(nll, dict) else {}
+
+    def convention(self) -> dict:
+        """The constant-term convention of exp(-nll): ln Z is defined only up to the terms nll drops (model-spec
+        nll.constants and dropped_terms), so two ln Z values compare only on the same data and convention."""
+        nll = self._nll()
+        # no data blocks: the hash of an empty block set says nothing; only a declared nll.data_sha256 (64 lower-case
+        # hex digits, the schema's form) identifies the data a plugin NLL holds itself (None: not identified)
+        if self.model.blocks:
+            sha, src = self.model.data_sha256(), "blocks"
+        else:
+            want = nll.get("data_sha256")
+            ok = isinstance(want, str) and _SHA256.fullmatch(want) is not None
+            sha = want if ok else None
+            src = "declared nll.data_sha256" if ok else ("not identified" if want is None else
+                                                         "not identified (nll.data_sha256 is not 64 lower-case hex digits)")
+        return {"constants": nll.get("constants"), "dropped_terms": sorted(nll.get("dropped_terms") or []),
+                "data_sha256": sha, "data_from": src, "family": self.family()}
+
+    def family(self):
+        """The likelihood family: a builtin's from its ref (model_spec checks a declared family against it), the
+        card form's binned-poisson, otherwise the declared nll.family when it is one of model_spec.FAMILIES; None
+        when undeclared or unknown (the schema has no default)."""
+        nll = self._nll()
+        impl = nll.get("implementation") or {}
+        if impl.get("kind") == "builtin":
+            return impl["ref"].split("/", 1)[0]
+        from core.stats.model_spec import FAMILIES
+        fam = nll.get("family")
+        return fam if isinstance(fam, str) and fam in FAMILIES else None
+
+    def prior_key(self, n):
+        s = self.by_name[n]
+        return {"component": s.component.component_id, "params": s.params, "user_supplied": s.component.user_supplied}
+
+    def describe(self) -> dict:
+        conv = self.convention()
+        return {"free_parameters": self.names, "family": conv["family"], "data_sha256": conv["data_sha256"],
+                "priors": [{"parameter": n, "component": s.component.component_id, "params": s.params,
+                            "support": list(self.priors[n][1]), "improper": self.improper[n],
+                            "ledger_source": s.ctx.source}
+                           for n, s in zip(self.names, self.selections)]}
+
+
+def _sampler(xp, reg, doc, opts, setup, burn):
+    sid = doc.get("sampler", "core-metropolis")
+    params = doc.get("sampler_params", {})
+    if not isinstance(sid, str) or not isinstance(params, dict):
+        raise BayesInputError("sampler is a component id and sampler_params an object")
+    if sid == "core-metropolis":
+        params = dict(params, scales=setup.scales, burn=burn)
+    sel = _select(xp, reg, "sampler-optimizer", sid, params, opts)
+    if sel.component.declares.get("kind") != "sampler":
+        raise BayesInputError(f"sampler {sid!r} is an optimizer, not a sampler")
+    return sel
+
+
+def _retag(sel, tag: str, used: set) -> None:
+    """Give an R8 Selection's ledger items the source applicability:<point>_<id>_<tag>. One Selection per parameter
+    (and per model of a bayes-factor run) would otherwise repeat (source, name), which contracts.validate refuses
+    (stats.ledger_duplicate). used: the sources taken in this run; a source that would repeat one (after the
+    63-character truncation, or when two parameter names map to the same tag) gets a hashed suffix instead; the
+    describe() priors give each prior's source."""
+    import hashlib
+    old = sel.ctx.source
+    base = sel.ctx.decl["method"]
+    method, k = f"{base}_{tag}"[:63], 0
+    while method in used:
+        k += 1
+        method = f"{base[:50]}_{hashlib.sha256(f'{tag}#{k}'.encode()).hexdigest()[:12]}"
+    used.add(method)
+    sel.ctx.decl = dict(sel.ctx.decl, method=method)
+    for item in sel.ctx.items:
+        if item["source"] == old:
+            item["source"] = sel.ctx.source
+
+
+def _tags(names) -> list[str]:
+    """Ledger-safe tags ([a-z0-9_-]) of the parameter names, unique; p<k> where a name does not give one."""
+    out = []
+    for k, n in enumerate(names):
+        t = re.sub(r"[^a-z0-9_-]", "-", n.lower()).strip("-_")[:24]
+        out.append(t if t and t not in out else f"p{k + 1}")
+    return out
+
+
+def _only(opts, ids):
+    """The --applicability options with the overrides restricted to the condition ids of one Context."""
+    return dict(opts, overrides=[o for o in opts["overrides"] if o["condition"] in ids])
+
+
+def _select(xp, reg, point, cid, params, opts):
+    """xp.select with the overrides that belong to this component's Context (each Context refuses the others)."""
+    comp = reg.get(point, cid)
+    t = xp.POINT_TABLE[point]
+    conds = list(t["conditions"]) + list(t.get("user_conditions" if comp.user_supplied else "builtin_conditions", []))
+    conds += list(comp.applicability.get("conditions", []))
+    return xp.select(reg, point, cid, params=params, options=_only(opts, {c["id"] for c in conds}),
+                     error=BayesInputError)
+
+
+def _context(op, opts, part=None):
+    """The operation's Context; part (e.g. "model-1") gives a sub-Context with its own ledger source
+    applicability:<op>_<part>, so that the items of each model of a bayes-factor run stay in the ledger."""
+    from core.stats import applicability
+    decl = applicability.load(ENTRY, op)
+    if part:
+        decl = dict(decl, method=f"{decl['method']}_{part}")
+    return applicability.Context(decl, _only(opts, {c["id"] for c in decl.get("conditions", [])}),
+                                 error=BayesInputError)
+
+
+def _merge(ctx, sub) -> None:
+    """Carry a sub-Context's own items, warnings, incomplete reasons and status into the run's Context."""
+    ctx.items += [i for i in sub.items if i["source"] == sub.source]
+    ctx.warnings += [w for w in sub.warnings if w not in ctx.warnings]
+    for r in sub.incomplete_reasons:
+        ctx._incomplete(r)
+    for k, v in sub.fired.items():
+        ctx.fired.setdefault(k, v)
+    ctx._raise_status(sub._status)
+
+
+def _overrides_used(opts, ctx, sels):
+    known = set(ctx.conditions)
+    for sel in sels:
+        known |= set(sel.ctx.conditions)
+    unknown = sorted({o["condition"] for o in opts["overrides"]} - known)
+    if unknown:
+        raise BayesInputError(f"override of {unknown}: no such applicability condition of this run")
+
+
+def _run_posterior(setup, sampler_sel, ctx, doc, quantiles):
+    from core.stats import mcmc
+    draws = _int(doc, "draws", 5000)
+    chains = _int(doc, "chains", 4)
+    seed = doc.get("seed")
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise BayesInputError("seed is a non-negative integer (required)")
+    res = mcmc.posterior(setup.log_likelihood, setup.priors, setup.names, setup.x0, ctx, draws=draws, chains=chains,
+                         seed=seed, quantiles=quantiles, sample=sampler_sel.sample, scales=setup.scales,
+                         alternatives={n: [(lab, lp, sup) for lab, lp, sup, _ in rows]
+                                       for n, rows in setup.alternatives.items()})
+    return res, seed
+
+
+def _parameters(res) -> dict:
+    out = {}
+    arr = res["draws"]
+    for j, (n, r) in enumerate(res["summary"].items()):
+        x = arr[:, :, j]
+        out[n] = dict(r, mean=float(x.mean()), sd=float(x.std(ddof=1)))
+    return out
+
+
+def _fulfil_reweighting(setup, report):
+    for n, sel in setup.by_name.items():
+        rows = [r for r in (report or {}).get("alternatives", []) if r["parameter"] == n]
+        if not rows:
+            continue
+        bad = [r for r in rows if not r["representable"]]
+        shifts = [abs(q["shift"]) for r in rows for q in r["quantiles"].values()]
+        sel.fulfil("prior-sensitivity", {
+            "method": "importance reweighting to alternative priors", "outcome": "undecided" if bad else "holds",
+            "verdict": (f"{len(bad)} alternative(s) not representable by reweighting: rerun with them" if bad else
+                        f"{len(rows)} alternative(s); largest quantile shift {max(shifts) if shifts else 0:.4g}")})
+
+
+def cmd_posterior(args) -> tuple[dict, int]:
+    from core.stats import applicability, extension_points as xp
+    doc = _read_json(args.input)
+    opts = applicability.read_options(args.applicability, BayesInputError)
+    reg = xp.registry()
+    if args.extension_registry:
+        xp.load_user_file(reg, args.extension_registry, allow_plugin=args.allow_plugin)
+    quantiles = _quantiles(doc)
+    ctx = _context("posterior", opts)
+    sels = []
+    try:
+        setup = _Setup(doc, args, opts, reg, Path(args.input).resolve().parent)
+        sels = list(setup.selections)
+        burn = doc.get("burn")
+        if burn is not None and (isinstance(burn, bool) or not isinstance(burn, int) or burn < 0):
+            raise BayesInputError("burn is an integer >= 0")
+        smp = _sampler(xp, reg, doc, opts, setup, burn)
+        sels.append(smp)
+        _overrides_used(opts, ctx, sels)
+        res, seed = _run_posterior(setup, smp, ctx, doc, quantiles)
+    except xp.ComponentRefused as exc:
+        out = ctx.finish({"status": "ok", "operation": "posterior", "error": str(exc)})
+        return xp.finish(out, sels + ([exc.selection] if exc.selection not in sels else []), base="refused"), 1
+    _fulfil_reweighting(setup, res.get("prior_sensitivity"))
+    out = {"status": "ok", "operation": "posterior", "paradigm": "bayesian",
+           "method": "general sampler (R8 point sampler-optimizer) with rank-normalized split R-hat, bulk and tail ESS "
+                     "and quantile MCSE (Vehtari et al. 2021)",
+           "model": setup.describe(), "parameters": _parameters(res), "convergence": res["convergence"],
+           "sampler": dict(res["sampler"], name=smp.component.component_id), "quantiles": list(quantiles)}
+    if "prior_sensitivity" in res:
+        out["prior_sensitivity"] = res["prior_sensitivity"]
+    if setup.alt_records:
+        out["sensitivity_priors"] = setup.alt_records
+    out = ctx.finish(out)
+    out = xp.finish(out, sels)
+    return out, EXIT[out["status"]]
+
+
+def _evidence_of(setup, ctx, doc, xp, reg, opts, quantiles, seed_offset=0, run_bridge=True):
+    from core.stats import evidence as ev
+    seed = doc.get("seed")
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise BayesInputError("seed is a non-negative integer (required)")
+    n_live = _int(doc, "n_live", 400, lo=10)
+    n_steps = doc.get("n_steps")
+    if n_steps is not None:
+        n_steps = _int(doc, "n_steps", 1)
+    dlogz = doc.get("dlogz", 0.01)
+    if isinstance(dlogz, bool) or not isinstance(dlogz, (int, float)) or not dlogz > 0:
+        raise BayesInputError("dlogz must be > 0")
+
+    def ns(priors):
+        try:
+            tr, recs = ev.prior_transform([(setup.prior_kind[n], priors[n][0], priors[n][1]) for n in setup.names])
+        except ev.BayesError as exc:
+            raise BayesInputError(str(exc)) from None
+        r = ev.nested_sampling(setup.log_likelihood, tr, len(setup.names), n_live=n_live, seed=seed + seed_offset,
+                               n_steps=n_steps, dlogz=float(dlogz))
+        r["prior_transform"] = recs
+        return r
+    out = {"nested": ns(setup.priors)}
+    if run_bridge:
+        smp = _sampler(xp, reg, doc, opts, setup, doc.get("burn"))
+        res, _ = _run_posterior(setup, smp, ctx, doc, quantiles)
+        out["posterior"] = {"parameters": _parameters(res), "convergence": res["convergence"],
+                            "sampler": dict(res["sampler"], name=smp.component.component_id)}
+        out["sampler_selection"] = smp
+        if ctx.status() == "ok":
+            out["bridge"] = ev.bridge_sampling(setup.log_posterior, res["draws"], seed + seed_offset)
+            a = ev.agreement(out["nested"]["ln_z"], out["nested"]["ln_z_error"], out["bridge"]["ln_z"],
+                             out["bridge"]["ln_z_error"], z=float(ctx.threshold("evidence-bridge-agreement")))
+            zval = abs(a["difference"]) / a["combined_error"] if a["combined_error"] > 0 else math.inf
+            ctx.check("evidence-bridge-agreement", zval, evidence={"value": zval, "threshold": a["z"], "op": "<=",
+                                                                   "difference": a["difference"],
+                                                                   "combined_error": a["combined_error"]})
+            out["agreement"] = a
+    # prior sensitivity: rerun the nested sampler with each alternative prior
+    sens = []
+    for n, rows in setup.alternatives.items():
+        for lab, lp, sup, sel in rows:
+            if sel.notes.get("improper"):
+                raise BayesInputError(f"sensitivity.{n}: an alternative prior of an evidence must be proper")
+            pri = dict(setup.priors)
+            pri[n] = (lp, sup)
+            kind = dict(setup.prior_kind)
+            kind[n] = "uniform" if sel.component.component_id == "uniform" and not sel.component.user_supplied else "tabulated"
+            saved, setup.prior_kind = setup.prior_kind, kind
+            try:
+                r = ns(pri)
+            finally:
+                setup.prior_kind = saved
+            sens.append({"parameter": n, "alternative": lab, "ln_z": r["ln_z"], "ln_z_error": r["ln_z_error"],
+                         "shift": r["ln_z"] - out["nested"]["ln_z"]})
+    out["sensitivity"] = sens
+    return out
+
+
+def _fulfil_rerun(setup, sens, what="ln Z"):
+    for n, sel in setup.by_name.items():
+        rows = [r for r in sens if r["parameter"] == n]
+        if rows:
+            sel.fulfil("prior-sensitivity", {"method": "rerun with alternative priors", "outcome": "holds",
+                                             "verdict": f"{len(rows)} alternative(s); largest |shift of {what}| "
+                                                        f"{max(abs(r['shift']) for r in rows):.4g}"})
+
+
+def cmd_evidence(args) -> tuple[dict, int]:
+    from core.stats import applicability, extension_points as xp
+    doc = _read_json(args.input)
+    opts = applicability.read_options(args.applicability, BayesInputError)
+    reg = xp.registry()
+    if args.extension_registry:
+        xp.load_user_file(reg, args.extension_registry, allow_plugin=args.allow_plugin)
+    quantiles = _quantiles(doc)
+    ctx = _context("evidence", opts)
+    sels = []
+    try:
+        setup = _Setup(doc, args, opts, reg, Path(args.input).resolve().parent)
+        sels = list(setup.selections)
+        _overrides_used(opts, ctx, sels + [_sampler(xp, reg, doc, opts, setup, doc.get("burn"))])
+        ctx.check("evidence-proper-priors", not any(setup.improper.values()))
+        if ctx.status() != "ok":
+            out = ctx.finish({"status": "ok", "operation": "evidence", "model": setup.describe()})
+            return xp.finish(out, sels), 1
+        r = _evidence_of(setup, ctx, doc, xp, reg, opts, quantiles)
+    except xp.ComponentRefused as exc:
+        out = ctx.finish({"status": "ok", "operation": "evidence", "error": str(exc)})
+        return xp.finish(out, sels + ([exc.selection] if exc.selection not in sels else []), base="refused"), 1
+    sels.append(r.pop("sampler_selection"))
+    _fulfil_rerun(setup, r["sensitivity"])
+    out = {"status": "ok", "operation": "evidence", "paradigm": "bayesian", "model": setup.describe(),
+           "ln_z": r["nested"]["ln_z"], "ln_z_error": r["nested"]["ln_z_error"],
+           "ln_z_convention": setup.convention(),
+           "evidence_of_record": "nested sampling (core); bridge sampling is the cross-check", **r}
+    out = ctx.finish(out)
+    out = xp.finish(out, sels)
+    return out, EXIT[out["status"]]
+
+
+def cmd_bayes_factor(args) -> tuple[dict, int]:
+    from core.stats import applicability, extension_points as xp
+    doc = _read_json(args.input)
+    opts = applicability.read_options(args.applicability, BayesInputError)
+    reg = xp.registry()
+    if args.extension_registry:
+        xp.load_user_file(reg, args.extension_registry, allow_plugin=args.allow_plugin)
+    models = doc.get("models")
+    if not isinstance(models, dict) or len(models) != 2:
+        raise BayesInputError("models maps two model labels to {model, data, priors, sensitivity, ...}")
+    shared = doc.get("shared", [])
+    if not isinstance(shared, list) or not all(isinstance(s, str) for s in shared):
+        raise BayesInputError("shared is a list of parameter names common to both models")
+    quantiles = _quantiles(doc)
+    ctx = _context("bayes-factor", opts)
+    base = Path(args.input).resolve().parent
+    setups, sels, ev_out, subs, used = {}, [], {}, {}, set()
+    try:
+        for lab, m in models.items():
+            if not isinstance(m, dict):
+                raise BayesInputError(f"models.{lab} is an object")
+            m = dict(m)
+            for k in ("seed", "n_live", "n_steps", "dlogz", "draws", "chains", "burn", "sampler", "sampler_params"):
+                if k in doc and k not in m:
+                    m[k] = doc[k]
+            setups[lab] = (_Setup(m, args, opts, reg, base, label=f"models.{lab}", tag=f"m{len(setups) + 1}",
+                                  used=used), m)
+            sels += setups[lab][0].selections
+        _overrides_used(opts, ctx, sels + [_sampler(xp, reg, doc, opts, next(iter(setups.values()))[0],
+                                                     doc.get("burn"))])
+        for s in shared:
+            if not all(s in st.names for st, _ in setups.values()):
+                raise BayesInputError(f"shared parameter {s!r} is not a free parameter of both models")
+        nonshared_improper = [f"{lab}.{n}" for lab, (st, _) in setups.items() for n in st.names
+                              if n not in shared and st.improper[n]]
+        ctx.check("bayes-factor-proper-nonshared", not nonshared_improper,
+                  evidence={"improper_nonshared": nonshared_improper})
+        if ctx.status() != "ok":
+            out = ctx.finish({"status": "ok", "operation": "bayes-factor",
+                              "reason": "with an improper prior on a parameter not shared by both models the Bayes "
+                                        "factor is undefined (its arbitrary constant does not cancel)"})
+            return xp.finish(out, sels), 1
+        ctx.check("evidence-proper-priors", not any(v for st, _ in setups.values() for v in st.improper.values()))
+        if ctx.status() != "ok":
+            out = ctx.finish({"status": "ok", "operation": "bayes-factor",
+                              "reason": "the evidence engine needs proper priors on the shared parameters too: give "
+                                        "both models the same proper prior there (it cancels in the ratio)"})
+            return xp.finish(out, sels), 1
+        conv = {lab: st.convention() for lab, (st, _) in setups.items()}
+        (ca, cb) = conv.values()
+        differ = [k for k in ("data_sha256", "constants", "dropped_terms") if ca[k] != cb[k]]
+        no_family = []
+        if ca["constants"] != "full":   # dropped or saturated terms depend on the likelihood family too
+            no_family = [lab for lab, c in conv.items() if c["family"] is None]
+            if not no_family and ca["family"] != cb["family"]:
+                differ.append("family")
+        undeclared = [lab for lab, c in conv.items() if c["constants"] is None]
+        unidentified = [lab for lab, c in conv.items() if c["data_sha256"] is None]
+        ctx.check("bayes-factor-same-data", not differ and not undeclared and not unidentified and not no_family,
+                  evidence={"differ": differ, "constants_undeclared": undeclared,
+                            "data_not_identified": unidentified, "family_undeclared": no_family, "models": conv})
+        if ctx.status() != "ok":
+            out = ctx.finish({"status": "ok", "operation": "bayes-factor", "models": conv,
+                              "reason": "the two ln Z are not shown to be on the same data with the same constant-term "
+                                        "convention (model-spec data blocks or nll.data_sha256, nll.constants, "
+                                        "dropped_terms, and the family unless constants is full): the dropped terms "
+                                        "may not cancel and ln B would be arbitrary. A model whose NLL holds its data "
+                                        "itself must declare nll.data_sha256 or receive the data as data blocks"})
+            return xp.finish(out, sels), 1
+        (sa, _), (sb, _) = setups.values()
+        diff_prior = [n for n in shared if sa.prior_key(n) != sb.prior_key(n)]
+        ctx.check("bayes-factor-shared-priors", not diff_prior,
+                  evidence={"shared_with_different_priors": diff_prior})
+        if ctx.status() != "ok":
+            out = ctx.finish({"status": "ok", "operation": "bayes-factor",
+                              "reason": "a shared parameter cancels in the Bayes factor only with the same prior in "
+                                        "both models"})
+            return xp.finish(out, sels), 1
+        for k, (lab, (st, m)) in enumerate(setups.items()):
+            subs[lab] = _context("bayes-factor", opts, part=f"model-{k + 1}")
+            ev_out[lab] = _evidence_of(st, subs[lab], m, xp, reg, opts, quantiles, seed_offset=k)
+            smp = ev_out[lab].pop("sampler_selection")
+            _retag(smp, f"m{k + 1}", used)
+            sels.append(smp)
+    except xp.ComponentRefused as exc:
+        for sub in subs.values():
+            _merge(ctx, sub)
+        out = ctx.finish({"status": "ok", "operation": "bayes-factor", "error": str(exc)})
+        return xp.finish(out, sels + ([exc.selection] if exc.selection not in sels else []), base="refused"), 1
+    for sub in subs.values():
+        _merge(ctx, sub)
+    (la, ea), (lb, eb) = ev_out.items()
+    ln_b = ea["nested"]["ln_z"] - eb["nested"]["ln_z"]
+    err = math.hypot(ea["nested"]["ln_z_error"], eb["nested"]["ln_z_error"])
+    # the scan of ln B covers the non-shared parameters only: an alternative prior of a shared parameter in one
+    # model would no longer cancel (bayes-factor-shared-priors); its ln Z shift stays in models.<label>.sensitivity
+    scan = [{"model": lab, **r, "ln_b": (ln_b + r["shift"]) if lab == la else (ln_b - r["shift"])}
+            for lab, e in ev_out.items() for r in e["sensitivity"] if r["parameter"] not in shared]
+    for lab, (st, _) in setups.items():
+        _fulfil_rerun(st, ev_out[lab]["sensitivity"], "ln Z")
+    need = [f"{lab}.{n}" for lab, (st, _) in setups.items() for n in st.names if n not in shared]
+    have = {f"{r['model']}.{r['parameter']}" for r in scan}
+    missing = [x for x in need if x not in have]
+    calib = None if missing else {"method": "prior-range scan (nested sampling rerun per alternative prior)",
+                                  "outcome": "holds",
+                                  "verdict": (f"ln B in [{min(r['ln_b'] for r in scan):.4g}, "
+                                              f"{max(r['ln_b'] for r in scan):.4g}] over {len(scan)} alternative(s)"
+                                              if scan else "every parameter is shared: no non-shared prior to scan")}
+    ctx.check("bayes-factor-prior-range", False, calibration=calib,
+              evidence={"non_shared": need, "without_alternative": missing})
+    out = {"status": "ok", "operation": "bayes-factor", "paradigm": "bayesian", "numerator": la, "denominator": lb,
+           "ln_bayes_factor": ln_b, "ln_bayes_factor_error": err, "shared": shared,
+           "models": {lab: {"model": st.describe(), "ln_z_convention": conv[lab], "ledger_source": subs[lab].source,
+                            **ev_out[lab]} for lab, (st, _) in setups.items()},
+           "prior_range_scan": scan,
+           "note": "a Bayes factor depends on the priors of the parameters not shared by the models (Bartlett, "
+                   "Lindley): read it together with prior_range_scan"}
+    out = ctx.finish(out)
+    out = xp.finish(out, sels)
+    return out, EXIT[out["status"]]
+
+
+def cmd_import(args) -> tuple[dict, int]:
+    from core.stats import sampler_formats as sf
+    qs = tuple(float(v) for v in args.quantiles.split(","))
+    if not all(0 < q < 1 for q in qs):
+        raise BayesInputError("quantiles must lie in (0, 1)")
+    names = args.names.split(",") if args.names else None
+    try:
+        if args.format in sf.CHAIN_FORMATS:
+            if args.format == "emcee":
+                chains, flags = sf.read_emcee(args.input, names, args.discard)
+                div = None
+            else:
+                if names:
+                    raise BayesInputError("--names is read from the .npz keys for arviz-npz")
+                chains, div, flags = sf.read_arviz_arrays(args.input, args.discard)
+            res = diagnose(chains, qs, args.rhat_max, args.min_ess_per_chain)
+            res["source"] = {"format": args.format, "file": Path(args.input).name, "flags": flags, "discard": args.discard}
+            if div is not None:
+                res["divergences"] = div
+                if div > 0:
+                    res["source"]["flags"].append(f"{div} divergent transitions: fit_status must not be converged")
+                    if res["status"] == "converged":
+                        res["fit_status"] = "converged-with-warnings"
+            if args.out:
+                Path(args.out).write_text(json.dumps({k: v.tolist() for k, v in chains.items()}) + "\n",
+                                          encoding="utf-8")
+            return res, {"converged": 0, "not-converged": 1, "incomplete": 3}[res["status"]]
+        evd = sf.read_dynesty_results(args.input, names) if args.format == "dynesty-npz" else (
+            sf.read_ultranest_dir(args.input))
+    except sf.FormatError as exc:
+        raise BayesInputError(str(exc)) from None
+    res = {"status": "ok", "source": {"format": args.format, "file": Path(args.input).name},
+           "ln_z": evd["ln_z"], "ln_z_error": evd["ln_z_error"], "posterior": sf.weighted_summary(evd, qs),
+           "note": "the external sampler's own ln Z and error, read as saved; the plugin's evidence of record is "
+                   "bayes_diagnostics.py evidence (core nested sampling with a bridge-sampling cross-check)"}
+    return res, 0
+
+
+def demo_general(n, b, chains, draws, seed):
+    """The demo-sampler's model on the general sampler (mcmc.sample_chains, core-metropolis)."""
+    from core.stats import mcmc
+
+    def logp(x):
+        s = x[0]
+        return -math.inf if s < 0 else (n * math.log(s + b) if n > 0 else 0.0) - (s + b)
+    arr, _ = mcmc.sample_chains(logp, [1.0 + n], draws, chains=chains, seed=seed)
+    return arr[:, :, 0]
+
+
 @protected_main("bayes_diagnostics")
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
@@ -349,10 +827,29 @@ def main(argv=None) -> int:
     s.add_argument("--seed", type=int, required=True)
     s.add_argument("--cl", type=float, default=0.95)
     s.add_argument("--artifact")
+    s.add_argument("--sampler", choices=("demo", "core-metropolis"), default="demo")
+    from core.stats import applicability
+    for name in ("posterior", "evidence", "bayes-factor"):
+        e = sub.add_parser(name)
+        e.add_argument("--input", required=True)
+        e.add_argument("--extension-registry")
+        e.add_argument("--allow-plugin", action="store_true")
+        applicability.add_argument(e)
+    im = sub.add_parser("import")
+    im.add_argument("--format", required=True, choices=("emcee", "arviz-npz", "dynesty-npz", "ultranest-dir"))
+    im.add_argument("--input", required=True)
+    im.add_argument("--names")
+    im.add_argument("--discard", type=int, default=0)
+    im.add_argument("--quantiles", default="0.05,0.5,0.95")
+    im.add_argument("--rhat-max", type=float, default=1.01)
+    im.add_argument("--min-ess-per-chain", type=float, default=100)
+    im.add_argument("--out")
     args = p.parse_args(argv)
     if np is None:
         print(json.dumps({"status": "rejected", "error": "NumPy is required"}))
         return 2
+    if args.cmd in ("posterior", "evidence", "bayes-factor", "import"):
+        return _engine_main(args)
     try:
         if args.cmd == "diagnose":
             qs = tuple(float(v) for v in args.quantiles.split(","))
@@ -386,10 +883,13 @@ def main(argv=None) -> int:
         else:
             if args.n < 0 or not (math.isfinite(args.b) and args.b >= 0) or args.chains < 1 or args.draws < 1 or not 0 < args.cl < 1:
                 raise ValueError("need n >= 0, b >= 0, chains >= 1, draws >= 1, 0 < cl < 1")
-            x = demo_sampler(args.n, args.b, args.chains, args.draws, args.seed)
+            general = args.sampler == "core-metropolis"
+            x = (demo_general if general else demo_sampler)(args.n, args.b, args.chains, args.draws, args.seed)
             diag = diagnose({"s": x}, (args.cl,), 1.01, 100)
             q = diag["parameters"]["s"]
-            res = {"label": "DEMONSTRATION sampler (random-walk Metropolis), a test oracle, not a production sampler",
+            res = {"label": ("general sampler core-metropolis (core/stats/mcmc.py) on the demonstration model" if general
+                             else "DEMONSTRATION sampler (random-walk Metropolis), a test oracle, not a production sampler"),
+                   "sampler": args.sampler,
                    "model": f"n ~ Pois(s + b), n = {args.n}, b = {args.b}, flat prior on s >= 0", "seed": args.seed,
                    "chains": args.chains, "draws_per_chain": args.draws, "upper_bound": q.get("quantiles", {}).get(str(args.cl)),
                    "cl": args.cl, "diagnostics": diag}
@@ -400,6 +900,27 @@ def main(argv=None) -> int:
         print(json.dumps({"status": "rejected", "error": str(exc)}))
         return 2
     print(json.dumps(res, indent=1))
+    return code
+
+
+def _engine_main(args) -> int:
+    """posterior, evidence, bayes-factor, import: exit 0 ok, 1 failed or refused, 2 rejected, 3 incomplete."""
+    from core.provider.extensions import ExtensionError, UserCodeError
+    from core.stats import mcmc
+    from core.stats.applicability import ApplicabilityError
+    from core.stats.model_spec import ModelEvaluationError
+    fn = {"posterior": cmd_posterior, "evidence": cmd_evidence, "bayes-factor": cmd_bayes_factor,
+          "import": cmd_import}[args.cmd]
+    try:
+        res, code = fn(args)
+    except (BayesInputError, ExtensionError, ApplicabilityError, mcmc.BayesError, OSError, ValueError, KeyError,
+            TypeError) as exc:
+        print(json.dumps({"status": "rejected", "operation": args.cmd, "error": str(exc)}))
+        return 2
+    except (mcmc.SamplerError, UserCodeError, ModelEvaluationError) as exc:
+        print(json.dumps({"status": "failed", "operation": args.cmd, "error": str(exc)}))
+        return 1
+    print(json.dumps(res, indent=1, default=float))
     return code
 
 
@@ -423,7 +944,8 @@ def _artifact(res, q, code):
             "paradigm": "bayesian", "likelihood": {"form": "poisson", "model": res["model"]},
             "parameters_of_interest": ["s"], "nuisances": [],
             "priors": [{"parameter": "s", "form": "uniform[0, inf) (improper flat; posterior proper for this model)"}],
-            "sampler": {"name": "random-walk Metropolis (demonstration)", "seed": res["seed"], "chains": res["chains"],
+            "sampler": {"name": ("adaptive random-walk Metropolis (core-metropolis)" if res.get("sampler") == "core-metropolis"
+                                 else "random-walk Metropolis (demonstration)"), "seed": res["seed"], "chains": res["chains"],
                         "draws_per_chain": res["draws_per_chain"]},
             "convergence": {"rhat": {"s": q.get("rhat")}, "ess_bulk": {"s": q.get("ess_bulk")},
                             "ess_tail": {"s": q.get("ess_tail")}, "status": res["diagnostics"]["status"]},
