@@ -1112,3 +1112,12 @@ Verification (step-10 final campaigns): no chunk suspect, no new failure.
    - **Step 10 complete (2026-12-09, scan at 13:11Z):** all step-10 and redo campaigns collected; no chunk suspect under the
      2-h rule at 13:11Z; the remaining windows close by 15:08:53Z and need one recheck (`rule2h.py` with fresh
      `sacctmgr` events) before integration. Issue otherwise closed.
+
+## Follow-up FIX-INF1-LEDGER (gate 2, note N1) (2026-12-09, appended)
+
+`test_bayes_inference.test_artifact_carries_the_ledger` checked that the artifact validates but never called the
+publication gate. Added (same style as TST-2/INF-4 `Ledger.test_route_reaches_the_artifact_and_the_gate_summary`):
+`publication_gate(doc)["ledger_summary"]` holds exactly the calibrated `prior-sensitivity` item
+(`applicability:prior_uniform_c`, the only item of the posterior run that is not a plain pass) and no `gate.ledger*`
+reason fires (the gate's other reasons, `gate.not_observed_data` and `gate.model_provenance_missing`, follow from the
+synthetic label and the missing model reference). No defect found; no behaviour change.

@@ -21,7 +21,7 @@ BAYES_DIR = PLUGIN / "tests" / "core" / "data" / "bayes"
 sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(PLUGIN / "skills" / "hep-measurement" / "scripts"))
 
-from contracts.validate import validate_artifact  # noqa: E402
+from contracts.validate import publication_gate, validate_artifact  # noqa: E402
 
 CONST = {"schema": "model-spec/1", "parameters": [{"name": "c", "role": "poi", "init": 0.0}],
          "nll": {"family": "gaussian-chi2", "implementation": {"kind": "builtin", "ref": "gaussian-chi2/constant"},
@@ -107,6 +107,14 @@ class Posterior(unittest.TestCase):
         doc = json.loads(art.read_text())
         self.assertEqual({i["name"] for i in doc["extension"]["assumption_ledger"]}, set(ledger(out)))
         self.assertTrue(validate_artifact(doc).ok)
+        # the ledger reaches the publication gate: the calibrated prior-sensitivity item (the only one that is not a
+        # plain pass) is in ledger_summary and no ledger rule fires (the synthetic label and the missing model
+        # provenance are the gate's other, expected reasons)
+        g = publication_gate(doc)
+        summary = {(i["source"], i["name"]): i for i in g["ledger_summary"]}
+        self.assertEqual(set(summary), {("applicability:prior_uniform_c", "prior-sensitivity")})
+        self.assertEqual(summary[("applicability:prior_uniform_c", "prior-sensitivity")]["action"], "calibrated")
+        self.assertFalse([r for r in g["reasons"] if r["code"].startswith("gate.ledger")], g["reasons"])
 
     def test_two_parameters_give_a_valid_artifact(self):
         """Each prior Selection has its own ledger source (applicability:prior_uniform_<parameter>): with two uniform

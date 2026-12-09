@@ -1204,7 +1204,8 @@ def run_neyman(run: Run, a=None) -> dict:
         ctx.check("exact-enumeration-range", single["b"] + top + FC_MONOTONE_WINDOW)
         iv = exact_count_interval(sel, single["n"], single["s0"], single["b"], cl, step, monotone)
         if sel.component.user_supplied:
-            sel.fulfil("coverage-toys", {"method": "exact acceptance probability", "n_toys": 0,
+            # exact enumeration, no toys: n_toys is omitted (the ledger schema requires n_toys >= 1 when present)
+            sel.fulfil("coverage-toys", {"method": "exact acceptance probability",
                                          "outcome": "holds" if iv["min_acceptance_probability"] >= cl else "fails",
                                          "verdict": f"min acceptance probability {iv['min_acceptance_probability']:.6g}"})
         out.update(interval={"lower": iv["lower"], "upper": iv["upper"]}, exact=iv,

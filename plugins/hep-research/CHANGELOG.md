@@ -5,6 +5,15 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics INF-1 fix (orchestrator fix FIX-INF1-LEDGER, 2026-12-09; the entries below stay as written):
+  `intervals.py neyman` with a user ordering on the exact single-count path recorded its `coverage-toys` calibration
+  with `n_toys: 0`, which the statistical-result schema refuses (`n_toys` >= 1 when present), so
+  `result_artifact.py` built an artifact that failed validation and the publication gate gave `failed` instead of
+  `unresolved`. The exact path runs no toys, so `n_toys` is now omitted there; the method ("exact acceptance
+  probability"), outcome, verdict, interval and status are unchanged. Toy paths are unaffected. New test
+  `tests/core/test_intervals_ledger.py` (section 7.1 part 4: assumption ledger and `extension_components` through
+  `result_artifact.py` to the gate's `ledger_summary`).
+
 - hep-statistics INF-4 (model comparison; no new dependency, no schema change): new skill script
   `skills/hep-statistics/scripts/model_comparison.py` on model-spec/1 models with `lrt` (nested likelihood ratio; the
   reference is chosen from the observed information at the null point: Wilks `chi2_k`, the half mixture

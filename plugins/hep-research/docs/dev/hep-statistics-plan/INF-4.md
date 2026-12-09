@@ -440,3 +440,11 @@ units-head2 full (INF-4-units-head2-29, job 8323990, 24/24, wn05 and wn14) colle
 - static-head2 equals static-fork check by check; batch-privacy OK on both sides (above).
 - Chunk time: units-fork max 753 s (c0002), total 10072 s; units-head2 max 507 s (c0002), total 7709 s.
 - Status: done, ready for integration at the final code commit f95095cd8 (records after it only).
+
+## Final 2-hour ceph recheck (2026-12-09, appended by FIX-INF1-LEDGER for the orchestrator)
+
+The final recheck after 21:31Z, recorded as pending above, was run by the orchestrator at 21:33:00Z 2026-12-09
+(`sinfo -R` and `sacctmgr show event` with reason ceph_write_problem since 08:00Z). It showed only hpa-wn15 (drained
+15:45:40Z, event 19:34:47Z) and hpa-wn22 (2026-12-05). Neither ran an INF-4 chunk (INF-4's chunk nodes were hpa-wn05,
+hpa-wn14, hpa-wn16 and hpa-wn17), so no INF-4 chunk is suspect under the 2-h rule. INF-4 was merged afterwards (merge
+f4c6e9592, INTEGRATION 15e04cce0).

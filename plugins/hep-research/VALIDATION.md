@@ -2140,3 +2140,9 @@ No new dependency (NumPy and SciPy, imported when used).
   `test_published_comparison` fail at both commits with the same tests; `test_t04_evaluation_tasks` failed at FORK
   only (timing); `test_multiple_testing` failed at HEAD only in the Hypothesis Sidak edge case (unchanged files,
   three login reruns OK). No new failure. 2-h rule: checked at 19:33Z for every INF-4 chunk with sinfo -R, sacct and sacctmgr events: no suspect chunk; the FORK and study windows close by 20:08Z, the HEAD windows by 21:31Z (static-head2 21:16Z, batch-privacy-head2 21:12Z, units-head2 21:14Z to 21:31Z); a final recheck after 21:31Z is pending, `rule2h_final.txt`.
+
+Note appended 2026-12-09 to section HEPSTATS-INF-4-MODEL-COMPARISON (package FIX-INF1-LEDGER, record only): the final
+2-h recheck after 21:31Z, pending above, ran at 21:33:00Z (`sinfo -R` and `sacctmgr show event` ceph_write_problem
+since 08:00Z): only hpa-wn15 (drained 15:45:40Z, event 19:34:47Z) and hpa-wn22 (2026-12-05), neither of which ran an
+INF-4 chunk (chunk nodes hpa-wn05, hpa-wn14, hpa-wn16, hpa-wn17); no INF-4 chunk is suspect. INF-4 was merged
+afterwards (merge f4c6e9592).
