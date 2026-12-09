@@ -769,6 +769,45 @@ static-head2, units2-fork, units2-head2: none; evidence-gaussian2 c0000 and sbc-
 than 3 h after the chunks ended) no longer make chunks suspect. The redo campaigns submitted before the ruling still
 run and are used, as the ruling says.
 
+**Step 10: final campaigns frozen at the final commit a4151c5d3 (2026-12-09).** a4151c5d3 is the step-9 commit (on
+top of the code commit 11949c0f2); later commits change only this record.
+- Module list v3 (brief-common "Module lists" and "Step-10 readers"): `modlist2.py` rerun unchanged on the worktree at
+  a4151c5d3 (`git diff --name-only 49eb6d038 a4151c5d3`, no extra files; fixed list = brief-common class 3 + step-10
+  readers + UNC-4 `valreaders.list`; earlier list = all 683 modules of `units2.list`). Copies and outputs in
+  `$HUB/.hepstats/INF-3/v3/` (`modlist2.py`, `fixed.list`, `old.list`, `modlist3.tsv`, `modlist2.excluded.tsv`,
+  `modlist2.readers.tsv`, `timing.summ`, `order.py`, `units-final.tsv`, `units-final.list`). Result: 684 candidates
+  (57 class 1, 573 class 2, 41 class 3, 9 `--help` runners, 4 fixed list), the same set as list v2 plus
+  `skills/hep-computing/assets/event-display/test_page.py`, left out for the v2 reason (a CLI browser check of a
+  built bundle that needs BUNDLE_DIR, Playwright and Chromium, not a unittest module). The other 184 exclusions are
+  identical to `units2.excluded.tsv` (reasons there). The newly changed files after list v2 are covered:
+  `tests/contracts/test_reconstruction_old_recipes.py` (class 1 for itself; whole-tree test scanners
+  `test_pyproject`, `test_subprocess_timeouts` in), `VALIDATION.md` readers (`test_acts_tracking`,
+  `test_calo_records`, `test_photon_likelihood_records`, `docs.dev.cr-propagation.test_workflow_check`) and the
+  CHANGELOG and reference readers (`test_reference_inventory`, `test_reference_soft_budget`, `test_handoffs`,
+  `test_documented_output_claims`, `test_shipped_links`, `test_doc_consistency`, `test_reference_links`,
+  `test_check_packaging_size`). `sci-fixes.json` is unchanged, so `test_run_required_backends` is not added for that
+  reason.
+- `tests.adapters.test_batch_privacy` (about 506 s) runs alone as a single-chunk campaign (brief-common); the other
+  682 modules run in units-final, 49 chunks of 14, ordered slowest first to the lightest chunk with each module's
+  worst observed "Ran ... in" time over every collected campaign log, `tools/module_timings.json` and the 2026-12-09
+  login runs, plus 3 s (1 module without any timing: 30 s); estimated largest chunk 899 s, total 29,577 s.
+- Frozen with block 5, then `exclude_nodes ["hpa-wn06", "hpa-wn08", "hpa-wn21"]` added by hand (`add_exclude.sh`,
+  `check-config`, block 5's freeze command and request code); bundles unchanged by the edit; dry runs render
+  `#SBATCH --exclude=hpa-wn06,hpa-wn08,hpa-wn21`; every run worktree is at a4151c5d3.
+| request | kind | campaign | resources | max core-hours | config hash (without -> with exclusion) | bundle | state |
+|---|---|---|---|---|---|---|---|
+| INF-3-static-final-34 | full | static-final (check, `--layout static --shards 1 --jobs 2`) | 8 CPU, 16000 MB, 2 h | 48 | 93ece460def7 | 03f4525c5347 | withdrawn (no exclusion; replaced by -35) |
+| INF-3-static-final-35 | full | static-final | 8 CPU, 16000 MB, 2 h | 48 | 0a464980c27d | 03f4525c5347 | requested |
+| INF-3-units-final-36 | pilot | units-final (682 modules, 49 chunks of 14, seed 1) | 1 CPU, 2000 MB, 30 min | 50 | a693ae230fc5 | a7fd4e2d3320 | withdrawn (no exclusion; replaced by -37) |
+| INF-3-units-final-37 | pilot | units-final, chunk c0000 | 1 CPU, 2000 MB, 30 min | 50 | b40f76ba93f1 | a7fd4e2d3320 | requested |
+| INF-3-batch-privacy-final-38 | pilot | batch-privacy-final (`tests.adapters.test_batch_privacy`, 1 chunk) | 1 CPU, 2000 MB, 1 h (S6 pilot; its own pilot under the single-chunk ruling) | 3 | 6eae466fa2f9 | 539dbea06ef9 | withdrawn (no exclusion; replaced by -39) |
+| INF-3-batch-privacy-final-39 | pilot | batch-privacy-final | 1 CPU, 2000 MB, 1 h | 3 | b95ed6253951 | 539dbea06ef9 | requested |
+- Comparison plan (r5 condition 2): static-final against static-fork2; units-final plus batch-privacy-final against
+  units2-fork3 (the same 683 modules), module by module, with no new failure allowed, including
+  `tests.contracts.test_reconstruction_old_recipes`. Each collected chunk gets the content scan and the 2-h ceph rule.
+- Merge note (orchestrator, 2026-12-09): integration now holds TST-1 (076f6f53c); the `LATER_CONTRACTS` line of
+  11949c0f2 conflicts there and the orchestrator resolves it by keeping both sides. Not rebased.
+
 ## Open issues
 
 1. **A4 #10 (new dependency packages): external samplers and ArviZ are not in the S3 environment.** (2026-12-08)
