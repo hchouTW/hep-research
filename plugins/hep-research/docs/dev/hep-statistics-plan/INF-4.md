@@ -389,3 +389,24 @@ campaigns because nothing has run at HEAD yet (orchestrator).
 - Study closure fb9bb9c6d -> f95095cd8 (`r2_study_closure.txt`): `detect_unidentified` is among the changed items but
   in neither study closure (14 and 29 items, none changed); the study verdicts and pilots stay valid.
 - 2-h rule rechecked at 18:37Z (`rule2h_r2.txt`): still no suspect chunk; last window closes 20:08Z.
+
+## Step-8 round 3 (ACCEPT) and follow-ups (2026-12-09, appended)
+
+Review `$HUB/.hepstats/reviews/INF-4-step8-r3.md`: ACCEPT; f95095cd8 is the final code commit (orchestrator). Two
+non-blocking observations are recorded as follow-ups, with no code change (neither can give a wrong `ok`):
+- R3-N1: a one-point scan of an undeclared Davies parameter (`scan: {w: [1.0]}`) leaves one evaluable probe, so the
+  parameter is not flagged and the run is rejected with "scan: ['w'] are identified under the null" (exit 2); the
+  message should say that one point cannot decide, or the scan grid itself should count. Declaring
+  `unidentified_under_null` works today.
+- R3-N2: the `detect_unidentified` docstring and the r2 CHANGELOG correction say "an infinite NLL is a dependence";
+  `Model.nll` raises on -inf, so -inf is skipped like a raise and only +inf counts. Wording follow-up: "+inf is a
+  dependence; a raise, NaN or -inf is skipped" (conservative either way).
+- Step-10 HEAD campaigns at the final code commit f95095cd8 (fresh clean run worktrees `run-INF-4-<K>`, new campaign
+  names because the `*-head` worktrees are at fb9bb9c6d; block 5, then the 8-node exclusion, check-config and
+  refreeze): INF-4-static-head2-24 (check, 8 CPU, 16000 MB, 2 h, 48 core-h, the same command as static-fork),
+  INF-4-units-head2-28 (pilot c0000; 1 CPU, 2000 MB, 1 h, throttle 25, 51 core-h; the same 688-module list and the
+  same 25-chunk layout, starts, stops and seeds as units-fork), INF-4-batch-privacy-head2-26 (single chunk, 1 CPU,
+  1 h). The block-5 requests -23, -25 and -27 (no exclusion) are withdrawn. Module list rebuilt at f95095cd8 with the
+  fixed `modlist2.py` (`$HUB/.hepstats/INF-4/modlist.final.tsv`): the same 689 modules as at fb9bb9c6d; 689 = the 688
+  of the units campaigns plus `tests.adapters.test_batch_privacy`, which runs in its own batch-privacy campaign on
+  both sides, so the FORK baseline covers every module HEAD runs and no fork top-up is needed.
