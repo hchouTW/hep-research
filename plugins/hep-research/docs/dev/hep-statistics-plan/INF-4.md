@@ -220,6 +220,66 @@ p); the affine-reparametrization and Hypothesis variants were not written (no ne
   `non-nested` with them; a Gaussian bump with its position scanned is detected as not identified under the null
   (local p 0.044 at the best position, toy global p 0.48 with 99 toys).
 
+**Step-8 round 1 (REJECT, `$HUB/.hepstats/reviews/INF-4-step8-r1.md`) and the fixes (2026-12-09).**
+- Correction (append; the step-6 bullet above stays as written): the step-6 claim "`test_core_stats_guide` ... 88
+  tests OK" was false for the committed tree. `DependencyMarkers.test_markers_match_imports` failed on the
+  "(needs NumPy and SciPy)" marker of `model_comparison.py` in `references/skill-scripts.md` (the marker means module
+  level imports and exit 2; the script imports them when used and exits 3). The 88-test run was made before
+  the `skill-scripts.md` line was written; after the docs edits only `RoutedCommandsRun` was rerun, so the marker
+  failure was never seen (B2).
+- B1: `asymptotic_reference` passed `(I^-1)_BB` to `chibar_weights` whatever the bound side; with one parameter tested
+  at a lower bound and one at an upper bound the correlation must change sign (the cone is `F theta_B >= 0`, F = -1 on
+  upper-bounded parameters). Now the weights come from `F Vb F` and `reference.boundary_sides` names each side. Docs:
+  `core-stats-commands.md` and `inference-recipes.md` say so.
+- B3: weights that fail their sum checks no longer give `ok` without a p-value. New contract condition `chibar-weights`
+  (route to `lrt-toys`; without toys exit 3 incomplete); table and the `lrt` row of `docs/capability-matrix.md`
+  regenerated.
+- B2: marker removed; `skill-scripts.md` now says "NumPy and SciPy, imported when used (without them: exit 3,
+  incomplete)".
+- N2: a tested row of the `boundary_mixture`/`davies_negative` verdict with no toy in the tail is a fail (verdict code
+  only; the rule is unchanged and no study had run). N4: stdout JSON writes null for NaN and infinities
+  (`allow_nan=False`). N5: the flat-NLL probe uses interior points (0.05 to 0.95 of the range) and an NLL that fails
+  at a probe point counts as a dependence. N6: docs ask to declare `unidentified_under_null` for parameters whose
+  dependence is only numerical noise. N8: `ic-sample-size` also warns when a declared n_obs differs from the number of
+  points of a gaussian-chi2 builtin (contract reason updated).
+- Tests (`test_model_comparison.py`, class `StepEightFixes`, 9 tests): mixed-side weights against the closed form
+  (reviewer's model a >= 0, c <= 0, 16 points, corr(a_hat, c_hat) < -0.9) and end to end against `lrt-toys` (999
+  toys); rejected weights forced by patching `orthant_probability` (exit 3, `route_not_run` lrt-toys, then a run with
+  toys); N1 lower tail of the second model (labels {line, const}, data from the line: p_const <= 0.02 and 0.05 <
+  p_line < 1); N4 strict JSON parse (every CLI call of the module now parses with NaN refused); N5 width at a bound
+  edge; N7 failed toys above 2% (flaky generator, failed counted in the tail, exit 1) and the override to 0.2 (exit
+  0), and the bayes-factor delegation against INF-3's exact ln B; N8 n_obs. Against the fb9bb9c6d script
+  (`$HUB/.hepstats/tmp/INF-4/r1_before.txt`): 5 failures and 1 error (B1 x2, B3, N4, N5, N8), the N1 and N7 tests
+  pass there (they commit existing behaviour).
+- Login-node runs at the fix commit (lrun): test_model_comparison, test_core_stats_guide, test_cli_robustness, test_applicability_contracts, test_reconstruction_old_recipes, test_applicability_tools, test_cli_input_fuzz and test_tool_contract, 151 tests OK in 673 s (`$HUB/.hepstats/INF-4/r1_login_tests.txt`). Generator and contract checks: skill_scripts, capability_map, reference_inventory, build_applicability_table and insert_interpreter_guard --check ok, tool_contract pass. Static checks
+  (`run_all_checks.py --part static --no-cli --jobs 2`): exit 0, every check pass or skip (--no-cli) (`$HUB/.hepstats/INF-4/after-r1.log`). The full module list runs in the new HEAD campaigns,
+  frozen after r2 accepts (orchestrator).
+- Study item paths (`$HUB/.hepstats/INF-4/study_closure.py`, AST call-path closure of `model_comparison.py` names,
+  attribute edges and local names excluded, `execute`'s RUNNERS table followed only to `op_non_nested`; output
+  `$HUB/.hepstats/INF-4/r1_study_closure.txt`): changed top-level items `_json_safe`, `asymptotic_reference`,
+  `detect_unidentified`, `main`, `op_information_criteria`, `op_likelihood_ratio`; none is in the closure of the
+  `boundary_mixture`/`davies_negative` item path (14 items from `load_model`, `Nested`, `toy_dataset`, `FitFailed`,
+  `mixture_sf`) or of the `nonnested_size` path (29 items from `execute`, `op_non_nested`); the `non-nested`
+  declaration in the applicability table is unchanged (only `lrt` and `information-criteria` changed); `models.py`,
+  `davies_negative.py` and `nonnested_size.py` are unchanged and `boundary_mixture.py` changed only in `verdict`. The
+  three pilots at fb9bb9c6d stay valid; their full requests may be frozen at fb9bb9c6d.
+- Module list for the later HEAD campaigns: the copied `modlist2.py` keyed its whole-folder rule on
+  `contracts/tool_contracts/bayes_diagnostics.json` (INF-3's file), so the folder loaders (`Registry()`,
+  `recipe_semantics`, `tool_contracts` globs) were not tied to `model_comparison.json`; key fixed in
+  `$HUB/.hepstats/INF-4/modlist2.py`, list to be rebuilt at the fix commit before the new FORK/HEAD units campaigns.
+  Rebuilt at 47bf0b245 with the fixed key (`$HUB/.hepstats/INF-4/modlist.r1.tsv`): the same 689 modules as
+  `modlist.tsv` (no module added or removed), so the units chunk layout of the FORK pilot stays valid.
+- Pilots collected (orchestrator, about 17:25Z): static-fork 8321890, units-fork c0000 8321956 (426 s, wn16),
+  batch-privacy-fork 8322087, boundary-mixture c0000 8322218 (95 s), davies-negative c0000 8322314 (73 s),
+  nonnested-size c0000 8322372 (301 s). Content scan (`$HUB/.hepstats/INF-4/scan.py`, output
+  `scan_pilots_fork.txt`): every final attempt done, none on the excluded or drained nodes, no NUL, font, truncation,
+  empty or invalid JSON. 2-h ceph rule: no suspect chunk; windows close between 19:02Z and 19:18Z, to be rechecked at
+  collection of the full runs. nonnested-size CPU on the batch node: sacct TotalCPU 290.98 s for 301 s elapsed (ratio
+  0.97, single-threaded; the 1.21 was the login pilot). units-fork sizing: worst estimated chunk c0002 about 808 s
+  against the 1 h limit (4.5x), c0000 took 426 s on the node.
+- Full requests frozen after the pilots (8-node exclusion, check-config, refreeze): INF-4-units-fork-19 (640ed96b3, c0001-c0024, 1 h, 51 core-h), INF-4-boundary-mixture-20 (fb9bb9c6d, c0001-c0005), INF-4-davies-negative-21 (fb9bb9c6d, c0001-c0004), INF-4-nonnested-size-22 (fb9bb9c6d, c0001-c0029, same config hash as the pilot request -14); the study verdicts are computed at collection with the verdict code of the fix commit (N2). Head requests are not
+  frozen until r2 accepts (the stale -4/-8/-18 are not reused).
+
 ## Independent review
 
 ## Step 0 default tools
@@ -279,3 +339,11 @@ None planned (T1 is integrated; the package adds its own).
 | INF-4-batch-privacy-head-18 | pilot | batch-privacy-head (modules) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 3 | c6bdd872cd5a | b8e89027ac8b | requested |
 
 ## Open issues
+
+Follow-ups from step-8 r1 (not blocking, recorded 2026-12-09):
+- N1: `nonnested_size` tests only the size; a preregistered power floor (non-vacuity) would be a new decision rule
+  (A4 #5) and is not added. The fast test of the lower tail and of p < 1 is committed.
+- N3: the studies hard-code the half-mixture weights instead of checking that `asymptotic_reference` chooses them for
+  their configurations (a fast-tier check for the `poisson-peak` plugin configuration is a follow-up).
+- N9: the chi-bar-square weights take about 70 s at b = 8 (minutes at b = 10) and are computed again in `lrt-toys`
+  for the reference shown beside the toy p; caching or a lower `MAX_BOUNDARY` is a follow-up.
