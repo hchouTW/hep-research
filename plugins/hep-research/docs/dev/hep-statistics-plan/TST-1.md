@@ -708,6 +708,18 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
     Not recommended: a reset of c0000 (max_resets_per_chunk 0, a user decision as for hpa-wn06), or a campaign for
     modules 51-86 only reusing the 50 logs (they come from a node later marked ceph_write_problem, so the ruling
     makes them suspect).
+- static-final4-32 (2026-12-09; collected and merged complete by block 7): job 8268446_0 on hpa-wn20 (neither
+  hpa-wn19 nor hpa-wn06), done on the first attempt, exit 0, 1.4733 core-hours; NUL scan of its 5 record and output
+  files clean. Check by check (32 checks) identical to static-fork: 29 pass, 1 fail, 2 skip (`claude-plugin-validate`,
+  `codex-plugin-load`). The fail is `packaging_scan` with its only finding `VALIDATION.md` large-file (2160147 bytes
+  at b88427571, 2143662 at FORK), the known integration-wide condition (FIX-VALIDATION-VOLUMES). Matches its comparison
+  plan.
+- Recovery after the readers-final2 site fault (orchestrator decision under A9.8, 2026-12-09): readers-final2-34 closed
+  as failed (site fault, hpa-wn19 ceph_write_problem, drained 23:54:43Z); its 50 logs are suspect and not evidence.
+  readers-final3 frozen at b88427571 with block 5: the same 86 modules in the same order (`readers-final2.txt`;
+  the `--list` of both specs is identical), the same resources (1 CPU / 2000 MB / 01:00:00), one chunk, its own pilot;
+  no node exclusion in the configuration (that was authorised for INF-3 only). Request readers-final3-35 (config
+  02096a85..., bundle 14982ef8...). Comparison plan as for readers-final2.
 ## Independent review
 
 ## Step 0 default tools
@@ -753,9 +765,10 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-final4-28 | pilot | 4d1ff934d | units-final4 | rejected at approval (item 7, second rejection; user decision A4 #14, 2026-12-08: add the 3 modules and refreeze, rule not loosened); not run; superseded by units-final5-30 | | | | | |
 | TST-1-units-final5-30 | pilot | 4d1ff934d | units-final5 | approved, submitted (753 modules, `$HUB/.hepstats/TST-1/units-final5.txt`, 26 chunks of 30, last 3) | 8245321 | completed (5:44), collected; NUL scan clean | | c0000 | 30/30 modules OK, per module the same as units-fork4 |
 | TST-1-units-final5-31 | full | 4d1ff934d | units-final5 | approved, submitted (chunks c0001-c0025; the pilot's configuration unchanged, config 01f10888...; tag hepr-0b78204983894bcb-s002, 2026-12-08T11:00:10Z) | | completed, collected; NUL scan clean (805 files) | | c0001-c0025 | 747 OK, 6 FAILED: 4 as at FORK; 2 not FORK failures (test_executor_b2 timing, test_multiple_testing Hypothesis edge case), see Verification |
-| TST-1-static-final4-32 | full | b88427571 | static-final4 | approved, submitting (step-10 confirmation at the step-9 doc commit; 8 CPU / 16000 MB / 2 h; config 5008eca0..., bundle 3e4cc226...) | | | | | |
+| TST-1-static-final4-32 | full | b88427571 | static-final4 | approved, submitted (step-10 confirmation at the step-9 doc commit; 8 CPU / 16000 MB / 2 h; config 5008eca0..., bundle 3e4cc226...) | 8268446 | completed (hpa-wn20), collected; NUL scan clean | 1.4733 | 1/1 | 29 pass, 1 fail (packaging_scan, known), 2 skip: check by check the same as static-fork |
 | TST-1-readers-final-33 | pilot | b88427571 | readers-final | rejected at approval (item 7, first rejection: missed test_extract_names); never submitted; superseded by readers-final2-34 | | | | | |
-| TST-1-readers-final2-34 | pilot | b88427571 | readers-final2 | approved, submitted (86 modules, `$HUB/.hepstats/TST-1/readers-final2.txt`, one chunk, own pilot; config 723eb285..., bundle 9dd02a10...) | 8288684 | failed (hpa-wn19, exit 120 after 943 s, before module 51; node drained ceph_write_problem 23:54:43Z): site fault; 50 logs suspect, not used; to be closed and replaced by readers-final3 (proposed) | | 0/1 | none |
+| TST-1-readers-final2-34 | pilot | b88427571 | readers-final2 | approved, submitted (86 modules, `$HUB/.hepstats/TST-1/readers-final2.txt`, one chunk, own pilot; config 723eb285..., bundle 9dd02a10...) | 8288684 | failed (hpa-wn19, exit 120 after 943 s, before module 51; node drained ceph_write_problem 23:54:43Z): site fault; 50 logs suspect, not used; closed as failed (orchestrator, A9.8); replaced by readers-final3-35 | | 0/1 | none |
+| TST-1-readers-final3-35 | pilot | b88427571 | readers-final3 | requested (same 86 modules and order as readers-final2, same resources, one chunk, own pilot; config 02096a85..., bundle 14982ef8...) | | | | | |
 
 ## Open issues
 - Stopped on user request (2026-12-08) after the units-final5 comparison. Two failures not seen at FORK
