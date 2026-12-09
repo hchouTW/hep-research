@@ -869,6 +869,58 @@ and 49eb6d038.
   condition 2: static-final against static-fork2; units-final2 against units2-fork5 module by module, and
   batch-privacy-final against units2-fork's `test_batch_privacy`.
 
+**Collected 2026-12-09 12:30Z (block 7, orchestrator): static-final-40, batch-privacy-final-42, sbc-general3 (full
+-46 with pilot c0000), evidence-gaussian4 (full -48 with pilot c0000); pilots units-final2-50 c0000 (done 12:30:37Z)
+and units2-fork5-52 c0000 (done 12:35:47Z, read from the campaign files at 12:38Z).** Evaluated by the package.
+- **Content scan** (`scan2.py`, all chunks): static-final 7 files, batch-privacy-final 5, sbc-general3 160 (40 chunks),
+  evidence-gaussian4 80 (20 chunks), units-final2 32, units2-fork5 32: no NUL, no truncated unittest log, no empty or
+  bad JSON, no font error; every final attempt `done`, no earlier attempt. The script still flags hosts of its old
+  fixed list (hpa-wn13, hpa-wn19: sbc-general3 c0026-c0039 and evidence-gaussian4 c0000, c0009-c0019); that list
+  predates the 2-h ruling and is not a criterion under it.
+- **2-h rule** (`rule2h.py`, events refreshed 12:31Z, `$HUB/.hepstats/INF-3/events-20261209e.txt`; the last
+  `ceph_write_problem` drains start 07:33-07:35Z, none since): **no chunk suspect**. Windows still open at 12:32Z,
+  to recheck before the r5 condition is reported met: static-final c0000 (hpa-wn14) until 14:09:43Z,
+  batch-privacy-final c0000 (hpa-wn16) 14:10:06Z, sbc-general3 c0001-c0039 until 14:14:28Z, evidence-gaussian4
+  c0001-c0019 until 14:19:40Z, units-final2 c0000 (hpa-wn15) 14:30:37Z, units2-fork5 c0000 (hpa-wn20) 14:35:47Z.
+  The pilot windows of sbc-general3 c0000 (12:14:05Z) and evidence-gaussian4 c0000 (hpa-wn13, 12:26:45Z) are closed:
+  not suspect. sinfo shows hpa-wn22 drained for ceph now (in the exclusion; no INF-3 chunk ran there).
+- **Study verdicts (redo campaigns, r5 condition 1).** Merged files `sbc-general3.merged.json` and
+  `evidence-gaussian4.merged.json`: status complete, 40/40 and 20/20 chunks (pilot c0000 included), no problems, no
+  provenance warnings. The merged counts are **identical** (Python equality of the whole `merged` dictionary) to
+  sbc-general2 and evidence-gaussian2. The studies' own `verdict` commands (run worktree at a0e6c4f5b) against
+  `sbc_general2.prereg.json` and `evidence_gaussian2.prereg.json` give **pass** for both, and the verdict JSON is
+  byte-identical to the *2 verdicts (`cmp`; files under `$HUB/.hepstats/tmp/INF-3/verdict-1230/`): evidence 120/120
+  primary and 120/120 secondary, bridge_not_run 0, errors 0; SBC chi-square 18.58, 13.16, 13.20, 15.08 (critical
+  35.399), NORMAL_NARROW 569.42 rejects as required, power 1.00, LINE 1 unconverged (`unconverged_rule`). No
+  difference, so no finding. The pass verdicts are no longer pending (VALIDATION appended).
+- **static-final (a4151c5d3) against static-fork2 (FORK):** 32 checks, 30 pass, 2 skip on both, the same status
+  check by check. `detail` differences: `reference_inventory` size warnings (core-stats-commands.md 80144 -> 82809 B;
+  new warning inference-recipes.md 27727 B > 24 KB, warnings only, as explained under Verification),
+  `packaging_scan` files 5908 -> 5925 (no finding), `measure_entrypoints` hep-statistics SKILL.md 11368 -> 11415 B
+  (within the budget), `naming` entity and satisfied counts grown (no new finding, no violation added: 990 violated,
+  990 known gaps, both sides); the rest is timing. These are the four differences seen for static-head2; against
+  static-head2 (d832bc08e) static-final differs only in the inference-recipes.md size (26599 -> 27727 B) and the naming
+  counts. No new failure.
+- **batch-privacy-final (a4151c5d3, hpa-wn16) against units2-fork c0019 (FORK, hpa-wn11):**
+  `tests.adapters.test_batch_privacy` Ran 4 tests, OK on both (255.5 s vs 113.9 s; the time is well under the
+  01:00:00 limit). No new failure.
+- **Pilots units-final2 c0000 and units2-fork5 c0000:** the same 28 modules, the same result module by module
+  (25 OK, 2 OK skipped=1, 1 OK skipped=2 on both); wall 521 s (HEAD) and 604 s (FORK) against 1292 s estimated
+  for this chunk from the worst observed module times (the largest chunk estimate recomputed per 28-module slice is
+  1292 s; `order.py` printed 1208 s). Largest max RSS of any units chunk so far 754 MB (units2-head2). Full
+  resources therefore kept at the pilot's 1 CPU, 2000 MB, 01:00:00 (factor >= 2.8 on time over the conservative
+  estimate, 2.6 on memory).
+- **Full requests** (block 5 KIND=full, CHUNKS c0001-c0024, RES "1 2000 01:00:00"; then `add_exclude.sh`; dry runs
+  `--array=0-23%25`, the eight-node `--exclude`, `--time=01:00:00 --cpus-per-task=1 --mem=2000M`; throttle 25 from
+  block 5; max 51 jobs and 51 core-hours each; INF-3 throttle sum 50):
+| request | kind | commit | campaign | resources | max core-hours | config hash | bundle | state |
+|---|---|---|---|---|---|---|---|---|
+| INF-3-units-final2-53 | full | a4151c5d3 | units-final2 c0001-c0024 | 1 CPU, 2000 MB, 1 h | 51 | 5b065a52933c | 73d4f38f86fc | withdrawn (no exclusion; replaced by -54) |
+| INF-3-units-final2-54 | full | a4151c5d3 | units-final2 c0001-c0024 | 1 CPU, 2000 MB, 1 h | 51 | a47d0ff98c45 | 73d4f38f86fc | requested |
+| INF-3-units2-fork5-55 | full | 49eb6d038 | units2-fork5 c0001-c0024 | 1 CPU, 2000 MB, 1 h | 51 | 3ce3c7b3475c | 4c5b80667ff6 | withdrawn (no exclusion; replaced by -56) |
+| INF-3-units2-fork5-56 | full | 49eb6d038 | units2-fork5 c0001-c0024 | 1 CPU, 2000 MB, 1 h | 51 | 8614b9c47edc | 4c5b80667ff6 | requested |
+  The full configurations hash equal to the pilots' (same resources, throttle and exclusion).
+
 ## Open issues
 
 1. **A4 #10 (new dependency packages): external samplers and ArviZ are not in the S3 environment.** (2026-12-08)
@@ -1019,3 +1071,7 @@ and 49eb6d038.
    - **Approver, 2026-12-09:** units-final-41 and units2-fork4-44 rejected (throttle above 25; -41 also not at S6
      pilot resources), first rejection each; re-frozen as units-final2-50 and units2-fork5-52 (25 chunks of 28,
      throttle 25, 1/2000/01:00:00, eight-node exclusion). A second rejection would go to the user (A4 #14).
+   - **Collected 2026-12-09 12:30Z:** no chunk of static-final, batch-privacy-final, sbc-general3, evidence-gaussian4
+     or the two units pilots is suspect under the 2-h rule (windows open until 14:09-14:36Z, recheck at the next
+     collection). The redo campaigns reproduce the *2 counts exactly; both study verdicts pass (r5 condition 1
+     met, subject to the open windows). Remaining for r5 condition 2: units-final2-54 and units2-fork5-56.

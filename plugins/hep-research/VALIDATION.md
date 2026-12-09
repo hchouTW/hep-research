@@ -1402,3 +1402,7 @@ and the `bayes_diagnostics.py` subcommands `posterior`, `evidence`, `bayes-facto
   compared module by module with units2-fork3 (record INF-3, Batch runs).
 - Step-8 review: five rounds (`$HUB/.hepstats/reviews/INF-3-step8-r1.md` to `-r5.md`), r5 ACCEPT conditional on the
   redo campaigns and the step-10 final campaigns.
+- Redo campaigns (2026-12-09, at a0e6c4f5b, eight-node exclusion; record INF-3, Batch runs): sbc-general3 (40 chunks)
+  and evidence-gaussian4 (20 chunks) reproduce the merged counts of sbc-general2 and evidence-gaussian2 exactly, and
+  the preregistered verdicts are identical: `evidence_gaussian` **pass**, `sbc_general` **pass** (no longer pending).
+  No chunk is suspect under the 2-h rule.
