@@ -210,7 +210,7 @@ counts the conditional test can over-cover severely because of discreteness (sam
   zero): no asymptotic reference; calibrate with toys that maximize over the same scan as the data. The local p at a
   fixed position may still use the half mixture, and is labelled local. Declare a parameter that is not identified
   under the null (`unidentified_under_null`) rather than relying on its detection.
-- **Tool.** `scripts/model_comparison.py` (needs NumPy and SciPy) on model-spec models: `lrt` chooses the reference
+- **Tool.** `scripts/model_comparison.py` (NumPy and SciPy, imported when used) on model-spec models: `lrt` chooses the reference
   above from the information at the null point and routes to `lrt-toys` or `non-nested` where none holds (the route
   runs when the input gives toys, otherwise the result is incomplete); `non-nested` calibrates T = 2 (NLL_A - NLL_B)
   by toys under each model and reports both tail probabilities; `information-criteria` gives AIC, AICc and BIC with

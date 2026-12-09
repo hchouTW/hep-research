@@ -523,8 +523,10 @@ class Nested:
 def detect_unidentified(model, tested: dict, scan: dict) -> list:
     """Free untested parameters on which the NLL does not depend at the null point (tested parameters at their null
     values, the others at the start): probed over the scan grid if given, else at five points across finite bounds
-    (or the start +-1 and +-10 times max(1, |start|) without them). |Delta NLL| <= FLAT_REL max(1, |NLL|): not
-    identified under the null (the Davies problem)."""
+    (or the start +-1 and +-10 times max(1, |start|) without them). |Delta NLL| <= FLAT_REL max(1, |NLL|) at every
+    probe where the NLL can be evaluated (at least two): not identified under the null (the Davies problem). A probe
+    whose NLL raises or is NaN says nothing about the dependence and is skipped (step-8 r2 N1: a width that the
+    model refuses at its bound); an infinite NLL is a dependence."""
     ms = _plugin_import("model_spec")
     th0 = list(model.start)
     for n, v in tested.items():
@@ -551,10 +553,12 @@ def detect_unidentified(model, tested: dict, scan: dict) -> list:
             z[i] = v
             try:
                 fz = model.nll(z)
-            except ms.ModelEvaluationError:   # an NLL that fails at a probe point depends on the parameter there
-                fz = math.inf
+            except ms.ModelEvaluationError:   # the NLL cannot be evaluated there: no information, skipped
+                continue
+            if math.isnan(fz):
+                continue
             diffs.append(abs(fz - f0) if math.isfinite(fz) else math.inf)
-        if probes and max(diffs) <= FLAT_REL * max(1.0, abs(f0)):
+        if len(diffs) >= 2 and max(diffs) <= FLAT_REL * max(1.0, abs(f0)):
             out.append(p.name)
     return out
 

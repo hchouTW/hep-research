@@ -94,6 +94,17 @@ def nll(th, blocks):
 '''
 
 
+RAISING_WIDTH_PLUGIN = '''import math
+X = [0.5 + i for i in range(20)]
+
+def nll(th, blocks):
+    a, c, w = th
+    if w <= 0:
+        raise ValueError("width must be positive")
+    return 0.5 * math.fsum((y - c - a * math.exp(-0.5 * ((x - 10.0) / w) ** 2)) ** 2 for y, x in zip(blocks["y"], X))
+'''
+
+
 def plugin_model(params, ref):
     return {"schema": "model-spec/1", "parameters": params,
             "nll": {"family": "user-supplied", "implementation": {"kind": "plugin", "ref": ref},
@@ -469,6 +480,19 @@ class StepEightFixes(unittest.TestCase):
         self.assertIn("not identified under the null", out["error"])
         code, out = cli(self.mc, "lrt", dict(doc, scan={"w": [0.5, 1.0, 2.0]}), "--allow-plugin",
                         files={"width.py": WIDTH_PLUGIN})
+        self.assertEqual((code, out["route_not_run"]), (3, "lrt-toys"), out)
+
+    def test_failed_probe_is_skipped(self):
+        """Step-8 r2 N1 (reviewer's case): width w >= 0 without an upper bound, start 1, a plugin that raises at
+        w <= 0; the probe at w = 0 fails and must be skipped, so w is still found not identified under the null."""
+        m = plugin_model([{"name": "a", "role": "poi", "init": 1.0, "lower": 0.0}, {"name": "c", "role": "nuisance", "init": 5.0},
+                          {"name": "w", "role": "nuisance", "init": 1.0, "lower": 0.0}], "rw.py:nll")
+        doc = {"model": m, "data": {"y": [5.0 + 0.1 * ((7 * i) % 5) for i in range(20)]}, "null": {"fixed": {"a": 0.0}}}
+        code, out = cli(self.mc, "lrt", doc, "--allow-plugin", files={"rw.py": RAISING_WIDTH_PLUGIN})
+        self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        self.assertIn("not identified under the null", out["error"])
+        code, out = cli(self.mc, "lrt", dict(doc, scan={"w": [0.5, 1.0, 2.0]}), "--allow-plugin",
+                        files={"rw.py": RAISING_WIDTH_PLUGIN})
         self.assertEqual((code, out["route_not_run"]), (3, "lrt-toys"), out)
 
     def flaky_doc(self):

@@ -40,6 +40,12 @@ Software checks establish contract consistency only, not physical validity.
   of points of a gaussian-chi2 builtin. `references/skill-scripts.md` no longer marks the script "needs NumPy and
   SciPy" (it imports them when used and exits 3 without them).
 
+- hep-statistics INF-4, step-8 r2 correction (2026-12-09) to the entry above: the probe change described there counted
+  a probe point where the NLL raises as a dependence, so a parameter not identified under the null whose model
+  refuses its bound value (a width w >= 0 that raises at w = 0) was reported identified and the run ended `failed`
+  instead of asking for a scan. Such probe points (and NaN) are now skipped; at least two evaluable probes are needed
+  to call a parameter not identified. `references/inference-recipes.md` no longer says "needs NumPy and SciPy".
+
 - hep-statistics INF-3 (completing Bayesian support; no new dependency: user decision 2026-12-08, A4 #10 option B):
   new `core/stats/mcmc.py` (the R-hat, ESS and MCSE diagnostics moved unchanged from `bayes_diagnostics.py`, which
   re-exports them; adaptive random-walk Metropolis with adaptation during burn-in only, multi-chain sampling with
