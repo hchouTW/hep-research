@@ -302,6 +302,81 @@ Implementation notes (step 6, 2026-12-08):
   bullet under Unreleased (inserted first, no existing line changed); `inference-recipes.md` line 207 (the
   sampler sentence) is kept and the update follows it. No signed-off sci-fix is touched.
 - Full checks: the static campaigns at FORK and HEAD.
+- **Step-7 campaign results (collected 2026-12-09; evaluated by the package 2026-12-09).** Campaigns under
+  `$HUB/.hepstats/jobs/INF-3/`: static-fork (49eb6d038), static-head2 (d832bc08e), units2-fork (49eb6d038),
+  units2-head2 (d832bc08e), evidence-gaussian2 and sbc-general2 (a0e6c4f5b). All merged files `complete`, no problems,
+  no provenance warnings. Scripts and inputs kept in `$HUB/.hepstats/INF-3/` (`scan2.py`, `nodetime.py`, `ucmp.py`,
+  `closure_astcmp.py`, `events.txt`).
+  - Scan (`scan2.py`; written for this check after reading the orchestrator's `scan_campaign.py`, which looks only at
+    `records/`, at the last attempt and at nodes drained *now*): every file under `records/`, `outputs/` and
+    `submissions/*/logs/` of the six campaigns (7 + 7 + 879 + 879 + 80 + 160 files): no NUL byte, no empty or
+    unparsable output JSON, every unittest log ends in an `OK`/`FAILED` line (no truncation), no "Failed to find
+    font". Every chunk's last attempt is `done`. Earlier attempts: only the 20 hpa-wn06 failures (exit 0:53) of
+    2026-12-08, reset and redone on other nodes (Batch runs).
+  - Nodes. `sinfo -R` now lists only hpa-wn22 (ceph_write_problem since 2026-12-05; no INF-3 chunk ran there). The
+    drain history (`sacctmgr show event`, read only) shows ceph_write_problem drains that started AFTER chunks of these
+    campaigns ended on the same node: hpa-wn23 2026-12-08T14:54Z; hpa-wn16, wn19, wn20, wn12 2026-12-09 03:30-03:57Z;
+    hpa-wn15 2026-12-09T07:31Z (after "Kill task failed" at 04:20Z); all resumed 07:58Z. hpa-wn13 was DOWN
+    "Not responding" 04:00-07:58Z, with no ceph_write_problem reason. hpa-wn11 had ceph drains only before the runs
+    (2026-12-01/02). Under the user ruling of 2026-12-08 ~02:40Z ("any chunk whose node later shows
+    ceph_write_problem is suspect and redone as a new campaign") these chunks are **suspect**:
+    static-fork c0000 (wn19, ran 2026-12-08 13:15-13:25Z); units2-fork c0000 and units2-head2 c0000 (wn19);
+    evidence-gaussian2 c0000 (wn23), c0001-c0002 (wn16), c0012-c0019 (wn19), 11 of 20; sbc-general2 c0000 (wn23),
+    c0014-c0018 (wn12), 20 chunks on wn15, c0001 and c0037-c0039 (wn20), 30 of 40. Not suspect: the 48 units2-fork
+    chunks and 27 units2-head2 chunks on wn11, 9 evidence and 10 SBC chunks on wn11, and the wn13 chunks
+    (static-head2 c0000, units2-head2 21 chunks; no ceph reason; both campaigns are superseded by the step-10 final
+    campaigns anyway). Content checks found nothing wrong in the suspect chunks; the redo is still required (Open
+    issues 4).
+  - static-fork vs static-head2, check by check (32 checks): identical statuses, 30 pass, 0 fail, 2 skip
+    (claude-plugin-validate, codex-plugin-load) on both sides. Detail differences, all explained by the INF-3 files:
+    `packaging_scan` 5908 -> 5925 files scanned, no finding; `reference_inventory` warnings: `core-stats-commands.md`
+    80144 -> 82809 B and the new warning `inference-recipes.md` 26599 B > 24 KB (already in the step-7 notes);
+    `measure_entrypoints` hep-statistics SKILL.md 11368 -> 11415 B (quick-load 17834 -> 17881 B), within budget;
+    `naming` more entities (N1 238494 -> 239845, N5 4125 -> 4149), the same 990 known gaps, no new finding, no stale
+    gap. Everything else identical.
+  - units2-fork vs units2-head2, module by module (683 modules, same list; `ucmp.py` over the logs): 675 modules OK on
+    both sides with equal test counts. FORK 7 failed, HEAD 4 failed. Differences:
+    - `tests.core.test_mcmc`, `test_evidence`, `test_sampler_formats`, `tests.skills.hep_statistics.test_bayes_inference`:
+      FORK ImportError (the modules are new in INF-3), HEAD OK (17, 10, 9 with 4 skips for the absent packages, 21).
+      Expected.
+    - **`tests.contracts.test_reconstruction_old_recipes`: FORK OK (4 tests), HEAD FAILED (3 failures). A regression
+      caused by INF-3.** The test classifies every file of `contracts/tool_contracts/` as old or later
+      (`LATER_CONTRACTS`); the new `bayes_diagnostics.json` is not classified, so the old-item count is 17 != 16 and
+      the digests differ. Still fails at 28fa74495 (login node, lrun, 7 s). With `bayes_diagnostics.json` added to
+      `LATER_CONTRACTS` in memory (no file edited) all 4 tests pass, which is the INF-2 pattern for `resample.json`.
+      Not fixed: code changes wait for the r4 verdict (Open issues 5).
+    - Failing on both sides with the same failure lines: `tests.examples.test_geant4_thin_silicon` (7 J14Replay
+      digests, known integration-wide condition), `tests.examples.test_published_comparison` (T24
+      `test_files_read_match_the_committed_output`, 1 failure), `tests.tools.test_run_all_checks`
+      (`test_at_most_a_tenth_of_the_modules_lack_a_timing`: FORK 87 modules without a timing, HEAD 91, limit 79; the
+      4 more are the 4 new INF-3 test modules, which have no entry in `tools/module_timings.json`).
+  - Study verdicts, computed on the login node with the studies' own `verdict` commands against
+    `evidence_gaussian2.prereg.json` and `sbc_general2.prereg.json`, and recomputed independently (chunk outputs
+    re-summed: item ranges 0-120 and 0-8000 contiguous, sums equal to the merged files; chi-square critical value and
+    z recomputed from SciPy and equal to the prereg values):
+    - evidence-gaussian2: **pass**. 120/120 primary (|ln Z_ns - ln Z_exact| <= 0.1 + 3.3415 sigma_ns), 120/120
+      secondary (nested vs bridge within z times the combined error), bridge_not_run 0, errors 0, 20 items per model.
+      Recorded (not tested): mean ln Z_ns - ln Z_exact per model G1 -0.029, G2C -0.037, G5 0.001, G10C 0.076,
+      T1 0.007, T2 -0.009; RMS pull 0.81-1.03; bridge mean deviation <= 0.0008, bridge RMS pull 0.94-1.16.
+    - sbc-general2: **pass**. 2000 replications per model, 0 errors. chi-square (19 dof, reject above 35.399, alpha/m
+      = 0.0125): NORMAL mu 18.58 (p 0.484), POISSON s 13.16 (p 0.830), LINE a 13.20 (p 0.828), LINE b 15.08
+      (p 0.718): none rejects. Negative control NORMAL_NARROW mu 569.42 (p 1.4e-108): rejects as the prereg
+      requires. Simulated power against a posterior too narrow by 0.7: 1.00 (200 runs; minimum 0.9).
+    - The U-shaped NORMAL_NARROW histogram (252 and 243 in the two edge bins, 62-95 in the middle bins) is the
+      preregistered negative control (`negative_control`, model index 3 of `item_map`): draws shrunk by 0.7 put the
+      true value too often outside the bulk of the draws, so ranks pile up at 0 and L. Its rejection is a pass
+      condition, not a finding.
+    - LINE's 1 unconverged replication (counted once, for a and b) is decided by `unconverged_rule`: every
+      replication's ranks are used, converged or not, and unconverged replications are counted and recorded; it does
+      not enter the verdict rule. No point was left undecided by the preregs, so no A4 #5 question.
+    - Both verdicts stand subject to the redo of the suspect chunks (Open issues 4).
+  - Closure after a0e6c4f5b: `git diff a0e6c4f5b 28fa74495` leaves `toy_ensemble.py`, `tail_estimation.py` and the
+    `studies/` folder (prereg files and scripts) byte-identical; `core/stats/evidence.py` and `core/stats/mcmc.py`
+    change only in d832bc08e, by the local renames `new` -> `logz_next`, `r_next`, `refit`. `closure_astcmp.py`: the
+    ASTs of both files at 28fa74495, with the three names mapped back to `new`, equal those at a0e6c4f5b, and no other
+    `new` name remains at 28fa74495 (an injective rename). Run check: chunk c0000 of both studies (items 0-6 and
+    0-200) rerun on the login node at 28fa74495 gives counts identical to the campaign outputs (68 s and 95 s; output
+    under `$HUB/.hepstats/tmp/INF-3/repro-20261209/`). The study code paths are therefore unchanged in behaviour.
 
 ## Independent review
 
@@ -643,3 +718,34 @@ not exist and fail to import; that is expected and is not a regression.
    - Until hpa-wn06 is excluded or drained, any new request (units2-fork-15, units2-head2-16) may also land on it;
      their chunks would then end in the same unrecoverable state.
 
+
+4. **Suspect chunks after the 2026-12-09 ceph drains (2026-12-09; Verification, step-7 campaign results).** By the
+   user ruling of 2026-12-08 ~02:40Z, chunks on nodes that later showed ceph_write_problem are suspect and are redone
+   as new campaigns (same list, prereg, seeds and resources, new configuration hash, pilot then full); the suspect
+   campaigns are closed with that reason. No limit or criterion changes. Suspect: static-fork c0000, units2-fork
+   c0000, units2-head2 c0000, evidence-gaussian2 11 of 20 chunks, sbc-general2 30 of 40 chunks. Planned redo (to be
+   frozen when the orchestrator resumes the package; not frozen now, as instructed):
+   - `static-fork2` at FORK 49eb6d038 (MODE=check, same WARGS and resources as static-fork): the FORK baseline that
+     static-final will be compared with.
+   - `units2-fork2` at FORK, the `units2.list` order (683 modules, 49 chunks of 14, 1 CPU, 2000 MB, 30 min): the
+     FORK baseline for units-final. Only c0000 of units2-fork is suspect, but the ruling asks for a new campaign
+     with the same list, and block 7 does not merge across campaigns.
+   - `evidence-gaussian3` and `sbc-general3` at a0e6c4f5b with the unchanged files `evidence_gaussian2.prereg.json`
+     and `sbc_general2.prereg.json` (same seeds, items, chunking and resources). The studies are deterministic:
+     chunk c0000 of both reproduced bit for bit on the login node, so the redo should give identical merged counts;
+     any difference is itself a finding. Alternatively the studies can run at the final commit F, since the study
+     closure is unchanged in behaviour (renames only), and that would also show the final code reproduces them.
+   - The HEAD-side static-head2 and units2-head2 need no redo: the step-10 final campaigns at F replace them.
+   - Every new configuration gets `slurm.exclude_nodes: ["hpa-wn06"]` (resume.json `config_rule`).
+   - The 2026-12-09 drains hit most worker nodes (wn07, 09, 10, 12-16, 19, 20, 23-27), so a finer rule (for example
+     a time window between the run and the drain) would be a user decision (A4 #14); the package applies the ruling
+     as written.
+
+5. **Regression `tests.contracts.test_reconstruction_old_recipes` (2026-12-09; Verification).** OK at FORK, 3
+   failures at d832bc08e and at 28fa74495: the new `contracts/tool_contracts/bayes_diagnostics.json` is not
+   classified in `LATER_CONTRACTS`. Fix after the r4 verdict: one line in the test,
+   `LATER_CONTRACTS = LATER_CONTRACTS | {"bayes_diagnostics.json"}  # hep-statistics INF-3 (applicability declared)`,
+   as INF-2 did for `resample.json` (no re-recording of `old_recipe_results.json`); checked in memory, all 4 tests
+   pass. That is a code commit after 28fa74495, so it needs a step-8 look, and the step-10 campaigns must run at the
+   commit that holds it. The units2 list missed no module (the module was in the list and ran); the login-node runs
+   before freezing did not include it.
