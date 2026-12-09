@@ -347,3 +347,25 @@ Follow-ups from step-8 r1 (not blocking, recorded 2026-12-09):
   their configurations (a fast-tier check for the `poisson-peak` plugin configuration is a follow-up).
 - N9: the chi-bar-square weights take about 70 s at b = 8 (minutes at b = 10) and are computed again in `lrt-toys`
   for the reference shown beside the toy p; caching or a lower `MAX_BOUNDARY` is a follow-up.
+
+## Study results and FORK baseline (2026-12-09, appended)
+
+Full campaigns collected 18:09Z (orchestrator): units-fork-19 (8323336), boundary-mixture-20 (8323411),
+davies-negative-21 (8323474), nonnested-size-22 (8323519), 62/62 chunks.
+- Scan (`$HUB/.hepstats/INF-4/scan.py`, output `scan_full_fork.txt`; `sinfo -R` saved as `sinfo-R-*.txt`, `sacctmgr
+  show event` as `events-20261209b.txt`): every final attempt done; final hosts wn05, wn16, wn17, wn19, wn20, none
+  excluded or drained (drained with ceph_write_problem now: wn15, wn22). One scanner TRUNC flag: the units-fork log
+  of `skills.hep-computing.assets.event-display.test_page` ends "NO TESTS RAN" (108 bytes; the module defines no
+  unittest test), not a truncation. 2-h rule (`rule2h.py`): no suspect chunk at 18:10Z; windows open until
+  19:02Z-19:18Z (pilots) and 19:57Z-20:08Z (full runs): to recheck after 20:08Z.
+- Merge (`$HUB/.hepstats/INF-4/merge_study.py`: last done attempt per chunk, item ranges tile [0, items), same keys in
+  every chunk): `$HUB/.hepstats/INF-4/verdicts/<study>.merged.json`. Verdicts with the 47bf0b245 verdict code
+  (`verdicts/<study>.verdict.json`) and the independent recomputation (`verdicts/recompute.py`, `recompute.txt`)
+  agree: boundary_mixture **pass**, davies_negative **pass**, nonnested_size **pass** (numbers in VALIDATION.md,
+  HEPSTATS-INF-4-MODEL-COMPARISON). No prereg point was undecided: the negative controls clear both the verdict-rule
+  bound tau + z sigma_rel and the R2 control margin tau + (z + 3.1) sigma_rel; failed fractions are at most 0.08%.
+- units-fork baseline (`$HUB/.hepstats/INF-4/units_fork_baseline.txt`): 688 modules, 683 OK, 5 failed or empty:
+  `test_model_comparison` (absent at FORK), `test_run_all_checks` (95 modules without a timing > 79),
+  `test_published_comparison` (files-read list), `test_t04_evaluation_tasks` (deadline message), and the no-test
+  `event-display.test_page`. Max chunk elapsed 753 s (c0002), total 10072 s.
+- Head requests are not frozen until the orchestrator reports that r2 accepted.

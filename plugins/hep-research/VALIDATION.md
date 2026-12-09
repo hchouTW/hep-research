@@ -2023,3 +2023,40 @@ and the `bayes_diagnostics.py` subcommands `posterior`, `evidence`, `bayes-facto
   new modules do not exist at FORK; `test_geant4_thin_silicon`, `test_published_comparison` and
   `test_run_all_checks` fail at both commits with the same tests; `test_reconstruction_old_recipes` passes. No new
   failure; no chunk suspect under the 2-h rule.
+
+## HEPSTATS-INF-4-MODEL-COMPARISON (2026-12-09, login node and Slurm E6): nested, boundary and non-nested model comparison (task hep-statistics INF-4)
+
+Branch `hepstats/inf-4` from integration 640ed96b3; code commit fb9bb9c6d, step-8 r1 fix commit 47bf0b245. New:
+`skills/hep-statistics/scripts/model_comparison.py` (operations `lrt`, `lrt-toys`, `non-nested`,
+`information-criteria`, `cross-validation`, `bayes-factor`), contract `contracts/tool_contracts/model_comparison.json`,
+tests `tests/skills/hep_statistics/test_model_comparison.py`, studies `docs/dev/hep-statistics-plan/studies/INF-4/`.
+No new dependency (NumPy and SciPy, imported when used).
+
+- Tests (login node, lrun, at 47bf0b245): `test_model_comparison` (29, including the step-8 r1 class
+  `StepEightFixes`), `test_core_stats_guide`, `test_cli_robustness`, `test_applicability_contracts`,
+  `test_reconstruction_old_recipes`, `test_applicability_tools`, `test_cli_input_fuzz`, `test_tool_contract`: 151 OK.
+  Static `run_all_checks --part static --no-cli`: exit 0.
+- Preregistered studies (Slurm, campaigns at fb9bb9c6d; the study item paths are unchanged at 47bf0b245 by an AST
+  call-path closure; verdicts from the merged counts with the verdict code of 47bf0b245 and recomputed independently
+  with `scipy.stats.chi2` from the preregistrations, identical):
+  - `boundary_mixture` (one boundary parameter, half mixture 1/2 chi2_0 + 1/2 chi2_1 against 30000 toys per
+    configuration, R1 rule, tau 0.2, m = 4, z = 2.4977): line-gauss p_toy 0.0987 and 0.01063 against 0.1 and 0.01
+    (deviation +0.013, -0.060; bounds 0.244, 0.339); poisson-peak 0.0967 and 0.01070 (+0.034, -0.065; bounds 0.244,
+    0.339). The Wilks chi2_1 control is rejected at all four points (deviation +0.87 to +1.07, above the R2 control
+    margin tau + (z + 3.1) sigma_rel as well). Failed toys 6 and 5 of 30000. **Pass.**
+  - `davies_negative` (bump position not identified under the null, scanned over 18 grid points; the fixed-position
+    half mixture as the negative control, 5000 toys, m = 2, z = 2.2414): global p_toy 0.7674 and 0.1192 against the
+    local 0.1 and 0.01, trials factors 7.67 and 11.92 (>= 3), deviations -0.870 and -0.916 (bounds 0.218, 0.286).
+    The chi-bar-square failure is shown. Failed toys 4 of 5000. **Pass.**
+  - `nonnested_size` (exponential against power law, 900 replicates per true model, 199 inner toys, alpha 0.05,
+    criterion non-rejection >= 0.95 - 0.015 = 0.935): under the exponential 0.9578 (38 rejections, +-0.0067), under
+    the power law 0.9444 (50, +-0.0076); no run not ok. Power against the other model 1.00 in both (recorded, not
+    tested; a preregistered power floor is a follow-up, step-8 r1 N1). **Pass.**
+- Batch baseline (FORK 640ed96b3, units-fork, 25 chunks, 688 modules): 683 OK, 5 failed. `test_model_comparison`
+  does not exist at FORK; `test_run_all_checks` (timing coverage), `test_published_comparison` (files read) and
+  `test_t04_evaluation_tasks` (deadline message) fail at FORK; `skills.hep-computing.assets.event-display.test_page`
+  runs no test. static-fork and batch-privacy-fork completed. The HEAD campaigns (static, units, batch-privacy) run
+  after the step-8 review accepts and are compared module by module with this baseline.
+- Content scan of all 68 chunks (6 pilot, 62 full): every final attempt done, no NUL, font, empty or invalid-JSON finding, none on an
+  excluded or ceph-drained node. 2-h ceph rule at 18:10Z: no suspect chunk; the windows close between 19:02Z and
+  20:08Z and are rechecked before the final verdict of record.
