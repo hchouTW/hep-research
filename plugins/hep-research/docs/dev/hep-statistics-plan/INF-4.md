@@ -410,3 +410,11 @@ non-blocking observations are recorded as follow-ups, with no code change (neith
   fixed `modlist2.py` (`$HUB/.hepstats/INF-4/modlist.final.tsv`): the same 689 modules as at fb9bb9c6d; 689 = the 688
   of the units campaigns plus `tests.adapters.test_batch_privacy`, which runs in its own batch-privacy campaign on
   both sides, so the FORK baseline covers every module HEAD runs and no fork top-up is needed.
+- HEAD jobs collected 19:17Z (orchestrator): static-head2 8323985 (7:45), batch-privacy-head2 8323986 (4:06),
+  units-head2 pilot c0000 8323987 (5:25). Scan (`scan_head2.txt`): all done on wn05, no content finding, no suspect
+  chunk under the 2-h rule at 19:18Z (windows open until 21:16Z). Comparison (`compare_head2.txt`): static-head2 and
+  static-fork have the same 32 checks with the same status, counts and reason check by check (30 pass, 2 skip:
+  claude-plugin-validate, codex-plugin-load, `--no-cli`); batch-privacy-head2 and batch-privacy-fork both 1/1 module
+  OK, 4 tests OK. units-head2 c0000: 28/28 OK (fork c0000 28/28). Full request INF-4-units-head2-29 (c0001-c0024,
+  same config hash as the pilot request -28, throttle 25, 1 h against the fork's worst chunk c0002 at 753 s, 51
+  core-h, 8-node exclusion).
