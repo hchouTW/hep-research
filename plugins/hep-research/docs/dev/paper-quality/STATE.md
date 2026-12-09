@@ -126,7 +126,7 @@ steps:
     held_out_isolation: {E-W: TBD, E-R: TBD}
     live_routing: "73 cases (expected owner hep-authoring, hep-citations, hep-review), claude-sonnet-5-5, CLI 2.1.337: BASE 73/73, FINAL_HEAD 71/73; the two misses repeated 3 more times per arm: d-cc-spectrum-1 BASE 1/4, FINAL_HEAD 1/4 (stochastic at both); lit-bound-table-1 BASE 4/4, FINAL_HEAD 3/4. No new misroute shown"
     E-W: {runs: "101 ok, 1 failed (of 102)", decision: "TBD (estimation study)", evidence_level: engineering, p_improvement: TBD, effect_interval: TBD, regression_tests: TBD,
-          critical_failures: TBD, blind_check: {candidate_preferred: TBD, correct_guesses: TBD, veto: TBD},
+          critical_failures: TBD, blind_check: {judgements_sha256: b0d5575b5d47f8c8fd7643de2560910985d08376e386a982df48621aac9645ce, recorded: "2026-12-09 by the user, 8/8 pairs, committed before pair-key.json is read", candidate_preferred: TBD, correct_guesses: TBD, veto: TBD},
           reference_read_rate: {}, tool_use_rate: {}}
     E-R: {round1: "22 ok, 4 failed (of 26)", rounds_2_3: "52 ok (of 52)", all: "74 ok, 4 failed (of 78), USD 316.08", cost_per_trial: "affine USD 3.44 + 0.27 per 1000 words (22 ok trials; 65,575 words over 26 instances); a round of 26 about USD 107",
           claim_state: TBD, D: TBD, D_interval: TBD, majority_detection_interval: TBD, precision: TBD,
@@ -169,6 +169,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-09 | T10 | reveal by the user; gold verified (quality 1642, review 82); graders started by the user; blind-check judgements sha256 committed before the key is read | this commit
 2026-12-09 | T10 | stage 2: E-R rounds 2-3 52/52 ok, USD 213.53; digests committed before the reveal | this commit
 2026-12-09 | T10 | stage 1 done: freeze check, smoke, live routing, E-W 102 runs, E-R round 1 26 trials; usage-limit deviation (retry once, user); digests committed before the reveal | this commit
 2026-12-08 | T9 | 4 reviews, 1 fix round (4 areas), re-review, follow-ups; §7.2 pass, content check pass, units: 3 ids pass on rerun; FINAL_HEAD = this commit | this commit
