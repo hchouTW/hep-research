@@ -693,6 +693,24 @@ the scan: 15:46Z (c0000) to 16:06Z; the orchestrator rechecks them before mergin
 |---|---|---|---|---|---|---|---|---|---|
 | INF-1-units-final2-43 | full | cc1817752 | units-final2 c0001-c0024 | | 8309952 | done (hpa-wn14, -15), scan clean | | complete 25/25 (776 OK, 4 FAILED) | matches units3-fork (Verification) |
 
+**2-h rule fired (2026-12-09, orchestrator; A4 #14 (a)).** `sinfo -R` shows hpa-wn15 drained with reason
+ceph_write_problem at 15:45:40Z (not yet in the `sacctmgr show event` history, so sinfo and sacct are used). Within 2 h
+before that time hpa-wn15 ran four INF-1 chunks, units-final2 c0001-c0004 (jobs 8309952_0-3, ended 14:06:30Z,
+14:04:31Z, 14:03:49Z, 14:05:09Z): they are **suspect** although their content scan was clean, and the units-final2
+comparison in Verification is on hold for those 128 modules. Checked with sacct (all INF-1 jobs): the other hpa-wn15
+attempts (toy-cls3 c0000, 11:30:25Z; units3-fork c0018-c0024, 11:42:59Z-11:49:02Z) ended more than 2 h before the
+drain; every other INF-1 chunk ran on another node. Redo campaign **units-final3** (block 5, then the exclusion by hand,
+check-config, re-freeze; bundle unchanged): exactly the 128 modules of c0001-c0004 in the same order
+(`$HUB/.hepstats/INF-1/units-final3.list`, sha256 d9ca66c642cb0b32..., equal to units-final.list items 32-159; the
+chunk logs of c0001-c0004 name the same modules), 4 chunks of 32, at cc1817752 in a fresh run worktree (clean), the
+original campaign's resources (1 CPU, 2000 MB, 1 h; redo-pilot ruling: a redo pilot may use the original campaign's
+full resources), throttle 4, requested at once as its own pilot (one small redo). Pre-exclusion request -44 withdrawn.
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-units-final2-43 c0001-c0004 | full | cc1817752 | units-final2 | | 8309952_0-3 | suspect (hpa-wn15 ceph_write_problem 15:45:40Z, within 2 h of their end); redone by units-final3 | | | |
+| INF-1-units-final3-44 | pilot | cc1817752 | units-final3 (no exclusion) | never | | withdrawn (-45) | | | |
+| INF-1-units-final3-45 | pilot | cc1817752 | units-final3 (redo of units-final2 c0001-c0004: 128 modules, 4 chunks of 32, all in this request; 1 CPU, 2000 MB, 1 h; throttle 4; max 9 core-hours; config 90205d636710ad62...; exclusion) | | | requested | | | |
+
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
    pyhf and Combine workspaces" and the acceptance clause "pyhf toy CLs agree with the core result and with the
