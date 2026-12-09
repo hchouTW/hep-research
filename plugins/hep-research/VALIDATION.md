@@ -1428,3 +1428,6 @@ Branch `hepstats/inf-1` from integration 49eb6d038 (FORK). Code: `core/stats/int
   INF-1); the 3 failures common to both sides fail with the same tests (`test_geant4_thin_silicon`,
   `test_published_comparison`, `test_run_all_checks` timing coverage: 90 untimed modules against 87, the 3 new
   modules). No new failure. Every chunk passed the content scan; no ceph_write_problem drain.
+- Redo (2026-12-09): the 128 modules of four chunks on a node drained for ceph_write_problem within 2 h after they
+  ended were rerun at cc1817752 on other nodes (campaign units-final3): same results as the suspect chunks and as FORK
+  (one known FORK failure, `test_published_comparison`); the targeted-modules result above stands.

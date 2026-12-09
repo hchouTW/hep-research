@@ -431,6 +431,9 @@ new in this package).
     campaigns (brief-common, step 10); `core/stats/multiplicity.py` and `scripts/multiple_testing.py` are unchanged
     FORK..cc1817752 and INF-1 changes nothing they import. Not an INF-1 regression.
   - No other difference; no new failure.
+  - Redo after the hpa-wn15 drain (units-final2 c0001-c0004 suspect, A4 #14 (a)): units-final3 (pilot -45 c0000,
+    full -47 c0001-c0003; 128 modules) equals both the suspect chunks and units3-fork module by module (the one
+    failure, `test_published_comparison`, is the known FORK failure); the comparison above stands with the redo.
 
 ## Independent review
 
@@ -725,6 +728,20 @@ pre-exclusion request -46 is withdrawn.
 | INF-1-units-final3-45 | pilot | cc1817752 | units-final3 c0000 | | 8319051_0 | done (hpa-wn17, 771 s, 374 MB), 32/32 OK, scan clean | | | pilot |
 | INF-1-units-final3-46 | full | cc1817752 | units-final3 (no exclusion) | never | | withdrawn (-47) | | | |
 | INF-1-units-final3-47 | full | cc1817752 | units-final3 c0001-c0003 (1 CPU, 2000 MB, 1 h; throttle 4; max 9 core-hours; config 90205d636710ad62..., equal to the pilot's; exclusion) | | | requested | | | |
+
+units-final3 collected (orchestrator; merged complete 4/4, 128 modules, 127 OK, 1 FAILED) and scanned at 17:27:49Z
+(`$HUB/.hepstats/INF-1/scan_units_final3.txt`): content clean for all 4 chunks (144 files, every unit log complete,
+no NUL byte, font message or bad JSON; every attempt done with exit 0, no retry); nodes hpa-wn17 (c0000, c0003) and
+hpa-wn05 (c0001, c0002); no ceph_write_problem drain of either node (sinfo -R: only hpa-wn15 15:45:40Z and hpa-wn22;
+event history unchanged). 2-h windows open: c0000 until 18:38Z, c0001-c0003 until 19:23Z-19:25Z; the orchestrator
+does the final drain check before merging. Module comparison (`$HUB/.hepstats/INF-1/units_compare_final3_redo.txt`):
+the redo's 128 modules equal, in status and failing tests, both the suspect units-final2 c0001-c0004 and units3-fork;
+the one failure is `tests.examples.test_published_comparison` (T24 `test_files_read_match_the_committed_output`),
+failing the same way on all three. The step-10 targeted-modules result (Verification) therefore stands with the redo
+in place of c0001-c0004.
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-units-final3-47 | full | cc1817752 | units-final3 c0001-c0003 | | 8322440_0-2 | done (hpa-wn05, -17; 468-555 s; max RSS 285-909 MB), scan clean | | complete 4/4 (with c0000) | = original c0001-c0004 = units3-fork |
 
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
