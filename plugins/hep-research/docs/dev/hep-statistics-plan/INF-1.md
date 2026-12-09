@@ -383,6 +383,38 @@ new in this package).
 - Targeted modules: 57 at FORK, 60 at HEAD (the three new INF-1 modules), in the modules campaigns: the INF-2 set
   (registries, contracts, docs, capability map) minus `test_stats_resample`, plus the pyhf-combine adapter modules,
   model-spec and toy-ensemble modules, extension points, CLI contract, CI plan and pyproject modules.
+- **Study verdicts (2026-12-09, campaigns at code 094d6da98, valid for the final code cc1817752: study call path
+  unchanged, r3 and r4 closure).** Merged by block 7 (status complete, 23/23, 24/24, 40/40 chunks, no problems); each
+  verdict computed with the study's own command at its run worktree (`<study>.py verdict --prereg <study>2.prereg.json
+  --merged <campaign>.merged.json`, lrun; `$HUB/.hepstats/INF-1/verdicts/*.verdict.json`) and recomputed independently
+  (own merge of the chunk outputs, equal to block 7's; formulas written from the prereg text;
+  `verdicts/independent_recompute.txt`). Every criterion as preregistered; nothing relaxed.
+  - **toy_cls_agreement2: pass** (m = 10, z_{1-alpha/(2m)} = 2.807, z_beta = 0.842, tolerance 0.1 CLs; 57500 toys
+    per ensemble and implementation, every ensemble n + failed = 57500; failed fits only on the new side, at most 4
+    per ensemble). All ten comparisons agree under all 9 x 9 report-bounds variants: largest |CLs_new - CLs_old| /
+    sigma_comb 1.56 (c04, S at mu 1.5: 0.15357 against 0.15744); all powered, tightest c10 (P at mu 7: 0.05743
+    against 0.05772, (z + z_beta) sigma_comb 0.00547 <= 0.00576).
+  - **boundary_coverage2: pass** (m = 12, 2176 toys per configuration, mu_true = 0, theta_true -2, 0, 2). FC 68%:
+    0.6829, 0.6714, 0.6834; FC 95%: 0.9554, 0.9499, 0.9444 (smallest margin over C - delta: 0.0094, b2 at 95%).
+    Upper: 0.9995, 0.9995, 1.0000 at both CLs. N8: these six upper (q-mu) tests cannot fail (q_mu is identically 0
+    at mu = 0 when mu-hat >= 0, p = 1); their only misses are the observed fits that failed (1 in b0, 1 in b1,
+    counted as not covering), so the boundary verdict rests on the six FC tests. Inner fit failures 778, 324, 183 of
+    2.176e6 inner toys per configuration.
+  - **nuisance_grid_coverage2: pass** (m = 20, 2176 toys per configuration, mu_true = 1, theta_true -2..2). FC 68%
+    0.6599-0.6889, FC 95% 0.9416-0.9568, upper 68% 0.6562-0.6815, upper 95% 0.9398-0.9559; smallest margin 0.0048
+    (n1 upper at 95%: 0.9398 against 0.935); no observed fit failed; inner fit failures 22-32 per configuration.
+  - N9: the coverage studies use 1000 inner toys per test; the MC noise of a p-value near 1 - cl (about 0.007 at
+    p = 0.05) smears the accept decision, so the verdicts describe the procedure as run (and as a user runs it with
+    that toy count); ties of a toy statistic with q_obs count as exceeding (conservative). Several estimates lie
+    below nominal by up to 0.024 at 68% and 0.010 at 95%, inside the preregistered delta (0.03, 0.015).
+  - Binomial error: the prereg ties "binomial error <= 0.01" to the toy count (N >= C (1 - C) / 0.01^2 at the nominal
+    C: 2176 at 68%), which holds; at the estimated coverage the error is 0.0099-0.0102 at 68% (printed in the verdict
+    rows), no separate test in the preregistered rule.
+- **Step-10 comparison at the final commit cc1817752 against FORK.** static-final2 (job 8309404_0) against
+  static-fork-1: identical, 30 pass, 0 fail, 2 skip (`claude-plugin-validate`, `codex-plugin-load`: `--no-cli`) on
+  both sides, the same 32 checks. privacy-final2 (job 8309440_0) against units3-fork c0022:
+  `tests.adapters.test_batch_privacy` OK on both sides (4 tests; 253 s and 248 s). units-final2: pilot c0000 32/32
+  OK (job 8309499_0); full campaign requested (Batch runs); the comparison with units3-fork follows it.
 
 ## Independent review
 
@@ -616,6 +648,26 @@ FORK baselines: INF-1-static-fork-1 and INF-1-units3-fork (above).
 | INF-1-privacy-final2-40 | pilot | cc1817752 | privacy-final2 (no exclusion) | never | | withdrawn (-41) | | | |
 | INF-1-privacy-final2-41 | pilot | cc1817752 | privacy-final2 (`tests.adapters.test_batch_privacy`, 1 chunk, its own pilot; 1 CPU, 2000 MB, 1 h; max 3 core-hours; config 75cb83b73816bd93...; exclusion) | | | requested | | | |
 
+Collected 2026-12-09 ~13:45Z (orchestrator) and scanned (`scan_chunks.py`, fresh `sacctmgr show event`, 13:50:34Z;
+`$HUB/.hepstats/INF-1/scan_20261209_final.txt`): content clean for every attempt of toy-cls3 (23), boundary-cov3 (24),
+grid-cov3 (40), units3-fork (25), static-fork, static-final2 and privacy-final2 (no NUL byte, no font message, no
+empty or bad JSON, no truncated log, every last attempt done with exit 0, no earlier attempt); units-final2 c0000
+(36 files, 32 unit logs, all OK) scanned the same way before its state was polled. 2-h rule: no ceph_write_problem
+event in the history after 07:58:59Z, so no chunk is suspect. Windows closed: all of units3-fork, static-fork and the
+three study pilots c0000. Windows still open at 13:50Z: the study full chunks (toy-cls3 until 15:24Z, grid-cov3 until
+15:39Z, boundary-cov3 until 15:42Z), static-final2 and privacy-final2 (15:41Z), units-final2 c0000 (15:46Z): a
+rescan after 15:46Z closes them (with the units-final2 full scan).
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-toy-cls3-31 | full | 094d6da98 | toy-cls3 c0001-c0022 | | 8309199_0-21 | done (hpa-wn16, -17; 114-133 s; max RSS 38-45 MB), scan clean | | complete 23/23 | pass |
+| INF-1-boundary-cov3-33 | full | 094d6da98 | boundary-cov3 c0001-c0023 | | 8309253_0-22 | done (hpa-wn13, -14; 827-1065 s; 34-41 MB), scan clean | | complete 24/24 | pass |
+| INF-1-grid-cov3-35 | full | 094d6da98 | grid-cov3 c0001-c0039 | | 8309324_0-38 | done (hpa-wn16, -17; 504-614 s; 33-41 MB), scan clean | | complete 40/40 | pass |
+| INF-1-static-final2-37 | full | cc1817752 | static-final2 | | 8309404_0 | done (hpa-wn17, 515 s, 2244 MB), scan clean | | complete | = static-fork-1 (30/0/2) |
+| INF-1-privacy-final2-41 | pilot | cc1817752 | privacy-final2 | | 8309440_0 | done (hpa-wn14, 264 s, 366 MB), scan clean | | complete | OK, = units3-fork c0022 |
+| INF-1-units-final2-39 | pilot | cc1817752 | units-final2 c0000 | | 8309499_0 | done (hpa-wn19, 6:17), 32/32 OK, scan clean | | | pilot |
+| INF-1-units-final2-42 | full | cc1817752 | units-final2 (no exclusion) | never | | withdrawn (-43) | | | |
+| INF-1-units-final2-43 | full | cc1817752 | units-final2 c0001-c0024 (pilot resources 1 CPU, 2000 MB, 1 h: the pilot passed within them and units3-fork chunks reached 924 MB; throttle 25; max 51 core-hours; config a47d0ff98c4517dd..., equal to the pilot's; exclusion) | | | requested | | | |
+
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
    pyhf and Combine workspaces" and the acceptance clause "pyhf toy CLs agree with the core result and with the
@@ -734,4 +786,10 @@ FORK baselines: INF-1-static-fork-1 and INF-1-units3-fork (above).
    bands together to the CCGV CLs+b definition (a sci-fix with an advisory and a re-pinned toy-closure test), is a
    gate-2 item for the user. The `likelihood_limits` docstring sentence "a q-tilde limit never reaches 0" (true for
    `q-tilde = z^2` only) is left unchanged: editing that file is outside this decision.
-
+8. **Follow-ups from the step-8 r4 review (ACCEPT conditional, 2026-12-09; no code change, cc1817752 stays final).**
+   (a) N1: on the toy path with a fluctuated auxiliary measurement, upper ends for n >= 1 lie below the exact
+   discrete ones (n = 1, b = 3: 0.3 against 0.889 without a nuisance); the continuous q-mu splits the ties of the
+   count, a legitimate Neyman ordering of the full data, not the conservative discrete one; pre-existing (identical at
+   acf09ba1e); its coverage is what boundary_coverage2 and toy_cls_agreement2 measure (both pass, Verification).
+   (b) Optional wording for `core-stats-commands.md` (`neyman`): a truly empty set stays `incomplete` on the toy path
+   at any refinement. Both left for a later documentation pass.

@@ -1409,3 +1409,16 @@ Branch `hepstats/inf-1` from integration 49eb6d038 (FORK). Code: `core/stats/int
   set (n = 0, b = 3) is unchanged; on the toy path that case is `incomplete` too (mu = 0.1 rejected on a 0.1 grid).
   `tests.core.test_intervals`: 44 tests OK at the final code (`ReviewRoundThreeTests` fail on the code before the
   fix).
+- Study verdicts (Slurm E6, 2026-12-09; campaigns toy-cls3, boundary-cov3, grid-cov3 at code 094d6da98, whose study
+  call path is unchanged in the final code cc1817752; record INF-1, Verification and Batch runs; each computed with
+  the study's verdict command and recomputed independently): `toy_cls_agreement2` **pass** (10 comparisons, 57500 toys
+  per ensemble, largest |CLs_new - CLs_old| / sigma_comb 1.56 against z = 2.807, every comparison powered);
+  `boundary_coverage2` **pass** (12 tests, 2176 toys each, mu_true = 0, theta_true -2, 0, 2: FC 0.671-0.683 at 68%,
+  0.944-0.955 at 95%; the six upper tests are trivial, 0.9995-1.0000, so the boundary verdict rests on the six FC
+  tests); `nuisance_grid_coverage2` **pass** (20 tests, mu_true = 1, theta_true -2..2: lowest 0.656 at 68% and 0.940
+  at 95%, inside delta 0.03 and 0.015). 1000 inner toys per test (noise in p about 0.007 at p = 0.05; ties count as
+  exceeding): the verdicts describe the procedure as run.
+- Batch evidence (2026-12-09, final commit cc1817752 against FORK 49eb6d038): static check identical (30 pass, 0 fail,
+  2 skip `--no-cli`); `tests.adapters.test_batch_privacy` OK on both sides; targeted modules (781): FORK baseline
+  775 OK, 6 FAILED (the 3 INF-1 modules absent at FORK; 3 known FORK failures), final pilot chunk 32/32 OK, the rest
+  pending (record INF-1, Batch runs). Every collected chunk passed the content scan; no ceph_write_problem drain.
