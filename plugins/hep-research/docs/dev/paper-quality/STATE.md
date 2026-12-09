@@ -171,8 +171,8 @@ steps:
       evaluations_run_and_decided: "E-W estimation study (no decision, engineering); E-R measured, no claim (gate failed)"
       independent_review: done (T9)
       records_updated: done (T11)
-      export: pending (T12)
-  T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
+      export: done (T12)
+  T12: {status: done 2026-12-09 (user asked), freeze_check: "quality FREEZE.sha256 45/45, manuscript-review 21/21 digests (22nd line a comment); evals/ unchanged since FINAL_HEAD", record_only_diff_ok: true, main_checkout_equals_t0: "isolation guard ok (HEAD, status, .claude, review store)", exports: ["$WR/out/paper-quality.bundle (a16ff24a5..task/paper-quality, verified)", "$WR/out/paper-quality-BASE-FINAL_HEAD.diff", "$WR/out/patches/ (format-patch BASE..HEAD)", "$WR/out/SHA256SUMS", "$WR/out/final-report.md"], report: docs/dev/paper-quality/final-report.md, pushed: false}
 H1_second_approval: {decided: 2026-12-08, choice: "staged T10", stage_1: "E-W, live routing, E-R round 1 (26 trials), hard cap USD 400, USD 15 per E-R trial", then: "measured E-R cost per word reported; user asked before E-R rounds 2-3 and graders"}
 T6_citations: {records: "$WR/citations/ (28 records fetched 2026-12-08, index.json with URL, time, sha256)", report: "$WR/citations/T6-report.md", found: 39, verified: 31, fixed: "6 mismatch + 2 full-text-only (D-14): 4 blueprint comparison items PRD -> to-verify; example arXiv id of a real unrelated paper -> 0000.00001v1; Wilks conditions linked to hep-statistics model comparison, not restated; direct-detection to-verify resolved (Baxter et al., EPJC 81 (2021) 907, abstract read); 3 test fixtures with real arXiv ids -> 0000.0000x", to_verify_left: "47 new blueprint items (field practice without a guideline source; A5b allows; listed in the final report), 14 at BASE"}
 T5_M2: {merge: fc2ab76a1, items: "A10a 0ae364d55, A1 5a3981c8d (holds the Argument map section moved from A9a), A8a e807aaa60, A9a f3a1eab81, A9b a6cf6844f, A3 f3fc151cf, A5b 26ad8c3b5, A2 b20f5e88a, A4 b3b86e8d6, A6 f1b9bc434, A7 aeae259da, X1 M2 c006a7883", depth_fix: 651f95ffa, content_check: "M1+M2 markers pass on the final text (A1/A2: 9 points scoped, pointer-only; D-15)"}
@@ -192,7 +192,7 @@ expected_merge_points:
 content_check_m1: {script: "$WR/checks/content_check.py (markers $WR/checks/content_markers_m1.json)", rev: 76a97a8e3, result: "207/208 before this entry; RV1.4c (merge point) added here", decisions: "card case sections (Positive/Negative/Missing-input) exempt from Done when, as in the existing statistics card; X1 M1 routing cases cover the new entry points (citation-context audit, recorded manuscript review); other M1 items reached through existing triggers (check_routing_static passes); P-AP literature-record condition not applicable (plan holds keys as ids only); RV3 host selection is a setting, not a procedure"}
 fix_rounds_used: {T9: 1}
 stops: []
-next_action: "T11 done; T12 (export: bundle, diff, format-patch into WR/out/, freeze check, main-checkout check, final report) only on the user's request"
+next_action: "await user: review the branch; push or pull request only on request"
 T4_authoring: {jobs: [8229804, 8229806, 8229805], node: hpa-wn30, author: "fresh-context Claude opus (author mode)", cost_usd: {open: 8.08, card: 12.00, quality: 3.52}, structure_counts_only: {quality: "14 cases, 127 items, calibration 11 files + key", review: "26 instances (16 defect, 8 control, 2 missing-input), 4 long, 10 LaTeX (6 macros/siunitx), 10 Traditional Chinese, 6 PNG, 37 planted defects, calibration 26 files + key, control checklist, brief map"}, deviation: "one review instance between 3,000 and 6,000 words (brief: 800-3,000 or 6,000-12,000); kept, recorded"}
 RV3_measurement: {jobs: [8230494, 8230495], cost_usd: 1.25, result: "11 capabilities observed inside E0 bwrap; kernel computes R2 achieved for recorded review with fresh-context reviewers; R3 unreachable", evidence: WR/RV3/result.json}
 T4_ceiling: {first_try: "8237596-98: all 28 runs blocked before any session (login token 7 min left < 60); USD 0; chain cancelled", jobs: [8237660, 8237661, 8237662], cost_usd: {baseline: 4.14, grade: 11.39}, counts_only: "14 cases, 127 items: 108 moved to NR (held in both baseline runs), 15 kept, 4 dropped (grader disagreement); 28/28 graders calibrated; drop rule before replacements: 14/14 cases dropped", evidence: WR/T4/structure/count_ceiling.py}
@@ -208,6 +208,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-09 | T12 | freeze check repeated (45/45, 21/21), record-only diff since FINAL_HEAD, main checkout = T0; bundle, full diff, patch series in WR/out; final report; nothing pushed | this commit
 2026-12-09 | T11 | records: VALIDATION PAPER-QUALITY, CHANGELOG, support matrix (manuscript review measured, not claimed: D-21), inventory regenerated; grading report removed from the repo (packaging rule) | this commit
 2026-12-09 | T10 | done: grading (3 deviations D-18..D-20), E-W estimation (rule 1 not met, no regression), E-R D 0.972 with false-alarm warning, blind check no veto; task stopped after T10 (user) | this commit
 2026-12-09 | T10 | reveal by the user; gold verified (quality 1642, review 82); graders started by the user; blind-check judgements sha256 committed before the key is read | this commit
