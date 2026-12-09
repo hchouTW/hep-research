@@ -262,6 +262,19 @@ POSTERIOR = {"model": {"schema": "model-spec/1", "parameters": [{"name": "c", "r
              "priors": {"c": {"component": "uniform", "params": {"lower": -10, "upper": 10}}},
              "sensitivity": {"c": [{"component": "uniform", "params": {"lower": -5, "upper": 5}}]},
              "seed": 1, "draws": 500}
+# INF-4: a constant and a line on the same four points (the line's intercept a >= 0 tested at its bound)
+_MC_DATA = {"x": [0.0, 1.0, 2.0, 3.0], "y": [0.2, 1.1, 1.9, 3.2], "cov": [[0.04 if i == j else 0.0 for j in range(4)]
+                                                                       for i in range(4)]}
+
+
+def _mc_model(family, params):
+    return {"model": {"schema": "model-spec/1", "parameters": params,
+                      "nll": {"family": "gaussian-chi2", "implementation": {"kind": "builtin", "ref": f"gaussian-chi2/{family}"},
+                              "constants": "theta-free-dropped", "dropped_terms": ["ln det 2 pi C"]}}, "data": _MC_DATA}
+
+
+_MC_LINE = _mc_model("line", [{"name": "a", "role": "poi", "init": 0.5, "lower": 0.0}, {"name": "b", "role": "nuisance", "init": 1.0}])
+_MC_CONST = _mc_model("constant", [{"name": "c", "role": "poi", "init": 1.0}])
 ROUTES = {
     ("core/stats/poisson_diagnostics.py", "cls-limit"): (["--n", "2", "--b", "3.7", "--cl", "0.95"], None),
     ("core/stats/poisson_diagnostics.py", "fc-interval"): (["--n", "2", "--b", "1", "--cl", "0.9"], None),
@@ -299,6 +312,9 @@ ROUTES = {
                                                                    "--seed", "1"], RESP),
     ("skills/hep-statistics/scripts/bayes_diagnostics.py", "diagnose"): (["--input", "@IN"], CHAINS),
     ("skills/hep-statistics/scripts/bayes_diagnostics.py", "posterior"): (["--input", "@IN"], POSTERIOR),  # INF-3
+    ("skills/hep-statistics/scripts/model_comparison.py", "lrt"): (["--input", "@IN"], dict(_MC_LINE, null={"fixed": {"a": 0.0}})),  # INF-4
+    ("skills/hep-statistics/scripts/model_comparison.py", "non-nested"): (["--input", "@IN"], {
+        "models": {"const": _MC_CONST, "line": _MC_LINE}, "toys": {"n": 99, "seed": 1, "ensemble": "plug-in"}}),  # INF-4
     ("skills/hep-statistics/scripts/bayes_calibration.py", "sbc"): (["--reps", "40", "--draws", "19", "--bins", "5", "--seed", "1",
                                                                      "--power-runs", "2"], None),
     ("skills/hep-statistics/scripts/covariance_fit.py", "fit"): (["--input", "@IN"], COVFIT),

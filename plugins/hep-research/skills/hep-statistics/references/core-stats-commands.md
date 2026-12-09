@@ -26,6 +26,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 20. [Two-sample and goodness-of-fit tests](#two-sample-and-goodness-of-fit-tests)
 21. [Bayesian engine (`bayes_diagnostics.py`)](#bayesian-engine-bayes_diagnosticspy)
 22. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
+23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -620,6 +621,7 @@ Each module refuses inputs beyond its own range (exit 2); the ranges differ by s
 | `unfolding_diagnostics.py dagostini-unfold` (`UNFOLD_MAX_COUNTS`, `UNFOLD_MAX_MC_EVENTS`) | data <= 1e9, mc_events <= 1e12 | a dedicated framework |
 | `template_fit.py` (`MAX_TEMPLATES`, `MAX_BINS`) | templates <= 6 (o), bins <= 60 (o), nuisances <= 8 (o) | the pyhf adapter |
 | `resample.py` (`MAX_RESAMPLES`, `MAX_DRAWS`) | resamples 100 to 100000, resamples x sample size <= 5e7 (o) | partition the resamples and merge; more draws only with the override |
+| `model_comparison.py` (skill script; `MIN_TOYS`, `MAX_TOYS`, `MAX_SCAN`, `MAX_BOUNDARY`) | toys 99 to 1000000, scan grid <= 10000 points, boundary parameters <= 10 for the chi-bar-square weights | partition the toys and merge; above 10 boundary parameters the run routes to `lrt-toys` |
 | `two_sample.py` (skill script; `MAX_RESAMPLES`, `MAX_PAIRWISE`, `MAX_POOLED`) | resamples 99 to 100000, pooled events <= 5000 for energy, mmd, knn (o), <= 100000 for ad, ks and goodness of fit (o); centered bootstrap smallest effective sample size >= 100 (o) | partition the resamples and merge; larger samples only with the override |
 | `intervals.py` (`MAX_TOYS`, `MAX_GRID`, `MAX_TOY_FITS`, `EXACT_MAX_MEAN`) | toys <= 100000 per hypothesis and grid value, grid values <= 2001, toy evaluations <= 4e6, exact single-count total mean <= 500 | partition the toys and merge; toys beyond the exact range |
 
@@ -1019,3 +1021,44 @@ whose toy generator gives toy CLs here.
 Exit codes: 0 ok; 1 refused or failed (a fit on the data failed, a boundary stop that is not a valid minimum, a
 non-positive-definite Wald Hessian); 2 rejected input; 3 incomplete (a route or calibration needing toys not run,
 failed toy fits, a missing declaration). Standard library only.
+
+## Model comparison (`model_comparison.py`)
+
+`skills/hep-statistics/scripts/model_comparison.py` (hep-statistics INF-4; NumPy and SciPy) compares models given as
+model-spec/1 documents ([model specification](#model-specification-model_specpy)): builtin, adapter or plugin NLLs.
+Fits use L-BFGS-B within the parameter bounds; the verdict is `fit_diagnostics.newton_fit` on the coordinates off
+their bounds and `boundary_minimum` on the active ones. Subcommands (one JSON `--input`; `--allow-plugin`,
+`--allow-outside-validated-range` and `--applicability` as elsewhere):
+
+- `lrt`: q = 2 (NLL_0 - NLL_1), the null holding the parameters of `null.fixed`. The asymptotic reference is the
+  chi-bar-square `sum_j w_j chi2_{k-b+j}` over the b tested parameters whose null value is on a bound, weights from the
+  observed information at the null point (Kudo 1963; Shapiro 1985; Silvapulle and Sen 2005, 3.6): Wilks `chi2_k` for
+  b = 0, the half mixture `1/2 chi2_{k-1} + 1/2 chi2_k` for b = 1. With parameters tested at upper bounds the cone is
+  `F theta_B >= 0` (F = -1 on them), so the weights come from `F V F` (`reference.boundary_sides`). Orthant probabilities are closed forms up to three
+  dimensions and SciPy's seeded multivariate normal CDF above. The run routes to `lrt-toys` when an untested
+  parameter is on a bound at the null fit, the information is not positive definite, b is above 10 or the weights
+  fail their sum checks (`chibar-weights`), and for the
+  global p of a parameter not identified under the null (Davies: declared in `unidentified_under_null`, or detected
+  because the null NLL does not change with it; its values come from `scan`); the fixed-position local p is reported
+  beside it. The detection probes the NLL at a few points and misses a dependence that is only numerical noise (a
+  numerically integrated normalization, for example): declare such parameters in `unidentified_under_null`. A
+  two-model input (`models: {null, alternative}`) is not shown to be nested and routes to `non-nested`.
+  A route runs when the input has `toys {n, seed, ensemble}`; without them the run is incomplete (exit 3).
+- `lrt-toys`: the same q calibrated by toys generated at the null fit by the model's generator (or a `generator`
+  plugin `path:function` for a plugin NLL, kind `plug-in`), seeds `toy_ensemble.toy_seed(seed, i)`; with a scan every
+  toy maximizes q over the same grid. p = (1 + k + f)/(n + 1), failed toys counted in the tail; more than 2% failed
+  toys fail the run (`toy-failures-max`, [Proposal]).
+- `non-nested`: T = 2 (NLL_A - NLL_B) on the same data and constant-term convention (`same-data`, refused otherwise),
+  toys under each model at its fit fitted by both: `p_A = P(T >= T_obs | A)` and `p_B = P(T <= T_obs | B)`, both
+  reported; the second model's toys use seed + 1. Never a chi-square reference.
+- `information-criteria`: AIC, AICc and BIC (the last two with a declared `n_obs`), differences and Akaike weights;
+  warns on a fitted parameter on a bound and on a missing `n_obs`.
+- `cross-validation`: K-fold predictive NLL of held-out data units at the training fit (default units for
+  gaussian-chi2 builtins: points of `x` and `y`, rows and columns of `cov`); a covariance with off-diagonal terms is
+  refused (`independent-units`), as is a plugin NLL without that declaration.
+- `bayes-factor`: `bayes_diagnostics.py bayes-factor` on the same input ([Bayesian engine](#bayesian-engine-bayes_diagnosticspy)).
+
+Exit codes 0 ok, 1 failed or refused, 2 rejected, 3 incomplete. Conditions: the tool contract
+`contracts/tool_contracts/model_comparison.json`; when to use which comparison:
+[inference recipes](inference-recipes.md#model-comparison). The domain tools keep their own comparisons
+(`propagation_fit.py` families and break toys, `covariance_fit.py break-scan`, `simcal_fit.py` g2).

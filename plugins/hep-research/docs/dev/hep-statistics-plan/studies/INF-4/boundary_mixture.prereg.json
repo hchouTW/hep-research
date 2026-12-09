@@ -1,0 +1,373 @@
+{
+ "package": "INF-4",
+ "date": "2026-12-09",
+ "criterion_part_b_6_2_inf4_verbatim": "Acceptance: with a single boundary parameter, ½χ²₀ + ½χ²₁ is verified with toys by the R1 approximation rule; the failure of χ̄² in a Davies case is written as a negative test.",
+ "rule_verbatim_part_b_r2": "R1 approximation rule (Part B R2): |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, toy count with (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx (β = 0.2), and a negative control with |Δ_nc| ≥ τ_approx + (z + 3.1)·σ_comb that must be rejected; default controls: \"Boundary case without a scan (INF-4 with a single boundary parameter ...): Wilks χ²₁ against the correct ½χ²₀ + ½χ²₁, error +1 at any threshold.\" and \"Davies case with a two-sided local null, or the χ̄² / fixed-position mixture used as the control (the INF-4 Davies negative test ...): error 1/TF − 1, so require an effective trials factor TF ≥ 3 at the compared threshold.\"",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "tau_approx": 0.2,
+ "tau_basis": "[Proposal] 0.2 relative to the toy value: the value the default controls of the R1 rule are stated for (Part B R2); the spec gives no INF-4 value",
+ "ensemble": "plug-in at the true null point theta_true (the model's own generator); not the tool's run-time plug-in at the fit",
+ "failure_policy": "a toy whose fits do not converge (model_comparison verdicts) or whose q is negative beyond 2 DNLL_TOL counts failed and in the tail (q >= every threshold); more than max_failed_fraction failed in a configuration makes the verdict inconclusive",
+ "max_failed_fraction": 0.02,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "seed_disjointness": "INF-4 seed range 202617000-202617999: bases boundary_mixture 202617001 (+ c, c in {0, 1}), davies_negative 202617101, nonnested_size 202617201 (+ c, outer data) and 202617301 (+ c, inner: the tool's toys.seed of replicate j is toy_seed(202617301 + c, j), a 63-bit hash; the tool uses it and it + 1). Disjoint from every base plus offset of the studies/**/*.prereg.json on hepstats/integration and all 29 other hepstats/* branches, scanned 2026-12-09: all bases below 202614000 (largest TST-1 uniformity3 20263001, INF-3 202613001-202613114) and INF-1's range 202614000-202615999 (its bases 202614000-202614060 with offsets up to 202615135).",
+ "study": "INF-4 boundary_mixture",
+ "items": 30000,
+ "toys_per_configuration": 30000,
+ "m": 4,
+ "m_derivation": "2 configurations x 2 thresholds, the half mixture tested at each (the Wilks control at the same 4 points is not counted)",
+ "z": 2.4977054744123737,
+ "z_derivation": "z_(1 - alpha/(2m)) = 2.4977 with alpha = 0.05, m = 4",
+ "toy_count_derivation": "(z + z_0.8) sigma_rel <= tau at the smaller p = 0.01: sigma_rel = sqrt((1 - p)/(p N)) <= 0.2/3.3393 needs N >= 27599; N = 30000 gives sigma_rel = 0.0574",
+ "control_check": "Wilks chi2_1 is 2 x the half mixture at every u > 0: error +1 >= tau + (z + 3.1) sigma_rel = 0.522 at p = 0.01 (and smaller at p = 0.1)",
+ "seed": 202617001,
+ "seed_rule": "toy j of configuration c: the model's generator stream (model.rng) seeded toy_ensemble.toy_seed(seed + c, j), kind plug-in at theta_true",
+ "thresholds": [
+  {
+   "label": "half-mixture p = 0.1",
+   "u": 1.6423744151497892
+  },
+  {
+   "label": "half-mixture p = 0.01",
+   "u": 5.411894431054347
+  }
+ ],
+ "chunk_size": 5000,
+ "pilot": "login-node pilot 2026-12-09 (seed 7, not a study seed, 400 toys per configuration): 0.012 s per toy, no failed toy; fixed before any study run",
+ "verdict_rule": "pass when every tested row has |p_half / p_toy - 1| <= tau + z sigma_rel (sigma_rel = sqrt(p_toy (1 - p_toy) / N) / p_toy) and every Wilks control row has |p_wilks / p_toy - 1| > tau + z sigma_rel; fail otherwise; inconclusive when a configuration lacks toys or more than 2% failed",
+ "configurations": [
+  {
+   "name": "line-gauss",
+   "description": "gaussian-chi2/line builtin, 12 points x = 0, 0.5, .., 5.5, sigma 0.4 (diagonal covariance); intercept a >= 0 tested at a = 0 (one boundary parameter), slope b interior; linear Gaussian: the half mixture is exact",
+   "model": {
+    "schema": "model-spec/1",
+    "parameters": [
+     {
+      "name": "a",
+      "role": "poi",
+      "init": 0.5,
+      "lower": 0.0
+     },
+     {
+      "name": "b",
+      "role": "nuisance",
+      "init": 0.4
+     }
+    ],
+    "nll": {
+     "family": "gaussian-chi2",
+     "implementation": {
+      "kind": "builtin",
+      "ref": "gaussian-chi2/line"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln det 2 pi C"
+     ]
+    }
+   },
+   "data": {
+    "x": [
+     0.0,
+     0.5,
+     1.0,
+     1.5,
+     2.0,
+     2.5,
+     3.0,
+     3.5,
+     4.0,
+     4.5,
+     5.0,
+     5.5
+    ],
+    "y": [
+     0.0,
+     0.25,
+     0.5,
+     0.75,
+     1.0,
+     1.25,
+     1.5,
+     1.75,
+     2.0,
+     2.25,
+     2.5,
+     2.75
+    ],
+    "cov": [
+     [
+      0.16,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.16,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.16,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.16,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.16,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.16,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.16,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.16,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.16,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.16,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.16,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.16
+     ]
+    ]
+   },
+   "tested": {
+    "a": 0.0
+   },
+   "theta_true": [
+    0.0,
+    0.5
+   ],
+   "references": [
+    {
+     "name": "half-mixture",
+     "weights": [
+      0.5,
+      0.5
+     ],
+     "dof_offset": 0,
+     "role": "tested"
+    },
+    {
+     "name": "wilks-chi2_1",
+     "weights": [
+      0.0,
+      1.0
+     ],
+     "dof_offset": 0,
+     "role": "negative-control"
+    }
+   ]
+  },
+  {
+   "name": "poisson-peak",
+   "description": "models.py poisson_*: 10 Poisson bins, background b 50 exp(-x/8) (b free, lower 0) plus a peak of yield s >= 0 at a fixed position, tested at s = 0 (one boundary parameter, b interior); asymptotic only",
+   "model": {
+    "schema": "model-spec/1",
+    "parameters": [
+     {
+      "name": "s",
+      "role": "poi",
+      "init": 1.0,
+      "lower": 0.0
+     },
+     {
+      "name": "b",
+      "role": "nuisance",
+      "init": 1.0,
+      "lower": 0.0
+     }
+    ],
+    "nll": {
+     "family": "user-supplied",
+     "implementation": {
+      "kind": "plugin",
+      "ref": "models.py:poisson_nll"
+     },
+     "constants": "theta-free-dropped",
+     "dropped_terms": [
+      "ln n!"
+     ]
+    }
+   },
+   "data": {
+    "n": [
+     50,
+     50,
+     50,
+     50,
+     50,
+     50,
+     50,
+     50,
+     50,
+     50
+    ]
+   },
+   "generator": "models.py:poisson_gen",
+   "tested": {
+    "s": 0.0
+   },
+   "theta_true": [
+    0.0,
+    1.0
+   ],
+   "references": [
+    {
+     "name": "half-mixture",
+     "weights": [
+      0.5,
+      0.5
+     ],
+     "dof_offset": 0,
+     "role": "tested"
+    },
+    {
+     "name": "wilks-chi2_1",
+     "weights": [
+      0.0,
+      1.0
+     ],
+     "dof_offset": 0,
+     "role": "negative-control"
+    }
+   ]
+  }
+ ]
+}
