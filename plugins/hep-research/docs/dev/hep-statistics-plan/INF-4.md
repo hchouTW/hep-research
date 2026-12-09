@@ -369,3 +369,23 @@ davies-negative-21 (8323474), nonnested-size-22 (8323519), 62/62 chunks.
   `test_published_comparison` (files-read list), `test_t04_evaluation_tasks` (deadline message), and the no-test
   `event-display.test_page`. Max chunk elapsed 753 s (c0002), total 10072 s.
 - Head requests are not frozen until the orchestrator reports that r2 accepted.
+
+## Step-8 round 2 (ACCEPT conditional) and its non-blocking items (2026-12-09, appended)
+
+Review `$HUB/.hepstats/reviews/INF-4-step8-r2.md`: ACCEPT conditional, no blocking item; fixed before the HEAD
+campaigns because nothing has run at HEAD yet (orchestrator).
+- R2-N1: the r1 change to `detect_unidentified` counted a probe point where the NLL raises as a dependence, so a
+  parameter not identified under the null whose model refuses its bound value was reported identified (reviewer's
+  case: width w >= 0 without an upper bound, start 1, the probe w = 0 raises) and the run ended `failed` instead of
+  asking for a scan. Now a probe where the NLL raises or is NaN is skipped, an infinite NLL still counts as a
+  dependence, and at least two evaluable probes are needed. Test `StepEightFixes.test_failed_probe_is_skipped`
+  (rejected with the "not identified under the null" message; with a scan, routed to `lrt-toys`, exit 3): fails at
+  47bf0b245, passes at f95095cd8 (`$HUB/.hepstats/INF-4/r2_tests_before_fix.txt`). CHANGELOG: a correction entry
+  appended after the r1 entry (the r1 sentence stays as written).
+- R2-N2: `inference-recipes.md` said "(needs NumPy and SciPy)"; now "NumPy and SciPy, imported when used".
+- Step-7 checks at f95095cd8 (lrun): the 8 modules of r1, 152 tests OK in 690 s (`r2_login_tests.txt`); static
+  `run_all_checks --part static --no-cli`: exit 0, no failed check (`after-r2.log`); generator checks ok and
+  `tool_contract` pass (`r2_gens.txt`).
+- Study closure fb9bb9c6d -> f95095cd8 (`r2_study_closure.txt`): `detect_unidentified` is among the changed items but
+  in neither study closure (14 and 29 items, none changed); the study verdicts and pilots stay valid.
+- 2-h rule rechecked at 18:37Z (`rule2h_r2.txt`): still no suspect chunk; last window closes 20:08Z.
