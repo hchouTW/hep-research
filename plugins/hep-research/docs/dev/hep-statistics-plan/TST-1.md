@@ -732,6 +732,28 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   manifest b40881d3...). Comparison plan: module by module against units-fork4, `test_ci_plan` against
   units-fork-font-22; `test_batch_privacy` and `test_run_all_checks` fail as at FORK; NUL/truncated-log scan and node
   check (no later ceph_write_problem) before use. If it matches: done-ready-for-integration.
+- readers-final4-36 result (2026-12-09; collected and merged complete by block 7, campaign closed 09:26Z): job
+  8296129_0 on hpa-wn14, 09:03:18-09:21:03Z, exit 0 on the first attempt, elapsed 1075 s, max RSS 660 MB; merged 86
+  modules, 84 OK, 2 FAILED, 0 timed out, no problems or provenance warnings; Slurm stdout/stderr empty.
+  - Integrity: no NUL byte in any of the 86 logs or 2 output files under records/ and outputs/. Every log holds its
+    unittest summary (`Ran N tests` then OK/FAILED); three logs (`test_ci_plan`, `test_reference_inventory`,
+    `test_skill_scripts`) end with JSON a subprocess printed after the summary, the same at FORK, so they are not
+    truncated. No "Failed to find font" in any log.
+  - Node check (`sacctmgr show event`, read 09:37Z, times UTC): hpa-wn14 was drained ceph_write_problem
+    03:41:38-07:58:59Z on 12-09 (with "Kill task failed" 07:31:04-07:32:17Z), the same drain wave as
+    hpa-wn12/15/16/19/20. The drain ended 64 min before the job started; there is no event for the node after it, and
+    `sinfo` shows it mixed with no reason. Under the ~02:40Z ruling only a later ceph_write_problem makes a chunk
+    suspect, so the chunk is valid as of 09:37Z.
+  - Comparison, module by module (number of tests, final status line, names of failing tests) against units-fork4 at
+    FORK, and `tests.tools.test_ci_plan` against units-fork-font-22 (its units-fork4 run had the font-cache failure):
+    85 of 86 modules are identical. The two failures are the FORK ones: `test_batch_privacy`
+    (`test_planted_account_fails_the_packaging_check`, the VALIDATION.md size condition) and `test_run_all_checks`
+    (`test_at_most_a_tenth_of_the_modules_lack_a_timing`). The one difference is
+    `tests.skills.hep_statistics.test_two_sample`, the module TST-1 adds: ModuleNotFoundError at FORK, 37 tests OK at
+    b88427571 (37 OK at 4d1ff934d in units-final5 as well). Run times differ, statuses do not (e.g. test_cr_propagation
+    57 s against 132 s at FORK).
+  - Verdict: matches its comparison plan. Step-10 campaigns at b88427571 are complete (static-final4 and
+    readers-final4 both match FORK): done-ready-for-integration.
 ## Independent review
 
 ## Step 0 default tools
@@ -781,7 +803,7 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-readers-final-33 | pilot | b88427571 | readers-final | rejected at approval (item 7, first rejection: missed test_extract_names); never submitted; superseded by readers-final2-34 | | | | | |
 | TST-1-readers-final2-34 | pilot | b88427571 | readers-final2 | approved, submitted (86 modules, `$HUB/.hepstats/TST-1/readers-final2.txt`, one chunk, own pilot; config 723eb285..., bundle 9dd02a10...) | 8288684 | failed (hpa-wn19, exit 120 after 943 s, before module 51; node drained ceph_write_problem 23:54:43Z): site fault; 50 logs suspect, not used; closed as failed (orchestrator, A9.8); replaced by readers-final3-35 | | 0/1 | none |
 | TST-1-readers-final3-35 | pilot | b88427571 | readers-final3 | approved, submitted (same 86 modules and order as readers-final2, same resources, one chunk, own pilot; config 02096a85..., bundle 14982ef8...) | 8290593 | timeout (hpa-wn13): site fault, test_cr_propagation hung 00:21-01:17Z, then the node went down; 5 of 86 modules finished, not used; closed (orchestrator, A9.8); replaced by readers-final4-36 | | 0/1 | none |
-| TST-1-readers-final4-36 | pilot | b88427571 | readers-final4 | requested (same 86 modules and order as readers-final2/3, same resources 1 CPU / 2000 MB / 01:00:00, one chunk, own pilot; config 09b63213..., bundle 29a232ae...) | | | | | |
+| TST-1-readers-final4-36 | pilot | b88427571 | readers-final4 | approved, submitted (same 86 modules and order as readers-final2/3, same resources 1 CPU / 2000 MB / 01:00:00, one chunk, own pilot; config 09b63213..., bundle 29a232ae...) | 8296129 | completed (17:55, hpa-wn14, exit 0, first attempt), collected by block 7, campaign closed 09:26Z; NUL scan clean; node check clean | 0.30 | 1/1 | 84 OK / 2 FAILED; module by module same as FORK (units-fork4; test_ci_plan vs units-fork-font-22); only difference the new module test_two_sample (absent at FORK) |
 
 ## Open issues
 - Stopped on user request (2026-12-08) after the units-final5 comparison. Two failures not seen at FORK
