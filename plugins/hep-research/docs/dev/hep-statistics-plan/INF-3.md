@@ -395,6 +395,36 @@ Implementation notes (step 6, 2026-12-08):
   - checks after step 9: `check_layering` ok, `check_instruction_text` pass, `check_wiring --since FORK` pass,
     `reference_inventory --check` pass, `tools/check_packaging.py` ok (5925 files, no finding).
 
+- **Step-10 final campaigns (2026-12-09; r5 conditions 1 and 2; final commit F = a4151c5d3, FORK 49eb6d038).**
+  All campaigns at F and their FORK counterparts ran with the eight-node exclusion, without a failed job, and were
+  collected by block 7 (Batch runs).
+  - **Integrity.** `scan2.py` over every chunk of static-final, batch-privacy-final, units-final2 (782 files),
+    units2-fork5 (782 files), sbc-general3, evidence-gaussian4 and static-fork2: no NUL, no truncated unittest log,
+    no empty or bad JSON, no font error, every final attempt `done`, no retried attempt. Merges complete (25/25,
+    25/25, 40/40, 20/20). `rule2h.py` with events refreshed at 13:11Z (`events-20261209f.txt`; no new
+    `ceph_write_problem` drain since 07:35Z): **no chunk suspect**. Windows still open at 13:11Z: the last ones close
+    at 15:08:53Z (units2-fork5 c0002); a recheck after that time is the only open item (Open issues 4).
+  - **Condition 1, redo studies:** sbc-general3 and evidence-gaussian4 reproduce the merged counts of sbc-general2
+    and evidence-gaussian2 exactly; both preregistered verdicts **pass**, verdict files byte-identical (Batch runs).
+  - **Condition 2, static:** static-final against static-fork2: 30 pass, 2 skip on both, the same status check by
+    check; detail differences only in reference_inventory size warnings, packaging_scan file count, the
+    hep-statistics SKILL.md size and the naming counts (no new finding).
+  - **Condition 2, units (module by module):** units-final2 (F) against units2-fork5 (FORK), the same 682 modules in
+    the same order (`v3/units-final2.list`; 25 chunks of 28), plus `test_batch_privacy` (batch-privacy-final against
+    units2-fork c0019: 4 OK on both). FORK 675 OK, 7 FAILED; F 679 OK, 3 FAILED.
+    - The 4 new INF-3 modules (`tests.core.test_mcmc`, `test_evidence`, `test_sampler_formats`,
+      `tests.skills.hep_statistics.test_bayes_inference`) error at FORK with `ModuleNotFoundError` (the files do not
+      exist there) and pass at F: 17, 10, 9 (4 skipped, real-package readers) and 32 tests.
+    - Failing on both sides, with the same failing tests: `tests.examples.test_geant4_thin_silicon` (the same 7
+      `J14Replay.test_reproduces_the_committed_output` subtests), `tests.examples.test_published_comparison`
+      (`test_files_read_match_the_committed_output`) and `tests.tools.test_run_all_checks`
+      (`test_at_most_a_tenth_of_the_modules_lack_a_timing`: 87 modules without a timing at FORK, 91 at F, limit 79;
+      the 4 more are the 4 new modules, which have no `tools/module_timings.json` entry; a pre-existing failure,
+      not introduced by INF-3).
+    - Every other module: OK on both with the same test and skip counts.
+      `tests.contracts.test_reconstruction_old_recipes` is OK at F (the B5 fix of 11949c0f2 confirmed on Slurm).
+    - **No new failure.** r5 conditions 1 and 2 are met (subject to the window recheck above).
+
 ## Independent review
 
 Round 1 (2026-12-08, `$HUB/.hepstats/reviews/INF-3-step8-r1.md`): REJECT on B1 and B2; fixed in d832bc08e, with
@@ -921,6 +951,10 @@ and units2-fork5-52 c0000 (done 12:35:47Z, read from the campaign files at 12:38
 | INF-3-units2-fork5-56 | full | 49eb6d038 | units2-fork5 c0001-c0024 | 1 CPU, 2000 MB, 1 h | 51 | 8614b9c47edc | 4c5b80667ff6 | requested |
   The full configurations hash equal to the pilots' (same resources, throttle and exclusion).
 
+**Collected 2026-12-09 (block 7, orchestrator): units-final2-54 and units2-fork5-56 complete**, 48 chunks, no failed
+job; with the pilots, 25/25 chunks each. Largest module time 518 s (F) and 500 s (FORK). Evaluation under
+Verification (step-10 final campaigns): no chunk suspect, no new failure.
+
 ## Open issues
 
 1. **A4 #10 (new dependency packages): external samplers and ArviZ are not in the S3 environment.** (2026-12-08)
@@ -1075,3 +1109,6 @@ and units2-fork5-52 c0000 (done 12:35:47Z, read from the campaign files at 12:38
      or the two units pilots is suspect under the 2-h rule (windows open until 14:09-14:36Z, recheck at the next
      collection). The redo campaigns reproduce the *2 counts exactly; both study verdicts pass (r5 condition 1
      met, subject to the open windows). Remaining for r5 condition 2: units-final2-54 and units2-fork5-56.
+   - **Step 10 complete (2026-12-09, scan at 13:11Z):** all step-10 and redo campaigns collected; no chunk suspect under the
+     2-h rule at 13:11Z; the remaining windows close by 15:08:53Z and need one recheck (`rule2h.py` with fresh
+     `sacctmgr` events) before integration. Issue otherwise closed.

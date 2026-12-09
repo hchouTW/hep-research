@@ -1406,3 +1406,9 @@ and the `bayes_diagnostics.py` subcommands `posterior`, `evidence`, `bayes-facto
   and evidence-gaussian4 (20 chunks) reproduce the merged counts of sbc-general2 and evidence-gaussian2 exactly, and
   the preregistered verdicts are identical: `evidence_gaussian` **pass**, `sbc_general` **pass** (no longer pending).
   No chunk is suspect under the 2-h rule.
+- Final campaigns (2026-12-09, at the final commit a4151c5d3 against FORK 49eb6d038, Slurm; record INF-3,
+  Verification): static-final equals static-fork2 in every check status (30 pass, 2 skip). Unit modules: the same
+  682 modules in the same order on both sides plus `test_batch_privacy`: FORK 7 failed, final commit 3 failed. The 4
+  new modules do not exist at FORK; `test_geant4_thin_silicon`, `test_published_comparison` and
+  `test_run_all_checks` fail at both commits with the same tests; `test_reconstruction_old_recipes` passes. No new
+  failure; no chunk suspect under the 2-h rule.
