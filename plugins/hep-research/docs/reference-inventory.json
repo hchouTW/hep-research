@@ -5209,7 +5209,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "59a3679fe 2026-12-08"
+   "last_commit": "7c6d552f6 2026-12-09"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5285,7 +5285,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "395f3a2be 2026-12-09"
+   "last_commit": "7c6d552f6 2026-12-09"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5323,7 +5323,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "28286392c 2026-12-07"
+   "last_commit": "873981da5 2026-12-08"
   },
   {
    "path": "skills/hep-statistics/references/extension-points.md",
