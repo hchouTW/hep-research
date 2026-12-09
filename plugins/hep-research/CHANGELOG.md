@@ -255,6 +255,19 @@ Software checks establish contract consistency only, not physical validity.
   dimension; critical failures paired by case and round: 1 candidate-only, 1 baseline-only. The user's blind check
   (8 pairs): no veto. Development records: `docs/dev/paper-quality/STATE.md` and `t10-results/`.
 
+### Follow-ups after the paper-quality evaluations
+
+- **hep-authoring: four blueprint items cite a source.** `assets/paper-blueprints.json` gains the sources
+  `lhc-reinterpretation-2020` (LHC Reinterpretation Forum, arXiv:2003.07868) and `lyons-5-sigma-2013` (arXiv:1310.1284),
+  read 2026-12-09; they now back `differential-measurement` `bin-correlations` and `fiducial-definition`, and `search`
+  `limit-construction` (the reinterpretation report) and `largest-deviation` (Lyons). The other new items stay
+  `to-verify`: a sample of ten found partial support only for the remaining six (no source asks for the whole item).
+- **hep-review: claims may come from any measured host.** `test_host_profile_selection` checked that every shipped
+  claim was measured on macOS; it now checks each claim against the recorded digest of its own host profile (macOS or
+  Linux). No claim changed.
+- **hep-review support matrix:** the manuscript row gives the tiers the kernel computed in the E-R trials (R2 in 70 of
+  74, R1 in 4), which the evaluation scorer had missed.
+
 ### Review fixes (paper-quality T9, hep-review)
 
 - **LaTeX reader (`latex-plain-text/2`).** Includes resolve against the root file's folder, as TeX does (a nested

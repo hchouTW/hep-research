@@ -9,15 +9,20 @@
       private/_nonces/ so they are encrypted with the private archive; then verified at once with verify_gold.py
   seal.py verify AUTHOR_EVAL_OR_DECRYPTED_PRIVATE_PARENT --commitments COMMITMENTS.json
       verify_gold.py over private/ with private/_nonces/ (after the reveal)
-  seal.py commands AUTHOR_EVAL --sealed DIR
+  seal.py commands AUTHOR_EVAL --sealed DIR [--allow-calibration-disclosure]
       prints the commands the user runs to encrypt public/ and private/ as two archives and delete the plaintext;
-      this command never sees a passphrase and encrypts nothing itself
+      this command never sees a passphrase and encrypts nothing itself. It refuses (exit 1) while the calibration
+      material graders read states the masked key's verdicts (see `disclosures`), unless allowed explicitly
+  seal.py check-calibration AUTHOR_EVAL
+      the calibration-disclosure check alone (exit 1 on findings)
 
 Exit codes: 0 ok; 1 verification failed; 2 bad input.
 """
 from __future__ import annotations
 
 import argparse
+import json
+import re
 import shlex
 import shutil
 import subprocess
@@ -103,6 +108,59 @@ def cmd_verify(a) -> int:
                  "failed": sum(x.startswith("FAIL") for x in lines)}, OK if v.returncode == 0 else FAIL)
 
 
+HELD_WORDS = re.compile(r"\b(?:not\s+held|held|holds?|fails?|failed|passes|passed)\b", re.I)
+
+
+def disclosures(priv: Path) -> list:
+    """Lines of the calibration material graders read (private/calibration/: its top-level files and any README)
+    that name a calibration item or run of the masked key together with a verdict word: such material tells a grader
+    the expected verdicts, so calibration cannot discriminate graders (paper-quality T10: both READMEs listed them).
+    Key forms: {"grades": [{"item", "run", "verdict"}]} (verdict values are the words) or the ceiling form
+    {"grades": [{"item", "run", "held"}]} (held/holds/fails ...). An item is also named by its suffix after the last
+    '-' (file F1.json for item cal-F1)."""
+    keyf, cal = priv / "calibration-key" / "expected.json", priv / "calibration"
+    if not keyf.is_file() or not cal.is_dir():
+        return []
+    try:
+        grades = [g for g in json.loads(keyf.read_text(encoding="utf-8")).get("grades") or [] if isinstance(g, dict)]
+    except ValueError:
+        return []
+    names, words = set(), set()
+    for g in grades:
+        for k in ("item", "run"):
+            v = str(g.get(k) or "")
+            if v:
+                names.update({v, v.rsplit("-", 1)[-1]} if "-" in v else {v})
+        if "verdict" in g and g["verdict"] is not None:
+            words.add(str(g["verdict"]))
+    names = {n for n in names if len(n) >= 2}
+    if not names:
+        return []
+    name_re = re.compile(r"(?<![\w-])(?:" + "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+                         + r")(?![\w-])")
+    verdict_re = (re.compile(r"(?<![\w-])(?:" + "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
+                             + r")(?![\w-])", re.I) if words else HELD_WORDS)
+    files = [p for p in cal.iterdir() if p.is_file()] + [p for p in cal.rglob("README*") if p.is_file()]
+    out = []
+    for f in sorted(set(files)):
+        if f.stat().st_size > 1_000_000:
+            continue
+        try:
+            text = f.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
+            if name_re.search(line) and verdict_re.search(line):
+                out.append(f"{f.relative_to(priv).as_posix()}:{n}")
+    return out
+
+
+def cmd_check_calibration(a) -> int:
+    _, priv = parts(Path(a.eval))
+    found = disclosures(priv)
+    return emit({"status": "findings" if found else "ok", "disclosures": found}, FAIL if found else OK)
+
+
 def strays(ev: Path) -> list:
     """Anything in the AUTHOR folder (parent of EV) that is not an evaluation folder with public/ and private/
     (for example CLI state an older author mode left): it would survive sealing in plaintext."""
@@ -122,6 +180,11 @@ def cmd_commands(a) -> int:
     if left:
         return emit({"status": "findings", "error": "the author folder holds material outside public/ and "
                      "private/ of an evaluation; move it into private/ first", "strays": left}, FAIL)
+    found = disclosures(ev / "private")
+    if found and not a.allow_calibration_disclosure:
+        return emit({"status": "findings", "error": "the calibration material graders read states the expected "
+                     "verdicts; remove them (keep them only in calibration-key/) or pass "
+                     "--allow-calibration-disclosure", "disclosures": found}, FAIL)
     sealed = Path(a.sealed)
     tool = next((t for t in ("gpg", "age", "openssl") if shutil.which(t)), None)
     if tool is None:
@@ -167,8 +230,12 @@ def main(argv=None) -> int:
     k = sub.add_parser("commands")
     k.add_argument("eval")
     k.add_argument("--sealed", required=True)
+    k.add_argument("--allow-calibration-disclosure", action="store_true")
+    cc = sub.add_parser("check-calibration")
+    cc.add_argument("eval")
     a = ap.parse_args(argv)
-    return {"manifest": cmd_manifest, "commit": cmd_commit, "verify": cmd_verify, "commands": cmd_commands}[a.cmd](a)
+    return {"manifest": cmd_manifest, "commit": cmd_commit, "verify": cmd_verify, "commands": cmd_commands,
+            "check-calibration": cmd_check_calibration}[a.cmd](a)
 
 
 if __name__ == "__main__":

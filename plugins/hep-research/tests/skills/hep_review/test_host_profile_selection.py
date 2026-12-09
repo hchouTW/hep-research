@@ -31,6 +31,9 @@ VAR = "HEP_REVIEW_HOST_PROFILE"
 LINUX = "claude-code-cli-linux"
 MACOS = "claude-code-cli-macos"
 RECORDED_MACOS_DIGEST = "fa2dfc9565f785b94093ed94bdb5adfb99586e229f533a5e4f531027da5368d8"  # claims.json, 2026-10-29
+# Linux profile measured 2026-12-07 (paper-quality RV3); a claim measured there records this digest.
+RECORDED_LINUX_DIGEST = "7f9d7998882d79155c95fe95761e73bc804cc8399dce79123cf3448ce0eb9f4a"
+RECORDED_DIGESTS = {MACOS: RECORDED_MACOS_DIGEST, LINUX: RECORDED_LINUX_DIGEST}
 
 
 def unset():
@@ -216,11 +219,20 @@ class Fingerprint(unittest.TestCase):
         self.assertNotEqual(linux_parts["host_capabilities_digest"], RECORDED_MACOS_DIGEST)
 
     def test_shipped_claims_record_their_host_and_its_unchanged_digest(self):
+        """Each shipped claim names a measured host, and that host's profile still has the digest recorded when it
+        was measured (claims may come from any measured host, not only macOS; paper-quality follow-up)."""
         for c in json.loads(CLAIMS.read_text("utf-8"))["claims"]:
-            self.assertEqual(c["scope"]["host"], MACOS, c["id"])
+            host = c["scope"]["host"]
+            self.assertIn(host, RECORDED_DIGESTS, c["id"])
+            recorded = RECORDED_DIGESTS[host]
             for key in ("initial_fingerprint_parts", "fingerprint_parts"):
-                self.assertEqual(c[key]["host_capabilities_digest"], RECORDED_MACOS_DIGEST, (c["id"], key))
-            self.assertEqual(E.host_capabilities_digest(E.host_for_claim(c)), RECORDED_MACOS_DIGEST)
+                self.assertEqual(c[key]["host_capabilities_digest"], recorded, (c["id"], key))
+            self.assertEqual(E.host_capabilities_digest(E.host_for_claim(c)), recorded)
+
+    def test_measured_profiles_keep_their_recorded_digests(self):
+        for host, recorded in RECORDED_DIGESTS.items():
+            with unset():
+                self.assertEqual(E.host_capabilities_digest(K.load_host_profile(profile_id=host)), recorded, host)
 
     def test_shipped_registry_is_current_whichever_profile_is_selected(self):
         for env in ({}, {VAR: LINUX}):

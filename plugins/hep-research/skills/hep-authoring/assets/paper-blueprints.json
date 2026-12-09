@@ -16,6 +16,16 @@
    "url": "https://jhep.sissa.it/jhep/help/helpLoader.jsp?pgType=author",
    "title": "JHEP author guidelines (SISSA)",
    "read": "2026-10-17, sections Manuscript preparation, Text and style, Tables and figures, Data files and computer codes"
+  },
+  "lhc-reinterpretation-2020": {
+   "url": "https://arxiv.org/abs/2003.07868",
+   "title": "Reinterpretation of LHC Results for New Physics: Status and Recommendations after Run 2 (LHC Reinterpretation Forum, arXiv:2003.07868)",
+   "read": "2026-12-09, sections II.A.6 Statistical method, II.B.3 Correlations, II.B.8 Summary of key recommendations, Appendix A (publishing correlations)"
+  },
+  "lyons-5-sigma-2013": {
+   "url": "https://arxiv.org/abs/1310.1284",
+   "title": "L. Lyons, Discovering the Significance of 5 sigma (arXiv:1310.1284)",
+   "read": "2026-12-09, section 2 Look Elsewhere Effect"
   }
  },
  "types": {
@@ -230,7 +240,7 @@
         "look[- ]elsewhere"
        ],
        "where": "text",
-       "source": "to-verify",
+       "source": "lyons-5-sigma-2013",
        "satisfied_by": [
         {
          "artifact_type": "statistical-result",
@@ -251,7 +261,7 @@
         "pseudo[- ]?experiments|toys"
        ],
        "where": "text",
-       "source": "to-verify",
+       "source": "lhc-reinterpretation-2020",
        "satisfied_by": [
         {
          "artifact_type": "statistical-result",
@@ -1155,7 +1165,7 @@
       "phase space"
      ],
      "where": "text",
-     "source": "to-verify",
+     "source": "lhc-reinterpretation-2020",
      "satisfied_by": [
       {
        "artifact_type": "measurement-spec",
@@ -1244,7 +1254,7 @@
       "normali[sz]ed"
      ],
      "where": "text",
-     "source": "to-verify",
+     "source": "lhc-reinterpretation-2020",
      "satisfied_by": [
       {
        "artifact_type": "dataset-record",

@@ -35,7 +35,7 @@
   },
   "hep-review": {
    "references": 12,
-   "bytes": 59460,
+   "bytes": 59487,
    "uncited": 0
   },
   "hep-statistics": {
@@ -5294,7 +5294,7 @@
   {
    "path": "skills/hep-review/references/support-matrix.md",
    "owner": "hep-review",
-   "bytes": 6271,
+   "bytes": 6298,
    "lines": 47,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5310,7 +5310,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "0d25b5538 2026-12-08"
+   "last_commit": "96df17f56 2026-12-09"
   },
   {
    "path": "skills/hep-review/references/workflow-and-tiers.md",
