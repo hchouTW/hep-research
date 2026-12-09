@@ -517,6 +517,50 @@ apart from the points below.
   d832bc08e are the same set as at b263d0949, so `units2.list` still covers their readers; the step-10 plan is
   unchanged. Nothing new was frozen.
 
+### Step-8 r4 fixes (11949c0f2)
+Round 4 (`$HUB/.hepstats/reviews/INF-3-step8-r4.md`, 2026-12-09): REJECT on B5; B4, N13, N14, N15 and the N9 wording
+fixed; both studies pass by their preregs (subject to the redo of the suspect chunks, Open issues 4); N16 and N17
+non-blocking.
+- **B5** (Open issues 5): `tests/contracts/test_reconstruction_old_recipes.py` gains
+  `LATER_CONTRACTS = LATER_CONTRACTS | {"bayes_diagnostics.json"}  # hep-statistics INF-3 (applicability declared)`;
+  `old_recipe_results.json` is not re-recorded. The module: 4 OK (3 failures before).
+- **N16** card-form models (no `nll` block) were refused by `bayes-factor-same-data` as `constants_undeclared`
+  (`convention()` read `constants` from the absent block). Code fix: `_Setup._nll()` returns, for the card form, the
+  nll block `model_spec.from_document` binds it to (`_CARD_NLL`: `binned-poisson` builtin, `theta-free-dropped`, no
+  `dropped_terms`); `convention()` and `family()` both read it. `model_spec.py` is not changed: it keeps that block
+  local to `from_document`, and exposing it would make every `model_spec` importer a step-10 reader for a
+  behaviour-free refactor; the mirror is instead pinned by a test. New class `CardFormBayesFactor` in
+  `test_bayes_inference` (3 tests, all failing before the fix): the card's NLL equals that of the same document in
+  spec form with `_CARD_NLL` at 3 values of mu, and `evidence` reports `theta-free-dropped`, `[]`, `binned-poisson`,
+  `data_from` `blocks`; two identical single-bin cards (observed 7, s 3, b 2, U(0, 10) on mu, shared mu): the
+  same-data item passes and ln B is 0 within the error; cards with observed 7 and 9: refused, `differ`
+  `[data_sha256]`, no `constants_undeclared`. A card against a spec-form `binned-poisson` model that names
+  `dropped_terms ["ln n!"]` is still refused (different `dropped_terms`), which is conservative; the reference says
+  to compare cards with cards or write both in the spec form.
+- **N17** `inference-recipes.md`: `user-supplied` says nothing about the dropped terms; two models that both declare
+  it with `constants` other than `full` pass the family check, and the user then asserts that their dropped terms are
+  equal. Also the card-form convention sentence above.
+- CHANGELOG: one new bullet under Unreleased (nothing removed). Reference inventory regenerated (the
+  `inference-recipes.md` size).
+- Verification (login node, lrun, 2026-12-09, at 11949c0f2's tree): `test_reconstruction_old_recipes` 4 OK;
+  `test_mcmc` 17 OK, `test_evidence` 10 OK, `test_sampler_formats` 9 OK (4 skips: packages absent),
+  `test_bayes_inference` 32 OK (29 + 3 new), `test_extension_points` 37 OK; readers of the changed files, all OK:
+  `test_protected_entry_points` 18, `test_bayes_arviz_oracle` 5 (1 skip), `test_bayes_diagnostics` 9,
+  `test_cli_input_fuzz` 5, `test_core_stats_guide` 15, `test_result_artifact` 11, `test_cli_robustness` 10,
+  `test_documented_output_claims` 5, `test_routing_tables` 4, `test_reference_inventory` 2,
+  `test_reference_overlap_error` 3, `test_reference_soft_budget` 4, `test_reference_links` 6, `test_doc_consistency`
+  10, `test_shipped_links` 5, `test_check_instruction_text` 3, `test_check_naming` 7. A3.1 checks:
+  `contracts/tool_contract.py` pass, `build_applicability_table --check` ok (the contract is unchanged),
+  `skill_scripts --check` up to date, `reference_inventory --check` pass after regeneration, `check_naming` pass,
+  `check_instruction_text` pass (17 rules, no finding), `check_layering` ok, `capability_map --check` ok,
+  `check_wiring --since FORK` pass, `measure_entrypoints --no-cli` no over-budget, `insert_interpreter_guard --check`
+  ok, `check_ownership` pass. Results in `$HUB/.hepstats/tmp/INF-3/r4fix-units.txt`.
+- Studies: the fix touches no file of the study closure (`mcmc.py`, `evidence.py`, `toy_ensemble.py`,
+  `tail_estimation.py`, `studies/`). Coverage: `test_reconstruction_old_recipes.py` is newly changed against FORK (a
+  test file: whole-tree test scanners read it); every other changed file was already in the changed set. The
+  step-10 list is rebuilt with `modlist2.py` at the final commit, which includes it. The redo requests -23, -25, -27
+  and -29 are unaffected (FORK and a0e6c4f5b). No step-10 campaign was frozen (r5 first).
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
@@ -783,3 +827,4 @@ by the step-10 final campaigns.
    pass. That is a code commit after 28fa74495, so it needs a step-8 look, and the step-10 campaigns must run at the
    commit that holds it. The units2 list missed no module (the module was in the list and ran); the login-node runs
    before freezing did not include it.
+   - **Fixed in 11949c0f2 (2026-12-09, after the r4 verdict, which raised it as B5)**: the module passes (4 OK).
