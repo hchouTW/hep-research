@@ -311,6 +311,49 @@ and the rest of the two command lines differs only in the run worktree path. The
 `toy_cls_agreement2`, `boundary_coverage2` and `nuisance_grid_coverage2` `.prereg.json`; 8be53fdad..de32e1e1c changes
 only this record.
 
+Approver result (2026-12-09). APPROVED and submitted by the orchestrator: INF-1-static-fork-1, INF-1-static-head2-8,
+INF-1-toy-cls2-11, INF-1-boundary-cov2-12, INF-1-grid-cov2-13 (waiting). **REJECTED: INF-1-units2-fork-9 and
+INF-1-units2-head-10** (never submitted; withdrawn, superseded by units3): (a) item 7, three class-1 modules missing
+from units2.list, excluded in modules.tsv with a wrong "no import edge" reason: `tests.adapters.test_timing_pid`
+(subprocess `fixture_tools/t10_stage2.py` -> `timing_recipe.counts` -> `contracts.reconstruction` ->
+contracts/__init__ and recipe_semantics, the reader of every tool_contracts/*.json incl. the new intervals.json),
+`tests.adapters.test_g4proto_conservation` (conservation.py -> `HERE.parent / "reacquire"` regress.py ->
+spec_from_file_location g4sim_translate.py -> core.canonical/core.geometry -> core/__init__.py, the OWNERS.json
+reader), `tests.adapters.test_g4sim_card_extracts` (`load_gate('s7')` loads `f"g4sim_cases_gate_{phase}.py"`, whose
+function-level `from core.geometry import fieldmap` loads core/__init__.py); (b) throttle 39 above the limit 25 for
+targeted-modules campaigns.
+
+Builder fix (`$HUB/.hepstats/INF-1/modlist.py`, units3). The three misses had one cause each: sys.path entries built
+from `HERE.parent`/`HERE.parents[3]` (not literals), a single-word folder literal next to sys.path (`"reacquire"`),
+and a file name built by an f-string. The builder now follows (1) non-literal sys.path entries: the file's own folder
+and every ancestor up to the plugin root; (2) single-word folder literals naming at most 3 plugin folders; (3) file
+names built at run time: f-strings, str.format and glob patterns ending in .py matched against plugin file names, and
+for patterns without a fixed stem (`f"{tool}.py"`, `name + ".py"`, `with_suffix(".py")`) every identifier literal of
+the file as `<literal>.py`. Function-level imports and package `__init__` closure were already followed. Class 4: every
+module selected in units2 stays selected (`modules.units2.tsv`). Result at HEAD: 868 test modules, **781 selected**
+(the 778 of units2 plus exactly the three above; no other module reaches a changed file by these edges), 87 excluded:
+66 registry-profile tests under hyphenated folders (static profile-tests checks, ruling 2026-12-07) and 21 with a
+per-module reason in `modules.tsv` (closure size and direct plugin edges; none reaches a changed file, a reader or a
+whole-folder loader). Cross-check: the 21 excluded modules were run on the login node at HEAD with an audit-hook trace
+that follows subprocess children (`units3_trace_sitecustomize.py`): none opened a changed file, a hot file or a file
+whose closure reaches one (`units3_login_runs.txt`; supporting evidence only, not an exclusion reason). The three added
+modules ran once at HEAD on the login node (lrun): all OK (test_timing_pid 13 s, the other two < 1 s).
+Chunks: 25 contiguous chunks (24 of 32 modules, 1 of 13), balanced by recorded module times (`order3.py`, LPT with
+size caps; estimate 995-1069 s of test time per chunk, the largest single module 843 s), pilot c0000 = a heaviest
+chunk. `units3.list` (sha256 dacaee5899da1b31...) is byte-identical in both frozen commands. No `exclude_nodes`.
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-units2-fork-9 | pilot | 49eb6d038 | units2-fork | never | | **rejected 2026-12-09 (item 7 list, throttle 39); withdrawn** | | | |
+| INF-1-units2-head-10 | pilot | 8be53fdad | units2-head | never | | **rejected 2026-12-09 (same); withdrawn** | | | |
+| INF-1-static-fork-1 | full | 49eb6d038 | static-fork | approved, submitted by the orchestrator | | waiting | | | |
+| INF-1-static-head2-8 | full | 8be53fdad | static-head2 | approved, submitted by the orchestrator | | waiting | | | |
+| INF-1-toy-cls2-11 | pilot | 8be53fdad | toy-cls2 | approved, submitted by the orchestrator | | waiting | | | |
+| INF-1-boundary-cov2-12 | pilot | 8be53fdad | boundary-cov2 | approved, submitted by the orchestrator | | waiting | | | |
+| INF-1-grid-cov2-13 | pilot | 8be53fdad | grid-cov2 | approved, submitted by the orchestrator | | waiting | | | |
+| INF-1-units3-fork-14 | pilot | 49eb6d038 | units3-fork (781 modules, 25 chunks of 32, 1 CPU, 2000 MB, 1 h; throttle 25; max 51 core-hours; config 11f5ad6a10207d18...) | | | requested | | | |
+| INF-1-units3-head-15 | pilot | 8be53fdad | units3-head (the same 781-module list and order; throttle 25; max 51 core-hours; config 352c0a026d4497b0...) | | | requested | | | |
+At FORK the three INF-1 modules (`tests.core.test_intervals`, `_tables`, `_studies`) do not exist and fail, as expected.
+
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
    pyhf and Combine workspaces" and the acceptance clause "pyhf toy CLs agree with the core result and with the
@@ -415,3 +458,6 @@ only this record.
    chunk that fails from a node or filesystem fault is not reset; a new campaign is frozen (same list and resources,
    new config hash), pilot then full, and the failed one closed with the reason. Every collected chunk gets the NUL
    and truncated-log scan, and chunks on a node that later shows ceph_write_problem are redone.
+6. **units2 rejected (2026-12-09), superseded by units3.** The module-coverage result in item 4 (778 modules, 39
+   chunks, throttle 39) is replaced by the units3 list (781 modules, 25 chunks, throttle 25) described under Batch
+   runs; the 24 "no edge" exclusions there are now 21, each with its own reason in `modules.tsv`.
