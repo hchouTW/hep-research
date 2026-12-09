@@ -232,4 +232,50 @@ None planned (T1 is integrated; the package adds its own).
 
 ## Batch runs
 
+**Step 6: campaigns frozen at the code commit fb9bb9c6d and FORK 640ed96b3 (2026-12-09).**
+- Module list (brief-common "Module lists"; approver item 7): INF-3's builder `modlist2.py` run unchanged
+  (`$HUB/.hepstats/INF-4/modlist2.py`; rule in its docstring: class 1 names a changed file, class 2 import closure
+  reaches a changed .py or a reader of a changed data file or whole-folder loader, class 3 whole-tree scanners, globs,
+  skill-folder iteration, `--help` runners and the fixed list) on `git diff --name-only 640ed96b3 fb9bb9c6d`, no extra
+  files, fixed list = INF-3's step-10 `fixed.list` (brief-common class 3, step-10 readers, UNC-4 `valreaders.list`),
+  no earlier INF-4 list. Result `$HUB/.hepstats/INF-4/modlist.tsv`: 689 modules (35 class 1, 597 class 2, 6 fixed,
+  33 glob, 9 skill-folder iteration, 9 `--help` runners). The regenerated `core/stats/applicability_table.json` puts
+  every module whose closure reaches `core/stats/applicability.py` in class 2 (brief-common 2026-12-08 (a)). 185
+  candidates left out, each with its reason in `modlist2.excluded.tsv` (119 with no import or name edge to a changed
+  file, the rest test modules of registered profiles covered by the static campaigns' profile-tests checks, ruling
+  2026-12-07). Readers found: `modlist2.readers.tsv` (55).
+- `tests.adapters.test_batch_privacy` (about 506 s) runs alone in single-chunk campaigns at FORK and HEAD; the other
+  688 modules run in `units-fork`/`units-head`, 25 chunks of 28 (throttle 25), ordered with INF-3's `order.py` (slowest
+  first to the lightest chunk; INF-3's `timing.summ` plus 120 s for the new `test_model_comparison`): estimated largest
+  chunk 1215 s, total 29,847 s. Same list and order at FORK and HEAD (`$HUB/.hepstats/INF-4/units.list`);
+  `test_model_comparison` does not exist at FORK (expected failure there).
+- Studies: the three preregistrations of step 6 at fb9bb9c6d, chunks of 5000 (`boundary-mixture`, 6 chunks), 1000
+  (`davies-negative`, 5 chunks) and 30 replicates (`nonnested-size`, 30 chunks, about 540 s each), pilots first.
+- Static checks: `static-fork` and `static-head` (check mode, `--layout static --shards 1 --jobs 2`, full).
+- Every config was frozen with block 5, then `slurm.exclude_nodes` set to the 8-node list by hand
+  (`$HUB/.hepstats/tmp/INF-4/add_exclude.sh`: edit, `check-config`, block 5's freeze command, block 5's request
+  code; user decision 2026-12-09 ~11:00Z); bundles unchanged by the edit; the first request of each campaign is
+  withdrawn.
+
+| request | kind | campaign | commit | resources | max core-hours | config hash | bundle | state |
+|---|---|---|---|---|---|---|---|---|
+| INF-4-static-fork-1 | full | static-fork (check) | 640ed96b3 | 8 CPU, 16000 MB, 02:00:00 | 48 | 1ce67ed61cea | 07b2c72b7e2a | withdrawn (frozen by block 5 without the 8-node exclusion; replaced by the next request) |
+| INF-4-static-fork-2 | full | static-fork (check) | 640ed96b3 | 8 CPU, 16000 MB, 02:00:00 | 48 | ea8f7810182c | 07b2c72b7e2a | requested |
+| INF-4-static-head-3 | full | static-head (check) | fb9bb9c6d | 8 CPU, 16000 MB, 02:00:00 | 48 | e59964e1bb46 | 332aff47fc53 | withdrawn (frozen by block 5 without the 8-node exclusion; replaced by the next request) |
+| INF-4-static-head-4 | full | static-head (check) | fb9bb9c6d | 8 CPU, 16000 MB, 02:00:00 | 48 | 172160f2a3d1 | 332aff47fc53 | requested |
+| INF-4-units-fork-5 | pilot | units-fork (modules) | 640ed96b3 | 1 CPU, 2000 MB, 01:00:00 | 51 | b67f9bbc0bb7 | 8dcaba7df774 | withdrawn (frozen by block 5 without the 8-node exclusion; replaced by the next request) |
+| INF-4-units-fork-6 | pilot | units-fork (modules) | 640ed96b3 | 1 CPU, 2000 MB, 01:00:00 | 51 | 2f3f345f6e1b | 8dcaba7df774 | requested |
+| INF-4-units-head-7 | pilot | units-head (modules) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 51 | d2caec98e389 | 43cc4e56f5cb | withdrawn (frozen by block 5 without the 8-node exclusion; replaced by the next request) |
+| INF-4-units-head-8 | pilot | units-head (modules) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 51 | ed62efac6325 | 43cc4e56f5cb | requested |
+| INF-4-boundary-mixture-9 | pilot | boundary-mixture (study) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 13 | 8560930d0704 | 6640b873f272 | withdrawn (frozen by block 5 without the 8-node exclusion; replaced by the next request) |
+| INF-4-boundary-mixture-10 | pilot | boundary-mixture (study) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 13 | 6e5fde5ae1d1 | 6640b873f272 | requested |
+| INF-4-davies-negative-11 | pilot | davies-negative (study) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 11 | 2c01b5cd19ef | 07f635ad5268 | withdrawn (frozen by block 5 without the 8-node exclusion; replaced by the next request) |
+| INF-4-davies-negative-12 | pilot | davies-negative (study) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 11 | 2448f34c3dbf | 07f635ad5268 | requested |
+| INF-4-nonnested-size-13 | pilot | nonnested-size (study) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 61 | 797f3e380ef2 | e2fdf65c34d5 | withdrawn (frozen by block 5 without the 8-node exclusion; replaced by the next request) |
+| INF-4-nonnested-size-14 | pilot | nonnested-size (study) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 61 | c1d8f346df9c | e2fdf65c34d5 | requested |
+| INF-4-batch-privacy-fork-15 | pilot | batch-privacy-fork (modules) | 640ed96b3 | 1 CPU, 2000 MB, 01:00:00 | 3 | f7d920f8d923 | c7bf9b95002e | withdrawn (frozen by block 5 without the 8-node exclusion; replaced by the next request) |
+| INF-4-batch-privacy-fork-16 | pilot | batch-privacy-fork (modules) | 640ed96b3 | 1 CPU, 2000 MB, 01:00:00 | 3 | 1dde1cfcddc5 | c7bf9b95002e | requested |
+| INF-4-batch-privacy-head-17 | pilot | batch-privacy-head (modules) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 3 | 403c18da0529 | b8e89027ac8b | withdrawn (frozen by block 5 without the 8-node exclusion; replaced by the next request) |
+| INF-4-batch-privacy-head-18 | pilot | batch-privacy-head (modules) | fb9bb9c6d | 1 CPU, 2000 MB, 01:00:00 | 3 | c6bdd872cd5a | b8e89027ac8b | requested |
+
 ## Open issues
