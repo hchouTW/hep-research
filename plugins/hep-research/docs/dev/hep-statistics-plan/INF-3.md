@@ -693,6 +693,40 @@ ruling 2026-12-08 ~02:40Z)": static-fork, units2-fork, evidence-gaussian2 and sb
 four campaigns above; their results stay in the record for comparison). units2-head2 and static-head2 are superseded
 by the step-10 final campaigns.
 
+**Redo pilots lost to site faults, and re-frozen (2026-12-09).** Reported by the orchestrator (this package queried no
+scheduler): INF-3-units2-fork2-25 (job 8298298, hpa-wn08) ended FAILED with exit 53 after 3 s and no logs, the
+hpa-wn06 signature; INF-3-evidence-gaussian3-27 (job 8298377, hpa-wn21) ended with exit 1 after 9 s on a
+PermissionError stat'ing `$HUB/.hepstats/jobs/hep-research.project.json` in `runner.py` (protected_refusal), a ceph
+permission fault on that node. Neither is a code fault. By the ruling of 2026-12-08 (a chunk failed from a node or
+file-system fault is not reset; a new campaign with the same list and resources), the campaigns **units2-fork2 and
+evidence-gaussian3 are closed as site faults** (the orchestrator appends the ledger close rows). **Orchestrator A4 #14
+decision 2026-12-09 (INF-3 only): `slurm.exclude_nodes` becomes `["hpa-wn06", "hpa-wn08", "hpa-wn21"]`** for every new
+INF-3 configuration. Frozen the same way as the first redo set (block 5, then the exclusion by hand,
+`check-config`, block 5's freeze command and request code; `add_exclude.sh` now writes the three nodes; bundle
+unchanged by the edit; dry runs render `#SBATCH --exclude=hpa-wn06,hpa-wn08,hpa-wn21`):
+| request | kind | commit | campaign | resources | max core-hours | config hash (without -> with exclusion) | bundle | state |
+|---|---|---|---|---|---|---|---|---|
+| INF-3-units2-fork3-30 | pilot | 49eb6d038 | units2-fork3 (`units2.list`, 683 modules, 49 chunks of 14, seed 1; command identical to units2-fork) | 1 CPU, 2000 MB, 30 min | 50 | bfeeb331452f | 351cf820376e | withdrawn (no exclusion; replaced by -31) |
+| INF-3-units2-fork3-31 | pilot | 49eb6d038 | units2-fork3, chunk c0000 | 1 CPU, 2000 MB, 30 min | 50 | b04767f3c8c4 | 351cf820376e | requested |
+| INF-3-evidence-gaussian4-32 | pilot | a0e6c4f5b | evidence-gaussian4 (`evidence_gaussian2.prereg.json`, 120 items, 20 chunks of 6, seed 202613001; command identical to evidence-gaussian2 but the run worktree) | 1 CPU, 1000 MB, 20 min | 14 | ff96f28d6b47 | cede8d5f649a | withdrawn (no exclusion; replaced by -33) |
+| INF-3-evidence-gaussian4-33 | pilot | a0e6c4f5b | evidence-gaussian4, chunk c0000 | 1 CPU, 1000 MB, 20 min | 14 | 9b95f5346fe9 | cede8d5f649a | requested |
+
+Collected: **static-fork2-23** (49eb6d038, hpa-wn14, 2026-12-09 09:39:51-09:47:54Z): complete, 30 pass, 0 fail, 2 skip.
+Content scan (`scan2.py`): 7 files, no NUL, no bad JSON, no font error. Compared check by check with static-fork:
+identical statuses and identical `detail` of all 32 checks (a deterministic baseline reproduced). Compared with
+static-head2 (d832bc08e): identical statuses; the `detail` differences are the same four as static-fork vs
+static-head2 (packaging_scan, reference_inventory, measure_entrypoints, naming), explained under Verification.
+sbc-general3-29 is still with the queue.
+
+**2-h ceph rule (user ruling 2026-12-09, A4 #14; replaces the "later shows ceph_write_problem" clause).** Applied by
+`$HUB/.hepstats/INF-3/rule2h.py` to the drain history read at 10:07Z (`events-20261209b.txt`): a done chunk is
+suspect if its node was drained with ceph_write_problem within 2 h after the chunk ended. Result: static-fork,
+static-head2, units2-fork, units2-head2: none; evidence-gaussian2 c0000 and sbc-general2 c0000 (hpa-wn23, ended
+13:10:53Z and 13:22:10Z, drain 14:54:51Z): suspect; static-fork2 c0000 (hpa-wn14): none so far, window open until
+11:47:54Z, to be rechecked after it. Under the new ruling the 2026-12-09 drains of wn12, 15, 16, 19 and 20 (more
+than 3 h after the chunks ended) no longer make chunks suspect. The redo campaigns submitted before the ruling still
+run and are used, as the ruling says.
+
 ## Open issues
 
 1. **A4 #10 (new dependency packages): external samplers and ArviZ are not in the S3 environment.** (2026-12-08)
@@ -818,6 +852,13 @@ by the step-10 final campaigns.
      INF-3-units2-fork2-25, INF-3-evidence-gaussian3-27 and INF-3-sbc-general3-29 (pilots), all with
      `exclude_nodes: ["hpa-wn06"]` (Batch runs). Requests -22, -24, -26 and -28 are withdrawn (frozen before the
      exclusion was added). The planned redo above is otherwise unchanged; the study redo runs at a0e6c4f5b.
+   - **2026-12-09, later:** units2-fork2 (-25, hpa-wn08) and evidence-gaussian3 (-27, hpa-wn21) closed as site
+     faults; replaced by units2-fork3-31 and evidence-gaussian4-33 (pilots) with `exclude_nodes ["hpa-wn06", "hpa-wn08",
+     "hpa-wn21"]` (orchestrator A4 #14 decision; Batch runs). static-fork2-23 collected and equal to static-fork.
+     **When sbc-general3's pilot (-29, frozen with hpa-wn06 only) is in, its full request must carry the three-node
+     exclusion** (block 5, then `add_exclude.sh`); likewise every later INF-3 configuration (full requests of
+     units2-fork3 and evidence-gaussian4, step-10 campaigns). Under the 2-h rule only evidence-gaussian2 c0000 and
+     sbc-general2 c0000 would now be suspect; the redo campaigns continue as the ruling says.
 
 5. **Regression `tests.contracts.test_reconstruction_old_recipes` (2026-12-09; Verification).** OK at FORK, 3
    failures at d832bc08e and at 28fa74495: the new `contracts/tool_contracts/bayes_diagnostics.json` is not
