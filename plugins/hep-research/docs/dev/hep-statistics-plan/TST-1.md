@@ -672,6 +672,42 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   at 1 CPU / 2000 MB / 01:00:00, its own pilot. Estimate about 980 s in-test plus test_batch_privacy (about 506 s
   wall), well under 1 h. Frozen as readers-final2-34 at b88427571 (config 723eb285..., bundle 9dd02a10...).
   Comparison plan as for readers-final.
+- readers-final2-34 failed (2026-12-09 diagnosis; nothing frozen, reset or resubmitted). Job 8288684_0 ran on
+  hpa-wn19 from 23:36:14 to 23:51:57Z: state FAILED, exit 120, no signal, 943 s, max RSS 1190 MB of 2000 MB; Slurm
+  stdout and stderr are empty. 50 of the 86 modules have logs (the last, `test_p2_fit_driver`, line 50, OK at
+  23:49:48); `test_p2_slim_fit` (line 51) has no log.
+  - Where the exit came from. `outputs/c0000/` holds no `c0000-a01.meta.json` and still holds the runner's
+    temporary folder `.run-_tk8bds3`. `runner.py` writes the meta file after every worker exit, including a failed
+    one (lines 183-188), and removes the temporary folder on return. So the runner process itself died before or
+    while writing to the campaign folder. `hepstats_job.py modules` opens `records/<chunk>/<run>/<module>.log` before
+    it starts each module (`run_modules`, `open(rec / f"{m}.log", "w")`), and that file was never created for
+    `test_p2_slim_fit`. The failure was therefore a file creation in the ceph campaign folder: `test_p2_slim_fit`
+    never started. Exit 120 is the code CPython uses when flushing stdout/stderr fails at shutdown. Both streams go to
+    ceph (the submission logs, empty), so it fits a worker, then a runner, whose writes to ceph failed, not a test
+    exit code.
+  - The node: `scontrol show node hpa-wn19` gives `State=MIXED+DRAIN`, `Reason=ceph_write_problem
+    [root@2026-12-08T23:54:43]`, set 2 min 46 s after the job ended.
+  - `test_p2_slim_fit` itself: 23 tests in 0.47 s, OK at FORK (units-fork4 c0013); 0.72 s, OK at 4d1ff934d
+    (units-final5); `tools/module_timings.json` 1.12 s. On the login node at the tip of this branch, whose
+    tree differs from b88427571 only in this record: lrun, 23 tests OK in 1.7 s, exit 0, about 3 s wall. Its
+    in-function import chain plays no part, since the module never ran in the job.
+  - The 50 logs: no NUL byte, every log ends with its unittest summary. Two FAILED: `test_batch_privacy` (the FORK
+    failure) and `test_g4sim_digi_assess`, `test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes`
+    (`saving_core_minutes` -0.0028, expected > 0; a projection computed from measured run times, 40.1 s against 24.9 s
+    at FORK, on the node that was degrading). The module passed at FORK and at 4d1ff934d and reads no file TST-1
+    changed apart from being a VALIDATION reader; it is not evidence either way, since the chunk is suspect.
+  - Classification: **site fault** (ceph write problem on hpa-wn19), not a test or runner defect and not caused by
+    TST-1.
+  - Recovery (recommended, inside the standing rulings, so no new user decision): no reset. Close readers-final2 with
+    the reason "hpa-wn19 ceph_write_problem, drained 23:54:43Z; chunk c0000 failed with exit 120 before module 51". The
+    50 finished logs are suspect under the 2026-12-08 ~02:40Z decision (the node later shows ceph_write_problem) and
+    are not used. Then freeze readers-final3 at b88427571 with the same 86-module list and the same resources (1 CPU /
+    2000 MB / 01:00:00; new config hash), one chunk, its own pilot (A4 #14 ruling of 2026-12-08: a chunk that fails
+    from a node or file-system fault is not reset, the package freezes a new campaign with the same list and
+    resources). The orchestrator may add an exclusion of the drained node if the site allows one; no limit changes.
+    Not recommended: a reset of c0000 (max_resets_per_chunk 0, a user decision as for hpa-wn06), or a campaign for
+    modules 51-86 only reusing the 50 logs (they come from a node later marked ceph_write_problem, so the ruling
+    makes them suspect).
 ## Independent review
 
 ## Step 0 default tools
@@ -719,7 +755,7 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-units-final5-31 | full | 4d1ff934d | units-final5 | approved, submitted (chunks c0001-c0025; the pilot's configuration unchanged, config 01f10888...; tag hepr-0b78204983894bcb-s002, 2026-12-08T11:00:10Z) | | completed, collected; NUL scan clean (805 files) | | c0001-c0025 | 747 OK, 6 FAILED: 4 as at FORK; 2 not FORK failures (test_executor_b2 timing, test_multiple_testing Hypothesis edge case), see Verification |
 | TST-1-static-final4-32 | full | b88427571 | static-final4 | approved, submitting (step-10 confirmation at the step-9 doc commit; 8 CPU / 16000 MB / 2 h; config 5008eca0..., bundle 3e4cc226...) | | | | | |
 | TST-1-readers-final-33 | pilot | b88427571 | readers-final | rejected at approval (item 7, first rejection: missed test_extract_names); never submitted; superseded by readers-final2-34 | | | | | |
-| TST-1-readers-final2-34 | pilot | b88427571 | readers-final2 | requested (86 modules, `$HUB/.hepstats/TST-1/readers-final2.txt`, one chunk, own pilot; config 723eb285..., bundle 9dd02a10...) | | | | | |
+| TST-1-readers-final2-34 | pilot | b88427571 | readers-final2 | approved, submitted (86 modules, `$HUB/.hepstats/TST-1/readers-final2.txt`, one chunk, own pilot; config 723eb285..., bundle 9dd02a10...) | 8288684 | failed (hpa-wn19, exit 120 after 943 s, before module 51; node drained ceph_write_problem 23:54:43Z): site fault; 50 logs suspect, not used; to be closed and replaced by readers-final3 (proposed) | | 0/1 | none |
 
 ## Open issues
 - Stopped on user request (2026-12-08) after the units-final5 comparison. Two failures not seen at FORK
