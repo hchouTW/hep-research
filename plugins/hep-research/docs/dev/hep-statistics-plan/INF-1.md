@@ -427,6 +427,33 @@ table readers, routing, docs, CHANGELOG and adapter readers of the reviewer's li
 (`$HUB/.hepstats/INF-1/r1_login_tests.txt`). The full class-1 set of the regenerated applicability table (about 780
 modules) runs in the step-10 campaigns.
 
+Requests of 2026-12-09 (after the r1 fixes; orchestrator decisions of the same day). Ledger (orchestrator):
+INF-1-toy-cls2-11 closed (pilot 8298497 failed on hpa-wn21, site fault); INF-1-units3-head-15 closed (failed on
+hpa-wn24, and stale); INF-1-boundary-cov2-12 and INF-1-grid-cov2-13 withdrawn, never submitted (queue stopped).
+User decision A4 #14 (2026-12-09 ~11:00Z): every new config carries `slurm.exclude_nodes` [hpa-wn06, -07, -08, -09,
+-21, -22, -23, -24], added by hand after block 5's freeze, then check-config and re-freeze (bundle unchanged;
+`$HUB/.hepstats/INF-1/exclude_refreeze.sh`); each pre-exclusion request is withdrawn.
+Studies run at **094d6da98** (the fix commit), not 8be53fdad: the `*2` preregs are byte-unchanged between the two
+commits, the campaign names are new (no A4 #5), and running the code that ships removes the closure question.
+units3-fork pilot c0000 (job 8298315_0, hpa-wn14, 393 s, max RSS 411 MB, 32 modules OK; scan: no NUL byte, no
+truncated log, no "Failed to find font") sizes the full request: 1 CPU, 1000 MB, 1 h (largest chunk estimate 1069 s
+of test time; c0000, estimated as a heaviest chunk, took 393 s). The full request names no chunks; c0000 is done
+and is not submitted again.
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-toy-cls3-16 | pilot | 094d6da98 | toy-cls3 (no exclusion) | never | | withdrawn (re-frozen with the exclusion as -17) | | | |
+| INF-1-toy-cls3-17 | pilot | 094d6da98 | toy-cls3 (`toy_cls_agreement2.prereg.json`, 57500 toys, 23 x 2500, seed 202614000; 1 CPU, 2000 MB, 1 h; max 47 core-hours; config 73809623cb480b71...; exclusion) | | | requested | | | |
+| INF-1-boundary-cov3-18 | pilot | 094d6da98 | boundary-cov3 (no exclusion) | never | | withdrawn (-19) | | | |
+| INF-1-boundary-cov3-19 | pilot | 094d6da98 | boundary-cov3 (`boundary_coverage2.prereg.json`, 6528 items, 24 x 272, seed 202614010; max 49 core-hours; config 071f46e92401ed2e...; exclusion) | | | requested | | | |
+| INF-1-grid-cov3-20 | pilot | 094d6da98 | grid-cov3 (no exclusion) | never | | withdrawn (-21) | | | |
+| INF-1-grid-cov3-21 | pilot | 094d6da98 | grid-cov3 (`nuisance_grid_coverage2.prereg.json`, 10880 items, 40 x 272, seed 202614030; max 81 core-hours; config d644ee19c535d837...; exclusion) | | | requested | | | |
+| INF-1-units3-fork-22 | full | 49eb6d038 | units3-fork (no exclusion) | never | | withdrawn (-23) | | | |
+| INF-1-units3-fork-23 | full | 49eb6d038 | units3-fork (remaining 24 chunks; 1 CPU, 1000 MB, 1 h; throttle 25; config 5f06b041dadd9fdb...; exclusion) | | | requested | | | |
+| INF-1-toy-cls2-11 | pilot | 8be53fdad | toy-cls2 | 8298497 | | closed (hpa-wn21 site fault) | | | |
+| INF-1-boundary-cov2-12, INF-1-grid-cov2-13 | pilot | 8be53fdad | | never | | withdrawn (queue stopped; replaced by -19, -21) | | | |
+| INF-1-units3-head-15 | pilot | 8be53fdad | units3-head | | | closed (hpa-wn24; stale) | | | |
+Head-side module campaigns are not frozen: step 10 at the final commit replaces them, after the r2 review.
+
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
    pyhf and Combine workspaces" and the acceptance clause "pyhf toy CLs agree with the core result and with the
