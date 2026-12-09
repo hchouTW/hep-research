@@ -620,6 +620,35 @@ The module list and its classes: `$HUB/.hepstats/INF-3/modules.tsv`; the chunk o
 At FORK the four new test modules (`test_mcmc`, `test_evidence`, `test_sampler_formats`, `test_bayes_inference`) do
 not exist and fail to import; that is expected and is not a regression.
 
+**Redo campaigns frozen 2026-12-09 (Open issues 4; orchestrator instruction: apply the 12-08 ruling strictly, freeze
+now, independent of r4).** Each was prepared with block 5 (same list or prereg, same resources as the earlier
+completed campaign, sized from its completed pilot; `max_resets_per_chunk` 0 as block 5 writes it). Block 5 cannot set
+`slurm.exclude_nodes`, so after its freeze the configuration was edited by hand (`"exclude_nodes": ["hpa-wn06"]`;
+backups `$HUB/.hepstats/tmp/INF-3/cfg-backup-20261209T*-<K>.batch.json`), checked with `check-config`, frozen again with
+block 5's freeze command and the request appended with block 5's request code (`add_exclude.sh` and
+`b5_request_part.sh` in `$HUB/.hepstats/tmp/INF-3/`, the latter extracted unchanged from `blocks/b5.sh`). Only the
+configuration hash changes; the bundle digest is the same before and after. The first request of each pair was frozen
+without the exclusion and is withdrawn before submission (superseded by the second). Dry runs (`submit` without
+`--submit`, no scheduler call) render `#SBATCH --exclude=hpa-wn06` for all four.
+| request | kind | commit | campaign | resources | max core-hours | config hash (without -> with exclusion) | bundle | state |
+|---|---|---|---|---|---|---|---|---|
+| INF-3-static-fork2-22 | full | 49eb6d038 | static-fork2 (check, `--layout static --shards 1 --jobs 2`) | 8 CPU, 16000 MB, 2 h | 48 | 0cc332d23052 | fe595cc0dc1e | withdrawn (no exclusion; replaced by -23) |
+| INF-3-static-fork2-23 | full | 49eb6d038 | static-fork2 | 8 CPU, 16000 MB, 2 h | 48 | e3290fcaa879 | fe595cc0dc1e | requested |
+| INF-3-units2-fork2-24 | pilot | 49eb6d038 | units2-fork2 (`units2.list`, 683 modules, 49 chunks of 14, seed 1; command identical to units2-fork) | 1 CPU, 2000 MB, 30 min | 50 | 401c9c041eda | 320fc8e6f01c | withdrawn (no exclusion; replaced by -25) |
+| INF-3-units2-fork2-25 | pilot | 49eb6d038 | units2-fork2, chunk c0000 | 1 CPU, 2000 MB, 30 min | 50 | 6369eb1ee283 | 320fc8e6f01c | requested |
+| INF-3-evidence-gaussian3-26 | pilot | a0e6c4f5b | evidence-gaussian3 (`evidence_gaussian2.prereg.json`, 120 items, 20 chunks of 6, seed 202613001) | 1 CPU, 1000 MB, 20 min | 14 | ba0c3e6d83aa | 09e8be87de7c | withdrawn (no exclusion; replaced by -27) |
+| INF-3-evidence-gaussian3-27 | pilot | a0e6c4f5b | evidence-gaussian3, chunk c0000 | 1 CPU, 1000 MB, 20 min | 14 | a1836d276e8c | 09e8be87de7c | requested |
+| INF-3-sbc-general3-28 | pilot | a0e6c4f5b | sbc-general3 (`sbc_general2.prereg.json`, 8000 items, 40 chunks of 200, seed 202613011) | 1 CPU, 1000 MB, 20 min | 27 | f9bc670f1fa4 | feb41ada4d32 | withdrawn (no exclusion; replaced by -29) |
+| INF-3-sbc-general3-29 | pilot | a0e6c4f5b | sbc-general3, chunk c0000 | 1 CPU, 1000 MB, 20 min | 27 | 7b772d0e3631 | feb41ada4d32 | requested |
+
+The study commands equal those of evidence-gaussian2 and sbc-general2 except the run-worktree folder; the module list
+of units2-fork2 equals `units2.list` byte for byte. Pilots first (A9.5 item 5): static-fork2 is a check campaign (full
+from the start); the full requests for units2-fork2, evidence-gaussian3 and sbc-general3 (chunks c0001 onward, same
+resources) follow their pilots. Closed with the reason "chunks on nodes later drained with ceph_write_problem (user
+ruling 2026-12-08 ~02:40Z)": static-fork, units2-fork, evidence-gaussian2 and sbc-general2 as evidence (replaced by the
+four campaigns above; their results stay in the record for comparison). units2-head2 and static-head2 are superseded
+by the step-10 final campaigns.
+
 ## Open issues
 
 1. **A4 #10 (new dependency packages): external samplers and ArviZ are not in the S3 environment.** (2026-12-08)
@@ -740,6 +769,11 @@ not exist and fail to import; that is expected and is not a regression.
    - The 2026-12-09 drains hit most worker nodes (wn07, 09, 10, 12-16, 19, 20, 23-27), so a finer rule (for example
      a time window between the run and the drain) would be a user decision (A4 #14); the package applies the ruling
      as written.
+
+   - **Frozen 2026-12-09** (orchestrator: apply the ruling strictly, no narrower rule): INF-3-static-fork2-23 (full),
+     INF-3-units2-fork2-25, INF-3-evidence-gaussian3-27 and INF-3-sbc-general3-29 (pilots), all with
+     `exclude_nodes: ["hpa-wn06"]` (Batch runs). Requests -22, -24, -26 and -28 are withdrawn (frozen before the
+     exclusion was added). The planned redo above is otherwise unchanged; the study redo runs at a0e6c4f5b.
 
 5. **Regression `tests.contracts.test_reconstruction_old_recipes` (2026-12-09; Verification).** OK at FORK, 3
    failures at d832bc08e and at 28fa74495: the new `contracts/tool_contracts/bayes_diagnostics.json` is not
