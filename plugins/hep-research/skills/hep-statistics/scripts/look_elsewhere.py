@@ -28,6 +28,11 @@ Input JSON: {"background": [b_i], "observed": [n_i], "scan": {"parameter": "mass
   unit total over the bins), or "templates": [[s_ik over bins] per grid point]}}
 Usage: python3 look_elsewhere.py {local,brute,gross-vitells} --input FILE [--toys N --seed S] [--ref-level C0]
 Needs NumPy. Exit codes: 0 ok; 2 rejected input.
+Low counts (hep-statistics R7b, numerical-guard layer): the local p is asymptotic (half chi2). When the expected
+background under the signal at the maximum (the bins where its template is at least 1% of its peak) is below
+LOW_COUNT_BACKGROUND = 10 [Proposal; the asymptotic-counts threshold of likelihood_limits.py], the output adds
+"warnings": the asymptotic local p (and the Gross-Vitells global p built on it) is outside its domain; the brute
+global p is from toys and stays valid.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -151,6 +156,22 @@ def q0_scan(n, b, t, iters=60, budget_mb=None):
             ll = np.sum(np.where(nn > 0, nn * np.log(lam / b), 0.0), axis=2) - mu * stot
         out[start:start + chunk] = np.where(active, np.maximum(2 * ll, 0.0), 0.0)
     return out
+
+
+LOW_COUNT_BACKGROUND = 10.0  # [Proposal] expected background under the signal below which the half chi2 is out of domain
+
+
+def low_count_warning(b, t, k: int, cmd: str) -> list:
+    """The out-of-domain asymptotic guard (R7b): a warning when the expected background under the signal template of
+    scan point k (bins with at least 1% of its peak) is below LOW_COUNT_BACKGROUND."""
+    row = t[k]
+    under = float(np.sum(b[row >= 0.01 * row.max()]))
+    if under >= LOW_COUNT_BACKGROUND:
+        return []
+    tail = {"local": "", "brute": "; the brute global p comes from toys and stays valid",
+            "gross-vitells": "; the Gross-Vitells global p is built on it and is outside its domain too (use brute)"}[cmd]
+    return [f"expected background under the signal at the maximum is {under:.3g} < {LOW_COUNT_BACKGROUND:g}: the "
+            f"asymptotic local p (half chi2) is outside its domain at these low counts{tail}"]
 
 
 def local(b, n, grid, t, param):
@@ -286,8 +307,9 @@ def main(argv=None) -> int:
         res = brute(b, n, grid, t, param, args.toys, args.seed)
     else:
         res = gross_vitells(b, n, grid, t, param, args.toys, args.seed, args.ref_level)
+    warn = low_count_warning(b, t, int(np.argmax(q0_scan(n, b, t)[0])), args.cmd)
     res = {"tool": "look_elsewhere", "command": args.cmd, "scan_points": int(grid.size), "bins": int(b.size),
-           "assumption": "known background; one-sided q0; asymptotic local p", **res}
+           "assumption": "known background; one-sided q0; asymptotic local p", **res, **({"warnings": warn} if warn else {})}
     print(json.dumps(res, indent=1))
     return 0
 

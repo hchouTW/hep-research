@@ -16,6 +16,7 @@ these conditions in its tool contract, checks them when it runs, and writes what
 6. [At the publication gate](#at-the-publication-gate)
 7. [Labels optimization-biased and component-unclosed](#labels-optimization-biased-and-component-unclosed)
 8. [Limits of the check](#limits-of-the-check)
+9. [Numerical-guard items](#numerical-guard-items)
 
 ## Which operations
 
@@ -150,3 +151,13 @@ evidence never clears it.
   above record nothing.
 - The gate checks that a flip-flopping decision record is a valid decision record with the stated hash; the full
   binding to the exposure log is `contracts/lineage.py`'s.
+
+## Numerical-guard items
+
+Items with `source: numerical-guard` come from the numerical-guard layer, not from a declared condition (hep-statistics
+R7b): they set no status, because the fit verdict already decided the run. `boundary-minimum` (result pass,
+`summary: true`, evidence the bounded parameters and the count of minima by regime, strict or weakly-active) says the
+reported fit stopped on a bound where the first- and second-order KKT conditions hold: a correct result whose
+Hessian errors do not apply, so intervals there come from a toy-calibrated profile likelihood ratio or
+Feldman-Cousins. `shape-limit` (at `mu = 0`) and `covariance_fit.py fit` (at active bounds) write it; the gate lists it
+in `ledger_summary`.

@@ -133,6 +133,79 @@ Software checks establish contract consistency only, not physical validity.
   capability row; three declared operations) are updated; `docs/capability-map.json`: TST-3 added to the items of
   `fits-and-limits`. New test module `tests/skills/hep_statistics/test_chi2_forms.py` and metamorphic case module
   `tests/core/metamorphic_cases_tst3.py` (registered in `tests/core/metamorphic.py`).
+- hep-statistics R7b (numerical guards, phase 2 of the numerical-guard layer; no schema or version change; every change
+  adds a warning, a field or a ledger item, and no number of an existing output changes except where listed):
+  - `skills/hep-statistics/scripts/combine_measurements.py`: output `joint_covariance_conditioning` (condition number
+    on the correlation matrix, `near_singular` above 1e10); a near-singular joint covariance is combined with a
+    warning and the new declared condition `joint-covariance-conditioning` (warn) in
+    `contracts/tool_contracts/combine_measurements.json` (regenerated `core/stats/applicability_table.json`;
+    capability-matrix applicability row). Fixes R7a's escape E1.
+  - hep-measurement `skills/hep-measurement/scripts/isotope_fraction.py fit`: in a bin whose fit outcome is
+    converged-at-boundary or covariance-warning, each isotope fraction is profile-scanned over [0, 1]; an unidentified
+    fraction (profile rise below 0.5) now has a null `value` and `error`, with `identified: false`,
+    `identifiability` and a warning (a null in `composition_table` makes `spectrum_transform.py` reject it); an
+    identified one keeps its value and its Hessian `error` becomes null, replaced by `profile_interval_68` (changed
+    verdict; `composition_table.fraction_uncertainty` uses half that interval there). Bins with outcome converged
+    are unchanged. Fixes R7a's escape E2.
+  - `core/stats/fit_diagnostics.py`: `profile_scan(..., fit=...)` (an engine's own inner fit),
+    `FitLog.boundary_minimum` (valid boundary minima counted by context, `boundary_minima` in the summary when
+    present) and `boundary_ledger_item`; `core/stats/applicability.py` `Context.guard_item`. `likelihood_limits.py
+    shape-limit` and `covariance_fit.py fit` (new output `boundary_minimum`) write the ledger item `boundary-minimum`
+    (source numerical-guard, result pass, summary) for a valid boundary minimum of the reported fit.
+  - High toy failure rate: `core/stats/toy_ensemble.py` `coverage` and `coverage_gate`, and `template_fit.py bb-toys`
+    and `wbb-toys`, add `warnings` when failed (and skipped) toys exceed the binomial error of the coverage, or a
+    `count-as-covering` pass depends on them.
+  - Small effective sample: `template_fit.py wbb-fit` warns (`small_effective_samples`, fit status
+    converged-with-warnings) below 10 `[Proposal]` Kish effective entries per weighted template.
+  - `skills/hep-statistics/scripts/look_elsewhere.py`: `warnings` when the expected background under the signal at the
+    maximum is below 10 `[Proposal]` (half-chi2 local p outside its domain).
+  - hep-detector `calorimeter_resolution.py`: `minimizer.warnings` keeps the fit's `hessian_ill_conditioned`.
+  - `contracts/validate.py` `stats.unidentified_point_estimate` also catches upper-case, stacked (`mu_hat_err`) and
+    prefix (`sigma_mu`, `err_mu`) decorations (R7a review follow-up).
+  - Tests: `tests/core/test_fault_injection.py` (every class of plan section 7.4; open escape E3, a nonlinear
+    `covariance_fit.py` plugin fit trapped in a local minimum from one start, as an expected failure),
+    `tests/core/test_numerical_guards.py`. References: `core-stats-commands.md` (Numerical guards in phase 2),
+    `applicability.md` (Numerical-guard items).
+
+- hep-statistics R7b, independent-review fixes (amends the entry above; step-8 review):
+  - `isotope_fraction.py fit`: the identifiability scan could judge a fraction identified on a flat plateau of the
+    likelihood (the total isotope yield floored at zero once an inner fit drove it negative) and then write a
+    profile interval with lower > upper and a negative `composition_table.fraction_uncertainty`, for example with two
+    separated isotopes and a background template whose yield goes to 0. Now the scan's coordinates are reflected, not
+    floored; each grid point is fitted from the warm start and from the best fit (the lower kept); the best-fit
+    fraction is a grid point; a scan whose lowest point lies above the best fit by more than 1e-4, or whose interval
+    does not contain the fitted fraction, is inconclusive (`identified: null`, new `inconclusive_parameters`, a
+    warning, the Hessian error kept); a one-isotope bin is not scanned (its fraction is 1 by definition); a negative,
+    non-finite or inverted uncertainty is an internal error, never written. `fit_diagnostics.profile_scan` gains
+    `grid=` (explicit sorted grid).
+  - `covariance_fit.py`: a nonlinear model (exponential-normalized, broken power laws, plugin) fitted from one start
+    with `p_value` below 1e-3 `[Proposal]` carries a `warnings` entry (possibly a local minimum, or the model does
+    not describe the data). A local minimum with an acceptable p is still not detected (known escape; multistart by
+    default left to a follow-up package). Fits with p >= 1e-3, linear models, and the CRFLUX-R3 reproduction are
+    unchanged.
+  - `combine_measurements.py`: when the smallest eigenvalue of the correlation matrix is below double-precision
+    resolution, `joint_covariance_conditioning.condition_number` is that resolution's lower bound (`lower_bound:
+    true`, warning "at least"), never infinite.
+  - The toy-failure warning threshold is labelled `[Proposal]`; `core-stats-commands.md` names the hep-measurement and
+    hep-detector scripts with their skill path.
+- hep-statistics R7b, re-review fixes (amends the two entries above; step-8 re-review):
+  - `isotope_fraction.py fit`: the ends of `profile_interval_68` were interpolated linearly in Delta(-ln L) between
+    grid points 0.05 apart, so the interval was too narrow wherever the profile curves within a step (for example
+    [0.484, 0.516] instead of [0.4717, 0.5283] for two separated isotopes, and a lower end of 0.9975 instead of 0.9932
+    for a fraction at 1). Each end is now located on the profile by bisection between the bracketing grid points (to
+    1e-5, the same two-start inner fit); an end that cannot be located makes the scan inconclusive (Hessian error
+    kept, warning). Changed verdict against the unreleased entry above only: `profile_interval_68` and
+    `composition_table.fraction_uncertainty` widen to the profile's own interval (R7a's degenerate input: [0.7840, 1]
+    instead of [0.7844, 1]). Never released.
+  - `covariance_fit.py fit --covariance-from-samples`: the single-start poor-fit warning is judged on the reported
+    `p_value` (the Hotelling value), not on the chi2 p-value with the uncorrected sample covariance.
+- hep-statistics R7b, sci-fix registration (no code change): eight ledger entries in `docs/evidence/sci-fixes.json`,
+  ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR (S1), COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED,
+  LOOK-ELSEWHERE-LOW-COUNT-ASYMPTOTIC-UNWARNED, TOY-FAILURE-RATE-UNWARNED, WBB-FIT-SMALL-EFFECTIVE-SAMPLE-STATUS,
+  CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED, COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED and
+  VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED (S2), none signed off; new advisories
+  `docs/evidence/advisories/SFA-2026-071.json` to `SFA-2026-077.json` (the last entry has an advisory waiver: its
+  check was never released); VALIDATION section HEPSTATS-R7B-SCIFIX.
 - hep-statistics R2 (toy harness connected to the model specification; no contract change): `core/stats/toy_ensemble.py`
   gains `run_model(spec, model, theta, evaluate, aux_obs=None)`, which runs the toys of any model-spec/1 model
   (`model.toy_generator(spec.kind, theta, aux_obs)`, the generator stream the model declares) through the unchanged

@@ -1566,3 +1566,203 @@ the final commit 06c378a79. Every collected campaign's records/ and outputs/ wer
 | Unit modules, 316 readers of the files changed since 84ce85e81 (coverage rule of the record: named, tool-mediated, import closure incl. dynamic loads, whole-tree scanners and globs, the 6 font-cache modules), `TST-3-units-final7-31` (pilot) and `-32` | 06c378a79 | 312 OK, 4 failed. `test_batch_privacy`, `test_geant4_thin_silicon` and `test_run_all_checks` fail identically at FORK and 84ce85e81. `test_multiple_testing` failed one Hypothesis property (`test_adjusted_bounds_and_nesting`, falsifying example p = [0.25], level 0.25: Bonferroni rejects, Sidak does not: a floating-point edge at p = level); `core/stats/multiplicity.py` is unchanged since FORK, so the example fails at FORK too, and the FORK and 84ce85e81 runs did not draw it. The 6 font-cache modules equal the FORK baseline; the 21 profile modules pass; every other module equals 84ce85e81 in status and test count, except `test_cli_input_fuzz` (now OK) |
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7B-NUMERICAL-GUARDS (2026-12-08, Slurm E6): numerical guards, phase 2 (task hep-statistics R7b)
+
+- Claim: every fault class of plan section 7.4 ends correct, failed or incomplete, or carries a warning or a ledger
+  item, with one documented exception (E3 below). R7a's escapes E1 (near-singular joint covariance in
+  `combine_measurements.py`) and E2 (indistinguishable isotopes in `isotope_fraction.py`) are fixed. A valid boundary
+  minimum is the ledger item `boundary-minimum` (source numerical-guard) in `shape-limit` and `covariance_fit.py fit`.
+  High toy failure rates, small effective sample sizes and a low-count half-chi2 local p in `look_elsewhere.py` carry
+  warnings.
+- Evidence (`tests/core/test_fault_injection.py`, 42 tests, 1 expected failure, 7.9 s on the batch node;
+  `tests/core/test_numerical_guards.py`, 31 tests):
+  - oracles: correlation eigenvalues 1 +- rho; Kish (sum w)^2 / sum w^2 = 17^2/75; the exact symmetry of identical
+    templates; the global minimum of sin(a x); the exact Poisson tail against the half-chi2 local p;
+  - a negative benchmark for each class; the ledger item through the CLI and `_ledger_rules`;
+  - metamorphic tests: the conditioning is unchanged by a change of units, and the isotope identifiability is
+    unchanged by swapping the isotope order.
+  - Run on the FORK code (exported tree, new test file copied in), the 16 tests that cover the R7b fixes fail or
+    error; the tests of already-caught classes pass.
+- Changed verdicts (all listed in CHANGELOG Unreleased and the record): a near-singular combination now warns.
+  Isotope fractions in bins whose fit stopped at a boundary or has a covariance warning get a profile interval
+  instead of the Hessian error: [0.784, 1.0] instead of +-4.4e-4 on R7a's degenerate input. An unidentified fraction
+  has a null value and error.
+- Known escape E3 (decided 2026-12-07: documented, pinned as an expected failure; multistart by default goes to a
+  follow-up package that reruns CRFLUX-R3): a nonlinear `covariance_fit.py` plugin model fitted from one start can stop
+  in a local minimum with status ok (sin(a x) from a = 2.5: a = 3.37, chi2 2023, p = 0).
+- Static checks:
+  - static-fork-1 (FORK fa7345440, job 8229358) and static-head2-9 (a53a6a313, job 8237899) both give 29 pass /
+    1 fail / 2 skip, identical check by check.
+  - The first HEAD run (static-head-2 at ad139b24a, job 8229388) failed `naming` with five new findings: local
+    names in R7b code. They were renamed in a53a6a313, and the re-run passes.
+  - The failure at every commit is `packaging_scan`, because VALIDATION.md is over 2 MiB (2143662 bytes): a known
+    integration-wide condition (FIX-VALIDATION-VOLUMES).
+- Module campaigns: units-fork4 (FORK, pilot job 8230496, array job 8238256) and units-head5 (a53a6a313, pilot job
+  8237937, array job 8238781).
+  - The 475 modules are listed in the R7b record, with the coverage rule: named readers, the static import closure,
+    whole-tree scanners and copiers, and the R7a lists. They ran in 24 chunks of 20, at 1 CPU / 2000 MB / 01:00:00
+    (HEAD pilot peak 520.7 MB).
+  - Both runs have 473 modules OK and 2 failed, and the same modules fail with the same failures.
+  - Per module, the test counts and outcomes are identical except in `test_fault_injection` (17 tests, 2 expected
+    failures -> 42 tests, 1 expected failure) and `test_numerical_guards` (29 -> 31 tests).
+  - The two failures are known conditions at FORK, identical at HEAD:
+    - `tests.adapters.test_batch_privacy`: its packaging check on a copy of the tree finds the same VALIDATION.md
+      large-file finding.
+    - `tests.examples.test_geant4_thin_silicon`: 7 failures of `J14Replay`, each only a stale
+      `extension.tools[].version` digest of check_geant4_study.py and geant4_benchmarks.py. Both scripts were edited
+      by FIX-STATUSES after the example was committed; FIX-G4-DIGESTS is in progress.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7B-CORRECTION (2026-12-08): step-8 review corrections to HEPSTATS-R7B-NUMERICAL-GUARDS (task hep-statistics R7b)
+
+Corrections to the section above, which stays as written:
+
+- The claim "every fault class of plan section 7.4 ends correct, failed or incomplete, or carries a warning or a
+  ledger item, with one documented exception (E3)" did not hold at a53a6a313. The E2 fix itself produced a wrong ok
+  in `isotope_fraction.py`.
+  - Cause: the identifiability scan floored the total isotope yield, and a warm-started inner fit carried a plateau
+    of that floor through the scan. With a background template that takes up the data (two separated isotopes, data
+    = A + B, a flat background whose yield goes to 0), the fraction was judged identified.
+  - Wrong output: the profile interval was [6069897.5, 0.05] (lower > upper), the Hessian error was dropped and the
+    composition uncertainty was negative. A one-isotope config gave the interval [1.13e7, 0.05].
+  - This is fixed in the R7b rework; the evidence is below.
+- E3 is a deviation from the R7 phase-2 acceptance ("every class is caught") and from section 7.4 ("never a wrong ok
+  without a warning"). The orchestrator decided to defer it on 2026-12-07, under auto-continue; the user did not
+  decide it.
+  - The rework adds the pre-approved additive option (b), within Q6: a warning when a nonlinear `covariance_fit.py`
+    model fitted from one start has p < 1e-3 `[Proposal]`. This catches E3 (p = 0).
+  - A trapped fit with an acceptable p is still not detected (E3b: sigma 1.5, start 3.0, a = 3.06, p = 0.019,
+    against a = 1.31 at the global minimum). It is pinned as an expected failure.
+  - Multistart by default stays deferred to a follow-up package, which must rerun CRFLUX-R3.
+- The count of new tests that fail on the FORK code is 17, not 16: 15 in `tests/core/test_fault_injection.py` and 2
+  in `tests/core/test_numerical_guards.py`, run on a full-tree FORK export with `contracts/fixtures` present.
+- Rework evidence (login node, a full-tree export of each commit with the current test files copied in):
+  - At a53a6a313, the six new tests of `ProfileScanOnAYieldPlateau` fail by assertion. They cover:
+    - the separated isotopes with a vanishing background (interval contains the value, width < 0.1, uncertainty in
+      (0, 0.05));
+    - the profile at f = 0 against a 30-random-start minimum, with tolerance 1e-3 and value 12.257;
+    - a one-isotope config, which is not scanned and gets no interval;
+    - inner fits injected 1 above the profile, which give an inconclusive scan;
+    - an injected interval that excludes the fraction, which gives an inconclusive scan;
+    - a negative or inverted uncertainty, which is refused.
+  - The isotope-swap metamorphic test now uses that scan input and reaches the scan.
+  - CRFLUX-R3 `r3_campaign.py data` is identical at FORK and after the rework in all 630 fields except wall and CPU
+    time. CRFLUX-R4's `modulation_series_fit.py` uses only `toy_ensemble.toy_seed`, which R7b does not change.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7B-CORRECTION-2 (2026-12-08): step-8 re-review corrections to HEPSTATS-R7B-NUMERICAL-GUARDS and HEPSTATS-R7B-CORRECTION (task hep-statistics R7b)
+
+Corrections to the two sections above, which stay as written:
+
+- The profile interval of `isotope_fraction.py` at d49bfefd4 was too narrow, and the rework's results quoted from it
+  are wrong: the separated isotopes (data A + B, a flat background whose yield goes to 0) gave [0.484, 0.516],
+  uncertainty 0.016. The test "interval width < 0.1, uncertainty in (0, 0.05)" accepted it.
+  - Cause: the ends were interpolated linearly in Delta(-ln L) = 0.5 between grid points 0.05 apart. The profile is
+    convex near its minimum, so the chord crosses 0.5 closer to the best fit than the profile does.
+  - Fixed: each end is located on the profile by bisection between the bracketing grid points, to 1e-5, with the
+    scan's two-start inner fit.
+- Evidence (login node, lrun; SYNTHETIC inputs):
+  - Oracle: an independent minimization of the profile in the natural yields y_A = f S, y_B = (1 - f) S (scipy
+    L-BFGS-B from three starts, then Nelder-Mead, on a 201-point grid; each end by brentq). It does not use the scan,
+    its inner fit or its parametrization. The independent re-reviewer's probe gives the same values, reproduced on the
+    worktree.
+
+    | input | independent profile interval | after the fix | at d49bfefd4 |
+    |---|---|---|---|
+    | separated isotopes | [0.47171, 0.52829] | [0.47171, 0.52830] | [0.48402, 0.51599] |
+    | pure A, templates A and B | [0.99321, 1] | [0.99321, 1] | [0.99755, 1] |
+
+    FORK's Hessian error for the separated input, 0.0283, agrees with the corrected half-width 0.0283.
+  - R7a's degenerate input (E2): [0.78404, 1.0] after the fix, against 0.7844 before (the profile is nearly linear
+    over that step).
+  - Tests: `ProfileIntervalEnds` in `tests/core/test_fault_injection.py`. The two oracle tests (within 1e-3) and an
+    in-test scipy profile at each reported end (rise 0.5 +- 0.01) fail by assertion at d49bfefd4; a fourth test
+    injects a failed crossing (inconclusive). The plateau test now checks uncertainty = half the interval instead of
+    the width bounds.
+  - `covariance_fit.py fit --covariance-from-samples`: the poor-fit warning is judged on the reported Hotelling
+    `p_value`. `test_trap_warning_judges_the_reported_hotelling_p` fails by assertion at d49bfefd4.
+  - `test_fault_injection` 56 tests OK (1 expected failure, E3b) in 25 s; `test_numerical_guards` 32,
+    `test_isotope_fraction`, `test_spectrum_transform`, `test_covariance_fit` and `test_sample_covariance_fit` OK.
+- Other corrections:
+  - The one-isotope inverted interval at a53a6a313 depends on the input: for example [1.59e9, 0.05] with data =
+    template A and a flat background.
+  - The N8 example: at rho = 1 - 1e-15 (3 x 3) a53a6a313 gave a finite 4.71e15, not inf. inf occurred for inputs that
+    pass Cholesky with a negative computed smallest eigenvalue, for example rho = 0.9999999999999997.
+  - E3b: the phase-2 gate condition "every section 7.4 class is caught" cannot be met as written; it goes to the user
+    at the phase-2 gate.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7B-BATCH-EVIDENCE (2026-12-08, Slurm): FORK against HEAD for the final R7b code (task hep-statistics R7b)
+
+FORK fa7345440 against HEAD 515e4df64 (the code after the step-8 round-3 ACCEPT). Every campaign ran on Slurm
+through the hep-statistics batch harness, and every record was scanned: no NUL bytes, a unittest summary in every
+module log, runner exit 0, no font-cache errors.
+
+| Campaign | FORK | HEAD | Result |
+|---|---|---|---|
+| static checks | static-fork-1 (job 8229358) | static-head4-18 | identical, 32 checks: 29 pass, 1 fail (`packaging_scan`, VALIDATION.md over 2 MiB), 2 skip |
+| 475 test modules | units-fork4 (8230496 + 8238256) | units-head7 (pilot 8244525 + full -30), 20 chunks | 473/475 OK at both |
+| out-of-tree readers (2 modules) | units-extra-fork-15 (8241044) | units-extra-head2-20 | 2/2 OK at both |
+| sweep supplement, part 1 (61 modules) | units-extra2-fork-21 (8243642) | units-extra2-head-22 (8243865) | 60/61 OK at both |
+| sweep supplement, part 2 (60 modules) | units-extra3-fork-23 (8244105) | units-extra3-head-24 (8244224) | 59/60 OK at both |
+| sweep supplement, part 3 (4 modules) | units-extra4-fork-27 (8244416) | units-extra4-head-28 (8244506) | 4/4 OK at both |
+
+- Per module, status and test count are identical at FORK and HEAD, except the intended changes:
+  `tests.core.test_fault_injection` goes from 17 tests (2 expected failures) to 56 (1 expected failure, the known
+  escape E3b), and `tests.core.test_numerical_guards` from 29 to 32.
+- The failures are the same at both commits, with the same messages, and all are FORK conditions:
+  - `test_batch_privacy`: VALIDATION.md `large-file`, 2,143,662 bytes at FORK and 2,153,989 at HEAD.
+  - `test_geant4_thin_silicon`: stale tool digests.
+  - `test_run_all_checks`: 85 untimed modules against 78 allowed.
+  - `test_published_comparison`: the committed `files_read` list.
+- Coverage: the 475 modules plus the four supplementary lists cover every test module that reaches a file changed
+  since FORK. Tests of registered profiles are covered by the static profile-tests checks. Two kinds of reach count:
+  - static imports, at module or function level, including packages under sys.path-inserted directories and
+    relative imports;
+  - loads and runs by path or by `importlib`.
+
+  The sweep and the reasons per module are in the package record (docs/dev/hep-statistics-plan/R7b.md, Batch runs).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-R7B-SCIFIX (2026-12-08, E6): sci-fix entries of hep-statistics R7b
+
+Eight ledger entries (`docs/evidence/sci-fixes.json`): ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR (S1),
+COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED, LOOK-ELSEWHERE-LOW-COUNT-ASYMPTOTIC-UNWARNED, TOY-FAILURE-RATE-UNWARNED,
+WBB-FIT-SMALL-EFFECTIVE-SAMPLE-STATUS, CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED,
+COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED and VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED (S2). Advisories
+SFA-2026-071 to SFA-2026-077; the last entry carries an advisory waiver (its check was never released). Parent
+records: the evidence test files at 515e4df64 copied into a full-tree export (temporary index and checkout-index) of
+the parent fa7345440, the method with no adaptation; the fix column is the result at each entry's fix commit
+(a821208bd, or d49bfefd4 for the covariance_fit warning). Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1. None is signed
+off (no `review`).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/core/test_fault_injection.py::Degeneracy::test_E2_indistinguishable_isotopes_get_a_profile_interval` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | behavioral | fail (assertion: 0.00043516401765531144 is not None : {'value': 0.9999999999999499, 'error': 0.000435164017) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::Degeneracy::test_identical_isotope_templates_are_not_identified` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | behavioral | fail (assertion: {'value': 0.5458126671485184, 'error': None} != {'value': None, 'error': None}) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::Degeneracy::test_isotope_identifiability_is_invariant_under_swapping_the_isotopes` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | invariant (isotope swap) | fail (assertion: None != 'profile-scan' : {'fractions': {'A': {'value': 0.5000193275382534, 'error': 0.0283) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::ProfileIntervalEnds::test_separated_input_matches_the_independent_profile_interval` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | independent implementation (scipy profile, third-party) | error (error: KeyError: 'profile_interval_68') | fail (assertion: 6069897.476411515 != 0.47171 within 0.001 delta (6069897.004701515 difference)) at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::ProfileIntervalEnds::test_fraction_at_its_boundary_matches_the_independent_lower_end` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | independent implementation (scipy profile, third-party) | error (error: KeyError: 'profile_interval_68') | fail (assertion: 0.9975474295525752 != 0.99321 within 0.001 delta (0.004337429552575212 difference)) at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::ProfileIntervalEnds::test_the_ends_lie_where_an_independent_minimizer_finds_a_rise_of_one_half` (ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR) | independent implementation (scipy profile, third-party) | error (error: KeyError: 'profile_interval_68') | fail (assertion: np.float64(12.257454758424501) != 0.5 within 0.01 delta (np.float64(11.757454758424501) di) at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_near_singular_carries_a_warning` (COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED) | behavioral | fail (assertion: 0 != 1 : {'status': 'combined', 'plan': {'combinable': True, 'treatment': 'joint-gls', 'pr) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::NearSingularCovariance::test_E1_ledger_item_and_one_warning_from_the_cli` (COMBINE-MEASUREMENTS-NEAR-SINGULAR-UNWARNED) | behavioral | fail (assertion: 0 != 1 : {'status': 'combined', 'plan': {'combinable': True, 'treatment': 'joint-gls', 'pr) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::AsymptoticOutsideItsDomain::test_low_count_local_p_is_warned` (LOOK-ELSEWHERE-LOW-COUNT-ASYMPTOTIC-UNWARNED) | behavioral | fail (assertion: 0 != 1 : local) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::HighToyFailureRate::test_coverage_warns_when_failures_exceed_the_binomial_error` (TOY-FAILURE-RATE-UNWARNED) | behavioral | fail (assertion: 0 != 1 : {'ensemble': 'plug-in', 'nominal': 0.9, 'generated': 400, 'covered': 292, 'failed) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::HighToyFailureRate::test_gate_pass_that_relies_on_failures_counted_as_covering_is_warned` (TOY-FAILURE-RATE-UNWARNED) | behavioral | fail (assertion: 0 != 1 : {'pass': True, 'verdict': 'pass', 'lower_bound': 0.8996454952191495, 'upper_bound) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::HighToyFailureRate::test_bb_toys_warn_when_many_toys_are_lost` (TOY-FAILURE-RATE-UNWARNED) | behavioral | fail (assertion: 0 != 1 : {'label': '[General method]', 'method': 'multi-template fit toys: naive versus fu) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::SmallEffectiveSample::test_weighted_template_with_few_effective_entries_is_warned` (WBB-FIT-SMALL-EFFECTIVE-SAMPLE-STATUS) | behavioral | fail (assertion: 'converged' != 'converged-with-warnings') | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_calorimeter_shape_fit_keeps_the_fit_warnings` (CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED) | behavioral | fail (assertion: None != ['hessian_ill_conditioned']) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_E3_badly_fitting_trap_is_warned` (COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED) | behavioral | fail (assertion: False is not true : {'label': '[General method]', 'model': 'plugin', 'mode': 'datasets', ') | pass at d49bfefd4; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_trap_warning_judges_the_reported_hotelling_p` (COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED) | behavioral | fail (assertion: False is not true) | fail (assertion: True is not false : ['the plugin model was fitted from one start and fits poorly (p = 0 < ) at d49bfefd4; pass at 515e4df64 | no | E6 |
+| `tests/core/test_fault_injection.py::UnidentifiedPointEstimateKeys::test_case_stacked_and_prefix_decorations_are_refused` (VALIDATE-POINT-ESTIMATE-DECORATIONS-MISSED) | behavioral | fail (assertion: 'stats.unidentified_point_estimate' not found in [] : MU_HAT) | pass at a821208bd; pass at 515e4df64 | no | E6 |
+
+Grades: ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR C2 and D1 (below the S1 minimum; its oracle nodes error on the parent,
+because the interval is an output new in the fix, and they discriminate the follow-up defect at d49bfefd4 instead);
+the S2 entries C1 and D2 (below the S2 minimum on C). The gaps are in the ledger. No mutants were run.
+
+Passing checks show software consistency, not physical validity.

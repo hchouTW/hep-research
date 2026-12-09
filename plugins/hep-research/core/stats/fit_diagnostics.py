@@ -50,7 +50,11 @@ Numerical guards shared by every engine (hep-statistics R7a; the numerical-guard
   flags multimodal and tie. core/simcal keeps its own implementation (NumPy, scrambled Sobol) unchanged.
 - Identifiability (profile_scan). A parameter is identified when its profile -ln L rises by at least FLAT_DELTA_NLL
   (0.5, the one-dimensional 68% level) somewhere in the declared range; otherwise the result field is
-  identified: false and the scan itself is the result (for example unconstrained over the whole range).
+  identified: false and the scan itself is the result (for example unconstrained over the whole range). An engine
+  with its own minimizer passes it as profile_scan(fit=...) (hep-statistics R7b: isotope_fraction.py).
+- Boundary-minimum ledger item (hep-statistics R7b). FitLog.boundary_minimum(regime) counts the valid boundary
+  minima of each context; boundary_ledger_item() turns the observed ones into the assumption-ledger item
+  boundary-minimum (source numerical-guard, result pass, summary true) that the migrated tools write.
 
 Standard library only.
 """
@@ -498,9 +502,12 @@ def boundary_minimum(f, x, index, bound, free=None, *, upper=False, scale=1.0, t
 
 
 def profile_scan(f, x_hat, index: int, lo: float, hi: float, *, points: int = 21, flat_dnll: float = FLAT_DELTA_NLL,
-                 max_iter: int = 60) -> dict:
+                 max_iter: int = 60, fit=None, grid=None) -> dict:
     """Profile of f along coordinate index over [lo, hi] (the other coordinates refitted by newton_fit at each
-    point, warm-started from the last converged one) and the identifiability verdict. Only converged points count:
+    point, warm-started from the last converged one; fit(g, start), if given, replaces newton_fit and returns an
+    object with ok, x and fval, for an engine with its own minimizer and verdict (hep-statistics R7b), for example a
+    bounded simplex search) and the identifiability verdict. grid, if given, replaces the points equally spaced
+    values (sorted, inside [lo, hi]; for example with the best-fit value added, R7b). Only converged points count:
     dnll is measured from the lowest of them (and f(x_hat)), None at a failed or undefined point. identified: True
     when the converged profile rises by at least flat_dnll; False when every point converged and it does not; None
     (inconclusive) otherwise. below_x_hat: how far the profile falls below f(x_hat) (more than DNLL_TOL: x_hat was
@@ -508,9 +515,14 @@ def profile_scan(f, x_hat, index: int, lo: float, hi: float, *, points: int = 21
     "failed_points", "below_x_hat", "note"}."""
     if points < 2 or not hi > lo:
         raise ValueError("profile_scan needs points >= 2 and hi > lo")
+    if grid is not None:
+        grid = [float(v) for v in grid]
+        if len(grid) < 2 or grid != sorted(grid) or grid[0] < lo or grid[-1] > hi:
+            raise ValueError("profile_scan grid needs at least 2 sorted values inside [lo, hi]")
     f_hat = f(list(x_hat))
     others = [i for i in range(len(x_hat)) if i != index]
-    grid = [lo + (hi - lo) * k / (points - 1) for k in range(points)]
+    if grid is None:
+        grid = [lo + (hi - lo) * k / (points - 1) for k in range(points)]
     start = [x_hat[i] for i in others]
     vals, failed = [], 0
     for v in grid:
@@ -521,7 +533,7 @@ def profile_scan(f, x_hat, index: int, lo: float, hi: float, *, points: int = 21
                 w[i] = zi
             return f(w)
         if others:
-            r = newton_fit(g, start, max_iter=max_iter)
+            r = newton_fit(g, start, max_iter=max_iter) if fit is None else fit(g, start)
             if r.ok:
                 start = list(r.x)
                 val = r.fval
@@ -650,6 +662,7 @@ class FitLog:
         self.reasons: dict[str, Counter] = {"observed": Counter(), "toy": Counter()}
         self.events: Counter = Counter()
         self.warned: dict[str, Counter] = {"observed": Counter(), "toy": Counter()}
+        self.boundary: dict[str, Counter] = {"observed": Counter(), "toy": Counter()}
 
     def record(self, r: FitResult) -> FitResult:
         self.fits[self.context] += 1
@@ -665,6 +678,11 @@ class FitLog:
         self.failed[self.context] += 1
         self.reasons.setdefault(self.context, Counter())[reason] += 1
 
+    def boundary_minimum(self, regime: str) -> None:
+        """A valid boundary minimum (boundary_minimum ok) of the current context, by regime (strict or weakly-active):
+        the evidence of the boundary-minimum ledger item (hep-statistics R7b, boundary_ledger_item)."""
+        self.boundary.setdefault(self.context, Counter())[regime] += 1
+
     def failures(self, context: str | None = None) -> int:
         return self.failed[context or self.context]
 
@@ -674,5 +692,22 @@ class FitLog:
         for c in ("observed", "toy"):
             if self.warned.get(c):   # converged fits with a warning (hessian_ill_conditioned); absent when none
                 out[c]["warnings"] = dict(self.warned[c])
+            if self.boundary.get(c):  # valid boundary minima by regime (R7b); absent when none
+                out[c]["boundary_minima"] = dict(self.boundary[c])
         out["events"] = dict(self.events)
         return out
+
+
+def boundary_ledger_item(parameters, minima: dict | None, *, note: str | None = None) -> dict | None:
+    """The boundary-minimum item of the assumption ledger (source numerical-guard, result pass, listed in the summary)
+    for the valid boundary minima of the reported fit (hep-statistics R7b; plan section 3.7): minima is the count by
+    regime ({"strict": n, "weakly-active": m}, FitLog.summary()["observed"]["boundary_minima"]); None when there is
+    none. A valid boundary minimum is a correct result, but its Hessian errors do not apply: intervals there come from
+    a toy-calibrated profile likelihood ratio or Feldman-Cousins, never from the Hessian."""
+    if not minima or not any(minima.values()):
+        return None
+    return {"name": "boundary-minimum", "source": "numerical-guard", "result": "pass", "action": "none",
+            "summary": True, "evidence": {"parameters": list(parameters), "minima": dict(minima)},
+            "note": note or ("the reported fit stopped on a parameter bound where the first- and second-order "
+                             "Karush-Kuhn-Tucker conditions hold (a valid boundary minimum): no Hessian error applies "
+                             "there; use a toy-calibrated profile likelihood ratio or Feldman-Cousins interval")}

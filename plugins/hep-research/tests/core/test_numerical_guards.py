@@ -334,6 +334,50 @@ class ProfileScan(unittest.TestCase):
         self.assertIn("x_hat is not the minimum", r["note"])
         self.assertIs(r["identified"], False)
 
+    def test_engine_inner_fit(self):
+        # hep-statistics R7b: fit(g, start) replaces newton_fit (an engine with its own minimizer); the verdict rule is
+        # unchanged, and a failed inner fit is an undecided point exactly as with newton_fit
+        from types import SimpleNamespace
+        calls = []
+
+        def fit(g, start):
+            calls.append(list(start))
+            return SimpleNamespace(ok=True, x=[1.0], fval=g([1.0]))
+        f = lambda x: 10 * (x[0] - 0.5) ** 2 + (x[1] - 1) ** 2  # noqa: E731
+        r = fd.profile_scan(f, [0.5, 1.0], 0, 0.0, 1.0, points=5, fit=fit)
+        self.assertEqual(len(calls), 5)
+        self.assertEqual(r["dnll"], fd.profile_scan(f, [0.5, 1.0], 0, 0.0, 1.0, points=5)["dnll"])
+        self.assertIs(r["identified"], True)
+        r = fd.profile_scan(f, [0.5, 1.0], 0, 0.0, 1.0, points=5,
+                            fit=lambda g, start: SimpleNamespace(ok=False, x=list(start), fval=math.nan))
+        self.assertEqual((r["failed_points"], r["identified"]), (5, None))
+
+    def test_explicit_grid(self):
+        # hep-statistics R7b rework: grid= replaces the equally spaced points (for example with the best fit added);
+        # the profile at the best-fit value reproduces f(x_hat) (dnll 0), and a bad grid is refused
+        f = lambda x: 10 * (x[0] - 0.37) ** 2 + (x[1] - 1) ** 2  # noqa: E731
+        grid = [0.0, 0.25, 0.37, 0.5, 0.75, 1.0]
+        r = fd.profile_scan(f, [0.37, 1.0], 0, 0.0, 1.0, grid=grid)
+        self.assertEqual(r["grid"], grid)
+        self.assertAlmostEqual(r["dnll"][2], 0.0, delta=1e-9)
+        self.assertAlmostEqual(r["dnll"][0], 10 * 0.37 ** 2, delta=1e-6)
+        for bad in ([0.5], [0.5, 0.2], [-0.1, 0.5]):
+            with self.assertRaises(ValueError):
+                fd.profile_scan(f, [0.37, 1.0], 0, 0.0, 1.0, grid=bad)
+
+    def test_fitlog_counts_boundary_minima_by_context(self):
+        log = fd.FitLog()
+        log.boundary_minimum("strict")
+        log.context = "toy"
+        log.boundary_minimum("weakly-active")
+        s = log.summary()
+        self.assertEqual(s["observed"]["boundary_minima"], {"strict": 1})
+        self.assertEqual(s["toy"]["boundary_minima"], {"weakly-active": 1})
+        self.assertNotIn("boundary_minima", fd.FitLog().summary()["observed"])   # absent when none
+        item = fd.boundary_ledger_item(["mu"], s["observed"]["boundary_minima"])
+        self.assertEqual((item["name"], item["source"], item["result"], item["action"], item["summary"]),
+                         ("boundary-minimum", "numerical-guard", "pass", "none", True))
+
 
 class FixedCaps(unittest.TestCase):
     def test_refuse_ignores_the_override_and_names_the_kind(self):

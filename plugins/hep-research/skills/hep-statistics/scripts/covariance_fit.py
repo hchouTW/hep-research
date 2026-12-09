@@ -175,6 +175,7 @@ sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.stats import broken_power_law as _bpl  # noqa: E402
 from core.stats import applicability  # noqa: E402
+from core.stats.fit_diagnostics import boundary_ledger_item  # noqa: E402  (R7b ledger item; standard library only)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import degeneracy as _deg  # noqa: E402  (same skill: Fisher screen and profile scans, cr-propagation A3)
@@ -409,6 +410,22 @@ def _rank_one(rel):
     return evec[:, -1] * math.sqrt(ev[-1])
 
 
+NONLINEAR_MODELS = ("exponential-normalized", "broken-power-law", "smoothly-broken-power-law", "plugin")
+POOR_FIT_P = 1e-3   # [Proposal] p-value below which a single-start nonlinear fit is warned as possibly trapped (R7b)
+
+
+def _single_start_warning(model, p_value):
+    """A warning for a nonlinear model fitted from one start whose fit is very poor (p < POOR_FIT_P): the minimizer
+    may have stopped in a local minimum (hep-statistics R7b, escape E3, option b); None otherwise. It cannot tell a
+    trapped fit from a model that does not describe the data, and a local minimum with an acceptable p is not
+    detected."""
+    if model in NONLINEAR_MODELS and p_value is not None and p_value < POOR_FIT_P:
+        return (f"the {model} model was fitted from one start and fits poorly (p = {p_value:.3g} < {POOR_FIT_P}): the "
+                "minimizer may have stopped in a local minimum; refit from other starts before reading theta, or the "
+                "model does not describe the data")
+    return None
+
+
 def fit(y, cov, model="constant", x=None, constraints=None, start=None, multiplicative=None, logdet=True,
         model_options=None, allow_plugin=False, base_dir=None) -> dict:
     y = np.asarray(y, dtype=float)
@@ -497,8 +514,12 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
         dof = info["rank_in_subspace"] - seen
     extra["edm"] = edm
     from scipy.stats import chi2 as chi2_dist
+    pv = float(chi2_dist.sf(chi2, dof)) if dof > 0 else None
+    trap = _single_start_warning(model, pv)
+    if trap:
+        extra["warnings"] = [trap]
     return {"label": LABEL, "model": model, "theta": theta.tolist(), "theta_errors": np.sqrt(np.diag(cov_theta)).tolist(),
-            "chi2": chi2, "dof": int(dof), "p_value": float(chi2_dist.sf(chi2, dof)) if dof > 0 else None,
+            "chi2": chi2, "dof": int(dof), "p_value": pv,
             "covariance": info, "multiplicative_mode": mode, "logdet": bool(logdet and mode == "model"), **extra,
             "note": ("chi2 and dof are counted in the subspace orthogonal to the declared constraints; a near-singular "
                      "covariance is fitted as given and flagged, never regularized; with multiplicative uncertainties the "
@@ -727,6 +748,7 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
 
     plain = not fixed and all(b is None for b in bounds) and np.all(sc == 1.0)
     at_bound: list[int] = []
+    boundary_regime = None   # regime of a valid boundary minimum (R7b: the boundary-minimum ledger item)
     if plain:  # the path of every input without fixed, bounds or scales: unchanged numbers
         res = optimize.minimize(m2ll, p0, method="BFGS", options={"gtol": 1e-8})
         p = res.x
@@ -804,6 +826,7 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
                     raise CovFitError(f"parameters on their bounds ({names}) are not a valid boundary minimum "
                                       f"({', '.join(bm.reasons)}; second-order Karush-Kuhn-Tucker conditions)",
                                       condition="fit-converged")
+                boundary_regime = bm.regime
         else:
             p = minimize_bfgs(idx, p0)
     judged = np.array([i for i in free if i not in at_bound], dtype=int)
@@ -844,6 +867,11 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         out.update({"fixed": [{"index": i, "value": v} for i, v in sorted(fixed.items())], "at_bound": at_bound,
                     "parameter_covariance": [[num(v) for v in row] for row in cov_full],
                     "dof_note": "dof counts the model parameters that are not fixed; one at a bound still counts"})
+        if boundary_regime is not None:   # a valid boundary minimum (first- and second-order KKT; R7b)
+            out["boundary_minimum"] = {"regime": boundary_regime, "parameters": list(at_bound)}
+    trap = _single_start_warning(model, out["p_value"])
+    if trap:
+        out["warnings"] = [trap]
     return out
 
 
@@ -1742,6 +1770,14 @@ def fit_from_samples(doc: dict, op: str, ctx: applicability.Context, n_samples: 
                      + ("" if exact_u is not None else " (none here: nu - 1 <= p - n_theta)")),
             "frequentist_errors": exact_rec}
     res["p_value"] = p_value
+    # the single-start warning judges the reported p-value (the Hotelling value), not fit()'s chi2 p-value with the
+    # uncorrected sample covariance (R7b step-8 re-review N2)
+    warns = [w for w in res.pop("warnings", []) if not w.startswith(f"the {model} model was fitted from one start")]
+    trap = _single_start_warning(model, p_value)
+    if trap:
+        warns.append(trap)
+    if warns:
+        res["warnings"] = warns
     res["sample_covariance"] = rec
     return res
 
@@ -1765,6 +1801,13 @@ def _ledger_ok(ctx: applicability.Context, out: dict) -> None:
     if "fits" in out:
         ctx.check("grid-minimum-inside", True)
         ctx.check("grid-optimizer-converged", not stalled, evidence={"stalled": len(stalled)})
+    bmin = out.get("boundary_minimum")
+    if isinstance(bmin, dict):   # a valid boundary minimum: ledger item, listed in the summary (R7b)
+        ctx.guard_item(boundary_ledger_item([f"theta[{i}]" for i in bmin["parameters"]], {bmin["regime"]: 1},
+                                            note="parameters on their bounds where the first- and second-order "
+                                                 "Karush-Kuhn-Tucker conditions hold (a valid boundary minimum): "
+                                                 "their Hessian errors are not reported (null); use a profile or "
+                                                 "toy-calibrated interval"))
     if conds:
         ctx.check("covariance-conditioning", max(conds),
                   message=f"the largest covariance condition number is {max(conds):.3g}: chi2 and the parameter "

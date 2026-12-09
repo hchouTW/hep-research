@@ -1,0 +1,72 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-074",
+ "published": "2026-12-08T00:00:00Z",
+ "modified": "2026-12-08T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "TOY-FAILURE-RATE-UNWARNED"
+ ],
+ "summary": "toy_ensemble coverage and coverage gates, and template_fit.py bb-toys and wbb-toys, gave no warning when many toys failed, so a coverage pass could rest on failed toys counted as covering.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/toy_ensemble.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.11"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "85f320f8f56a760e4612c30925e0582dbcb081b6",
+    "fixed_commit": "a821208bd61fac6e9606ece2f36603e9ff95d79a"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/template_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "fixed_commit": "a821208bd61fac6e9606ece2f36603e9ff95d79a"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "coverage, coverage-gate verdicts and toy summaries"
+  ],
+  "bias": "with failures counted as covering, a gate could pass although the coverage of the converged toys is below nominal",
+  "trigger": "toy ensembles whose failed fraction exceeds the binomial standard error at nominal"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/toy_ensemble.py",
+    "core/stats/template_fit.py"
+   ],
+   "how_to_recognize": "coverage or toy JSON with a failed or skipped count above about sqrt(0.22 / toys) of the toys"
+  }
+ },
+ "remedy": "rerun with the fixed version and read the new warning, interval or status",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/a821208bd61fac6e9606ece2f36603e9ff95d79a"
+ ]
+}

@@ -50,6 +50,13 @@ Barlow-Beeston nuisance (Barlow and Beeston 1993, sec. 3.3), so the Barlow-Beest
 reported in "naive_fit_failed";
 "artifact_fit_status" (converged, converged-with-warnings, failed) and "artifact_status_labels" are what a
 statistical-result artifact built from it must carry, so a failed fit stops inference downstream.
+Numerical guards (hep-statistics R7b, plan section 7.4): bb-toys and wbb-toys add "warnings" when the toys that
+failed or were skipped (empty data or template) exceed the binomial standard error of a 1-sigma coverage on the toys
+used, sqrt(0.6827 x 0.3173 / toys_used): the pulls and coverages are then of the toys that succeeded, and the
+failures could move them by more than their statistical error. wbb-fit adds "warnings" and
+"small_effective_samples" when a weighted template's Kish effective entries (sum w)^2 / sum w^2 are below
+MIN_EFFECTIVE_ENTRIES = 10 [Proposal] (the effective-count treatment and the Hessian errors are unreliable there);
+the fit status becomes converged-with-warnings. Neither changes a number.
 Exit codes: 0 ok; 1 fit failed (infeasible model or no convergence); 2 rejected input. Standard library only.
 Importable: bb_fit, bb_toys, fit_yields, wbb_fit, wbb_toys.
 """
@@ -94,6 +101,9 @@ def _solve(a, b):
     return solve(a, b, error=ToyError, what="Hessian in the template fit")
 
 LABEL = "[General method]"
+MIN_EFFECTIVE_ENTRIES = 10.0   # [Proposal] Kish effective entries of a weighted template below which wbb-fit warns (R7b)
+COVERAGE_REF = 0.6827          # the 1-sigma coverage whose binomial error bounds the toy failure fraction (R7b; the
+                               # rule "lost fraction above that binomial error" is a [Proposal] threshold)
 NEG = -1e300
 MAX_TEMPLATES, MAX_BINS = 6, 60
 
@@ -375,6 +385,19 @@ def _mad_width(v):
     return 1.4826 * statistics.median([abs(x - med) for x in v])
 
 
+def _toy_failure_warning(toys: int, used: int, failed: int, skipped: int) -> list:
+    """The high-toy-failure-rate guard (R7b): a warning when failed plus skipped toys exceed the binomial standard
+    error of a 1-sigma coverage on the toys used ([Proposal] threshold; the spec gives none)."""
+    lost = failed + skipped
+    limit = math.sqrt(COVERAGE_REF * (1.0 - COVERAGE_REF) / used) if used else 0.0
+    if not lost or lost / toys <= limit:
+        return []
+    return [f"{lost} of {toys} toys ({lost / toys:.1%}) failed the Barlow-Beeston fit ({failed}) or were skipped as "
+            f"empty ({skipped}), more than the binomial standard error of a 1-sigma coverage ({limit:.1%}): the "
+            "pulls and coverages describe only the toys that succeeded, and the failures could move them by more "
+            "than their statistical error"]
+
+
 def bb_toy_draw(rng, mc, p, y_true):
     """One bb-toys draw: the MC counts of every template redrawn, m[j][i] ~ Poisson(mc[j] p[j][i]) (template by
     template, bin by bin), then the data n[i] ~ Poisson(sum_j y_true[j] p[j][i]), in this order (the stream of every
@@ -434,9 +457,11 @@ def bb_toys(doc: dict, toys: int, seed: int) -> dict:
                                 "fraction_without_error": 1.0 - len(r["pulls"]) / used,
                                 "coverage_1sigma": (sum(abs(x) <= 1.0 for x in r["pulls"]) / len(r["pulls"])) if r["pulls"] else None}
                      for j, r in enumerate(rows)}
+    warn = _toy_failure_warning(toys, used, failed["barlow_beeston"], skipped)
     return {"label": LABEL, "method": "multi-template fit toys: naive versus full Barlow-Beeston", "bins": b,
             "templates": names, "true_yields": dict(zip(names, y_true)), "toys_used": used, "toys_used_naive": len(res["naive"][0]["fits"]), "toys_skipped_empty": skipped,
             "toys_failed_fit": failed["barlow_beeston"], "toys_failed_fit_naive": failed["naive"], "seed": seed, "fits": out,
+            **({"warnings": warn} if warn else {}),
             "note": ("the supplied MC counts are taken as the true templates and redrawn each toy; a naive pull width above "
                      "1 with coverage below 0.68 and a Barlow-Beeston width and coverage near 1 and 0.68 are the evidence "
                      "that template statistics must be in the likelihood; pulls use the Hessian error, which is symmetric "
@@ -717,7 +742,7 @@ def wbb_fit(doc: dict) -> dict:
     yb, thb, cb, _, db = _fit_w_full(data, w, t_tot, c, nuis, "bb", yn)
     rn, rb = _report(names, yn, cn, dn), _report(names, yb, cb, db)
     infl = {nme: (rb[nme]["error"] / rn[nme]["error"] if rb[nme]["error"] and rn[nme]["error"] else None) for nme in names}
-    return _overall({"label": LABEL, "method": "weighted-MC extended Poisson fit with shape and normalization nuisances: naive versus full Barlow-Beeston",
+    result = _overall({"label": LABEL, "method": "weighted-MC extended Poisson fit with shape and normalization nuisances: naive versus full Barlow-Beeston",
             "bins": len(data), "templates": names, "nuisances": [d["name"] for d in nuis],
             "naive": rn, "barlow_beeston": rb, "error_inflation_bb_over_naive": infl,
             "nuisance_values_naive": dict(zip([d["name"] for d in nuis], thn)),
@@ -729,6 +754,27 @@ def wbb_fit(doc: dict) -> dict:
                      "normalization nuisances scale a template's yield per unit weight linearly; all nuisances have a unit "
                      "Gaussian constraint and are profiled with the yields; errors are the yield block of the inverse "
                      "numerical Hessian of the full parameter vector (symmetric, unreliable near a boundary)")}, [db], dn)
+    return _small_effective_samples(result, names, w, c)
+
+
+def _small_effective_samples(result: dict, names, w, c) -> dict:
+    """The small-effective-sample guard of wbb-fit (R7b): Kish effective entries (sum w)^2 / sum w^2 of each
+    weighted template (sum w^2 = c sum w per bin); below MIN_EFFECTIVE_ENTRIES a warning, and an ok fit becomes
+    converged-with-warnings."""
+    neff = {}
+    for nme, wj, cj in zip(names, w, c):
+        sw, sw2 = math.fsum(wj), math.fsum(ci * wi for ci, wi in zip(cj, wj))
+        neff[nme] = sw * sw / sw2 if sw2 > 0 else 0.0
+    small = {k: v for k, v in neff.items() if v < MIN_EFFECTIVE_ENTRIES}
+    if small:
+        result["small_effective_samples"] = small
+        result.setdefault("warnings", []).append(
+            "templates " + ", ".join(f"{k} ({v:.3g})" for k, v in small.items()) + " have fewer than "
+            f"{MIN_EFFECTIVE_ENTRIES:g} effective entries (sum w)^2 / sum w^2: the effective-count treatment and the "
+            "Hessian yield errors are unreliable there; check the result with wbb-toys or more simulated events")
+        if result.get("status") == "ok":
+            result["artifact_fit_status"] = "converged-with-warnings"
+    return result
 
 
 def wbb_toys(doc: dict, toys: int, seed: int) -> dict:
@@ -781,9 +827,11 @@ def wbb_toys(doc: dict, toys: int, seed: int) -> dict:
                                 "pull_width_robust_mad": _mad_width(r["pulls"]),
                                 "coverage_1sigma": (sum(abs(x) <= 1.0 for x in r["pulls"]) / len(r["pulls"])) if r["pulls"] else None}
                      for j, r in enumerate(rows)}
+    warn = _toy_failure_warning(toys, used, failed["barlow_beeston"], skipped)
     return {"label": LABEL, "method": "weighted-MC fit toys with nuisances: naive versus full Barlow-Beeston", "bins": b,
             "templates": names, "nuisances": [d["name"] for d in nuis], "true_yields": dict(zip(names, y_true)),
             "toys_used": used, "toys_used_naive": len(res["naive"][0]["fits"]), "toys_skipped_empty": skipped, "toys_failed_fit": failed["barlow_beeston"], "toys_failed_fit_naive": failed["naive"], "seed": seed, "fits": out,
+            **({"warnings": warn} if warn else {}),
             "note": ("toy MC is redrawn as scaled Poisson counts: the effective count of each bin and template is Poisson and "
                      "the scale c = sum w^2 / sum w is kept at its nominal value (so weight fluctuations inside a bin are not "
                      "simulated); data are drawn at the true yields with every nuisance at zero, so a pull width above 1 for "
