@@ -240,6 +240,21 @@ Software checks establish contract consistency only, not physical validity.
   `tests/routing/make_cases.py`; the existing `x1-cite-1`, `x1-review-1` and `lit-bound-table-1` cover the remaining
   requests. No capability id, matrix state or claim changed.
 
+### Evaluation records (paper-quality T10, T11)
+
+- **hep-review: manuscript review measured, no claim.** The held-out E-R
+  evaluation (26 Claude-authored instances, 78 planned trials, claude-opus-5-5, the frozen coordinator prompt, Linux
+  host inside the E0 sandbox) measured detection D 0.972 (95% interval 0.908-1.0, N 16 defect instances), precision
+  0.894 and false alarms on 21/21 control trials (above the 0.2 warning level). No claim is written: the engineering
+  gate did not pass (4 trials cut by an account usage limit), so the claim lifecycle allows none; the adjudicators'
+  calibration material showed its expected verdicts. The support-matrix row states the measurement; `claims.json`
+  unchanged.
+- **hep-authoring and hep-citations (paper-quality content): E-W estimation study, no decision.** On 25 items the
+  baseline failed in the ceiling check (11 cases, 3 runs per version), the candidate's mean case score was higher by
+  0.061 (95% interval -0.022 to 0.143, one-sided p 0.17): not shown better. No regression on the 131 non-regression items (17 cases) or by
+  dimension; critical failures paired by case and round: 1 candidate-only, 1 baseline-only. The user's blind check
+  (8 pairs): no veto. Development records: `docs/dev/paper-quality/STATE.md` and `t10-results/`.
+
 ### Review fixes (paper-quality T9, hep-review)
 
 - **LaTeX reader (`latex-plain-text/2`).** Includes resolve against the root file's folder, as TeX does (a nested

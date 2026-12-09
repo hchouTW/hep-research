@@ -115,7 +115,7 @@ steps:
        dispositions: docs/dev/paper-quality/review-dispositions.md}
   T10:
     status: done 2026-12-09 (runs, reveal, grading, blind check; deviations D-18, D-19, D-20); task stopped after T10 by the user
-    results: "docs/dev/paper-quality/t10-results/ (ew-result-data-v2, ew-decision-v2, ew-grading-report-v2, er-result, blind-check)"
+    results: "docs/dev/paper-quality/t10-results/ (ew-result-data-v2, ew-decision-v2, er-result, blind-check); the E-W grading report stays in $WR/T10/results/ (check_packaging rule rubric-or-eval-key: it holds grader calibration verdicts; removed from the repo at T11)"
     reveal: "2026-12-09 by the user (decrypt-private.sh); seal.py verify quality 1642/1642, review 82/82"
     deviations_grading:
       D-18: "E-W --third trigger ignores critical-only splits (q3ca66860 invented_number on 2 outputs): g3 forced by wrapper T10/third_force.py, frozen code otherwise"
@@ -131,7 +131,7 @@ steps:
     execution: "D-16 ($WR/decisions/D-16-T10-stage1-execution.md): one-run-per-job afterok chains; E-R parallel chains (max 4 sessions, user 2026-12-09)"
     stage2: {approved: "2026-12-09 by the user: rounds 2-3 and all graders, hard cap USD 470, USD 15 per trial, max 4 sessions", E-R_rounds_2_3: "52 ok of 52 (jobs 8298325-8298376, 4 afterok chains)", E-R_rounds_2_3_usd: 213.53, graders_usd: 218.09, total_usd: 431.62, cap: 470}
     stage1_usd: {E-W: 14.30, E-R_round1: 102.55, smoke: 1.82, routing: 13.60, total: 132.27, cap: 400}
-    held_out_isolation: {E-W: TBD, E-R: TBD}
+    held_out_isolation: {E-W: met, E-R: met, basis: "sandbox met for every session (335 self-tests passed: 102 answer runs, 78 trials, 155 grader sessions); custody advisory on a shared filesystem: the developer context opened no held-out case, output or gold before the reveal; before the reveal a script counted words of the E-R public instances for the approved cost-per-word estimate (counts only)"}
     live_routing: "73 cases (expected owner hep-authoring, hep-citations, hep-review), claude-sonnet-5-5, CLI 2.1.337: BASE 73/73, FINAL_HEAD 71/73; the two misses repeated 3 more times per arm: d-cc-spectrum-1 BASE 1/4, FINAL_HEAD 1/4 (stochastic at both); lit-bound-table-1 BASE 4/4, FINAL_HEAD 3/4. No new misroute shown"
     E-W: {runs: "101 ok, 1 failed (of 102)", decision: "none (estimation study); permutation.py decide: rule1 false, rule2 true, rule3 true, pass false", evidence_level: engineering,
           Q_estimate: "mean case-score difference +2/33 = +0.061 over 11 cases (25 kept items); baseline 0.237, candidate 0.298", p_improvement: "273/1600 = 0.171 (one-sided, exact within-case)", effect_interval: "[-0.022, +0.143] (95 % case-level t, n 11)",
@@ -145,7 +145,33 @@ steps:
           false_alarm_primary: "21/21 graded control trials with a rejected finding = 1.0, Clopper-Pearson [0.839, 1.0] (24 planned; 3 control trials failed)", false_alarm_major_rejected: "11/21 = 0.524", false_alarm_g3_literal: "21/21 = 1.0", valid_unplanted_on_controls: 199, undetermined: "6/6 missing-input trials named the missing input",
           success: "74/78 succeeded; first attempt 0.718, at least once 0.949, all scheduled 0.771 (96 attempts)", adjudicator_disagreements: "296 (all decided by g3)", warnings: ["primary false-alarm rate above 0.2"],
           tier: "None for all 78 (the kernel tier field was not set; to examine)", figures: "18 trials with figures, 0 opened", host_profile_id: claude-code-cli-linux, resolved_model_ids: "in each run record (claude-opus-5-5)", store_path: "/var/tmp per trial (exported)"}
-  T11: {status: pending, claims_changed: []}
+  T11:
+    status: done 2026-12-09 (user asked to go ahead on T11 after the T10 stop)
+    claims_changed: []
+    manuscript_review: "D-21: no claim written. Claim rule pq-er §8 -> pilot-checked-scope with the reason, but evaluation.transition refuses any upgrade without engineering_gate true, and the E-R gate failed (74/78 trials). An experimental entry was tried (T11/add_er_claim.py via make_claim; check_registry ok) and withdrawn: test_shipped_claims_record_their_host_and_its_unchanged_digest pins shipped claims to the macOS host, and tests are not record-only files. The measurement is stated in the support matrix as not claimed, in VALIDATION PAPER-QUALITY and CHANGELOG"
+    records: "VALIDATION.md section PAPER-QUALITY; CHANGELOG Unreleased 'Evaluation records (paper-quality T10, T11)'; support-matrix manuscript row (measured, not claimed); reference inventory regenerated (support-matrix size, one last_commit field); claims.json, capability map and matrix unchanged (they point to the support matrix); README counts unchanged"
+    checks: "test_claims, test_claim_statements, test_host_profile_selection 36/36 OK; test_doc_consistency, test_reference_links 15/15 OK; check_registry(current=True) []; capability_map --check ok; reference_inventory --check ok after regeneration; check_wiring pass; check_packaging ok (after removing the grading report); check_instruction_text pass; check_host_neutral ok"
+    private_part: "decrypted public/ and private/ of both evaluations deleted 2026-12-09 (user request); archives kept"
+    definition_of_done:
+      worktrees_guard_main_checkout: "worktrees and WR used, guard passed; main-checkout comparison with T0 is T12"
+      baseline_regression: done (T1, T8, T9)
+      e0_before_spike: done (T2)
+      gap_audit: done (T3)
+      protocols_before_content: done (T4)
+      custody_and_digests: "done: ceiling check by the user, sealed by the user, digests committed before the reveal, isolation recorded (T10)"
+      packages_present: done (T5)
+      m1_interim: done (T5)
+      ap_schema: done (T5)
+      generality_checks: done (T7)
+      citations_verified: done (T6)
+      gates: done (T7, T9)
+      registry_and_statistics_claim: "check_registry(current=True) empty; statistics claims needs-reassessment (fingerprint-changed)"
+      linux_host_profile: done (RV3, inside the sandbox)
+      blind_judgement: done (T10)
+      evaluations_run_and_decided: "E-W estimation study (no decision, engineering); E-R measured, no claim (gate failed)"
+      independent_review: done (T9)
+      records_updated: done (T11)
+      export: pending (T12)
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 H1_second_approval: {decided: 2026-12-08, choice: "staged T10", stage_1: "E-W, live routing, E-R round 1 (26 trials), hard cap USD 400, USD 15 per E-R trial", then: "measured E-R cost per word reported; user asked before E-R rounds 2-3 and graders"}
 T6_citations: {records: "$WR/citations/ (28 records fetched 2026-12-08, index.json with URL, time, sha256)", report: "$WR/citations/T6-report.md", found: 39, verified: 31, fixed: "6 mismatch + 2 full-text-only (D-14): 4 blueprint comparison items PRD -> to-verify; example arXiv id of a real unrelated paper -> 0000.00001v1; Wilks conditions linked to hep-statistics model comparison, not restated; direct-detection to-verify resolved (Baxter et al., EPJC 81 (2021) 907, abstract read); 3 test fixtures with real arXiv ids -> 0000.0000x", to_verify_left: "47 new blueprint items (field practice without a guideline source; A5b allows; listed in the final report), 14 at BASE"}
@@ -166,7 +192,7 @@ expected_merge_points:
 content_check_m1: {script: "$WR/checks/content_check.py (markers $WR/checks/content_markers_m1.json)", rev: 76a97a8e3, result: "207/208 before this entry; RV1.4c (merge point) added here", decisions: "card case sections (Positive/Negative/Missing-input) exempt from Done when, as in the existing statistics card; X1 M1 routing cases cover the new entry points (citation-context audit, recorded manuscript review); other M1 items reached through existing triggers (check_routing_static passes); P-AP literature-record condition not applicable (plan holds keys as ids only); RV3 host selection is a setting, not a procedure"}
 fix_rounds_used: {T9: 1}
 stops: []
-next_action: "STOPPED after T10 at the user's request (2026-12-09). If resumed: T11 (claims, calibration-disclosure decision), T12 (report incl. infra defects D-18..D-20)"
+next_action: "T11 done; T12 (export: bundle, diff, format-patch into WR/out/, freeze check, main-checkout check, final report) only on the user's request"
 T4_authoring: {jobs: [8229804, 8229806, 8229805], node: hpa-wn30, author: "fresh-context Claude opus (author mode)", cost_usd: {open: 8.08, card: 12.00, quality: 3.52}, structure_counts_only: {quality: "14 cases, 127 items, calibration 11 files + key", review: "26 instances (16 defect, 8 control, 2 missing-input), 4 long, 10 LaTeX (6 macros/siunitx), 10 Traditional Chinese, 6 PNG, 37 planted defects, calibration 26 files + key, control checklist, brief map"}, deviation: "one review instance between 3,000 and 6,000 words (brief: 800-3,000 or 6,000-12,000); kept, recorded"}
 RV3_measurement: {jobs: [8230494, 8230495], cost_usd: 1.25, result: "11 capabilities observed inside E0 bwrap; kernel computes R2 achieved for recorded review with fresh-context reviewers; R3 unreachable", evidence: WR/RV3/result.json}
 T4_ceiling: {first_try: "8237596-98: all 28 runs blocked before any session (login token 7 min left < 60); USD 0; chain cancelled", jobs: [8237660, 8237661, 8237662], cost_usd: {baseline: 4.14, grade: 11.39}, counts_only: "14 cases, 127 items: 108 moved to NR (held in both baseline runs), 15 kept, 4 dropped (grader disagreement); 28/28 graders calibrated; drop rule before replacements: 14/14 cases dropped", evidence: WR/T4/structure/count_ceiling.py}
@@ -182,6 +208,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-09 | T11 | records: VALIDATION PAPER-QUALITY, CHANGELOG, support matrix (manuscript review measured, not claimed: D-21), inventory regenerated; grading report removed from the repo (packaging rule) | this commit
 2026-12-09 | T10 | done: grading (3 deviations D-18..D-20), E-W estimation (rule 1 not met, no regression), E-R D 0.972 with false-alarm warning, blind check no veto; task stopped after T10 (user) | this commit
 2026-12-09 | T10 | reveal by the user; gold verified (quality 1642, review 82); graders started by the user; blind-check judgements sha256 committed before the key is read | this commit
 2026-12-09 | T10 | stage 2: E-R rounds 2-3 52/52 ok, USD 213.53; digests committed before the reveal | this commit

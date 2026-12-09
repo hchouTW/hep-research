@@ -35,7 +35,7 @@
   },
   "hep-review": {
    "references": 12,
-   "bytes": 58820,
+   "bytes": 59460,
    "uncited": 0
   },
   "hep-statistics": {
@@ -5193,7 +5193,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "a445d0201 2026-12-08"
+   "last_commit": "0157533a2 2026-12-08"
   },
   {
    "path": "skills/hep-review/references/domains/statistics.md",
@@ -5294,7 +5294,7 @@
   {
    "path": "skills/hep-review/references/support-matrix.md",
    "owner": "hep-review",
-   "bytes": 5631,
+   "bytes": 6271,
    "lines": 47,
    "linked_from_skill_md": true,
    "cited_by": [
