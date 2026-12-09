@@ -8,7 +8,8 @@ component_label (R8) take effect: builtin components (feldman-cousins ordering, 
 component label; a user ordering without closure evidence carries component-unclosed into the artifact status and the
 gate reason gate.component_unclosed. Paths: neyman (exact Feldman-Cousins, single count), cls (asymptotic, one
 Gaussian-constrained nuisance), profile at a boundary routed to the exact Neyman construction, neyman with a user
-ordering (--extension-registry --allow-plugin). The CLI runs in-process (main). All inputs SYNTHETIC.
+ordering (--extension-registry --allow-plugin), whose exact-path calibration has no zero toy count. The CLI runs
+in-process (main). All inputs SYNTHETIC.
 Follow-up FIX-INF1-LEDGER (gate 2), docs/dev/hep-statistics-plan/INF-1.md.
 """
 import contextlib
@@ -142,12 +143,23 @@ class LabelAndLedgerPropagation(unittest.TestCase):
         self.assertEqual(out["component_label"], "component-unclosed")
         art = self.artifact(out, "neyman", "user-ordering")
         self.assertIn("component-unclosed", art["status"])
-        # Artifact validity is not asserted here: the exact path records calibration.n_toys = 0, which the
-        # statistical-result schema refuses (minimum 1); open issue of FIX-INF1-LEDGER in INF-1.md.
+        self.assertTrue(validate_artifact(art).ok, validate_artifact(art).as_dict())
         gate, summary = self.carried(out, art)
         self.assertEqual(summary[("applicability:ordering_probability", "coverage-toys")]["action"], "calibrated")
         self.assertIn("gate.component_unclosed", {r["code"] for r in gate["reasons"]})
-        self.assertNotEqual(gate["status"], "pass")
+        self.assertEqual(gate["status"], "unresolved", gate["reasons"])
+
+    def test_exact_user_ordering_calibration_has_no_zero_toy_count(self):
+        """The exact path runs no toys: coverage-toys carries no n_toys (the schema requires n_toys >= 1 when present;
+        FIX-INF1-LEDGER, option (a)); the other calibration fields stay."""
+        code, out = self.cli("neyman", count_card(4, 3.0), "--cl", "0.9", "--ordering", "probability",
+                             "--extension-registry", str(USER_DECL), "--allow-plugin")
+        self.assertEqual(code, 0, out)
+        item = {i["name"]: i for i in out["assumption_ledger"]}["coverage-toys"]
+        self.assertNotIn("n_toys", item["calibration"])
+        self.assertEqual(item["calibration"]["method"], "exact acceptance probability")
+        self.assertTrue(item["calibration"]["verdict"].startswith("min acceptance probability"))
+        self.assertEqual(item["action"], "calibrated")
 
 
 if __name__ == "__main__":

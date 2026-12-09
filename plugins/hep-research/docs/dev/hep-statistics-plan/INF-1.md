@@ -902,3 +902,14 @@ artifact validity on that path until the fix.
 
 Also in this package (orchestrator note N1): the INF-3 part-4 test `test_bayes_inference.test_artifact_carries_the_ledger`
 now asserts that the ledger reaches the gate's `ledger_summary` (INF-3.md, follow-up section).
+
+Open issue resolved (2026-12-09): option (a), orchestrator choice (A4 auto-continue, on this package's
+recommendation). `core/stats/intervals.py` neyman runner, exact single-count path with a user ordering: the
+`coverage-toys` calibration no longer carries `n_toys` (it was 0; exact enumeration runs no toys). Method, outcome,
+verdict and all other behaviour unchanged. No other place in `intervals.py` writes a calibration toy count: the toy
+paths (neyman/cls/lrt-toys) give their `--toys` value (1 to 100000) in the output, not in a ledger calibration, and
+user orderings are refused off the exact path. Tests: `test_intervals_ledger` test 4 now also asserts
+`validate_artifact(art).ok` and gate status `unresolved`; new
+`test_exact_user_ordering_calibration_has_no_zero_toy_count` pins that no `n_toys` key is present (method and verdict
+kept). CHANGELOG entry under Unreleased. History note: the Gap 2 appends (INF-4.md, VALIDATION.md) landed in commit
+122972a00 together with the INF-1 test, as they had been staged; the history is left as it is.
