@@ -418,3 +418,25 @@ non-blocking observations are recorded as follow-ups, with no code change (neith
   OK, 4 tests OK. units-head2 c0000: 28/28 OK (fork c0000 28/28). Full request INF-4-units-head2-29 (c0001-c0024,
   same config hash as the pilot request -28, throttle 25, 1 h against the fork's worst chunk c0002 at 753 s, 51
   core-h, 8-node exclusion).
+
+## Step-10 final campaigns and comparison with FORK (2026-12-09, appended)
+
+units-head2 full (INF-4-units-head2-29, job 8323990, 24/24, wn05 and wn14) collected (orchestrator).
+- Scan (`$HUB/.hepstats/INF-4/scan_final.txt`, all INF-4 campaigns): every final attempt done, none on an excluded or
+  drained node (drained with ceph_write_problem: wn15, wn22); the only flag is the TRUNC false positive of
+  `event-display.test_page` ("NO TESTS RAN"), on both sides. 2-h rule (checked at 19:33Z for every INF-4 chunk with sinfo -R, sacct and sacctmgr events: no suspect chunk; the FORK and study windows close by 20:08Z, the HEAD windows by 21:31Z (static-head2 21:16Z, batch-privacy-head2 21:12Z, units-head2 21:14Z to 21:31Z); a final recheck after 21:31Z is pending, `rule2h_final.txt`).
+- units-head2 against units-fork, module by module (`compare_units_final.txt`): the same 688 modules in the same
+  chunks. FORK 683 OK, 4 failed, 1 without tests; HEAD 684 OK, 3 failed, 1 without tests; 12114 against 12143 tests.
+  - `test_model_comparison`: absent at FORK (import error), 30 tests OK at HEAD (38.2 s, chunk c0019).
+  - `test_run_all_checks` (timing coverage) and `test_published_comparison` (files read): the same failing test at
+    both commits (FORK failures, unrelated to INF-4).
+  - `test_t04_evaluation_tasks` (deadline message): failed at FORK only, OK at HEAD; a timing-sensitive test whose
+    files are not touched by INF-4.
+  - `test_multiple_testing.Properties.test_adjusted_bounds_and_nesting`: failed at HEAD only, Hypothesis example
+    p = [0.25], level 0.25, bonferroni against sidak at the rejection edge (the known Sidak flake, INF-1 step-8
+    r2). The test and `multiple_testing.py` are identical at 640ed96b3 and f95095cd8 and do not use
+    `model_comparison.py`; rerun three times at f95095cd8 on the login node (lrun): OK each time. Not a new failure.
+  - No other module differs in status, failing tests or test count.
+- static-head2 equals static-fork check by check; batch-privacy OK on both sides (above).
+- Chunk time: units-fork max 753 s (c0002), total 10072 s; units-head2 max 507 s (c0002), total 7709 s.
+- Status: done, ready for integration at the final code commit f95095cd8 (records after it only).

@@ -2060,3 +2060,10 @@ No new dependency (NumPy and SciPy, imported when used).
 - Content scan of all 68 chunks (6 pilot, 62 full): every final attempt done, no NUL, font, empty or invalid-JSON finding, none on an
   excluded or ceph-drained node. 2-h ceph rule at 18:10Z: no suspect chunk; the windows close between 19:02Z and
   20:08Z and are rechecked before the final verdict of record.
+- Final campaigns (2026-12-09, at the final code commit f95095cd8 against FORK 640ed96b3, Slurm; record INF-4,
+  step 10): static-head2 equals static-fork in every check (30 pass, 2 skip, same counts). Unit modules, the same
+  688 modules in the same chunks plus `test_batch_privacy` (OK on both sides): FORK 4 failed, HEAD 3 failed.
+  `test_model_comparison` does not exist at FORK (30 OK at HEAD); `test_run_all_checks` and
+  `test_published_comparison` fail at both commits with the same tests; `test_t04_evaluation_tasks` failed at FORK
+  only (timing); `test_multiple_testing` failed at HEAD only in the Hypothesis Sidak edge case (unchanged files,
+  three login reruns OK). No new failure. 2-h rule: checked at 19:33Z for every INF-4 chunk with sinfo -R, sacct and sacctmgr events: no suspect chunk; the FORK and study windows close by 20:08Z, the HEAD windows by 21:31Z (static-head2 21:16Z, batch-privacy-head2 21:12Z, units-head2 21:14Z to 21:31Z); a final recheck after 21:31Z is pending, `rule2h_final.txt`.
