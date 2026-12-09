@@ -868,3 +868,37 @@ in place of c0001-c0004.
    acf09ba1e); its coverage is what boundary_coverage2 and toy_cls_agreement2 measure (both pass, Verification).
    (b) Optional wording for `core-stats-commands.md` (`neyman`): a truly empty set stays `incomplete` on the toy path
    at any refinement. Both left for a later documentation pass.
+
+## Follow-up FIX-INF1-LEDGER (gate 2) (2026-12-09, appended)
+
+Orchestrator fix package on branch `hepstats/fix-inf1-ledger` (forked at 6730dcc90). Gap: part 4 of the section 7.1
+test set (label and ledger propagation, planned under Design) had no test; `tests/core/test_intervals*.py` checked
+`assumption_ledger` in the CLI output only. Added `tests/core/test_intervals_ledger.py` (fast tier, 4 tests, CLI run
+in-process), modelled on the part-4 tests of R8 (`test_extension_points.LabelAndLedgerPropagation`), TST-2 and INF-4
+(`Ledger`). Each test builds the statistical-result artifact with `result_artifact.build` and runs
+`contracts.validate.publication_gate`; it checks that `extension.assumption_ledger` equals the CLI ledger and that
+`ledger_summary` holds exactly the items that are not a plain pass (R6a-design 8.2 rule). Paths:
+- `neyman` exact Feldman-Cousins (n = 4, b = 3, cl 0.9): `extension_components` = builtin ordering feldman-cousins,
+  no `component_label`, valid artifact, no `gate.component_unclosed`; `model-analytic-gradient` (optional,
+  not-checked) in the summary, the plain pass `exact-enumeration-range` not.
+- `cls` asymptotic with one Gaussian-constrained nuisance: builtin test statistic q-tilde-mu, valid artifact,
+  `flip-flopping` not-checked in the summary.
+- `profile` on the boundary (n = 1, b = 3) routed to the exact Neyman construction: `regular-mle` method-switched
+  and `boundary-minimum` (asks for the summary) in `ledger_summary`, valid artifact.
+- `neyman --ordering probability --extension-registry tests/core/data/extension_points/components.json
+  --allow-plugin` (user ordering, closure missing): `component_label` component-unclosed reaches the artifact status,
+  `coverage-toys` calibrated is in the summary, the gate gives `gate.component_unclosed` and does not pass.
+
+Open issue (defect found, not fixed here; a code change needs review): on the exact single-count path with a user
+ordering, `neyman` fulfils `coverage-toys` with `calibration.n_toys = 0` (`core/stats/intervals.py`, the
+`sel.fulfil("coverage-toys", {"method": "exact acceptance probability", "n_toys": 0, ...})` call in the neyman
+runner). The statistical-result schema (`contracts/schemas/ext_statistical_result_v3_32.json`, ledger item
+`calibration.n_toys`: integer, minimum 1, optional) refuses it, so the artifact fails `validate_artifact`
+(`schema.minimum` at `$.extension.assumption_ledger[1].calibration.n_toys`) and the publication gate reports
+`failed` instead of `unresolved`. Options: (a) omit `n_toys` on the exact path (the method string already says
+"exact acceptance probability"); (b) allow 0 in the schema for exact calibrations (contract change). Recommendation:
+(a), with the user-ordering test above then also asserting `validate_artifact(art).ok`. The new test does not assert
+artifact validity on that path until the fix.
+
+Also in this package (orchestrator note N1): the INF-3 part-4 test `test_bayes_inference.test_artifact_carries_the_ledger`
+now asserts that the ledger reaches the gate's `ledger_summary` (INF-3.md, follow-up section).
