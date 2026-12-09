@@ -5,6 +5,28 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics INF-4 (model comparison; no new dependency, no schema change): new skill script
+  `skills/hep-statistics/scripts/model_comparison.py` on model-spec/1 models with `lrt` (nested likelihood ratio; the
+  reference is chosen from the observed information at the null point: Wilks `chi2_k`, the half mixture
+  `1/2 chi2_{k-1} + 1/2 chi2_k` for one tested parameter on its bound, the Fisher chi-bar-square for several; routes
+  to `lrt-toys` for a nuisance on its bound, a singular information, more than 10 boundary parameters or a parameter
+  not identified under the null (global p; the local p is reported beside it), and to `non-nested` for a two-model
+  input), `lrt-toys` (toys at the null fit; a scan of a parameter not identified under the null is maximized in every
+  toy), `non-nested` (T = 2 (NLL_A - NLL_B) calibrated by toys under each model, both tail probabilities, never a
+  chi-square reference), `information-criteria` (AIC, AICc, BIC, Akaike weights), `cross-validation` (K-fold predictive
+  NLL of independent data units) and `bayes-factor` (delegates to `bayes_diagnostics.py bayes-factor`). Failed toys
+  are counted in the tail; more than 2% `[Proposal]` fail the run. Comparisons of separate models refuse models on
+  different data or constant-term conventions (`same-data`). New tool contract
+  `contracts/tool_contracts/model_comparison.json` (1.2.0, applicability declared for five operations;
+  `core/stats/applicability_table.json` regenerated). Docs: `inference-recipes.md` (Model comparison: which reference
+  for a nested likelihood ratio, the tool, cross-validation), `core-stats-commands.md` (Contents item 22 and a caps
+  row), the hep-statistics `SKILL.md` Step 0 model-comparison row, `README.md`, `references/skill-scripts.md`,
+  `docs/capability-map.json` (`fits-and-limits` += INF-4) and `docs/capability-matrix.md` (a capability row and five
+  applicability rows); generated `docs/capability-map.md`, `docs/reference-inventory.*` and `tools/skill_scripts.json`
+  refreshed. Tests: new `tests/skills/hep_statistics/test_model_comparison.py`; registries in
+  `tests/contracts/test_reconstruction_old_recipes.py` and `tests/skills/test_cli_robustness.py`. Pre-registered
+  studies `docs/dev/hep-statistics-plan/studies/INF-4/` (development record).
+
 - hep-statistics INF-3 (completing Bayesian support; no new dependency: user decision 2026-12-08, A4 #10 option B):
   new `core/stats/mcmc.py` (the R-hat, ESS and MCSE diagnostics moved unchanged from `bayes_diagnostics.py`, which
   re-exports them; adaptive random-walk Metropolis with adaptation during burn-in only, multi-chain sampling with

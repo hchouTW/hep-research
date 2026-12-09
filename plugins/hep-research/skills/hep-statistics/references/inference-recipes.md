@@ -199,6 +199,25 @@ counts the conditional test can over-cover severely because of discreteness (sam
   do not: widening a prior on a parameter present only in the larger model drives the factor towards the smaller one
   (Bartlett's effect, [Bartlett 1957](https://doi.org/10.1093/biomet/44.3-4.533); see [Cousins 2017](https://arxiv.org/abs/1310.3791), Synthese 194 (2017) 395; Lindley's paradox, [Lindley 1957](https://doi.org/10.1093/biomet/44.1-2.187), is the related conflict between a small p-value and a Bayes factor favoring the null). Report the priors and a prior
   sensitivity study with any Bayes factor (Bayesian section below).
+- **Which reference for a nested likelihood ratio.** Wilks' `chi2_k` needs every tested parameter interior and every
+  other parameter interior and identified under the null. One tested parameter on its bound (a yield tested at 0 with
+  `yield >= 0`), the others interior and identified: the half mixture `1/2 chi2_{k-1} + 1/2 chi2_k` (Chernoff 1954;
+  Self and Liang 1987). Several tested parameters on bounds: the chi-bar-square whose weights follow from the Fisher
+  information of those parameters (Kudo 1963; Shapiro 1985); with independent estimates they are binomial(b, j)/2^b,
+  with correlated ones they move, so 1/2-1/2 per parameter is wrong. A nuisance on its bound at the null fit, a
+  singular information or a parameter not identified under the null (Davies 1987: a peak position when the yield is
+  zero): no asymptotic reference; calibrate with toys that maximize over the same scan as the data. The local p at a
+  fixed position may still use the half mixture, and is labelled local.
+- **Tool.** `scripts/model_comparison.py` (needs NumPy and SciPy) on model-spec models: `lrt` chooses the reference
+  above from the information at the null point and routes to `lrt-toys` or `non-nested` where none holds (the route
+  runs when the input gives toys, otherwise the result is incomplete); `non-nested` calibrates T = 2 (NLL_A - NLL_B)
+  by toys under each model and reports both tail probabilities; `information-criteria` gives AIC, AICc and BIC with
+  their differences and Akaike weights; `cross-validation` gives the K-fold predictive NLL of independent data units;
+  `bayes-factor` runs `bayes_diagnostics.py bayes-factor`. Every comparison of separate models first checks that the
+  models use the same data and the same constant-term convention (refused otherwise). Commands and conditions:
+  [command reference](core-stats-commands.md#model-comparison-model_comparisonpy).
+- **Cross-validation** scores predictive fit on held-out data; it needs data units that are independent of each other
+  (a correlated covariance leaks information between folds) and, like AIC and BIC, ranks models without a p-value.
 
 ## Bayesian inference
 

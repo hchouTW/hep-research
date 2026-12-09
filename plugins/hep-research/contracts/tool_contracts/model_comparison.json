@@ -1,0 +1,899 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "model_comparison",
+ "entry": "skills/hep-statistics/scripts/model_comparison.py",
+ "operations": [
+  {
+   "operation_id": "lrt",
+   "summary": "nested likelihood ratio q = 2 (NLL_0 - NLL_1) with the chi-bar-square reference from the Fisher geometry (Wilks chi2_k with no tested parameter on a bound, the half mixture 1/2 chi2_{k-1} + 1/2 chi2_k with one); routes to lrt-toys or non-nested where no asymptotic reference holds",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): one model-spec model {model, data?, start?} with null {fixed: {parameter: value}}, scan? {parameter: [values]}, unidentified_under_null? [parameter], toys? {n, seed, ensemble}; or the two-model form {models: {null, alternative}, toys?}"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run plugin NLLs of the model-spec documents (your Python code)"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "q_observed",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "p_value",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "reference",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "fits",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fit did not converge (fits-converged), q is negative beyond the tolerance (nesting-holds), or after a route the toy calibration failed (toy-failures-max, ensemble-consistency) or was refused (same-data)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, a null value outside its bounds, a parameter not identified under the null without its scan grid, NumPy-free run of a toy route; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a route to lrt-toys or non-nested fired without toys in the input (toys-for-route), NumPy or SciPy missing, or the applicability declaration missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "nested-likelihood-ratio",
+    "conditions": [
+     {
+      "id": "fits-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every fit converged: the interior verdict of fit_diagnostics.newton_fit (finite, positive-definite Hessian, EDM below EDM_TOL) on the coordinates off their bounds and boundary_minimum (first- and second-order KKT conditions) on the active bounds; a statistic from an unconverged fit is not reported"
+     },
+     {
+      "id": "nesting-holds",
+      "check": {
+       "computed": "q_not_negative_beyond_tolerance",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the alternative contains the null, so NLL_1 <= NLL_0 at the fits; the alternative is also started from the null fit, and q below -2 DNLL_TOL (fit_diagnostics) shows a fit that missed its minimum"
+     },
+     {
+      "id": "nested-null",
+      "check": {
+       "computed": "null_is_alternative_with_parameters_held",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "non-nested",
+      "reason": "Wilks and chi-bar-square references need nested models (the null is the alternative with parameters held); two separate model documents are not shown to be nested, and a non-nested comparison must not use Wilks: toys under each hypothesis"
+     },
+     {
+      "id": "nuisance-interior",
+      "check": {
+       "computed": "untested_parameters_interior_at_null_fit",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "lrt-toys",
+      "reason": "the half mixture holds only when a single parameter is on a boundary and all others are interior and identified under the null (Chernoff; Self and Liang 1987), and the Fisher chi-bar-square weights only for interior nuisances: with an untested parameter on a bound at the null fit neither holds"
+     },
+     {
+      "id": "fisher-positive-definite",
+      "check": {
+       "computed": "information_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "lrt-toys",
+      "reason": "the chi-bar-square weights and Wilks need the observed information over the free parameters at the null point to be positive definite (every parameter identified under the null); a singular or indefinite information has no asymptotic reference"
+     },
+     {
+      "id": "chibar-dimension",
+      "check": {
+       "computed": "boundary_parameters",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10,
+       "proposal": false,
+       "overridable": false
+      },
+      "route_to": "lrt-toys",
+      "reason": "the exact chi-bar-square weights sum 2^b orthant probabilities; above 10 boundary parameters the tool does not compute them"
+     },
+     {
+      "id": "toys-for-route",
+      "check": {
+       "computed": "toys_given",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "a route to lrt-toys or non-nested runs only with toys {n, seed, ensemble} in the input file; without them no p-value is reported"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": true,
+      "route_to": "lrt-toys",
+      "reason": "a parameter not identified under the null (for example the position of an added peak): neither Wilks nor chi-bar-square holds for the global p-value; with the position held, the local p keeps the fixed-position reference"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the asymptotic reference uses no toys; a route evaluates it in lrt-toys or non-nested"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test of one model against another: no interval and no sidedness choice (large q, or the stated tail of T under each hypothesis, rejects)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_model_comparison.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "lrt-toys",
+   "summary": "nested likelihood ratio calibrated by toys generated under the null at the null fit, p = (1 + k + f)/(n + 1) with failed toys in the tail; with a scan over parameters not identified under the null each toy maximizes over the same grid",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): one model-spec model {model, data?, start?} with null {fixed: {parameter: value}}, scan? {parameter: [values]}, unidentified_under_null? [parameter], toys {n, seed, ensemble}"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run plugin NLLs of the model-spec documents (your Python code)"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "q_observed",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "p_value",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "toys",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "fits",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "an observed fit did not converge, q is negative beyond the tolerance, more than 2% of the toys failed (toy-failures-max), or the toys were not generated as declared (ensemble-consistency)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, missing toys, an ensemble kind the model cannot generate, a parameter not identified under the null without its scan grid; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy is missing, or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "nested-likelihood-ratio-toys",
+    "conditions": [
+     {
+      "id": "fits-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every fit converged: the interior verdict of fit_diagnostics.newton_fit (finite, positive-definite Hessian, EDM below EDM_TOL) on the coordinates off their bounds and boundary_minimum (first- and second-order KKT conditions) on the active bounds; a statistic from an unconverged fit is not reported"
+     },
+     {
+      "id": "nesting-holds",
+      "check": {
+       "computed": "q_not_negative_beyond_tolerance",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the alternative contains the null, so NLL_1 <= NLL_0 at the fits; the alternative is also started from the null fit, and q below -2 DNLL_TOL (fit_diagnostics) shows a fit that missed its minimum"
+     },
+     {
+      "id": "toy-failures-max",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.02,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "more than 2% of the toys failed to fit: the failed toys are counted in the tail (conservative p) and bracketed, but beyond this fraction the calibration is not reported as a result (as the toy rule of propagation_fit.py)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p-value comes from toys that maximize q over the same scan grid as the data; no asymptotic reference is used for it"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "toys are generated by the model's generator at a fit point with a declared ensemble kind"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test of one model against another: no interval and no sidedness choice (large q, or the stated tail of T under each hypothesis, rejects)"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "toys",
+      "limit": 1000000,
+      "unit": "1",
+      "overridable": false,
+      "note": "toy counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_model_comparison.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "non-nested",
+   "summary": "two non-nested models on the same data: T = 2 (NLL_A - NLL_B), toys under each hypothesis at its fit refitted by both models, p_A = P(T >= T_obs | A) and p_B = P(T <= T_obs | B) both reported; never a chi-square reference",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): models {label_A: {model, data?, start?}, label_B: {...}}, toys {n >= 99, seed, ensemble}"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run plugin NLLs of the model-spec documents (your Python code)"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "T_observed",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "p_values",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "calibration",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the models are not on the same data and convention (same-data: status refused), a fit did not converge, more than 2% of the toys failed under a hypothesis (toy-failures-max), or the toys were not generated as declared (ensemble-consistency)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, not two models, missing toys, an ensemble kind a model cannot generate; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy is missing, or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "non-nested-toys",
+    "conditions": [
+     {
+      "id": "same-data",
+      "check": {
+       "computed": "same_data_and_convention",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the models are evaluated on the same data with the same constant-term convention: equal model-spec data hashes (data blocks, or a declared 64-hex nll.data_sha256), nll.constants, dropped_terms and, unless constants is full, the likelihood family; otherwise the difference of the NLLs carries terms one of them drops (as bayes_diagnostics.py bayes-factor-same-data)"
+     },
+     {
+      "id": "fits-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every fit converged: the interior verdict of fit_diagnostics.newton_fit (finite, positive-definite Hessian, EDM below EDM_TOL) on the coordinates off their bounds and boundary_minimum (first- and second-order KKT conditions) on the active bounds; a statistic from an unconverged fit is not reported"
+     },
+     {
+      "id": "toy-failures-max",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.02,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "more than 2% of the toys failed to fit: the failed toys are counted in the tail (conservative p) and bracketed, but beyond this fraction the calibration is not reported as a result (as the toy rule of propagation_fit.py)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no asymptotic reference is used: the distribution of T is taken from toys under each hypothesis, whatever parameters are undefined under the other"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "toys are generated by the model's generator at a fit point with a declared ensemble kind"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test of one model against another: no interval and no sidedness choice (large q, or the stated tail of T under each hypothesis, rejects)"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "toys",
+      "limit": 1000000,
+      "unit": "1",
+      "overridable": false,
+      "note": "toy counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_model_comparison.py"
+    ],
+    "note": "the toys under the second model use seed + 1; each hypothesis's toys have their own ledger source (applicability:non-nested-toys_under-<label>)"
+   }
+  },
+  {
+   "operation_id": "information-criteria",
+   "summary": "AIC = 2k + 2 NLL, AICc and BIC = k ln n_obs + 2 NLL (with a declared n_obs), their differences to the smallest and the Akaike weights of two or more models on the same data; heuristics for ranking, not tests",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): models {label: {model, data?, start?}, ...} (two or more), n_obs? (independent observations, for BIC and AICc)"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run plugin NLLs of the model-spec documents (your Python code)"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "models",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the models are not on the same data and convention (same-data: status refused), or a fit did not converge"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, fewer than two models, n_obs not a positive integer; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy is missing, or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "information-criteria",
+    "conditions": [
+     {
+      "id": "same-data",
+      "check": {
+       "computed": "same_data_and_convention",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the models are evaluated on the same data with the same constant-term convention: equal model-spec data hashes (data blocks, or a declared 64-hex nll.data_sha256), nll.constants, dropped_terms and, unless constants is full, the likelihood family; otherwise the difference of the NLLs carries terms one of them drops (as bayes_diagnostics.py bayes-factor-same-data)"
+     },
+     {
+      "id": "fits-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every fit converged: the interior verdict of fit_diagnostics.newton_fit (finite, positive-definite Hessian, EDM below EDM_TOL) on the coordinates off their bounds and boundary_minimum (first- and second-order KKT conditions) on the active bounds; a statistic from an unconverged fit is not reported"
+     },
+     {
+      "id": "ic-interior",
+      "check": {
+       "computed": "no_fitted_parameter_on_bound",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "AIC's penalty 2k (and BIC's k ln n) assume interior, regular estimates; a fitted parameter on a bound counts fully in k although it does not reduce the NLL like a free one"
+     },
+     {
+      "id": "ic-sample-size",
+      "check": {
+       "computed": "n_obs_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "BIC and AICc need the number of independent observations n_obs, which a binned or correlated likelihood does not define by itself; without it only AIC is reported"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test and no p-value: the criteria rank fits"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test of one model against another: no interval and no sidedness choice (large q, or the stated tail of T under each hypothesis, rejects)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_model_comparison.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "cross-validation",
+   "summary": "K-fold cross-validation: predictive -ln L of held-out independent data units at the training fit for two or more models, per-fold differences to the best model and their standard error; a score, not a test",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): models {label: {model, data?, start?}, ...} (two or more), folds K, seed, units? {split, square} (default for gaussian-chi2 builtins: split x and y, square cov)"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run plugin NLLs of the model-spec documents (your Python code)"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "models",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "best",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the models are not on the same data and convention (same-data: refused), the units are not independent (independent-units: refused), or a training fit did not converge"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, folds outside 2..n (folds-min), a model without declared units; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy is missing, or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cross-validation",
+    "conditions": [
+     {
+      "id": "folds-min",
+      "check": {
+       "computed": "folds_within_units",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "K-fold needs 2 <= K <= the number of data units"
+     },
+     {
+      "id": "same-data",
+      "check": {
+       "computed": "same_data_and_convention",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the models are evaluated on the same data with the same constant-term convention: equal model-spec data hashes (data blocks, or a declared 64-hex nll.data_sha256), nll.constants, dropped_terms and, unless constants is full, the likelihood family; otherwise the difference of the NLLs carries terms one of them drops (as bayes_diagnostics.py bayes-factor-same-data)"
+     },
+     {
+      "id": "independent-units",
+      "check": {
+       "computed": "units_independent",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a held-out unit must be independent of the training units: a covariance with off-diagonal terms (or a plugin NLL without the declaration independent-units) leaks information between folds, and the predictive score is biased"
+     },
+     {
+      "id": "fits-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every fit converged: the interior verdict of fit_diagnostics.newton_fit (finite, positive-definite Hessian, EDM below EDM_TOL) on the coordinates off their bounds and boundary_minimum (first- and second-order KKT conditions) on the active bounds; a statistic from an unconverged fit is not reported"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test and no p-value: the score ranks predictive fits"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated: the folds partition the observed units"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a test of one model against another: no interval and no sidedness choice (large q, or the stated tail of T under each hypothesis, rejects)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_model_comparison.py"
+    ]
+   }
+  }
+ ]
+}

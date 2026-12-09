@@ -127,7 +127,6 @@ Applicability conditions (method names: `nested-likelihood-ratio`, `nested-likel
 | lrt, lrt-toys | `fits-converged` | H0 and H1 fits converged (interior verdict of `newton_fit`, KKT `boundary_minimum` on bounds) | fail |
 | lrt, lrt-toys | `nesting-holds` | NLL_1 <= NLL_0 + `DNLL_TOL` after the refit from the H0 point | fail |
 | lrt | `nested-null` | the null is the alternative with parameters fixed (a two-model input is not) | route to `non-nested` |
-| lrt | `boundary-count` | tested parameters on a bound <= 1 | route to the Fisher chi-bar-square (same operation, recorded as the reference switch) |
 | lrt | `nuisance-interior` | no untested free parameter on a bound at the H0 fit (Self-Liang with a nuisance on the boundary: neither Wilks nor these weights) | route to `lrt-toys` |
 | lrt | `fisher-positive-definite` | the information over the free parameters at the H0 point is positive definite | route to `lrt-toys` |
 | lrt | `chibar-dimension` | boundary parameters <= 10 (exact weights) | route to `lrt-toys` |
@@ -141,7 +140,12 @@ Applicability conditions (method names: `nested-likelihood-ratio`, `nested-likel
 | CV | `independent-units` | diagonal covariance (builtin) or declared independence (plugin) | refuse |
 | CV | `folds-min` | 2 <= K <= number of units | reject |
 
-The exact rows are fixed in the contract at step 6; the record lists the final table there. Ledger items follow
+Step 6: the planned `boundary-count` condition was dropped. A route must name another operation of the same
+contract (contract rule), and Wilks and the half mixture are the b = 0 and b = 1 cases of the Fisher chi-bar-square,
+so `lrt` chooses the reference from the number of tested parameters on a bound and reports it (`reference.kind`:
+`wilks`, `half-mixture`, `chi-bar-square`); no condition fires for it. The final table is the contract
+(`contracts/tool_contracts/model_comparison.json`, rows in `docs/capability-matrix.md`); it equals the table above
+without that row. Ledger items follow
 §3.6; model-spec `ledger_items()` (data hash, constants, generator) are added for every model used.
 
 Test plan (§7.1; `tests/skills/hep_statistics/test_model_comparison.py`, fast tier):
@@ -179,14 +183,42 @@ toy counts from the rules, tiers from a login-node micro-benchmark at step 6):
    datasets, each calibrated by inner toys; the rejection rate at alpha = 0.05 meets the §7.1 rule (size <= alpha +
    delta, delta = 0.015, N from N >= z^2_{1-alpha/m} C(1 - C) / delta^2).
 
-Seeds: new 9-digit bases 202614xxx, checked against every `studies/**/*.prereg.json` on the integration branch and
-all package branches through their `toy_seed` streams and in-study offsets before the first request.
+Seeds: the planned 202614xxx bases were taken by INF-1 (its preregistrations on `hepstats/inf-1` use 202614000 to
+202615999), so INF-4 uses 202617000 to 202617999 (bases 202617001, 202617101, 202617201, 202617301 with offsets
++c <= 1), checked 2026-12-09 against every `studies/**/*.prereg.json` on the integration branch and all 29 other
+`hepstats/*` branches (field `seed_disjointness` of each preregistration).
+
+Studies as preregistered at step 6 (2026-12-09, before any study run; files in `studies/INF-4/`, plugin models in
+`models.py`, one script `boundary_mixture.py` for the first two):
+
+| Study | Configurations | Toys | Rule | Pilot (non-study seeds) |
+|---|---|---|---|---|
+| `boundary_mixture` | gaussian-chi2 line (intercept >= 0 tested, exact), a 10-bin Poisson peak plus background (yield >= 0 tested; a plugin model, since the card form's poi has no bound) | 30000 per configuration | R1 approximation rule, tau 0.2 `[Proposal]`, m = 4, z = 2.498, thresholds where the half mixture is 0.1 and 0.01; Wilks chi2_1 control (error +1) must be rejected | 0.012 s per toy |
+| `davies_negative` | Gaussian bump, a >= 0 tested, position over 18 grid points | 5000 | the fixed-position half mixture as the global p must be rejected (m = 2, z = 2.241) and TF >= 3 at both thresholds (else inconclusive) | 0.12 s per toy; TF about 7.6 and 14 |
+| `nonnested_size` | exponential against power law, data under each (tool run end to end, 199 inner toys) | 900 runs per configuration | section 7.1: non-rejection at alpha 0.05 >= 0.95 - 0.015, m = 2 (N >= 811) | about 9 s per run |
+
+Deviation from the plan above: the property test is the metamorphic permutation test of the fast tier (a joint
+permutation of the data points leaves q, the criteria and the reference unchanged; the same seed gives the same toy
+p); the affine-reparametrization and Hypothesis variants were not written (no new rule; recorded here).
 
 ## Verification
 
 - Baseline: FORK-side static (`static-fork`) and targeted-modules (`units-fork`) campaigns, prepared together with the
   HEAD-side campaigns after step 6 (brief-common "Parallelism"); the module list rule and its result are recorded
   here at that point.
+- Step 6 local checks (login node, lrun, 2026-12-09, Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/skills/hep_statistics/test_model_comparison.py` 20 tests OK (62 s); `test_cli_robustness`,
+  `test_cli_input_fuzz`, `test_core_stats_guide` (with the two new routed commands `lrt` and `non-nested`),
+  `tests/contracts/test_applicability_contracts`, `test_reconstruction_old_recipes`, `tests/core/test_applicability_tools`
+  88 tests OK; `contracts/tool_contract.py` pass (all contracts); `tools/build_applicability_table.py --check`,
+  `skill_scripts.py --check`, `capability_map.py --check`, `reference_inventory.py --check`,
+  `insert_interpreter_guard.py --check`, `check_instruction_text`, `check_routing_static`, `check_layering`,
+  `check_wiring`, `check_ownership`, `check_host_neutral` and `check_naming` pass (the first `check_naming` run found 18
+  new names, for example `data`, `test`, `op_lrt`, `wls`, `PX`; renamed before the commit).
+- Smoke runs (SYNTHETIC): a line with intercept >= 0 tested at 0 gives the half mixture (q 3.40, p 0.0325) and with
+  199 toys p 0.025; a constant against a line on the same points (two-model `lrt`) gives exit 3 without toys and runs
+  `non-nested` with them; a Gaussian bump with its position scanned is detected as not identified under the null
+  (local p 0.044 at the best position, toy global p 0.48 with 99 toys).
 
 ## Independent review
 

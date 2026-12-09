@@ -40,7 +40,7 @@ A handed-over artifact, even for one number: first `contracts/validate.py <file>
 | Scan look-elsewhere | `sc/look_elsewhere.py brute`, `gross-vitells` | `sc/global_significance.py run` |
 | **Consistency, GoF**: counts vs fitted templates (toys) | `sc/sensitivity_and_gof.py gof` | with nuisances: `cs/likelihood_limits.py shape-gof` |
 | Do split samples agree (eras, halves) | `sc/split_consistency.py --input` (shared blocks subtracted) | toy p-values: `--toys N --seed S` |
-| **Model comparison** | nested: likelihood ratio, Wilks only if its conditions hold ([recipes](references/inference-recipes.md#model-comparison)) | non-nested: toys per model; break: `sc/covariance_fit.py break-scan` |
+| **Model comparison** | `sc/model_comparison.py lrt` (Wilks, boundary mixture or chi-bar-square; routes to toys) ([recipes](references/inference-recipes.md#model-comparison)) | non-nested: `non-nested` (toys per model); AIC/BIC, cross-validation; break: `sc/covariance_fit.py break-scan` |
 | **Combination** | `sc/combine_measurements.py` | asymmetric errors: `sc/combine_asymmetric.py` |
 | **Inverse problem**: D'Agostini iterations | `cs/statistical_toys.py unfold-scan`, then `cs/unfolding_diagnostics.py closure` | unfold data with covariance: `dagostini-unfold` |
 | **Prediction, design**: reach at k times the exposure | `sc/project_uncertainty.py budget.json --k 2,4` (label `projection`) | Asimov Z: `sc/sensitivity_and_gof.py asimov-z` |
