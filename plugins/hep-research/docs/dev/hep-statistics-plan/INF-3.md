@@ -3,7 +3,7 @@
 - Spec: Part B §6.2 INF-3 (phase 2, order 2.4; depends on R1b, R8, R6b; P1; goals G, F, C); §2, §3.5, §3.6, §3.8,
   §5, §7.1; §4 R8 applicability table, Prior row
 - Branch / FORK: hepstats/inf-3 / 49eb6d038cd7623857bfc4558c5760ef025bf125 (integration with R1a, R1b, R6b, R8)
-- Status: step-8 r2 fixes committed (b263d0949); ready for step-8 review round 3. Waiting for the resubmit requests
+- Status: step-8 r3 fixes committed (28fa74495); ready for step-8 review round 4. Waiting for the resubmit requests
   static-head2-17, evidence-gaussian2-18, sbc-general2-19 (hpa-wn06 incident, user option A) and the full requests
   units2-fork-20, units2-head2-21 (Batch runs)
 
@@ -410,6 +410,37 @@ confirmed; study validity at d832bc08e confirmed by the reviewer (closure byte-i
   therefore static and units at the final commit with the `units2.list` list and order, compared with static-fork-1
   and units2-fork; the builder is rerun at the final commit first. They are not frozen now (A3 step 10 follows the
   review fixes and step 9); `resume.json` lists them.
+
+### Step-8 r3 fixes (28fa74495)
+Round 3 (`$HUB/.hepstats/reviews/INF-3-step8-r3.md`, 2026-12-08): REJECT on B4; B3, N11, N12 fixed, N9 and N10 fixed
+apart from the points below.
+- **B4** a declared `nll.data_sha256` was used without a form check, so `""` (also `1` and `"AB" * 32`) made
+  `bayes-factor-same-data` pass for the r2 plugin pair (ln B = -39.63). Now only a string of 64 lower-case hex digits
+  (the schema's pattern) identifies the data; anything else is "not identified" (`data_from` says why) and the run
+  is refused. Test `test_malformed_declared_hash_is_not_identified` (the three values).
+- **N13** correction to the round-2 entry above: "absent means `binned-poisson`, the schema default" was wrong (the
+  schema has no default, and a builtin's family is fixed by its `ref`). Now `_Setup.family()` takes a builtin's
+  family from `ref`, the card form (no `nll`) is `binned-poisson` (what `model_spec` builds), and for plugin, adapter
+  or opaque models a declared `nll.family` in `model_spec.FAMILIES`; otherwise None. Unless `constants` is `full`, a
+  None family fails the condition (evidence `family_undeclared`). `describe()` uses the same rule. Tests
+  `test_builtin_family_comes_from_its_ref` (builtin `gaussian-chi2/constant` without family against the same with
+  family, `saturated`: pass) and `test_undeclared_family_is_refused` (that builtin against a plugin without family,
+  both `saturated`: refused, `family_undeclared` [B]).
+- **N14** each `model.priors` entry carries `ledger_source` (checked against the ledger in the builtin test).
+- **N15** `model.data_sha256` and `model.family` equal the `ln_z_convention` values (None for a plugin without
+  blocks; test `test_describe_agrees_with_the_convention` on `evidence`).
+- **N9 wording** `extension-points.md`: the hashed suffix replaces the parameter for any repeat (63-character limit or
+  two names with the same tag), and `model.priors[].ledger_source` gives the source.
+- Contract reason, `inference-recipes.md` and a new CHANGELOG bullet (nothing removed; it withdraws the round-2
+  bullet's family default) updated; applicability table, reference inventory and `skill_scripts.json` regenerated.
+- Verification: `test_bayes_inference` 29 OK (4 new); the same 18 reader modules as round 2, all OK; A3.1 checks
+  (check_layering, check_wiring --since FORK, reference_inventory, skill_scripts, capability_map,
+  check_instruction_text, measure_entrypoints --no-cli, insert_interpreter_guard, check_ownership,
+  build_applicability_table --check, contracts/tool_contract.py) and tools/check_naming.py all pass.
+- Studies: `git diff d832bc08e 28fa74495` touches none of the study closure (`mcmc.py`, `evidence.py`,
+  `toy_ensemble.py`, `tail_estimation.py`, `studies/`); the runs stay valid. Coverage: the files changed after
+  d832bc08e are the same set as at b263d0949, so `units2.list` still covers their readers; the step-10 plan is
+  unchanged. Nothing new was frozen.
 
 ## Step 0 default tools
 
