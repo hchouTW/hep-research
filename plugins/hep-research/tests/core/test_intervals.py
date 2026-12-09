@@ -471,6 +471,48 @@ class ReviewFixTests(Cli, unittest.TestCase):
         self.assertEqual(out["route"]["to"], "lrt-toys")
 
 
+class ReviewRoundTwoTests(Cli, unittest.TestCase):
+    """Step-8 review r2 of INF-1 (2026-12-09): R2-2 to R2-4; each test fails at 094d6da98."""
+
+    def test_r2_2_pcl_toy_threshold_accepts_the_printed_band_values(self):
+        m = self.file(nuisance_card(2, 5.0, 3.0, 0.1))
+        toys = ("--toys", "20", "--seed", "8", "--ensemble", "conditional-fluctuated-aux", "--poi-range", "0", "6",
+                "--points", "4")
+        code, out = self.run_cli("pcl", "--model", m, "--power-threshold", "0.02275", *toys)
+        self.assertNotEqual(code, 2, out)
+        self.assertEqual(out["power_threshold"], 0.02275)
+        self.assertEqual(out["power_constraint"], out["detail"]["expected_clsb"]["-2sigma"])
+        code, out = self.run_cli("pcl", "--model", m, "--power-threshold", "0.3", *toys)
+        self.assertEqual(code, 2, out)
+        for v in ("0.02275", "0.15866", "0.50000", "0.84134", "0.97725"):
+            self.assertIn(v, out["error"])
+
+    def test_r2_3_plug_in_toys_on_a_model_without_nuisances_pass_the_ensemble_check(self):
+        m = self.file(free_count_card(100, 50.0))
+        code, out = self.run_cli("lrt-toys", "--model", m, "--mu0", "70", "--sides", "upper", "--toys", "20",
+                                 "--seed", "3", "--ensemble", "plug-in", "--theta-gen", "{}")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.ledger(out)["ensemble-consistency"]["result"], "pass")
+
+    def test_r2_4_toy_construction_accepting_only_the_degenerate_bound_is_empty(self):
+        m = self.file(nuisance_card(0, 1.0, 3.0, 0.1))
+        code, out = self.run_cli("neyman", "--model", m, "--ordering", "upper", "--cl", "0.9", "--toys", "300",
+                                 "--seed", "2", "--ensemble", "conditional-fluctuated-aux", "--poi-range", "0", "3",
+                                 "--points", "4")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(out["empty"], out["interval"])
+        self.assertEqual(out["interval"], {"lower": None, "upper": None})
+        self.assertTrue(out["construction"]["degenerate_bound_only"])
+        self.assertTrue(any(w.startswith("empty-interval") for w in out["warnings"]))
+        # a count that accepts more than the bound keeps its interval
+        code, out = self.run_cli("neyman", "--model", self.file(nuisance_card(4, 1.0, 3.0, 0.1)), "--ordering",
+                                 "upper", "--cl", "0.9", "--toys", "300", "--seed", "2", "--ensemble",
+                                 "conditional-fluctuated-aux", "--poi-range", "0", "6", "--points", "4")
+        self.assertEqual(code, 0, out)
+        self.assertFalse(out.get("empty", False))
+        self.assertEqual(out["interval"]["lower"], 0.0)
+
+
 DATACARD = """imax 1
 jmax 1
 kmax 2

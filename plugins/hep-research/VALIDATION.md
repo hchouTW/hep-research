@@ -1358,3 +1358,46 @@ that node drained. FORK is fa7345440; HEAD is 8422fb8f5.
   - `tests.skills.hep_statistics.test_multiple_testing`: 24 tests OK at both FORK and HEAD. The property case another
     package saw fail at FORK did not show up here.
 - No new failure at HEAD.
+
+## HEPSTATS-INF1 (2026-12-09, login node E6; Slurm E6 pending): general intervals and tests (task hep-statistics INF-1)
+
+Branch `hepstats/inf-1` from integration 49eb6d038 (FORK). Code: `core/stats/intervals.py` (`wald`, `profile`,
+`neyman`, `cls`, `pcl`, `lrt`, `lrt-toys` on any `model-spec/1` model), `adapters/pyhf-combine/assets/datacard_card.py`
+(Combine counting datacards), the `pyhf-workspace` toy generator in `model_card.py`; contract
+`contracts/tool_contracts/intervals.json` and its rows in `core/stats/applicability_table.json`. Record
+`docs/dev/hep-statistics-plan/INF-1.md`.
+
+- Feldman-Cousins tables (spec Part B §6.2): the exact single-count construction at POI step 0.001 reproduces every
+  entry of Tables IV and VI in `tests/core/fixtures/fc1998_tables.json` (n0 = 0..10, b <= 5) within 0.01:
+  `HEP_SLOW_TESTS=1 python3 -m unittest tests.core.test_intervals_tables`, 2 tests OK in 1566 s under `lrun` on the
+  login node (step-8 reviewer run, 2026-12-09, valid for the final code: the r1/r2 fixes change only the empty-set
+  branch of the exact path; the FC values and exact coverage reproduced identically in the r2 review). A wider
+  login-node run of record INF-1 (420 entries, n0 = 0..20, b in {0, 0.5, ..., 4, 5}) agrees within 0.0052.
+- Exact coverage of the engine's FC intervals (reviewer, sum over n of P(n | mu + b) 1[mu in interval(n)], mu = 0..8
+  in steps of 0.05): b = 3 at 90% (n <= 30) minimum 0.90004 at mu = 5.60; b = 0.5 at 68.27% (n <= 25) minimum
+  0.68737. Never below nominal.
+- Unit tests (login node, `lrun`, Python 3.13, final code): `tests.core.test_intervals` 42 tests OK (incl. the step-8
+  regression tests `ReviewFixTests` and `ReviewRoundTwoTests`, each failing on the code before its fix),
+  `test_intervals_studies` and `test_intervals_tables` (fast tier) OK; 43 reader modules of the changed files OK
+  (record INF-1, Verification).
+- Step-8 review corrections (r1 REJECT, r2 ACCEPT conditional, 2026-12-09): one-sided `lrt` at an interior mu0
+  uses half chi2(0) + half chi2(1) (one-bin card n = 100, b = 50, s = 1, POI unbounded, mu0 = 70: p 0.03003 instead
+  of 0.06006); asymptotic expected CLs+b bands and the `pcl` power constraint use z + N (b = 10000, s = 1, POI >= 0,
+  cl 0.95: -1 sigma 64.62 instead of 92.78, -2 sigma 0 instead of 59.07); an empty Neyman acceptance set (n = 0,
+  b = 3, ordering upper or central) is an empty interval with status ok instead of exit 2, also on the toy path when
+  only the POI's bound is accepted by the degenerate q-mu test; the `--sides upper` boundary route runs
+  Feldman-Cousins (conservative at the boundary).
+- Coverage and toy-CLs agreement studies (pre-registered, `docs/dev/hep-statistics-plan/studies/INF-1/*2.prereg.json`,
+  run at code commit 094d6da98; the later code changes leave their call path unchanged, record INF-1): verdicts
+  pending the Slurm campaigns toy-cls3, boundary-cov3 and grid-cov3 (record INF-1, Batch runs). In
+  `boundary_coverage2` the six `upper` (q-mu) tests at mu_true = 0 cannot fail (q_mu is identically 0 at mu = 0 when
+  mu-hat >= 0, p = 1), so the boundary verdict rests on the six FC tests; the coverage studies use 1000 inner toys
+  per test, whose MC noise in p (about 0.007 at p = 0.05) smears the accept decision, so the verdicts describe the
+  procedure as run; ties count as exceeding (conservative).
+- Not verified here (spec deviation, user decision 2026-12-08, A6.1 item 1): toy-CLs agreement with pyhf and with the
+  RooStats cross-check; the pre-registered study `pyhf_toy_cls2.prereg.json` is committed for an environment with
+  pyhf 0.7.x and PyROOT.
+- Known limitation: `likelihood_limits`' `clsb` expected bands belong to its `q-tilde = z^2` observed limit and are
+  not CCGV CLs+b bands (documented in `core-stats-commands.md`; one bin, b = 100, s = 1, cl 0.95: -1 sigma 9.537
+  against 6.588); a change of that tool's definition is a separate decision (record INF-1, Open issues item 7).
+- Batch evidence (static and module campaigns at the final commit against FORK): pending (record INF-1, Batch runs).

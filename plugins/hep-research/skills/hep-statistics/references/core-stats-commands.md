@@ -87,6 +87,12 @@ and use common random numbers across a scan.
   construction). Shapes and other nuisances are not modeled. A per-bin `mc_stat` (MC-statistics uncertainty of the
   background, also in `shape-limit` and `contour`) adds a Barlow-Beeston-lite factor per bin; leave it out only when
   the templates' MC statistics are negligible.
+  Note: the expected limits reported under `clsb` (`asymptotic_expected_limits.clsb`, also for `shape-limit`) are
+  the bands of this tool's own observed limit, defined by `q-tilde = z^2`; they are not the CCGV CLs+b (p_s+b =
+  alpha) bands that `core/stats/intervals.py cls` (`expected_clsb`) and `pcl` report. Below the median the two
+  differ: one bin, b = 100, s = 1, cl 0.95, the -1 sigma band is 9.537 here against 6.588 in `intervals.py`, and the
+  -2 sigma band 6.011 against 0 (the CLs bands agree). Each matches its own observed limit; use `intervals.py` for
+  p-value CLs+b bands and power constraints.
 - `shape-limit --input FILE [--cl --toys --seed --cls-toys --cls-points --cls-max-runtime]`: multi-bin limit with several nuisances:
   background and signal normalization, background and signal shape by vertical interpolation (piecewise linear
   `code0` by default, or the smooth `code4p`; asymmetric normalization factors `hi`/`lo` with `code4`, `code1` or
@@ -872,6 +878,8 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
   (`asymptotic-counts`). The route runs in-process (output `method_switched_from`) with the toy options given, or
   exactly for a single count; else the run is `incomplete` and the asymptotic numbers are not reported.
+  With `--sides upper` the route reports the two-sided FC interval at the requested CL and its upper end serves as
+  the one-sided result; at the boundary this is conservative (the FC upper end over-covers a one-sided statement).
   `--step` and `--plain-construction` apply to the exact route.
 - `neyman [--ordering feldman-cousins|upper|central|ID] [--statistic ID]`: the Neyman construction. A one-bin
   `binned-poisson` card without nuisances (a Poisson count with known background) is constructed exactly from the
@@ -882,7 +890,9 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   MLE for `feldman-cousins`, the `--statistic` for `upper`, two one-sided tests at (1 - cl)/2 for `central`).
   An empty acceptance set (for example `n = 0`, `b = 3` with `upper` or `central`: P(N <= 0 | b) < 1 - cl at s = 0)
   is a result: `"empty": true`, both ends null, an `empty-interval` warning, status ok. On the toy path the fit on
-  the data must converge (`fit-converged`, failed, exit 1).
+  the data must converge (`fit-converged`, failed, exit 1). A toy construction (`upper` or `central`) that accepts
+  only the POI's bound, by the q-mu test that is identically 0 there, is reported empty in the same way (it was
+  [bound, bound] before; `degenerate_bound_only` in the construction).
 - `cls [--statistic q-tilde-mu|q-mu|ID]`: CLs = CLs+b / CLb upper limit with expected 1/2-sigma limits and the CLs+b
   limit. Asymptotic with the background-only Asimov data set (builtin `binned-poisson` cards) when the R8 statistic's
   `asymptotic-counts` holds; else toys (`--toys`; s+b toys at mu with seed `--seed`, b-only toys at the POI's lower
@@ -893,8 +903,8 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   value warns. Asymptotic expected CLs+b limits are z + N in units of the Asimov sigma for every band N (CCGV 2011
   eq. (66), second branch below the median), the POI's lower bound when z + N <= 0.
 - `pcl [--power-threshold P]`: the CLs+b limit, never below the expected CLs+b limit at the power threshold (default
-  Phi(-1), the -1 sigma band; asymptotic: z + N as for `cls`); with toys the threshold must be one of the reported
-  bands.
+  Phi(-1) = 0.158655, the -1 sigma band; asymptotic: z + N as for `cls`); with toys the threshold must be one of
+  the reported bands Phi(k), k = -2..2, matched within 5e-6 (0.02275, 0.15866, 0.5, 0.84134, 0.97725).
 - `lrt --mu0 X [--sides ...] [--undefined-under-h0 NAME ...]`: t = 2 (NLL(mu0) - NLL_min); reference chi2(1) for the
   two-sided t (`--sides unified`) at an interior mu0; half chi2(0) + half chi2(1) for a one-sided q (`--sides upper`
   or `lower`, p = 1 - Phi(sqrt q), CCGV 2011) and when mu0 is on the POI's bound with every other parameter interior.

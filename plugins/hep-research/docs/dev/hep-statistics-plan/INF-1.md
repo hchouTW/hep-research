@@ -307,6 +307,38 @@ a failed data fit. Check: `run` at 8be53fdad (a temporary export) and at the fix
 ranges toy_cls [0, 20) and [50000, 50020), boundary [0, 2) and [3000, 3002), grid [0, 2) and [8000, 8002): the six
 output files are byte-identical (`$HUB/.hepstats/INF-1/r1_study_equivalence.txt`).
 
+Step-8 review r2 (ACCEPT conditional, 2026-12-09, `$HUB/.hepstats/reviews/INF-1-step8-r2.md`) and its fixes. Each
+code fix has a regression test (`ReviewRoundTwoTests` in `tests/core/test_intervals.py`) that fails with the
+094d6da98 code (2 failures, 1 error; `$HUB/.hepstats/INF-1/r2_tests_before_fix.txt`) and passes now.
+- R2-1: Open issues item 7 corrected and decided (documentation note only).
+- R2-2 (fixed): `pcl` with toys accepts a threshold within 5e-6 (`BAND_MATCH_TOL`) of Phi(k), so the printed
+  5-digit values (0.02275, 0.15866, ...) work; the refusal message prints the exact values with their band names;
+  the docstring default reads Phi(-1) = 0.158655.
+- R2-3 (fixed): on a model with no nuisance and no auxiliary data, `plug-in` toys pass `ensemble-consistency` (plug-in
+  and the conditional kinds generate the same toys there; the conditional point is not used to tell them apart).
+- R2-4 (fixed): a toy construction (`upper`/`central`) that accepts only the POI's lower bound, by the q-mu test that
+  is identically 0 there (q_obs = 0, every toy at or above it), is reported empty (`degenerate_bound_only`, warning),
+  as the exact path. This is in `run_neyman`, not in `neyman_grid`, so the coverage studies (which call
+  `neyman_grid` and count the trivial upper tests, N8) are unchanged.
+- R2-5 (fixed, docs): the `--sides upper` route's FC upper end is conservative at the boundary (docstring,
+  `core-stats-commands.md`).
+- Study closure for the r2 fix commit: AST comparison against 094d6da98 of every function on the studies' call path
+  (`Fit`, `Problem`, `_bounded_fit`, `_card`, `_main_block`, `_ok_values`, `_stat_on`, `_theta_gen`, `_toy_values`,
+  `one_sided`, `expected_counts`, `toy_dataset`, `neyman_grid`, `IntervalsError`, `FitFailed`, `_Verdict`): all
+  unchanged; changed only `run_pcl`, `run_neyman`, `_ensemble_check`, the new `_degenerate_bound_only` and the
+  constant `BAND_MATCH_TOL` (`$HUB/.hepstats/INF-1/r2_study_closure.txt`). The study campaigns at 094d6da98
+  (toy-cls3-17, boundary-cov3-19, grid-cov3-21) stay valid evidence for the final code.
+
+Step 9 (documentation and registries, A3.1): `core-stats-commands.md` documents every subcommand (Contents entry from
+step 6), the R2 notes and the `likelihood_limits` note; `core/OWNERS.json` lists `intervals`; `test_core_stats_guide`
+and `test_cli_robustness` registries hold the new module and script (step 6); capability matrix and map rows (step 6,
+r1 scope note); `docs/reference-inventory.*` regenerated; VALIDATION section `HEPSTATS-INF1` appended to the current
+volume (study verdicts and batch evidence pending). Test timings for `tools/module_timings.json` (orchestrator):
+`tests.core.test_intervals` 32 s, `tests.core.test_intervals_studies` 3 s, `tests.core.test_intervals_tables` 3 s
+(fast tier; slow tier 1566 s). Optional modules (pyhf): `tests.core.test_intervals_studies` (the pyhf study run is
+skipped without pyhf); no module needs ROOT. No sci-fix entry: the corrected behaviour was never released (INF-1 is
+new in this package).
+
 ## Verification
 - Baseline: static-fork and modules-fork campaigns at FORK 49eb6d038, requested together with the HEAD campaigns
   (brief-common "Parallelism"); results in Batch runs.
@@ -561,20 +593,15 @@ Head-side module campaigns are not frozen: step 10 at the final commit replaces 
 6. **units2 rejected (2026-12-09), superseded by units3.** The module-coverage result in item 4 (778 modules, 39
    chunks, throttle 39) is replaced by the units3 list (781 modules, 25 chunks, throttle 25) described under Batch
    runs; the 24 "no edge" exclusions there are now 21, each with its own reason in `modules.tsv`.
-7. **likelihood_limits asymptotic CLs+b bands below the median (B2, follow-up; not changed in INF-1).**
-   `core/stats/likelihood_limits._asymptotic_cls_results` (used by `shape_limit` / `profile-cls` asymptotic
-   output `asymptotic_expected_limits.clsb`) gives band N < 0 as N + sqrt(N^2 + z^2) Asimov sigmas: the first branch
-   of CCGV eq. (66) outside its domain. Correct: z + N (0 when z + N <= 0). Repro (reviewer, checked here through
-   `intervals.py`): b = 10000, s = 1, POI >= 0, cl 0.95: -1 sigma 92.78 against 64.7 (the observed CLs+b limit of
-   the n = 9900 data set), -2 sigma 59.07 against 0. The CLs bands are not affected. Pinned by
-   `tests/core/test_stats_asymptotic_bands.py` (and checked in `test_properties.py`). Ownership: `core/OWNERS.json`
-   puts `likelihood_limits` in the `stats` module, steward hep-statistics (the same steward as INF-1's skill), so it
-   is not cross-owner; but the change alters an existing tool's output (not additive, Q6/A4 #8) and is outside
-   INF-1's Part B outline, and sci-fix ids are allocated by the orchestrating agent. Draft for the sci-fix process
-   (id to be allocated; S1 candidate, unsigned, no `review` field): wrong behaviour "asymptotic expected CLs+b
-   limits below the median too high (first branch of eq. (66) outside its domain)", fix "z + N, clamped at 0",
-   evidence test "band data set consistency at b = 10000 (the -1 sigma band equals the observed CLs+b limit of the
-   n = 9900 data set)", advisory affecting `likelihood_limits.py` asymptotic `clsb` bands and the PCL power
-   constraints built on them. Options: (a) a follow-up package or the orchestrator registers it and fixes
-   likelihood_limits (with the advisory); (b) INF-1 does it after explicit approval (A4). Recommendation: (a).
+7. **likelihood_limits `clsb` expected bands (decided 2026-12-09, option (a)).** The r1 premise ("wrong formula") was
+   corrected by the r2 review (R2-1): within `likelihood_limits` the `clsb` bands (N + sqrt(N^2 + z^2) below the
+   median) are the bands of that tool's own observed limit, defined by `q-tilde = z^2`, and they match it (one bin,
+   b = 100, s = 1, cl 0.95: observed 9.616 at n = 90 against band 9.537; 6.058 at n = 80 against 6.011). They are not
+   the CCGV CLs+b (p_s+b = alpha) bands that `intervals.py` reports (6.588 and 0 there). The earlier repro at
+   b = 10000 compared different quantities and lies outside `multibin-limit`'s domain (b <= 200). Decision
+   (orchestrator): a documentation note only, additive, no number or label change (`core-stats-commands.md`, under
+   `multibin-limit`). The draft sci-fix is dropped. Option (b), changing `likelihood_limits`' observed limit and
+   bands together to the CCGV CLs+b definition (a sci-fix with an advisory and a re-pinned toy-closure test), is a
+   gate-2 item for the user. The `likelihood_limits` docstring sentence "a q-tilde limit never reaches 0" (true for
+   `q-tilde = z^2` only) is left unchanged: editing that file is outside this decision.
 

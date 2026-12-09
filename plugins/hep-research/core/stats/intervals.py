@@ -27,7 +27,8 @@ Subcommands:
            grid value; the b-only ensemble uses seed + 1), with expected 1/2-sigma limits and the Monte Carlo error of
            CLs propagated as sigma^2(CLs)/CLs^2 = sigma^2(p_sb)/p_sb^2 + sigma^2(1 - p_b)/(1 - p_b)^2.
   pcl      power-constrained limit: the CLs+b limit, never below the expected CLs+b limit at the power threshold
-           (default 0.16, the -1 sigma band; CCGV 2011); asymptotic or toys as cls.
+           (default Phi(-1) = 0.158655, the -1 sigma band; CCGV 2011); asymptotic or toys as cls. With toys the threshold
+           is a reported band Phi(k), k = -2..2, matched within 5e-6 (0.02275, 0.15866, 0.5, 0.84134, 0.97725).
   lrt      likelihood-ratio test of POI = --mu0: t = 2 (NLL(mu0, nuisances profiled) - NLL_min); reference chi2(1)
            for the two-sided t at an interior mu0; half chi2(0) + half chi2(1) for a one-sided q (--sides upper or
            lower: p = 1 - Phi(sqrt q), CCGV 2011) and when mu0 is on the POI's bound and every other parameter is
@@ -38,7 +39,9 @@ Sidedness (flip-flopping, Part B section 3.5): --sides unified (default: two-sid
 no declaration; a one-sided choice is recorded in the ledger and bound to a decision record when --applicability
 names one, else it stays not-checked (the publication gate holds it).
 Boundary route: a POI or nuisance at a valid boundary minimum routes wald and profile to the Feldman-Cousins
-neyman construction (for --sides unified and upper; the upper end is the one-sided result), run in-process; without the toy settings it needs (or the
+neyman construction (for --sides unified and upper; with --sides upper the FC interval's upper end at the
+requested CL is the one-sided result, conservative at the boundary: it over-covers a one-sided statement), run
+in-process; without the toy settings it needs (or the
 exact single-count path) the run is incomplete and the asymptotic numbers are reported only under not_used.
 Input: --model FILE (a model-spec document; the adapters of core/stats/model_adapters.py are registered),
 optional --dataset FILE (data blocks overriding the model's), --poi NAME (default: the single poi row).
@@ -106,6 +109,7 @@ FC_MONOTONE_COARSE = 0.05
 FC_MONOTONE_FINE = 0.005             # b' step of the fine rescans (poisson_diagnostics: its signal grid step)
 ENSEMBLE_SAMPLE_TOYS = 50           # toys whose aux and generation points the ensemble check inspects
 CLS_MC_REL = 0.1                    # [Proposal] relative MC error of CLs at the limit above which toy-cls-mc-error warns
+BAND_MATCH_TOL = 5e-6               # a power threshold within this of Phi(k) is the band k (5-digit values match)
 BANDS = (("-2sigma", -2), ("-1sigma", -1), ("median", 0), ("+1sigma", 1), ("+2sigma", 2))
 _ND = NormalDist()
 
@@ -1227,10 +1231,15 @@ def run_neyman(run: Run, a=None) -> dict:
     _ensemble_check(run, ctx, kind)
     ctx.check("grid-resolution", _resolution(res))
     ctx.check("toy-failure-rate", res["failed_toys"] / max(1, len(grid) * n_toys * parts))
+    if not res.get("empty") and _degenerate_bound_only(run.prob, ordering, res):
+        # only the POI's bound is accepted, by the q-mu test that is identically 0 there (mu-hat >= bound): the test
+        # carries no information, as in the exact path's empty set (R2-4); the construction rows are kept
+        res = dict(res, lower=None, upper=None, empty=True, degenerate_bound_only=True)
     if res.get("empty"):
         out["empty"] = True
-        out["warnings"] = ["empty-interval: no grid value of the toy construction accepts the data; the interval is "
-                           "empty"]
+        out["warnings"] = ["empty-interval: no grid value of the toy construction accepts the data" +
+                           (" (only the POI's bound, by a q-mu test identically 0 there)"
+                            if res.get("degenerate_bound_only") else "") + "; the interval is empty"]
     out.update(interval={"lower": res["lower"], "upper": res["upper"]}, construction=res,
                ensemble=kind, toys=n_toys, seed=seed, fit_diagnostics=run.prob.log.summary(),
                method=f"Neyman construction with toys, ordering {ordering}")
@@ -1238,6 +1247,19 @@ def run_neyman(run: Run, a=None) -> dict:
         out["status"] = "incomplete"
         out["incomplete_reasons"] = ["toy-fits-failed"]
     return out
+
+
+def _degenerate_bound_only(prob: Problem, ordering: str, res: dict) -> bool:
+    """True when the toy construction (ordering upper or central) accepts only the first grid value, that value is the
+    POI's lower bound, and its upper test is degenerate there (q_obs = 0 and every toy at or above it: p = 1)."""
+    if ordering not in ("upper", "central"):
+        return False
+    acc = [r for r in res["rows"] if r["accepted"]]
+    lo = prob.poi_bounds[0]
+    if len(acc) != 1 or lo is None or acc[0] is not res["rows"][0] or abs(acc[0]["mu"] - lo) > 1e-12:
+        return False
+    up = acc[0]["tests"].get("upper") or {}
+    return up.get("n", 0) > 0 and abs(up.get("t_obs", 1.0)) <= 1e-12 and up.get("k") == up.get("n")
 
 
 def _resolution(res: dict) -> float | None:
@@ -1256,7 +1278,9 @@ def _ensemble_check(run: Run, ctx, kind: str) -> None:
     if any(v is None for row in gen for v in row):
         gen = None
     conditional = None
-    if kind == "plug-in":
+    if kind == "plug-in" and not (aux is None and run.prob.free == [run.prob.p]):
+        # (a model with no nuisance and no auxiliary data: plug-in and the conditional kinds generate the same toys,
+        # so the conditional point is not used to tell them apart)
         conditional = run.prob.fit(None, gen[0][run.prob.p] if gen else 0.0).x if gen else None
     ctx.ensemble(kind, aux, gen, conditional)
 
@@ -1349,7 +1373,7 @@ def run_pcl(run: Run) -> dict:
     thr = a.power_threshold
     if isinstance(thr, bool) or not isinstance(thr, (int, float)) or not 0.0 < thr < 0.5:
         raise IntervalsError("power-threshold-declared: --power-threshold must lie in (0, 0.5)")
-    band = next((nm for nm, k in BANDS if abs(_ND.cdf(k) - thr) < 1e-9), None)
+    band = next((nm for nm, k in BANDS if abs(_ND.cdf(k) - thr) <= BAND_MATCH_TOL), None)
     out, res, ctx, _ = _limits(run, "pcl")
     if res is None:
         return out
@@ -1360,7 +1384,8 @@ def run_pcl(run: Run) -> dict:
         exp = res["expected_clsb"][band]
     else:
         raise IntervalsError("power-threshold-declared: with toys the power threshold must be one of the reported "
-                             "bands, Phi(k) for k = -2..2 (0.02275, 0.15866, 0.5, ...)")
+                             "bands, Phi(k) for k = -2..2 within %g: %s" % (BAND_MATCH_TOL, ", ".join(
+                                 "%.5f (%s)" % (_ND.cdf(k), nm) for nm, k in BANDS)))
     res.pop("q_asimov_fn", None)
     obs = res["observed_clsb_upper_limit"]
     lim = None if obs is None or exp is None else max(obs, exp)
