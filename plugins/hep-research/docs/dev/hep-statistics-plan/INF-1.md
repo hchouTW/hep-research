@@ -486,6 +486,27 @@ and is not submitted again.
 | INF-1-units3-head-15 | pilot | 8be53fdad | units3-head | | | closed (hpa-wn24; stale) | | | |
 Head-side module campaigns are not frozen: step 10 at the final commit replaces them, after the r2 review.
 
+Step 10 (2026-12-09), final commit **acf09ba1e** (r2 fixes and step-9 documentation). Module list: `modlist.py` at
+acf09ba1e (classes as before, plus class 4 = units2 and units3 lists and the step-10 readers of UNC-4's
+`valreaders.list`): 868 test modules, 781 selected, 87 excluded (66 registry-profile tests, 21 with their reasons in
+`modules.final.tsv`); the selection is identical to units3 (781), so units3-fork-23 is the FORK side of the same list,
+and every module of `valreaders.list` is in it. `tests.adapters.test_batch_privacy` runs as its own single-chunk
+campaign (brief-common step-10 rule); the other 780 modules form `units-final.list` (sha256 ca910fbaff088849...;
+`order_final.py`: 25 contiguous chunks, 24 of 32 and 1 of 12, estimated 968-1060 s each; pilot c0000). Static: the
+check-job layout as static-fork-1. FORK baselines: INF-1-static-fork-1 and INF-1-units3-fork (pilot done, full -23
+requested). Slow FC tier: cited (VALIDATION HEPSTATS-INF1; reviewer run 1566 s), not in a campaign. Known random
+failure on both sides: `tests.skills.hep_statistics.test_multiple_testing` (Hypothesis, Sidak tie bug, not INF-1).
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-static-final-24 | full | acf09ba1e | static-final (no exclusion) | never | | withdrawn (-25) | | | |
+| INF-1-static-final-25 | full | acf09ba1e | static-final (`--layout static --shards 1 --jobs 2`; 8 CPU, 16000 MB, 2 h; max 48 core-hours; config 0538b8fba424d569...; exclusion) | | | requested | | | |
+| INF-1-units-final-26 | pilot | acf09ba1e | units-final (no exclusion) | never | | withdrawn (-27) | | | |
+| INF-1-units-final-27 | pilot | acf09ba1e | units-final (780 modules, 25 chunks of 32; 1 CPU, 2000 MB, 1 h; throttle 25; max 51 core-hours; config e0645b949261c172...; exclusion) | | | requested | | | |
+| INF-1-privacy-final-28 | pilot | acf09ba1e | privacy-final (no exclusion) | never | | withdrawn (-29) | | | |
+| INF-1-privacy-final-29 | pilot | acf09ba1e | privacy-final (`tests.adapters.test_batch_privacy`, 1 chunk, its own pilot; 1 CPU, 2000 MB, 1 h; max 3 core-hours; config a1c547d9fa02a322...; exclusion) | | | requested | | | |
+Login-node runs at acf09ba1e (lrun): 20 reader modules of the r2 and step-9 changes (docs, VALIDATION readers,
+handoffs, packaging size, skill scripts, python compat, the INF-1 modules) all OK (`$HUB/.hepstats/INF-1/r2_login_tests.txt`).
+
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
    pyhf and Combine workspaces" and the acceptance clause "pyhf toy CLs agree with the core result and with the
