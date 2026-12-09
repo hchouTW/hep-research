@@ -68,6 +68,12 @@ Software checks establish contract consistency only, not physical validity.
   longer refused by `bayes-factor-same-data` as `constants_undeclared`. `inference-recipes.md` says that
   `user-supplied` says nothing about the dropped terms.
 
+- hep-statistics INF-3, files of the development record (2026-12-09): `docs/dev/hep-statistics-plan/INF-3.md`;
+  the study scripts `docs/dev/hep-statistics-plan/studies/INF-3/evidence_gaussian.py` and `sbc_general.py`; the
+  preregistrations of record `evidence_gaussian2.prereg.json` and `sbc_general2.prereg.json`; the superseded, never
+  run `evidence_gaussian.prereg.json` and `sbc_general.prereg.json` (their seed bases overlapped other studies), all in
+  that folder. Validation section `HEPSTATS-INF-3-BAYESIAN` in `VALIDATION.md`.
+
 - Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
   FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
   `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new

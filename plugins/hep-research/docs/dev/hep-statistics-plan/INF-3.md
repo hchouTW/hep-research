@@ -377,6 +377,23 @@ Implementation notes (step 6, 2026-12-08):
     `new` name remains at 28fa74495 (an injective rename). Run check: chunk c0000 of both studies (items 0-6 and
     0-200) rerun on the login node at 28fa74495 gives counts identical to the campaign outputs (68 s and 95 s; output
     under `$HUB/.hepstats/tmp/INF-3/repro-20261209/`). The study code paths are therefore unchanged in behaviour.
+- **Step 9 (2026-12-09, after r5).** A3.1 items, against `git diff --name-status 49eb6d038`:
+  - routing and references: SKILL.md row and `ROUTES` entry (step 7), `core-stats-commands.md`,
+    `extension-points.md`, `inference-recipes.md` (r1-r4 updates), `skill-scripts.md`; no new script, so no
+    `MISSING_FILE_ARGS`/`NO_INPUT_FILE` entry, Skill-scripts line or Exit-codes row; the three new `core/stats`
+    modules are in `HELPERS` and `NO_CLI` and in `core/OWNERS.json` `modules.stats.files`;
+  - generated files: capability map and matrix (step 7), reference inventory and `tools/skill_scripts.json` current
+    (`reference_inventory --check` pass, `skill_scripts --check` up to date), README counts (`check_wiring --since
+    FORK` pass);
+  - records: `VALIDATION.md` (the current volume) gains the section `HEPSTATS-INF-3-BAYESIAN`, appended (0 removed
+    lines), with the study verdicts entered as pass pending the redo; CHANGELOG gains one bullet naming the record
+    and study files that the first bullet named only by stem (0 removed lines);
+  - `tools/module_timings.json` not edited (A3.1): the 4 timings are under Test timings; `tools/optional_modules.json`:
+    no new module needs pyhf or ROOT;
+  - sci-fix: none. Every behaviour fixed in steps 6-8 was INF-3's own new code; the FORK subcommands and their
+    outputs are unchanged, and no signed-off entry is touched;
+  - checks after step 9: `check_layering` ok, `check_instruction_text` pass, `check_wiring --since FORK` pass,
+    `reference_inventory --check` pass, `tools/check_packaging.py` ok (5925 files, no finding).
 
 ## Independent review
 
@@ -561,6 +578,24 @@ non-blocking.
   step-10 list is rebuilt with `modlist2.py` at the final commit, which includes it. The redo requests -23, -25, -27
   and -29 are unaffected (FORK and a0e6c4f5b). No step-10 campaign was frozen (r5 first).
 
+Round 5 (`$HUB/.hepstats/reviews/INF-3-step8-r5.md`, 2026-12-09, scope 28fa74495..11949c0f2): **ACCEPT conditional.**
+B5 fixed (4 OK at 11949c0f2, 3 failures at 28fa74495; `old_recipe_results.json` untouched); N16 fixed (the 3 new
+tests fail on the 28fa74495 code; card against card passes the same-data item, card against a spec form naming
+`["ln n!"]` stays a documented conservative refusal); N17 fixed; no regression in B1-B4 or N10-N15; the 5 INF-3
+modules 105 OK, 4 skipped; study closure unchanged since a0e6c4f5b. Conditions:
+1. the redo campaigns reproduce the pass verdicts (evidence-gaussian, sbc-general: same preregs, seeds and code at
+   a0e6c4f5b), and static-fork2 and units2-fork3 complete as the FORK baselines (units2-fork2 was closed as a site
+   fault and replaced by units2-fork3);
+2. the step-10 final static and units campaigns at the final commit show no new failure against units2-fork3, module
+   by module, including `tests.contracts.test_reconstruction_old_recipes`.
+- **N18 (non-blocking, follow-up outside INF-3):** the `_CARD_NLL` test pins the binding (the card's NLL against the
+  spec-form builtin, and `_CARD_NLL` through the `evidence` output), not `model_spec`'s local label; a label-only
+  edit inside `model_spec.from_document` passes (mutation M3), and that label has no consumer. Related:
+  `ModelSpec.ledger_items()` on a card still emits `model-constant-terms` ("not declared") because it reads
+  `doc["nll"]`; `bayes_diagnostics` does not call it. Follow-up for the `model_spec` owner: a public `CARD_NLL` used
+  by `from_document`, `ledger_items` and `bayes_diagnostics.py`.
+- Round-1 N4, N5, N7 and N8 stay deferred with their recorded reasons (accepted by r5).
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
@@ -578,6 +613,13 @@ times include waits for a shared lrun slot, so they are upper bounds): 74 OK at 
 Slowest (wall, with slot waits): test_propagation_fit 681 s, test_acts_tracking 655 s, test_ci_plan 591 s,
 test_propagation_fit_m1 303 s, test_propagation_fit_n2_breaktoys 274 s, test_check_layering 219 s. Optional modules:
 `test_sampler_formats` real-package tests skip (emcee, PyMC/ArviZ, dynesty, UltraNest absent; option B).
+
+Timings of the 4 new test modules for `tools/module_timings.json` (packages do not edit that file, A3.1; the
+orchestrator adds them at the phase end). Login node, lrun, at 11949c0f2 (2026-12-09, "Ran ... in"):
+`tests.core.test_mcmc` 3.6 s, `tests.core.test_evidence` 4.3 s, `tests.core.test_sampler_formats` 0.3 s,
+`tests.skills.hep_statistics.test_bayes_inference` 116.8 s (32 tests; 38.3 s for its 21 tests on a batch node in
+units2-head2). Without them `test_run_all_checks`' timing rule counts 4 more untimed modules (91 against 87 at FORK;
+the rule fails at FORK too).
 
 ## Deferred metamorphic tests
 None (T1 is integrated; INF-3 adds its own property and metamorphic tests).

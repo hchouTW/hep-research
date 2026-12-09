@@ -1358,3 +1358,47 @@ that node drained. FORK is fa7345440; HEAD is 8422fb8f5.
   - `tests.skills.hep_statistics.test_multiple_testing`: 24 tests OK at both FORK and HEAD. The property case another
     package saw fail at FORK did not show up here.
 - No new failure at HEAD.
+
+## HEPSTATS-INF-3-BAYESIAN (2026-12-09, login node and Slurm E6): general sampler, evidence and Bayes factors (task hep-statistics INF-3)
+
+Branch `hepstats/inf-3` from integration 49eb6d038; code commit 11949c0f2. User decision 2026-12-08 (A4 #10, option B):
+no new dependency. The evidence of record is the core nested sampler (`core/stats/evidence.py`), cross-checked by core
+bridge sampling; emcee, PyMC/ArviZ, dynesty and UltraNest outputs are read from saved files
+(`core/stats/sampler_formats.py`, `bayes_diagnostics.py import`), and none of these packages is called. Spec deviation
+agreed by the user: "evidence through a nested-sampling adapter (dynesty or UltraNest)" became "core nested-sampling
+evidence plus a reader of dynesty/UltraNest evidence outputs". New: `core/stats/mcmc.py` (general multi-chain
+Metropolis `core-metropolis`, with the R-hat/ESS diagnostics moved unchanged from `bayes_diagnostics.py`),
+`core/stats/evidence.py`, `core/stats/sampler_formats.py`, contract `contracts/tool_contracts/bayes_diagnostics.json`,
+and the `bayes_diagnostics.py` subcommands `posterior`, `evidence`, `bayes-factor`, `import` and
+`demo-sampler --sampler core-metropolis`. The earlier subcommands and their outputs are unchanged.
+
+- Tests (login node, Python 3.13, NumPy/SciPy only, at 11949c0f2): `tests.core.test_mcmc` 17,
+  `tests.core.test_evidence` 10, `tests.core.test_sampler_formats` 9 (4 skipped: the real-package readers, packages
+  absent), `tests.skills.hep_statistics.test_bayes_inference` 32, `tests.core.test_extension_points` 37; 105 OK,
+  4 skipped. Oracles: analytic posteriors and ln Z of the `gaussian-chi2/constant` and `/line` builtins on 4 points
+  with covariance 0.25 I. Negative benchmarks: improper priors refused; unconverged chains `failed`; the Bayes-factor
+  refuse rules (different data, different constant-term convention, undeclared or unidentified data, undeclared
+  family unless `constants` is `full`, different priors on a shared parameter, improper prior on a non-shared
+  parameter); a missing prior-range scan gives `incomplete`.
+- Pre-registered studies (Slurm, at a0e6c4f5b; the study code paths are unchanged in behaviour at 11949c0f2):
+  - `evidence_gaussian` (`docs/dev/hep-statistics-plan/studies/INF-3/evidence_gaussian2.prereg.json`: 6 Gaussian
+    models, d = 1 to 10, 20 nested runs each, n_live 400, family-wise alpha 0.05 over m = 120, z = 3.3415):
+    campaign evidence-gaussian2 gave 120/120 primary (|ln Z_ns - ln Z_exact| <= 0.1 + z sigma_ns) and 120/120
+    secondary (nested against bridge within z times the combined error) tests passed, no bridge_not_run, no error:
+    **pass, pending** the redo campaign under the user's ceph ruling of 2026-12-08 (2 of its chunks are suspect under
+    the 2-h rule of 2026-12-09).
+  - `sbc_general` (`sbc_general2.prereg.json`: NORMAL, POISSON and LINE, 2000 replications each, 4 chains x 4000
+    kept draws thinned to L = 99, 20-bin Pearson chi-square, 19 dof, alpha/m = 0.0125): campaign sbc-general2 gave
+    chi-square 18.58, 13.16, 13.20 and 15.08 (critical 35.40); the negative control NORMAL_NARROW (draws shrunk by
+    0.7) rejects with 569.42; simulated power against width 0.7 is 1.00 (200 runs). **Pass, pending** the redo.
+  - The redo campaigns use the same preregs, seeds and code; chunk c0000 of both studies reproduced bit for bit on
+    the login node at 28fa74495.
+- Batch checks (FORK 49eb6d038). static-fork and static-fork2 against static-head2 (d832bc08e): 30 pass, 0 fail,
+  2 skip at all three, the same status check by check (static-fork2 also has the same details as static-fork). Unit modules: 683 modules (list v2, record INF-3); units2-fork 7 failed,
+  units2-head2 (d832bc08e) 4 failed. The 4 new modules do not exist at FORK. `test_geant4_thin_silicon`,
+  `test_published_comparison` and `test_run_all_checks` fail at both commits with the same failures.
+  `tests.contracts.test_reconstruction_old_recipes` failed at HEAD only, because the new contract was not classified
+  (step-8 r4 B5); fixed in 11949c0f2, 4 OK on the login node. The step-10 final campaigns at the final commit are
+  compared module by module with units2-fork3 (record INF-3, Batch runs).
+- Step-8 review: five rounds (`$HUB/.hepstats/reviews/INF-3-step8-r1.md` to `-r5.md`), r5 ACCEPT conditional on the
+  redo campaigns and the step-10 final campaigns.
