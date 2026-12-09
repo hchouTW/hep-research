@@ -208,6 +208,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-09 | PR #478 CI | lint: mypy type narrowing in core/evidence/citations.py (no behaviour change: annotations and a str() key for an absent level, which ranked lowest before and after); guard: the frozen E-R protocol listed in .gitleaks.toml paths for a false positive (a folder name after 'key hidden:') | this commit
 2026-12-09 | T12 | freeze check repeated (45/45, 21/21), record-only diff since FINAL_HEAD, main checkout = T0; bundle, full diff, patch series in WR/out; final report; nothing pushed | this commit
 2026-12-09 | T11 | records: VALIDATION PAPER-QUALITY, CHANGELOG, support matrix (manuscript review measured, not claimed: D-21), inventory regenerated; grading report removed from the repo (packaging rule) | this commit
 2026-12-09 | T10 | done: grading (3 deviations D-18..D-20), E-W estimation (rule 1 not met, no regression), E-R D 0.972 with false-alarm warning, blind check no veto; task stopped after T10 (user) | this commit
