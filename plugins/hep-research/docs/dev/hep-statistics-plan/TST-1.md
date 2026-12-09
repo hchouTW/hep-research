@@ -720,6 +720,18 @@ Preregistered studies (committed before the first request; `docs/dev/hep-statist
   the `--list` of both specs is identical), the same resources (1 CPU / 2000 MB / 01:00:00), one chunk, its own pilot;
   no node exclusion in the configuration (that was authorised for INF-3 only). Request readers-final3-35 (config
   02096a85..., bundle 14982ef8...). Comparison plan as for readers-final2.
+- Recovery after the readers-final3 site fault (2026-12-09): readers-final3-35 (job 8290593, hpa-wn13) timed out:
+  `test_cr_propagation` hung from 00:21 to 01:17Z, then the node went down; only 5 of 86 modules finished. The
+  orchestrator closed it in the ledger (A9.8, reason recorded); the 5 logs are not used. Under the 2026-12-08 user
+  ruling (a site-fault campaign is replaced by a new campaign with the same list and resources, not reset)
+  readers-final4 was frozen at b88427571 with block 5: the 86-module list of `readers-final2.txt` (sha256
+  ff52c938...; the `--list` of the readers-final4 spec is byte-identical to that of readers-final3 and readers-final2),
+  configuration identical to readers-final3 apart from the campaign directory (1 CPU / 2000 MB / 01:00:00,
+  edr1-al9_short_serial, max_attempts 2, max_resets_per_chunk 0), one chunk c0000 (seed 100003), its own pilot under
+  the single-chunk ruling; bundle 5912 files. Request readers-final4-36 (config 09b63213..., bundle 29a232ae...,
+  manifest b40881d3...). Comparison plan: module by module against units-fork4, `test_ci_plan` against
+  units-fork-font-22; `test_batch_privacy` and `test_run_all_checks` fail as at FORK; NUL/truncated-log scan and node
+  check (no later ceph_write_problem) before use. If it matches: done-ready-for-integration.
 ## Independent review
 
 ## Step 0 default tools
@@ -768,7 +780,8 @@ None: the package adds its own metamorphic tests (T1 is integrated at FORK).
 | TST-1-static-final4-32 | full | b88427571 | static-final4 | approved, submitted (step-10 confirmation at the step-9 doc commit; 8 CPU / 16000 MB / 2 h; config 5008eca0..., bundle 3e4cc226...) | 8268446 | completed (hpa-wn20), collected; NUL scan clean | 1.4733 | 1/1 | 29 pass, 1 fail (packaging_scan, known), 2 skip: check by check the same as static-fork |
 | TST-1-readers-final-33 | pilot | b88427571 | readers-final | rejected at approval (item 7, first rejection: missed test_extract_names); never submitted; superseded by readers-final2-34 | | | | | |
 | TST-1-readers-final2-34 | pilot | b88427571 | readers-final2 | approved, submitted (86 modules, `$HUB/.hepstats/TST-1/readers-final2.txt`, one chunk, own pilot; config 723eb285..., bundle 9dd02a10...) | 8288684 | failed (hpa-wn19, exit 120 after 943 s, before module 51; node drained ceph_write_problem 23:54:43Z): site fault; 50 logs suspect, not used; closed as failed (orchestrator, A9.8); replaced by readers-final3-35 | | 0/1 | none |
-| TST-1-readers-final3-35 | pilot | b88427571 | readers-final3 | requested (same 86 modules and order as readers-final2, same resources, one chunk, own pilot; config 02096a85..., bundle 14982ef8...) | | | | | |
+| TST-1-readers-final3-35 | pilot | b88427571 | readers-final3 | approved, submitted (same 86 modules and order as readers-final2, same resources, one chunk, own pilot; config 02096a85..., bundle 14982ef8...) | 8290593 | timeout (hpa-wn13): site fault, test_cr_propagation hung 00:21-01:17Z, then the node went down; 5 of 86 modules finished, not used; closed (orchestrator, A9.8); replaced by readers-final4-36 | | 0/1 | none |
+| TST-1-readers-final4-36 | pilot | b88427571 | readers-final4 | requested (same 86 modules and order as readers-final2/3, same resources 1 CPU / 2000 MB / 01:00:00, one chunk, own pilot; config 09b63213..., bundle 29a232ae...) | | | | | |
 
 ## Open issues
 - Stopped on user request (2026-12-08) after the units-final5 comparison. Two failures not seen at FORK
