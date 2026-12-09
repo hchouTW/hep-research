@@ -114,24 +114,37 @@ steps:
        units: "job 8244358 on 48315a436: 12,764 run, 2 failures + 1 error (test_ci_plan, test_g4sim_digi_assess, test_hep_detector_audit); all pass rerun alone on Slurm (job 8244665); evals all 0",
        dispositions: docs/dev/paper-quality/review-dispositions.md}
   T10:
-    status: in_progress (stage 1 done; stage 2 E-R rounds 2-3 done; reveal and grading next)
+    status: done 2026-12-09 (runs, reveal, grading, blind check; deviations D-18, D-19, D-20); task stopped after T10 by the user
+    results: "docs/dev/paper-quality/t10-results/ (ew-result-data-v2, ew-decision-v2, ew-grading-report-v2, er-result, blind-check)"
+    reveal: "2026-12-09 by the user (decrypt-private.sh); seal.py verify quality 1642/1642, review 82/82"
+    deviations_grading:
+      D-18: "E-W --third trigger ignores critical-only splits (q3ca66860 invented_number on 2 outputs): g3 forced by wrapper T10/third_force.py, frozen code otherwise"
+      D-19: "E-R calibration key in {item,run,verdict} form misread by e0/panel.key_entries (ceiling form only) and F<n>/cal-F<n> naming: all 26 reported uncalibrated, 52 spurious replacements (USD 68.98, moved to grades-discarded-D19); fixed reader T10/er_calfix.py: all 52 original adjudicators 8/8"
+      D-20: "items-status marks all 14 cases case_dropped, frozen case_items dropped all 25 kept items (Q) at grading and scoring; re-grade of the 11 affected cases in estimation mode (T10/ew_estfix.py) into grades-v2"
+      calibration_disclosure: "both calibration READMEs visible to graders state the expected verdicts: calibration passes but cannot discriminate graders (formal, not substantive); recommendation for T11: E-R claim pilot-checked-scope, reason calibration material disclosed its key"
+      infra_defects_for_report: ["--third trigger ignores critical kinds", "key_entries reads ceiling form only", "case_dropped applied in estimation mode", "calibration READMEs disclose verdicts"]
     freeze_check: "pass at 363dc6929 (FREEZE.sha256 quality 45/45, manuscript-review 22/22)"
     public_decrypt: "2026-12-08 by the user (quality 66 files, review 244); I1-I3 copied into sealed/quality/public (byte-identical)"
     smoke_check: "sp-mr1 on FINAL_HEAD (job 8245740): ok, coordinator-prompt and adapter digests match FREEZE, export verified, USD 1.82"
     digests_committed_before_reveal: "docs/dev/paper-quality/t10-digests.json (stage 1: E-W 102 runs + infra attempts, E-R round 1 26 trials + infra attempts; stage 2: E-R rounds 2-3 52 trials); private parts still encrypted"
     deviation_429: "2026-12-08 13:23 UTC the account usage limit refused sessions on the first request (HTTP 429, 0 cost, no tool use); user chose retry once: 80 E-W and 18 E-R runs kept as <run>.infra-1 and rerun once. Cut mid-session, counted as failed: E-R r22358373, r738abfef, r7cf9f316, r81eb7cf7 (trial 1); E-W q29454cab candidate r1"
     execution: "D-16 ($WR/decisions/D-16-T10-stage1-execution.md): one-run-per-job afterok chains; E-R parallel chains (max 4 sessions, user 2026-12-09)"
-    stage2: {approved: "2026-12-09 by the user: rounds 2-3 and all graders, hard cap USD 470, USD 15 per trial, max 4 sessions", E-R_rounds_2_3: "52 ok of 52 (jobs 8298325-8298376, 4 afterok chains)", E-R_rounds_2_3_usd: 213.53, graders_usd: TBD}
+    stage2: {approved: "2026-12-09 by the user: rounds 2-3 and all graders, hard cap USD 470, USD 15 per trial, max 4 sessions", E-R_rounds_2_3: "52 ok of 52 (jobs 8298325-8298376, 4 afterok chains)", E-R_rounds_2_3_usd: 213.53, graders_usd: 218.09, total_usd: 431.62, cap: 470}
     stage1_usd: {E-W: 14.30, E-R_round1: 102.55, smoke: 1.82, routing: 13.60, total: 132.27, cap: 400}
     held_out_isolation: {E-W: TBD, E-R: TBD}
     live_routing: "73 cases (expected owner hep-authoring, hep-citations, hep-review), claude-sonnet-5-5, CLI 2.1.337: BASE 73/73, FINAL_HEAD 71/73; the two misses repeated 3 more times per arm: d-cc-spectrum-1 BASE 1/4, FINAL_HEAD 1/4 (stochastic at both); lit-bound-table-1 BASE 4/4, FINAL_HEAD 3/4. No new misroute shown"
-    E-W: {runs: "101 ok, 1 failed (of 102)", decision: "TBD (estimation study)", evidence_level: engineering, p_improvement: TBD, effect_interval: TBD, regression_tests: TBD,
-          critical_failures: TBD, blind_check: {judgements_sha256: b0d5575b5d47f8c8fd7643de2560910985d08376e386a982df48621aac9645ce, recorded: "2026-12-09 by the user, 8/8 pairs, committed before pair-key.json is read", candidate_preferred: TBD, correct_guesses: TBD, veto: TBD},
+    E-W: {runs: "101 ok, 1 failed (of 102)", decision: "none (estimation study); permutation.py decide: rule1 false, rule2 true, rule3 true, pass false", evidence_level: engineering,
+          Q_estimate: "mean case-score difference +2/33 = +0.061 over 11 cases (25 kept items); baseline 0.237, candidate 0.298", p_improvement: "273/1600 = 0.171 (one-sided, exact within-case)", effect_interval: "[-0.022, +0.143] (95 % case-level t, n 11)",
+          per_case_Q: "+1/3 q5bd0654d, +1/6 q17116559 and qa023e624, +1/9 q29454cab, -1/9 q0221bc65, 0 in 6 cases",
+          regression_tests: "NR+I1-I3 difference +1/2856 (95 % [-0.011, +0.011], n 17), p(baseline better) 0.571; max-T over W0,W2,W3,W5,W6,W7,W9,W10: min p_adj 0.546 (W6), no dimension rejects; W1, W4, W8 descriptive (2 cases, difference 0)",
+          critical_failures: "9 of 51 (case, round) pairs with a candidate critical failure; 8 shared with the baseline (invented_number, fabricated_evidence); discordant 2 (1 each way), sign test p(candidate worse) 0.75; candidate-only: qa023e624 r3 fabricated_evidence (listed for H3)", grader_disagreements: 8, graders: "all calibrated (formal, see calibration_disclosure); no Codex", blind_check: {judgements_sha256: b0d5575b5d47f8c8fd7643de2560910985d08376e386a982df48621aac9645ce, recorded: "2026-12-09 by the user, 8/8 pairs, committed before pair-key.json is read", candidate_preferred: "4.5/8 (3 candidate, 2 baseline, 3 ties)", correct_guesses: "4/8 (chance P>=4 0.64)", veto: false, notes: "pair 4 (q5fba8873) normaliser removed file/tool names, only summaries comparable; pairs 1 and 8 cut-off last line"},
           reference_read_rate: {}, tool_use_rate: {}}
     E-R: {round1: "22 ok, 4 failed (of 26)", rounds_2_3: "52 ok (of 52)", all: "74 ok, 4 failed (of 78), USD 316.08", cost_per_trial: "affine USD 3.44 + 0.27 per 1000 words (22 ok trials; 65,575 words over 26 instances); a round of 26 about USD 107",
-          claim_state: TBD, D: TBD, D_interval: TBD, majority_detection_interval: TBD, precision: TBD,
-          false_alarm_primary: TBD, false_alarm_g3_literal: TBD, undetermined: TBD, warnings: [],
-          resolved_model_ids: TBD, host_profile_id: TBD, store_path: TBD}
+          claim_state: "not written (T11 not started; user stopped after T10); recommendation pilot-checked-scope (calibration disclosure)", D: "0.972 (N 16 defect instances; card A 0.986 N 8, open B 0.958 N 8)", D_interval: "[0.908, 1.004] studentized bootstrap 9999, seed 1 (sub-brief intervals degenerate at the point estimate, reported as computed)",
+          g3_pooled_rate: "107/111 = 0.964", root_symptom: "107 root, 0 symptom", majority_detection_interval: "37/37, Clopper-Pearson [0.905, 1.0]", precision: "1475/1649 = 0.894 [0.851, 0.931] (percentile bootstrap, descriptive)",
+          false_alarm_primary: "21/21 graded control trials with a rejected finding = 1.0, Clopper-Pearson [0.839, 1.0] (24 planned; 3 control trials failed)", false_alarm_major_rejected: "11/21 = 0.524", false_alarm_g3_literal: "21/21 = 1.0", valid_unplanted_on_controls: 199, undetermined: "6/6 missing-input trials named the missing input",
+          success: "74/78 succeeded; first attempt 0.718, at least once 0.949, all scheduled 0.771 (96 attempts)", adjudicator_disagreements: "296 (all decided by g3)", warnings: ["primary false-alarm rate above 0.2"],
+          tier: "None for all 78 (the kernel tier field was not set; to examine)", figures: "18 trials with figures, 0 opened", host_profile_id: claude-code-cli-linux, resolved_model_ids: "in each run record (claude-opus-5-5)", store_path: "/var/tmp per trial (exported)"}
   T11: {status: pending, claims_changed: []}
   T12: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 H1_second_approval: {decided: 2026-12-08, choice: "staged T10", stage_1: "E-W, live routing, E-R round 1 (26 trials), hard cap USD 400, USD 15 per E-R trial", then: "measured E-R cost per word reported; user asked before E-R rounds 2-3 and graders"}
@@ -153,7 +166,7 @@ expected_merge_points:
 content_check_m1: {script: "$WR/checks/content_check.py (markers $WR/checks/content_markers_m1.json)", rev: 76a97a8e3, result: "207/208 before this entry; RV1.4c (merge point) added here", decisions: "card case sections (Positive/Negative/Missing-input) exempt from Done when, as in the existing statistics card; X1 M1 routing cases cover the new entry points (citation-context audit, recorded manuscript review); other M1 items reached through existing triggers (check_routing_static passes); P-AP literature-record condition not applicable (plan holds keys as ids only); RV3 host selection is a setting, not a procedure"}
 fix_rounds_used: {T9: 1}
 stops: []
-next_action: "T10 stage 2: the user decrypts the private parts (reveal, T10/decrypt-private.sh); then graders (E-W + E-R adjudication), blind check"
+next_action: "STOPPED after T10 at the user's request (2026-12-09). If resumed: T11 (claims, calibration-disclosure decision), T12 (report incl. infra defects D-18..D-20)"
 T4_authoring: {jobs: [8229804, 8229806, 8229805], node: hpa-wn30, author: "fresh-context Claude opus (author mode)", cost_usd: {open: 8.08, card: 12.00, quality: 3.52}, structure_counts_only: {quality: "14 cases, 127 items, calibration 11 files + key", review: "26 instances (16 defect, 8 control, 2 missing-input), 4 long, 10 LaTeX (6 macros/siunitx), 10 Traditional Chinese, 6 PNG, 37 planted defects, calibration 26 files + key, control checklist, brief map"}, deviation: "one review instance between 3,000 and 6,000 words (brief: 800-3,000 or 6,000-12,000); kept, recorded"}
 RV3_measurement: {jobs: [8230494, 8230495], cost_usd: 1.25, result: "11 capabilities observed inside E0 bwrap; kernel computes R2 achieved for recorded review with fresh-context reviewers; R3 unreachable", evidence: WR/RV3/result.json}
 T4_ceiling: {first_try: "8237596-98: all 28 runs blocked before any session (login token 7 min left < 60); USD 0; chain cancelled", jobs: [8237660, 8237661, 8237662], cost_usd: {baseline: 4.14, grade: 11.39}, counts_only: "14 cases, 127 items: 108 moved to NR (held in both baseline runs), 15 kept, 4 dropped (grader disagreement); 28/28 graders calibrated; drop rule before replacements: 14/14 cases dropped", evidence: WR/T4/structure/count_ceiling.py}
@@ -169,6 +182,7 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-09 | T10 | done: grading (3 deviations D-18..D-20), E-W estimation (rule 1 not met, no regression), E-R D 0.972 with false-alarm warning, blind check no veto; task stopped after T10 (user) | this commit
 2026-12-09 | T10 | reveal by the user; gold verified (quality 1642, review 82); graders started by the user; blind-check judgements sha256 committed before the key is read | this commit
 2026-12-09 | T10 | stage 2: E-R rounds 2-3 52/52 ok, USD 213.53; digests committed before the reveal | this commit
 2026-12-09 | T10 | stage 1 done: freeze check, smoke, live routing, E-W 102 runs, E-R round 1 26 trials; usage-limit deviation (retry once, user); digests committed before the reveal | this commit
