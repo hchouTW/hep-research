@@ -25,6 +25,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 19. [Numerical guards in phase 2](#numerical-guards-in-phase-2)
 20. [Two-sample and goodness-of-fit tests](#two-sample-and-goodness-of-fit-tests)
 21. [Bayesian engine (`bayes_diagnostics.py`)](#bayesian-engine-bayes_diagnosticspy)
+22. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -89,6 +90,12 @@ and use common random numbers across a scan.
   construction). Shapes and other nuisances are not modeled. A per-bin `mc_stat` (MC-statistics uncertainty of the
   background, also in `shape-limit` and `contour`) adds a Barlow-Beeston-lite factor per bin; leave it out only when
   the templates' MC statistics are negligible.
+  Note: the expected limits reported under `clsb` (`asymptotic_expected_limits.clsb`, also for `shape-limit`) are
+  the bands of this tool's own observed limit, defined by `q-tilde = z^2`; they are not the CCGV CLs+b (p_s+b =
+  alpha) bands that `core/stats/intervals.py cls` (`expected_clsb`) and `pcl` report. Below the median the two
+  differ: one bin, b = 100, s = 1, cl 0.95, the -1 sigma band is 9.537 here against 6.588 in `intervals.py`, and the
+  -2 sigma band 6.011 against 0 (the CLs bands agree). Each matches its own observed limit; use `intervals.py` for
+  p-value CLs+b bands and power constraints.
 - `shape-limit --input FILE [--cl --toys --seed --cls-toys --cls-points --cls-max-runtime]`: multi-bin limit with several nuisances:
   background and signal normalization, background and signal shape by vertical interpolation (piecewise linear
   `code0` by default, or the smooth `code4p`; asymmetric normalization factors `hi`/`lo` with `code4`, `code1` or
@@ -614,6 +621,7 @@ Each module refuses inputs beyond its own range (exit 2); the ranges differ by s
 | `template_fit.py` (`MAX_TEMPLATES`, `MAX_BINS`) | templates <= 6 (o), bins <= 60 (o), nuisances <= 8 (o) | the pyhf adapter |
 | `resample.py` (`MAX_RESAMPLES`, `MAX_DRAWS`) | resamples 100 to 100000, resamples x sample size <= 5e7 (o) | partition the resamples and merge; more draws only with the override |
 | `two_sample.py` (skill script; `MAX_RESAMPLES`, `MAX_PAIRWISE`, `MAX_POOLED`) | resamples 99 to 100000, pooled events <= 5000 for energy, mmd, knn (o), <= 100000 for ad, ks and goodness of fit (o); centered bootstrap smallest effective sample size >= 100 (o) | partition the resamples and merge; larger samples only with the override |
+| `intervals.py` (`MAX_TOYS`, `MAX_GRID`, `MAX_TOY_FITS`, `EXACT_MAX_MEAN`) | toys <= 100000 per hypothesis and grid value, grid values <= 2001, toy evaluations <= 4e6, exact single-count total mean <= 500 | partition the toys and merge; toys beyond the exact range |
 
 (o): overridable with `--allow-outside-validated-range` (`_caps.py`): the run goes ahead, lists each cap exceeded and is labeled `outside-validated-range`, which the publication gate refuses without a validation record. The other caps protect numerical accuracy or are handled by partitioning; a toy loop estimated above 10 s prints the estimate to stderr first.
 
@@ -941,3 +949,73 @@ emcee|arviz-npz|dynesty-npz|ultranest-dir` and `demo-sampler --sampler demo|core
 failed or refused, 2 rejected, 3 incomplete. Input keys and conditions (the accuracy studies are pre-registered;
 results pending): [inference recipes](inference-recipes.md#bayesian-inference) and the tool contract
 `contracts/tool_contracts/bayes_diagnostics.json`.
+
+## `intervals.py`: general intervals and tests
+
+Intervals, limits and tests on any `model-spec/1` model ([model specification](#model-specification-model_specpy));
+hep-statistics INF-1. Common options: `--model FILE` (a model-spec document; the adapters of `model_adapters.py` are
+registered), `--dataset FILE` (data blocks overriding the model's), `--poi NAME` (default: the single poi row),
+`--cl`, `--allow-plugin` (a plugin NLL or user components), `--extension-registry FILE` (user test statistics and
+orderings, [extension points](extension-points.md)) and `--applicability FILE`. Fits keep the parameter bounds of
+the model; a fit that stops on a bound must be a valid boundary minimum (`fit_diagnostics.boundary_minimum`,
+condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys N` needs `--seed` and `--ensemble`
+(no default); `plug-in` needs `--theta-gen '{"nuisance": value}'`; failed toy fits are counted (status
+`incomplete`). A toy construction runs on the grid `--poi-range LO HI` with `--points` values (default 41).
+
+- `wald [--sides unified|upper|lower]`: mu-hat +- z sigma, sigma from the inverse finite-difference Hessian of the
+  free parameters; refused when the Hessian is not positive definite (`hessian-pd`), warns above condition number
+  1e6.
+- `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
+  Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
+- Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
+  has no route) when the POI or a nuisance
+  sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
+  (`asymptotic-counts`). The route runs in-process (output `method_switched_from`) with the toy options given, or
+  exactly for a single count; else the run is `incomplete` and the asymptotic numbers are not reported.
+  With `--sides upper` the route reports the two-sided FC interval at the requested CL and its upper end serves as
+  the one-sided result; at the boundary this is conservative (the FC upper end over-covers a one-sided statement).
+  `--step` and `--plain-construction` apply to the exact route.
+- `neyman [--ordering feldman-cousins|upper|central|ID] [--statistic ID]`: the Neyman construction. A one-bin
+  `binned-poisson` card without nuisances (a Poisson count with known background) is constructed exactly from the
+  R8 acceptance regions on a POI grid of `--step` (default 0.001); the Feldman-Cousins upper ends are made
+  non-increasing in the background as in the published tables (Feldman and Cousins 1998, Sec. IV.A) unless
+  `--plain-construction`; total means up to 500 (`exact-enumeration-range`). User orderings run only there. Other
+  models need toys: at each grid value the statistic's toy distribution at that value (two-sided t with the bounded
+  MLE for `feldman-cousins`, the `--statistic` for `upper`, two one-sided tests at (1 - cl)/2 for `central`).
+  An empty acceptance set (for example `n = 0`, `b = 3` with `upper` or `central`: P(N <= 0 | b) < 1 - cl at s = 0)
+  is a result: `"empty": true`, both ends null, an `empty-interval` warning, status ok. On the toy path the fit on
+  the data must converge (`fit-converged`, failed, exit 1). A toy construction (`upper` or `central`) that accepts
+  only the POI's bound, by the q-mu test that is identically 0 there, is not a result: the grid cannot tell an upper
+  end below the next grid value from an empty set (n = 0, b = 0.5, `--poi-range 0 100` with 41 points: exact
+  [0, 1.802], but only mu = 0 is accepted). Status `incomplete` (exit 3, reason `refine-grid`), both ends null, a
+  `refine-grid` warning naming the next grid value, `degenerate_bound_only` and `upper_end_below` in the
+  construction; refine the grid between the bound and that value (or use the exact path for a single count).
+- `cls [--statistic q-tilde-mu|q-mu|ID]`: CLs = CLs+b / CLb upper limit with expected 1/2-sigma limits and the CLs+b
+  limit. Asymptotic with the background-only Asimov data set (builtin `binned-poisson` cards) when the R8 statistic's
+  `asymptotic-counts` holds; else toys (`--toys`; s+b toys at mu with seed `--seed`, b-only toys at the POI's lower
+  bound with seed + 1, the same toys at every grid value), the run `incomplete` without them.
+  `toy-cls-mc-error` warns when the relative MC error of CLs at the limit exceeds 0.1. Toys: a grid value where
+  no b-only toy reaches the observed statistic leaves CLs unresolved and is skipped in the crossing (warning); a
+  limit that does not cross inside `--poi-range` is `incomplete` (`limit-beyond-grid`), and one at the first grid
+  value warns. Asymptotic expected CLs+b limits are z + N in units of the Asimov sigma for every band N (CCGV 2011
+  eq. (66), second branch below the median), the POI's lower bound when z + N <= 0.
+- `pcl [--power-threshold P]`: the CLs+b limit, never below the expected CLs+b limit at the power threshold (default
+  Phi(-1) = 0.158655, the -1 sigma band; asymptotic: z + N as for `cls`); with toys the threshold must be one of
+  the reported bands Phi(k), k = -2..2, matched within 5e-6 (0.02275, 0.15866, 0.5, 0.84134, 0.97725).
+- `lrt --mu0 X [--sides ...] [--undefined-under-h0 NAME ...]`: t = 2 (NLL(mu0) - NLL_min); reference chi2(1) for the
+  two-sided t (`--sides unified`) at an interior mu0; half chi2(0) + half chi2(1) for a one-sided q (`--sides upper`
+  or `lower`, p = 1 - Phi(sqrt q), CCGV 2011) and when mu0 is on the POI's bound with every other parameter interior.
+  A parameter undefined under H0 (Davies), a nuisance on its bound at mu0 (`chernoff-single-boundary`, at any mu0)
+  or few counts route to `lrt-toys`.
+- `lrt-toys --mu0 X --toys N --seed S --ensemble KIND`: the toy-calibrated test (`p_toys`: k exceedances of N with
+  the Clopper-Pearson interval, never p = 0).
+
+One-sided choices (`--sides upper|lower`, `cls`, `pcl`) are recorded as `flip-flopping` and bound to a decision
+record of `--applicability` (else not checked). Output is labeled `[General method]`. A Combine counting datacard
+becomes a card with `adapters/pyhf-combine/assets/datacard_card.py --datacard F --ensemble KIND` (symmetric `lnN`
+and `gmN` translated exactly; shape datacards refused); a pyhf workspace binds through the `pyhf-workspace` adapter,
+whose toy generator gives toy CLs here.
+
+Exit codes: 0 ok; 1 refused or failed (a fit on the data failed, a boundary stop that is not a valid minimum, a
+non-positive-definite Wald Hessian); 2 rejected input; 3 incomplete (a route or calibration needing toys not run,
+failed toy fits, a missing declaration). Standard library only.

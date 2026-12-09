@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 323558,
+   "bytes": 331721,
    "uncited": 0
   },
   "hep-theory": {
@@ -5169,8 +5169,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 11866,
-   "lines": 164,
+   "bytes": 12243,
+   "lines": 167,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5179,6 +5179,7 @@
     "contracts/tool_contracts/covariance_fit.json",
     "contracts/tool_contracts/efficiency.json",
     "contracts/tool_contracts/expected_bands.json",
+    "contracts/tool_contracts/intervals.json",
     "contracts/tool_contracts/likelihood_limits.json",
     "contracts/tool_contracts/multiple_testing.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
@@ -5188,6 +5189,7 @@
     "contracts/tool_contracts/two_sample.json",
     "contracts/validate.py",
     "core/stats/applicability.py",
+    "core/stats/intervals.py",
     "core/stats/poisson_diagnostics.py",
     "core/stats/resample.py",
     "core/stats/statistical_toys.py",
@@ -5258,8 +5260,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 89001,
-   "lines": 944,
+   "bytes": 96686,
+   "lines": 1022,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5288,8 +5290,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 6466,
-   "lines": 55,
+   "bytes": 6567,
+   "lines": 56,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/methods/inference-and-unfolding.md",

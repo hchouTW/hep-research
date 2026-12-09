@@ -25,6 +25,7 @@ SUBCOMMAND_MODULES = (
     "template_fit",
     "unfolding_diagnostics",
     "resample",
+    "intervals",
 )
 VALIDATORS = (
     "validate_covariance",

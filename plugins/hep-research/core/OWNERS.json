@@ -45,7 +45,8 @@
     "extension_points",
     "mcmc",
     "evidence",
-    "sampler_formats"
+    "sampler_formats",
+    "intervals"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },

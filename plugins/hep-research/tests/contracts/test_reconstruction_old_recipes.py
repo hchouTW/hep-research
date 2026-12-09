@@ -32,6 +32,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"resample.json"}  # hep-statistics INF-2 (1
 LATER_CONTRACTS = LATER_CONTRACTS | {"expected_bands.json"}  # hep-statistics UNC-4 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"two_sample.json"}  # hep-statistics TST-1 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"bayes_diagnostics.json"}  # hep-statistics INF-3 (applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"intervals.json"}  # hep-statistics INF-1 (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

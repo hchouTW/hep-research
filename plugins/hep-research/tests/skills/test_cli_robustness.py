@@ -284,6 +284,7 @@ MISSING_FILE_ARGS = {
                                                   "--out", OUT],
     "adapters/literature-lookup/assets/literature_lookup.py": ["arxiv:1007.1727", "--replay", M],
     "adapters/pyhf-combine/assets/backend_comparison.py": ["--model", M],
+    "adapters/pyhf-combine/assets/datacard_card.py": ["--datacard", M, "--ensemble", "plug-in"],
     "adapters/pyhf-combine/assets/model_card.py": ["--card", M],
     "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py": [M],
     "adapters/pyhf-combine/assets/reproduce_published_likelihood.py": ["--bkgonly", M, "--patchset", M, "--published", M,

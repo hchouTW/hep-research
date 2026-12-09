@@ -34,6 +34,9 @@ and ratios; [command reference](core-stats-commands.md#efficiencies-and-ratios-e
 Beyond the first ten, the six operations of `core/stats/resample.py` (`bootstrap`, `block-bootstrap`, `m-out-of-n`,
 `parametric-bootstrap`, `jackknife`, `permutation`; hep-statistics INF-2) are declared the same way; `bootstrap`
 routes in-process to three of them ([resampling](resampling.md)).
+The seven operations of `core/stats/intervals.py` (`wald`, `profile`, `neyman`, `cls`, `pcl`, `lrt`, `lrt-toys`;
+hep-statistics INF-1) are declared too: `wald` and `profile` route to `neyman` at a boundary minimum, `lrt` routes
+to `lrt-toys` (Davies, Chernoff, few counts), each in-process ([command reference](core-stats-commands.md#intervalspy-general-intervals-and-tests)).
 Added since: `covariance_fit.py fit-sellentin-heavens`, and the conditions of `covariance_fit.py fit
 --covariance-from-samples` (hep-statistics UNC-1; [covariances estimated from
 samples](core-stats-commands.md#covariances-estimated-from-samples)). Its `data-independent-of-samples` is the first

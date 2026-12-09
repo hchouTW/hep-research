@@ -74,6 +74,45 @@ Software checks establish contract consistency only, not physical validity.
   run `evidence_gaussian.prereg.json` and `sbc_general.prereg.json` (their seed bases overlapped other studies), all in
   that folder. Validation section `HEPSTATS-INF-3-BAYESIAN` in `VALIDATION.md`.
 
+- hep-statistics INF-1 (general intervals and tests; additive, contract 1.2.0, no schema change): new
+  `core/stats/intervals.py` (standard library) with `wald`, `profile`, `neyman` (Feldman-Cousins, upper, central;
+  exact for a one-bin Poisson count with known background at POI step 0.001, upper ends non-increasing in b as in
+  Feldman and Cousins 1998; toys on a POI grid otherwise), `cls` and `pcl` (asymptotic with the background-only
+  Asimov data set of builtin cards, or toys with common seeds and expected bands), `lrt` and `lrt-toys` (chi2(1),
+  Chernoff half chi2 on a bound, Davies to toys), on any `model-spec/1` model. Bounded fits use an active set and
+  `fit_diagnostics.boundary_minimum`; a boundary minimum routes `wald`/`profile` to `neyman` in-process (incomplete,
+  exit 3, when the toys it needs are not given). Tool contract `intervals.json` and its rows in
+  `core/stats/applicability_table.json`; test statistics and orderings come from the R8 registry. New
+  `adapters/pyhf-combine/assets/datacard_card.py` translates Combine counting datacards (symmetric lnN, gmN) into
+  model-spec cards and refuses shape datacards and inexact constructs; the `pyhf-workspace` adapter of `model_card.py`
+  gains a toy generator (the numpy-pcg64 stream of `toy_ensemble`). Not verified here (spec deviation, user decision
+  2026-12-08): toy-CLs agreement with pyhf and RooStats, whose pre-registered study is committed under
+  `docs/dev/hep-statistics-plan/studies/INF-1/`. Tests `tests/core/test_intervals.py`,
+  `tests/core/test_intervals_tables.py` (Feldman-Cousins Tables IV and VI, slow tier).
+
+- hep-statistics INF-1 correction (step-8 review, 2026-12-09; the entry above stays as written): `intervals.py lrt`
+  and `lrt-toys` with `--sides upper|lower` at an interior mu0 now use the half chi2(0) + half chi2(1) reference
+  (p = 1 - Phi(sqrt q), CCGV 2011), not chi2(1), which doubled the p-value (one-bin card n = 100, b = 50, s = 1,
+  POI unbounded, mu0 = 70: p 0.03003 instead of 0.06006); chi2(1) stays for the two-sided t. Asymptotic expected
+  CLs+b limits of `cls` and the `pcl` power constraint now use z + N for every band N (CCGV eq. (66), second branch
+  below the median; the POI's lower bound when z + N <= 0); before, bands below the median were too high (b = 10000,
+  s = 1, POI >= 0, cl 0.95: -1 sigma 92.78 instead of 64.7, -2 sigma 59.07 instead of 0; the PCL limit at the
+  default threshold was 43% too high on that model). An empty exact Neyman acceptance set (n = 0, b = 3, ordering
+  upper or central) is reported as an empty interval with an `empty-interval` warning, status ok, instead of exit 2;
+  the `--sides upper` boundary route of `wald`/`profile` runs Feldman-Cousins. A failed fit on the data inside a
+  construction is `failed` (exit 1, `fit-converged`, now also declared for `neyman`), not exit 2; an invalid boundary
+  stop fails `boundary-minimum`; a toy CLs limit beyond `--poi-range` is `incomplete` (`limit-beyond-grid`) and an
+  unresolved observed CLs (no b-only toy above q_obs) is skipped instead of replaced by a lower bound; a nuisance on
+  its bound under H0 routes an interior `lrt` to toys; the datacard reader refuses non-integer process ids.
+
+- hep-statistics INF-1 correction (step-8 reviews r2 and r3, 2026-12-09; the entries above stay as written): `pcl
+  --toys` accepts a `--threshold` within 5e-6 of a band probability Phi(k), so the printed values (0.02275, 0.15866)
+  select their band, and its refusal lists the exact values; a toy `neyman` construction (`upper` or `central`) that
+  accepts only the POI's bound, by the q-mu test identically 0 there, is `incomplete` (exit 3, `refine-grid`, both
+  ends null, `degenerate_bound_only`, `upper_end_below` = the next grid value) instead of [bound, bound]: the grid
+  cannot separate an upper end below the next grid value from an empty set (n = 0, b = 0.5, `--poi-range 0 100`:
+  exact [0, 1.802]).
+
 - Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
   FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
   `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new

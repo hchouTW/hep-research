@@ -2023,3 +2023,76 @@ and the `bayes_diagnostics.py` subcommands `posterior`, `evidence`, `bayes-facto
   new modules do not exist at FORK; `test_geant4_thin_silicon`, `test_published_comparison` and
   `test_run_all_checks` fail at both commits with the same tests; `test_reconstruction_old_recipes` passes. No new
   failure; no chunk suspect under the 2-h rule.
+
+## HEPSTATS-INF1 (2026-12-09, login node E6; Slurm E6 pending): general intervals and tests (task hep-statistics INF-1)
+
+Branch `hepstats/inf-1` from integration 49eb6d038 (FORK). Code: `core/stats/intervals.py` (`wald`, `profile`,
+`neyman`, `cls`, `pcl`, `lrt`, `lrt-toys` on any `model-spec/1` model), `adapters/pyhf-combine/assets/datacard_card.py`
+(Combine counting datacards), the `pyhf-workspace` toy generator in `model_card.py`; contract
+`contracts/tool_contracts/intervals.json` and its rows in `core/stats/applicability_table.json`. Record
+`docs/dev/hep-statistics-plan/INF-1.md`.
+
+- Feldman-Cousins tables (spec Part B §6.2): the exact single-count construction at POI step 0.001 reproduces every
+  entry of Tables IV and VI in `tests/core/fixtures/fc1998_tables.json` (n0 = 0..10, b <= 5) within 0.01:
+  `HEP_SLOW_TESTS=1 python3 -m unittest tests.core.test_intervals_tables`, 2 tests OK in 1566 s under `lrun` on the
+  login node (step-8 reviewer run, 2026-12-09, valid for the final code: the r1/r2 fixes change only the empty-set
+  branch of the exact path; the FC values and exact coverage reproduced identically in the r2 review). A wider
+  login-node run of record INF-1 (420 entries, n0 = 0..20, b in {0, 0.5, ..., 4, 5}) agrees within 0.0052.
+- Exact coverage of the engine's FC intervals (reviewer, sum over n of P(n | mu + b) 1[mu in interval(n)], mu = 0..8
+  in steps of 0.05): b = 3 at 90% (n <= 30) minimum 0.90004 at mu = 5.60; b = 0.5 at 68.27% (n <= 25) minimum
+  0.68737. Never below nominal.
+- Unit tests (login node, `lrun`, Python 3.13, final code): `tests.core.test_intervals` 42 tests OK (incl. the step-8
+  regression tests `ReviewFixTests` and `ReviewRoundTwoTests`, each failing on the code before its fix),
+  `test_intervals_studies` and `test_intervals_tables` (fast tier) OK; 43 reader modules of the changed files OK
+  (record INF-1, Verification).
+- Step-8 review corrections (r1 REJECT, r2 ACCEPT conditional, 2026-12-09): one-sided `lrt` at an interior mu0
+  uses half chi2(0) + half chi2(1) (one-bin card n = 100, b = 50, s = 1, POI unbounded, mu0 = 70: p 0.03003 instead
+  of 0.06006); asymptotic expected CLs+b bands and the `pcl` power constraint use z + N (b = 10000, s = 1, POI >= 0,
+  cl 0.95: -1 sigma 64.62 instead of 92.78, -2 sigma 0 instead of 59.07); an empty Neyman acceptance set (n = 0,
+  b = 3, ordering upper or central) is an empty interval with status ok instead of exit 2, also on the toy path when
+  only the POI's bound is accepted by the degenerate q-mu test; the `--sides upper` boundary route runs
+  Feldman-Cousins (conservative at the boundary).
+- Coverage and toy-CLs agreement studies (pre-registered, `docs/dev/hep-statistics-plan/studies/INF-1/*2.prereg.json`,
+  run at code commit 094d6da98; the later code changes leave their call path unchanged, record INF-1): verdicts
+  pending the Slurm campaigns toy-cls3, boundary-cov3 and grid-cov3 (record INF-1, Batch runs). In
+  `boundary_coverage2` the six `upper` (q-mu) tests at mu_true = 0 cannot fail (q_mu is identically 0 at mu = 0 when
+  mu-hat >= 0, p = 1), so the boundary verdict rests on the six FC tests; the coverage studies use 1000 inner toys
+  per test, whose MC noise in p (about 0.007 at p = 0.05) smears the accept decision, so the verdicts describe the
+  procedure as run; ties count as exceeding (conservative).
+- Not verified here (spec deviation, user decision 2026-12-08, A6.1 item 1): toy-CLs agreement with pyhf and with the
+  RooStats cross-check; the pre-registered study `pyhf_toy_cls2.prereg.json` is committed for an environment with
+  pyhf 0.7.x and PyROOT.
+- Known limitation: `likelihood_limits`' `clsb` expected bands belong to its `q-tilde = z^2` observed limit and are
+  not CCGV CLs+b bands (documented in `core-stats-commands.md`; one bin, b = 100, s = 1, cl 0.95: -1 sigma 9.537
+  against 6.588); a change of that tool's definition is a separate decision (record INF-1, Open issues item 7).
+- Batch evidence (static and module campaigns at the final commit against FORK): pending (record INF-1, Batch runs).
+- Correction (step-8 r3, 2026-12-09; the lines above stay as written): the toy-path clause "also on the toy path when
+  only the POI's bound is accepted by the degenerate q-mu test" no longer holds. Such a construction is `incomplete`
+  (exit 3, `refine-grid`, both ends null, `upper_end_below` = the next grid value), never empty: with 10% Gaussian
+  background uncertainty, ordering upper, cl 0.9, 300 toys, `--poi-range 0 100` (41 points), n = 0, b = 0.5 and
+  n = 1, b = 3 accept only mu = 0, while the exact intervals are [0, 1.802] and [0, 0.889]. The exact path's empty
+  set (n = 0, b = 3) is unchanged; on the toy path that case is `incomplete` too (mu = 0.1 rejected on a 0.1 grid).
+  `tests.core.test_intervals`: 44 tests OK at the final code (`ReviewRoundThreeTests` fail on the code before the
+  fix).
+- Study verdicts (Slurm E6, 2026-12-09; campaigns toy-cls3, boundary-cov3, grid-cov3 at code 094d6da98, whose study
+  call path is unchanged in the final code cc1817752; record INF-1, Verification and Batch runs; each computed with
+  the study's verdict command and recomputed independently): `toy_cls_agreement2` **pass** (10 comparisons, 57500 toys
+  per ensemble, largest |CLs_new - CLs_old| / sigma_comb 1.56 against z = 2.807, every comparison powered);
+  `boundary_coverage2` **pass** (12 tests, 2176 toys each, mu_true = 0, theta_true -2, 0, 2: FC 0.671-0.683 at 68%,
+  0.944-0.955 at 95%; the six upper tests are trivial, 0.9995-1.0000, so the boundary verdict rests on the six FC
+  tests); `nuisance_grid_coverage2` **pass** (20 tests, mu_true = 1, theta_true -2..2: lowest 0.656 at 68% and 0.940
+  at 95%, inside delta 0.03 and 0.015). 1000 inner toys per test (noise in p about 0.007 at p = 0.05; ties count as
+  exceeding): the verdicts describe the procedure as run.
+- Batch evidence (2026-12-09, final commit cc1817752 against FORK 49eb6d038): static check identical (30 pass, 0 fail,
+  2 skip `--no-cli`); `tests.adapters.test_batch_privacy` OK on both sides; targeted modules (781): FORK baseline
+  775 OK, 6 FAILED (the 3 INF-1 modules absent at FORK; 3 known FORK failures), final pilot chunk 32/32 OK, the rest
+  pending (record INF-1, Batch runs). Every collected chunk passed the content scan; no ceph_write_problem drain.
+- Targeted modules (Slurm E6, 2026-12-09, completing the batch evidence above): at cc1817752, 780 modules plus
+  `test_batch_privacy`, 777 OK; against FORK the only differences are the 3 INF-1 modules (absent at FORK, OK at the
+  final commit) and one known random failure (`test_multiple_testing`, Hypothesis Sidak tie, code unchanged by
+  INF-1); the 3 failures common to both sides fail with the same tests (`test_geant4_thin_silicon`,
+  `test_published_comparison`, `test_run_all_checks` timing coverage: 90 untimed modules against 87, the 3 new
+  modules). No new failure. Every chunk passed the content scan; no ceph_write_problem drain.
+- Redo (2026-12-09): the 128 modules of four chunks on a node drained for ceph_write_problem within 2 h after they
+  ended were rerun at cc1817752 on other nodes (campaign units-final3): same results as the suspect chunks and as FORK
+  (one known FORK failure, `test_published_comparison`); the targeted-modules result above stands.
