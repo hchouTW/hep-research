@@ -595,6 +595,27 @@ its end (`$HUB/.hepstats/INF-1/scan_20261209_pilots_fork.txt`, scan at 12:13Z).
 | INF-1-grid-cov3-34 | full | 094d6da98 | grid-cov3 (no exclusion) | never | | withdrawn (-35) | | | |
 | INF-1-grid-cov3-35 | full | 094d6da98 | grid-cov3 c0001-c0039 (1 CPU, 512 MB, 1 h; max 81 core-hours; config 6e31f2950437621c...; exclusion) | | | requested | | | |
 
+Step 10 after the r3 REJECT (2026-12-09): the final commit is **cc1817752** (R3-1 fix). The campaigns at acf09ba1e are
+stale: INF-1-static-final-25 was submitted and is running (it will be collected and kept as superseded, not used for
+the comparison); INF-1-units-final-27 and INF-1-privacy-final-29 were never submitted and are withdrawn. Module list:
+`modlist.py` at cc1817752 (`$HUB/.hepstats/INF-1/modules.final2.tsv`): 868 test modules, 781 selected, 87 excluded,
+the selection identical to modules.final.tsv (the R3-1 fix touches files already in the closure), so
+`units-final.list` (780 modules, same order, sha256 ca910fbaff088849...) and the single-chunk
+`tests.adapters.test_batch_privacy` are reused; the frozen `--list` equals the file. Run worktrees at cc1817752,
+clean; each config carries the 8-node exclusion (re-frozen, bundle unchanged; pre-exclusion requests withdrawn).
+FORK baselines: INF-1-static-fork-1 and INF-1-units3-fork (above).
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-static-final-25 | full | acf09ba1e | static-final | orchestrator | | running; superseded (stale after R3-1), collected but not used | | | |
+| INF-1-units-final-27 | pilot | acf09ba1e | units-final | never | | withdrawn (stale after R3-1; -39) | | | |
+| INF-1-privacy-final-29 | pilot | acf09ba1e | privacy-final | never | | withdrawn (stale after R3-1; -41) | | | |
+| INF-1-static-final2-36 | full | cc1817752 | static-final2 (no exclusion) | never | | withdrawn (-37) | | | |
+| INF-1-static-final2-37 | full | cc1817752 | static-final2 (`--layout static --shards 1 --jobs 2`; 8 CPU, 16000 MB, 2 h; max 48 core-hours; config 021836d88eb5e439...; exclusion) | | | requested | | | |
+| INF-1-units-final2-38 | pilot | cc1817752 | units-final2 (no exclusion) | never | | withdrawn (-39) | | | |
+| INF-1-units-final2-39 | pilot | cc1817752 | units-final2 (780 modules, 25 chunks of 32, pilot c0000; 1 CPU, 2000 MB, 1 h; throttle 25; max 51 core-hours; config a47d0ff98c4517dd...; exclusion) | | | requested | | | |
+| INF-1-privacy-final2-40 | pilot | cc1817752 | privacy-final2 (no exclusion) | never | | withdrawn (-41) | | | |
+| INF-1-privacy-final2-41 | pilot | cc1817752 | privacy-final2 (`tests.adapters.test_batch_privacy`, 1 chunk, its own pilot; 1 CPU, 2000 MB, 1 h; max 3 core-hours; config 75cb83b73816bd93...; exclusion) | | | requested | | | |
+
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
    pyhf and Combine workspaces" and the acceptance clause "pyhf toy CLs agree with the core result and with the
