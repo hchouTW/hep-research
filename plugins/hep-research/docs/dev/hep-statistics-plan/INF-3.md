@@ -808,6 +808,39 @@ top of the code commit 11949c0f2); later commits change only this record.
 - Merge note (orchestrator, 2026-12-09): integration now holds TST-1 (076f6f53c); the `LATER_CONTRACTS` line of
   11949c0f2 conflicts there and the orchestrator resolves it by keeping both sides. Not rebased.
 
+**User decision 2026-12-09 ~11:00Z (A4 #14): eight-node exclusion; requests re-frozen (record-only, 2026-12-09).**
+Every new hep-statistics configuration gets `slurm.exclude_nodes ["hpa-wn06", "hpa-wn07", "hpa-wn08", "hpa-wn09",
+"hpa-wn21", "hpa-wn22", "hpa-wn23", "hpa-wn24"]` (it replaces the INF-3-only three-node list); since the 12-09 drains
+these nodes fail jobs within seconds. `add_exclude.sh` now writes the eight nodes. Reported by the orchestrator:
+units2-fork3-31 failed on hpa-wn23 (PermissionError on ceph, a site fault; closed in the ledger by the orchestrator);
+evidence-gaussian4-33 and sbc-general3-29 pilots completed; -35, -37 and -39 were never submitted.
+- Pilot checks (sbc-general3 c0000 on hpa-wn14, 66 s, max RSS 49 MB; evidence-gaussian4 c0000 on hpa-wn13, 63 s, max
+  RSS 108 MB; exit 0, no runner error): content scan clean (`scan2.py`: no NUL, no bad JSON, no font error); counts
+  identical to c0000 of sbc-general2 and evidence-gaussian2 (items 0-200 and 0-6; the expected bit-for-bit
+  reproduction); 2-h rule: no drain so far (events read 11:48:46Z); the windows stay open until 12:14:05Z (sbc-general3 c0000, hpa-wn14) and 12:26:45Z (evidence-gaussian4 c0000, hpa-wn13), to be rechecked at collection. Full requests use the pilots' resources (1 CPU, 1000 MB, 20 min:
+  about 18x the time and 9x the memory seen).
+- static-fork2 under the 2-h rule (window closed 11:47:54Z): **not suspect** (events read 11:48:46Z, `events-20261209d.txt`: hpa-wn14 has no ceph_write_problem drain after the chunk ended at 09:47:54Z; its last drain ended 07:58:59Z). static-fork2 stands as the FORK static baseline.
+- The final-commit campaigns: only the configuration changed (exclusion edited, `check-config`, block 5's freeze
+  command and request code); bundles unchanged. units2-fork4 and the two full study requests: block 5, then
+  `add_exclude.sh`. Dry runs (no scheduler call) of all six render
+  `#SBATCH --exclude=hpa-wn06,hpa-wn07,hpa-wn08,hpa-wn09,hpa-wn21,hpa-wn22,hpa-wn23,hpa-wn24`.
+| request | kind | commit | campaign | resources | max core-hours | config hash | bundle | state |
+|---|---|---|---|---|---|---|---|---|
+| INF-3-static-final-35 | full | a4151c5d3 | static-final | 8 CPU, 16000 MB, 2 h | 48 | 0a464980c27d | 03f4525c5347 | withdrawn (three-node list; replaced by -40) |
+| INF-3-units-final-37 | pilot | a4151c5d3 | units-final | 1 CPU, 2000 MB, 30 min | 50 | b40f76ba93f1 | a7fd4e2d3320 | withdrawn (replaced by -41) |
+| INF-3-batch-privacy-final-39 | pilot | a4151c5d3 | batch-privacy-final | 1 CPU, 2000 MB, 1 h | 3 | b95ed6253951 | 539dbea06ef9 | withdrawn (replaced by -42) |
+| INF-3-static-final-40 | full | a4151c5d3 | static-final | 8 CPU, 16000 MB, 2 h | 48 | 0538b8fba424 | 03f4525c5347 | requested |
+| INF-3-units-final-41 | pilot | a4151c5d3 | units-final, chunk c0000 | 1 CPU, 2000 MB, 30 min | 50 | 12de690693fc | a7fd4e2d3320 | requested |
+| INF-3-batch-privacy-final-42 | pilot | a4151c5d3 | batch-privacy-final (single chunk) | 1 CPU, 2000 MB, 1 h | 3 | c879a2dd0280 | 539dbea06ef9 | requested |
+| INF-3-units2-fork4-43 | pilot | 49eb6d038 | units2-fork4 (`units2.list`, 683 modules, 49 chunks of 14) | 1 CPU, 2000 MB, 30 min | 50 | 5f45d5f1497a | 246eabac375b | withdrawn (no exclusion; replaced by -44) |
+| INF-3-units2-fork4-44 | pilot | 49eb6d038 | units2-fork4, chunk c0000 | 1 CPU, 2000 MB, 30 min | 50 | bca3d0dd26fd | 246eabac375b | requested |
+| INF-3-sbc-general3-45 | full | a0e6c4f5b | sbc-general3, chunks c0001-c0039 | 1 CPU, 1000 MB, 20 min | 27 | f9bc670f1fa4 | feb41ada4d32 | withdrawn (block 5 config without the exclusion; replaced by -46) |
+| INF-3-sbc-general3-46 | full | a0e6c4f5b | sbc-general3, chunks c0001-c0039 | 1 CPU, 1000 MB, 20 min | 27 | 3a9a33ae09a3 | feb41ada4d32 | requested |
+| INF-3-evidence-gaussian4-47 | full | a0e6c4f5b | evidence-gaussian4, chunks c0001-c0019 | 1 CPU, 1000 MB, 20 min | 14 | ff96f28d6b47 | cede8d5f649a | withdrawn (replaced by -48) |
+| INF-3-evidence-gaussian4-48 | full | a0e6c4f5b | evidence-gaussian4, chunks c0001-c0019 | 1 CPU, 1000 MB, 20 min | 14 | b4a1a036c992 | cede8d5f649a | requested |
+- The earlier withdrawn -34, -36 and -38 stay withdrawn. units2-fork3 is closed as a site fault (hpa-wn23); the FORK
+  units baseline for r5 condition 1 and the step-10 comparison is now units2-fork4 (same list and resources).
+
 ## Open issues
 
 1. **A4 #10 (new dependency packages): external samplers and ArviZ are not in the S3 environment.** (2026-12-08)
@@ -950,3 +983,8 @@ top of the code commit 11949c0f2); later commits change only this record.
    commit that holds it. The units2 list missed no module (the module was in the list and ran); the login-node runs
    before freezing did not include it.
    - **Fixed in 11949c0f2 (2026-12-09, after the r4 verdict, which raised it as B5)**: the module passes (4 OK).
+   - **2026-12-09 ~11:00Z:** user decision (A4 #14): the eight-node exclusion `["hpa-wn06", "hpa-wn07", "hpa-wn08",
+     "hpa-wn09", "hpa-wn21", "hpa-wn22", "hpa-wn23", "hpa-wn24"]` replaces the three-node list for every new
+     configuration. units2-fork3 closed as a site fault (hpa-wn23); replaced by units2-fork4-44. Full study requests
+     sbc-general3-46 and evidence-gaussian4-48 and the final-commit requests -40, -41, -42 carry the eight nodes
+     (Batch runs). static-fork2 is not suspect under the 2-h rule.
