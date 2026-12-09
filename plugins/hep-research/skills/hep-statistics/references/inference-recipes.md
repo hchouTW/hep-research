@@ -232,8 +232,10 @@ the [extension points](extension-points.md):
   different prior in each model. The scan over the non-shared priors' ranges is required, and its absence leaves the
   result `incomplete` (Bartlett's effect, above); the scan covers the non-shared parameters only (an alternative
   prior of a shared parameter is reported per model under `models.<label>.sensitivity`). A model whose NLL holds its
-  data itself (a plugin with no `data` blocks) must declare `nll.data_sha256`, or the data are not identified and the
-  run is refused; with `constants` other than `full` the two models must also share the likelihood family. Each
+  data itself (a plugin with no `data` blocks) must declare `nll.data_sha256` (64 lower-case hex digits), or the data
+  are not identified and the run is refused; with `constants` other than `full` the two models must also share the
+  likelihood family (a builtin's comes from its `ref`; any other kind must declare `nll.family`, or the run is
+  refused). Each
   model's convergence and agreement items are in the ledger under `applicability:bayes-factor_model-<k>` (k = 1, 2 in
   input order; `models.<label>.ledger_source`). Compare an `evidence` ln Z with another (for example one read by
   `import`) only when their `ln_z_convention` agrees.

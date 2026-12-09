@@ -106,7 +106,9 @@ out = xp.finish(out, [sel])                                 # ledger, warnings, 
   sources distinct (a repeated source and name is refused by `contracts/validate.py`, `stats.ledger_duplicate`):
   `bayes_diagnostics.py` writes `applicability:prior_<id>_<parameter>` for the prior of each parameter, and in
   `bayes-factor` `applicability:prior_<id>_m<k>-<parameter>` and `applicability:sampler-optimizer_<id>_m<k>` for
-  model k (k = 1, 2 in input order); a name that would repeat after the 63-character limit gets a hashed suffix.
+  model k (k = 1, 2 in input order). A source that would repeat another (after the 63-character limit, or when two
+  parameter names map to the same tag, such as `p2` and `P2`) gets a hashed suffix in place of the parameter; each
+  entry of `model.priors` in the output gives its `ledger_source`.
   Write publication-gate obligations (`ledger:<source>#<name>`) against these sources.
 - `sel.fulfil(obligation, calibration)` takes the same calibration object as an `on_fail: calibrate` condition.
   Outcome `holds` writes `result fail, action calibrated` to the ledger. Outcome `fails` together with

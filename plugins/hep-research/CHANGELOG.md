@@ -55,6 +55,13 @@ Software checks establish contract consistency only, not physical validity.
   selections stay unique after truncation (hashed suffix); the source names are documented in `extension-points.md`
   and `inference-recipes.md`.
 
+- hep-statistics INF-3, step-8 review round 3 (2026-12-08). A declared `nll.data_sha256` identifies the data only
+  in the schema's form (64 lower-case hex digits); an empty string, a number or upper-case hex no longer makes
+  `bayes-factor-same-data` pass. The likelihood family of a builtin comes from its `ref`; for other kinds an absent or
+  unknown `nll.family` is undeclared (`family_undeclared`, refused unless `constants` is `full`). The round-2 entry's
+  default of `binned-poisson` for an absent family is withdrawn. `models.<label>.model` reports the same
+  `data_sha256` and family as `ln_z_convention`, and each `priors` entry gains `ledger_source`.
+
 - Validation record in volumes (maintainer decision 2026-12-07, "Split into volumes"; task hep-statistics package
   FIX-VALIDATION-VOLUMES): `VALIDATION.md` (2,143,662 bytes) was over the 2 MiB per-file limit of
   `tools/check_packaging.py`, which stays. Its sections moved verbatim, whole and in order, into the new

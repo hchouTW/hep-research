@@ -82,6 +82,8 @@ import re
 import sys
 from pathlib import Path
 
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from core.protected.guard import guard, protected_main  # noqa: E402
@@ -320,24 +322,43 @@ class _Setup:
         """The constant-term convention of exp(-nll): ln Z is defined only up to the terms nll drops (model-spec
         nll.constants and dropped_terms), so two ln Z values compare only on the same data and convention."""
         nll = self.model.doc.get("nll") if isinstance(self.model.doc.get("nll"), dict) else {}
-        # no data blocks: the hash of an empty block set says nothing; only a declared nll.data_sha256 identifies
-        # the data a plugin NLL holds itself (None: the data are not identified)
-        sha = self.model.data_sha256() if self.model.blocks else nll.get("data_sha256")
+        # no data blocks: the hash of an empty block set says nothing; only a declared nll.data_sha256 (64 lower-case
+        # hex digits, the schema's form) identifies the data a plugin NLL holds itself (None: not identified)
+        if self.model.blocks:
+            sha, src = self.model.data_sha256(), "blocks"
+        else:
+            want = nll.get("data_sha256")
+            ok = isinstance(want, str) and _SHA256.fullmatch(want) is not None
+            sha = want if ok else None
+            src = "declared nll.data_sha256" if ok else ("not identified" if want is None else
+                                                         "not identified (nll.data_sha256 is not 64 lower-case hex digits)")
         return {"constants": nll.get("constants"), "dropped_terms": sorted(nll.get("dropped_terms") or []),
-                "data_sha256": sha, "data_from": "blocks" if self.model.blocks else (
-                    "declared nll.data_sha256" if sha else "not identified"),
-                "family": nll.get("family", "binned-poisson")}
+                "data_sha256": sha, "data_from": src, "family": self.family()}
+
+    def family(self):
+        """The likelihood family: a builtin's from its ref (model_spec checks a declared family against it), the
+        card form's binned-poisson, otherwise the declared nll.family when it is one of model_spec.FAMILIES; None
+        when undeclared or unknown (the schema has no default)."""
+        nll = self.model.doc.get("nll")
+        if nll is None:
+            return "binned-poisson"         # card form: model_spec builds the binned-poisson builtin
+        impl = nll.get("implementation") or {}
+        if impl.get("kind") == "builtin":
+            return impl["ref"].split("/", 1)[0]
+        from core.stats.model_spec import FAMILIES
+        fam = nll.get("family")
+        return fam if isinstance(fam, str) and fam in FAMILIES else None
 
     def prior_key(self, n):
         s = self.by_name[n]
         return {"component": s.component.component_id, "params": s.params, "user_supplied": s.component.user_supplied}
 
     def describe(self) -> dict:
-        return {"free_parameters": self.names, "family": (self.model.doc.get("nll") or {}).get("family",
-                                                                                              "binned-poisson"),
-                "data_sha256": self.model.data_sha256(),
+        conv = self.convention()
+        return {"free_parameters": self.names, "family": conv["family"], "data_sha256": conv["data_sha256"],
                 "priors": [{"parameter": n, "component": s.component.component_id, "params": s.params,
-                            "support": list(self.priors[n][1]), "improper": self.improper[n]}
+                            "support": list(self.priors[n][1]), "improper": self.improper[n],
+                            "ledger_source": s.ctx.source}
                            for n, s in zip(self.names, self.selections)]}
 
 
@@ -357,8 +378,9 @@ def _sampler(xp, reg, doc, opts, setup, burn):
 def _retag(sel, tag: str, used: set) -> None:
     """Give an R8 Selection's ledger items the source applicability:<point>_<id>_<tag>. One Selection per parameter
     (and per model of a bayes-factor run) would otherwise repeat (source, name), which contracts.validate refuses
-    (stats.ledger_duplicate). used: the sources taken in this run; a truncated source that repeats one gets a hashed
-    suffix instead."""
+    (stats.ledger_duplicate). used: the sources taken in this run; a source that would repeat one (after the
+    63-character truncation, or when two parameter names map to the same tag) gets a hashed suffix instead; the
+    describe() priors give each prior's source."""
     import hashlib
     old = sel.ctx.source
     base = sel.ctx.decl["method"]
@@ -654,13 +676,16 @@ def cmd_bayes_factor(args) -> tuple[dict, int]:
         conv = {lab: st.convention() for lab, (st, _) in setups.items()}
         (ca, cb) = conv.values()
         differ = [k for k in ("data_sha256", "constants", "dropped_terms") if ca[k] != cb[k]]
-        if ca["constants"] != "full" and ca["family"] != cb["family"]:
-            differ.append("family")     # dropped or saturated terms depend on the likelihood family too
+        no_family = []
+        if ca["constants"] != "full":   # dropped or saturated terms depend on the likelihood family too
+            no_family = [lab for lab, c in conv.items() if c["family"] is None]
+            if not no_family and ca["family"] != cb["family"]:
+                differ.append("family")
         undeclared = [lab for lab, c in conv.items() if c["constants"] is None]
         unidentified = [lab for lab, c in conv.items() if c["data_sha256"] is None]
-        ctx.check("bayes-factor-same-data", not differ and not undeclared and not unidentified,
+        ctx.check("bayes-factor-same-data", not differ and not undeclared and not unidentified and not no_family,
                   evidence={"differ": differ, "constants_undeclared": undeclared,
-                            "data_not_identified": unidentified, "models": conv})
+                            "data_not_identified": unidentified, "family_undeclared": no_family, "models": conv})
         if ctx.status() != "ok":
             out = ctx.finish({"status": "ok", "operation": "bayes-factor", "models": conv,
                               "reason": "the two ln Z are not shown to be on the same data with the same constant-term "

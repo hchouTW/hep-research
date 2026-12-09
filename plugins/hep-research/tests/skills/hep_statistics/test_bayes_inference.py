@@ -390,6 +390,51 @@ class PluginBayesFactor(unittest.TestCase):
         self.assertEqual(ledger(out)["bayes-factor-prior-range"], ("fail", "calibrated"))
         self.assertTrue(any(r["parameter"] == "c" for r in out["models"]["A"]["sensitivity"]))
 
+    def test_malformed_declared_hash_is_not_identified(self):
+        """Review r3 B4: only 64 lower-case hex digits identify the data."""
+        for bad in ("", 1, "AB" * 32):
+            with self.subTest(data_sha256=bad):
+                code, out = self.bayes_factor(self.entry(plugin_model("nlls.py:nll_narrow", data_sha256=bad)),
+                                              self.entry(plugin_model("nlls.py:nll_wide", data_sha256=bad)))
+                self.assertEqual((code, out["status"]), (1, "refused"), out)
+                item = next(i for i in out["assumption_ledger"] if i["name"] == "bayes-factor-same-data")
+                self.assertEqual(item["result"], "fail")
+                self.assertEqual(item["evidence"]["data_not_identified"], ["A", "B"])
+                self.assertNotIn("ln_bayes_factor", out)
+
+    def test_builtin_family_comes_from_its_ref(self):
+        """Review r3 N13: a builtin without nll.family against the same builtin with it: the same family."""
+        bare = dict(CONST, nll={k: v for k, v in CONST["nll"].items() if k != "family"})
+        a = self.entry(dict(bare, nll=dict(bare["nll"], constants="saturated", dropped_terms=[])), data=POINTS)
+        b = self.entry(dict(CONST, nll=dict(CONST["nll"], constants="saturated", dropped_terms=[])), data=POINTS)
+        code, out = self.bayes_factor(a, b)
+        self.assertEqual(ledger(out)["bayes-factor-same-data"], ("pass", "none"), out)
+        self.assertEqual(out["models"]["A"]["ln_z_convention"]["family"], "gaussian-chi2")
+        self.assertEqual(out["models"]["A"]["model"]["family"], "gaussian-chi2")
+        # N14: each prior names its ledger source
+        src = out["models"]["A"]["model"]["priors"][0]["ledger_source"]
+        self.assertTrue(any(i["source"] == src for i in out["assumption_ledger"]), src)
+
+    def test_undeclared_family_is_refused(self):
+        """Review r3 N13: a plugin without nll.family is not assumed binned-poisson."""
+        bare = dict(CONST, nll={k: v for k, v in CONST["nll"].items() if k != "family"})
+        a = self.entry(dict(bare, nll=dict(bare["nll"], constants="saturated", dropped_terms=[])), data=POINTS)
+        plug = plugin_model("nlls.py:nll_blocks", constants="saturated", dropped_terms=[])
+        del plug["nll"]["family"]
+        code, out = self.bayes_factor(a, self.entry(plug, data=POINTS))
+        self.assertEqual((code, out["status"]), (1, "refused"), out)
+        item = next(i for i in out["assumption_ledger"] if i["name"] == "bayes-factor-same-data")
+        self.assertEqual(item["evidence"]["family_undeclared"], ["B"])
+
+    def test_describe_agrees_with_the_convention(self):
+        """Review r3 N15: without data blocks, model.data_sha256 is the convention's value (None), not the empty-block
+        hash."""
+        doc = dict(self.entry(plugin_model("nlls.py:nll_narrow"), lo=-10, hi=10), seed=5, n_live=100, draws=1000)
+        code, out = run(["evidence", "--allow-plugin"], doc, self.scratch)
+        self.assertIn("ln_z_convention", out, out)
+        self.assertIsNone(out["ln_z_convention"]["data_sha256"])
+        self.assertIsNone(out["model"]["data_sha256"])
+
     def test_family_must_agree_unless_constants_are_full(self):
         """N10: the same blocks and dropped terms, different families: the dropped terms need not cancel."""
         a = self.entry(plugin_model("nlls.py:nll_blocks", constants="saturated", dropped_terms=[]), data=POINTS)

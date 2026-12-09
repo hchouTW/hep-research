@@ -689,7 +689,7 @@
        "op": "true"
       },
       "on_fail": "refuse",
-      "reason": "ln Z of exp(-nll) is defined only up to the terms nll drops: the two models must be shown to use the same data (model-spec data blocks, or a declared nll.data_sha256 for an NLL that holds its data itself) and declare the same nll.constants and dropped_terms (and the same nll.family unless constants is full), or the dropped terms may not cancel and ln B is arbitrary"
+      "reason": "ln Z of exp(-nll) is defined only up to the terms nll drops: the two models must be shown to use the same data (model-spec data blocks, or a declared nll.data_sha256 of 64 lower-case hex digits for an NLL that holds its data itself) and declare the same nll.constants and dropped_terms (and, unless constants is full, the same likelihood family: a builtin's from its ref, otherwise a declared nll.family), or the dropped terms may not cancel and ln B is arbitrary"
      },
      {
       "id": "bayes-factor-shared-priors",
