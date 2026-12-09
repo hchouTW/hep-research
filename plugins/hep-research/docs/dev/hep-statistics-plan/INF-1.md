@@ -711,6 +711,21 @@ full resources), throttle 4, requested at once as its own pilot (one small redo)
 | INF-1-units-final3-44 | pilot | cc1817752 | units-final3 (no exclusion) | never | | withdrawn (-45) | | | |
 | INF-1-units-final3-45 | pilot | cc1817752 | units-final3 (redo of units-final2 c0001-c0004: 128 modules, 4 chunks of 32, all in this request; 1 CPU, 2000 MB, 1 h; throttle 4; max 9 core-hours; config 90205d636710ad62...; exclusion) | | | requested | | | |
 
+Correction (2026-12-09 16:40Z; the lines above stay as written): "requested at once as its own pilot" and "all in this
+request" are wrong. A `pilot` request submits one chunk only (`submit --pilot`); the remaining chunks need a separate
+`full` request (orchestrator ruling written down in brief-common.md, last bullet: a redo pilot may use the original
+campaign's per-chunk resources, and still runs pilot then full). INF-1-units-final3-45 ran c0000 only: job 8319051_0,
+hpa-wn17, 771 s, max RSS 374 MB, 32/32 modules OK; content scan clean (36 files, no NUL byte, font message, bad JSON
+or truncated log; `$HUB/.hepstats/INF-1/scan_units_final3_c0000.txt`); no ceph_write_problem drain of hpa-wn17
+(sinfo -R and the event history at 16:40Z); its 2-h window is open until 18:38Z. The full request names c0001-c0003
+with the same resources and the config unchanged (hash equal to the pilot's after the exclusion re-freeze); the
+pre-exclusion request -46 is withdrawn.
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| INF-1-units-final3-45 | pilot | cc1817752 | units-final3 c0000 | | 8319051_0 | done (hpa-wn17, 771 s, 374 MB), 32/32 OK, scan clean | | | pilot |
+| INF-1-units-final3-46 | full | cc1817752 | units-final3 (no exclusion) | never | | withdrawn (-47) | | | |
+| INF-1-units-final3-47 | full | cc1817752 | units-final3 c0001-c0003 (1 CPU, 2000 MB, 1 h; throttle 4; max 9 core-hours; config 90205d636710ad62..., equal to the pilot's; exclusion) | | | requested | | | |
+
 ## Open issues
 1. **A4 #10 (with #6): pyhf, ROOT and Combine are not available.** State: the deliverable "toy-based CLs support both
    pyhf and Combine workspaces" and the acceptance clause "pyhf toy CLs agree with the core result and with the
