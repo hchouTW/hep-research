@@ -841,6 +841,34 @@ evidence-gaussian4-33 and sbc-general3-29 pilots completed; -35, -37 and -39 wer
 - The earlier withdrawn -34, -36 and -38 stay withdrawn. units2-fork3 is closed as a site fault (hpa-wn23); the FORK
   units baseline for r5 condition 1 and the step-10 comparison is now units2-fork4 (same list and resources).
 
+**Approver result 2026-12-09 (relayed by the orchestrator).** APPROVED and submitted: static-final-40,
+batch-privacy-final-42, sbc-general3-46, evidence-gaussian4-48. **REJECTED (first rejection of each campaign):
+units-final-41 and units2-fork4-44**: item 6, throttle 49 is above the limit of 25 for targeted-modules campaigns
+(and the global sum would exceed 200); -41 also fails item 5: as a new campaign (not a redo) its pilot must be at the
+S6 pilot resources (1 CPU, 2000 MB, 01:00:00). Both campaigns are closed unrun.
+Re-frozen as new campaigns, the same 682-module list in the same order on both sides
+(`$HUB/.hepstats/INF-3/v3/units-final2.list`: `units-final.tsv` reordered by `order.py` for chunks of 28; the same set
+as `units-final.list`), CHUNK 28, so 25 chunks and throttle 25 come from block 5 itself (no hand edit except
+`exclude_nodes`), at the S6 pilot resources 1 CPU, 2000 MB, 01:00:00 (block 5 defaults, RES unset). Estimated largest
+chunk 1208 s (worst observed times plus 3 s), a factor 3 under the 1 h limit; total 29,577 s. Then the eight-node
+exclusion by hand, `check-config`, block 5's freeze command and request code; bundles unchanged by the edit.
+Self-check before returning: item 5, both are pilots of new campaigns at 1/2000/01:00:00 (rendered
+`--time=01:00:00 --cpus-per-task=1 --mem=2000M`); item 6, `throttle` 25 in both configurations and `--array=0-0%25`
+in the dry runs; max core-hours 51 each; the two `--list` arguments are identical (diff); run worktrees at a4151c5d3
+and 49eb6d038.
+| request | kind | commit | campaign | resources | max core-hours | config hash | bundle | state |
+|---|---|---|---|---|---|---|---|---|
+| INF-3-units-final-41 | pilot | a4151c5d3 | units-final (49 x 14) | 1 CPU, 2000 MB, 30 min | 50 | 12de690693fc | a7fd4e2d3320 | rejected (items 5, 6); closed |
+| INF-3-units2-fork4-44 | pilot | 49eb6d038 | units2-fork4 (49 x 14) | 1 CPU, 2000 MB, 30 min | 50 | bca3d0dd26fd | 246eabac375b | rejected (item 6); closed |
+| INF-3-units-final2-49 | pilot | a4151c5d3 | units-final2 (682 modules, 25 x 28) | 1 CPU, 2000 MB, 1 h | 51 | 5b065a52933c | 73d4f38f86fc | withdrawn (no exclusion; replaced by -50) |
+| INF-3-units-final2-50 | pilot | a4151c5d3 | units-final2, chunk c0000 | 1 CPU, 2000 MB, 1 h | 51 | a47d0ff98c45 | 73d4f38f86fc | requested |
+| INF-3-units2-fork5-51 | pilot | 49eb6d038 | units2-fork5 (the same list and order) | 1 CPU, 2000 MB, 1 h | 51 | 3ce3c7b3475c | 4c5b80667ff6 | withdrawn (no exclusion; replaced by -52) |
+| INF-3-units2-fork5-52 | pilot | 49eb6d038 | units2-fork5, chunk c0000 | 1 CPU, 2000 MB, 1 h | 51 | 8614b9c47edc | 4c5b80667ff6 | requested |
+- `tests.adapters.test_batch_privacy` is not in the 682: at HEAD it runs as batch-privacy-final-42; its FORK result is
+  units2-fork c0019 (hpa-wn11, `Ran 4 tests in 113.870s`, OK; not suspect under either ceph rule). Comparison for r5
+  condition 2: static-final against static-fork2; units-final2 against units2-fork5 module by module, and
+  batch-privacy-final against units2-fork's `test_batch_privacy`.
+
 ## Open issues
 
 1. **A4 #10 (new dependency packages): external samplers and ArviZ are not in the S3 environment.** (2026-12-08)
@@ -988,3 +1016,6 @@ evidence-gaussian4-33 and sbc-general3-29 pilots completed; -35, -37 and -39 wer
      configuration. units2-fork3 closed as a site fault (hpa-wn23); replaced by units2-fork4-44. Full study requests
      sbc-general3-46 and evidence-gaussian4-48 and the final-commit requests -40, -41, -42 carry the eight nodes
      (Batch runs). static-fork2 is not suspect under the 2-h rule.
+   - **Approver, 2026-12-09:** units-final-41 and units2-fork4-44 rejected (throttle above 25; -41 also not at S6
+     pilot resources), first rejection each; re-frozen as units-final2-50 and units2-fork5-52 (25 chunks of 28,
+     throttle 25, 1/2000/01:00:00, eight-node exclusion). A second rejection would go to the user (A4 #14).
