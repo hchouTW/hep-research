@@ -223,6 +223,20 @@ class GaussianFieldOracle(unittest.TestCase):
         c = ec.fit_coefficients(ec.euler_samples(q, [1.0, 2.0]), [1.0, 2.0], CHI2_2)
         chk = ec.toy_check(q.reshape(len(q), -1).max(axis=1), c)
         self.assertEqual(chk["outcome"], "holds", chk)
+        self.assertEqual(chk["at"], "highest-resolved")
+
+    def test_toy_check_at_the_observed_statistic_when_reached(self):
+        """r1 N1 (spec 3.6): the check uses the observed maximum when 10 or more toys reach it, else the highest
+        level with 10 exceedances."""
+        q = self.x1 ** 2 + self.x2 ** 2
+        c = ec.fit_coefficients(ec.euler_samples(q, [1.0, 2.0]), [1.0, 2.0], CHI2_2)
+        maxima = np.sort(q.reshape(len(q), -1).max(axis=1))[::-1]
+        u_obs = float(maxima[30])
+        chk = ec.toy_check(maxima, c, observed=u_obs)
+        self.assertEqual((chk["at"], chk["level"], chk["toy_exceedances"]), ("observed", u_obs, 31))
+        far = ec.toy_check(maxima, c, observed=float(maxima[0]) + 1.0)
+        self.assertEqual(far["at"], "highest-resolved")
+        self.assertEqual(far["toy_exceedances"], 10)
 
     def test_s1_form_on_a_chi2_2_field_underestimates(self):
         """Negative benchmark: the s = 1 form fitted at (1, 2) on the chi2_2 field gives a smaller global p than the

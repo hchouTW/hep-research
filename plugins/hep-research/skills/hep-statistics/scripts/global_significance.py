@@ -248,12 +248,13 @@ def euler_block(toy_fields, maxima, q_max: float, p_local: float) -> dict:
                p_global_error=s_ec)
     res["checks"]["coefficients_identified"] = coef["n2"] > 0
     res["checks"]["global_p_range"] = p_ec <= ec.P_HIGH
-    chk = ec.toy_check(list(maxima), coef, null)
+    chk = ec.toy_check(list(maxima), coef, null, observed=q_max)
     res["toy_check"] = chk
-    res["applies"] = all(res["checks"].values())
+    res["applies"] = all(v for v in res["checks"].values() if isinstance(v, bool))   # the floats are evidence
     res["agrees_with_toys"] = chk["outcome"] == "holds" if chk["outcome"] != "undecided" else None
     if not res["applies"]:
-        res["reason"] = "outside the expansion's domain: " + ", ".join(k for k, v in res["checks"].items() if not v)
+        failed = [k for k, v in res["checks"].items() if isinstance(v, bool) and not v]
+        res["reason"] = "outside the expansion's domain: " + ", ".join(failed)
     return res
 
 

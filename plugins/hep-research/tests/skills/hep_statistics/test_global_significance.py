@@ -123,6 +123,9 @@ class TwoDimensionalScan(unittest.TestCase):
                                              "coefficients_identified", "global_p_range"})
         self.assertGreaterEqual(eb["p_global"], r["local_p_asymptotic"])
         self.assertIn(eb["toy_check"]["outcome"], ("holds", "fails", "undecided"))
+        flags = [v for v in eb["checks"].values() if isinstance(v, bool)]   # r1 N3: the floats are evidence only
+        self.assertEqual(len(flags), 4)
+        self.assertEqual(eb["applies"], all(flags))
         self.assertFalse(r["gross_vitells"]["validated_here"])
 
     def test_one_dimensional_and_variant_choice_stay_experimental(self):

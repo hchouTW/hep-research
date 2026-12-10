@@ -13,7 +13,8 @@ s >= 2. `brute` is the fraction of the same toy fields whose maximum reaches the
 
 Subcommands (operations of contracts/tool_contracts/look_elsewhere_2d.json):
   euler  the expansion at the observed maximum, N1, N2 and their covariance, the error of the global p from it, and a
-         run-time check against the toys at the highest level they still resolve (10 exceedances or more). It routes
+         run-time check against the toys at the observed maximum when 10 or more toys reach it, else at the highest
+         level they resolve (10 exceedances). It routes
          to brute when the expansion does not apply: a one-sided field with s >= 2 (local-null-covered), a grid that is
          coarse for the field's correlation length (grid-resolution), a local statistic that does not follow its
          declared null at the fitting thresholds, for example at low counts (local-null-marginal), a global p above
@@ -231,7 +232,7 @@ def run(inp: dict, cmd: str, ctx) -> dict:
         if item.get("action") == "method-switched":
             used = "brute"
         else:
-            chk = ec.toy_check(maxima.tolist(), coef, null)
+            chk = ec.toy_check(maxima.tolist(), coef, null, observed=u_obs)
             checks["toy_check"] = chk
             cal = {"method": "brute-force toy maxima", "n_toys": int(fields.shape[0]), "tolerance": chk.get("tolerance"),
                    "quantile": chk.get("toy_p"), "verdict": chk["verdict"], "outcome": chk["outcome"]}

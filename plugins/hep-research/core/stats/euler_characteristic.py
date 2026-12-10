@@ -227,10 +227,13 @@ def approximation_tolerance(p: float) -> float:
     return TAU_LOW + x * (TAU_HIGH - TAU_LOW)
 
 
-def toy_check(maxima, coef: dict, null: dict | None = None) -> dict:
-    """The expansion against the toy maxima at the highest level they resolve (CHECK_EXCEEDANCES exceedances) with
-    toy p <= P_HIGH: |p_ec / p_toy - 1| <= tau_approx(p_toy) + CHECK_Z sigma_rel (the R1 approximation rule, one
-    comparison; sigma_rel combines the binomial error of the toys and the error of N1, N2, taken as independent).
+def toy_check(maxima, coef: dict, null: dict | None = None, observed: float | None = None) -> dict:
+    """The expansion against the toy maxima by the R1 approximation rule (one comparison):
+    |p_ec / p_toy - 1| <= tau_approx(p_toy) + CHECK_Z sigma_rel. The level is the observed statistic when the toys
+    reach it (CHECK_EXCEEDANCES or more toy maxima at or above it, toy p <= P_HIGH), otherwise the highest level they
+    resolve with CHECK_EXCEEDANCES exceedances (R6 / spec 3.6: the quantile actually used, else the largest feasible).
+    sigma_rel combines the binomial error of the toys and the error of N1, N2 as if independent; both come from the
+    same toys and are positively correlated, so this sigma is somewhat too large and the check conservative.
     outcome: holds, fails, or undecided (too few toys to resolve such a level)."""
     null = null or coef["local_null"]
     srt = sorted((float(m) for m in maxima), reverse=True)
@@ -238,8 +241,17 @@ def toy_check(maxima, coef: dict, null: dict | None = None) -> dict:
     if n < CHECK_EXCEEDANCES or CHECK_EXCEEDANCES / n > P_HIGH:
         return {"outcome": "undecided", "verdict": f"{n} toys do not resolve a level with toy p <= {P_HIGH} "
                                                    f"({CHECK_EXCEEDANCES} exceedances need {int(CHECK_EXCEEDANCES / P_HIGH)} toys)"}
-    level = srt[CHECK_EXCEEDANCES - 1] - 1e-9 * max(1.0, abs(srt[CHECK_EXCEEDANCES - 1]))
-    k = sum(1 for m in srt if m > level)
+    at = "highest-resolved"
+    if observed is not None and math.isfinite(observed) and observed > 0:
+        k_obs = sum(1 for m in srt if m >= observed)
+        if k_obs >= CHECK_EXCEEDANCES and k_obs / n <= P_HIGH:
+            at = "observed"
+    if at == "observed":
+        level = float(observed)
+        k = sum(1 for m in srt if m >= level)
+    else:
+        level = srt[CHECK_EXCEEDANCES - 1] - 1e-9 * max(1.0, abs(srt[CHECK_EXCEEDANCES - 1]))
+        k = sum(1 for m in srt if m > level)
     p_toy = k / n
     if not level > 0 or p_toy > P_HIGH:
         return {"outcome": "undecided", "verdict": f"ties at the check level leave toy p = {p_toy:.3g} above {P_HIGH}"}
@@ -249,6 +261,6 @@ def toy_check(maxima, coef: dict, null: dict | None = None) -> dict:
     s_rel = math.sqrt((s_ec / p_toy) ** 2 + (p_ec * s_toy / p_toy ** 2) ** 2)
     tau = approximation_tolerance(p_toy)
     holds = abs(rel) <= tau + CHECK_Z * s_rel
-    return {"outcome": "holds" if holds else "fails", "level": level, "toy_p": p_toy, "toy_exceedances": k,
+    return {"outcome": "holds" if holds else "fails", "level": level, "at": at, "toy_p": p_toy, "toy_exceedances": k,
             "euler_p": p_ec, "relative_difference": rel, "sigma_relative": s_rel, "tolerance": tau, "z": CHECK_Z,
             "verdict": f"|{rel:.3f}| {'<=' if holds else '>'} {tau:.3f} + {CHECK_Z:.2f} x {s_rel:.3f}"}

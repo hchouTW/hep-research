@@ -58,8 +58,11 @@
 - `global_significance.py`: its 2D scan with one selection variant is upgraded from EXPERIMENTAL (label
   `LABEL_2D`) and reports the expansion for its q0 field as an additive `euler_characteristic` block beside the toys
   (never replacing them). 1D scans and choices among variants keep the EXPERIMENTAL label and output (outside the
-  spec's "2D part"). The label upgrade rests on the ec_2d study passing; if it fails, the label change is reverted
-  before step 10 (Open issues).
+  spec's "2D part"). The label upgrade and the capability-matrix row's "no longer EXPERIMENTAL" are conditional on
+  the ec_2d verdict (r1 N4): both ship in this branch ahead of the campaign evidence, and if the verdict is fail or
+  inconclusive, both are reverted before step 10 (Open issues). What ec_2d validates is the expansion (against brute
+  force on fields with known N1, N2); global_significance.py's own 2D toys are validated here only by the
+  150-toy equality with a vectorized `look_elsewhere.q0_scan` oracle (`TwoDimensionalScan`), not by the study.
 - Acceptance by the preregistered study `ec_2d` (A9.6 tier 3; R1 approximation rule with preregistered tau_approx;
   the negative control in the spec's setting). No new decision rule (no A4 #5): the existing R1 approximation rule
   with the spec's example tau values; the p = 0.1 bias for s = 2 and q0 is measured and recorded; a raised tau would
@@ -96,7 +99,7 @@ Applicability conditions (method `euler-characteristic-2d` for `euler`, `toy-max
 | euler | `local-null-marginal` | pooled fraction above each fitting level within 10% of the null tail [Proposal] (low counts) | route to brute |
 | euler | `coefficients-identified` | design not singular, N2 > 0 | fail |
 | euler | `global-p-range` | expansion global p <= 0.1 [Proposal] | route to brute |
-| euler | `expansion-toy-check` | R1 approximation rule at the highest level with 10 toy exceedances (z 1.96, tau(p)); < 100 toys undecided | calibrate (fails: method-switched to brute) |
+| euler | `expansion-toy-check` | R1 approximation rule at the observed maximum when >= 10 toys reach it, else at the highest level with 10 toy exceedances (r1 N1; z 1.96, tau(p); sigma conservative, r1 N2); < 100 toys undecided | calibrate (fails: method-switched to brute) |
 | brute | `observed-within-toy-reach` | at least one toy maximum reaches the observed | warn |
 
 Shared conditions: davies, ensemble-consistency, flip-flopping do not apply (reasons in the contract: the operation
@@ -118,11 +121,15 @@ Test plan (§7.1):
   reported and accepted by the contract validator (`tests/contracts/test_trials_method_euler.py`).
 - P2: no property/metamorphic test required (P1 only).
 
-Study `ec_2d` (tier decided from the login-node micro-benchmark: 2.2 ms per toy, so 5×10⁵ toys are about 18 CPU
-minutes in total; a study by A9.6 (spec names TST-5 as a study), run as 10 chunks of 50,000 toys):
+Study `ec_2d`, preregistered in `studies/TST-5/ec_2d2.prereg.json` (seed base 202636201), which supersedes
+`ec_2d.prereg.json` (seed base 202636001; never submitted; review r1 B1/B2: items 0-299 of its stream were run and
+their per-row verdict read before its commit, its text was edited afterwards, and its pilots were disclosed
+incompletely). The design is unchanged; only the seed base and the disclosure differ (the full list of earlier runs
+is in the new file's `disclosure`). Tier from the login-node timing: about 2.2 ms per toy, so 5×10⁵ toys are about
+18 CPU minutes in total; a study by A9.6 (spec names TST-5 as a study), run as 20 chunks of 25,000 toys (r1 N5):
 - Fields (stationary Gaussian, unit variance, kernel width 3 grid units, lattice second spectral moment
   lam = 2 (1 - e^(-1/36))): on a 50 x 50 rectangle chi2_1 = X1², chi2_2 = X1² + X2², q0 = max(X1, 0)²; on a 96 x 96
-  torus (periodic EC: N1 = 0, N2 about 80 >= 50) the chi2_2 control field.
+  torus (periodic EC: N1 = 0, N2 82.6 fitted, 80.4 analytic, >= 50) the chi2_2 control field.
 - Fitting levels (1, 2) for every form (the control's at most (1, 2) as the spec requires).
 - Comparisons: 5 levels per tested field (expansion p = 1e-3, 3e-3, 1e-2, 3e-2, 0.1), m = 15, alpha 0.05,
   z_{1-alpha/(2m)} = 2.935; tau_approx 0.20, 0.20, 0.20, 0.176, 0.15 (spec example, log-linear in p);
@@ -132,8 +139,16 @@ minutes in total; a study by A9.6 (spec names TST-5 as a study), run as 10 chunk
   error about -0.59 (computed from the analytic curve); requirement tau + (z + 3.1) sigma_comb ≈ 0.29 at this toy
   count; it must be rejected.
 - Toy count 500,000: at p = 1e-3, sigma_rel ≈ 0.045 brute force only, (z + z_0.8) sigma_rel ≈ 0.17 <= 0.20.
-- Seed 202636001 (range 2026360xx), checked disjoint from every seed of every `studies/**/*.prereg.json` on all
-  `hepstats/*` branches (1,630 values; none in 202635000-202637999).
+- Levels: unchanged from the superseded file, placed from N1, N2 fitted to 4000 toys at seed 1 (not a study seed;
+  r1 N6: kept rather than re-placed from the analytic values, which reproduce the target p within about 0.6%).
+- Seed base 202636201: no toy of its stream has been run; disjoint from every 2026xxxxx number in `studies/**` and
+  the plan records on main and all 46 `hepstats/*` branches, and 2026362xx appears nowhere in `plugins/` on them
+  (details in the prereg's `seed_disjointness`).
+- Grid-resolution threshold 0.8 (r1 N7, [Proposal]): a coarse screen. For a chi2_1 field the statistic's lag-1
+  correlation is about rho² of the Gaussian field, so 0.8 needs rho >= 0.89 (Gaussian kernel width about 1.5 grid
+  units or more), not "much finer than the correlation length"; grids that pass but are still too coarse are caught
+  by `expansion-toy-check`, which routes to the toys. For the study's fields (width 3) the analytic lag-1 correlation
+  is exp(-1/36) = 0.973 for X, so about 0.946 for chi2_1.
 
 ## Verification
 
@@ -146,9 +161,19 @@ minutes in total; a study by A9.6 (spec names TST-5 as a study), run as 10 chunk
   test_gate_verdict_snapshot, test_cli_input_fuzz (385 s); check_layering, instruction text, wiring,
   capability_map/skill_scripts/reference_inventory/applicability table `--check`, measure_entrypoints,
   check_routing_static OK; check_naming new_findings empty (pre-existing violations unchanged).
-- Study smoke run (not evidence): items 0-300 of seed base 202636001 run after the prereg was fixed and without
-  changing it; partial runs merge exactly (69 count keys) and `verdict` returns "inconclusive" (toys != items) as
-  designed. The placement run used seed 1 (disjoint from the study base).
+- Correction (r1 B1): an earlier version of this item said the smoke run was made "after the prereg was fixed and
+  without changing it" and that `verdict` returned "inconclusive" as designed. That was wrong. On 2026-12-10 at
+  08:41Z, `ec_2d.py run` was run on items 0-299 of the then-preregistered stream (seed base 202636001), and
+  `ec_2d.py verdict` printed every row's exceedances and relative difference, which were read. The run was repeated
+  at 09:10Z. At 09:21Z, after this, the prereg's negative_control text was edited (the number used by the verdict was
+  unchanged), and it was committed at 09:22Z. The pilot runs bench.py and levels.py (twice) were also not fully
+  disclosed (r1 B2). That prereg is superseded by `ec_2d2.prereg.json`: same design, new seed base 202636201, and
+  every earlier run with what was printed is listed in its `disclosure`. No smoke run was made for the new file:
+  the study script is unchanged, and the campaign pilot is the first run on its stream. From now on, login-node runs
+  record timing and failure counts only.
+- r1 fixes in code: `toy_check` compares at the observed statistic when 10 or more toys reach it, otherwise at the
+  highest level with 10 exceedances (N1). The contract states that the run-time sigma is conservative (N2).
+  `euler_block` decides `applies` from the boolean checks only (N3). Each fix has a test.
 - Full checks: `static-head`, `units-head` at the code commit, compared with FORK after collection.
 
 ## Independent review
@@ -191,5 +216,8 @@ pilots.
 
 - Contracts version 3.35.0 assumes R10b keeps 3.34.0 (R10b runs in parallel); block 3 renumbers if needed (the
   fixture move is mechanical: version strings only).
-- The `global_significance.py` 2D label upgrade (`LABEL_2D`) and the capability row's grade depend on the ec_2d
-  verdict; if the study fails, revert the label before step 10 and keep the row at demonstrated.
+- The `global_significance.py` 2D label upgrade (`LABEL_2D`) and the capability row's "no longer EXPERIMENTAL"
+  depend on the ec_2d verdict (r1 N4). If the verdict is fail or inconclusive, revert both before step 10 and keep the
+  row at demonstrated.
+- `ec_2d.prereg.json` is superseded and kept unchanged; reason above (Verification, r1 B1/B2). Its request
+  TST-5-ec2d-10 is withdrawn.

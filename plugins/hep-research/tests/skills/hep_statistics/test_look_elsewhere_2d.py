@@ -164,7 +164,7 @@ class Routes(unittest.TestCase):
     def test_failing_toy_check_switches_to_toys(self):
         real = ec.toy_check
         try:
-            ec.toy_check = lambda maxima, coef, null=None: {"outcome": "fails", "verdict": "forced", "tolerance": 0.2,
+            ec.toy_check = lambda maxima, coef, null=None, observed=None: {"outcome": "fails", "verdict": "forced", "tolerance": 0.2,
                                                             "toy_p": 0.05}
             u = float(np.sort(CHI2_1.reshape(400, -1).max(axis=1))[-12])
             code, out = call("euler", doc_for(CHI2_1, u), DECLARE)

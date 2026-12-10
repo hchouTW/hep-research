@@ -1113,8 +1113,8 @@ of a 2D scan from background-only toy fields of the same scan (`toy_fields` in t
   `euler-characteristic`. Routes to `brute`: `local-null-covered` (one-sided fields with s >= 2), `grid-resolution`
   (lag-1 correlation of the statistic at least 0.8 along each axis, [Proposal]), `local-null-marginal` (fraction of
   points above each fitting level within 10% of the null tail, [Proposal]; low counts), `global-p-range` (above 0.1),
-  `expansion-toy-check` (calibrate: the expansion against the toys at the highest level with 10 exceedances by the
-  R1 approximation rule, tau 0.20 at p <= 1e-2 to 0.15 at p = 0.1; fewer than 100 toys leave it undecided, exit 3).
+  `expansion-toy-check` (calibrate: the expansion against the toys at the observed maximum when 10 or more toys reach
+  it, else at the highest level with 10 exceedances, by the R1 approximation rule (conservative sigma), tau 0.20 at p <= 1e-2 to 0.15 at p = 0.1; fewer than 100 toys leave it undecided, exit 3).
   `coefficients-identified` (a non-positive N2 or singular design) fails the run (exit 1).
 - `brute`: k/n of the toy maxima with the exact interval (`tail_estimation.toy_tail`); no exceedance gives the 95%
   bound and a warning (`observed-within-toy-reach`).

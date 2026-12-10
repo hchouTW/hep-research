@@ -112,8 +112,9 @@ levels (default 1 and 2) with their covariance, and reports the global p with it
 `trials_method` `euler-characteristic` (contracts 3.35.0). It routes to `brute` (the toy fraction, `trials_method`
 `toys`) when the grid is coarse for the field's correlation length, when the local statistic does not follow its
 declared null at the fitting levels (low counts are never covered), when the global p is above 0.1 (the expansion
-overestimates there), or when it disagrees with the toys at the highest level they resolve (the R1 approximation
-rule; fewer than 100 toys cannot decide: incomplete). `global_significance.py` reports the same expansion for its 2D
+overestimates there), or when it disagrees with the toys at the observed maximum (when 10 or more toys reach it;
+otherwise at the highest level they resolve) by the R1 approximation rule (fewer than 100 toys cannot decide:
+incomplete). `global_significance.py` reports the same expansion for its 2D
 scans with one selection variant, beside its toys and never instead of them.
 
 Validation: the TST-5 study `ec_2d` (development record, source repository only) compares the expansion with
