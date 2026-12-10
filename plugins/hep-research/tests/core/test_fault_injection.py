@@ -11,8 +11,8 @@ distribution outside its domain, plus the boundary-minimum ledger item.
 Outcome classes of the records (docs/dev/hep-statistics-plan/R7a.md and R7b.md, development records; source
 repository only):
 - caught: the tool already handles the case (the test pins it);
-- fixed in R7a / fixed in R7b: an escape at that package's fork that the package fixed (the test fails on the fork's
-  code);
+- fixed in R7a / fixed in R7b / fixed in FIX-MULTISTART: an escape at that package's fork that the package fixed (the
+  test fails on the fork's code);
 - escape: still a wrong ok without a warning; the test states the wanted behaviour and is an expected failure until
   it is fixed (an unexpected success then fails the run, so the list cannot go stale).
 ESCAPES below is the list of open escapes, in the records' order.
@@ -57,11 +57,9 @@ ISOTOPE_CONFIG = ROOT / "skills" / "hep-measurement" / "assets" / "isotope-fract
 
 ESCAPES = {
     # E1 (combine_measurements.py near-singular joint covariance) and E2 (isotope_fraction.py indistinguishable
-    # isotopes) of R7a: fixed in R7b
-    "E3b": "covariance_fit.py: a nonlinear plugin model fitted from one user start stops in a local minimum whose fit "
-           "is still acceptable (sigma 1.5: a = 3.06, chi2 33.9, p 0.019, against chi2 25.4 at a = 1.31) with status "
-           "ok and no warning; the R7b poor-fit warning (p < 1e-3) catches only the badly fitting traps (E3); "
-           "multistart by default is deferred to a follow-up package (spec deviation, R7b record)",
+    # isotopes) of R7a: fixed in R7b. E3b (covariance_fit.py: a nonlinear model fitted from one user start stops in
+    # a local minimum whose fit is still acceptable, with status ok and no warning) of R7b: fixed in FIX-MULTISTART
+    # (multistart by default in a fully bounded box, a "single start" warning otherwise)
 }
 
 
@@ -573,7 +571,7 @@ def _need_scipy(scipy_case):
 class MultipleMinimaFromOneStart(unittest.TestCase):
     """R7a's not-exercised risks, exercised in R7b: single-start fits of covariance_fit.py and calorimeter_resolution.py."""
 
-    def _wave(self, start, sigma=0.1):
+    def _wave(self, start, sigma=0.1, bounds=None, multistart=None):
         _need_scipy(self)
         import covariance_fit as cf
         import random
@@ -586,13 +584,19 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
             doc = {"model": "plugin", "model_options": {"plugin": {"path": "plug.py", "function": "wave", "n_params": 1}},
                    "x": x, "y": y, "cov": [[sigma ** 2 if i == j else 0.0 for j in range(20)] for i in range(20)],
                    "start": [start]}
+            if bounds is not None:
+                doc["bounds"] = bounds
+            if multistart is not None:
+                doc["multistart"] = multistart
             return cf.fit_datasets(doc, allow_plugin=True, base_dir=Path(d))
 
     def test_plugin_fit_from_the_global_basin(self):
         r = self._wave(1.3)
         self.assertAlmostEqual(r["theta"][0], 1.3, delta=0.01)
         self.assertLess(r["chi2"], 40.0)
-        self.assertNotIn("warnings", r)                    # a good fit is not warned
+        # a good fit is not warned as trapped; with open bounds it carries only the single-start note (FIX-MULTISTART)
+        self.assertFalse(any("local minimum" in w for w in r.get("warnings", [])), r.get("warnings"))
+        self.assertEqual([w for w in r["warnings"] if w.startswith("single start, open bounds")], r["warnings"])
 
     def test_E3_badly_fitting_trap_is_warned(self):
         # caught in the R7b rework (escape E3, option b, step-8 review N1): from start 2.5 the fit stops at a = 3.37
@@ -648,14 +652,174 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
         self.assertLess(r["p_value"], 1e-3)
         self.assertNotIn("warnings", r)
 
-    @unittest.expectedFailure
-    def test_escape_e3b_acceptable_local_minimum_is_not_detected(self):
-        # with sigma 1.5 the start 3.0 stops at a = 3.06 (chi2 33.9, p 0.019): 8.5 above the global minimum
-        # (a = 1.31, chi2 25.4, the oracle of the start 1.3), status ok and no warning; wanted a warning, a failure or
-        # the global minimum (remaining escape, deferred: multistart by default)
+    def test_e3b_acceptable_local_minimum_is_not_a_silent_ok(self):
+        # fixed in FIX-MULTISTART (R7b escape E3b, user decision 2026-12-10, option (a)): with sigma 1.5 the start 3.0
+        # stops at a = 3.06 (chi2 33.9, p 0.019), 8.5 above the global minimum (a = 1.31, chi2 25.4, the oracle of the
+        # start 1.3). Wanted a warning, a failure or the global minimum: with open bounds it is now warned (single
+        # start), with finite bounds the multistart reaches the global minimum
         r = self._wave(3.0, sigma=1.5)
         self.assertTrue(r.get("warnings") or r.get("status") not in (None, "ok")
                         or abs(r["theta"][0] - 1.3) < 0.02, r)
+        self.assertEqual(r.get("multistart", {}).get("reason"), "open-bounds")
+        r = self._wave(3.0, sigma=1.5, bounds=[[0.1, 5.0]])
+        self.assertTrue(abs(r["theta"][0] - 1.3) < 0.02, r)
+
+    def test_multistart_reaches_the_global_minimum_of_e3_and_e3b(self):
+        # the oracle: the global chi2 minimum of sin(a x) (start 1.3: a = 1.30 with sigma 0.1, 1.31 with sigma 1.5,
+        # chi2 25.4 in both); E3 (start 2.5) and E3b (start 3.0) reach it from inside the box [0.1, 5]
+        for start, sigma in ((2.5, 0.1), (3.0, 1.5)):
+            oracle = self._wave(1.3, sigma=sigma, multistart=False)
+            r = self._wave(start, sigma=sigma, bounds=[[0.1, 5.0]])
+            self.assertGreaterEqual(r["theta"][0], 1.295)
+            self.assertLessEqual(r["theta"][0], 1.31)
+            self.assertAlmostEqual(r["theta"][0], oracle["theta"][0], delta=1e-4)
+            self.assertAlmostEqual(r["chi2"], 25.4, delta=0.05)
+            self.assertAlmostEqual(r["chi2"], oracle["chi2"], delta=1e-6)
+            ms = r["multistart"]
+            self.assertTrue(ms["ran"])
+            self.assertEqual(ms["n_starts"], 16)          # max(2d, 16), d = 1
+            self.assertTrue(ms["user_start_included"])
+            self.assertGreaterEqual(ms["n_converged"], 1)
+            self.assertGreaterEqual(ms["distinct_minima"], 2)   # the trap and the global minimum are both found
+            self.assertIn("multimodal", ms["flags"])
+            self.assertTrue(ms["user_start"]["converged"])
+            self.assertFalse(ms["user_start"]["reported"])     # the user start's minimum lies above the global one
+            self.assertGreater(ms["user_start"]["delta_chi2"], 5.0)
+            self.assertEqual(ms["seed"], 20261210)
+            self.assertNotIn("warnings", r)
+
+    def test_e3b_multistart_matches_an_independent_brute_force_minimum(self):
+        # independent oracle (third-party: scipy.optimize.brute): the chi2 of sin(a x) written here with NumPy, not
+        # through covariance_fit, minimized on a 491-point grid over the box [0.1, 5] with a Nelder-Mead polish; the
+        # E3b input (sigma 1.5, start 3.0, finite bounds) must reach that minimum (a = 1.3056, chi2 25.41)
+        _need_scipy(self)
+        import numpy as np
+        from scipy import optimize
+        import random
+        rng = random.Random(2)
+        x = np.array([0.5 * k for k in range(1, 21)])
+        y = np.array([math.sin(1.3 * v) + 1.5 * rng.gauss(0, 1) for v in x])
+
+        def chi2(a):
+            return float(np.sum((y - np.sin(float(np.ravel(a)[0]) * x)) ** 2) / 1.5 ** 2)
+        a_star = float(np.ravel(optimize.brute(chi2, [(0.1, 5.0)], Ns=491, finish=optimize.fmin))[0])
+        r = self._wave(3.0, sigma=1.5, bounds=[[0.1, 5.0]])
+        self.assertAlmostEqual(r["theta"][0], a_star, delta=1e-4)
+        self.assertAlmostEqual(r["chi2"], chi2(a_star), delta=1e-5)
+
+    def test_multistart_keeps_the_user_start_when_it_is_already_global(self):
+        single = self._wave(1.3, sigma=1.5, bounds=[[0.1, 5.0]], multistart=False)
+        r = self._wave(1.3, sigma=1.5, bounds=[[0.1, 5.0]])
+        self.assertTrue(r["multistart"]["user_start"]["reported"])
+        self.assertEqual(r["theta"], single["theta"])      # identical numbers: the user start's minimum is kept
+        self.assertEqual(r["chi2"], single["chi2"])
+
+    def test_poor_fit_after_multistart_is_still_warned(self):
+        # review r1 N1: with the box [2, 5] (the global minimum a = 1.30 lies outside) the E3 input (sigma 0.1, start
+        # 2.5) ends at a = 2.10 with p about 0 after 16 starts; it must carry the poor-fit warning (section 7.4)
+        r = self._wave(2.5, bounds=[[2.0, 5.0]])
+        self.assertTrue(r["multistart"]["ran"])
+        self.assertLess(r["p_value"], 1e-3)
+        self.assertTrue(any("fits poorly after 16 starts" in w for w in r.get("warnings", [])), r.get("warnings"))
+        good = self._wave(2.5, bounds=[[0.1, 5.0]])     # the global minimum, p 0.15: no warning
+        self.assertNotIn("warnings", good)
+
+    def test_user_start_delta_is_measured_from_the_lowest_minimum(self):
+        # review r1 N4: user_start.delta_chi2 is relative to the lowest basin and never negative
+        for start, sigma in ((1.3, 1.5), (3.0, 1.5), (2.5, 0.1)):
+            ms = self._wave(start, sigma=sigma, bounds=[[0.1, 5.0]])["multistart"]
+            self.assertEqual(ms["basins"][0]["delta_chi2"], 0.0)
+            self.assertGreaterEqual(ms["user_start"]["delta_chi2"], 0.0)
+
+    def test_plain_form_opt_out_is_recorded(self):
+        # review r1 N5: the plain form is always one start; "multistart": false records the reason opted-out
+        _need_scipy(self)
+        import covariance_fit as cf
+        x = [0.5 * k for k in range(10)]
+        w = [math.exp(-0.7 * v) for v in x]
+        cov = [[1e-6 if i == j else 0.0 for j in range(10)] for i in range(10)]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "e.json"
+            p.write_text(json.dumps({"model": "exponential-normalized", "x": x, "y": [v / sum(w) for v in w],
+                                     "cov": cov, "start": [0.5], "multistart": False}))
+            code, out = _run_main(cf.main, ["fit", "--input", str(p)])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["multistart"]["reason"], "opted-out")
+        self.assertTrue(any(w.startswith("single start, multistart off") for w in out["warnings"]), out["warnings"])
+
+    def test_multistart_is_deterministic(self):
+        a = self._wave(3.0, sigma=1.5, bounds=[[0.1, 5.0]])
+        b = self._wave(3.0, sigma=1.5, bounds=[[0.1, 5.0]])
+        self.assertEqual(json.dumps(a, sort_keys=True), json.dumps(b, sort_keys=True))
+
+    def test_opt_out_reproduces_the_single_start_fit_with_a_warning(self):
+        # "multistart": false gives the single-start numbers (the trap a = 3.06 of E3b) with a single-start warning
+        r = self._wave(3.0, sigma=1.5, bounds=[[0.1, 5.0]], multistart=False)
+        self.assertAlmostEqual(r["theta"][0], 3.06, delta=0.01)
+        self.assertAlmostEqual(r["chi2"], 33.9, delta=0.05)
+        self.assertEqual(r["multistart"], {"ran": False, "n_starts": 1, "reason": "opted-out"})
+        self.assertTrue(any(w.startswith("single start, multistart off") for w in r["warnings"]), r["warnings"])
+        with self.assertRaises(Exception):
+            self._wave(3.0, sigma=1.5, bounds=[[0.1, 5.0]], multistart="no")
+
+    def test_half_open_box_keeps_one_start_and_warns(self):
+        r = self._wave(3.0, sigma=1.5, bounds=[[0.1, None]])
+        self.assertAlmostEqual(r["theta"][0], 3.06, delta=0.01)
+        self.assertEqual(r["multistart"]["reason"], "open-bounds")
+        self.assertTrue(any(w.startswith("single start, open bounds") for w in r["warnings"]), r["warnings"])
+
+    def test_plain_fit_of_a_nonlinear_model_warns_single_start(self):
+        # the plain form (no datasets keys) takes no bounds: always one start, warned (FIX-MULTISTART)
+        _need_scipy(self)
+        import covariance_fit as cf
+        x = [0.5 * k for k in range(10)]
+        w = [math.exp(-0.7 * v) for v in x]
+        y = [v / sum(w) for v in w]
+        r = cf.fit(y, [[1e-6 if i == j else 0.0 for j in range(10)] for i in range(10)], "exponential-normalized",
+                   x=x, start=[0.5])
+        self.assertAlmostEqual(r["theta"][0], 0.7, delta=1e-3)
+        self.assertEqual(r["multistart"], {"ran": False, "n_starts": 1, "reason": "open-bounds"})
+        self.assertTrue(any(w.startswith("single start, open bounds") for w in r["warnings"]), r["warnings"])
+
+    def test_multistart_from_the_command_line(self):
+        # the CLI (fit --allow-plugin) with a bounded broken power law from a far break: multistart reaches the
+        # break of the single start from the near break (2.323), and the record is JSON
+        _need_scipy(self)
+        import covariance_fit as cf
+        import random
+        x = [1.5 * 1.3 ** k for k in range(16)]
+
+        def flux(v):
+            u = math.log(v) - math.log(10.0)
+            h = max(u, 0.0)
+            return math.exp(2.0 - 2.0 * (u - h) - 3.0 * h)
+        rng = random.Random(5)
+        y = [flux(v) * (1 + 0.03 * rng.gauss(0, 1)) for v in x]
+        cov = [[(0.03 * flux(x[i])) ** 2 if i == j else 0.0 for j in range(16)] for i in range(16)]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "b.json"
+            p.write_text(json.dumps({"model": "broken-power-law", "x": x, "y": y, "cov": cov,
+                                     "start": [2.0, 2.0, 3.0, math.log(40.0)],
+                                     "bounds": [[0.0, 4.0], [1.0, 4.0], [1.0, 4.0], [0.0, math.log(50.0)]]}))
+            code, out = _run_main(cf.main, ["fit", "--input", str(p)])
+        self.assertEqual(code, 0, out)
+        self.assertAlmostEqual(out["theta"][3], 2.323, delta=0.01)
+        self.assertTrue(out["multistart"]["ran"])
+        self.assertEqual(out["multistart"]["n_starts"], 16)
+
+    def test_linear_models_are_unchanged(self):
+        # one minimum: no multistart block and no single-start warning, in the plain and the bounded datasets forms
+        _need_scipy(self)
+        import covariance_fit as cf
+        y = [1.0, 2.1, 2.9, 4.2, 5.0]
+        cov = [[0.04 if i == j else 0.0 for j in range(5)] for i in range(5)]
+        r = cf.fit(y, cov, "line")
+        self.assertNotIn("multistart", r)
+        self.assertNotIn("warnings", r)
+        r = cf.fit_datasets({"model": "line", "y": y, "cov": cov, "start": [0.0, 1.0],
+                             "bounds": [[-5.0, 5.0], [-5.0, 5.0]]})
+        self.assertNotIn("multistart", r)
+        self.assertNotIn("warnings", r)
 
     def test_broken_power_law_from_a_far_break_is_refused_not_trapped(self):
         # caught: from a break start 4 times too high the fit stops on a flat direction and is refused (exit 1)

@@ -61,6 +61,17 @@ Input (fit, joint datasets with optional scale nuisances; S4): {"model", "model_
   whose values span many decades is not called singular for its units. Fit results (chi2, parameters, errors) are
   unchanged for inputs without the new keys; the reported condition number, near-singular flag and singular refusal
   of this mode are computed on the correlation matrix for every input.
+  Multistart by default (FIX-MULTISTART): a nonlinear model (exponential-normalized, broken power laws, plugin) whose
+  free parameters ALL have finite bounds is fitted from max(2d, 16) starts (d free parameters): the user start, then
+  deterministic Halton points in the bounds box (core/stats/fit_diagnostics.py start_points, seed MULTISTART_SEED);
+  the lowest converged minimum is reported, the user start's when it is within 0.005 in NLL of it. Output
+  "multistart": {ran, n_starts, n_converged, seed, user_start_included, distinct_minima, flags, basins [{x,
+  delta_chi2, starts}], user_start {converged, delta_chi2, reported}, failed_reasons}; minima tied within the
+  tolerance add a warning, and so does a fit with p < 1e-3 after the starts (a missed basin or a wrong model).
+  "multistart": false (input key) opts out. Otherwise (a bound open or missing, the plain form, or opted out) a
+  nonlinear model is fitted from the user start only, with "multistart": {"ran": false, "reason": "open-bounds" |
+  "opted-out"} and a "single start, ..." warning; in the plain form, which takes no bounds and is always one start,
+  "multistart": false only makes the reason "opted-out". Linear models are unchanged.
 Input (break-scan): {"y", "cov", "x", "smoothness": 0 (sharp), "break_range": [lo, hi], "grid_points": 40}: the profile
   chi2 over ln x_b, a toy-calibrated interval for the break (not Wilks: the break is not a regular parameter) and the
   toy-calibrated no-break test.
@@ -426,8 +437,43 @@ def _single_start_warning(model, p_value):
     return None
 
 
+# Multistart by default (hep-statistics FIX-MULTISTART, R7b escape E3b, user decision 2026-12-10, option (a)): a
+# nonlinear model whose free parameters all have finite bounds is fitted from n_starts(d) = max(2d, 16) starts, the
+# user start first and then fit_diagnostics.start_points(box, n - 1, MULTISTART_SEED) (Halton points with a fixed
+# Cranley-Patterson shift: deterministic); the lowest converged minimum is reported (fit_diagnostics.multistart groups
+# the endpoints into basins). The user start's minimum is kept when it is within MULTISTART_TIE (NLL) of the lowest,
+# so a fit that was already at the global minimum keeps its numbers. "multistart": false in the input opts out.
+MULTISTART_SEED = 20261210
+
+
+def _single_start_note(model, reason):
+    """The warning for a nonlinear model fitted from one start without multistart (FIX-MULTISTART): reason is
+    "open-bounds" (not every free parameter has finite bounds, or the input form takes no bounds) or "opted-out"
+    ("multistart": false). A local minimum whose fit is still acceptable is then not detected. None for a linear
+    model (one minimum)."""
+    if model not in NONLINEAR_MODELS:
+        return None
+    if reason == "opted-out":
+        return (f"single start, multistart off: the {model} model is nonlinear and was fitted from the user start "
+                "only (\"multistart\": false); a lower minimum elsewhere is not detected while the fit is acceptable")
+    return (f"single start, open bounds: the {model} model is nonlinear and was fitted from the user start only, "
+            "because not every free parameter has finite bounds; a lower minimum elsewhere is not detected "
+            "while the fit is acceptable. Give finite \"bounds\" [low, high] for every free parameter (fit, datasets "
+            "form) to fit from max(2d, 16) starts")
+
+
+def _multistart_flag(doc) -> bool:
+    """The "multistart" key of a fit input: true (default) or false; anything else is bad input."""
+    v = doc.get("multistart", True)
+    if not isinstance(v, bool):
+        raise CovFitInputError(f"multistart must be true or false, got {v!r}")
+    return v
+
+
 def fit(y, cov, model="constant", x=None, constraints=None, start=None, multiplicative=None, logdet=True,
-        model_options=None, allow_plugin=False, base_dir=None) -> dict:
+        model_options=None, allow_plugin=False, base_dir=None, multistart=True) -> dict:
+    """The plain fit: one start always (it takes no bounds). multistart=False ("multistart": false in the input) only
+    changes the recorded reason and warning to opted-out (FIX-MULTISTART review r1 N5)."""
     y = np.asarray(y, dtype=float)
     cov = np.asarray(cov, dtype=float)
     n = len(y)
@@ -458,7 +504,7 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
             try:
                 for _ in range(iters + 1):
                     res = fit(y, cov, model, x, constraints, start, dict(sub, t0_prediction=t0.tolist()), logdet,
-                              model_options, allow_plugin, base_dir)
+                              model_options, allow_plugin, base_dir, multistart)
                     t0 = np.asarray(model_fn(model, x, model_options, allow_plugin, base_dir)[0](np.asarray(res["theta"])))
             finally:
                 fit._inner = False
@@ -515,9 +561,10 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
     extra["edm"] = edm
     from scipy.stats import chi2 as chi2_dist
     pv = float(chi2_dist.sf(chi2, dof)) if dof > 0 else None
-    trap = _single_start_warning(model, pv)
-    if trap:
-        extra["warnings"] = [trap]
+    if model in NONLINEAR_MODELS:   # the plain fit takes no bounds: one start (FIX-MULTISTART)
+        why = "open-bounds" if multistart else "opted-out"
+        extra["warnings"] = [w for w in (_single_start_warning(model, pv), _single_start_note(model, why)) if w]
+        extra["multistart"] = {"ran": False, "n_starts": 1, "reason": why}
     return {"label": LABEL, "model": model, "theta": theta.tolist(), "theta_errors": np.sqrt(np.diag(cov_theta)).tolist(),
             "chi2": chi2, "dof": int(dof), "p_value": pv,
             "covariance": info, "multiplicative_mode": mode, "logdet": bool(logdet and mode == "model"), **extra,
@@ -749,86 +796,108 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
     plain = not fixed and all(b is None for b in bounds) and np.all(sc == 1.0)
     at_bound: list[int] = []
     boundary_regime = None   # regime of a valid boundary minimum (R7b: the boundary-minimum ledger item)
+    idx = np.array(free)
+    bounded = [i for i in free if bounds[i] is not None]
+    use_ms = _multistart_flag(doc)
+    full_box = all(bounds[i] is not None and bounds[i][0] is not None and bounds[i][1] is not None for i in free)
+    ms_record = None          # the "multistart" output block of a nonlinear model (FIX-MULTISTART)
+
+    def solve_bounded(p_init):
+        """L-BFGS-B from p_init, then the active-set BFGS polish with the first- and second-order KKT checks;
+        returns (p, at_bound, boundary regime or None); raises CovFitError when they fail."""
+        regime = None
+        lb = [(None if bounds[i] is None or bounds[i][0] is None else bounds[i][0] / sc[i],
+               None if bounds[i] is None or bounds[i][1] is None else bounds[i][1] / sc[i]) for i in free]
+        res = optimize.minimize(lambda u: m2ll(full(u, idx, p_init)), p_init[idx] / sc[idx], method="L-BFGS-B",
+                                bounds=lb, options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 20000})
+        p = full(res.x, idx, p_init)
+
+        def outside_of(i, v):
+            lo, hi = bounds[i]
+            return (lo is not None and v < lo) or (hi is not None and v > hi)
+
+        def side(i, v):  # the bound of parameter i that v is at or beyond (None: inside)
+            lo, hi = bounds[i]
+            tol = 1e-6 * sc[i]  # within a millionth of the parameter's scale: on the bound
+            if lo is not None and v <= lo + tol:
+                return lo
+            if hi is not None and v >= hi - tol:
+                return hi
+            return None
+        active: dict = {}
+        released: set = set()
+        for _ in range(6):
+            for i in bounded:  # pin a parameter on (or beyond) a bound to it exactly, unless released inside
+                b = side(i, p[i])
+                if b is not None and (i not in released or outside_of(i, p[i])):
+                    active[i] = b
+                    p[i] = b
+            inner = np.array([i for i in free if i not in active], dtype=int)
+            if inner.size:
+                p = minimize_bfgs(inner, p)
+            outside = [i for i in inner if bounds[i] is not None and outside_of(i, p[i])]
+            kkt = []
+            for i, b in active.items():  # the likelihood must rise into the bound
+                z = p.copy()
+                z[i] += 1e-5 * sc[i] * (1.0 if b == bounds[i][0] else -1.0)
+                if m2ll(z) < m2ll(p) - 1e-9:
+                    kkt.append(i)
+            if not outside and not kkt:
+                break
+            for i in kkt:  # the minimum lies inside: release it (polished freely in the next pass)
+                del active[i]
+                released.add(i)
+                p[i] += 1e-3 * sc[i] * (1.0 if side(i, p[i]) == bounds[i][0] else -1.0)
+        else:
+            raise CovFitError("the active set of the bounds did not settle (Karush-Kuhn-Tucker check failed)",
+                              condition="fit-converged")
+        # second-order conditions at the active bounds (hep-statistics R7a, core/stats/fit_diagnostics.py
+        # boundary_minimum, in the scaled coordinates p / scale and NLL = chi2 / 2), all bounds jointly: the
+        # parameters off their bounds are judged by _verdict below (free_verified); weakly active bounds
+        # (derivative within the EDM tolerance of zero) need the Hessian over them and the free parameters
+        # positive on every feasible direction (one bound at a time is not enough)
+        from core.stats.fit_diagnostics import boundary_minimum
+        if active:
+            inner_set = [i for i in free if i not in active]
+            on = sorted(active)
+            bset = on + inner_set
+
+            def nll_u(u, bset=bset):
+                z = p.copy()
+                z[bset] = np.asarray(u) * sc[bset]
+                return 0.5 * m2ll(z)
+            bm = boundary_minimum(nll_u, list(p[bset] / sc[bset]), list(range(len(on))),
+                                  [active[i] / sc[i] for i in on], free=list(range(len(on), len(bset))),
+                                  upper=[active[i] != bounds[i][0] for i in on], scale=[1.0] * len(on),
+                                  free_verified=True)
+            if not bm.ok:
+                names = ", ".join(f"{i} at {active[i]:g}" for i in on)
+                raise CovFitError(f"parameters on their bounds ({names}) are not a valid boundary minimum "
+                                  f"({', '.join(bm.reasons)}; second-order Karush-Kuhn-Tucker conditions)",
+                                  condition="fit-converged")
+            regime = bm.regime
+        return p, sorted(active), regime
+
+    def verdict_at(p, at_b):
+        """_verdict on the parameters off their bounds, in p / scale: (hess, edm, judged); hess None if none."""
+        judged = np.array([i for i in free if i not in at_b], dtype=int)
+        if not judged.size:
+            return None, 0.0, judged
+        hess, edm = _verdict(lambda u: m2ll(full(u, judged, p)), p[judged] / sc[judged])
+        return hess, edm, judged
+
     if plain:  # the path of every input without fixed, bounds or scales: unchanged numbers
         res = optimize.minimize(m2ll, p0, method="BFGS", options={"gtol": 1e-8})
         p = res.x
+    elif bounded and full_box and use_ms and model in NONLINEAR_MODELS:
+        p, at_bound, boundary_regime, ms_record = _multistart_bounded(
+            solve_bounded, verdict_at, m2ll, p0, free, [tuple(bounds[i]) for i in free])
+    elif bounded:
+        p, at_bound, boundary_regime = solve_bounded(p0)
     else:
-        idx = np.array(free)
-        bounded = [i for i in free if bounds[i] is not None]
-        if bounded:
-            lb = [(None if bounds[i] is None or bounds[i][0] is None else bounds[i][0] / sc[i],
-                   None if bounds[i] is None or bounds[i][1] is None else bounds[i][1] / sc[i]) for i in free]
-            res = optimize.minimize(lambda u: m2ll(full(u, idx, p0)), p0[idx] / sc[idx], method="L-BFGS-B",
-                                    bounds=lb, options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 20000})
-            p = full(res.x, idx, p0)
-
-            def outside_of(i, v):
-                lo, hi = bounds[i]
-                return (lo is not None and v < lo) or (hi is not None and v > hi)
-
-            def side(i, v):  # the bound of parameter i that v is at or beyond (None: inside)
-                lo, hi = bounds[i]
-                tol = 1e-6 * sc[i]  # within a millionth of the parameter's scale: on the bound
-                if lo is not None and v <= lo + tol:
-                    return lo
-                if hi is not None and v >= hi - tol:
-                    return hi
-                return None
-            active: dict = {}
-            released: set = set()
-            for _ in range(6):
-                for i in bounded:  # pin a parameter on (or beyond) a bound to it exactly, unless released inside
-                    b = side(i, p[i])
-                    if b is not None and (i not in released or outside_of(i, p[i])):
-                        active[i] = b
-                        p[i] = b
-                inner = np.array([i for i in free if i not in active], dtype=int)
-                if inner.size:
-                    p = minimize_bfgs(inner, p)
-                outside = [i for i in inner if bounds[i] is not None and outside_of(i, p[i])]
-                kkt = []
-                for i, b in active.items():  # the likelihood must rise into the bound
-                    z = p.copy()
-                    z[i] += 1e-5 * sc[i] * (1.0 if b == bounds[i][0] else -1.0)
-                    if m2ll(z) < m2ll(p) - 1e-9:
-                        kkt.append(i)
-                if not outside and not kkt:
-                    break
-                for i in kkt:  # the minimum lies inside: release it (polished freely in the next pass)
-                    del active[i]
-                    released.add(i)
-                    p[i] += 1e-3 * sc[i] * (1.0 if side(i, p[i]) == bounds[i][0] else -1.0)
-            else:
-                raise CovFitError("the active set of the bounds did not settle (Karush-Kuhn-Tucker check failed)",
-                                  condition="fit-converged")
-            at_bound = sorted(active)
-            # second-order conditions at the active bounds (hep-statistics R7a, core/stats/fit_diagnostics.py
-            # boundary_minimum, in the scaled coordinates p / scale and NLL = chi2 / 2), all bounds jointly: the
-            # parameters off their bounds are judged by _verdict below (free_verified); weakly active bounds
-            # (derivative within the EDM tolerance of zero) need the Hessian over them and the free parameters
-            # positive on every feasible direction (one bound at a time is not enough)
-            from core.stats.fit_diagnostics import boundary_minimum
-            if active:
-                inner_set = [i for i in free if i not in active]
-                on = sorted(active)
-                bset = on + inner_set
-
-                def nll_u(u, bset=bset):
-                    z = p.copy()
-                    z[bset] = np.asarray(u) * sc[bset]
-                    return 0.5 * m2ll(z)
-                bm = boundary_minimum(nll_u, list(p[bset] / sc[bset]), list(range(len(on))),
-                                      [active[i] / sc[i] for i in on], free=list(range(len(on), len(bset))),
-                                      upper=[active[i] != bounds[i][0] for i in on], scale=[1.0] * len(on),
-                                      free_verified=True)
-                if not bm.ok:
-                    names = ", ".join(f"{i} at {active[i]:g}" for i in on)
-                    raise CovFitError(f"parameters on their bounds ({names}) are not a valid boundary minimum "
-                                      f"({', '.join(bm.reasons)}; second-order Karush-Kuhn-Tucker conditions)",
-                                      condition="fit-converged")
-                boundary_regime = bm.regime
-        else:
-            p = minimize_bfgs(idx, p0)
+        p = minimize_bfgs(idx, p0)
+    if model in NONLINEAR_MODELS and ms_record is None:
+        ms_record = {"ran": False, "n_starts": 1, "reason": "opted-out" if not use_ms else "open-bounds"}
     judged = np.array([i for i in free if i not in at_bound], dtype=int)
     if plain:
         hess, edm = _verdict(m2ll, p)
@@ -869,10 +938,100 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
                     "dof_note": "dof counts the model parameters that are not fixed; one at a bound still counts"})
         if boundary_regime is not None:   # a valid boundary minimum (first- and second-order KKT; R7b)
             out["boundary_minimum"] = {"regime": boundary_regime, "parameters": list(at_bound)}
-    trap = _single_start_warning(model, out["p_value"])
-    if trap:
-        out["warnings"] = [trap]
+    if ms_record is not None:   # nonlinear models only (FIX-MULTISTART); linear models keep their output
+        out["multistart"] = ms_record
+        if ms_record["ran"]:   # review r1 N1: a very poor fit after the starts is still warned (section 7.4)
+            warns = [w for w in (_MULTISTART_TIE_WARNING.format(model=model) if "tie" in ms_record["flags"] else None,
+                                 _multistart_poor_fit_warning(model, out["p_value"], ms_record["n_starts"])) if w]
+        else:
+            warns = [w for w in (_single_start_warning(model, out["p_value"]),
+                                 _single_start_note(model, ms_record["reason"])) if w]
+        if warns:
+            out["warnings"] = warns
     return out
+
+
+def _multistart_poor_fit_warning(model, p_value, n_starts):
+    """After a multistart, a fit with p < POOR_FIT_P is still warned (FIX-MULTISTART review r1 N1): the starts may
+    have missed a narrow basin, or the model does not describe the data. None otherwise."""
+    if model in NONLINEAR_MODELS and p_value is not None and p_value < POOR_FIT_P:
+        return (f"the {model} model fits poorly after {n_starts} starts (p = {p_value:.3g} < {POOR_FIT_P}): the starts "
+                "may have missed the basin of the global minimum (a narrow basin or one outside the bounds), or the "
+                "model does not describe the data")
+    return None
+
+
+_MULTISTART_TIE_WARNING = ("multistart found separate minima of the {model} model within the tie tolerance of the "
+                           "lowest (multistart.flags \"tie\"): the reported theta is one of them (the lexicographically "
+                           "first, or the user start's); the data do not single out one minimum")
+
+
+def _multistart_bounded(solve, verdict_at, m2ll, p0, free, box):
+    """Multistart of a bounded datasets fit (FIX-MULTISTART): solve(p_init) -> (p, at_bound, regime) is the bounded
+    single-start fit, verdict_at(p, at_bound) its convergence verdict (both raise CovFitError on failure). The user
+    start p0 first, then fit_diagnostics.start_points(box, n - 1, MULTISTART_SEED) with n = n_starts(d) over the free
+    parameters; the endpoints are grouped into basins by fit_diagnostics.multistart (NLL = chi2 / 2). Reports the
+    lowest converged minimum, or the user start's when it lies within MULTISTART_TIE of it. With no converged start the
+    user start's error is raised (the single-start behaviour). Returns (p, at_bound, regime, record)."""
+    from core.stats import fit_diagnostics as fd
+    free = list(free)
+    d = len(free)
+    n = fd.n_starts(d)
+    starts = [[float(p0[i]) for i in free]] + fd.start_points(box, n - 1, MULTISTART_SEED)
+    solved: list = []          # per start: (p, at_bound, regime) or None
+    errors: list = []
+
+    def at(z):
+        q = np.array(p0, dtype=float)
+        q[free] = z
+        return q
+
+    def nll(z):   # NLL = chi2 / 2; a point where the model fails (plugin error, non-finite) counts as infinite
+        try:
+            v = m2ll(at(np.asarray(z, dtype=float)))
+        except CovFitInputError:
+            raise
+        except CovFitError:
+            return float("inf")
+        return 0.5 * v if math.isfinite(v) else float("inf")
+
+    def one(_f, s):
+        try:
+            p, at_b, regime = solve(at(np.asarray(s, dtype=float)))
+            verdict_at(p, at_b)
+        except CovFitInputError:
+            raise
+        except CovFitError as exc:
+            solved.append(None)
+            errors.append(exc)
+            results.append(fd.FitResult(list(s), float("inf"), "failed", [exc.condition or type(exc).__name__]))
+            return results[-1]
+        solved.append((p, at_b, regime))
+        errors.append(None)
+        results.append(fd.FitResult([float(p[i]) for i in free], nll([p[i] for i in free]), "converged"))
+        return results[-1]
+
+    results: list = []
+    ms = fd.multistart(nll, starts, fit=one)
+    if not ms.n_converged:
+        raise errors[0]
+    k_best = next(k for k, r in enumerate(results) if r is ms.best)
+    user = solved[0]
+    user_nll = nll([user[0][i] for i in free]) if user is not None else None
+    low = ms.basins[0]["fval"]   # the true lowest minimum (ms.best may be a tied basin up to MULTISTART_TIE above)
+    keep_user = user is not None and user_nll <= low + fd.MULTISTART_TIE
+    p, at_b, regime = user if keep_user else solved[k_best]
+    rec = {"ran": True, "n_starts": ms.n_starts, "n_converged": ms.n_converged, "seed": MULTISTART_SEED,
+           "design": "user start, then fit_diagnostics.start_points (Halton, Cranley-Patterson shift) in the bounds "
+                     "box of the free parameters",
+           "user_start_included": True, "distinct_minima": len(ms.basins), "flags": list(ms.flags),
+           "basins": [{"x": list(b["x"]), "delta_chi2": 2.0 * b["delta_nll"], "starts": b["starts"]}
+                      for b in ms.basins],
+           "user_start": {"converged": user is not None,
+                          "delta_chi2": None if user is None else max(0.0, 2.0 * (user_nll - low)),
+                          "reported": bool(keep_user)},
+           "failed_reasons": dict(ms.failed_reasons)}
+    return p, at_b, regime, rec
 
 
 # ------------------------------------------------------------------------------------- break position (STH-T3.13)
@@ -1893,7 +2052,8 @@ def main(argv=None) -> int:
         else:
             out = fit(doc["y"], doc["cov"], doc.get("model", "constant"), doc.get("x"), doc.get("constraints"),
                       doc.get("start"), doc.get("multiplicative"), model_options=doc.get("model_options"),
-                      allow_plugin=a.allow_plugin, base_dir=Path(a.input).resolve().parent)
+                      allow_plugin=a.allow_plugin, base_dir=Path(a.input).resolve().parent,
+                      multistart=_multistart_flag(doc))   # the plain form takes no bounds: always one start
     except KeyError as exc:
         print(json.dumps({"status": "rejected", "error": f"missing {exc}"}))
         return 2
