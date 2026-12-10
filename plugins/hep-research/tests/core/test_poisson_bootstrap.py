@@ -33,20 +33,20 @@ try:
 except ImportError:  # the NumPy parts skip
     np = None
 
-DATA = {"scope": "cross-analysis", "kind": "data", "fields": {"run": "run", "event": "event"},
+DATA_SCHEME = {"scope": "cross-analysis", "kind": "data", "fields": {"run": "run", "event": "event"},
         "stream_policy": "physical-event"}
 
 
 def scheme(**changes):
-    return pb.normalize_scheme(dict(DATA, **changes))
+    return pb.normalize_scheme(dict(DATA_SCHEME, **changes))
 
 
 def keyed_hashes(s, n, run=1):
     return [pb.event_hash(s, [run, i]) for i in range(n)]
 
 
-def needs_numpy(test):
-    return unittest.skipIf(np is None, "NumPy not installed")(test)
+def needs_numpy(case):
+    return unittest.skipIf(np is None, "NumPy not installed")(case)
 
 
 class WeightScheme(unittest.TestCase):
@@ -92,9 +92,9 @@ class WeightScheme(unittest.TestCase):
         self.assertEqual(pb.key_values(s1, {"key": {}}, 17), [17])
 
     def test_malformed_schemes_are_rejected(self):
-        bad = [None, {}, {"scope": "global"}, dict(DATA, kind="mc"), dict(DATA, stream_policy=None),
-               dict(DATA, stream_policy="per-stream"), dict(DATA, fields={"run": "run", "event": "e", "lumi": "l"}),
-               dict(DATA, seed=1), dict(DATA, hash="md5"), {"scope": "single-analysis"},
+        bad = [None, {}, {"scope": "global"}, dict(DATA_SCHEME, kind="mc"), dict(DATA_SCHEME, stream_policy=None),
+               dict(DATA_SCHEME, stream_policy="per-stream"), dict(DATA_SCHEME, fields={"run": "run", "event": "e", "lumi": "l"}),
+               dict(DATA_SCHEME, seed=1), dict(DATA_SCHEME, hash="md5"), {"scope": "single-analysis"},
                {"scope": "single-analysis", "seed": True}, {"scope": "single-analysis", "seed": 1, "kind": "data"},
                {"scope": "cross-analysis", "kind": "simulation", "fields": {"sample": "s", "event": "e"},
                 "stream_policy": "physical-event"}]

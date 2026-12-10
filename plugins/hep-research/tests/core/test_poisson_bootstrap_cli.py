@@ -37,7 +37,7 @@ except ImportError:
     HAVE_NUMPY = False
 
 MODULE = ROOT / "core" / "stats" / "poisson_bootstrap.py"
-DATA = {"scope": "cross-analysis", "kind": "data", "fields": {"run": "run", "event": "event"},
+DATA_SCHEME = {"scope": "cross-analysis", "kind": "data", "fields": {"run": "run", "event": "event"},
         "stream_policy": "physical-event"}
 
 
@@ -71,7 +71,7 @@ class Base(unittest.TestCase):
             code = pb.main(argv)
         return code, json.loads(buf.getvalue())
 
-    def correlate(self, events, measurements=SUMS, scheme=DATA, replicas=2000, extra=()):
+    def correlate(self, events, measurements=SUMS, scheme=DATA_SCHEME, replicas=2000, extra=()):
         return self.run_cli(["correlate", "--input", self.file({"scheme": scheme, "events": events,
                                                                  "measurements": measurements}),
                              "--replicas", str(replicas)] + list(extra))
@@ -85,9 +85,9 @@ class IndependentAnalyses(Base):
     def test_two_processes_give_identical_weights_for_the_same_keys(self):
         ev1 = [{"key": {"run": r, "event": e}} for r in (1, 2) for e in range(40)]
         ev2 = [{"key": {"RunNumber": r, "evt": e, "other": "x"}} for r in (2, 1, 3) for e in range(39, -1, -1)]
-        s2 = dict(DATA, fields={"run": "RunNumber", "event": "evt"})
+        s2 = dict(DATA_SCHEME, fields={"run": "RunNumber", "event": "evt"})
         outs = []
-        for scheme, events in ((DATA, ev1), (s2, ev2)):
+        for scheme, events in ((DATA_SCHEME, ev1), (s2, ev2)):
             cp = subprocess.run([sys.executable, str(MODULE), "weights", "--input",
                                  self.file({"scheme": scheme, "events": events}), "--replicas", "25",
                                  "--first-replica", "1000"], capture_output=True, text=True, timeout=120, cwd=str(ROOT))
@@ -109,7 +109,7 @@ class IndependentAnalyses(Base):
         outs = []
         for events in (ev1, ev2):
             cp = subprocess.run([sys.executable, str(MODULE), "weights", "--input",
-                                 self.file({"scheme": DATA, "events": events}), "--replicas", "20"],
+                                 self.file({"scheme": DATA_SCHEME, "events": events}), "--replicas", "20"],
                                 capture_output=True, text=True, timeout=120, cwd=str(ROOT))
             self.assertEqual(cp.returncode, 0, cp.stderr[-800:])
             outs.append(json.loads(cp.stdout))
@@ -147,7 +147,7 @@ class IndependentAnalyses(Base):
                 (base + [{"key": {"run": 5, "event": "+9"}}], "ambiguous"),
                 (base + [{"key": {"run": 5, "event": "-0"}}], "ambiguous"),
                 (base + [{"key": {"run": 5, "event": "a\nb"}}], "acceptable value")):
-            code, out = self.run_cli(["weights", "--input", self.file({"scheme": DATA, "events": events}),
+            code, out = self.run_cli(["weights", "--input", self.file({"scheme": DATA_SCHEME, "events": events}),
                                       "--replicas", "3"])
             self.assertEqual((code, out["status"]), (2, "rejected"), events[-1])
             self.assertIn(needle, out["error"])
@@ -198,7 +198,7 @@ class Conditions(Base):
                                  "replicas-defined", "covariance-positive-definite", "replicas-converged"])
         self.assertTrue(all(i["result"] == "pass" for i in out["assumption_ledger"]))
         self.assertEqual(out["exact_bootstrap_covariance"], [[2000.0, 1000.0], [1000.0, 2000.0]])
-        self.assertEqual(out["scheme_digest"], pb.scheme_digest(pb.normalize_scheme(DATA)))
+        self.assertEqual(out["scheme_digest"], pb.scheme_digest(pb.normalize_scheme(DATA_SCHEME)))
 
     def test_missing_event_keys_are_rejected(self):
         events = overlap(10, 10, 10)
@@ -206,7 +206,7 @@ class Conditions(Base):
         code, out = self.correlate(events)
         self.assertEqual((code, out["status"]), (2, "rejected"))
         self.assertIn("event-keys-declared", out["error"])
-        code, out = self.correlate(overlap(10, 10, 10), scheme=dict(DATA, fields={"run": "run"}))
+        code, out = self.correlate(overlap(10, 10, 10), scheme=dict(DATA_SCHEME, fields={"run": "run"}))
         self.assertEqual(code, 2)
         self.assertIn("lacks the key roles ['event']", out["error"])
         sim = {"scope": "cross-analysis", "kind": "simulation", "fields": {"event": "event"}}
@@ -290,7 +290,7 @@ class Conditions(Base):
 
     def test_mixed_schemes_or_ranges_are_rejected(self):
         _, a = self.correlate(overlap(400, 400, 400), replicas=1200, extra=["--emit-replicas"])
-        _, b = self.correlate(overlap(400, 400, 400), scheme=dict(DATA, namespace="other"), replicas=1200,
+        _, b = self.correlate(overlap(400, 400, 400), scheme=dict(DATA_SCHEME, namespace="other"), replicas=1200,
                               extra=["--emit-replicas"])
         code, out = self.run_cli(["covariance", "--input", self.file({"measurements": [a["replica_values"][0],
                                                                                          b["replica_values"][1]]})])
@@ -368,7 +368,7 @@ class Conditions(Base):
         """Review r2 R2-1: a canonical decimal string beyond 4300 digits gives exit 2 with JSON, not a traceback."""
         events = [{"key": {"run": 1, "event": i}} for i in range(3)] + [{"key": {"run": 1, "event": "1" + "0" * 5000}}]
         cp = subprocess.run([sys.executable, str(MODULE), "weights", "--input",
-                             self.file({"scheme": DATA, "events": events}), "--replicas", "3"],
+                             self.file({"scheme": DATA_SCHEME, "events": events}), "--replicas", "3"],
                             capture_output=True, text=True, timeout=120, cwd=str(ROOT))
         self.assertEqual(cp.returncode, 2, cp.stderr[-500:])
         out = json.loads(cp.stdout)
@@ -390,12 +390,12 @@ class Conditions(Base):
 
 class Rejections(Base):
     def test_malformed_inputs_exit_2_with_json(self):
-        cases = [("weights", []), ("weights", {}), ("weights", {"scheme": DATA, "events": []}),
-                 ("weights", {"scheme": DATA, "events": [{"key": {"run": 1, "event": 1}}], "x": 1}),
-                 ("correlate", {"scheme": DATA, "events": overlap(2, 2, 2), "measurements": SUMS[:1]}),
-                 ("correlate", {"scheme": DATA, "events": overlap(2, 2, 2),
+        cases = [("weights", []), ("weights", {}), ("weights", {"scheme": DATA_SCHEME, "events": []}),
+                 ("weights", {"scheme": DATA_SCHEME, "events": [{"key": {"run": 1, "event": 1}}], "x": 1}),
+                 ("correlate", {"scheme": DATA_SCHEME, "events": overlap(2, 2, 2), "measurements": SUMS[:1]}),
+                 ("correlate", {"scheme": DATA_SCHEME, "events": overlap(2, 2, 2),
                                 "measurements": [SUMS[0], {"name": "B", "statistic": "median", "channel": "B"}]}),
-                 ("correlate", {"scheme": DATA, "events": overlap(2, 2, 2),
+                 ("correlate", {"scheme": DATA_SCHEME, "events": overlap(2, 2, 2),
                                 "measurements": [SUMS[0], {"name": "B", "statistic": "sum", "channel": "C"}]}),
                  ("covariance", {"measurements": [{"name": "a"}]})]
         for op, doc in cases:
@@ -404,25 +404,25 @@ class Rejections(Base):
                 self.assertEqual((code, out["status"]), (2, "rejected"))
 
     def test_replica_ranges(self):
-        f = self.file({"scheme": DATA, "events": [{"key": {"run": 1, "event": 1}}]})
+        f = self.file({"scheme": DATA_SCHEME, "events": [{"key": {"run": 1, "event": 1}}]})
         for argv in (["--replicas", "1"], ["--replicas", "100001"], ["--first-replica", "-1"]):
             with self.subTest(argv=argv):
                 code, out = self.run_cli(["weights", "--input", f] + argv)
                 self.assertEqual(code, 2)
         code, out = self.run_cli(["weights", "--input", self.file(
-            {"scheme": DATA, "events": [{"key": {"run": 1, "event": i}} for i in range(2000)]}), "--replicas", "600"])
+            {"scheme": DATA_SCHEME, "events": [{"key": {"run": 1, "event": i}} for i in range(2000)]}), "--replicas", "600"])
         self.assertEqual(code, 2)
         self.assertIn("at most", out["error"])
 
     def test_weights_need_no_numpy(self):
         hide = ("import runpy, sys; sys.modules['numpy'] = None; sys.argv = sys.argv[1:]; "
                 "runpy.run_path(sys.argv[0], run_name='__main__')")
-        f = self.file({"scheme": DATA, "events": [{"key": {"run": 1, "event": 42}}]})
+        f = self.file({"scheme": DATA_SCHEME, "events": [{"key": {"run": 1, "event": 42}}]})
         cp = subprocess.run([sys.executable, "-c", hide, str(MODULE), "weights", "--input", f, "--replicas", "12"],
                             capture_output=True, text=True, timeout=120, cwd=str(ROOT))
         self.assertEqual(cp.returncode, 0, cp.stderr[-600:])
         self.assertEqual(json.loads(cp.stdout)["events"][0]["weights"], [1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0])
-        f = self.file({"scheme": DATA, "events": overlap(2, 2, 2), "measurements": SUMS})
+        f = self.file({"scheme": DATA_SCHEME, "events": overlap(2, 2, 2), "measurements": SUMS})
         cp = subprocess.run([sys.executable, "-c", hide, str(MODULE), "correlate", "--input", f],
                             capture_output=True, text=True, timeout=120, cwd=str(ROOT))
         self.assertEqual(cp.returncode, 3, cp.stderr[-600:])
