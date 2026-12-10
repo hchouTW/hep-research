@@ -2328,3 +2328,18 @@ Review r2 (2026-12-10), N1 and N2:
   `test_reference_soft_budget`, `test_reference_inventory`, `test_skill_scripts`, `test_applicability_contracts`,
   `test_python_compat`, `test_step0_decision_tree`, `test_capability_map`, `test_check_ownership`): 170 tests pass,
   5 skipped (319 s). `check_layering.py`: no violations.
+
+## HEPSTATS-R9-F3 (2026-12-10, E6): sci-fix entry of hep-statistics R9
+
+Ledger entry BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT (S2, C1, D2; `docs/evidence/sci-fixes.json`):
+`build_covariance.py dataset` and `series` refuse a "<name> (+)" / "<name> (-)" pair of uncertainty columns (and a
+lone side marked `gaussian: false`) in C instead of entering the sides as two independent symmetric sources. Fix
+effa083d9, follow-up fae5f963f. Parent record: the evidence test file at fae5f963f copied into a full checkout
+(temporary index and checkout-index) of the parent f2639cd04, the method with no adaptation; there the synthetic
+record with the pair "energy (+)", "energy (-)" builds with exit 0, status ok and both sides `in_matrix` true, so the
+test fails by assertion (0 != 2); it passes at fae5f963f. Python 3.13.18, NumPy 2.4.6. Advisory waiver proposed (no
+committed or released record has such a pair); not signed off (no `review`).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_statistics/test_build_covariance.py::RecordDriven::test_asymmetric_pair_is_never_two_independent_sources` (BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT) | behavioral | fail (assertion: 0 != 2, status ok, both sides in C) | pass at fae5f963f | no | E6 |
