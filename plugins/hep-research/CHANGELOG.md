@@ -14,8 +14,8 @@ Software checks establish contract consistency only, not physical validity.
   nu_i = sqrt(rho) theta + sqrt(1 - rho) eta_i; interval at Delta(-ln L) = 1/2. `plan_combination` runs first. A
   curve sum of inputs with a declared correlation is refused (`curve-sum-independent`), as are undeclared or
   contradicted correlations, a constraint counted twice (`check_model_card`, `stats.duplicate_auxiliary`) and a
-  duplicated input; an undeclared rho is incomplete (exit 3) unless a rho scan is attached; negative BLUE weights
-  warn. `rho-scan` reports the combined value and interval at each rho and their spread. New test module
+  duplicated input; an undeclared rho is incomplete (exit 3) unless a rho scan is attached (values in [0, 1]; every
+  scan row gets the failure checks and the BLUE warning of the nominal fit); negative BLUE weights warn. `rho-scan` reports the combined value and interval at each rho and their spread. New test module
   `tests/skills/hep_statistics/test_combine_likelihoods.py`; preregistered coverage study
   `docs/dev/hep-statistics-plan/studies/CMB-1/combination_coverage.{py,prereg.json}` (development record). Docs:
   `combinations.md` (likelihood-level combination), `core-stats-commands.md` (section 24), `skill-scripts.md`,

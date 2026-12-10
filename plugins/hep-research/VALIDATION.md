@@ -2318,3 +2318,12 @@ Review r2 (2026-12-10), N1 and N2:
   configurations x 2400 toys plus a recorded negative control; results pending (Slurm).
 - Micro-benchmark (20 toys per configuration, study seeds): 0.089 s (G-rho1), 0.21 s (P-rho1), 0.36 s (P-rho05),
   0.002 s (G-curve-sum) per toy; about 27 CPU-minutes for the 9600 items.
+- Review r1 fixes (2026-12-10, login node): `combine` rejects `rho_scan` values outside [0, 1] (exit 2); every row of
+  the attached rho scan gets `fit-converged`, `interval-inside-range`, `table-range` and the BLUE warning, the
+  calibration outcome is fails when a row fails, and the spread counts open-interval rows (sigma 1 and 1.5, shifts 1
+  and 1, range [0.25, 2.6], scan rho 0 and 1: failed, 1 open row at rho = 1; sigma 0.5 and 2, shifts 1.5 and 2, scan
+  rho 0 and 1: BLUE weight -0.11 at rho = 1 warns); a Delta(-ln L) = 1/2 bracket without a sign change is a
+  convergence failure. Poisson oracle deviations measured 7e-9 to 6.2e-6 sigma (value and both ends, four
+  comparisons); tolerance tightened from 0.01 to 1e-4 sigma. A correlated asymmetric pair (rho 0.6) equals a direct
+  Nelder-Mead profile to 1e-6 sigma. `test_combine_likelihoods`: 30 tests OK (44 s). Study toys unchanged: 20 toys per
+  configuration give identical counts at b63e5dcbd and at the fix commit.

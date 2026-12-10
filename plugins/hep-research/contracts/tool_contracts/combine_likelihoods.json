@@ -169,7 +169,7 @@
       },
       "on_fail": "calibrate",
       "calibration_input": "input",
-      "reason": "a correlation coefficient that is not declared (nuisances.<name>.declared false) needs the rho scan attached (input rho_scan {name: [values]}); the result at the nominal rho is then reported beside the scan, otherwise the run is incomplete"
+      "reason": "a correlation coefficient that is not declared (nuisances.<name>.declared false) needs the rho scan attached (input rho_scan {name: [values in [0, 1]]}); the result at the nominal rho is then reported beside the scan, otherwise the run is incomplete; every scan row gets the failure checks of the nominal fit, so a failed row fails the run and the calibration outcome is fails"
      },
      {
       "id": "blue-weights-positive",

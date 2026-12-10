@@ -6,11 +6,16 @@ Four-part test set (section 7.1), fast tier; tolerances fixed here before the fi
   combine_asymmetric.py's Barlow likelihoods (1e-12) and independent asymmetric inputs its combined value and errors
   (1e-6); tabulated Poisson inputs with a shared normalization nuisance equal the exact pooled likelihood, profiled
   directly from the Poisson probabilities in this file (rho = 1 and rho = 0.5, the correlated non-Gaussian case),
-  to 0.01 sigma_comb on the value and both interval ends.
+  to POISSON_TOL = 1e-4 sigma_comb on the value and both interval ends (also the independent-curve product and the
+  split-sample metamorphic test). Tightened from 0.01 sigma_comb after review r1 (N5): measured deviations are 7e-9 to
+  6.2e-6 sigma_comb, set by the bicubic interpolation of the 169 x 41 tables and the reference's own Nelder-Mead and
+  brentq tolerances; 1e-4 keeps a margin of 15 over the largest. A correlated asymmetric pair (rho = 0.6) equals a
+  direct Nelder-Mead profile of the same model to 1e-6 sigma_comb (review r1, N2).
 - coverage (smoke only; the acceptance is the preregistered study combination_coverage, docs/dev/hep-statistics-plan/
   studies/CMB-1, development record): 100 Gaussian toys within four binomial errors of 0.6827; the study script's
   determinism and that two partial runs merge to the one-run counts.
-- negative benchmarks: summing profile curves of two inputs with a fully shared systematic gives (s_s^2 + s_t^2)/2
+- negative benchmarks (review r1 added: rho_scan values outside [0, 1] rejected; every row of an attached scan gets
+  the failure checks and the BLUE warning; a crossing without a sign change is a convergence failure): summing profile curves of two inputs with a fully shared systematic gives (s_s^2 + s_t^2)/2
   instead of s_s^2/2 + s_t^2, and the tool refuses it when the correlation is declared (curve-sum-independent); refused
   plans, undeclared or contradicted correlations, a constraint counted twice (stats.duplicate_auxiliary), a duplicated
   input; rejected inputs (exit 2); an undeclared rho without scan is incomplete (exit 3); negative BLUE weights warn;
@@ -37,6 +42,7 @@ SCRIPTS = ROOT / "skills" / "hep-statistics" / "scripts"
 SCRIPT = SCRIPTS / "combine_likelihoods.py"
 STUDY = ROOT / "docs" / "dev" / "hep-statistics-plan" / "studies" / "CMB-1"
 ENTRY = "skills/hep-statistics/scripts/combine_likelihoods.py"
+POISSON_TOL = 1e-4   # sigma_comb (module docstring)
 sys.path.insert(0, str(ROOT))
 
 try:
@@ -233,6 +239,36 @@ class Oracles(Base):
         for key in ("value", "plus", "minus"):
             self.assertAlmostEqual(out[key], ref[key], delta=1e-6)
 
+    def test_correlated_asymmetric_inputs_equal_a_direct_profile(self):
+        """Barlow linear_variance inputs sharing a nuisance at rho = 0.6, against a Nelder-Mead profile over
+        (theta, eta_a, eta_b) of the same model written out here."""
+        from scipy.optimize import minimize_scalar
+        doc = {"poi": {"name": "mu", "low": -3.0, "high": 6.0}, "datasets": [dataset("a"), dataset("b")],
+               "correlations": [corr("a", "b", "s")], "nuisances": {"s": {"rho": 0.6}},
+               "likelihoods": {"a": {"kind": "asymmetric", "value": 1.9, "plus": 0.7, "minus": 0.5, "shifts": {"s": 0.4}},
+                               "b": {"kind": "asymmetric", "value": 2.6, "plus": 0.6, "minus": 0.9, "shifts": {"s": 0.3}}}}
+        r = 0.6
+
+        def term(x, v, sp, sm):
+            return 0.5 * (x - v) ** 2 / (sp * sm + (sp - sm) * (x - v))
+
+        def nll(mu, q):
+            th, ea, eb = q
+            na, nb = math.sqrt(r) * th + math.sqrt(1 - r) * ea, math.sqrt(r) * th + math.sqrt(1 - r) * eb
+            return 0.5 * (th * th + ea * ea + eb * eb) + term(mu + 0.4 * na, 1.9, 0.7, 0.5) + term(mu + 0.3 * nb, 2.6, 0.6, 0.9)
+
+        def prof(mu):
+            return minimize(lambda q: nll(mu, q), np.zeros(3), method="Nelder-Mead",
+                            options={"xatol": 1e-10, "fatol": 1e-13, "maxiter": 40000}).fun
+        best = minimize_scalar(prof, bracket=(1.5, 2.2, 3.0))
+        lo = brentq(lambda x: prof(x) - best.fun - 0.5, 0.5, best.x)
+        hi = brentq(lambda x: prof(x) - best.fun - 0.5, best.x, 4.0)
+        sigma = 0.5 * (hi - lo)
+        out = self.run_op(doc)
+        self.assertEqual(out["status"], "ok", out)
+        for got, want in ((out["value"], best.x), (out["interval"][0], lo), (out["interval"][1], hi)):
+            self.assertAlmostEqual(got, want, delta=1e-6 * sigma)
+
     def test_tabulated_poisson_equals_the_exact_pooled_likelihood(self):
         """The correlated non-Gaussian case: shared normalization at rho = 1 and rho = 0.5."""
         for counts, rho in (((50, 50), 1.0), ((44, 61), 0.5)):
@@ -240,9 +276,9 @@ class Oracles(Base):
             sigma = 0.5 * (hi - lo)
             out = self.run_op(poisson_doc(counts, rho))
             self.assertEqual(out["status"], "ok", out)
-            self.assertAlmostEqual(out["value"], mu_hat, delta=0.01 * sigma)
-            self.assertAlmostEqual(out["interval"][0], lo, delta=0.01 * sigma)
-            self.assertAlmostEqual(out["interval"][1], hi, delta=0.01 * sigma)
+            self.assertAlmostEqual(out["value"], mu_hat, delta=POISSON_TOL * sigma)
+            self.assertAlmostEqual(out["interval"][0], lo, delta=POISSON_TOL * sigma)
+            self.assertAlmostEqual(out["interval"][1], hi, delta=POISSON_TOL * sigma)
 
     def test_independent_profile_curves_equal_the_exact_product(self):
         counts = (38, 57)
@@ -251,7 +287,7 @@ class Oracles(Base):
         sigma = 0.5 * (hi - lo)
         self.assertEqual(out["status"], "ok", out)
         for got, want in ((out["value"], mu_hat), (out["interval"][0], lo), (out["interval"][1], hi)):
-            self.assertAlmostEqual(got, want, delta=0.01 * sigma)
+            self.assertAlmostEqual(got, want, delta=POISSON_TOL * sigma)
 
 
 class Coverage(Base):
@@ -351,6 +387,11 @@ class Negative(Base):
         for d in bad:
             rc, out = self.cli(d, "combine")
             self.assertEqual((rc, out["status"]), (2, "rejected"), out)
+        for vals in ([0.0, 1.5], [-0.5, 0.5]):   # review r1 B1: the rho_scan key of combine
+            d = copy.deepcopy(good); d["nuisances"]["lumi"]["declared"] = False; d["rho_scan"] = {"lumi": vals}
+            rc, out = self.cli(d, "combine")
+            self.assertEqual((rc, out["status"]), (2, "rejected"), out)
+            self.assertIn("[0, 1]", out["error"])
         rc, out = self.cli(good, "rho-scan", "--nuisance", "lumi", "--rho", "0,1.5")
         self.assertEqual(rc, 2)
         self.assertIn("rho-in-unit-interval", out["error"])
@@ -370,6 +411,49 @@ class Negative(Base):
         rows = out["rho_scan"]["lumi"]["rows"]
         self.assertEqual([r["rho"] for r in rows], [0.0, 0.5, 1.0])
         self.assertAlmostEqual(rows[1]["value"], out["value"], delta=1e-9)
+
+    def test_every_row_of_an_attached_scan_is_checked(self):
+        """Review r1 B2: the scan that calibrates rho-declared gets the failure checks and the BLUE warning of the
+        nominal fit, as in rho-scan; open-interval rows are counted in the spread."""
+        doc = gauss_doc([1.0, 2.0], [1.0, 1.5], [{"lumi": 1.0}, {"lumi": 1.0}], {"lumi": 0.0}, low=0.25, high=2.6)
+        doc["nuisances"]["lumi"]["declared"] = False
+        doc["rho_scan"] = {"lumi": [0.0, 1.0]}
+        nominal = copy.deepcopy(doc); del nominal["rho_scan"]; nominal["nuisances"]["lumi"]["declared"] = True
+        self.assertEqual(self.run_op(nominal)["status"], "ok")   # the nominal interval lies inside the range
+        rc, out = self.cli(doc, "combine")
+        self.assertEqual((rc, out["status"]), (1, "failed"), out)
+        self.assertEqual(self.ledger(out)["interval-inside-range"]["result"], "fail")
+        rows = out["rho_scan"]["lumi"]["rows"]
+        self.assertEqual([r["inside"] for r in rows], [True, False])
+        self.assertEqual(out["rho_scan"]["lumi"]["spread"]["open_interval_rows"], 1)
+        self.assertEqual(out["rho_scan"]["lumi"]["spread"]["open_interval_rho"], [1.0])
+        self.assertNotEqual(self.ledger(out)["rho-declared"]["action"], "calibrated")
+        self.assertEqual(self.run_op(doc, "rho-scan", nuisance="lumi", rho="0,1")["status"], "failed")
+        # a negative BLUE weight only in the rho = 1 row of the attached scan warns
+        doc = gauss_doc([1.0, 2.0], [0.5, 2.0], [{"lumi": 1.5}, {"lumi": 2.0}], {"lumi": 0.0})
+        doc["nuisances"]["lumi"]["declared"] = False
+        doc["rho_scan"] = {"lumi": [0.0, 1.0]}
+        out = self.run_op(doc)
+        self.assertEqual(out["status"], "ok", out)
+        item = self.ledger(out)["blue-weights-positive"]
+        self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
+        self.assertLess(out["rho_scan"]["lumi"]["rows"][1]["blue_min_weight"], 0)
+        self.assertEqual(self.ledger(out)["rho-declared"]["action"], "calibrated")
+
+    def test_crossing_without_a_sign_change_is_not_converged(self):
+        """Review r1 N4: when the profile at the bracket ends shows no sign change the end is not a root."""
+        doc = gauss_doc([1.0, 2.0], [1.0, 1.5], [{"lumi": 0.8}, {"lumi": 0.5}], {"lumi": 0.5})
+        doc["grid_points"] = 41
+        real, calls = self.cl.Problem.profile, [0]
+
+        def shifted(s, mu, st):   # the grid scan (41) and the polish of the maximum (1) are left as they are
+            calls[0] += 1
+            v, p, ok = real(s, mu, st)
+            return (v if calls[0] <= 42 else v + 100.0), p, ok
+        with mock.patch.object(self.cl.Problem, "profile", shifted):
+            out = self.run_op(doc)
+        self.assertEqual(out["status"], "failed", out)
+        self.assertEqual(self.ledger(out)["fit-converged"]["result"], "fail")
 
     def test_negative_blue_weight_warns(self):
         # covariance [[3.25, 2.25], [2.25, 6.25]]: C^-1 1 is proportional to (4, 1), both weights positive
@@ -467,7 +551,7 @@ class Metamorphic(Base):
         out = self.run_op(half)
         sigma = 0.5 * (hi - lo)
         for got, want in ((out["value"], pooled_mu), (out["interval"][0], lo), (out["interval"][1], hi)):
-            self.assertAlmostEqual(got, want, delta=0.01 * sigma)
+            self.assertAlmostEqual(got, want, delta=POISSON_TOL * sigma)
 
     def test_input_order_does_not_matter(self):
         doc = gauss_doc([1.0, 2.2, 0.4], [1.0, 1.5, 0.8], [{"lumi": 0.8}, {"lumi": 0.5}, {"lumi": 0.6, "c": 0.2}],

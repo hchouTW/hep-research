@@ -99,6 +99,12 @@ the verdict inconclusive; seed 202631000 (bases 202631000-202631003 inside the r
 2026-12-10 against the `"seed"` of every `studies/*prereg.json` on all 41 `hepstats/*` branches, largest 202617201;
 `toy_seed` hashes (seed, index), so distinct bases give distinct streams); 9600 items, chunks of 300; bias and pull
 moments recorded.
+How the negative control is read (stated here after review r1 N8, the prereg is not edited): G-curve-sum is
+recorded, with no pass or fail of its own; its expected coverage 2 Phi(sqrt(2/3)) - 1 = 0.586 lies about 7 binomial
+errors below the threshold C - delta = 0.6527 at N = 2400. A G-curve-sum point estimate at or above 0.6527 means the
+study cannot tell the hidden-sharing curve sum from a correct combination, so the study is suspect: the verdict of the
+tested configurations is then reported as inconclusive, not as a pass, and the cause is investigated before any
+capability-matrix grade change.
 
 Registrations (A3.1): capability-matrix Capabilities row (names `combine_likelihoods.json`; grade
 demonstrated-on-synthetic-data until the study passes) and two Applicability-declarations rows; capability map item
@@ -108,6 +114,9 @@ CMB-1 on `covariance-and-combinations` (md regenerated); `skill-scripts.md` line
 line; `MISSING_FILE_ARGS` (`test_cli_robustness.py`); `LATER_CONTRACTS` (own line); CHANGELOG; VALIDATION
 (HEPSTATS-CMB-1-COMBINATION); `tools/skill_scripts.json`, `docs/reference-inventory.*` regenerated; interpreter guard
 inserted. SKILL.md and `core-stats-guide.md` untouched (no Step 0 row; quick-load budget), so no ROUTES entry.
+
+## Step 0 default tools
+n/a (no SKILL.md Step 0 row; not an R4 item).
 
 ## Verification
 - Baseline: not run on the login node (brief-common "Parallelism"): FORK-side static and targeted-modules campaigns
@@ -133,11 +142,38 @@ inserted. SKILL.md and `core-stats-guide.md` untouched (no Step 0 row; quick-loa
 - Step-7 path-join check (shipped Python): no offending line.
 - Full checks: pending (campaigns).
 
+## Review r1 response (2026-12-10; review by the orchestrator's step 8, REJECT with B1, B2)
+- B1: `rho_values(..., unit=True)` for the `rho_scan` key of the input rejects values outside [0, 1] (exit 2);
+  `--rho` of `rho-scan` stays with the static condition `rho-in-unit-interval`. Test: `test_rejected_inputs` (rho_scan
+  [0, 1.5] and [-0.5, 0.5]).
+- B2: `op_combine` runs `numeric_checks` on the nominal fit merged with every scan row and `_blue_check` on the
+  nominal and every row (as `op_rho_scan`); the `rho-declared` calibration outcome is `fails` when a row used for it
+  failed (else `holds`); the spread has `open_interval_rows` and `open_interval_rho`, and the verdict text names the
+  open rows. Test: `test_every_row_of_an_attached_scan_is_checked` (probe3 inputs: failed, one open row at rho = 1;
+  the scan-only negative BLUE weight warns).
+- N4: a bracket without a sign change in `crossing` sets the fit not converged (`fit-converged` fails). Test:
+  `test_crossing_without_a_sign_change_is_not_converged`.
+- N5: Poisson tolerance tightened from 0.01 to 1e-4 sigma_comb (`POISSON_TOL`; also the independent-curve product and
+  the split-sample test); measured 7e-9 to 6.2e-6 sigma_comb over the four comparisons; reason in the module docstring.
+- N8: reading of G-curve-sum stated under Design (Coverage study); prereg unchanged.
+- N14: "## Step 0 default tools: n/a" added.
+- N2 (optional, done): `test_correlated_asymmetric_inputs_equal_a_direct_profile` (rho 0.6, 1e-6 sigma_comb).
+- N6 (optional, not done): a warning for a sourced declaration with rho = 0, or for a pair with both an independence
+  and a sourced declaration, would be a new warn condition in the contract; left for a later change and noted under
+  Open issues.
+- Prereg question: the code change comes before the study ran, and the prereg file is unchanged since its commit
+  b63e5dcbd. The brief requires the prereg to be committed before the campaign's first request and unchanged since
+  (A9.6 evidence 1); a new campaign name at the fix commit (`coverage2`) keeps that true, so no new prereg is needed.
+  The fix does not change the study's toys: the study calls `combine` without a rho scan, and 20 toys per configuration
+  give identical counts at b63e5dcbd and at the fix commit (the micro-benchmark toys already disclosed).
+- Code, docs (core-stats-commands section 24, script docstring, contract reason of `rho-declared`, regenerated
+  applicability table), CHANGELOG entry (own, not yet integrated) and VALIDATION (appended lines) updated.
+
 ## Independent review
 
 ## Test timings and optional modules
 - `tests.skills.hep_statistics.test_combine_likelihoods`: 27 tests, 46 s (login node, lrun, OMP threads 1, load
-  about 10). No pyhf or ROOT.
+  about 10); after review r1, 30 tests, 44 s. No pyhf or ROOT.
 
 ## Deferred metamorphic tests
 None: the module has its own metamorphic tests (split sample, input order, scan rows).
@@ -180,7 +216,8 @@ Coverage study campaign: prereg committed in b63e5dcbd before its first request;
 (base 202631000), the chunk seeds of the plan only label chunks.
 
 ## Open issues
-none
+- Review r1 N6 (optional): no warning yet for a sourced correlation declared with rho = 0, or for a pair with both an
+  independence and a sourced declaration.
 
 ## Resume
 - Waiting for jobs: the seven requested rows above (`$HUB/.hepstats/jobs/CMB-1/resume.json`). After the pilots: full

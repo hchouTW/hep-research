@@ -1127,4 +1127,5 @@ nuisance with rho > 0 and no matching declared correlation, or with a declared i
 twice (a table with `constraint_removed` false; `check_model_card`, `stats.duplicate_auxiliary`); the same likelihood
 under two ids. Failed (exit 1): an unconverged fit, an interval cut by the POI range, a nuisance at its table edge.
 A rho with `declared` false is incomplete (exit 3) unless `rho_scan {name: [values]}` is attached (`rho-declared`,
-calibrate); negative BLUE weights warn. Conditions: `contracts/tool_contracts/combine_likelihoods.json`.
+calibrate; values in [0, 1], else rejected). In `combine` the nominal fit and every scan row get the failure checks and
+the BLUE warning, as in `rho-scan`; the spread counts the rows whose interval is open. Negative BLUE weights warn. Conditions: `contracts/tool_contracts/combine_likelihoods.json`.

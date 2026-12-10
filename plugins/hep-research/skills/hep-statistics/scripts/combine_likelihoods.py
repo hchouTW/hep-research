@@ -30,7 +30,9 @@ Correlation model ("nuisances": {name: {"rho": r, "declared"?: true}}): for a nu
   nu_ik = sqrt(rho_k) theta_k + sqrt(1 - rho_k) eta_ik with unit-Gaussian constraints on theta_k and every eta_ik,
   each added once, so nu_ik is a unit Gaussian and corr(nu_ik, nu_jk) = rho_k (0 <= rho_k <= 1). rho = 1 is one shared
   nuisance. "declared": false marks a nominal rho that is not known: the run is incomplete unless "rho_scan":
-  {name: [rho values]} is attached (the scan is then reported beside the nominal result).
+  {name: [rho values in [0, 1]]} is attached (the scan is then reported beside the nominal result; every scan row
+  must pass the same failure checks as the nominal fit, its BLUE weights are checked too, and the spread counts the
+  rows whose interval is open).
 Other keys: "poi": {"name", "low", "high"} (scan range, inside every table's POI grid), "datasets" (plan_combination
   datasets: id, observable, auxiliary, uncertainties; a dataset with a likelihood counts as covariance present),
   "correlations" (plan_combination correlations; a correlation between two inputs names the shared nuisance as its
@@ -372,6 +374,7 @@ def fit(problem: Problem, low: float, high: float, n_grid: int) -> dict:
         mu_hat, nll_min, p_hat = float(grid[j]), float(vals[j]), pars[j]
     converged &= ok
     target = nll_min + DELTA_NLL
+    bracket_ok = [True]
 
     def crossing(n: int, inner: float) -> float:
         """The root of profile - target between grid point n (above the target) and inner (at or below it)."""
@@ -379,7 +382,8 @@ def fit(problem: Problem, low: float, high: float, n_grid: int) -> dict:
         g_inner = g(inner)
         if g_inner >= 0:   # the warm start from grid point n sees no dip at the neighbour: use the maximum
             inner, g_inner = mu_hat, g(mu_hat)
-        if g_inner >= 0:
+        if g_inner >= 0:   # no sign change even at the maximum: the profile is inconsistent, so not converged
+            bracket_ok[0] = False
             return inner
         return float(brentq(g, float(grid[n]), inner, xtol=1e-12, rtol=1e-12))
     ends, inside = [None, None], [True, True]
@@ -395,6 +399,7 @@ def fit(problem: Problem, low: float, high: float, n_grid: int) -> dict:
         ends[1] = crossing(n, float(grid[n - 1]) if grid[n - 1] > mu_hat else mu_hat)
     else:
         inside[1] = False
+    converged &= bracket_ok[0]
     lo_ok = ends[0] if ends[0] is not None else low
     hi_ok = ends[1] if ends[1] is not None else high
     disjoint = bool(any((grid[n] < lo_ok or grid[n] > hi_ok) and vals[n] < target for n in range(len(grid))))
@@ -533,7 +538,7 @@ class Inputs:
         for k, vals in scan.items():
             if k not in shared:
                 raise CombineError(f"rho_scan {k}: not a nuisance shared by two or more inputs")
-            self.rho_scan[k] = rho_values(vals, f"rho_scan {k}")
+            self.rho_scan[k] = rho_values(vals, f"rho_scan {k}", unit=True)
 
     def problem(self, override: dict | None = None) -> Problem:
         rho = dict(self.rho)
@@ -541,10 +546,15 @@ class Inputs:
         return Problem(self.ids, self.terms, rho)
 
 
-def rho_values(vals, what: str) -> list:
+def rho_values(vals, what: str, unit: bool = False) -> list:
+    """2 to MAX_RHO_POINTS distinct numbers; unit=True also requires each in [0, 1] (the rho_scan key of the input;
+    --rho of rho-scan is checked by the static condition rho-in-unit-interval)."""
     if not (isinstance(vals, list) and 2 <= len(vals) <= MAX_RHO_POINTS):
         raise CombineError(f"{what}: a list of 2 to {MAX_RHO_POINTS} correlation coefficients")
     out = [_num(v, what) for v in vals]
+    if unit and any(not 0.0 <= v <= 1.0 for v in out):
+        raise CombineError(f"{what}: every rho must lie in [0, 1] (the construction sqrt(rho) theta + sqrt(1 - rho) "
+                           f"eta gives the declared correlation only there); got {out}")
     if len(set(out)) != len(out):
         raise CombineError(f"{what}: repeated values")
     return out
@@ -651,13 +661,22 @@ def scan_rows(inp: Inputs, nuisance: str, values: list) -> dict:
     vals = [x["value"] for x in rows]
     widths = [x["interval"][1] - x["interval"][0] for x in rows if None not in x["interval"]]
     spread = {"value_min": min(vals), "value_max": max(vals), "value_range": max(vals) - min(vals),
-              "width_min": min(widths) if widths else None, "width_max": max(widths) if widths else None}
+              "width_min": min(widths) if widths else None, "width_max": max(widths) if widths else None,
+              "open_interval_rows": len(rows) - len(widths),
+              "open_interval_rho": [x["rho"] for x in rows if None in x["interval"]]}
     return {"nuisance": nuisance, "rows": rows, "spread": spread}
 
 
 def _public(scan: dict) -> dict:
     return {"nuisance": scan["nuisance"], "spread": scan["spread"],
             "rows": [{k: v for k, v in r.items() if not k.startswith("_")} for r in scan["rows"]]}
+
+
+def _merged(results: list) -> dict:
+    """numeric_checks input over several fits (the nominal fit and every scan row): each must pass."""
+    return {"converged": all(r["converged"] for r in results),
+            "inside": [all(all(r["inside"]) for r in results)] * 2,
+            "table_edge": [e for r in results for e in r["table_edge"]]}
 
 
 def op_combine(ctx, inp: Inputs) -> dict:
@@ -675,24 +694,23 @@ def op_combine(ctx, inp: Inputs) -> dict:
                            "(disjoint region); the interval is the one around the maximum"]
     if b is not None:
         out["blue"] = b
-    numeric_checks(ctx, res)
-    _blue_check(ctx, [b])
-    scans = {}
-    for k in inp.undeclared:
-        if k in inp.rho_scan:
-            scans[k] = scan_rows(inp, k, inp.rho_scan[k])
-    for k, vals in inp.rho_scan.items():
-        if k not in scans:
-            scans[k] = scan_rows(inp, k, vals)
+    scans = {k: scan_rows(inp, k, vals) for k, vals in inp.rho_scan.items()}
+    rows = [r for sc in scans.values() for r in sc["rows"]]
+    # the nominal fit and every scan row: a calibrating scan with a failed row cannot support the result (as rho-scan)
+    numeric_checks(ctx, _merged([res] + [r["_res"] for r in rows]))
+    _blue_check(ctx, [b] + [r["_blue"] for r in rows])
     if scans:
         out["rho_scan"] = {k: _public(s) for k, s in scans.items()}
     if inp.undeclared:
         done = all(k in scans for k in inp.undeclared)
         cal = None
         if done:
-            cal = {"method": "rho-scan", "outcome": "holds",
+            used = [r for k in inp.undeclared for r in scans[k]["rows"]]
+            good = all(r["converged"] and r["inside"] and not r["table_edge"] for r in used)
+            cal = {"method": "rho-scan", "outcome": "holds" if good else "fails",
                    "verdict": "; ".join(f"{k}: central value range {scans[k]['spread']['value_range']:.4g} over rho "
-                                        f"{inp.rho_scan[k]}" for k in inp.undeclared)}
+                                        f"{inp.rho_scan[k]}, {scans[k]['spread']['open_interval_rows']} row(s) with "
+                                        f"an open interval" for k in inp.undeclared)}
         ctx.check("rho-declared", False, evidence={"undeclared": inp.undeclared, "scanned": sorted(scans)},
                   calibration=cal,
                   message=("the correlation coefficient of " + ", ".join(inp.undeclared) + " is not declared: the "
