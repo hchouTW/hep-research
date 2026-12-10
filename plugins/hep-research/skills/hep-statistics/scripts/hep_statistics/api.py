@@ -10,20 +10,31 @@ run(tool, *args, subcommand=None, input=None, input_option=None, **options) runs
 - stdout and stderr are captured as UTF-8 bytes; SystemExit gives the exit code; an uncaught exception prints its
   traceback to the captured stderr and gives exit 1, as the interpreter does.
 The returned Result holds the exit code and the exact stdout bytes, so API and CLI outputs are bit-identical when both
-run with the same arguments and environment (HEP_RESEARCH_REPRODUCIBLE, read by the tool, rounds in both or neither).
+run with the same arguments, working directory and environment (HEP_RESEARCH_REPRODUCIBLE, read by the tool, rounds
+in both or neither), under these caller-state conditions:
+- no other thread prints or imports a plugin module during a call: the lock serializes API calls only, while the
+  stdout/stderr redirection and the hiding of plugin modules in sys.modules are process-wide (another thread's print
+  would land in the captured output; a plugin module it imports would be a fresh copy, removed after the call);
+- the caller's warning filters (warnings.catch_warnings copies them: under `-W error` or a test runner's filters a tool
+  warning can become an exception, exit 1, where the CLI succeeds) and NumPy error state (np.seterr) are the CLI's
+  defaults;
+- sys.path is the caller's with the tool folder first, where the CLI has only the tool folder and site: a caller
+  path that shadows a module the tool imports changes the run.
 
 Options become flags: sigma_b=0.5 -> `--sigma-b 0.5`; True -> the bare flag; False or None -> left out; a list or tuple
 -> the flag repeated once per item. Values are passed as str(value) (a float's str round-trips exactly). `input` is a
-path (str or Path, passed as given), a dict or list (written as JSON to a temporary file for the call), or a Result
-(its stdout written to a temporary file; for result_artifact's --cli-output). Where it goes is the entry point's
+path (str or Path, passed as given; a relative path resolves against the caller's working directory, as on the CLI),
+a dict or list (written as JSON to a temporary file for the call), or a Result (its stdout written to a temporary file;
+for result_artifact's --cli-output). The temporary file is deleted before run returns: Result.argv then names a path
+that no longer exists, and a tool that echoes its input path prints the temporary name; to keep a runnable argv, write
+the input to a file and pass its path. Where it goes is the entry point's
 input_option: a flag such as "--input", or "positional" (right after the subcommand).
 
 ENTRY_POINTS names one entry point per Step 0 default tool (the frozen list of the R4 work-package record,
 development record; source repository only) and per tool the Default column gained later (efficiency.py interval,
 T2's re-pointed efficiency default; bayes_diagnostics.py posterior; model_comparison.py lrt), plus the RooFitResult
 reader (roofit_fit_check.py result). Each is also a
-function of this module: hs.cls_limit(n=2, b=3.7). Not thread-safe across tools that read the same global state;
-calls are serialized by a lock.
+function of this module: hs.cls_limit(n=2, b=3.7). Calls are serialized by a lock (see the thread condition above).
 """
 from __future__ import annotations
 
@@ -100,7 +111,8 @@ del S, C
 @dataclass(frozen=True)
 class Result:
     """What the CLI run gave: exit code, the exact stdout and stderr bytes, and the CLI command that reproduces it
-    (`argv`, tool path relative to the plugin root; run from the plugin root, or with the absolute path)."""
+    (`argv`, the tool path relative to the plugin root and the other arguments as given: run it from the caller's
+    working directory with the tool path made absolute; a temporary input file named in it is already deleted)."""
     exit_code: int
     stdout_bytes: bytes
     stderr_bytes: bytes

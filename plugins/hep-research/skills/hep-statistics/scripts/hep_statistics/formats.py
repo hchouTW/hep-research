@@ -8,8 +8,9 @@ with units and asymmetric errors (tests check each listed file and function exis
 
 - read_dataset_record(path): a dataset-record (contracts `dataset-record`, `extension.data`) as a plain table: edges,
   values, unit, observable, covariance block, status labels, and every uncertainty component as written. Asymmetric
-  errors stay asymmetric: a "<name> (+)" and "<name> (-)" pair of components marked `"gaussian": false` (the
-  convention of both producers and of hepdata_export.py) is listed in `asymmetric`, never merged or averaged. A
+  errors stay asymmetric: a "<name> (+)" and "<name> (-)" pair of components (both producers and hepdata_export.py
+  mark them `"gaussian": false`; a pair is listed whatever its flag, the rule of build_covariance.py's refusal) is
+  listed in `asymmetric`, never merged or averaged. A
   non-Gaussian component named as one side ("(+)" or "(-)" in its name) without its other side is listed in
   `one_sided`: its numbers are kept as stored, and it is never treated as a symmetric error (for example the
   "statistical (+) replica spread ..." component of adapters/geant4/assets/geant4_run.py's tables).
@@ -90,11 +91,13 @@ READERS = (
      "api": "roofit_result"},
     {"format": "TGraphAsymmErrors", "owner": "hep-statistics",
      "entry": "skills/hep-statistics/scripts/hep_statistics/root_objects.py:read_graph_asymm_errors",
-     "output": "x, y, exl, exh, eyl, eyh", "units": "axis titles as stored", "asymmetric": "kept (low and high)",
+     "output": "x, y, exl, exh, eyl, eyh", "units": "axis titles as stored (x_title, y_title from fHistogram)",
+     "asymmetric": "kept (low and high)",
      "needs": "PyROOT or uproot", "api": "read_root_object"},
     {"format": "TMatrixDSym", "owner": "hep-statistics",
      "entry": "skills/hep-statistics/scripts/hep_statistics/root_objects.py:read_matrix_sym",
-     "output": "n x n matrix (refused unless exactly symmetric)", "units": "not stored by ROOT",
+     "output": "n x n matrix (the packed upper triangle a file stores is expanded; other lengths refused)",
+     "units": "not stored by ROOT",
      "asymmetric": "not applicable", "needs": "PyROOT or uproot", "api": "read_root_object"},
 )
 
@@ -127,27 +130,28 @@ def _number_list(value, what: str) -> list[float]:
 
 
 def asymmetric_pairs(components: list[dict]) -> tuple[list[dict], list[str]]:
-    """([{"name", "plus", "minus"}] for every '(+)'/'(-)' pair with gaussian false, [names of non-Gaussian components
-    named as one side without the other]). A side given twice is refused."""
-    sides: dict[str, dict[str, str]] = {}
+    """([{"name", "plus", "minus"}] for every '(+)'/'(-)' pair, whatever its gaussian flag, [names of non-Gaussian
+    components named as one side without the other]). The same rule as build_covariance.py's refusal (F3): two sides
+    are never two sources; a lone side counts only when marked gaussian false. A side given twice is refused."""
+    sides: dict[str, dict[str, dict]] = {}
     one_sided = []
     for c in components:
         name = str(c.get("name", ""))
-        if c.get("gaussian") is not False:
-            continue
         m = ASYMMETRIC_SIDE.fullmatch(name)
         if m:
             if m.group(2) in sides.setdefault(m.group(1), {}):
                 raise ReaderError(f"asymmetric component {name!r} appears twice")
-            sides[m.group(1)][m.group(2)] = name
-        elif ONE_SIDE.search(name):
+            sides[m.group(1)][m.group(2)] = c
+        elif c.get("gaussian") is False and ONE_SIDE.search(name):
             one_sided.append(name)
     pairs = []
     for base, got in sides.items():
         if set(got) == {"+", "-"}:
-            pairs.append({"name": base, "plus": got["+"], "minus": got["-"]})
+            pairs.append({"name": base, "plus": got["+"]["name"], "minus": got["-"]["name"]})
         else:
-            one_sided.append(next(iter(got.values())))
+            lone = next(iter(got.values()))
+            if lone.get("gaussian") is False:
+                one_sided.append(lone["name"])
     return pairs, one_sided
 
 

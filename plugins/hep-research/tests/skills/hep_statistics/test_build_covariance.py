@@ -289,6 +289,9 @@ class RecordDriven(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual({c["name"] for c in doc["components"] if c["in_matrix"]},
                          {"statistical", "acceptance", "rigidity_scale"})
+        code, out, _ = run_rec("dataset", rec, "--exclude", "energy (+)", lengths=lengths)
+        self.assertEqual(code, 2, out)          # one side excluded: the other would enter C as a symmetric source
+        self.assertIn("exclude both sides", out["error"])
         lone = integrated_record()
         with_sides(lone["extension"]["data"]["uncertainties"], integ_cls, sides=("+",))
         code, out, _ = run_rec("dataset", lone, lengths=lengths)
@@ -300,6 +303,7 @@ class RecordDriven(unittest.TestCase):
         code, out, _ = run_rec("series", rec, "--tau-days", 100, lengths=lengths)
         self.assertEqual(code, 2, out)
         self.assertIn("two sides of one asymmetric", out["error"])
+        self.assertIn("series has no --exclude", out["error"])
 
     def test_series_has_no_time_independent_component_in_c(self):
         """H2-3 on a synthetic series: the tags say so and the matrix equals C_stat + C_tdep exactly."""

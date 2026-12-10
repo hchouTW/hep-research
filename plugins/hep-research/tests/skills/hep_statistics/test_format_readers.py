@@ -134,6 +134,14 @@ class DatasetRecordRoundTrip(unittest.TestCase):
         with self.assertRaises(formats.AsymmetricErrors):
             formats.require_symmetric(table)
 
+    def test_pair_detection_matches_build_covariance(self):
+        # a pair is a pair whatever its gaussian flag (the F3 rule); a lone side counts only when gaussian false
+        comps = [{"name": "e (+)"}, {"name": "e (-)", "gaussian": True}, {"name": "f (+)"},
+                 {"name": "g (-)", "gaussian": False}, {"name": "h (+) spread", "gaussian": False}]
+        pairs, one_sided = formats.asymmetric_pairs(comps)
+        self.assertEqual(pairs, [{"name": "e", "plus": "e (+)", "minus": "e (-)"}])
+        self.assertEqual(sorted(one_sided), ["g (-)", "h (+) spread"])
+
     def test_refusals(self):
         with tempfile.TemporaryDirectory() as td:
             base = json.loads(asymmetric_record(Path(td)).read_text(encoding="utf-8"))
@@ -343,7 +351,11 @@ class StandInPyRoot:
 
 GRAPH = {"fNpoints": 3, "fTitle": "eff", "fX": [1.0, 2.0, 3.0], "fY": [0.5, 0.6, 0.9],
          "fEXlow": [0.5, 0.5, 0.5], "fEXhigh": [0.5, 0.5, 0.5], "fEYlow": [0.05, 0.04, 0.08],
-         "fEYhigh": [0.04, 0.04, 0.02]}
+         "fEYhigh": [0.04, 0.04, 0.02],
+         "fHistogram": StandInUproot("TH1F", fXaxis=StandInUproot("TAxis", fTitle="E [GeV]"),
+                                     fYaxis=StandInUproot("TAxis", fTitle="efficiency"))}
+PY_HIST = StandInPyRoot("TH1F", GetXaxis=StandInPyRoot("TAxis", GetTitle="E [GeV]"),
+                        GetYaxis=StandInPyRoot("TAxis", GetTitle="efficiency"))
 MATRIX = [[4.0, 1.0, 0.0], [1.0, 9.0, -2.0], [0.0, -2.0, 16.0]]
 
 
@@ -352,11 +364,36 @@ class RootObjectReaders(unittest.TestCase):
         u = root_objects.from_uproot_object(StandInUproot("TGraphAsymmErrors", **GRAPH), "g")
         p = root_objects.from_pyroot_object(StandInPyRoot(
             "TGraphAsymmErrors", GetN=3, GetTitle="eff", GetX=GRAPH["fX"], GetY=GRAPH["fY"], GetEXlow=GRAPH["fEXlow"],
-            GetEXhigh=GRAPH["fEXhigh"], GetEYlow=GRAPH["fEYlow"], GetEYhigh=GRAPH["fEYhigh"]), "g")
+            GetEXhigh=GRAPH["fEXhigh"], GetEYlow=GRAPH["fEYlow"], GetEYhigh=GRAPH["fEYhigh"], GetHistogram=PY_HIST), "g")
         self.assertEqual({k: v for k, v in u.items() if k != "backend"}, {k: v for k, v in p.items() if k != "backend"})
+        self.assertEqual((u["x_title"], u["y_title"]), ("E [GeV]", "efficiency"))   # the units a TGraph carries
         self.assertEqual(u["eyl"], GRAPH["fEYlow"])
         self.assertEqual(u["eyh"], GRAPH["fEYhigh"])        # low and high kept apart
         self.assertEqual(u["symmetric_y_points"], 1)
+
+    def test_graph_without_histogram_has_no_axis_titles(self):
+        bare = {k: v for k, v in GRAPH.items() if k != "fHistogram"}
+        for stored in (StandInUproot("TGraphAsymmErrors", **bare), StandInUproot("TGraphAsymmErrors", **dict(
+                bare, fHistogram=None))):
+            got = root_objects.from_uproot_object(stored, "g")
+            self.assertEqual((got["x_title"], got["y_title"]), (None, None))
+        empty = StandInPyRoot("TH1F", GetXaxis=StandInPyRoot("TAxis", GetTitle=""),
+                              GetYaxis=StandInPyRoot("TAxis", GetTitle=""))   # PyROOT creates an empty histogram
+        p = root_objects.from_pyroot_object(StandInPyRoot(
+            "TGraphAsymmErrors", GetN=3, GetTitle="eff", GetX=GRAPH["fX"], GetY=GRAPH["fY"], GetEXlow=GRAPH["fEXlow"],
+            GetEXhigh=GRAPH["fEXhigh"], GetEYlow=GRAPH["fEYlow"], GetEYhigh=GRAPH["fEYhigh"], GetHistogram=empty), "g")
+        self.assertEqual((p["x_title"], p["y_title"]), (None, None))
+
+    def test_packed_upper_triangle_is_expanded(self):
+        # the TMatrixTSym streamer layout, as uproot reads fElements (fNrows * (fNcols + 1) // 2, row-major upper)
+        packed = [MATRIX[i][j] for i in range(3) for j in range(i, 3)]
+        self.assertEqual(len(packed), 6)
+        got = root_objects.from_uproot_object(StandInUproot("TMatrixTSym<double>", fNrows=3, fNcols=3, fRowLwb=0,
+                                                            fElements=packed), "cov")
+        self.assertEqual(got["matrix"], MATRIX)
+        one = root_objects.from_uproot_object(StandInUproot("TMatrixTSym<double>", fNrows=1, fNcols=1, fRowLwb=0,
+                                                            fElements=[2.5]), "one")
+        self.assertEqual(one["matrix"], [[2.5]])
 
     def test_matrix_stand_ins_both_backends_agree(self):
         flat = [v for row in MATRIX for v in row]
@@ -376,7 +413,7 @@ class RootObjectReaders(unittest.TestCase):
             "short arrays": StandInUproot("TGraphAsymmErrors", **dict(GRAPH, fEXhigh=[0.5])),
             "not symmetric": StandInUproot("TMatrixTSym<double>", fNrows=3, fNcols=3, fRowLwb=0,
                                            fElements=flat[:1] + [1.5] + flat[2:]),
-            "packed storage": StandInUproot("TMatrixTSym<double>", fNrows=3, fNcols=3, fRowLwb=0, fElements=flat[:6]),
+            "wrong length": StandInUproot("TMatrixTSym<double>", fNrows=3, fNcols=3, fRowLwb=0, fElements=flat[:5]),
             "float matrix": StandInUproot("TMatrixTSym<float>", fNrows=3, fNcols=3, fRowLwb=0, fElements=flat),
             "general matrix": StandInUproot("TMatrixT<double>", fNrows=3, fNcols=3, fRowLwb=0, fElements=flat),
         }
@@ -402,7 +439,7 @@ class RootObjectReaders(unittest.TestCase):
             f = ROOT.TFile(path, "RECREATE")
             g = ROOT.TGraphAsymmErrors(3, *(array("d", GRAPH[k]) for k in
                                              ("fX", "fY", "fEXlow", "fEXhigh", "fEYlow", "fEYhigh")))
-            g.SetTitle("eff")
+            g.SetTitle("eff;E [GeV];efficiency")
             g.Write("g")
             m = ROOT.TMatrixDSym(3)
             for i in range(3):
@@ -418,6 +455,7 @@ class RootObjectReaders(unittest.TestCase):
                     for key, member in (("x", "fX"), ("y", "fY"), ("exl", "fEXlow"), ("exh", "fEXhigh"),
                                         ("eyl", "fEYlow"), ("eyh", "fEYhigh")):
                         self.assertEqual(got[key], GRAPH[member])
+                    self.assertEqual((got["title"], got["x_title"], got["y_title"]), ("eff", "E [GeV]", "efficiency"))
                     self.assertEqual(formats.read_root_object(path, "cov", "TMatrixDSym", backend=backend)["matrix"],
                                      MATRIX)
 

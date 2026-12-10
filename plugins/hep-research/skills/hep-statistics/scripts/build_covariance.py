@@ -65,8 +65,8 @@ Assumptions and validity: Gaussian uncertainties; the models are proposals, not 
 length or rho comes from the user's argument (detector granularity, run length), and the scan shows its effect.
 Lengths taken from one analysis and applied to other tables are an assumption that every record-driven output lists.
 dataset and series refuse (exit 2) an asymmetric uncertainty in C: a "<name> (+)" / "<name> (-)" pair, or one
-side alone marked "gaussian": false, is never entered as independent symmetric sources (exclude it and carry it in
-the fit).
+side alone marked "gaussian": false, is never entered as independent symmetric sources. dataset: exclude both sides
+(--exclude) and carry the error in the fit; series has no --exclude: give a record without those columns.
 
 Input JSON (build, scan): {"values": [...] (central values, length n; needed for "relative"), "x": [...] (bin
 centres, x > 0, for length, log10-gauss and antisymmetric), "times": [...] (for exp-time), "sources": [{"name",
@@ -449,24 +449,28 @@ def _payload(binned: dict, where: str):
     return n, comps
 
 
-def _refuse_asymmetric_sides(comps, exclude=()):
-    """An asymmetric error is one source: a "<name> (+)" / "<name> (-)" pair (or one non-Gaussian side alone) is
-    never entered in C as independent symmetric sources. Excluded components are not checked."""
+def _refuse_asymmetric_sides(comps, exclude=(), remedy="exclude both sides (--exclude) and carry the asymmetric "
+                             "error in the fit"):
+    """An asymmetric error is one source: a "<name> (+)" / "<name> (-)" pair (whatever its gaussian flag), or one side
+    alone marked gaussian false, is never entered in C as independent symmetric sources. A pair passes only when both
+    sides are excluded (excluding one would let the other enter C as a symmetric source); a lone side when excluded.
+    The rule is hep_statistics.formats.asymmetric_pairs'."""
     sides = {}
     for c in comps:
         m = re.fullmatch(r"(.*) \(([+-])\)", c["name"])
-        if m and c["name"] not in exclude:
+        if m:
             sides.setdefault(m.group(1), {})[m.group(2)] = c
     for base, pair in sides.items():
+        if all(c["name"] in exclude for c in pair.values()):
+            continue
         if len(pair) == 2:
             raise InputError(f"components {base + ' (+)'!r} and {base + ' (-)'!r} are the two sides of one asymmetric "
                              "uncertainty: C would count them as two independent symmetric sources; nothing is "
-                             "symmetrized here, so exclude them (--exclude) and carry the asymmetric error in the fit")
+                             f"symmetrized here: {remedy}")
         (c,) = pair.values()
         if c.get("gaussian") is False:
             raise InputError(f"component {c['name']!r} is one side of a non-Gaussian asymmetric uncertainty: C would "
-                             "treat it as a symmetric source; nothing is symmetrized here, so exclude it (--exclude) "
-                             "or give a symmetric component")
+                             f"treat it as a symmetric source; nothing is symmetrized here: {remedy}")
 
 
 def _labels(edges, prefix=""):
@@ -550,7 +554,8 @@ def build_series(record: dict, lengths: Lengths, tau_days: float, factor: float 
         for c in comps:
             sig[c["name"]].append(c["values"])
         total_sys.append(ext_get(p, "systematic_total"))
-    _refuse_asymmetric_sides(ref_comps)
+    _refuse_asymmetric_sides(ref_comps, remedy="series has no --exclude, so give the record without those columns "
+                             "(or with a symmetric component) and carry the asymmetric error in the fit")
     for c in ref_comps:
         if c["time_class"] not in ("statistical", "time-dependent", "time-independent"):
             raise InputError(f"component {c['name']!r} has time class {c['time_class_tag']!r}: a series build needs "

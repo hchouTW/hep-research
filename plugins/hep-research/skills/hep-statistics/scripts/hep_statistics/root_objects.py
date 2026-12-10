@@ -5,14 +5,20 @@ or the one named; both optional (pyproject extra root-uproot); neither importabl
 "missing-dependency", exit 3). Each backend reads the stored members and hands them to one backend-neutral builder,
 so both give the same dictionary:
 
-- read_graph_asymm_errors(path, name): {"kind": "TGraphAsymmErrors", "name", "title", "n", "x", "y", "exl", "exh",
-  "eyl", "eyh", "backend"}. Low and high errors stay separate (never averaged or merged); "symmetric_y_points" only
-  counts the points where eyl == eyh exactly. A TGraph or TGraphErrors is refused (it has no asymmetric errors; read it
+- read_graph_asymm_errors(path, name): {"kind": "TGraphAsymmErrors", "name", "title", "x_title", "y_title", "n",
+  "x", "y", "exl", "exh", "eyl", "eyh", "backend"}. "x_title"/"y_title" are the axis titles (where a TGraph keeps its
+  units: SetTitle("t;x [GeV];y") stores them on the axes of its fHistogram), as stored; None when no histogram was
+  stored or the title is empty (PyROOT creates an empty histogram on request, so both backends give None then). Low
+  and high errors stay separate (never averaged or merged); "symmetric_y_points" only counts the points where
+  eyl == eyh exactly. A TGraph or TGraphErrors is refused (it has no asymmetric errors; read it
   as what it is), as are negative or non-finite errors and arrays shorter than fNpoints.
-- read_matrix_sym(path, name): {"kind": "TMatrixDSym", "name", "n", "row_lwb", "matrix", "backend"}. The full n x n
-  storage is read (ROOT streams all fNrows x fNcols elements of a TMatrixTSym); a matrix whose stored elements are not
-  exactly symmetric (possible when only one of (i, j), (j, i) was set) is refused, never symmetrized; a float matrix
-  (TMatrixFSym) or a general TMatrixD is refused with its class name.
+- read_matrix_sym(path, name): {"kind": "TMatrixDSym", "name", "n", "row_lwb", "matrix", "backend"}. ROOT's
+  TMatrixTSym streamer writes only the upper triangle, row by row with the diagonal (n(n+1)/2 elements; uproot reads
+  fElements with that length, uproot/models/TMatrixT.py), and copies it to the lower triangle on read: the uproot
+  path expands that packed triangle; PyROOT gives the full matrix element by element. Any other element count is
+  refused. A file therefore always gives an exactly symmetric matrix; a full n x n element list (an in-memory or
+  stand-in object) whose two triangles differ is refused, never symmetrized. A float matrix (TMatrixFSym) or a
+  general TMatrixD is refused with its class name.
 Errors: ReaderError (bad input, exit-2 class), MissingBackend (exit-3 class). Values are copied as stored (float()).
 """
 from __future__ import annotations
@@ -44,14 +50,15 @@ def _floats(values, what: str, n: int) -> list[float]:
 
 
 def graph_from_members(classname: str, name: str, title: str, n: int, x, y, exl, exh, eyl, eyh,
-                       backend: str) -> dict:
+                       backend: str, x_title=None, y_title=None) -> dict:
     """The backend-neutral TGraphAsymmErrors dictionary (module docstring)."""
     if classname != GRAPH_CLASS:
         raise ReaderError(f"{name!r} is a {classname}, not a {GRAPH_CLASS}: this reader keeps asymmetric errors only")
     n = int(n)
     if n < 0:
         raise ReaderError(f"{name!r}: negative point count")
-    out = {"kind": GRAPH_CLASS, "name": name, "title": title, "n": n, "x": _floats(x, "x", n),
+    out = {"kind": GRAPH_CLASS, "name": name, "title": title, "x_title": str(x_title) if x_title else None,
+           "y_title": str(y_title) if y_title else None, "n": n, "x": _floats(x, "x", n),
            "y": _floats(y, "y", n)}
     for key, values in (("exl", exl), ("exh", exh), ("eyl", eyl), ("eyh", eyh)):
         out[key] = _floats(values, key, n)
@@ -71,11 +78,21 @@ def matrix_from_members(classname: str, name: str, nrows: int, ncols: int, row_l
     if n != int(ncols) or n < 1:
         raise ReaderError(f"{name!r}: {nrows} x {ncols} is not a square matrix")
     flat = [float(v) for v in elements]
-    if len(flat) != n * n:
-        raise ReaderError(f"{name!r}: {len(flat)} stored elements for a {n} x {n} matrix (full storage expected)")
+    packed = n * (n + 1) // 2
+    if len(flat) not in (packed, n * n):
+        raise ReaderError(f"{name!r}: {len(flat)} stored elements for a {n} x {n} symmetric matrix (expected the "
+                          f"packed upper triangle, {packed}, or the full {n * n})")
     if not all(math.isfinite(v) for v in flat):
         raise ReaderError(f"{name!r}: non-finite elements")
-    rows = [flat[i * n:(i + 1) * n] for i in range(n)]
+    if len(flat) == packed and packed != n * n:
+        rows = [[0.0] * n for _ in range(n)]
+        k = 0
+        for i in range(n):          # row-major upper triangle, diagonal included (the TMatrixTSym streamer)
+            for j in range(i, n):
+                rows[i][j] = rows[j][i] = flat[k]
+                k += 1
+    else:
+        rows = [flat[i * n:(i + 1) * n] for i in range(n)]
     bad = [(i, j) for i in range(n) for j in range(i + 1, n) if rows[i][j] != rows[j][i]]
     if bad:
         i, j = bad[0]
@@ -89,9 +106,12 @@ def from_uproot_object(stored, name: str) -> dict:
     classname = getattr(stored, "classname", type(stored).__name__)
     if classname == GRAPH_CLASS:
         title = stored.member("fTitle") if _has(stored, "fTitle") else ""
+        hist = stored.member("fHistogram") if _has(stored, "fHistogram") else None
+        axis = lambda key: hist.member(key).member("fTitle") if hist is not None else None  # noqa: E731
         return graph_from_members(classname, name, str(title), stored.member("fNpoints"), stored.member("fX"),
                                   stored.member("fY"), stored.member("fEXlow"), stored.member("fEXhigh"),
-                                  stored.member("fEYlow"), stored.member("fEYhigh"), "uproot")
+                                  stored.member("fEYlow"), stored.member("fEYhigh"), "uproot",
+                                  axis("fXaxis"), axis("fYaxis"))
     if classname.startswith("TMatrixTSym") or classname in MATRIX_CLASSES:
         return matrix_from_members(classname, name, stored.member("fNrows"), stored.member("fNcols"),
                                    stored.member("fRowLwb"), stored.member("fElements"), "uproot")
@@ -112,9 +132,11 @@ def from_pyroot_object(stored, name: str) -> dict:
     if classname == GRAPH_CLASS:
         n = stored.GetN()
         get = lambda arr: [arr[i] for i in range(n)] if n else []  # noqa: E731 - ROOT returns a raw buffer
+        hist = stored.GetHistogram()
+        titles = (hist.GetXaxis().GetTitle(), hist.GetYaxis().GetTitle()) if hist else (None, None)
         return graph_from_members(classname, name, str(stored.GetTitle()), n, get(stored.GetX()), get(stored.GetY()),
                                   get(stored.GetEXlow()), get(stored.GetEXhigh()), get(stored.GetEYlow()),
-                                  get(stored.GetEYhigh()), "pyroot")
+                                  get(stored.GetEYhigh()), "pyroot", *titles)
     if classname in MATRIX_CLASSES or classname.startswith("TMatrix"):
         nrows, ncols, lwb = stored.GetNrows(), stored.GetNcols(), stored.GetRowLwb()
         elements = [stored(lwb + i, stored.GetColLwb() + j) for i in range(nrows) for j in range(ncols)]
