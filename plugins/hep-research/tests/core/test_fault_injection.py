@@ -652,7 +652,7 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
         self.assertLess(r["p_value"], 1e-3)
         self.assertNotIn("warnings", r)
 
-    def test_E3b_acceptable_local_minimum_is_not_a_silent_ok(self):
+    def test_e3b_acceptable_local_minimum_is_not_a_silent_ok(self):
         # fixed in FIX-MULTISTART (R7b escape E3b, user decision 2026-12-10, option (a)): with sigma 1.5 the start 3.0
         # stops at a = 3.06 (chi2 33.9, p 0.019), 8.5 above the global minimum (a = 1.31, chi2 25.4, the oracle of the
         # start 1.3). Wanted a warning, a failure or the global minimum: with open bounds it is now warned (single
@@ -688,7 +688,7 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
             self.assertEqual(ms["seed"], 20261210)
             self.assertNotIn("warnings", r)
 
-    def test_E3b_multistart_matches_an_independent_brute_force_minimum(self):
+    def test_e3b_multistart_matches_an_independent_brute_force_minimum(self):
         # independent oracle (third-party: scipy.optimize.brute): the chi2 of sin(a x) written here with NumPy, not
         # through covariance_fit, minimized on a 491-point grid over the box [0.1, 5] with a Nelder-Mead polish; the
         # E3b input (sigma 1.5, start 3.0, finite bounds) must reach that minimum (a = 1.3056, chi2 25.41)

@@ -755,3 +755,23 @@ Re-review: `$HUB/.hepstats/reviews/R7b-step8-r2.md` (independent, 2026-12-08): R
 - After block 4 the Slurm evidence in Batch runs is at the old FORK fa7345440. No new campaign was frozen: R7b's own
   diff is unchanged and the merged files are text unions. The orchestrator decides whether a readers or units
   campaign at the new HEAD is needed before block 3; block 3 reruns its CHECKS after the merge in any case.
+
+## Follow-up FIX-MULTISTART (gate 2), 2026-12-10
+
+- User decision 2026-12-10 (gate 2, condition 4; A4 #8 default-behaviour change authorized): option (a) of the E3
+  analysis above. Package FIX-MULTISTART (branch hepstats/fix-multistart, FORK 688c4ed1a; record
+  `docs/dev/hep-statistics-plan/FIX-MULTISTART.md`).
+- `covariance_fit.py fit` (datasets form) now fits a nonlinear model whose free parameters all have finite bounds
+  from max(2d, 16) starts (user start first, then `fit_diagnostics.start_points` with the fixed seed 20261210; basins
+  by `fit_diagnostics.multistart`), reports the lowest minimum (the user start's when within 0.005 NLL) and records a
+  `multistart` block. A nonlinear fit from one start (a bound open or missing, the plain form, or
+  `"multistart": false`) carries a "single start, ..." warning. Linear models are unchanged.
+- E3b is fixed: removed from ESCAPES in `tests/core/test_fault_injection.py`; the expected failure is now the passing
+  `test_e3b_acceptable_local_minimum_is_not_a_silent_ok`, with an independent oracle
+  (`test_e3b_multistart_matches_an_independent_brute_force_minimum`, scipy.optimize.brute: a = 1.3057, chi2 25.41).
+  The phase-2 gate condition "every section 7.4 class is caught" no longer has the E3b exception.
+- Q3 condition kept: CRFLUX-R3 `r3_campaign.py data` at FORK and at 961022fbb agree in every common field except wall
+  and CPU time and the plugin's absolute source path; new fields are the `multistart` block and one single-start
+  warning in the free and null fits (their bounds are not all finite).
+- Sci-fix COVARIANCE-FIT-ACCEPTABLE-LOCAL-MINIMUM-UNWARNED (S2, C2, D2; no `review`), advisory SFA-2026-078, VALIDATION
+  HEPSTATS-FIX-MULTISTART.

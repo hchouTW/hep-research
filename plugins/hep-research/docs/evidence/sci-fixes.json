@@ -13284,6 +13284,108 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "COVARIANCE-FIT-ACCEPTABLE-LOCAL-MINIMUM-UNWARNED",
+   "title": "covariance_fit.py fitted nonlinear models (exponential-normalized, broken power laws, plugin) from the user start only and reported a fit trapped in a local minimum whose fit is still acceptable with status ok and no warning (R7b escape E3b: sigma 1.5, start 3.0, a = 3.06, chi2 33.9, p 0.019, where the global minimum is a = 1.31, chi2 25.4); a nonlinear model whose free parameters all have finite bounds is now fitted from max(2d, 16) deterministic starts with the user start included and the lowest minimum reported, and a nonlinear fit from one start (open bounds, the plain form, or \"multistart\": false) carries a single-start warning (hep-statistics FIX-MULTISTART, user decision 2026-12-10)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics FIX-MULTISTART"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_e3b_acceptable_local_minimum_is_not_a_silent_ok",
+    "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_e3b_multistart_matches_an_independent_brute_force_minimum",
+    "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_multistart_reaches_the_global_minimum_of_e3_and_e3b"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "one input only for the oracle: the E3b wave (20 points, seed 2, sigma 1.5, start 3.0, box [0.1, 5]); the E3 input (sigma 0.1, start 2.5) is checked against the tool's own fit from the start 1.3 (consistency), not the oracle",
+    "the multistart covers only fully bounded boxes: with a bound open or missing (for example the CRFLUX-R3 fits, bounds [0, null] on one parameter) the fit is still from one start and only warned; a lower minimum outside a stated box is never searched",
+    "the starts are max(2d, 16) Halton points: a basin narrower than the design spacing can still be missed (not a guarantee of the global minimum)",
+    "the warning text is new output on every nonlinear single-start fit, including CRFLUX-R3's free and null fits (numbers unchanged there)",
+    "the fix commit is on the hepstats/fix-multistart branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics FIX-MULTISTART (gate-2 condition 4; R7b escape E3b, option (a) of R7b's E3 analysis, authorized by the user on 2026-12-10 as a default-behaviour change, A4 #8). Parent records: tests/core/test_fault_injection.py at the fix copied into a full-tree export of the parent 688c4ed1a; the three evidence tests fail there by assertion (a = 3.06 without a warning; 3.06 against the brute-force 1.3057; the E3 start 2.5 stops on the bound 5.0) and pass on the fix. The CRFLUX-R3 reproduction is unchanged in every physics field (644 common fields; new: multistart and the single-start warning in the free and null fits). VALIDATION HEPSTATS-FIX-MULTISTART. Advisory SFA-2026-078.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_e3b_multistart_matches_an_independent_brute_force_minimum",
+     "basis": "third-party",
+     "detail": "scipy.optimize.brute (491 grid points over [0.1, 5], Nelder-Mead finish) on the chi2 of sin(a x) written in the test with NumPy (it does not import covariance_fit): covariance_fit's a within 1e-4 and chi2 within 1e-5 of the brute-force minimum",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "688c4ed1acf5c0bdf38b9b3a064d7b75cd89aaf6",
+    "fix": "961022fbbdf217b8fd3f225571d93b0ea72e8107",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_e3b_acceptable_local_minimum_is_not_a_silent_ok",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-MULTISTART",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_e3b_multistart_matches_an_independent_brute_force_minimum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-MULTISTART",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_multistart_reaches_the_global_minimum_of_e3_and_e3b",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FIX-MULTISTART",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [

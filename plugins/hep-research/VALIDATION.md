@@ -2146,3 +2146,33 @@ Note appended 2026-12-09 to section HEPSTATS-INF-4-MODEL-COMPARISON (package FIX
 since 08:00Z): only hpa-wn15 (drained 15:45:40Z, event 19:34:47Z) and hpa-wn22 (2026-12-05), neither of which ran an
 INF-4 chunk (chunk nodes hpa-wn05, hpa-wn14, hpa-wn16, hpa-wn17); no INF-4 chunk is suspect. INF-4 was merged
 afterwards (merge f4c6e9592).
+
+## HEPSTATS-FIX-MULTISTART (2026-12-10, login node E6): multistart by default in covariance_fit.py (task hep-statistics FIX-MULTISTART)
+
+User decision 2026-12-10 (R7b escape E3b, option (a)). `covariance_fit.py fit` fits a nonlinear model
+(exponential-normalized, broken power laws, plugin) whose free parameters all have finite bounds from max(2d, 16)
+starts (user start, then `fit_diagnostics.start_points`, seed 20261210); a nonlinear single-start fit carries a
+"single start, ..." warning. Ledger entry COVARIANCE-FIT-ACCEPTABLE-LOCAL-MINIMUM-UNWARNED (S2), advisory SFA-2026-078.
+Parent records: `tests/core/test_fault_injection.py` at the fix 961022fbb copied into a full-tree export (temporary
+index and checkout-index) of the parent 688c4ed1a, no adaptation. Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1. Not
+signed off (no `review`).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_e3b_acceptable_local_minimum_is_not_a_silent_ok` | behavioral | fail (assertion: False is not true : {... 'theta': [3.0627644951105424], 'chi2': 33.936..., no warnings}) | pass at 961022fbb | no | E6 |
+| `tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_e3b_multistart_matches_an_independent_brute_force_minimum` | independent implementation (scipy.optimize.brute, third-party) | fail (assertion: 3.06276449885416 != 1.305650390625 within 0.0001 delta) | pass at 961022fbb | no | E6 |
+| `tests/core/test_fault_injection.py::MultipleMinimaFromOneStart::test_multistart_reaches_the_global_minimum_of_e3_and_e3b` | behavioral (consistency with the start 1.3) | fail (assertion: 5.0 not less than or equal to 1.31) | pass at 961022fbb | no | E6 |
+
+Input of all three: `sin(a x)`, x = 0.5..10 (20 points), y with seeded noise (random.Random(2)), diagonal sigma 1.5
+(E3b) or 0.1 (E3), bounds [0.1, 5]; E3b start 3.0: before a = 3.06, chi2 33.9, no warning; after a = 1.3056,
+chi2 25.41, `multistart` 16 starts, 16 converged, 7 distinct minima.
+
+CRFLUX-R3 (`r3_campaign.py data`, login node): FORK 688c4ed1a (66 s) and 961022fbb (59 s) agree exactly in all 644
+common fields except wall and CPU time and the plugin's absolute source path; HEAD adds `multistart` (`ran: false`,
+`reason: open-bounds`) and one single-start warning to the free and null fits.
+
+Tests at 961022fbb (lrun): test_fault_injection 65 OK (38.9 s), test_numerical_guards 32 OK, test_covariance_fit 23 OK
+(1 skipped), test_sample_covariance_fit 17 OK, test_core_stats_guide 15 OK, readers of covariance_fit.py in two
+batches 375 OK (10 skipped) and 240 OK (18 skipped).
+
+Passing checks show software consistency, not physical validity.

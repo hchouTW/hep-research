@@ -1,0 +1,52 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-078",
+ "published": "2026-12-10T00:00:00Z",
+ "modified": "2026-12-10T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "COVARIANCE-FIT-ACCEPTABLE-LOCAL-MINIMUM-UNWARNED"
+ ],
+ "summary": "covariance_fit.py could report a nonlinear fit stuck in a local minimum whose fit is still acceptable, from its single start, with status ok and no warning.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.11"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f866d4afa5fabadfea5258f7dd2427d17e539057",
+    "fixed_commit": "961022fbbdf217b8fd3f225571d93b0ea72e8107"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "covariance_fit.py theta, errors, chi2 and p-value of nonlinear models"
+  ],
+  "bias": "a trapped fit with an acceptable p-value gave parameters far from the global minimum (for example a = 3.06, p = 0.019, instead of a = 1.31, chi2 lower by 8.5) with status ok and no warning",
+  "trigger": "covariance_fit.py with a nonlinear model (exponential-normalized, broken power laws, plugin) fitted from a start outside the global minimum's basin"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "how_to_recognize": "covariance_fit.py JSON of a nonlinear model without a multistart key"
+  }
+ },
+ "remedy": "give finite bounds for every free parameter and rerun with the fixed version (multistart), or refit from other starts",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/961022fbbdf217b8fd3f225571d93b0ea72e8107"
+ ]
+}
