@@ -3,7 +3,8 @@
 - Spec: Part B §6.4 MOD-5 (A5.2 row 3.1, depends on R1b, P2); rules: §4 R2 (R1 agreement rule), §3.5-§3.8
   (applicability, ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_APPROVAL for the HEAD targeted-modules run units-head3-36 (c0001-c0024); the injection-recovery
+- Status: WAITING_APPROVAL for the redo campaign units-head3b (-38 pilot, -40 full: c0015, c0017, c0021, failed on
+  the drained hpa-wn13); units-head3-36 otherwise complete; the injection-recovery
   study passed (verdict below); static and privacy FORK/HEAD comparisons equal; a readers run for the post-verdict
   docs follows once units-head3 is collected
 
@@ -197,6 +198,10 @@
 | collection 3 (block 7, ~21:50Z) | | | | complete: units-fork2 (8342240 c0000, 8342597 c0001-c0024; wn11, wn13, wn14; 690 OK, 1 "NO TESTS RAN"), injection-recovery2 (8343157 c0001-c0043; wn13, wn17; merged 44/44), static-head3 (8342471 wn11, 30 pass 2 skip 0 fail), batch-privacy-head3 (8342636 wn14, OK); pilot done: units-head3-30 c0000 (8342871 wn13, 176 s, 28 OK). Closed in the ledger by block 7 after collection | | | | | |
 | MOD-5-units-head3-36 | full | 2076edb83 | units-head3 c0001-c0024 (same list, config hash cbf29e2fb545 and bundle a78e8b43523e as the pilot; 8-node exclude list; throttle 12) | requested | | | | | |
 | MOD-5-units-head3-35 | | | (plain block-5 request) | superseded by the 8-node exclusion request -36 | | | | | |
+| collection 4 (units-head3 ended, state.json 23:04Z) | | | | units-head3-36 job 8346312: 21 of 24 chunks COMPLETED (wn16 18, wn17 1, wn20 2; c0018 last, ended 22:47:59Z), c0015, c0017, c0021 FAILED exit 120 on hpa-wn13 at about 22:34Z (array indices 14, 16, 20; empty Slurm logs, NUL bytes or truncated module logs). hpa-wn13 drained ceph_write_problem 22:37:33Z: the three are site faults (ruling 2026-12-08) and redone in units-head3b. No completed chunk ended on wn13 between 20:37:33Z and 22:37:33Z (c0000 ended 17:55:55Z, outside the window). units-head3 c0020 flag: the event-display "NO TESTS RAN" log. 2-h windows of the wn16, wn17, wn20 chunks run until 00:48Z: recheck before the comparison | | | | | |
+| MOD-5-units-head3b-38 | pilot | 2076edb83 | units-head3b (redo of the wn13 failures; same list, manifest and resources as units-head3, only the campaign folder differs; 8-node exclude list; throttle 12; the pilot runs c0000) | requested | | | | | |
+| MOD-5-units-head3b-40 | full | 2076edb83 | units-head3b c0015, c0017, c0021 (config hash 5f629d480ff3, bundle 84cd0ab813d0, the same as the pilot -38) | requested | | | | | |
+| MOD-5-units-head3b-37, -39 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests -38, -40 | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and
