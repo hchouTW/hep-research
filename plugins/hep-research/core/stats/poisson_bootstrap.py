@@ -16,8 +16,15 @@ Weight scheme (SCHEME, version 1; any language can reproduce it):
      integers, another from CSV as text): a string of decimal digits in canonical form ("0" or an optional "-" and no
      leading zero: "17", "-3") is the integer it spells; other strings that look like integers ("007", "+5", "-0",
      " 5", "5 ") are rejected as ambiguous; any other non-empty string stays a string and may hold no control
-     character (U+0000-U+001F, U+007F). Within one input each role holds integers only or strings only (rejected
-     otherwise). Encoding: the UTF-8 bytes of the JSON array [namespace, scope, (seed, single-analysis), value_1, ...],
+     character (U+0000-U+001F, U+007F). Exactly: a string matching the regular expression (?:0|-?[1-9][0-9]*) in
+     full, with ASCII digits 0-9 only, is an integer (at most 4300 digits; longer keys are rejected); a string matching
+     \\s*[-+]?[0-9]+\\s* in full (ASCII digits; \\s is Python's Unicode whitespace: str.isspace, which includes
+     U+0009-U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000-U+200A, U+2028, U+2029, U+202F, U+205F, U+3000 and
+     U+001C-U+001F, but not U+FEFF) and not the first form is rejected; everything else stays a string as given, with
+     no Unicode normalization (NFC "e-acute" and its NFD form are different keys), and digits of other scripts
+     ("١٢") are ordinary text. Integer keys are limited to 4300 decimal digits as well. Within one input each role
+     holds integers only or strings only (rejected otherwise). key_bytes and event_hash apply this canonical form
+     themselves (integers pass unchanged), so a caller that hashes keys directly gets the same weights. Encoding: the UTF-8 bytes of the JSON array [namespace, scope, (seed, single-analysis), value_1, ...],
      written without spaces (separators "," and ":"); integers in decimal, strings in double quotes with only '"' and
      '\\' escaped (as '\\"' and '\\\\'), every other character, non-ASCII included, written as itself.
   2. h = the 8-byte BLAKE2b digest of those bytes (hashlib.blake2b(digest_size=8)), read as a little-endian unsigned
@@ -256,6 +263,17 @@ _INT_LIKE = re.compile(r"\s*[-+]?[0-9]+\s*\Z")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
+MAX_KEY_DIGITS = 4300  # Python's default int-to-text limit: a longer integer key has no portable text form
+MAX_KEY_INT_BITS = 14000  # below 10^4214: certainly within MAX_KEY_DIGITS
+
+
+def _decimal_digits_ok(v: int) -> bool:
+    try:
+        return len(str(abs(v))) <= MAX_KEY_DIGITS
+    except ValueError:  # beyond the interpreter's int-to-text limit
+        return False
+
+
 def canonical_key_value(v):
     """The canonical form of one key value (scheme step 1), or None when it is not acceptable: an integer stays; a
     canonical decimal string ("17", "-3") becomes that integer; another integer-like string ("007", "+5", "-0", " 5")
@@ -264,7 +282,7 @@ def canonical_key_value(v):
     if isinstance(v, bool):
         return None
     if isinstance(v, int):
-        return v
+        return v if v.bit_length() <= MAX_KEY_INT_BITS or _decimal_digits_ok(v) else None
     if not isinstance(v, str) or not v or _CONTROL.search(v):
         return None
     try:
@@ -272,6 +290,8 @@ def canonical_key_value(v):
     except UnicodeEncodeError:  # a lone surrogate has no UTF-8 form
         return None
     if _CANONICAL_INT.match(v):
+        if len(v.lstrip("-")) > MAX_KEY_DIGITS:
+            return None
         return int(v)
     if _INT_LIKE.match(v):
         return None
@@ -309,12 +329,19 @@ def mixed_type_roles(scheme: dict, values: list) -> list[str]:
 
 
 def key_bytes(scheme: dict, values: list) -> bytes:
+    """The key bytes of scheme step 1. Each value is made canonical first (canonical_key_value: integers pass
+    unchanged, "42" becomes 42); a value without a canonical form raises BootstrapError."""
+    canon = [canonical_key_value(v) for v in values]
+    if any(c is None for c in canon):
+        bad = next(v for v, c in zip(values, canon) if c is None)
+        raise BootstrapError(f"key value {bad!r:.60} has no canonical form (an integer, a canonical decimal string, or "
+                             "a non-numeric string without control characters)")
     head = [scheme["namespace"], scheme["scope"]] + ([scheme["seed"]] if scheme["scope"] == "single-analysis" else [])
-    return json.dumps(head + list(values), separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return json.dumps(head + canon, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
 def event_hash(scheme: dict, values: list) -> int:
-    """h: the 8-byte BLAKE2b digest of the key bytes as a little-endian unsigned integer."""
+    """h: the 8-byte BLAKE2b digest of the key bytes (values made canonical) as a little-endian unsigned integer."""
     return int.from_bytes(hashlib.blake2b(key_bytes(scheme, values), digest_size=8).digest(), "little")
 
 
@@ -678,8 +705,13 @@ def op_correlate(args, options: dict) -> dict:
     cols = accumulator_columns(measurements)
     a = column_matrix(events, cols, measurements)
     idx = {c: j for j, c in enumerate(cols)}
-    nominal_vals = replica_statistics(a.sum(axis=0)[None, :], cols, measurements)[0]
+    with np.errstate(over="ignore", invalid="ignore"):
+        col_sums = a.sum(axis=0)
+        nominal_vals = replica_statistics(col_sums[None, :], cols, measurements)[0]
     names = [m["name"] for m in measurements]
+    if not np.all(np.isfinite(col_sums)):
+        raise BootstrapError("a channel or value sum overflows double precision (contributions of order 1e300 or "
+                             "more): rescale the contributions and rerun")
     if not np.all(np.isfinite(nominal_vals)):
         bad = [n for n, v in zip(names, nominal_vals) if not np.isfinite(v)]
         raise BootstrapError(f"measurement(s) {bad} are undefined on the observed events (zero denominator)")
@@ -753,6 +785,9 @@ def op_covariance(args, options: dict) -> dict:
                                  "numbers")
         if any(x is not None and (isinstance(x, bool) or not isinstance(x, (int, float))) for x in reps):
             raise BootstrapError(f"measurement {name!r}: every replica value must be a number or null (undefined)")
+        if any(x is not None and not math.isfinite(float(x)) for x in reps):
+            raise BootstrapError(f"measurement {name!r}: a replica value is not finite (for example 1e400 overflows "
+                                 "to infinity); mark an undefined replica with null")
         rows.append([math.nan if x is None else float(x) for x in reps])
         nom = m.get("nominal")
         if nom is not None and not _finite(nom):

@@ -342,6 +342,40 @@ class Conditions(Base):
         self.assertIn("overflows", out["error"])
         self.assertAlmostEqual(pb.effective_events([1e200] * 60), 60.0, places=9)
 
+    def test_overflowing_sums_and_infinite_replicas_are_rejected_as_such(self):
+        """Review r2 R2-4: contributions of 1e307 overflow the nominal sums (not a zero denominator); a replica value
+        written 1e400 parses to infinity and is rejected as not finite (exit 2), not counted as undefined."""
+        events = overlap(30, 30, 30)
+        for e in events:
+            e["channels"] = {c: 1e307 for c in e["channels"]}
+        code, out = self.correlate(events, replicas=500)
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("overflows", out["error"])
+        self.assertNotIn("zero denominator", out["error"])
+        _, a = self.correlate(overlap(400, 400, 400), replicas=1200, extra=["--emit-replicas"])
+        a["replica_values"][0]["replicas"][3] = 123456.789012345
+        text = json.dumps({"measurements": a["replica_values"]})
+        first = "123456.789012345"
+        self.assertEqual(text.count(first), 1)
+        self.n += 1
+        p = Path(self.workdir.name) / f"in{self.n}.json"
+        p.write_text(text.replace(first, "1e400"))
+        code, out = self.run_cli(["covariance", "--input", str(p)])
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("not finite", out["error"])
+
+    def test_very_long_decimal_key_is_rejected_cleanly(self):
+        """Review r2 R2-1: a canonical decimal string beyond 4300 digits gives exit 2 with JSON, not a traceback."""
+        events = [{"key": {"run": 1, "event": i}} for i in range(3)] + [{"key": {"run": 1, "event": "1" + "0" * 5000}}]
+        cp = subprocess.run([sys.executable, str(MODULE), "weights", "--input",
+                             self.file({"scheme": DATA, "events": events}), "--replicas", "3"],
+                            capture_output=True, text=True, timeout=120, cwd=str(ROOT))
+        self.assertEqual(cp.returncode, 2, cp.stderr[-500:])
+        out = json.loads(cp.stdout)
+        self.assertEqual(out["status"], "rejected")
+        self.assertIn("event-keys-declared", out["error"])
+        self.assertNotIn("Traceback", cp.stderr)
+
     def test_undefined_replica_fails_and_infinity_is_rejected(self):
         _, a = self.correlate(overlap(400, 400, 400), replicas=1200, extra=["--emit-replicas"])
         reps = a["replica_values"]

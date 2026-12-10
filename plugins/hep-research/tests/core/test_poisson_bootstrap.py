@@ -128,6 +128,24 @@ class WeightScheme(unittest.TestCase):
         with self.assertRaises(pb.BootstrapError):
             scheme(namespace="a\nb")
 
+    def test_hash_functions_canonicalize_themselves(self):
+        """Review r2 R2-3: event_hash and key_bytes apply the canonical form, so callers hashing keys directly (MOD-1,
+        SEL-5) cannot reintroduce the type defect; integer keys keep their bytes (the golden key and the study)."""
+        s = scheme()
+        self.assertEqual(pb.event_hash(s, ["1", 5]), pb.event_hash(s, [1, 5]))
+        self.assertEqual(pb.key_bytes(s, ["1", "42"]), b'["hep-research-poisson-bootstrap","cross-analysis",1,42]')
+        self.assertEqual(pb.event_hash(s, [1, 42]), 0x58786386C1DBF7D2)
+        for bad in ("007", "+5", " 5", "", "a\tb", 2.0, True, None, "1" + "0" * 5000):
+            with self.assertRaises(pb.BootstrapError, msg=repr(bad)[:20]):
+                pb.event_hash(s, [1, bad])
+        self.assertIsNone(pb.canonical_key_value("1" + "0" * 4300))
+        self.assertEqual(pb.canonical_key_value("1" + "0" * 4299), 10 ** 4299)
+        self.assertIsNone(pb.canonical_key_value(10 ** 4300))
+        self.assertEqual(pb.canonical_key_value("\u0661\u0662"), "\u0661\u0662")  # Arabic-Indic digits: text
+        self.assertEqual(pb.canonical_key_value("\ufeff5"), "\ufeff5")  # U+FEFF is not whitespace: text
+        self.assertIsNone(pb.canonical_key_value("\u00a05"))  # U+00A0 is whitespace: ambiguous
+        self.assertNotEqual(pb.event_hash(s, [1, "\u00e9"]), pb.event_hash(s, [1, "e\u0301"]))  # no normalization
+
     @needs_numpy
     def test_numpy_weights_equal_the_reference(self):
         rng = random.Random(11)
