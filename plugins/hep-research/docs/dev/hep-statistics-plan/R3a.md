@@ -2,7 +2,7 @@
 
 - Spec: Part B §4 R3 (phase 3.1, P2); A5.2 row R3a (coordination: `core/OWNERS.json` admission rule, pre-approved as Q2)
 - Branch / FORK: hepstats/r3a / 42a3692ecc66ccc7d3f9e91ea601720642e0fd52
-- Status: in progress (stopped at a safe point on the coordinator's request, 2026-12-10; nothing implemented yet)
+- Status: in progress (implemented and committed; waiting for the FORK/HEAD static and all-module campaigns)
 
 ## Current state check
 - Search commands: `grep -rln 'from core.simcal' --include=*.py .`; `grep -n '^def \|^class ' core/simcal/{emulator,likelihood,fit,design,closure,pooling}.py`;
@@ -25,57 +25,97 @@
   (PREFIXES, line 37), so an applicability operation with entry `core/simcal/engine.py` needs `"core/simcal/"` added there.
 
 ## Scope
-Narrowed (planned): the engine is extracted inside `core/simcal/` behind its final interface (`core/simcal/engine.py`);
-simcal scripts reach the engine components through it; propagation_fit's response models and quadratic helpers move into
-the engine (bit-identical, verdicts unchanged); `optimizer.response_surface`, the F1C campaign verdict and emulator-pbar enter
-the engine's response-model catalogue; emulator-pbar keeps its provider path (changing it would change CRFLUX verdicts,
-A4 #8), full integration with DOM-4/R3b.
+Narrowed (as planned): the engine is extracted inside `core/simcal/` behind its final interface (`core/simcal/engine.py`);
+the simcal scripts reach the engine components through it; propagation_fit's response models and quadratic helpers move
+into the engine (bit-identical, verdicts unchanged); `optimizer.response_surface` (F1C verdict) and emulator-pbar enter
+the engine's response-model catalogue as entries. emulator-pbar keeps its provider path (changing it would change CRFLUX
+verdicts, A4 #8); full integration with DOM-4/R3b. No design document needing the user's confirmation: the only
+coordination item (the `core/OWNERS.json` admission rule, A4 #2) is pre-approved as Q2 (user, 2026-12-07); the new tool
+contract adds no schema, vocabulary or version change (contract 1.2.0, existing fields only).
 
-## Design (planned, not started)
-- `core/simcal/engine.py` (NumPy imported in try, `--help` without NumPy):
-  - `COMPONENTS` (design, emulator, likelihood, fit, closure, pooling) with lazy module `__getattr__` (PEP 562);
-  - response models generic over `simulate(t) -> {target: channels x bins}` and targets (`name`, `sigma`, `cov`):
-    `TensorChebyshevResponse`, `TotalDegreeChebyshevResponse`, `DirectResponse` (code moved verbatim from propagation_fit,
-    same call order and RNG use), `covariance_with_error`/`chol_with_error` (P10), `quadratic_features/parts/edm`;
+## Design
+- `core/simcal/engine.py` (NumPy imported in a try; `--help` works without NumPy, tested):
+  - `COMPONENTS` = design, emulator, likelihood, fit, closure, pooling; module `__getattr__` (PEP 562) returns the
+    module `core.simcal.<name>` itself (same object, so patches and state are shared); unknown names raise AttributeError,
+    a missing NumPy raises ImportError (the scripts' `except ImportError` still reports it).
+  - Response models generic over `simulate(t) -> {target: channels x bins}` and targets (`name`, `y`, `sigma`, `cov`;
+    `Target` dataclass): `TensorChebyshevResponse`, `TotalDegreeChebyshevResponse` (+ `from_table` for a given design,
+    `validate_table` for given held-out outputs), `DirectResponse`; code moved verbatim from propagation_fit.py
+    (FORK lines 2974-3168), only `model.ev.components(model.values(...))` -> `self.simulate(t)`, `model.datasets` ->
+    `self.targets`, and the error accumulation of `validate` factored into `_keep_error` (same operations, same order).
+    The simulator callable is stored as `_simulator` (check_naming uniqueness: a method and an attribute may not share
+    a name). `covariance_with_error`/`chol_with_error` (P10); `summary()` (generic record).
+  - `quadratic_features`, `quadratic_parts`, `quadratic_edm` (FORK lines 2144-2171, verbatim, renamed).
   - `RESPONSE_MODELS` catalogue: kriging, tensor-chebyshev, total-degree-chebyshev, direct, quadratic-response-surface
-    (F1C verdict), emulator-pbar (declared accuracy, error added to the data covariance by the caller), each with its
-    error-entry rule;
-  - CLI operation `check` (total-degree model from a design table + held-out validation table): conditions
-    `design-size` (reject, ratio >= 2), `held-out-points` (reject), `inside-box` (reject), `response-within-tolerance`
-    (refuse); shared davies/ensemble-consistency/flip-flopping not applying.
-- `propagation_fit.py`: `ResponseModel`, `PolynomialResponseModel`, `ProviderResponse` become thin subclasses (domain
-  messages, FitRefused/FitInputError pre-checks, `record()` and provider `validate()` text unchanged); `_quad_*` = engine.
-- simcal scripts (simcal_fit, _emulator, _closure, _identify, _interval, _shift, _validate, _likelihood, _design,
-  _kernel_check, _reweight): import fit/emulator/likelihood/design/closure/pooling via `core.simcal.engine`.
-- contract `contracts/tool_contracts/simcal_engine.json` (1.2.0, applicability on `check`); `tools/build_applicability_table.py`
-  PREFIXES + `core/simcal/`; regenerate `core/stats/applicability_table.json` (makes ~270 modules class 1: run all modules).
-- `core/OWNERS.json` simcal: append engine to purpose, add propagation_fit.py consumer (Q2); capability-matrix row naming
-  `simcal_engine.json`; CHANGELOG, VALIDATION, `references/simcal.md` appends.
-- Tests `tests/core/test_simcal_engine.py`: oracle (exact polynomial recovery, quadratic EDM), coverage (GLS pulls with vs
-  without the error component), negatives (dimension, design size, outside box, above tolerance), ledger/label through CLI;
-  structure (scripts import through engine, catalogue resolves, subclasses/aliases).
+    (F1C-R7 verdict), emulator-pbar (declared ACCURACY_RULE, error added to the data covariance by the caller), each
+    with its error-entry rule.
+  - CLI operation `check` (argparse subcommand; `--input`, `--applicability`): fits the total-degree model to a design
+    table, predicts the held-out table, prints max error over sigma, the error component and the covariance rule.
+    Applicability (method `emulator-response-model`): `design-size` (reject, points/terms >= 2, not overridable),
+    `held-out-points` (reject, >= 1), `inside-box` (reject), `held-out-fraction` (warn, >= 0.2, overridable, proposal),
+    `response-within-tolerance` (refuse, <= 0.02 sigma, overridable); shared davies, ensemble-consistency and
+    flip-flopping do not apply (reasons in the contract). Ledger items: the five conditions, source
+    `applicability:emulator-response-model`. Exit 0 ok, 1 refused, 2 rejected, 3 incomplete.
+- `propagation_fit.py`: imports `core.simcal.engine as _engine`; `ResponseModel(_engine.TensorChebyshevResponse)`,
+  `PolynomialResponseModel(ResponseModel, _engine.TotalDegreeChebyshevResponse)`,
+  `ProviderResponse(ResponseModel, _engine.DirectResponse)` keep the FitRefused/FitInputError pre-checks with their
+  exact messages, `simulate` = the provider components, `record()` verbatim, the provider note via `direct_note`;
+  `_quad_features`/`_quad_parts`/`_rs_edm` are the engine functions.
+- simcal scripts (simcal_closure, _design, _emulator, _fit, _identify, _interval, _kernel_check, _likelihood, _reweight,
+  _shift, _validate): every import of a component goes through `core.simcal.engine`; other `core.simcal` modules are
+  imported as before.
+- Contract `contracts/tool_contracts/simcal_engine.json` (1.2.0); `tools/build_applicability_table.py` PREFIXES +
+  `core/simcal/`; `core/stats/applicability_table.json` regenerated (one new entry; every module whose import closure
+  reaches `core/stats/applicability.py` is class 1, hence all-module campaigns).
+- `core/OWNERS.json` simcal: engine appended to purpose and files, propagation_fit.py consumer (Q2).
+- Docs: capability-matrix Capabilities row (names `simcal_engine.json`) and Applicability declarations row;
+  `references/simcal.md` "Engine interface" bullet (makes engine.py a skill script: `tools/skill_scripts.json`
+  regenerated, guard present); reference inventory regenerated; CHANGELOG Unreleased; VALIDATION HEPSTATS-R3A-ENGINE.
+- Tests `tests/core/test_simcal_engine.py` (fast tier, 19 s): oracle, coverage, negatives, ledger/label, structure.
+  R3a is P2: no property/metamorphic test required.
 
 ## Verification
-- Baseline: not run yet.
-- Tests: none yet.
-- Full checks: none yet.
+- Baseline: the step-2 static check and the targeted modules run as campaigns at FORK (static-fork, units-fork;
+  see Batch runs), compared with the same campaigns at HEAD.
+- Tests: `tests.core.test_simcal_engine` 13 OK, 19 s (lrun, login node). Login node, with the changes:
+  `tests.contracts.test_applicability_contracts` 20 OK (after adding the Applicability declarations row; first run
+  found the missing row), `tests.contracts.test_tool_contract`, `tests.tools.test_skill_scripts`,
+  `tests.tools.test_check_ownership`, `tests.tools.test_python_compat`, `tests.tools.test_check_layering` OK;
+  `contracts/tool_contract.py` all contracts pass; `check_layering`, `capability_map --check`, `check_wiring --since FORK`,
+  `skill_scripts --check`, `insert_interpreter_guard --check`, `check_routing_static`, `build_applicability_table --check`
+  pass; `check_naming --base BASE_COMMIT`: the 2 new uniqueness findings (`simulate` method and attribute) fixed, see below.
+- Readers run once on the login node before freezing (lrun): test_propagation_fit, _p1, _p2, _g3, _g1, _n1,
+  _n2_breaktoys, tests.skills.test_simcal_scripts, tests.core.test_applicability_tools,
+  tests.skills.test_cli_robustness: 204 tests OK (3 skipped), 926 s. Step-7 checks of A3.1 (append-only CHANGELOG and
+  VALIDATION, signed-off sci-fix entries, path joins into left-out folders): pass.
+- Bit identity FORK/HEAD (one-off, login node): `$HUB/.hepstats/R3a/bitid.py` loads propagation_fit.py from FORK and from
+  HEAD and digests (SHA-256 over the array bytes) components at 6 points, validation, error component, Cholesky factors,
+  record JSON, inside() and evaluation counts for 27 synthetic cases (positive and signed providers, d = 1, 2, 3, 4, 6;
+  polynomial degree 3, tensor 6 nodes, provider; quadratic helpers): 27/27 identical
+  (`$HUB/.hepstats/R3a/bitid-fork-head.json`; rerun after the `_simulator` rename: identical).
+- Full checks: see Batch runs.
 
 ## Independent review
 
 ## Test timings and optional modules
+- New module `tests.core.test_simcal_engine`: 19.3 s (login node, lrun). Needs NumPy and SciPy (skips without); no pyhf or
+  ROOT.
 
 ## Deferred metamorphic tests
+None (P2 item).
 
 ## Batch runs
-None prepared; no block 5 run, no request frozen.
+Coverage rule for the module list (approver item 7): `applicability_table.json` is regenerated, so every module whose
+import closure reaches `core/stats/applicability.py` is class 1 (about 270, user decision TST-1 A4 #14), and the
+changed propagation_fit.py, simcal scripts and core/OWNERS.json have many readers and whole-tree scanners: the list is
+ALL test modules, `$HUB/.hepstats/R3a/units-all.txt` (809 = 806 `tests/` modules incl. the new
+`tests.core.test_simcal_engine`, which is absent at FORK, plus `docs.dev.cr-propagation.test_workflow_check` and the two
+modules of the unregistered profile cr-positron-phenomenology). Left out, with reasons: the registered profiles' test
+modules (covered by the static campaigns' `profile-tests:<id>` checks, user ruling 2026-12-07);
+`skills/hep-computing/assets/event-display/test_page.py` (a page helper with no test cases, "NO TESTS RAN"; not a
+reader of any changed file). Same list at FORK and HEAD, chunks of 32 modules balanced by
+`tools/module_timings.json` (25 x about 448 s + 1 x 126 s of CI time), 26 chunks, throttle 25, 1 CPU / 2000 MB /
+01:00:00 (S6 pilot).
 
-## Open issues
-None.
-
-## Resume
-- Done: steps 3 (current state) and the step-5 design outline above; record committed. No code changed, nothing uncommitted,
-  no command running, no campaign or request.
-- Next: (1) write `core/simcal/engine.py` and the propagation_fit/simcal-script changes per Design; (2) one-off login-node
-  FORK-vs-HEAD bit-identity check of the response models on a synthetic model; (3) tests, contract, table regen, docs;
-  (4) commit, then block 5 + add_exclude_wn10.sh for static-fork/static-head (check) and units-fork/units-head (all
-  modules, pilot first), write resume.json, return WAITING_JOBS.
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|

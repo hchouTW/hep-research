@@ -285,6 +285,7 @@ sys.dont_write_bytecode = True
 PLUGIN = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core.simcal import engine as _engine  # noqa: E402  (response models; NumPy imported there in a try)
 
 LABEL = "[General method]"
 MAX_RESTARTS = 5            # restarts per optimization (r3 C2 loop limit)
@@ -2141,34 +2142,10 @@ RESPONSE_SURFACE_CHECK_QUANTILE = 0.99     # F1C-R7: chi^2 of the direct checks 
 RESPONSE_SURFACE_CHECK_OFFSET = 0.5        # F1C-R7: direct checks at the regression minimum and +-0.5 whitened sigma per axis
 
 
-def _quad_features(U):
-    """Rows (1, u_i, u_i u_j for i <= j) of a full quadratic in u."""
-    U = np.atleast_2d(np.asarray(U, dtype=float))
-    n = U.shape[1]
-    cols = [np.ones(len(U))] + [U[:, i] for i in range(n)]
-    cols += [U[:, i] * U[:, j] for i in range(n) for j in range(i, n)]
-    return np.column_stack(cols)
-
-
-def _quad_parts(beta, n):
-    """(b, A) of q(u) = c + b.u + u^T A u / 2 from the coefficients of _quad_features."""
-    b = np.asarray(beta[1:1 + n], dtype=float)
-    A = np.zeros((n, n))
-    k = 1 + n
-    for i in range(n):
-        for j in range(i, n):
-            if i == j:
-                A[i, i] = 2 * beta[k]
-            else:
-                A[i, j] = A[j, i] = beta[k]
-            k += 1
-    return b, A
-
-
-def _rs_edm(beta, n):
-    """EDM on -ln L of the regression of -2 ln L at u = 0: g = b/2, H = A/2, EDM = g^T H^-1 g / 2 = b^T A^-1 b / 4."""
-    b, A = _quad_parts(beta, n)
-    return float(b @ np.linalg.solve(A, b) / 4.0)
+# the full quadratic regression of F1C-R7 lives in the simulator-inference engine (hep-statistics R3a)
+_quad_features = _engine.quadratic_features
+_quad_parts = _engine.quadratic_parts
+_rs_edm = _engine.quadratic_edm
 
 
 def _response_surface(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier):
@@ -2971,78 +2948,21 @@ def _pinv_kept(F):
 
 
 # --------------------------------------------------------------------------- response model
-class ResponseModel:
+# The response models live in the simulator-inference engine core/simcal/engine.py (hep-statistics R3a); these thin
+# subclasses bind it to the provider (simulate = the provider components at the transport coordinates) and keep this
+# script's refusals, messages and records.
+class ResponseModel(_engine.TensorChebyshevResponse):
     """Tensor Chebyshev interpolation of the provider components on a box in fit coordinates (module docstring)."""
 
     def __init__(self, model, names, scales, lo, hi, fixed, nodes):
         self.model, self.names, self.scales, self.fixed = model, list(names), list(scales), dict(fixed)
-        self.lo, self.hi, self.nodes = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float), int(nodes)
         d = len(names)
         if not 1 <= d <= 3:
             raise FitRefused("response-model-dimension", f"a response model spans 1 to 3 transport coordinates, got {d}")
-        k = np.arange(self.nodes)
-        self.u_nodes = np.cos(np.pi * (k + 0.5) / self.nodes)[::-1]    # Chebyshev points in (-1, 1)
-        grids = np.meshgrid(*([self.u_nodes] * d), indexing="ij")
-        pts = np.stack([g.ravel() for g in grids], axis=1)
-        tables = {}
-        for u in pts:
-            t = self._t(u)
-            comps = model.ev.components(model.values(self.names, self.scales, t, self.fixed))
-            for ds in model.datasets:
-                tables.setdefault(ds.name, []).append(comps[ds.name])
-        vinv = np.linalg.inv(np.polynomial.chebyshev.chebvander(self.u_nodes, self.nodes - 1))
-        self.coef, self.logged = {}, {}
-        for name, rows in tables.items():
-            arr = np.array(rows).reshape([self.nodes] * d + list(rows[0].shape))
-            logged = bool(np.all(arr > 0))
-            vals = np.log(arr) if logged else arr
-            for axis in range(d):
-                vals = np.moveaxis(np.tensordot(vinv, np.moveaxis(vals, axis, 0), axes=(1, 0)), 0, axis)
-            self.coef[name], self.logged[name] = vals, logged
-        self.evaluations = len(pts) * len(model.datasets)
-        self.error = {ds.name: np.zeros(len(ds.y)) for ds in model.datasets}
-        self.validation: dict = {}
+        super().__init__(None, model.datasets, lo, hi, nodes)
 
-    def _t(self, u):
-        return self.lo + 0.5 * (np.asarray(u) + 1.0) * (self.hi - self.lo)
-
-    def _u(self, t):
-        return 2.0 * (np.asarray(t, dtype=float) - self.lo) / (self.hi - self.lo) - 1.0
-
-    def inside(self, t, tol=1e-9) -> bool:
-        u = self._u(t)
-        return bool(np.all(u >= -1 - tol) and np.all(u <= 1 + tol))
-
-    def components(self, t) -> dict:
-        u = np.clip(self._u(t), -1.0, 1.0)
-        rows = [np.polynomial.chebyshev.chebvander(np.array([x]), self.nodes - 1)[0] for x in u]
-        out = {}
-        for name, c in self.coef.items():
-            v = c
-            for row in rows:
-                v = np.tensordot(row, v, axes=(0, 0))
-            out[name] = np.exp(v) if self.logged[name] else v
-        return out
-
-    def validate(self, n_points, tolerance, seed) -> dict:
-        rng = np.random.default_rng(seed)
-        worst = 0.0
-        for _ in range(n_points):
-            t = self.lo + rng.uniform(0, 1, len(self.names)) * (self.hi - self.lo)
-            exact = self.model.ev.components(self.model.values(self.names, self.scales, t, self.fixed))
-            approx = self.components(t)
-            for ds in self.model.datasets:
-                diff = np.abs(exact[ds.name].sum(axis=0) - approx[ds.name].sum(axis=0))
-                self.error[ds.name] = np.maximum(self.error[ds.name], diff)
-                worst = max(worst, float(np.max(diff / ds.sigma)))
-        self.evaluations += n_points * len(self.model.datasets)
-        self.validation = {"points": n_points, "seed": seed, "max_error_over_sigma": worst, "tolerance": tolerance,
-                           "passed": worst <= tolerance}
-        return self.validation
-
-    def chol_with_error(self) -> dict:
-        """Data covariance plus the response-model error as an uncorrelated component (P10), Cholesky factors."""
-        return {ds.name: np.linalg.cholesky(ds.cov + np.diag(self.error[ds.name] ** 2)) for ds in self.model.datasets}
+    def simulate(self, t) -> dict:
+        return self.model.ev.components(self.model.values(self.names, self.scales, t, self.fixed))
 
     def record(self) -> dict:
         return {"kind": "tensor Chebyshev",
@@ -3053,61 +2973,23 @@ class ResponseModel:
                 "error_component": {k: [float(x) for x in v] for k, v in self.error.items()}}
 
 
-class PolynomialResponseModel(ResponseModel):
+class PolynomialResponseModel(ResponseModel, _engine.TotalDegreeChebyshevResponse):
     """Total-degree Chebyshev polynomial (in ln of the component when it is positive) fitted by least squares to
     provider evaluations at the points of a scrambled Sobol design in the box: far fewer evaluations than a tensor
     grid in 4 to 6 coordinates (a total degree p in d coordinates has C(d + p, p) terms). Validated like the tensor
     model; its error enters the covariance the same way (P10)."""
 
     def __init__(self, model, names, scales, lo, hi, fixed, degree, design_points, seed):
-        from itertools import product
-
-        from scipy.stats import qmc
         self.model, self.names, self.scales, self.fixed = model, list(names), list(scales), dict(fixed)
-        self.lo, self.hi = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)
         d = len(names)
         if not 1 <= d <= 6:
             raise FitRefused("response-model-dimension", f"a polynomial response model spans 1 to 6 transport "
                              f"coordinates, got {d}")
-        self.degree, self.nodes = int(degree), None
-        self.terms = [m for m in product(range(self.degree + 1), repeat=d) if sum(m) <= self.degree]
-        if design_points < 2 * len(self.terms):
+        terms = _engine.total_degree_terms(d, degree)
+        if design_points < 2 * len(terms):
             raise FitInputError(f"response_model.design_points {design_points} must be at least twice the "
-                                f"{len(self.terms)} terms of total degree {self.degree} in {d} coordinates")
-        with warnings.catch_warnings():   # a count that is not a power of 2 loses only Sobol's balance property
-            warnings.simplefilter("ignore", UserWarning)
-            u = 2.0 * qmc.Sobol(d, scramble=True, seed=int(seed)).random(int(design_points)) - 1.0
-        tables: dict = {}
-        for row in u:
-            comps = model.ev.components(model.values(self.names, self.scales, self._t(row), self.fixed))
-            for ds in model.datasets:
-                tables.setdefault(ds.name, []).append(comps[ds.name])
-        basis = self._basis(u)
-        self.coef, self.logged = {}, {}
-        for name, rows in tables.items():
-            arr = np.array(rows)                                   # points x channels x bins
-            logged = bool(np.all(arr > 0))
-            vals = (np.log(arr) if logged else arr).reshape(len(u), -1)
-            coef, *_ = np.linalg.lstsq(basis, vals, rcond=None)
-            self.coef[name], self.logged[name] = (coef, arr.shape[1:]), logged
-        self.evaluations = len(u) * len(model.datasets)
-        self.design = {"kind": "scrambled Sobol", "points": int(design_points), "seed": int(seed)}
-        self.error = {ds.name: np.zeros(len(ds.y)) for ds in model.datasets}
-        self.validation: dict = {}
-
-    def _basis(self, u):
-        u = np.atleast_2d(u)
-        cheb = [np.polynomial.chebyshev.chebvander(u[:, j], self.degree) for j in range(u.shape[1])]
-        return np.array([[np.prod([cheb[j][r, m[j]] for j in range(u.shape[1])]) for m in self.terms]
-                         for r in range(u.shape[0])])
-
-    def components(self, t) -> dict:
-        b = self._basis(np.clip(self._u(t), -1.0, 1.0))[0]
-        out = {}
-        for name, (coef, shape) in self.coef.items():
-            v = (b @ coef).reshape(shape)
-            out[name] = np.exp(v) if self.logged[name] else v
-        return out
+                                f"{len(terms)} terms of total degree {int(degree)} in {d} coordinates")
+        _engine.TotalDegreeChebyshevResponse.__init__(self, None, model.datasets, lo, hi, degree, design_points, seed)
 
     def record(self) -> dict:
         rec = super().record()
@@ -3116,26 +2998,16 @@ class PolynomialResponseModel(ResponseModel):
         return rec
 
 
-class ProviderResponse(ResponseModel):
+class ProviderResponse(ResponseModel, _engine.DirectResponse):
     """kind "provider": no response model; the toys and families evaluate the provider itself (for a provider that is
     already a validated emulator, whose error enters the data covariance outside this script, P10). The box only
     bounds the toy fits; the error component is zero because nothing is approximated here."""
 
+    direct_note = "no response model: the provider itself is evaluated"
+
     def __init__(self, model, names, scales, lo, hi, fixed):
         self.model, self.names, self.scales, self.fixed = model, list(names), list(scales), dict(fixed)
-        self.lo, self.hi, self.nodes = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float), None
-        self.evaluations = 0
-        self.error = {ds.name: np.zeros(len(ds.y)) for ds in model.datasets}
-        self.validation: dict = {}
-
-    def components(self, t) -> dict:
-        return self.model.ev.components(self.model.values(self.names, self.scales, np.asarray(t, dtype=float),
-                                                          self.fixed))
-
-    def validate(self, n_points, tolerance, seed) -> dict:
-        self.validation = {"points": 0, "seed": seed, "max_error_over_sigma": 0.0, "tolerance": tolerance,
-                           "passed": True, "note": "no response model: the provider itself is evaluated"}
-        return self.validation
+        _engine.DirectResponse.__init__(self, None, model.datasets, lo, hi)
 
     def record(self) -> dict:
         rec = super().record()

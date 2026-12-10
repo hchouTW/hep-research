@@ -72,8 +72,8 @@ import sys
 try:
     MISSING = None
     import numpy as np
-    from core.simcal import design, design_g4sim as DG, design_map as DM, design_noise as DN, evaluator, io, \
-        linear, problems
+    from core.simcal import design_g4sim as DG, design_map as DM, design_noise as DN, evaluator, io, linear, problems
+    from core.simcal.engine import design
 except ImportError as _exc:                   # the engine needs NumPy and SciPy: a JSON message, exit 2
     MISSING = str(_exc)
 
@@ -347,7 +347,7 @@ def _csv_rows(path):
 def map_items(args, documents) -> dict:
     try:
         if args.cmd == "theta-noise":
-            from core.simcal import emulator
+            from core.simcal.engine import emulator
             x = io.load_object(args.input, ("surrogate", "points", "sigma_tot"))
             pts = [{"theta": {k: float(v) for k, v in p["theta"].items()}, "V_G": np.asarray(p["V_G"], float)}
                    for p in x["points"]]

@@ -2295,3 +2295,43 @@ Review r2 (2026-12-10), N1 and N2:
   - test_doc_consistency, test_documented_output_claims, test_reference_inventory and test_reference_soft_budget: OK
   - check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership: exit 0
   - test_fault_injection (not edited): 56 OK, 1 expected failure (E3b), 111 s
+
+## HEPSTATS-R3A-ENGINE (2026-12-10, login node E6): simulator-inference engine, simcal connected (task hep-statistics R3a)
+
+Part B section 4 R3, phase 3. New `core/simcal/engine.py`; tool contract `contracts/tool_contracts/simcal_engine.json`;
+tests `tests/core/test_simcal_engine.py`. Login node, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1.
+
+- Interface: `engine.design`, `.emulator`, `.likelihood`, `.fit`, `.closure` and `.pooling` are the modules
+  `core.simcal.<name>` themselves (imported on first use). The eleven simcal scripts that used them (simcal_closure,
+  _design, _emulator, _fit, _identify, _interval, _kernel_check, _likelihood, _reweight, _shift, _validate) import them
+  through the engine; a test parses every `simcal_*.py` and finds no direct import of a component.
+- Moved verbatim from `propagation_fit.py`: `ResponseModel`, `PolynomialResponseModel` and `ProviderResponse`
+  (now `TensorChebyshevResponse`, `TotalDegreeChebyshevResponse` and `DirectResponse`, generic over
+  `simulate(t)` and targets) and `_quad_features`, `_quad_parts` and `_rs_edm` (now `quadratic_features`,
+  `quadratic_parts` and `quadratic_edm`). `propagation_fit.py` keeps thin subclasses: refusals, messages, records and
+  the provider note are unchanged.
+- Bit identity, FORK 42a3692ec against the R3a working tree, one-off login-node run: 27 synthetic cases, all identical
+  byte for byte. Each case compares components at 6 points (one outside the box), the validation dict, the error
+  component, the Cholesky factors, the record JSON, `inside()` and the evaluation count. The cases are: positive and
+  signed provider components; d = 1, 2, 3, 4 and 6; the polynomial model (degree 3); the tensor model (6 nodes, d <= 3);
+  the provider kind; and the quadratic helpers on a 12-point, 3-coordinate case.
+- Oracles: the total-degree model (degree 2, 20 Sobol points) and the tensor model (3 nodes) recover a signed
+  degree-2 polynomial within 1e-9 sigma at 25 and 20 validation points. A positive exponential is modelled in ln and is
+  exact with 2 nodes. `from_table` on the Sobol points equals the Sobol fit within 1e-12. The quadratic regression on
+  12 points returns b and A within 1e-12 and EDM = b^T A^-1 b / 4.
+- Coverage (P10: the emulator error enters the likelihood). Setup: a degree-2 total-degree emulator (12 points) of
+  sin(2t + c_i) in 5 bins, sigma 0.02. Its largest bias at t = 0.37 is 11.2 sigma, and the error component from 42
+  held-out points is up to 18.4 sigma. 2000 Gaussian toys (seed 11), GLS chi2 test at 95%:
+  - without the error component: rejects 1.000 of the toys;
+  - with diag(error^2) added to the covariance: rejects 0.000 (bound 0.065).
+  The component is conservative (a largest error, not a fitted covariance).
+- Negative benchmarks. `EngineError` for 4 tensor coordinates, for fewer design points than twice the terms and for 7
+  total-degree coordinates. CLI `check`:
+  - exit 2 (rejected) for 11 design points (6 terms), for no held-out points, for a held-out point outside the box and
+    for malformed input;
+  - exit 1 (refused) when the held-out values are shifted by 0.5 sigma: max error 0.5 sigma, above the tolerance
+    0.02.
+- Ledger and label: an ok run prints `[General method]` and the five conditions in declared order, all pass. 4
+  held-out points out of 44 warn (held-out-fraction). An `--applicability` override of the tolerance to 0.6 is
+  recorded in the item and makes the shifted case ok.
+- Tests: `tests.core.test_simcal_engine` 13 OK, 19 s (lrun).

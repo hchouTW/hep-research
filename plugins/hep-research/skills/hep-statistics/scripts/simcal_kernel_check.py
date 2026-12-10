@@ -34,7 +34,8 @@ import sys
 
 try:
     MISSING = None
-    from core.simcal import design, evaluator, io, kernel_check, linear
+    from core.simcal import evaluator, io, kernel_check, linear
+    from core.simcal.engine import design
 except ImportError as _exc:                   # the engine needs NumPy and SciPy: a JSON message, exit 2
     MISSING = str(_exc)
 
