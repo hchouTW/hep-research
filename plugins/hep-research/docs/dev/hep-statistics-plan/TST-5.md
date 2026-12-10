@@ -1,0 +1,165 @@
+# TST-5 2D look-elsewhere effect
+
+- Spec: Part B §6.3 TST-5 (phase 3, order 3.1; depends on R2, and R6b under A5.1; P2; layer L3; goals G, C;
+  coordination: contract change `trials_method`, pre-approved as outlined, coordination Q1 of 2026-12-07); §4 R2 (the
+  R1 approximation rule and the default control "TST-5: the s = 1 Euler-characteristic form on an s = 2 field, in the
+  setting given in TST-5"); §7.1; Appendix C ("A new tool for the Vitells–Gross 2D Euler characteristic;
+  `global_significance.py` (toy-based) upgraded from EXPERIMENTAL after validation against an independent brute-force
+  oracle (a simple stationary Gaussian field with analytically known N₁ and N₂)"); Appendix D (rows "1D
+  look-elsewhere: Present, TST-5 (add 2D)" and "Global significance ... including 2D: Present (experimental)"); A9.6
+  tier 3 (about 4×10⁵ or more brute-force scans)
+- Branch / FORK: hepstats/tst-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration after FIX-PHASE2-ROWS, on
+  INTEGRATION 42a3692ec of gate 2)
+- Status: in progress (steps 3-6 done; study preregistered; steps 2/7 and the study pilot frozen as campaigns,
+  waiting for jobs)
+
+## Current state check
+
+- Search commands (worktree `plugins/hep-research`):
+  - `grep -rn 'trials_method' --include=*.py --include=*.json --include=*.md . | grep -v '^./docs/dev'`
+  - `grep -rn -i 'euler\|vitells\|gross.vitells\|upcrossing\|excursion\|look.elsewhere\|look_elsewhere\|global_significance' --include=*.py core skills contracts tools examples`
+  - `grep -rn -i 'look.elsewhere\|global_signif' skills/hep-statistics/SKILL.md skills/hep-statistics/references/*.md docs/capability-matrix.md docs/evidence/statistics/capabilities.json`
+- Existing implementations found (at FORK):
+  - `skills/hep-statistics/scripts/look_elsewhere.py` (318 lines): 1D scans only, binned known background, one-sided
+    q0 (half chi2_1, so s = 1 one-sided); `brute` (toy maxima) and `gross-vitells` (`p_local + <N(c0)> e^-(c-c0)/2`,
+    upcrossings counted at c0 in toys; `upcrossings()` line 207, `gv_curve()`); no 2D, no other s. Answers the spec's
+    "check which s the existing `look_elsewhere.py` supports": q0 only.
+  - `skills/hep-statistics/scripts/global_significance.py` (237 lines, EXPERIMENTAL): toys of the whole procedure,
+    1D or 2D (positions x widths) grid, background fixed/free/constrained, selection variants (subset thinning);
+    the 1D Gross-Vitells check is flagged `validated_here: false` for 2D scans and variant choices (line 197).
+  - `contracts/schemas/ext_statistical_result.json:14`: `significance.trials_method` enum `none-needed, toys,
+    gross-vitells, analytic-bound`; `contracts/validate.py:2351-2361, 3056` (toys without `global_n_toys`, a scan
+    global p without `trials_method`: unresolved). `gross-vitells` appears in the valid fixture
+    `statres_scan_global.json` (1D scan).
+  - `docs/capability-matrix.md:132` "Global significance of 1D scans ... one-dimensional scans only";
+    `docs/evidence/statistics/capabilities.json` id `global-significance` (experimental, "Gross-Vitells only as a
+    flagged check"); `tests/tools/test_statistics_evidence.py` requires `global_significance.py` to keep the word
+    EXPERIMENTAL while that capability is experimental.
+  - No Euler-characteristic code anywhere (no "euler" outside unrelated geometry); no 2D LEE expansion.
+  - SKILL.md Step 0 row "Scan look-elsewhere" (line 40): `look_elsewhere.py brute`, `gross-vitells` | fallback
+    `global_significance.py run`.
+- Differences from the spec's "Current state": none that change the scope. Note: `global_significance.py` is
+  EXPERIMENTAL as a whole and its 2D toys exist; the 1D LEE capability row says "tested (E1)".
+- Environment: S3 Python 3.13, NumPy 2.4.6, SciPy 1.17.1 (`env.lock`). No new dependency (NumPy only; SciPy used only
+  in an optional oracle test).
+
+## Scope
+
+(a) Implement as specified, with these choices:
+- New tool `skills/hep-statistics/scripts/look_elsewhere_2d.py` (operations `euler`, `brute`) over a new helper
+  `core/stats/euler_characteristic.py`; input = background-only toy fields of the user's 2D scan (JSON or `.npy`), so
+  any 2D scan procedure can use it. `look_elsewhere.py` stays 1D and unchanged.
+- `trials_method`: **a new value `euler-characteristic`**, not a dimension field on `gross-vitells`. Reason: the 2D
+  expansion is a different estimator (Euler characteristic of excursion sets at fitting levels, coefficients N1, N2)
+  from the 1D upcrossing count; a reader that knows `gross-vitells` as the 1D form would otherwise accept a 2D result
+  under it, while a new value is rejected by an older reader (schema.enum) instead of misread; the scan dimension is
+  already stated by `significance.scan.parameters`, so a dimension field would duplicate it. Contracts 3.35.0 (R10b,
+  in parallel, takes 3.34.0; block 3 renumbers if needed).
+- `global_significance.py`: its 2D scan with one selection variant is upgraded from EXPERIMENTAL (label
+  `LABEL_2D`) and reports the expansion for its q0 field as an additive `euler_characteristic` block beside the toys
+  (never replacing them). 1D scans and choices among variants keep the EXPERIMENTAL label and output (outside the
+  spec's "2D part"). The label upgrade rests on the ec_2d study passing; if it fails, the label change is reverted
+  before step 10 (Open issues).
+- Acceptance by the preregistered study `ec_2d` (A9.6 tier 3; R1 approximation rule with preregistered tau_approx;
+  the negative control in the spec's setting). No new decision rule (no A4 #5): the existing R1 approximation rule
+  with the spec's example tau values; the p = 0.1 bias for s = 2 and q0 is measured and recorded; a raised tau would
+  need a new prereg file (A9.6), not a post-hoc change.
+
+## Design
+
+Files and interfaces:
+- `core/stats/euler_characteristic.py` (helper, no CLI; NumPy imported when used): `local_null()` (chi2 with dof s,
+  q0, one-sided-chi2 with dof s), `covered()`, `chi2_sf()` (closed forms, standard library), `euler_terms(u, null)` =
+  (rho0, c1, c2) with E[phi] = rho0 + N1 c1 + N2 c2 (spec formulas; q0: half rho0 of chi2_1 and the s = 1 c1, c2),
+  `euler_characteristic(mask)` = V - E + F on the grid's cubical complex (4-neighbour edges, unit squares; full
+  rectangle with boundary), `euler_samples`, `fit_coefficients` (2 levels solved, more by GLS with the sample covariance;
+  covariance of N1, N2 and the linear map), `global_p(u)` with its error, `neighbour_correlation`,
+  `marginal_tail_deviation`, `approximation_tolerance(p)` (0.20 at p <= 1e-2, 0.15 at 0.1, log-linear), `toy_check`.
+- `skills/hep-statistics/scripts/look_elsewhere_2d.py`: `euler` and `brute` (module docstring); JSON output with
+  `trials_method` (`euler-characteristic` or `toys`), `global_p`, `global_p_error`, `coefficients`, `brute` (always),
+  `checks`, ledger. Exit 0 ok, 1 failed, 2 rejected, 3 incomplete.
+- Contract `contracts/tool_contracts/look_elsewhere_2d.json` (1.2.0; every operation has an applicability block);
+  `core/stats/applicability_table.json` regenerated; `LATER_CONTRACTS` entry.
+- `global_significance.py`: `LABEL_2D`, `euler_block()` (q0 field, levels 1 and 2), toy fields kept for 2D
+  single-variant scans (the toy data and the toy global p are unchanged).
+- Contracts 3.35.0: schema enum, `CONTRACTS_VERSION`, history comment, `contracts/vocab/core.json`, the 143 current
+  fixtures (by `tests/contracts/make_fixtures.py`; version strings only, checked), the four shipped templates, the EIC
+  fixture, the six profile `make_artifacts.py` constants, three tests pinning the version.
+
+Applicability conditions (method `euler-characteristic-2d` for `euler`, `toy-maximum` for `brute`):
+
+| Operation | Condition | Check | on_fail |
+|---|---|---|---|
+| both | `toys-under-null` | declared: toy fields are background-only repetitions of the whole scan | warn |
+| euler | `local-null-covered` | chi2 (any s) or q0; one-sided s >= 2 (chi-bar-square) not | route to brute |
+| euler | `grid-resolution` | lag-1 correlation of q along each axis >= 0.8 [Proposal] | route to brute |
+| euler | `local-null-marginal` | pooled fraction above each fitting level within 10% of the null tail [Proposal] (low counts) | route to brute |
+| euler | `coefficients-identified` | design not singular, N2 > 0 | fail |
+| euler | `global-p-range` | expansion global p <= 0.1 [Proposal] | route to brute |
+| euler | `expansion-toy-check` | R1 approximation rule at the highest level with 10 toy exceedances (z 1.96, tau(p)); < 100 toys undecided | calibrate (fails: method-switched to brute) |
+| brute | `observed-within-toy-reach` | at least one toy maximum reaches the observed | warn |
+
+Shared conditions: davies, ensemble-consistency, flip-flopping do not apply (reasons in the contract: the operation
+is the look-elsewhere correction itself; the toy generation is the declared condition).
+
+Ledger: every condition above as an item (R6 Context); the expansion's use is recorded by `expansion-toy-check`
+(action calibrated or method-switched).
+
+Test plan (§7.1):
+- Oracle: `tests/core/test_stats_euler_characteristic.py` (EC of hand-built sets; chi2 tails vs closed forms and
+  SciPy; s = 1 equals the Vitells-Gross form, q0 halves rho0; N1, N2 recovered exactly; error propagation; a
+  stationary Gaussian field with analytic N1, N2 from the Lipschitz-Killing curvatures within 15%); global
+  significance's 2D toys equal an independent vectorized scan (`look_elsewhere.q0_scan`).
+- Coverage/acceptance: study `ec_2d` (below).
+- Negative benchmarks: chi-bar-square field, coarse grid, low-count field, large global p route to brute; < 100 toys
+  incomplete; failing toy check switches to toys; the s = 1 form on a chi2_2 field underestimates (fast demo);
+  malformed inputs rejected (exit 2); contracts: unknown trials_method still schema.enum.
+- Label and ledger: ledger items and actions per route; `toys-under-null` declared vs warned; `trials_method`
+  reported and accepted by the contract validator (`tests/contracts/test_trials_method_euler.py`).
+- P2: no property/metamorphic test required (P1 only).
+
+Study `ec_2d` (tier decided from the login-node micro-benchmark: 2.2 ms per toy, so 5×10⁵ toys are about 18 CPU
+minutes in total; a study by A9.6 (spec names TST-5 as a study), run as 10 chunks of 50,000 toys):
+- Fields (stationary Gaussian, unit variance, kernel width 3 grid units, lattice second spectral moment
+  lam = 2 (1 - e^(-1/36))): on a 50 x 50 rectangle chi2_1 = X1², chi2_2 = X1² + X2², q0 = max(X1, 0)²; on a 96 x 96
+  torus (periodic EC: N1 = 0, N2 about 80 >= 50) the chi2_2 control field.
+- Fitting levels (1, 2) for every form (the control's at most (1, 2) as the spec requires).
+- Comparisons: 5 levels per tested field (expansion p = 1e-3, 3e-3, 1e-2, 3e-2, 0.1), m = 15, alpha 0.05,
+  z_{1-alpha/(2m)} = 2.935; tau_approx 0.20, 0.20, 0.20, 0.176, 0.15 (spec example, log-linear in p);
+  sigma_comb from the merged additive counts by the delta method with the exact covariance between the fitted
+  expansion and the brute-force fraction (the same toys), so it includes the error of N1 and N2.
+- Negative control: the s = 1 form fitted at (1, 2) to the torus chi2_2 field at the level where p = 1e-2; expected
+  error about -0.59 (computed from the analytic curve); requirement tau + (z + 3.1) sigma_comb ≈ 0.29 at this toy
+  count; it must be rejected.
+- Toy count 500,000: at p = 1e-3, sigma_rel ≈ 0.045 brute force only, (z + z_0.8) sigma_rel ≈ 0.17 <= 0.20.
+- Seed 202636001 (range 2026360xx), checked disjoint from every seed of every `studies/**/*.prereg.json` on all
+  `hepstats/*` branches (1,630 values; none in 202635000-202637999).
+
+## Verification
+
+- Baseline: as Slurm campaigns at FORK (Batch runs; brief-common Parallelism): `static-fork`, `units-fork`.
+- Tests: written (see Design); local runs listed under Open issues / Batch runs when done.
+- Full checks: `static-head`, `units-head` at the code commit, compared with FORK after collection.
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+
+- New test modules (local `lrun` seconds to be filled after the campaigns): `tests.core.test_stats_euler_characteristic`,
+  `tests.skills.hep_statistics.test_look_elsewhere_2d`, `tests.contracts.test_trials_method_euler`. None needs pyhf or
+  ROOT.
+
+## Deferred metamorphic tests
+
+None (P2).
+
+## Batch runs
+
+## Open issues
+
+- Contracts version 3.35.0 assumes R10b keeps 3.34.0; block 3 renumbers if needed (the fixture move is mechanical:
+  version strings only).
+- The `global_significance.py` 2D label upgrade (`LABEL_2D`) and the capability row's grade depend on the ec_2d
+  verdict; if the study fails, revert the label before step 10 and keep the row at demonstrated.

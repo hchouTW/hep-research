@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 343009,
+   "bytes": 347874,
    "uncited": 0
   },
   "hep-theory": {
@@ -5181,6 +5181,7 @@
     "contracts/tool_contracts/expected_bands.json",
     "contracts/tool_contracts/intervals.json",
     "contracts/tool_contracts/likelihood_limits.json",
+    "contracts/tool_contracts/look_elsewhere_2d.json",
     "contracts/tool_contracts/model_comparison.json",
     "contracts/tool_contracts/model_spec.json",
     "contracts/tool_contracts/multiple_testing.json",
@@ -5206,6 +5207,7 @@
     "skills/hep-statistics/scripts/covariance_fit.py",
     "skills/hep-statistics/scripts/efficiency.py",
     "skills/hep-statistics/scripts/expected_bands.py",
+    "skills/hep-statistics/scripts/look_elsewhere_2d.py",
     "skills/hep-statistics/scripts/model_comparison.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
@@ -5264,8 +5266,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 104999,
-   "lines": 1101,
+   "bytes": 107532,
+   "lines": 1130,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5349,8 +5351,8 @@
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
-   "bytes": 33392,
-   "lines": 354,
+   "bytes": 35397,
+   "lines": 378,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5537,8 +5539,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 5331,
-   "lines": 32,
+   "bytes": 5658,
+   "lines": 33,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

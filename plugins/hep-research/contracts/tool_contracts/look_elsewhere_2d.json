@@ -1,0 +1,337 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "look-elsewhere-2d",
+ "entry": "skills/hep-statistics/scripts/look_elsewhere_2d.py",
+ "operations": [
+  {
+   "operation_id": "euler",
+   "summary": "global p-value of the maximum of a 2D scan by the Vitells-Gross Euler-characteristic expansion, N1 and N2 fitted from background-only toy fields at low thresholds, with the densities of the declared local null (chi2 with s free parameters, or q0); routes to brute outside its domain",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): local_null {kind chi2 with dof, q0, or one-sided-chi2 with dof}, observed_max or observed_field, background-only toy fields of the scan as toy_fields (n_toys x n1 x n2) or toy_fields_npy, thresholds (default [1, 2]), axes, levels"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "global_p",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "trials_method",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "local_p",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "coefficients",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "global_p_error",
+     "kind": "value",
+     "unit": "1"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "N1 and N2 are not identified from the toy fields (coefficients-identified)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input (status rejected): fields not on a common rectangular grid, fewer than two toy fields, a negative or non-finite value, thresholds not positive and increasing, an unknown local null, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the toy check of the expansion could not decide (fewer than 100 toy fields), NumPy is missing, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "euler-characteristic-2d",
+    "conditions": [
+     {
+      "id": "toys-under-null",
+      "check": {
+       "declared": "toys-under-null"
+      },
+      "on_fail": "warn",
+      "reason": "the toy fields must be background-only repetitions of the whole scan (the same grid, statistic and fit as the observed field); the tool cannot see how they were generated, so the assumption is declared"
+     },
+     {
+      "id": "local-null-covered",
+      "check": {
+       "computed": "local_null_has_ec_densities",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "brute",
+      "reason": "closed-form Euler-characteristic densities exist for chi2 fields (s free parameters per point) and the one-sided q0 field; fields of one-sided statistics with s >= 2 (chi-bar-square fields) are not covered, and the s = 1 form must not be used for s >= 2 (it underestimates the global p)"
+     },
+     {
+      "id": "grid-resolution",
+      "check": {
+       "computed": "min_neighbour_correlation",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "brute",
+      "threshold": {
+       "value": 0.8,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the Euler characteristic is computed on the discretized field, so the grid must be much finer than the correlation length of the field: the lag-1 correlation of the local statistic between neighbouring grid points (pooled over the toys) along each axis is at least 0.8 [Proposal]"
+     },
+     {
+      "id": "local-null-marginal",
+      "check": {
+       "computed": "max_relative_marginal_deviation",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "route_to": "brute",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the local statistic must be in its asymptotic regime: the pooled fraction of grid points above each fitting threshold in the toys agrees with the declared local null's tail within 10% relative [Proposal]; low-count scans fail here and are not covered at any global p"
+     },
+     {
+      "id": "coefficients-identified",
+      "check": {
+       "computed": "n1_n2_identified",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "N1 and N2 are fitted from the mean Euler characteristic at the thresholds (solved for two, generalized least squares for more); a singular design or a non-positive N2 gives no expansion"
+     },
+     {
+      "id": "global-p-range",
+      "check": {
+       "computed": "euler_global_p",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "route_to": "brute",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the Euler-characteristic expansion is asymptotic in the threshold and is used only for global p up to about 0.1 (an empirical limit; it overestimates by several percent near 0.1); larger global p-values come from the toys"
+     },
+     {
+      "id": "expansion-toy-check",
+      "check": {
+       "computed": "expansion_agrees_with_toys",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "the expansion is compared with the toy maxima at the highest level the toys resolve (10 or more exceedances, toy p <= 0.1) by the R1 approximation rule, |p_euler / p_toy - 1| <= tau_approx(p_toy) + 1.96 sigma_rel with tau_approx 0.20 at p <= 1e-2 and 0.15 at p = 0.1 (log-linear between); when it fails the toy result is used, and with fewer than 100 toys the check cannot decide (incomplete: add toy fields)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "this operation is the look-elsewhere correction of a scan over parameters undefined under the null: it computes the global p-value of the maximum, never an asymptotic reference for it"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the toy fields are generated by the caller; their background-only generation is the declared condition toys-under-null"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a global p-value of a maximum: no interval and no sidedness choice (the sidedness of the local statistic is the declared local null)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_look_elsewhere_2d.py",
+     "tests/core/test_stats_euler_characteristic.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "brute",
+   "summary": "global p-value of the maximum of a 2D scan as the fraction of background-only toy fields whose maximum reaches the observed maximum, with its exact interval (a bound with no exceedance)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): local_null {kind chi2 with dof, q0, or one-sided-chi2 with dof}, observed_max or observed_field, background-only toy fields of the scan as toy_fields (n_toys x n1 x n2) or toy_fields_npy, thresholds (default [1, 2]), axes, levels"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "global_p",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "trials_method",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "local_p",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input (status rejected): fields not on a common rectangular grid, fewer than two toy fields, a negative or non-finite value, thresholds not positive and increasing, an unknown local null, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy is missing or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "toy-maximum",
+    "conditions": [
+     {
+      "id": "toys-under-null",
+      "check": {
+       "declared": "toys-under-null"
+      },
+      "on_fail": "warn",
+      "reason": "the toy fields must be background-only repetitions of the whole scan (the same grid, statistic and fit as the observed field); the tool cannot see how they were generated, so the assumption is declared"
+     },
+     {
+      "id": "observed-within-toy-reach",
+      "check": {
+       "computed": "observed_exceedances_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "when no toy maximum reaches the observed maximum the toys only bound the global p (one-sided 95% upper bound); add toys or use the euler operation within its domain"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "this operation is the look-elsewhere correction of a scan over parameters undefined under the null: it computes the global p-value of the maximum, never an asymptotic reference for it"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the toy fields are generated by the caller; their background-only generation is the declared condition toys-under-null"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a global p-value of a maximum: no interval and no sidedness choice (the sidedness of the local statistic is the declared local null)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_look_elsewhere_2d.py",
+     "tests/core/test_stats_euler_characteristic.py"
+    ]
+   }
+  }
+ ]
+}

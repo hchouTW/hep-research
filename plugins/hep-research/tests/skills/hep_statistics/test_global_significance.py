@@ -95,5 +95,46 @@ class GlobalSignificance(unittest.TestCase):
         self.assertTrue(r["global_not_below_local"])
 
 
+class TwoDimensionalScan(unittest.TestCase):
+    """hep-statistics TST-5: the 2D scan with one selection variant (validated: label LABEL_2D). Its toys equal an
+    independent vectorized scan (look_elsewhere.q0_scan over the same 2D templates and toy counts), and the output adds
+    the Euler-characteristic expansion as a cross-check that never replaces the toys. 1D scans and variant choices keep
+    the EXPERIMENTAL label."""
+    POS, WIDTHS = np.arange(6, 55, 1.5), (1.0, 1.25, 1.5, 1.75, 2.0)
+
+    def test_toys_match_an_independent_vectorized_scan(self):
+        r = g.run(doc(self.POS, widths=self.WIDTHS), 150, 3)
+        temps, _ = g.templates(X, self.POS, self.WIDTHS)
+        q_obs = le.q0_scan(N.astype(float), B, temps)[0]
+        self.assertAlmostEqual(r["observed"]["q0_max"], float(q_obs.max()), delta=1e-6 * (1 + q_obs.max()))
+        toys = np.array([np.random.default_rng([3, t, 0]).poisson(1.0 * B) for t in range(150)], float)
+        qmax = le.q0_scan(toys, B, temps).max(axis=1)
+        self.assertFalse(np.any(np.abs(qmax - r["observed"]["q0_max"]) < 1e-6))  # no tie that rounding could flip
+        self.assertEqual(r["global_p_toys"]["k"], int(np.sum(qmax >= r["observed"]["q0_max"])))
+
+    def test_label_and_euler_block(self):
+        r = g.run(doc(self.POS, widths=self.WIDTHS), 150, 3)
+        self.assertEqual(r["label"], g.LABEL_2D)
+        self.assertNotIn("EXPERIMENTAL", r["label"])
+        eb = r["euler_characteristic"]
+        self.assertFalse(eb["replaces_toys"])
+        self.assertEqual(set(eb["checks"]), {"neighbour_correlation_min", "grid_resolution",
+                                             "marginal_max_relative_deviation", "local_null_marginal",
+                                             "coefficients_identified", "global_p_range"})
+        self.assertGreaterEqual(eb["p_global"], r["local_p_asymptotic"])
+        self.assertIn(eb["toy_check"]["outcome"], ("holds", "fails", "undecided"))
+        self.assertFalse(r["gross_vitells"]["validated_here"])
+
+    def test_one_dimensional_and_variant_choice_stay_experimental(self):
+        r1 = g.run(doc(self.POS), 20, 3)
+        tight = {"name": "tight", "subset_of": "v1", "efficiency": [0.8] * 60, "background": (0.8 * B).tolist(),
+                 "observed": np.random.default_rng(5).binomial(N, 0.8).tolist()}
+        r2 = g.run(doc(self.POS[:8], widths=self.WIDTHS[:2], variants=[
+            {"name": "v1", "background": B.tolist(), "observed": N.tolist()}, tight]), 20, 3)
+        for r in (r1, r2):
+            self.assertEqual(r["label"], g.LABEL)
+            self.assertNotIn("euler_characteristic", r)
+
+
 if __name__ == "__main__":
     unittest.main()

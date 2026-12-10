@@ -45,6 +45,7 @@ NO_CLI = {
     "mcmc.py",
     "evidence.py",
     "sampler_formats.py",
+    "euler_characteristic.py",
 }
 # Values used for required options that are not under test.
 FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl": "0.95", "--n": "3", "--b": "2",

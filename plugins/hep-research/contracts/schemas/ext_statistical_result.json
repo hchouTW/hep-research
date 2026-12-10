@@ -11,7 +11,7 @@
    "properties": {
     "local_p": {"type": "number", "minimum": 0}, "local_z": {"type": "number"},
     "global_p": {"type": "number", "minimum": 0}, "global_z": {"type": "number"},
-    "trials_method": {"type": "string", "enum": ["none-needed", "toys", "gross-vitells", "analytic-bound"]},
+    "trials_method": {"type": "string", "enum": ["none-needed", "toys", "gross-vitells", "analytic-bound", "euler-characteristic"], "$comment": "gross-vitells: the 1D upcrossing expansion (look_elsewhere.py); euler-characteristic (3.35.0): the 2D Vitells-Gross Euler-characteristic expansion (look_elsewhere_2d.py euler, hep-statistics TST-5)"},
     "scan": {"type": "object", "required": ["parameters"], "properties": {
      "parameters": {"type": "array", "items": {"type": "string"}, "minItems": 1},
      "ranges": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}}}}}},

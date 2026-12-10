@@ -27,6 +27,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 21. [Bayesian engine (`bayes_diagnostics.py`)](#bayesian-engine-bayes_diagnosticspy)
 22. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
 23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
+24. [2D look-elsewhere (`look_elsewhere_2d.py`, `euler_characteristic.py`)](#2d-look-elsewhere-look_elsewhere_2dpy-euler_characteristicpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1098,3 +1099,31 @@ Exit codes 0 ok, 1 failed or refused, 2 rejected, 3 incomplete. Conditions: the 
 `contracts/tool_contracts/model_comparison.json`; when to use which comparison:
 [inference recipes](inference-recipes.md#model-comparison). The domain tools keep their own comparisons
 (`propagation_fit.py` families and break toys, `covariance_fit.py break-scan`, `simcal_fit.py` g2).
+
+## 2D look-elsewhere (`look_elsewhere_2d.py`, `euler_characteristic.py`)
+
+`skills/hep-statistics/scripts/look_elsewhere_2d.py` (hep-statistics TST-5; NumPy) gives the global p of the maximum
+of a 2D scan from background-only toy fields of the same scan (`toy_fields` in the JSON input, or a `.npy` array
+`toy_fields_npy`, shape toys x n1 x n2) and the observed maximum or field. `--applicability` as elsewhere; declare
+`toys-under-null` when the toy fields repeat the whole scan under the background-only hypothesis.
+
+- `euler`: the Vitells-Gross Euler-characteristic expansion for the declared `local_null` (`chi2` with `dof` s, or
+  `q0`), N1 and N2 fitted at `thresholds` (default `[1, 2]`; two solved, more by generalized least squares) with
+  their covariance, the global p, its error from that covariance, the trials factor and `trials_method`
+  `euler-characteristic`. Routes to `brute`: `local-null-covered` (one-sided fields with s >= 2), `grid-resolution`
+  (lag-1 correlation of the statistic at least 0.8 along each axis, [Proposal]), `local-null-marginal` (fraction of
+  points above each fitting level within 10% of the null tail, [Proposal]; low counts), `global-p-range` (above 0.1),
+  `expansion-toy-check` (calibrate: the expansion against the toys at the highest level with 10 exceedances by the
+  R1 approximation rule, tau 0.20 at p <= 1e-2 to 0.15 at p = 0.1; fewer than 100 toys leave it undecided, exit 3).
+  `coefficients-identified` (a non-positive N2 or singular design) fails the run (exit 1).
+- `brute`: k/n of the toy maxima with the exact interval (`tail_estimation.toy_tail`); no exceedance gives the 95%
+  bound and a warning (`observed-within-toy-reach`).
+
+Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete. Conditions: the tool contract
+`contracts/tool_contracts/look_elsewhere_2d.json`.
+
+`euler_characteristic.py` (helper, no CLI; hep-statistics TST-5; NumPy imported when used) holds the one
+implementation: the Euler characteristic V - E + F of a thresholded grid (the full rectangle, boundary included), the
+chi2 and q0 Euler-characteristic densities, the fit of N1 and N2 and its covariance, the expansion with its error, the
+grid and marginal checks and the run-time toy check. `global_significance.py` uses it for the `euler_characteristic`
+block of its 2D scans with one selection variant (q0 field, levels 1 and 2), a cross-check beside its toys.
