@@ -233,7 +233,17 @@ each plain block-5 request is superseded by the next one.
 | CMB-1-batch-privacy-fork2-29 | pilot | batch-privacy-fork2 (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 3 | ac315582dfbf | 9fd467aa92f3 | superseded (throttle 1, 8 excluded) |
 | CMB-1-batch-privacy-fork2-30 | pilot | batch-privacy-fork2 (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 3 | 6a82fcddbfcc | 9fd467aa92f3 | collected (8340844), compared, closed |
 | CMB-1-coverage2-31 | full, c0001-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 4c4d7e2918f2 | d27bd3fdd609 | superseded |
-| CMB-1-coverage2-32 | full, c0001-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | requested (throttle 10, 8 excluded) |
+| CMB-1-coverage2-32 | full, c0001-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | rejected by the approver (item 5: the 11 s pilot had no memory sample, the study does not measure its memory, and c0000 is the lightest configuration) |
+| CMB-1-coverage2-33 | full, c0016 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 4c4d7e2918f2 | d27bd3fdd609 | superseded |
+| CMB-1-coverage2-34 | full, c0016 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | requested (throttle 10, 8 excluded; sizing chunk of the heaviest configuration) |
+
+coverage2-32 was rejected (first rejection of this campaign; a second goes to the user, A4 #14). Remedy as the
+approver set it: one extra sizing chunk of the heaviest configuration at the S6 pilot resources, c0016 = items
+4800-5100 = P-rho05 toys 0-299 (`run_items`: configuration index divmod(item, 2400), order G-rho1, P-rho1, P-rho05,
+G-curve-sum), requested as `full` with CHUNKS c0016 (not `--pilot`, which would take the next unsubmitted chunk),
+the same configuration hash and bundle as -32, throttle 10. After collection: elapsed well over 15 s, MaxRSS
+sampled, peak well under 2000 MB, CPU time not far above elapsed, scan and 2-h rule clean; then the full request for
+c0001-c0015 and c0017-c0031 citing c0016's elapsed_s and max_rss_mb.
 
 Collection 2 (block 7 by the orchestrator; checked 15:11Z):
 - coverage2 pilot c0000 (8337579, hpa-wn11, 10:28:20Z to 10:28:31Z, 11 s): counts only, no outcome read. 300 G-rho1
@@ -310,7 +320,9 @@ Coverage study campaign: prereg committed in b63e5dcbd before its first request;
   independence and a sourced declaration.
 
 ## Resume
-- Waiting for jobs: coverage2-32 (full, c0001-c0031) (`$HUB/.hepstats/jobs/CMB-1/resume.json`).
+- Waiting for jobs: coverage2-34 (sizing chunk c0016, P-rho05) (`$HUB/.hepstats/jobs/CMB-1/resume.json`). After it,
+  check its sizing (see Batch runs) and freeze the full request for c0001-c0015 and c0017-c0031 citing its elapsed_s
+  and max_rss_mb.
 - At collection: the 2-h rule and the record scan for coverage2 c0001-c0031, and the open windows of units-fork (until
   15:27Z) and units-head2 (until 15:58Z); merge the 32 coverage2 chunks, run `combination_coverage.py verdict`, and
   read G-curve-sum by hand as stated in Design (N8). On pass, raise the capability-matrix grade to tested and append
