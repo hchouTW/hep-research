@@ -36,6 +36,8 @@
    "core/protected/identity.py",
    "core/protected/revocation_log.py",
    "core/protected/trusted_input.py",
+   "core/stats/__init__.py",
+   "core/stats/applicability.py",
    "core/trace.py",
    "skills/hep-statistics/scripts/result_artifact.py"
   ],

@@ -59,11 +59,15 @@ Software checks establish contract consistency only, not physical validity.
       The 17 other audited tools stay `pending` as open gate-3 items in the T2 record. Among them is
       `tail_extrapolation.py`, whose default-tier coverage test has only 60 toys.
     - a preregistered rerun of the frozen T2-4 closure for `modulation_series_fit.py c90-fit`, joint form
-      (development record `docs/dev/hep-statistics-plan/studies/T2/c90_closure.prereg.json`). Until its verdict,
+      (development record `docs/dev/hep-statistics-plan/studies/T2/c90_closure.prereg.json`). It FAILED its
+      preregistered rule: Delta t bias -0.134 sigma against |bias| <= 0.1, with 600 of 600 converged and KS p 0.106.
       c90-fit stays `pending`;
     - the section "Robust Step 0 default tools (hep-statistics T2)": 26 tools, 8 robust and 18 pending. The pending
-      tools are the 17 open audit items and `modulation_series_fit.py c90-fit`, which waits for its study;
-    - 15 rows in "Applicability declarations". The stale R6 row exemption of the uncertainty projection
+      tools are the 17 open audit items and `modulation_series_fit.py c90-fit`, whose closure study failed;
+    - 15 rows in "Applicability declarations".
+    - The committed provenance of `examples/analysis-to-paper/output` gains `core/stats/__init__.py` and
+      `core/stats/applicability.py` in `code_paths`, because `result_artifact.py` now imports the applicability
+      module. The record and numbers.tex hashes of signal_strength.json are updated; no number changed. The stale R6 row exemption of the uncertainty projection
     was removed.
 
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user

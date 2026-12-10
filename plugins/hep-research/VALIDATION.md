@@ -2385,8 +2385,37 @@ Review r2 (2026-12-10), N1 and N2:
   - `modulation_series_fit.py c90-fit`: the new `stage1-joint-form` warn condition declares the per-bin form
     outside the validated domain, and test_applicability_step0 C90Fit.test_per_bin_form_is_warned checks it. The
     joint form is graded by the preregistered study `c90_closure` (T2-4 design and rule verbatim, seed base
-    202640001). It stays `pending` until the verdict.
+    202640001). It stays `pending`; the study failed (below).
   - Tests: C90Fit, test_modulation_series_fit_t2, test_applicability_tools and test_applicability_contracts: 95 OK.
     test_step0_robust, test_applicability_contracts, test_capability_map, doc_consistency, reference_links and
     documented_output_claims: 64 OK. capability_map --check, build_applicability_table --check and
     check_instruction_text pass.
+- Batch evidence (2026-12-10, Slurm, 1 CPU per chunk, 8-node exclude list):
+  - Static, FORK 42a3692ec (T2-static-fork-2, job 8336329) against HEAD ad17e67fe (T2-static-head4-22): identical.
+    Each has 30 checks pass, 2 skip (the claude and codex plugin validators, --no-cli) and 0 fail. stderr is empty.
+  - Units, 705 modules in 47 chunks of 15. Every chunk finished at attempt 1; no NUL bytes; every output parses.
+    - FORK (T2-units2-fork-12, -26): 699 ok, 6 failed. Five are the new T2 test modules, absent at FORK. The sixth
+      is skills/hep-computing/assets/event-display/test_page, which runs no tests on both sides.
+    - HEAD (T2-units4-head-24, -28): 703 ok, 2 failed: test_page (as at FORK) and tests.examples.test_analysis_to_paper.
+    - test_analysis_to_paper is a T2 regression, fixed after the campaign. `result_artifact.py` now imports
+      core.stats.applicability, so the regenerated provenance lists two more code paths than the committed example
+      output (21 against 19). The committed output now carries the two paths, the record's sha256 of
+      signal_strength.json and numbers.tex follow, and no number changed. It is checked by a readers campaign at the
+      fix commit (T2 record, Batch runs).
+  - Two-hour ceph rule: the last outputs were written on hpa-wn17 at 15:22Z, hpa-wn13 at 16:09Z and hpa-wn11 at
+    17:02Z. All three nodes were allocated, not drained, at 17:19Z. The c90 pilot c0000 node (hpa-wn13, 13:38Z)
+    passed its window.
+- c90_closure study (T2-c90-closure2-16 pilot and -30 full; code 33f792836; seed base 202640001; 600 toys in 24
+  chunks of 25): FAILED by the preregistered T2-4 rule.
+  - 600 of 600 converged, 0 failed. The pilot had 0 failures, so the failed-toy threshold is the 99.9% Poisson
+    quantile of 22.2, which is 38: judged.
+  - Delta t: mean 826.9 d against the truth 830 d, sd 23.2 d. Bias -0.134 sigma, so |bias| > 0.1: FAIL.
+  - Per-bin mean pulls of the 78 parameters: KS p = 0.106 > 0.01, pass. The largest |sqrt(n) m_k| is 2.95.
+  - Supplementary (not used in the verdict): Delta t pull mean -0.16, width 1.03; per-parameter pull widths
+    0.94-1.08.
+  - The original T2-4 run (seed 2611291, code of 61ca0523b) gave -0.075 sigma. This rerun at the T2 code, with a new
+    seed base, gives -0.134 sigma. The two differ by 0.06, about one standard error of the difference (each bias
+    has a standard error of about 0.041 over 600 toys). No extension or refit is preregistered: the fail is the
+    result.
+  - Consequence: `modulation_series_fit.py c90-fit` stays `pending`, an open gate-3 item. The robust section lists
+    8 robust and 18 pending, and A6.1 item 2 (every Step 0 default tool robust) is not met.
