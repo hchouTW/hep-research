@@ -39,17 +39,17 @@ except ImportError:  # pragma: no cover
 
 PY_X = [0.0, 0.9, 1.8, 2.6, 3.3, 4.4, 5.2, 6.1, 6.5, 7.4]
 PY_Y = [5.9, 5.4, 4.4, 4.6, 3.5, 3.7, 2.8, 2.8, 2.4, 1.5]
-PY_WX = [1000.0, 1000.0, 500.0, 800.0, 200.0, 80.0, 60.0, 20.0, 1.8, 1.0]
-PY_WY = [1.0, 1.8, 4.0, 8.0, 20.0, 20.0, 70.0, 70.0, 100.0, 500.0]
+PY_WEIGHT_X = [1000.0, 1000.0, 500.0, 800.0, 200.0, 80.0, 60.0, 20.0, 1.8, 1.0]
+PY_WEIGHT_Y = [1.0, 1.8, 4.0, 8.0, 20.0, 20.0, 70.0, 70.0, 100.0, 500.0]
 
 
-def york(x, y, wx, wy, b=-0.5, iterations=200):
+def york(x, y, weight_x, weight_y, b=-0.5, iterations=200):
     """York, Evensen, Lopez Martinez and De Basabe Delgado (2004), Am. J. Phys. 72, 367, Section III (r = 0)."""
     for _ in range(iterations):
-        w = wx * wy / (wx + b * b * wy)
+        w = weight_x * weight_y / (weight_x + b * b * weight_y)
         xb, yb = np.sum(w * x) / np.sum(w), np.sum(w * y) / np.sum(w)
         u, v = x - xb, y - yb
-        beta = w * (u / wy + b * v / wx)
+        beta = w * (u / weight_y + b * v / weight_x)
         b = np.sum(w * beta * v) / np.sum(w * beta * u)
     a = yb - b * xb
     xa = xb + beta
@@ -67,7 +67,7 @@ def line(x0=0.5):
 class ErrorsInVariablesOracles(unittest.TestCase):
     def setUp(self):
         self.x, self.y = np.array(PY_X), np.array(PY_Y)
-        self.sx, self.sy = 1 / np.sqrt(PY_WX), 1 / np.sqrt(PY_WY)
+        self.sx, self.sy = 1 / np.sqrt(PY_WEIGHT_X), 1 / np.sqrt(PY_WEIGHT_Y)
 
     def test_pearson_york_published_values(self):
         res = R.eiv_fit(R.Model("polynomial", order=1), self.x, self.y, self.sx, self.sy)
@@ -78,7 +78,7 @@ class ErrorsInVariablesOracles(unittest.TestCase):
         self.assertEqual(res["ndf"], 8)
 
     def test_york_2004_algorithm(self):
-        a, b, sa, sb = york(self.x, self.y, np.array(PY_WX), np.array(PY_WY))
+        a, b, sa, sb = york(self.x, self.y, np.array(PY_WEIGHT_X), np.array(PY_WEIGHT_Y))
         res = R.eiv_fit(R.Model("polynomial", order=1), self.x, self.y, self.sx, self.sy)
         np.testing.assert_allclose(res["theta"], [a, b], rtol=1e-8)
         np.testing.assert_allclose(res["se"], [sa, sb], rtol=1e-6)

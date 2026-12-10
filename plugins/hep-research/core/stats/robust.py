@@ -235,7 +235,7 @@ class Model:
         e = np.exp(-t[1] * lx)
         return np.column_stack([e, -t[0] * lx * e])
 
-    def dfdx(self, theta, x):
+    def derivative_in_x(self, theta, x):
         """d f / d x."""
         import numpy as np
         t, x = np.asarray(theta, dtype=float), np.asarray(x, dtype=float)
@@ -451,12 +451,12 @@ def fit(model, x, y, sigma, loss="gauss", *, k=HUBER_K, nu=STUDENT_NU, start=Non
     se = np.sqrt(np.clip(np.diag(vapprox), 0, None)) if vapprox is not None else None
     minima = [{"theta": [float(v) for v in theta], "delta_nll": 0.0}]
     unique = True
-    for obj, th, _, _ in sols[1:]:
+    for nll_value, th, _, _ in sols[1:]:
         if se is not None and np.all(np.abs(th - theta) <= 1e-3 * np.maximum(se, 1e-300)):
             continue
         if any(np.allclose(th, m["theta"], rtol=1e-6, atol=0) for m in minima):
             continue
-        d = float(obj - best_obj)
+        d = float(nll_value - best_obj)
         minima.append({"theta": [float(v) for v in th], "delta_nll": d})
         far = se is None or np.any(np.abs(th - theta) > se)
         if d < TIE_DELTA_NLL and far:
@@ -610,7 +610,7 @@ def eiv_solve(model, x, y, sx, sy, start_theta, start_xi=None):
         j = np.zeros((2 * n, p + n))
         j[np.arange(n), p + np.arange(n)] = -1.0 / sx
         j[n:, :p] = -model.jac_internal(z[:p], xi) / sy[:, None]
-        j[n + np.arange(n), p + np.arange(n)] = -model.dfdx(theta, xi) / sy
+        j[n + np.arange(n), p + np.arange(n)] = -model.derivative_in_x(theta, xi) / sy
         return j
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
         d = _step_scales(jac_z(z0), z0)
@@ -637,7 +637,7 @@ def eiv_curvature(model, x, y, sx, sy, theta, xi):
     j = np.zeros((2 * n, p + n))
     j[np.arange(n), p + np.arange(n)] = -1.0 / sx
     j[n:, :p] = -model.jac(theta, xi) / sy[:, None]
-    j[n + np.arange(n), p + np.arange(n)] = -model.dfdx(theta, xi) / sy
+    j[n + np.arange(n), p + np.arange(n)] = -model.derivative_in_x(theta, xi) / sy
     r = np.concatenate([rx, ry])
     h = j.T @ j                       # Hessian of chi2 / 2
     g = j.T @ r
