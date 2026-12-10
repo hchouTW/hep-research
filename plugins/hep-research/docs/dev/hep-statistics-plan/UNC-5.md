@@ -1,0 +1,154 @@
+# UNC-5 Fisher forecasts and experiment design
+
+- Spec: Part B §6.5 UNC-5 (A5.2 row 3.1, depends on R1b, P2); rules: §4 R2 (R1 approximation rule), §3.5-§3.8
+  (applicability, ledger), §7.1-§7.4, §8, A9.6 (tiers, pre-registration)
+- Branch / FORK: hepstats/unc-5 / 28999792d (hepstats/integration after R10b)
+- Status: in progress (steps 1-7 done; WAITING_JOBS for the study and the check campaigns)
+
+## Current state check
+- Search commands: `rg -n -i 'fisher|forecast|cramer|information matrix|asimov.*sigma|sigma_post'` over the plugin
+  (docs/dev excluded), `grep -n 'def \|add_parser'` in `degeneracy.py`, `project_uncertainty.py`,
+  `core/simcal/identify.py`, `propagation_fit.py`, `modulation_series_fit.py`; `rg -n 'expected-precision|precision-from-result'`
+  for hep-detector's design evaluation; `rg -n 'fisher_screen|screen_objects|identify.measures|measures('` for callers.
+- Existing implementations found:
+  - `skills/hep-statistics/scripts/degeneracy.py:91` `fisher_screen` (eigen screen; flat when lambda <= 1e-10 lambda_max or
+    the 1-sigma half-width exceeds half the box chord), called by `covariance_fit.py:1432` and `propagation_fit.py:2598,2696`.
+  - `skills/hep-statistics/scripts/project_uncertainty.py` (S2): budget projection to k times the exposure by the M5
+    scaling classes, Asimov Z, reach; label `projection`. No Fisher matrix.
+  - `core/simcal/identify.py:27` `measures` (lambda_min of the correlation matrix of Sigma = F^-1, sigma_post / sigma_prior
+    with sigma_prior = range / sqrt(12)), `information` (Asimov information through `core/simcal/likelihood.py`
+    `score_fisher`), P3/G5 gates.
+  - `modulation_series_fit.py:2713` `run_c90_predict` (pre-toy Fisher prediction of the C90 pull correlation) and
+    `propagation_fit.py:1672` `_fisher_full` (provider Jacobian, multiplier priors): domain-bound.
+  - hep-detector: `design_estimates.py precision-from-result` reads `extension.results.expected_relative_uncertainty` of a
+    statistical-result with status `asimov`; `evaluate_design.py run --figure-of-merit expected-precision --fidelity F3`
+    (`system-design-workflow.md`); the figure of merit has no producer in hep-statistics yet.
+  - `result_artifact.py:189` already carries a CLI's `label: projection` into the artifact status; the publication gate
+    fails it (`gate.projection`).
+- Differences from the spec's "Current state": none in substance. The spec's "three existing implementations" are read as
+  the first three it names (degeneracy.py, project_uncertainty.py, core/simcal/identify.py); `c90-predict` and
+  `_fisher_full` are domain-bound (provider coupling, the CRFLUX reproductions) and stay where they are.
+
+## Scope
+As specified, with two narrowings (recorded):
+- Consolidation [Proposal]: the Fisher algebra moves into a new helper `core/stats/fisher.py`; `degeneracy.fisher_screen`
+  and `core/simcal/identify.measures` keep their names and signatures and call it (bit-identical output, tested);
+  `project_uncertainty.py` is unchanged (its statistical-like class is what a Fisher projection of statistical
+  information gives; a test checks the two agree). T2-F1 (bias and closure test of project_uncertainty) is not touched:
+  its behaviour and tests stay green. `c90-predict` and `_fisher_full` are not consolidated (domain-bound; moving them
+  risks the CRFLUX-R3/R4 reproductions for no gain).
+- "Connected to hep-detector's design evaluation" [Proposal]: through the existing F3 chain, no hep-detector code change:
+  `fisher_forecast.py --poi` writes `expected_relative_uncertainty`; `result_artifact.py --paradigm likelihood-only
+  --label asimov` keeps `projection`; `design_estimates.py precision-from-result` reads it (end-to-end test). One bullet
+  appended to hep-detector `system-design-workflow.md` (Q4 pre-approval: appends and links in other skills' references).
+  No new figure-of-merit id, no `design` block in the new tool contract.
+No contract schema or version change (a new tool-contract instance and the regenerated table); no SKILL.md or
+core-stats-guide.md edit (quick load unchanged).
+
+## Design
+Files:
+- `core/stats/fisher.py` (helper, no CLI, NumPy): `fisher_gaussian` (J^T C^-1 J by Cholesky; C must be symmetric positive
+  definite, never repaired), `fisher_poisson` (J^T diag(1/nu) J, nu > 0), `add_gaussian_priors`, `covariance` (None on a
+  degenerate direction), `marginal_errors`, `conditional_errors`, `correlation`, `jacobian` (central differences, one-sided
+  at a bound), `eigen_screen` (moved unchanged from degeneracy.py), `correlation_measures` (moved unchanged from
+  identify.py), `moment_sums`, `spread_from_sums` (toy sd and its relative error sqrt((m4/m2^2 - 1)/(4N))),
+  `approximation_rule` (R1 approximation rule; `fails` when |delta| > tau + z sigma_comb, else `undecided` when
+  (z + z_0.8) sigma_comb > tau, else `holds`).
+- `skills/hep-statistics/scripts/fisher_forecast.py` (NumPy, lazy for `--help`), operation `forecast`. Spec forms
+  `linear-gaussian`, `jacobian-gaussian`, `jacobian-poisson`, `model-spec` (builtins binned-poisson card form and
+  gaussian-chi2/<family>; the Asimov data at theta0 replace the document's data, nll.data_sha256 dropped; data
+  information from the Jacobian of the expected counts or prediction; card constraints add 1 (Gaussian, log-normal) or
+  tau/theta0 (Poisson)). Optional `priors`, `prior_ranges`, `covariance_fixed` (required with `--k` for Gaussian forms:
+  no default for which covariance part shrinks with exposure). Outputs listed in the docstring; label `projection`.
+- Toys (`--toys N --seed S`, model-spec form only): the model's generator at theta0 (binned-poisson
+  conditional-fluctuated-aux on the Asimov data, gaussian-chi2 plug-in; priors fluctuate), damped Newton fits from theta0
+  (`fit_diagnostics.newton_fit`), a failed fit on a lower bound accepted when the bound fit converges and KKT holds
+  (§7.4 valid boundary minimum), stream `toy_ensemble.toy_seed(S, i)` through `rng_factory_for(model.rng)`.
+- `contracts/tool_contracts/fisher_forecast.json` (1.2.0), method `fisher-forecast`; `core/stats/applicability_table.json`
+  regenerated (`tools/build_applicability_table.py`).
+- Applicability conditions (thresholds [Proposal], overridable):
+  - `fisher-nondegenerate` (warn): a degenerate direction (eigenvalue <= 1e-10 of the largest, or sigma beyond half the
+    prior box); marginal errors are then null, directions listed.
+  - `asimov-quadratic` (calibrate, calibration input `toys`; threshold 0.1 relative): max over eigen-directions and signs of
+    |Delta(-ln L)(theta0 +- 1 sigma) - 0.5| / 0.5 on the Asimov data; not checked for the jacobian forms (no model).
+    Calibration outcome holds -> `calibrated`; fails -> `method-switched` to `toy-spread` (forecast_errors = toy sd);
+    undecided -> `incomplete` (calibration-undecided).
+  - `toy-fit-failures` (fail; threshold 0.01): more failed toy fits make the toy spread no calibration.
+  - `expected-counts` (warn; threshold 10, jacobian-poisson only): no model to check linearity.
+  - Shared: davies does not apply (no test statistic or extremum); ensemble-consistency applies (toys at theta0; checked
+    from each toy's aux and generation point); flip-flopping does not apply (no interval).
+  - `--tau-approx` default 0.1 [Proposal] (relative to the toy spread; the spec gives no UNC-5 value; the R2 examples are
+    0.15-0.2 for tail probabilities, a spread at high information is expected within a few percent).
+- Ledger: every run prints `assumption_ledger`; `result_artifact.py` copies it and adds `projection` (test).
+- Registries and docs: `MISSING_FILE_ARGS` (test_cli_robustness), `HELPERS` (test_core_stats_guide), `NO_CLI`
+  (test_cli_input_fuzz), `LATER_CONTRACTS` (test_reconstruction_old_recipes), `core/OWNERS.json` stats files,
+  `core-stats-commands.md` section 25 "Fisher forecasts", `skill-scripts.md` line `(needs NumPy)`, `applicability.md`
+  paragraph, skill README (script count 52 and a line), capability matrix row and applicability row, capability map
+  `fits-and-limits` item UNC-5 (generated table regenerated), `tools/skill_scripts.json`, reference inventory, CHANGELOG,
+  VALIDATION section HEPSTATS-UNC5, hep-detector `system-design-workflow.md` bullet.
+- Test plan (four-part set, §7.1), `tests/skills/hep_statistics/test_fisher_forecast.py` (fast tier):
+  - Oracle (acceptance: "agreement with the analytic result for a linear Gaussian model", tolerance 1e-10 relative,
+    registered in the test docstring): weighted straight line (sigma_a, sigma_b, rho, conditional sigma_b), correlated
+    mean ((1 + rho)/2), model-spec gaussian-chi2/line = linear form (1e-8, finite differences); Poisson counting with
+    log-normal (nu + (b ln(1+w))^2)/s^2 and Poisson-constraint (nu + (b w)^2)/s^2 forms; jacobian-poisson = model-spec;
+    the Asimov quadratic deviation of a single bin against its closed form; projections against `project_uncertainty.py`.
+  - Coverage: the pre-registered study `studies/UNC-5/fisher_toys` (below; Slurm); fast-tier toy behaviour at small N
+    (linear model holds; a boundary model switches to the toy spread; 20 toys undecided; failed fits fail the run).
+  - Negative benchmarks: 12 malformed specs and 7 argument errors (exit 2), an override the declaration does not allow.
+  - Labels and ledger: projection into the artifact and the gate (gate.projection), the hep-detector read-back chain, a
+    threshold override, not-checked linearity and the low-count warning of the jacobian forms.
+  - Consolidation: degeneracy.fisher_screen and identify.measures equal the core functions.
+  - Metamorphic and fault injection: reparametrization b' = c b, parameter permutation, doubled exposure (sigma/sqrt 2),
+    degenerate direction (warn, null marginals, a prior lifts it), prior-box screen, theta0 on a bound (calibrate),
+    near-singular covariance used, not repaired.
+- Study (A9.6 tier 3): `docs/dev/hep-statistics-plan/studies/UNC-5/fisher_toys.prereg.json` and `fisher_toys.py`,
+  committed in a3d969eb1 before any run on study seeds. Rule: R1 approximation rule per free parameter, delta =
+  sigma_F / sd_toys - 1, tau 0.1 [Proposal], alpha 0.05, m = 5 (h1 mu, eff, nb; h2 mu, nb), z = 2.576, beta 0.2.
+  Settings: h1 (3-bin SR with log-normal-constrained signal efficiency, background normalization tied to a 60-count
+  CR) and h2 (5-bin shape fit, correlation -0.82), binned-poisson builtin, conditional-fluctuated-aux at theta0.
+  N = 10,000 toys per setting (sigma_comb about 0.0071; (z + z_0.8) sigma_comb = 0.024 <= 0.1), 4 chunks of 2,500.
+  Seeds 202643001 (h1), 202643002 (h2): disjoint from every prereg number on hepstats/integration and the 49 other
+  hepstats/* branches (scan 2026-12-10; nearest MOD-6 202642xxx, 202649999). Negative control: the conditional error
+  of mu and nb (Fisher-only design: -0.27/-0.26 in h1, -0.43 in h2 against the requirement 0.140), which must be
+  rejected. Pilot disclosed: timing only, on a development model (seed 5, 200 toys): 4.2 ms per toy, 0 failures.
+  Smoke run of the script on a modified copy (seeds 11, 12, yields x 1.7, 40 toys) only exercised run, merge and
+  verdict. Failure policy: more than 1% failed fits in a setting is inconclusive; no extension pre-registered.
+
+## Verification
+- Baseline: Slurm campaigns (brief: static checks not on the login node): static-fork (check) and units-fork
+  (targeted modules) at FORK, batch-privacy-fork alone. See Batch runs.
+- Tests (login node, lrun, single-thread BLAS): `test_fisher_forecast` 27 OK in about 18 s; with test_degeneracy,
+  test_crprop_degeneracy, test_project_uncertainty and test_applicability_tools 103 OK (133 s; project_uncertainty
+  unchanged and green, for T2-F1). test_core_stats_guide, test_applicability_contracts, test_reconstruction_old_recipes,
+  test_cli_robustness, tests.core.test_intervals_studies (with the above: 102 OK, 1 skip); test_capability_map,
+  test_check_wiring, test_reference_soft_budget, test_shipped_links, test_crprop_degeneracy: 55 OK. Contract check
+  (`tool_contract.py`) pass.
+- Full checks (login node): capability_map --check, build_applicability_table --check, check_routing_static,
+  check_wiring --since FORK (no new gaps), insert_interpreter_guard --check, skill_scripts, reference_inventory,
+  check_layering, measure_entrypoints --no-cli: ok. check_naming --base: the first run found 6 new names (data1, data,
+  FF), renamed before the code commit; the second found the module alias `ff` of the study script, renamed
+  (forecast_tool) after the preregistration commit (no change to the preregistration or to what the script computes);
+  the third passes. Readers on the login node (lrun): test_cli_input_fuzz, test_documented_output_claims,
+  test_reference_links, test_doc_consistency, test_reference_inventory, test_handoffs, test_check_packaging_size,
+  test_pyproject, test_subprocess_timeouts, test_acts_tracking, test_calo_records, test_photon_likelihood_records,
+  test_step0_decision_tree, test_cli_contract, test_metamorphic, test_check_layering, test_check_instruction_text,
+  test_no_bytecode, test_constant_literals, test_routing_static, test_routing_tables: 353 tests, 35 skips, OK (one
+  error was a mistyped module name, tests.core.test_project_uncertainty; the module ran OK above).
+  Append-only: CHANGELOG +23/-0, VALIDATION +21/-0. sci-fixes.json unchanged (no wrong behaviour fixed). No path
+  join into a left-out folder in shipped Python. Slurm static-head and units-head: see Batch runs.
+
+## Independent review
+
+## Step 0 default tools
+None changed (fisher_forecast.py is new and not a Step 0 default; degeneracy.py's output is unchanged).
+
+## Test timings and optional modules
+- `tests/skills/hep_statistics/test_fisher_forecast.py`: fast tier, about 18 s (27 tests); needs NumPy (as the other
+  hep-statistics fit tests). No slow tier, no optional module.
+
+## Deferred metamorphic tests
+None (P2; metamorphic tests added in the module).
+
+## Batch runs
+
+## Open issues

@@ -30,12 +30,12 @@ from core.stats import fisher as FI  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("unc5_fisher_forecast",
                                                PLUGIN / "skills" / "hep-statistics" / "scripts" / "fisher_forecast.py")
-ff = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(ff)
+forecast_tool = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(forecast_tool)
 
 
 def problem(setting: dict):
-    prob, _ = ff.build({"form": "model-spec", "model": setting["model"]})
+    prob, _ = forecast_tool.build({"form": "model-spec", "model": setting["model"]})
     return prob
 
 
@@ -44,7 +44,8 @@ def run(prereg: dict, start: int, stop: int) -> dict:
     for setting in prereg["settings"]:
         name = setting["name"]
         prob = problem(setting)
-        est, fails, kind, _, _ = ff.run_toys(prob, stop - start, setting["seed"], [None] * len(prob.names), start=start)
+        est, fails, kind, _, _ = forecast_tool.run_toys(prob, stop - start, setting["seed"], [None] * len(prob.names),
+                                                        start=start)
         if kind != prereg["ensemble_kind"]:
             raise SystemExit(f"{name}: generated as {kind}, preregistered {prereg['ensemble_kind']}")
         out[f"{name}_toys"] = stop - start
@@ -65,7 +66,7 @@ def verdict(prereg: dict, merged: dict) -> dict:
     for setting in prereg["settings"]:
         name = setting["name"]
         prob = problem(setting)
-        fc = ff.forecast({"form": "model-spec", "model": setting["model"]})
+        fc = forecast_tool.forecast({"form": "model-spec", "model": setting["model"]})
         n = merged.get(f"{name}_toys", 0)
         failed = merged.get(f"{name}_failed", 0)
         if n != prereg["toys_per_setting"]:
