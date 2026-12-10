@@ -5,8 +5,9 @@ estimates for nonlinear models (task spec Part B section 6.5 UNC-5, correctness 
 Every item is one toy index i. For each setting c of the preregistration (binned-poisson model-spec/1 cards, nonlinear
 through the Poisson likelihood and the constraint terms) the toy is generated and fitted with the tool's own code
 (fisher_forecast.run_toys: the model's generator at theta0, conditional-fluctuated-aux on the Asimov data, generator
-stream model.rng seeded toy_ensemble.toy_seed(seed_c, i); damped Newton fits from theta0, a valid boundary minimum
-accepted by KKT). The counts are additive: per setting the toys and failed fits, per free parameter the number of
+stream model.rng seeded toy_ensemble.toy_seed(seed_c, i); damped Newton fits in error units u = x / sigma started at
+theta0, or one error inside a bound theta0 is on or near, refitted in parameter units if that stalls; a valid boundary
+minimum accepted by KKT in error units). The counts are additive: per setting the toys and failed fits, per free parameter the number of
 converged estimates and the sums of (estimate - theta0)^k, k = 1..4.
 
   run --prereg P --start A --stop B --out F   items A <= i < B; writes additive counts only (every key in every chunk);

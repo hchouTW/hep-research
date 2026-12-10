@@ -41,10 +41,11 @@ each eigen-direction of Sigma; a quadratic model gives exactly 0.5. The largest 
 is the asimov-quadratic condition (threshold 0.1 [Proposal], on_fail calibrate). Calibration: --toys N --seed S
 (model-spec form) generates N toys at theta0 with the model's generator (binned-poisson: conditional-fluctuated-aux on
 the Asimov data, so constraints fluctuate; gaussian-chi2: plug-in; priors fluctuate around theta0), fits each (damped
-Newton, core/stats/fit_diagnostics.py, in error units u = (x - theta0) / sigma with sigma the Fisher conditional error,
-so no tolerance depends on a parameter's unit; with theta0 on or within one error of a lower bound the fits start one
-error inside; a fit that fails on a lower bound counts when the refit on the bound is not higher and the KKT
-derivative in error units is >= -1e-4, a valid boundary minimum) and compares each forecast error with the toy standard deviation by the R1
+Newton, core/stats/fit_diagnostics.py, in u = x / sigma with sigma the Fisher conditional error at theta0, not centred,
+and once more in parameter units when that stalls at very high statistics; with theta0 on or within one error of a
+lower or upper bound the fits start one error inside; a fit that fails on a bound counts when the refit on the bound is
+not higher and the KKT derivative, taken in error units with the bound shifted to 0, is >= -1e-4 (a valid boundary
+minimum); when that derivative points inside, one refit from the point it names) and compares each forecast error with the toy standard deviation by the R1
 approximation rule (|sigma_F / sigma_toys - 1| <= tau + z_{1-alpha/(2m)} sigma_comb, tau = --tau-approx, alpha = 0.05,
 m = the number of compared parameters, sigma_comb the relative error of the toy spread with its kurtosis): holds ->
 calibrated, the Fisher errors stand; fails -> method-switched, forecast_errors are the toy spreads; too few toys for
@@ -59,7 +60,7 @@ likelihood-only --label asimov (it keeps `projection`); design_estimates.py prec
 results.expected_relative_uncertainty, and evaluate_design.py run --figure-of-merit expected-precision --fidelity F3
 uses it (skills/hep-detector/references/system-design-workflow.md).
 Exit codes: 0 ok; 1 failed (toy fits failed); 2 rejected input (malformed spec, non-positive-definite covariance, a
-non-positive expected count, an unsupported model family; toy estimates that do not vary, as JSON); 3 incomplete (calibration not done, or undecided; or the
+non-positive expected count, an unsupported model family; a refusal of the Fisher algebra, as JSON); 3 incomplete (calibration not done, or undecided; or the
 applicability declaration is missing).
 Run: python3 <plugin root>/skills/hep-statistics/scripts/fisher_forecast.py forecast --spec spec.json --poi mu --k 2,4
 Importable: forecast(spec, base_dir=None, poi=None, ks=(), toys=0, seed=None, tau=0.1) -> (result, context inputs).
@@ -339,7 +340,8 @@ def _model_spec(spec, base_dir):
             pred = lambda x: MS.chi2_prediction(fam, full(x), xs)  # noqa: E731
             jac = FI.jacobian(pred, x0, lower, upper)
             cf_raw = spec.get("covariance_fixed")
-            cf = np.zeros((n, n)) if cf_raw in (None, 0, 0.0) else _matrix(cf_raw, "covariance_fixed", n, n)
+            cf = np.zeros((n, n)) if cf_raw in (None, 0, 0.0) and not isinstance(cf_raw, bool) else _matrix(
+                cf_raw, "covariance_fixed", n, n)
             stat = cov - cf
             FI.check_covariance(cov, n, "dataset.cov")
             if np.any(cf):
@@ -414,43 +416,61 @@ def asimov_quadratic(prob: Problem, cov, prior_widths) -> dict | None:
                           "u_j) - 0.5| / 0.5 on the Asimov data (0 for a quadratic -ln L)"}
 
 
-def _boundary_minimum(f, fit, lower):
-    """A failed toy fit whose minimum lies on a lower bound: the fit with that coordinate on the bound (the others
-    refitted) is accepted when it converges, is not above the failed fit and the KKT condition holds (a valid boundary
-    minimum, section 7.4); otherwise None (a failed fit). f, fit and lower are in error units (run_toys), so the KKT
-    tolerance (1e-4) and step (1e-4) mean the same at every parameter unit: a minimum more than about 1e-4 sigma
-    inside the bound is refused."""
+def _boundary_minimum(f, fit, bounds):
+    """A failed toy fit whose minimum lies on a bound. For each bounded coordinate and side, the coordinate is put on
+    the bound and the others refitted; the point is accepted when that fit converges, is not above the failed fit and
+    the KKT condition holds (a valid boundary minimum, section 7.4). f, fit and bounds are in error units (run_toys:
+    u = x / sigma, bounds (lo / sigma, hi / sigma)). The KKT derivative is taken in coordinates shifted so that the
+    bound is 0 and the allowed side positive, so its step (1e-4) and tolerance (1e-4) are in errors whatever the
+    parameter's unit and the bound's distance from 0: a minimum more than about 1e-4 sigma inside is refused. When the
+    KKT derivative says the minimum lies inside (Newton stalled next to the bound), the fit is retried once from the
+    bound moved inward by that distance (at most one error) and accepted if it converges inside the bounds no higher.
+    Otherwise None (a failed fit)."""
     from core.stats.fit_diagnostics import boundary_kkt, newton_fit
-    for a, lo in enumerate(lower):
-        if lo is None:
-            continue
-        x = list(fit.x)
-        x[a] = lo
-        others = [b for b in range(len(x)) if b != a]
-        if others:
-            def g(y, x=x, a=a, others=others):
-                z = list(x)
-                for b, v in zip(others, y):
-                    z[b] = v
-                return f(z)
-            r = newton_fit(g, [x[b] for b in others])
-            if not r.ok:
+    n = len(fit.x)
+    for a, (lo, hi) in enumerate(bounds):
+        for bound, sign in ((lo, 1.0), (hi, -1.0)):
+            if bound is None:
                 continue
-            for b, v in zip(others, r.x):
-                x[b] = float(v)
-        fx = f(x)
-        if not math.isfinite(fx) or (math.isfinite(fit.fval) and fx > fit.fval + 1e-9):
-            continue
-        # error units: scale 0.01 makes boundary_kkt's step 1e-4 sigma (above the rounding of a large -ln L) with the
-        # tolerance 1e-4 per sigma unchanged
-        if boundary_kkt(f, x, a, lo, scale=0.01)[0]:
-            return [float(v) for v in x]
+            x = [float(v) for v in fit.x]
+            x[a] = bound
+            others = [b for b in range(n) if b != a]
+            if others:
+                def g(y, x=x, others=others):
+                    z = list(x)
+                    for b, v in zip(others, y):
+                        z[b] = v
+                    return f(z)
+                r = newton_fit(g, [x[b] for b in others])
+                if not r.ok:
+                    continue
+                for b, v in zip(others, r.x):
+                    x[b] = float(v)
+            fx = f(x)
+            if not math.isfinite(fx) or (math.isfinite(fit.fval) and fx > fit.fval + 1e-9):
+                continue
+
+            def shifted(z, x=x, a=a, bound=bound, sign=sign):
+                y = list(x)
+                y[a] = bound + sign * z[a]
+                return f(y)
+            ok, d = boundary_kkt(shifted, [0.0] * n, a, 0.0, scale=0.01)
+            if ok:
+                return x
+            if math.isfinite(d) and d < 0:                    # one retry from the inward point the derivative names
+                y0 = list(x)
+                y0[a] = bound + sign * min(max(-d, 1e-3), 1.0)
+                r2 = newton_fit(f, y0)
+                y = [float(v) for v in r2.x]
+                inside = all((lb is None or v >= lb) and (ub is None or v <= ub) for v, (lb, ub) in zip(y, bounds))
+                if r2.ok and inside and r2.fval <= fx + 1e-9:
+                    return y
     return None
 
 
 def _toy_scales(prob: Problem, prior_widths) -> list:
     """Per free parameter, the Fisher conditional error at theta0 (data, constraints and priors): the error unit in which
-    run_toys fits (u = (x - theta0) / sigma), so the fit tolerances and the boundary KKT test do not depend on the
+    run_toys fits (u = x / sigma, not centred), so the inward start and the boundary KKT test do not depend on the
     parameter's unit."""
     total = np.array(prob.data_info, dtype=float) + np.array(prob.constraint_info, dtype=float)
     for a, w in enumerate(prior_widths):
@@ -460,6 +480,19 @@ def _toy_scales(prob: Problem, prior_widths) -> list:
     return [float(1.0 / math.sqrt(v)) if v > 0 and math.isfinite(v) else 1.0 for v in d]
 
 
+def _inward_start(t: float, lo, hi) -> float:
+    """The fit start in error units: theta0, moved one error inside a bound it is on or within one error of (a start
+    on a bound cannot leave it: the derivative stencil steps outside the domain); the middle of a bounded interval
+    narrower than two errors."""
+    if lo is not None and hi is not None and hi - lo < 2.0:
+        return 0.5 * (lo + hi)
+    if lo is not None and t - lo < 1.0:
+        return lo + 1.0
+    if hi is not None and hi - t < 1.0:
+        return hi - 1.0
+    return t
+
+
 def run_toys(prob: Problem, n_toys: int, seed: int, prior_widths, start: int = 0):
     """Fit n_toys toys generated at theta0 (indices start .. start + n_toys - 1, seeds toy_seed(seed, i)). Returns the
     free-parameter estimates of the converged fits, the failure count and the generation records."""
@@ -467,16 +500,17 @@ def run_toys(prob: Problem, n_toys: int, seed: int, prior_widths, start: int = 0
     from core.stats.toy_ensemble import rng_factory_for, toy_seed
     full, free, full0 = prob.toy
     lower = [prob.model.parameters[i].lower for i in free]
+    upper = [prob.model.parameters[i].upper for i in free]
     kind = TOY_KIND[prob.family]
     gen = prob.model.toy_generator(kind, full0)
     make_rng = rng_factory_for(prob.model.rng)
     th0 = list(prob.theta0)
     scales = _toy_scales(prob, prior_widths)
-    # every fit runs in error units u = (x - theta0) / sigma; theta0 on (or within one error of) a lower bound: the
-    # fits start one error inside the bound (a start on the bound cannot leave it: the derivative stencil steps
-    # outside the domain); theta0 stays the generation point
-    lower_u = [None if lo is None else (lo - t) / s for t, lo, s in zip(th0, lower, scales)]
-    u_start = [max(0.0, lu + 1.0) if lu is not None and lu > -1.0 else 0.0 for lu in lower_u]
+    # fits run in u = x / sigma (not centred: newton_fit's stencil 1e-4 max(1, |u|) is then 1e-4 max(sigma, |x|) in
+    # parameter units, above the rounding of a large -ln L); theta0 stays the generation point
+    bounds = [(None if lo is None else lo / s, None if hi is None else hi / s)
+              for lo, hi, s in zip(lower, upper, scales)]
+    u_start = [_inward_start(t / s, lb, ub) for t, s, (lb, ub) in zip(th0, scales, bounds)]
     est, fails, aux_rows, gen_rows = [], 0, [], []
     for i in range(start, start + n_toys):
         rng = make_rng(toy_seed(seed, i))
@@ -490,14 +524,28 @@ def run_toys(prob: Problem, n_toys: int, seed: int, prior_widths, start: int = 0
             if not math.isfinite(v):
                 return math.inf
             return v + 0.5 * sum(((x[a] - c) / w) ** 2 for a, (c, w) in enumerate(zip(centres, prior_widths)) if w)
+
         def fu(u, f=f):
-            return f([t + v * s for t, v, s in zip(th0, u, scales)])
+            return f([v * s for v, s in zip(u, scales)])
         r = newton_fit(fu, u_start)
-        u = [float(v) for v in r.x] if r.ok else _boundary_minimum(fu, r, lower_u)
-        x = None if u is None else [t + v * s for t, v, s in zip(th0, u, scales)]
-        if x is not None:
+        u = [float(v) for v in r.x] if r.ok else _boundary_minimum(fu, r, bounds)
+        if u is None:
+            # the convergence tests are in the fit's coordinates: at very high statistics the rounding of -ln L can
+            # stall them in error units while the same minimum passes in parameter units, so refit there, from the
+            # same start and from the stalled point; a boundary minimum is decided first, in error units, because
+            # the parameter-unit tests could pass a point next to a bound that is not the minimum
+            for u0 in (u_start, r.x):
+                if not all(math.isfinite(v) for v in u0):
+                    continue
+                r_raw = newton_fit(f, [v * s for v, s in zip(u0, scales)])
+                if r_raw.ok and all((lb is None or v / s >= lb) and (ub is None or v / s <= ub)
+                                    for v, s, (lb, ub) in zip(r_raw.x, scales, bounds)):
+                    u = [float(v) / s for v, s in zip(r_raw.x, scales)]
+                    break
+        if u is not None:
+            x = [v * s for v, s in zip(u, scales)]
             x = [max(v, lo) if lo is not None else v for v, lo in zip(x, lower)]   # the bound exactly, not lo +- ulp
-        if x is not None:
+            x = [min(v, hi) if hi is not None else v for v, hi in zip(x, upper)]
             est.append(x)
         else:
             fails += 1
@@ -573,14 +621,19 @@ def forecast(spec: dict, base_dir=None, poi: str | None = None, ks=(), toys: int
             for a, n in enumerate(names):
                 try:
                     spread = FI.spread_from_sums(FI.moment_sums(arr[:, a] - th0[a]))
-                except FI.FisherError as exc:
-                    raise ForecastError(f"toy comparison, parameter {n}: {exc}") from None
+                except FI.FisherError as exc:   # a calibration outcome, not bad input: no spread to compare
+                    comp["parameters"][n] = {"fisher_sd": sig[a], "verdict": "undecided",
+                                             "note": f"no toy spread: {exc} (every converged estimate equal, e.g. all "
+                                                     "on a bound); the comparison cannot be made"}
+                    verdicts.append("undecided")
+                    continue
                 rule = FI.approximation_rule(sig[a], spread, tau, m=len(names))
                 comp["parameters"][n] = {"toy_sd": spread["sd"], "toy_bias": float(arr[:, a].mean() - th0[a]),
                                          "kurtosis": spread["kurtosis"], "fisher_sd": sig[a], **rule}
                 verdicts.append(rule["verdict"])
-        outcome = ("fails" if "fails" in verdicts else "undecided" if ("undecided" in verdicts or not verdicts)
-                   else "holds")
+        no_spread = any("toy_sd" not in v for v in comp["parameters"].values())
+        outcome = ("undecided" if no_spread or not verdicts else "fails" if "fails" in verdicts
+                   else "undecided" if "undecided" in verdicts else "holds")
         comp["verdict"] = outcome
         out["toy_comparison"] = comp
         calibration = {"method": "toys (R1 approximation rule)", "n_toys": toys, "tolerance": tau, "outcome": outcome,

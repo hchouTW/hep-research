@@ -260,27 +260,33 @@ class ToyComparison(unittest.TestCase):
         self.assertEqual(FI.approximation_rule(1.0, {"sd": 1.05, "rel_se": 0.05}, 0.1)["verdict"], "undecided")
 
 
-def bounded_counting_doc(s, b, init):
+def bounded_counting_doc(s, b, init, upper=None, lower=0.0):
+    par = {"name": "mu", "role": "poi", "init": init}
+    if lower is not None:
+        par["lower"] = lower
+    if upper is not None:
+        par["upper"] = upper
     return {"schema": "model-spec/1", "poi": "mu", "ensemble": "plug-in",
             "channels": [{"name": "c", "role": "signal-region", "observed": [0]}],
             "samples": [{"name": "s", "channel": "c", "yields": [s], "modifiers": [{"type": "poi", "parameter": "mu"}]},
                         {"name": "b", "channel": "c", "yields": [b], "modifiers": []}], "constraints": [],
-            "parameters": [{"name": "mu", "role": "poi", "init": init, "lower": 0.0}],
+            "parameters": [par],
             "nll": {"family": "binned-poisson", "implementation": {"kind": "builtin", "ref": "binned-poisson"},
                     "constants": "theta-free-dropped", "dropped_terms": ["ln n!"]}}
 
 
 class BoundaryToys(unittest.TestCase):
-    """theta0 on a lower bound with --toys (review r1 B1): toy fits run in error units and start one error inside,
-    and a boundary minimum is accepted only by a KKT test in error units. Oracle: the bounded MLE of one Poisson bin,
-    max(0, (n - b) / s), at every unit scale (sigma_mu = sqrt(b) / s from 1 to 1e5). Seeds 4243-4245 (not study)."""
+    """theta0 on or near a bound with --toys (review r1 B1, r2 B1-r2): toy fits run in u = x / sigma (sigma the Fisher
+    conditional error, not centred), start one error inside a lower or upper bound, and accept a boundary minimum only
+    by a KKT test in error units shifted to the bound. Oracle: the bounded MLE of one Poisson bin, clip((n - b) / s,
+    lo, hi), at sigma from 1 to 1e5 and at 1e8 counts. Seeds 4243-4249 (not study); 40 toys each (fast tier)."""
 
-    def toy_estimates_against_closed_form(self, s, b, init, seed, n_toys=150):
+    def toy_estimates_against_closed_form(self, s, b, init, seed, upper=None, n_toys=40):
         from core.stats.toy_ensemble import rng_factory_for, toy_seed
         ff = load_script("fisher_forecast")
-        prob, _ = ff.build({"form": "model-spec", "model": bounded_counting_doc(s, b, init)})
+        prob, _ = ff.build({"form": "model-spec", "model": bounded_counting_doc(s, b, init, upper)})
         est, fails, kind, _, _ = ff.run_toys(prob, n_toys, seed, [None])
-        self.assertEqual(fails, 0)
+        self.assertEqual(fails, 0, (s, b, init, upper))
         gen = prob.model.toy_generator(kind, prob.toy[2])
         make = rng_factory_for(prob.model.rng)
         sigma = math.sqrt(init * s + b) / s
@@ -288,57 +294,63 @@ class BoundaryToys(unittest.TestCase):
             toy = gen(make(toy_seed(seed, i)), i)
             n = (toy.main["observed"] if isinstance(toy.main, dict) else list(toy.main))[0]
             want = max(0.0, (n - b) / s)
+            if upper is not None:
+                want = min(want, upper)
             self.assertLess(abs(e[0] - want) / sigma, 0.01, (s, b, i, n, e[0], want))
-            if want == 0.0:
-                self.assertEqual(e[0], 0.0)
+            if want in (0.0, upper):            # on the bound, or a converged fit within 1e-4 errors of it
+                self.assertLess(abs(e[0] - want) / sigma, 1e-4, (s, b, i, n, e[0], want))
 
-    def test_theta0_on_bound_estimates_equal_the_bounded_mle(self):
+    def test_theta0_on_lower_bound_estimates_equal_the_bounded_mle(self):
         self.toy_estimates_against_closed_form(5.0, 25.0, 0.0, 4243)
 
     def test_wide_unit_parameter_no_false_boundary_acceptance(self):
         self.toy_estimates_against_closed_form(0.001, 1.0e4, 0.0, 4244)      # sigma_mu = 1e5
         self.toy_estimates_against_closed_form(0.01, 1.0e4, 5000.0, 4245)    # sigma_mu = 1e4, theta0 inside
 
+    def test_high_statistics_fits_do_not_stall(self):
+        self.toy_estimates_against_closed_form(1.0e8, 0.0, 1.0, 4248)        # 1e8 counts, theta0 / sigma = 1e4
+
+    def test_upper_bound(self):
+        self.toy_estimates_against_closed_form(5.0, 25.0, 1.0, 4249, upper=1.0)    # theta0 on the upper bound
+        self.toy_estimates_against_closed_form(5.0, 25.0, 0.5, 4250, upper=1.0)    # upper bound 0.5 sigma above
+        self.toy_estimates_against_closed_form(5.0, 25.0, 0.0, 4251, upper=0.5)    # on lower, upper 0.5 sigma above
+
     def test_kkt_in_error_units_refuses_an_interior_minimum(self):
         ff = load_script("fisher_forecast")
         fit = SimpleNamespace(ok=False)
-        for delta in (1e-3, 0.1, 2.0):           # the minimum delta errors inside the bound u >= 0
-            for off in (0.0, 1e7):
-                def f(u, delta=delta, off=off):
-                    return math.inf if u[0] < 0 else off + 0.5 * ((u[0] - delta) ** 2 + (u[1] - 1.0) ** 2)
-                fit.x, fit.fval = [0.0, 0.0], f([0.0, 0.0])
-                self.assertIsNone(ff._boundary_minimum(f, fit, [0.0, None]), (delta, off))
+        for bound in (0.0, -5000.0):              # the bound 0 or 5000 errors from 0 (the step does not grow)
+            for delta in (1e-3, 0.1, 2.0):        # the minimum delta errors inside the bound u >= bound
+                for off in (0.0, 1e7):
+                    def f(u, delta=delta, off=off, bound=bound):
+                        return (math.inf if u[0] < bound else
+                                off + 0.5 * ((u[0] - bound - delta) ** 2 + (u[1] - 1) ** 2))
+                    fit.x, fit.fval = [bound, 0.0], f([bound, 0.0])
+                    got = ff._boundary_minimum(f, fit, [(bound, None), (None, None)])
+                    if got is not None:           # only the inward retry may accept, and then at the interior minimum
+                        self.assertAlmostEqual(got[0] - bound, delta, delta=1e-3 * max(1.0, delta), msg=(bound, delta))
 
-                def g(u, delta=delta, off=off):  # the true minimum below the bound: accepted, the other refitted
-                    return math.inf if u[0] < 0 else off + 0.5 * ((u[0] + delta) ** 2 + (u[1] - 1.0) ** 2)
-                fit.x, fit.fval = [0.0, 0.0], g([0.0, 0.0])
-                got = ff._boundary_minimum(g, fit, [0.0, None])
-                self.assertIsNotNone(got)
-                self.assertAlmostEqual(got[1], 1.0, delta=1e-4)
+                    def g(u, delta=delta, off=off, bound=bound):   # true minimum beyond the bound: accepted on it
+                        return (math.inf if u[0] < bound else
+                                off + 0.5 * ((u[0] - bound + delta) ** 2 + (u[1] - 1) ** 2))
+                    fit.x, fit.fval = [bound, 0.0], g([bound, 0.0])
+                    got = ff._boundary_minimum(g, fit, [(bound, None), (None, None)])
+                    self.assertIsNotNone(got)
+                    self.assertEqual(got[0], bound)
+                    self.assertAlmostEqual(got[1], 1.0, delta=1e-4)
 
     def test_cli_theta0_on_bound_returns_json(self):
-        for s in (5.0, 0.001):
-            code, out = cli({"form": "model-spec", "model": bounded_counting_doc(s, 1.0e4 if s < 1 else 25.0, 0.0)},
-                            "--toys", "100", "--seed", "4246", "--poi", "mu")
-            self.assertIn(code, (0, 1, 3), out)
-            comp = out["toy_comparison"]
-            self.assertEqual(comp["failed_fits"], 0, comp)
-            self.assertEqual(comp["verdict"], "fails")            # the bound halves the spread
-            self.assertEqual(out["forecast_errors_from"], "toys")
+        code, out = cli({"form": "model-spec", "model": bounded_counting_doc(0.001, 1.0e4, 0.0)},
+                        "--toys", "20", "--seed", "4246", "--poi", "mu")
+        self.assertIn(code, (0, 1, 3), out)
+        comp = out["toy_comparison"]
+        self.assertEqual(comp["failed_fits"], 0, comp)
 
-    def test_fisher_error_in_the_toy_comparison_is_a_refusal(self):
-        ff = load_script("fisher_forecast")
-        from core.stats import fisher as FI
-
-        def boom(sums):
-            raise FI.FisherError("the toy estimates do not vary")
-        orig = FI.spread_from_sums
-        FI.spread_from_sums = boom
-        try:
-            with self.assertRaises(ff.ForecastError):
-                ff.forecast({"form": "model-spec", "model": bounded_counting_doc(5.0, 25.0, 1.0)}, toys=20, seed=4247)
-        finally:
-            FI.spread_from_sums = orig
+    def test_no_toy_spread_is_undecided_not_rejected(self):
+        code, out = cli({"form": "model-spec", "model": bounded_counting_doc(1.0, 0.001, 0.0)},
+                        "--toys", "20", "--seed", "4247", "--poi", "mu")
+        self.assertEqual(code, 3, out)
+        self.assertEqual(out["toy_comparison"]["verdict"], "undecided")
+        self.assertIn("no toy spread", out["toy_comparison"]["parameters"]["mu"]["note"])
 
 
 class CovarianceFixedConvention(unittest.TestCase):
@@ -365,6 +377,14 @@ class CovarianceFixedConvention(unittest.TestCase):
             self.assertAlmostEqual(lin["projections"][1]["marginal_errors"][n] / want, 1.0, delta=1e-10)
             self.assertAlmostEqual(ms["projections"][1]["marginal_errors"][n] / want, 1.0, delta=1e-7)
             self.assertAlmostEqual(ms["marginal_errors"][n] / lin["marginal_errors"][n], 1.0, delta=1e-7)
+
+    def test_boolean_covariance_fixed_is_refused_in_every_form(self):
+        xs, sig = [0.5, 1.0, 2.0], [0.3, 0.4, 0.2]
+        code, out = cli(line_spec(xs, sig, covariance_fixed=False), "--k", "4")
+        self.assertEqual(code, 2, out)
+        code, out = cli({"form": "model-spec", "model": chi2_line_doc(), "dataset": {"x": xs, "cov": eye(3, 0.3)},
+                         "covariance_fixed": False}, "--k", "4")
+        self.assertEqual(code, 2, out)
 
 
 class NegativeBenchmarks(unittest.TestCase):

@@ -2381,3 +2381,21 @@ Review r2 (2026-12-10), N1 and N2:
   binned-poisson settings only. Both pass asimov-quadratic (deviation about 0.05 to 0.06), so it tests the forecast
   where the tool already trusts it, not the regime that switches to toys. The h1 efficiency row is dominated by its
   constraint. Until its verdict, the capability grade is demonstrated-on-synthetic-data.
+- Second correction (2026-12-10, after review r2 of UNC-5): the first fix fitted toys in centred error units, and the
+  fits stalled at high statistics: 46 to 106 of 200 failed at 2.5e7 to 1e10 counts, against 0 before. Upper bounds
+  were not handled either: 160 of 200 failed with theta0 on an upper bound. Fixed:
+  - fits run in u = x / sigma (not centred); a failed fit that is not a valid boundary minimum is refitted in
+    parameter units, from the same start and then from the stalled point;
+  - the inward start and the boundary KKT test cover lower and upper bounds;
+  - the KKT derivative is taken with the bound shifted to 0, so its step stays 1e-4 sigma however far the bound is;
+  - when the derivative points inside, there is one refit from that point;
+  - toy estimates without spread make the comparison undecided (exit 3), no longer a rejection.
+  Reviewer probes rerun at seed 4242:
+  - one bin with 1e4 to 1e10 counts and theta0/sigma from 10 to 1e5: 0 failed fits in 7 x 200;
+  - one bin against the bounded MLE clip((n - b)/s, lo, hi): 19 cases x 200 toys, with sigma from 1e-6 to 1e7,
+    theta0 on or near the lower bound, on an upper bound, 0.5 sigma below an upper bound, and on the lower bound with
+    an upper bound 0.5 sigma above it. 0 failed fits and 0 estimates more than 0.01 sigma off (largest 4.2e-4 sigma);
+  - correlated 2-3 parameter cards with mu on or near its bound (6 x 150 toys, units 1e-4 to 1e4, 30 times the
+    statistics), against a bounded multi-start reference: 0 failed, 0 off;
+  - synthetic KKT with the bound 0 to 1e6 errors from 0 and the error unit off by 0.1 to 100: every accepted point is
+    within 0.01 true errors of the true minimum, and no true bound minimum is missed.

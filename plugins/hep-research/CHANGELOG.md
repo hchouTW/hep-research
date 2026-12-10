@@ -18,9 +18,10 @@ Software checks establish contract consistency only, not physical validity.
   `asimov-quadratic` (Asimov -ln L at theta0 +- 1 sigma along the eigen-directions against 0.5, threshold 0.1
   [Proposal], on_fail calibrate) leaves the run incomplete (exit 3) until `--toys` compares the forecast errors with
   the toy spreads by the R1 approximation rule (tau 0.1 [Proposal]); where the toys disagree, the reported
-  `forecast_errors` are the toy spreads. Toy fits run in error units and start one error inside a lower bound
-  when theta0 is on it; a fit failing on a lower bound counts only when the refit on the bound is not higher and the
-  KKT derivative in error units holds. New tool contract `contracts/tool_contracts/fisher_forecast.json` (1.2.0,
+  `forecast_errors` are the toy spreads. Toy fits run in error units (u = x / sigma, not centred; refit in parameter
+  units when that stalls at high statistics) and start one error inside a lower or upper bound that theta0 is on or
+  near; a fit failing on a bound counts only when the refit on the bound is not higher and the KKT derivative in
+  error units, the bound shifted to 0, holds. New tool contract `contracts/tool_contracts/fisher_forecast.json` (1.2.0,
   method `fisher-forecast`; `core/stats/applicability_table.json` regenerated) and new helper `core/stats/fisher.py`
   (needs NumPy), which now holds the Fisher screen of `degeneracy.py` (`degeneracy.fisher_screen` calls
   `fisher.eigen_screen`, unchanged output, so `covariance_fit.py` and `propagation_fit.py` are unchanged) and the

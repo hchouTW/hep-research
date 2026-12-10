@@ -1167,10 +1167,12 @@ gate, `gate.projection`).
   `--toys N --seed S` (model-spec form) compares every forecast error with the toy spread of the fitted estimates by
   the R1 approximation rule (`--tau-approx`, default 0.1 [Proposal]; alpha 0.05 over the m compared parameters; too
   few toys for power 0.8 is `undecided`, exit 3). When the toys disagree, `forecast_errors` are the toy spreads
-  (ledger `method-switched`). Toy fits run in error units (Fisher conditional errors) and start one error inside a lower bound when theta0
-  is on it; a fit failing on a lower bound counts only when the refit on the bound is not higher and the KKT derivative
-  in error units is >= -1e-4 (a minimum inside the bound is refused at every parameter unit); more than 1% failed
-  fits is `failed`.
+  (ledger `method-switched`). Toy fits run in u = x / sigma (Fisher conditional errors, not centred; once more in parameter units if that
+  stalls at very high statistics) and start one error inside a lower or upper bound that theta0 is on or within one
+  error of; a fit failing on a bound counts only when the refit on the bound is not higher and the KKT derivative,
+  in error units with the bound shifted to 0, is >= -1e-4 (so a minimum more than about 1e-4 sigma inside is refused
+  whatever the parameter's unit or the bound's distance; one refit from the inward point the derivative names);
+  more than 1% failed fits is `failed`. Toy estimates without spread (all equal) make the comparison `undecided`.
 - Shared algebra: `fisher.py` (helper, no CLI; needs NumPy) holds `fisher_gaussian`, `fisher_poisson`, `covariance`,
   `eigen_screen` (called by `degeneracy.fisher_screen`), `correlation_measures` (called by
   `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`).
