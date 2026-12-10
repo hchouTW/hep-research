@@ -32,11 +32,15 @@
 ## Scope
 As specified, with two narrowings (recorded):
 - Consolidation [Proposal]: the Fisher algebra moves into a new helper `core/stats/fisher.py`; `degeneracy.fisher_screen`
-  and `core/simcal/identify.measures` keep their names and signatures and call it (bit-identical output, tested);
+  and `core/simcal/identify.measures` keep their names and signatures and call it (output equal to FORK: review r1 probe p4, 3000 random
+  Fisher matrices through `fisher_screen` and 2111 covariances through `measures` against the FORK code from `git show`,
+  0 mismatches in the exact JSON; the committed tests show the delegation, the probe the equality with FORK);
   `project_uncertainty.py` is unchanged (its statistical-like class is what a Fisher projection of statistical
   information gives; a test checks the two agree). T2-F1 (bias and closure test of project_uncertainty) is not touched:
   its behaviour and tests stay green. `c90-predict` and `_fisher_full` are not consolidated (domain-bound; moving them
-  risks the CRFLUX-R3/R4 reproductions for no gain).
+  risks the CRFLUX-R3/R4 reproductions for no gain). `identify.information` (simcal's Asimov Fisher through
+  `core/simcal/likelihood.score_fisher`) is not moved either: only `measures` moved; `information` is bound to the
+  simcal likelihood (review r1 N3).
 - "Connected to hep-detector's design evaluation" [Proposal]: through the existing F3 chain, no hep-detector code change:
   `fisher_forecast.py --poi` writes `expected_relative_uncertainty`; `result_artifact.py --paradigm likelihood-only
   --label asimov` keeps `projection`; `design_estimates.py precision-from-result` reads it (end-to-end test). One bullet
@@ -113,6 +117,35 @@ Files:
   rejected. Pilot disclosed: timing only, on a development model (seed 5, 200 toys): 4.2 ms per toy, 0 failures.
   Smoke run of the script on a modified copy (seeds 11, 12, yields x 1.7, 40 toys) only exercised run, merge and
   verdict. Failure policy: more than 1% failed fits in a setting is inconclusive; no extension pre-registered.
+- Superseding preregistration (review r1 B2, N5): `studies/UNC-5/fisher_toys2.prereg.json` replaces
+  `fisher_toys.prereg.json` (kept unchanged as the record; never submitted or run on study seeds). It discloses in
+  full both smoke runs (15:26Z run/merge/verdict on the modified copy, before the first prereg commit; later run-only
+  checks of the rename and instrumentation), the B1 code change, the memory self-measure, and the verdict precedence:
+  inconclusive over fail over pass. Seeds, N, chunk size, settings, rule and controls are unchanged. One field
+  outside the list in its `changes_from_superseded` also changed: `seed_disjointness` gained the sentence that the
+  superseded file uses the same bases and was never run on them (the file is not edited after its commit).
+- Study instrumentation (approval REJECT of fisher-toys2-16, pilot rule): `fisher_toys.py run` prints
+  `ru_maxrss` (RUSAGE_SELF and RUSAGE_CHILDREN, KiB) to stderr, so the job log carries the memory self-measure and
+  the counts do not. Check: the modified copy (seeds 11, 12, items 0-30) gives byte-identical counts before and after
+  (sha256 ed7a36f4...). The B1 change to run_toys moves the same counts by at most 6e-6 relative (fit tolerance).
+- Study scope (review r1 N6): both settings pass asimov-quadratic (deviation 0.054, 0.059), so the study checks the
+  Fisher marginal errors where the tool already trusts them, in these two binned-poisson settings only; the h1
+  efficiency row is constraint-dominated. The capability grade stays demonstrated-on-synthetic-data until the verdict
+  (pass: tested; fail or inconclusive: unchanged, recorded).
+- Review r1 B3: `covariance_fixed` has one convention in every Gaussian form: the given covariance (`covariance`,
+  `dataset.cov`) is the total at k = 1 and `covariance_fixed` the part that stays, (C - C_fixed) / k + C_fixed at k.
+  The linear forms had added it to `covariance`; changed to match gaussian-chi2 (test `CovarianceFixedConvention`;
+  docstring, command reference and contract say so).
+- Review r1 B1: toy fits in error units (Fisher conditional errors at theta0), start one error inside a lower bound
+  when theta0 is on or within one error of it, boundary minimum by `boundary_kkt` in error units (step 1e-4, tolerance
+  1e-4), `FisherError` in the toy comparison or anywhere in the algebra is JSON exit 2. Tests `BoundaryToys` (bounded
+  MLE closed form max(0, (n - b)/s) at sigma 1 to 1e5, KKT refusal of interior minima at -ln L offsets to 1e7, CLI
+  JSON, FisherError refusal).
+- N1 (review r1): the broken-power-law prediction has a kink at x_b; a central-difference stencil straddling the break
+  within h of a data abscissa is not a derivative there. Edge case, left as is; the asimov-quadratic check does not
+  catch it.
+- N4 (review r1): `degeneracy.fisher_screen` inserts the plugin root into `sys.path` at call time if it is missing (for
+  `core.stats.fisher`); its importers (covariance_fit, propagation_fit) already have it, so nothing changes for them.
 
 ## Verification
 - Baseline: Slurm campaigns (brief: static checks not on the login node): static-fork (check) and units-fork
@@ -138,13 +171,37 @@ Files:
   join into a left-out folder in shipped Python. Slurm static-head and units-head: see Batch runs.
 
 ## Independent review
+- r1 (fresh context, $HUB/.hepstats/tmp/review-UNC-5/review-r1.md, probes in probes/): REJECT with B1 (toys with
+  theta0 on a bound: traceback; raw-unit KKT accepted interior minima of wide-unit parameters), B2 (smoke run not in
+  the prereg), B3 (covariance_fixed meant opposite things in two forms); C1 (grade conditional on the study); N1-N6.
+  Verified by the reviewer: the Fisher algebra against closed forms (<= 2e-10), the consolidation equal to FORK
+  (0 mismatches), the prereg arithmetic and the seed disjointness.
+- Fixes (Design section above): B1 code and tests, VALIDATION correction appended (dated), command-reference sentence;
+  B2 superseding prereg fisher_toys2; B3 one convention and a test; C1 grade demonstrated-on-synthetic-data until the
+  verdict; N2, N3, N6 recorded above; N1, N4 one line each; N5 in fisher_toys2.
+- Probe reruns after the fix ($HUB/.hepstats/UNC-5/probes-r1/): reviewer p3 (real toys, 6 configurations x 300, sigma
+  1 to 1e5): 0 failed fits, 0 estimates more than 0.01 sigma off the bounded MLE (largest 6.3e-6 sigma), fractions at
+  the bound exact; p2 in error units as run_toys calls it (288 interior-minimum cases, offsets to 1e7, sigma 1e-3 to
+  1e5): 0 accepted, 30 of 30 true bound minima accepted; the reviewer's raw-unit p2 still accepts (84), but raw units
+  are no longer what `_boundary_minimum` receives. CLI spec_5.0, spec_0.01, spec_0.001 (200 toys, seed 4242): JSON,
+  status ok, 0 failed fits, method-switched to the toy spread.
+- Checks after the fixes (login node, lrun, at 8f3c0d0e0): test_fisher_forecast with its neighbours and every reader
+  run before (37 modules, including test_cli_input_fuzz, test_covariance_fit, test_simcal_identify_shift_interval,
+  test_intervals_studies, test_metamorphic): 603 tests OK, 37 skips, 1514 s. check_naming --base pass, check_layering,
+  check_wiring --since FORK (no new gaps), check_routing_static, measure_entrypoints --no-cli, capability_map --check,
+  build_applicability_table --check, skill_scripts --check, reference_inventory --check (both regenerated),
+  insert_interpreter_guard --check, tool_contract.py: ok. The module list rebuilt at 8f3c0d0e0 is the same 697
+  modules. No test module reads `studies/UNC-5` (grep: only a docstring mention in test_fisher_forecast; the study
+  readers test_intervals_studies, test_model_spec_consistency and test_toy_ensemble_model read INF-1, R1b and R2).
+  Append-only: CHANGELOG +27/-0, VALIDATION +43/-0 against FORK.
 
 ## Step 0 default tools
 None changed (fisher_forecast.py is new and not a Step 0 default; degeneracy.py's output is unchanged).
 
 ## Test timings and optional modules
-- `tests/skills/hep_statistics/test_fisher_forecast.py`: fast tier, about 18 s (27 tests); needs NumPy (as the other
-  hep-statistics fit tests). No slow tier, no optional module.
+- `tests/skills/hep_statistics/test_fisher_forecast.py`: fast tier; needs NumPy (as the other hep-statistics fit
+  tests). No slow tier, no optional module. 27 tests in about 18 s before review r1; 33 tests in about 115 s after it
+  (the `BoundaryToys` class fits 3 x 150 toys in process and 2 x 100 through the CLI).
 
 ## Deferred metamorphic tests
 None (P2; metamorphic tests added in the module).
