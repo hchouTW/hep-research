@@ -228,5 +228,15 @@ None (P2; metamorphic tests added in the module).
   - Study: UNC-5-fisher-toys2-16 (pilot, 4 chunks of 2,500, throttle 4 <= 10) at 670330c82. The campaign fisher-toys
     (requests 7, 8 at a3d969eb1) is superseded before any submission: the study script's alias was renamed for the
     naming gate after it was frozen.
+- After review r1 (REJECT) and the approval REJECT of UNC-5-fisher-toys2-16 (no memory self-measure, pilot rule):
+  - The FORK requests (static-fork-2, units-fork-4, batch-privacy-fork-6) were submitted and stay valid.
+  - HEAD refrozen at 02433f6c2 as static-head2 (UNC-5-static-head2-18), units-head2 (UNC-5-units-head2-20, pilot,
+    throttle 12, the same 696-module list) and batch-privacy-head2 (UNC-5-batch-privacy-head2-22). The approved
+    static-head-10, units-head-12 and batch-privacy-head-14 were never submitted and are superseded.
+  - Study fisher-toys3 (UNC-5-fisher-toys3-24) at 02433f6c2 with `--prereg=.../fisher_toys2.prereg.json`: a
+    one-chunk pilot (2,500 items) with the ru_maxrss self-measure in the job log, throttle 4. fisher-toys2 is closed
+    in `$HUB/.hepstats/jobs/ledger.jsonl` (never submitted).
+  - Every config carries the 8-node exclude list (add_exclude_wn10.sh); the plain b5 requests 17, 19, 21 and 23
+    are superseded.
 
 ## Open issues
