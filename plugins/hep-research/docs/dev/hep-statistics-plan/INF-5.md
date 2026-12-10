@@ -232,6 +232,26 @@ campaigns, 10 for studies); refrozen with block 5 and add_exclude_wn10.sh at thr
 unchanged: INF-5-units-fork-21, INF-5-units-head2-23, INF-5-coverage2-25 (pilots, chunk c0000). Plain block-5
 requests -20, -22, -24 superseded. The module list includes tests.core.test_intervals_studies (line 455).
 
+Collected 2026-12-10 (block 7; content scan of records/ and outputs/: no NUL bytes, every JSON parses, no
+truncated module log, no "Failed to find font"; `sacctmgr show event` and `sinfo -R` show no drain of wn11, wn13
+or wn14 since 00:00Z at 15:06Z):
+
+| Request | Job | Node | Ended (UTC) | Elapsed | Max RSS | Result |
+|---|---|---|---|---|---|---|
+| static-fork-2 | 8337441_0 | hpa-wn14 | 10:30:47 | 502 s | 1665 MB | checks 30 pass, 2 skip, 0 fail |
+| static-head2-15 | 8337830_0 | hpa-wn11 | 10:43:29 | 504 s | 2013 MB | checks 30 pass, 2 skip, 0 fail |
+| units-fork-21 c0000 | 8341601_0 | hpa-wn14 | 13:23:56 | 529 s | 266 MB | 40 modules OK |
+| units-head2-23 c0000 | 8342155_0 | hpa-wn13 | 14:01:36 | 398 s | 262 MB | 40 modules OK |
+| coverage2-25 c0000 | 8340461_0 | hpa-wn14 | 12:34:21 | 101 s | 85 MB | 100 items; runs 100 and failed 0 in each of the 7 configurations (only the run and failure counts were read) |
+
+Static FORK vs HEAD (step 2 vs step 7): the 32 checks have the same status at both commits (30 pass; skip:
+claude-plugin-validate, codex-plugin-load); static-fork and static-head2 are closed in the ledger (block 7). The
+2-h window after the units pilots (to 15:24Z and 16:02Z) is checked again before their evidence is used.
+
+Full requests for the remaining chunks (block 5 and add_exclude_wn10.sh, 1 CPU, 2000 MB, 1 h; bundles equal the
+pilots'): INF-5-units-fork-27 (c0001-c0020, throttle 12), INF-5-units-head2-29 (c0001-c0020, throttle 12),
+INF-5-coverage2-31 (c0001-c0021, throttle 10). Plain block-5 requests -26, -28, -30 superseded.
+
 The module list (.hepstats/INF-5/units.list) is all test modules at HEAD; test_partial_pooling is absent at
 FORK, so its failure there is expected.
 
