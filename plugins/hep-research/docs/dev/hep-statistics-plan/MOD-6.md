@@ -111,7 +111,8 @@
   tolerance), bias under one-sided outliers (R1 approximation rule, m 2, tau 0.3 [Proposal]) with the chi2 estimate
   (exact bias 0.8) as negative control. Fast-tier test `tests.skills.hep_statistics.test_robust_study` (seed 999).
   Full disclosure in the prereg's `disclosure` and `timing` fields.
-- Full checks: static-head and units-head campaigns at 995e80b0c.
+- Full checks: static-head2, units-head2 and batch-privacy-head2 campaigns at db46825bb (the r1 docs commit; the
+  study stays at 995e80b0c, its pinned files byte-identical).
 
 ## Independent review
 
@@ -134,6 +135,11 @@
 | MOD-6-batch-privacy-fork-10 | pilot | 3bb3e9403 | batch-privacy-fork (tests.adapters.test_batch_privacy alone) | requested | | | | | |
 | MOD-6-batch-privacy-head-12 | pilot | 995e80b0c | batch-privacy-head (tests.adapters.test_batch_privacy alone) | requested | | | | | |
 | MOD-6-robust-calibration-14 | pilot | 995e80b0c | robust-calibration (study, 44 chunks of 50, throttle 10; pilot one chunk) | requested | | | | | |
+| MOD-6-static-head2-16 | full | db46825bb | static-head2 (check, static layout; after r1) | requested | | | | | |
+| MOD-6-units-head2-18 | pilot | db46825bb | units-head2 (same 696-module list, throttle 12; after r1) | requested | | | | | |
+| MOD-6-batch-privacy-head2-20 | pilot | db46825bb | batch-privacy-head2 (after r1) | requested | | | | | |
+| MOD-6-static-head-4, -units-head-8, -batch-privacy-head-12 | | 995e80b0c | | superseded after review r1 (docs commit db46825bb) | | | | | |
+| MOD-6-static-head2-15, -units-head2-17, -batch-privacy-head2-19 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-6-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -batch-privacy-fork-9, -batch-privacy-head-11, -robust-calibration-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
