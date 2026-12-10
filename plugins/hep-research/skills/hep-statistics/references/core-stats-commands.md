@@ -1102,7 +1102,7 @@ Exit codes 0 ok, 1 failed or refused, 2 rejected, 3 incomplete. Conditions: the 
 
 ## Robust fits and errors in variables (`robust_fit.py`)
 
-`skills/hep-statistics/scripts/robust_fit.py` (hep-statistics MOD-6; NumPy and SciPy) over `core/stats/robust.py`
+`skills/hep-statistics/scripts/robust_fit.py` (hep-statistics MOD-6; NumPy and SciPy) over the library `robust.py` (`core/stats/robust.py`)
 fits a curve y = f(x; theta) to points with known errors `sigma` (families `polynomial` in (x - x0), `gaussian-peak`
 with area, mean, width and a polynomial background, `exponential`, `power-law`; analytic Jacobians, the minimizer
 rescaled to the start so that tiny or huge parameters and narrow peaks fit). Subcommands (one JSON `--input`;
