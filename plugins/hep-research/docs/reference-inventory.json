@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 348729,
+   "bytes": 349204,
    "uncited": 0
   },
   "hep-theory": {
@@ -5188,6 +5188,7 @@
     "contracts/tool_contracts/poisson_diagnostics.json",
     "contracts/tool_contracts/resample.json",
     "contracts/tool_contracts/sensitivity_and_gof.json",
+    "contracts/tool_contracts/simcal_engine.json",
     "contracts/tool_contracts/statistical_toys.json",
     "contracts/tool_contracts/toy_ensemble.json",
     "contracts/tool_contracts/two_sample.json",
@@ -5529,8 +5530,8 @@
   {
    "path": "skills/hep-statistics/references/simcal.md",
    "owner": "hep-statistics",
-   "bytes": 4010,
-   "lines": 53,
+   "bytes": 4485,
+   "lines": 58,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-statistics/README.md",

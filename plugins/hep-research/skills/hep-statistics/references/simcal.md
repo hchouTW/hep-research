@@ -26,6 +26,11 @@ result here. A fit to published points with a covariance is not simcal: use `cov
   markers); each prints its subcommands with `--help`.
 - Engine: `<plugin root>/core/simcal/` (thin CLIs over it); the toy detector of the tests and examples:
   `<plugin root>/core/simcal/data/toy_detector.json`.
+- Engine interface: `<plugin root>/core/simcal/engine.py` (hep-statistics R3a): the components `design`,
+  `emulator`, `likelihood`, `fit`, `closure` and `pooling` through one module, the response models of
+  `propagation_fit.py` with their error component in the covariance (P10), and the operation `check --input table.json`,
+  which fits a total-degree response model to a design table and checks it on held-out points (tool contract
+  `simcal_engine.json`; needs NumPy).
 - Folder guide: the simcal paragraph of the [README](../README.md) (phases, gates and sections per script).
 - Geant4 evaluator: `<plugin root>/adapters/geant4/assets/g4sim_simcal_eval.py`.
 - Design record: `docs/dev/simulator-calibration/` (development record; source repository only).

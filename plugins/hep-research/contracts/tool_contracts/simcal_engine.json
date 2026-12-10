@@ -1,0 +1,184 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "simcal-engine",
+ "entry": "core/simcal/engine.py",
+ "operations": [
+  {
+   "operation_id": "check",
+   "summary": "fit the total-degree Chebyshev response model of the simulator-inference engine to a design table, predict a held-out table, and report the largest error over sigma and the per-bin error component that enters the data covariance (P10)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: box {lo, hi} (1 to 6 coordinates, lo < hi), degree (1 to 10), sigma (per bin, positive), design [{t, y}], held_out [{t, y}] (module --help)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "response_model",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "max_error_over_sigma",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "error_component",
+     "kind": "uncertainty",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the largest held-out error is above the tolerance (response-within-tolerance): status refused, the response model is not used"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing or malformed, NumPy is missing, or a reject condition fired (design-size, held-out-points, inside-box); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "emulator-response-model",
+    "conditions": [
+     {
+      "id": "design-size",
+      "check": {
+       "computed": "design_points_over_terms",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 2,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "a total-degree least-squares fit needs at least twice as many design points as terms (C(d + p, p)), as propagation_fit.py's polynomial response model"
+     },
+     {
+      "id": "held-out-points",
+      "check": {
+       "computed": "held_out_points",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 1,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "without held-out points the emulator error is unknown and could not enter the likelihood"
+     },
+     {
+      "id": "inside-box",
+      "check": {
+       "computed": "all_points_inside_box",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the response model is defined on the box only; a point outside it is extrapolation"
+     },
+     {
+      "id": "held-out-fraction",
+      "check": {
+       "computed": "held_out_fraction",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.2,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "below 0.2 of all points held out the largest error is estimated from few points (the emulator-pbar accuracy rule holds out at least 0.2)"
+     },
+     {
+      "id": "response-within-tolerance",
+      "check": {
+       "computed": "max_held_out_error_over_sigma",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.02,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "the largest held-out error of the response model must stay below this fraction of the data sigma (propagation_fit.py tolerance_sigma default 0.02); the error still enters the data covariance as an uncorrelated component (P10)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null: the operation fits and checks a response model"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the held-out points are given simulator outputs"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_simcal_engine.py"
+    ]
+   }
+  }
+ ]
+}

@@ -50,6 +50,21 @@ Software checks establish contract consistency only, not physical validity.
   `w sqrt(aux)` (the curvature width at the auxiliary datum); a failed global fit with a parameter on a bound is
   attributed to `fit-converged`, not `boundary-minimum`.
 
+- hep-statistics R3a (simulator-inference engine, Part B section 4 R3): new `core/simcal/engine.py` puts the
+  simulator-inference engine behind its final interface. The simcal scripts now reach the components design,
+  emulator, likelihood, fit, closure and pooling through it (same modules, no change in behaviour). The response models
+  of `propagation_fit.py` (tensor and total-degree Chebyshev, provider) and its F1C quadratic response-surface helpers
+  moved into the engine verbatim; `propagation_fit.py` keeps thin subclasses with its own refusals, messages and
+  records, and a FORK-versus-HEAD check found every component, validation, error component, Cholesky factor and record
+  bit-identical (27 synthetic cases). `RESPONSE_MODELS` lists each response model (kriging, tensor-chebyshev,
+  total-degree-chebyshev, direct, quadratic-response-surface, emulator-pbar) with the way its error enters the
+  likelihood. New operation `engine.py check` fits a total-degree response model to a design table, checks it on
+  held-out points and prints the error component to add to the data covariance (P10). It declares applicability in the
+  new tool contract `contracts/tool_contracts/simcal_engine.json`: design-size, held-out-points and inside-box reject,
+  held-out-fraction warns below 0.2, response-within-tolerance refuses above 0.02 sigma. `tools/build_applicability_table.py`
+  now also tables entries under `core/simcal/`, and `core/stats/applicability_table.json` is regenerated.
+  `core/OWNERS.json` lists the engine (pre-approved Q2). Tests: `tests/core/test_simcal_engine.py`.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

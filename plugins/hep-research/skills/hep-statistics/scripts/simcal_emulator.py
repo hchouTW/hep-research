@@ -46,7 +46,8 @@ import sys
 
 try:
     MISSING = None
-    from core.simcal import emulator as EM, evaluator, io, linear
+    from core.simcal import evaluator, io, linear
+    from core.simcal.engine import emulator as EM
 except ImportError as _exc:                   # the engine needs NumPy and SciPy: a JSON message, exit 2
     MISSING = str(_exc)
 
