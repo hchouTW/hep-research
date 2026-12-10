@@ -54,6 +54,11 @@ sampler tolerances are loose: 0.15 is about 9.5 standard errors of the mean of 4
 0.25 about 11 standard errors of the variance (0.022). They catch a broken sampler, not a slightly biased one. The
 sampler is compared with the analytic moments of the standard normal, not with a core sampler.
 
+The CMB-2 coverage gate is available (phase 3): fulfil `coverage-report` with the gate's calibration record,
+`sel.fulfil("coverage-report", out["coverage_report"])` from `unfolding_coverage_gate.py gate` or `choose` (method
+`unfolding-coverage-gate`; a passing gate is `holds`, action `calibrated`; a failing or undecided gate leaves the run
+`incomplete`, and the gate's own status is `failed` or `incomplete`) ([unfolding](unfolding.md#coverage-gate-over-a-family-of-truths)).
+
 ## Declaring user components
 
 ```json

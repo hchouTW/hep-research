@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 346617,
+   "bytes": 354242,
    "uncited": 0
   },
   "hep-theory": {
@@ -5169,8 +5169,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 12243,
-   "lines": 167,
+   "bytes": 12557,
+   "lines": 170,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5191,6 +5191,7 @@
     "contracts/tool_contracts/statistical_toys.json",
     "contracts/tool_contracts/toy_ensemble.json",
     "contracts/tool_contracts/two_sample.json",
+    "contracts/tool_contracts/unfolding_coverage_gate.json",
     "contracts/validate.py",
     "core/stats/applicability.py",
     "core/stats/intervals.py",
@@ -5211,6 +5212,7 @@
     "skills/hep-statistics/scripts/multiple_testing.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
     "skills/hep-statistics/scripts/two_sample.py",
+    "skills/hep-statistics/scripts/unfolding_coverage_gate.py",
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
@@ -5265,8 +5267,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 108607,
-   "lines": 1139,
+   "bytes": 111922,
+   "lines": 1174,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5333,8 +5335,8 @@
   {
    "path": "skills/hep-statistics/references/extension-points.md",
    "owner": "hep-statistics",
-   "bytes": 14887,
-   "lines": 166,
+   "bytes": 15366,
+   "lines": 171,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/tool_contracts/bayes_diagnostics.json",
@@ -5342,6 +5344,7 @@
     "profiles/theory/cr-positron-phenomenology/models/positron-diffuse-source.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/inference-recipes.md",
+    "skills/hep-statistics/references/unfolding.md",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
@@ -5538,8 +5541,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 5331,
-   "lines": 32,
+   "bytes": 5646,
+   "lines": 33,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5647,8 +5650,8 @@
   {
    "path": "skills/hep-statistics/references/unfolding.md",
    "owner": "hep-statistics",
-   "bytes": 7929,
-   "lines": 102,
+   "bytes": 11131,
+   "lines": 140,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/unfolding_diagnostics.py",
@@ -5676,7 +5679,10 @@
     "skills/hep-measurement/scripts/cr_spectrum_powerlaw_fit.py",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
+    "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
+    "skills/hep-statistics/references/extension-points.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "tests/skills/hep_measurement/test_method_references.py"
    ],
    "cited_by_other_skills": [

@@ -1,0 +1,390 @@
+{
+ "study": "CMB-2 gate_family",
+ "package": "CMB-2",
+ "date": "2026-12-10",
+ "criterion_part_b_6_7_cmb2_verbatim": "- Correctness conditions: the coverage of regularized unfolding depends on the unknown truth, so a gate passed for one MC truth is not general. The gate must be tested on a declared family of alternative truths, both per bin and jointly; on failure, `on_fail: fail`.\n- Acceptance:\n  - Use the existing `unfolding-coverage` example plus at least two alternative truths.\n  - The number of bins and of truths is fixed in advance.\n  - For each (bin, alternative truth), require the coverage point estimate ≥ nominal − δ (δ = 0.03 `[Proposal]`).\n  - Choose the number of toys so that a procedure with exactly nominal coverage passes all m = (n_bins + 1) × n_truths tests (per-bin plus joint tests) with probability ≥ 1 − α: N ≥ z²_{1−α/m}·C(1−C)/δ² (C = nominal coverage); for α = 0.05, m = 60 and C = 0.683 this is about 2,400.\n  - Report the one-sided Clopper–Pearson interval of each coverage estimate as information, not as a second pass condition: the upper bound is always at least the point estimate, so it adds nothing to the point-estimate rule, and a gate that used only the Bonferroni-corrected upper bound would loosen the effective tolerance to about δ + z_{1−α/m}σ ≈ 0.06 (α = 0.05, 2,400 toys, 60 tests).\n  - Joint coverage is defined by the Δχ² region with k degrees of freedom and must also be ≥ nominal − δ; when the regularized covariance is near singular, declare the handling rule in advance (for example a pseudo-inverse with declared rank).\n  - The number of toys must also make the binomial error of the coverage ≤ 0.01 (2,200 or more at 68% CL); use the larger of the two numbers.",
+ "pattern_part_b_7_1_verbatim": "A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01",
+ "implementation": "skills/hep-statistics/scripts/unfolding_coverage_gate.py: Problem, Procedure, run_family (the outer-toy evaluation of core/stats/unfolding_diagnostics.py outer-coverage: per-toy Poisson data at the declared truth through the true response, regularization chosen inside the toy, covariance A diag(n) A^T from the toy's own counts, bias-corrected x = P A n with P = sum_{i=0..K} (I - A R)^i and covariance P C P^T), verdict (the gate rule) and toys_required; the study calls exactly these, so each arm's verdict is the verdict of `unfolding_coverage_gate.py gate --toys 2400 --seed 202644000` on the same input",
+ "example": "examples/unfolding-coverage (run.py): 10 truth and 10 reco bins on 0 <= x < 10, Gaussian smearing of the bin centre with resolution 0.8 bin widths, efficiency 0.95 - 0.02 j, inefficiency outside the matrix; the model truth (slope 0.35, total 12000) gives the weights of the linear methods; no response or efficiency uncertainty (the example's response is exactly known)",
+ "bins": 10,
+ "resolution_in_bin_widths": 0.8,
+ "response": [
+  [
+   0.44462749480746894,
+   0.2190979255735984,
+   0.026851676184199178,
+   0.0007858287709254546,
+   5.274243205945495e-06,
+   7.881454325286973e-09,
+   2.572417834301177e-12,
+   1.7985612998927535e-16,
+   0.0,
+   0.0
+  ],
+  [
+   0.2238097089192672,
+   0.43526691596941697,
+   0.2143861422279296,
+   0.026261529454876118,
+   0.0007681696974215119,
+   5.152996235693874e-06,
+   7.696008341162574e-09,
+   2.5104318623903054e-12,
+   1.7541523789077472e-16,
+   0.0
+  ],
+  [
+   0.028031969642845243,
+   0.2190979255735984,
+   0.425906337131365,
+   0.20967435888226083,
+   0.02567138272555306,
+   0.000750510623917569,
+   5.031749265442254e-06,
+   7.510562357038174e-09,
+   2.4484458904794337e-12,
+   1.709743457922741e-16
+  ],
+  [
+   0.0008388059914373357,
+   0.027441822913522186,
+   0.2143861422279296,
+   0.416545758293313,
+   0.20496257553659206,
+   0.02508123599623,
+   0.0007328515504136262,
+   4.910502295190633e-06,
+   7.325116372913775e-09,
+   2.386459918568562e-12
+  ],
+  [
+   5.7592310870047125e-06,
+   0.0008211469179333919,
+   0.026851676184199126,
+   0.20967435888226083,
+   0.40718517945526106,
+   0.20025079219092326,
+   0.02449108926690694,
+   0.0007151924769096834,
+   4.789255324939012e-06,
+   7.139670388789376e-09
+  ],
+  [
+   8.808684193173378e-09,
+   5.637984116751981e-06,
+   0.0008034878444294479,
+   0.02626152945487607,
+   0.20496257553659206,
+   0.3978246006172091,
+   0.1955390088452545,
+   0.023900942537583885,
+   0.0006975334034057406,
+   4.668008354687392e-06
+  ],
+  [
+   2.9443336657664073e-12,
+   8.623238210159201e-09,
+   5.5167371464992504e-06,
+   0.000785828770925504,
+   0.025671382725553013,
+   0.20025079219092326,
+   0.38846402177915706,
+   0.1908272254995857,
+   0.023310795808260825,
+   0.0006798743299017978
+  ],
+  [
+   2.1094237467877973e-16,
+   2.8823476938555356e-12,
+   8.437792227145024e-09,
+   5.39549017624652e-06,
+   0.0007681696974215601,
+   0.025081235996229957,
+   0.1955390088452545,
+   0.3791034429411051,
+   0.1861154421539169,
+   0.02272064907893777
+  ],
+  [
+   0.0,
+   2.065014825802791e-16,
+   2.820361721944664e-12,
+   8.252346244130848e-09,
+   5.274243205993789e-06,
+   0.0007505106239176163,
+   0.024491089266906896,
+   0.1908272254995857,
+   0.3697428641030531,
+   0.18140365880824816
+  ],
+  [
+   0.0,
+   0.0,
+   2.0206059048177847e-16,
+   2.7583757500337922e-12,
+   8.066900261116671e-09,
+   5.152996235741059e-06,
+   0.0007328515504136723,
+   0.02390094253758384,
+   0.1861154421539169,
+   0.36038228526500116
+  ]
+ ],
+ "weights_truth": [
+  3654.0867830207426,
+  2574.991434793286,
+  1814.5657952265294,
+  1278.7029039071015,
+  901.0867066720668,
+  634.9850699956656,
+  447.466415975149,
+  315.3242538868069,
+  222.20524611347264,
+  156.5853904091796
+ ],
+ "truths": [
+  {
+   "name": "model",
+   "formula": "exp(-0.35 x) (the example's model truth)",
+   "values": [
+    3654.0867830207426,
+    2574.991434793286,
+    1814.5657952265294,
+    1278.7029039071015,
+    901.0867066720668,
+    634.9850699956656,
+    447.466415975149,
+    315.3242538868069,
+    222.20524611347264,
+    156.5853904091796
+   ]
+  },
+  {
+   "name": "test",
+   "formula": "exp(-0.25 x) (the example's test truth)",
+   "values": [
+    2891.760783039591,
+    2252.1055622864124,
+    1753.9415754681245,
+    1365.9710724360687,
+    1063.819340866097,
+    828.5033357130221,
+    645.2390466305727,
+    502.5126747841368,
+    391.35726462519193,
+    304.7893441507825
+   ]
+  },
+  {
+   "name": "steep",
+   "formula": "exp(-0.50 x)",
+   "values": [
+    4753.662006097047,
+    2883.2417526089225,
+    1748.7745223208992,
+    1060.6853647119403,
+    643.3381940062683,
+    390.2043392289561,
+    236.67089529527095,
+    143.54815425822028,
+    87.06635670276923,
+    52.808414769706076
+   ]
+  },
+  {
+   "name": "bump",
+   "formula": "exp(-0.35 x) + 0.05 exp(-(x - 6.5)^2 / (2 * 0.7^2))",
+   "values": [
+    3541.3713710146662,
+    2495.562226426625,
+    1758.5929952381352,
+    1239.281189623865,
+    876.8519404339388,
+    691.4281358778584,
+    644.5959515788487,
+    381.6277042451787,
+    218.91152700255353,
+    151.77695855833068
+   ]
+  },
+  {
+   "name": "broken",
+   "formula": "exp(-0.2 x) for x < 5, exp(-1.0 - 0.6 (x - 5)) for x >= 5 (continuous at 5)",
+   "values": [
+    2911.5519691077056,
+    2383.777136293233,
+    1951.6716499674337,
+    1597.8935997387841,
+    1308.244630252622,
+    876.9426007768155,
+    481.2763034928749,
+    264.1300355332099,
+    144.9576369425542,
+    79.5544378947671
+   ]
+  }
+ ],
+ "family_rule": "fixed in advance: 5 truths (the example's model and test truths plus three alternatives: a steeper spectrum, a localized bump on the model spectrum, and a broken spectrum), each with total 12000 events over the 10 truth bins, values evaluated at the bin centres x = j + 0.5 and normalized; the values listed here are the definition (formula given for information; `gate_family.py config` recomputes them)",
+ "nominal": 0.6827,
+ "alpha": 0.05,
+ "delta": 0.03,
+ "delta_rule": "delta = min(0.03, 0.3 (1 - C)) = 0.03 at C = 0.6827 (Part B section 7.1 [Proposal])",
+ "tests_per_arm": 55,
+ "tests_rule": "m = (n_bins + 1) x n_truths = (10 + 1) x 5 = 55 per arm: every bin's marginal coverage and the joint coverage at every truth; each arm is a separate gate application with its own family-wise alpha = 0.05",
+ "joint": {
+  "rule": "inverse"
+ },
+ "rcond": 1e-12,
+ "joint_rule": "the joint test is the Delta chi^2 region (x - t)^T C^-1 (x - t) <= chi^2_{10}(0.6827) with the toy's own covariance (declared before any toy): rule inverse, k = 10 degrees of freedom; a covariance whose smallest eigenvalue is <= 1e-12 x the largest counts as near singular and the toy fails (counted as not covering). Every arm here has a full-rank covariance (full-rank TSVD, Tikhonov, and P C P^T with P = 2I - A R of eigenvalues in [1, 2))",
+ "interval_rule": "per bin: |x_j - t_j| <= z sigma_j with z = Phi^-1((1 + C) / 2) and sigma_j^2 the toy covariance's diagonal (standard) or that of P C P^T (bias-corrected)",
+ "arms": [
+  {
+   "name": "inversion",
+   "role": "tested",
+   "procedure": {
+    "method": "tsvd",
+    "values": [
+     10
+    ],
+    "criterion": "fixed"
+   },
+   "why": "TSVD with all 10 singular values is the unregularized inversion: unbiased, so its intervals have (to the Gaussian approximation of the plug-in covariance) nominal coverage at every truth; the gate rule is built so that such a procedure passes all m tests with probability >= 1 - alpha"
+  },
+  {
+   "name": "tik_1e-1",
+   "role": "negative-control",
+   "procedure": {
+    "method": "tikhonov",
+    "values": [
+     0.1
+    ],
+    "criterion": "fixed"
+   },
+   "why": "Tikhonov at relative strength 0.1, the most strongly regularized setting of the example (recorded there with a smallest per-bin 68% coverage of 0.238 at the model truth, 4,000 toys): known to undercover, so the gate must fail it"
+  },
+  {
+   "name": "tik_1e-2",
+   "role": "recorded",
+   "procedure": {
+    "method": "tikhonov",
+    "values": [
+     0.01
+    ],
+    "criterion": "fixed"
+   }
+  },
+  {
+   "name": "tik_1e-3",
+   "role": "recorded",
+   "procedure": {
+    "method": "tikhonov",
+    "values": [
+     0.001
+    ],
+    "criterion": "fixed"
+   }
+  },
+  {
+   "name": "tik_1e-4",
+   "role": "recorded",
+   "procedure": {
+    "method": "tikhonov",
+    "values": [
+     0.0001
+    ],
+    "criterion": "fixed"
+   }
+  },
+  {
+   "name": "gcv",
+   "role": "recorded",
+   "procedure": {
+    "method": "tikhonov",
+    "values": [
+     1e-06,
+     1e-05,
+     0.0001,
+     0.001,
+     0.01,
+     0.1
+    ],
+    "criterion": "gcv"
+   }
+  },
+  {
+   "name": "gcv_bc",
+   "role": "recorded",
+   "procedure": {
+    "method": "tikhonov",
+    "values": [
+     1e-06,
+     1e-05,
+     0.0001,
+     0.001,
+     0.01,
+     0.1
+    ],
+    "criterion": "gcv",
+    "interval": "bias-corrected",
+    "bias_correction_iterations": 1
+   }
+  },
+  {
+   "name": "gcv_us1",
+   "role": "recorded",
+   "procedure": {
+    "method": "tikhonov",
+    "values": [
+     1e-06,
+     1e-05,
+     0.0001,
+     0.001,
+     0.01,
+     0.1
+    ],
+    "criterion": "gcv",
+    "undersmooth_steps": 1
+   }
+  },
+  {
+   "name": "gcv_us1_bc",
+   "role": "recorded",
+   "procedure": {
+    "method": "tikhonov",
+    "values": [
+     1e-06,
+     1e-05,
+     0.0001,
+     0.001,
+     0.01,
+     0.1
+    ],
+    "criterion": "gcv",
+    "undersmooth_steps": 1,
+    "interval": "bias-corrected",
+    "bias_correction_iterations": 1
+   }
+  }
+ ],
+ "roles": "tested: the gate must pass it (the size of the gate at a nominal procedure); negative-control: the gate must fail it, read as below; recorded: the gate verdict and coverages are reported (VALIDATION, capability matrix, unfolding.md) with no pass or fail of the study (regularization chosen per toy by GCV over the declared grid, with and without one step of undersmoothing and of bias correction, and three fixed Tikhonov strengths)",
+ "toys_per_truth": 2400,
+ "toy_count": "N >= z^2_(1-alpha/m) C (1 - C) / delta^2 = 2341 (m = 55, z = 3.1184) and N >= C (1 - C) / 0.01^2 = 2167 (binomial error <= 0.01); the larger is 2341; 2400 toys per truth are used (binomial error at nominal 0.0095); every arm uses the same toys",
+ "rule": "each arm: every one of its 55 tests (bin j at truth t, joint at truth t) passes when its coverage point estimate C_hat = covered / generated >= 0.6827 - 0.03 = 0.6527 (failed toys count as not covering); the gate verdict of the arm is pass when all 55 pass (with 2400 >= the required toys), else fail. The one-sided Clopper-Pearson upper bound at confidence 1 - 0.05/55 of each coverage is reported as information only, never as a pass condition",
+ "study_verdict": "inconclusive if any (arm, truth) has a number of toys other than 2400, or if the negative control's gate verdict is not fail (the study then cannot tell a strongly undercovering procedure from a nominal one, and the cause is investigated before any capability-matrix grade change) [Proposal reading, as CMB-1's recorded control]; otherwise pass when the tested arm's gate verdict is pass, fail when it is fail",
+ "ensemble": "plug-in at each declared truth (the toys are drawn at the truth itself; no nuisance)",
+ "failure_policy": "count-as-noncovering (a failed toy, near-singular covariance or an error, counts as not covering in every test of that arm and truth); the failed counts by outcome are reported; no failure-fraction rule",
+ "seed": 202644000,
+ "seed_rule": "truth t (0-based in the order of truths: model, test, steep, bump, broken), toy j: random.Random(core.stats.toy_ensemble.toy_seed(seed + t, j)) draws the Poisson counts (core.stats.statistical_toys.poisson_draw per reco bin, in bin order); all arms are evaluated on these counts. Bases 202644000-202644004 only (inside the reserved 202644000-202644999)",
+ "seed_disjointness": "scanned 2026-12-10 on all 50 hepstats/* branches and main (every studies/**/*.prereg.json 'seed', and every 20264[3-9]xxxx number in the studies folders): largest base in use 202642001 (MOD-6; MOD-6 also uses 202642002 + offsets <= 21); 202649999 appears only as a range statement (MOD-6, T2); nothing in 202644000-202644999. toy_seed hashes (base, index), so distinct bases give distinct streams",
+ "items": 12000,
+ "item_map": "item i: truth i // 2400, toy i % 2400",
+ "chunk_size": 12000,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "disclosure": [
+  "Micro-benchmark (login node, lrun, 2026-12-10, before this file was committed): `gate_family.py run` on a copy of this draft with seed 1 (not the study stream), items 0-20 and 11980-12000: 845 ms and 787 ms including start-up; timing only, the output files were not read. `gate_family.py config` on the draft (no toys): the response and truths match the formulas exactly.",
+  "Development exploration on a different problem (6 truth and reco bins, Gaussian smearing 0.6 bin widths, efficiency 0.9, truths exp(-s x) with s = 0.4, 0.2, 0.7, total 6000), seed 7, 300 toys per truth: TSVD 6 of 6 (inversion; smallest per-bin coverage 0.607 at s = 0.4, a fluctuation: the same problem with outer-coverage at seed 11 and 3000 toys gave 0.677-0.689 per bin and 0.689 joint), Tikhonov by GCV over 1e-5..1e-1 with bias-corrected intervals (failed: joint coverage 0.583 at s = 0.4), Tikhonov at 1.0 (failed). The gate's single-truth counts equal outer-coverage's at seeds 7 and 11 (identity check).",
+  "Committed fast tests (tests/skills/hep_statistics/test_unfolding_coverage_gate.py): seeds 1-99 on the 6-bin problem; on this study's configuration only seeds 1 and 2 (determinism, merge, identity with the gate, configuration), with no coverage asserted or read.",
+  "No run on the study's seed stream (bases 202644000-202644004) before this file was committed."
+ ],
+ "chunk_rule": "one chunk of all 12000 items (about 30 ms per item on the login node, so about 6 to 8 minutes, at the S6 pilot resources): a single-chunk study at the pilot resources is its own pilot (standing user ruling 2026-12-07)"
+}

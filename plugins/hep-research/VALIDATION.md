@@ -2338,3 +2338,29 @@ Review r2 (2026-12-10), N1 and N2:
     - two known flakes, test_t04_evaluation_tasks and test_multiple_testing.
   - Content scans clean. HEAD chunk c0000 ran on a node drained 24 min later. It was redone (units-head2):
     29/29 OK, the same as FORK.
+
+## HEPSTATS-CMB-2-GATE (2026-12-10, login node E6; Slurm study pending): unfolding coverage gate (task hep-statistics CMB-2)
+
+- Tool: `skills/hep-statistics/scripts/unfolding_coverage_gate.py` (`plan`, `gate`, `choose`), contract
+  `contracts/tool_contracts/unfolding_coverage_gate.json`. Synthetic inputs only. Linux EL9 x86_64, Python 3.13.18,
+  standard library, login node under `lrun`.
+- `tests/skills/hep_statistics/test_unfolding_coverage_gate.py`: 24 tests OK (20 s). Measured:
+  - toy count: m = 60 tests at C = 0.683, delta 0.03, alpha 0.05: 2,378 (2,380 at C = 0.6827; the spec's "about
+    2,400"); binomial floor 2,167 at C = 0.6827; 10 bins and 5 truths (m = 55): 2,341.
+  - at a single truth the gate's per-bin and joint coverages equal those of `unfolding_diagnostics.py
+    outer-coverage` exactly (6-bin problem, 60 toys, seed 11: fixed Tikhonov 1e-3, GCV over 1e-5..1e-1, and fixed
+    Tikhonov with redrawn response (4000 MC events per truth bin) and efficiency uncertainty 0.03, exponential
+    correlation length 2); the bias agrees to 1e-9 relative.
+  - 6-bin problem (Gaussian smearing 0.6 bin widths, efficiency 0.9; truths exp(-s x), s = 0.4, 0.2, 0.7; total
+    6000): full-rank TSVD covers within 4 binomial errors of 0.6827 in every bin and jointly (400 toys, seed 21);
+    Tikhonov at relative strength 1.0 fails (200 toys, seed 31, exit 1); an efficiency uncertainty of 0.1 left out
+    of the covariance fails at delta 0.1 (200 toys, seed 32); TSVD 4 of 6 under the inverse rule fails every toy
+    (near-singular covariance), and with the declared pseudo-inverse rank 4 none fails.
+- Coverage study `gate_family` (preregistration
+  `docs/dev/hep-statistics-plan/studies/CMB-2/gate_family.prereg.json`, development record): the
+  examples/unfolding-coverage problem (10 bins), 5 truths fixed in advance, m = 55 tests per arm, 2,400 toys per
+  truth (seeds 202644000-202644004); tested arm: full-rank inversion; negative control: Tikhonov 0.1; recorded:
+  fixed Tikhonov 1e-2, 1e-3, 1e-4 and GCV with and without undersmoothing and bias correction. Results pending
+  (Slurm).
+- Micro-benchmark (seed 1, not the study stream): 30 to 40 ms per item (9 arms), 6 to 8 CPU-minutes for the 12,000
+  items.
