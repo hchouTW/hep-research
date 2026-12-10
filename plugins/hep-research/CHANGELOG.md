@@ -5,6 +5,21 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics FIX-ISOTOPE-BOUNDARY, review r1 (2026-12-10). This changes the `isotope_fraction.py` entry below,
+  which stays as written. The boundary-route toys now regenerate the MC template counts as well as the data, with
+  ensemble `conditional-fluctuated-aux` and the counts drawn around the Barlow-Beeston profiled true counts. Holding
+  them fixed left out the template statistics and made the intervals too narrow.
+  - A background yield at 0 also routes a bin (any valid boundary minimum).
+  - Each refined end is the innermost rejected point (never narrower).
+  - The scan extends outward while its end value is accepted.
+  - New record fields `last_accepted`, `end_resolution`, `p_mc_error_at_threshold`.
+  - Re-derived (synthetic, 100 toys per grid value, seed bases 3/4/5):
+    - pure A: lower end 0.9918/0.9915/0.9910 (asymptotic 0.9932)
+    - separated isotopes with a vanishing background: [0.468, 0.532]/[0.458, 0.539]/[0.472, 0.528] (asymptotic
+      [0.472, 0.528])
+    - the E2 bin: lower end 0.53/0.62/0.38 (asymptotic 0.784; weakly determined)
+  - A routed bin costs about 40-100 s at the default on the login node.
+
 - hep-statistics FIX-ISOTOPE-BOUNDARY (closes R7b M3 and INF-1 open issue 2; cross-owner change of hep-measurement's
   `skills/hep-measurement/scripts/isotope_fraction.py`, user decision 2026-12-10): in a bin whose fit ends at a valid
   boundary minimum (judged by the INF-1 engine's bounded fit, first- and second-order KKT), every identified fraction

@@ -2171,3 +2171,19 @@ afterwards (merge f4c6e9592).
   `test_documented_output_claims`, `test_reference_soft_budget`, `test_reference_inventory`, `test_reference_links`,
   `test_shipped_links`, `test_core_stats_guide` OK. `check_naming.py --base 688c4ed1a`, `check_wiring.py --since
   688c4ed1a`, `check_ownership.py`: exit 0. No coverage study and no batch campaign were run.
+
+## HEPSTATS-FIX-ISOTOPE-BOUNDARY-R1 (2026-12-10, login node E6): review r1 rework (task hep-statistics FIX-ISOTOPE-BOUNDARY)
+
+- Supersedes the numbers of section HEPSTATS-FIX-ISOTOPE-BOUNDARY above (that section stays as written). Code at
+  460339833.
+- Change: the toys regenerate the MC template counts (ensemble `conditional-fluctuated-aux`).
+- Ensemble check, separated input (two isotopes of 1000 MC events, flat background at 0), f = 0.4717, 200 toys: mean
+  t 0.961 (chi2(1): 1). Negative control with fixed MC: 0.622.
+- Intervals, 100 toys per grid value, seed bases 3, 4, 5, binomial p error at the threshold 0.047:
+  - pure A: lower end 0.99180, 0.99151, 0.99095 (asymptotic 0.99321)
+  - separated: [0.4682, 0.5318], [0.4576, 0.5389], [0.4717, 0.5283] (asymptotic [0.4717, 0.5283])
+  - E2 bin 1: lower end 0.532, 0.622, 0.379 (asymptotic 0.784)
+  - end resolutions 2.8e-4, 3.5e-3, 9.0e-3; cost 42-45 s, 93-101 s, 75-100 s per routed bin (load 5-7)
+- Independent construction (scipy, MC regenerated), E2 bin 1, f = 0.5, 100 toys: p 0.22. The tool gives 0.19; the
+  chi2(1) p of the same t_obs is 0.090.
+- Tests at 460339833 (login node, lrun, load 5-7): test_isotope_fraction_boundary 17 OK (87.4 s; 77.6 s in an earlier run), test_isotope_fraction OK (1 slow skipped), test_cli_contract OK, test_cli_robustness OK (163 s), test_intervals 44 OK (148 s), test_doc_consistency, test_documented_output_claims, test_reference_inventory, test_reference_soft_budget OK; check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership exit 0.

@@ -119,3 +119,48 @@ Rerun at 6fe681554 (after the naming fix and the regenerated reference inventory
    left as written), not a wrong result; the new tests error on the parent (new output key), so no D2 record exists.
 
 ## Independent review
+(Review r1, 2026-12-10: REJECT on B1. Reviewer's record: `$HUB/.hepstats/FIX-ISOTOPE-BOUNDARY/review-r1.md`.)
+
+## Independent review r1: findings and how each was handled (2026-12-10)
+The Design and Verification sections above describe the first version (b4af401f4) and are left as written. Where
+they conflict with this section, this section holds.
+- B1 (blocking; orchestrator decision: option (a)). The `conditional-fixed-aux` toys left out the MC-template
+  statistics of the Barlow-Beeston likelihood, so the toy intervals were too narrow. Fixed in 460339833:
+  - `fraction_model` now gives the engine the MC template counts as the auxiliary data block `aux`.
+  - The toy generator works at the conditional best fit of the nuisances. It takes the Barlow-Beeston profiled true
+    template counts A_jb there (`bb_true_templates`, the per-bin stationary point of `_ll_bb`).
+  - Every toy draws the data as Poisson(sum_j Y_j A_jb / mc_j) and every MC template count as Poisson(A_jb).
+    Ensemble kind `conditional-fluctuated-aux` (model_spec's name for auxiliary observations regenerated around the
+    conditional fit). It is named in the output (`boundary_route.ensemble`, per fraction, `interval_68_method`).
+  - `conditional-fixed-aux` stays available only as a parameter, used as the negative control of the tests.
+  - Routing on any valid boundary minimum is kept, background yields included (section 3.7, INF-1's rule).
+  - Separated case, f = 0.4717, 200 toys: mean t is 0.961 with regenerated MC (chi2(1): 1) and 0.622 with fixed MC.
+- Re-derived numbers. 100 toys per grid value, seed bases 3, 4, 5, login node at load 5-7. The binomial p-value error
+  at the threshold is 0.047.
+  - Pure A: lower end 0.99180, 0.99151, 0.99095 (mean 0.99142, spread 4.3e-4); asymptotic 0.99321. The toy interval is
+    now wider than the asymptotic one. Failed toys 6, 6, 2 of 1000. 42-45 s per bin.
+  - Separated case (routed by `background_0` at 0): [0.4682, 0.5318], [0.4576, 0.5389], [0.4717, 0.5283] (lower-end
+    spread 0.007); asymptotic [0.4717, 0.5283], so they agree within the Monte Carlo spread. No failed toy. 93-101 s.
+  - E2 bin 1: lower end 0.532, 0.622, 0.379 (spread 0.12); asymptotic 0.784. The p-value stays near 0.35-0.45 over
+    [0.4, 0.75], so the end is weakly determined at 100 toys. The grid now extends outward (one step at a time, up to
+    `BOUNDARY_EXTEND` = 10) while its end value is accepted; before, seed 3 was incomplete at the scan end.
+    Failed toys 1, 0, 0. 75-100 s.
+- N1. New discriminating tests:
+  - `EnsembleCalibration`: mean t of chi2(1) on the separated case, plus the fixed-MC negative control, which fails it.
+  - `IndependentConstructionE2`: an in-test construction (scipy minimizers, NumPy toys, MC regenerated around the
+    measured counts, own seed) at f = 0.5 on the E2 bin.
+    - With 100 toys: tool 0.19, oracle 0.22, chi2(1) p of the same t_obs 0.090.
+    - The test requires the tool to agree with the oracle (4 sigma) and both to exceed the chi2 p by 0.06, about
+      1.5 binomial sigma: a modest margin, recorded.
+  - The non-discriminating pure-A oracle was removed.
+- N2. The refined end is now the innermost rejected point, i.e. the outer end of the final bracket, so it is never
+  narrower; the docstring is fixed. The record now carries `last_accepted`, `end_resolution` (pure A 2.8e-4, separated
+  3.5e-3, E2 9.0e-3) and `p_mc_error_at_threshold`.
+- N3. Unchanged; the note above 1% failures remains.
+- N4. test_fault_injection.py is not edited; the orchestrator adds `--boundary-toys 0` there after the merge. The new
+  module takes 77.6 s (17 tests; module_timings entry updated).
+- N5. correction-chain.md and core-stats-commands.md now say that a background yield at 0 also routes a bin, and
+  describe the ensemble.
+- N6. Agreed, no change.
+- N7. The fitted fraction is added to the grid only if no grid value lies within 1e-4 of the scanned width.
+- Tests at 460339833 (login node, lrun, load 5-7): test_isotope_fraction_boundary 17 OK (87.4 s; 77.6 s in an earlier run), test_isotope_fraction OK (1 slow skipped), test_cli_contract OK, test_cli_robustness OK (163 s), test_intervals 44 OK (148 s), test_doc_consistency, test_documented_output_claims, test_reference_inventory, test_reference_soft_budget OK; check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership exit 0.
