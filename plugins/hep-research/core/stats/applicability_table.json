@@ -3670,6 +3670,515 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/nonparametric_background.py": {
+   "gp-fit": {
+    "method": "gp-background",
+    "conditions": [
+     {
+      "id": "hyperparameter-data-signal-free",
+      "check": {
+       "declared": "hyperparameter-data-signal-free"
+      },
+      "on_fail": "refuse",
+      "reason": "hyperparameters fitted without the signal column are signal-safe only on signal-free data (spec MOD-5); with hyperparameter_data the user declares that it is signal-free"
+     },
+     {
+      "id": "gaussian-bin-counts",
+      "check": {
+       "computed": "min_bin_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the smoothers use a Gaussian bin likelihood; below about 10 counts per bin it is a poor approximation of the Poisson likelihood"
+     },
+     {
+      "id": "independent-bins",
+      "check": {
+       "declared": "independent-bins"
+      },
+      "on_fail": "warn",
+      "reason": "the bin contents are taken as independent with the given (or Poisson) variances; correlated bins are not modelled"
+     },
+     {
+      "id": "signal-window-inside-range",
+      "check": {
+       "computed": "signal_margin_in_widths",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 2.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a signal closer than 2 widths to an edge of the fit range cannot be separated from the background there (the smoother has no data beyond the edge)"
+     },
+     {
+      "id": "length-bound-vs-signal-width",
+      "check": {
+       "computed": "length_lower_bound_over_signal_width",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 3.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the GP length scale must be bounded below by a declared multiple of the signal width, or the GP can absorb the signal (spec MOD-5); the bound is length_bounds[0] or, by default, 3 signal widths"
+     },
+     {
+      "id": "hyperparameter-posterior-resolved",
+      "check": {
+       "computed": "posterior_grid_resolved",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the hyperparameter uncertainty is propagated by a mixture over a grid of the posterior; it holds only when the grid has at least 5 effective points and no more than 1e-3 of the largest weight on an edge that is not a declared bound [Proposal]"
+     },
+     {
+      "id": "length-scale-off-lower-bound",
+      "check": {
+       "computed": "posterior_weight_near_lower_length_bound",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "when most of the length-scale posterior sits at the lower bound, the data prefer structure at the signal scale (a signal or a background feature the smooth model cannot follow): the bound keeps it out of the background, but the model may be inadequate"
+     },
+     {
+      "id": "spurious-signal-measured",
+      "check": {
+       "computed": "spurious_signal_test_given",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "spurious_signal",
+      "reason": "a spurious-signal test is mandatory for a signal yield on a nonparametric background (spec MOD-5): the spurious-signal operation of the same smoother and settings, given as --spurious-signal"
+     },
+     {
+      "id": "spurious-signal-below-threshold",
+      "check": {
+       "computed": "spurious_signal_below_threshold",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a background model whose spurious signal (max |S_spur| over the scan) exceeds the declared threshold is rejected (spec MOD-3 and MOD-5); below it the measured spurious signal is still carried as a systematic"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the signal yield is estimated at one declared mass (local); no global p-value or extremum over the mass is computed (global significance: look_elsewhere.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated: the hyperparameter uncertainty is integrated over a grid of the posterior"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a yield with a symmetric error is reported, never a choice between a one-sided and a two-sided interval"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bins",
+      "limit": 400,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the binned smoothers and of the kde output: the validated runtime (dense n x n algebra on every grid point)"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_nonparametric.py",
+     "tests/skills/hep_statistics/test_nonparametric_background.py"
+    ]
+   },
+   "spline-fit": {
+    "method": "pspline-background",
+    "conditions": [
+     {
+      "id": "hyperparameter-data-signal-free",
+      "check": {
+       "declared": "hyperparameter-data-signal-free"
+      },
+      "on_fail": "refuse",
+      "reason": "hyperparameters fitted without the signal column are signal-safe only on signal-free data (spec MOD-5); with hyperparameter_data the user declares that it is signal-free"
+     },
+     {
+      "id": "gaussian-bin-counts",
+      "check": {
+       "computed": "min_bin_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the smoothers use a Gaussian bin likelihood; below about 10 counts per bin it is a poor approximation of the Poisson likelihood"
+     },
+     {
+      "id": "independent-bins",
+      "check": {
+       "declared": "independent-bins"
+      },
+      "on_fail": "warn",
+      "reason": "the bin contents are taken as independent with the given (or Poisson) variances; correlated bins are not modelled"
+     },
+     {
+      "id": "signal-window-inside-range",
+      "check": {
+       "computed": "signal_margin_in_widths",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 2.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a signal closer than 2 widths to an edge of the fit range cannot be separated from the background there (the smoother has no data beyond the edge)"
+     },
+     {
+      "id": "knot-spacing-vs-signal-width",
+      "check": {
+       "computed": "knot_spacing_over_signal_width",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 2.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the spline knot spacing must be at least a declared multiple of the signal width, or the spline can absorb the signal; the spacing is knot_spacing or, by default, 2 signal widths"
+     },
+     {
+      "id": "hyperparameter-posterior-resolved",
+      "check": {
+       "computed": "posterior_grid_resolved",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the hyperparameter uncertainty is propagated by a mixture over a grid of the posterior; it holds only when the grid has at least 5 effective points and no more than 1e-3 of the largest weight on an edge that is not a declared bound [Proposal]"
+     },
+     {
+      "id": "spurious-signal-measured",
+      "check": {
+       "computed": "spurious_signal_test_given",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "spurious_signal",
+      "reason": "a spurious-signal test is mandatory for a signal yield on a nonparametric background (spec MOD-5): the spurious-signal operation of the same smoother and settings, given as --spurious-signal"
+     },
+     {
+      "id": "spurious-signal-below-threshold",
+      "check": {
+       "computed": "spurious_signal_below_threshold",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a background model whose spurious signal (max |S_spur| over the scan) exceeds the declared threshold is rejected (spec MOD-3 and MOD-5); below it the measured spurious signal is still carried as a systematic"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the signal yield is estimated at one declared mass (local); no global p-value or extremum over the mass is computed (global significance: look_elsewhere.py, global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated: the hyperparameter uncertainty is integrated over a grid of the posterior"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a yield with a symmetric error is reported, never a choice between a one-sided and a two-sided interval"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bins",
+      "limit": 400,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the binned smoothers and of the kde output: the validated runtime (dense n x n algebra on every grid point)"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_nonparametric.py",
+     "tests/skills/hep_statistics/test_nonparametric_background.py"
+    ]
+   },
+   "spurious-signal": {
+    "method": "spurious-signal-test",
+    "conditions": [
+     {
+      "id": "signal-window-inside-range",
+      "check": {
+       "computed": "signal_margin_in_widths",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 2.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a signal closer than 2 widths to an edge of the fit range cannot be separated from the background there (the smoother has no data beyond the edge)"
+     },
+     {
+      "id": "length-bound-vs-signal-width",
+      "check": {
+       "computed": "length_lower_bound_over_signal_width",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 3.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the GP length scale must be bounded below by a declared multiple of the signal width, or the GP can absorb the signal (spec MOD-5); the bound is length_bounds[0] or, by default, 3 signal widths"
+     },
+     {
+      "id": "knot-spacing-vs-signal-width",
+      "check": {
+       "computed": "knot_spacing_over_signal_width",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 2.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the spline knot spacing must be at least a declared multiple of the signal width, or the spline can absorb the signal; the spacing is knot_spacing or, by default, 2 signal widths"
+     },
+     {
+      "id": "template-background-only",
+      "check": {
+       "declared": "template-background-only"
+      },
+      "on_fail": "warn",
+      "reason": "the spurious signal is defined on a background-only template or Asimov set; a template with signal measures signal, not bias"
+     },
+     {
+      "id": "hyperparameter-posterior-resolved",
+      "check": {
+       "computed": "posterior_grid_resolved",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the hyperparameter uncertainty is propagated by a mixture over a grid of the posterior; it holds only when the grid has at least 5 effective points and no more than 1e-3 of the largest weight on an edge that is not a declared bound [Proposal]"
+     },
+     {
+      "id": "length-scale-off-lower-bound",
+      "check": {
+       "computed": "posterior_weight_near_lower_length_bound",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "when most of the length-scale posterior sits at the lower bound, the data prefer structure at the signal scale (a signal or a background feature the smooth model cannot follow): the bound keeps it out of the background, but the model may be inadequate"
+     },
+     {
+      "id": "template-mc-precision",
+      "check": {
+       "computed": "mc_error_over_threshold_at_max",
+       "op": "<="
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "mc_toys",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the maximum of |S| over the scan is biased upward by template statistics; when the template's MC error at the maximum exceeds half the threshold the comparison needs the MC allowance from template fluctuation toys (spec MOD-3)"
+     },
+     {
+      "id": "spurious-signal-below-threshold",
+      "check": {
+       "computed": "spurious_signal_below_threshold",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a background model whose spurious signal (max |S_spur| over the scan) exceeds the declared threshold is rejected (spec MOD-3 and MOD-5); below it the measured spurious signal is still carried as a systematic"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the maximum over the mass scan is a systematic (the spurious signal), not a p-value or a significance; no asymptotic reference distribution is used"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the optional toys fluctuate the background-only template by its own MC statistics around the smoothed template; no fitted model of data is the generation point, so no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bins",
+      "limit": 400,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the binned smoothers and of the kde output: the validated runtime (dense n x n algebra on every grid point)"
+     },
+     {
+      "cap": "scan masses",
+      "limit": 200,
+      "unit": "1",
+      "overridable": true,
+      "note": "masses of one scan: the validated runtime"
+     },
+     {
+      "cap": "mc toys",
+      "limit": 10000,
+      "unit": "1",
+      "overridable": false,
+      "note": "toy counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_nonparametric.py",
+     "tests/skills/hep_statistics/test_nonparametric_background.py"
+    ]
+   },
+   "kde": {
+    "method": "kde-background",
+    "conditions": [
+     {
+      "id": "non-negative-weights",
+      "check": {
+       "computed": "no_negative_weights",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a density estimate needs non-negative weights; negative weights are rejected explicitly"
+     },
+     {
+      "id": "bandwidth-vs-signal-width",
+      "check": {
+       "computed": "bandwidth_over_signal_width",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a bandwidth below the signal width keeps statistical fluctuations of the sample at the signal scale, which can mimic a signal in a background template (checked when --signal-width is given)"
+     },
+     {
+      "id": "boundary-corrected",
+      "check": {
+       "computed": "boundary_reflection",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "without a boundary correction the estimate near an edge of the support loses the kernel mass beyond it (about half the density at the edge of a flat density)"
+     },
+     {
+      "id": "smoothing-bias-small",
+      "check": {
+       "computed": "max_relative_smoothing_bias",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the smoothing bias h^2 f''/2 (estimated from the estimate) above 5% of the peak density means the bandwidth oversmooths: peaks are lowered and tails raised"
+     },
+     {
+      "id": "independent-events",
+      "check": {
+       "declared": "independent-events"
+      },
+      "on_fail": "warn",
+      "reason": "the bootstrap covariance assumes independent events"
+     },
+     {
+      "id": "enough-resamples",
+      "check": {
+       "computed": "resamples",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 199,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 199 bootstrap replicates give a noisy covariance of the bin expectations"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a density estimate: no parameter is tested or scanned"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "bootstrap resamples of the observed events, not toys generated from a fitted model"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "bins",
+      "limit": 400,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the binned smoothers and of the kde output: the validated runtime (dense n x n algebra on every grid point)"
+     },
+     {
+      "cap": "kde events",
+      "limit": 200000,
+      "unit": "1",
+      "overridable": true,
+      "note": "events of one estimate: the validated runtime and memory"
+     },
+     {
+      "cap": "resamples",
+      "limit": 5000,
+      "unit": "1",
+      "overridable": false,
+      "note": "replicate counts are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_nonparametric.py",
+     "tests/skills/hep_statistics/test_nonparametric_background.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/sensitivity_and_gof.py": {
    "gof": {
     "method": "saturated-deviance-gof",
