@@ -347,6 +347,44 @@ Collection 2 (block 7 at about 21:50Z: no open TST-5 campaign; every TST-5 campa
 
 No units full request is still needed.
 
+Step-10 readers at 232d2a24c. That commit holds the post-verdict docs: VALIDATION HEPSTATS-TST5, the capability-matrix
+grade, the CHANGELOG entry and this record. It changes no code. The run uses two campaigns, both 1 CPU, 2000 MB,
+01:00:00, with the 8-node exclusion:
+- `readers-final`: 151 modules in 5 chunks of up to 31, ordered by order.py with timing.summ (estimated maximum chunk
+  1067 s).
+- `readers-slow`: the slow modules, one per chunk: test_tool_contract, test_no_bytecode, test_batch_privacy,
+  test_cr_propagation and test_model_comparison.
+
+The list is `$HUB/.hepstats/TST-5/readers/` (`keep.tsv` with a reason for each module, `bulk.list`, `slow.list`,
+`excluded.tsv`). It is the union of:
+- modlist2.py over baeaabe55..232d2a24c: class 1 (28 modules naming VALIDATION.md, CHANGELOG.md or
+  capability-matrix.md), class 3 and help runners (61), and the class 2 readers through check_instruction_text,
+  reference_inventory, test_ci_plan and workflow_check;
+- R3a's `readers-final2.txt` (92: UNC-4's VALIDATION and doc readers, and the whole-tree scanners). Not available in
+  this branch: `test_simcal_engine` (R3a's new module);
+- test_skill_scripts, test_cosmic_ray_flux and test_input_inspector.
+
+Excluded with a reason (537 modules): those whose only edge is class 2 through `examples/bc-usine-reproduction/run.py`,
+`skills/hep-statistics/scripts/propagation_fit.py` or `skills/hep-computing/scripts/extract_names.py`. Those three
+name VALIDATION.md or CHANGELOG.md only in docstrings, section citations or a conventional-file name set, and never
+open the file. The direct readers (test_propagation_fit*, test_cr_propagation) are in the list as class 1.
+
+Checks before freezing:
+- The 28 class 1 readers ran on the login node (lrun), all OK (`$HUB/.hepstats/tmp/TST-5/class1_readers.out`;
+  test_ci_plan 653 s).
+- Local static tools at 232d2a24c are OK: naming, layering, instruction text, wiring, capability_map, skill_scripts,
+  reference_inventory, applicability table, entrypoints and routing static.
+- Dry-run argparse proof (`$HUB/.hepstats/TST-5/readers/argproof.out`): each frozen chunk command was parsed by
+  hepstats_job.py's own parser, with nothing run. The list is one `+`-joined token. Every chunk range lies inside the
+  list, the chunks cover all 151 and 5 modules exactly once, and every name resolves to a file in the run worktree.
+
+| Request | Campaign | Commit | Kind | Chunks | Status |
+|---|---|---|---|---|---|
+| TST-5-readers-final-36 | readers-final | 232d2a24c | full (resources as the units pilots) | c0000-c0004 | requested |
+| TST-5-readers-slow-38 | readers-slow | 232d2a24c | full, one module per chunk | c0000-c0004 | requested |
+
+Withdrawn plain block 5 requests: -35, -37.
+
 ## Open issues
 
 - Contracts version 3.35.0 assumes R10b keeps 3.34.0 (R10b runs in parallel); block 3 renumbers if needed (the
