@@ -119,3 +119,26 @@ reader of any changed file). Same list at FORK and HEAD, chunks of 32 modules ba
 
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| R3a-static-fork-1 | full | 42a3692ec | static-fork | superseded by -2 (exclude list) | | | | | |
+| R3a-static-fork-2 | full | 42a3692ec | static-fork | waiting for approval | | | max 48 | | |
+| R3a-static-head-3 | full | fbdc54397 | static-head | superseded by -4 (exclude list) | | | | | |
+| R3a-static-head-4 | full | fbdc54397 | static-head | waiting for approval | | | max 48 | | |
+| R3a-units-fork-5 | pilot | 42a3692ec | units-fork | superseded by -6 (exclude list, throttle 25) | | | | | |
+| R3a-units-fork-6 | pilot (c0000) | 42a3692ec | units-fork | waiting for approval | | | max 53 (campaign) | | |
+| R3a-units-head-7 | pilot | fbdc54397 | units-head | superseded by -8 (exclude list, throttle 25) | | | | | |
+| R3a-units-head-8 | pilot (c0000) | fbdc54397 | units-head | waiting for approval | | | max 53 (campaign) | | |
+
+Configs: static campaigns `--layout static --shards 1 --jobs 2` at the check-job resources (8 CPU / 16000 MB / 02:00:00);
+every config carries the 8-node `slurm.exclude_nodes` list (wn06-09, wn21, wn23, wn24, wn10) set by
+`add_exclude_wn10.sh` after the block-5 freeze, then check-config and re-freeze (orchestrator ruling 2026-12-10).
+
+## Open issues
+None.
+
+## Resume
+- Done: steps 3-6 and the step-7 login-node checks; implementation committed at fbdc54397; four campaigns frozen
+  (requests above), `$HUB/.hepstats/jobs/R3a/resume.json` written. Nothing uncommitted besides this record update.
+- Next: after approval and the pilots, freeze the full requests (remaining chunks c0001-c0025 of units-fork and
+  units-head, same configs); when everything is collected, scan the records (NUL, truncated logs, font errors, node
+  drains), compare FORK and HEAD check by check and module by module (new module test_simcal_engine expected to fail at
+  FORK only), record the result in Verification and here, then return DONE_READY. Step 8 (review) is the orchestrator's.
