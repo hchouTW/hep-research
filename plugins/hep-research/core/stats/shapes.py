@@ -60,11 +60,16 @@ it, the others refitted (newton_fit verdict), the value must not exceed the sear
 fit_diagnostics.boundary_minimum judges the point in units of each parameter's error, measured one-sided from the bound
 (first order: the derivative into the range not below -1e-4 per error; second order for weakly active bounds). Not
 accepted either: a boundary_minimum result that needs a profile scan (boundary_hessian_singular), a first-order step
-that does not move the parameter, or an error at the bound below 0.1 of the error one error inside (a collapsed unit).
-If the test fails, the search restarts one error inside the bounds (a start on a bound with the minimum inside) and the
-restarted minimum is taken if it is not above the first search's end value. Tested on 440 and 20 200 events (yields
-started at 0) and on a location whose error is 1.4e4 in its own units (50 and 400 events). Accepted: fit-converged
-pass, parameter-at-bound warn, no Hessian error for the parameter at the bound.
+that does not move the parameter, an error at the bound below 0.1 of the error one error inside (at most half the
+range inside: a collapsed unit), or -ln L at that inside point below its value on the bound (a shallow bound minimum
+on a plateau). The accepted point is a local minimum on the bound (as newton_fit's are local); a
+weakly active bound with a flat direction needs a profile scan, and the fit stays failed. If the test fails, the
+search restarts one error inside the bounds (a start on a bound with the minimum inside) and the restarted minimum is
+taken if it is not above the first search's end value. That restart is tested for yields (440 and 20 200 events,
+started at 0) and Gaussian locations (errors up to 1.4e4 in their own units, e.g. width 1e5 with 50 events); for a
+location of a heavy-tailed or concave shape (Johnson SU, Voigtian, Breit-Wigner, relativistic Breit-Wigner, Crystal
+Ball) started on a bound far from the data, where -ln L is concave, it can stay failed: start inside the range.
+Accepted: fit-converged pass, parameter-at-bound warn, no Hessian error for the parameter at the bound.
 Limitation: candidates are tested together; a set of several near-bound parameters of which only some are active is
 not split, and such a fit stays failed. A lifetime fit is a fit of the decay family.
 
@@ -1766,13 +1771,21 @@ def _bound_kkt(f, x, params, free, f_end):
         return None
     for i in act:
         # the first-order step (1e-6 error) must move the parameter, and the error at the bound must not have
-        # collapsed against the error one error inside
+        # collapsed against the error one error inside (at most half the range inside)
         step = units[i] * 1e-6
         if xb[i] + step == xb[i] or xb[i] - step == xb[i]:
             return None
         y = list(xb)
-        y[i] = xb[i] + (-units[i] if cand[i][1] else units[i])
-        if not math.isfinite(f(y)) or units[i] < 0.1 * _parameter_scales(f, y, [i])[0]:
+        p = params[i]
+        inside = units[i]
+        if p.lower is not None and p.upper is not None:   # at most half the range (as _inward_start)
+            inside = min(inside, 0.5 * (p.upper - p.lower))
+        y[i] = xb[i] + (-inside if cand[i][1] else inside)
+        fy = f(y)
+        # nor may -ln L there lie below its value on the bound (a shallow bound minimum on a plateau whose descent
+        # starts within one error, e.g. a Crystal Ball tail parameter with a flat profile)
+        if not math.isfinite(fy) or fy < f0 - fit_diagnostics.EDM_TOL \
+                or units[i] < 0.1 * _parameter_scales(f, y, [i])[0]:
             return None
     names = [params[i].name for i in act]
     deriv = bm.derivative if isinstance(bm.derivative, list) else [bm.derivative]

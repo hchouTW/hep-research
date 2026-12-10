@@ -2413,3 +2413,29 @@ were ok at the bound, and 3 of 4 starts at ns = 0 with 20 200 events failed. Sam
     within EDM_TOL).
 - Result: `tests.core.test_shapes` 55 tests, 54 pass, 1 skipped (PyROOT). Campaigns pending (record
   `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R6 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 5 (task hep-statistics MOD-4)
+
+Scope note to HEPSTATS-MOD-4-SHAPES-R5 (appended 2026-12-10): the start-on-bound result holds for yields and
+Gaussian-type locations. Same environment.
+
+- Bound test: the "one error inside" comparison point is capped at half the parameter's range (a bound minimum in a
+  range narrower than the error was rejected in R5: gap data with ns in [0, U], U = 1 to 20). Also rejected: a lower
+  -ln L at that point than on the bound (a shallow bound minimum on a plateau).
+- Results:
+  - Gap data, ns in [0, U] for U = 1, 3, 8, 20 and 500, started at 0 and U/2 (also with a free slope): all ok at
+    ns = 0, nb = 346.
+  - Synthetic quadratics with a range [0, U] narrower than the error: 48 of 48 correct.
+- Ordinary fits (216: 12 templates — Gaussian, Gaussian + flat, Crystal Ball, double Crystal Ball, Novosibirsk,
+  Johnson SU, Argus, Voigtian, Breit-Wigner + flat, relativistic Breit-Wigner, exponential, exponential + Gaussian —
+  6 samples of 200 to 1000 events each, fitted from an interior start, with the first parameter on its lower bound,
+  and with a random parameter on a random bound):
+  - Interior starts: 72 of 72 ok.
+  - Starts on a bound: 32 of 72 (first parameter on its lower bound) and 24 of 72 (random bound) stay `failed`.
+    These are mostly locations of heavy-tailed or concave shapes started far from the data (Johnson SU, Voigtian,
+    Breit-Wigner, relativistic Breit-Wigner). Start these inside the range.
+  - Against the round-4 code on the same data: 150 ok in both, 10 failed to ok, 15 ok to failed (all bound starts),
+    41 failed in both.
+  - No ok fit lies above the lowest NLL found for its sample.
+- Result: `tests.core.test_shapes` 56 tests, 55 pass, 1 skipped (PyROOT). Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).

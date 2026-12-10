@@ -6,7 +6,7 @@
   Argus; resolution convolution; decay-time acceptance)
 - Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
   FIX-PHASE2-ROWS)
-- Status: in progress (step-8 reviews r1 to r4 REJECT addressed in rounds 2 to 5; campaigns re-prepared)
+- Status: in progress (step-8 reviews r1 to r4 REJECT and r5 ACCEPT-CONDITIONAL addressed in rounds 2 to 6; campaigns re-prepared)
 
 ## Current state check
 
@@ -305,7 +305,98 @@ Seeds 202637001 and offsets (base 202637xxx, unused elsewhere; no study, so no p
     modules: 254 tests OK (3 skipped), 334 s. Tool checks all pass (`$HUB/.hepstats/MOD-4/local-r5.txt`, check_naming
     no new finding); shapes.json passes tool_contract.check. CHANGELOG and VALIDATION append-only from FORK.
 
+- Review r5 (ACCEPT-CONDITIONAL, 2026-12-10, `$HUB/.hepstats/tmp/review-MOD-4/review-r5.md`), round 6 changes:
+  - C1: the comparison point one error inside is capped at half the parameter's range, as in `_inward_start`.
+    `_bound_kkt` also rejects a -ln L at that point below the bound value minus EDM_TOL. The second rule was added
+    after the first rerun of chk32 accepted dscb tr 5 (ah = 5, upper) on a plateau 1e-4 deep, with the descent to a
+    23-unit lower minimum starting within its 33-unit error (`chk35.py`).
+  - C2: the scope is stated in the docstring, core-stats-commands, the contract reason (table regenerated) and the
+    CHANGELOG, and the "(50 and 400 events)" wording is corrected. VALIDATION R6 is appended.
+  - Probes (outputs in `$HUB/.hepstats/tmp/MOD-4/r6b/`):
+    - chk30: A-inside 480/0, A-onbound 160/80 (the 80 at offset >= 1e8, N-r5-2), B 48/0 (r5: 30/18), C 24/0,
+      D 1152/0, E 72/0, F 6/0.
+    - chk31 §1: all gap-data fits ok at ns = 0, nb = 346 (U = 1 to 500, both starts, free slope).
+    - chk34: 0/432 accepted.
+    - chk20 A: the only acceptances are 18 cases at depth 1e-3 errors, offset 1e7.
+    - chk21: no acceptance.
+    - chk26: 96/96 ok-interior.
+    - chk23: 8/8 ok from ns = 0 and 1e-9.
+  - chk32, 216 ordinary fits on identical data:
+
+    | | count |
+    |---|---|
+    | interior starts ok | 72/72 |
+    | failed starts, first parameter on its lower bound | 32 |
+    | failed starts, random bound | 24 |
+    | r4 -> r6 ok -> ok | 150 |
+    | r4 -> r6 failed -> ok | 10 |
+    | r4 -> r6 ok -> failed (all bound starts: Johnson 3, Voigtian 4, rBW 3, BW+flat 1, gauss+flat 2, cb 1, dscb 1) | 15 |
+    | r4 -> r6 failed -> failed | 41 |
+    | r5 -> r6 ok -> failed (gauss+flat tr 2 bound start; a genuine local bound minimum, profile in `chk35.out`, now rejected by the inside-point rule) | 1 |
+    | r5 -> r6 failed -> ok | 3 |
+    | ok fits above the sample's lowest known NLL | 0 |
+
+  - Tests: `test_bound_minimum_in_a_range_narrower_than_the_error` (gap data, ns in [0, 3], started at 0 and 1.5:
+    ok at ns = 0, nb = N).
+  - Verification (login node, lrun, final round-6 tree): `tests.core.test_shapes` 56 tests OK (1 skipped, PyROOT);
+    the reviewer's 13 modules: 255 tests OK (3 skipped), 265 s. Tool checks all pass
+    (`$HUB/.hepstats/MOD-4/local-r6b.txt`; check_naming no new finding); shapes.json passes tool_contract.check.
+
 ## Independent review
+
+Filled in at the orchestrator's request (2026-12-10, after review r5). The orchestrator ran the step-8 reviews with
+fresh-context reviewers; the reports are in `$HUB/.hepstats/tmp/review-MOD-4/review-r1.md` to `review-r5.md`, with
+the probes in `review-MOD-4*/`. The fixes are detailed under Verification (one block per review).
+
+- r1 (REJECT):
+  - B1: FFT and Argus normalizations were not checked. Fixed: piecewise-linear exact integral with a Gauss-Kronrod
+    check, and an Argus series with a substituted quadrature.
+  - B2: narrow peaks failed. Fixed: op_fit rescales parameters by their errors.
+  - B3: moments that exist were rejected. Fixed: per-side n rule, Johnson closed forms, relativistic BW rule.
+  - B4: no test fired parameter-at-bound. Fixed: a test was added.
+  - B5: unrecorded decay-acceptance deviation. Fixed: a true-time acceptance was added and made the default.
+  - B6: module list. Fixed: test_intervals_studies added, throttle 12.
+  - N1 to N7: handled (Verification, round 2).
+- r2 (REJECT):
+  - B1-r2: the Argus series cancelled for c < 0 below m0. Fixed: incomplete gamma functions.
+  - B3-r2: the RBW variance rule was wrong. Fixed: the variance exists only for l = 2 with radius 0.
+  - N-r2-1: added the fft-discretization warning.
+  - N-r2-2: added KKT acceptance; it was flawed and replaced in round 4.
+  - N-r2-3: added the RBW radius > 0 tests.
+  - N-r2-4: aligned core-stats-commands.
+- r3 (REJECT):
+  - B1-r3: the rise test accepted one-ulp rises, giving ok at ns = 0 with a signal.
+  - B2-r3: starts on the bound and upper bounds failed.
+  - Both fixed in round 4: nearest-bound pinning and `fit_diagnostics.boundary_minimum` in error units.
+  - N-r3-1: errors_note fixed.
+  - N-r3-2: fft-discretization wording fixed.
+  - N-r3-3: Argus narrow ranges fixed.
+  - N-r3-4: p within 1e-7 of -1 is caught by the check; no change.
+- r4 (REJECT):
+  - B1-r4: the error unit collapsed at a bound, giving a false acceptance.
+  - B2-r4: starts on the bound failed with 20 200 events.
+  - Both fixed in round 5: the one-sided step grows within the rounding floor; profile-scan, unmoved-step and
+    collapsed-unit results are rejected. Claims scoped; VALIDATION R5.
+  - N-r4-1: the restart value is compared with the first end value.
+  - N-r4-2: covered by the unmoved-step rule.
+  - N-r4-3: the documented limitation stays.
+- r5 (ACCEPT-CONDITIONAL; no false acceptance found):
+  - C1: a bound minimum in a range narrower than one error was rejected (a regression from r5). Fixed in round 6:
+    the inside comparison point is capped at half the range; test
+    `test_bound_minimum_in_a_range_narrower_than_the_error`.
+  - C2: the restart claim was broader than the evidence. Scoped in round 6 to yields and Gaussian locations, with a
+    "start inside the range" note for heavy-tailed or concave locations, in the CHANGELOG, core-stats-commands,
+    contract and docstring; VALIDATION R6.
+  - N-r5-1 (the unit is a raw step where -ln L is concave): not changed. Acceptance there still needs a strict
+    first-order derivative, and the round-6 inside-point rule rejects a lower value within one error. The C2 note
+    covers the restart failures.
+  - N-r5-2 (bound minima at |-ln L| >= 1e8 rejected): recorded. Honest failures outside the scoped 1e3 to 1e7.
+  - N-r5-3 (flat or degenerate bound minima failed): documented ("a weakly active bound with a flat direction stays
+    failed; use a profile scan").
+  - N-r5-4 (the unmoved-step rule is inert at a bound of 0): recorded. Harmless; the other rules cover it.
+  - N-r5-5 (KKT is local): documented ("a local minimum on the bound"). Round 6 also rejects a shallow bound
+    minimum with lower -ln L within one error inside: chk32 dscb tr 5, ah = 5 on a 1e-4 plateau, accepted at the
+    intermediate round-6 state.
 
 ## Step 0 default tools
 

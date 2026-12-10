@@ -22,8 +22,10 @@ Software checks establish contract consistency only, not physical validity.
   the new model-spec/1 adapter `shapes-unbinned` (registered when `core/stats/shapes.py` is imported; parameters
   measured in units of their estimated errors, so narrow peaks at GeV scale fit; a minimum on a lower or upper
   parameter bound, such as a signal yield at 0, is accepted by the first- and second-order KKT conditions of
-  `fit_diagnostics.boundary_minimum`, from a start inside the range or on the bound (tested with 440 and 20 200
-  events and for a parameter whose error is 1.4e4 in its own units), with a `parameter-at-bound`
+  `fit_diagnostics.boundary_minimum`, from a start inside the range, or on the bound for yields (tested with 440 and
+  20 200 events) and Gaussian locations (errors up to 1.4e4 in their own units); a location of a heavy-tailed or
+  concave shape (Johnson SU, Voigtian, Breit-Wigner, relativistic Breit-Wigner, Crystal Ball) is safer started
+  inside the range), with a `parameter-at-bound`
   warning; several near-bound parameters of which only some are active stay `failed`), with a plug-in
   toy generator for `toy_ensemble.run_model`; lifetime fits use the decay shape. New tool contract
   `contracts/tool_contracts/shapes.json` (operations `evaluate`, `convolve`, `fit`, each with an applicability block;

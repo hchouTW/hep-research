@@ -955,6 +955,23 @@ class NegativeBenchmarks(unittest.TestCase):
             found.add(round(out["estimates"]["ns"], 3))
         self.assertEqual(len(found), 1, found)   # every fit reaches the same minimum
 
+    def test_bound_minimum_in_a_range_narrower_than_the_error(self):
+        """Review r5 (C1): the gap data of test_signal_yield_at_zero (MLE ns = 0, error ~76) with ns limited to [0, 3],
+        a range far narrower than the error, started at 0 and at 1.5: ok at ns = 0, nb = N (round 5 failed it, its
+        comparison point one error inside lay beyond the upper bound)."""
+        rng = random.Random(SEED + 9)
+        ev = [x for x in (-4.0 + 8.0 * rng.random() for _ in range(400)) if abs(x) > 0.6]
+        comps = [{"family": "gauss", "params": {"mu": 0.0, "sigma": 0.3}, "yield": "ns"},
+                 {"family": "exponential", "params": {"slope": 0.0}, "yield": "nb"}]
+        for init in (0.0, 1.5):
+            rows = [{"name": "ns", "init": init, "lower": 0, "upper": 3},
+                    {"name": "nb", "init": 300.0, "lower": 0, "upper": 2000}]
+            code, out = cli("fit", fit_doc(ev, comps, rows, -4.0, 4.0))
+            self.assertEqual((code, out["status"]), (0, "ok"), (init, out["fit"]))
+            self.assertEqual(out["estimates"]["ns"], 0.0)
+            self.assertAlmostEqual(out["estimates"]["nb"], len(ev), delta=1e-6 * len(ev))
+            self.assertEqual(self._kkt(out)["bound"], {"ns": "lower"})
+
     def test_wide_unit_parameter_started_on_bound(self):
         """Review r4 (B1-r4): a location with a wide error in its own units (Gaussian of fixed width 1e5, 50 events,
         sample mean exactly 2 errors inside the bound 0, mu started on 0) is not reported ok at the bound (round 4
