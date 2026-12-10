@@ -32,8 +32,15 @@ entry (goal 4 does not apply).
   `T14CapabilityMatrix.test_phase2_rows_name_their_contracts` (per row: hep-statistics, status starts with tested,
   contract file named in the status cell, contract path in the row, every graded operation named in the status
   cell, every contract operation has a non-empty applicability block equal to the applicability table's, and the row
-  is not exempt). On resume the assertion `contract_version == "1.2.0"` was dropped from that test: it pinned a
-  version the row rule does not need and would fail on any later additive contract bump.
+  is not exempt).
+- Version pin removed in two places (c360a78a6, one `sed` over the module): the assertion
+  `contract_version == "1.2.0"` was dropped from the new test above AND from the FIX-R1B-R2 acceptance test
+  `test_model_spec_and_toy_harness_rows_name_their_contracts` (FORK line 482). Both are kept dropped: an exact
+  version pin is not part of the row rule and would fail on any later additive contract bump. The 1.2.0 minimum
+  stays enforced elsewhere: `contracts/tool_contract.py` lines 408-412 reject an applicability block in a 1.0.0 or
+  1.1.0 contract (`tool.needs_1_2_0`), and `tests/contracts/test_tool_contract.py` runs that check on every shipped
+  contract (line 35, `test_every_shipped_contract_passes`) and pins the version rules (line 400); both row tests
+  still require a non-empty applicability block on every operation.
 - `FIX-R1B-R2-APPLICABILITY.md`: append-only section "Correction 2026-12-10 (FIX-PHASE2-ROWS)": its earlier
   "8 comply / 50 exempt" counts are superseded by review r2's 58 graded / 7 compliant / 51 exempt (correct at
   42a3692ec); after this fix 58 / 12 / 46 (checked by script: 46 `R6_ROW_EXEMPTIONS`, 58 graded rows).
@@ -88,7 +95,15 @@ TST-2 exemption fails the stale-exemption test and the new test.
   bayes_diagnostics: rc 0 at FORK and HEAD (contracts unchanged).
 - Append-only (A3.1): `git diff 42a3692ec` of FIX-R1B-R2-APPLICABILITY.md has only added lines; CHANGELOG.md and
   VALIDATION.md unchanged; no other pre-existing docs/dev record touched.
-- Static full campaign (`run_all_checks --part static`) not run: local checks only for this package (orchestrator).
+- Static full campaign (`run_all_checks --part static`) not run at FORK or HEAD. Deviation from A3 steps 2 and 7,
+  made on orchestrator instruction on 2026-12-10 ("local checks only, no campaigns" for this docs/test-only
+  package); the targeted modules and checks above stand in for it.
+
+## Deferred metamorphic tests
+none
+
+## Batch runs
+none
 
 ## Independent review
 
@@ -99,7 +114,10 @@ No new test module (one new test method in an existing module, about 0.1 s). No 
 - INF-3 row (`diagnose`, `reweight`, `demo-sampler`, `import` graded by the row but not operations of
   `bayes_diagnostics.json`): resolved by user ruling 2026-12-10, option (a), the row grades are accepted as they are.
   The row states the gap; no contract change.
-- None open.
+- Follow-up (not changed here): two more rows could comply by naming their contracts: "Expected discovery
+  sensitivity ... goodness of fit" (`docs/capability-matrix.md` line 134, operation `gof`) and "Covariance fits ..."
+  (line 182, operation `fit`). For a later package; review r1 N4.
+- No other open issue.
 
 ## Resume
 Steps 2-7 done; step 8 (independent review) and merge are the orchestrator's.
