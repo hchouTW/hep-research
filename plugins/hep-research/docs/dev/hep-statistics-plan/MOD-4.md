@@ -108,10 +108,34 @@ Seeds 202637001 and offsets (base 202637xxx, unused elsewhere; no study, so no p
 
 ## Verification
 
-- Baseline: (pending: static and targeted-modules campaigns at FORK, see Batch runs)
-- Tests: `tests/core/test_shapes.py` 35 tests, 34 pass, 1 skipped (RooFit, PyROOT not installed), 26 s on the login
-  node (lrun).
-- Full checks: (pending: campaigns at FORK and HEAD)
+- Baseline: static and targeted-modules campaigns at FORK prepared (see Batch runs; results pending).
+- Tests (login node, lrun, at d8de43c53 working tree): `tests.core.test_shapes` 35 tests, 34 pass, 1 skipped
+  (RooFit, PyROOT not installed), 26 s; 16 affected modules (test_applicability_contracts, test_capability_map,
+  test_routing_tables, tools test_shipped_links, test_documented_output_claims, test_cap_override_s7,
+  test_check_ownership, test_reference_soft_budget, test_doc_consistency, test_reference_links, test_python_compat,
+  test_reference_inventory, test_applicability_tools, test_model_spec, test_model_spec_contract, test_check_layering)
+  219 tests OK (3 skipped), 150 s; `test_cli_input_fuzz` 5 tests OK (379 s, covers shapes.py by its glob);
+  `test_core_stats_guide` 15 tests OK.
+- Tool checks (login node): check_layering ok; check_naming --base BASE_COMMIT: first run 12 new findings in the new
+  files (vocabulary fft/bw/su/mp/sd, `g` declared twice in `integrate`, `assertSame`), all fixed by renaming
+  (FOURIER_EXTEND_WIDTHS, FOURIER_POINTS, RelativisticBreitWigner, JohnsonUnbounded, `integrand`, test names), rerun
+  pass with no new finding; insert_interpreter_guard --check ok (242 scripts); build_applicability_table --check ok;
+  capability_map --check ok (79 rows); reference_inventory --check ok; skill_scripts --check ok; check_routing_static
+  ok; measure_entrypoints --no-cli ok (no over-budget); check_instruction_text pass; check_packaging ok;
+  check_wiring --since FORK pass; append-only (CHANGELOG +20/-0, VALIDATION appended); path-join check clean.
+- Full checks: static and targeted-modules campaigns at FORK and HEAD (see Batch runs; results pending).
+- Module list (brief-common "Module lists"): INF-3's builder `modlist2.py` run unchanged from a copy in
+  `$HUB/.hepstats/MOD-4/` (rule in its docstring) on FORK..HEAD: 693 modules (class 1: 50, class 2 import closure and
+  readers: 593, whole-tree scanners/globs: 37, help runners: 9, fixed brief list: 4); every module whose closure
+  reaches `core/stats/applicability.py` is in (ruling (a)). Added by hand: three modules of INF-4's final list the
+  builder did not reproduce here (tests.skills.hep_authoring.test_handoff_text, tests.skills.hep_theory.
+  test_dis_kinematics, tests.tools.test_measure_entrypoints_budget), so the list is a superset of INF-4's. Moved out:
+  tests.adapters.test_batch_privacy (own single-chunk campaign, ~506 s). Result: 695 modules (`units.list`), ordered
+  slowest first into 25 chunks of 28 by `tools/module_timings.json` (estimated max chunk 560 s, 66 modules without a
+  timing counted 60 s). Excluded: 188 (`modlist2.excluded.tsv`, a reason each): 122 with no import or name edge to a
+  changed file, 66 profile tests under hyphenated profile folders (covered by the static campaigns' profile-tests
+  check). The same list runs at FORK and HEAD; `tests.core.test_shapes` does not exist at FORK (expected failure
+  there).
 
 ## Independent review
 
@@ -127,6 +151,23 @@ Seeds 202637001 and offsets (base 202637xxx, unused elsewhere; no study, so no p
 None (the property and metamorphic tests are in `tests/core/test_shapes.py`; T1 is integrated).
 
 ## Batch runs
+
+Prepared 2026-12-10 with block 5 and `add_exclude_wn10.sh` (plain block-5 requests superseded by the helper's);
+partition edr1-al9_short_serial; `sinfo -R` at preparation: hpa-wn12 and hpa-wn22 drained (ceph_write_problem).
+Seeds 202637101 (units), 202637102 (batch-privacy).
+
+| Campaign | Commit | Mode | Chunks | Resources | Request (to submit) |
+|---|---|---|---|---|---|
+| static-fork | 3bb3e9403 | check (`--layout static --shards 1 --jobs 2`) | 1 | 8 CPU, 16 GB, 2 h | MOD-4-static-fork-2 |
+| units-fork | 3bb3e9403 | modules (695, 25 x 28) | pilot c0000 | 1 CPU, 2 GB, 1 h, throttle 25, 51 core-h | MOD-4-units-fork-4 |
+| batch-privacy-fork | 3bb3e9403 | modules (test_batch_privacy) | 1 | 1 CPU, 2 GB, 1 h | MOD-4-batch-privacy-fork-6 |
+| static-head | d8de43c53 | check (same) | 1 | 8 CPU, 16 GB, 2 h | MOD-4-static-head-8 |
+| units-head | d8de43c53 | modules (same 695, same layout and seeds) | pilot c0000 | as units-fork | MOD-4-units-head-10 |
+| batch-privacy-head | d8de43c53 | modules (test_batch_privacy) | 1 | 1 CPU, 2 GB, 1 h | MOD-4-batch-privacy-head-12 |
+
+Next: after the pilots, full requests for units-fork and units-head c0001-c0024 (block 5 again), then the
+module-by-module FORK/HEAD comparison, 2-h rule check, and step 7 completion. HEAD for the campaigns is d8de43c53;
+later commits touch only this record.
 
 ## Open issues
 
