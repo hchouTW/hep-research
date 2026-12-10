@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 127884,
+   "bytes": 127994,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 339300,
+   "bytes": 339819,
    "uncited": 0
   },
   "hep-theory": {
@@ -3887,8 +3887,8 @@
   {
    "path": "skills/hep-measurement/references/correction-chain.md",
    "owner": "hep-measurement",
-   "bytes": 16213,
-   "lines": 190,
+   "bytes": 16323,
+   "lines": 191,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
@@ -5262,8 +5262,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 101449,
-   "lines": 1070,
+   "bytes": 101968,
+   "lines": 1075,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",

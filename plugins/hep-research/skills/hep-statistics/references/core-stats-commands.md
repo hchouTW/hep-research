@@ -882,11 +882,16 @@ warning; no number is changed or repaired. One known escape remains (last item).
   replaces the Hessian error there. The scan is inconclusive (`identified: null`, `inconclusive_parameters`, a
   warning, the Hessian error kept) when its lowest point lies above the best fit by more than `DNLL_TOL` (1e-4), an
   end of its interval cannot be located, or its interval does not contain the fitted fraction.
-  At a valid boundary minimum (the INF-1 engine's bounded fit of the bin, first- and second-order KKT) each
-  identified fraction also gets the toy-calibrated 68.27% Feldman-Cousins interval of `core/stats/intervals.py`
-  `neyman_grid` through the model-spec adapter `fraction_model` (`toy_calibrated_interval_68`, `interval_68_method`,
-  the record `boundary_route` with seed, toys and p-values; `profile_interval_68` stays as the asymptotic interval;
-  `--boundary-toys`, default 100 per grid value, 0 = not calibrated; FIX-ISOTOPE-BOUNDARY).
+  At a valid boundary minimum (the INF-1 engine's bounded fit of the bin, first- and second-order KKT; any parameter
+  on a bound, so a background yield at 0 routes a bin whose fractions are interior) each identified fraction also
+  gets the toy-calibrated 68.27% Feldman-Cousins interval of `core/stats/intervals.py` `neyman_grid` through the
+  model-spec adapter `fraction_model` (`toy_calibrated_interval_68`, `interval_68_method`, the record
+  `boundary_route` with seeds, toys, p-values, end resolution and p-value error; `profile_interval_68` stays as the
+  asymptotic interval). Ensemble `conditional-fluctuated-aux`: nuisances and the Barlow-Beeston true template counts
+  at their conditional best fit, the data and the MC template counts regenerated as Poisson counts in every toy
+  (holding the MC fixed leaves out the template statistics and undercovers). Each refined end is the innermost
+  rejected point (never narrower). `--boundary-toys`, default 100 per grid value, 0 = not calibrated; a routed bin
+  costs about 40-100 s (FIX-ISOTOPE-BOUNDARY).
 - **Boundary minimum in the ledger**: a valid boundary minimum of the reported fit (first- and second-order KKT) is the
   ledger item `boundary-minimum` (source `numerical-guard`, result pass, `summary: true`): `shape-limit` at `mu = 0`
   (counted in `fit_diagnostics.observed.boundary_minima`) and `covariance_fit.py fit` at its active bounds (output

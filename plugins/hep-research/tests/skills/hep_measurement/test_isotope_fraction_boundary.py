@@ -2,10 +2,13 @@
 
 At a valid boundary minimum (plan section 3.7) every identified fraction gets a toy-calibrated 68.27% interval, the
 Feldman-Cousins construction of the INF-1 engine (core/stats/intervals.py neyman_grid) on the bin's likelihood
-through the model-spec adapter fraction_model; the asymptotic profile interval stays as profile_interval_68. Oracles:
-an independent in-test Feldman-Cousins construction (scipy minimizers, NumPy toys, its own seeds) on the same
-likelihood for the pure-A input of tests/core/test_fault_injection.py; the FORK (688c4ed1a) outputs of the example
-configuration, whose bins are interior and must not change. Inputs are SYNTHETIC."""
+through the model-spec adapter fraction_model, with the data and the MC template counts regenerated in every toy
+(ensemble conditional-fluctuated-aux); the asymptotic profile interval stays as profile_interval_68. Oracles: the
+chi2(1) distribution of the profile likelihood ratio for a regular, well-identified fraction (separated input; the
+negative control with the MC counts held fixed undercovers, review r1 B1); an independent in-test toy construction
+(scipy minimizers, NumPy toys, MC regenerated, own seed) on the same likelihood at a fraction the asymptotic interval
+excludes (E2 input); the FORK (688c4ed1a) outputs of the example configuration, whose bins are interior and must not
+change. Inputs are SYNTHETIC."""
 import contextlib
 import importlib.util
 import io
@@ -33,7 +36,7 @@ A, B = [200, 100, 30, 5, 1, 1], [1, 1, 5, 30, 100, 200]   # the pure-A input of 
 TEMPLATES, GENERATED = {"A": A, "B": B}, {"A": 1000, "B": 1000}
 PURE = [float(x) for x in A]
 ASYMPTOTIC_LOWER = 0.99321    # ORACLE_PURE_A_LOWER_68 of test_fault_injection (independent profile minimization)
-TOYS, SEED = 40, 11
+TOYS, SEED = 20, 11
 
 # FORK 688c4ed1a outputs of the example configuration with the data of test_isotope_fraction.Fractions (seed 7):
 # both bins converged (interior); fractions per bin {isotope: (value, Hessian error)}
@@ -58,43 +61,43 @@ def routed(iso, toys, seed):
     return row
 
 
-def oracle_p_values(grid, toys, seed):
-    """Independent Feldman-Cousins construction for the pure-A input: -ln L(f, S) of template_fit._ll_bb with yields
-    (S f, S (1 - f)); S profiled by scipy's bounded scalar minimizer, the global fit by L-BFGS-B over f in [0, 1] from
-    two starts and the profile at both ends; toys drawn by NumPy at the conditional best fit (MC templates fixed).
-    Returns the toy p-value P(t >= t_obs) at each grid value."""
+def oracle_p_value(d, templates, mc, mu, toys, seed):
+    """Independent toy p-value P(t >= t_obs) of the two-sided profile likelihood ratio t at fraction mu for two
+    isotopes without background: -ln L(f, S) = -template_fit._ll_bb with yields (S f, S (1 - f)); S profiled by scipy's
+    bounded scalar minimizer, the global fit by L-BFGS-B over f in [0, 1] from three starts and the profile at both
+    ends; toys drawn by NumPy at the conditional best fit, the data as Poisson counts and the MC template counts as
+    Poisson counts around the measured ones (regenerated in every toy)."""
     from scipy.optimize import minimize, minimize_scalar
-    m, mc = [A, B], [1000.0, 1000.0]
+    a, b = templates
+    scale = [sum(d) * mc[0] / max(sum(a), 1.0), sum(d) * mc[1] / max(sum(b), 1.0)]
+    s_hi = 20.0 * max(scale)
 
-    def nll(f, s, d):
-        return -tf._ll_bb(d, m, mc, [max(s * f, 1e-9), max(s * (1 - f), 1e-9)])
+    def nll(f, s, dd, m):
+        return -tf._ll_bb(dd, m, mc, [max(s * f, 1e-9), max(s * (1 - f), 1e-9)])
 
-    def prof(f, d):
-        r = minimize_scalar(lambda s: nll(f, s, d), bounds=(1.0, 20000.0), method="bounded",
-                            options={"xatol": 1e-6})
+    def prof(f, dd, m):
+        r = minimize_scalar(lambda s: nll(f, s, dd, m), bounds=(1e-3, s_hi), method="bounded",
+                            options={"xatol": 1e-7 * s_hi})
         return r.fun, r.x
 
-    def nll_min(d):
-        s0 = 1000.0 * sum(d) / 337.0
-        best = min(prof(0.0, d)[0], prof(1.0, d)[0])
-        for f0 in (0.99, 0.5):
-            r = minimize(lambda z: nll(z[0], z[1], d), [f0, s0], method="L-BFGS-B",
-                         bounds=[(0.0, 1.0), (1.0, 20000.0)])
+    def t(f, dd, m):
+        best = min(prof(0.0, dd, m)[0], prof(1.0, dd, m)[0])
+        for f0 in (0.2, 0.5, 0.9):
+            r = minimize(lambda z: nll(z[0], z[1], dd, m), [f0, 0.5 * sum(scale)], method="L-BFGS-B",
+                         bounds=[(0.0, 1.0), (1e-3, s_hi)])
             best = min(best, r.fun)
-        return best
+        return max(0.0, 2.0 * (prof(f, dd, m)[0] - best))
 
-    def t(mu, d):
-        return max(0.0, 2.0 * (prof(mu, d)[0] - nll_min(d)))
-
+    t_obs = t(mu, d, [a, b])
+    s_mu = prof(mu, d, [a, b])[1]
+    mean = [s_mu * (mu * x / mc[0] + (1 - mu) * y / mc[1]) for x, y in zip(a, b)]
     rng = np.random.default_rng(seed)
-    out = []
-    for mu in grid:
-        t_obs = t(mu, PURE)
-        s = prof(mu, PURE)[1]
-        mean = [(s * mu * a + s * (1 - mu) * b) / 1000.0 for a, b in zip(A, B)]
-        ts = [t(mu, [float(v) for v in rng.poisson(mean)]) for _ in range(toys)]
-        out.append(sum(1 for v in ts if v >= t_obs - 1e-9) / toys)
-    return out
+    ts = []
+    for _ in range(toys):
+        dd = [float(v) for v in rng.poisson(mean)]
+        m = [[float(v) for v in rng.poisson(a)], [float(v) for v in rng.poisson(b)]]
+        ts.append(t(mu, dd, m))
+    return sum(1 for v in ts if v >= t_obs - 1e-9) / toys
 
 
 @unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py needs numpy")
@@ -144,24 +147,121 @@ class PureABoundary(unittest.TestCase):
         lo, hi = a["toy_calibrated_interval_68"]
         self.assertAlmostEqual(self.iso._uncertainty(a), 0.5 * (hi - lo), delta=1e-15)
 
-    def test_matches_an_independent_feldman_cousins_construction(self):
+    def test_the_ensemble_regenerates_the_mc_templates(self):
+        det = self.row["boundary_route"]["fractions"]["A"]
+        self.assertEqual(det["ensemble"], "conditional-fluctuated-aux")
+        self.assertEqual(self.row["boundary_route"]["ensemble"], "conditional-fluctuated-aux")
+        self.assertIn("MC template counts regenerated", self.row["fractions"]["A"]["interval_68_method"])
+
+    def test_refined_end_is_never_narrower_and_errors_are_recorded(self):
+        # review r1 N2: the reported end is the innermost rejected point, outside the last accepted one
+        det = self.row["boundary_route"]["fractions"]["A"]
+        lo, acc = det["interval"][0], det["last_accepted"][0]
+        self.assertLess(lo, acc)
+        self.assertAlmostEqual(acc - lo, det["end_resolution"][0], delta=1e-12)
+        self.assertAlmostEqual(det["p_mc_error_at_threshold"], math.sqrt(0.317310508 * 0.682689492 / TOYS),
+                               delta=1e-6)
+
+    def test_no_grid_value_duplicates_the_fitted_fraction(self):
+        # review r1 N7
+        grid = self.row["boundary_route"]["fractions"]["A"]["grid"]
+        width = grid[-1] - grid[0]
+        self.assertTrue(all(b - a > 1e-4 * width for a, b in zip(grid, grid[1:])), grid)
+
+
+def _separated():
+    """Two well-separated isotopes, data = A + B, and a flat background whose fitted yield goes to 0 (test_fault_injection
+    _separated_input): a regular, well-identified fraction routed by the background on its bound."""
+    return [float(x + y) for x, y in zip(A, B)], {"A": A, "B": B}, {"A": 1000, "B": 1000}, {"flat": [10] * 6}
+
+
+@unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py needs numpy")
+class EnsembleCalibration(unittest.TestCase):
+    """Review r1 B1: the Barlow-Beeston likelihood carries the MC-template statistics, so toys must regenerate the MC
+    counts. Oracle: for the separated input, a regular fraction, t at the asymptotic lower end f = 0.4717 follows
+    chi2(1) (mean 1). Negative control: with the MC counts held fixed the mean is about 0.5-0.6 (undercoverage)."""
+    MU, N, SEED = 0.4717, 200, 77
+
+    @classmethod
+    def setUpClass(cls):
+        from core.stats import intervals as engine
+        cls.iso = load()
+        d, t, g, bkg = _separated()
+        row = cls.iso.fit_bin(d, t, g, bkg)
+        cls.row = row
+        y = [row["yields"][k] for k in ("A", "B", "flat")]
+        cls.means = {}
+        for ens in ("conditional-fluctuated-aux", "conditional-fixed-aux"):
+            model, _ = cls.iso.fraction_model(d, [A, B, bkg["flat"]], [1000.0, 1000.0, 60.0], 2, 0, y, ensemble=ens)
+            prob = engine.Problem(model, "fraction")
+            res = engine._toy_values(prob, ens, cls.SEED, cls.N,
+                                     cls.MU, lambda ds, p=prob: engine._stat_on(p, ds, cls.MU, "two-sided"))
+            v = engine._ok_values(res)
+            cls.means[ens] = sum(v) / len(v)
+
+    def test_routed_by_the_background_on_its_bound(self):
+        d, t, g, bkg = _separated()
+        model, _ = self.iso.fraction_model(d, [A, B, bkg["flat"]], [1000.0, 1000.0, 60.0], 2, 0,
+                                           [self.row["yields"][k] for k in ("A", "B", "flat")])
+        from core.stats import intervals as engine
+        glob = engine.Problem(model, "fraction").fit(None)
+        self.assertTrue(glob.ok)
+        self.assertEqual({model.names[j]: s for j, s in glob.at_bound.items()}, {"background_0": "lower"})
+
+    def test_regenerated_mc_gives_chi2_one(self):
+        # chi2(1) mean 1, standard deviation sqrt(2): 200 toys give +-0.10 (measured 0.961; fixed MC 0.622)
+        self.assertLess(abs(self.means["conditional-fluctuated-aux"] - 1.0), 0.25, self.means)
+
+    def test_fixed_mc_negative_control_fails_the_oracle(self):
+        self.assertLess(self.means["conditional-fixed-aux"], 0.75, self.means)
+
+
+@unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py needs numpy")
+class IndependentConstructionE2(unittest.TestCase):
+    """Review r1 N1: an independent toy construction (oracle_p_value) on the E2 input of test_fault_injection (two
+    isotopes of equal mass, example configuration), at f = 0.5, far outside the asymptotic interval [0.784, 1], where
+    the toy p-value and the chi2(1) p-value of the same t_obs differ by more than the toy error: the tool's toy p-value
+    agrees with the independent one and both lie above the asymptotic one (measured 0.19, 0.22 and 0.090 with 100
+    toys each, binomial error about 0.04). A construction that reproduced the asymptotic p-value fails."""
+    MU, N = 0.5, 100
+
+    @classmethod
+    def setUpClass(cls):
+        from core.stats import intervals as engine
+        cls.iso = load()
+        cfg = json.loads(CONFIG.read_text())
+        cfg["isotopes"] = [{"name": "A", "mass_gev": 8.39}, {"name": "B", "mass_gev": 8.39}]
+        cfg.pop("nuisances")
+        t = cls.iso.build_templates(dict(cfg, mc_events_per_isotope=200000), seed=99)
+        d = [float(round(0.05 * (a + b))) for a, b in zip(t["templates"][0]["A"], t["templates"][0]["B"])]
+        base = cls.iso.build_templates(cfg, seed=3)
+        tm, g = base["templates"][0], base["generated"]
+        cls.row = cls.iso.fit_bin(d, tm, g, {})
+        y = [cls.row["yields"]["A"], cls.row["yields"]["B"]]
+        model, _ = cls.iso.fraction_model(d, [tm["A"], tm["B"]], [g["A"], g["B"]], 2, 0, y)
+        fc_row = engine.neyman_grid(engine.Problem(model, "fraction"), "feldman-cousins", 0.682689492, [cls.MU],
+                                    cls.N, 5, "conditional-fluctuated-aux")["rows"][0]["tests"]["two-sided"]
+        cls.p_tool = cls.iso._accepted(fc_row)[0]
+        cls.p_asymptotic = math.erfc(math.sqrt(max(fc_row["t_obs"], 0.0) / 2.0))   # P(chi2(1) >= t_obs)
+        cls.p_oracle = None
         try:
             import scipy  # noqa: F401
         except ImportError:
+            return
+        cls.p_oracle = oracle_p_value(d, [tm["A"], tm["B"]], [g["A"], g["B"]], cls.MU, cls.N, 2026)
+
+    def test_asymptotic_interval_excludes_the_point(self):
+        lo, hi = self.row["fractions"]["A"]["profile_interval_68"]
+        self.assertGreater(lo, self.MU + 0.05)
+
+    def test_tool_agrees_with_the_independent_construction_not_with_chi2(self):
+        if self.p_oracle is None:
             self.skipTest("the independent construction needs scipy")
-        det = self.row["boundary_route"]["fractions"]["A"]
-        grid = det["grid"]
-        ref = oracle_p_values(grid, TOYS, 2026)
-        for mu, p, q in zip(grid, det["p_values"], ref):
-            # two independent toy sets of TOYS each (plus the counted failed toys): 4 sigma of the difference
-            sig = math.sqrt(max(q * (1 - q), 0.05) * 2.0 / TOYS)
-            self.assertLess(abs(p - q), 4 * sig + det["failed_toys"] / TOYS, (mu, p, q))
-        # the accepted ends agree within one coarse grid step (the bisection refines between grid points)
-        alpha = 1 - det["cl"]
-        lo_ref = min(mu for mu, q in zip(grid, ref) if q > alpha)
-        step = grid[1] - grid[0]
-        lo = self.row["fractions"]["A"]["toy_calibrated_interval_68"][0]
-        self.assertLess(abs(lo - lo_ref), 1.5 * step, (lo, lo_ref, grid, ref, det["p_values"]))
+        vals = (self.p_tool, self.p_oracle, self.p_asymptotic)
+        sig = math.sqrt(max(self.p_oracle * (1 - self.p_oracle), 0.05) * 2.0 / self.N)
+        self.assertLess(abs(self.p_tool - self.p_oracle), 4 * sig, vals)
+        self.assertGreater(self.p_tool, self.p_asymptotic + 0.06, vals)
+        self.assertGreater(self.p_oracle, self.p_asymptotic + 0.06, vals)
 
 
 @unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py needs numpy")
