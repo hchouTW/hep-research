@@ -397,3 +397,14 @@ Evidence (A9.6), 2026-12-07:
     its 25 s subprocess limit expired under batch load. The module and `contracts/input_inspector.py` are unchanged since
     FORK, and two login-node reruns at 89c733369 both pass (212 tests). The failure depends on load.
   VALIDATION HEPSTATS-R1B-FINAL-CAMPAIGNS. R1b is done-ready-for-review again.
+
+## Follow-up 2026-12-10: applicability operation of its own (FIX-R1B-R2-APPLICABILITY)
+
+Gate-2 matrix condition C1. The user (2026-12-10) rejected the indirect reading that R1b meets the R6 condition
+through the operations built on it. The package FIX-R1B-R2-APPLICABILITY (branch hepstats/fix-r1b-r2-applicability,
+FORK 688c4ed1a) adds tool contract `contracts/tool_contracts/model_spec.json` (1.2.0, operation `check`, method
+`model-spec-binding`). Its conditions: `data-hash-declared` (warn), `data-hash-matches` (reject) and
+`nll-finite-at-init` (reject). They are evaluated at run time by `model_spec.check_document` and the new CLI
+`python3 core/stats/model_spec.py check`, and their outcomes come before `ledger_items()` in the `assumption_ledger`.
+It also fixes `from_callable`, which passed the generator kinds into `Binding.gradient`. The capability-matrix row now
+names the contract. Record: FIX-R1B-R2-APPLICABILITY.md.

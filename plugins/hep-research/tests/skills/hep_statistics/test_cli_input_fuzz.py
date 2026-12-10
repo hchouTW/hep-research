@@ -39,8 +39,6 @@ NO_CLI = {
     "multiplicity.py",
     "distribution_tests.py",
     "tail_estimation.py",
-    "toy_ensemble.py",
-    "model_spec.py",
     "model_adapters.py",
     "sample_covariance.py",
     "extension_points.py",

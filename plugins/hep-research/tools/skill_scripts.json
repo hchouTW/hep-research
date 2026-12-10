@@ -274,6 +274,13 @@
    ]
   },
   {
+   "path": "core/stats/model_spec.py",
+   "depth": 2,
+   "skills": [
+    "hep-statistics"
+   ]
+  },
+  {
    "path": "core/stats/poisson_diagnostics.py",
    "depth": 2,
    "skills": [
@@ -299,6 +306,13 @@
    "depth": 2,
    "skills": [
     "hep-detector",
+    "hep-statistics"
+   ]
+  },
+  {
+   "path": "core/stats/toy_ensemble.py",
+   "depth": 2,
+   "skills": [
     "hep-statistics"
    ]
   },
@@ -2045,7 +2059,7 @@
   {
    "skill": "hep-statistics",
    "name": "check_definitions.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:735",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:752",
    "matches": []
   },
   {
@@ -2069,7 +2083,7 @@
   {
    "skill": "hep-statistics",
    "name": "cr_spectrum_powerlaw_fit.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:393",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:405",
    "matches": []
   },
   {
@@ -2111,7 +2125,7 @@
   {
    "skill": "hep-statistics",
    "name": "particle_ratio_with_uncertainty.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:638",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:650",
    "matches": []
   },
   {
@@ -2135,7 +2149,7 @@
   {
    "skill": "hep-statistics",
    "name": "stability_monitor.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:596",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:608",
    "matches": []
   },
   {
@@ -2159,7 +2173,7 @@
   {
    "skill": "hep-statistics",
    "name": "test_core_stats_guide.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:602",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:614",
    "matches": []
   },
   {
@@ -2272,8 +2286,8 @@
   }
  ],
  "counts": {
-  "scripts": 239,
+  "scripts": 241,
   "unresolved": 81,
-  "named_without_main": 40
+  "named_without_main": 38
  }
 }

@@ -1,0 +1,176 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "model-spec",
+ "entry": "core/stats/model_spec.py",
+ "operations": [
+  {
+   "operation_id": "check",
+   "summary": "bind a model-spec/1 document to its implementation (builtin, adapter or plugin), evaluate -ln L and its magnitude at the init column, the model-data/1 hash, the generator kinds and stream, and the assumption ledger (the conditions, then the model's model-spec items)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec/1 document (card form or spec form; validate it with contracts.validate first); adapters of core/stats/model_adapters.py registered"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks overriding or supplying the model's"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run a plugin NLL (path:function, the user's Python file with the user's permissions)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "nll_at_init",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "magnitude_at_init",
+     "kind": "value",
+     "unit": "1"
+    },
+    {
+     "name": "data_sha256",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "generator",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "the document, the dataset or an argument is missing or malformed, the binding is refused, or a reject condition fired (data-hash-matches, nll-finite-at-init); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "model-spec-binding",
+    "conditions": [
+     {
+      "id": "data-hash-declared",
+      "check": {
+       "computed": "data_hash_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the document does not pin its data with nll.data_sha256 (model-data/1): the NLL is evaluated on whatever data blocks were bound, and a later run on other data cannot be detected"
+     },
+     {
+      "id": "data-hash-matches",
+      "check": {
+       "computed": "data_hash_matches",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "evaluated when nll.data_sha256 is declared: it must equal the model-data/1 hash of the bound data blocks, else the model would be evaluated on other data than the document was written for (not checked when the implementation exposes no data blocks)"
+     },
+     {
+      "id": "nll-finite-at-init",
+      "check": {
+       "computed": "nll_finite_at_init",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "-ln L must be finite at the init column of the parameter table (inside its bounds): an infinite or failing NLL there means the parameter table and the data contradict (a zero expectation with events, a negative expected count), and no fit or toy can start from it"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: no parameter undefined under the null enters a p-value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "check generates no toys; the toy harness operation run-model of core/stats/toy_ensemble.py evaluates the ensemble condition on the toys it generates"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is reported: no one- or two-sided choice is made"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_model_spec_applicability.py",
+     "tests/core/test_model_spec.py",
+     "tests/core/test_toy_ensemble_model.py"
+    ],
+    "note": "FIX-R1B-R2-APPLICABILITY (user decision 2026-12-10): the model specification's own applicability operation; the model-spec ledger items (ModelSpec.ledger_items, source model-spec) follow the condition outcomes in the output"
+   }
+  }
+ ]
+}

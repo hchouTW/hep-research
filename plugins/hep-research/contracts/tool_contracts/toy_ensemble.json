@@ -1,0 +1,277 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "toy-ensemble",
+ "entry": "core/stats/toy_ensemble.py",
+ "operations": [
+  {
+   "operation_id": "run-model",
+   "summary": "toys of a model-spec/1 model for one task of a partitioned study (toy_ensemble.run_model): the declared ensemble kind, per-toy seeds toy_seed(seed, i), every toy's outcome, the ensemble and model records and the assumption ledger",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--ensemble",
+      "input": "ensemble"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--theta",
+      "input": "theta"
+     },
+     {
+      "flag": "--task-id",
+      "input": "task_id"
+     },
+     {
+      "flag": "--n-tasks",
+      "input": "n_tasks"
+     },
+     {
+      "flag": "--failure-policy",
+      "input": "failure_policy"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec/1 document (card form or spec form; validate it with contracts.validate first); adapters of core/stats/model_adapters.py registered"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks overriding or supplying the model's"
+    },
+    {
+     "name": "ensemble",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "conditional-fluctuated-aux, conditional-fixed-aux, unconditional-prior or plug-in (no default)"
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer study seed, echoed in the ensemble record"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "integer toy count of the whole study, 1 to 100000 (partition beyond)"
+    },
+    {
+     "name": "theta",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object: the parameter point by name (default: the init column)"
+    },
+    {
+     "name": "task_id",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer in [0, n_tasks)",
+     "default": 0
+    },
+    {
+     "name": "n_tasks",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "integer in [1, toys]: contiguous disjoint index ranges",
+     "default": 1
+    },
+    {
+     "name": "failure_policy",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "count-as-noncovering, count-as-covering or report-bounds",
+     "default": "count-as-noncovering"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run a plugin NLL (path:function, the user's Python file with the user's permissions)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "ensemble",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "outcomes",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "model",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "toys",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "an applicability condition with on_fail fail fired: the toys do not show the generation scheme of the requested ensemble kind (ensemble-consistency); status failed"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "the document, the dataset or an argument is missing, malformed or out of range, or a reject condition fired (generator-provides-kind, declared-ensemble-matches, generator-rng-matches, theta-inside-domain); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "model-spec-toy-ensemble",
+    "conditions": [
+     {
+      "id": "generator-provides-kind",
+      "check": {
+       "computed": "generator_provides_kind",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the model must provide a toy generator for the requested ensemble kind (generator.provides false, an opaque model given without a generator, or a kind outside generator.kinds has none): toys of another kind would answer another question; not checked for a model object that does not report its generator kinds"
+     },
+     {
+      "id": "declared-ensemble-matches",
+      "check": {
+       "computed": "declared_ensemble_matches",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a model that declares its ensemble is run only with that kind: results of different ensembles are not interchangeable and are never pooled"
+     },
+     {
+      "id": "generator-rng-matches",
+      "check": {
+       "computed": "generator_rng_matches",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "generator.rng, when declared, must name the stream the implementation draws from (python-random or numpy-pcg64): otherwise the toys are not the reproducible stream the document states"
+     },
+     {
+      "id": "theta-inside-domain",
+      "check": {
+       "computed": "theta_inside_domain",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the generation point theta must be finite, inside the parameter table's bounds, and give a finite -ln L on the bound data: outside the model's domain (a NaN value, a negative or zero expectation with events) the generator draws toys from no valid distribution"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toys are counted, never dropped or retried; above the threshold the coverage depends on how failures are counted (the failure policy), so the three coverages of coverage() differ"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the harness generates and evaluates toys; it computes no test statistic or global p-value over a scan itself"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is reported by the harness: the evaluator's construction declares its own sidedness"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_model_spec_applicability.py",
+     "tests/core/test_toy_ensemble_model.py"
+    ],
+    "note": "FIX-R1B-R2-APPLICABILITY (user decision 2026-12-10): the toy harness's own applicability operation; run_model evaluates these conditions on every call (Python API and CLI); the ensemble check inspects the first 50 toys' Toy records (aux, theta_gen), detects a wrong generation scheme, not a wrong distribution within the right scheme"
+   }
+  }
+ ]
+}

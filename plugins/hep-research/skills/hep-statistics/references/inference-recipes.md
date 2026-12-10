@@ -267,7 +267,7 @@ No production sampler is shipped: run one (Stan, PyMC, emcee or a framework's ow
 Update (hep-statistics INF-3): the sentence above describes the state before INF-3. A general engine now exists in
 `bayes_diagnostics.py`; an external sampler (Stan, PyMC, emcee, dynesty, UltraNest) remains a valid choice, and its
 saved output can be read with `import`. Every subcommand reads one JSON input; the model is a
-[model specification](core-stats-commands.md#model-specification-model_specpy) and every prior is a `prior` component of
+[model specification](core-stats-commands.md#model_specpy-model-specification) and every prior is a `prior` component of
 the [extension points](extension-points.md):
 
 - `posterior --input SPEC`: `core-metropolis` (adaptive random-walk Metropolis, adaptation only during burn-in, then a

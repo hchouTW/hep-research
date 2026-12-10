@@ -354,6 +354,74 @@ R4_FIRST_TEN = [
 ]
 
 
+# R6a-design.md section 7, enforced for every hep-statistics row (user decision 2026-12-10, FIX-R1B-R2-APPLICABILITY):
+# a row claiming tested, robust or benchmarked names a tool contract with an applicability block. A row complies
+# when it names the contract file (e.g. `toy_ensemble.json`), or names the contract's entry path together with the id
+# of one of its applicability-bearing operations as a whole word (e.g. `resample.py` and `bootstrap`). The entry path
+# alone is not enough: a row may grade other functions of the same module (review r2 N1: the toy_ensemble.py row
+# grading run() and coverage(), outside the run-model contract). Recorded exemptions: the rows graded before the rule, keyed by the first ROW_KEY characters of their
+# capability cell; their applicability blocks are deferred to phase 3/4. A new non-compliant row fails, and so does a
+# stale exemption (the row now complies or is gone): remove it from this list when its block is added.
+ROW_KEY = 60
+GRADED_BEFORE_R6 = ("graded tested before the R6 applicability rule (R6a-design.md section 7); its tool's applicability "
+                    "block is deferred to phase 3/4 (user decision 2026-12-10)")
+_R6_ROW_EXEMPTION_PAIRS = [
+    ("Stability over time: weighted constant and linear trends, ch", GRADED_BEFORE_R6),
+    ("Recasting with parametrized response", GRADED_BEFORE_R6),
+    ("Comparison gate (observable definition: process, species, ph", GRADED_BEFORE_R6),
+    ("Binned Poisson likelihoods with nuisance parameters, toys", GRADED_BEFORE_R6),
+    ("Template fits with Barlow-Beeston (fit diagnostics; infeasib", GRADED_BEFORE_R6),
+    ("Barlow-Beeston template fit with empty MC bins (a template's", GRADED_BEFORE_R6),
+    ("Berger-Boos upper limit (single-bin background nuisance)", GRADED_BEFORE_R6),
+    ("Combinations (GLS) with declared correlations", GRADED_BEFORE_R6),
+    ("Comparison with published records, no detector modules", GRADED_BEFORE_R6),
+    ("Bayesian inference (samplers, priors, convergence)", GRADED_BEFORE_R6),
+    ("ON/OFF significance (Li & Ma) with toy-calibrated and exact ", GRADED_BEFORE_R6),
+    ("Global significance of 1D scans (look-elsewhere: brute-force", GRADED_BEFORE_R6),
+    ("Multiple testing: Bonferroni, Holm, Sidak (FWER), Benjamini-", GRADED_BEFORE_R6),
+    ("Expected discovery sensitivity (Asimov, with a background un", GRADED_BEFORE_R6),
+    ("Choice of the chi2 form for histogram fits; comparison of we", GRADED_BEFORE_R6),
+    ("Asymptotic CLs limit and expected 1/2-sigma bands (CLs and C", GRADED_BEFORE_R6),
+    ("HistFactory interpolation codes in shape-limit (code0, code1", GRADED_BEFORE_R6),
+    ("Barlow-Beeston-lite MC statistics (per-bin `mc_stat`) in mul", GRADED_BEFORE_R6),
+    ("Toy-based CLs for the multi-bin shape-limit (observed and ex", GRADED_BEFORE_R6),
+    ("Profile-likelihood contours of two signal strengths", GRADED_BEFORE_R6),
+    ("Combination of asymmetric uncertainties (Barlow's methods)", GRADED_BEFORE_R6),
+    ("Consistency of split samples (eras, data halves, detector pa", GRADED_BEFORE_R6),
+    ("Covariance proposal from declared correlation models (none, ", GRADED_BEFORE_R6),
+    ("Periodicity in an unevenly sampled series: weighted generali", GRADED_BEFORE_R6),
+    ("Time structure: change points (binary segmentation or PELT, ", GRADED_BEFORE_R6),
+    ("Uncertainty projection to k times the exposure: statistical ", GRADED_BEFORE_R6),
+    ("Validated-range caps and their override: `--allow-outside-va", GRADED_BEFORE_R6),
+    ("Background tail extrapolation from a control region into a s", GRADED_BEFORE_R6),
+    ("Saturated-model goodness of fit of a likelihood with nuisanc", GRADED_BEFORE_R6),
+    ("Reproduce a published result from an open full likelihood (B", GRADED_BEFORE_R6),
+    ("Fit verdicts and failure propagation (EDM, positive-definite", GRADED_BEFORE_R6),
+    ("Toy tails as bounds (Clopper-Pearson; k = 0 is a bound, not ", GRADED_BEFORE_R6),
+    ("statistical-result semantics, publication gate, migration (c", GRADED_BEFORE_R6),
+    ("statistical-result hardening, gate refusals (contracts 2.6.0", GRADED_BEFORE_R6),
+    ("Broken power laws and plug-in models in covariance fits; toy", GRADED_BEFORE_R6),
+    ("Covariances estimated from samples (UNC-1): Hartlap factor, ", GRADED_BEFORE_R6),
+    ("Expected results and sensitivity (UNC-4): Asimov and toy exp", GRADED_BEFORE_R6),
+    ("Joint fit of several datasets with a per-dataset scale nuisa", GRADED_BEFORE_R6),
+    ("High-count ratio covariance without toys", GRADED_BEFORE_R6),
+    ("D'Agostini unfolding of data with covariance", GRADED_BEFORE_R6),
+    ("Shape-model limits at ordinary sizes; multi-bin discovery q0", GRADED_BEFORE_R6),
+    ("CLI input fuzz of the statistics tools", GRADED_BEFORE_R6),
+    ("Comparison-gate variable changes and unit factors; combinati", GRADED_BEFORE_R6),
+    ("Asymptotic calibration gate; exact counting oracles", GRADED_BEFORE_R6),
+    ("SR/CR model card (shared auxiliary measurements, contaminati", GRADED_BEFORE_R6),
+    ("Unfolding outer-toy validation; response-toy accounting", GRADED_BEFORE_R6),
+    ("Covariance fits (constraints, C(theta), multiplicative norma", GRADED_BEFORE_R6),
+    ("RooFit fit-status mapping (S11): a saved RooFitResult is ok ", GRADED_BEFORE_R6),
+    ("RooFit/RooStats extensions (S11): `toys` RooMCStudy pull stu", GRADED_BEFORE_R6),
+    ("Bayesian diagnostics against ArviZ 0.23.4; posterior calibra", GRADED_BEFORE_R6),
+    ("Toy ensembles, coverage accounting, coverage gate, toy CLs r", GRADED_BEFORE_R6),
+]
+R6_ROW_EXEMPTIONS = dict(_R6_ROW_EXEMPTION_PAIRS)
+assert len(R6_ROW_EXEMPTIONS) == len(_R6_ROW_EXEMPTION_PAIRS), "duplicate key in the R6 row exemptions"   # review r2 N2
+
+
 def _resolve(name, table):
     """(entry, operation id) of a name 'entry [operation]'; a bare entry needs exactly one declared operation."""
     entry, _, op = name.partition(" ")
@@ -393,6 +461,67 @@ class T14CapabilityMatrix(unittest.TestCase):
         from tests.core.test_applicability_tools import FIRST_TEN
         self.assertLessEqual(set(FIRST_TEN), resolved)
         self.assertEqual({_resolve(n, table) for n in R4_FIRST_TEN}, set(FIRST_TEN))
+
+    def test_model_spec_and_toy_harness_rows_name_their_contracts(self):
+        """FIX-R1B-R2-APPLICABILITY (gate-2 matrix condition C1, user decision 2026-12-10): the R1b (model-spec/1) and
+        R2 (toy harness) rows claim tested, so each names a tool contract whose every operation has an applicability
+        block (R6a-design.md section 7), and neither says it has no applicability operation of its own."""
+        text = (ROOT / "docs" / "capability-matrix.md").read_text()
+        rows = {"Shared model specification (model-spec/1)": "model_spec.json",
+                "Toy harness on the model specification": "toy_ensemble.json"}
+        table = self.table()
+        for prefix, contract in rows.items():
+            line = next(x for x in text.splitlines() if x.startswith(f"| {prefix}"))
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            self.assertIn("hep-statistics", cells[1])
+            self.assertTrue(cells[2].startswith("tested"), prefix)
+            self.assertIn(f"`{contract}`", cells[2])
+            self.assertIn(f"contracts/tool_contracts/{contract}", line)
+            self.assertNotIn("of its own", line)
+            doc = json.loads((ROOT / "contracts" / "tool_contracts" / contract).read_text())
+            self.assertEqual(doc["contract_version"], "1.2.0")
+            for op in doc["operations"]:
+                block = op.get("applicability")
+                self.assertTrue(block and block["conditions"], (contract, op["operation_id"]))
+                self.assertEqual(table[doc["entry"]][op["operation_id"]], block)
+
+    def test_every_graded_hep_statistics_row_names_a_contract_with_applicability(self):
+        """R6a section 7 for all hep-statistics rows of the Capabilities table, with the recorded exemptions."""
+        import re
+        text = (ROOT / "docs" / "capability-matrix.md").read_text()
+        section = text.split("## Capabilities", 1)[1].split("\n## ", 1)[0]
+        contracts = []    # (file name, entry path, applicability-bearing operation ids)
+        for path in (ROOT / "contracts" / "tool_contracts").glob("*.json"):
+            doc = json.loads(path.read_text())
+            ops = [op["operation_id"] for op in doc.get("operations", []) if isinstance(op.get("applicability"), dict)]
+            if ops:
+                contracts.append((path.name, doc["entry"], ops))
+
+        def complies(line):
+            return any(name in line or (entry in line and any(
+                re.search(r"(?<![\w-])" + re.escape(op) + r"(?![\w-])", line) for op in ops))
+                for name, entry, ops in contracts)
+        graded, failing = [], []
+        for line in section.splitlines():
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if not line.startswith("| ") or len(cells) < 4 or "hep-statistics" not in cells[1]:
+                continue
+            if not re.match(r"(tested|robust|benchmarked)\b", cells[2]):
+                continue
+            key = cells[0][:ROW_KEY]
+            graded.append(key)
+            if not complies(line):
+                failing.append(key)
+        self.assertEqual(len(graded), len(set(graded)), "two graded rows share a key: lengthen ROW_KEY")
+        self.assertEqual(len(R6_ROW_EXEMPTIONS), len(_R6_ROW_EXEMPTION_PAIRS), "duplicate exemption key")
+        self.assertTrue(all(isinstance(r, str) and r for r in R6_ROW_EXEMPTIONS.values()))
+        unexempt = sorted(set(failing) - set(R6_ROW_EXEMPTIONS))
+        self.assertEqual(unexempt, [], "rows claiming tested/robust/benchmarked without a contract with an applicability block")
+        stale = sorted(set(R6_ROW_EXEMPTIONS) - set(failing))
+        self.assertEqual(stale, [], "stale exemptions (the row now complies or is gone): remove them")
+        for prefix in ("Shared model specification (model-spec/1)", "Toy harness on the model specification"):
+            self.assertFalse(any(k.startswith(prefix[:ROW_KEY]) for k in R6_ROW_EXEMPTIONS), prefix)
+            self.assertTrue(any(k.startswith(prefix[:ROW_KEY]) for k in graded), prefix)
 
 
 if __name__ == "__main__":

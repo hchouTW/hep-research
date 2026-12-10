@@ -26,6 +26,8 @@ SUBCOMMAND_MODULES = (
     "unfolding_diagnostics",
     "resample",
     "intervals",
+    "model_spec",     # FIX-R1B-R2-APPLICABILITY: check (applicability of the model specification)
+    "toy_ensemble",   # FIX-R1B-R2-APPLICABILITY: run-model (applicability of the toy harness)
 )
 VALIDATORS = (
     "validate_covariance",
@@ -43,8 +45,6 @@ HELPERS = (
     "multiplicity",
     "distribution_tests",
     "tail_estimation",
-    "toy_ensemble",
-    "model_spec",
     "model_adapters",
     "sample_covariance",
     "extension_points",

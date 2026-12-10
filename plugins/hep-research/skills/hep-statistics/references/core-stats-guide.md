@@ -21,6 +21,8 @@ The scripts are **diagnostics, not frameworks**: small counting, template and un
 | `template_fit.py` | ok | fit `failed` (infeasible model or no convergence) | rejected input |
 | `resample.py` | ok | refused/failed | bad input |
 | `intervals.py` | ok | refused/failed (exit 3 incomplete: route or toys not run) | rejected input |
+| `model_spec.py` | ok | — | rejected input (exit 3: declaration missing) |
+| `toy_ensemble.py` | ok | `failed`: toys not of the requested ensemble's scheme | rejected input |
 | `validate_covariance.py` | pass (or warnings without `--strict`) | errors (or warnings with `--strict`) | unreadable or not JSON |
 | `validate_response.py` | pass (or warnings without `--strict`) | errors | unreadable or not JSON |
 
@@ -28,7 +30,7 @@ The scripts are **diagnostics, not frameworks**: small counting, template and un
   [Caps table](core-stats-commands.md#caps). Caps marked (o) lift with `--allow-outside-validated-range` (`_caps.py`): the output lists each cap exceeded and is labeled `outside-validated-range`, which the publication gate refuses without a validation record.
 - **Fit verdicts** (`fit_diagnostics.py`, helper, no CLI). `shape-limit`, `shape-gof` and `contour` fits are `converged` only with a finite NLL, a positive-definite Hessian and EDM <= 1e-5, else `failed` with reasons ([details](core-stats-commands.md#conventions-in-detail)); `failed` (exit 1) when a fit on the data failed, `incomplete` (exit 3) when only toy fits failed; failed toys are counted, never dropped.
 - **Toy tails** (`tail_estimation.py`, helper, no CLI). A toy p-value is k exceedances of N toys, with its Clopper-Pearson interval, and at k = 0 a one-sided 95% upper bound `1 - 0.05^(1/N)`, never p = 0 ([details](core-stats-commands.md#conventions-in-detail)).
-- **Other helpers, no CLI** (`toy_ensemble.py`, `broken_power_law.py`, `change_point.py`, `distributions.py`, `batch_means.py`, `decisions.py`; `_linalg.py`: one strict Cholesky, nothing repaired silently): [conventions in detail](core-stats-commands.md#conventions-in-detail).
+- **Other helpers, no CLI** (`broken_power_law.py`, `change_point.py`, `distributions.py`, `batch_means.py`, `decisions.py`; `_linalg.py`: one strict Cholesky, nothing repaired silently): [conventions in detail](core-stats-commands.md#conventions-in-detail).
 - A `failed` fit never feeds an inference or a `statistical-result` except one whose `fit_status` is `failed`.
 
 ## Choosing a tool

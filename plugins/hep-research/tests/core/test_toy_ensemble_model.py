@@ -15,7 +15,8 @@ Four-part set (plan section 7.1):
 - label and ledger propagation: the ensemble kind and the model record travel with the result and through merge();
   the Toy records give R6b's ensemble-consistency signature (applicability.ensemble_kinds) the requested kind; the
   model-spec ledger items reach a statistical-result through result_artifact.py and the publication gate holds the
-  non-optional ones (R1b's deferred part-4 test).
+  non-optional ones (R1b's deferred part-4 test); the ledgers of the two operations' own applicability conditions
+  (model_spec check, toy_ensemble run-model; FIX-R1B-R2-APPLICABILITY) reach the gate the same way.
 Metamorphic / property: any partition of a run_model study merges to the single run (Hypothesis when installed,
 a fixed set of partitions otherwise). The independent-seed agreement of the R2 acceptance is a batch study
 (docs/dev/hep-statistics-plan/studies/R2/). All inputs SYNTHETIC.
@@ -406,6 +407,40 @@ class ModelSpecLedgerPropagation(unittest.TestCase):
         bound = ms.from_document(single_bin())                    # a declared builtin with exposed data: nothing blocks
         g = publication_gate(self.build(bound.ledger_items()))
         self.assertNotIn("gate.ledger_not_checked", {r["code"] for r in g["reasons"]})
+
+
+    def test_harness_and_check_ledgers_reach_the_result_and_the_gate(self):
+        """FIX-R1B-R2-APPLICABILITY: the ledgers of the two operations' own applicability conditions (model_spec check,
+        toy_ensemble run-model) reach a statistical-result unchanged through result_artifact.py and validate; the
+        publication gate lists the warned items without holding on them and holds a failed ensemble-consistency."""
+        import json
+        from contracts.validate import publication_gate, validate_artifact
+        from tests.core.test_model_spec_applicability import liar
+
+        def ev(toy, i):
+            if i % 25 == 0:
+                raise te.ToyFailure("fit_failed")
+            return 0
+        good = te.run_model(te.EnsembleSpec("plug-in", 3, 50), ms.from_document(card_with_nuisance()), [1.0, 0.0], ev)
+        bad = te.run_model(te.EnsembleSpec("conditional-fixed-aux", 3, 20), liar("conditional-fixed-aux", "fluctuated-aux"),
+                           [1.0, 0.0], lambda toy, i: 0)
+        checked = ms.check_document(single_bin())
+        for res, held in ((good, False), (bad, True), (checked, False)):
+            items = res["assumption_ledger"]
+            self.assertTrue(any(i["source"].startswith(("applicability:model-spec", "shared:")) for i in items))
+            art = self.build(items)
+            self.assertEqual(json.dumps(art["extension"]["assumption_ledger"], sort_keys=True),
+                             json.dumps(items, sort_keys=True))
+            self.assertTrue(validate_artifact(art).ok, validate_artifact(art).as_dict())
+            g = publication_gate(art)
+            summary = {i["name"] for i in g["ledger_summary"]}
+            warned = {i["name"] for i in items if i["action"] == "warned"}
+            self.assertLessEqual(warned, summary)
+            codes = [r["code"] for r in g["reasons"]]
+            self.assertEqual("gate.ledger_fail_open" in codes, held, codes)
+        self.assertEqual({i["name"] for i in good["assumption_ledger"] if i["action"] == "warned"}, {"toy-failure-rate"})
+        self.assertEqual({i["name"] for i in checked["assumption_ledger"] if i["action"] == "warned"},
+                         {"data-hash-declared"})
 
 
 class StudyScript(unittest.TestCase):
