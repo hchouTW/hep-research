@@ -440,3 +440,56 @@ resolve to exactly the declared operations of `core/stats/applicability_table.js
 | `skills/hep-statistics/scripts/model_comparison.py cross-validation` | declared | cross-validation | `folds-min` (reject), `same-data` (refuse), `independent-units` (refuse), `fits-converged` (fail) | none |
 | `core/stats/model_spec.py check` | declared | model-spec-binding | `data-hash-declared` (warn), `data-hash-matches` (reject), `nll-finite-at-init` (reject) | none |
 | `core/stats/toy_ensemble.py run-model` | declared | model-spec-toy-ensemble | `generator-provides-kind` (reject), `declared-ensemble-matches` (reject), `generator-rng-matches` (reject), `theta-inside-domain` (reject), `toy-failure-rate` (warn) | ensemble-consistency |
+| `skills/hep-statistics/scripts/li_ma_significance.py significance` | declared | li-ma-on-off-significance | `asymptotic-counts` (warn) | ensemble-consistency |
+| `skills/hep-statistics/scripts/look_elsewhere.py brute` | declared | lee-brute-force-toys | `asymptotic-counts` (warn) | none |
+| `skills/hep-statistics/scripts/look_elsewhere.py gross-vitells` | declared | lee-gross-vitells | `asymptotic-counts` (warn), `reference-level-below-maximum` (warn), `gv-extrapolation-checked` (warn) | davies |
+| `skills/hep-statistics/scripts/project_uncertainty.py projection` | declared | exposure-projection | `scaling-classes-declared` (reject), `asymptotic-counts` (warn) | none |
+| `skills/hep-statistics/scripts/tail_extrapolation.py extrapolate` | declared | tail-extrapolation | `nominal-validated` (fail), `extrapolation-within-declared-maximum` (warn), `model-uncertainty-assessed` (warn) | none |
+| `skills/hep-statistics/scripts/pdf_reweighting.py reweight` | declared | replica-reweighting | `minimum-replicas` (refuse), `covariance-positive-definite` (refuse), `effective-replicas` (warn), `effective-replicas-user-threshold` (warn) | none |
+| `skills/hep-statistics/scripts/split_consistency.py gaussian` | declared | split-gls-consistency | `joint-covariance-positive-definite` (reject), `shared-blocks-declared` (warn), `difference-covariance-conditioning` (warn) | none |
+| `skills/hep-statistics/scripts/result_artifact.py write` | declared | statistical-result-writer | `cli-status-reported` (reject), `coverage-declared-consistently` (reject), `cli-ledger-present` (warn) | none |
+| `skills/hep-statistics/scripts/simcal_chain.py check` | declared | simcal-stage-graph | `stage-graph-dag` (fail), `references-placed` (fail) | none |
+| `skills/hep-statistics/scripts/simcal_chain.py p4` | declared | simcal-reference-coverage | `stage-graph-dag` (fail), `references-placed` (fail), `reference-coverage` (fail) | none |
+| `core/stats/unfolding_diagnostics.py closure` | declared | unfolding-closure | `test-truth-differs` (warn), `closure-bias-negligible` (warn), `mean-pull-unbiased` (warn), `pull-width-covered` (warn) | none |
+| `skills/hep-statistics/scripts/modulation_series_fit.py c90-fit` | declared | c90-ratio-logistic-fit | `stage1-interior` (fail), `fit-converged` (fail) | none |
+| `skills/hep-statistics/scripts/bayes_diagnostics.py diagnose` | declared | mcmc-convergence-diagnostics | `rhat-below-max` (fail), `ess-sufficient` (fail), `recommended-chains` (warn) | none |
+| `core/stats/likelihood_limits.py contour` | declared | profile-two-poi-contour | `asymptotic-counts` (warn), `fit-converged` (fail) | none |
+| `core/stats/likelihood_limits.py shape-significance` | declared | shape-discovery-q0 | `asymptotic-counts` (warn), `fit-converged` (fail) | ensemble-consistency |
+
+## Robust Step 0 default tools (hep-statistics T2)
+
+The 26 Step 0 default tools of the hep-statistics plan (R4, "### All"; amended 2026-12-10 by the user's decision: the
+efficiency default is `efficiency.py interval`, and `pcl_efficiency_ratio.py efficiency` stays experimental) are
+robust (Part B §8): each contract operation declares its applicability conditions with the modules that validate
+them (tested in the declared environment), and each tool has property (§7.2), metamorphic (§7.3) and
+fault-injection (§7.4) tests. `tests/core/test_step0_robust.py` holds the registry of those tests and checks this
+table against it and against R4's list.
+
+| # | Entry | Operation | Status | Contract |
+|---|---|---|---|---|
+| 1 | `core/stats/poisson_diagnostics.py` | `cls-limit` | robust | `contracts/tool_contracts/poisson_diagnostics.json` |
+| 2 | `core/stats/poisson_diagnostics.py` | `fc-interval` | robust | `contracts/tool_contracts/poisson_diagnostics.json` |
+| 3 | `core/stats/likelihood_limits.py` | `profile-cls` | robust | `contracts/tool_contracts/likelihood_limits.json` |
+| 4 | `core/stats/likelihood_limits.py` | `shape-limit` | robust | `contracts/tool_contracts/likelihood_limits.json` |
+| 5 | `core/stats/likelihood_limits.py` | `contour` | robust | `contracts/tool_contracts/likelihood_limits.json` |
+| 6 | `skills/hep-statistics/scripts/covariance_fit.py` | `fit` | robust | `contracts/tool_contracts/covariance_fit.json` |
+| 7 | `skills/hep-statistics/scripts/pdf_reweighting.py` | `reweight` | robust | `contracts/tool_contracts/pdf_reweighting.json` |
+| 8 | `skills/hep-statistics/scripts/modulation_series_fit.py` | `c90-fit` | robust | `contracts/tool_contracts/modulation_series_fit.json` |
+| 9 | `core/stats/statistical_toys.py` | `ratio-cov` | robust | `contracts/tool_contracts/statistical_toys.json` |
+| 10 | `skills/hep-statistics/scripts/bayes_diagnostics.py` | `diagnose` | robust | `contracts/tool_contracts/bayes_diagnostics.json` |
+| 11 | `skills/hep-statistics/scripts/simcal_chain.py` | `check` | robust | `contracts/tool_contracts/simcal_chain.json` |
+| 12 | `skills/hep-statistics/scripts/simcal_chain.py` | `p4` | robust | `contracts/tool_contracts/simcal_chain.json` |
+| 13 | `core/stats/likelihood_limits.py` | `profile-significance` | robust | `contracts/tool_contracts/likelihood_limits.json` |
+| 14 | `core/stats/likelihood_limits.py` | `shape-significance` | robust | `contracts/tool_contracts/likelihood_limits.json` |
+| 15 | `skills/hep-statistics/scripts/li_ma_significance.py` | `significance` | robust | `contracts/tool_contracts/li_ma_significance.json` |
+| 16 | `skills/hep-statistics/scripts/look_elsewhere.py` | `brute` | robust | `contracts/tool_contracts/look_elsewhere.json` |
+| 17 | `skills/hep-statistics/scripts/look_elsewhere.py` | `gross-vitells` | robust | `contracts/tool_contracts/look_elsewhere.json` |
+| 18 | `skills/hep-statistics/scripts/sensitivity_and_gof.py` | `gof` | robust | `contracts/tool_contracts/sensitivity_and_gof.json` |
+| 19 | `skills/hep-statistics/scripts/split_consistency.py` | `gaussian` | robust | `contracts/tool_contracts/split_consistency.json` |
+| 20 | `skills/hep-statistics/scripts/combine_measurements.py` | `combine` | robust | `contracts/tool_contracts/combine_measurements.json` |
+| 21 | `core/stats/statistical_toys.py` | `unfold-scan` | robust | `contracts/tool_contracts/statistical_toys.json` |
+| 22 | `core/stats/unfolding_diagnostics.py` | `closure` | robust | `contracts/tool_contracts/unfolding_diagnostics.json` |
+| 23 | `skills/hep-statistics/scripts/project_uncertainty.py` | `projection` | robust | `contracts/tool_contracts/project_uncertainty.json` |
+| 24 | `skills/hep-statistics/scripts/tail_extrapolation.py` | `extrapolate` | robust | `contracts/tool_contracts/tail_extrapolation.json` |
+| 25 | `skills/hep-statistics/scripts/efficiency.py` | `interval` | robust | `contracts/tool_contracts/efficiency.json` |
+| 26 | `skills/hep-statistics/scripts/result_artifact.py` | `write` | robust | `contracts/tool_contracts/result_artifact.json` |

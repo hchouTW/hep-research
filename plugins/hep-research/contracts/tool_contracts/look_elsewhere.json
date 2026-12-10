@@ -1,0 +1,353 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "look-elsewhere",
+ "entry": "skills/hep-statistics/scripts/look_elsewhere.py",
+ "operations": [
+  {
+   "operation_id": "brute",
+   "summary": "global p-value of the largest local excess of a 1D scan over a known background, from seeded background-only toys of the maximum q0 over the scan",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--memory-mb",
+      "input": "memory_mb"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: background, observed, scan {parameter, grid, bin_centers + signal_shape or templates} (module --help)"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "background-only toys, integer >= 1",
+     "default": 20000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "memory_mb",
+     "kind": "parameter",
+     "unit": "MB",
+     "required": false,
+     "constraint": "working-memory budget of the toy scan (chunk size only)",
+     "default": 256.0
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "max",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "global_p",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "trials_factor",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, a non-positive --toys, --ref-level or --memory-mb, NumPy missing, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "lee-brute-force-toys",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "background_under_signal_at_maximum",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the local p-value reads q0 as half chi2 (Wilks/Chernoff), which needs large expected counts under the signal; below the threshold (LOW_COUNT_BACKGROUND, the asymptotic-counts threshold of likelihood_limits.py) the asymptotic local p is outside its domain"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p-value is the fraction of toys whose maximum over the scan reaches the observed one: brute force is itself the toy calibration the Davies condition routes to, and no asymptotic reference distribution is used for it"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the background is exactly known: the toys are generated at it, with no nuisance parameter and no auxiliary measurement, so the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_look_elsewhere.py",
+     "tests/core/test_fault_injection.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "gross-vitells",
+   "summary": "global p-value of the largest local excess of a 1D scan over a known background by the Gross-Vitells upcrossing formula, with the mean number of upcrossings counted in seeded toys",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--ref-level",
+      "input": "ref_level"
+     },
+     {
+      "flag": "--memory-mb",
+      "input": "memory_mb"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: background, observed, scan {parameter, grid, bin_centers + signal_shape or templates} (module --help)"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "background-only toys, integer >= 1",
+     "default": 1000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "memory_mb",
+     "kind": "parameter",
+     "unit": "MB",
+     "required": false,
+     "constraint": "working-memory budget of the toy scan (chunk size only)",
+     "default": 256.0
+    },
+    {
+     "name": "ref_level",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "reference level c0 of q0, > 0",
+     "default": 1.0
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "max",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "global_p",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "trials_factor",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, a non-positive --toys, --ref-level or --memory-mb, NumPy missing, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "lee-gross-vitells",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "background_under_signal_at_maximum",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the local p-value reads q0 as half chi2 (Wilks/Chernoff), which needs large expected counts under the signal; below the threshold (LOW_COUNT_BACKGROUND, the asymptotic-counts threshold of likelihood_limits.py) the asymptotic local p is outside its domain"
+     },
+     {
+      "id": "reference-level-below-maximum",
+      "check": {
+       "computed": "observed_maximum_above_reference_level",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the upcrossing formula needs the observed maximum above the reference level c0"
+     },
+     {
+      "id": "gv-extrapolation-checked",
+      "check": {
+       "computed": "observed_maximum_within_toy_checked_levels",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "beyond the highest level the toys still reach 10 times, the Gross-Vitells form is an unchecked asymptotic upper bound: validate it with brute toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": true,
+      "route_to": "brute"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the background is exactly known: the toys are generated at it, with no nuisance parameter and no auxiliary measurement, so the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_look_elsewhere.py",
+     "tests/core/test_fault_injection.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

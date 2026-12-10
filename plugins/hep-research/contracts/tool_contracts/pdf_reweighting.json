@@ -1,0 +1,230 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "pdf-reweighting",
+ "entry": "skills/hep-statistics/scripts/pdf_reweighting.py",
+ "operations": [
+  {
+   "operation_id": "reweight",
+   "summary": "Bayesian reweighting of a Monte Carlo replica set of PDFs (nPDFs, FFs) with new data: NNPDF and Giele-Keller weights, the effective number of replicas, reweighted observables and optional unweighting",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--weights",
+      "input": "weights"
+     },
+     {
+      "flag": "--min-replicas",
+      "input": "min_replicas"
+     },
+     {
+      "flag": "--min-neff",
+      "input": "min_neff"
+     },
+     {
+      "flag": "--unweight",
+      "input": "unweight"
+     },
+     {
+      "flag": "--allow-hessian-replicas",
+      "input": "allow_hessian_replicas"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ],
+    "positionals": [
+     {
+      "position": 0,
+      "input": "input"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: set, kind replicas, origin, predictions [N x n], data [n], covariance [n x n], observables? (module --help)"
+    },
+    {
+     "name": "weights",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "nnpdf or giele-keller (the headline form; both are reported)"
+    },
+    {
+     "name": "min_replicas",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "the user's minimum replica count, integer >= 2"
+    },
+    {
+     "name": "min_neff",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "the user's N_eff threshold for the refit warning"
+    },
+    {
+     "name": "unweight",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "number of unweighted replica indices to return, >= 1"
+    },
+    {
+     "name": "allow_hessian_replicas",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: accept replicas generated from a Hessian set (Giele-Keller with tolerance_delta_chi2)"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "artifact label of the output (core status labels)",
+     "default": "unvalidated"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "weights",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "N_eff",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "observables",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused (status refused): a Hessian set, Hessian-generated replicas without the flag or with NNPDF weights, fewer replicas than --min-replicas, a covariance that is not positive definite"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or inconsistent input, non-finite values, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy missing (status missing-dependency), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "replica-reweighting",
+    "conditions": [
+     {
+      "id": "minimum-replicas",
+      "check": {
+       "computed": "replicas_at_least_min_replicas",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the replica set must hold at least the user's --min-replicas replicas"
+     },
+     {
+      "id": "covariance-positive-definite",
+      "check": {
+       "computed": "covariance_cholesky_succeeds",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the chi2 of each replica needs a positive-definite data covariance (no silent repair)"
+     },
+     {
+      "id": "effective-replicas",
+      "check": {
+       "computed": "effective_replicas",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a very small effective number of replicas: the reweighted moments rest on a few replicas and a refit is needed (used when --min-neff is not given)"
+     },
+     {
+      "id": "effective-replicas-user-threshold",
+      "check": {
+       "computed": "effective_replicas_at_least_min_neff",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "N_eff below the user's --min-neff: refit rather than reweight further"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a reweighted replica set"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the replicas are the user's sample"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: reweighted means and standard deviations"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_pdf_reweighting.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

@@ -33,6 +33,13 @@ background under the signal at the maximum (the bins where its template is at le
 LOW_COUNT_BACKGROUND = 10 [Proposal; the asymptotic-counts threshold of likelihood_limits.py], the output adds
 "warnings": the asymptotic local p (and the Gross-Vitells global p built on it) is outside its domain; the brute
 global p is from toys and stays valid.
+Applicability (hep-statistics T2; contracts/tool_contracts/look_elsewhere.json through
+core/stats/applicability_table.json): brute and gross-vitells print "assumption_ledger" with asymptotic-counts (the
+low-count guard above, warn; its threshold LOW_COUNT_BACKGROUND is the declared default, overridable with
+--applicability FILE) and, for gross-vitells, reference-level-below-maximum and gv-extrapolation-checked (the two
+warnings of global.warnings) and the shared Davies condition (the global p of a scan over a parameter undefined under
+the background-only hypothesis comes from the upcrossing method calibrated on toys, never from the local half chi2).
+Exit codes with --applicability: 2 for a bad file; 3 when the declaration is missing.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -161,16 +168,21 @@ def q0_scan(n, b, t, iters=60, budget_mb=None):
 LOW_COUNT_BACKGROUND = 10.0  # [Proposal] expected background under the signal below which the half chi2 is out of domain
 
 
-def low_count_warning(b, t, k: int, cmd: str) -> list:
-    """The out-of-domain asymptotic guard (R7b): a warning when the expected background under the signal template of
-    scan point k (bins with at least 1% of its peak) is below LOW_COUNT_BACKGROUND."""
+def background_under_signal(b, t, k: int) -> float:
+    """Expected background in the bins where the signal template of scan point k is at least 1% of its peak."""
     row = t[k]
-    under = float(np.sum(b[row >= 0.01 * row.max()]))
-    if under >= LOW_COUNT_BACKGROUND:
+    return float(np.sum(b[row >= 0.01 * row.max()]))
+
+
+def low_count_warning(b, t, k: int, cmd: str, threshold: float = LOW_COUNT_BACKGROUND) -> list:
+    """The out-of-domain asymptotic guard (R7b): a warning when the expected background under the signal template of
+    scan point k (bins with at least 1% of its peak) is below the threshold (LOW_COUNT_BACKGROUND)."""
+    under = background_under_signal(b, t, k)
+    if under >= threshold:
         return []
     tail = {"local": "", "brute": "; the brute global p comes from toys and stays valid",
             "gross-vitells": "; the Gross-Vitells global p is built on it and is outside its domain too (use brute)"}[cmd]
-    return [f"expected background under the signal at the maximum is {under:.3g} < {LOW_COUNT_BACKGROUND:g}: the "
+    return [f"expected background under the signal at the maximum is {under:.3g} < {threshold:g}: the "
             f"asymptotic local p (half chi2) is outside its domain at these low counts{tail}"]
 
 
@@ -276,7 +288,44 @@ def build_parser():
         if name != "local":
             s.add_argument("--memory-mb", type=float, default=MEMORY_BUDGET_MB,
                            help=f"working-memory budget of the toy scan in MB (default {MEMORY_BUDGET_MB:g}); sets the chunk size only")
+            s.add_argument("--applicability", default=None, metavar="FILE",
+                           help="JSON with overrides (justified), declarations, decision_records and evidence for this "
+                                "operation's applicability conditions (hep-statistics reference applicability.md); "
+                                "every outcome is written to assumption_ledger")
     return p
+
+
+ENTRY = "skills/hep-statistics/scripts/look_elsewhere.py"  # key of the declarations in the applicability table
+
+
+def _applicability():
+    """core.stats.applicability, imported when first used (the plugin root is added only if the import needs it)."""
+    try:
+        from core.stats import applicability
+    except ImportError:
+        from pathlib import Path
+        root = str(Path(__file__).resolve().parents[3])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from core.stats import applicability
+    return applicability
+
+
+def _apply(ctx, cmd, b, n, t, param, res) -> None:
+    """The declared conditions of brute and gross-vitells (T2), after the run."""
+    k = int(np.argmax(q0_scan(n, b, t)[0]))
+    text = low_count_warning(b, t, k, cmd, ctx.threshold("asymptotic-counts"))
+    ctx.check("asymptotic-counts", background_under_signal(b, t, k), message=text[0] if text else None)
+    if cmd == "gross-vitells":
+        g = res["global"]
+        if g.get("method") == "gross-vitells":
+            q_obs, c0, top = res["max"]["q0"], g["reference_level_c0"], g["checked_up_to_q0"]
+            ctx.check("reference-level-below-maximum", q_obs > c0, evidence={"q0_max": q_obs, "c0": c0})
+            ctx.check("gv-extrapolation-checked", top is not None and q_obs <= top,
+                      evidence={"q0_max": q_obs, "checked_up_to_q0": top})
+            # the two texts are already in global.warnings: keep the top-level list to the low-count guard
+            ctx.warnings = [w for w in ctx.warnings if w.startswith("asymptotic-counts:")]
+        ctx.davies([param], asymptotic_global=False)
 
 
 def main(argv=None) -> int:
@@ -285,7 +334,17 @@ def main(argv=None) -> int:
     if np is None:
         print(json.dumps({"status": "rejected", "error": "NumPy is required"}))
         return 2
+    ctx = None
     try:
+        if args.cmd != "local":
+            ap = _applicability()
+            try:
+                ctx = ap.Context(ap.load(ENTRY, args.cmd), ap.read_options(args.applicability, ValueError),
+                                 error=ValueError)
+            except ap.DeclarationMissing as exc:
+                print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                                  "error": str(exc)}))
+                return 3
         with open(args.input, encoding="utf-8") as fh:
             b, n, grid, t, param = load(json.load(fh))
         if args.cmd != "local" and args.toys < 1:
@@ -307,11 +366,17 @@ def main(argv=None) -> int:
         res = brute(b, n, grid, t, param, args.toys, args.seed)
     else:
         res = gross_vitells(b, n, grid, t, param, args.toys, args.seed, args.ref_level)
-    warn = low_count_warning(b, t, int(np.argmax(q0_scan(n, b, t)[0])), args.cmd)
+    warn = low_count_warning(b, t, int(np.argmax(q0_scan(n, b, t)[0])), args.cmd) if ctx is None else []
+    if ctx is not None:
+        _apply(ctx, args.cmd, b, n, t, param, res)
     res = {"tool": "look_elsewhere", "command": args.cmd, "scan_points": int(grid.size), "bins": int(b.size),
            "assumption": "known background; one-sided q0; asymptotic local p", **res, **({"warnings": warn} if warn else {})}
+    if ctx is not None:
+        res = ctx.finish(res)
+        if not res.get("warnings"):
+            res.pop("warnings", None)
     print(json.dumps(res, indent=1))
-    return 0
+    return {"ok": 0, "failed": 1, "refused": 1, "incomplete": 3}.get(res.get("status", "ok"), 0)
 
 
 if __name__ == "__main__":

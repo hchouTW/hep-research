@@ -42,12 +42,30 @@ DEFERRED = {
     "data-block-reordering": "R1b: data_sha256 invariant under a reordering of the data-block mapping",
     "multistart-start-permutation": "R7a: the best minimum of multistart invariant under a permutation of the starts",
 }
-TRANSFORMATIONS = {**SECTION_7_3, **DEFERRED}
+# hep-statistics T2 (robust Step 0 default tools): transformations of tool inputs beyond §7.3, each with a stated
+# expectation (cases in tests/core/metamorphic_cases_t2.py).
+STEP0 = {
+    "count-increment": "one more observed event where the signal is expected: an upper limit does not decrease and a "
+                       "discovery statistic does not decrease (its p-value does not increase), at a fixed seed",
+    "background-increment": "a larger known background with the same observation: an upper limit does not increase",
+    "input-order-permutation": "independent inputs (replicas, chains, splits, graph nodes, ledger items) listed in "
+                               "another order: the result is unchanged (permuted alike where it is per input)",
+    "region-label-swap": "ON/OFF regions swapped with alpha -> 1/alpha: the Li & Ma significance changes sign",
+    "unit-rescaling": "values multiplied by c > 0 with covariances by c^2 (or a variable axis rescaled): chi2, "
+                      "p-values and dimensionless predictions unchanged, estimates scaled by c",
+    "exposure-composition": "a projection to k1 then k2 times the exposure equals the projection to k1 x k2",
+    "success-failure-swap": "k of n passing swapped with n - k of n: the efficiency interval [l, u] becomes "
+                            "[1 - u, 1 - l]",
+    "identifier-renaming": "every identifier (node, parameter, split) renamed consistently: verdicts and numbers "
+                           "unchanged, names mapped",
+}
+TRANSFORMATIONS = {**SECTION_7_3, **DEFERRED, **STEP0}
 
 # One dotted module name per line; packages append their own line (keep the trailing comma).
 CASE_MODULES = (
     "tests.core.metamorphic_cases_t1",
     "tests.core.metamorphic_cases_tst3",
+    "tests.core.metamorphic_cases_t2",
 )
 
 

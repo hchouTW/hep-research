@@ -2295,3 +2295,35 @@ Review r2 (2026-12-10), N1 and N2:
   - test_doc_consistency, test_documented_output_claims, test_reference_inventory and test_reference_soft_budget: OK
   - check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership: exit 0
   - test_fault_injection (not edited): 56 OK, 1 expected failure (E3b), 111 s
+
+## HEPSTATS-T2 (2026-12-10, login node): robust Step 0 default tools (task hep-statistics T2)
+
+- Scope: the 26 tools of the frozen Step 0 list in R4.md. The efficiency default now points to `efficiency.py
+  interval`, by user decision of 2026-12-10. `pcl_efficiency_ratio.py efficiency` stays EXPERIMENTAL and is not
+  Step 0. Synthetic inputs only. No coverage study and no batch campaign has run yet. The FORK and HEAD static and
+  targeted-module campaigns are prepared.
+- Declarations: 15 operations now carry applicability blocks. 12 are in 10 new contracts and 3 are operations
+  added to existing contracts (bayes_diagnostics diagnose, likelihood_limits contour and shape-significance). Exit codes
+  are unchanged. The new warn conditions are additive, with ledger entries.
+- Escapes found by fault injection, both fixed (the new tests fail on the FORK code):
+  - E-T2-1, `likelihood_limits.py profile-cls`, n = 0, b = 10, sigma_b = 1, 400 toys: FORK returned ok with an upper
+    limit of 5.0e-5. The known-background CLs limit is 3.0. No background-only toy was as extreme as n = 0, so CLs
+    was 0/0. It is now `incomplete` (`cls-undetermined`, exit 3). At b = 2 the limit is unchanged (2.94). Remedy:
+    for a large deficit, use `cls-limit` (known background) or more toys.
+  - E-T2-2, `modulation_series_fit.py c90-fit`, synthetic 7-bin, 80-rotation series with C = 0 in every bin
+    (t_half and Delta t undetermined): on FORK the joint stage 1 crashed in stage 2 (LinAlgError), and the per-bin
+    stage 1 returned converged with standard errors of 1e16 days. It is now not converged. A parameter whose
+    standard error exceeds the width of its finite allowed range counts as undetermined, and a stage-2 Cholesky
+    failure is caught.
+- Tests (Python 3.13, lrun, load 5-8):
+  - new modules: test_properties_step0, test_applicability_step0, test_fault_injection_step0 and test_step0_robust,
+    plus test_metamorphic with the 25 T2 cases: 110 OK in 59 s
+  - targeted group of 482 tests (contracts, the touched tools, guides, trace, documented output claims): OK, 4
+    skipped, 365 s
+  - contract and reader group of 285 tests: 1 failure, the known Hypothesis flake
+    test_multiple_testing.test_adjusted_bounds_and_nesting (p = [0.25] at level 0.25, Sidak tie). The module is not
+    touched by T2.
+  - tail, simcal, cli_robustness, modulation (93 tests): OK, 548 s
+  - static: check_wiring --since FORK, capability_map --check, check_layering, check_instruction_text and
+    check_ownership: exit 0. skill_scripts.json is regenerated. The reference inventory is regenerated after the
+    commit. check_naming --base FORK: passes after the new test names were fixed.

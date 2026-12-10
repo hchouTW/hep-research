@@ -5,6 +5,39 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics T2 (phase 3: every Step 0 default tool robust, Part B §7.2-§7.4 and §8):
+  - Step 0 list: the efficiency default is now `efficiency.py interval` (the user's decision of 2026-12-10, recorded in
+    the hep-statistics plan R4); `pcl_efficiency_ratio.py efficiency` stays experimental and is offered as such in
+    the hep-statistics SKILL.md routing table.
+  - Applicability declarations (tool contracts 1.2.0, regenerated `core/stats/applicability_table.json`) for 15
+    operations: new contracts `li_ma_significance.json` (significance), `look_elsewhere.json` (brute,
+    gross-vitells), `project_uncertainty.json` (projection), `tail_extrapolation.json` (extrapolate),
+    `pdf_reweighting.json` (reweight), `split_consistency.json` (gaussian), `result_artifact.json` (write),
+    `simcal_chain.json` (check, p4), `unfolding_diagnostics.json` (closure), `modulation_series_fit.json` (c90-fit);
+    new operations `diagnose` in `bayes_diagnostics.json` and `contour`, `shape-significance` in
+    `likelihood_limits.json`. Each of these takes `--applicability FILE` and prints an `assumption_ledger`
+    (additive output). The conditions record what the tools already checked, so exit codes are unchanged.
+  - New warnings (additive; the status is unchanged): `project_uncertainty.py` with `counting` when the scaled
+    background b x k is below 10; `pdf_reweighting.py` when the effective number of replicas is below 10 without
+    `--min-neff`; `split_consistency.py` when a difference covariance has a condition number above 1e10;
+    `unfolding_diagnostics.py closure` when the test truth equals the model truth or the closure bias, mean pull or
+    pull width is out of range; `likelihood_limits.py contour` and `shape-significance` below the asymptotic-counts
+    threshold (in `shape-significance` a toy p-value from `--toys` replaces the half-chi2 one: method-switched);
+    `bayes_diagnostics.py diagnose` below 4 chains; `result_artifact.py` when the CLI output has no ledger.
+    `look_elsewhere.py brute` and `gross-vitells` print `status` and `assumption_ledger` (additive).
+  - Fixed (found by fault injection): `likelihood_limits.py profile-cls` at an extreme deficit, where no
+    background-only toy is as extreme as the observation, returned ok with a limit near 0 (CLs = 0/0 read as 0); it is
+    now incomplete, exit 3, `incomplete_reasons: ["cls-undetermined"]` and a `cls_undetermined` note.
+    `modulation_series_fit.py c90-fit` of a series without modulation (C = 0, t_half and Delta t undetermined)
+    crashed in stage 2 (joint stage 1) or returned converged with standard errors of 1e16 days (per-bin stage 1); it
+    is now not-converged (reasons `stage-1-not-converged` or `stage-1-covariance-not-positive-definite`).
+  - Tests: `tests/core/test_properties_step0.py` (Hypothesis), `tests/core/metamorphic_cases_t2.py` (registered in
+    `tests/core/metamorphic.py` with the new STEP0 transformations), `tests/core/test_fault_injection_step0.py`,
+    `tests/core/test_applicability_step0.py` and the robust registry `tests/core/test_step0_robust.py`;
+    `docs/capability-matrix.md` gains the section "Robust Step 0 default tools (hep-statistics T2)" (26 tools,
+    robust) and 15 rows in "Applicability declarations". The stale R6 row exemption of the uncertainty projection
+    was removed.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

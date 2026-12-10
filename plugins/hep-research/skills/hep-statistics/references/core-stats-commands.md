@@ -158,7 +158,11 @@ Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the
 ([applicability](#applicability-and-the-assumption-ledger)). Below the asymptotic-counts threshold (an expected
 background under 10 [Proposal], in the smallest bin for `shape-limit`), an uncalibrated or undecided asymptotic result
 is `incomplete`, exit 3: `shape-limit` needs `--toys` (calibration at the limit) or `--cls-toys` (toy CLs limit);
-`profile-significance` needs enough `--toys` for its calibration gate to decide.
+`profile-significance` needs enough `--toys` for its calibration gate to decide. `contour` and `shape-significance`
+(hep-statistics T2) also take `--applicability FILE`: asymptotic-counts warns below the threshold (in `shape-significance`
+a toy p-value from `--toys` replaces the half-chi2 one, action method-switched) and fit-converged records the observed
+fit; status and exit codes are unchanged. `profile-cls` is `incomplete` (`cls-undetermined`, exit 3) when no
+background-only toy is as extreme as the observation at the limit (CLs is 0/0 there): give more `--toys`.
 
 ## `statistical_toys.py`: narrow toy studies
 
@@ -299,6 +303,10 @@ fitted, run `fold-compare` when a parameter is fitted from an unfolded spectrum,
 comes from a finite MC sample.
 
 Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](#caps), lists each cap exceeded and labels the output `outside-validated-range`.
+
+`closure` takes `--applicability FILE` and prints an `assumption_ledger` ([applicability](#applicability-and-the-assumption-ledger);
+hep-statistics T2): test-truth-differs, closure-bias-negligible, mean-pull-unbiased and pull-width-covered warn; the
+status and exit code are unchanged.
 
 ## `validate_covariance.py` and `validate_response.py`
 

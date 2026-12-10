@@ -35,7 +35,12 @@ Output JSON: "status" (ok, failed, rejected, missing-dependency), "status_label"
 "inputs", "defaults_used", "models" {MODEL: {parameters, fit, signal_region {prediction, sigma_stat},
 validation {observed, predicted, sigma, p_value, passed}}}, "envelope" {low, high, interval, models,
 gaussian_sigma, note}, "handover", "warnings", "method_kind", "label".
-Exit codes: 0 ok; 1 failed (the nominal model's fit or validation failed); 2 bad input; 3 NumPy or SciPy missing.
+"assumption_ledger" (hep-statistics T2; contracts/tool_contracts/tail_extrapolation.json through
+core/stats/applicability_table.json; --applicability FILE): nominal-validated (fail: the nominal model's fit converged
+and it passed its validation), extrapolation-within-declared-maximum (warn) and model-uncertainty-assessed (warn: at
+least two models passed, so the envelope has a width); the warnings are the ones listed above.
+Exit codes: 0 ok; 1 failed (the nominal model's fit or validation failed); 2 bad input (also a bad --applicability
+file); 3 NumPy or SciPy missing, or the applicability declaration is missing (incomplete).
 Run: python3 <plugin root>/skills/hep-statistics/scripts/tail_extrapolation.py --input tail.json [--allow-plugin]
 Requires NumPy and SciPy (not needed for --help).
 """
@@ -348,7 +353,8 @@ def analyse(doc: dict, base_dir: Path | None = None, allow_plugin: bool = False)
                     "note": "the statistical sigma only, unless an envelope prescription is declared; the envelope "
                             "itself is a model uncertainty to state next to the limit"}
     return {"variable": m["variable"], "models": out_models, "envelope": env, "handover": handover, "warnings": warnings,
-            "nominal": m["nominal"], "failed": failed, "method_kind": "binned Poisson maximum likelihood, delta method",
+            "nominal": m["nominal"], "failed": failed,
+            "_applicability": {"distance": distance, "max_extrapolation": m["max_extrapolation"], "passing": len(usable)}, "method_kind": "binned Poisson maximum likelihood, delta method",
             "label": LABEL}
 
 
@@ -373,11 +379,13 @@ def main(argv=None) -> int:
     ap.add_argument("--input", required=True, help="JSON input (format above)")
     ap.add_argument("--allow-plugin", action="store_true", help="run the user file named by 'plugin' (your code)")
     add_status_argument(ap)
+    from core.stats import applicability
+    applicability.add_argument(ap)
     args = ap.parse_args(argv)
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
     defaults = [k for k in ("status",) if f"--{k}" not in given]
-    status, body = "ok", {}
+    status, body, ctx = "ok", {}, None
     _PLUGIN_USED.clear()  # extension_components names only the plugin of this run, also when main() is called again
     try:
         try:
@@ -386,10 +394,20 @@ def main(argv=None) -> int:
         except ImportError:
             status, body = "missing-dependency", {"error": "NumPy and SciPy are required: pip install numpy scipy"}
         else:
+            try:
+                ctx = applicability.Context(applicability.load(ENTRY, "extrapolate"),
+                                            applicability.read_options(args.applicability, InputError),
+                                            error=InputError)
+            except applicability.DeclarationMissing as exc:
+                print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                                  "error": str(exc)}, indent=1))
+                return 3
             path = Path(args.input)
             body = analyse(json.loads(path.read_text(encoding="utf-8")), path.resolve().parent, args.allow_plugin)
-            if body.pop("failed"):
+            failed, facts = body.pop("failed"), body.pop("_applicability")
+            if failed:
                 status = "failed"
+            _apply(ctx, failed, facts, body["warnings"])
             if _PLUGIN_USED:  # additive record of the --allow-plugin model (R8; unlabeled in phase 2)
                 from core.provider.extensions import legacy_plugin_record
                 body["extension_components"] = [legacy_plugin_record("model", p, "bin_integral") for p in _PLUGIN_USED]
@@ -397,9 +415,25 @@ def main(argv=None) -> int:
         status, body = "rejected", {"error": f"cannot read {args.input}: {exc}"}
     except (InputError, ValueError, TypeError) as exc:
         status, body = "rejected", {"error": str(exc)}
-    print(json.dumps({"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults, **body},
-                     indent=1))
-    return exit_code(status)
+    out = {"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults, **body}
+    if ctx is not None and status in ("ok", "failed"):
+        out = ctx.finish(out)
+    print(json.dumps(out, indent=1))
+    return exit_code(out["status"])
+
+
+ENTRY = "skills/hep-statistics/scripts/tail_extrapolation.py"  # key of the declaration in the applicability table
+
+
+def _apply(ctx, failed: bool, facts: dict, warnings: list) -> None:
+    """The declared conditions (T2), from the analysis; their texts are already in the run's warnings list."""
+    ctx.check("nominal-validated", not failed,
+              message="the nominal model's fit failed or it failed its validation: its prediction is not a background "
+                      "estimate")
+    ctx.check("extrapolation-within-declared-maximum", facts["distance"] <= facts["max_extrapolation"],
+              evidence={"distance": facts["distance"], "max_extrapolation": facts["max_extrapolation"]})
+    ctx.check("model-uncertainty-assessed", facts["passing"])
+    ctx.warnings = [w for w in ctx.warnings if not w.split(": ", 1)[0] in ctx.conditions]  # listed in warnings already
 
 
 # ------------------------------------------------------------------ model-spec/1 adapter (R1b)

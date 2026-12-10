@@ -35,6 +35,10 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"bayes_diagnostics.json"}  # hep-statistics
 LATER_CONTRACTS = LATER_CONTRACTS | {"intervals.json"}  # hep-statistics INF-1 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"model_comparison.json"}  # hep-statistics INF-4 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"model_spec.json", "toy_ensemble.json"}  # FIX-R1B-R2-APPLICABILITY (1.2.0)
+LATER_CONTRACTS = LATER_CONTRACTS | {  # hep-statistics T2 (1.2.0, applicability declared: the Step 0 default tools)
+    "li_ma_significance.json", "look_elsewhere.json", "project_uncertainty.json", "tail_extrapolation.json",
+    "pdf_reweighting.json", "split_consistency.json", "result_artifact.json", "simcal_chain.json",
+    "unfolding_diagnostics.json", "modulation_series_fit.json"}
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

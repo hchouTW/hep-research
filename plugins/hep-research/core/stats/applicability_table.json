@@ -627,6 +627,101 @@
      "tests/core/test_applicability_tools.py",
      "tests/skills/hep_statistics/test_cap_override_s7.py"
     ]
+   },
+   "contour": {
+    "method": "profile-two-poi-contour",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Wilks 2-degree-of-freedom levels of the contours need large expected counts in every bin; below the threshold the coverage is not ensured (check it with toys at the true point)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a profile fit on the observed data failed (fit_diagnostics.status failed, for example a flat direction with a non-positive-definite Hessian): the result is not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a confidence region of two signal strengths, both defined under every hypothesis: no parameter undefined under a null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: asymptotic (Wilks) contour levels"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a likelihood-ratio region, two-sided by construction: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_stats_likelihood_limits.py",
+     "tests/core/test_fault_injection.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   },
+   "shape-significance": {
+    "method": "shape-discovery-q0",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the half-chi2 distribution of q0 (Cowan et al. 2011) needs large expected counts in every bin; below the threshold the asymptotic p-value is outside its domain (warned), and a toy p-value given with --toys replaces it (method-switched)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a profile fit on the observed data failed (fit_diagnostics.status failed, for example a flat direction with a non-positive-definite Hessian): the result is not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the signal shape is fixed: q0 tests mu = 0 at one shape, where every nuisance is defined; a scan over signal positions needs look_elsewhere.py"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test by definition: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_stats_likelihood_limits.py",
+     "tests/core/test_fault_injection.py",
+     "tests/core/test_step0_robust.py"
+    ]
    }
   },
   "core/stats/model_spec.py": {
@@ -1626,6 +1721,83 @@
     "note": "FIX-R1B-R2-APPLICABILITY (user decision 2026-12-10): the toy harness's own applicability operation; run_model evaluates these conditions on every call (Python API and CLI); the ensemble check inspects the first 50 toys' Toy records (aux, theta_gen), detects a wrong generation scheme, not a wrong distribution within the right scheme"
    }
   },
+  "core/stats/unfolding_diagnostics.py": {
+   "closure": {
+    "method": "unfolding-closure",
+    "conditions": [
+     {
+      "id": "test-truth-differs",
+      "check": {
+       "computed": "test_truth_differs_from_model",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a closure with test_truth equal to the model truth (prior and response weights) checks only the algebra of the method, not its model dependence: give a test_truth that differs from the model"
+     },
+     {
+      "id": "closure-bias-negligible",
+      "check": {
+       "computed": "closure_bias_chi2_over_bins",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the noise-free closure bias in units of the statistical sigma (chi2 over bins) well above 1 is model dependence to assign as a systematic"
+     },
+     {
+      "id": "mean-pull-unbiased",
+      "check": {
+       "computed": "max_abs_mean_pull_in_standard_errors",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 3.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a mean pull beyond 3 standard errors (1/sqrt(toys)) flags a bias of the unfolded estimate"
+     },
+     {
+      "id": "pull-width-covered",
+      "check": {
+       "computed": "pull_width_excess_in_standard_errors",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 3.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with an analytic sigma (tikhonov, tsvd), a pull width more than 3 standard errors (1/sqrt(2 toys)) above 1 means the quoted statistical errors are too small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null: a closure study"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the toys are Poisson draws of the declared test truth folded with the response, with no nuisance parameter or auxiliary measurement: the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported: closure biases and pulls"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_stats_unfolding_diagnostics.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/bayes_diagnostics.py": {
    "posterior": {
     "method": "bayes-posterior",
@@ -2024,6 +2196,62 @@
      "tests/skills/hep_statistics/test_bayes_inference.py"
     ],
     "note": "INF-3 thresholds R-hat <= 1.01 and bulk and tail ESS >= 400 are [Proposal] defaults (spec Part B 6.2 INF-3); diagnose keeps its own defaults (R-hat < 1.01, ESS >= 100 per chain). Evidence of record: core nested sampling, cross-checked by bridge sampling (user decision 2026-12-08)"
+   },
+   "diagnose": {
+    "method": "mcmc-convergence-diagnostics",
+    "conditions": [
+     {
+      "id": "rhat-below-max",
+      "check": {
+       "computed": "every_rhat_below_rhat_max",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every parameter's rank-normalized split-R-hat (the larger of bulk and folded) must lie below --rhat-max (default 1.01): chains in different modes or not mixed give a larger R-hat"
+     },
+     {
+      "id": "ess-sufficient",
+      "check": {
+       "computed": "every_bulk_and_tail_ess_at_least_required",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every parameter's bulk and tail ESS must reach --min-ess-per-chain (default 100) x chains, so that the quantiles and their MCSE are reliable"
+     },
+     {
+      "id": "recommended-chains",
+      "check": {
+       "computed": "chains",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 4,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 4 chains (RECOMMENDED_CHAINS) give R-hat little power to detect chains stuck in different modes"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: convergence diagnostics of the user's chains"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the chains are the user's"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: posterior quantiles as requested"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_bayes_diagnostics.py",
+     "tests/core/test_step0_robust.py"
+    ]
    }
   },
   "skills/hep-statistics/scripts/combine_measurements.py": {
@@ -3132,6 +3360,143 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/li_ma_significance.py": {
+   "significance": {
+    "method": "li-ma-on-off-significance",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_on_off_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "reading S as a standard-normal deviate (Wilks) needs large counts in both regions: below the threshold the normal p-value can be several times too small; quote the toy (--toys, --seed) or exact conditional (--exact-conditional) p-value, which replaces the asymptotic reading when given (recorded as method-switched); LOW_COUNT of the script"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "one already-chosen ON region and window: no parameter undefined under the background-only hypothesis and no extremum over a scan (a scan needs look_elsewhere.py)"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided significance for an excess by definition: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_li_ma_significance.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/look_elsewhere.py": {
+   "brute": {
+    "method": "lee-brute-force-toys",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "background_under_signal_at_maximum",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the local p-value reads q0 as half chi2 (Wilks/Chernoff), which needs large expected counts under the signal; below the threshold (LOW_COUNT_BACKGROUND, the asymptotic-counts threshold of likelihood_limits.py) the asymptotic local p is outside its domain"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the global p-value is the fraction of toys whose maximum over the scan reaches the observed one: brute force is itself the toy calibration the Davies condition routes to, and no asymptotic reference distribution is used for it"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the background is exactly known: the toys are generated at it, with no nuisance parameter and no auxiliary measurement, so the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_look_elsewhere.py",
+     "tests/core/test_fault_injection.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   },
+   "gross-vitells": {
+    "method": "lee-gross-vitells",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "background_under_signal_at_maximum",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the local p-value reads q0 as half chi2 (Wilks/Chernoff), which needs large expected counts under the signal; below the threshold (LOW_COUNT_BACKGROUND, the asymptotic-counts threshold of likelihood_limits.py) the asymptotic local p is outside its domain"
+     },
+     {
+      "id": "reference-level-below-maximum",
+      "check": {
+       "computed": "observed_maximum_above_reference_level",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the upcrossing formula needs the observed maximum above the reference level c0"
+     },
+     {
+      "id": "gv-extrapolation-checked",
+      "check": {
+       "computed": "observed_maximum_within_toy_checked_levels",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "beyond the highest level the toys still reach 10 times, the Gross-Vitells form is an unchecked asymptotic upper bound: validate it with brute toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": true,
+      "route_to": "brute"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the background is exactly known: the toys are generated at it, with no nuisance parameter and no auxiliary measurement, so the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_look_elsewhere.py",
+     "tests/core/test_fault_injection.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/model_comparison.py": {
    "lrt": {
     "method": "nested-likelihood-ratio",
@@ -3486,6 +3851,50 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/modulation_series_fit.py": {
+   "c90-fit": {
+    "method": "c90-ratio-logistic-fit",
+    "conditions": [
+     {
+      "id": "stage1-interior",
+      "check": {
+       "computed": "stage1_parameters_off_bounds",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a stage-1 parameter stopped on a bound of its box: the Hessian errors and the stage-2 GLS do not hold there (the fit is reported not converged, chi2 still given)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "all_stages_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every stage's optimizer must succeed with EDM <= EDM_TOL_BASE and a positive-definite Hessian; otherwise the parameters and their propagated uncertainties are not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null: a fit"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys in c90-fit (the closure toys are the separate c90-closure)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: estimates with covariances"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_modulation_series_fit_t2.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/multiple_testing.py": {
    "bonferroni": {
     "method": "bonferroni",
@@ -3667,6 +4076,175 @@
     "validated_range": [],
     "validated_by": [
      "tests/skills/hep_statistics/test_multiple_testing.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/pdf_reweighting.py": {
+   "reweight": {
+    "method": "replica-reweighting",
+    "conditions": [
+     {
+      "id": "minimum-replicas",
+      "check": {
+       "computed": "replicas_at_least_min_replicas",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the replica set must hold at least the user's --min-replicas replicas"
+     },
+     {
+      "id": "covariance-positive-definite",
+      "check": {
+       "computed": "covariance_cholesky_succeeds",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the chi2 of each replica needs a positive-definite data covariance (no silent repair)"
+     },
+     {
+      "id": "effective-replicas",
+      "check": {
+       "computed": "effective_replicas",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a very small effective number of replicas: the reweighted moments rest on a few replicas and a refit is needed (used when --min-neff is not given)"
+     },
+     {
+      "id": "effective-replicas-user-threshold",
+      "check": {
+       "computed": "effective_replicas_at_least_min_neff",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "N_eff below the user's --min-neff: refit rather than reweight further"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a reweighted replica set"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the replicas are the user's sample"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: reweighted means and standard deviations"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_pdf_reweighting.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/project_uncertainty.py": {
+   "projection": {
+    "method": "exposure-projection",
+    "conditions": [
+     {
+      "id": "scaling-classes-declared",
+      "check": {
+       "computed": "every_source_declares_its_scaling_class",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "each systematic's scaling with the exposure is declared (statistical-like, floor or mixed, and whether its control sample grows), never guessed"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_scaled_background",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Asimov discovery significance is a large-sample (asymptotic) formula: with the scaled background b x k below the threshold it is outside its domain"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null: a projection of a budget"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form scaling of the declared budget"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported: projected uncertainties and an Asimov significance"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_project_uncertainty.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/result_artifact.py": {
+   "write": {
+    "method": "statistical-result-writer",
+    "conditions": [
+     {
+      "id": "cli-status-reported",
+      "check": {
+       "computed": "cli_output_reports_status_or_assumed",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a CLI output without a status is not a converged fit: it is refused unless --assume-status states it (recorded in results.cli_status_assumed)"
+     },
+     {
+      "id": "coverage-declared-consistently",
+      "check": {
+       "computed": "coverage_numbers_match_the_declared_check",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "coverage is written only as declared: a coverage value or toy count under not-checked is refused"
+     },
+     {
+      "id": "cli-ledger-present",
+      "check": {
+       "computed": "cli_output_has_assumption_ledger",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a CLI output without an assumption_ledger (a tool without applicability declarations) gives an artifact the publication gate holds unresolved (gate.ledger_missing)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no inference: the artifact carries the CLI's result"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the artifact carries the CLI's result"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is formed here; the CLI's own ledger records its sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_result_artifact.py",
+     "tests/core/test_step0_robust.py"
     ]
    }
   },
@@ -3934,6 +4512,217 @@
     "validated_range": [],
     "validated_by": [
      "tests/skills/hep_statistics/test_chi2_forms.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/simcal_chain.py": {
+   "check": {
+    "method": "simcal-stage-graph",
+    "conditions": [
+     {
+      "id": "stage-graph-dag",
+      "check": {
+       "computed": "stage_graph_findings_empty",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the stage graph declares every node once with its kernel nature, its edges join declared nodes and it is a DAG (a comparison node has two upstream observation nodes); otherwise no reachability statement holds"
+     },
+     {
+      "id": "references-placed",
+      "check": {
+       "computed": "reference_findings_empty",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reference is placed at declared nodes of the stage graph, with its injection point upstream of its observation"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a structural check of the stage graph"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: a graph check"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/test_simcal_scripts.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   },
+   "p4": {
+    "method": "simcal-reference-coverage",
+    "conditions": [
+     {
+      "id": "stage-graph-dag",
+      "check": {
+       "computed": "stage_graph_findings_empty",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the stage graph declares every node once with its kernel nature, its edges join declared nodes and it is a DAG (a comparison node has two upstream observation nodes); otherwise no reachability statement holds"
+     },
+     {
+      "id": "references-placed",
+      "check": {
+       "computed": "reference_findings_empty",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reference is placed at declared nodes of the stage graph, with its injection point upstream of its observation"
+     },
+     {
+      "id": "reference-coverage",
+      "check": {
+       "computed": "every_theta_reachable_from_an_enabled_reference",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "gate P4: each simulator parameter theta must be reachable (directed) by at least one enabled reference, otherwise it cannot be constrained (a degenerate, unidentified direction; remedy level contract: add a reference)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a structural check of the stage graph"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: a graph check"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/test_simcal_scripts.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/split_consistency.py": {
+   "gaussian": {
+    "method": "split-gls-consistency",
+    "conditions": [
+     {
+      "id": "joint-covariance-positive-definite",
+      "check": {
+       "computed": "joint_and_difference_covariances_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the joint covariance of the splits and Cov(d) of every pair must be symmetric positive definite; a split that copies another with rho = 1 makes Cov(d) singular (no silent repair)"
+     },
+     {
+      "id": "shared-blocks-declared",
+      "check": {
+       "computed": "every_pair_has_a_cross_covariance",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "without a declared cross_covariance the shared systematic uncertainties are taken as zero and not subtracted (conservative for a positive shared covariance)"
+     },
+     {
+      "id": "difference-covariance-conditioning",
+      "check": {
+       "computed": "max_condition_number",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10000000000.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "above this condition number of a pair's Cov(d) or of the joint covariance (judged on its correlation matrix) the chi2 depends on poorly determined directions (COND_WARN, as combine_measurements.py and covariance_fit.py)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the hypothesis of a common value: a chi2 test against the GLS common value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the optional toys are Gaussian at the GLS common value with the stated joint covariance, with no nuisance parameter or auxiliary measurement: the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a consistency test reports p-values, no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_split_consistency.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  "skills/hep-statistics/scripts/tail_extrapolation.py": {
+   "extrapolate": {
+    "method": "tail-extrapolation",
+    "conditions": [
+     {
+      "id": "nominal-validated",
+      "check": {
+       "computed": "nominal_fit_converged_and_validated",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the nominal model's fit must converge and pass its validation on the pseudo signal region; otherwise its prediction is not a background estimate"
+     },
+     {
+      "id": "extrapolation-within-declared-maximum",
+      "check": {
+       "computed": "extrapolation_distance_within_max_extrapolation",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the far edge of the signal region lies farther from the control region than the declared max_extrapolation: the shape is assumed beyond the declared range"
+     },
+     {
+      "id": "model-uncertainty-assessed",
+      "check": {
+       "computed": "models_passing_validation",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 2,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "with fewer than two models passing their validation the envelope has zero width (or is empty) by construction: the model uncertainty was not assessed"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: a background prediction with its model envelope"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: maximum-likelihood fits and a delta-method uncertainty"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: the two-sided envelope interval at the declared cl is a fixed construction"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_tail_extrapolation.py",
+     "tests/core/test_step0_robust.py"
     ]
    }
   },

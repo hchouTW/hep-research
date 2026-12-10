@@ -45,6 +45,12 @@ holds the declaration until a review approves it.
 Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-statistics UNC-4) is declared too;
 `asymptotic-limit-bands` routes in-process to `toy-limit-bands` below its `asymptotic-band-counts` threshold
 ([expected sensitivity](inference-recipes.md#expected-sensitivity)).
+Since hep-statistics T2 every Step 0 default tool is declared, among them `likelihood_limits.py contour` and
+`shape-significance`, `bayes_diagnostics.py diagnose`, `li_ma_significance.py`, `look_elsewhere.py` (`brute`,
+`gross-vitells`), `split_consistency.py` (Gaussian mode), `project_uncertainty.py`, `tail_extrapolation.py`,
+`pdf_reweighting.py`, `unfolding_diagnostics.py closure`, `modulation_series_fit.py c90-fit`, `simcal_chain.py`
+(`check`, `p4`) and `result_artifact.py`. Their conditions record the checks and warnings these tools already made,
+so their exit codes are unchanged; the list is the "Robust Step 0 default tools" table of `docs/capability-matrix.md`.
 
 ## What happens when a condition fails
 

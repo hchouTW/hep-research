@@ -1,0 +1,158 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "project-uncertainty",
+ "entry": "skills/hep-statistics/scripts/project_uncertainty.py",
+ "operations": [
+  {
+   "operation_id": "projection",
+   "summary": "projection of an uncertainty budget (statistical part and declared M5 scaling classes of the systematics) and an optional Asimov significance to k times the present exposure, with the reach in k; every output is labeled projection",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--k",
+      "input": "k"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ],
+    "positionals": [
+     {
+      "position": 0,
+      "input": "input"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON budget: stat, systematics [{name, scaling, sigma | a, b, control_grows_with_exposure}], counting?, reach? (module --help)"
+    },
+    {
+     "name": "k",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "comma-separated exposure factors, each finite and > 0"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "artifact label of the output (core status labels)",
+     "default": "unvalidated"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "projections",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "reach",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable input, a missing or unknown scaling class, a negative or non-finite size, k <= 0, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "exposure-projection",
+    "conditions": [
+     {
+      "id": "scaling-classes-declared",
+      "check": {
+       "computed": "every_source_declares_its_scaling_class",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "each systematic's scaling with the exposure is declared (statistical-like, floor or mixed, and whether its control sample grows), never guessed"
+     },
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_scaled_background",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Asimov discovery significance is a large-sample (asymptotic) formula: with the scaled background b x k below the threshold it is outside its domain"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null: a projection of a budget"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: closed-form scaling of the declared budget"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported: projected uncertainties and an Asimov significance"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_project_uncertainty.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

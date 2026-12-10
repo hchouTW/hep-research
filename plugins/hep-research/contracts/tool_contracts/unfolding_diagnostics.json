@@ -1,0 +1,222 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "unfolding-diagnostics",
+ "entry": "core/stats/unfolding_diagnostics.py",
+ "operations": [
+  {
+   "operation_id": "closure",
+   "summary": "noise-free closure (model dependence) and seeded pull test of one unfolding setting (D'Agostini iterations, Tikhonov strength or truncated SVD) on a small response matrix",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--method",
+      "input": "method"
+     },
+     {
+      "flag": "--param",
+      "input": "param"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: response, orientation?, truth, prior?, test_truth? (module --help)"
+    },
+    {
+     "name": "method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "dagostini, tikhonov or tsvd"
+    },
+    {
+     "name": "param",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "iterations, strength or singular values"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "seeded Poisson toys of the test truth",
+     "default": 500
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "closure_relative_bias_per_bin",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "mean_pull_per_bin",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "mean_pull_width",
+     "kind": "estimate",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "a malformed response, truth or test_truth, a value outside the caps, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "unfolding-closure",
+    "conditions": [
+     {
+      "id": "test-truth-differs",
+      "check": {
+       "computed": "test_truth_differs_from_model",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a closure with test_truth equal to the model truth (prior and response weights) checks only the algebra of the method, not its model dependence: give a test_truth that differs from the model"
+     },
+     {
+      "id": "closure-bias-negligible",
+      "check": {
+       "computed": "closure_bias_chi2_over_bins",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the noise-free closure bias in units of the statistical sigma (chi2 over bins) well above 1 is model dependence to assign as a systematic"
+     },
+     {
+      "id": "mean-pull-unbiased",
+      "check": {
+       "computed": "max_abs_mean_pull_in_standard_errors",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 3.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a mean pull beyond 3 standard errors (1/sqrt(toys)) flags a bias of the unfolded estimate"
+     },
+     {
+      "id": "pull-width-covered",
+      "check": {
+       "computed": "pull_width_excess_in_standard_errors",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 3.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with an analytic sigma (tikhonov, tsvd), a pull width more than 3 standard errors (1/sqrt(2 toys)) above 1 means the quoted statistical errors are too small"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null: a closure study"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the toys are Poisson draws of the declared test truth folded with the response, with no nuisance parameter or auxiliary measurement: the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported: closure biases and pulls"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_stats_unfolding_diagnostics.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

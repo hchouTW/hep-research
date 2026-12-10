@@ -758,6 +758,16 @@ def profile_cls(n: int, b: float, sigma_b: float, cl: float, toys: int, expected
                                             "with probability >= 0.95^2); None: not reached in the scan range")}
     if expected:
         out["expected_under_background_only"] = expected
+    # T2 (fault injection, extreme deficit): when no background-only toy is as extreme as the observation at the
+    # limit, CLb is 0 in these toys and CLs = CLs+b / CLb is 0/0; the floor of CLb at 1/toys would read it as 0 and
+    # exclude every s, so the limit is undetermined by these toys (incomplete, exit 3), never a limit near 0
+    _, bo_obs, _ = _cls_at(n, b, sig, obs, u2, g2, u1, g1)
+    if bo_obs == 0.0:
+        out["status"] = "incomplete"
+        out["incomplete_reasons"] = ["cls-undetermined"]
+        out["cls_undetermined"] = ("no background-only toy is as extreme as the observed count at the limit: CLb is 0 "
+                                   "in these toys and CLs is undefined; increase --toys (CLb ~ P(n <= n_obs | b)) or "
+                                   "use poisson_diagnostics.py cls-limit for a known background")
     out["note"] = ("both CLs+b and CLb come from toys of the one-sided profile statistic with the nuisance fixed at its "
                    "profiled value for the observed data (a profile construction, not a coverage guarantee); the observed "
                    "limit is a toy-noise-limited estimate from common random numbers and an 18-step scan; the expected "
@@ -1461,7 +1471,7 @@ def _q0_shape(model, ns, aux):
     return max(0.0, 2.0 * (c0 - g[2])), g
 
 
-def shape_significance(doc: dict, toys: int, seed: int) -> dict:
+def shape_significance(doc: dict, toys: int, seed: int, record: "ToyRecord | None" = None) -> dict:
     """Multi-bin discovery significance of the shape model (STH-T3.17): q0 on the data with its asymptotic p-value
     (half chi2, 1 dof: p = 1 - Phi(sqrt(q0))) and, with toys, a toy p-value from background-only toys generated at the
     nuisances profiled at mu = 0 with the auxiliary measurements redrawn (core/stats/tail_estimation.py: a bound when
@@ -1477,10 +1487,13 @@ def shape_significance(doc: dict, toys: int, seed: int) -> dict:
            "best_fit_mu": g[0], "q0_observed": q_obs,
            "asymptotic_p_value": 0.5 * math.erfc(z / math.sqrt(2.0)), "asymptotic_z": z}
     if toys:
-        gen = shape_toy_generator(model, aux0, 0.0, "conditional-fluctuated-aux")
+        points: list = []  # generation points of the toys (T2: the ensemble-consistency check reads the first ones)
+        gen = shape_toy_generator(model, aux0, 0.0, "conditional-fluctuated-aux", record=points)
         hits, failed = 0, 0
         for i in _caps.timed_range(toys, "shape-significance toys"):
             ns, aux = gen(random.Random(seed * 1000003 + i), i)
+            if record is not None and points and record.wants(points[-1]):
+                record.add(points[-1], aux or None)
             model.log.context = "toy"
             before = model.log.failures("toy")
             try:
@@ -2016,7 +2029,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 ENTRY = "core/stats/likelihood_limits.py"  # the key of this module's declarations in the applicability table
-MIGRATED = ("profile-cls", "profile-significance", "shape-limit")  # operations with applicability declarations (R6b)
+MIGRATED = ("profile-cls", "profile-significance", "shape-limit",  # operations with applicability declarations (R6b)
+            "contour", "shape-significance")                          # (hep-statistics T2)
 ENSEMBLE_SAMPLE_TOYS = 50  # toys whose auxiliary observables and generation points the ensemble check inspects
 
 
@@ -2082,6 +2096,17 @@ def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dic
         ctx.ensemble("conditional-fluctuated-aux", **rec.sample(),
                      conditional=[rec.point[0], _b_hat(n, rec.point[0], b, sig)] if rec.point else None)
         ctx.flip_flopping()
+    elif args.command == "shape-significance":
+        _shape_significance_counts(ctx, min(x["b"] for x in doc["bins"]), result)
+        ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
+        if rec.generation:
+            ctx.ensemble("conditional-fluctuated-aux", **rec.sample(), conditional=_shape_conditional(doc, 0.0))
+    elif args.command == "contour":
+        ctx.check("asymptotic-counts", min(x["b"] for x in doc["bins"]),
+                  message="a bin has an expected background below the asymptotic-counts threshold: the Wilks "
+                          "2-degree-of-freedom contour levels are outside their domain (check the coverage with toys "
+                          "at the true point)")
+        ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
     else:  # shape-limit
         ctx.check("asymptotic-counts", min(x["b"] for x in doc["bins"]), calibration=_shape_calibration(result),
                   message="a bin has an expected background below the asymptotic-counts threshold: the asymptotic "
@@ -2097,6 +2122,20 @@ def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dic
         if rec.generation:
             ctx.ensemble("conditional-fluctuated-aux", **rec.sample(), conditional=_shape_conditional(doc, rec.point[0]))
         ctx.flip_flopping()
+
+
+def _shape_significance_counts(ctx: applicability.Context, smallest: float, result: dict) -> None:
+    """shape-significance asymptotic-counts (T2): below the threshold the half-chi2 p-value is outside its domain and
+    warned; when the seeded toys gave a toy p-value (toy_tail), it replaces the asymptotic one (action method-switched,
+    no warning)."""
+    item = ctx.check("asymptotic-counts", smallest,
+                     message="a bin has an expected background below the asymptotic-counts threshold: the half-chi2 "
+                             "p-value of q0 is outside its domain; give --toys for the toy p-value")
+    if item["result"] == "fail" and item["action"] == "warned" and result.get("toy_tail"):
+        ctx.warnings = [w for w in ctx.warnings if not w.startswith("asymptotic-counts:")]
+        ctx.fired.pop("asymptotic-counts", None)
+        item.update(action="method-switched", method_switched_to="toy_tail",
+                    note="low counts: the toy p-value (toy_tail) replaces the half-chi2 asymptotic p-value")
 
 
 def _shape_conditional(doc: dict, mu: float) -> list[float] | None:
@@ -2140,7 +2179,7 @@ def main(argv: list[str] | None = None) -> int:
                 doc = json.loads(Path(args.input).read_text())
             except (OSError, json.JSONDecodeError) as exc:
                 raise LikelihoodError(f"cannot read {args.input}: {exc}") from None
-            result = shape_significance(doc, args.toys, args.seed)
+            result = shape_significance(doc, args.toys, args.seed, rec)
         elif args.command == "shape-gof":
             try:
                 doc = json.loads(Path(args.input).read_text())
