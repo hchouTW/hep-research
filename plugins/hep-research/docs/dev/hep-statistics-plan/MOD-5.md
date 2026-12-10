@@ -129,6 +129,12 @@
 | MOD-5-batch-privacy-head2-22 | pilot | 0b202ab9f | batch-privacy-head2 | requested | | | | | |
 | MOD-5-injection-recovery2-24 | pilot | 0b202ab9f | injection-recovery2 (2200 items, 44 chunks of 50, throttle 10; pilot = c0000) | requested | | | | | |
 | MOD-5-units-fork2-15, -static-head2-17, -units-head2-19, -batch-privacy-head2-21, -injection-recovery2-23 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| collection 1 (block 7) | | | | static-fork-2: 8340585_0 wn14 COMPLETED 464 s, 30 pass 2 skip 0 fail; static-head2-18: 8342157_0 wn13 COMPLETED 482 s, 28 pass 2 skip 2 fail (check_layering: 'ATLAS' in the reference, naming: 5 new names in nonparametric.py, both caused by MOD-5); batch-privacy-fork-10: 8341100_0 wn14 OK; batch-privacy-head2-22: 8342168_0 wn11 OK (same outcome); injection-recovery2-24 c0000: 8342150_0 wn11 COMPLETED 64 s, 84 MB, 50 runs per configuration, 0 failed, all 8 scans below threshold (counts only read) | | | | | |
+| MOD-5-injection-recovery2-26 | full | 0b202ab9f | injection-recovery2 c0001-c0043 (same config hash and bundle as the pilot, throttle 10) | requested | | | | | |
+| MOD-5-static-head3-28 | full | 2076edb83 | static-head3 (after the naming/layering fix) | requested | | | | | |
+| MOD-5-units-head3-30 | pilot | 2076edb83 | units-head3 (the units-head2 list, 694 modules, throttle 12) | requested | | | | | |
+| MOD-5-units-head2-20 | | | | superseded by units-head3-30 (code changed at 2076edb83 before it ran) | | | | | |
+| MOD-5-injection-recovery2-25, -static-head3-27, -units-head3-29 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and
@@ -169,3 +175,9 @@
   - N-e: the prereg's "N >= 2166" should read 2167 (the integer above 2166.2); N = 2200 meets it.
   - N7 stays recorded as deliberate: recovery uses the R1 agreement rule; changing it to the approximation rule would
     need a new prereg.
+- After static-head2 (2 failures, both MOD-5's): 2076edb83 renames GRID_SPANS_SD, se_kernel, dS, self.lb, self.ZZ
+  (check_naming new findings) and removes the experiment name from the reference (check_layering); behaviour is
+  unchanged, so the study keeps running at 0b202ab9f (prereg code commit 981707138; the only later core change is
+  these renames). Login node at 2076edb83: check_naming --base FORK pass (no new findings), check_layering ok, the
+  three MOD-5 test modules OK, reference inventory ok. 2-h rule for the collected chunks: wn11, wn13, wn14 not
+  drained at 15:22Z; recheck at the next collection (last end 14:17Z).
