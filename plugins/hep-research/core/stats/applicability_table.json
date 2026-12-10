@@ -1561,7 +1561,7 @@
        "op": "true"
       },
       "on_fail": "reject",
-      "reason": "the model must provide a toy generator for the requested ensemble kind (an opaque model, generator.provides false or a kind outside generator.kinds has none): toys of another kind would answer another question"
+      "reason": "the model must provide a toy generator for the requested ensemble kind (generator.provides false, an opaque model given without a generator, or a kind outside generator.kinds has none): toys of another kind would answer another question; not checked for a model object that does not report its generator kinds"
      },
      {
       "id": "declared-ensemble-matches",
@@ -1580,6 +1580,15 @@
       },
       "on_fail": "reject",
       "reason": "generator.rng, when declared, must name the stream the implementation draws from (python-random or numpy-pcg64): otherwise the toys are not the reproducible stream the document states"
+     },
+     {
+      "id": "theta-inside-domain",
+      "check": {
+       "computed": "theta_inside_domain",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the generation point theta must be finite, inside the parameter table's bounds, and give a finite -ln L on the bound data: outside the model's domain (a NaN value, a negative or zero expectation with events) the generator draws toys from no valid distribution"
      },
      {
       "id": "toy-failure-rate",

@@ -74,7 +74,7 @@ class DeclarationsLoad(unittest.TestCase):
                          {"data-hash-declared", "data-hash-matches", "nll-finite-at-init"})
         self.assertEqual({c["id"] for c in run_model["conditions"]},
                          {"generator-provides-kind", "declared-ensemble-matches", "generator-rng-matches",
-                          "toy-failure-rate"})
+                          "theta-inside-domain", "toy-failure-rate"})
         self.assertTrue(run_model["shared"]["ensemble-consistency"]["applies"])
         self.assertFalse(check["shared"]["ensemble-consistency"]["applies"])
 
@@ -202,6 +202,58 @@ class ToyHarness(unittest.TestCase):
         self.assertEqual(ens["result"], "not-checked")
         self.assertIn("no constrained nuisance", ens["note"])
 
+    def test_theta_inside_domain(self):
+        """review r1 N2: a NaN generation point and one with a negative expectation are rejected before any toy."""
+        m = ms.from_document(card())
+        res = te.run_model(te.EnsembleSpec("plug-in", 1, 5), m, [1.0, 0.0], lambda toy, i: 0)
+        self.assertEqual(item(res["assumption_ledger"], "theta-inside-domain")["result"], "pass")
+        for bad in ([float("nan"), 0.0], [-50.0, 0.0]):
+            with self.assertRaisesRegex(te.EnsembleError, "^theta-inside-domain: "):
+                te.run_model(te.EnsembleSpec("plug-in", 1, 5), m, bad, lambda toy, i: 0)
+
+    def test_generator_kinds_unknown_is_not_checked(self):
+        """review r1 N3: a model object that does not report generator_kinds records the condition as not checked."""
+        class NoKinds:
+            def __init__(self, model):
+                self._m = model
+                self.doc, self.names, self.rng, self.blocks = model.doc, model.names, model.rng, model.blocks
+                self.parameters = model.parameters
+
+            def theta(self, theta):
+                return self._m.theta(theta)
+
+            def nll(self, theta):
+                return self._m.nll(theta)
+
+            def data_sha256(self):
+                return self._m.data_sha256()
+
+            def toy_generator(self, *a):
+                return self._m.toy_generator(*a)
+        res = te.run_model(te.EnsembleSpec("plug-in", 1, 5), NoKinds(ms.from_document(card())), [1.0, 0.0],
+                           lambda toy, i: 0)
+        kind = item(res["assumption_ledger"], "generator-provides-kind")
+        self.assertEqual((kind["result"], kind["action"]), ("not-checked", "none"))
+
+    def test_merged_failure_rate_is_the_study_rate(self):
+        """review r1 N1: 300 toys, failures at i = 5 and 7, 3 tasks: the study rate 2/300 passes (task 0 alone: 0.02)."""
+        m = ms.from_document(card())
+
+        def ev(toy, i):
+            if i in (5, 7):
+                raise te.ToyFailure("fit_failed")
+            return 0
+        single = te.run_model(te.EnsembleSpec("plug-in", 6, 300), m, [1.0, 0.0], ev)
+        parts = [te.run_model(te.EnsembleSpec("plug-in", 6, 300, task_id=t, n_tasks=3), m, [1.0, 0.0], ev)
+                 for t in range(3)]
+        self.assertEqual(item(parts[0]["assumption_ledger"], "toy-failure-rate")["action"], "warned")
+        merged = te.merge(parts)
+        rate = item(merged["assumption_ledger"], "toy-failure-rate")
+        self.assertEqual((rate["result"], rate["action"]), ("pass", "none"))
+        self.assertAlmostEqual(rate["evidence"]["value"], 2 / 300)
+        self.assertEqual(rate["evidence"]["value"], item(single["assumption_ledger"], "toy-failure-rate")["evidence"]["value"])
+        self.assertFalse(any(w.startswith("toy-failure-rate:") for w in merged.get("warnings", [])))
+
     def test_merge_keeps_the_worst_item(self):
         m = ms.from_document(card())
         ev = lambda toy, i: 0  # noqa: E731
@@ -241,6 +293,11 @@ class ToyHarness(unittest.TestCase):
             code, out, _ = run_cli("toy_ensemble", "run-model", "--model", str(path), "--ensemble",
                                    "conditional-fixed-aux", "--seed", "5", "--toys", "0")
             self.assertEqual(code, 2)
+            for theta in ('{"mu": "a", "nb": 0}', '{"mu": -50, "nb": 0}'):    # review r1 B1 and N2
+                code, out, err = run_cli("toy_ensemble", "run-model", "--model", str(path), "--ensemble",
+                                         "conditional-fixed-aux", "--seed", "5", "--toys", "3", "--theta", theta)
+                self.assertEqual((code, out["status"]), (2, "rejected"), (theta, err[-500:]))
+                self.assertNotIn("Traceback", err)
 
 
 if __name__ == "__main__":

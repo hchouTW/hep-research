@@ -2175,3 +2175,15 @@ afterwards (merge f4c6e9592).
   tests of R2 pass unchanged (`test_toy_ensemble_model`). `test_intervals` passes (44 tests, 161 s), and so do the
   contract, guide, fuzz, wiring, ownership and documentation modules listed in the record
   (`docs/dev/hep-statistics-plan/FIX-R1B-R2-APPLICABILITY.md`, Test runs).
+
+Note appended 2026-12-10 to section HEPSTATS-FIX-R1B-R2-APPLICABILITY (review r1 fixes and user decision; login node
+E6, Python 3.13.18):
+- `run-model --theta '{"mu": "a", "nb": 0}'` and `--theta '{"mu": -50, "nb": 0}'` both exit 2 with status rejected
+  and no traceback. A NaN theta and mu = -50 are rejected by `theta-inside-domain` in `run_model`.
+- 300 toys with failures at i = 5 and 7, in 3 tasks: task 0 warns at 0.02, and the merged `toy-failure-rate` passes
+  at 2/300 = 0.0067, equal to the single run.
+- `tests/core/test_model_spec_applicability.py` now has 16 tests, OK.
+- R6a section 7 enforced (user decision 2026-12-10) by
+  `T14CapabilityMatrix.test_every_graded_hep_statistics_row_names_a_contract_with_applicability`: 58 graded
+  hep-statistics rows, 8 compliant, 50 recorded exemptions (rows graded before the rule; blocks deferred to phase
+  3/4). The test fails for a new non-compliant row and for a stale exemption.

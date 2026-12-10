@@ -45,11 +45,11 @@ the request, is refused (EnsembleError).
 Applicability (hep-statistics FIX-R1B-R2-APPLICABILITY): run_model is the operation run-model of the tool contract
 contracts/tool_contracts/toy_ensemble.json (read through core/stats/applicability_table.json). Every call evaluates its
 conditions: generator-provides-kind, declared-ensemble-matches and generator-rng-matches (reject: EnsembleError, the
-refusals above), toy-failure-rate (warn) and the shared ensemble-consistency condition on the Toy records of the first
+refusals above), theta-inside-domain (reject: theta finite, inside the bounds, finite -ln L), toy-failure-rate (warn) and the shared ensemble-consistency condition on the Toy records of the first
 50 toys (applicability.ensemble_kinds: the generation scheme the toys show must contain the requested kind, else
 status failed; fewer than two toys, or unconditional-prior on a model with no constrained nuisance, cannot show it:
 not checked). The result gains "assumption_ledger", "status" and, when a warn fired, "warnings"; merge() keeps, for
-each ledger item, the worst outcome across the tasks. applicability= takes the parsed --applicability options
+each ledger item, the worst outcome across the tasks, except toy-failure-rate, recomputed from the merged counts. applicability= takes the parsed --applicability options
 (applicability.read_options). run() and coverage() are unchanged.
 
 CLI: python3 core/stats/toy_ensemble.py run-model --model FILE [--dataset FILE] --ensemble KIND --seed N --toys N
@@ -279,11 +279,14 @@ def run_model(spec: EnsembleSpec, model, theta, evaluate, aux_obs=None, applicab
               evidence={"declared": doc_rng, "implementation": rng_name},
               message=f"generator.rng declares {doc_rng!r}, the implementation draws from {rng_name!r}")
     kinds = getattr(model, "generator_kinds", None)
-    if kinds is not None:
-        ctx.check("generator-provides-kind", spec.kind in kinds,
-                  evidence={"requested": spec.kind, "generates": list(kinds)},
-                  message=(f"this model generates the kinds {list(kinds)}, not {spec.kind!r}" if kinds else
-                           "this model provides no toy generator (generator.provides is false or it is opaque)"))
+    # a model object without generator_kinds cannot say which kinds it generates: not checked (toy_generator decides)
+    ctx.check("generator-provides-kind", None if kinds is None else spec.kind in kinds,
+              evidence={"requested": spec.kind, "generates": None if kinds is None else list(kinds)},
+              message=(f"this model generates the kinds {list(kinds)}, not {spec.kind!r}" if kinds else
+                       "this model provides no toy generator (generator.provides is false, or an opaque model "
+                       "given without one)"))
+    holds, evidence = _theta_inside_domain(model, theta)
+    ctx.check("theta-inside-domain", holds, evidence=evidence)
     make_rng = rng_factory_for(rng_name)
     gen = model.toy_generator(spec.kind, theta, aux_obs)
     sample: list = []
@@ -299,6 +302,28 @@ def run_model(spec: EnsembleSpec, model, theta, evaluate, aux_obs=None, applicab
     ctx.check("toy-failure-rate", failed / max(1, out["generated"]))
     _ensemble_check(ctx, spec.kind, model, sample)
     return ctx.finish(out)
+
+
+def _theta_inside_domain(model, theta) -> tuple:
+    """(holds, evidence) of theta-inside-domain: every value finite and inside the parameter table's bounds, and
+    -ln L finite there on the bound data (a negative or zero expectation with events, a NaN value: the generation point
+    is outside the model's domain)."""
+    try:
+        th = model.theta(theta)
+    except (TypeError, ValueError) as exc:          # ModelSpecError is a ValueError
+        return False, {"error": str(exc)}
+    finite = all(math.isfinite(v) for v in th)
+    params = getattr(model, "parameters", ())
+    inside = finite and all(p.inside(v) for p, v in zip(params, th))
+    nll = None
+    if inside:
+        try:
+            nll = model.nll(th)
+        except Exception as exc:  # noqa: BLE001  (ModelEvaluationError and an implementation's failure: outside)
+            return False, {"theta": th, "error": f"{type(exc).__name__}: {exc}"}
+    holds = inside and nll is not None and math.isfinite(nll)
+    return holds, {"theta": [v if math.isfinite(v) else None for v in th], "finite": finite, "inside_bounds": inside,
+                   "nll": nll if nll is not None and math.isfinite(nll) else None}
 
 
 def _ensemble_check(ctx, kind: str, model, sample: list) -> None:
@@ -368,12 +393,42 @@ def _merge_ledgers(parts: list[dict], out: dict) -> None:
             worst["note"] = ((worst.get("note") + "; ") if worst.get("note") else "") + (
                 f"merged from {len(parts)} tasks whose items differ: the worst outcome is kept")
         merged.append(worst)
+    warnings = list(dict.fromkeys(w for p in parts for w in (p.get("warnings") or [])))
+    warnings = _merged_failure_rate(merged, out, warnings)
     out["assumption_ledger"] = merged
     statuses = [p.get("status", "ok") for p in parts]
     out["status"] = max(statuses, key=lambda s: _STATUS_RANK.get(s, 0))
-    warnings = [w for p in parts for w in (p.get("warnings") or [])]
     if warnings:
-        out["warnings"] = list(dict.fromkeys(warnings))
+        out["warnings"] = warnings
+
+
+def _merged_failure_rate(merged: list, out: dict, warnings: list) -> list:
+    """toy-failure-rate of the merged study, recomputed from the merged outcome counts with the threshold the tasks
+    used (an override included): the study's rate, not the worst task's (review r1 N1). When the tasks' items already
+    show the study's rate they stay as written; otherwise the item is replaced (noted) and the tasks'
+    toy-failure-rate warnings are replaced by the study's. Returns the warnings."""
+    for k, item in enumerate(merged):
+        ev = item.get("evidence")
+        if item["name"] != "toy-failure-rate" or not item["source"].startswith("applicability:") or not (
+                isinstance(ev, dict) and isinstance(ev.get("threshold"), (int, float)) and ev.get("op") in ("<=", "<")):
+            continue
+        failed = out["generated"] - out["outcomes"]["ok"]
+        rate = failed / max(1, out["generated"])
+        holds = rate <= ev["threshold"] if ev["op"] == "<=" else rate < ev["threshold"]
+        if ev.get("value") == rate and (item["result"] == "pass") == holds:
+            continue
+        new = {key: v for key, v in item.items() if key not in ("result", "action", "note")}
+        new["evidence"] = dict(ev, value=rate)
+        warnings = [w for w in warnings if not w.startswith("toy-failure-rate:")]
+        if holds:
+            new.update(result="pass", action="none", note="recomputed from the merged outcome counts")
+        else:
+            text = (f"{failed} of {out['generated']} toys failed in the merged study (failed toys are counted, never "
+                    "dropped; the coverage depends on the failure policy)")
+            new.update(result="fail", action="warned", note=f"{text}; recomputed from the merged outcome counts")
+            warnings.append(f"toy-failure-rate: {text}")
+        merged[k] = new
+    return warnings
 
 
 def coverage(result: dict, covered, nominal: float, interval_cl: float = 0.95) -> dict:
@@ -526,7 +581,10 @@ def run_model_cli(args) -> dict:
             raise EnsembleError(f"--theta is not JSON: {exc}") from exc
         if not isinstance(theta, dict):
             raise EnsembleError("--theta must be a JSON object by parameter name")
-        theta = model.theta(theta)
+        try:
+            theta = model.theta(theta)
+        except (TypeError, ValueError) as exc:   # a non-numeric value (review r1 B1): rejected, never a traceback
+            raise EnsembleError(f"--theta: {exc}") from exc
     res = run_model(spec, model, theta, lambda toy, i: toy, applicability=options)
     toys = [{"index": i, "outcome": o, "main": _plain(t.main) if t is not None else None,
              "aux": _plain(t.aux) if t is not None else None, "theta_gen": _plain(t.theta_gen) if t is not None else None}

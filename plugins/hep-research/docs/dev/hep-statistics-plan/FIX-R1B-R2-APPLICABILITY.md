@@ -135,3 +135,33 @@ modules), so the orchestrator's campaigns cover them.
   applicability block) has no general test. 50 of the 58 such rows name none (rows written before R6). This package
   adds the check for the R1b and R2 rows only (`T14CapabilityMatrix.test_model_spec_and_toy_harness_rows_name_their_contracts`).
   Generalizing it is an orchestrator or user decision.
+
+## Review r1 fixes (2026-12-10)
+Review r1 (`$HUB/.hepstats/FIX-R1B-R2-APPLICABILITY/review-r1.md`): ACCEPT conditional on B1.
+- B1: `run-model --theta` with a non-numeric value raised an uncaught ValueError (traceback, exit 1). It is now
+  rejected: JSON, status rejected, exit 2. CLI test added.
+- N1: `merge` recomputes `toy-failure-rate` from the merged outcome counts, with the tasks' threshold and any
+  override. Before, it kept the worst task's rate. Test: 300 toys, failures at i = 5 and 7, 3 tasks; task 0 warns
+  at 0.02, the merged study passes at 2/300, the same value as the single run.
+- N2: new reject condition `theta-inside-domain` in `toy_ensemble.json`, evaluated before any toy: theta must be
+  finite, inside the parameter table's bounds, with a finite -ln L on the bound data. Tests: a NaN theta and mu = -50
+  are rejected (library and CLI). Applicability table regenerated.
+- N3: `generator-provides-kind` is recorded not-checked when the model object reports no `generator_kinds`.
+- N4: the contract's reason text no longer says that opaque models have no generator.
+- N5: `core-stats-commands.md` notes that a merged `ensemble-consistency` is not checked when any task has fewer than
+  two toys.
+
+## User decision 2026-12-10: the R6a section 7 rule as an enforced test
+The user's answer to open point 1: every hep-statistics row of the Capabilities table claiming tested, robust or
+benchmarked must name a tool contract (file name or entry path) with an applicability block. The exception is an
+explicit, recorded list of the older non-compliant rows, graded before the rule; their applicability blocks are
+deferred to phase 3/4.
+- Implemented as `T14CapabilityMatrix.test_every_graded_hep_statistics_row_names_a_contract_with_applicability` in
+  `tests/contracts/test_applicability_contracts.py`. The exemptions are the dict `R6_ROW_EXEMPTIONS` in the same
+  module: keyed by the first 60 characters of the capability cell, each with the reason `GRADED_BEFORE_R6`.
+- The test fails for a new non-compliant row, for a stale exemption (the row now complies or is gone) and for a
+  key collision.
+- Count: 58 graded hep-statistics rows. 8 comply, among them R1b, R2 and the "Toy ensembles, coverage
+  accounting ..." row, which names `core/stats/toy_ensemble.py`. 50 are exempt.
+- The earlier R1b/R2-only test is kept as well.
+- Open issue 1 above is resolved by this decision.

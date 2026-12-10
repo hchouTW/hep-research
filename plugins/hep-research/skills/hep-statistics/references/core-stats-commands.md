@@ -393,10 +393,11 @@ each: index, outcome, `main`, `aux`, `theta_gen`) with the ensemble and model re
 `--theta` a JSON object by name (default: the init column). Its applicability conditions (contract
 `toy_ensemble.json`, [applicability](applicability.md)) are evaluated on every `run_model` call, Python or CLI:
 `generator-provides-kind`, `declared-ensemble-matches`, `generator-rng-matches` (reject: the refusals above),
-`toy-failure-rate` (warn above 0.01 failed, [Proposal]) and the shared `ensemble-consistency` on the first 50 toys'
+`theta-inside-domain` (reject: theta finite, inside the bounds, finite -ln L), `toy-failure-rate` (warn above 0.01 failed, [Proposal]) and the shared `ensemble-consistency` on the first 50 toys'
 `Toy` records (wrong generation scheme: `failed`, exit 1; fewer than two toys, or `unconditional-prior` without a
 visible generation point or constrained nuisance: not checked). The result carries `assumption_ledger`; `merge`
-keeps each item's worst outcome across tasks.
+keeps each item's worst outcome across tasks (so `ensemble-consistency` is not checked when any task has fewer than
+two toys: size partitions accordingly), and recomputes `toy-failure-rate` from the merged counts.
 
 ## Broken power law
 

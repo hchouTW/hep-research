@@ -5,6 +5,18 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics FIX-R1B-R2-APPLICABILITY review fixes (2026-12-10; the entry below stays as written):
+  - `toy_ensemble.py run-model` rejects a non-numeric `--theta` with JSON and exit 2; before, it printed a traceback
+    and exited 1.
+  - New reject condition `theta-inside-domain` (contract `toy_ensemble.json`, table regenerated): `run_model` refuses
+    a generation point that is not finite, lies outside the bounds or gives a non-finite -ln L.
+  - `merge` recomputes `toy-failure-rate` from the merged counts.
+  - `generator-provides-kind` is recorded not-checked for a model object without `generator_kinds`.
+  - R6a section 7 is now an enforced test (user decision 2026-12-10): every hep-statistics capability row claiming
+    tested, robust or benchmarked names a tool contract with an applicability block, except 50 recorded older rows
+    (`R6_ROW_EXEMPTIONS` in `tests/contracts/test_applicability_contracts.py`; their blocks are deferred to phase
+    3/4). A new non-compliant row fails the test, and so does a stale exemption.
+
 - hep-statistics FIX-R1B-R2-APPLICABILITY (gate-2 matrix condition C1, user decision 2026-12-10; no new dependency,
   no schema change): the model specification and the toy harness declare applicability conditions of their own. New
   tool contracts `contracts/tool_contracts/model_spec.json` (operation `check`: `data-hash-declared` warn,
