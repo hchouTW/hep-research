@@ -107,6 +107,14 @@
 - Checks: `check_naming.py --base 688c4ed1a`, `check_wiring.py --since 688c4ed1a`, `check_ownership.py`,
   `scifix_advisories.py check` (72 advisories, no problems), `scifix_ledger.py report` (exit 0): results below.
 
+- Final at 8ff9cdefa (login node, lrun, `$HUB/.hepstats/FIX-MULTISTART/final2/`): `check_naming.py --base 688c4ed1a`,
+  `check_wiring.py --since 688c4ed1a`, `check_ownership.py` all exit 0 (the first run flagged the segment `E3b` in two
+  test names; renamed); one run of test_fault_injection, test_numerical_guards, test_scifix_ledger, test_scifix_schemas,
+  test_scifix_advisories, test_validation_volumes, test_reference_inventory, test_reference_links, test_doc_consistency,
+  test_check_ownership, test_run_all_checks, test_documented_output_claims: 219 tests OK (172 s);
+  `scifix_advisories.py check` passed (72 advisories), `scifix_ledger.py report` exit 0. The reference inventory was
+  regenerated (core-stats-commands.md size and last commit).
+
 ## Independent review
 
 ## Open issues
