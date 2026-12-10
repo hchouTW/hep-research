@@ -2230,3 +2230,68 @@ Review r2 (2026-12-10), N1 and N2:
 - The exemptions are built from a list of pairs, with an import-time assertion and a test that the keys are unique.
 - Check that the exemption works: removing that row's exemption makes the test fail.
 - `test_applicability_contracts` 20 tests OK; `check_naming --base 688c4ed1a` passes (SITE_PY 3.13.18).
+
+## HEPSTATS-FIX-ISOTOPE-BOUNDARY (2026-12-10, login node E6): toy-calibrated isotope fraction interval at a valid boundary minimum (task hep-statistics FIX-ISOTOPE-BOUNDARY)
+
+- Change: `skills/hep-measurement/scripts/isotope_fraction.py fit` (cross-owner, user decision 2026-12-10) adds the
+  68.27% Feldman-Cousins interval of `core/stats/intervals.py neyman_grid` (model-spec adapter `fraction_model`,
+  ensemble conditional-fixed-aux, failed toys counted as accepting) in bins whose engine fit is a valid boundary
+  minimum; the asymptotic `profile_interval_68` is kept. Record: docs/dev/hep-statistics-plan/FIX-ISOTOPE-BOUNDARY.md.
+- Synthetic pure-A bin (6 mass bins, two templates of 1000 MC events, data = template A; seed base 3, 100 toys per
+  grid value, 10 grid values): [0.99434, 1] against the asymptotic [0.99321, 1]; 14 of 1000 toy fits failed
+  (counted as accepting). E2 input (two equal-mass isotopes, example configuration with 200000 MC events per
+  isotope, `fit --seed 3 --no-nuisances`): bin 1 [0.6671, 1] against [0.7840, 1], no failed toy; bin 2 converged,
+  unchanged.
+- Interior bins: example configuration with the data of `test_isotope_fraction.Fractions` (seed 7), `fit --seed 3`
+  with nuisances, FORK 688c4ed1a against HEAD 4eb874bb8: `bins` identical (sha256 of the sorted-key JSON
+  6d0ab05a3c65a3ba0aa0008da38da236e5264838765aa7b334968b6d9a5deaf6 on both); the output differs only by the two new
+  `inputs` keys `boundary_toys` and `boundary_seed`.
+- Tests (Python 3.13, lrun, load 5-7, at 6fe681554): new `tests.skills.hep_measurement.test_isotope_fraction_boundary`
+  10 OK (48.5 s test time, 79 s wall; 40.9 s in an earlier run), including an independent in-test Feldman-Cousins
+  construction (scipy minimizers, NumPy toys, 40 toys per grid value, another seed) whose p-values agree within
+  4 sigma at every grid value; `test_isotope_fraction` OK (1 slow skipped); `test_fault_injection` OK (1 expected
+  failure, E3b; 96-103 s, its E2 fixture now routes one bin); `test_cli_contract`, `test_cli_robustness`,
+  `test_intervals`, `test_check_ownership`, `test_run_all_checks`, `test_doc_consistency`,
+  `test_documented_output_claims`, `test_reference_soft_budget`, `test_reference_inventory`, `test_reference_links`,
+  `test_shipped_links`, `test_core_stats_guide` OK. `check_naming.py --base 688c4ed1a`, `check_wiring.py --since
+  688c4ed1a`, `check_ownership.py`: exit 0. No coverage study and no batch campaign were run.
+
+## HEPSTATS-FIX-ISOTOPE-BOUNDARY-R1 (2026-12-10, login node E6): review r1 rework (task hep-statistics FIX-ISOTOPE-BOUNDARY)
+
+- Supersedes the numbers of section HEPSTATS-FIX-ISOTOPE-BOUNDARY above (that section stays as written). Code at
+  460339833.
+- Change: the toys regenerate the MC template counts (ensemble `conditional-fluctuated-aux`).
+- Ensemble check, separated input (two isotopes of 1000 MC events, flat background at 0), f = 0.4717, 200 toys: mean
+  t 0.961 (chi2(1): 1). Negative control with fixed MC: 0.622.
+- Intervals, 100 toys per grid value, seed bases 3, 4, 5, binomial p error at the threshold 0.047:
+  - pure A: lower end 0.99180, 0.99151, 0.99095 (asymptotic 0.99321)
+  - separated: [0.4682, 0.5318], [0.4576, 0.5389], [0.4717, 0.5283] (asymptotic [0.4717, 0.5283])
+  - E2 bin 1: lower end 0.532, 0.622, 0.379 (asymptotic 0.784)
+  - end resolutions 2.8e-4, 3.5e-3, 9.0e-3; cost 42-45 s, 93-101 s, 75-100 s per routed bin (load 5-7)
+- Independent construction (scipy, MC regenerated), E2 bin 1, f = 0.5, 100 toys: p 0.22. The tool gives 0.19; the
+  chi2(1) p of the same t_obs is 0.090.
+- Tests at 460339833 (login node, lrun, load 5-7): test_isotope_fraction_boundary 17 OK (87.4 s; 77.6 s in an earlier run), test_isotope_fraction OK (1 slow skipped), test_cli_contract OK, test_cli_robustness OK (163 s), test_intervals 44 OK (148 s), test_doc_consistency, test_documented_output_claims, test_reference_inventory, test_reference_soft_budget OK; check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership exit 0.
+
+## HEPSTATS-FIX-ISOTOPE-BOUNDARY-R2 (2026-12-10, login node): review r2 rework (task hep-statistics FIX-ISOTOPE-BOUNDARY)
+
+- Adds to sections HEPSTATS-FIX-ISOTOPE-BOUNDARY and -R1 above, which stay as written. Synthetic inputs only. No
+  coverage study and no batch campaign.
+- C1: per-end `end_mc_error`, the binomial p error over the bracketing grid slope. At 100 toys:
+  - E2 bin 1, lower end: 0.541 +- 0.048 (seed base 3) and 0.622 +- 0.033 (seed base 4); end resolution 0.009.
+  - pure A: 0.99180 +- 7.5e-4 and +- 8.0e-4 (seed bases 11, 3); resolution 2.8e-4.
+  - separated: [0.4682, 0.5318], +- 0.0045 and 0.0048; resolution 0.0035.
+  - The CLI warns when the error exceeds the resolution or 10% of the width. Under that rule all three cases warn.
+- N1: the generator follows Barlow and Beeston sec. 3.3 for templates empty in a bin, an identity with `_ll_bb`
+  (spread 1.4e-13 over 300 cases). E2 bin 1, f = 0.5: p 0.19 -> 0.30 (seed 5, 100 toys), 0.223 -> 0.270 (300 toys),
+  0.253 -> 0.283 (seed 6, 300 toys). The independent oracle gives 0.22 and chi2(1) gives 0.090.
+- N2: ensemble check at 400 toys, f = 0.4717, separated input:
+  - regenerated MC: mean t 0.953, P(t >= 1) 0.310 (chi2(1): 1 and 0.317)
+  - fixed MC: 0.669 and 0.220
+- Tests (Python 3.13, lrun):
+  - test_isotope_fraction_boundary: 21 OK, 112 s
+  - test_isotope_fraction: OK, 1 skipped
+  - tests.skills.hep_measurement.test_cli_contract: 7 OK
+  - tests.skills.test_cli_contract: 3 OK
+  - test_doc_consistency, test_documented_output_claims, test_reference_inventory and test_reference_soft_budget: OK
+  - check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership: exit 0
+  - test_fault_injection (not edited): 56 OK, 1 expected failure (E3b), 111 s

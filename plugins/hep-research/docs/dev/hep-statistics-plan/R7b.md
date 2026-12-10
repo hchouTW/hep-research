@@ -775,3 +775,19 @@ Re-review: `$HUB/.hepstats/reviews/R7b-step8-r2.md` (independent, 2026-12-08): R
   warning in the free and null fits (their bounds are not all finite).
 - Sci-fix COVARIANCE-FIT-ACCEPTABLE-LOCAL-MINIMUM-UNWARNED (S2, C2, D2; no `review`), advisory SFA-2026-078, VALIDATION
   HEPSTATS-FIX-MULTISTART.
+
+## Follow-up 2026-12-10: M3 closed (package FIX-ISOTOPE-BOUNDARY)
+User decision 2026-12-10 (gate 2; it authorizes the cross-owner verdict change of hep-measurement's tool, A4 #2):
+close M3. `skills/hep-measurement/scripts/isotope_fraction.py fit` now reports, in a bin whose fit the INF-1 engine
+judges a valid boundary minimum (`core/stats/intervals.py` bounded fit, first- and second-order KKT), the
+toy-calibrated 68.27% Feldman-Cousins interval of every identified fraction (`toy_calibrated_interval_68`,
+`interval_68_method`, row record `boundary_route` with seeds, toy count, grid and p-values) through a model-spec
+adapter of the fraction likelihood (`fraction_model`) and INF-1's `neyman_grid`. The asymptotic interval stays as
+`profile_interval_68`, so the R7b tests in `tests/core/test_fault_injection.py` are unchanged and pass. Pure A
+(seed base 3, 100 toys per grid value): [0.99434, 1] against the asymptotic [0.99321, 1]; the E2 input: [0.6671, 1]
+against [0.7840, 1]. No label change: the unvalidated label of the M3 example comes from MC-only template tails,
+not from the boundary. Interior bins unchanged byte for byte (example configuration, FORK 688c4ed1a). Record:
+FIX-ISOTOPE-BOUNDARY.md.
+- Note (orchestrator, merge 2026-12-10): the numbers above predate the review r1/r2 rework (toys now regenerate the MC
+  template counts, ensemble `conditional-fluctuated-aux`; per-end `end_mc_error`); the current values are in
+  FIX-ISOTOPE-BOUNDARY.md (Independent review r1 and r2 sections).

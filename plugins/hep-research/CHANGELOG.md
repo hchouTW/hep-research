@@ -62,6 +62,48 @@ Software checks establish contract consistency only, not physical validity.
   `toy_ensemble.py`, renamed anchors), `core-stats-guide.md` exit codes, capability matrix (R1b and R2 rows, two
   applicability rows). New test `tests/core/test_model_spec_applicability.py`.
 
+- hep-statistics FIX-ISOTOPE-BOUNDARY, review r2 (2026-12-10). This changes the two `isotope_fraction.py` entries
+  below, which stay as written. "Never narrower" holds for the bisection of each refined end, not for the Monte Carlo
+  error of the toys.
+  - New per-end record field `end_mc_error`: the binomial p-value error at the end over the p-value slope between the
+    bracketing grid values (null at a physical bound). The CLI warns when it exceeds the end's `end_resolution` or
+    10% of the interval width. The default stays 100 toys; adaptive toys are a recorded follow-up option.
+  - Measured at 100 toys (synthetic): E2 bin lower end 0.541 +- 0.048 and 0.622 +- 0.033 (seed bases 3, 4;
+    end resolution 0.009), pure A 0.9918 +- 0.0008, separated isotopes +-0.005. All of them exceed their bisection
+    resolution, so routed bins warn at the default.
+  - The toy generator now follows Barlow and Beeston sec. 3.3 for a template with no MC count in a bin, as
+    `template_fit._ll_bb` does (it gave that template 0 before).
+
+- hep-statistics FIX-ISOTOPE-BOUNDARY, review r1 (2026-12-10). This changes the `isotope_fraction.py` entry below,
+  which stays as written. The boundary-route toys now regenerate the MC template counts as well as the data, with
+  ensemble `conditional-fluctuated-aux` and the counts drawn around the Barlow-Beeston profiled true counts. Holding
+  them fixed left out the template statistics and made the intervals too narrow.
+  - A background yield at 0 also routes a bin (any valid boundary minimum).
+  - Each refined end is the innermost rejected point (never narrower).
+  - The scan extends outward while its end value is accepted.
+  - New record fields `last_accepted`, `end_resolution`, `p_mc_error_at_threshold`.
+  - Re-derived (synthetic, 100 toys per grid value, seed bases 3/4/5):
+    - pure A: lower end 0.9918/0.9915/0.9910 (asymptotic 0.9932)
+    - separated isotopes with a vanishing background: [0.468, 0.532]/[0.458, 0.539]/[0.472, 0.528] (asymptotic
+      [0.472, 0.528])
+    - the E2 bin: lower end 0.53/0.62/0.38 (asymptotic 0.784; weakly determined)
+  - A routed bin costs about 40-100 s at the default on the login node.
+
+- hep-statistics FIX-ISOTOPE-BOUNDARY (closes R7b M3 and INF-1 open issue 2; cross-owner change of hep-measurement's
+  `skills/hep-measurement/scripts/isotope_fraction.py`, user decision 2026-12-10): in a bin whose fit ends at a valid
+  boundary minimum (judged by the INF-1 engine's bounded fit, first- and second-order KKT), every identified fraction
+  now also gets the toy-calibrated 68.27% Feldman-Cousins interval (`toy_calibrated_interval_68`,
+  `interval_68_method`), computed by `core/stats/intervals.py neyman_grid` on the bin's likelihood through the new
+  model-spec adapter `fraction_model` (ensemble conditional-fixed-aux; failed toy fits counted as accepting, never
+  narrower); the row gets a `boundary_route` record (seeds, toys per grid value, grid, p-values, failed toys). The
+  asymptotic interval stays as `profile_interval_68`; the composition table's `fraction_uncertainty` uses half the
+  toy-calibrated interval where it exists. New options `--boundary-toys` (default 100 per grid value, 0 = not
+  calibrated) and `--boundary-seed` (default `--seed`); both appear in `inputs` of every fit run. Example (synthetic
+  pure-A bin of tests/core/test_fault_injection.py, seed base 3, 100 toys): [0.99434, 1] against the asymptotic
+  [0.99321, 1]; a bin with two equal-mass isotopes (the E2 input, seed 3): [0.6671, 1] against [0.7840, 1]. Interior
+  bins are unchanged; status labels are unchanged. A routed bin costs about 30-60 s at the default on the login node.
+  New test `tests/skills/hep_measurement/test_isotope_fraction_boundary.py`.
+
 - hep-statistics INF-1 fix (orchestrator fix FIX-INF1-LEDGER, 2026-12-09; the entries below stay as written):
   `intervals.py neyman` with a user ordering on the exact single-count path recorded its `coverage-toys` calibration
   with `n_toys: 0`, which the statistical-result schema refuses (`n_toys` >= 1 when present), so
