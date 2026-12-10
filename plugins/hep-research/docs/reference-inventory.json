@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1420034,
+   "bytes": 1420506,
    "uncited": 0
   },
   "hep-measurement": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 346617,
+   "bytes": 350804,
    "uncited": 0
   },
   "hep-theory": {
@@ -3606,17 +3606,21 @@
   {
    "path": "skills/hep-detector/references/system-design-workflow.md",
    "owner": "hep-detector",
-   "bytes": 30591,
-   "lines": 320,
+   "bytes": 31063,
+   "lines": 324,
    "linked_from_skill_md": false,
    "cited_by": [
     "examples/design-minimal-spectrometer/README.md",
     "examples/design-search-j16/README.md",
     "skills/hep-detector/references/detector-design-principles.md",
     "skills/hep-detector/scripts/design_estimates.py",
-    "skills/hep-detector/scripts/evaluate_design.py"
+    "skills/hep-detector/scripts/evaluate_design.py",
+    "skills/hep-statistics/scripts/fisher_forecast.py",
+    "tools/skill_scripts.json"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-statistics"
+   ],
    "last_commit": "bbeb133f9 2026-10-25"
   },
   {
@@ -5169,8 +5173,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 12243,
-   "lines": 167,
+   "bytes": 12533,
+   "lines": 170,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5180,6 +5184,7 @@
     "contracts/tool_contracts/cutflow.json",
     "contracts/tool_contracts/efficiency.json",
     "contracts/tool_contracts/expected_bands.json",
+    "contracts/tool_contracts/fisher_forecast.json",
     "contracts/tool_contracts/intervals.json",
     "contracts/tool_contracts/likelihood_limits.json",
     "contracts/tool_contracts/model_comparison.json",
@@ -5207,6 +5212,7 @@
     "skills/hep-statistics/scripts/covariance_fit.py",
     "skills/hep-statistics/scripts/efficiency.py",
     "skills/hep-statistics/scripts/expected_bands.py",
+    "skills/hep-statistics/scripts/fisher_forecast.py",
     "skills/hep-statistics/scripts/model_comparison.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
@@ -5265,12 +5271,13 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 108607,
-   "lines": 1139,
+   "bytes": 112193,
+   "lines": 1177,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
     "skills/hep-detector/references/response-and-forward-folding.md",
+    "skills/hep-detector/references/system-design-workflow.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/histograms-efficiencies.md",
     "skills/hep-statistics/README.md",
@@ -5538,8 +5545,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 5331,
-   "lines": 32,
+   "bytes": 5642,
+   "lines": 33,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

@@ -191,6 +191,10 @@ Higher fidelity, each through `evaluate_design.py`:
 - Candidates are finally compared on expected measurement precision through the forward chain response ->
   measurement-spec -> Asimov statistical-result (hep-statistics); a chain built on optimistic F1 inputs can only
   exclude.
+- The Asimov statistical-result may come from a Fisher forecast (hep-statistics `fisher_forecast.py forecast --poi`,
+  written with `result_artifact.py --paradigm likelihood-only --label asimov`; it carries `projection`): the marginal
+  error of the parameter of interest with every nuisance profiled, its degenerate directions and its exposure
+  projections ([Fisher forecasts](../../hep-statistics/references/core-stats-commands.md#fisher-forecasts-fisher_forecastpy)).
 - Every inconclusive requirement of a candidate that survives screening gets a proposed disposition in the report
   (accept risk or next study); a derived requirement names in `covered_by` the driving requirement whose H4
   disposition covers it, and a screened-out candidate shows why it has none.

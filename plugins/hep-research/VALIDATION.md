@@ -2338,3 +2338,24 @@ Review r2 (2026-12-10), N1 and N2:
     - two known flakes, test_t04_evaluation_tasks and test_multiple_testing.
   - Content scans clean. HEAD chunk c0000 ran on a node drained 24 min later. It was redone (units-head2):
     29/29 OK, the same as FORK.
+
+## HEPSTATS-UNC5 (2026-12-10, login node; Slurm pending): Fisher forecasts and experiment design (task hep-statistics UNC-5)
+
+- Synthetic inputs only. Linux EL9 x86_64, Python 3.13, NumPy, login node (lrun).
+- Acceptance, agreement with the analytic result for a linear Gaussian model (tests/skills/hep_statistics/
+  test_fisher_forecast.py, `Oracles`, tolerance 1e-10 relative): weighted straight line y = a + b x (5 points,
+  unequal sigma): sigma_a = sqrt(Sxx/D), sigma_b = sqrt(S/D), the correlation -Sx/sqrt(S Sxx) and the conditional
+  1/sqrt(Sxx) of the weighted least-squares formulas; correlated mean sqrt((1 + rho)/2); the model-spec gaussian-chi2/line form equals the linear form
+  within 1e-8 (finite differences). Poisson counting with a log-normal and a Poisson-constrained background, the
+  Jacobian-Poisson form against the model-spec form, the single-bin Asimov quadratic deviation against its closed
+  form, and the exposure projections against `project_uncertainty.py` agree.
+- Labels: every output carries `projection`; `result_artifact.py --label asimov` keeps it and the publication gate
+  fails it (gate.projection); `design_estimates.py precision-from-result` reads `expected_relative_uncertainty` back.
+- Nonlinear check: a low-count single bin (s = 3, b = 2) is incomplete without toys (asimov-quadratic deviation 0.456
+  > 0.1); with 500 toys (seed 7, development setting) the R1 approximation rule holds and the run is calibrated; a
+  model with theta0 on a bound switches the reported errors to the toy spread (method-switched).
+- Consolidation: `degeneracy.fisher_screen` and `core/simcal/identify.measures` give the same output as before (they
+  call `core/stats/fisher.py`); test_degeneracy, test_crprop_degeneracy, test_project_uncertainty and
+  test_applicability_tools: 103 tests OK; `project_uncertainty.py` unchanged.
+- Pre-registered study `fisher_toys` (2 binned-poisson settings, 10,000 toys each, seeds 202643001-202643002, tau 0.1,
+  m = 5): Slurm pending; results in the UNC-5 development record (source repository only).

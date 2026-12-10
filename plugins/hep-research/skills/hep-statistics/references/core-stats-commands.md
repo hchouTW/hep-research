@@ -28,6 +28,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 22. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
 23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
 24. [Cutflow format `cutflow/1` (`contracts/cutflow.py`)](#cutflow-format-cutflow1-contractscutflowpy)
+25. [Fisher forecasts (`fisher_forecast.py`)](#fisher-forecasts-fisher_forecastpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1136,3 +1137,40 @@ sha256). Step names and definitions are hep-measurement's; producing the numbers
 - Applicability (tool contract `contracts/tool_contracts/cutflow.json`, method `cutflow-consistency`, all warn):
   `sum-rule-resolution` (relative tolerance above 1e-3), `weight-change-detectable` (a weighted sample without event
   table), `sumw2-swap-detectable` (the swap above would pass).
+
+## Fisher forecasts (`fisher_forecast.py`)
+
+Question: how precisely would a planned measurement constrain its parameters, which combinations would it leave
+unconstrained, and how do both change with the exposure or an external constraint? Answer with the Fisher information
+at a stated parameter point theta0 (the Cramer-Rao forecast Sigma = F^-1 of the expected, Asimov, information). Every
+output is labeled `projection`: a forecast, never a result (a statistical-result written from it fails the publication
+gate, `gate.projection`).
+
+- `python3 skills/hep-statistics/scripts/fisher_forecast.py forecast --spec SPEC [--poi NAME] [--k 2,4,10]
+  [--toys N --seed S] [--tau-approx T] [--applicability FILE]` (needs NumPy). Spec forms: `linear-gaussian`
+  (design matrix A and covariance C, exact), `jacobian-gaussian` and `jacobian-poisson` (a linearization the tool
+  cannot check), `model-spec` (the model-spec/1 builtins binned-poisson and gaussian-chi2/<family>, evaluated on their
+  Asimov data at theta0). Optional: `priors` (Gaussian widths added to F), `prior_ranges` (uniform-prior boxes:
+  information gain sigma / sigma_prior with sigma_prior = range / sqrt(12), the simcal identifiability measures, the
+  box of the degeneracy screen), `covariance_fixed` (Gaussian forms: the covariance part that does not shrink with
+  the exposure; required with `--k`, no default).
+- Output: F (data and fixed parts), Sigma, marginal errors (others profiled) and conditional errors (others fixed:
+  always smaller; quoting them is the classic optimistic forecast), correlations, the eigen screen and degenerate
+  directions (the rule of `degeneracy.py`), `expected_relative_uncertainty` of `--poi`, and `projections` at k times
+  the exposure (data information times k; constraints, priors and `covariance_fixed` fixed: with statistical
+  information alone this is `project_uncertainty.py`'s statistical-like class, sigma / sqrt(k)).
+- Nonlinear models: the condition `asimov-quadratic` (threshold 0.1 relative, [Proposal]) compares the Asimov -ln L at
+  theta0 +- 1 sigma along each eigen-direction of Sigma with 0.5; above it the run is `incomplete` (exit 3) until
+  `--toys N --seed S` (model-spec form) compares every forecast error with the toy spread of the fitted estimates by
+  the R1 approximation rule (`--tau-approx`, default 0.1 [Proposal]; alpha 0.05 over the m compared parameters; too
+  few toys for power 0.8 is `undecided`, exit 3). When the toys disagree, `forecast_errors` are the toy spreads
+  (ledger `method-switched`). Boundary minima of toy fits count when KKT holds; more than 1% failed fits is `failed`.
+- Shared algebra: `fisher.py` (helper, no CLI; needs NumPy) holds `fisher_gaussian`, `fisher_poisson`, `covariance`,
+  `eigen_screen` (called by `degeneracy.fisher_screen`), `correlation_measures` (called by
+  `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`).
+- Design evaluation (hep-detector): `result_artifact.py --paradigm likelihood-only --label asimov` keeps the
+  `projection` label; `design_estimates.py precision-from-result` reads `results.expected_relative_uncertainty` for
+  `evaluate_design.py run --figure-of-merit expected-precision --fidelity F3`.
+- Not covered: Fisher forecasts of other model-spec families (binned-poisson-bb, unbinned, plugins: give a jacobian
+  form), systematics the spec does not declare, and anything beyond the neighbourhood of theta0 (use toys or profile
+  scans, `degeneracy.py`).

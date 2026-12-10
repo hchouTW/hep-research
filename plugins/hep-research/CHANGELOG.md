@@ -5,6 +5,29 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics UNC-5 (Fisher forecasts and experiment design): new skill script
+  `skills/hep-statistics/scripts/fisher_forecast.py` (`forecast --spec SPEC [--poi] [--k] [--toys --seed]
+  [--tau-approx] [--applicability]`, needs NumPy): the Fisher matrix at theta0 of a linear-Gaussian, Jacobian
+  (Gaussian or Poisson) or model-spec/1 (builtins binned-poisson and gaussian-chi2/<family>, on their Asimov data)
+  spec, Sigma = F^-1, marginal and conditional errors, correlations, degenerate directions, information gain against a
+  prior box, `expected_relative_uncertainty` of a parameter of interest and projections to k times the exposure (data
+  information times k; constraints, priors and a declared `covariance_fixed` stay). Every output is labeled
+  `projection` (result_artifact.py carries it; the publication gate fails it). Nonlinear models: the new condition
+  `asimov-quadratic` (Asimov -ln L at theta0 +- 1 sigma along the eigen-directions against 0.5, threshold 0.1
+  [Proposal], on_fail calibrate) leaves the run incomplete (exit 3) until `--toys` compares the forecast errors with
+  the toy spreads by the R1 approximation rule (tau 0.1 [Proposal]); where the toys disagree, the reported
+  `forecast_errors` are the toy spreads. New tool contract `contracts/tool_contracts/fisher_forecast.json` (1.2.0,
+  method `fisher-forecast`; `core/stats/applicability_table.json` regenerated) and new helper `core/stats/fisher.py`
+  (needs NumPy), which now holds the Fisher screen of `degeneracy.py` (`degeneracy.fisher_screen` calls
+  `fisher.eigen_screen`, unchanged output, so `covariance_fit.py` and `propagation_fit.py` are unchanged) and the
+  identifiability measures of `core/simcal/identify.py` (`identify.measures` calls `fisher.correlation_measures`,
+  unchanged output); `project_uncertainty.py` is unchanged. hep-detector's design evaluation reads the forecast
+  through `result_artifact.py --label asimov` and `design_estimates.py precision-from-result` (one bullet in
+  `system-design-workflow.md`). New tests `tests/skills/hep_statistics/test_fisher_forecast.py`; pre-registered study
+  `docs/dev/hep-statistics-plan/studies/UNC-5/fisher_toys.py` with `fisher_toys.prereg.json` (development record;
+  source repository only). References: `core-stats-commands.md` section "Fisher forecasts", lines in
+  `skill-scripts.md`, `applicability.md` and the skill README.
+
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

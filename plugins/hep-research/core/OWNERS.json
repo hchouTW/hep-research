@@ -46,7 +46,8 @@
     "mcmc",
     "evidence",
     "sampler_formats",
-    "intervals"
+    "intervals",
+    "fisher"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },
