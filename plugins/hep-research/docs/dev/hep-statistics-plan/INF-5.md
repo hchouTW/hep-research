@@ -303,6 +303,16 @@ test_capability_map, test_doc_consistency, test_documented_output_claims, test_r
 test_reference_links, test_shipped_links, test_skill_scripts, test_cosmic_ray_flux and
 docs.dev.cr-propagation.test_workflow_check: 94 tests OK (259 s).
 
+INF-5-readers-final-33 rejected by the approver on timing only (one chunk of 95 modules, pessimistic sum of
+per-module maxima 5531 s, 1.54 h). Refrozen as campaign readers-final2 at 18642835f: the same 95 modules as one
+`+`-joined token (.hepstats/INF-5/readers2.list, reordered), 4 chunks of 24/24/24/23 modules balanced by the
+per-module maxima of every collected modules log under jobs/ (95 observed; about 1347 s per chunk), throttle 4,
+1 CPU, 2000 MB, 1 h, 8-node exclude list. Heavy modules spread: c0000 test_cli_robustness and test_cr_propagation,
+c0001 test_tool_contract and test_model_comparison, c0002 test_no_bytecode, c0003 test_batch_privacy. Argparse dry
+run per chunk range ([0,24), [24,48), [48,72), [72,95)): parsed, 95 modules, 9 tokens. Request
+INF-5-readers-final2-35 (pilot c0000; plain request -34 superseded); the full request for c0001-c0003 follows the
+pilot.
+
 The module list (.hepstats/INF-5/units.list) is all test modules at HEAD; test_partial_pooling is absent at
 FORK, so its failure there is expected.
 
