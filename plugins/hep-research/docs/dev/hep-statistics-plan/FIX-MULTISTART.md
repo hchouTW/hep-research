@@ -146,6 +146,8 @@
   - N6 (basin grouping by a straight-segment barrier can merge minima; tie missed): a gap line in the ledger entry.
   - N7: this section.
   - Orchestrator note: `--boundary-toys` is not added to `tests/core/test_fault_injection.py` (sibling branch only).
+- r2 (2026-12-10): ACCEPT. r2 N1 (ledger `commits.follow_up` empty) fixed: 884393a54 added. r1 N2's remaining
+  r1_attribution.py slowdown (about 2.8x) is left to the cr-flux-fits owner.
 
 ## Open issues
 
