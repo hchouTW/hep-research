@@ -5,6 +5,25 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
+  2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
+  (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,
+  a weighted sample without `sumw2` (incomplete, exit 3; never assumed equal to `sumw`) and an undeclared weight change
+  that raises `sumw2` or a sign component are caught; an event table catches every undeclared change). Tool contract
+  `contracts/tool_contracts/cutflow.json` with three warn-only applicability conditions (method `cutflow-consistency`:
+  `sum-rule-resolution`, `weight-change-detectable`, `sumw2-swap-detectable`); `tools/build_applicability_table.py`
+  now also takes `contracts/cutflow.py`, and `core/stats/applicability_table.json` is regenerated. New example
+  `skills/hep-measurement/assets/cutflow.synthetic.json` with `cutflow.synthetic.events.csv` (10,000 synthetic events).
+  `make_yield_table.py` gains `--cutflow FILE` (exclusive with `--input`, which is unchanged) and `--step NAME`;
+  in cutflow mode it adds a Label column, prints masked entries as `masked (blinded)`, adds only mc samples with
+  `--totals`, exits 2 for a rejected and 3 for an incomplete cutflow (a new exit code of this script, cutflow mode
+  only). `CONTRACTS_VERSION` and `contracts/vocab/core.json` 3.34.0, current fixtures, templates and the profile
+  `make_artifacts.py` constants moved with it; no artifact type, vocabulary term or capability changes. New tests
+  `tests/contracts/test_cutflow.py`, `tests/contracts/cutflow_fixtures.py`, `tests/core/metamorphic_cases_r10b.py`;
+  `CutflowProperties` in `tests/core/test_properties.py` now runs the cutflow count property (its efficiency half waits
+  for SEL-2). References: `core-stats-commands.md` section "Cutflow format `cutflow/1`", one sentence in
+  hep-measurement `weights-normalization.md`.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

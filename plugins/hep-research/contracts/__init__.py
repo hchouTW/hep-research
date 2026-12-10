@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.33.0"
+CONTRACTS_VERSION = "3.34.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -235,6 +235,14 @@ CONTRACTS_VERSION = "3.33.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
+# 3.34.0 (minor; hep-statistics R10b, the shared cutflow format cutflow/1; unreleased): new standalone schema
+# contracts/schemas/cutflow.json ("schema": "cutflow/1"; a rooted tree of selection steps, per sample n, sumw, sumw2,
+# sign components, weight_change declarations, cross-step weight products, bins, an event-table reference, missing and
+# masked entries; required_extensions with the reconstruction sidecars' extension mechanism) and its reader and
+# validator contracts/cutflow.py (rules CF-01 to CF-15; rejected exit 2, incomplete exit 3; tool contract
+# contracts/tool_contracts/cutflow.json with the warn-only applicability method cutflow-consistency). Not an artifact
+# type: no change to envelope.json, artifact types, vocabulary terms, capabilities or contracts/validate.py, so every
+# 3.33 artifact keeps its outcome.
 # 3.33.0 (minor; hep-statistics R1b, the shared model specification model-spec/1; unreleased; 3.32.0 is reserved for
 # hep-statistics R6b): statistical_model.json (the model card nested as likelihood.model_card) gains the spec form
 # ("schema": "model-spec/1": parameters and nll required, ensemble when generator.provides is true, poi and channels

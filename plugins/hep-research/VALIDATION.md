@@ -2295,3 +2295,46 @@ Review r2 (2026-12-10), N1 and N2:
   - test_doc_consistency, test_documented_output_claims, test_reference_inventory and test_reference_soft_budget: OK
   - check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership: exit 0
   - test_fault_injection (not edited): 56 OK, 1 expected failure (E3b), 111 s
+
+## HEPSTATS-R10B-CUTFLOW (2026-12-10, E6): shared cutflow format cutflow/1, validator, make_yield_table.py --cutflow (task hep-statistics R10b)
+
+- Synthetic inputs only. Linux EL9 x86_64, Python 3.13, login node (lrun). Contracts 3.34.0.
+- Example `skills/hep-measurement/assets/cutflow.synthetic.json` (numbers of the R10a design example: 10,000 events,
+  |w| = 6 with 10% negative, a 0.95 scale factor declared in the signal region) with its event table
+  `cutflow.synthetic.events.csv` (10,000 rows, 230,958 bytes): `contracts/cutflow.py validate` gives ok, exit 0,
+  covariance inputs `events`, the three applicability conditions pass, and one CF-14 warning (the blinded pseudo-data
+  signal region is recoverable as 15,100 - 9,050 because njet_ge3 declares a partition). Every aggregate, sign
+  component and weight product (41,040 = 0.95 x 36 x 1200) is recomputed from the event table within the float64
+  tolerance 4 min(1, n 2^-53) A.
+- R10 acceptance (tests/contracts/test_cutflow.py, `AcceptanceErrors`):
+  - a rising unweighted count (pseudo-data njet_ge3 42,000 > 41,000): rejected, cf03_count_rises;
+  - sumw2 missing for the signed sample: incomplete, exit 3 (CLI), cf04_sumw2_missing;
+  - an undeclared weight change, SR weights x 1.4, n = 2000 of 3000: sumw2 141,120 > 108,000, rejected,
+    cf09_undeclared_weight_change; ok when declared;
+  - narrowed criterion (Q17): a 1.05 scale factor on a step keeping about half of sumw2 (400 log-normal weights,
+    seed 7, s^2 f < 1) passes the aggregate rules and is rejected from the event table (cf11_aggregate_mismatch).
+- One negative per further rule (CF-01 count written 3000.0 and NaN, CF-02, CF-05, CF-06, CF-07 stored sqrt(sumw2),
+  CF-08, CF-10, CF-11 hash, counts, empty predicate and children, CF-12, CF-15); Hypothesis properties (60 examples
+  each, derandomized): reference aggregates of random chains (0-300 events, depth 1-5, sequential, chunked or
+  emulated float32 sums) validate ok; a stored sqrt(sumw2) is caught exactly when wbar^2 > w_rms/sqrt(n) or, for
+  non-negative weights, sqrt(sumw2) > sumw^2. Metamorphic `r10b-adjacent-cut-swap` (500 signed events, seed 20261210):
+  both orders ok, final n equal, conditional efficiencies outside the swapped pair equal.
+- `make_yield_table.py --cutflow` on the example: cr_ttbar_njet_eq3 8640.000 +/- 254.558 (sqrt 64,800), pseudo-data
+  9050 without an uncertainty; sr_njet_ge4 5472.000 +/- 197.454 (sqrt 38,988), pseudo-data `masked (blinded)`; a
+  rejected cutflow exits 2, an incomplete one 3; the CSV path is unchanged.
+- Tests at the code commit (login node): test_cutflow 44 OK, test_yield_table 18 OK, test_metamorphic OK,
+  CutflowProperties OK (1 skipped: the SEL-2 efficiency half), 17 contract modules (275 tests) OK after the 3.34.0
+  bump; check_naming --base, check_wiring --since FORK, check_layering, check_ownership, skill_scripts --check,
+  insert_interpreter_guard --check, reference_inventory --check, capability_map --check, check_routing_static,
+  check_instruction_text, measure_entrypoints --no-cli and tool_contract.py on cutflow.json: exit 0. The FORK-versus-
+  HEAD static and targeted-module campaigns are in the R10b development record (source repository only).
+- Slurm FORK (42a3692ec) versus HEAD (31fa14988) campaigns, batch nodes hpa-wn11 and hpa-wn14, Python 3.13.18:
+  - static checks: 30 pass, 2 skip, 0 fail on both sides, every check with the same status;
+  - `tests.adapters.test_batch_privacy`: OK on both sides;
+  - 714 targeted modules in 25 chunks. The two sides differ only in five modules:
+    - test_cutflow (new in R10b);
+    - two R10b test oversights, fixed in tests and rerun OK on the login node: test_reconstruction_old_recipes did
+      not yet list `cutflow.json` as a later tool contract, and test_numerical_guards pinned fixture version 3.33.0;
+    - two known flakes, test_t04_evaluation_tasks and test_multiple_testing.
+  - Content scans clean. HEAD chunk c0000 ran on a node drained 24 min later. It was redone (units-head2):
+    29/29 OK, the same as FORK.

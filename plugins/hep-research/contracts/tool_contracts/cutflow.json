@@ -1,0 +1,156 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "cutflow",
+ "entry": "contracts/cutflow.py",
+ "operations": [
+  {
+   "operation_id": "validate",
+   "summary": "validate a cutflow/1 document (rooted tree of selection steps; per sample n, sumw, sumw2, sign components, weight products, bins, event table): rules CF-01 to CF-15 of internal consistency, with the derived covariance inputs; no verdict on the physics",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--tol-factor",
+      "input": "tol_factor"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ],
+    "positionals": [
+     {
+      "position": 0,
+      "input": "file"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "file",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document (contracts/schemas/cutflow.json); an event table is read relative to its folder"
+    },
+    {
+     "name": "tol_factor",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "factor k > 0 of the sum-rule tolerance k min(1, n eps) A, echoed in the report",
+     "default": 4.0
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "findings",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "derived",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "the document is rejected (schema, step tree, extensions, count or sum rules CF-01 to CF-03, CF-06 to CF-12, CF-15), the FILE is missing or unreadable, --tol-factor is not a positive number, or the --applicability file is malformed; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "required information is missing (CF-04 sumw2 of a weighted sample, CF-05 an entry, n, sumw, bins or the event table), or the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cutflow-consistency",
+    "conditions": [
+     {
+      "id": "sum-rule-resolution",
+      "check": {
+       "computed": "sum_rule_relative_tolerance",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.001,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the sum rules (CF-06 to CF-12, CF-15) compare float sums within k min(1, n eps) of their terms, the classical bound of recursive summation of n terms; with float32 accumulation (eps 2^-24) and large n the relative tolerance grows towards k and the sum rules lose almost all power (report sum_rules weak). The integer rules (CF-03, CF-15 on n) keep their full power"
+     },
+     {
+      "id": "weight-change-detectable",
+      "check": {
+       "computed": "weighted_samples_have_event_tables",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a weighted sample (non-negative or signed) without an event table: an undeclared weight change is caught only when it raises a quantity that cannot rise (CF-09; a scale factor s on a step keeping a fraction f of the parent's sumw2 is seen at least when s^2 f > 1, and also when s times the kept fraction of sumabsw, sumw_pos, sumw_neg or (non-negative weights) sumw exceeds 1; a scale factor below 1 is never seen); the event table (CF-11) detects every change"
+     },
+     {
+      "id": "sumw2-swap-detectable",
+      "check": {
+       "computed": "sqrt_sumw2_swap_detectable",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "sqrt(sumw2) stored in place of sumw2 violates Cauchy-Schwarz (CF-07) only when wbar^2 > w_rms/sqrt(n) at the first step of a weighted sample (wbar the mean weight, w_rms the root mean square), or, for non-negative weights, when sqrt(sumw2) > sumw^2; between the two (for equal weights w: n^-1.5 <= w <= n^-0.5, typical of normalized simulation weights) such a swap would not be caught"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no scan: a consistency check of stored counts and sums"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated or read"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is reported: no one- or two-sided choice is made"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/contracts/test_cutflow.py"
+    ],
+    "note": "hep-statistics R10b: the three warn-only conditions name what the rules cannot catch; the design listed no applicability conditions, and adding them is a user-confirmed deviation (user ruling 2026-12-10)"
+   }
+  }
+ ]
+}

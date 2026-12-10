@@ -27,6 +27,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 21. [Bayesian engine (`bayes_diagnostics.py`)](#bayesian-engine-bayes_diagnosticspy)
 22. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
 23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
+24. [Cutflow format `cutflow/1` (`contracts/cutflow.py`)](#cutflow-format-cutflow1-contractscutflowpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1098,3 +1099,40 @@ Exit codes 0 ok, 1 failed or refused, 2 rejected, 3 incomplete. Conditions: the 
 `contracts/tool_contracts/model_comparison.json`; when to use which comparison:
 [inference recipes](inference-recipes.md#model-comparison). The domain tools keep their own comparisons
 (`propagation_fit.py` families and break toys, `covariance_fit.py break-scan`, `simcal_fit.py` g2).
+
+## Cutflow format `cutflow/1` (`contracts/cutflow.py`)
+
+`cutflow/1` (schema `contracts/schemas/cutflow.json`, contracts 3.34.0) holds a cutflow as one document: a rooted
+tree of steps (`initial` root, `selection` and `region` steps naming their `parent`; optional `children`: `partition`,
+`disjoint` or `may-overlap`) and, per sample (`data`, `mc` or `published`, with its `status_label` and declared
+`weights`: `unit`, `constant`, `non-negative` or `signed`), one entry per step: counts (`n`, `sumw`, `sumw2`, optional
+`n_pos`, `n_neg`, `sumw_pos`, `sumw_neg`, `sumabsw`, `weight_change`, `bins`), `missing` or `masked`. Optional:
+cross-step weight products C_ab, a fixed binning, and an event table (CSV with one predicate flag per step, bound by its
+sha256). Step names and definitions are hep-measurement's; producing the numbers is hep-computing's. Example:
+`skills/hep-measurement/assets/cutflow.synthetic.json`.
+
+- `python3 contracts/cutflow.py validate FILE [--tol-factor K] [--applicability FILE]`: rules CF-01 to CF-15 (module
+  docstring); exit 0 ok, 2 rejected (schema, tree, rising unweighted counts, Cauchy-Schwarz, components, undeclared
+  weight change, weight products, event table, bins, children), 3 incomplete (a missing entry, `n`, `sumw`, bins or
+  event table, and `sumw2` of a weighted sample, which is never assumed equal to `sumw`). Float sums are compared
+  within k min(1, n eps) of their terms (eps of the declared `accumulation`, float64 or float32; k = 4); the report
+  states the tolerance, `sum_rules` (`weak` when k min(1, n eps) exceeds 1e-3; once k n eps >= 1, which for float32
+  means n above about 4.2e6, the float sum rules have no power at all, only the integer rules on `n` remain, and the
+  `sum-rule-resolution` ledger warning says so), the derived
+  `covariance_inputs` (`aggregate`, `weight-products`, `events` or `insufficient`) and a CF-14 warning when a masked
+  value is recoverable by subtraction.
+- Event table path: `events.path` is resolved relative to the folder of the cutflow file (`base_dir` in the
+  library); an absolute path or one with `..` is accepted, because the file is only hashed and read, never written.
+- Library: `read_cutflow(document, base_dir)` returns the report and a view (None when rejected); act on `ok`, or
+  explicitly on the complete parts of an `incomplete` document. `make_yield_table.py --cutflow` (hep-measurement)
+  renders region yields from it.
+- What the rules cannot catch: an undeclared weight change is seen without an event table only when it raises a
+  quantity that cannot rise (a scale factor s on a step keeping a fraction f of the parent's `sumw2`: seen at least
+  when s^2 f > 1, and also when s times the kept fraction of `sumabsw`, `sumw_pos`, `sumw_neg` or, for non-negative
+  weights, `sumw` exceeds 1; a factor below 1, such as s = 0.95, never); the event table catches every one. `sqrt(sumw2)`
+  stored as `sumw2` is caught only when wbar^2 > w_rms/sqrt(n), or, for non-negative weights, when
+  sqrt(sumw2) > sumw^2. `sumw2` may fall or rise where a weight change is declared; `sumw` may rise with signed
+  weights or a declared change. Bin migration between steps is not covered (fixed assignment only).
+- Applicability (tool contract `contracts/tool_contracts/cutflow.json`, method `cutflow-consistency`, all warn):
+  `sum-rule-resolution` (relative tolerance above 1e-3), `weight-change-detectable` (a weighted sample without event
+  table), `sumw2-swap-detectable` (the swap above would pass).
