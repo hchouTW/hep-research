@@ -5,6 +5,23 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics CMB-1 (task spec Part B 6.7): new `skills/hep-statistics/scripts/combine_likelihoods.py`
+  (NumPy and SciPy) with tool contract `contracts/tool_contracts/combine_likelihoods.json` (1.2.0; operations
+  `combine` and `rho-scan`, each with applicability declarations; regenerated `core/stats/applicability_table.json`).
+  Likelihood-level combination of measurements of one POI from Gaussian, Barlow asymmetric or tabulated likelihoods
+  (profile curves, or curves in (POI, theta) with the constraint removed): every shared systematic is an exposed
+  nuisance profiled once, with its unit-Gaussian constraint added once, under the declared correlation model
+  nu_i = sqrt(rho) theta + sqrt(1 - rho) eta_i; interval at Delta(-ln L) = 1/2. `plan_combination` runs first. A
+  curve sum of inputs with a declared correlation is refused (`curve-sum-independent`), as are undeclared or
+  contradicted correlations, a constraint counted twice (`check_model_card`, `stats.duplicate_auxiliary`) and a
+  duplicated input; an undeclared rho is incomplete (exit 3) unless a rho scan is attached; negative BLUE weights
+  warn. `rho-scan` reports the combined value and interval at each rho and their spread. New test module
+  `tests/skills/hep_statistics/test_combine_likelihoods.py`; preregistered coverage study
+  `docs/dev/hep-statistics-plan/studies/CMB-1/combination_coverage.{py,prereg.json}` (development record). Docs:
+  `combinations.md` (likelihood-level combination), `core-stats-commands.md` (section 24), `skill-scripts.md`,
+  `applicability.md`, README (fifty-two helpers), capability matrix rows, capability map item CMB-1. New tool, no
+  change of existing behaviour.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

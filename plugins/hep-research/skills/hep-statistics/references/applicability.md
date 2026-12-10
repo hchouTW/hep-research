@@ -45,6 +45,9 @@ holds the declaration until a review approves it.
 Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-statistics UNC-4) is declared too;
 `asymptotic-limit-bands` routes in-process to `toy-limit-bands` below its `asymptotic-band-counts` threshold
 ([expected sensitivity](inference-recipes.md#expected-sensitivity)).
+Both subcommands of `combine_likelihoods.py` (likelihood-level combination and the rho scan, hep-statistics CMB-1)
+are declared too; an undeclared correlation coefficient is a calibrate condition (`rho-declared`) met by an
+attached rho scan ([combinations](combinations.md#likelihood-level-combination)).
 
 ## What happens when a condition fails
 

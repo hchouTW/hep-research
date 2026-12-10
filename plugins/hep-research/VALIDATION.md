@@ -2295,3 +2295,26 @@ Review r2 (2026-12-10), N1 and N2:
   - test_doc_consistency, test_documented_output_claims, test_reference_inventory and test_reference_soft_budget: OK
   - check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership: exit 0
   - test_fault_injection (not edited): 56 OK, 1 expected failure (E3b), 111 s
+
+## HEPSTATS-CMB-1-COMBINATION (2026-12-10, login node E6; Slurm E6 pending): likelihood-level combination and rho scans (task hep-statistics CMB-1)
+
+- Tool: `skills/hep-statistics/scripts/combine_likelihoods.py` (`combine`, `rho-scan`), contract
+  `contracts/tool_contracts/combine_likelihoods.json`. Synthetic inputs only. Linux EL9 x86_64, Python 3.13, NumPy
+  2.4.6, SciPy 1.17.1, login node under `lrun`, OMP threads 1.
+- `tests/skills/hep_statistics/test_combine_likelihoods.py`: 27 tests OK (46 s, load about 10). Measured:
+  - Gaussian inputs (three inputs, two systematics) equal GLS with the correlation-model covariance at rho 0, 0.3, 0.7
+    and 1 to 1e-6 sigma (value and both errors); two inputs, rho 0.6: 1.38251366123 +- 1.05094285 against GLS
+    1.38251366120 +- 1.05094285017.
+  - Tabulated Poisson inputs (s = 30, 20; b = 20, 30; normalization 10% and 15% per unit nuisance; table grids 169
+    POI x 41 nuisance points) equal the exact pooled likelihood, profiled directly from the Poisson probabilities, to
+    0.01 sigma on the value and both ends, at counts (50, 50) with rho = 1 and (44, 61) with rho = 0.5.
+  - Curve sum with a fully shared systematic (s_s = s_t = 1): variance 1.000 from the summed curves against 1.500 from
+    the exposed nuisance (formula (s_s^2 + s_t^2)/2 against s_s^2/2 + s_t^2); refused (`curve-sum-independent`, exit
+    1) when the correlation is declared.
+  - Negative BLUE weight (sigma 0.5 and 2, shifts 1.5 and 2.0, rho 1): weight of the second input -0.11, combined
+    value 0.889 below both inputs (1 and 2), equal to GLS; warns.
+- Coverage study `combination_coverage` (preregistration
+  `docs/dev/hep-statistics-plan/studies/CMB-1/combination_coverage.prereg.json`, development record): 3 tested
+  configurations x 2400 toys plus a recorded negative control; results pending (Slurm).
+- Micro-benchmark (20 toys per configuration, study seeds): 0.089 s (G-rho1), 0.21 s (P-rho1), 0.36 s (P-rho05),
+  0.002 s (G-curve-sum) per toy; about 27 CPU-minutes for the 9600 items.
