@@ -32,8 +32,13 @@ Software checks establish contract consistency only, not physical validity.
     (exit 3, `incomplete_reasons: ["cls-undetermined"]`, a `cls_undetermined` note) when either:
     - the upper end of `observed_limit_mc_range` is not reached in the scan, or
     - (1 - cl) x CLb x toys < 1 at the limit. The new field `expected_clsb_toys_at_limit` reports this number.
-    Runs that were `ok` with a bounded MC range are unchanged. The remedy is more `--toys` (n = 0, b = 2 needs about
-    2000), or `poisson_diagnostics.py cls-limit` for a known background.
+    In practice the MC-range clause binds: the upper end of the CLs range needs about CLb x toys >= 90 at cl 0.95.
+    Runs that were `ok` with a bounded MC range keep their result. Runs that were `ok` with an unbounded MC range
+    become `incomplete`, including some close to the known-background answer:
+    - default 1000 toys: n = 0 with b >= 3; n = 1, b = 5; n = 2, b = 6; n = 3, b = 8; n = 5, b = 10;
+    - `--toys 100` (the allowed minimum): also n = b = 1, 3, 10 and 30; below about 200-400 toys most runs do.
+    The remedy is more `--toys` (n = 0, b = 2 needs about 2000), or `poisson_diagnostics.py cls-limit` for a known
+    background.
     `modulation_series_fit.py c90-fit` of a series without modulation (C = 0, t_half and Delta t undetermined)
     crashed in stage 2 (joint stage 1) or returned converged with standard errors of 1e16 days (per-bin stage 1); it
     is now not-converged (reasons `stage-1-not-converged` or `stage-1-covariance-not-positive-definite`).
@@ -46,17 +51,18 @@ Software checks establish contract consistency only, not physical validity.
     `tests/core/test_applicability_step0.py` and the robust registry `tests/core/test_step0_robust.py`;
     `tests/core/test_four_part_step0.py` (the four-part set of section 7.1 for `simcal_chain.py` check and p4 and
     `unfolding_diagnostics.py closure`). `docs/capability-matrix.md` gains:
-    - eight Capabilities rows graded tested-in-declared-environment, each naming its contract:
+    - seven Capabilities rows graded tested-in-declared-environment, each naming its contract:
       - simcal stage-graph checks and the unfolding closure diagnostic;
       - from the four-part audit of committed evidence: `poisson_diagnostics.py fc-interval`,
-        `likelihood_limits.py contour`, `bayes_diagnostics.py diagnose`, `tail_extrapolation.py`,
-        `efficiency.py interval` and `result_artifact.py`.
-      The 16 other tools listed robust are open gate-3 items in the T2 record.
+        `likelihood_limits.py contour`, `bayes_diagnostics.py diagnose`, `efficiency.py interval` and
+        `result_artifact.py`.
+      The 17 other audited tools stay `pending` as open gate-3 items in the T2 record. Among them is
+      `tail_extrapolation.py`, whose default-tier coverage test has only 60 toys.
     - a preregistered rerun of the frozen T2-4 closure for `modulation_series_fit.py c90-fit`, joint form
       (development record `docs/dev/hep-statistics-plan/studies/T2/c90_closure.prereg.json`). Until its verdict,
       c90-fit stays `pending`;
-    - the section "Robust Step 0 default tools (hep-statistics T2)": 26 tools, 25 robust, with
-      `modulation_series_fit.py c90-fit` pending until its Capabilities grade is established;
+    - the section "Robust Step 0 default tools (hep-statistics T2)": 26 tools, 8 robust and 18 pending. The pending
+      tools are the 17 open audit items and `modulation_series_fit.py c90-fit`, which waits for its study;
     - 15 rows in "Applicability declarations". The stale R6 row exemption of the uncertainty projection
     was removed.
 

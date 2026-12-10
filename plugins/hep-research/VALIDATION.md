@@ -2319,6 +2319,15 @@ Review r2 (2026-12-10), N1 and N2:
       not reached in the scan, or when (1 - cl) x CLb x toys < 1 at the limit (new field
       `expected_clsb_toys_at_limit`).
     - Same sweep after the fix: all 54 runs are `incomplete` (b = 3 to 10).
+    - Impact (step-8 review r2, 378-run sweep, FORK against HEAD): 209 runs go from ok to incomplete and 169 stay ok;
+      no ok run has a wrong limit. The binding clause is the MC range, which needs about CLb x toys >= 90 at cl
+      0.95, stricter than the count clause (incomplete runs had expected_clsb_toys_at_limit up to 4.4).
+      - Default 1000 toys: n = 0 with b >= 3; n = 1, b = 5; n = 2, b = 6; n = 3, b = 8; n = 5, b = 10 become
+        incomplete (n = 3, b = 6 in 1 of 6 runs). Some had FORK limits within 10% of the oracle, for example n = 0,
+        b = 3: 2.66, 2.34 and 3.05 against 3.00, but without an upper end of the MC range.
+      - `--toys 100`: n = b = 1, 3, 10 and 30 are incomplete in all 6 runs, and n = 5, b = 3 in 3 of 6. Below about
+        200-400 toys most runs are incomplete.
+      - Remedy: more `--toys`, or `poisson_diagnostics.py cls-limit` for a known background.
     - Runs that keep `ok`, each with a bounded MC range:
       - n = 0, b = 2, sigma_b 0.2, 2000 toys: 3.21 and 2.88 (seeds 1, 2)
       - n = 0, b = 1, 400 toys: 3.24 and 2.97
@@ -2342,7 +2351,8 @@ Review r2 (2026-12-10), N1 and N2:
     verdicts); failed ledger items hold the result_artifact gate.
   - `unfolding_diagnostics.py closure`: exact inverse of the 4-bin test response, 1500 Poisson toys, seed 20261210.
     Per-bin mean pulls are within 3/sqrt(N) and pull widths within 3/sqrt(2N) of 1. Per-bin 68.27% coverage is at
-    least 0.6527 (CMB-2 rule, m = 4). All tolerances were registered in the module before the run.
+    least 0.6527 (CMB-2 rule, m = 4; the binomial-error clause, <= 0.01, holds for the 4-bin mean, error 0.006, not per
+    bin at 1500 toys). All tolerances were registered in the module before the run.
   - A biased Tikhonov closure (relative strength 0.1, tilt 0.3, 200 toys) is warned.
   - `modulation_series_fit.py c90-fit` stays `pending` (not robust): the per-bin stage-1 form failed its closure
     (VALIDATION-vol2), and the joint-form closure (T2-4) predates the T2 code.
@@ -2359,12 +2369,19 @@ Review r2 (2026-12-10), N1 and N2:
     check_ownership: exit 0. skill_scripts.json is regenerated. The reference inventory is regenerated after the
     commit. check_naming --base FORK: passes after the new test names were fixed.
 - Four-part audit and c90-fit (2026-12-10, after the orchestrator's decision on review r1 B2):
-  - Six Capabilities rows were added from committed default-tier evidence: `fc-interval` (exact belt coverage),
-    `contour` (2000-toy Wilks coverage), `bayes_diagnostics.py diagnose` (ArviZ oracle; coverage not applicable),
-    `tail_extrapolation.py` (60-toy envelope coverage), `efficiency.py interval` (exact binomial coverage) and
-    `result_artifact.py` (writer; oracle and coverage not applicable). Each names its contract, and every operation
-    of each contract has an applicability block. No R6 exemption was added.
-  - 16 tools remain open gate-3 items, listed in the T2 record's audit table by missing part.
+  - Five Capabilities rows were added from committed default-tier evidence:
+    - `fc-interval`: exact belt coverage of the plain belt; the monotone default contains it (review r2 N4);
+    - `contour`: 2000-toy Wilks coverage at its own tolerance of 0.035 / 0.015;
+    - `bayes_diagnostics.py diagnose`: the always-run SciPy IndependentOracle (the ArviZ oracle is skipped in the
+      declared environment); coverage not applicable;
+    - `efficiency.py interval`: exact binomial coverage;
+    - `result_artifact.py`: writer; oracle and coverage not applicable.
+    Each row names its contract, and every operation of each contract has an applicability block. No R6 exemption
+    was added.
+  - After review r2, the robust section lists 8 tools as robust and 18 as `pending`:
+    - 17 open gate-3 items, listed in the T2 record's audit table by missing part. One is `tail_extrapolation.py`:
+      its 60-toy envelope test has a floor of 0.502, so the binomial error is 0.06, not <= 0.01.
+    - c90-fit.
   - `modulation_series_fit.py c90-fit`: the new `stage1-joint-form` warn condition declares the per-bin form
     outside the validated domain, and test_applicability_step0 C90Fit.test_per_bin_form_is_warned checks it. The
     joint form is graded by the preregistered study `c90_closure` (T2-4 design and rule verbatim, seed base

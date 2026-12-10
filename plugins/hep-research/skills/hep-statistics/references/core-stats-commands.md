@@ -164,8 +164,10 @@ a toy p-value from `--toys` replaces the half-chi2 one, action method-switched) 
 fit; status and exit codes are unchanged. `profile-cls` is `incomplete` (`cls-undetermined`, exit 3) when its toys
 cannot resolve CLs at the limit: the upper end of `observed_limit_mc_range` is not reached in the scan, or fewer than
 one signal-plus-background toy is expected beyond the observation there (`expected_clsb_toys_at_limit` =
-(1 - cl) x CLb x toys < 1). This happens for counts well below the background (n = 0 at b >= 4 with 400 toys). Give
-more `--toys` (n = 0, b = 2 needs about 2000), or use `poisson_diagnostics.py cls-limit` for a known background.
+(1 - cl) x CLb x toys < 1). In practice the MC range needs about CLb x toys >= 90 at cl 0.95. At the default 1000
+toys, n = 0 with b >= 3, n = 1 at b = 5, n = 2 at b = 6, n = 3 at b = 8 and n = 5 at b = 10 are incomplete. With
+`--toys` below about 200-400 most runs are, even n = b. Give more `--toys` (n = 0, b = 2 needs about 2000), or use
+`poisson_diagnostics.py cls-limit` for a known background.
 
 ## `statistical_toys.py`: narrow toy studies
 

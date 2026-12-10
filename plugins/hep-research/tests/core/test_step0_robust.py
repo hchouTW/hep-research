@@ -9,11 +9,12 @@ warning or refusal as well (review r1 N5). This module checks:
 - that every id names an existing test or registered metamorphic case;
 - that every operation declares applicability;
 - that docs/capability-matrix.md "Robust Step 0 default tools" lists exactly these tools;
-- that every tool listed as robust whose grade T2 raised (TESTED_ROWS) has a Capabilities row graded
-  tested-in-declared-environment or higher that names its contract.
-PENDING tools are listed as `pending`, not robust, until their Capabilities grade is established (open item of the
-T2 record, review r1 B2); a PENDING tool that gains a tested row fails until it is moved to TESTED_ROWS.
-ROW_AUDIT_OPEN (the rest) names the tools the T2 audit left open (gate-3 items of the T2 record).
+- that the tools listed as robust are exactly TESTED_ROWS, each with a Capabilities row graded
+  tested-in-declared-environment or higher that names its contract;
+- that every other tool is listed `pending` (below robust; review r2 B1).
+PENDING holds c90-fit (graded by the preregistered c90_closure study) and ROW_AUDIT_OPEN, the tools whose four-part
+evidence the T2 audit found incomplete (open gate-3 items of the T2 record). A pending tool that gains a tested row
+of its own fails until it is moved to TESTED_ROWS.
 """
 import importlib
 import json
@@ -170,17 +171,16 @@ TESTED_ROWS = {
     "core/stats/poisson_diagnostics.py fc-interval": "Feldman-Cousins interval for a Poisson count with a known",
     "core/stats/likelihood_limits.py contour": "Two-signal-strength profile-likelihood contours:",
     S + "bayes_diagnostics.py diagnose": "MCMC convergence diagnostics:",
-    S + "tail_extrapolation.py": "Background tail extrapolation with a model envelope:",
     S + "efficiency.py interval": "Binomial efficiency intervals:",
     S + "result_artifact.py": "Statistical-result artifact writer:",
 }
-# not robust until the Capabilities grade is established (review r1 B2; question to the user in the T2 record)
-PENDING = {S + "modulation_series_fit.py c90-fit": "no graded Capabilities row; the per-bin stage-1 form failed its "
-                                                   "closure (VALIDATION-vol2, R4 per-bin closure check)"}
-# tools listed as robust whose four-part evidence the T2 audit found incomplete, or resting on slow-tier tests not
-# shown to run in the declared environment: open gate-3 items of the T2 record (audit table); each relies on a row
-# graded tested before R6 or on a row that does not name it
-ROW_AUDIT_OPEN = [r[0] for r in REGISTRY if r[0] not in TESTED_ROWS and r[0] not in PENDING]
+# pending until the preregistered c90_closure study grades the joint form; the per-bin form is warned
+PENDING_STUDY = {S + "modulation_series_fit.py c90-fit": "graded by studies/T2/c90_closure (T2-4 rerun); the per-bin "
+                                                         "stage-1 form failed its closure (VALIDATION-vol2)"}
+# pending: the T2 audit found a four-part part missing, not asserted, too few toys at the default tier
+# (tail_extrapolation, review r2 B2) or only in slow-tier tests (open gate-3 items of the T2 record, audit table)
+ROW_AUDIT_OPEN = [r[0] for r in REGISTRY if r[0] not in TESTED_ROWS and r[0] not in PENDING_STUDY]
+PENDING = set(PENDING_STUDY) | set(ROW_AUDIT_OPEN)
 
 
 def r4_all():
@@ -237,7 +237,7 @@ class RobustRegistry(unittest.TestCase):
         self.assertEqual([(r[1], r[2]) for r in rows], [(e, o) for _, e, o, *_ in REGISTRY])
         lines = {(e, o): line for line, e, o, *_ in REGISTRY}
         for num, entry, op, status, contract in rows:
-            self.assertEqual(status, "pending" if lines[(entry, op)] in PENDING else "robust", entry)
+            self.assertEqual(status, "robust" if lines[(entry, op)] in TESTED_ROWS else "pending", entry)
             self.assertEqual(contract, f"contracts/tool_contracts/{Path(entry).stem}.json")
 
     def test_raised_tools_have_a_tested_capabilities_row(self):
@@ -254,8 +254,11 @@ class RobustRegistry(unittest.TestCase):
                 grade = hits[0].split("|")[3].strip()
                 self.assertTrue(grade.startswith(TESTED), grade)
                 self.assertIn(f"`{Path(entries[line]).stem}.json`", hits[0])
+        shared = {Path(entries[line]).stem for line in TESTED_ROWS}
         for line in PENDING:
             stem = Path(entries[line]).stem
+            if stem in shared:   # a tested sibling operation names the same contract
+                continue
             self.assertFalse([r for r in rows if f"`{stem}.json`" in r and r.split("|")[3].strip().startswith(TESTED)],
                              f"{line} now has a tested row: move it from PENDING to TESTED_ROWS")
 
