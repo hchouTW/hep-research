@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 343009,
+   "bytes": 344463,
    "uncited": 0
   },
   "hep-theory": {
@@ -5169,8 +5169,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 12243,
-   "lines": 167,
+   "bytes": 12918,
+   "lines": 173,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5180,16 +5180,26 @@
     "contracts/tool_contracts/efficiency.json",
     "contracts/tool_contracts/expected_bands.json",
     "contracts/tool_contracts/intervals.json",
+    "contracts/tool_contracts/li_ma_significance.json",
     "contracts/tool_contracts/likelihood_limits.json",
+    "contracts/tool_contracts/look_elsewhere.json",
     "contracts/tool_contracts/model_comparison.json",
     "contracts/tool_contracts/model_spec.json",
+    "contracts/tool_contracts/modulation_series_fit.json",
     "contracts/tool_contracts/multiple_testing.json",
+    "contracts/tool_contracts/pdf_reweighting.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
+    "contracts/tool_contracts/project_uncertainty.json",
     "contracts/tool_contracts/resample.json",
+    "contracts/tool_contracts/result_artifact.json",
     "contracts/tool_contracts/sensitivity_and_gof.json",
+    "contracts/tool_contracts/simcal_chain.json",
+    "contracts/tool_contracts/split_consistency.json",
     "contracts/tool_contracts/statistical_toys.json",
+    "contracts/tool_contracts/tail_extrapolation.json",
     "contracts/tool_contracts/toy_ensemble.json",
     "contracts/tool_contracts/two_sample.json",
+    "contracts/tool_contracts/unfolding_diagnostics.json",
     "contracts/validate.py",
     "core/stats/applicability.py",
     "core/stats/intervals.py",
@@ -5206,6 +5216,7 @@
     "skills/hep-statistics/scripts/covariance_fit.py",
     "skills/hep-statistics/scripts/efficiency.py",
     "skills/hep-statistics/scripts/expected_bands.py",
+    "skills/hep-statistics/scripts/look_elsewhere.py",
     "skills/hep-statistics/scripts/model_comparison.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
@@ -5213,7 +5224,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "7c6d552f6 2026-12-09"
+   "last_commit": "263dd9d15 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5264,8 +5275,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 104999,
-   "lines": 1101,
+   "bytes": 105778,
+   "lines": 1109,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5289,7 +5300,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "2e3bba32d 2026-12-10"
+   "last_commit": "263dd9d15 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
