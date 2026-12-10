@@ -370,7 +370,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `multiple-testing.md` | hep-statistics | 8.5 | no | 4 | - | 12c09eaef 2026-12-07 |
-| `nonparametric-background.md` | hep-statistics | 10.2 | no | 3 | - | d270f5b1d 2026-12-10 |
+| `nonparametric-background.md` | hep-statistics | 10.2 | no | 3 | - | 9612f5c20 2026-12-10 |
 | `nuisance-modeling.md` | hep-statistics | 22.2 | yes | 11 | hep-computing, hep-measurement | 16214af17 2026-10-26 |
 | `pdf-fit-statistics.md` | hep-statistics | 7.7 | yes | 6 | hep-theory | 6c7b8ea31 2026-10-23 |
 | `resampling.md` | hep-statistics | 11.6 | no | 6 | - | 0c4f77258 2026-12-07 |

@@ -92,9 +92,10 @@ with data-like variances at every mass; f = 0.2 is a common choice) or `events`.
   (window left out) on the template's hyperparameter grid (computed with the reference over the whole range).
 - A scan whose status is not ok (failed, incomplete, rejected, or refused for a condition other than the threshold)
   is not a measurement: the fit that reads it is incomplete (exit 3).
-- Differences from common LHC practice: one declared threshold kind per run (ATLAS diphoton analyses accept either
-  10% of the expected signal or 20% of the statistical error); the template-statistics relaxation is a quantile of
-  toy scan maxima ([Proposal]) where ATLAS relaxes by 2 MC standard deviations locally.
+- Differences from common collider practice: one declared threshold kind per run (published diphoton analyses at
+  the LHC accept either 10% of the expected signal or 20% of the statistical error); the template-statistics
+  relaxation is a quantile of toy scan maxima ([Proposal]) where those analyses relax by 2 MC standard deviations
+  locally.
 
 ## Kernel density estimates
 

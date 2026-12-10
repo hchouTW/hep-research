@@ -62,7 +62,7 @@ KNOT_FACTOR = 2.0          # [Proposal] lower bound of the spline knot spacing i
 LENGTH_UPPER_RANGES = 2.0  # default upper bound of the GP length scale in units of the fit range
 AMPLITUDE_FACTOR = 3.0     # [Proposal] Half-Normal scale of f (tau) = 3 x the RMS residual of the trend fit
 GRID_POINTS = {"gp": 15, "spline": 41}
-GRID_SPANS_SD = (5.0, 10.0, 20.0)  # the grid widens until the edge weight is small (or reaches the bounds)
+GRID_SPANS = (5.0, 10.0, 20.0)  # the grid widens until the edge weight is small (or reaches the bounds)
 MIN_GRID_ESS = 5.0         # [Proposal]
 EDGE_WEIGHT_MAX = 1e-3     # [Proposal]
 IRLS_ITERATIONS = 2
@@ -207,7 +207,7 @@ def reference_shape(spec: Spectrum, V, mode: str, signal=None):
 
 
 # ----------------------------------------------------------------------------- kernels
-def se_kernel(x, f: float, length: float):
+def squared_exponential_kernel(x, f: float, length: float):
     import numpy as np
     x = np.asarray(x, float)
     return f * f * np.exp(-0.5 * (x[:, None] - x[None, :]) ** 2 / (length * length))
@@ -261,8 +261,8 @@ def restricted(y, Sigma, X):
     return {"nll": nll, "b": b, "cov_b": cov_b, "cf": cf, "SiX": SiX, "Sires": Sires}
 
 
-def _jeffreys_1d(Sigma, X, dS):
-    """0.5 log I for one hyperparameter: I = 0.5 tr(P dS P dS)."""
+def _jeffreys_1d(Sigma, X, d_sigma):
+    """0.5 log I for one hyperparameter: I = 0.5 tr(P d_sigma P d_sigma)."""
     import numpy as np
     from scipy import linalg
     cf = linalg.cho_factor(Sigma, lower=True)
@@ -270,7 +270,7 @@ def _jeffreys_1d(Sigma, X, dS):
     if X.shape[1]:
         B = P @ X
         P = P - B @ np.linalg.solve(X.T @ B, B.T)
-    M = P @ dS
+    M = P @ d_sigma
     info = 0.5 * float(np.sum(M * M.T))
     return 0.5 * math.log(info) if info > 0 else None
 
@@ -293,16 +293,16 @@ class Model:
         self.x = np.asarray(spec.centers, float)
         self.scale = scale
         if method == "gp":
-            self.lb = length_bounds(spec, settings, signal)
+            self.length_range = length_bounds(spec, settings, signal)
             from core.simcal import vmodel_infer as VI
-            comp = {"z": self.x, "rows": np.arange(spec.n), "f_scale": scale, "bounds": tuple(self.lb)}
+            comp = {"z": self.x, "rows": np.arange(spec.n), "f_scale": scale, "bounds": tuple(self.length_range)}
             self.objective = VI.Objective(self.y, self.V, [comp], np.zeros_like(self.V), X)
             self.bounds = self.objective.bounds()
             self.names = ("log_f", "log_length")
         elif method == "spline":
             self.spacing = knot_spacing(spec, settings, signal)
             self.Z, self.knots = pspline_basis(spec, self.spacing)
-            self.ZZ = self.Z @ self.Z.T
+            self.basis_outer = self.Z @ self.Z.T
             self.bounds = [(math.log(scale * 1e-6), math.log(scale * 1e2))]
             self.names = ("log_tau",)
         else:
@@ -310,8 +310,8 @@ class Model:
 
     def K(self, theta):
         if self.method == "gp":
-            return se_kernel(self.x, math.exp(theta[0]), math.exp(theta[1]))
-        return math.exp(2 * theta[0]) * self.ZZ
+            return squared_exponential_kernel(self.x, math.exp(theta[0]), math.exp(theta[1]))
+        return math.exp(2 * theta[0]) * self.basis_outer
 
     def neg_log_posterior(self, theta) -> float:
         """-ln p(theta | y) + const (restricted likelihood, Jeffreys measure, Half-Normal weight)."""
@@ -389,7 +389,7 @@ class Model:
                     sd = np.sqrt(np.diag(np.linalg.inv(H)))
             except np.linalg.LinAlgError:
                 sd = None
-        for span in GRID_SPANS_SD:
+        for span in GRID_SPANS:
             g = self._grid_at(x0, sd, span, points)
             if g["edge_weight"] <= EDGE_WEIGHT_MAX or g["all_bounds"]:
                 break
@@ -595,7 +595,7 @@ def fit(spec: Spectrum, method: str, signal=None, settings: Settings | None = No
            "hyperparameters": _hyper_record(model, grid, mix, hyper_spec is not None),
            "_grid": grid, "_model": model}
     if method == "gp":
-        out["length_bounds"] = list(model.lb)
+        out["length_bounds"] = list(model.length_range)
     else:
         out["knot_spacing"] = model.spacing
         out["knot_intervals"] = model.knots
@@ -621,7 +621,7 @@ def _hyper_record(model: Model, grid: dict, mix: dict, separate: bool) -> dict:
            ("this spectrum with the signal column in the model" if model.signal is not None else "this spectrum")}
     if model.method == "gp":
         import numpy as np
-        lo = math.log(model.lb[0])
+        lo = math.log(model.length_range[0])
         near = grid["thetas"][:, 1] < lo + math.log(1.25)
         rec["weight_near_lower_length_bound"] = float(np.sum(grid["weights"][near]))
     return rec

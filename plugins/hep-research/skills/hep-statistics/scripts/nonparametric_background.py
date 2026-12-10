@@ -473,9 +473,9 @@ def _hyper_summary(scan: dict) -> dict:
            "propagated": "mixture over the posterior grid (law of total variance)"}
     if m.method == "gp":
         import numpy as np
-        near = g["thetas"][:, 1] < math.log(m.lb[0]) + math.log(1.25)
+        near = g["thetas"][:, 1] < math.log(m.length_range[0]) + math.log(1.25)
         rec["weight_near_lower_length_bound"] = float(np.sum(g["weights"][near]))
-        rec["length_bounds"] = list(m.lb)
+        rec["length_bounds"] = list(m.length_range)
     return rec
 
 

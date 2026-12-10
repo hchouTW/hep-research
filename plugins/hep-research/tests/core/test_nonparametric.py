@@ -60,7 +60,7 @@ class Engine(unittest.TestCase):
         for theta in ([math.log(50.0), math.log(8.0)], [math.log(5.0), math.log(30.0)]):
             K = model.K(theta)
             mine = NP.restricted(model.y, model.V + K, model.X)["nll"]
-            comp = {"z": model.x, "rows": np.arange(spec.n), "f_scale": model.scale, "bounds": tuple(model.lb)}
+            comp = {"z": model.x, "rows": np.arange(spec.n), "f_scale": model.scale, "bounds": tuple(model.length_range)}
             ref = VI.Objective(model.y, model.V, [comp], np.zeros_like(model.V), model.X).nll(theta)
             self.assertAlmostEqual(mine, ref, delta=1e-9 * abs(ref))
 
