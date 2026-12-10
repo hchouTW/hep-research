@@ -55,13 +55,13 @@ SUMS = [{"name": "A", "statistic": "sum", "channel": "A"}, {"name": "B", "statis
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
+        self.workdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.workdir.cleanup)
         self.n = 0
 
     def file(self, doc) -> str:
         self.n += 1
-        p = Path(self.tmp.name) / f"in{self.n}.json"
+        p = Path(self.workdir.name) / f"in{self.n}.json"
         p.write_text(json.dumps(doc))
         return str(p)
 

@@ -18,7 +18,8 @@ Software checks establish contract consistency only, not physical validity.
   `same-weight-scheme`, `scheme-scope`, `weights-through-chain`); `core/stats/applicability_table.json` regenerated.
   Docs: `resampling.md` section "Overlapping samples: the Poisson bootstrap", `core-stats-commands.md` section 24,
   the exit-code row in `core-stats-guide.md`, `applicability.md`. Tests: `tests/core/test_poisson_bootstrap.py`,
-  `tests/core/test_poisson_bootstrap_cli.py`. Study: `docs/dev/hep-statistics-plan/studies/UNC-2/` (development
+  `tests/core/test_poisson_bootstrap_cli.py`, `tests/core/test_poisson_bootstrap_study.py`. Study:
+  `docs/dev/hep-statistics-plan/studies/UNC-2/` (development
   record; source repository only).
 
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
