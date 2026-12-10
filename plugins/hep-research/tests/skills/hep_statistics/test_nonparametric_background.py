@@ -10,13 +10,15 @@ Four-part set (spec Part B section 7.1; the engine oracles are in tests/core/tes
   the declared threshold is refused (exit 1) in the scan and in the fit that reads it; a length or knot bound below
   the declared multiple of the signal width is refused unless overridden with a justification; a signal at the edge
   of the fit range is refused; undeclared signal-free hyperparameter data is refused; a mismatched spurious-signal
-  file is rejected (exit 2); the template MC precision needs --mc-toys (exit 3) and is calibrated with them; the
+  file is rejected (exit 2); a fit reading a scan that is failed or incomplete is incomplete (exit 3); the template
+  MC precision needs --mc-toys (exit 3) and is calibrated with them; the
   unreflected KDE and an oversmoothing bandwidth warn; a bandwidth below the signal width is refused; negative
   weights are rejected; a missing threshold is rejected (no default);
 - label and ledger: the ledger reaches result_artifact.py and the publication gate summary; the contract equals the
   generated table and passes tool_contract.check.
 Metamorphic: scaling the spectrum, its variances and the template by c > 0 (values kind) scales the yield, its error
-and the spurious signal by c (amplitude scaling of section 7.3 with the amplitude scale declared). All inputs
+and the spurious signal by c to 1e-6 relative (amplitude scaling of section 7.3; the default amplitude scale is
+computed in the reference-scaled space, which is invariant). All inputs
 SYNTHETIC.
 """
 import contextlib
@@ -235,12 +237,17 @@ class TemplatePrecision(unittest.TestCase):
         rng = np.random.default_rng(21)
         tvar = [2.0 * v for v in bkg()]            # MC with half the data statistics
         y = (np.asarray(bkg()) + rng.standard_normal(40) * np.sqrt(tvar)).tolist()
-        doc = template_doc(y, template_variance=tvar, threshold={"kind": "fraction-of-data-error", "value": 2.0})
+        # threshold 2.15 of the data error: the raw maximum (2.02 of the data error at the worst mass) is below it, the
+        # template's MC error at the maximum (about 1.14 of the data error) is above half of it, so the scan is
+        # incomplete without toys
+        doc = template_doc(y, template_variance=tvar, threshold={"kind": "fraction-of-data-error", "value": 2.15})
         code, out = cli(nb, "spurious-signal", doc, "--method", "gp")
-        self.assertIn(code, (1, 3), out["spurious_signal"])   # incomplete, or refused when the raw maximum exceeds
+        self.assertEqual((code, out["status"]), (3, "incomplete"), out["spurious_signal"])
+        self.assertEqual(out["spurious_signal"]["verdict"], "below-threshold")
         item = names(out)["template-mc-precision"]
         self.assertEqual((item["result"], item["action"]), ("fail", "none"))
         code, out = cli(nb, "spurious-signal", doc, "--method", "gp", "--mc-toys", "200", "--seed", "5")
+        self.assertEqual((code, out["status"]), (0, "ok"))
         item = names(out)["template-mc-precision"]
         self.assertEqual(item["action"], "calibrated")
         self.assertGreater(out["mc_toys"]["allowance"], 0.0)
@@ -248,6 +255,44 @@ class TemplatePrecision(unittest.TestCase):
         self.assertEqual(out["systematic"], out["spurious_signal"]["max_abs_yield"])   # not reduced
         code2, out2 = cli(nb, "spurious-signal", doc, "--method", "gp", "--mc-toys", "200", "--seed", "5")
         self.assertEqual(out2["mc_toys"], out["mc_toys"])                                # same seed, same result
+
+
+@unittest.skipIf(np is None, "NumPy and SciPy are needed")
+class ScanStatusCarried(unittest.TestCase):
+    """A spurious-signal file whose status is not ok measured nothing: the fit reading it is incomplete (review r1
+    B3), never ok with a total error."""
+
+    def fit_with(self, nb, spur):
+        return cli(nb, "gp-fit", {"edges": EDGES, "y": spectrum(), "signal": SIGNAL}, "--spurious-signal", "@s.json",
+                   files={"s.json": spur})
+
+    def test_incomplete_scan(self):
+        nb = load_script("nonparametric_background")
+        rng = np.random.default_rng(21)
+        tvar = [2.0 * v for v in bkg()]
+        y = (np.asarray(bkg()) + rng.standard_normal(40) * np.sqrt(tvar)).tolist()
+        doc = template_doc(y, template_variance=tvar, threshold={"kind": "fraction-of-data-error", "value": 2.15})
+        code, spur = cli(nb, "spurious-signal", doc, "--method", "gp")
+        self.assertEqual(spur["status"], "incomplete")
+        code, out = self.fit_with(nb, spur)
+        self.assertEqual((code, out["status"]), (3, "incomplete"))
+        self.assertIsNone(out["signal"]["total_error"])
+        self.assertEqual(out["signal"]["spurious_signal_file_status"], "incomplete")
+        self.assertEqual(names(out)["spurious-signal-measured"]["result"], "fail")
+
+    def test_failed_scan(self):
+        from core.stats import nonparametric as NP
+        nb = load_script("nonparametric_background")
+        old = dict(NP.GRID_POINTS)
+        NP.GRID_POINTS["gp"] = 2                      # a two-point grid is never resolved
+        try:
+            code, spur = cli(nb, "spurious-signal", template_doc(), "--method", "gp")
+        finally:
+            NP.GRID_POINTS.update(old)
+        self.assertEqual((code, spur["status"]), (1, "failed"))
+        code, out = self.fit_with(nb, spur)
+        self.assertEqual((code, out["status"]), (3, "incomplete"))
+        self.assertIsNone(out["signal"]["total_error"])
 
 
 @unittest.skipIf(np is None, "NumPy and SciPy are needed")
@@ -299,8 +344,8 @@ class Metamorphic(unittest.TestCase):
             self.assertEqual(code, 0, out)
             outs.append(out["signal"])
         for k in ("yield", "error", "spurious_systematic"):
-            # the posterior mode is found to the optimizer's tolerance and the grid is placed around it: 2e-3 relative
-            self.assertAlmostEqual(outs[1][k], 3.0 * outs[0][k], delta=2e-3 * abs(3.0 * outs[0][k]) + 1e-9)
+            # exact invariance up to floating point (measured about 3e-8 relative; review r1 N3)
+            self.assertAlmostEqual(outs[1][k], 3.0 * outs[0][k], delta=1e-6 * abs(3.0 * outs[0][k]) + 1e-9)
 
 
 @unittest.skipIf(np is None, "NumPy and SciPy are needed")

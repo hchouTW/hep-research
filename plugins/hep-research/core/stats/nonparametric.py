@@ -218,7 +218,7 @@ def pspline_basis(spec: Spectrum, spacing: float):
     knot count. Z Z^T has mean diagonal 1; the penalty's null space (straight lines) is left to the trend."""
     import numpy as np
     from scipy.interpolate import BSpline
-    m = max(int(math.ceil(spec.width / spacing - 1e-9)), 1)
+    m = knot_intervals(spec, spacing)
     step = spec.width / m
     k = 3
     t = np.r_[[spec.lo - step * i for i in range(k, 0, -1)], spec.lo + step * np.arange(m + 1),
@@ -457,6 +457,16 @@ def length_bounds(spec: Spectrum, settings: Settings, signal) -> list:
     if not hi > lo:
         raise NonparametricError(f"the length-scale upper bound {hi:g} must exceed the lower bound {lo:g}")
     return [float(lo), float(hi)]
+
+
+def knot_intervals(spec: Spectrum, spacing: float) -> int:
+    """Equal knot intervals over the range with a realized step >= the declared spacing (floor, at least 1): the
+    guard holds for the step actually used (review r1 N1)."""
+    return max(int(math.floor(spec.width / spacing + 1e-9)), 1)
+
+
+def realized_knot_step(spec: Spectrum, spacing: float) -> float:
+    return spec.width / knot_intervals(spec, spacing)
 
 
 def knot_spacing(spec: Spectrum, settings: Settings, signal) -> float:

@@ -44,17 +44,21 @@ at each mass the reference the fit would use. Outputs: the background mean and c
 
 ## Keeping the signal out of the background
 
-A flexible smoother can explain a peak as background. Two rules (spec MOD-5):
+A flexible smoother can explain a peak as background. Two rules (spec MOD-5), of which the second does the work:
 
 - The GP length scale is bounded below by a declared multiple of the signal width (default 3 widths, [Proposal];
   `length_bounds` overrides, and a lower bound below the multiple is refused unless the threshold is overridden with
-  a justification); the P-spline knot spacing likewise (default 2 widths, [Proposal]). Without a signal (pure
-  detrending) give `length_bounds` or `knot_spacing` explicitly.
+  a justification); the P-spline knot spacing likewise (default 2 widths, [Proposal]; the step actually used, the
+  range divided into equal intervals no shorter than the declared spacing, is the one checked). Without a signal
+  (pure detrending) give `length_bounds` or `knot_spacing` explicitly.
 - The hyperparameters are fitted with the signal column in the model (the yield is integrated in the restricted
   likelihood), or on separate signal-free data (`hyperparameter_data`, declared `hyperparameter-data-signal-free`).
-With the signal column in the model the yield stays unbiased for fixed hyperparameters (up to the spurious signal);
-a too-short length scale shows up as a much larger yield error, not as a missing signal. When most of the
-length-scale posterior sits at the bound the run warns: the data prefer structure at the signal scale.
+With the signal column in the model the yield stays unbiased for fixed hyperparameters (up to the spurious signal),
+and in tests a looser length bound then changed neither the yield nor its error measurably. Fitted on data
+containing the signal without its column, the hyperparameters collapse toward the signal scale and the yield error
+grows by about 1.5 to 2 (the negative benchmark of the tests). The length bound is therefore the secondary guard,
+needed above all when the hyperparameters come from `hyperparameter_data`. When most of the length-scale posterior
+sits at the bound the run warns: the data prefer structure at the signal scale.
 
 ## Hyperparameter uncertainty
 
@@ -83,17 +87,35 @@ with data-like variances at every mass; f = 0.2 is a common choice) or `events`.
   fluctuated by `template_variance` around the smoothed template give the distribution of the scan maximum from
   template noise alone, and its declared quantile (`--allowance-quantile`, 0.68 [Proposal]) is subtracted before the
   comparison. The systematic carried stays the measured maximum.
-- The hyperparameters of the scan come from the template without a signal column (signal-free by construction).
+- The hyperparameters of the scan come from the template without a signal column (signal-free by construction), not
+  by the data procedure (signal column in the fit); at each mass the yield uses the reference the fit would use
+  (window left out) on the template's hyperparameter grid (computed with the reference over the whole range).
+- A scan whose status is not ok (failed, incomplete, rejected, or refused for a condition other than the threshold)
+  is not a measurement: the fit that reads it is incomplete (exit 3).
+- Differences from common LHC practice: one declared threshold kind per run (ATLAS diphoton analyses accept either
+  10% of the expected signal or 20% of the statistical error); the template-statistics relaxation is a quantile of
+  toy scan maxima ([Proposal]) where ATLAS relaxes by 2 MC standard deviations locally.
 
 ## Kernel density estimates
 
 `kde` smooths unbinned events (optional non-negative weights) on the support `[edges[0], edges[-1]]` with a Gaussian
 kernel. Reflection at both edges (default) removes the boundary bias: without it the estimate at the edge of a flat
 density is about half the truth, and the mass beyond the edges is lost. Bandwidth: Silverman (default), Scott, or a
-number; with `--signal-width` a bandwidth below one signal width is refused ([Proposal]), because sample fluctuations
+number; only when `--signal-width` is given is a bandwidth below one signal width refused ([Proposal]; without it
+the check is not made), because sample fluctuations
 at the signal scale survive. The smoothing bias h^2 f''/2 is estimated from the estimate itself; above 5% of the
 peak density ([Proposal]) the run warns of oversmoothing (for N(0, 1) and h = 1 the peak is 29% low). The covariance of
 the bin expectations comes from a bootstrap of the events with the bandwidth re-selected in every replicate.
+
+## Limitations
+
+- The reference r is fitted to the data (outside the signal window) and then held fixed: the uncertainty of its
+  coefficients is not propagated; curvature under the window enters only through the deviation g.
+- The P-spline and GP model the bins as independent Gaussian with the given (or iterated Poisson) variances: at low
+  counts use a Poisson fit of a parametric family.
+- The injection-recovery study covers the configurations preregistered in its study file; the [Proposal] values
+  (length factor 3, knot factor 2, reference window 3 widths, amplitude scale, grid criteria, KDE thresholds,
+  template precision 0.5, allowance quantile 0.68) await the user's confirmation.
 
 ## Applicability conditions
 

@@ -237,8 +237,10 @@ def _bound_check(ctx, method: str, spec, settings, signal) -> None:
                       message=f"the length-scale lower bound is {ratio:.3g} signal widths: below the declared multiple "
                               "the GP can absorb a signal-like structure")
         else:
-            ratio = NP.knot_spacing(spec, settings, signal) / signal["width"]
-            ctx.check("knot-spacing-vs-signal-width", ratio, evidence={"spacing_over_width": ratio},
+            declared = NP.knot_spacing(spec, settings, signal)
+            ratio = NP.realized_knot_step(spec, declared) / signal["width"]   # the step actually used
+            ctx.check("knot-spacing-vs-signal-width", ratio,
+                      evidence={"spacing_over_width": ratio, "declared_spacing": declared},
                       message=f"the knot spacing is {ratio:.3g} signal widths: below the declared multiple the spline "
                               "can absorb a signal-like structure")
     except NP.NonparametricError as exc:
@@ -273,6 +275,21 @@ def _read_spurious(path: str, method: str, sha: str, signal: dict) -> dict:
     if not (lo <= signal["mass"] <= hi):
         raise BackgroundError(f"the signal mass {signal['mass']:g} lies outside the scanned range [{lo:g}, {hi:g}]")
     return doc
+
+
+def _scan_problem(doc: dict) -> str | None:
+    """Why a spurious-signal file is not a valid measurement, or None. Usable: status ok, or refused only because
+    the spurious signal exceeds the threshold (the fit then refuses too). A failed, incomplete or rejected scan, or
+    one refused for another condition, measured nothing the fit may carry (review r1 B3)."""
+    status = doc.get("status")
+    if status == "ok":
+        return None
+    ledger = doc.get("assumption_ledger") or []
+    failed = sorted({e.get("name") for e in ledger if isinstance(e, dict) and e.get("result") == "fail"
+                     and e.get("action") != "warned"} - {None})
+    if status == "refused" and failed == ["spurious-signal-below-threshold"]:
+        return None
+    return f"the spurious-signal scan has status {status!r}" + (f" ({', '.join(failed)})" if failed else "")
 
 
 def op_fit(run: Run, doc: dict, method: str) -> dict:
@@ -323,13 +340,20 @@ def op_fit(run: Run, doc: dict, method: str) -> dict:
     _posterior_checks(ctx, method, res["hyperparameters"])
     out = {"operation": op, **res, "settings": rec, "settings_sha256": sha}
     if signal is not None:
-        spur = None
+        spur, problem = None, None
         if run.args.spurious_signal:
             spur = _read_spurious(run.args.spurious_signal, method, sha, signal)
+            problem = _scan_problem(spur)
+            if problem:
+                out["signal"]["spurious_signal_file_status"] = spur.get("status")
+                spur = None
         ctx.check("spurious-signal-measured", spur is not None,
-                  message="a signal yield needs the spurious-signal test of the same smoother and settings "
-                          "(spurious-signal operation, then --spurious-signal FILE): without it the bias of the "
-                          "background model is unmeasured")
+                  evidence={"scan_problem": problem} if problem else None,
+                  message=(f"{problem}: it is not a measurement of the spurious signal; rerun the scan until it "
+                           "is ok" if problem else
+                           "a signal yield needs the spurious-signal test of the same smoother and settings "
+                           "(spurious-signal operation, then --spurious-signal FILE): without it the bias of the "
+                           "background model is unmeasured"))
         if spur is not None:
             rs = spur["spurious_signal"]
             ok = rs["verdict"] == "below-threshold"
@@ -342,7 +366,9 @@ def op_fit(run: Run, doc: dict, method: str) -> dict:
             out["signal"]["total_error"] = SS.total_error(out["signal"]["error"], rs)
             out["signal"]["spurious_signal_test"] = {"max_abs_yield": rs["max_abs_yield"], "at_mass": rs["at_mass"],
                                                      "threshold": rs["threshold"], "verdict": rs["verdict"],
-                                                     "mc_error_at_max": rs["mc_error_at_max"]}
+                                                     "mc_error_at_max": rs["mc_error_at_max"],
+                                                     "scan_status": spur.get("status"),
+                                                     "scan_warnings": list(spur.get("warnings") or [])}
         else:
             out["signal"]["spurious_systematic"] = None
             out["signal"]["total_error"] = None

@@ -14,8 +14,11 @@ Oracles:
 - the spurious-signal verdict follows the declared threshold (exact arithmetic).
 Negative benchmarks: the boundary bias of the unreflected KDE of a uniform density (E f(0) = 1/2 exactly, measured
 within 4 standard errors); oversmoothing (h = 1 on N(0, 1): exact relative bias at the peak -29%, the bias estimate
-flags it, Silverman's bandwidth does not); a too-small GP length bound inflates the signal error (absorption) by
-more than 2x; a background feature at the signal scale gives a spurious signal above a 20% threshold; a two-point
+flags it, Silverman's bandwidth does not); absorption: hyperparameters fitted on data containing the signal
+without its column (and without the length bound) collapse the length scale toward the signal width and inflate the
+yield error (> 1.3x; the signal column is the effective guard, the length bound alone changes nothing measurable when
+the column is in the fit; this benchmark replaced a ">2x from the length bound alone" benchmark that failed, after
+the outputs of the login-node exploration were seen, review r1 N2); a background feature at the signal scale gives a spurious signal above a 20% threshold; a two-point
 hyperparameter grid is reported unresolved.
 """
 import math
