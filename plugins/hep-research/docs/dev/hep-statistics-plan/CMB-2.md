@@ -2,7 +2,8 @@
 
 - Spec: Part B §6.7 CMB-2 (phase 3; depends on S10 outer-coverage, R6b applicability, R8 extension points)
 - Branch / FORK: hepstats/cmb-2 / 28999792dc5df4f97b38dd55b1db6009009a9dab
-- Status: waiting for jobs (code and prereg commit 37f884249; static, targeted-modules and study requests below)
+- Status: waiting for jobs (code and prereg commit 37f884249; review r1 ACCEPT-CONDITIONAL, C1 done in 6686eb265; study
+  gate_family passed, grade tested; static, targeted-modules and readers-final3 campaigns below)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded): `git grep -n -i -l 'outer.coverage\|bias.corrected\|undersmooth'`;
@@ -153,7 +154,14 @@ n/a (no SKILL.md Step 0 row; not an R4 item).
 - Development exploration (A9.3, disclosed in the prereg): 6-bin problem, seed 7, 300 toys; seeds 1-99 in tests on
   the 6-bin problem, seeds 1 and 2 on the study configuration; micro-benchmark with seed 1 (items 0-20 and
   11980-12000, 845 ms and 787 ms, outputs not read). The study's seed stream was not run before the prereg commit.
-- Full checks: pending (campaigns).
+- Study `gate_family` (Slurm job 8342563, hpa-wn13, 185 s, ended about 17:02:42Z, collected and merged by the
+  orchestrator; output scan clean): verdict pass. Tested arm full-rank inversion: 0 of 55 tests below 0.6527,
+  smallest per-bin coverage 0.661, joint 0.667 to 0.688; negative control Tikhonov 0.1: 33 of 55 below (joint 0.000
+  to 0.010). Recorded: Tikhonov 1e-2 fail, 1e-3 and 1e-4 pass; GCV fail (joint 0.343 to 0.451), GCV + bias
+  correction fail, GCV + one undersmoothing step fail (3 tests), both pass. The study draws its toys from the prereg
+  seed 202644000; the manifest's per-chunk seed is not used by `gate_family.py`. Capability-matrix grade set to
+  tested, VALIDATION and CHANGELOG appended (commit after 6686eb265).
+- Full checks: pending (static, units, batch-privacy and readers-final3 campaigns).
 
 ## Review r1 response (2026-12-10; step-8 review ACCEPT-CONDITIONAL, C1 and N1-N7)
 - C1: `unfolding.md` (fully Bayesian and unbinned unfolding) now says to apply the same gate rule with their own outer
@@ -223,6 +231,23 @@ each plain block-5 request is superseded by the next one.
 | CMB-2-batch-privacy-head-12 | pilot | batch-privacy-head (modules) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 3 | 521da2316ab0 | c73f88bb56f7 | requested (8 excluded) |
 | CMB-2-gate-family-13 | pilot | gate-family (study) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 3 | 0f64829e10c4 | 4ef3fcafb09f | superseded (plain block-5 request) |
 | CMB-2-gate-family-14 | pilot | gate-family (study) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 3 | f147001200cb | 4ef3fcafb09f | requested (8 excluded) |
+
+Post-review readers (step-10 style, the post-review commits 6686eb265 and the verdict commit change only docs, records
+and the test module): CMB-2-readers-final-16 REJECTED by the approver (the `--list` value held one module per line, so
+shlex split it; two readers of unfolding.md missing: test_skill_scripts, test_cosmic_ray_flux). readers-final2
+(request -18, at 6686eb265, 180 modules) approved but stopped by the orchestrator before submission, no ledger row:
+superseded by readers-final3, because the verdict commit came after it. readers-final3 (request
+CMB-2-readers-final3-20, at the verdict commit, pilot c0000, 8-node exclude list): the readers-final2 rule, applied to
+37f884249..HEAD: modlist2 without class 2 (class 1 readers of every changed file, class-3 globs, help-runners), R3a
+readers-final2 (VALIDATION, capability-matrix and hep-statistics-plan readers; minus test_simcal_engine, absent here),
+test_unfolding_coverage_gate, every test module that globs .md over skills, references or docs, and every test module
+that names a whole-tree .md scanner tool, plus any new reader of CHANGELOG.md; one `+`-joined token, parsed by the run
+worktree's `hepstats_job.py` argparse before the request. Exclusion reasons: test_coupled_backgrounds_m4 opens every
+`**/*.json` (docs/reference-inventory.json included) but skips any document whose `artifact_type` is not
+measurement-spec; the inventory has no `artifact_type` before or after the change, so its result cannot change.
+test_outputs_keep_their_version (copies only contracts, core, .claude-plugin, profiles); test_run_required_backends
+(sci-fixes.json unchanged); test_input_inspector (JSON under profiles and examples only); test_cli_robustness and
+test_cli_contract (no script changed after 37f884249); test_run_all_checks* (checks mocked).
 
 ## Open issues
 - Study verdict reading of the negative control (inconclusive when Tikhonov 0.1 does not fail): ruled by the

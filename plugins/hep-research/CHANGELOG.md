@@ -5,6 +5,11 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
+  full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
+  control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION
+  HEPSTATS-CMB-2-GATE). `unfolding.md` (review r1): fully Bayesian and unbinned unfolding need the same gate rule with
+  their own outer toys; `unfolding_coverage_gate.py` does not support them.
 - hep-statistics CMB-2 (unfolding coverage gate): new skill script `skills/hep-statistics/scripts/unfolding_coverage_gate.py` (standard library) with tool contract `contracts/tool_contracts/unfolding_coverage_gate.json`
   (1.2.0; applicability on every operation; `core/stats/applicability_table.json` regenerated). `plan` gives the toy
   count of the gate (m = (bins + 1) x truths tests; N >= z^2_{1-alpha/m} C (1 - C) / delta^2 and N >= C (1 - C) /
