@@ -260,7 +260,11 @@ def _ctx(op: str, options) -> applicability.Context:
 
 def _global(eng: Engine, ctx) -> iv.Fit:
     glob = eng.fit()
-    if glob.at_bound:
+    if not glob.ok and glob.reasons[:1] == ["boundary_not_a_minimum"]:
+        # a boundary stop that is not a valid minimum: boundary-minimum fails before fit-converged reports it
+        ctx.check("boundary-minimum", False, evidence={"parameters": {eng.model.names[i]: s for i, s in
+                                                                     (glob.at_bound or {}).items()}})
+    elif glob.at_bound:
         ctx.check("boundary-minimum", glob.ok, evidence={"parameters": {eng.model.names[i]: s for i, s in
                                                                          glob.at_bound.items()}})
     ctx.check("fit-converged", glob.ok, evidence={"reasons": glob.reasons} if not glob.ok else None)
@@ -328,8 +332,8 @@ def impacts(eng: Engine, prefit: dict, ctx) -> dict:
                 key = f"{kind}_{label}"
                 lin[key] = sign * s * cov[(p, i)] / cov[(i, i)]
                 val = glob.x[i] + sign * s
-                if not eng.prob.lower[i] is None and val < eng.prob.lower[i] or \
-                        not eng.prob.upper[i] is None and val > eng.prob.upper[i]:
+                lo, hi = eng.prob.lower[i], eng.prob.upper[i]
+                if (lo is not None and val < lo) or (hi is not None and val > hi):
                     imp[key], stat[key] = None, "outside-bounds"
                     outside.append(f"{name} {key}")
                     continue
@@ -354,15 +358,11 @@ def impacts(eng: Engine, prefit: dict, ctx) -> dict:
                          "postfit_up": r["impacts"].get("postfit_up"), "postfit_down": r["impacts"].get("postfit_down"),
                          "prefit_up": r["impacts"].get("prefit_up"), "prefit_down": r["impacts"].get("prefit_down")}
                         for r in rows]
-    out["prefit_source"] = PREFIT_SOURCE.get(id(prefit), "card")
     ctx.check("shift-inside-bounds", not outside, evidence={"shifts": outside} if outside else None)
     ctx.check("refits-converged", not failures, evidence={"failed": [f["fit"] for f in failures]} if failures else None)
     out["failures"] = failures
     out["fit_count"] = _fits(eng)
     return out
-
-
-PREFIT_SOURCE: dict = {}
 
 
 # --------------------------------------------------------------------------------------------- breakdown
@@ -419,6 +419,23 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
     idx_of = {n: names.index(n) for n in names}
     out.update(sigma_method=method, stat_definition=stat_definition, stat_free=list(stat_free),
                groups={g: list(v) for g, v in groups.items()})
+    if method not in SIGMA_METHODS or stat_definition not in STAT_DEFINITIONS:
+        raise BreakdownError(f"sigma method one of {SIGMA_METHODS}, statistical definition one of {STAT_DEFINITIONS}")
+    for n in stat_free:
+        if n not in eng.nuisances:
+            raise BreakdownError(f"--stat-free names {n!r}, not a free nuisance of the model")
+        owner = next((g for g, v in groups.items() if n in v), None)
+        if owner is not None:
+            raise BreakdownError(f"--stat-free {n!r} is also in group {owner!r}: its share would be counted twice")
+    stat_frozen = [n for n in eng.nuisances if n not in stat_free]
+    centres = {}
+    if stat_definition == "stat-only-fit":
+        for n in stat_frozen:
+            c = (prefit.get(n) or {}).get("centre")
+            if c is None:
+                raise BreakdownError(f"stat-only-fit needs a nominal centre for {n!r}: give it with --prefit or list "
+                                     "it in --stat-free")
+            centres[idx_of[n]] = c
     glob = _global(eng, ctx)
     out["global_fit"] = glob.as_dict(names)
     if not glob.ok:
@@ -468,18 +485,10 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
         seq_out[order_name] = {"order": order, "components": comps, "remainder_all_groups_frozen": before}
     out["sequential"] = seq_out
     # statistical component
-    stat_frozen = [n for n in eng.nuisances if n not in stat_free]
     if stat_definition == "frozen-at-postfit":
         stat_w = width_frozen("statistical (frozen at theta_hat)", stat_frozen)
         stat_info = {"definition": "every nuisance except --stat-free frozen at theta_hat", "width": stat_w}
     else:
-        centres = {}
-        for n in stat_frozen:
-            c = (prefit.get(n) or {}).get("centre")
-            if c is None:
-                raise BreakdownError(f"stat-only-fit needs a nominal centre for {n!r}: give it with --prefit or list "
-                                     "it in --stat-free")
-            centres[idx_of[n]] = c
         fit = eng.fit(centres, [glob.x])
         if not fit.ok:
             failures.append({"fit": "statistics-only fit", "status": "failed", "reasons": fit.reasons})
@@ -581,15 +590,11 @@ def run(args) -> tuple[dict, applicability.Context, Engine]:
         raise BreakdownError(str(exc)) from exc
     eng = Engine(model, args.poi)
     prefit, source = read_prefit(args.prefit, model)
-    PREFIT_SOURCE[id(prefit)] = source
     ctx = _ctx(args.command, options)
     if args.command == "impacts":
         out = impacts(eng, prefit, ctx)
     else:
         groups = read_groups(args.groups, eng.nuisances)
-        for n in args.stat_free:
-            if n not in eng.nuisances:
-                raise BreakdownError(f"--stat-free names {n!r}, not a free nuisance of the model")
         out = breakdown(eng, prefit, groups, args.sigma_method, args.stat_definition, args.stat_free, ctx)
     out["prefit_source"] = source
     return out, ctx, eng

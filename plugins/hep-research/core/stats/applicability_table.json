@@ -4283,6 +4283,207 @@
      "tests/skills/hep_statistics/test_two_sample.py"
     ]
    }
+  },
+  "skills/hep-statistics/scripts/uncertainty_breakdown.py": {
+   "impacts": {
+    "method": "refit-impacts",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the global fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops on a parameter bound must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "regular-mle",
+      "check": {
+       "computed": "parameters_interior",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a parameter on a valid boundary minimum: Hessian widths and shifts of theta_hat +- sigma across the bound are not valid there, so impacts and breakdown components are reported with a warning (use a toy construction for the interval itself)"
+     },
+     {
+      "id": "hessian-pd",
+      "check": {
+       "computed": "hessian_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the Hessian of the free parameters at the best fit must be positive definite; otherwise no post-fit width (and no Hessian breakdown) exists"
+     },
+     {
+      "id": "prefit-widths-declared",
+      "check": {
+       "computed": "prefit_widths_known",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a nuisance without a known pre-fit width (not a constrained parameter of a builtin card and not in --prefit) gets no pull and no pre-fit impact; unconstrained (sigma null) parameters count as declared"
+     },
+     {
+      "id": "shift-inside-bounds",
+      "check": {
+       "computed": "shifts_inside_bounds",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "theta_hat +- sigma lies outside the parameter's bounds for at least one impact: that impact is null (outside-bounds), not clipped to the bound"
+     },
+     {
+      "id": "refits-converged",
+      "check": {
+       "computed": "refits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every refit (each impact shift, each frozen group, the statistical component) must converge; a failed refit is listed under failures with status failed, never dropped"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "widths and shifts of one POI at the best fit: every parameter is defined there; no global p-value or extremum over a parameter undefined under a hypothesis is formed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: refits and Hessian or profile widths on the data only"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval sidedness is chosen: impacts are signed shifts and the breakdown uses 68.27% two-sided widths by definition"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_uncertainty_breakdown.py",
+     "tests/skills/hep_statistics/test_uncertainty_breakdown_pyhf.py"
+    ]
+   },
+   "breakdown": {
+    "method": "group-freeze-breakdown",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the global fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops on a parameter bound must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "regular-mle",
+      "check": {
+       "computed": "parameters_interior",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a parameter on a valid boundary minimum: Hessian widths and shifts of theta_hat +- sigma across the bound are not valid there, so impacts and breakdown components are reported with a warning (use a toy construction for the interval itself)"
+     },
+     {
+      "id": "hessian-pd",
+      "check": {
+       "computed": "hessian_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "--sigma-method hessian: the Hessian of the free parameters at the best fit must be positive definite; otherwise no Hessian width exists (use --sigma-method profile)"
+     },
+     {
+      "id": "groups-cover-nuisances",
+      "check": {
+       "computed": "ungrouped_nuisances_absent",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "free nuisances outside every group and outside --stat-free: their share is in neither a group component nor the statistical component, so the closure cannot be 1 even for uncorrelated nuisances"
+     },
+     {
+      "id": "breakdown-closure",
+      "check": {
+       "computed": "closure_deviation",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the freeze-one components and the statistical component in quadrature differ from the total (|sqrt(sum of squares) / sigma_total - 1| above the threshold): the groups share variance (correlated nuisances) and the breakdown is not additive; reported, never adjusted"
+     },
+     {
+      "id": "quadrature-difference-nonnegative",
+      "check": {
+       "computed": "quadrature_differences_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "sigma_total^2 - sigma_frozen^2 is negative for a component (freezing a group widened the POI width): the component is null with the raw squared difference, never clipped to 0"
+     },
+     {
+      "id": "profile-bracketed",
+      "check": {
+       "computed": "profile_crossings_bracketed",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "--sigma-method profile: both crossings of Delta(-ln L) = 1/2 must be bracketed inside the POI bounds for every width; an unbracketed width gives no component"
+     },
+     {
+      "id": "refits-converged",
+      "check": {
+       "computed": "refits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every refit (each impact shift, each frozen group, the statistical component) must converge; a failed refit is listed under failures with status failed, never dropped"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "widths and shifts of one POI at the best fit: every parameter is defined there; no global p-value or extremum over a parameter undefined under a hypothesis is formed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: refits and Hessian or profile widths on the data only"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval sidedness is chosen: impacts are signed shifts and the breakdown uses 68.27% two-sided widths by definition"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_uncertainty_breakdown.py",
+     "tests/skills/hep_statistics/test_uncertainty_breakdown_pyhf.py"
+    ]
+   }
   }
  }
 }

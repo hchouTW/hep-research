@@ -1,0 +1,528 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "uncertainty-breakdown",
+ "entry": "skills/hep-statistics/scripts/uncertainty_breakdown.py",
+ "operations": [
+  {
+   "operation_id": "impacts",
+   "summary": "pre- and post-fit impacts of every free nuisance on the POI by refit (up and down separate, signs kept), the linear Hessian approximation beside them (labeled, never ranked), the ranking and pull-plot data, on any model-spec model",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--prefit",
+      "input": "prefit"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec document (JSON; card or spec form, contracts/schemas/statistical_model.json)"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks that override the model's (model-spec data blocks)"
+    },
+    {
+     "name": "poi",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the parameter of interest (default: the single poi row)"
+    },
+    {
+     "name": "prefit",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object {parameter: {\"centre\": c, \"sigma\": s}} of pre-fit centres and widths (sigma null: unconstrained); overrides the card's"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "allow user code: a plugin NLL"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "impacts",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "ranking",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "pull_plot",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused or failed: the global fit or a refit failed, a boundary stop is not a valid minimum, the Hessian is not positive definite, a profile crossing was not bracketed, or user code raised"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument, the model, the dataset, the groups or the pre-fit file is missing, malformed or inconsistent with the model; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "refit-impacts",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the global fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops on a parameter bound must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "regular-mle",
+      "check": {
+       "computed": "parameters_interior",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a parameter on a valid boundary minimum: Hessian widths and shifts of theta_hat +- sigma across the bound are not valid there, so impacts and breakdown components are reported with a warning (use a toy construction for the interval itself)"
+     },
+     {
+      "id": "hessian-pd",
+      "check": {
+       "computed": "hessian_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the Hessian of the free parameters at the best fit must be positive definite; otherwise no post-fit width (and no Hessian breakdown) exists"
+     },
+     {
+      "id": "prefit-widths-declared",
+      "check": {
+       "computed": "prefit_widths_known",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a nuisance without a known pre-fit width (not a constrained parameter of a builtin card and not in --prefit) gets no pull and no pre-fit impact; unconstrained (sigma null) parameters count as declared"
+     },
+     {
+      "id": "shift-inside-bounds",
+      "check": {
+       "computed": "shifts_inside_bounds",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "theta_hat +- sigma lies outside the parameter's bounds for at least one impact: that impact is null (outside-bounds), not clipped to the bound"
+     },
+     {
+      "id": "refits-converged",
+      "check": {
+       "computed": "refits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every refit (each impact shift, each frozen group, the statistical component) must converge; a failed refit is listed under failures with status failed, never dropped"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "widths and shifts of one POI at the best fit: every parameter is defined there; no global p-value or extremum over a parameter undefined under a hypothesis is formed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: refits and Hessian or profile widths on the data only"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval sidedness is chosen: impacts are signed shifts and the breakdown uses 68.27% two-sided widths by definition"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_uncertainty_breakdown.py",
+     "tests/skills/hep_statistics/test_uncertainty_breakdown_pyhf.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "breakdown",
+   "summary": "grouped breakdown of the POI uncertainty: freeze-one quadrature differences with groups frozen at post-fit values, the sequential breakdown in both orders, the statistical component (declared definition), the total systematic and the closure, reported and never adjusted",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--dataset",
+      "input": "dataset"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--prefit",
+      "input": "prefit"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--groups",
+      "input": "groups"
+     },
+     {
+      "flag": "--sigma-method",
+      "input": "sigma_method"
+     },
+     {
+      "flag": "--stat-definition",
+      "input": "stat_definition"
+     },
+     {
+      "flag": "--stat-free",
+      "input": "stat_free"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "model-spec document (JSON; card or spec form, contracts/schemas/statistical_model.json)"
+    },
+    {
+     "name": "dataset",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object of data blocks that override the model's (model-spec data blocks)"
+    },
+    {
+     "name": "poi",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the parameter of interest (default: the single poi row)"
+    },
+    {
+     "name": "prefit",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON object {parameter: {\"centre\": c, \"sigma\": s}} of pre-fit centres and widths (sigma null: unconstrained); overrides the card's"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "allow user code: a plugin NLL"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "groups",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON object {group: [parameter, ...]}: non-empty, disjoint groups of free nuisances (the POI is never in a group)"
+    },
+    {
+     "name": "sigma_method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "hessian (symmetric width from the inverse Hessian) or profile (profile-likelihood width at Delta(-ln L) = 1/2, up and down separate)",
+     "default": "hessian"
+    },
+    {
+     "name": "stat_definition",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "frozen-at-postfit (every nuisance frozen at theta_hat) or stat-only-fit (nuisances fixed at their nominal centres, the POI refitted)",
+     "default": "frozen-at-postfit"
+    },
+    {
+     "name": "stat_free",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "free nuisances that stay free in the statistical component (default none)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "freeze_one",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "sequential",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "statistical",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "closure",
+     "kind": "parameter-value",
+     "unit": "1"
+    },
+    {
+     "name": "artifact_uncertainty_breakdown",
+     "kind": "parameter-value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "refused or failed: the global fit or a refit failed, a boundary stop is not a valid minimum, the Hessian is not positive definite, a profile crossing was not bracketed, or user code raised"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument, the model, the dataset, the groups or the pre-fit file is missing, malformed or inconsistent with the model; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration of the operation is missing (a programming error)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "group-freeze-breakdown",
+    "conditions": [
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the global fit on the data must converge (fit_diagnostics verdict, or a valid boundary minimum); a failed fit is not a result"
+     },
+     {
+      "id": "boundary-minimum",
+      "check": {
+       "computed": "boundary_minimum_valid",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "summary": true,
+      "reason": "a fit that stops on a parameter bound must satisfy the first- and second-order KKT conditions (fit_diagnostics.boundary_minimum, spec Part B section 3.7); a valid boundary minimum is listed in the summary"
+     },
+     {
+      "id": "regular-mle",
+      "check": {
+       "computed": "parameters_interior",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a parameter on a valid boundary minimum: Hessian widths and shifts of theta_hat +- sigma across the bound are not valid there, so impacts and breakdown components are reported with a warning (use a toy construction for the interval itself)"
+     },
+     {
+      "id": "hessian-pd",
+      "check": {
+       "computed": "hessian_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "--sigma-method hessian: the Hessian of the free parameters at the best fit must be positive definite; otherwise no Hessian width exists (use --sigma-method profile)"
+     },
+     {
+      "id": "groups-cover-nuisances",
+      "check": {
+       "computed": "ungrouped_nuisances_absent",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "free nuisances outside every group and outside --stat-free: their share is in neither a group component nor the statistical component, so the closure cannot be 1 even for uncorrelated nuisances"
+     },
+     {
+      "id": "breakdown-closure",
+      "check": {
+       "computed": "closure_deviation",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the freeze-one components and the statistical component in quadrature differ from the total (|sqrt(sum of squares) / sigma_total - 1| above the threshold): the groups share variance (correlated nuisances) and the breakdown is not additive; reported, never adjusted"
+     },
+     {
+      "id": "quadrature-difference-nonnegative",
+      "check": {
+       "computed": "quadrature_differences_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "sigma_total^2 - sigma_frozen^2 is negative for a component (freezing a group widened the POI width): the component is null with the raw squared difference, never clipped to 0"
+     },
+     {
+      "id": "profile-bracketed",
+      "check": {
+       "computed": "profile_crossings_bracketed",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "--sigma-method profile: both crossings of Delta(-ln L) = 1/2 must be bracketed inside the POI bounds for every width; an unbracketed width gives no component"
+     },
+     {
+      "id": "refits-converged",
+      "check": {
+       "computed": "refits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every refit (each impact shift, each frozen group, the statistical component) must converge; a failed refit is listed under failures with status failed, never dropped"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "widths and shifts of one POI at the best fit: every parameter is defined there; no global p-value or extremum over a parameter undefined under a hypothesis is formed"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: refits and Hessian or profile widths on the data only"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval sidedness is chosen: impacts are signed shifts and the breakdown uses 68.27% two-sided widths by definition"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_uncertainty_breakdown.py",
+     "tests/skills/hep_statistics/test_uncertainty_breakdown_pyhf.py"
+    ]
+   }
+  }
+ ]
+}

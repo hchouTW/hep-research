@@ -250,6 +250,21 @@ with `--saveShapes` the pre- and post-fit shapes), and `diffNuisances.py` prints
 the post-fit minus pre-fit value over the pre-fit uncertainty, `(theta - theta_0)/Delta theta`, with the post-fit/pre-fit
 width ratio ([non-standard usage](https://cms-analysis.github.io/HiggsAnalysis-CombinedLimit/latest/part3/nonstandard/)).
 
+### Any model-spec model: `uncertainty_breakdown.py`
+
+`<plugin root>/skills/hep-statistics/scripts/uncertainty_breakdown.py` (hep-statistics UNC-3, standard library) does
+the same on any model-spec model, with no pyhf. `impacts`: pre- and post-fit impacts by refit, up and down separate
+with signs, the linear Hessian value `+-sigma C_mu,k / C_k,k` beside each (labeled, never ranked), the ranking and
+pull-plot data; pre-fit centres and widths come from a builtin card or `--prefit`. `breakdown --groups`: freeze-one
+and sequential components (both orders) with groups frozen at their post-fit `theta_hat`, never at nominal values;
+the statistical component as declared (`--stat-definition frozen-at-postfit` or `stat-only-fit`, `--stat-free` for
+parameters that stay free); `--sigma-method hessian` or `profile` (up and down separate). The closure is reported and
+never adjusted: no rescaling, and a negative squared difference gives a null component, not a clipped 0 (the pyhf
+diagnostic clips it). The applicability conditions (`breakdown-closure` warns above a [Proposal] 0.05) go into
+`assumption_ledger`; `result_artifact.py` copies `artifact_uncertainty_breakdown` into the result's
+`uncertainty_breakdown`. Checked against the pyhf diagnostic through a stand-in pyhf module; the test with real pyhf
+skips where pyhf is absent (`tests/skills/hep_statistics/test_uncertainty_breakdown_pyhf.py`).
+
 <a id="naming-n10"></a>
 ### Naming: nuisances, POIs, channels and processes (N10)
 - **Extractor:** `extract_names.py --surface N10` (hep-statistics; inputs: Combine datacards, pyhf JSON workspaces, statistical-result artifacts; a shape nuisance's `<process>_<nuisance>Up`/`Down` histograms and a process's nominal template are derived N3 targets)
