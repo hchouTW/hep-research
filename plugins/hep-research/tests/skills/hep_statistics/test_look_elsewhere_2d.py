@@ -6,8 +6,13 @@ with the coefficients fitted from the toy fields, and brute gives k/n of the toy
 chi-bar-square field, a coarse grid, a low-count field and a global p above 0.1 route to brute; too few toys leave the
 toy check undecided (incomplete); a failing toy check switches to the toy result; malformed inputs are rejected.
 Ledger: every condition is recorded with its action; the declaration toys-under-null lifts the warning.
+Downstream (spec 7.1 part 4): the CLI output goes through result_artifact.py build into a statistical-result artifact
+and through contracts.validate.publication_gate; the ledger arrives unchanged and the gate summary lists exactly the
+items that are not a plain pass (toys-under-null declared, or warned when undeclared). result_artifact.build does not
+copy trials_method into extension.significance (as for the 1D tool; review r3 N-e), so that is not asserted.
 """
 import contextlib
+import importlib.util
 import io
 import json
 import math
@@ -15,6 +20,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -24,6 +30,7 @@ sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
 
 import look_elsewhere_2d as le2  # noqa: E402
 from core.stats import euler_characteristic as ec  # noqa: E402
+from contracts.validate import publication_gate, validate_artifact  # noqa: E402
 
 
 def gaussian_fields(rng, n, size, width, pad=12):
@@ -93,6 +100,8 @@ class EulerOperation(unittest.TestCase):
         self.assertEqual(led["expansion-toy-check"]["action"], "none")
         self.assertEqual(led["toys-under-null"]["action"], "declared")
         self.assertNotIn("warnings", out)
+        # r1 N1 wiring (review r2 N-r2-6): 12 toys reach u, so the run-time check is at the observed statistic
+        self.assertEqual((out["checks"]["toy_check"]["at"], out["checks"]["toy_check"]["level"]), ("observed", u))
 
     def test_undeclared_toys_warn(self):
         u = float(np.sort(CHI2_1.reshape(400, -1).max(axis=1))[-12])
@@ -206,3 +215,47 @@ class Rejections(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def load_result_artifact():
+    spec = importlib.util.spec_from_file_location("tst5_result_artifact",
+                                                  ROOT / "skills" / "hep-statistics" / "scripts" / "result_artifact.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class DownstreamPropagation(unittest.TestCase):
+    """Spec 7.1 part 4 (review r3 C2): the ledger reaches the artifact and the publication gate unchanged."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ra = load_result_artifact()
+
+    def artifact(self, out):
+        a = SimpleNamespace(paradigm="frequentist", construction="other", test_statistic="q0",
+                            coverage_check="not-checked", coverage_method="not studied (TST-5 ledger probe)",
+                            coverage_value=None, coverage_n_toys=None, label=["observed"], backend=None, poi=["mu"],
+                            model=None, prior=None, sampler=None, assume_status=None, artifact_id="tst5-ledger",
+                            objective="TST-5", created="2026-12-10")
+        return self.ra.build(out, a, None)
+
+    def test_ledger_reaches_the_artifact_and_the_gate(self):
+        maxima = np.sort(CHI2_1.reshape(400, -1).max(axis=1))
+        u = float(maxima[-12])
+        for applicability, action in ((DECLARE, "declared"), (None, "warned")):
+            with self.subTest(action=action):
+                code, out = call("euler", doc_for(CHI2_1, u, levels=[u]), applicability)
+                self.assertEqual(code, 0, out)
+                art = self.artifact(out)
+                self.assertEqual(json.dumps(art["extension"]["assumption_ledger"], sort_keys=True),
+                                 json.dumps(out["assumption_ledger"], sort_keys=True))
+                report = validate_artifact(art)
+                self.assertTrue(report.ok, [f.code for f in report.findings])
+                gate = publication_gate(art)
+                summary = {(i["source"], i["name"]): i.get("action") for i in gate["ledger_summary"]}
+                plain = {(i["source"], i["name"]) for i in out["assumption_ledger"]
+                         if i["result"] == "pass" and i["action"] == "none" and not isinstance(i.get("override"), dict)
+                         and not i.get("summary") and not i.get("optional")}
+                self.assertEqual(set(summary), {(i["source"], i["name"]) for i in out["assumption_ledger"]} - plain)
+                self.assertEqual(summary, {("applicability:euler-characteristic-2d", "toys-under-null"): action})

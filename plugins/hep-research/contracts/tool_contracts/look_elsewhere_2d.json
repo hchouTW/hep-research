@@ -184,7 +184,7 @@
       },
       "on_fail": "calibrate",
       "calibration_input": "input",
-      "reason": "the expansion is compared with the toy maxima at the observed maximum when 10 or more toys reach it (toy p <= 0.1), otherwise at the highest level the toys resolve (10 exceedances), by the R1 approximation rule, |p_euler / p_toy - 1| <= tau_approx(p_toy) + 1.96 sigma_rel with tau_approx 0.20 at p <= 1e-2 and 0.15 at p = 0.1 (log-linear between); sigma_rel adds the toy binomial error and the error of N1, N2 as if independent, although both come from the same toys and are positively correlated, so the check is conservative (it rejects less often than its nominal level); when it fails the toy result is used, and with fewer than 100 toys the check cannot decide (incomplete: add toy fields)"
+      "reason": "the expansion is compared with the toy maxima at the observed maximum when 10 or more toys reach it (toy p <= 0.1), otherwise at the highest level the toys resolve (10 exceedances), by the R1 approximation rule, |p_euler / p_toy - 1| <= tau_approx(p_toy) + 1.96 sigma_rel with tau_approx 0.20 at p <= 1e-2 and 0.15 at p = 0.1 (log-linear between); sigma_rel adds the toy binomial error and the error of N1, N2 as if independent: both come from the same toys, and their covariance is ignored (in the TST-5 study geometry it changes sigma by about 1%, either sign); when it fails the toy result is used, and with fewer than 100 toys the check cannot decide (incomplete: add toy fields)"
      }
     ],
     "shared": {

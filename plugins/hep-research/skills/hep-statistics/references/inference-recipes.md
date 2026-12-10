@@ -119,7 +119,9 @@ scans with one selection variant, beside its toys and never instead of them.
 
 Validation: the TST-5 study `ec_2d` (development record, source repository only) compares the expansion with
 brute-force toys on stationary Gaussian chi2_1, chi2_2 and q0 fields for global p from 1e-3 to 0.1, with the s = 1
-form on a chi2_2 field as the negative control.
+form on a chi2_2 field as the negative control (pass, 500,000 toys). In that geometry (kernel width 3 grid units,
+50 x 50 grid) the expansion overestimates the toy global p by about +4% to +21%, +8% to +12% at p = 0.1: the
+conservative direction; the cause is not established.
 
 ## Expected sensitivity
 

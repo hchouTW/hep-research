@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 348025,
+   "bytes": 348317,
    "uncited": 0
   },
   "hep-theory": {
@@ -5266,8 +5266,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 107614,
-   "lines": 1130,
+   "bytes": 107677,
+   "lines": 1132,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5351,8 +5351,8 @@
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
-   "bytes": 35466,
-   "lines": 379,
+   "bytes": 35695,
+   "lines": 381,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",

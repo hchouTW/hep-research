@@ -2364,3 +2364,26 @@ inputs only.
     hpa-wn13 18:22Z; `sacctmgr show event` shows no event on these nodes).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST5-R3 (2026-12-10, login node E6): corrections after review r3 (task hep-statistics TST-5)
+
+Corrections to HEPSTATS-TST5 above, which is left as written.
+- Bias: the sentence "The expansion overestimates throughout (+4% to +21%), as expected near these levels" overstates
+  what is expected. The spec expects an overestimate near p = 0.1 only, about +6% (1D) and +7-8% (2D chi2_1). The
+  measured overestimate is +4% to +21% over p in [1e-3, 0.1] and +8% to +12% at p = 0.1, in the study geometry
+  (kernel width 3 grid units, 50 x 50 grid). At p <= 1e-2 it is significant, for example chi2_2 +0.213 +- 0.060 at
+  1e-3 and chi2_1 +0.076 +- 0.016 at 1e-2. The correct s = 2 expansion on the control torus field (no boundary) is
+  also +12.6% at u = 24.338 (review r3). The overestimate is in the conservative direction and its cause is not
+  established.
+- Configuration hashes: the pilot TST-5-ec2d2-20 (chunk c0000) ran with config hash `4163a350…`, and the full run
+  TST-5-ec2d2-34 with `4e3ec70b…`. Both used the same bundle `cbd572b4…` and prereg.
+- Post-run power: at chi2_2 p = 1e-3, (z + z_0.8) sigma_comb = 0.225, above tau = 0.20 (chi2_1 0.200, q0 0.199). The
+  toy p came out 17% below the target, and the relative sigma scales with p_euler / p_toy. The prereg's statement
+  "room for a toy p up to about 30% below the target" does not hold: 30% would give 0.288. The pass is not affected.
+- Covariance in the run-time check: the contract and docstring said that the check's sigma is conservative because
+  the fit and the toy count are positively correlated. Review r2 measured the effect on sigma at 1% or less, and its
+  sign is slightly negative for chi2_2. The text now says that the covariance is ignored and changes sigma by about 1%
+  either way. The study's verdict uses the exact covariance and is unaffected.
+- Downstream propagation (spec 7.1 part 4): `tests/skills/hep_statistics/test_look_elsewhere_2d.py`
+  `DownstreamPropagation` builds the artifact with `result_artifact.py` and runs `publication_gate`. The ledger
+  arrives unchanged, and the gate summary lists only `toys-under-null` (declared, or warned when undeclared).

@@ -10,8 +10,8 @@
   tier 3 (about 4×10⁵ or more brute-force scans)
 - Branch / FORK: hepstats/tst-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration after FIX-PHASE2-ROWS, on
   INTEGRATION 42a3692ec of gate 2)
-- Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; review r1 handled; step-10
-  readers pending as a batch campaign)
+- Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; reviews r1, r2 and r3
+  handled; step-10 readers at the r3 fix commit pending as a batch campaign)
 
 ## Current state check
 
@@ -99,7 +99,7 @@ Applicability conditions (method `euler-characteristic-2d` for `euler`, `toy-max
 | euler | `local-null-marginal` | pooled fraction above each fitting level within 10% of the null tail [Proposal] (low counts) | route to brute |
 | euler | `coefficients-identified` | design not singular, N2 > 0 | fail |
 | euler | `global-p-range` | expansion global p <= 0.1 [Proposal] | route to brute |
-| euler | `expansion-toy-check` | R1 approximation rule at the observed maximum when >= 10 toys reach it, else at the highest level with 10 toy exceedances (r1 N1; z 1.96, tau(p); sigma conservative, r1 N2); < 100 toys undecided | calibrate (fails: method-switched to brute) |
+| euler | `expansion-toy-check` | R1 approximation rule at the observed maximum when >= 10 toys reach it, else at the highest level with 10 toy exceedances (r1 N1; z 1.96, tau(p); sigma ignores the fit-count covariance, about 1% either sign, r2 N-r2-1); < 100 toys undecided | calibrate (fails: method-switched to brute) |
 | brute | `observed-within-toy-reach` | at least one toy maximum reaches the observed | warn |
 
 Shared conditions: davies, ensemble-consistency, flip-flopping do not apply (reasons in the contract: the operation
@@ -172,8 +172,9 @@ is in the new file's `disclosure`). Tier from the login-node timing: about 2.2 m
   the study script is unchanged, and the campaign pilot is the first run on its stream. From now on, login-node runs
   record timing and failure counts only.
 - r1 fixes in code: `toy_check` compares at the observed statistic when 10 or more toys reach it, otherwise at the
-  highest level with 10 exceedances (N1). The contract states that the run-time sigma is conservative (N2).
-  `euler_block` decides `applies` from the boolean checks only (N3). Each fix has a test.
+  highest level with 10 exceedances (N1). The contract states how the run-time sigma treats the covariance (N2; the
+  first wording, "conservative", was corrected after review r2 N-r2-1). `euler_block` decides `applies` from its four
+  named flags (N3, then N-r2-5). N1 and N3 have tests; N2 is a text change.
 - Full checks (Slurm E6, FORK 3bb3e9403 vs HEAD baeaabe55; nodes hpa-wn11, wn13, wn14, wn17):
   - Every chunk content-scanned clean: no NUL bytes, every JSON parses, no "Failed to find font", every module log ends
     with its unittest summary.
@@ -216,7 +217,8 @@ is in the new file's `disclosure`). Tier from the login-node timing: about 2.2 m
   - B2 (pilots undisclosed or misdescribed): fixed. bench.py, both levels.py runs, the 08:41Z smoke run with every
     printed row, the 09:10Z rerun and the 09:21Z text edit are listed in the new file's `disclosure`.
   - N1 fixed: `toy_check` at the observed statistic when 10 or more toys reach it (test added).
-  - N2 fixed: the contract reason states that the run-time sigma is conservative.
+  - N2: the contract reason first stated that the run-time sigma is conservative. Review r2 (N-r2-1) showed this was
+    wrong, and the text was corrected; see r2.
   - N3 fixed: `euler_block` takes `applies` from the boolean checks only (test added).
   - N4 handled: the label and the row's "no longer EXPERIMENTAL" were conditional on the verdict; the verdict is pass;
     the record states that global_significance's own 2D toys are validated only by the 150-toy oracle equality.
@@ -227,7 +229,47 @@ is in the new file's `disclosure`). Tier from the login-node timing: about 2.2 m
   study scripts by `importlib.import_module` without a dot). Fixed: list v2 adds it (fixed list) and the folder-loader
   rule covers every changed tool contract; units-fork2 and units-head3 ran on v2. The exclusion reason of
   `tests.examples.test_end_to_end_sample` is "skips without pyhf".
-- r2: not yet held.
+- r2 (2026-12-10 10:48Z, fresh context, `$HUB/.hepstats/tmp/review-TST-5/review-r2.md`, on 9618f067d..0f09e956a):
+  ACCEPT. B1 and B2 resolved: the new prereg has the same design key by key, with a fresh disjoint seed stream, and the
+  disclosure matches the transcript. N1 and N3 are correct and tested. This round was missed in the record until
+  review r3 (C1). Findings:
+  - N-r2-1 (the "positively correlated, so conservative" claim is wrong: the covariance changes sigma by 1% or less,
+    slightly negative for chi2_2): fixed, text only, in `core/stats/euler_characteristic.py` (toy_check docstring), the
+    contract reason (`look_elsewhere_2d.json`, with `applicability_table.json` regenerated by the tool),
+    `core-stats-commands.md`, and the Design table and r1 entry of this record. No behaviour change.
+  - N-r2-2 (any later raise of tau at p = 0.1 would be partly informed by disclosure items (1) and (4)): recorded. Tau
+    is not raised (r3: the fixed 0.15 complies). Any future prereg that changes tau must cite those disclosures.
+  - N-r2-3 (levels.py passed empty level lists, so no exceedance count was computed at all, which is stronger than
+    the prereg's "neither printed nor read"): recorded here; the prereg is not edited (A9.6).
+  - N-r2-4 (an analytic-curve calculation at 08:32:07Z of the control's expected error for four geometries, with no
+    toys and no seed, is not in the disclosure): recorded here; it is a design calculation, not a study run.
+  - N-r2-5 (`isinstance(v, bool)` would drop a `numpy.bool_` flag and fail open): fixed. `euler_block` now names its
+    four flags explicitly.
+  - N-r2-6 (the `observed=` wiring was not asserted end to end): fixed. `test_expansion_on_a_chi2_1_field` asserts
+    `checks.toy_check.at == "observed"` at the observed level. "Each fix has a test" is corrected (N2 was text).
+- r3 (2026-12-10, fresh context, focused on the verdict and the post-r1 changes, `$HUB/.hepstats/tmp/review-TST-5/review-r3.md`,
+  written as r3 because review-r2.md existed): ACCEPT-CONDITIONAL. The verdict was recomputed independently from the
+  merged counts (SciPy tails) and passes 15/15 with the control rejected. Chunk c0000 was reproduced bit for bit from
+  the prereg seed, and the prereg was unchanged since its commit. Keeping the fixed tau = 0.15 complies with the spec,
+  and raising it now would be a relaxation. Conditions and notes:
+  - C1 (r2 not recorded; N-r2-1 text still shipped): fixed, see r2 above.
+  - C2 ("tested" needs the downstream half of 7.1 part 4): fixed. New class `DownstreamPropagation` in
+    `test_look_elsewhere_2d.py`: `result_artifact.py` build, then `validate_artifact` and `publication_gate`. The
+    ledger arrives unchanged, and the gate summary lists only toys-under-null, declared or warned. The row stays
+    "tested".
+  - C3 (bias statements did not match the measurement): fixed. VALIDATION HEPSTATS-TST5-R3 is appended as a
+    correction; the old text is left as written. The module docstring of `euler_characteristic.py` and
+    `inference-recipes.md` now give the measured overestimate: +4% to +21% over [1e-3, 0.1], +8% to +12% at
+    p = 0.1, conservative direction, cause not established.
+  - N-a (the run-time-check risk was overstated in Open issues): reworded.
+  - N-b (the pilot's config hash was missing): recorded in VALIDATION HEPSTATS-TST5-R3 (pilot 4163a350…, full
+    4e3ec70b…).
+  - N-c (`docs/evidence/statistics/capabilities.json` lists global-significance (1D/2D) as experimental): left as is.
+    It stays consistent, because 1D remains experimental; the matrix row covers the 2D part.
+  - N-d (post-run power at chi2_2 p = 1e-3 is 0.225 > 0.20, so the prereg's "30% below target" room does not hold):
+    recorded in VALIDATION HEPSTATS-TST5-R3 and in Open issues. The pass is not affected.
+  - N-e (`result_artifact.build` does not copy trials_method into extension.significance): recorded in the new
+    test's docstring. It behaves the same for the 1D tool and is out of scope.
 
 ## Step 0 default tools
 
@@ -395,9 +437,14 @@ Withdrawn plain block 5 requests: -35, -37.
   - The preregistration fixed tau = 0.15 before the run, and the comparison passes at that stricter value (bound
     0.165), so the verdict stands as computed.
   - Raising tau would only widen the tolerance, so no new preregistration is needed for this verdict.
-  - The run-time `expansion-toy-check` of `look_elsewhere_2d.py` uses the same schedule (0.15 at p = 0.1); a chi2_2
-    field near p = 0.1 with very many toys could fail the check, and it would then fall back to the toys.
-  - Recorded for the reviewer; no change was made.
+  - The run-time `expansion-toy-check` of `look_elsewhere_2d.py` uses the same schedule (0.15 at p = 0.1). In this
+    geometry the bias (0.115) is below tau, so the check does not fail even with many toys. A geometry with a larger
+    bias (for example a coarser grid that still passes the 0.8 screen) could fail it, and the tool then falls back to
+    the toys, which is the fail-safe direction (review r3 N-a).
+  - Recorded for the reviewer; no change was made (review r3: compliant).
+- Post-run power (review r3 N-d): at chi2_2 p = 1e-3, (z + z_0.8) sigma_comb = 0.225 > 0.20, because the toy p came
+  out 17% below target. The prereg's "room for a toy p up to about 30% below the target" does not hold. The pass is
+  not affected.
 - Contracts 3.35.0: R10b (3.34.0) is now on the integration branch, so block 3 keeps 3.35.0 or renumbers.
 - `ec_2d.prereg.json` is superseded and kept unchanged; reason above (Verification, r1 B1/B2). Its request
   TST-5-ec2d-10 is withdrawn.

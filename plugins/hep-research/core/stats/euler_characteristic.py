@@ -17,7 +17,9 @@ N1 and N2 depend on the scan (its size and the correlation length of the field) 
 characteristic of background-only toy fields at two or more low thresholds: solved exactly for two thresholds, by
 generalized least squares with the sample covariance of the per-toy Euler characteristics for more; their covariance
 comes with them, and global_p() propagates it. The expansion is asymptotic in the threshold: it is meant for global
-p below about 0.1, where it slightly overestimates (by several percent near 0.1).
+p below about 0.1. On a lattice it overestimates (the conservative direction): in the TST-5 study (Gaussian fields of
+kernel width 3 grid units on a 50 x 50 grid) by about +4% to +21% over p in [1e-3, 0.1] and +8% to +12% at p = 0.1;
+the cause is not established.
 
 The Euler characteristic of a thresholded grid is computed on the cubical complex of the grid points: phi = V - E + F,
 with V the points above threshold, E the pairs of neighbouring points (along either axis) both above, F the unit
@@ -232,8 +234,8 @@ def toy_check(maxima, coef: dict, null: dict | None = None, observed: float | No
     |p_ec / p_toy - 1| <= tau_approx(p_toy) + CHECK_Z sigma_rel. The level is the observed statistic when the toys
     reach it (CHECK_EXCEEDANCES or more toy maxima at or above it, toy p <= P_HIGH), otherwise the highest level they
     resolve with CHECK_EXCEEDANCES exceedances (R6 / spec 3.6: the quantile actually used, else the largest feasible).
-    sigma_rel combines the binomial error of the toys and the error of N1, N2 as if independent; both come from the
-    same toys and are positively correlated, so this sigma is somewhat too large and the check conservative.
+    sigma_rel combines the binomial error of the toys and the error of N1, N2 as if independent. Both come from the
+    same toys; their covariance is ignored, and in the TST-5 study geometry it changes sigma by about 1% (either sign).
     outcome: holds, fails, or undecided (too few toys to resolve such a level)."""
     null = null or coef["local_null"]
     srt = sorted((float(m) for m in maxima), reverse=True)
