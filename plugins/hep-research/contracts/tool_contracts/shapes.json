@@ -1,0 +1,519 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "shapes",
+ "entry": "core/stats/shapes.py",
+ "operations": [
+  {
+   "operation_id": "evaluate",
+   "summary": "normalized density, CDF, normalization (closed form or quadrature, checked against an independent quadrature) and optionally the mean and variance of one library shape on a declared range",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: shape {family, params, options?, range}, points?, moments? (0, 1, 2) (module docstring)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "pdf",
+     "kind": "value",
+     "unit": "1/x"
+    },
+    {
+     "name": "cdf",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "normalization",
+     "kind": "value",
+     "unit": "x"
+    },
+    {
+     "name": "moments",
+     "kind": "value",
+     "unit": "x"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, an unknown family or option, or a reject condition fired (parameters-in-domain, normalizable-on-range, moments-exist); stdout carries {\"status\": \"rejected\", \"condition\", ...}"
+    },
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "normalization-verified fired: the result carries status failed"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing, or a needed package is missing (SciPy for voigtian, NumPy for FFT)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "shape-normalization",
+    "conditions": [
+     {
+      "id": "parameters-in-domain",
+      "check": {
+       "computed": "parameters_in_domain",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every parameter of the family lies in its domain (widths and sigma > 0, Crystal Ball alpha > 0 and n > 0, Johnson SU lambda and delta > 0, Argus p > -1, decay tau > 0 and sigma_t >= 0, a valid acceptance); otherwise the density is undefined"
+     },
+     {
+      "id": "normalizable-on-range",
+      "check": {
+       "computed": "normalizable_on_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the density must be integrable over the declared range with a positive integral: a Crystal Ball tail with n <= 1 on an unbounded side diverges (on a bounded side any n > 0 is allowed, n = 1 is the logarithmic case); an exponential needs its slope to fall towards an unbounded end; Argus needs the range to start at >= 0 below m0; a running-width Breit-Wigner needs the range above the threshold m_a + m_b; a range outside the support has integral 0"
+     },
+     {
+      "id": "moments-exist",
+      "check": {
+       "computed": "requested_moments_exist",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "evaluated when moments are requested: on an unbounded range the mean of a Crystal Ball tail needs n > 2 and the variance n > 3; a Voigtian with width > 0 and a Breit-Wigner have no mean on an unbounded range; on a bounded range every moment exists"
+     },
+     {
+      "id": "normalization-verified",
+      "check": {
+       "computed": "normalization_relative_difference",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1e-08,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the normalization in use (closed form or adaptive Gauss-Kronrod quadrature) agrees with an independent quadrature over the declared range to a relative 1e-8 (MOD-4 correctness condition); not-checked when the check quadrature does not converge (very heavy tails on an unbounded range)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: no p-value is computed, so no parameter undefined under the null enters one (a peak search significance belongs to look_elsewhere.py or model_comparison.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "generates no toys; toys of a fitted model go through the model-spec generator of the shapes-unbinned adapter and toy_ensemble.run_model, which evaluates the ensemble condition"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit with a one- or two-sided choice is reported (Hessian errors are symmetric estimates, not a construction)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_shapes.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "convolve",
+   "summary": "a library shape convolved with a resolution (Gaussian or a shape with a finite kernel range): closed form where one exists, otherwise FFT on an extended or mirrored range, renormalized over the declared range; the method is recorded",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: shape, resolution {sigma, mean?} or {family, params, range}, method? (auto, analytic, fft), boundary? (extend, mirror), extend?, points?, evaluate? (module docstring)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "pdf",
+     "kind": "value",
+     "unit": "1/x"
+    },
+    {
+     "name": "convolution",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "normalization",
+     "kind": "value",
+     "unit": "x"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, an unknown family or option, or a reject condition fired (parameters-in-domain, normalizable-on-range); stdout carries {\"status\": \"rejected\", \"condition\", ...}"
+    },
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "normalization-verified fired: the result carries status failed"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing, or a needed package is missing (SciPy for voigtian, NumPy for FFT)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "resolution-convolution",
+    "conditions": [
+     {
+      "id": "parameters-in-domain",
+      "check": {
+       "computed": "parameters_in_domain",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every parameter of the family lies in its domain (widths and sigma > 0, Crystal Ball alpha > 0 and n > 0, Johnson SU lambda and delta > 0, Argus p > -1, decay tau > 0 and sigma_t >= 0, a valid acceptance); otherwise the density is undefined"
+     },
+     {
+      "id": "normalizable-on-range",
+      "check": {
+       "computed": "normalizable_on_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the density must be integrable over the declared range with a positive integral: a Crystal Ball tail with n <= 1 on an unbounded side diverges (on a bounded side any n > 0 is allowed, n = 1 is the logarithmic case); an exponential needs its slope to fall towards an unbounded end; Argus needs the range to start at >= 0 below m0; a running-width Breit-Wigner needs the range above the threshold m_a + m_b; a range outside the support has integral 0"
+     },
+     {
+      "id": "fft-extension",
+      "check": {
+       "computed": "extension_in_resolution_widths",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 8.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "FFT convolution with boundary extend: the range is extended on both sides by at least this many resolution widths (standard deviations of the kernel) so that the shape beyond the range is folded in and the zero padding does not cut the kernel; boundary mirror reflects the shape at the ends instead (not checked then; the method is recorded)"
+     },
+     {
+      "id": "fft-grid-step",
+      "check": {
+       "computed": "resolution_width_over_grid_step",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "FFT convolution: the grid resolves the kernel, at least this many grid steps per resolution width; a coarser grid biases the convolved shape"
+     },
+     {
+      "id": "normalization-verified",
+      "check": {
+       "computed": "normalization_relative_difference",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1e-08,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the normalization in use (closed form or adaptive Gauss-Kronrod quadrature) agrees with an independent quadrature over the declared range to a relative 1e-8 (MOD-4 correctness condition); not-checked when the check quadrature does not converge (very heavy tails on an unbounded range)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: no p-value is computed, so no parameter undefined under the null enters one (a peak search significance belongs to look_elsewhere.py or model_comparison.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "generates no toys; toys of a fitted model go through the model-spec generator of the shapes-unbinned adapter and toy_ensemble.run_model, which evaluates the ensemble condition"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit with a one- or two-sided choice is reported (Hessian errors are symmetric estimates, not a construction)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_shapes.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "fit",
+   "summary": "unbinned maximum-likelihood fit of one shape (not extended) or a sum of components with yields (extended), through the model-spec/1 adapter shapes-unbinned; lifetime fits use the decay family (exponential times acceptance, convolved with a Gaussian resolution)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: model {range, components [{family, params (numbers or parameter names), options?, yield?}]}, parameters [{name, init, lower?, upper?, role?}], events (module docstring)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "estimates",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "errors",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance",
+     "kind": "table",
+     "unit": "n/a"
+    },
+    {
+     "name": "fit",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "normalization",
+     "kind": "value",
+     "unit": "x"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, an unknown family or option, or a reject condition fired (parameters-in-domain, normalizable-on-range, events-inside-range); stdout carries {\"status\": \"rejected\", \"condition\", ...}"
+    },
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "normalization-verified or fit-converged fired: the result carries status failed"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing, or a needed package is missing (SciPy for voigtian, NumPy for FFT)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "unbinned-shape-fit",
+    "conditions": [
+     {
+      "id": "parameters-in-domain",
+      "check": {
+       "computed": "parameters_in_domain",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every parameter of the family lies in its domain (widths and sigma > 0, Crystal Ball alpha > 0 and n > 0, Johnson SU lambda and delta > 0, Argus p > -1, decay tau > 0 and sigma_t >= 0, a valid acceptance); otherwise the density is undefined"
+     },
+     {
+      "id": "normalizable-on-range",
+      "check": {
+       "computed": "normalizable_on_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the density must be integrable over the declared range with a positive integral: a Crystal Ball tail with n <= 1 on an unbounded side diverges (on a bounded side any n > 0 is allowed, n = 1 is the logarithmic case); an exponential needs its slope to fall towards an unbounded end; Argus needs the range to start at >= 0 below m0; a running-width Breit-Wigner needs the range above the threshold m_a + m_b; a range outside the support has integral 0"
+     },
+     {
+      "id": "events-inside-range",
+      "check": {
+       "computed": "events_inside_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every event lies inside the declared fit range: the densities are normalized over that range and are 0 outside it, so an event outside would make -ln L infinite"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the unbinned fit converged by the fit_diagnostics verdict (finite -ln L, positive-definite Hessian of the free parameters, EDM <= 1e-5); otherwise the estimates are not a minimum"
+     },
+     {
+      "id": "parameter-at-bound",
+      "check": {
+       "computed": "no_parameter_at_bound",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no free parameter ended at a bound of the parameter table: for one that did, the Hessian error is not an interval (report a profile scan instead)"
+     },
+     {
+      "id": "normalization-verified",
+      "check": {
+       "computed": "normalization_relative_difference",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1e-08,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the normalization in use (closed form or adaptive Gauss-Kronrod quadrature) agrees with an independent quadrature over the declared range to a relative 1e-8 (MOD-4 correctness condition); not-checked when the check quadrature does not converge (very heavy tails on an unbounded range)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: no p-value is computed, so no parameter undefined under the null enters one (a peak search significance belongs to look_elsewhere.py or model_comparison.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "generates no toys; toys of a fitted model go through the model-spec generator of the shapes-unbinned adapter and toy_ensemble.run_model, which evaluates the ensemble condition"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit with a one- or two-sided choice is reported (Hessian errors are symmetric estimates, not a construction)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_shapes.py"
+    ],
+    "note": "the model-spec ledger items of the bound model (ModelSpec.ledger_items, source model-spec) follow the condition outcomes in the output"
+   }
+  }
+ ]
+}

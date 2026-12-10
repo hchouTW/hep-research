@@ -2295,3 +2295,37 @@ Review r2 (2026-12-10), N1 and N2:
   - test_doc_consistency, test_documented_output_claims, test_reference_inventory and test_reference_soft_budget: OK
   - check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership: exit 0
   - test_fault_injection (not edited): 56 OK, 1 expected failure (E3b), 111 s
+
+## HEPSTATS-MOD-4-SHAPES (2026-12-10, login node E6; Slurm E6 pending): library of signal and resolution shapes (task hep-statistics MOD-4)
+
+Branch `hepstats/mod-4` from integration 3bb3e9403. New: `core/stats/shapes.py` (operations `evaluate`, `convolve`,
+`fit`; model-spec/1 adapter `shapes-unbinned`), tool contract `contracts/tool_contracts/shapes.json`,
+`tests/core/test_shapes.py`. Environment: Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, mpmath 1.3.0,
+Hypothesis 6.155.7; PyROOT not installed.
+
+- Normalization: all 11 families on 25 range and option cases (bounded and unbounded, Crystal Ball n = 0.5 and n = 1
+  on bounded ranges, running-width Breit-Wigner, decay with power and histogram acceptances) integrate to 1 against
+  mpmath quadrature at 30 digits within 1e-8 relative, and the run-time check (`normalization-verified`) agrees.
+- Pointwise: SciPy `crystalball`, `johnsonsu`, `voigt_profile`, `cauchy`, `norm`, `exponnorm` within 1e-10 of the
+  peak density, `argus` (p = 0.5) within 1e-9; RooNovosibirsk, RooCrystalBall, RooArgusBG (p = 1.7) and the
+  running-width Breit-Wigner, transcribed in the test and normalized by mpmath, within 1e-10. The comparison with
+  RooFit itself (`RooFitPointwise`) skipped: PyROOT not installed.
+- Moments: unbounded Crystal Ball, Johnson SU and decay means and variances equal SciPy's to 1e-10; double-sided
+  Crystal Ball and bounded n = 0.8 against mpmath to 1e-8.
+- Limits and joins: alpha = 40, Novosibirsk tail 0, Voigtian width 0 give the Gaussian to 1e-13; Voigtian sigma 1e-5
+  gives the Breit-Wigner to 1e-8; Johnson SU with lambda = delta = 1e4 the unit Gaussian to 1e-6; decay sigma_t 1e-7
+  the exponential to 1e-6; value and slope continuous at both double-sided Crystal Ball joins; the bounded tail
+  integral continuous across n = 1 (n = 1 +- 1e-9). Integrals and densities equal hep-detector's
+  `calorimeter_resolution.py` Crystal Ball functions to 1e-13 relative.
+- Convolution: the closed forms (decay with Gaussian, Breit-Wigner with Gaussian) equal direct mpmath convolution
+  integrals to 1e-10; FFT (16384 points, extension 10 widths) equals the closed forms within 1e-6 of the peak for
+  Gaussian and Breit-Wigner and 2e-3 for the decay (step at t = 0); without extension the edge error exceeds 1e-2.
+- Fits: the exponential lifetime MLE equals the sample mean (1e-5 relative) and its error tau/sqrt(N) (1e-3); the
+  Gaussian MLE equals the mean and population width (1e-6); location equivariance under a shift of 7.25 (1e-6).
+  Lifetime coverage: 300 toys (tau 1.5, sigma_t 0.1, 300 events on [-1, 12], seeds 202637001000 + i): pull mean,
+  width and Hessian 68.3% coverage inside the registered bounds (|mean| < 0.18, width in [0.86, 1.14], coverage within
+  3 binomial standard deviations).
+- Negative benchmarks: every reject condition (exit 2) and both fail conditions (exit 1) fire; FFT warnings and their
+  override are recorded; the ledger reaches `result_artifact.py` and the publication-gate summary.
+- Result: 35 tests, 34 pass, 1 skipped (PyROOT), 26 s. Static and targeted-module campaigns at FORK and HEAD pending
+  (record `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).

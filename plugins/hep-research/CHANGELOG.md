@@ -5,6 +5,26 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics MOD-4 (library of signal and resolution shapes): new `core/stats/shapes.py` (helper library and the
+  subcommands `evaluate`, `convolve`, `fit`, each with `--input` and `--applicability`) with normalized shapes on a
+  declared range: Gaussian, Crystal Ball (one-sided, either side), double-sided Crystal Ball, Voigtian (SciPy),
+  Breit-Wigner, relativistic Breit-Wigner (constant or running width with Blatt-Weisskopf factors), Novosibirsk,
+  Johnson SU, Argus (general power), exponential and a decay-time shape (exponential times an acceptance, convolved
+  with a Gaussian resolution). Normalization is analytic where a closed form exists, otherwise adaptive Gauss-Kronrod
+  quadrature, and is checked against an independent quadrature (relative 1e-8, else `failed`). A Crystal Ball tail
+  with n <= 1 on an unbounded side is rejected; on a bounded side any n > 0 is allowed (n = 1 the logarithmic case);
+  moments on an unbounded range need n > 2 (mean) and n > 3 (variance). `convolve` uses closed forms (Gaussian with
+  Gaussian, Breit-Wigner with Gaussian, decay with Gaussian) or FFT (NumPy) on an extended or mirrored range, recording
+  the method, boundary, extension and grid step. `fit` is an unbinned (extended or not) maximum-likelihood fit through
+  the new model-spec/1 adapter `shapes-unbinned` (registered when `core/stats/shapes.py` is imported), with a plug-in
+  toy generator for `toy_ensemble.run_model`; lifetime fits use the decay shape. New tool contract
+  `contracts/tool_contracts/shapes.json` (operations `evaluate`, `convolve`, `fit`, each with an applicability block;
+  `core/stats/applicability_table.json` regenerated), new test module `tests/core/test_shapes.py`, a section in
+  `core-stats-commands.md`, an Exit-codes row in `core-stats-guide.md`, a pointer appended to hep-detector's
+  `resolution-shape-models.md` (Tool hooks). Detector-response shape fits stay with `calorimeter_resolution.py
+  --shape-fit`, whose Crystal Ball integrals the new library reproduces (tested). No schema or contract-version change;
+  no existing output changes.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

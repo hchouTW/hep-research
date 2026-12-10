@@ -27,6 +27,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 21. [Bayesian engine (`bayes_diagnostics.py`)](#bayesian-engine-bayes_diagnosticspy)
 22. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
 23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
+24. [`shapes.py`: signal and resolution shapes](#shapespy-signal-and-resolution-shapes)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1098,3 +1099,43 @@ Exit codes 0 ok, 1 failed or refused, 2 rejected, 3 incomplete. Conditions: the 
 `contracts/tool_contracts/model_comparison.json`; when to use which comparison:
 [inference recipes](inference-recipes.md#model-comparison). The domain tools keep their own comparisons
 (`propagation_fit.py` families and break toys, `covariance_fit.py break-scan`, `simcal_fit.py` g2).
+
+## `shapes.py`: signal and resolution shapes
+
+`shapes.py` (a library, and the subcommands `evaluate`, `convolve` and `fit`, each with `--input FILE` and
+`--applicability FILE`; standard library, SciPy for `voigtian`, NumPy for FFT convolution) holds normalized shapes for
+signal peaks and resolutions: `make(family, params, lo, hi, options)` returns a shape whose `pdf` is normalized over the
+declared range `[lo, hi]` (an end may be unbounded where the family is normalizable there; in JSON `null`, `"-inf"` or
+`"inf"`) and zero outside it.
+
+- Families: `gauss`; `crystal-ball` (one tail, option `side` low or high); `double-crystal-ball`; `voigtian` (width =
+  Breit-Wigner FWHM); `breit-wigner`; `relativistic-bw` (constant or running width with Blatt-Weisskopf factors, the
+  Breit-Wigner of hep-theory's [amplitudes and widths](../../hep-theory/references/amplitudes-and-widths.md), BW not pole
+  parameters); `novosibirsk`; `johnson-su`; `argus` (general power p); `exponential`; `decay` (lifetime: exponential
+  times an acceptance `none`, `power` or `histogram`, convolved with a Gaussian resolution `sigma_t`; the acceptance
+  multiplies the measured time). The parameter conventions follow the corresponding RooFit PDFs.
+- Normalization: closed form where one exists (Gaussian, Crystal Ball including the logarithmic tail at n = 1,
+  Johnson SU, Breit-Wigner, exponential, decay without acceptance, Voigtian on the whole line), otherwise adaptive
+  Gauss-Kronrod quadrature. `normalization-verified` compares it with an independent quadrature (relative 1e-8, else
+  `failed`, exit 1).
+- Conditions on the range: a Crystal Ball tail with n <= 1 is not normalizable on an unbounded side (rejected); on a
+  bounded side any n > 0 is allowed. Moments (`evaluate` with `"moments": 1` or `2`): on an unbounded range the mean
+  needs n > 2 and the variance n > 3; a Voigtian with width > 0 and a Breit-Wigner have no mean there; on a bounded
+  range every moment exists (quadrature).
+- `convolve`: closed form for Gaussian with Gaussian, Breit-Wigner with Gaussian (a Voigtian) and decay with Gaussian;
+  otherwise FFT on the range extended by `extend` (default 10 resolution widths; `boundary: "extend"`) or with the shape
+  mirrored at the ends (`"mirror"`), zero padded (no wrap-around), cut back and renormalized on the range. The output
+  records the method, boundary, extension and grid step; `fft-extension` (below 8 widths) and `fft-grid-step` (fewer
+  than 10 grid steps per width) warn. The resolution is `{"sigma", "mean"}` or a shape with a finite kernel `range`.
+- `fit`: unbinned maximum likelihood of one shape (not extended) or of components with yields (extended); component
+  parameters are numbers (fixed) or names in the `parameters` table. The NLL is the model-spec/1 adapter
+  `shapes-unbinned` (see [model specification](#model_specpy-model-specification); `model_document()` writes the
+  document), minimized by `fit_diagnostics.newton_fit`, errors from the inverse Hessian; `fit-converged` fails a fit
+  without the verdict, `parameter-at-bound` warns (report a profile scan), events outside the range are rejected. The
+  adapter's generator draws plug-in toys for `toy_ensemble.run_model`. A lifetime fit is a fit of `decay`.
+
+Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete (declaration or SciPy/NumPy missing). Conditions: the tool contract
+`contracts/tool_contracts/shapes.json`. Detector-response line shapes (resolution, residuals, effective sigmas and
+the goodness of fit beyond each join) stay with hep-detector's `calorimeter_resolution.py --shape-fit`
+([resolution shape models](../../hep-detector/references/resolution-shape-models.md)); its Crystal Ball core and tails
+equal these on the whole line.

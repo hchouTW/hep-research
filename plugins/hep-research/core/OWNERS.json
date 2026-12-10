@@ -46,7 +46,8 @@
     "mcmc",
     "evidence",
     "sampler_formats",
-    "intervals"
+    "intervals",
+    "shapes"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },

@@ -210,6 +210,11 @@ The shape-fit tool is `calorimeter_resolution.py --shape-fit`. It takes:
   covariance not positive definite; no parameter reported as measured). A fit *passes* when none of `shape_mismatch`,
   `insufficient_entries`, `fit_failed`, `tail_unconstrained` and, with a flat term, `floor_from_tails` is set.
 
+A signal peak in a physics fit (yields, a mass or a lifetime, with backgrounds) is fitted with hep-statistics'
+normalized shape library ([`shapes.py`](../../hep-statistics/references/core-stats-commands.md#shapespy-signal-and-resolution-shapes):
+Crystal Ball, Voigtian, Novosibirsk, Johnson SU, Breit-Wigner, Argus, decay-time models, resolution convolution); its
+Crystal Ball core and tails equal this tool's on the whole line.
+
 ## Environment coverage
 
 Cells: a source ID, `n/a` with a reason, `gap`, or a link to an environment-specific reference; a related use or a

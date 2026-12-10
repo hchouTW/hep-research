@@ -1,0 +1,144 @@
+# MOD-4 Library of signal and resolution shapes
+
+- Spec: Part B §6.4 MOD-4 (phase 3, order 3.1; depends on R1b, and R6b under A5.1; P1; layer L1; goals G, C);
+  A5.2 row (coordination: hep-detector `calorimeter_resolution.py` shape functions, `resolution-shape-models.md`);
+  §7.1-§7.4; Appendix C (`shapes.py`, L1); Appendix D rows (Crystal Ball, GaussExp; Voigtian; Novosibirsk, Johnson SU,
+  Argus; resolution convolution; decay-time acceptance)
+- Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
+  FIX-PHASE2-ROWS)
+- Status: in progress (steps 2-7; step 8 by the orchestrator)
+
+## Current state check
+
+- Search commands (worktree `plugins/hep-research`):
+  - `grep -rln 'wofz\|voigt\|Voigt\|novosibirsk\|Novosibirsk\|johnson\|argus\|Argus' --include=*.py --include=*.md .`
+    (release manifests excluded)
+  - `grep -n 'def \|_SHAPE' skills/hep-detector/scripts/calorimeter_resolution.py`; `grep -n 'shape' docs/capability-map.json`
+  - `grep -n 'Breit\|Gamma(s)\|mass-dependent' skills/hep-theory/references/amplitudes-and-widths.md`
+  - `grep -rn 'register_adapter' --include=*.py .`; `ls core/stats contracts/tool_contracts`
+- Existing implementations found (at FORK):
+  - `skills/hep-detector/scripts/calorimeter_resolution.py:376-650` (`_gauss_int`, `_tail_int`, `_tail_density`,
+    `_tail_moments`, `_cb_int`, `_cb_density`, `_CBFamily`, the late-tail family; `shape_fit` at 1573): the
+    `--shape-fit` models gauss, cb_low, cb_high, dscb, gaussexp, expgaussexp, gauss_plus_const and
+    gauss_late_tail_const in the standardized variable, normalized on the whole line only; `_CBFamily.valid` requires
+    n > 1 (no bounded-range normalization, no n = 1 logarithmic case, no n <= 1 on a bounded range). Capability
+    `resolution-shape-fit` (docs/capability-map.json:799). As the spec says.
+  - `skills/hep-detector/references/frequency-and-scan-encoded-spectroscopy-reconstruction.md`: Voigt fits mentioned,
+    no tool. `docs/dev/detector-reconstruction/t11-cells.md`: a mention only.
+  - `skills/hep-theory/references/amplitudes-and-widths.md:50-56`: BW(s) = 1 / (m_BW^2 - s - i m_BW Gamma(s)), energy-
+    dependent width with Blatt-Weisskopf factors, BW versus pole parameters. As the spec says.
+  - `adapters/unbinned-fit/assets/unbinned_fit.py`: the unbinned Gaussian plus exponential fitter (model-spec adapter
+    `unbinned-gauss-exp`); no general shape library.
+  - `core/stats/model_spec.py` (R1b): adapters registered by the module they wrap (`register_adapter`), spec-form
+    documents with `nll.normalization {method, rel_error_bound}` and `metadata.provenance` for the model choice
+    (precedent `covariance-fit`).
+  - No Novosibirsk, Johnson SU or Argus implementation in the plugin; no decay-time acceptance; resolution convolution
+    only inside other skills' tools (no general FFT convolution with boundary handling).
+- Differences from the spec's "Current state": none. The spec asks `shapes.py` to "reuse or factor out" hep-detector's
+  normalized shape functions; they are module-private, normalized only on the whole line and limited to n > 1, so they
+  cannot provide the bounded-range rule of the correctness conditions. Factoring them out (hep-detector importing the
+  core library) is a move inside another skill's script, which the coordination ruling (Q4) leaves to the user;
+  see Open issues 1.
+
+## Scope
+
+As specified, narrowed in two places (Open issues 1 and 2):
+- the library is new code in `core/stats/shapes.py`; hep-detector's Crystal Ball functions are not moved; instead a
+  test pins the library to them (same integrals and densities on the whole line) and hep-detector's reference gets an
+  appended pointer (Q4 append);
+- the "pointwise comparison with the corresponding RooFit PDFs" runs only where PyROOT is installed (it is not, and
+  no installs are allowed); always-run stand-ins compare with SciPy's implementations and with the RooFit formulas
+  transcribed independently in the test.
+
+## Design
+
+Files:
+- `core/stats/shapes.py` (new; owner hep-statistics, `core/OWNERS.json` `modules.stats.files`; standard library,
+  SciPy for `voigtian`, NumPy for FFT convolution, both imported when used):
+  - `integrate()`: adaptive Gauss-Kronrod 7-15 (relative 1e-12, at most 4000 intervals), infinite ends by
+    x = a + s t / (1 - t).
+  - Families (class per family: `check`, `raw`, closed-form `integral` or None, `breaks`, `unbounded_moments`):
+    gauss, crystal-ball (side low/high), double-crystal-ball, voigtian, breit-wigner, relativistic-bw (constant or
+    running width, l = 0, 1, 2, Blatt-Weisskopf ratios), novosibirsk, johnson-su, argus (general p), exponential,
+    decay (tau, sigma_t, bias; acceptance none, power, histogram on the measured time).
+  - `Shape` (`make(family, params, lo, hi, options)`): `pdf`, `integral`, `cdf`, `verify_normalization()`,
+    `moments(order)`, `sampler()` (inverse CDF on 2048 segments, density linear within a segment).
+  - `convolve(shape, resolution, method, boundary, extend, points)`: closed forms gauss*gauss, breit-wigner*gauss =
+    voigtian, decay*gauss; otherwise FFT on [lo - extend, hi + extend] (`extend`: shape beyond the range;
+    `mirror`: reflected at the ends), zero padded (linear, no wrap-around), cut back and renormalized (piecewise-linear
+    `tabulated` shape); the record holds method, boundary, extension, grid step, points, resolution width.
+  - model-spec/1 adapter `shapes-unbinned` (registered at import): `metadata.provenance.shapes_model {range,
+    components [{family, params (numbers or parameter names), options?, yield?}]}`, data block `x`; extended NLL
+    sum(nu) - sum ln(sum nu_c pdf_c) or -sum ln pdf, constants `full`, +inf off the domain; magnitude; plug-in
+    generator (python-random). `model_document()` writes the spec-form document (normalization method and the 1e-8
+    bound in `nll.normalization`).
+  - Operations `evaluate`, `convolve`, `fit` (CLI with `--input`, `--applicability`; exit 0/1/2/3). `fit` binds the
+    document with `model_spec.from_document`, minimizes with `fit_diagnostics.newton_fit` (parameter bounds as +inf),
+    errors from the inverse finite-difference Hessian (`fit_diagnostics._derivatives`).
+- `contracts/tool_contracts/shapes.json` (new, tool contract 1.2.0, entry `core/stats/shapes.py`), generated by a
+  helper outside the tree; `core/stats/applicability_table.json` regenerated (`tools/build_applicability_table.py`).
+- Docs: `core-stats-commands.md` section "`shapes.py`: signal and resolution shapes" (Contents 24);
+  `core-stats-guide.md` one Exit-codes row (quick load 18,212 to 18,330 B); hep-detector `resolution-shape-models.md`
+  Tool hooks: one appended paragraph linking the library (Q4); `docs/capability-matrix.md` one Capabilities row and
+  three Applicability-declarations rows; `docs/capability-map.json` `fits-and-limits` items + MOD-4 (generated md
+  regenerated); CHANGELOG Unreleased; VALIDATION HEPSTATS-MOD-4-SHAPES; reference inventory and skill_scripts.json
+  regenerated.
+- Registries: `SUBCOMMAND_MODULES` of `test_core_stats_guide.py` + `shapes` (as `model_spec`); the CLI fuzz picks
+  the module up by its glob (no registry entry needed; `test_cli_robustness.py` lists skill scripts only).
+
+Applicability conditions (contract `shapes.json`; shared davies, ensemble-consistency, flip-flopping: applies false
+with reasons, since no p-value, toy or interval construction is made):
+
+| Operation (method) | Conditions |
+|---|---|
+| `evaluate` (shape-normalization) | `parameters-in-domain` (reject), `normalizable-on-range` (reject: CB/DSCB tail n <= 1 on an unbounded side, exponential rising to an unbounded end, Argus range, running-width threshold, zero integral), `moments-exist` (reject, when moments are requested: unbounded mean n > 2, variance n > 3; Voigtian with width > 0 and Breit-Wigner on an unbounded range), `normalization-verified` (fail; threshold 1e-8, not overridable) |
+| `convolve` (resolution-convolution) | `parameters-in-domain`, `normalizable-on-range`, `fft-extension` (warn, >= 8 resolution widths, overridable proposal; not checked with mirror), `fft-grid-step` (warn, >= 10 steps per width, overridable proposal), `normalization-verified` |
+| `fit` (unbinned-shape-fit) | `parameters-in-domain`, `normalizable-on-range`, `events-inside-range` (reject), `fit-converged` (fail), `parameter-at-bound` (warn), `normalization-verified` |
+
+Ledger: the condition outcomes; `fit` appends the bound model's `ModelSpec.ledger_items()` (source `model-spec`,
+here `model-analytic-gradient`, optional). No schema, vocabulary or contracts-version change.
+
+Test plan (`tests/core/test_shapes.py`, tolerances registered in its docstring and per test): oracle (mpmath
+normalization of all 11 families on 25 range/option cases, SciPy pointwise, transcribed RooFit formulas, RooFit
+skip-if-missing, moments, limits, continuity at joins and across n = 1, convolutions against direct integrals and
+closed forms, FFT tolerances, MLE oracles, hep-detector agreement); coverage (300 lifetime toys); negative benchmarks
+(every reject and fail, exit codes); ledger (artifact and gate summary; model-spec items); property test
+(Hypothesis, bounded DSCB normalization and CDF monotonicity) and metamorphic test (location equivariance of the fit).
+Seeds 202637001 and offsets (base 202637xxx, unused elsewhere; no study, so no preregistration).
+
+## Verification
+
+- Baseline: (pending: static and targeted-modules campaigns at FORK, see Batch runs)
+- Tests: `tests/core/test_shapes.py` 35 tests, 34 pass, 1 skipped (RooFit, PyROOT not installed), 26 s on the login
+  node (lrun).
+- Full checks: (pending: campaigns at FORK and HEAD)
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+
+- `tests.core.test_shapes`: 26 s (login node). Optional module: its `RooFitPointwise` class needs PyROOT (skipped
+  without it).
+
+## Deferred metamorphic tests
+
+None (the property and metamorphic tests are in `tests/core/test_shapes.py`; T1 is integrated).
+
+## Batch runs
+
+## Open issues
+
+1. Spec deviation (A6.1 #1, needs the user's agreement): `shapes.py` does not factor out hep-detector's Crystal Ball
+   functions (`calorimeter_resolution.py` `_cb_int`, `_cb_density`, `_tail_*`); it reimplements them with the
+   bounded-range and n = 1 rules the spec requires, and `Limits.test_agreement_with_hep_detector_crystal_ball_integrals`
+   pins the two to agree (integrals to 1e-13 relative, densities to 1e-15). Options: (a) keep both, pinned by the test
+   (done); (b) make hep-detector's `_CBFamily` call `core/stats/shapes.py` (a change to another skill's script beyond an
+   append: needs the user and hep-detector's owner). Recommendation: (a) now, (b) as a later hep-detector package.
+2. Spec deviation (A6.1 #1, needs the user's agreement, as ruled for UNC-3's pyhf and R9's ROOT readers): the
+   acceptance "pointwise comparison with the corresponding RooFit PDFs" runs in `RooFitPointwise` only where PyROOT is
+   installed; here it skips. Always-run stand-ins: SciPy (`crystalball`, `johnsonsu`, `voigt_profile`, `argus`,
+   `exponnorm`, `cauchy`, `norm`) and the RooFit formulas transcribed in the test (RooNovosibirsk, RooCrystalBall,
+   RooArgusBG with general p, the running-width Breit-Wigner), each to 1e-10 relative. Recommendation: accept as a
+   recorded deviation and gate-3 condition (as pyhf), rerun where PyROOT exists.
