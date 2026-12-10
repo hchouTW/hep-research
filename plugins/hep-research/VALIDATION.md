@@ -2328,3 +2328,13 @@ Review r2 (2026-12-10), N1 and N2:
   insert_interpreter_guard --check, reference_inventory --check, capability_map --check, check_routing_static,
   check_instruction_text, measure_entrypoints --no-cli and tool_contract.py on cutflow.json: exit 0. The FORK-versus-
   HEAD static and targeted-module campaigns are in the R10b development record (source repository only).
+- Slurm FORK (42a3692ec) versus HEAD (31fa14988) campaigns, batch nodes hpa-wn11 and hpa-wn14, Python 3.13.18:
+  - static checks: 30 pass, 2 skip, 0 fail on both sides, every check with the same status;
+  - `tests.adapters.test_batch_privacy`: OK on both sides;
+  - 714 targeted modules in 25 chunks. The two sides differ only in five modules:
+    - test_cutflow (new in R10b);
+    - two R10b test oversights, fixed in tests and rerun OK on the login node: test_reconstruction_old_recipes did
+      not yet list `cutflow.json` as a later tool contract, and test_numerical_guards pinned fixture version 3.33.0;
+    - two known flakes, test_t04_evaluation_tasks and test_multiple_testing.
+  - Content scans clean. HEAD chunk c0000 ran on a node drained 24 min later. It was redone (units-head2):
+    29/29 OK, the same as FORK.

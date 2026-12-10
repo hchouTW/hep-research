@@ -11,7 +11,8 @@ picks others), yield sumw (n for unit weights), uncertainty sqrt(sumw2) for mc s
 without an uncertainty, published samples their stated uncertainty), masked entries print "masked (blinded)" and
 not-applicable entries are left out; a Label column shows each sample's status_label and a line under the table names
 labels that differ from --status. In cutflow mode --totals adds only the mc samples and prints no total for a region
-where an mc entry is masked (the CSV mode sums every row).
+where an mc entry is masked (the CSV mode sums every row). An entry with bins but no top-level totals, in a binning that drops
+the outside (`outside` not `explicit`), has no total yield: no table is written and the exit code is 3.
 Exit codes: 0 written; 2 usage or invalid input (missing file or column, non-numeric, NaN or inf; a rejected cutflow);
 3 incomplete (a cutflow with missing entries, n, sumw or sumw2, or a copy of this script outside the plugin asked to
 read a cutflow).

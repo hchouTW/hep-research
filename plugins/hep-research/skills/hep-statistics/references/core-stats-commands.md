@@ -1116,15 +1116,20 @@ sha256). Step names and definitions are hep-measurement's; producing the numbers
   weight change, weight products, event table, bins, children), 3 incomplete (a missing entry, `n`, `sumw`, bins or
   event table, and `sumw2` of a weighted sample, which is never assumed equal to `sumw`). Float sums are compared
   within k min(1, n eps) of their terms (eps of the declared `accumulation`, float64 or float32; k = 4); the report
-  states the tolerance, `sum_rules` (`weak` when float32 and large n leave little power), the derived
+  states the tolerance, `sum_rules` (`weak` when k min(1, n eps) exceeds 1e-3; once k n eps >= 1, which for float32
+  means n above about 4.2e6, the float sum rules have no power at all, only the integer rules on `n` remain, and the
+  `sum-rule-resolution` ledger warning says so), the derived
   `covariance_inputs` (`aggregate`, `weight-products`, `events` or `insufficient`) and a CF-14 warning when a masked
   value is recoverable by subtraction.
+- Event table path: `events.path` is resolved relative to the folder of the cutflow file (`base_dir` in the
+  library); an absolute path or one with `..` is accepted, because the file is only hashed and read, never written.
 - Library: `read_cutflow(document, base_dir)` returns the report and a view (None when rejected); act on `ok`, or
   explicitly on the complete parts of an `incomplete` document. `make_yield_table.py --cutflow` (hep-measurement)
   renders region yields from it.
 - What the rules cannot catch: an undeclared weight change is seen without an event table only when it raises a
-  quantity that cannot rise (a scale factor s on a step keeping a fraction f of the parent's `sumw2`: s^2 f > 1, so
-  s = 0.95 never, s = 1.05 on a step keeping half of `sumw2` neither); the event table catches every one. `sqrt(sumw2)`
+  quantity that cannot rise (a scale factor s on a step keeping a fraction f of the parent's `sumw2`: seen at least
+  when s^2 f > 1, and also when s times the kept fraction of `sumabsw`, `sumw_pos`, `sumw_neg` or, for non-negative
+  weights, `sumw` exceeds 1; a factor below 1, such as s = 0.95, never); the event table catches every one. `sqrt(sumw2)`
   stored as `sumw2` is caught only when wbar^2 > w_rms/sqrt(n), or, for non-negative weights, when
   sqrt(sumw2) > sumw^2. `sumw2` may fall or rise where a weight change is declared; `sumw` may rise with signed
   weights or a declared change. Bin migration between steps is not covered (fixed assignment only).

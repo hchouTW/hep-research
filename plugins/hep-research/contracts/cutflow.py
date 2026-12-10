@@ -36,7 +36,8 @@ accumulation, float64 2^-53 or float32 2^-24; k = 4, --tol-factor; A sumabsw whe
 the value itself for non-negative sums); a rule comparing two sums uses the larger delta.
 
 What the rules cannot catch: CF-09 sees an undeclared weight change only when it raises a quantity that cannot rise
-(scale factor s on a step keeping a fraction f of the parent's sumw2: only s^2 f > 1); the event table (CF-11)
+(scale factor s on a step keeping a fraction f of the parent's sumw2: seen at least when s^2 f > 1, and also when s
+times the kept fraction of sumabsw, sumw_pos, sumw_neg or, for non-negative weights, sumw exceeds 1); the event table (CF-11)
 detects every change. CF-07 catches sqrt(sumw2) stored as sumw2 only when wbar^2 > w_rms/sqrt(n), or, for
 non-negative weights, when sqrt(sumw2) > sumw^2 (very small weights). These limits are the
 warn-only applicability conditions of the operation validate (method cutflow-consistency, tool contract

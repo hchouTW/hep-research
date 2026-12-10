@@ -26,7 +26,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "a weighted sample (non-negative or signed) without an event table: an undeclared weight change is caught only when it raises a quantity that cannot rise (CF-09; a scale factor s on a step keeping a fraction f of the parent's sumw2 is seen only when s^2 f > 1, so s = 0.95 is never seen); the event table (CF-11) detects every change"
+      "reason": "a weighted sample (non-negative or signed) without an event table: an undeclared weight change is caught only when it raises a quantity that cannot rise (CF-09; a scale factor s on a step keeping a fraction f of the parent's sumw2 is seen at least when s^2 f > 1, and also when s times the kept fraction of sumabsw, sumw_pos, sumw_neg or (non-negative weights) sumw exceeds 1; a scale factor below 1 is never seen); the event table (CF-11) detects every change"
      },
      {
       "id": "sumw2-swap-detectable",
