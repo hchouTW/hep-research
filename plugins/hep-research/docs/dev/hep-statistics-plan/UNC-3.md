@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.5 UNC-3 (A5.2 row 3.1, P1, depends on R1b and R6b); §3.5-§3.6, §7.1-§7.3, A9.6
 - Branch / FORK: hepstats/unc-3 / 42a3692ec
-- Status: in progress, waiting for Slurm jobs (steps 2-7 prepared; campaigns requested, see Batch runs)
+- Status: steps 1-9 done; ready for integration (code commit 374e7b622; review r2 ACCEPT-CONDITIONAL, conditions met)
 
 ## Current state check
 - Search commands: `grep -rn -il 'uncertainty_breakdown|uncertainty.breakdown'` over the plugin; read
@@ -119,7 +119,22 @@ holds the Skill scripts list since GUIDE-SPLIT, as UNC-4 did).
   tests.core.test_applicability_tools (36 OK); tool_contract.py pass, build_applicability_table --check not stale,
   check_wiring --since FORK pass, capability_map, skill_scripts, insert_interpreter_guard and reference_inventory
   --check pass; check_naming --base BASE_COMMIT pass (after renaming one `tmp`).
-- Full checks (step 7): static-head and units-head campaigns at HEAD; comparison with FORK after they are merged.
+- Full checks (step 7), FORK 42a3692ec against HEAD 374e7b622 (2026-12-10):
+  - static-fork2 (job 8338363, hpa-wn11) and static-head2 (job 8336046, hpa-wn14): 30 pass, 2 skip, 0 fail each; no
+    check differs.
+  - Units, 810 modules in 21 chunks: units-fork2 c0000 (job 8340584) plus units-fork c0001-c0020 (job 8340873), all on
+    hpa-wn14, against units-head2 (jobs 8336166 and 8342030, hpa-wn14 and hpa-wn13). HEAD 810 OK; FORK 808 OK. The only
+    differences are the two new modules (import errors at FORK, expected). Every other module has the same status and
+    the same test count.
+  - Scans: no NUL bytes, truncated logs, bad JSON or "Failed to find font" in any compared chunk. sacct NodeList and
+    the drain events (`sinfo -R`, `sacctmgr show event`) checked at 15:10Z: only hpa-wn12 (08:56:33Z, the earlier fork
+    runs, redone) and hpa-wn22 are drained; hpa-wn11, wn13 and wn14 are not.
+- Coverage study width_coverage2 (A9.6 evidence): preregistration `studies/UNC-3/width_coverage2.prereg.json`
+  (committed in 374e7b622, sha256 223cbf9b…); run commit 374e7b622; request UNC-3-width-coverage2-16, config hash
+  534439ad…, bundle c94261d2…; Slurm job 8336241, partition edr1-al9_short_serial, node hpa-wn14; Python 3.13.18,
+  NumPy 2.4.6, SciPy 1.17.1 (`env.lock`); merged counts (merge complete, sha256 552b60be…): 2400 toys, 0 failed, total
+  covered 1614 (0.6725, binomial error 0.0096), statistical covered 1653 (0.6888, 0.0095); threshold 0.6527; verdict
+  pass (`$HUB/.hepstats/UNC-3/width-coverage2.verdict.json`). Failures by outcome: none. VALIDATION HEPSTATS-UNC3.
 
 ## Independent review
 
@@ -147,11 +162,11 @@ submits). The plain block-5 requests -1, -3, -5, -7, -9 are superseded. Resume f
 | UNC-3-width-coverage-10 | width-coverage | study, pilot = whole study | e6fd3170a | 1 x 2400, seed 202633001 | 1 CPU, 2 GB, 1 h | approval withdrawn; prereg superseded (review r1 B2) |
 | UNC-3-static-head2-12 | static-head2 | check | 374e7b622 | 1 | 8 CPU, 16 GB, 2 h | completed hpa-wn14 (8336046), scan clean |
 | UNC-3-units-head2-14 | units-head2 | modules, pilot (c0000) | 374e7b622 | 21, same list | 1 CPU, 2 GB, 1 h | c0000 completed hpa-wn14 (8336166), scan clean |
-| UNC-3-width-coverage2-16 | width-coverage2 | study, pilot = whole study | 374e7b622 | 1 x 2400, seed 202633101 | 1 CPU, 2 GB, 1 h | completed hpa-wn14 (8336241), merged complete (2400 toys, 0 failed); verdict not yet computed |
-| UNC-3-static-fork2-18 | static-fork2 | check (redo of static-fork-2) | 42a3692ec (FORK) | 1, throttle 1 | 8 CPU, 16 GB, 2 h | requested |
-| UNC-3-units-fork2-20 | units-fork2 | modules, c0000 only (redo of units-fork-6 c0000) | 42a3692ec (FORK) | 21 planned, c0000 run, throttle 1 | 1 CPU, 2 GB, 1 h | requested |
-| UNC-3-units-fork-22 | units-fork | modules, full c0001-c0020 | 42a3692ec (FORK) | 20 | 1 CPU, 2 GB, 1 h | requested |
-| UNC-3-units-head2-24 | units-head2 | modules, full c0001-c0020 | 374e7b622 | 20 | 1 CPU, 2 GB, 1 h | requested |
+| UNC-3-width-coverage2-16 | width-coverage2 | study, pilot = whole study | 374e7b622 | 1 x 2400, seed 202633101 | 1 CPU, 2 GB, 1 h | completed hpa-wn14 (8336241), merged complete; verdict pass; closed |
+| UNC-3-static-fork2-18 | static-fork2 | check (redo of static-fork-2) | 42a3692ec (FORK) | 1, throttle 1 | 8 CPU, 16 GB, 2 h | completed hpa-wn11 (8338363), compared, closed |
+| UNC-3-units-fork2-20 | units-fork2 | modules, c0000 only (redo of units-fork-6 c0000) | 42a3692ec (FORK) | 21 planned, c0000 run, throttle 1 | 1 CPU, 2 GB, 1 h | c0000 completed hpa-wn14 (8340584), compared, closed |
+| UNC-3-units-fork-22 | units-fork | modules, full c0001-c0020 | 42a3692ec (FORK) | 20 | 1 CPU, 2 GB, 1 h | completed hpa-wn14 (8340873), compared, closed |
+| UNC-3-units-head2-24 | units-head2 | modules, full c0001-c0020 | 374e7b622 | 20 | 1 CPU, 2 GB, 1 h | completed hpa-wn13 (8342030), compared, closed |
 
 hpa-wn12 was drained (ceph_write_problem, 08:56:33Z) within 2 h after static-fork-2 and units-fork-6 c0000 ended there
 (08:02 and 08:08), so both are suspect and are redone as new campaigns at the same commit and resources (throttle 1).
@@ -183,11 +198,19 @@ import (expected difference).
 3. Review r1 (2026-12-10, ACCEPT-CONDITIONAL): B1 fixed (refits-interior); B2 fixed (width_coverage2, see Design);
    N3, N4, N6, N9 done; C3: the matrix row now says "tested, fast tier only" until the study passes; N1 and N2 done
    (non-quadratic oracles); N5 (bias and pull counts) and N8 (SKILL.md task row) not done, optional.
+4. Review r2 (2026-12-10, ACCEPT-CONDITIONAL, no blockers). C1: FORK against HEAD compared module by module with the
+   scans (Verification; the FORK side is the hpa-wn12 redo). C2: width_coverage2 merged, verdict pass, recorded with
+   the A9.6 fields in Verification and VALIDATION HEPSTATS-UNC3. C3: the matrix row now names the study and
+   HEPSTATS-UNC3. Notes N1-N8 are cosmetic or optional and left as they are (no code change after the runs): N1 the
+   impacts note for a Poisson constraint with aux <= 0 says "unconstrained"; N2 `_new_bounds` compares indices, not
+   sides; N3 an exact optimum on the bound is nulled (conservative, value kept); N4 the merge-status check in `verdict`
+   cannot change this study's outcome; N5 the script docstring does not name `refits-interior`; N6 the prereg's list of
+   changed fields omits the bookkeeping fields; N7 the seed scan now covers 44 branches, still disjoint.
 
 ## Resume
 - Done: steps 1, 3-6; code, tests, registrations, prereg and study script committed (a09d5d56e, e6fd3170a); review r1
   fixes 374e7b622; valid requests UNC-3-static-fork-2 (submitted), -units-fork-6, -static-head2-12, -units-head2-14,
   -width-coverage2-16.
-- Next: after block 7 merges the campaigns: compare static-fork/static-head2 and units-fork/units-head2 module by
-  module; run `width_coverage.py verdict --prereg width_coverage2.prereg.json` on the merged study; record verdict in Verification and VALIDATION (step 9
-  after review); then DONE_READY.
+- Done after collection (2026-12-10): scans and the 2-h rule, FORK-HEAD comparison, the width_coverage2 verdict
+  (pass), VALIDATION HEPSTATS-UNC3, matrix row; every compared campaign closed in the ledger.
+- Next: integration (orchestrator).
