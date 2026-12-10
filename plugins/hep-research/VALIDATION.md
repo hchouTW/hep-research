@@ -2392,3 +2392,24 @@ bound. Same environment.
   quadrature in m (p = -0.5, c = 0 on [1, 1 + 1e-8]: 1e-16 against 50 digits; was 1.5e-7 with the check reporting 0).
 - Result: `tests.core.test_shapes` 54 tests, 53 pass, 1 skipped (PyROOT), 52 s. Campaigns pending (record
   `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R5 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 4 (task hep-statistics MOD-4)
+
+Correction to HEPSTATS-MOD-4-SHAPES-R4 (appended 2026-12-10): its bound-acceptance figures held for the 440-event
+sample only, which R4 did not say. At a bound the one-sided error unit could collapse in the rounding of -ln L (to
+4e-4 for an error of 30 at |-ln L| = 1e7; 2.5e-5 for a yield error of 50 with 20 200 events). As a result 4 of 96
+location fits started on their bound (Gaussian of width 1e4 or 1e5, 50 or 400 events, mean 0.5 to 2 errors inside)
+were ok at the bound, and 3 of 4 starts at ns = 0 with 20 200 events failed. Same environment.
+
+- The one-sided step now grows while the second difference is within the rounding floor 1e3 eps |f|. The bound test
+  also rejects a result that needs a profile scan, a first-order step that does not move the parameter, and an error
+  at the bound below 0.1 of the error one error inside. A restarted minimum above the first end value is not taken.
+- Probes:
+  - 96 location fits (width 1e3 to 1e5, n = 50 and 400, mean 0.5 to 4 errors inside, started on 0): 96 ok at the
+    interior MLE.
+  - 20 000 flat + 200 peak events, 4 seeds, ns started at 0 and 1e-9: 8 of 8 ok at the profile MLE (within 6e-4).
+  - The error unit at the bound equals the true error for errors 1 to 1000 at |-ln L| 1e3 to 1e7.
+  - Synthetic minima inside a bound: accepted only for a depth of 1e-3 errors at |-ln L| = 1e7 (an NLL drop of 5e-7,
+    within EDM_TOL).
+- Result: `tests.core.test_shapes` 55 tests, 54 pass, 1 skipped (PyROOT). Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).

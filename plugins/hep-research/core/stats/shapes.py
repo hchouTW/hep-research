@@ -58,9 +58,13 @@ why errors are missing). When the search does not converge, a minimum on a bound
 0) is tested (_bound_kkt): the free parameters within three errors of their nearer bound (lower or upper) are set to
 it, the others refitted (newton_fit verdict), the value must not exceed the search's end value, and
 fit_diagnostics.boundary_minimum judges the point in units of each parameter's error, measured one-sided from the bound
-(first order: the derivative into the range not below -1e-4 per error; second order for weakly active bounds). If that
-fails, the search restarts one error inside the bounds (a start on a bound with the minimum inside) and the test is
-repeated. Accepted: fit-converged pass, parameter-at-bound warn, no Hessian error for the parameter at the bound.
+(first order: the derivative into the range not below -1e-4 per error; second order for weakly active bounds). Not
+accepted either: a boundary_minimum result that needs a profile scan (boundary_hessian_singular), a first-order step
+that does not move the parameter, or an error at the bound below 0.1 of the error one error inside (a collapsed unit).
+If the test fails, the search restarts one error inside the bounds (a start on a bound with the minimum inside) and the
+restarted minimum is taken if it is not above the first search's end value. Tested on 440 and 20 200 events (yields
+started at 0) and on a location whose error is 1.4e4 in its own units (50 and 400 events). Accepted: fit-converged
+pass, parameter-at-bound warn, no Hessian error for the parameter at the bound.
 Limitation: candidates are tested together; a set of several near-bound parameters of which only some are active is
 not split, and such a fit stays failed. A lifetime fit is a fit of the decay family.
 
@@ -1638,9 +1642,11 @@ def _parameter_scales(f, x, free) -> list:
     1e-4 max(1, |x|), the second difference f(x + d) + f(x - d) - 2 f(x) is brought into [1e-3, 10] by factors of 4
     (shrinking where it is not finite), and the scale is d / sqrt(second difference), with d and the second
     difference from the same step. Where a bound lies within d the second difference is one-sided into the feasible
-    side (_second_difference); a one-sided value that is not positive (a step too long for the local curvature) also
-    shrinks the step."""
+    side (_second_difference): a one-sided value within the rounding floor 1e3 eps max(1, |f|) of zero (the step too
+    short to see the curvature) grows the step, a clearly negative one (a step too long for the local curvature)
+    shrinks it."""
     fx = f(x)
+    floor = 1e3 * 2.220446049250313e-16 * max(1.0, abs(fx)) if math.isfinite(fx) else 0.0
     out = []
     for i in free:
         d = 1e-4 * max(1.0, abs(x[i]))
@@ -1652,7 +1658,7 @@ def _parameter_scales(f, x, free) -> list:
                 continue
             v, one_sided = got
             last = (d, v)
-            if v > 10.0 or (one_sided and v <= 0.0):
+            if v > 10.0 or (one_sided and v < -floor):
                 d *= 0.25
             elif v < 1e-3:
                 d *= 4.0
@@ -1756,8 +1762,18 @@ def _bound_kkt(f, x, params, free, f_end):
                                           free=list(range(len(act), len(order))),
                                           upper=[cand[i][1] for i in act], scale=[1.0] * len(act),
                                           free_verified=True)
-    if not bm.ok:
+    if not bm.ok or bm.needs_profile_scan or "boundary_hessian_singular" in (bm.warnings + bm.reasons):
         return None
+    for i in act:
+        # the first-order step (1e-6 error) must move the parameter, and the error at the bound must not have
+        # collapsed against the error one error inside
+        step = units[i] * 1e-6
+        if xb[i] + step == xb[i] or xb[i] - step == xb[i]:
+            return None
+        y = list(xb)
+        y[i] = xb[i] + (-units[i] if cand[i][1] else units[i])
+        if not math.isfinite(f(y)) or units[i] < 0.1 * _parameter_scales(f, y, [i])[0]:
+            return None
     names = [params[i].name for i in act]
     deriv = bm.derivative if isinstance(bm.derivative, list) else [bm.derivative]
     return xb, fr, names, {"active": names, "bound": {params[i].name: ("upper" if cand[i][1] else "lower")
@@ -1846,7 +1862,8 @@ def op_fit(doc: dict, options=None) -> dict:
             fr3 = fit_diagnostics.newton_fit(scaled(x_in, sc), [0.0] * len(free))
             x3 = unscale(x_in, sc, fr3.x)
             if fr3.ok:
-                xhat, fr = x3, fr3
+                if fr3.fval <= fr.fval + fit_diagnostics.EDM_TOL:   # not a higher minimum than the first end point
+                    xhat, fr = x3, fr3
             elif math.isfinite(fr3.fval):
                 got = _bound_kkt(f, x3, params, free, fr3.fval)
         if got is not None:

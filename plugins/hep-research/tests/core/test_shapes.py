@@ -935,8 +935,8 @@ class NegativeBenchmarks(unittest.TestCase):
 
     def test_start_near_bound_with_real_signal(self):
         """Review r3 (B1-r3): the signal yield started on or just above its bound 0 on data with a clear signal (400
-        flat events plus 40 peak events; the MLE ns is 42.16, about 4 errors) is never reported ok at ns = 0: the
-        search restarts one error inside and reaches the interior minimum."""
+        flat events plus 40 peak events; the MLE ns is 42.16, about 4 errors) is never reported ok at ns = 0: every
+        start converges to the interior minimum (from the bound through the restart one error inside)."""
         rng = random.Random(SEED + 10)
         ev = [-4.0 + 8.0 * rng.random() for _ in range(400)]
         ev += [x for x in (rng.gauss(0.0, 0.3) for _ in range(40)) if -4.0 <= x <= 4.0]
@@ -947,12 +947,32 @@ class NegativeBenchmarks(unittest.TestCase):
             rows = [{"name": "ns", "init": init, "lower": 0, "upper": 500},
                     {"name": "nb", "init": 300.0, "lower": 0, "upper": 2000}]
             code, out = cli("fit", fit_doc(ev, comps, rows, -4.0, 4.0))
-            if out["status"] == "ok":
-                self.assertGreater(out["estimates"]["ns"], 20.0, (init, out["estimates"], self._kkt(out)))
-                found.add(round(out["estimates"]["ns"], 3))
-            else:
-                self.assertEqual(code, 1)
-        self.assertEqual(len(found), 1, found)   # every ok fit reaches the same minimum
+            # review r4 (B2-r4): every start, init 0 included, converges (400 + 40 events; the statement is scoped to
+            # this sample in the documentation)
+            self.assertEqual((code, out["status"]), (0, "ok"), (init, out["fit"]))
+            self.assertGreater(out["estimates"]["ns"], 20.0, (init, out["estimates"], self._kkt(out)))
+            self.assertIsNone(self._kkt(out))
+            found.add(round(out["estimates"]["ns"], 3))
+        self.assertEqual(len(found), 1, found)   # every fit reaches the same minimum
+
+    def test_wide_unit_parameter_started_on_bound(self):
+        """Review r4 (B1-r4): a location with a wide error in its own units (Gaussian of fixed width 1e5, 50 events,
+        sample mean exactly 2 errors inside the bound 0, mu started on 0) is not reported ok at the bound (round 4
+        did, with the error unit collapsed to 4e-4); it converges to the interior MLE, the sample mean."""
+        s0, n = 1e5, 50
+        rng = random.Random(SEED + 13)
+        ev = [rng.gauss(0.0, s0) for _ in range(n)]
+        shift = 2.0 * s0 / math.sqrt(n) - math.fsum(ev) / n
+        ev = [x + shift for x in ev]
+        self.assertTrue(all(-6 * s0 <= x <= 6 * s0 for x in ev))
+        doc = fit_doc(ev, [{"family": "gauss", "params": {"mu": "mu", "sigma": s0}}],
+                      [{"name": "mu", "init": 0.0, "lower": 0.0, "upper": 3 * s0}], -6 * s0, 6 * s0)
+        code, out = cli("fit", doc)
+        self.assertEqual((code, out["status"]), (0, "ok"), out["fit"])
+        mean = math.fsum(ev) / n
+        # the MLE of a Gaussian mean truncated at +-6 sigma: the sample mean to ~1e-9 relative
+        self.assertAlmostEqual(out["estimates"]["mu"] / mean, 1.0, delta=1e-6)
+        self.assertEqual(item(out, "parameter-at-bound")["result"], "pass")
 
     def test_start_on_bound_with_minimum_on_bound(self):
         """Review r3 (B2-r3 a): a yield started exactly on its bound whose MLE is on the bound gives ok (the
@@ -1041,6 +1061,13 @@ class NegativeBenchmarks(unittest.TestCase):
             return math.inf if x[0] < 0 else 1e3 + 0.5 * x[0] ** 2
         for a in (0.01, 1e-13, 0.0):
             self.assertAlmostEqual(S._parameter_scales(f, [a], [0])[0], 1.0, delta=1e-6, msg=a)
+        # review r4 (B1-r4): on the bound with |f| large and the error large in the parameter's units, the first
+        # one-sided second difference is below the rounding of f; the step grows (it shrank to 4e-4 in round 4)
+        for big, sig in ((1e7, 30.0), (1e5, 1000.0), (1e3, 1000.0)):
+            def g(x, big=big, sig=sig):
+                return math.inf if x[0] < 0 else big + 0.5 * ((x[0] - sig) / sig) ** 2
+            sc = S._parameter_scales(g, [0.0], [0])[0]
+            self.assertTrue(0.5 * sig <= sc <= 2.0 * sig, (big, sig, sc))
 
     def test_unverified_normalization_fails(self):
         with mock.patch.object(S.Shape, "verify_normalization", return_value=3e-6):

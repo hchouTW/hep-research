@@ -6,7 +6,7 @@
   Argus; resolution convolution; decay-time acceptance)
 - Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
   FIX-PHASE2-ROWS)
-- Status: in progress (step-8 reviews r1, r2 and r3 REJECT addressed in rounds 2, 3 and 4; campaigns re-prepared)
+- Status: in progress (step-8 reviews r1 to r4 REJECT addressed in rounds 2 to 5; campaigns re-prepared)
 
 ## Current state check
 
@@ -272,6 +272,38 @@ Seeds 202637001 and offsets (base 202637xxx, unused elsewhere; no study, so no p
     (3 skipped), 860 s. Tool checks all pass (`$HUB/.hepstats/MOD-4/local-r4.txt`): check_layering, check_naming (no
     new finding), interpreter guard, applicability table, capability map, reference_inventory and skill_scripts
     (both regenerated), instruction text, check_wiring --since FORK; shapes.json passes tool_contract.check.
+  - (Round 5 note: the round-4 probes held for |-ln L| <= 1e5 and errors <= 30 in the parameters' units only; see
+    review r4 below.)
+- Review r4 (REJECT, 2026-12-10, `$HUB/.hepstats/tmp/review-MOD-4/review-r4.md`), round 5 changes:
+  - B1-r4 (error unit collapsing at a bound, false acceptance): `_parameter_scales` now GROWS the one-sided step while
+    the second difference is within the rounding floor 1e3 eps max(1, |f|), and shrinks it only for a non-finite or
+    clearly negative value. `_bound_kkt` additionally rejects:
+    - a `boundary_minimum` result with `needs_profile_scan` or `boundary_hessian_singular`;
+    - a first-order step (1e-6 error) that leaves the parameter unchanged (N-r4-2);
+    - an error at the bound below 0.1 of the error one error inside.
+  - B2-r4 (start on the bound failing for large samples): fixed by B1-r4 (the inward restart uses the right unit).
+    The claims in the CHANGELOG entry, core-stats-commands, the fit-converged contract reason and the docstring are
+    scoped to the tested samples (440 and 20 200 events; a location with an error of 1.4e4 in its own units).
+    VALIDATION R5 appended with a dated correction of R4.
+  - N-r4-1: a converged restart is taken only if its value is not above the first search's end value (+EDM_TOL).
+  - Probes (reviewer scripts, outputs in `$HUB/.hepstats/tmp/MOD-4/r5/`):
+    - chk21: the unit at the bound equals the true sigma (1 to 1000) at offsets 1e3 to 1e7; nothing accepted.
+    - chk20: A accepts only delta = 1e-3 errors at offset 1e7 (an NLL drop of 5e-7 < EDM_TOL; the derivative 0 is
+      rounding); the 5 accepted delta = 1 cases are now rejected. A2 0. B 24/24 accepted (strict). C None. D as
+      before. E: all huge-offset cases None (no false acceptance; false failures at relative precisions 1e-12, not
+      physical). F threshold unchanged. G all None (the cubic true minimum is now a false failure, honest).
+    - chk22: the round-4 false acceptance is now None.
+    - chk23 (20 000 + 200 events, seeds 1 to 4, ns init 0 and 1e-9): 8/8 ok at the profile MLE (within 6e-4).
+    - chk24: the scale at ns = 0 is 49.67 (it was 2.5e-5).
+    - chk25: N-r3-1 note unchanged; Argus narrow grid worst 8.3e-11.
+    - chk26: 96/96 ok at the interior MLE (it was 4 false accepts and 36 failed).
+    - chk27: ok at mu = 28284.27 +- 14142.13 from init 0, equal to init 1.
+  - Tests: `test_wide_unit_parameter_started_on_bound` (S0 = 1e5, n = 50, mean 2 errors inside: ok at the sample
+    mean). `test_parameter_scales_match_their_step` adds offsets 1e7 / sigma 30, 1e5 / 1000, 1e3 / 1000 (scale
+    within a factor 2 of sigma). `test_start_near_bound_with_real_signal` now asserts ok for every init, 0 included.
+  - Verification (login node, lrun): `tests.core.test_shapes` 55 tests OK (1 skipped, PyROOT); the reviewer's 13
+    modules: 254 tests OK (3 skipped), 334 s. Tool checks all pass (`$HUB/.hepstats/MOD-4/local-r5.txt`, check_naming
+    no new finding); shapes.json passes tool_contract.check. CHANGELOG and VALIDATION append-only from FORK.
 
 ## Independent review
 

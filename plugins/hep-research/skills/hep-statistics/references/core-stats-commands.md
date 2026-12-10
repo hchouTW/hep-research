@@ -1149,8 +1149,10 @@ declared range `[lo, hi]` (an end may be unbounded where the family is normaliza
   yield at 0, also when started exactly at 0) is accepted by the first- and second-order KKT conditions of
   `fit_diagnostics.boundary_minimum`: the parameters within three errors of their nearer bound are fixed there, the
   others must converge, the value must not exceed the search's end value, and the derivative into the range, in units
-  of the error measured one-sided from the bound, must not be below -1e-4 (evidence `kkt_at_bound`). A start on a bound
-  whose minimum lies inside restarts one error inside and converges there. Accepted: status ok, `parameter-at-bound`
+  of the error measured one-sided from the bound, must not be below -1e-4 (evidence `kkt_at_bound`); a result that
+  needs a profile scan, a step that does not move the parameter, or a collapsed error at the bound is not accepted. A
+  start on a bound whose minimum lies inside restarts one error inside and converges there (tested with 440 and
+  20 200 events, and for a location whose error is 1.4e4 in its own units). Accepted: status ok, `parameter-at-bound`
   warns, no Hessian error for that parameter (report a profile scan). Several near-bound parameters are tested
   together; if only some of them are active the fit stays `failed` (a limitation). Events outside the range are rejected. The
   adapter's generator draws plug-in toys for `toy_ensemble.run_model`. A lifetime fit is a fit of `decay`.
