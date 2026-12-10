@@ -111,6 +111,12 @@
   tolerance), bias under one-sided outliers (R1 approximation rule, m 2, tau 0.3 [Proposal]) with the chi2 estimate
   (exact bias 0.8) as negative control. Fast-tier test `tests.skills.hep_statistics.test_robust_study` (seed 999).
   Full disclosure in the prereg's `disclosure` and `timing` fields.
+- Collection 2026-12-10 ~16:30Z (A9.6): content scan of records/ and outputs/ of static-fork, static-head2,
+  batch-privacy-head2 and the units-head2 pilot (`scan_campaign.py` plus a grep): no NUL byte, no truncated unittest
+  log, no bad JSON, no "Failed to find font"; hosts hpa-wn11 and hpa-wn13, neither excluded nor drained (`sinfo`
+  drained with a ceph reason: wn12, wn22; `sacctmgr show event` for wn11 and wn13 since 12:00Z: none), so no chunk
+  is suspect. static-head2 equals static-fork check by check. units-fork, batch-privacy-fork and robust-calibration
+  had no chunk submitted at this collection.
 - Full checks: static-head2, units-head2 and batch-privacy-head2 campaigns at db46825bb (the r1 docs commit; the
   study stays at 995e80b0c, its pinned files byte-identical).
 
@@ -128,16 +134,18 @@
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| MOD-6-static-fork-2 | full | 3bb3e9403 | static-fork (check, static layout) | requested | | | | | |
+| MOD-6-static-fork-2 | full | 3bb3e9403 | static-fork (check, static layout) | s001 | 8342414 | COMPLETED (516 s, max RSS 2189 MB) | 1.15 (hpa-wn11) | complete (1/1) | 30 pass, 0 fail, 2 skip (claude-plugin-validate, codex-plugin-load) |
 | MOD-6-static-head-4 | full | 995e80b0c | static-head (check, static layout) | requested | | | | | |
 | MOD-6-units-fork-6 | pilot | 3bb3e9403 | units-fork (693 modules, 25 chunks of 28, throttle 12) | requested | | | | | |
 | MOD-6-units-head-8 | pilot | 995e80b0c | units-head (696 modules, 25 chunks of 28, throttle 12) | requested | | | | | |
 | MOD-6-batch-privacy-fork-10 | pilot | 3bb3e9403 | batch-privacy-fork (tests.adapters.test_batch_privacy alone) | requested | | | | | |
 | MOD-6-batch-privacy-head-12 | pilot | 995e80b0c | batch-privacy-head (tests.adapters.test_batch_privacy alone) | requested | | | | | |
 | MOD-6-robust-calibration-14 | pilot | 995e80b0c | robust-calibration (study, 44 chunks of 50, throttle 10; pilot one chunk) | requested | | | | | |
-| MOD-6-static-head2-16 | full | db46825bb | static-head2 (check, static layout; after r1) | requested | | | | | |
-| MOD-6-units-head2-18 | pilot | db46825bb | units-head2 (same 696-module list, throttle 12; after r1) | requested | | | | | |
-| MOD-6-batch-privacy-head2-20 | pilot | db46825bb | batch-privacy-head2 (after r1) | requested | | | | | |
+| MOD-6-static-head2-16 | full | db46825bb | static-head2 (check, static layout; after r1) | s001 | 8342202 | COMPLETED (447 s, max RSS 1832 MB) | 0.99 (hpa-wn13) | complete (1/1) | 30 pass, 0 fail, 2 skip; check by check equal to static-fork |
+| MOD-6-units-head2-18 | pilot | db46825bb | units-head2 (same 696-module list, throttle 12; after r1) | s001 (c0000) | 8342438 | COMPLETED (251 s, max RSS 251 MB) | 0.07 (hpa-wn13) | 1/25 | 28 modules ok, 0 failed, 0 timed out |
+| MOD-6-units-head2-22 | full | db46825bb | units-head2 c0001-c0024 (same list; 1 CPU, 2000 MB, 1 h kept: pilot 251 s, 251 MB; throttle 12, 8-node exclusion) | requested | | | | | |
+| MOD-6-units-head2-21 | | | (plain block-5 request) | superseded by the 8-node exclusion request -22 | | | | | |
+| MOD-6-batch-privacy-head2-20 | pilot | db46825bb | batch-privacy-head2 (after r1) | s001 | 8342279 | COMPLETED (208 s, max RSS 363 MB) | 0.06 (hpa-wn13) | complete (1/1) | 1 module ok |
 | MOD-6-static-head-4, -units-head-8, -batch-privacy-head-12 | | 995e80b0c | | superseded after review r1 (docs commit db46825bb) | | | | | |
 | MOD-6-static-head2-15, -units-head2-17, -batch-privacy-head2-19 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-6-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -batch-privacy-fork-9, -batch-privacy-head-11, -robust-calibration-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
