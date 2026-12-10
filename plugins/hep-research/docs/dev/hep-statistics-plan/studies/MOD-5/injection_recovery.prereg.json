@@ -1,0 +1,89 @@
+{
+ "study": "MOD-5 injection_recovery",
+ "package": "MOD-5",
+ "date": "2026-12-10",
+ "criterion_part_b_6_4_mod5_verbatim": "Acceptance: recovery of injected signals; spurious signal below the threshold, and the measured spurious signal is carried as a systematic.",
+ "rule_verbatim_section_7_1": "A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is \u2265 nominal \u2212 \u03b4 (\u03b4 = min(0.03, 0.3\u00b7(1 \u2212 C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N \u2265 z\u00b2_{1\u2212\u03b1/m}\u00b7C(1\u2212C)/\u03b4\u00b2 (\u03b1 = 0.05) and the binomial error \u2264 0.01",
+ "rule_verbatim_r1_agreement": "This R1 agreement rule (|\u0394| \u2264 z_{1\u2212\u03b1/(2m)}\u00b7\u03c3_comb) [...] Where the agreement rule is used outside coverage and CLs and the use states no tolerance of its own, the power tolerance is 0.02 relative `[Proposal]` (task spec R2 acceptance; toy count so that (z_{1\u2212\u03b1/(2m)} + z_{1\u2212\u03b2})\u00b7\u03c3_comb \u2264 tolerance, \u03b2 = 0.2)",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "coverage_level": 0.6827,
+ "m_coverage": 4,
+ "m_coverage_derivation": "4 configurations (gp, spline) x (injected 0, 250), one level (the reported +-1 total error, 68.27%)",
+ "toy_count_derivation": "coverage: C = 0.6827, delta = min(0.03, 0.3 (1 - C)) = 0.03, z_(1-0.05/4) = 2.2414: N >= z^2 C (1 - C) / delta^2 = 1210; the binomial error <= 0.01 needs N >= C (1 - C) / 0.01^2 = 2167; N = 2200 (binomial error 0.0099). recovery: m = 2 (the configurations with injected 250), z_(1-0.05/4) = 2.2414, z_0.8 = 0.8416, tolerance 0.02 x 250 = 5 events: with sd(mu-hat) about 39 events (disclosed exploration below) N >= (39 x 3.083 / 5)^2 = 579; all 2200 runs are used (more power, the bound shrinks to about 1.9 events); the power condition is checked on the merged sd and the verdict is inconclusive when it fails",
+ "items": 2200,
+ "chunk_size": 50,
+ "chunks": 44,
+ "seed": 202638001,
+ "seed_rule": "toy j of configuration c (preregistration order, c = 0..3): numpy.random.default_rng(toy_ensemble.toy_seed(seed + c, j)), one Poisson draw per bin of b + injected x s",
+ "seed_disjointness": "MOD-5 range 202638000-202638999 (orchestrator assignment); bases 202638001-202638004 (seed + c), no in-study inner seeds. Scanned 2026-12-10 on all 46 hepstats/* branches (studies/** files, every number 20263xxxx): numbers in 202637000-202639999 appear only as range text (UNC-3 width_coverage2 '202630000-202639999', INF-5 coverage2 '202639999'), not as bases; MOD-4 takes 202637xxx. toy_seed hashes (base, i), so only an equal base could collide. The unit tests and login-node explorations used raw numpy seeds (listed in the disclosure), never toy_seed streams of these bases.",
+ "spectrum": {
+  "lo": 100.0,
+  "bin_width": 1.5,
+  "bins": 40,
+  "norm": 220.0,
+  "z_scale": 300.0,
+  "p1": 5,
+  "p2": 3,
+  "shape": "b_i = 220 (1 - z_i)^5 / z_i^3 at the bin centre, z = x / 300 (dijet-like, outside the log-quadratic reference family); about 750 counts in the first bin, 160 at 130, 33 in the last"
+ },
+ "signal": {
+  "mass": 130.0,
+  "width": 2.0,
+  "template": "Gaussian integrated over each bin (nonparametric.gaussian_template)"
+ },
+ "configurations": [
+  {
+   "name": "gp_s0",
+   "method": "gp",
+   "injected": 0
+  },
+  {
+   "name": "gp_s250",
+   "method": "gp",
+   "injected": 250
+  },
+  {
+   "name": "spline_s0",
+   "method": "spline",
+   "injected": 0
+  },
+  {
+   "name": "spline_s250",
+   "method": "spline",
+   "injected": 250
+  }
+ ],
+ "injected_basis": "250 events is about 6-7 times the yield error (about 37 events): a clear signal on which absorption by the smoother would show; 0 is the background-only case",
+ "fit": "core.stats.nonparametric.fit(Spectrum(edges, y, kind counts), method, signal) with the default Settings (trend order 1, reference log-quadratic with the window of 3 widths left out, GP length bound 3 widths, knot spacing 2 widths, Poisson variance iterated twice); the yield and error are the posterior-grid mixture",
+ "spurious_scan": {
+  "start": 104.0,
+  "stop": 156.0,
+  "step": 2.0,
+  "procedure": "core.stats.nonparametric.yield_scan on the Asimov template b (kind values, data variance b), per method, default settings, signal width 2; judged by core.stats.spurious_signal.verdict against spurious_threshold; recomputed in every chunk (deterministic)"
+ },
+ "spurious_threshold": {
+  "kind": "fraction-of-data-error",
+  "value": 0.2
+ },
+ "spurious_threshold_basis": "0.2 of the data yield error, the common choice the reference names; a scan above it makes the verdict inconclusive (that smoother would be refused as a background model)",
+ "reported_error": "spurious_signal.total_error(error, record) = sqrt(error^2 + max |S_spur|^2), the tool's total_error",
+ "coverage_test": "per configuration: covered = |mu-hat - injected| <= total error; pass when covered / runs >= 0.6827 - 0.03; failed runs count as not covering",
+ "recovery_test": "per configuration with injected 250: d = mu-hat - (injected + S_spur(130)), S_spur(130) the signed spurious yield at the signal mass (the known bias the systematic accounts for); pass when |mean d| <= z_(1-0.05/4) sd(d) / sqrt(n), n the runs not failed",
+ "failure_policy": "a run fails when nonparametric.fit raises NonparametricError or the hyperparameter posterior is not resolved; failed runs count as not covering and are left out of the recovery mean; more than max_failed_fraction failed runs in a configuration, a missing run, or a spurious scan above the threshold in any chunk makes the verdict inconclusive",
+ "max_failed_fraction": 0.02,
+ "verdict_rule": "pass when all 4 coverage tests and both recovery tests pass and nothing is inconclusive; fail when any test fails; inconclusive as in failure_policy or when the recovery power condition (z + z_0.8) sigma_comb <= 5 events fails",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "pilot": "one Slurm chunk (items 0-49) first, at the default job resources, for timing and failure counts (A9.6); its counts are part of the study (same seeds), not read for outcomes before the full run",
+ "disclosure": [
+  "Before this preregistration, login-node explorations on 2026-12-10 used the same signal (mass 130, width 2) and in part the same background shape, with raw numpy seeds (never toy_seed streams of the study bases), on code versions before the final one:",
+  "explore1.py (60 bins, exponential background 2000 exp(-(x-100)/25), injected 0 and 300, numpy seed 1, before the reference shape existed): timing (up to about 900 CPU s per GP fit with threaded BLAS) and the Asimov spurious signal (GP about 92 events against an error of about 90). This led to the log-quadratic reference, single-thread BLAS and fewer optimizer starts.",
+  "explore2.py (40 bins, exponential background 3000 exp(-(x-100)/25), reference added, numpy seed 1): Asimov spurious signal about 0 for gp and spline; single fits printed (gp: -44 +- 84 at injected 0, 353 +- 90 and 304 +- 92 at 300; spline: -60 +- 77, 274 +- 81, 191 +- 80 at 300), CPU about 0.9 s (gp) and 0.2 s (spline) per fit.",
+  "pilot.py (the study background and binning, numpy seed 77, 25 toys per configuration, injected 0 and 250, before the signal window was left out of the reference fit): Asimov spurious scan gp -3.1 to 1.8, spline -4.6 to 2.4 events (error about 33); gp injected 0: mean -8.7, sd 33.9, mean error 36.8, fraction within +-error 0.64; gp 250: 235.3, 38.5, 43.0, 0.72; spline 0: -6.8, 31.7, 33.3, 0.72; spline 250: 236.4, 36.2, 39.7, 0.76; CPU 0.67 s (gp) and 0.24 s (spline) per fit. The same script with numpy seed 78 (6 toys, injected 250) compared GP hyperparameters fitted with and without the signal column and with length bounds [1, 120] (the absorption negative benchmark of the unit tests).",
+  "pilot2.py (numpy seeds 5001 and 5251, 150-200 toys per configuration, same code version as pilot.py) was stopped after one line was read: spline injected 0, 150 toys: mean 6.3 +- 2.5, sd 30.5, mean error 33.4, fraction within +-error 0.693; the Asimov fit at injected 250 gave 246.4 (spline). The low Asimov yield traced the reference fit following part of the peak; the signal window was then left out of the reference fit (REFERENCE_WINDOW_WIDTHS = 3, [Proposal]).",
+  "asimov.py (final code, no randomness): Asimov yields gp 1.53 and 251.35, spline 2.15 and 252.14 at injected 0 and 250; spurious at 130: gp 1.59, spline 2.2 events.",
+  "Script smoke (A9.6 micro-benchmark, final code): injection_recovery.py run on a copy of this preregistration with seed 999000 (not a study base), items 0-2: exit 0, 9 s wall for 3 items including the two spurious scans (about 2 s per item for the 4 fits); only the runs, failed and spurious_below keys were read (no failures, both scans below the threshold); the output file was deleted.",
+  "Nothing of the study's own seeds was run before this commit. The orchestrator rule of 2026-12-10 (no coverage or test outcomes on the login node before the preregistration) was read after the pilot.py and pilot2.py runs; they are disclosed here in full."
+ ],
+ "timing": "about 2 s per item (4 fits) plus about 3 s per chunk for the scans: a chunk of 50 items about 2 minutes; 44 chunks about 1.6 CPU-hours"
+}
