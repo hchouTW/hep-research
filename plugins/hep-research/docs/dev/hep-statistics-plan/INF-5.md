@@ -293,6 +293,16 @@ them on completion):
 
 All 64 array tasks COMPLETED, exit 0, one attempt each.
 
+Post-verdict readers (docs and tests changed after the last code commit, at 18642835f): request
+INF-5-readers-final-33 (block 5 and add_exclude_wn10.sh; 95 modules in one chunk, 1 CPU, 2000 MB, 1 h, throttle 1;
+plain request -32 superseded). List .hepstats/INF-5/readers.list: R3a's readers-final2 list (whole-tree scanners,
+VALIDATION path readers, test_batch_privacy, doc readers; tests.core.test_simcal_engine dropped, absent on this
+branch) plus test_partial_pooling, test_cli_robustness, test_skill_scripts and test_cosmic_ray_flux; passed as one
+`+`-joined token (argparse dry run: parsed, 9 tokens). Login node (lrun) before the freeze: test_partial_pooling,
+test_capability_map, test_doc_consistency, test_documented_output_claims, test_reference_inventory,
+test_reference_links, test_shipped_links, test_skill_scripts, test_cosmic_ray_flux and
+docs.dev.cr-propagation.test_workflow_check: 94 tests OK (259 s).
+
 The module list (.hepstats/INF-5/units.list) is all test modules at HEAD; test_partial_pooling is absent at
 FORK, so its failure there is expected.
 
