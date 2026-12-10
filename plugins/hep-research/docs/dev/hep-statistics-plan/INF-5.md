@@ -156,7 +156,21 @@ as it should; the default became 5000 draws).
 
 - Baseline (step 2): Slurm campaigns static-fork (check, FORK) and units-fork (modules, FORK), prepared with the
   HEAD campaigns (brief "Parallelism"); see Batch runs.
-- Tests: see the step-6 results below.
+- Tests (step 6, login node via lrun, at fc8a5da7b): tests.skills.hep_statistics.test_partial_pooling 21 tests OK
+  (73.8 s). A first run before the final edits had 3 failures, all test defects, fixed: the finite-difference
+  check of the REML gradient used a one-sided 1e-6 step (now central 1e-5, one-sided second order at 0); the
+  tau-not-identified case used groups whose REML maximum was interior with the mocked range (now widely spread
+  groups with small errors); the incomplete-without-sensitivity case ran 2000 draws and failed convergence
+  first (ESS bulk 323 < 400, correctly), now 5000 draws with wider priors so the calibration-not-done path is
+  reached. 18 registry and documentation reader modules (cli robustness, reconstruction recipes, applicability
+  contracts and tools, capability map, wiring, doc consistency, documented output claims, shipped and reference
+  links, skill resources, python compat, reference inventory, cli contract, core stats guide, skill scripts,
+  routing tables, ownership): 180 tests OK (619.7 s).
+- Light static checks at the working tree: build_applicability_table --check not stale; skill_scripts,
+  capability_map, reference_inventory (pre-existing size warnings only), insert_interpreter_guard --check,
+  check_wiring --since FORK, check_naming --base (no new findings after renaming mhk_interval to
+  hartung_knapp_interval), check_layering, check_instruction_text, measure_entrypoints and tool_contract.py on
+  partial_pooling.json all pass. Full static checks run as the campaigns below.
 - Full checks (step 7): static-head and units-head campaigns at HEAD; comparison with FORK after they are merged.
 
 ## Independent review
@@ -165,10 +179,37 @@ as it should; the default became 5000 draws).
 
 ## Test timings and optional modules
 
+| Module | Tests | Time (login node) | Tier |
+|---|---|---|---|
+| tests.skills.hep_statistics.test_partial_pooling | 21 | 73.8 s | default (the coverage smoke test runs the study script on a few toys) |
+
+No optional modules. The coverage study itself runs only as a batch campaign.
+
 ## Deferred metamorphic tests
 
 None (T1 is integrated; INF-5 adds its own metamorphic test).
 
 ## Batch runs
 
+Prepared with block 5 and add_exclude_wn10.sh (8-node exclude list), not submitted. Code commit fc8a5da7b,
+FORK 3bb3e9403. resume.json at .hepstats/jobs/INF-5/resume.json.
+
+| Request | Campaign | Mode | Commit | Kind | Items / chunk | Resources | Max core-h | State |
+|---|---|---|---|---|---|---|---|---|
+| INF-5-static-fork-2 | static-fork | check | 3bb3e9403 | full | 1 / 1 | 8 CPU, 16000 MB, 2 h | 48 | requested |
+| INF-5-static-head-4 | static-head | check | fc8a5da7b | full | 1 / 1 | 8 CPU, 16000 MB, 2 h | 48 | requested |
+| INF-5-units-fork-11 | units-fork | modules (809) | 3bb3e9403 | pilot c0000 | 809 / 40 | 1 CPU, 2000 MB, 1 h | 43 | requested |
+| INF-5-units-head-12 | units-head | modules (809) | fc8a5da7b | pilot c0000 | 809 / 40 | 1 CPU, 2000 MB, 1 h | 43 | requested |
+| INF-5-coverage-13 | coverage | study | fc8a5da7b | pilot c0000 | 2200 / 100 | 1 CPU, 2000 MB, 1 h | 45 | requested |
+
+Superseded, never to be submitted: -1, -3, -5, -7, -9 (plain block-5 requests without the exclude list);
+-6, -8, -10 (exclude-list requests that the helper labelled kind full because a request for the campaign
+already existed; same config hash and bundle as -11, -12, -13, which carry kind pilot).
+The module list (.hepstats/INF-5/units.list) is all test modules at HEAD; test_partial_pooling is absent at
+FORK, so its failure there is expected.
+
 ## Open issues
+
+- REML coverage pilot on the login node (1500 toys): the modified Hartung-Knapp mu interval at G=10, tau=2
+  gave 0.940 at 95 %, close to the CMB-2 line for m=30; the prereg was not changed. The verdict comes from the
+  batch study.
