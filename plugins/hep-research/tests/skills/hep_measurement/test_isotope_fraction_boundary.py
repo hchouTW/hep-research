@@ -210,11 +210,11 @@ class Refusals(unittest.TestCase):
     def test_negative_boundary_toys_rejected(self):
         iso = load()
         with tempfile.TemporaryDirectory() as d:
-            data = Path(d) / "d.json"
-            data.write_text(json.dumps({"bins": [[1] * 15, [1] * 15]}), encoding="utf-8")
+            counts = Path(d) / "d.json"
+            counts.write_text(json.dumps({"bins": [[1] * 15, [1] * 15]}), encoding="utf-8")
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
-                code = iso.main(["fit", "--config", str(CONFIG), "--data", str(data), "--seed", "1",
+                code = iso.main(["fit", "--config", str(CONFIG), "--data", str(counts), "--seed", "1",
                                  "--boundary-toys", "-1"])
         if not HAVE_NUMPY:
             self.skipTest("fit needs numpy")

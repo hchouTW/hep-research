@@ -411,11 +411,11 @@ def fraction_identifiability(bin_counts, m, mc, n_iso: int, iso: list, y_hat) ->
                                 "inconclusive_parameters": inconclusive, "note": note, "scans": scans}}
 
 
-# ------------------------------------------------------------------ boundary route (hep-statistics FIX-ISOTOPE-BOUNDARY)
-# At a valid boundary minimum (plan section 3.7) the asymptotic Delta(-ln L) = 0.5 interval is joined by a toy-calibrated
-# one: the Feldman-Cousins construction of the INF-1 engine (core/stats/intervals.py neyman_grid, ordering
-# feldman-cousins: the two-sided profile likelihood ratio with the bounded MLE, the nuisances profiled) on the bin's
-# fraction likelihood, given to the engine as a model-spec/1 model by fraction_model below.
+# ---------------------------------------------------------- boundary route (hep-statistics FIX-ISOTOPE-BOUNDARY)
+# At a valid boundary minimum (plan section 3.7) the asymptotic Delta(-ln L) = 0.5 interval is joined by a
+# toy-calibrated one: the Feldman-Cousins construction of the INF-1 engine (core/stats/intervals.py neyman_grid,
+# ordering feldman-cousins: the two-sided profile likelihood ratio with the bounded MLE, the nuisances profiled) on
+# the bin's fraction likelihood, given to the engine as a model-spec/1 model by fraction_model below.
 BOUNDARY_TOYS = 100          # toys per grid value (default of --boundary-toys; 0 = not calibrated)
 BOUNDARY_CL = 0.682689492    # the CL of the profile interval (Delta(-ln L) = 0.5: 1 sigma, two-sided)
 BOUNDARY_GRID = 7            # coarse grid values over the asymptotic interval widened by its width on each side
@@ -499,12 +499,12 @@ def boundary_seed(base: int, k: int, name: str) -> int:
     return int.from_bytes(hashlib.sha256(f"isotope-boundary:{base}:{k}:{name}".encode()).digest()[:6], "big")
 
 
-def _accepted(test: dict) -> tuple:
+def _accepted(fc_row: dict) -> tuple:
     """(p, accepted) of one grid value's Feldman-Cousins test with the failed toys counted as t >= t_obs: the p-value
     is then the largest any values of the failed toys could give, so the accepted set, and the interval, contain the
     ones the construction would give with those toys' true statistics (never narrower)."""
-    n = test["n"] + test["failed"]
-    p = (test["k"] + test["failed"]) / n if n else None
+    n = fc_row["n"] + fc_row["failed"]
+    p = (fc_row["k"] + fc_row["failed"]) / n if n else None
     return p, p is not None and p > 1.0 - BOUNDARY_CL
 
 
@@ -515,11 +515,11 @@ def _bisect_end(prob, engine, acc: float, rej: float, n_toys: int, seed: int, st
     rows, failed = [], 0
     for _ in range(steps):
         mid = 0.5 * (acc + rej)
-        test = engine.neyman_grid(prob, "feldman-cousins", BOUNDARY_CL, [mid], n_toys, seed,
+        fc_row = engine.neyman_grid(prob, "feldman-cousins", BOUNDARY_CL, [mid], n_toys, seed,
                                   BOUNDARY_ENSEMBLE)["rows"][0]["tests"]["two-sided"]
-        failed += test["failed"]
-        p, ok = _accepted(test)
-        rows.append({"fraction": mid, "p": p, "accepted": ok, "failed_toys": test["failed"]})
+        failed += fc_row["failed"]
+        p, ok = _accepted(fc_row)
+        rows.append({"fraction": mid, "p": p, "accepted": ok, "failed_toys": fc_row["failed"]})
         if ok:
             acc = mid
         else:
@@ -586,8 +586,8 @@ def toy_calibrated_interval(bin_counts, m, mc, n_iso: int, i: int, y_hat, asympt
     return out
 
 
-def boundary_route(row: dict, data, tmpl: dict, generated: dict, backgrounds: dict, n_toys: int, seed_base: int,
-                   k: int) -> None:
+def boundary_route(row: dict, bin_counts, tmpl: dict, generated: dict, backgrounds: dict, n_toys: int,
+                   seed_base: int, k: int) -> None:
     """Section 3.7 route of bin k (in place). When the engine's bounded fit of the bin (core/stats/intervals.py,
     first- and second-order KKT) ends at a valid boundary minimum, every fraction with a profile interval gets the
     toy-calibrated interval ("toy_calibrated_interval_68" and "interval_68_method"; the asymptotic
@@ -604,7 +604,7 @@ def boundary_route(row: dict, data, tmpl: dict, generated: dict, backgrounds: di
     m = [tmpl[n] for n in tmpl] + [backgrounds[n] for n in backgrounds]
     mc = [generated[n] for n in tmpl] + [max(sum(backgrounds[n]), 1e-300) for n in backgrounds]
     y = [row["yields"][n] for n in iso + list(backgrounds)]
-    model, _ = fraction_model(data, m, mc, len(iso), 0, y)
+    model, _ = fraction_model(bin_counts, m, mc, len(iso), 0, y)
     glob = engine.Problem(model, "fraction").fit(None)
     if not (glob.ok and glob.at_bound):
         if row["fit_outcome"] == "converged-at-boundary":
@@ -623,7 +623,7 @@ def boundary_route(row: dict, data, tmpl: dict, generated: dict, backgrounds: di
         rec["reason"] = "--boundary-toys 0: not calibrated; the asymptotic profile intervals are kept"
         return
     for name in (names[:1] if len(iso) == 2 else names):
-        rec["fractions"][name] = toy_calibrated_interval(data, m, mc, len(iso), iso.index(name), y,
+        rec["fractions"][name] = toy_calibrated_interval(bin_counts, m, mc, len(iso), iso.index(name), y,
                                                          scans[name]["interval_68"], n_toys,
                                                          boundary_seed(seed_base, k, name))
     if len(iso) == 2 and len(names) == 2:

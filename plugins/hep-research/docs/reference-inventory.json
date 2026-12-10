@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 127666,
+   "bytes": 127884,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 338755,
+   "bytes": 339300,
    "uncited": 0
   },
   "hep-theory": {
@@ -3887,8 +3887,8 @@
   {
    "path": "skills/hep-measurement/references/correction-chain.md",
    "owner": "hep-measurement",
-   "bytes": 15995,
-   "lines": 188,
+   "bytes": 16213,
+   "lines": 190,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
@@ -3912,7 +3912,7 @@
     "hep-detector",
     "hep-theory"
    ],
-   "last_commit": "31ae64d0b 2026-11-19"
+   "last_commit": "b7a3958db 2026-12-10"
   },
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
@@ -5262,8 +5262,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 100904,
-   "lines": 1065,
+   "bytes": 101449,
+   "lines": 1070,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5287,7 +5287,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "f4c6e9592 2026-12-09"
+   "last_commit": "b7a3958db 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
