@@ -2295,3 +2295,76 @@ Review r2 (2026-12-10), N1 and N2:
   - test_doc_consistency, test_documented_output_claims, test_reference_inventory and test_reference_soft_budget: OK
   - check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership: exit 0
   - test_fault_injection (not edited): 56 OK, 1 expected failure (E3b), 111 s
+
+## HEPSTATS-MOD5 (2026-12-10, login node and Slurm E6): nonparametric backgrounds and the spurious-signal test (task hep-statistics MOD-5)
+
+`skills/hep-statistics/scripts/nonparametric_background.py` (hep-statistics MOD-5, Part B section 6.4): `gp-fit`,
+`spline-fit`, `spurious-signal` and `kde` over `core/stats/nonparametric.py` and `core/stats/spurious_signal.py`.
+Synthetic inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/core/test_nonparametric.py` 21 OK, `tests/skills/hep_statistics/test_nonparametric_background.py` 20 OK,
+  `tests/skills/hep_statistics/test_nonparametric_study.py` 3 OK.
+  - Oracles: the restricted likelihood equals the simcal `vmodel_infer.Objective`; the scaled fit equals the GLS with
+    kernel r_i r_j K_ij; the law of total variance over the hyperparameter grid; the Gaussian KDE expectation
+    N(0, 1 + h^2).
+  - Negative benchmarks: KDE boundary bias without reflection, oversmoothing flagged; length bound and knot spacing
+    below the declared multiple of the signal width refused.
+  - Ledger and labels: the spurious systematic is always carried (`total_error` = hypot); a yield without the scan,
+    or reading a scan whose status is not ok, is incomplete (exit 3); every applicability condition has a test.
+  - Metamorphic: the spectrum times c gives yield, error and spurious systematic times c (1e-6).
+- Injection-recovery study `injection_recovery2` (§7.1 coverage, CMB-2 pattern, and the R1 agreement rule for
+  recovery): preregistration `docs/dev/hep-statistics-plan/studies/MOD-5/injection_recovery2.prereg.json`, committed
+  in 0b202ab9f before any request (code commit 981707138); it supersedes `injection_recovery.prereg.json`, which was
+  never run. Its `disclosure` field lists every login-node exploration in order: the dijet40 configurations were seen
+  before the preregistration, dijet4p36 never.
+  - Design: two spectra, dijet40 (40 bins, injected 250) and dijet4p36 (four-parameter dijet, 36 bins on [200, 272],
+    signal at 248 with width 2.5, injected 300), each with `gp-fit` and `spline-fit`, injected 0 and S: 8
+    configurations; 2200 toys each, seeds 202638101-202638108 (`toy_seed(seed + c, j)`). Coverage: the reported
+    interval with the spurious systematic (`total_error`) covers the injected yield, C = 0.6827, delta = 0.03,
+    m = 8; failed fits count as not covering. Recovery (injected > 0, m = 4): |mean d| <= z sigma_comb with
+    d = yield - (S + spurious signal at the mass), z = z_(1 - 0.05 / 8) = 2.498, valid only when
+    (z + z_0.8) sigma_comb <= 0.02 S. Every chunk's spurious-signal scan must be below the declared threshold.
+  - Run: campaign `injection-recovery2` at 0b202ab9f, 44 chunks of 50 toys, requests MOD-5-injection-recovery2-24
+    (pilot, c0000, Slurm job 8342150) and MOD-5-injection-recovery2-26 (c0001-c0043, job 8343157), partition
+    `edr1-al9_short_serial`, nodes hpa-wn11, hpa-wn13 and hpa-wn17, at most 95 s and 89 MB per chunk. Config hash
+    `35d65ac9…`, bundle `3599f085…`. Merged file sha256 `a87b8490…`: complete, 44 of 44 chunks, no problems; the
+    merged counts equal the sum of the 44 chunk outputs.
+  - Code identity: commit 2076edb83 renames five identifiers in `core/stats/nonparametric.py` after the
+    preregistration (static-check findings). Chunk c0000 rerun on the login node from a clean extraction of 2076edb83
+    gives the same result hash as the collected chunk (sha256 `34c26928…`), and the diff on every file the study
+    imports is renames only.
+
+| Configuration | Seen before | Failed | Coverage | Binomial error | Threshold | mean d | Recovery bound | Power condition | Result |
+|---|---|---|---|---|---|---|---|---|---|
+| gp, dijet40, S = 0 | yes | 1 | 0.7382 | 0.0094 | 0.6527 | | | | pass |
+| gp, dijet40, S = 250 | yes | 0 | 0.7259 | 0.0095 | 0.6527 | 0.094 | 2.051 | holds (tolerance 5.0) | pass |
+| spline, dijet40, S = 0 | yes | 0 | 0.7168 | 0.0096 | 0.6527 | | | | pass |
+| spline, dijet40, S = 250 | yes | 0 | 0.7195 | 0.0096 | 0.6527 | 0.289 | 1.913 | holds (tolerance 5.0) | pass |
+| gp, dijet4p36, S = 0 | no | 0 | 0.7377 | 0.0094 | 0.6527 | | | | pass |
+| gp, dijet4p36, S = 300 | no | 2 | 0.7232 | 0.0095 | 0.6527 | 0.507 | 2.556 | holds (tolerance 6.0) | pass |
+| spline, dijet4p36, S = 0 | no | 0 | 0.7082 | 0.0097 | 0.6527 | | | | pass |
+| spline, dijet4p36, S = 300 | no | 0 | 0.7082 | 0.0097 | 0.6527 | 0.676 | 2.426 | holds (tolerance 6.0) | pass |
+
+  - Verdict: pass, no inconclusive reason (2200 runs in every configuration, 3 failed fits in 17,600, every scan below
+    threshold in all 44 chunks). Every coverage, recovery and power row passes.
+  - The intervals over-cover by 0.026 to 0.056 (0.708 to 0.738 against 0.6827), because the spurious systematic is
+    added in quadrature although it is measured on the same background shape; the preregistered rule is one-sided, so
+    this is a pass, and the interval is conservative for these configurations.
+  - Scope: these two falling dijet shapes only. dijet4p36 falls more gently than dijet40 (factor 2.9 against 22 over
+    the range), so it is not untuned evidence for steep spectra. The KDE operation is not part of the study.
+- FORK (3bb3e9403) against HEAD (2076edb83), batch nodes hpa-wn11, hpa-wn13 and hpa-wn14:
+  - Static checks (static-fork job 8340585, static-head3 job 8342471): 30 pass, 2 skip, 0 fail on both sides, every
+    one of the 32 checks with the same status. The skips are `claude-plugin-validate` and `codex-plugin-load`. An
+    earlier HEAD run at 0b202ab9f (static-head2, job 8342157) found two MOD-5 faults (an experiment name in the
+    reference for check_layering, five new names for check_naming); 2076edb83 fixes both.
+  - `tests.adapters.test_batch_privacy` alone (batch-privacy-fork job 8341100, batch-privacy-head3 job 8342636): 4
+    tests OK on both sides.
+  - Targeted modules (691 at FORK, 694 at HEAD): FORK complete (units-fork2, jobs 8342240 and 8342597; 690 OK, and
+    `skills.hep-computing.assets.event-display.test_page` reports "NO TESTS RAN", as in other packages' FORK runs);
+    the HEAD run units-head3 at 2076edb83 is in progress, and its comparison is recorded in a later section.
+  - Content scans clean: no NUL bytes, no truncated log (the event-display log above ends in "NO TESTS RAN"), valid
+    JSON, no "Failed to find font". No chunk ran on a node drained with ceph_write_problem within 2 h after it ended
+    (drain events checked with `sacctmgr show event`; only hpa-wn12 and hpa-wn22 are drained).
+
+Passing checks show software consistency, not physical validity.

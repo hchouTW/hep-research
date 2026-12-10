@@ -3,8 +3,9 @@
 - Spec: Part B §6.4 MOD-5 (A5.2 row 3.1, depends on R1b, P2); rules: §4 R2 (R1 agreement rule), §3.5-§3.8
   (applicability, ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_JOBS after review r1 (REJECT; fixes below): static and targeted-module campaigns at FORK and at
-  0b202ab9f, pilot of the study injection_recovery2
+- Status: WAITING_APPROVAL for the HEAD targeted-modules run units-head3-36 (c0001-c0024); the injection-recovery
+  study passed (verdict below); static and privacy FORK/HEAD comparisons equal; a readers run for the post-verdict
+  docs follows once units-head3 is collected
 
 ## Current state check
 - Search commands: `rg -n -i 'gaussian process|kriging|kde|kernel density|p-spline|spurious'` over the plugin
@@ -99,7 +100,57 @@
   691 (unchanged list).
 - Full checks: static-head2 and units-head2 campaigns at 0b202ab9f.
 
+- Study verdict (2026-12-10, after collection 3): `injection_recovery2.py verdict` (script at 981707138, unchanged
+  at HEAD) on the merged file of campaign injection-recovery2 (44 of 44 chunks, sha256 a87b8490964ce6e2; the merged
+  counts equal the sum of the 44 chunk outputs) gives "pass" with no inconclusive reason; output
+  `$HUB/.hepstats/MOD-5/verdict/injection_recovery2.verdict.json` (sha256 a25ce505cb94ad28). Every row, per C1:
+
+  | configuration | seen | runs | failed | covered | coverage | pass | mean d | bound | power | recovery |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | gp_dijet40_s0 | yes | 2200 | 1 | 1624 | 0.7382 | yes | | | | |
+  | gp_dijet40_s250 | yes | 2200 | 0 | 1597 | 0.7259 | yes | 0.094 | 2.051 | holds | yes |
+  | spline_dijet40_s0 | yes | 2200 | 0 | 1577 | 0.7168 | yes | | | | |
+  | spline_dijet40_s250 | yes | 2200 | 0 | 1583 | 0.7195 | yes | 0.289 | 1.913 | holds | yes |
+  | gp_dijet4p36_s0 | no | 2200 | 0 | 1623 | 0.7377 | yes | | | | |
+  | gp_dijet4p36_s300 | no | 2200 | 2 | 1591 | 0.7232 | yes | 0.507 | 2.556 | holds | yes |
+  | spline_dijet4p36_s0 | no | 2200 | 0 | 1558 | 0.7082 | yes | | | | |
+  | spline_dijet4p36_s300 | no | 2200 | 0 | 1558 | 0.7082 | yes | 0.676 | 2.426 | holds | yes |
+
+  Threshold C - delta = 0.6527, binomial error at most 0.0097, z_coverage 2.498 (m = 8), z_recovery 2.498 (m = 4,
+  two-sided), power tolerance 0.02 S (5.0, 6.0). No coverage or bias row fails, so C1 does not block the tested
+  grade. Over-coverage 0.026 to 0.056: the spurious systematic is added in quadrature (conservative; the rule is
+  one-sided).
+- FORK/HEAD after collection 3: static-fork (8340585) and static-head3 (8342471) the same 32 statuses (30 pass, 2
+  skip); test_batch_privacy 4 OK on both sides (8341100, 8342636; batch-privacy-head2-22 information only). Targeted
+  modules: units-fork2 complete (690 OK; `skills.hep-computing.assets.event-display.test_page` "NO TESTS RAN", counted
+  failed, as at FORK in other packages); units-head3 pilot c0000 28 OK, full run pending (units-head3-36).
+- Content scans of all collected MOD-5 campaigns (scan_campaign.py, JSON validity, "Failed to find font"): clean; the
+  only scan flag (units-fork2 c0020 TRUNC) is the event-display log ending in "NO TESTS RAN", not a truncation. 2-h
+  rule: chunks ran on hpa-wn11, wn13, wn14, wn17; `sacctmgr show event` since 2026-12-09 shows no ceph_write_problem
+  drain of these nodes after 2026-12-10T02:32Z, and the last chunk ended 18:31:17Z (checked 21:47Z), so no chunk is
+  suspect.
+- Post-verdict docs (this commit): capability-matrix row graded tested (E6) for gp-fit, spline-fit and
+  spurious-signal, kde stays demonstrated; VALIDATION section HEPSTATS-MOD5 appended.
+  `tests.contracts.test_applicability_contracts` on the login node (lrun) after the grade change: 21 OK.
+
 ## Independent review
+- Round r1 (step 8, 2026-12-10): REJECT. The engine math was verified correct. Blocking: B1 the verdict read a key
+  missing from the prereg (KeyError) and the study script had no fast-tier test; B2 the prereg disclosure was
+  incomplete and misordered (second pilot2 run, the truevar variant, explore1's fits, pilot.py absorb numbers, the
+  window exclusion landed before the Asimov value was read and after the pilot toy means); B3 a failed or incomplete
+  spurious-signal scan still let a fit return ok. Notes N1-N8, N10, N11. Fixes: 9612f5c20 (scan status carried,
+  realized knot step, metamorphic 1e-6, exit-3 test, KDE docs, limitations, study script v2 and its test),
+  981707138 (binomial check at the nominal level), 0b202ab9f (injection_recovery2.prereg.json: machine-readable keys,
+  new seeds, supersedes, code commit, complete chronological disclosure, fresh configuration dijet4p36), f4825c168
+  (record). All campaigns refrozen at throttle 12 (modules) and 10 (study).
+- Round r2 (step 8, 2026-12-10): ACCEPT-CONDITIONAL. Record-only conditions C1 (verdict precedence), C2 (knot-step
+  correction for dijet4p36), C3 (the crashed 10:45:35Z arithmetic check) and notes N-b to N-e, N7, recorded in
+  f33280823 (see Open issues). The approver approved the 7 requests.
+- Orchestrator decision after collection 1 (2026-12-10): keep injection-recovery2 at 0b202ab9f on condition that the
+  renames of 2076edb83 do not change the study: c0000 rerun at 2076edb83 gives the identical result hash, and the
+  import diff is renames only (d1e3e9264); batch-privacy-head3 refrozen at 2076edb83.
+- Collection 3 (this commit): study verdict pass, FORK/HEAD static and privacy equal; the units comparison and the
+  readers run are pending. No further independent review round yet.
 
 ## Test timings and optional modules
 - `tests.core.test_nonparametric` 22 s, `tests.skills.hep_statistics.test_nonparametric_background` 50 s,
@@ -143,6 +194,9 @@
 | MOD-5-units-fork2-34 | full | 3bb3e9403 | units-fork2 c0001-c0024 (same list, config hash 732c32a5efaf and bundle 73706a2edb73 as the pilot; 8-node exclude list; throttle 12) | requested | | | | | |
 | MOD-5-units-fork2-33 | | | (plain block-5 request) | superseded by the 8-node exclusion request -34 | | | | | |
 | MOD-5-units-head2 campaign | | | | closed in the ledger by the orchestrator (information only) | | | | | |
+| collection 3 (block 7, ~21:50Z) | | | | complete: units-fork2 (8342240 c0000, 8342597 c0001-c0024; wn11, wn13, wn14; 690 OK, 1 "NO TESTS RAN"), injection-recovery2 (8343157 c0001-c0043; wn13, wn17; merged 44/44), static-head3 (8342471 wn11, 30 pass 2 skip 0 fail), batch-privacy-head3 (8342636 wn14, OK); pilot done: units-head3-30 c0000 (8342871 wn13, 176 s, 28 OK). Closed in the ledger by block 7 after collection | | | | | |
+| MOD-5-units-head3-36 | full | 2076edb83 | units-head3 c0001-c0024 (same list, config hash cbf29e2fb545 and bundle a78e8b43523e as the pilot; 8-node exclude list; throttle 12) | requested | | | | | |
+| MOD-5-units-head3-35 | | | (plain block-5 request) | superseded by the 8-node exclusion request -36 | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and
@@ -189,3 +243,12 @@
   these renames). Login node at 2076edb83: check_naming --base FORK pass (no new findings), check_layering ok, the
   three MOD-5 test modules OK, reference inventory ok. 2-h rule for the collected chunks: wn11, wn13, wn14 not
   drained at 15:22Z; recheck at the next collection (last end 14:17Z).
+- After collection 3:
+  - Gate 3 condition: the `kde` operation is graded demonstrated, not tested: it has oracle, negative benchmarks and
+    ledger tests, but no coverage test of its bootstrap covariance. Reaching tested needs a preregistered KDE coverage
+    study (a follow-up package or a MOD-5 extension; the user decides).
+  - Readers run (R3a style: one `+`-joined token, dry-run argparse, at most about 35 modules per chunk with the slow
+    modules spread) for the post-verdict docs (capability-matrix, VALIDATION, record): frozen after units-head3 is
+    collected, because its comparison adds a VALIDATION section.
+  - Run worktrees `$HUB/run-MOD-5-*` of closed campaigns are left for the orchestrator to remove (the package does not
+    touch `$REPO`).
