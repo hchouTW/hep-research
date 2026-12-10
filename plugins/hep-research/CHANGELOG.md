@@ -5,6 +5,21 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics FIX-ISOTOPE-BOUNDARY (closes R7b M3 and INF-1 open issue 2; cross-owner change of hep-measurement's
+  `skills/hep-measurement/scripts/isotope_fraction.py`, user decision 2026-12-10): in a bin whose fit ends at a valid
+  boundary minimum (judged by the INF-1 engine's bounded fit, first- and second-order KKT), every identified fraction
+  now also gets the toy-calibrated 68.27% Feldman-Cousins interval (`toy_calibrated_interval_68`,
+  `interval_68_method`), computed by `core/stats/intervals.py neyman_grid` on the bin's likelihood through the new
+  model-spec adapter `fraction_model` (ensemble conditional-fixed-aux; failed toy fits counted as accepting, never
+  narrower); the row gets a `boundary_route` record (seeds, toys per grid value, grid, p-values, failed toys). The
+  asymptotic interval stays as `profile_interval_68`; the composition table's `fraction_uncertainty` uses half the
+  toy-calibrated interval where it exists. New options `--boundary-toys` (default 100 per grid value, 0 = not
+  calibrated) and `--boundary-seed` (default `--seed`); both appear in `inputs` of every fit run. Example (synthetic
+  pure-A bin of tests/core/test_fault_injection.py, seed base 3, 100 toys): [0.99434, 1] against the asymptotic
+  [0.99321, 1]; a bin with two equal-mass isotopes (the E2 input, seed 3): [0.6671, 1] against [0.7840, 1]. Interior
+  bins are unchanged; status labels are unchanged. A routed bin costs about 30-60 s at the default on the login node.
+  New test `tests/skills/hep_measurement/test_isotope_fraction_boundary.py`.
+
 - hep-statistics INF-1 fix (orchestrator fix FIX-INF1-LEDGER, 2026-12-09; the entries below stay as written):
   `intervals.py neyman` with a user ordering on the exact single-count path recorded its `coverage-toys` calibration
   with `n_toys: 0`, which the statistical-result schema refuses (`n_toys` >= 1 when present), so

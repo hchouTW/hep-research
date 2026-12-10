@@ -913,3 +913,12 @@ user orderings are refused off the exact path. Tests: `test_intervals_ledger` te
 `test_exact_user_ordering_calibration_has_no_zero_toy_count` pins that no `n_toys` key is present (method and verdict
 kept). CHANGELOG entry under Unreleased. History note: the Gap 2 appends (INF-4.md, VALIDATION.md) landed in commit
 122972a00 together with the INF-1 test, as they had been staged; the history is left as it is.
+
+## Follow-up 2026-12-10: Open issues item 2 closed (package FIX-ISOTOPE-BOUNDARY)
+User decision 2026-12-10 (gate 2; authorizes the cross-owner change, A4 #2): R7b M3 is closed by wiring
+`isotope_fraction.py` to this package's boundary route. The tool gives the engine a model-spec/1 model of each bin's
+fraction likelihood (`fraction_model`: an opaque `ModelSpec` with the tool's Barlow-Beeston NLL, POI the fraction in
+[0, 1], a `conditional-fixed-aux` toy generator) and calls `Problem.fit` (valid boundary minimum by KKT) and
+`neyman_grid` (ordering feldman-cousins) on it; the engine itself is unchanged. Difference from the engine's own route:
+failed toy fits (about 1.4% for pure A, `boundary_not_a_minimum` with the minimum within `BOUND_TOL` of the bound) are
+counted as accepting (never narrower) instead of making the run incomplete; see FIX-ISOTOPE-BOUNDARY.md, Open issues.

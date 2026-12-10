@@ -755,3 +755,16 @@ Re-review: `$HUB/.hepstats/reviews/R7b-step8-r2.md` (independent, 2026-12-08): R
 - After block 4 the Slurm evidence in Batch runs is at the old FORK fa7345440. No new campaign was frozen: R7b's own
   diff is unchanged and the merged files are text unions. The orchestrator decides whether a readers or units
   campaign at the new HEAD is needed before block 3; block 3 reruns its CHECKS after the merge in any case.
+
+## Follow-up 2026-12-10: M3 closed (package FIX-ISOTOPE-BOUNDARY)
+User decision 2026-12-10 (gate 2; it authorizes the cross-owner verdict change of hep-measurement's tool, A4 #2):
+close M3. `skills/hep-measurement/scripts/isotope_fraction.py fit` now reports, in a bin whose fit the INF-1 engine
+judges a valid boundary minimum (`core/stats/intervals.py` bounded fit, first- and second-order KKT), the
+toy-calibrated 68.27% Feldman-Cousins interval of every identified fraction (`toy_calibrated_interval_68`,
+`interval_68_method`, row record `boundary_route` with seeds, toy count, grid and p-values) through a model-spec
+adapter of the fraction likelihood (`fraction_model`) and INF-1's `neyman_grid`. The asymptotic interval stays as
+`profile_interval_68`, so the R7b tests in `tests/core/test_fault_injection.py` are unchanged and pass. Pure A
+(seed base 3, 100 toys per grid value): [0.99434, 1] against the asymptotic [0.99321, 1]; the E2 input: [0.6671, 1]
+against [0.7840, 1]. No label change: the unvalidated label of the M3 example comes from MC-only template tails,
+not from the boundary. Interior bins unchanged byte for byte (example configuration, FORK 688c4ed1a). Record:
+FIX-ISOTOPE-BOUNDARY.md.
