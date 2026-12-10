@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics FIX-R1B-R2-APPLICABILITY review r2 (2026-12-10; the entries below stay as written):
+  - The R6a section 7 test no longer accepts a capability row only because it names the tool's entry path. The row
+    must name the contract file, or the entry path together with an operation id that carries applicability.
+  - The older toy-ensembles row is now exempt explicitly. Counts: 58 graded, 7 compliant, 51 exempt.
+  - Duplicate exemption keys are rejected.
+
 - hep-statistics FIX-R1B-R2-APPLICABILITY review fixes (2026-12-10; the entry below stays as written):
   - `toy_ensemble.py run-model` rejects a non-numeric `--theta` with JSON and exit 2; before, it printed a traceback
     and exited 1.

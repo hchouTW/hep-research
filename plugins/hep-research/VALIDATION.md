@@ -2187,3 +2187,16 @@ E6, Python 3.13.18):
   `T14CapabilityMatrix.test_every_graded_hep_statistics_row_names_a_contract_with_applicability`: 58 graded
   hep-statistics rows, 8 compliant, 50 recorded exemptions (rows graded before the rule; blocks deferred to phase
   3/4). The test fails for a new non-compliant row and for a stale exemption.
+
+Note appended 2026-12-10 to section HEPSTATS-FIX-R1B-R2-APPLICABILITY:
+
+Review r2 (2026-12-10), N1 and N2:
+- The compliance rule is tightened. A row complies when it names the contract file, or names the entry path together
+  with the id of one of the contract's applicability-bearing operations as a whole word; the entry path alone no
+  longer counts.
+- The older row "Toy ensembles, coverage accounting, coverage gate, toy CLs ranges" grades run() and coverage(),
+  outside the run-model contract. It is now exempt explicitly (GRADED_BEFORE_R6).
+- Counts, replacing the earlier ones: 58 graded, 7 compliant, 51 exempt.
+- The exemptions are built from a list of pairs, with an import-time assertion and a test that the keys are unique.
+- Check that the exemption works: removing that row's exemption makes the test fail.
+- `test_applicability_contracts` 20 tests OK; `check_naming --base 688c4ed1a` passes (SITE_PY 3.13.18).

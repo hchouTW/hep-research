@@ -197,3 +197,16 @@ Static checks:
 - `check_ownership`: pass.
 - `check_naming --base 688c4ed1a`: two variables named `new` were flagged (forbidden names table) and renamed to
   `study_item` and `unexempt`; the rerun passes. The two modules that use them were rerun after the rename: OK.
+
+### Review r2 fixes
+
+Review r2 (2026-12-10), N1 and N2:
+- The compliance rule is tightened. A row complies when it names the contract file, or names the entry path together
+  with the id of one of the contract's applicability-bearing operations as a whole word; the entry path alone no
+  longer counts.
+- The older row "Toy ensembles, coverage accounting, coverage gate, toy CLs ranges" grades run() and coverage(),
+  outside the run-model contract. It is now exempt explicitly (GRADED_BEFORE_R6).
+- Counts, replacing the earlier ones: 58 graded, 7 compliant, 51 exempt.
+- The exemptions are built from a list of pairs, with an import-time assertion and a test that the keys are unique.
+- Check that the exemption works: removing that row's exemption makes the test fail.
+- `test_applicability_contracts` 20 tests OK; `check_naming --base 688c4ed1a` passes (SITE_PY 3.13.18).
