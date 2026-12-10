@@ -18114,3 +18114,32 @@ undetermined).
 PDFs); the claims host test generalised; `STATE.md` YAML block parses. Checks: `test_paper_blueprints` 23/23,
 `test_host_profile_selection`, `test_claims`, `test_claim_statements` OK, and with an experimental Linux claim written
 temporarily (then removed) as well.
+
+## 0.80.0 release check (2026-12-10, CI)
+
+Release commit `779b35f3` on `release/0.80.0`, based on main `86152682` (PR #479 merged). Minor release (maintainer,
+2026-12-09: "allow this task do push, merge, and release"):
+- PRs #478 (the paper-quality task, T0 to T12: hep-citations C1-C3, hep-review RV1-RV3 and RV5, hep-authoring AP and
+  A1-A10, X1; the held-out evaluations E-W and E-R recorded in the PAPER-QUALITY section) and #479 (its follow-ups:
+  evaluation-tool fixes, the claims host test, blueprint sources);
+- contracts 3.31.0 in the commit before the release commit (CV-RV2; fixtures, templates and constants as for 3.30.0);
+  `CORE_VERSION` 2.3.0 (`core/evidence/citations.py` is new); adapters and profile versions unchanged.
+
+What changed on the release branch: contracts 3.31.0; version 0.80.0 in the same 15 files as 0.79.0 and
+`CORE_VERSION` 2.3.0; a CHANGELOG `0.80.0` section made from the former `Unreleased` entries; no sci-fix entry or
+advisory changes; the manifest window of the plugin's `.gitattributes` moves to 0.54.0..0.80.0 (0.53.0 dropped); the
+reference inventory regenerated (two lines), skill scripts unchanged. The release commits regenerate no committed
+output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `guard.yml` on PR #478 at the head that was merged (`b8ec1586`) | success (38 pass, 3 skipped) |
+| CI on PR #479 at the head that was merged (`4a808c06`) | success (33 pass, 3 skipped) |
+| local checks at `fe67a603` (contracts 3.31.0, login host): `tests/contracts` (2,277 tests, 45 skipped), every registered profile's tests (11 profiles) | OK |
+| local checks at `779b35f3`: `check_packaging.py` (manifest window included), `capability_map.py --check`, `check_wiring.py`, `skill_scripts.py --check`, `reference_inventory.py` (regenerated), the 79 test modules that read versions or the registry (1,282 tests, 26 skipped) | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+No Slurm release-check jobs were run for this release. Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.80.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
