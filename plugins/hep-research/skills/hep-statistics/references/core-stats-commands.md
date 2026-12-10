@@ -1117,8 +1117,8 @@ declared range `[lo, hi]` (an end may be unbounded where the family is normaliza
   conventions follow the corresponding RooFit PDFs.
 - Normalization: closed form where one exists (Gaussian, Crystal Ball including the logarithmic tail at n = 1,
   Johnson SU, Breit-Wigner, exponential, decay without acceptance or with a histogram acceptance, Voigtian on the
-  whole line), a series or incomplete gamma functions for Argus (any range below m0, strongly negative c included),
-  the exact integral of the interpolant for an FFT result, otherwise adaptive
+  whole line), a series or incomplete gamma functions for Argus (any range below m0, strongly negative c included;
+  quadrature over Delta u = (b - a)(b + a) / m0^2 on ranges narrower than 1e-4 u_b, checked in m), the exact integral of the interpolant for an FFT result, otherwise adaptive
   Gauss-Kronrod quadrature; the output names the method. `normalization-verified` compares it with an independent
   integral (relative 1e-8, else `failed`, exit 1); it is `not-checked` only when that integral does not converge (very
   heavy power tails on an unbounded range, such as a Crystal Ball tail with n just above 1).
@@ -1136,19 +1136,23 @@ declared range `[lo, hi]` (an end may be unbounded where the family is normaliza
   than 10 grid steps per width) warn. The resolution is `{"sigma", "mean"}` or a shape with a finite kernel `range`.
   The FFT result agrees with direct convolution to about 1e-6 of the peak for smooth kernels; a kernel with a step (a
   one-sided resolution; `kernel_max_step` above about 0.2 in the record) limits it to about 1e-4. For an FFT result
-  `normalization-verified` only re-integrates the tabulated interpolant; its accuracy figure is
-  `normalization_grid_estimate` (trapezoid on the grid against every second point), and `fft-discretization` warns
-  above 1e-8 (use more `points`).
+  `normalization-verified` only re-integrates the tabulated interpolant; `normalization_grid_estimate` (trapezoid on
+  the grid against every second point) estimates the error of the interpolant's integral (not the pointwise accuracy
+  above), and `fft-discretization` warns above 1e-8 (use more `points`).
 - `fit`: unbinned maximum likelihood of one shape (not extended) or of components with yields (extended); component
   parameters are numbers (fixed) or names in the `parameters` table. The NLL is the model-spec/1 adapter
   `shapes-unbinned` (see [model specification](#model_specpy-model-specification); `model_document()` writes the
   document; extended: the parameter-free ln n! is dropped and declared), minimized by `fit_diagnostics.newton_fit` with
   each free parameter measured in units of its estimated error (so narrow peaks such as 5.28 +- 0.002 fit as well as
   wide ones), errors from the inverse Hessian (`errors_note` says why errors are missing); `fit-converged` fails a fit
-  without the verdict or with a flat direction. A minimum on a bound of the parameter table (a signal yield at 0) is
-  accepted by the KKT conditions (the parameter at the bound fixed, the others converged, -ln L rising into the
-  interior; evidence `kkt_at_bound`): status ok, `parameter-at-bound` warns, no Hessian error for that parameter
-  (report a profile scan). Events outside the range are rejected. The
+  without the verdict or with a flat direction. A minimum on a lower or upper bound of the parameter table (a signal
+  yield at 0, also when started exactly at 0) is accepted by the first- and second-order KKT conditions of
+  `fit_diagnostics.boundary_minimum`: the parameters within three errors of their nearer bound are fixed there, the
+  others must converge, the value must not exceed the search's end value, and the derivative into the range, in units
+  of the error measured one-sided from the bound, must not be below -1e-4 (evidence `kkt_at_bound`). A start on a bound
+  whose minimum lies inside restarts one error inside and converges there. Accepted: status ok, `parameter-at-bound`
+  warns, no Hessian error for that parameter (report a profile scan). Several near-bound parameters are tested
+  together; if only some of them are active the fit stays `failed` (a limitation). Events outside the range are rejected. The
   adapter's generator draws plug-in toys for `toy_ensemble.run_model`. A lifetime fit is a fit of `decay`.
 
 Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete (declaration or SciPy/NumPy missing). Conditions: the tool contract

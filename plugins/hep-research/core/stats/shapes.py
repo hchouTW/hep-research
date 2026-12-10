@@ -4,7 +4,8 @@ Shapes (make(family, params, lo, hi, options)): each family is a raw density f(x
 range [lo, hi] (either end may be infinite where the family is normalizable there); pdf(x) = f(x) / N is normalized
 over that range and zero outside it. N is a closed form where one exists (norm method "analytic"; Argus "series": a
 positive-term series, or incomplete gamma functions with a continued fraction for c < 0, quadrature where these over-
-or underflow; a tabulated FFT result "piecewise-linear", the exact integral of the
+or underflow and on ranges narrower than 1e-4 u_b in u = 1 - (m/m0)^2, there over Delta u = (b - a)(b + a) / m0^2 and
+checked by the quadrature in m; a tabulated FFT result "piecewise-linear", the exact integral of the
 interpolant), otherwise adaptive Gauss-Kronrod (7-15) quadrature ("quadrature"), finite ends direct and infinite ends
 after the substitution x = a + s t / (1 - t).
 
@@ -53,9 +54,15 @@ Fits (fit_spec): unbinned maximum likelihood of one shape (not extended) or of a
 imported): the NLL is model_spec.ModelSpec.nll of a spec-form document, minimized with fit_diagnostics.newton_fit in
 coordinates where each free parameter is measured in units of its estimated error (newton_fit's finite-difference
 steps are absolute, so narrow peaks at large locations need this), errors from the inverse Hessian (errors_note says
-why errors are missing). A minimum on a bound of the parameter table (a yield at 0) is accepted by the KKT conditions:
-the parameters near a bound are set to it, the others refitted, and the fit converges when -ln L rises into the
-interior (fit-converged pass, parameter-at-bound warn, no Hessian error for the parameter at the bound). A lifetime fit is a fit of the decay family.
+why errors are missing). When the search does not converge, a minimum on a bound of the parameter table (a yield at
+0) is tested (_bound_kkt): the free parameters within three errors of their nearer bound (lower or upper) are set to
+it, the others refitted (newton_fit verdict), the value must not exceed the search's end value, and
+fit_diagnostics.boundary_minimum judges the point in units of each parameter's error, measured one-sided from the bound
+(first order: the derivative into the range not below -1e-4 per error; second order for weakly active bounds). If that
+fails, the search restarts one error inside the bounds (a start on a bound with the minimum inside) and the test is
+repeated. Accepted: fit-converged pass, parameter-at-bound warn, no Hessian error for the parameter at the bound.
+Limitation: candidates are tested together; a set of several near-bound parameters of which only some are active is
+not split, and such a fit stays failed. A lifetime fit is a fit of the decay family.
 
 Applicability (tool contract contracts/tool_contracts/shapes.json, read through applicability_table.json): operations
 evaluate, convolve and fit; conditions parameters-in-domain (reject), normalizable-on-range (reject), moments-exist
@@ -65,8 +72,9 @@ a tabulated FFT result), relative difference at most 1e-8; not-checked when the 
 for very heavy power tails on an unbounded range), fft-extension and fft-grid-step (warn; a kernel with a step, see
 the record's kernel_max_step, limits the FFT accuracy to ~1e-4 of the peak), events-inside-range (reject),
 fit-converged (fail), parameter-at-bound (warn), fft-discretization (warn: the FFT result's discretization
-estimate, trapezoid on the grid against every second point, at most 1e-8; the normalization check of an FFT result
-re-integrates the same interpolant, so this is its accuracy figure).
+estimate, trapezoid on the grid against every second point, at most 1e-8: a Richardson estimate of the error of the
+interpolant's integral, not a pointwise accuracy of the convolution (about 1e-6 of the peak for smooth kernels); the
+normalization check of an FFT result re-integrates the same interpolant).
 
 CLI: python3 core/stats/shapes.py evaluate|convolve|fit --input FILE [--applicability FILE] prints JSON labeled
 [General method]. Exit codes: 0 ok; 1 failed (a fail condition fired); 2 rejected input; 3 the applicability
@@ -734,7 +742,7 @@ class Argus(Family):
         m0 = self.p["m0"]
         if x < 0 or x >= m0:
             return 0.0
-        u = 1.0 - (x / m0) ** 2
+        u = (m0 - x) * (m0 + x) / (m0 * m0)   # factored: no cancellation near the endpoint
         return x * u ** self.p["p"] * math.exp(self.p["c"] * u)
 
     norm_label = "series"
@@ -745,17 +753,32 @@ class Argus(Family):
         a, b = max(a, 0.0), min(b, m0)
         if b <= a:
             return None
-        return 1.0 - (b / m0) ** 2 if b < m0 else 0.0, 1.0 - (a / m0) ** 2
+        return (m0 - b) * (m0 + b) / (m0 * m0), (m0 - a) * (m0 + a) / (m0 * m0)
+
+    def _narrow(self, a, b):
+        """(u_b, Delta u) for a range whose width in u is below 1e-4 u_b (u_b > 0), else None. Delta u = (b - a)
+        (b + a) / m0^2 is computed from the range itself: the difference u_a - u_b of the two rounded endpoints, and
+        any closed form evaluated at them, would lose the digits that the narrowness cancels."""
+        m0 = self.p["m0"]
+        a, b = max(a, 0.0), min(b, m0)
+        if b <= a or b >= m0:
+            return None
+        ub = (m0 - b) * (m0 + b) / (m0 * m0)
+        du = (b - a) * (b + a) / (m0 * m0)
+        return (ub, du) if du <= 1e-4 * ub else None
 
     def integral(self, a, b):
         """With u = 1 - (m/m0)^2 the integral is (m0^2 / 2) times the integral of u^p exp(c u) over [u_b, u_a]. For
         c >= 0: G(u_a) - G(u_b), G(U) = sum_k c^k U^(p+1+k) / (k! (p+1+k)) (positive terms). For c < 0: incomplete
         gamma functions, the upper one by its continued fraction where x = -c u >= p + 2, so that ranges far below m0
         with strongly negative c do not cancel (_argus_negative_c). None (quadrature instead) if the result is not a
-        finite positive number (floating-point overflow or underflow)."""
+        finite positive number (floating-point overflow or underflow), or for a range narrower than 1e-4 u_b in u
+        (integral_numeric)."""
         r = self._u_range(a, b)
         if r is None:
             return 0.0
+        if self._narrow(a, b) is not None:
+            return None
         m0, c, p = self.p["m0"], self.p["c"], self.p["p"]
         try:
             if c >= 0.0:
@@ -769,14 +792,23 @@ class Argus(Family):
         return 0.5 * m0 * m0 * v
 
     def integral_numeric(self, a, b):
-        """Fallback when the series is not representable: the endpoint-substituted quadrature (check_integral)."""
+        """Fallback when the series is not used. A narrow range (_narrow): (m0^2 / 2) times the adaptive quadrature
+        of (u_b + t)^p exp(c (u_b + t)) over t in [0, Delta u], with Delta u from the range itself; the check is then
+        the direct quadrature of the density in m (check_integral returns None). Otherwise (floating-point overflow
+        or underflow of the series) the endpoint-substituted quadrature of check_integral."""
+        nr = self._narrow(a, b)
+        if nr is not None:
+            ub, du = nr
+            m0, c, p = self.p["m0"], self.p["c"], self.p["p"]
+            v, e, ok = integrate(lambda t: (ub + t) ** p * math.exp(c * (ub + t)), 0.0, du)
+            return 0.5 * m0 * m0 * v, 0.5 * m0 * m0 * e, ok
         return self.check_integral(a, b, force=True)
 
     def check_integral(self, a, b, force=False):
         """Independent of the series: through u = v^(1/(p+1)) the integral is (m0^2 / (2 (p+1))) times the integral
         of exp(c v^(1/(p+1))) dv, a smooth integrand without the endpoint singularity, by adaptive quadrature. When
         that quadrature is itself the normalization (the series fell back), the check is the direct quadrature."""
-        if not force and self.integral(a, b) is None:
+        if (not force and self.integral(a, b) is None) or self._narrow(a, b) is not None:
             return None
         r = self._u_range(a, b)
         if r is None:
@@ -1585,50 +1617,104 @@ def _hessian_cov(f, x, free):
     return inv
 
 
+def _second_difference(f, x, i, d, fx):
+    """(second difference of f in coordinate i with step d, one-sided?): central, or one-sided into the feasible side
+    (forward, then backward) where the central one is not finite (a bound within d). None if none is finite."""
+    def at(t):
+        y = list(x)
+        y[i] += t
+        return f(y)
+    w = at(d) + at(-d) - 2.0 * fx
+    if math.isfinite(w):
+        return w, False
+    for w in (at(2.0 * d) - 2.0 * at(d) + fx, at(-2.0 * d) - 2.0 * at(-d) + fx):
+        if math.isfinite(w):
+            return w, True
+    return None
+
+
 def _parameter_scales(f, x, free) -> list:
     """A step of each free parameter that changes f by about one unit of -ln L (about its error): starting from
     1e-4 max(1, |x|), the second difference f(x + d) + f(x - d) - 2 f(x) is brought into [1e-3, 10] by factors of 4
-    (shrinking where f is not finite, at a bound), and the scale is d / sqrt(second difference)."""
+    (shrinking where it is not finite), and the scale is d / sqrt(second difference), with d and the second
+    difference from the same step. Where a bound lies within d the second difference is one-sided into the feasible
+    side (_second_difference); a one-sided value that is not positive (a step too long for the local curvature) also
+    shrinks the step."""
     fx = f(x)
     out = []
     for i in free:
         d = 1e-4 * max(1.0, abs(x[i]))
-        ddf = None
+        last = None
         for _ in range(60):
-            xp, xm = list(x), list(x)
-            xp[i] += d
-            xm[i] -= d
-            v = f(xp) + f(xm) - 2.0 * fx
-            if not math.isfinite(v):
+            got = _second_difference(f, x, i, d, fx)
+            if got is None:
                 d *= 0.25
                 continue
-            ddf = v
-            if v > 10.0:
+            v, one_sided = got
+            last = (d, v)
+            if v > 10.0 or (one_sided and v <= 0.0):
                 d *= 0.25
             elif v < 1e-3:
                 d *= 4.0
             else:
                 break
-        out.append(d / math.sqrt(ddf) if ddf is not None and ddf > 0 and math.isfinite(fx) else d)
+        if last is not None and last[1] > 0 and math.isfinite(fx):
+            out.append(last[0] / math.sqrt(last[1]))
+        else:
+            out.append(last[0] if last is not None else d)
     return out
 
 
-def _bound_kkt(f, x, params, free):
-    """KKT acceptance of a minimum on a bound. Candidates: free parameters within three estimated errors of a bound
-    at the end point of the unconstrained search. They are set to the bound, the other free parameters are minimized
-    with newton_fit (scaled as in op_fit), and the point is accepted when that fit converges (positive-definite
-    projected Hessian, EDM <= 1e-5) and, for each active parameter, -ln L rises when it moves into the interior by a
-    hundredth of its scale (the gradient points out of the allowed region). Returns (x, FitResult, active names, kkt
-    evidence) or None."""
-    from core.stats import fit_diagnostics
-    sc_all = _parameter_scales(f, x, free)
-    cand = {}
+def _near_bounds(f, x, params, free):
+    """{index: (bound, upper, error)} of the free parameters within three estimated errors of their nearer bound
+    (errors from _parameter_scales, one-sided at a bound)."""
+    sc = _parameter_scales(f, x, free)
+    out = {}
     for k, i in enumerate(free):
         p = params[i]
-        if p.lower is not None and x[i] - p.lower <= 3.0 * sc_all[k]:
-            cand[i] = (p.lower, 1.0)
-        elif p.upper is not None and p.upper - x[i] <= 3.0 * sc_all[k]:
-            cand[i] = (p.upper, -1.0)
+        opts = []
+        if p.lower is not None:
+            opts.append((x[i] - p.lower, p.lower, False))
+        if p.upper is not None:
+            opts.append((p.upper - x[i], p.upper, True))
+        if not opts:
+            continue
+        dist, bound, upper = min(opts, key=lambda t: t[0])
+        if dist <= 3.0 * sc[k]:
+            out[i] = (bound, upper, sc[k])
+    return out
+
+
+def _inward_start(f, x, params, free):
+    """A restart point for op_fit: each parameter near its bound (_near_bounds) moved to one estimated error inside
+    it (at most half the parameter's range); None if none is near a bound or the value there is not finite."""
+    near = _near_bounds(f, x, params, free)
+    if not near:
+        return None
+    y = list(x)
+    for i, (bound, upper, err) in near.items():
+        p = params[i]
+        step = err
+        if p.lower is not None and p.upper is not None:
+            step = min(step, 0.5 * (p.upper - p.lower))
+        y[i] = bound - step if upper else bound + step
+    return y if math.isfinite(f(y)) else None
+
+
+def _bound_kkt(f, x, params, free, f_end):
+    """Acceptance of a minimum on a bound by the first- and second-order (KKT) conditions.
+
+    Candidates: free parameters within three estimated errors of their nearer bound at the end point x of the
+    unconstrained search (errors from _parameter_scales, one-sided at a bound). They are set to that bound and the
+    other free parameters are minimized with newton_fit (scaled as in op_fit); that fit must converge (positive-
+    definite Hessian of the other parameters, EDM <= 1e-5), and the value there must not exceed the end point's value
+    f_end by more than the EDM tolerance. The point is then judged by fit_diagnostics.boundary_minimum in coordinates
+    measured from the point in units of each parameter's error, the active ones' errors measured one-sided from the
+    bound into the allowed region: the derivative into the allowed region must not be negative beyond 1e-4 per error
+    (first order, a step of 1e-6 error), and a weakly active bound needs the Hessian positive on the feasible
+    directions (second order). Returns (x, FitResult, active names, evidence) or None (the fit then stays failed)."""
+    from core.stats import fit_diagnostics
+    cand = {i: (bound, upper) for i, (bound, upper, _) in _near_bounds(f, x, params, free).items()}
     if not cand:
         return None
     xb = list(x)
@@ -1653,17 +1739,32 @@ def _bound_kkt(f, x, params, free):
     else:
         fr = fit_diagnostics.FitResult([], f(xb), "converged", [], 0, 0.0, "all_free_parameters_at_bounds")
     f0 = f(xb)
-    rises = {}
-    for k, i in enumerate(free):
-        if i not in cand:
-            continue
-        y = list(xb)
-        y[i] += cand[i][1] * 0.01 * sc_all[k]
-        rises[params[i].name] = f(y) - f0
-    if not all(math.isfinite(v) and v > 0.0 for v in rises.values()):
+    if not (math.isfinite(f0) and f0 <= f_end + fit_diagnostics.EDM_TOL):
         return None
-    names = [params[i].name for i in free if i in cand]
-    return xb, fr, names, {"active": names, "nll_rise_inward": rises}
+    act = [i for i in free if i in cand]
+    sa = _parameter_scales(f, xb, act)
+    sr = _parameter_scales(f, xb, rest) if rest else []
+    order = act + rest
+    units = dict(zip(order, sa + sr))
+
+    def h(u, base=list(xb)):
+        y = list(base)
+        for k, i in enumerate(order):
+            y[i] = base[i] + units[i] * u[k]
+        return f(y)
+    bm = fit_diagnostics.boundary_minimum(h, [0.0] * len(order), list(range(len(act))), [0.0] * len(act),
+                                          free=list(range(len(act), len(order))),
+                                          upper=[cand[i][1] for i in act], scale=[1.0] * len(act),
+                                          free_verified=True)
+    if not bm.ok:
+        return None
+    names = [params[i].name for i in act]
+    deriv = bm.derivative if isinstance(bm.derivative, list) else [bm.derivative]
+    return xb, fr, names, {"active": names, "bound": {params[i].name: ("upper" if cand[i][1] else "lower")
+                                                      for i in act},
+                           "derivative_into_range_per_error": dict(zip(names, deriv)),
+                           "error_at_bound": {params[i].name: units[i] for i in act},
+                           "boundary_minimum": bm.as_dict()}
 
 
 def op_fit(doc: dict, options=None) -> dict:
@@ -1736,7 +1837,18 @@ def op_fit(doc: dict, options=None) -> dict:
     active, kkt = [], None
     if not fr.ok and math.isfinite(fr.fval):
         # the minimum may lie on a bound (newton_fit sees the bound as +inf): KKT acceptance at an active bound
-        got = _bound_kkt(f, xhat, params, free)
+        got = _bound_kkt(f, xhat, params, free, fr.fval)
+        x_in = _inward_start(f, xhat, params, free) if got is None else None
+        if x_in is not None:
+            # not a minimum on the bound (e.g. a start on the bound with the minimum inside, where the central
+            # differences of newton_fit are not finite): a search from one error inside, then the KKT test again
+            sc = _parameter_scales(f, x_in, free)
+            fr3 = fit_diagnostics.newton_fit(scaled(x_in, sc), [0.0] * len(free))
+            x3 = unscale(x_in, sc, fr3.x)
+            if fr3.ok:
+                xhat, fr = x3, fr3
+            elif math.isfinite(fr3.fval):
+                got = _bound_kkt(f, x3, params, free, fr3.fval)
         if got is not None:
             xhat, fr, active, kkt = got
     flat = fr.ok and (fr.hessian or {}).get("class") == "singular"
@@ -1780,7 +1892,9 @@ def op_fit(doc: dict, options=None) -> dict:
     names_free = names_inner
     if not converged:
         errors_note = "no errors: the fit did not converge"
-    elif cov is None and inner:
+    elif not inner:
+        errors_note = "no Hessian errors: no free parameter is off its bound"
+    elif cov is None:
         errors_note = ("no errors: the Hessian is not finite or not invertible at the estimate (a parameter within a "
                        "finite-difference step of its bound, or a flat direction); use a profile scan")
     elif any(errors[n] is None for n in names_inner):
@@ -1788,8 +1902,9 @@ def op_fit(doc: dict, options=None) -> dict:
     else:
         errors_note = "inverse finite-difference Hessian in units of each parameter's error, rescaled"
     if converged and active:
-        errors_note += (f"; {active} at an active bound (KKT): no Hessian error, the covariance is that of the other "
-                        "free parameters with these fixed at the bound; use a profile scan for an interval")
+        errors_note += (f"; {active} at an active bound (KKT): no Hessian error" + (", the covariance is that of the "
+                        "other free parameters with these fixed at the bound" if inner else "") +
+                        "; use a profile scan for an interval")
     out = {"label": LABEL, "status": "ok", "operation": "fit", "extended": extended, "range": [lo, hi],
            "n_events": len(events), "estimates": values, "errors": errors, "errors_note": errors_note,
            "covariance": {"parameters": names_free, "matrix": cov} if cov is not None else None,

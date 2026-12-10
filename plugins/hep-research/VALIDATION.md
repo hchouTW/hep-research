@@ -2371,3 +2371,24 @@ integrals negative). Same environment.
   status ok, background yield = N with error sqrt(N) within 1e-3, parameter-at-bound warned).
 - Result: `tests.core.test_shapes` 49 tests, 48 pass, 1 skipped (PyROOT), 53 s. Campaigns pending (record
   `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R4 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 3 (task hep-statistics MOD-4)
+
+Corrects HEPSTATS-MOD-4-SHAPES-R3: its bound acceptance ("a minimum on a parameter bound is accepted by the KKT
+conditions") could accept a non-minimum (a signal yield started at 1e-12 with a 4-error signal: 3 of 122 fits ok at
+ns = 0, from a one-ulp "rise"), and it failed a start exactly on the bound and every upper-bound minimum near a lower
+bound. Same environment.
+
+- Fits: a minimum on a lower or upper bound is now judged by `fit_diagnostics.boundary_minimum` (first- and
+  second-order KKT conditions) in units of each parameter's error measured one-sided from the bound, after the other
+  parameters are refitted, and only if the value does not exceed the search's end value; a start on the bound with the
+  minimum inside restarts one error inside. Probes: 400 flat + 40 peak events with ns started at 1e-14 to 1e-8 and at
+  0: 122 of 122 fits ok at ns = 42.161 (the exact profile MLE); synthetic correlated quadratics (offsets 1e3 to 1e5,
+  end point 0 to 1e-10 errors from a lower or upper bound): 1080 minima 0.3 to 3 errors inside, none accepted; 810
+  minima 0.05 to 2 errors outside, all accepted; nb started on its bound with its minimum there, ns capped at 30 with
+  its MLE near 80, and mu capped at 0.2 with the sample mean near 0.5: ok on the bound. Limitation: several near-bound
+  parameters of which only some are active stay `failed`.
+- Argus on ranges narrower than 1e-4 u_b in u: quadrature over Delta u = (b - a)(b + a) / m0^2, checked by the
+  quadrature in m (p = -0.5, c = 0 on [1, 1 + 1e-8]: 1e-16 against 50 digits; was 1.5e-7 with the check reporting 0).
+- Result: `tests.core.test_shapes` 54 tests, 53 pass, 1 skipped (PyROOT), 52 s. Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).

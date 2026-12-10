@@ -20,8 +20,10 @@ Software checks establish contract consistency only, not physical validity.
   the method, boundary, extension, grid step and a discretization estimate (`fft-discretization` warns above 1e-8).
   `fit` is an unbinned (extended or not) maximum-likelihood fit through
   the new model-spec/1 adapter `shapes-unbinned` (registered when `core/stats/shapes.py` is imported; parameters
-  measured in units of their estimated errors, so narrow peaks at GeV scale fit; a minimum on a parameter bound, such
-  as a signal yield at 0, is accepted by the KKT conditions with a `parameter-at-bound` warning), with a plug-in
+  measured in units of their estimated errors, so narrow peaks at GeV scale fit; a minimum on a lower or upper
+  parameter bound, such as a signal yield at 0, is accepted by the first- and second-order KKT conditions of
+  `fit_diagnostics.boundary_minimum`, from a start inside the range or on the bound, with a `parameter-at-bound`
+  warning; several near-bound parameters of which only some are active stay `failed`), with a plug-in
   toy generator for `toy_ensemble.run_model`; lifetime fits use the decay shape. New tool contract
   `contracts/tool_contracts/shapes.json` (operations `evaluate`, `convolve`, `fit`, each with an applicability block;
   `core/stats/applicability_table.json` regenerated), new test module `tests/core/test_shapes.py`, a section in

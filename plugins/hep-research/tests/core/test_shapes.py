@@ -342,6 +342,18 @@ class IndependentForms(unittest.TestCase):
             rel = shp.verify_normalization()
             self.assertIsNotNone(rel, (p, c, lo, hi))
             self.assertLessEqual(rel, NORM_REL, (p, c, lo, hi))
+        # review r3 (N-r3-3): ranges narrower than 1e-4 u_b in u, where the rounded endpoints u_a, u_b lose the
+        # digits of their difference: quadrature over Delta u = (b - a)(b + a) / m0^2, checked by the quadrature in m
+        mpmath.mp.dps = 50
+        for p, c, lo, hi in [(-0.5, 0.0, 1.0, 1.0 + 1e-8), (-0.5, 0.0, 1.0, 1.0 + 1e-6), (2.3, -200.0, 1.0, 1.0 + 1e-10),
+                             (0.3, -50.0, 1.0, 1.00001), (-0.9, 5.0, 5.2899, 5.289900001)]:
+            shp = S.make("argus", {"m0": m0, "c": c, "p": p}, lo, hi)
+            mm = mpmath.mpf(m0)
+            want = float(mpmath.quad(lambda x: x * ((mm - x) * (mm + x) / mm ** 2) ** p
+                                     * mpmath.exp(c * (mm - x) * (mm + x) / mm ** 2), [mpmath.mpf(lo), mpmath.mpf(hi)]))
+            self.assertEqual(shp.norm_method, "quadrature", (p, c, lo, hi))
+            self.assertAlmostEqual(shp.norm / want, 1.0, delta=1e-11, msg=(p, c, lo, hi))
+            self.assertLessEqual(shp.verify_normalization(), NORM_REL, (p, c, lo, hi))
         mpmath.mp.dps = 30
         with self.assertRaises(S.ShapeError) as cm:    # the density itself overflows: an honest rejection
             S.make("argus", {"m0": m0, "c": 800.0, "p": 0.5}, 0.0, m0)
@@ -906,7 +918,8 @@ class NegativeBenchmarks(unittest.TestCase):
         kkt = item(out, "fit-converged")["evidence"]["value"]["kkt_at_bound"] \
             if "value" in item(out, "fit-converged")["evidence"] else item(out, "fit-converged")["evidence"]["kkt_at_bound"]
         self.assertEqual(kkt["active"], ["ns"])
-        self.assertGreater(kkt["nll_rise_inward"]["ns"], 0.0)
+        self.assertGreater(kkt["derivative_into_range_per_error"]["ns"], 1e-4)
+        self.assertTrue(kkt["boundary_minimum"]["ok"])
         # an interior minimum is not forced onto the bound: 150 peak events fill the gap (expected background there
         # about 60), so ns > 0
         ev2 = ev + [rng.gauss(0.0, 0.3) for _ in range(150)]
@@ -914,6 +927,120 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertEqual(out["status"], "ok")
         self.assertGreater(out["estimates"]["ns"], 10.0)
         self.assertEqual(item(out, "parameter-at-bound")["result"], "pass")
+
+    @staticmethod
+    def _kkt(out):
+        ev = item(out, "fit-converged")["evidence"]
+        return ev.get("value", ev).get("kkt_at_bound")
+
+    def test_start_near_bound_with_real_signal(self):
+        """Review r3 (B1-r3): the signal yield started on or just above its bound 0 on data with a clear signal (400
+        flat events plus 40 peak events; the MLE ns is 42.16, about 4 errors) is never reported ok at ns = 0: the
+        search restarts one error inside and reaches the interior minimum."""
+        rng = random.Random(SEED + 10)
+        ev = [-4.0 + 8.0 * rng.random() for _ in range(400)]
+        ev += [x for x in (rng.gauss(0.0, 0.3) for _ in range(40)) if -4.0 <= x <= 4.0]
+        comps = [{"family": "gauss", "params": {"mu": 0.0, "sigma": 0.3}, "yield": "ns"},
+                 {"family": "exponential", "params": {"slope": 0.0}, "yield": "nb"}]
+        found = set()
+        for init in (0.0, 1e-14, 1e-12, 3e-12, 1e-11, 2e-11, 1e-9):
+            rows = [{"name": "ns", "init": init, "lower": 0, "upper": 500},
+                    {"name": "nb", "init": 300.0, "lower": 0, "upper": 2000}]
+            code, out = cli("fit", fit_doc(ev, comps, rows, -4.0, 4.0))
+            if out["status"] == "ok":
+                self.assertGreater(out["estimates"]["ns"], 20.0, (init, out["estimates"], self._kkt(out)))
+                found.add(round(out["estimates"]["ns"], 3))
+            else:
+                self.assertEqual(code, 1)
+        self.assertEqual(len(found), 1, found)   # every ok fit reaches the same minimum
+
+    def test_start_on_bound_with_minimum_on_bound(self):
+        """Review r3 (B2-r3 a): a yield started exactly on its bound whose MLE is on the bound gives ok (the
+        derivative into the range is positive); pure signal data with nb started at its bound 40, and flat data with a gap at
+        the peak with ns started at 0."""
+        rng = random.Random(SEED + 11)
+        ev = [x for x in (rng.gauss(0.0, 1.0) for _ in range(300)) if -4.0 <= x <= 4.0]
+        comps = [{"family": "gauss", "params": {"mu": 0.0, "sigma": 1.0}, "yield": "ns"},
+                 {"family": "exponential", "params": {"slope": 0.0}, "yield": "nb"}]
+        rows = [{"name": "ns", "init": 250.0, "lower": 0, "upper": 2000},
+                {"name": "nb", "init": 40.0, "lower": 40.0, "upper": 2000}]   # the fitted nb would be ~0
+        code, out = cli("fit", fit_doc(ev, comps, rows, -4.0, 4.0))
+        self.assertEqual((code, out["status"]), (0, "ok"), out["fit"])
+        self.assertEqual(out["estimates"]["nb"], 40.0)
+        self.assertEqual(self._kkt(out)["active"], ["nb"])
+        ev = [x for x in (-4.0 + 8.0 * rng.random() for _ in range(400)) if abs(x) > 0.6]
+        comps[0]["params"]["sigma"] = 0.3
+        rows = [{"name": "ns", "init": 0.0, "lower": 0, "upper": 500}, {"name": "nb", "init": 300.0, "lower": 0, "upper": 2000}]
+        code, out = cli("fit", fit_doc(ev, comps, rows, -4.0, 4.0))
+        self.assertEqual((code, out["status"]), (0, "ok"), out["fit"])
+        self.assertEqual(out["estimates"]["ns"], 0.0)
+        self.assertEqual(self._kkt(out)["bound"], {"ns": "lower"})
+
+    def test_active_upper_bound(self):
+        """Review r3 (B2-r3 b): a signal yield capped at 30 with its MLE near 80 ends on the upper bound (the nearer
+        one, not the lower bound 0), accepted with parameter-at-bound warned; a shape parameter (mu <= 0.2 with the
+        sample mean near 0.5) likewise, the width then refitted with mu fixed."""
+        rng = random.Random(SEED + 12)
+        ev = [-4.0 + 8.0 * rng.random() for _ in range(400)] + [rng.gauss(0.0, 0.3) for _ in range(80)]
+        ev = [x for x in ev if -4.0 <= x <= 4.0]
+        comps = [{"family": "gauss", "params": {"mu": 0.0, "sigma": 0.3}, "yield": "ns"},
+                 {"family": "exponential", "params": {"slope": 0.0}, "yield": "nb"}]
+        rows = [{"name": "ns", "init": 10.0, "lower": 0, "upper": 30}, {"name": "nb", "init": 300.0, "lower": 0, "upper": 2000}]
+        code, out = cli("fit", fit_doc(ev, comps, rows, -4.0, 4.0))
+        self.assertEqual((code, out["status"]), (0, "ok"), out["fit"])
+        self.assertEqual(out["estimates"]["ns"], 30.0)
+        self.assertEqual(self._kkt(out)["bound"], {"ns": "upper"})
+        self.assertEqual(item(out, "parameter-at-bound")["action"], "warned")
+        self.assertIsNone(out["errors"]["ns"])
+        self.assertIsNotNone(out["errors"]["nb"])
+        ev = [x for x in (rng.gauss(0.5, 1.0) for _ in range(500)) if -4.0 <= x <= 4.0]
+        doc = fit_doc(ev, [{"family": "gauss", "params": {"mu": "mu", "sigma": "s"}}],
+                      [{"name": "mu", "init": 0.0, "lower": -1, "upper": 0.2}, {"name": "s", "init": 1.0, "lower": 0.1, "upper": 5}],
+                      -4.0, 4.0)
+        code, out = cli("fit", doc)
+        self.assertEqual((code, out["status"]), (0, "ok"), out["fit"])
+        self.assertEqual(out["estimates"]["mu"], 0.2)
+        self.assertEqual(self._kkt(out)["bound"], {"mu": "upper"})
+        self.assertEqual(out["covariance"]["parameters"], ["s"])
+
+    def test_bound_kkt_never_accepts_an_interior_minimum(self):
+        """Review r3 (B1-r3): _bound_kkt on a correlated quadratic -ln L with offsets 1e3 and 1e5 (rounding ~1e-11),
+        the end point 0 to 1e-10 errors from a lower or upper bound. A minimum 0.3 to 3 errors inside is never
+        accepted (the rise test of round 3 accepted one-ulp rises); one 0.05 to 2 errors outside always is."""
+        class P:
+            def __init__(self, name, lower=None, upper=None):
+                self.name, self.lower, self.upper = name, lower, upper
+        for big in (1e3, 1e5):
+            for sig in (0.01, 30.0):
+                for rho in (0.0, -0.8):
+                    for upper in (False, True):
+                        params = [P("a", upper=5.0) if upper else P("a", lower=5.0), P("b")]
+                        sgn = -1.0 if upper else 1.0
+                        for depth in (0.3, 1.5, 3.0, -0.05, -2.0):
+                            amin = 5.0 + sgn * depth * sig
+
+                            def f(x, amin=amin, big=big, sig=sig, rho=rho, upper=upper):
+                                if (x[0] > 5.0) if upper else (x[0] < 5.0):
+                                    return math.inf
+                                u, v = (x[0] - amin) / sig, x[1] - 2.0
+                                return big + 0.5 * (u * u + v * v + 2 * rho * u * v) / (1 - rho * rho)
+                            for e in (0.0, 1e-15, 1e-12, 1e-10):
+                                xe = [5.0 + sgn * e * sig, 2.3]
+                                got = S._bound_kkt(f, xe, params, [0, 1], f(xe))
+                                case = (big, sig, rho, upper, depth, e)
+                                if depth > 0:
+                                    self.assertIsNone(got, case)
+                                else:
+                                    self.assertIsNotNone(got, case)
+                                    self.assertEqual(got[0][0], 5.0, case)
+
+    def test_parameter_scales_match_their_step(self):
+        """Review r3 (B2-r3 c): near a bound the scale uses one-sided differences, and its step and second
+        difference come from the same iteration: f = a^2 / 2 (a >= 0) has scale 1 at a = 0.01 and on the bound."""
+        def f(x):
+            return math.inf if x[0] < 0 else 1e3 + 0.5 * x[0] ** 2
+        for a in (0.01, 1e-13, 0.0):
+            self.assertAlmostEqual(S._parameter_scales(f, [a], [0])[0], 1.0, delta=1e-6, msg=a)
 
     def test_unverified_normalization_fails(self):
         with mock.patch.object(S.Shape, "verify_normalization", return_value=3e-6):

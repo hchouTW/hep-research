@@ -6,7 +6,7 @@
   Argus; resolution convolution; decay-time acceptance)
 - Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
   FIX-PHASE2-ROWS)
-- Status: in progress (step-8 reviews r1 and r2 REJECT addressed in rounds 2 and 3; campaigns re-prepared)
+- Status: in progress (step-8 reviews r1, r2 and r3 REJECT addressed in rounds 2, 3 and 4; campaigns re-prepared)
 
 ## Current state check
 
@@ -105,7 +105,7 @@ with reasons, since no p-value, toy or interval construction is made):
 |---|---|
 | `evaluate` (shape-normalization) | `parameters-in-domain` (reject), `normalizable-on-range` (reject: CB/DSCB tail n <= 1 on an unbounded side, exponential rising to an unbounded end, Argus range, running-width threshold, zero integral), `moments-exist` (reject, when moments are requested: a tail on an unbounded side needs n > 2 for the mean, n > 3 for the variance; Voigtian with width > 0 and Breit-Wigner on an unbounded range; relativistic BW unbounded above has a mean but no variance (m^-3) except running width with l = 2 and radius 0; not-checked with null values when the moment quadrature does not converge), `normalization-verified` (fail; threshold 1e-8, not overridable; not-checked only when the check integral does not converge) |
 | `convolve` (resolution-convolution) | `parameters-in-domain`, `normalizable-on-range`, `fft-extension` (warn, >= 8 resolution widths, overridable proposal; not checked with mirror), `fft-grid-step` (warn, >= 10 steps per width, overridable proposal), `fft-discretization` (warn, discretization estimate <= 1e-8, overridable proposal), `normalization-verified` (for an FFT result: the interpolant's arithmetic only) |
-| `fit` (unbinned-shape-fit) | `parameters-in-domain`, `normalizable-on-range`, `events-inside-range` (reject), `fit-converged` (fail; pass also for a KKT minimum on a bound), `parameter-at-bound` (warn), `normalization-verified` |
+| `fit` (unbinned-shape-fit) | `parameters-in-domain`, `normalizable-on-range`, `events-inside-range` (reject), `fit-converged` (fail; pass also for a minimum on a bound that passes `fit_diagnostics.boundary_minimum`), `parameter-at-bound` (warn), `normalization-verified` |
 
 Ledger: the condition outcomes; `fit` appends the bound model's `ModelSpec.ledger_items()` (source `model-spec`,
 here `model-analytic-gradient`, optional). No schema, vocabulary or contracts-version change.
@@ -232,11 +232,46 @@ Seeds 202637001 and offsets (base 202637xxx, unused elsewhere; no study, so no p
     7.6e-10 (pass); 256 points 2.2e-6 (warned, tested).
   - N-r2-2: KKT acceptance at an active bound (`_bound_kkt`): parameters within three estimated errors of a bound
     at the end of a failed search are set to it, the others refitted (must converge), and -ln L must rise when each
-    moves into the interior by 0.01 of its scale; then status ok, `fit-converged` pass with evidence `kkt_at_bound`,
+    moves into the interior by 0.01 of its scale (WRONG, review r3 B1/B2-r3: replaced in round 4, below); then status ok, `fit-converged` pass with evidence `kkt_at_bound`,
     `parameter-at-bound` warned, no Hessian error for it (errors_note says so). Tests: the B4 test now ends ok;
     `NegativeBenchmarks.test_signal_yield_at_zero` (ns = 0, nb = N with error sqrt(N) to 1e-3; with 150 peak events
     added the interior minimum is kept, no bound warning).
   - N-r2-4: core-stats-commands.md aligned (BW variance exception, Argus, fft-discretization, KKT).
+- Review r3 (REJECT, 2026-12-10, `$HUB/.hepstats/tmp/review-MOD-4/review-r3.md`), round 4 changes:
+  - B1-r3 (false acceptance) and B2-r3 (false failures): `_bound_kkt` rewritten. Candidates are the free parameters
+    within three errors of their NEARER bound (lower or upper; `_near_bounds`). They are fixed there and the others
+    refitted (newton_fit verdict). The value there must not exceed the failed search's end value by more than
+    EDM_TOL. The point is then judged by the shared `fit_diagnostics.boundary_minimum` (first-order sign test with
+    tolerance 1e-4 per error, second order for weakly active bounds, `free_verified`), in coordinates measured from
+    the point in units of each parameter's error, the active ones' errors measured one-sided from the bound. If the
+    test fails, `_inward_start` moves the near-bound parameters one error inside and the search is repeated (a start
+    on the bound with the minimum inside now converges there), then the test again.
+  - B2-r3 c: `_parameter_scales` uses one-sided second differences into the feasible side where the central one is
+    not finite (`_second_difference`; a non-positive one-sided value shrinks the step), and returns d and the second
+    difference of the same iteration (scale 1 at a = 0.01 and on the bound for a^2/2, tested).
+  - Probes (`$HUB/.hepstats/tmp/MOD-4/chk-r4.out`): reviewer chk13 (ns started at 1e-14 to 1e-8): 122/122 ok at
+    ns = 42.1614; chk11 adapted: starts at 0 and 1e-9 with 3 to 40 signal events all ok at the exact MLE, nb started
+    on its bound ok at 0, ns <= 30 ok on the upper bound, mu <= 0.2 ok on the upper bound with s = 1.0868; synthetic
+    `chk14.py`: 1080 interior minima (0.3 to 3 errors inside, offsets 1e3 to 1e5, end point 0 to 1e-10 errors from
+    the bound) none accepted, 810 outside all accepted; r2 chk7 case (5) now ok on the bound.
+  - Tests: `test_start_near_bound_with_real_signal`, `test_start_on_bound_with_minimum_on_bound`,
+    `test_active_upper_bound`, `test_bound_kkt_never_accepts_an_interior_minimum`,
+    `test_parameter_scales_match_their_step`; `test_signal_yield_at_zero` asserts the new evidence.
+  - Limitation (documented in the docstring, core-stats-commands, the contract and CHANGELOG): candidates are tested
+    together; several near-bound parameters of which only some are active stay `failed`.
+  - N-r3-1: errors_note says "no free parameter is off its bound" when every free parameter is active.
+  - N-r3-2: the `fft-discretization` reason, docstring and core-stats-commands call the estimate a Richardson estimate
+    of the interpolant's integral, not a pointwise accuracy.
+  - N-r3-3: Argus ranges narrower than 1e-4 u_b: quadrature over Delta u = (b - a)(b + a) / m0^2 (method
+    `quadrature`), checked by the quadrature in m; u computed as (m0 - m)(m0 + m) / m0^2 everywhere. Five cases
+    tested against 50-digit quadrature (1e-11). N-r3-4 (p within 1e-7 of -1) unchanged: the check catches it.
+  - CHANGELOG own entry corrected; VALIDATION section R4 appended (corrects R3).
+  - Verification (login node, lrun, round-4 code commit): `tests.core.test_shapes` 54 tests OK (1 skipped, PyROOT);
+    17 affected modules (test_shapes, test_intervals_studies, test_cli_input_fuzz and its simcal_a/b variants, the
+    contract, applicability, model-spec, documentation, link, capability-map and inventory modules): 280 tests OK
+    (3 skipped), 860 s. Tool checks all pass (`$HUB/.hepstats/MOD-4/local-r4.txt`): check_layering, check_naming (no
+    new finding), interpreter guard, applicability table, capability map, reference_inventory and skill_scripts
+    (both regenerated), instruction text, check_wiring --since FORK; shapes.json passes tool_contract.check.
 
 ## Independent review
 
