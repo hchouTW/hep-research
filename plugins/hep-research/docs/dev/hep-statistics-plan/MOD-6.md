@@ -140,6 +140,9 @@
 - units-head2 against units-fork (non-suspect chunks): 469 modules compared, no difference; the Sidak Hypothesis
   flake fails identically at FORK (same example). The new modules are OK at HEAD. 224 FORK modules wait for
   units-fork3 (among them the `test_page` module, "NO TESTS RAN" at HEAD).
+- Approver coverage note (units-fork3 review): units-head2 at db46825bb covers the readers of the 995e80b0c..db46825bb
+  changes (test_skill_scripts, test_cosmic_ray_flux, test_core_stats_guide, test_cap_override_s7,
+  test_weighted_unbinned_fit, test_sweighted_fit, test_input_inspector, test_reference_inventory, test_robust).
 - Grade: capability-matrix row raised to tested (fast tier plus the study), with the straight-line EIV scope.
 - Full checks: static-head2, units-head2 and batch-privacy-head2 campaigns at db46825bb (the r1 docs commit; the
   study stays at 995e80b0c, its pinned files byte-identical).
@@ -174,7 +177,8 @@
 | MOD-6-batch-privacy-head-12 | pilot | 995e80b0c | batch-privacy-head (tests.adapters.test_batch_privacy alone) | requested | | | | | |
 | MOD-6-robust-calibration-14 | pilot | 995e80b0c | robust-calibration (study, 44 chunks of 50, throttle 10; pilot one chunk) | s001 (c0000) | 8342809 | COMPLETED (109 s, max RSS 64 MB, sampled: elapsed far above 15 s) | 0.03 (hpa-wn13) | 1/44 | 46 count keys, 50 runs per test, 0 failed in every test (outcome counts not read) |
 | MOD-6-robust-calibration-26 | full | 995e80b0c | robust-calibration c0001-c0043 (preregistered S6 resources: 1 CPU, 2000 MB, 1 h; throttle 10, 8-node exclusion) | submitted | 8347313 | all COMPLETED (max 129 s, max RSS 71 MB) | 1.31 incl. pilot (hpa-wn20; c0000 on hpa-wn13 ended 17:27Z) | complete (44/44), closed by block 7 22:53Z; merged sha256 1aa7cf5984ec | pass (VALIDATION HEPSTATS-MOD6) |
-| MOD-6-units-fork3-28 | pilot (redo) | 3bb3e9403 | units-fork3: redo of the 8 suspect units-fork chunks (same list and config, 8-node exclusion; pilot = chunk c0001, submit with `--chunks c0001` (a plain `--pilot` would take c0000, which is not suspect; dry run plan_digest 54a6b0f6c735); the full request for c0002-c0004, c0014, c0016, c0020, c0022 follows) | requested | | | | | |
+| MOD-6-units-fork3-28 | pilot (redo) | 3bb3e9403 | units-fork3 pilot | REJECTED by the approver on the mechanism only (block 6 runs `submit --pilot`, which takes c0000, not a suspect chunk); withdrawn | | | | | not run |
+| MOD-6-units-fork3-31 | full (redo) | 3bb3e9403 | units-fork3 c0001-c0004, c0014, c0016, c0020, c0022: redo of the 8 suspect units-fork chunks (same list and config, hash 7bd88ae4…, bundle 831ec0dc…; 1 CPU, 2000 MB, 1 h; throttle 12, 8-node exclusion). Orchestrator ruling (as for CMB-1 and MOD-5): the original units-fork pilot c0000 (same list, config content and resources) covers the redo under the 2026-12-09 ruling | requested | | | | | |
 | MOD-6-units-fork3-27 | | | (plain block-5 request) | superseded by the 8-node exclusion request -28 | | | | | |
 | MOD-6-readers-final-30 | pilot (c0000 of 3) | f2dd47380 | readers-final: readers of the post-verdict docs commit (79 modules, 3 chunks of at most 27, slow modules spread by order.py, estimated max chunk 494 s; whole-tree scanners incl. test_batch_privacy, test_handoffs, test_no_bytecode, test_pyproject, test_subprocess_timeouts, test_check_packaging_size, test_reference_inventory, test_validation_volumes, test_capability_map, test_check_naming; UNC-4 VALIDATION readers; every test module naming VALIDATION, the capability matrix or hep-statistics-plan; test_applicability_contracts, test_tool_contract, the three MOD-6 modules; list `$HUB/.hepstats/MOD-6/readers.list`, one `+`-joined token; dry run plan_digest b65dbd480626; 1 CPU, 2000 MB, 1 h, throttle 3, 8-node exclusion) | requested | | | | | |
 | MOD-6-readers-final-29 | | | (plain block-5 request) | superseded by the 8-node exclusion request -30 | | | | | |
