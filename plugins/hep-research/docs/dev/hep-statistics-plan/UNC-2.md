@@ -197,6 +197,12 @@
 | UNC-2-units-head3-26 | pilot | 20c8fa44e | units-head3 (same 694-module list, 25 chunks of 28, throttle 12) | submitted | 8343182 | c0000 COMPLETED hpa-wn13 (184 s, 132 MB), scan clean | | | c0000 28/28 OK; closed, superseded by units-head4 (code change d070652cb) |
 | UNC-2-batch-privacy-head3-28 | pilot | 20c8fa44e | batch-privacy-head3 (1 chunk) | submitted | 8342867 | COMPLETED hpa-wn13 (233 s), scan clean | | | 1/1 OK; superseded by batch-privacy-head4 |
 | UNC-2-static-head3-23, -units-head3-25, -batch-privacy-head3-27 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| UNC-2-overlap-correlation2-30 | full | 5007395ce | overlap-correlation2 c0001-c0031 (pilot resources 1 CPU, 2000 MB, 1 h: pilot 51 s, 46 MB sampled; throttle 10) | requested | | | | | |
+| UNC-2-units-fork-32 | full | 3bb3e9403 | units-fork c0001-c0024 (throttle 12) | requested | | | | | |
+| UNC-2-static-head4-34 | full | 0198b55bc | static-head4 (check, static layout) | requested | | | | | |
+| UNC-2-units-head4-36 | pilot | 0198b55bc | units-head4 (same 694-module list, 25 chunks of 28, throttle 12) | requested | | | | | |
+| UNC-2-batch-privacy-head4-38 | pilot | 0198b55bc | batch-privacy-head4 (1 chunk) | requested | | | | | |
+| UNC-2-overlap-correlation2-29, -units-fork-31, -static-head4-33, -units-head4-35, -batch-privacy-head4-37 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | UNC-2-static-head2-16, -units-head2-18, -batch-privacy-head2-20 | | | | not submitted; superseded after review r2 (code change 47c0f3f90) by the head3 requests | | | | | |
 | UNC-2-static-head-8, -units-head-10, -batch-privacy-head-12, -overlap-correlation-14 | | | | superseded after review r1 (code change 8560613a4) | | | | | |
 | UNC-2-static-fork-1, -units-fork-3, -batch-privacy-fork-5, -static-head-7, -units-head-9, -batch-privacy-head-11, -overlap-correlation-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
