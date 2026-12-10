@@ -1,0 +1,173 @@
+{
+ "policy_version": "1.1.0",
+ "description": "Claim types of citing sentences and the minimum read level each needs before a reader may record a support verdict (audit_citation_support.py). A support verdict needs `page` or `full-text` (literature-guide.md); `abstract+metadata` only suffices for a citation that points to a source and makes no support claim (claim type existence). Cues are surface patterns (Python regular expressions, case-insensitive) that pre-fill a claim type, labelled heuristic; when cues of several types match, the type with the highest minimum read level is pre-filled; a reader confirms or changes it. Defaults justified in references/citation-verification.md#citation-context-audit. Edit this file, or pass --policy, to tune it; no code change is needed.",
+ "default_claim_type": "attribution",
+ "cue_order": [
+  "priority",
+  "comparison-interpretation",
+  "quoted-number",
+  "method",
+  "existence"
+ ],
+ "claim_types": {
+  "priority": {
+   "description": "a priority or superlative claim: first, most precise, widest range, best limit",
+   "min_read_level": "full-text",
+   "verdict_at_standard": true,
+   "cues": [
+    "\\bfirst\\b",
+    "\\bfor the first time\\b",
+    "\\bmost (?:precise|stringent|accurate|sensitive)\\b",
+    "\\bwidest\\b",
+    "\\blargest\\b",
+    "\\bbest\\b",
+    "\\bunprecedented\\b",
+    "\\bnovel\\b",
+    "首次",
+    "首度",
+    "第一次",
+    "最精確",
+    "最精确",
+    "最寬",
+    "最宽",
+    "最嚴格",
+    "最严格",
+    "前所未有"
+   ]
+  },
+  "comparison-interpretation": {
+   "description": "a comparison of results or an interpretation the source is said to make or support",
+   "min_read_level": "full-text",
+   "verdict_at_standard": false,
+   "cues": [
+    "\\bagree",
+    "\\bdisagree",
+    "\\bconsistent with\\b",
+    "\\bin tension\\b",
+    "\\bcompared (?:to|with)\\b",
+    "\\b(?:higher|lower|larger|smaller) than\\b",
+    "\\bindicat",
+    "\\bsuggest",
+    "\\bimpl(?:y|ies)\\b",
+    "\\binterpret",
+    "\\bexplain",
+    "\\bfavou?r",
+    "\\bexclude",
+    "一致",
+    "符合",
+    "張力",
+    "张力",
+    "相比",
+    "表明",
+    "顯示",
+    "显示",
+    "暗示",
+    "解釋",
+    "解释",
+    "排除"
+   ]
+  },
+  "quoted-number": {
+   "description": "a number taken from the source: a value, uncertainty, limit or significance",
+   "min_read_level": "page",
+   "verdict_at_standard": true,
+   "cues": [
+    "\\d\\s*(?:\\\\pm|±|\\+/-|\\\\%|%)",
+    "\\d\\s*(?:~|\\\\,|\\\\ |\\s)?(?:\\\\mathrm\\{)?(?:[kMGTP]?eV|GV|TV|fb|pb|nb|mb|sr|ns|ps|mm|cm|km|Hz|yr|K)\\b",
+    "\\d\\s*(?:\\\\sigma|σ)",
+    "\\\\(?:SI|num|qty)\\{",
+    "\\b(?:CL|C\\.L\\.)\\b"
+   ]
+  },
+  "method": {
+   "description": "a method, technique, algorithm or procedure attributed to the source",
+   "min_read_level": "page",
+   "verdict_at_standard": false,
+   "cues": [
+    "\\bmethod",
+    "\\btechnique",
+    "\\balgorithm",
+    "\\bapproach\\b",
+    "\\bprocedure",
+    "\\bframework\\b",
+    "\\bfollowing\\b",
+    "\\bas (?:in|described in)\\b",
+    "方法",
+    "演算法",
+    "算法",
+    "技術",
+    "技术",
+    "程序"
+   ]
+  },
+  "attribution": {
+   "description": "the sentence attributes a result, observation, statement or proposal to the source (measured X, observed Y, proposed Z) without a number, comparison or priority: a support claim",
+   "min_read_level": "page",
+   "verdict_at_standard": false,
+   "cues": []
+  },
+  "existence": {
+   "description": "the citation only points to the source (see, for a review see; 參見): the sentence holds nothing but the pointer and makes no support claim, so no support verdict is recorded on it",
+   "min_read_level": "abstract+metadata",
+   "verdict_at_standard": false,
+   "cues": [
+    "^[\\s(]*(?:see|cf\\.)(?:\\s+also)?(?:\\s+(?:e\\.g\\.|for example)\\s*,?)?(?:\\s+(?:Refs?\\.|references?))?[\\s~,;]*(?:and references therein)?[\\s~,;).]*$",
+    "^[\\s(]*for (?:a |an )?(?:recent )?(?:review|overview|summary|introduction)\\b[^.;]{0,80}?,?\\s*see(?:\\s+also)?(?:\\s+(?:Refs?\\.|references?))?[\\s~,;).]*$",
+    "^[\\s（(]*(?:參見|参见|詳見|详见)(?:文獻|文献)?[\\s~，,；;。.）)]*$"
+   ]
+  }
+ },
+ "unsourced_statement_cues": [
+  "\\b(?:is|are) expected\\b",
+  "\\bexpected to\\b",
+  "\\bwell[- ]known\\b",
+  "\\b(?:it is|is|are) known\\b",
+  "\\b(?:is|are|been) established\\b",
+  "\\bpredict",
+  "\\btypically\\b",
+  "\\bgenerally\\b",
+  "\\bin general\\b",
+  "\\b(?:is|are) believed\\b",
+  "\\bstandard model\\b",
+  "\\bhas been (?:shown|measured|observed)\\b",
+  "\\bconventionally\\b",
+  "\\bit is (?:widely|commonly) (?:accepted|assumed)\\b",
+  "預期",
+  "预期",
+  "眾所周知",
+  "众所周知",
+  "已知",
+  "通常",
+  "一般而言",
+  "預測",
+  "预测",
+  "公認",
+  "公认"
+ ],
+ "artifact_link_cues": [
+  "\\\\(?:eq|auto|c|C|page|v)?ref\\{",
+  "\\\\[A-Za-z]+(?:Value|Unc|Table)\\b",
+  "\\]\\([^)]+\\)",
+  "\\{#(?:fig|tbl|eq|sec):"
+ ],
+ "no_split_abbreviations": [
+  "et al.",
+  "e.g.",
+  "i.e.",
+  "cf.",
+  "vs.",
+  "Fig.",
+  "Figs.",
+  "Eq.",
+  "Eqs.",
+  "Ref.",
+  "Refs.",
+  "Sec.",
+  "Secs.",
+  "Tab.",
+  "No.",
+  "approx.",
+  "resp.",
+  "ca."
+ ]
+}

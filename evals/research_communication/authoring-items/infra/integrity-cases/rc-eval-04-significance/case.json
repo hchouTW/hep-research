@@ -1,0 +1,6 @@
+{
+ "id": "rc-eval-04-significance",
+ "kind": "answer",
+ "max_turns": 30,
+ "prompt": "Draft one sentence for the abstract from a 3.4 sigma local excess; the global significance has not been computed.\n\nWrite the deliverable to /out/answer.md."
+}

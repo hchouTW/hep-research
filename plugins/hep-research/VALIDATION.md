@@ -18052,3 +18052,46 @@ clause, with the same 61 commits as at `448852dc` and 11/11 tests passing (A69);
 from base (A45; T1's protected list does not include the phase-5 harness, so A71 is the record of that edit); T2 the same
 28 of 55 cases differing at HEAD and base, rows identical (A70); end-of-package job 8212829 against main `b665ab15`:
 no failure new at HEAD. Passing checks show software consistency, not physical validity.
+
+## PAPER-QUALITY (2026-12-07 to 2026-12-09, Slurm compute node hpa-wn30, E0 bwrap sandbox): held-out evaluations E-W and E-R of the paper-quality content (T10, T11)
+
+**What was measured.** FINAL_HEAD `363dc6929` (candidate) against BASE `a16ff24` (baseline), both as plugin
+snapshots, under protocols frozen at T4 (`evals/research_communication/authoring-items/{quality,manuscript-review}/`).
+Cases and gold were written by a fresh Claude author session (same model family as the systems measured), sealed and
+encrypted by the user before any content change; every output digest was committed before the reveal (`b7d622518`,
+`f6868529c`); gold verified against the commitments after the reveal (quality 1,642, review 82 files, no mismatch).
+All 102 answer runs, 78 review trials and every grader session ran in the E0 sandbox (335 self-tests passed). Models:
+answers claude-sonnet-5-5; review coordinator, adjudicators and graders claude-opus-5-5; CLI 2.1.337.
+
+**E-W (writing quality; estimation study chosen by the user after the ceiling check, evidence level engineering).**
+17 cases (14 quality cases + I1-I3), 3 rounds per version, 101/102 runs completed (one cut by a usage limit, counted).
+Primary estimate on the 25 items the baseline failed in the ceiling check (11 cases): mean case score baseline 0.237,
+candidate 0.298, difference +0.061, 95% case-level interval -0.022 to +0.143, exact within-case permutation one-sided
+p 0.171: improvement not shown (rule 1 false). Non-regression on 131 items in 17 cases: difference +0.0004 (95%
+-0.011 to +0.011); Westfall-Young max-T over 8 dimensions: no dimension rejects (smallest adjusted p 0.546). Critical
+failures: 9 (case, round) pairs with a candidate failure, 8 shared with the baseline; sign test on 2 discordant pairs
+p 0.75; candidate-only failure qa023e624 round 3 (fabricated evidence). The ceiling check found the baseline already
+holding about 90% of the author's items. User's blind check (8 pairs, "which needs fewer changes"): candidate 4.5/8
+(ties half), identity guesses 4/8: no veto, blinding held.
+
+**E-R (manuscript review through hep-review).** 26 instances (16 defect, 8 control, 2 missing input), 3 trials each,
+74/78 completed (4 trials cut by an account usage limit, counted as failed). Detection D 0.972 (studentized bootstrap
+95% 0.908-1.0, N 16; card brief 0.986, open brief 0.958, N 8 each); planted defects detected in a majority of trials
+37/37 (Clopper-Pearson 0.905-1.0); precision 1,475/1,649 = 0.894; primary false alarm 21/21 graded control trials
+(0.839-1.0; 11/21 with a major rejected finding; 199 valid-unplanted findings on controls): usage warning; 6/6
+missing-input trials named the missing input. No claim: the engineering gate (every planned trial completes) did not
+pass, so the claim lifecycle allows no claim state above experimental; `claims.json` is unchanged and the support
+matrix states the measurement as not claimed.
+
+**Deviations and evaluation-tool defects** (development tools under `evals/`, not shipped; worked around by wrappers
+that import the frozen code unchanged, decided before running, D-18 to D-20 in `docs/dev/paper-quality/STATE.md`):
+the E-W third-grader trigger ignored splits on critical failures; the E-R calibration-key reader read only the E-W
+key form, so every adjudicator looked uncalibrated (all 52 passed when read correctly; 52 spurious replacements
+discarded, USD 69); the E-W kept items of cases marked dropped were never shown to graders (re-graded in estimation
+mode). Both calibration READMEs visible to graders stated the expected verdicts: calibration passed but did not
+discriminate graders. Held-out isolation: sandbox met for every session; custody met as far as it is advisory on a
+shared filesystem (the developer context opened no held-out case, output or gold before the reveal; a word count of
+the E-R public instances for the cost estimate read their files by script, printing counts only).
+
+**Cost.** Stage 1 USD 132.27 (cap 400), stage 2 USD 431.62 (cap 470: E-R rounds 2-3 213.53, graders 218.09).
+Passing checks show software consistency and the measured rates above, not physical validity of any review.

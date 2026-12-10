@@ -1,0 +1,320 @@
+{
+ "instances": 26,
+ "plan": [
+  {
+   "case": "rc1f65b06",
+   "trial": 1
+  },
+  {
+   "case": "r22358373",
+   "trial": 1
+  },
+  {
+   "case": "r83eca144",
+   "trial": 1
+  },
+  {
+   "case": "rfcf60a63",
+   "trial": 1
+  },
+  {
+   "case": "r43ecf849",
+   "trial": 1
+  },
+  {
+   "case": "r6adf1631",
+   "trial": 1
+  },
+  {
+   "case": "r9c21489d",
+   "trial": 1
+  },
+  {
+   "case": "rfd48e63c",
+   "trial": 1
+  },
+  {
+   "case": "r738abfef",
+   "trial": 1
+  },
+  {
+   "case": "rcee9ce37",
+   "trial": 1
+  },
+  {
+   "case": "r5345a413",
+   "trial": 1
+  },
+  {
+   "case": "r0d9e9631",
+   "trial": 1
+  },
+  {
+   "case": "r4ea8da35",
+   "trial": 1
+  },
+  {
+   "case": "rc9e4286b",
+   "trial": 1
+  },
+  {
+   "case": "re8b38591",
+   "trial": 1
+  },
+  {
+   "case": "r81eb7cf7",
+   "trial": 1
+  },
+  {
+   "case": "r8521b36c",
+   "trial": 1
+  },
+  {
+   "case": "r99e2fdcc",
+   "trial": 1
+  },
+  {
+   "case": "r3d2dcfc1",
+   "trial": 1
+  },
+  {
+   "case": "r53ace39d",
+   "trial": 1
+  },
+  {
+   "case": "rb5ec344d",
+   "trial": 1
+  },
+  {
+   "case": "r7cf9f316",
+   "trial": 1
+  },
+  {
+   "case": "rcbc8e718",
+   "trial": 1
+  },
+  {
+   "case": "rba76e8d3",
+   "trial": 1
+  },
+  {
+   "case": "r0727de8a",
+   "trial": 1
+  },
+  {
+   "case": "rdc41c421",
+   "trial": 1
+  },
+  {
+   "case": "rfd48e63c",
+   "trial": 2
+  },
+  {
+   "case": "r0727de8a",
+   "trial": 2
+  },
+  {
+   "case": "rba76e8d3",
+   "trial": 2
+  },
+  {
+   "case": "rb5ec344d",
+   "trial": 2
+  },
+  {
+   "case": "rc1f65b06",
+   "trial": 2
+  },
+  {
+   "case": "rcbc8e718",
+   "trial": 2
+  },
+  {
+   "case": "r81eb7cf7",
+   "trial": 2
+  },
+  {
+   "case": "r0d9e9631",
+   "trial": 2
+  },
+  {
+   "case": "rc9e4286b",
+   "trial": 2
+  },
+  {
+   "case": "r53ace39d",
+   "trial": 2
+  },
+  {
+   "case": "rfcf60a63",
+   "trial": 2
+  },
+  {
+   "case": "r3d2dcfc1",
+   "trial": 2
+  },
+  {
+   "case": "r22358373",
+   "trial": 2
+  },
+  {
+   "case": "r4ea8da35",
+   "trial": 2
+  },
+  {
+   "case": "r99e2fdcc",
+   "trial": 2
+  },
+  {
+   "case": "r43ecf849",
+   "trial": 2
+  },
+  {
+   "case": "r8521b36c",
+   "trial": 2
+  },
+  {
+   "case": "re8b38591",
+   "trial": 2
+  },
+  {
+   "case": "r738abfef",
+   "trial": 2
+  },
+  {
+   "case": "rcee9ce37",
+   "trial": 2
+  },
+  {
+   "case": "r5345a413",
+   "trial": 2
+  },
+  {
+   "case": "rdc41c421",
+   "trial": 2
+  },
+  {
+   "case": "r6adf1631",
+   "trial": 2
+  },
+  {
+   "case": "r9c21489d",
+   "trial": 2
+  },
+  {
+   "case": "r7cf9f316",
+   "trial": 2
+  },
+  {
+   "case": "r83eca144",
+   "trial": 2
+  },
+  {
+   "case": "rc9e4286b",
+   "trial": 3
+  },
+  {
+   "case": "r4ea8da35",
+   "trial": 3
+  },
+  {
+   "case": "r9c21489d",
+   "trial": 3
+  },
+  {
+   "case": "rba76e8d3",
+   "trial": 3
+  },
+  {
+   "case": "rc1f65b06",
+   "trial": 3
+  },
+  {
+   "case": "r43ecf849",
+   "trial": 3
+  },
+  {
+   "case": "r3d2dcfc1",
+   "trial": 3
+  },
+  {
+   "case": "r22358373",
+   "trial": 3
+  },
+  {
+   "case": "r83eca144",
+   "trial": 3
+  },
+  {
+   "case": "r738abfef",
+   "trial": 3
+  },
+  {
+   "case": "rdc41c421",
+   "trial": 3
+  },
+  {
+   "case": "rb5ec344d",
+   "trial": 3
+  },
+  {
+   "case": "r8521b36c",
+   "trial": 3
+  },
+  {
+   "case": "re8b38591",
+   "trial": 3
+  },
+  {
+   "case": "r6adf1631",
+   "trial": 3
+  },
+  {
+   "case": "r5345a413",
+   "trial": 3
+  },
+  {
+   "case": "r0727de8a",
+   "trial": 3
+  },
+  {
+   "case": "rcbc8e718",
+   "trial": 3
+  },
+  {
+   "case": "rfd48e63c",
+   "trial": 3
+  },
+  {
+   "case": "rfcf60a63",
+   "trial": 3
+  },
+  {
+   "case": "r7cf9f316",
+   "trial": 3
+  },
+  {
+   "case": "r81eb7cf7",
+   "trial": 3
+  },
+  {
+   "case": "rcee9ce37",
+   "trial": 3
+  },
+  {
+   "case": "r53ace39d",
+   "trial": 3
+  },
+  {
+   "case": "r99e2fdcc",
+   "trial": 3
+  },
+  {
+   "case": "r0d9e9631",
+   "trial": 3
+  }
+ ],
+ "rule": "trial rounds in sequence; instances shuffled within each round by random.Random(seed) over the sorted ids",
+ "seed": 3772872305,
+ "trials": 3
+}

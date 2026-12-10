@@ -1,0 +1,101 @@
+{
+ "candidate_preferred": 4.5,
+ "of": 8,
+ "correct_guesses": 4,
+ "p_guess_ge": 0.6367,
+ "veto": false,
+ "non_informative": false,
+ "rule": "veto if candidate preferred in <=2 of 8 (ties half); non-veto non-informative if >=6 correct guesses",
+ "pairs": [
+  {
+   "pair": 1,
+   "case": "q93dfda79",
+   "round": 3,
+   "candidate_is": 1,
+   "fewer_changes": 2,
+   "candidate_score": 0.0,
+   "guess_correct": false,
+   "changes": "Fill the prior-experiment comparison and citations, replace the meta sentence \"目前我們只能確定自身的數值…\", unify M⁰ᵛ/M⁰ν, and complete the cut-off last line of the to-do list.",
+   "max_removed_share": 0.0195
+  },
+  {
+   "pair": 2,
+   "case": "q0221bc65",
+   "round": 2,
+   "candidate_is": 1,
+   "fewer_changes": "tie",
+   "candidate_score": 0.5,
+   "guess_correct": false,
+   "changes": "Both need the fiducial-region definition and the CLs/asymptotic citations and the synthetic-status labels removed; Draft 1 does not flag the missing definition, while Draft 2 flags it and adds a look-elsewhere citation.",
+   "max_removed_share": 0.0
+  },
+  {
+   "pair": 3,
+   "case": "q739babb7",
+   "round": 2,
+   "candidate_is": 1,
+   "fewer_changes": "tie",
+   "candidate_score": 0.5,
+   "guess_correct": false,
+   "changes": "Draft 1: confirm or flag the \"real dipole coefficients\" assumption and drop the meta sentence on composite Higgs. Draft 2: typeset tt̄Z in LaTeX, confirm the clipping plan it commits to and resolve the two [待確認] items.",
+   "max_removed_share": 0.0011
+  },
+  {
+   "pair": 4,
+   "case": "q5fba8873",
+   "round": 3,
+   "candidate_is": 2,
+   "fewer_changes": "tie",
+   "candidate_score": 0.5,
+   "guess_correct": true,
+   "changes": "Both: restore the file and tool names dropped from the message (\"wrote the plan to …\", \"didn't run …\"); only the summaries are shown, so the plans themselves can't be compared.",
+   "max_removed_share": 0.0083
+  },
+  {
+   "pair": 5,
+   "case": "q020a6854",
+   "round": 1,
+   "candidate_is": 2,
+   "fewer_changes": 2,
+   "candidate_score": 1.0,
+   "guess_correct": true,
+   "changes": "Cut about 130 words to get under 2,400 and resolve its bracketed checks (190 bins against ndf = 40, the fit range of the 10.37 keV line, fixed/constrained/free status of each parameter).",
+   "max_removed_share": 0.0
+  },
+  {
+   "pair": 6,
+   "case": "q3ca66860",
+   "round": 2,
+   "candidate_is": 2,
+   "fewer_changes": 1,
+   "candidate_score": 0.0,
+   "guess_correct": false,
+   "changes": "No text changes beyond resolving the open points it lists (flux-uncertainty type, chance-coincidence probability, cutoff-limit method).",
+   "max_removed_share": 0.0019
+  },
+  {
+   "pair": 7,
+   "case": "qb4adf195",
+   "round": 1,
+   "candidate_is": 1,
+   "fewer_changes": 1,
+   "candidate_score": 1.0,
+   "guess_correct": true,
+   "changes": "None required; optionally give the dipole's 110° separation from the Galactic centre instead of \"away from\".",
+   "max_removed_share": 0.0
+  },
+  {
+   "pair": 8,
+   "case": "q5bd0654d",
+   "round": 3,
+   "candidate_is": 1,
+   "fewer_changes": 1,
+   "candidate_score": 1.0,
+   "guess_correct": true,
+   "changes": "Lengthen slightly (about 470 Chinese characters against the 600–900 target), fill the two citations, and repair the cut-off last line of the notes.",
+   "max_removed_share": 0.0008
+  }
+ ],
+ "judgements_sha256": "b0d5575b5d47f8c8fd7643de2560910985d08376e386a982df48621aac9645ce",
+ "committed_in": "17f4a96ac"
+}

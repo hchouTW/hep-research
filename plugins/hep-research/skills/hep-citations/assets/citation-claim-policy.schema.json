@@ -1,0 +1,92 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "citation-claim-policy",
+ "description": "Schema of the claim-type policy read by audit_citation_support.py (validated by contracts/schema.py's subset).",
+ "type": "object",
+ "required": [
+  "policy_version",
+  "default_claim_type",
+  "cue_order",
+  "claim_types",
+  "unsourced_statement_cues",
+  "artifact_link_cues",
+  "no_split_abbreviations"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "policy_version": {
+   "type": "string",
+   "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+  },
+  "description": {
+   "type": "string"
+  },
+  "default_claim_type": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*$"
+  },
+  "cue_order": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9-]*$"
+   }
+  },
+  "claim_types": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "min_read_level",
+     "verdict_at_standard",
+     "cues"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "description": {
+      "type": "string"
+     },
+     "min_read_level": {
+      "description": "a read level at which a source can carry a claim; a metadata hit or an unopened source never can (T9 F-src-13)",
+      "enum": [
+       "abstract+metadata",
+       "page",
+       "full-text"
+      ]
+     },
+     "verdict_at_standard": {
+      "type": "boolean"
+     },
+     "cues": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    }
+   }
+  },
+  "unsourced_statement_cues": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "artifact_link_cues": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "no_split_abbreviations": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  }
+ }
+}

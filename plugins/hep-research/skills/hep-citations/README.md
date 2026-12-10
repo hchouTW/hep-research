@@ -7,23 +7,24 @@ Source-backed answers, citations and literature records, each from the bound pro
 - Answers to what a named experiment published, whether a paper exists, which result is the latest, what a paper states, and whether a result supports a claim.
 - Finding and verifying literature and citations (INSPIRE-HEP, ADS, arXiv).
 - Source and claim ledgers in a project; planned claims to recheck.
-- Literature records and literature matrices; literature reviews and systematic screening.
-- Owns: answers from cited sources, literature discovery and verification, read levels and verification dates, source and claim ledgers in a project, literature records and matrices; stewardship of `core/evidence` and the `adapters/literature-lookup` adapter.
+- Literature records and literature matrices (with a comparison mode and a positioning output: research gaps, novelty verdicts); the basis a literature review rests on, and systematic screening. Writing the review is hep-authoring's.
+- Owns: answers from cited sources, literature discovery and verification, read levels and verification dates, source and claim ledgers in a project, literature records and matrices, research gaps and novelty verdicts; stewardship of `core/evidence` and the `adapters/literature-lookup` adapter.
 - Typical artifacts: `literature-record`, literature matrices, inline source-backed answers.
 
 ## Triggering conditions
 
 Use when:
 
-- A request asks what a named experiment published, whether a paper exists, which result is the latest, what a paper states, whether a result supports a claim, or for a citation.
+- A request asks what a named experiment published, whether a paper exists, which result is the latest, what a paper states, whether a result supports a claim, whether each citing sentence of a draft is supported (citation-context audit), or for a citation.
 - Literature or citations are to be found or verified (INSPIRE-HEP, ADS, arXiv).
-- Source and claim ledgers, planned claims to recheck, literature matrices or reviews are needed.
+- Source and claim ledgers, planned claims to recheck, literature matrices, research gaps or novelty verdicts are needed.
 
 Not for: writing (hep-authoring); results, even from published data (hep-theory, hep-statistics).
 
 | Need | Hand to |
 |---|---|
-| Related work, a review section or any text built from the sources | hep-authoring |
+| Related work, a review section, an Introduction's positioning or any text built from the sources | hep-authoring |
+| A recorded review of a draft's citations (obligations, tiers, a report) | hep-authoring (the entry for a manuscript review; recorded in hep-review with the citations card) |
 | Published data for a comparison (HEPData, CRDB import) | hep-theory |
 | Compatibility of two published results | hep-statistics |
 | Detector facts behind a cited number | hep-detector |
@@ -46,8 +47,8 @@ hep-citations/
 |---|---|
 | `SKILL.md` | entry point |
 | `references/` | eleven references: the literature guide (routing, rules, latest-result procedure, evidence ledgers, reading workflow, index) routes to the rest (lookup recipes, citation verification, citation databases, primary sources, discovery, reading papers and figures, claim-evidence mapping, review, systematic screening) |
-| `scripts/` | three command-line tools (one is `extract_names.py`, the naming extractor for literature record ids) and the skill-local package `literature_lib/` behind `manage_literature.py` |
-| `assets/` | reading-notes template and its JSON record, search-log template |
+| `scripts/` | four command-line tools (one is `extract_names.py`, the naming extractor for literature record ids) and the skill-local package `literature_lib/` behind `manage_literature.py` |
+| `assets/` | reading-notes template and its JSON record, search-log template, the claim-type policy of the citation-context audit with its schema, and the schemas of that audit's report and of the literature positioning output |
 | `examples/` | worked cases: the latest result with its date and query, a draft's citations checked against a record, a ledger that disagrees with a lookup (index in [examples/README.md](examples/README.md)) |
 
 ## Input and output specifications
@@ -66,7 +67,8 @@ Outputs:
 ### Scripts
 
 - `manage_literature.py`: offline import of ledgers, search logs and notices into a `literature-record` artifact written to `--out`, never one of its inputs; flags arXiv version changes, notices, incomplete searches, old verification dates and planned claims past their `recheck_by` date; never a lookup; one JSON report; exit codes input-error 2, fail 1, incomplete 3, pass 0.
-- `build_lit_matrix.py`: a literature matrix from reading notes; `--require-provenance` requires an identifier and a read level per paper; prints or writes a Markdown table; exit 0, 1 with `--require-provenance` when a row lacks either, 2 on bad input.
+- `build_lit_matrix.py`: a literature matrix from reading notes; `--require-provenance` requires an identifier and a read level per paper; prints or writes a Markdown table; `--compare` adds declared-field flags and the positioning JSON; exit 0, 1 with `--require-provenance` when a row lacks either, 3 when the positioning is incomplete, 2 on bad input (one JSON status on stdout).
+- `audit_citation_support.py`: one row per (citing sentence, key) of a `.tex` or `.md` draft with the resolved source, its read level, a heuristic claim type and the minimum read level `assets/citation-claim-policy.json` requires; verdict always `unresolved` (a reader records it); heuristic unsourced-statement candidates; `--depth quick|standard|audit`; one JSON report; exit 0, 3 when a row needs a read, its source is in no record or an `\input` file is not named as a draft, 2 on bad input.
 - `extract_names.py`: naming extractor for literature record ids.
 - Every script takes `--help`.
 
@@ -96,7 +98,7 @@ Entry references: `references/literature-guide.md` (its routing table names the 
 
 ## Validation
 
-- `tests/skills/hep_citations/` (five test modules: literature lifecycle, planned claims, the literature matrix, the literature-record artifact).
+- `tests/skills/hep_citations/` (six test modules: literature lifecycle, planned claims, the literature matrix, the literature-record artifact, the citation-context audit); the shared citation parser in `tests/core/test_evidence_citations.py`.
 - The contracts tests for the `literature-record` type under `tests/contracts/`.
 - The cross-skill link test `tests/skills/test_reference_links.py`.
 - The lookup adapter's offline tests `tests/adapters/test_literature_lookup.py` (recorded responses; a live smoke only with `HEP_LIVE_LOOKUP_TEST=1`).

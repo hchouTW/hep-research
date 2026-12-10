@@ -15,7 +15,8 @@ from contracts import hep_review as H
 from hep_review_support import continuity as C
 from hep_review_support import materials as M
 from hep_review_support import submissions as SUB
-from hep_review_support.store import AppendResult, Store, check_current_validator
+from hep_review_support.store import (AppendResult, HostProfileUnknown, Store, check_current_validator,  # noqa: F401
+                                     select_host_profile)
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
 PACKET = """# hep-review packet {aid}
@@ -54,8 +55,13 @@ never report a value you did not compute.
 """
 
 
-def load_host_profile(path: str | Path | None = None) -> dict:
-    return json.loads(Path(path or ASSETS / "host_profile.json").read_text(encoding="utf-8"))
+def load_host_profile(path: str | Path | None = None, *, profile_id: str | None = None,
+                      environ: dict | None = None) -> dict:
+    """A profile file when `path` is given; otherwise the selected profile (store.select_host_profile: `profile_id`,
+    else $HEP_REVIEW_HOST_PROFILE, else the default assets/host_profile.json)."""
+    if path is not None:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    return select_host_profile(profile_id, environ=environ)
 
 
 def transcript_fidelity(host: dict) -> str:
@@ -203,7 +209,7 @@ def _manifest_digests(objs: list[dict], plan: dict) -> dict:
 def parse_submission(store: Store, context_id: str, assignment: dict, raw: bytes, raw_ref: dict, fidelity: str,
                      host: dict | None = None, declared_digest: str | None = None) -> dict:
     """The review record the stored raw bytes give (submissions.parse); the store re-derives it at admission."""
-    host = host or load_host_profile()
+    host = host or store.host  # the profile the store was opened with (selected by HEP_REVIEW_HOST_PROFILE)
     return SUB.parse(_objects(store, context_id), assignment, raw, raw_ref, fidelity,
                      executor=host.get("reviewer_executor", "reviewer"), declared_digest=declared_digest)
 
@@ -230,7 +236,7 @@ def report(store: Store, state: C.CoordinatorState, context_id: str, *, validato
            store_persistence: str | None = None, exported: bool = False, host: dict | None = None) -> dict:
     """Layer 1 (pure projection) + layer 2 (attestation with its basis), then the checkpoint line (spec 7.6, 11.4).
     The report is never written to the log and never moves the head."""
-    host = host or load_host_profile()
+    host = host or store.host  # the profile the store was opened with (selected by HEP_REVIEW_HOST_PROFILE)
     check_current_validator(validator_version)
     bundle = store.load_bundle(context_id)
     layer1 = H.project(H.validate(bundle, validator_version), validator_version)
@@ -251,10 +257,22 @@ def report(store: Store, state: C.CoordinatorState, context_id: str, *, validato
     if "migrated_from" in origin:
         disclosure.append(f"the head segment {bundle['segment_id']} is a schema migration of "
                           f"{origin['migrated_from']['segment_id']} at seq {origin['migrated_from']['seq']}")
-    persistence = store_persistence
+    # The profile the capabilities (and so the tier's bases) come from, always named, with its measurement scope.
+    scope = host.get("measurement_scope")
+    if host.get("measured") != "not-measured":
+        disclosure.append(f"host profile {host.get('id')} (measured {host.get('measured')})"
+                          + (f": {scope}" if isinstance(scope, str) and scope else ""))
+    else:
+        disclosure.append(f"host profile {host.get('id')} is not measured: every capability is unknown, and the tiers "
+                          "are what the kernel computes from that")
+    persistence, persistence_scope = store_persistence, None
     if persistence is None:
         cap = host["capabilities"].get("store_persistence", {})
         persistence = "persistent" if cap.get("value") is True and cap.get("basis") == "observed" else "unknown"
+        persistence_scope = cap.get("scope") if persistence == "persistent" else None
+    if persistence_scope:  # observed only for this kind of store, not for any store location
+        disclosure.append(f"store persistence was observed only for {persistence_scope}: elsewhere keep the "
+                          "checkpoint line and export the record before the session ends")
     if persistence == "ephemeral" and not exported:
         disclosure.append("the store does not persist on this host and no export was made: the record cannot be "
                           "continued in another session")
@@ -268,7 +286,8 @@ def report(store: Store, state: C.CoordinatorState, context_id: str, *, validato
     return {"layer1": layer1, "attestation": {"report_mode": "current", "validator_version": validator_version,
                                               "head_continuity": cont, "output_summary": decision["output_summary"],
                                               "record_integrity": decision["record_integrity"],
-                                              "store_persistence": persistence, "disclosure": disclosure},
+                                              "store_persistence": persistence,
+                                              "store_persistence_scope": persistence_scope, "disclosure": disclosure},
             "text": text, "checkpoint": checkpoint}
 
 

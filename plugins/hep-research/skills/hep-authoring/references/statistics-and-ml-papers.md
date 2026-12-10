@@ -19,6 +19,7 @@ review.
 - [Citations: arXiv-first culture](#citations-arxiv-first-culture)
 - [Reproducibility checklists and artifacts](#reproducibility-checklists-and-artifacts)
 - [Peer review mechanics](#peer-review-mechanics)
+- [Interpretation questions](#interpretation-questions)
 - [Reading checklist additions](#reading-checklist-additions)
 
 ## How the structure differs from a physics paper
@@ -176,6 +177,22 @@ This differs enough from a physics journal's referee process
   conference: a paper can be reviewed, revised, and resubmitted to a later
   conference cycle with the same reviews carried forward - closer to a journal's
   revision model than the single-shot conferences above.
+
+## Interpretation questions
+
+Questions a referee asks before accepting what a statistics or ML result means. They are prompts, not facts; the
+procedure and the wording rule are in `paper-structure.md` ([Interpretation and
+Discussion](paper-structure.md#interpretation-and-discussion)), and evidence that an improvement is real is hep-ml's.
+
+- Is the effect large enough to matter for the conclusion, not only significant?
+- Does the claimed mechanism follow from an ablation that isolates it, or only from a correlation?
+- Does the claim hold outside the benchmark, simulation or data domain it was tested on, or is it scoped to it?
+- Is "outperforms" scoped to the baselines, tuning budget and seeds actually compared?
+- For a physics application: are the model output's calibration and its systematic uncertainty propagated before a
+  physics conclusion is drawn?
+- Is each interval read as what it is (confidence or credible), with its coverage or prior stated?
+
+**Done when:** the Discussion or Limitations answer each question that applies, or say it is open.
 
 ## Reading checklist additions
 

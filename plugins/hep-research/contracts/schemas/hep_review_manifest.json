@@ -21,7 +21,40 @@
      "authors_basis": {"$ref": "hep_review_definitions.json#/$defs/basis"},
      "source_category": {"type": "string"},
      "capture": {"type": "object"},
-     "limitations": {"type": "array", "items": {"type": "string"}}
+     "limitations": {"type": "array", "items": {"type": "string"}},
+     "rendering": {
+      "description": "Optional derived view (contracts CV-RV2, additive): reproducible from the raw bytes of this material and the materials it includes by method and method_version; raw_ref stays the material of record. line_map maps view lines to source file and line; constructs not interpreted are listed, never dropped.",
+      "type": "object",
+      "required": ["method", "method_version", "view_ref", "line_map", "unsupported", "unexpanded"],
+      "properties": {
+       "method": {"type": "string", "minLength": 1},
+       "method_version": {"type": "string", "minLength": 1},
+       "view_ref": {"$ref": "hep_review_definitions.json#/$defs/content_ref"},
+       "derived_from": {"type": "string"},
+       "line_map": {"type": "array", "items": {"type": "object",
+        "required": ["view_line", "material_id", "source_line", "count"],
+        "properties": {"view_line": {"type": "integer", "minimum": 1}, "material_id": {"type": "string", "minLength": 1},
+                       "source_line": {"type": "integer", "minimum": 1}, "count": {"type": "integer", "minimum": 1}},
+        "additionalProperties": false}},
+       "included": {"type": "array", "items": {"type": "string", "minLength": 1}},
+       "missing_includes": {"type": "array", "items": {"type": "object",
+        "required": ["path", "material_id", "line"],
+        "properties": {"path": {"type": "string"}, "material_id": {"type": "string"}, "line": {"type": "integer", "minimum": 1}},
+        "additionalProperties": false}},
+       "unsupported": {"type": "array", "items": {"type": "object",
+        "required": ["construct", "material_id", "line"],
+        "properties": {"construct": {"type": "string", "minLength": 1}, "material_id": {"type": "string"},
+                       "line": {"type": "integer", "minimum": 1}, "rendered": {"type": "string"}},
+        "additionalProperties": false}},
+       "unexpanded": {"type": "array", "items": {"type": "object",
+        "required": ["macro", "material_id", "line", "reason"],
+        "properties": {"macro": {"type": "string", "minLength": 1}, "material_id": {"type": "string"},
+                       "line": {"type": "integer", "minimum": 1}, "reason": {"type": "string", "minLength": 1}},
+        "additionalProperties": false}},
+       "limitations": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+     }
     },
     "additionalProperties": false
    }

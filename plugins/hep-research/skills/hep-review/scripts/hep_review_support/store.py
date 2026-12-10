@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -26,16 +27,53 @@ from hep_review_support import submissions as SUB
 
 UNSUPPORTED_FS = {"nfs", "nfs4", "cifs", "smbfs", "smb", "smb2", "smb3", "afpfs", "webdav", "9p", "virtiofs",
                   "osxfuse", "macfuse", "sshfs"}
+# Cluster parallel and distributed filesystems (kernel type names as /proc/mounts shows them): shared between nodes,
+# with locking and fsync semantics SQLite cannot rely on, so refused like network mounts. autofs is an automount
+# point whose target is usually one of these; afs/openafs/cvmfs are wide-area distributed filesystems.
+CLUSTER_FS = {"lustre", "gpfs", "mmfs", "beegfs", "fhgfs", "ceph", "cephfs", "glusterfs", "gfs", "gfs2", "ocfs2",
+              "orangefs", "pvfs2", "panfs", "wekafs", "quobyte", "moosefs", "mfs", "lizardfs", "xtreemfs", "dvs",
+              "afs", "openafs", "cvmfs", "autofs"}
 SYNC_MARKERS = ("Library/Mobile Documents", "Library/CloudStorage", "Dropbox", "OneDrive", "Google Drive",
                 "GoogleDrive", "iCloud Drive")
 APPROVED_VALIDATORS = (H.LATEST_VALIDATOR,)
 HOST_PROFILE = Path(__file__).resolve().parents[2] / "assets" / "host_profile.json"
+HOST_PROFILE_VARIABLE = "HEP_REVIEW_HOST_PROFILE"  # a profile id; never inferred from the platform
 DB_NAME = "hep-review.sqlite3"
 BUSY_TIMEOUT_MS = 5000
 
 
 class StoreLocationRefused(Exception):
-    """The intended store location is unsupported (network, FUSE, VM mount, synced folder or unknown type)."""
+    """The intended store location is unsupported (network, cluster parallel, FUSE, VM mount, synced folder or unknown
+    type)."""
+
+
+class HostProfileUnknown(ValueError):
+    """The requested host profile id matches no profile in assets/ (no fallback to another host's profile)."""
+
+
+def host_profile_files() -> dict[str, Path]:
+    """Profile id -> file, for every assets/host_profile*.json (the default host_profile.json included)."""
+    out: dict[str, Path] = {}
+    for path in sorted(HOST_PROFILE.parent.glob("host_profile*.json")):
+        pid = json.loads(path.read_text("utf-8")).get("id")
+        if isinstance(pid, str) and pid:
+            out[pid] = path
+    return out
+
+
+def select_host_profile(profile_id: str | None = None, *, environ: dict | None = None) -> dict:
+    """The host profile to use: `profile_id` if given, else $HEP_REVIEW_HOST_PROFILE, else the default profile
+    (assets/host_profile.json). Selection is only by this explicit id, never by guessing from sys.platform; an id
+    with no profile raises HostProfileUnknown."""
+    env = os.environ if environ is None else environ
+    pid = profile_id or env.get(HOST_PROFILE_VARIABLE) or None
+    if pid is None:
+        return json.loads(HOST_PROFILE.read_text("utf-8"))
+    files = host_profile_files()
+    if pid not in files:
+        raise HostProfileUnknown(f"{HOST_PROFILE_VARIABLE}={pid}: no host profile with this id "
+                                 f"(known: {', '.join(sorted(files))})")
+    return json.loads(files[pid].read_text("utf-8"))
 
 
 class HeadMismatch(Exception):
@@ -88,6 +126,12 @@ def _mounts(platform: str) -> str:
         return ""
 
 
+def _unescape_mountinfo(field: str) -> str:
+    """A /proc/self/mountinfo field with every octal escape \\ooo decoded (the kernel escapes space, tab, newline and
+    backslash this way)."""
+    return re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), field)
+
+
 def _parse_mounts(text: str, platform: str) -> list[tuple[str, str]]:
     out = []
     for line in text.splitlines():
@@ -95,7 +139,7 @@ def _parse_mounts(text: str, platform: str) -> list[tuple[str, str]]:
             parts = line.split()
             if " - " in line and len(parts) > 5:
                 fstype = line.split(" - ", 1)[1].split()[0]
-                out.append((parts[4].replace("\\040", " "), fstype))
+                out.append((_unescape_mountinfo(parts[4]), fstype))
         elif " on " in line and " (" in line:
             rest = line.split(" on ", 1)[1]
             mp, opts = rest.rsplit(" (", 1)
@@ -130,11 +174,14 @@ def check_location(path: str | Path, *, mounts_text: str | None = None, platform
     Unknown type -> unsupported."""
     p = _resolved(path)
     fs = filesystem_type(p, mounts_text=mounts_text, platform=platform)
+    kind = fs.lower() if fs is not None else None  # type names compared case-insensitively
     sync = any(m in p for m in SYNC_MARKERS)
     if fs is None:
         ok, reason = False, "filesystem type could not be determined; ask the user for a local location"
-    elif fs in UNSUPPORTED_FS or fs.startswith("fuse"):
+    elif kind in UNSUPPORTED_FS or kind.startswith("fuse"):
         ok, reason = False, f"{fs} is a network, FUSE or VM-mounted filesystem"
+    elif kind in CLUSTER_FS:
+        ok, reason = False, f"{fs} is a cluster parallel or distributed filesystem"
     elif sync:
         ok, reason = False, "the path is inside a synced folder"
     else:
@@ -190,7 +237,7 @@ class Store:
         if not loc.get("supported"):
             raise StoreLocationRefused(f"{loc.get('path')}: {loc.get('reason')} (no live backend; no JSON fallback)")
         self.location = loc
-        self.host = host_profile if host_profile is not None else json.loads(HOST_PROFILE.read_text("utf-8"))
+        self.host = host_profile if host_profile is not None else select_host_profile()
         self.host_digest = H.metadata_digest(self.host)
         self.dir = directory
         (self.dir / "blobs").mkdir(parents=True, exist_ok=True)

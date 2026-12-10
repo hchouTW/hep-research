@@ -10,7 +10,8 @@ import re
 from pathlib import Path
 
 ASSET = Path(__file__).resolve().parents[2] / "assets" / "paper-blueprints.json"
-_COMMENT = re.compile(r"(?<!\\)%.*")
+# a % after an even number of backslashes (none, or the line break \\) starts a comment; the pairs are kept
+_COMMENT = re.compile(r"(?<!\\)((?:\\\\)*)%.*")
 _TABLE = re.compile(r"\\begin\{table\*?\}(.*?)\\end\{table\*?\}", re.S)
 _CAPTION = re.compile(r"\\caption\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}", re.S)
 
@@ -19,8 +20,39 @@ def load(path: Path = ASSET) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def resolve(doc: dict, blueprint_type: str, variant: str | None = None) -> dict:
+    """The blueprint of a type, or of one of its variants: the type's items with the variant's omit, replace and add
+    applied in that order (a variant is a data entry under the type's "variants"). KeyError for an unknown type or a
+    variant the type does not declare, for an omit or replace id the type does not have, and for an add id that the
+    type keeps or that repeats (a typo in the data would otherwise be ignored or duplicate an item)."""
+    bp = doc["types"][blueprint_type]
+    if variant is None:
+        return bp
+    var = bp.get("variants", {})[variant]
+    own = [i["id"] for i in bp["items"]]
+    omit = list(var.get("omit", []))
+    replace = {i["id"]: i for i in var.get("replace", [])}
+    unknown = sorted((set(omit) | set(replace)) - set(own))
+    if unknown:
+        raise KeyError(f"variant {variant!r} of {blueprint_type!r} omits or replaces ids the type does not have: "
+                       f"{', '.join(unknown)}")
+    if len(replace) != len(var.get("replace", [])) or len(set(omit)) != len(omit):
+        raise KeyError(f"variant {variant!r} of {blueprint_type!r} omits or replaces an id twice")
+    items = [replace.get(i["id"], i) for i in bp["items"] if i["id"] not in set(omit)]
+    added = [i["id"] for i in var.get("add", [])]
+    clash = sorted({a for a in added if added.count(a) > 1} | (set(added) & {i["id"] for i in items}))
+    if clash:
+        raise KeyError(f"variant {variant!r} of {blueprint_type!r} adds ids that repeat or that the type keeps: "
+                       f"{', '.join(clash)}")
+    return {"genre_section": var.get("genre_section", bp["genre_section"]), "items": items + list(var.get("add", []))}
+
+
+def variant_names(doc: dict) -> list:
+    return sorted({v for bp in doc["types"].values() for v in bp.get("variants", {})})
+
+
 def strip_comments(text: str) -> str:
-    return "\n".join(_COMMENT.sub("", line) for line in text.splitlines())
+    return "\n".join(_COMMENT.sub(r"\1", line) for line in text.splitlines())
 
 
 def check(text: str, blueprint: dict, sources: dict) -> dict:
