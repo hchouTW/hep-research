@@ -2322,7 +2322,7 @@ Review r2 (2026-12-10), N1 and N2:
     - Impact (step-8 review r2, 378-run sweep, FORK against HEAD): 209 runs go from ok to incomplete and 169 stay ok;
       no ok run has a wrong limit. The binding clause is the MC range, which needs about CLb x toys >= 90 at cl
       0.95, stricter than the count clause (incomplete runs had expected_clsb_toys_at_limit up to 4.4).
-      - Default 1000 toys: n = 0 with b >= 3; n = 1, b = 5; n = 2, b = 6; n = 3, b = 8; n = 5, b = 10 become
+      - Default 1000 toys: n = 0 with b > 3 (at b = 3, 3 of 6 runs: those with sigma_b 0.1); n = 1, b = 5; n = 2, b = 6; n = 3, b = 8; n = 5, b = 10 become
         incomplete (n = 3, b = 6 in 1 of 6 runs). Some had FORK limits within 10% of the oracle, for example n = 0,
         b = 3: 2.66, 2.34 and 3.05 against 3.00, but without an upper end of the MC range.
       - `--toys 100`: n = b = 1, 3, 10 and 30 are incomplete in all 6 runs, and n = 5, b = 3 in 3 of 6. Below about
@@ -2339,7 +2339,7 @@ Review r2 (2026-12-10), N1 and N2:
       - n = 0, b = 2: 2.94, MC range [2.13, None]
       - n = 2, b = 4: MC range [3.2, None]
       - n = 1, b = 3: MC range [2.6, None]
-    - Remedy: more toys (n = 0, b = 2 needs about 2000), or `cls-limit` for a known background.
+    - Remedy: more toys (n = 0, b = 2 is ok at 1000 toys but incomplete at 400), or `cls-limit` for a known background.
     - Sweep after the fix: $HUB/.hepstats/T2/dev/sweep_r2b.txt (login node, lrun).
   - E-T2-2, `modulation_series_fit.py c90-fit`, synthetic 7-bin, 80-rotation series with C = 0 in every bin
     (t_half and Delta t undetermined): on FORK the joint stage 1 crashed in stage 2 (LinAlgError), and the per-bin

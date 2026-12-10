@@ -35,9 +35,9 @@ Software checks establish contract consistency only, not physical validity.
     In practice the MC-range clause binds: the upper end of the CLs range needs about CLb x toys >= 90 at cl 0.95.
     Runs that were `ok` with a bounded MC range keep their result. Runs that were `ok` with an unbounded MC range
     become `incomplete`, including some close to the known-background answer:
-    - default 1000 toys: n = 0 with b >= 3; n = 1, b = 5; n = 2, b = 6; n = 3, b = 8; n = 5, b = 10;
+    - default 1000 toys: n = 0 with b > 3 (at b = 3, 3 of 6 runs: those with sigma_b 0.1); n = 1, b = 5; n = 2, b = 6; n = 3, b = 8; n = 5, b = 10;
     - `--toys 100` (the allowed minimum): also n = b = 1, 3, 10 and 30; below about 200-400 toys most runs do.
-    The remedy is more `--toys` (n = 0, b = 2 needs about 2000), or `poisson_diagnostics.py cls-limit` for a known
+    The remedy is more `--toys` (n = 0, b = 2 is ok at 1000 toys but incomplete at 400), or `poisson_diagnostics.py cls-limit` for a known
     background.
     `modulation_series_fit.py c90-fit` of a series without modulation (C = 0, t_half and Delta t undetermined)
     crashed in stage 2 (joint stage 1) or returned converged with standard errors of 1e16 days (per-bin stage 1); it
