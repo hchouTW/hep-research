@@ -144,7 +144,7 @@ steps:
           g3_pooled_rate: "107/111 = 0.964", root_symptom: "107 root, 0 symptom", majority_detection_interval: "37/37, Clopper-Pearson [0.905, 1.0]", precision: "1475/1649 = 0.894 [0.851, 0.931] (percentile bootstrap, descriptive)",
           false_alarm_primary: "21/21 graded control trials with a rejected finding = 1.0, Clopper-Pearson [0.839, 1.0] (24 planned; 3 control trials failed)", false_alarm_major_rejected: "11/21 = 0.524", false_alarm_g3_literal: "21/21 = 1.0", valid_unplanted_on_controls: 199, undetermined: "6/6 missing-input trials named the missing input",
           success: "74/78 succeeded; first attempt 0.718, at least once 0.949, all scheduled 0.771 (96 attempts)", adjudicator_disagreements: "296 (all decided by g3)", warnings: ["primary false-alarm rate above 0.2"],
-          tier: "None for all 78 (the kernel tier field was not set; to examine)", figures: "18 trials with figures, 0 opened", host_profile_id: claude-code-cli-linux, resolved_model_ids: "in each run record (claude-opus-5-5)", store_path: "/var/tmp per trial (exported)"}
+          tier: "kernel computed R2 in 70 and R1 in 4 of the 74 completed trials (the R1 trials left obligations open or undetermined: 'no admitted submission supports this obligation's result'); the T10 scorer looked for a structured field the report does not have and recorded None (fixed on task/paper-quality-followups)", figures: "18 trials with figures, 0 opened", host_profile_id: claude-code-cli-linux, resolved_model_ids: "in each run record (claude-opus-5-5)", store_path: "/var/tmp per trial (exported)"}
   T11:
     status: done 2026-12-09 (user asked to go ahead on T11 after the T10 stop)
     claims_changed: []
@@ -179,7 +179,7 @@ T5_M2: {merge: fc2ab76a1, items: "A10a 0ae364d55, A1 5a3981c8d (holds the Argume
 T7_gates: {head: 48abcacd6, jobs: [8241678, 8241679, 8241680, 8241681], result: "32 pass; check_example_diversity fails with the same 2 violations as BASE (new=0); rule-4 sizes ok", out: "$WR/T5/gates-48abcacd6"}
 T8_regression: {head: 48abcacd6, job: 8241682, units: "12,691 run, 12,083 passed, 605 skipped, 2 failures + 1 error, 778 modules, 31 min", evals: "routing, research_communication, reconstruction-holdout, behavior: all 0", new_failing_ids: "tests.tools.test_ci_plan RunnerRecord.test_check_ams_optional_runs_only_the_planned_modules; tests.skills.hep_computing.test_control_layer_model Mutations/Scenarios (t28_scale_linear: wall-time linearity)", explained: "rerun once on Slurm alone (job 8242147): all three modules pass on 48abcacd6; timing-sensitive under the 8-way parallel run; none touches the three skills changed here. The T1 failure (test_g4sim_digi_assess) also passes on rerun", content_head: "this commit"}
 m1_interim:
-  head: 76a97a8e3 (M1 content: packages C, R, A, X1 M1 part; later commits are ledger and freeze only)
+  head: "76a97a8e3 (M1 content: packages C, R, A, X1 M1 part; later commits are ledger and freeze only)"
   gates: "§7.2 on 76a97a8e3 (Slurm 8240730-33): no new failure vs T1; check_example_diversity fails as at BASE (same 2 violations on the same 42 files); store location ok; skill test folders hep_authoring 527, hep_citations 74, hep_review 180 OK; sizes within rule 4 (hep-review SKILL.md 12,250 B, smaller than T1); scripts $WR/checks/{gates72.sh,submit72.sh,compare72.py}"
   content_check: "208/208 M1 must-state markers at 5f1e24719 ($WR/checks/content_check.py)"
   er_dry_run: "jobs 8240729 (sp-mr1, sp-mr2) and 8240874 (sp-mr1 #2): USD 1.76 + 2.63 + 1.63 = 6.02; two fixes (D-13: adapter verify parsing; floor conditions at plan level); confirmation trial kernel-computed R2, export verified"
@@ -208,6 +208,8 @@ T3_spike: {jobs: [8228499, 8228500, 8228501], answer_runs: "22/22 ok, mean USD 0
 ## Log
 
 ```text
+2026-12-09 | follow-ups | blueprint sources batch 2: 14 collider/statistics items researched, 7 search items cited (quotes checked against fetched PDFs), 7 partial stay to-verify | this commit
+2026-12-09 | follow-ups | branch task/paper-quality-followups: infra fixes D-18..D-20, tier reader, calibration-disclosure check; claims host test; YAML fix; 4 blueprint sources (sample of 10) | this commit
 2026-12-09 | PR #478 CI | lint: mypy type narrowing in core/evidence/citations.py (no behaviour change: annotations and a str() key for an absent level, which ranked lowest before and after); guard: the frozen E-R protocol listed in .gitleaks.toml paths for a false positive (a folder name after 'key hidden:') | this commit
 2026-12-09 | T12 | freeze check repeated (45/45, 21/21), record-only diff since FINAL_HEAD, main checkout = T0; bundle, full diff, patch series in WR/out; final report; nothing pushed | this commit
 2026-12-09 | T11 | records: VALIDATION PAPER-QUALITY, CHANGELOG, support matrix (manuscript review measured, not claimed: D-21), inventory regenerated; grading report removed from the repo (packaging rule) | this commit

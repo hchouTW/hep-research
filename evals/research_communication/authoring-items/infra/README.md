@@ -129,6 +129,8 @@ $PY $I/run_trials.py run --plan trials.json --cases-root $WR/sealed/review/publi
     --repo . --commit <head> --model <model> --prompt <coordinator.md> --host-profile <id>
 $PY $I/ceiling_check.py baseline|grade|score --author-eval /var/tmp/author/quality ...  # user, pinned node
 $PY $I/seal.py manifest|commit|verify|commands /var/tmp/author/quality ...             # user, H1(b2)
+$PY $I/seal.py check-calibration /var/tmp/author/quality   # also run by `commands`: refuses calibration material
+                                                            # that states the masked verdicts
 $PY $I/author_mode.py start --author /var/tmp/author --evaluation quality --brief brief.md --codex-key-file <file>
 $PY $I/run_trials.py plan --cases-file instances.json --trials 3 --seed 5 --out trials.json
 $PY $I/normalise.py graders|pairs ...; $PY $I/simulate.py ew|er ...
@@ -136,6 +138,7 @@ $PY $I/grade_outputs.py grade --graders-in $WR/sealed/quality/graders-in --cases
     --private $WR/sealed/quality/private --grades $WR/sealed/quality/grades --key-dir $WR/sealed/quality/private-key \
     --protect $WR/sealed/quality/outputs --model <model> [--codex --codex-key-file <file>]   # then --third if needed
 $PY $I/grade_outputs.py score ... --out quality/result-data.json
+# estimation mode (drop rule not applied): pass --no-drop-rule to both grade_outputs.py grade and score
 $PY $I/adjudicate.py grade|score --outputs $WR/sealed/review/outputs --private $WR/sealed/review/private ...
 $PY $I/blind_pairs.py draw --eligible blind-eligible.json --remaining remaining.json --seed <S> --out pairs.json \
     [--outputs ... --cases-root ... --pairs-out $WR/sealed/quality/pairs --key-dir $WR/sealed/quality/private-key]
@@ -158,6 +161,20 @@ cd "$WT" && python3 -m unittest discover -s evals/research_communication/authori
 ```
 
 (Python ≥ 3.13 with numpy and scipy.) The bwrap tests skip where bwrap cannot start. No test calls a model.
+
+## Fixes after paper-quality T10
+
+The T10 run (tools frozen at T4) needed three wrappers (deviations D-18 to D-20 in
+`plugins/hep-research/docs/dev/paper-quality/STATE.md`); the tools now do it themselves:
+- `grade_outputs.py grade --third` also runs g3 when g1 and g2 split on a critical-failure kind (`score` needed it).
+- `e0/panel.key_entries` reads the E-R key form `{"grades": [{"item", "run", "verdict"}]}` by item; a grader's
+  verdict under a suffix name (`F1` for `cal-F1`) counts when exactly one unanswered key name ends in it.
+- `grade_outputs.py --no-drop-rule` (estimation mode) grades and scores the kept items of cases marked dropped.
+- `adjudicate.py score` reads the kernel's tier from the report text ("target Rn, achieved Rm") when no structured
+  field holds it.
+- `seal.py commands` refuses while calibration material graders read states the expected verdicts
+  (`--allow-calibration-disclosure` overrides; `seal.py check-calibration` runs the check alone).
+Tests: `tests/test_followups.py`.
 
 ## Limitations
 

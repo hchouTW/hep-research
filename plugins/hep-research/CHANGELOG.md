@@ -255,6 +255,23 @@ Software checks establish contract consistency only, not physical validity.
   dimension; critical failures paired by case and round: 1 candidate-only, 1 baseline-only. The user's blind check
   (8 pairs): no veto. Development records: `docs/dev/paper-quality/STATE.md` and `t10-results/`.
 
+### Follow-ups after the paper-quality evaluations
+
+- **hep-authoring: eleven blueprint items cite a source.** `assets/paper-blueprints.json` gains the sources
+  `lhc-reinterpretation-2020` (LHC Reinterpretation Forum, arXiv:2003.07868), `lyons-5-sigma-2013` (arXiv:1310.1284),
+  `kraml-2012` (Les Houches recommendations, arXiv:1203.2489), `pdg-statistics-2024` (PDG review 40, section 40.5) and
+  `lhc-dm-wg-2016` (LHC Dark Matter Working Group, arXiv:1603.04156), all read 2026-12-09 with each quoted passage
+  checked against the fetched record. They back `differential-measurement` `bin-correlations` and `fiducial-definition`
+  and, for `search`, `limit-construction`, `largest-deviation`, `exclusion-scope`, `signal-model`, `event-selection`,
+  `background-estimation`, both `observed-and-expected` items and `statistical-method`. Collider and statistics items
+  whose sources state only part of the item stay `to-verify` (13 researched: for example a breakdown of systematics by
+  source is recommended, a table is not); cosmic-ray, time-series, thesis and neutrino-flux items were not researched.
+- **hep-review: claims may come from any measured host.** `test_host_profile_selection` checked that every shipped
+  claim was measured on macOS; it now checks each claim against the recorded digest of its own host profile (macOS or
+  Linux). No claim changed.
+- **hep-review support matrix:** the manuscript row gives the tiers the kernel computed in the E-R trials (R2 in 70 of
+  74, R1 in 4), which the evaluation scorer had missed.
+
 ### Review fixes (paper-quality T9, hep-review)
 
 - **LaTeX reader (`latex-plain-text/2`).** Includes resolve against the root file's folder, as TeX does (a nested

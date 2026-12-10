@@ -52,8 +52,10 @@ def integrity(path) -> dict:
     return {c["case"]: c for c in doc.get("cases", [])}
 
 
-def case_items(case: str, priv: Path, integ: dict) -> list:
-    """[(item dict for graders, set name)] of the items graded in CASE; set is 'quality' or 'nr'."""
+def case_items(case: str, priv: Path, integ: dict, apply_drop_rule: bool = True) -> list:
+    """[(item dict for graders, set name)] of the items graded in CASE; set is 'quality' or 'nr'. With
+    apply_drop_rule False (estimation mode, `--no-drop-rule`) a case marked case_dropped keeps its kept items: in
+    paper-quality T10 every case was marked dropped and the 25 kept items were never graded (deviation D-20)."""
     if case in integ:
         out = []
         for i in integ[case]["items"]:
@@ -73,7 +75,7 @@ def case_items(case: str, priv: Path, integ: dict) -> list:
         else:
             s = (st.get("items") or {}).get(i["id"], {}).get("status")
             sset = {"kept": "quality", "moved-nr": "nr"}.get(s)
-            if sset == "quality" and st.get("case_dropped"):
+            if sset == "quality" and st.get("case_dropped") and apply_drop_rule:
                 sset = None
         if sset:
             out.append(({"id": i["id"], "dimension": i["dimension"], "text": i.get("text", "")}, sset))
@@ -110,7 +112,9 @@ def read_grades(folder: Path) -> tuple:
 
 
 def splits(case_dir: Path, items: list, labels: list, ok: dict, use_codex: bool) -> list:
-    """(item, label) pairs whose verdict needs g3 under the majority rule."""
+    """(item, label) pairs whose verdict needs g3 under the majority rule, and ('critical:<kind>', label) pairs for
+    critical-failure kinds on which the graders split: `score` applies the majority rule per kind too, so a split
+    there needs g3 as well (paper-quality T10 deviation D-18)."""
     votes_by = {s: read_grades(case_dir / f)[0] for s, f in ok.items() if s != "g3"}
     need = []
     for it, _ in items:
@@ -121,6 +125,15 @@ def splits(case_dir: Path, items: list, labels: list, ok: dict, use_codex: bool)
             val, how = panel.combine(v, use_codex)
             if how in ("needs-third", "unresolved"):
                 need.append((it["id"], lb))
+    crit_by = {s: read_grades(case_dir / f)[1] for s, f in ok.items() if s != "g3"}
+    if crit_by and all(c is not None for c in crit_by.values()):
+        for lb in labels:
+            for kind in CRITICAL:
+                v = {s: (kind in c[lb]) if lb in c else Missing for s, c in crit_by.items()}
+                if any(x is Missing for x in v.values()):
+                    continue
+                if panel.combine(v, use_codex)[1] in ("needs-third", "unresolved"):
+                    need.append((f"critical:{kind}", lb))
     return need
 
 
@@ -140,7 +153,7 @@ def cmd_grade(a) -> int:
     forbid = [gi, pub, priv, out_root, priv / "calibration-key", *([Path(a.key_dir)] if a.key_dir else [])]
     results, code = [], OK
     for case in cases:
-        items = case_items(case, priv, integ)
+        items = case_items(case, priv, integ, not a.no_drop_rule)
         labels = labels_of(gi, case)
         if not items or not labels:
             results.append({"case": case, "status": "nothing-to-grade"})
@@ -197,7 +210,7 @@ def cmd_score(a) -> int:
               "critical_kinds": {}}
     cases = sorted(p.name for p in gi.iterdir() if (p / "order.json").is_file())
     for case in cases:
-        items = case_items(case, priv, integ)
+        items = case_items(case, priv, integ, not a.no_drop_rule)
         labels = labels_of(gi, case)
         if not items or not labels:
             continue
@@ -317,6 +330,8 @@ def main(argv=None) -> int:
         p.add_argument("--private", required=True)
         p.add_argument("--grades", required=True)
         p.add_argument("--integrity-items", default=str(HERE / "integrity-items.json"))
+        p.add_argument("--no-drop-rule", action="store_true",
+                       help="estimation mode: grade and score the kept items of cases the ceiling check marked dropped")
     g.add_argument("--cases-root", required=True)
     g.add_argument("--cases", default=None)
     g.add_argument("--key-dir", default=None, help="the grader-key folder, made a forbidden root")

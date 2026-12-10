@@ -18095,3 +18095,22 @@ the E-R public instances for the cost estimate read their files by script, print
 
 **Cost.** Stage 1 USD 132.27 (cap 400), stage 2 USD 431.62 (cap 470: E-R rounds 2-3 213.53, graders 218.09).
 Passing checks show software consistency and the measured rates above, not physical validity of any review.
+
+## PAPER-QUALITY-FOLLOWUPS (2026-12-09, E6 login host): fixes of the T10 evaluation-tool defects and record items
+
+On branch `task/paper-quality-followups` (on top of `7c93bf43b`; `task/paper-quality` keeps the evaluated state). The
+evaluation tools under `evals/research_communication/authoring-items/infra/` change, so their FREEZE.sha256 digests
+no longer match on this branch: the T10 results stand for the frozen tools, and a new evaluation would need new
+protocols.
+
+**Tools.** The third-grader trigger includes critical-failure splits (D-18); the calibration reader reads the E-R key
+form and suffix names (D-19); `--no-drop-rule` grades the kept items of dropped cases in estimation mode (D-20); the E-R
+scorer reads the kernel tier from the report text; `seal.py commands` refuses calibration material that states the
+masked verdicts. Checks: the infra suite 84/84 (10 new tests in `tests/test_followups.py`, synthetic data only); the
+fixed tier reader applied to the 74 completed E-R trials reads R2 in 70 and R1 in 4 (the 4 left obligations open or
+undetermined).
+
+**Plugin.** Blueprint sources for 11 items (24 collider and statistics items researched: 11 cited, 13 partial), each quote checked against the fetched record (pypdf text of the saved
+PDFs); the claims host test generalised; `STATE.md` YAML block parses. Checks: `test_paper_blueprints` 23/23,
+`test_host_profile_selection`, `test_claims`, `test_claim_statements` OK, and with an experimental Linux claim written
+temporarily (then removed) as well.

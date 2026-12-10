@@ -78,7 +78,7 @@ claude-opus-5-5 coordinator with the coordinator prompt frozen at the M1 interim
 | Precision | 1,475/1,649 = 0.894 (percentile bootstrap 0.851 to 0.931, descriptive) |
 | False alarm, primary | 21/21 graded control trials with a rejected finding = 1.0 (0.839 to 1.0); major rejected 11/21; G3 literal 21/21; 199 valid-unplanted findings on controls — **usage warning** (above 0.2) |
 | Missing input | 6/6 trials named the missing input as undetermined |
-| Tier | not recorded in the trial records (kernel tier field `None` for all 78) |
+| Tier | kernel computed R2 in 70 and R1 in 4 of the 74 completed trials (the R1 trials left obligations open or undetermined: "no admitted submission supports this obligation's result"); the T10 scorer read None because it looked for a structured field the report lacks (fixed in the follow-ups) |
 
 Claim (T11, D-21): the claim rule asks for `pilot-checked-scope` with the reason, but the lifecycle allows no upgrade
 without a passed engineering gate, and the E-R gate (every planned trial completes) failed at 74/78. No entry was
@@ -152,7 +152,7 @@ Items for follow-up:
 - the evaluation-tool defects of D-18 to D-20 and the calibration disclosure (fix before the next held-out evaluation);
 - a claims test that allows claims measured on other hosts (it pins shipped claims to macOS), needed before any Linux claim;
 - `STATE.md`'s YAML block does not parse at the `m1_interim.head` line (`head: 76a97a8e3 (M1 content: …`), as at FINAL_HEAD;
-- the E-R trial records carry no kernel tier;
+- the E-R scorer read the kernel tier from a field the report lacks (tiers are in the report text: R2 70, R1 4);
 - 46 new blueprint items whose `source` is `to-verify` (field practice without a guideline source; A5b allows):
   `cosmic-ray-flux-measurement` (9): bin-correlations, comparison, data-taking-period, exposure, flux-definition,
   selection-and-backgrounds, systematics-table, unfolding-or-resolution, values-table; `differential-measurement` (6):
@@ -164,6 +164,14 @@ Items for follow-up:
   chapter-introduction, chapter-summary, method-detail, own-contribution, relation-to-publication, results, systematics,
   validation; `time-series-measurement` (6): comparison, response-stability, time-binning, time-dependent-systematics,
   values-table, variation-method.
+
+**Follow-ups status** (branch `task/paper-quality-followups`, 2026-12-09, after the user asked to fix them): the
+three tool defects and the calibration-disclosure check fixed in `infra/` with tests (FREEZE digests no longer match
+there, by design); the claims host test generalised; the `STATE.md` YAML block parses; the tier is read from the report
+text (R2 70, R1 4); 24 collider and statistics items researched (10 sampled, then 14 more on the user's request, including 6 older
+search items): 11 now cite a fetched and checked source (4 of the 46 new items, 7 search items), 13 had partial support
+only and stay to-verify; cosmic-ray, time-series, thesis and neutrino-flux items not researched
+(`$WR/followups/to-verify-sample.md`, `to-verify-batch2.md`).
 
 **Expected merge points** (§2.6): `CHANGELOG.md`, `VALIDATION.md`, routing cases (`tests/routing/make_cases.py`,
 `cases.json`), `docs/reference-inventory.*`, `docs/routing-contract.md`, `skills/hep-review/references/domains/index.md`

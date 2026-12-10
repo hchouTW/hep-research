@@ -381,8 +381,7 @@ def measures(a, plan: list, runs: dict, discarded: Counter, kinds: dict, dec: di
         tier = None
         if rj.is_file():
             try:
-                doc = json.loads(rj.read_text(encoding="utf-8"))
-                tier = doc.get("achieved_tier") or doc.get("tier")
+                tier = report_tier(json.loads(rj.read_text(encoding="utf-8")))
             except ValueError:
                 pass
         tiers[str(tier)] += 1
@@ -449,6 +448,22 @@ def cmd_score(a) -> int:
     if report["missing"] or report["needs_third"] or report["unresolved"]:
         return emit({"status": "incomplete", **counts, "out": a.out}, INCOMPLETE)
     return emit({"status": "ok", **counts, "out": a.out}, OK)
+
+
+TIER_LINE = re.compile(r"\btarget (R[0-3]), achieved (R[0-3]|none)\b")
+
+
+def report_tier(doc: dict):
+    """The tier the kernel computed for a trial, from its review-report.json: a structured field if the report has
+    one, else the report text's "target Rn, achieved Rm" line (hep-review's report writes the tier there; the scorer
+    looked only for top-level fields, so paper-quality T10 recorded None for every trial)."""
+    if not isinstance(doc, dict):
+        return None
+    tier = doc.get("achieved_tier") or doc.get("tier")
+    if tier:
+        return tier
+    m = TIER_LINE.search(str(doc.get("text") or ""))
+    return m.group(2) if m else None
 
 
 @main_guard

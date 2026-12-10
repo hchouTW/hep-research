@@ -38,13 +38,34 @@ def effective(slot: str, have: dict) -> str | None:
 # ---------------------------------------------------------------- calibration
 
 def key_entries(doc: dict) -> dict:
-    """Calibration verdicts of a key or a grader file: {"verdicts": {key: value}} or the ceiling-check form
-    {"grades": [{"item", "run", "held"}]} (key "item|run", value the held boolean)."""
+    """Calibration verdicts of a key or a grader file: {"verdicts": {key: value}}, the E-R form
+    {"grades": [{"item", "run", "verdict", ...}]} (key "item", value the verdict), or the ceiling-check form
+    {"grades": [{"item", "run", "held"}]} (key "item|run", value the held boolean). The E-R form was read as the
+    ceiling form before (paper-quality T10 deviation D-19), so no adjudicator could pass calibration."""
     if isinstance(doc.get("verdicts"), dict):
         return {str(k): v for k, v in doc["verdicts"].items()}
+    grades = [g for g in doc.get("grades") or [] if isinstance(g, dict)]
+    if grades and all("verdict" in g for g in grades):
+        return {str(g.get("item")): g.get("verdict") for g in grades}
     out = {}
-    for g in doc.get("grades") or []:
+    for g in grades:
         out[f"{g.get('item')}|{g.get('run')}"] = bool(g.get("held"))
+    return out
+
+
+def align_names(got: dict, expected: dict) -> dict:
+    """A grader's verdict keys renamed to the key's item names where the material names an item by a suffix of its
+    key name (file F1.json for key item cal-F1, D-19): k becomes e when e is the only expected name ending in
+    "-" + k among the names the grader did not answer exactly. Exact names win; nothing else is guessed."""
+    out = {k: v for k, v in got.items() if k in expected}
+    for k, v in got.items():
+        if k in expected:
+            continue
+        cands = [e for e in expected if e.endswith("-" + k) and e not in got]
+        if len(cands) == 1 and cands[0] not in out:
+            out[cands[0]] = v
+        else:
+            out[k] = v
     return out
 
 
@@ -57,6 +78,7 @@ def calibration(grader_out: Path, expected: dict, minimum: float) -> dict:
             got = key_entries(json.loads(f.read_text(encoding="utf-8")))
         except ValueError:
             got = {}
+    got = align_names(got, expected)
     right = sum(got.get(k) == v for k, v in expected.items())
     acc = right / len(expected) if expected else 0.0
     return {"accuracy": round(acc, 4), "n": len(expected), "passed": bool(expected) and acc >= minimum}
