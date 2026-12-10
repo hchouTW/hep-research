@@ -186,12 +186,42 @@ n/a (no SKILL.md Step 0 row; not an R4 item).
 - Prereg question: the code change comes before the study ran, and the prereg file is unchanged since its commit
   b63e5dcbd. The brief requires the prereg to be committed before the campaign's first request and unchanged since
   (A9.6 evidence 1); a new campaign name at the fix commit (`coverage2`) keeps that true, so no new prereg is needed.
-  The fix does not change the study's toys: the study calls `combine` without a rho scan, and 20 toys per configuration
-  give identical counts at b63e5dcbd and at the fix commit (the micro-benchmark toys already disclosed).
+  The study reaches only the crossing change (N4): every toy runs `fit()` and its `crossing` bracket, so the change
+  can only turn a silently wrong interval into a failed toy; it calls `combine` without a rho scan, so B1 and B2 do
+  not touch it. 0 of 80 toys differ (20 per configuration, identical counts at b63e5dcbd and at the fix commit, the
+  micro-benchmark toys already disclosed); the r2 reviewer found 0 of 160 differ (40 per configuration). Wording
+  corrected after review r2 N7.
 - Code, docs (core-stats-commands section 24, script docstring, contract reason of `rho-declared`, regenerated
   applicability table), CHANGELOG entry (own, not yet integrated) and VALIDATION (appended lines) updated.
 
 ## Independent review
+Step 8 (A3, A6.1 #4) by fresh-context reviewer subagents started by the orchestrator, read-only. Full reviews:
+`$HUB/.hepstats/tmp/review-CMB-1/review-r1.md` (probes probe1-4.py) and `$HUB/.hepstats/tmp/review-CMB-1-r2/review-r2.md`
+(probe5.py, toys.py).
+
+Round 1 (2026-12-10, diff 42a3692ec..c2c8d13ec, code b63e5dcbd): REJECT, two blocking findings.
+| Finding | Handling |
+|---|---|
+| B1: `combine` did not range-check `rho_scan` values; rho 1.5 or -0.5 gave ok and calibrated | Fixed in da4c63f3a: `rho_values(..., unit=True)` rejects values outside [0, 1] (exit 2); negative cases in `test_rejected_inputs` |
+| B2: the attached scan that calibrates `rho-declared` was not checked row by row (outcome hard-coded "holds"; numeric and BLUE checks on the nominal fit only; open rows dropped from the spread) | Fixed in da4c63f3a: numeric checks over the nominal fit and every row, BLUE warning over all rows, outcome `fails` when a row fails, `open_interval_rows` and `open_interval_rho` in the spread; `test_every_row_of_an_attached_scan_is_checked` |
+| N1, N3, N7, N9-N13 (construction, tables, BLUE, prereg arithmetic and seeds, applicability blocks, registrations, matrix row, append-only) | Agreements; no action |
+| N2: no oracle for correlated asymmetric inputs | Added `test_correlated_asymmetric_inputs_equal_a_direct_profile` (rho 0.6, 1e-6 sigma) |
+| N4: `crossing` could return a non-root silently | A bracket without a sign change makes the fit not converged; `test_crossing_without_a_sign_change_is_not_converged` |
+| N5: Poisson tolerance 0.01 sigma unjustified (measured 1e-6 to 6e-6) | Tightened to `POISSON_TOL` = 1e-4 sigma for all four comparisons, reason in the docstring |
+| N6: declared-correlation consistency checked one way only | Left open (would be a new contract condition); Open issues |
+| N8: reading of a G-curve-sum result above 0.6527 | Stated under Design (Coverage study); prereg not edited; applied at the verdict (control 0.580, pass stands) |
+| N14: "## Step 0 default tools" missing | Added (n/a) |
+
+Round 2 (2026-12-10, diff 42a3692ec..a0c2f583c, fix da4c63f3a): ACCEPT-CONDITIONAL, no blocking finding.
+| Finding or condition | Handling |
+|---|---|
+| Condition 1: HEAD campaigns at da4c63f3a show no new failure against FORK | Met: static, units (692 modules) and batch-privacy agree (Batch runs, collection 2) |
+| Condition 2: coverage2 merged, scanned, verdict pass, grade raised only then with the N8 reading | Met: 32/32 merged, scan and 2-h rule clean, verdict pass, control 0.580 below 0.6527; grade tested (Verification) |
+| Condition 3: stale b63e5dcbd requests withdrawn or closed | Never submitted (empty submissions); listed as stale in Batch runs and resume.json; closing is the orchestrator's (A6.1 #7) |
+| Orchestrator condition: `test_intervals_studies` at FORK and HEAD | Met: 11 OK (1 skip) on both (Verification) |
+| N1-N6, N8, N10, N11 (fixes verified, tolerances, N8 reading, Step 0, new oracle, N6 open acceptable, CHANGELOG, full-diff recheck, unit rerun) | Agreements; no action (N1's note on the call-count test and the unchanged brentq path recorded here) |
+| N7: record wording "the fix does not change the study's toys" not strictly true | Reworded (Review r1 response, Prereg question): the study reaches only the crossing change; 0 of 160 toys differ |
+| N9: new behaviour (an informative scan can fail `combine`; `fails` vs `undecided` wording; `_merged` collapses which side was open) | Noted; documented behaviour, safe direction; no code change after the verdict |
 
 ## Test timings and optional modules
 - `tests.skills.hep_statistics.test_combine_likelihoods`: 27 tests, 46 s (login node, lrun, OMP threads 1, load
