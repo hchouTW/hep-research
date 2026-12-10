@@ -2451,3 +2451,33 @@ had a drain event. The first static pair ran on hpa-wn12, which was drained for 
   - rejection 1.000 without the component and 0.000 with it.
   The component is conservative. It is not a calibrated covariance: the test bounds the rejection by the nominal
   level from above, and the capability text now says so.
+
+## HEPSTATS-SEL2-CUTFLOW (2026-12-10, login node E6): cutflow efficiencies and their covariance (task hep-statistics SEL-2)
+
+`skills/hep-statistics/scripts/cutflow_stats.py`, `tests/skills/hep_statistics/test_cutflow_stats.py` (30 tests, about
+42 s on the login node; Python 3.13, NumPy 2.4.6, SciPy 1.17.1; SYNTHETIC inputs). Exact coverage of the tool's
+intervals by summation over the binomial distribution, pre-registered in
+`docs/dev/hep-statistics-plan/studies/SEL-2/exact_coverage.prereg.json` (development record; source repository only):
+SEL-1's grid of 115 efficiencies, n = 2 ... 1000 (SEL-1's set) for one step, and the second step of a chain
+(n0 = 5, 20, 100; first-step efficiency 0.3, 0.7) conditional on a positive parent count; criterion mean coverage
+>= cl - 0.02 `[Proposal]`, Clopper-Pearson pointwise.
+
+| Method | One step: smallest mean / minimum (68.27%; 95%) | Chain, conditional: smallest mean / minimum (68.27%; 95%) | Criterion |
+|---|---|---|---|
+| Wilson, modified | 0.6869 / 0.3681; 0.9532 / 0.9164 | 0.7179 / 0.5408; 0.9562 / 0.9439 | met |
+| Jeffreys, modified | 0.7044 / 0.5298; 0.9534 / 0.8996 | 0.7300 / 0.6341; 0.9567 / 0.9384 | met |
+| Clopper-Pearson | 0.7310 / 0.6829; 0.9591 / 0.9508 | 0.7846 / 0.7294; 0.9701 / 0.9595 | met; pointwise >= cl |
+| Wald (negative control, n = 10, 20) | 0.5031 / 0.0; 0.6703 / 0.0010 | not run | fails, as pre-registered |
+
+The one-step intervals equal `efficiency.py`'s to 1e-12 (the one-step numbers are SEL-1's, after its step-8
+correction). The covariance oracles hold: the unit-weight cumulative covariance equals E_k (1 - E_j)/n_0 to 1e-15,
+conditional efficiencies of a chain have zero covariance, the relative variances telescope to 1/n_k - 1/n_0; for the
+weighted example cutflow the delta-method covariance equals the formula of the reference with the declared C_ab to
+1e-9, the same from the event table and from the aggregates with weight products; conditional toys at n_top = 5,
+p = 0.4 per step give corr(eps_1, eps_2) = -0.60 within 0.03 (60000 toys) and eps_3 uncorrelated. Negative tests: the
+quadrature of the relative errors of n_k and n_0 overstates sigma(E) by sqrt((1 + E)/(1 - E)) (2.0 at E = 0.6); a
+weight change without C_ab or event table, a missing entry and a bootstrap without event table give `incomplete`;
+every applicability condition of the three operations fires in a test. The covariance toy study
+(`studies/SEL-2/covariance_toys.prereg.json`) runs as a Slurm campaign; its result is added by the package record.
+
+Passing checks show software consistency, not physical validity.

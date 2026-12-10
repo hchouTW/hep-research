@@ -48,6 +48,9 @@ Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-sta
 Both subcommands of `uncertainty_breakdown.py` (impacts and grouped breakdowns, hep-statistics UNC-3) are declared;
 `breakdown-closure` warns when the breakdown is not additive and never adjusts it ([post-fit nuisance
 diagnostics](nuisance-modeling.md#post-fit-nuisance-diagnostics)).
+The three subcommands of `cutflow_stats.py` (cutflow efficiencies and their covariance, hep-statistics SEL-2) are
+declared; `efficiency` routes in-process to `efficiency-toys` when a step may be undefined and to
+`efficiency-bootstrap` when the effective sample size is small ([cutflow statistics](cutflow-statistics.md)).
 
 ## What happens when a condition fails
 

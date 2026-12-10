@@ -28,6 +28,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 22. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
 23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
 24. [Cutflow format `cutflow/1` (`contracts/cutflow.py`)](#cutflow-format-cutflow1-contractscutflowpy)
+25. [Cutflow efficiencies (`cutflow_stats.py`)](#cutflow-efficiencies-cutflow_statspy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1136,3 +1137,28 @@ sha256). Step names and definitions are hep-measurement's; producing the numbers
 - Applicability (tool contract `contracts/tool_contracts/cutflow.json`, method `cutflow-consistency`, all warn):
   `sum-rule-resolution` (relative tolerance above 1e-3), `weight-change-detectable` (a weighted sample without event
   table), `sumw2-swap-detectable` (the swap above would pass).
+
+## Cutflow efficiencies (`cutflow_stats.py`)
+
+`skills/hep-statistics/scripts/cutflow_stats.py` (needs NumPy and SciPy; hep-statistics SEL-2) reads a `cutflow/1`
+document through `contracts/cutflow.py` (a rejected document is rejected, exit 2) and prints, for one sample
+(`--sample`, needed when the document holds more than one data or mc sample), the conditional and cumulative
+efficiency of every step with its interval, and their covariance matrices. The statistics, the formulas and the
+common error of adding cumulative errors as if independent: [cutflow statistics](cutflow-statistics.md). Every
+subcommand declares its applicability conditions (tool contract `cutflow_stats.json`), prints the
+`assumption_ledger` and takes `--applicability FILE`. The default level is 0.6827.
+
+- `efficiency --cutflow FILE [--sample S] [--cl CL] [--method wilson|jeffreys|clopper-pearson|wald]
+  [--no-boundary-modification]`: intervals as `efficiency.py interval` for unit weights, at the effective counts for
+  non-negative weights, normal (with a warning) for signed weights; `cumulative_covariance`,
+  `conditional_covariance` and `yield_covariance` by the delta method (null entries with their reasons when C_ab
+  cannot be derived: status `incomplete`, exit 3), `consistency` (the telescoping check). Routes in-process to
+  `efficiency-toys` (unit or constant weights, a step may be undefined) or `efficiency-bootstrap` (weighted, small
+  effective sample size).
+- `efficiency-toys --cutflow FILE [--n-toys N] [--seed S]`: multinomial toys over the cells of the tree, kept when
+  every step is defined; covariance and correlation conditional on that. Unit or constant weights only.
+- `efficiency-bootstrap --cutflow FILE [--n-boot B] [--seed S]`: Poisson(1) bootstrap of the event table
+  (percentile intervals, not clipped); without an event table the run is `incomplete` (exit 3).
+
+Caps: `--n-toys` and `--n-boot` from 100 to 10^6 and 10^5. Exit codes: 0 ok; 1 refused or failed; 2 rejected input;
+3 incomplete.

@@ -5,6 +5,25 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics SEL-2 (cutflow efficiencies and their uncertainties): new script
+  `skills/hep-statistics/scripts/cutflow_stats.py` (needs NumPy and SciPy) on `cutflow/1` documents read through
+  `contracts/cutflow.py`: `efficiency` (conditional and cumulative efficiencies of every step with the SEL-1 intervals,
+  effective counts for non-negative weights, normal intervals with a warning for signed weights; covariance of the
+  cumulative and conditional efficiencies by the delta method from the event table, `sumw2` of nested steps or the
+  declared weight products, multinomial for unit weights; yield covariance for a fixed or Poisson initial count; the
+  telescoping consistency check; per-bin tables; null with a reason after a zero count and for masked or missing
+  entries; covariance entries that cannot be derived are null and the run is `incomplete`, exit 3),
+  `efficiency-toys` (multinomial toys conditional on every step defined; `efficiency` routes there when a step may be
+  undefined) and `efficiency-bootstrap` (Poisson bootstrap of the event table; routed to at a small effective sample
+  size). New tool contract `contracts/tool_contracts/cutflow_stats.json` (1.2.0, three operations with applicability
+  declarations; `core/stats/applicability_table.json` regenerated). New reference
+  `skills/hep-statistics/references/cutflow-statistics.md` (with the counterexample of cumulative errors added in
+  quadrature as if independent); new section in `core-stats-commands.md`, entries in `skill-scripts.md`,
+  `applicability.md`, the hep-statistics README, the capability matrix (one capability row, three applicability
+  rows) and map. Tests: `tests/skills/hep_statistics/test_cutflow_stats.py`, `tests/core/metamorphic_cases_sel2.py`
+  (statistical part of the adjacent-cut swap), the efficiency half of `CutflowProperties` in
+  `tests/core/test_properties.py` (replacing its placeholder). Study preregistrations
+  `docs/dev/hep-statistics-plan/studies/SEL-2/` (development records).
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

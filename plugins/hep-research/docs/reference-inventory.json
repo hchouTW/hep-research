@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 21,
-   "bytes": 349204,
+   "references": 22,
+   "bytes": 359725,
    "uncited": 0
   },
   "hep-theory": {
@@ -3815,13 +3815,15 @@
     "skills/hep-measurement/references/histograms-efficiencies.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-measurement/references/review-and-artifacts.md",
+    "skills/hep-statistics/references/cutflow-statistics.md",
     "tests/skills/hep_measurement/test_method_references.py",
     "tests/skills/hep_measurement/test_review_eras_m3.py",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-computing",
-    "hep-detector"
+    "hep-detector",
+    "hep-statistics"
    ],
    "last_commit": "16214af17 2026-10-26"
   },
@@ -5065,10 +5067,14 @@
     "skills/hep-review/assets/registry.json",
     "skills/hep-review/references/domains/detector.md",
     "skills/hep-review/references/domains/index.md",
+    "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
+    "skills/hep-statistics/references/applicability.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/inference-recipes.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/time-series-inference.md",
+    "skills/hep-statistics/scripts/cutflow_stats.py",
     "skills/hep-statistics/scripts/hessian_profiling.py",
     "skills/hep-statistics/scripts/li_ma_significance.py",
     "skills/hep-statistics/scripts/pdf_reweighting.py",
@@ -5169,8 +5175,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 12528,
-   "lines": 170,
+   "bytes": 12850,
+   "lines": 173,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5178,6 +5184,7 @@
     "contracts/tool_contracts/combine_measurements.json",
     "contracts/tool_contracts/covariance_fit.json",
     "contracts/tool_contracts/cutflow.json",
+    "contracts/tool_contracts/cutflow_stats.json",
     "contracts/tool_contracts/efficiency.json",
     "contracts/tool_contracts/expected_bands.json",
     "contracts/tool_contracts/intervals.json",
@@ -5201,6 +5208,7 @@
     "core/stats/statistical_toys.py",
     "examples/stats-benchmarks/published-likelihood-sbottom/output/artifact_validation.json",
     "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/cutflow-statistics.md",
     "skills/hep-statistics/references/extension-points.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/references/resampling.md",
@@ -5268,8 +5276,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 108607,
-   "lines": 1139,
+   "bytes": 110705,
+   "lines": 1165,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5280,6 +5288,7 @@
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/core-stats-guide.md",
+    "skills/hep-statistics/references/cutflow-statistics.md",
     "skills/hep-statistics/references/inference-recipes.md",
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/references/resampling.md",
@@ -5332,6 +5341,22 @@
     "hep-measurement"
    ],
    "last_commit": "297f9b3ac 2026-12-10"
+  },
+  {
+   "path": "skills/hep-statistics/references/cutflow-statistics.md",
+   "owner": "hep-statistics",
+   "bytes": 7865,
+   "lines": 113,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-statistics/README.md",
+    "skills/hep-statistics/references/applicability.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/skill-scripts.md",
+    "skills/hep-statistics/scripts/cutflow_stats.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/extension-points.md",
@@ -5544,8 +5569,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 5677,
-   "lines": 33,
+   "bytes": 5913,
+   "lines": 34,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -6551,12 +6576,6 @@
   "stat": [
    "skills/hep-statistics/references/core-stats-commands.md",
    "skills/hep-statistics/references/core-stats-guide.md"
-  ],
-  "statistic": [
-   "skills/hep-authoring/references/diagrams-statistics.md",
-   "skills/hep-authoring/references/statistics-and-ml-papers.md",
-   "skills/hep-statistics/references/astroparticle-statistics.md",
-   "skills/hep-statistics/references/pdf-fit-statistics.md"
   ],
   "statistical": [
    "skills/hep-statistics/references/statistical-inference-for-physics.md",

@@ -190,6 +190,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-statistics/scripts/multiple_testing.py": ["holm", "--input", M],
     "skills/hep-statistics/scripts/two_sample.py": ["permutation", "--input", M, "--statistic", "energy", "--seed", "1"],
     "skills/hep-statistics/scripts/efficiency.py": ["turn-on", "--input", M],
+    "skills/hep-statistics/scripts/cutflow_stats.py": ["efficiency", "--cutflow", M],
     "skills/hep-statistics/scripts/uncertainty_breakdown.py": ["impacts", "--model", M],
     "skills/hep-theory/scripts/eft_truncation.py": [M],
     "skills/hep-theory/scripts/event_weights.py": [M],

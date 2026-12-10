@@ -546,6 +546,8 @@ def prob_undefined(m: SampleModel, report_steps: list) -> float:
     """Union bound on the probability that a reported conditional efficiency is undefined: sum over their distinct
     parents of P(n_parent = 0) = (1 - n_parent/n_top)^n_top (nested binomial at the plug-in values, fixed n_top)."""
     n0 = m.n(m.top)
+    if not n0:
+        return 0.0   # every conditional efficiency below an empty top is undefined, deterministically
     total = 0.0
     for p in dict.fromkeys(m.parent[st] for st in report_steps):
         if p == m.top:
