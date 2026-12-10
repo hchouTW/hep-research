@@ -123,10 +123,41 @@
 - Review r1 (ACCEPT-CONDITIONAL) fixes in 8560613a4: tests 27 + 28 + 2 OK; with test_intervals_studies and the other
   readers of the changed files 224 OK (3 skipped) plus test_shipped_links OK; fuzz of the module OK. Module list
   rebuilt at 8560613a4: unchanged (695; `modlist2.r1.tsv`), so units-fork/units-head lists stay.
-- Full checks: static-head2, units-head2 and batch-privacy-head2 at the record commit after 8560613a4 against the
-  FORK campaigns (the -head campaigns at b38311655 are superseded by the r1 code change); record commit 5007395ce.
+- Full checks: static-head3, units-head3 and batch-privacy-head3 at the record commit after 47c0f3f90 (review r2
+  fixes) against the FORK campaigns; the -head (b38311655) and -head2 (5007395ce) campaigns are superseded. The study
+  pilot overlap-correlation2 runs at 5007395ce, whose study weights equal those of 47c0f3f90 (hash above).
 
 ## Independent review
+- Round 1 (fresh-context step-8 reviewer, 2026-12-10, `$HUB/.hepstats/tmp/review-UNC-2/review-r1.md`):
+  ACCEPT-CONDITIONAL. Handling, all in 8560613a4 (code) and 5007395ce (record):
+  - B1 capability-matrix row claimed `tested` and cited a missing VALIDATION entry: regraded
+    demonstrated-on-synthetic-data; VALIDATION HEPSTATS-UNC2 and the final grade follow the study verdict (Open issues).
+  - B2 `covariance` skipped bootstrap-counts-sufficient when any measurement lacked counts: now checked on the
+    measurements that give counts, the others listed (`measurements_without_counts`); CLI test.
+  - B3 the JSON type of a key changed the weights: key values made canonical (a canonical decimal string is its
+    integer), ambiguous integer-like text, control characters, lone surrogates and mixed types per role rejected; API,
+    two-process and cross-analysis covariance tests.
+  - N1 OverflowError in effective_events: computed scaled; an overflowing covariance is rejected (exit 2).
+  - N2 resampling.md Hartlap advice: reworded (corrections only for a data vector independent of the replicas).
+  - N3 T5 is a machinery check: stated in Verification. N4 expected outcome and the T3 bias: recorded in Verification.
+  - N5 R = 2000 marked `[Proposal]`. N6 A7.1 status and the run/event reading: fixed in the header and Scope.
+  - N7 hash collisions and the exact string encoding: docstring. N8 the 11:19Z smoke input: disclosed in Verification.
+- Round 2 (`review-r2.md`): ACCEPT; the study's weights bit-identical across b38311655, 8560613a4 and the worktree
+  (reviewer hash f9e9770d0a2acebde08669e191c469fcf201a483330ae46ea025e4ee3c3a9f3d). Non-blocking findings, fixed
+  in 47c0f3f90 before the HEAD module runs (orchestrator decision):
+  - R2-1 a canonical decimal key over 4300 digits crashed: rejected (event-keys-declared, exit 2 with JSON); integer
+    keys beyond 4300 digits likewise; CLI and API tests.
+  - R2-2 the canonical form is now fully specified in the docstring (the exact regular expressions, ASCII digits
+    only, the whitespace set of str.isspace, no Unicode normalization); API test on U+00A0, U+FEFF, Arabic-Indic
+    digits and NFC/NFD.
+  - R2-3 `key_bytes` and `event_hash` canonicalize themselves (integers unchanged; a value without a canonical form
+    raises BootstrapError), so MOD-1 and SEL-5 calling them directly get the same weights; API test.
+  - R2-4 contributions of 1e307 are now reported as an overflow (not a zero denominator), and a replica value 1e400
+    is rejected as not finite (exit 2) instead of counted as undefined; CLI test.
+  - R2-5 this section.
+  - Study weights after the R2 fixes: the reviewer's `studyw.py` rerun on the new code gives the same hash
+    f9e9770d0a2acebde08669e191c469fcf201a483330ae46ea025e4ee3c3a9f3d, so the study pilot frozen at 5007395ce and
+    later chunks compute the same weights.
 
 ## Test timings and optional modules
 - `tests.core.test_poisson_bootstrap` 3.6 s, `tests.core.test_poisson_bootstrap_cli` about 19 s,
@@ -154,6 +185,7 @@
 | UNC-2-batch-privacy-head2-20 | pilot | 5007395ce | batch-privacy-head2 (1 chunk) | requested | | | | | |
 | UNC-2-overlap-correlation2-22 | pilot | 5007395ce | overlap-correlation2 (study, 256000 items, 32 chunks of 8000, throttle 10; pilot = c0000) | requested | | | | | |
 | UNC-2-static-head2-15, -units-head2-17, -batch-privacy-head2-19, -overlap-correlation2-21 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| UNC-2-static-head2-16, -units-head2-18, -batch-privacy-head2-20 | | | | not submitted; superseded after review r2 (code change 47c0f3f90) by the head3 requests | | | | | |
 | UNC-2-static-head-8, -units-head-10, -batch-privacy-head-12, -overlap-correlation-14 | | | | superseded after review r1 (code change 8560613a4) | | | | | |
 | UNC-2-static-fork-1, -units-fork-3, -batch-privacy-fork-5, -static-head-7, -units-head-9, -batch-privacy-head-11, -overlap-correlation-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
