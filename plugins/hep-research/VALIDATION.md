@@ -2187,3 +2187,27 @@ afterwards (merge f4c6e9592).
 - Independent construction (scipy, MC regenerated), E2 bin 1, f = 0.5, 100 toys: p 0.22. The tool gives 0.19; the
   chi2(1) p of the same t_obs is 0.090.
 - Tests at 460339833 (login node, lrun, load 5-7): test_isotope_fraction_boundary 17 OK (87.4 s; 77.6 s in an earlier run), test_isotope_fraction OK (1 slow skipped), test_cli_contract OK, test_cli_robustness OK (163 s), test_intervals 44 OK (148 s), test_doc_consistency, test_documented_output_claims, test_reference_inventory, test_reference_soft_budget OK; check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership exit 0.
+
+## HEPSTATS-FIX-ISOTOPE-BOUNDARY-R2 (2026-12-10, login node): review r2 rework (task hep-statistics FIX-ISOTOPE-BOUNDARY)
+
+- Adds to sections HEPSTATS-FIX-ISOTOPE-BOUNDARY and -R1 above, which stay as written. Synthetic inputs only. No
+  coverage study and no batch campaign.
+- C1: per-end `end_mc_error`, the binomial p error over the bracketing grid slope. At 100 toys:
+  - E2 bin 1, lower end: 0.541 +- 0.048 (seed base 3) and 0.622 +- 0.033 (seed base 4); end resolution 0.009.
+  - pure A: 0.99180 +- 7.5e-4 and +- 8.0e-4 (seed bases 11, 3); resolution 2.8e-4.
+  - separated: [0.4682, 0.5318], +- 0.0045 and 0.0048; resolution 0.0035.
+  - The CLI warns when the error exceeds the resolution or 10% of the width. Under that rule all three cases warn.
+- N1: the generator follows Barlow and Beeston sec. 3.3 for templates empty in a bin, an identity with `_ll_bb`
+  (spread 1.4e-13 over 300 cases). E2 bin 1, f = 0.5: p 0.19 -> 0.30 (seed 5, 100 toys), 0.223 -> 0.270 (300 toys),
+  0.253 -> 0.283 (seed 6, 300 toys). The independent oracle gives 0.22 and chi2(1) gives 0.090.
+- N2: ensemble check at 400 toys, f = 0.4717, separated input:
+  - regenerated MC: mean t 0.953, P(t >= 1) 0.310 (chi2(1): 1 and 0.317)
+  - fixed MC: 0.669 and 0.220
+- Tests (Python 3.13, lrun):
+  - test_isotope_fraction_boundary: 21 OK, 112 s
+  - test_isotope_fraction: OK, 1 skipped
+  - tests.skills.hep_measurement.test_cli_contract: 7 OK
+  - tests.skills.test_cli_contract: 3 OK
+  - test_doc_consistency, test_documented_output_claims, test_reference_inventory and test_reference_soft_budget: OK
+  - check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership: exit 0
+  - test_fault_injection (not edited): 56 OK, 1 expected failure (E3b), 111 s

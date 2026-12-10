@@ -5,6 +5,18 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics FIX-ISOTOPE-BOUNDARY, review r2 (2026-12-10). This changes the two `isotope_fraction.py` entries
+  below, which stay as written. "Never narrower" holds for the bisection of each refined end, not for the Monte Carlo
+  error of the toys.
+  - New per-end record field `end_mc_error`: the binomial p-value error at the end over the p-value slope between the
+    bracketing grid values (null at a physical bound). The CLI warns when it exceeds the end's `end_resolution` or
+    10% of the interval width. The default stays 100 toys; adaptive toys are a recorded follow-up option.
+  - Measured at 100 toys (synthetic): E2 bin lower end 0.541 +- 0.048 and 0.622 +- 0.033 (seed bases 3, 4;
+    end resolution 0.009), pure A 0.9918 +- 0.0008, separated isotopes +-0.005. All of them exceed their bisection
+    resolution, so routed bins warn at the default.
+  - The toy generator now follows Barlow and Beeston sec. 3.3 for a template with no MC count in a bin, as
+    `template_fit._ll_bb` does (it gave that template 0 before).
+
 - hep-statistics FIX-ISOTOPE-BOUNDARY, review r1 (2026-12-10). This changes the `isotope_fraction.py` entry below,
   which stays as written. The boundary-route toys now regenerate the MC template counts as well as the data, with
   ensemble `conditional-fluctuated-aux` and the counts drawn around the Barlow-Beeston profiled true counts. Holding

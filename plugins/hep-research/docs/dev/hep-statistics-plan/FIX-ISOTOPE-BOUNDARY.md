@@ -164,3 +164,71 @@ they conflict with this section, this section holds.
 - N6. Agreed, no change.
 - N7. The fitted fraction is added to the grid only if no grid value lies within 1e-4 of the scanned width.
 - Tests at 460339833 (login node, lrun, load 5-7): test_isotope_fraction_boundary 17 OK (87.4 s; 77.6 s in an earlier run), test_isotope_fraction OK (1 slow skipped), test_cli_contract OK, test_cli_robustness OK (163 s), test_intervals 44 OK (148 s), test_doc_consistency, test_documented_output_claims, test_reference_inventory, test_reference_soft_budget OK; check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership exit 0.
+
+## Independent review r2 (2026-12-10)
+
+Review: `.hepstats/FIX-ISOTOPE-BOUNDARY/review-r2.md`, ACCEPT conditional on C1. This section adds to the record
+above and changes nothing in it.
+
+- C1, Monte Carlo error of the ends. New per-end field `end_mc_error` in `toy_calibrated_interval` (`end_mc_error()`):
+  the binomial error of the p-value at the end, sqrt(p (1 - p) / n_toys) with p clipped to [1/n, 1 - 1/n], divided by
+  |dp/df| between the bracketing grid values. It is null at a physical bound; a mirrored fraction gets the reversed
+  list.
+  - CLI warning (`imprecise_ends`) when the error exceeds the end's `end_resolution` or 10% of the interval width.
+  - The default stays 100 toys. The composition table still uses the toy interval.
+  - Follow-up option, not implemented: adaptive toys (rerun the bracketing points at 4x the toys when
+    |p - alpha| < 2 p_err).
+  - Measured at 100 toys (login node, lrun):
+
+    | Case | Seed base | End | end_mc_error | end_resolution |
+    |---|---|---|---|---|
+    | E2 bin 1, lower end | 3 | 0.541 | 0.048 | 0.009 |
+    | E2 bin 1, lower end | 4 | 0.622 | 0.033 | 0.009 |
+    | pure A, lower end | 11 | 0.99180 | 7.5e-4 | 2.8e-4 |
+    | pure A, lower end | 3 | 0.99180 | 8.0e-4 | 2.8e-4 |
+    | separated, both ends | 3 | [0.4682, 0.5318] | 0.0045 / 0.0048 | 0.0035 |
+
+  - Deviation from the request. The coordinator asked that pure A should not warn. With the specified rule it does:
+    its end_mc_error, 7.5-8.0e-4, is about 9-10% of the width but 2.7x its end resolution. The reviewer's own figure,
+    +-4e-4, also exceeds 2.8e-4. At 100 toys the bisection resolution, an eighth of a grid step, is always below the
+    Monte Carlo error, so every routed bin warns under the rule as specified.
+  - The test asserts what the rule gives: pure A, 20 toys, flags exactly "A lower". A rule-level test
+    (`EndMcErrorRule`) checks the thresholds, including the no-warning cases.
+  - The coordinator decides whether to keep the rule (always warns at 100 toys), or to use only the 10% width
+    criterion (pure A then sits at 9-10%, E2 seed 4 at 8.7%, so neither warns reliably).
+  - The estimate ignores the correlation of the p-values across grid values, which share toy seeds. The seed spread
+    of the pure-A end (0.99180, 0.99151, 0.99095) is smaller than 8e-4, while the E2 spread (0.38-0.62) is larger
+    than 0.05.
+- N1, BB sec. 3.3 generator. `bb_true_templates` now handles a template with no MC count in the bin as
+  `template_fit._bb_bin_w` does. When the empty template with the largest p_k exceeds every filled one and n > 0,
+  t = -1/p_k and that template takes the positive share.
+  - The full BB -ln L at the returned counts reproduces `_ll_bb` up to a constant: spread 1.4e-13 over 300 random
+    cases with empty templates.
+  - E2 bin 1, f = 0.5 (bin 13 has n = 1 and no MC in either template):
+
+    | Seed, toys | p before | p after |
+    |---|---|---|
+    | seed 5, 100 toys | 0.19 | 0.30 |
+    | seed 5, 300 toys | 0.223 | 0.270 |
+    | seed 6, 300 toys | 0.253 | 0.283 |
+
+    The reviewer's own run went 0.197 to 0.217.
+  - The in-test oracle generates around the observed MC counts and puts no events in that bin. It gives 0.22, and the
+    tool now gives 0.30, inside the 4-sigma band.
+  - The E2 lower end at seed 3 moved from 0.532 to 0.541.
+- N2. `EnsembleCalibration` uses 400 toys and both statistics, with bands of about 2.5 sigma: mean within 0.18 of 1,
+  and P(t >= 1) within 0.06 of 0.317.
+  - Regenerated MC: 0.953 and 0.310.
+  - Fixed MC: 0.669 and 0.220. It falls outside both bands, the mean by 0.15, about 3 sigma of its own ensemble.
+- N3. Unchanged, as accepted.
+- N4. core-stats-commands.md, the `_bisect_end` and `toy_calibrated_interval` docstrings, and a new CHANGELOG entry say
+  that "never narrower" holds for the bisection, not for the Monte Carlo error.
+- Tests, login node with lrun, Python 3.13:
+  - `test_isotope_fraction_boundary`: 21 OK in 112 s. It was 17 tests; the new ones are an E2 route at 20 toys,
+    `EndMcErrorRule` with 2 tests, and the pure-A end_mc_error test. The `module_timings` entry is now 112.0.
+  - `test_isotope_fraction`: OK, 1 skipped.
+  - Both `test_cli_contract` modules: OK.
+  - `test_doc_consistency`, `test_documented_output_claims`, `test_reference_inventory` (inventory regenerated) and
+    `test_reference_soft_budget`: OK.
+  - `check_naming --base 688c4ed1a`, `check_wiring --since 688c4ed1a` and `check_ownership`: exit 0.
+  - `test_fault_injection` (not edited, run read-only): 56 OK, 1 expected failure (E3b), 111 s.
