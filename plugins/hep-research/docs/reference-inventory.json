@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 21,
-   "bytes": 343009,
+   "references": 22,
+   "bytes": 350606,
    "uncited": 0
   },
   "hep-theory": {
@@ -5294,8 +5294,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 6726,
-   "lines": 58,
+   "bytes": 6947,
+   "lines": 59,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/methods/inference-and-unfolding.md",
@@ -5317,6 +5317,7 @@
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
+    "skills/hep-statistics/references/python-api.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
@@ -5485,6 +5486,20 @@
     "hep-theory"
    ],
    "last_commit": "6c7b8ea31 2026-10-23"
+  },
+  {
+   "path": "skills/hep-statistics/references/python-api.md",
+   "owner": "hep-statistics",
+   "bytes": 7376,
+   "lines": 93,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-statistics/README.md",
+    "skills/hep-statistics/references/core-stats-guide.md",
+    "skills/hep-statistics/scripts/hep_statistics/__init__.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-statistics/references/resampling.md",

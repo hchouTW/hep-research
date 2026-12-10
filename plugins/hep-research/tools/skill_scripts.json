@@ -483,14 +483,16 @@
    "path": "skills/hep-computing/scripts/check_histogram_errors.py",
    "depth": 3,
    "skills": [
-    "hep-computing"
+    "hep-computing",
+    "hep-statistics"
    ]
   },
   {
    "path": "skills/hep-computing/scripts/compare_root_histograms.py",
    "depth": 3,
    "skills": [
-    "hep-computing"
+    "hep-computing",
+    "hep-statistics"
    ]
   },
   {
@@ -576,7 +578,8 @@
    "path": "skills/hep-computing/scripts/summarize_histogram_statistics.py",
    "depth": 3,
    "skills": [
-    "hep-computing"
+    "hep-computing",
+    "hep-statistics"
    ]
   },
   {
@@ -853,7 +856,8 @@
    "path": "skills/hep-measurement/scripts/check_systematic_variations.py",
    "depth": 3,
    "skills": [
-    "hep-measurement"
+    "hep-measurement",
+    "hep-statistics"
    ]
   },
   {
@@ -1614,6 +1618,7 @@
    "path": "skills/hep-theory/scripts/import_published_table.py",
    "depth": 3,
    "skills": [
+    "hep-statistics",
     "hep-theory"
    ]
   },
