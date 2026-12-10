@@ -736,6 +736,6 @@
   "tests.skills.hep_statistics.test_two_sample": 17.3,
   "tests.tools.test_validation_volumes": 0.6,
   "tests.core.test_intervals_ledger": 5.2,
-  "tests.skills.hep_measurement.test_isotope_fraction_boundary": 77.6
+  "tests.skills.hep_measurement.test_isotope_fraction_boundary": 112.0
  }
 }

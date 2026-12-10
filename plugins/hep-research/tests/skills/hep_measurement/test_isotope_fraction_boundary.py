@@ -162,6 +162,18 @@ class PureABoundary(unittest.TestCase):
         self.assertAlmostEqual(det["p_mc_error_at_threshold"], math.sqrt(0.317310508 * 0.682689492 / TOYS),
                                delta=1e-6)
 
+    def test_end_mc_error_is_recorded_and_exceeds_the_bisection_resolution(self):
+        # review r2 C1: the lower end's Monte Carlo error (binomial p error over the bracketing slope); the end at
+        # the physical bound has none. At 20 toys it exceeds end_resolution, so the CLI warns (imprecise_ends).
+        det = self.row["boundary_route"]["fractions"]["A"]
+        err = det["end_mc_error"]
+        self.assertIsNone(err[1])
+        self.assertTrue(1e-4 < err[0] < 5e-3, err)
+        self.assertGreater(err[0], det["end_resolution"][0])
+        self.assertEqual(self.row["boundary_route"]["fractions"]["B"]["end_mc_error"], err[::-1])
+        flagged = self.iso.imprecise_ends(self.row["boundary_route"]["fractions"])
+        self.assertEqual([w.split(" end ")[0] for w in flagged], ["A lower"])
+
     def test_no_grid_value_duplicates_the_fitted_fraction(self):
         # review r1 N7
         grid = self.row["boundary_route"]["fractions"]["A"]["grid"]
@@ -179,8 +191,13 @@ def _separated():
 class EnsembleCalibration(unittest.TestCase):
     """Review r1 B1: the Barlow-Beeston likelihood carries the MC-template statistics, so toys must regenerate the MC
     counts. Oracle: for the separated input, a regular fraction, t at the asymptotic lower end f = 0.4717 follows
-    chi2(1) (mean 1). Negative control: with the MC counts held fixed the mean is about 0.5-0.6 (undercoverage)."""
-    MU, N, SEED = 0.4717, 200, 77
+    chi2(1): mean 1 and P(t >= 1) = 0.317. Negative control: with the MC counts held fixed t is too small
+    (undercoverage).
+    Review r2 N2: 400 toys and both statistics, bands of about 2.5 sigma (mean +-0.18, sigma sqrt(2/400) = 0.071;
+    P(t >= 1) +-0.06, sigma 0.023). Measured: regenerated MC 0.953 and 0.310, fixed MC 0.669 and 0.220, outside both
+    bands (the mean by 0.15, about 3 sigma of the fixed-MC ensemble)."""
+    MU, N, SEED = 0.4717, 400, 77
+    MEAN_BAND, TAIL, TAIL_BAND = 0.18, 0.3173, 0.06
 
     @classmethod
     def setUpClass(cls):
@@ -190,7 +207,7 @@ class EnsembleCalibration(unittest.TestCase):
         row = cls.iso.fit_bin(d, t, g, bkg)
         cls.row = row
         y = [row["yields"][k] for k in ("A", "B", "flat")]
-        cls.means = {}
+        cls.means, cls.tails = {}, {}
         for ens in ("conditional-fluctuated-aux", "conditional-fixed-aux"):
             model, _ = cls.iso.fraction_model(d, [A, B, bkg["flat"]], [1000.0, 1000.0, 60.0], 2, 0, y, ensemble=ens)
             prob = engine.Problem(model, "fraction")
@@ -198,6 +215,7 @@ class EnsembleCalibration(unittest.TestCase):
                                      cls.MU, lambda ds, p=prob: engine._stat_on(p, ds, cls.MU, "two-sided"))
             v = engine._ok_values(res)
             cls.means[ens] = sum(v) / len(v)
+            cls.tails[ens] = sum(x >= 1.0 for x in v) / len(v)
 
     def test_routed_by_the_background_on_its_bound(self):
         d, t, g, bkg = _separated()
@@ -209,11 +227,14 @@ class EnsembleCalibration(unittest.TestCase):
         self.assertEqual({model.names[j]: s for j, s in glob.at_bound.items()}, {"background_0": "lower"})
 
     def test_regenerated_mc_gives_chi2_one(self):
-        # chi2(1) mean 1, standard deviation sqrt(2): 200 toys give +-0.10 (measured 0.961; fixed MC 0.622)
-        self.assertLess(abs(self.means["conditional-fluctuated-aux"] - 1.0), 0.25, self.means)
+        ens = "conditional-fluctuated-aux"
+        self.assertLess(abs(self.means[ens] - 1.0), self.MEAN_BAND, self.means)
+        self.assertLess(abs(self.tails[ens] - self.TAIL), self.TAIL_BAND, self.tails)
 
     def test_fixed_mc_negative_control_fails_the_oracle(self):
-        self.assertLess(self.means["conditional-fixed-aux"], 0.75, self.means)
+        ens = "conditional-fixed-aux"
+        self.assertLess(self.means[ens], 1.0 - self.MEAN_BAND, self.means)
+        self.assertLess(self.tails[ens], self.TAIL - self.TAIL_BAND, self.tails)
 
 
 @unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py needs numpy")
@@ -221,9 +242,11 @@ class IndependentConstructionE2(unittest.TestCase):
     """Review r1 N1: an independent toy construction (oracle_p_value) on the E2 input of test_fault_injection (two
     isotopes of equal mass, example configuration), at f = 0.5, far outside the asymptotic interval [0.784, 1], where
     the toy p-value and the chi2(1) p-value of the same t_obs differ by more than the toy error: the tool's toy p-value
-    agrees with the independent one and both lie above the asymptotic one (measured 0.19, 0.22 and 0.090 with 100
-    toys each, binomial error about 0.04). A construction that reproduced the asymptotic p-value fails."""
-    MU, N = 0.5, 100
+    agrees with the independent one and both lie above the asymptotic one (measured 0.30, 0.22 and 0.090 with 100
+    toys each, binomial error about 0.04; 0.19 for the tool before review r2 N1, whose sec. 3.3 generator now also
+    puts events in bin 13, n = 1 with no MC in either template, where the oracle generates none). A construction that
+    reproduced the asymptotic p-value fails."""
+    MU, N, ROUTE_TOYS = 0.5, 100, 20
 
     @classmethod
     def setUpClass(cls):
@@ -242,6 +265,8 @@ class IndependentConstructionE2(unittest.TestCase):
         fc_row = engine.neyman_grid(engine.Problem(model, "fraction"), "feldman-cousins", 0.682689492, [cls.MU],
                                     cls.N, 5, "conditional-fluctuated-aux")["rows"][0]["tests"]["two-sided"]
         cls.p_tool = cls.iso._accepted(fc_row)[0]
+        cls.routed = json.loads(json.dumps(cls.row))   # review r2 C1: the routed bin at ROUTE_TOYS toys
+        cls.iso.boundary_route(cls.routed, d, tm, g, {}, cls.ROUTE_TOYS, 3, 0)
         cls.p_asymptotic = math.erfc(math.sqrt(max(fc_row["t_obs"], 0.0) / 2.0))   # P(chi2(1) >= t_obs)
         cls.p_oracle = None
         try:
@@ -254,6 +279,17 @@ class IndependentConstructionE2(unittest.TestCase):
         lo, hi = self.row["fractions"]["A"]["profile_interval_68"]
         self.assertGreater(lo, self.MU + 0.05)
 
+    def test_the_lower_end_has_a_large_mc_error_and_warns(self):
+        # review r2 C1: the p-value curve is flat (dp/df about 0.8), so the end's Monte Carlo error is far above the
+        # bisection resolution: 0.033-0.048 at 100 toys (seeds 3, 4), about sqrt(100 / 20) times that at 20 toys
+        det = self.routed["boundary_route"]["fractions"]["A"]
+        self.assertEqual(det["status"], "ok", det)
+        err = det["end_mc_error"][0]
+        self.assertTrue(0.02 < err < 0.3, det)
+        self.assertGreater(err, det["end_resolution"][0])
+        self.assertTrue(any(w.startswith("A lower end") for w in self.iso.imprecise_ends(
+            self.routed["boundary_route"]["fractions"])))
+
     def test_tool_agrees_with_the_independent_construction_not_with_chi2(self):
         if self.p_oracle is None:
             self.skipTest("the independent construction needs scipy")
@@ -262,6 +298,29 @@ class IndependentConstructionE2(unittest.TestCase):
         self.assertLess(abs(self.p_tool - self.p_oracle), 4 * sig, vals)
         self.assertGreater(self.p_tool, self.p_asymptotic + 0.06, vals)
         self.assertGreater(self.p_oracle, self.p_asymptotic + 0.06, vals)
+
+
+@unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py needs numpy")
+class EndMcErrorRule(unittest.TestCase):
+    """Review r2 C1: imprecise_ends flags an end whose end_mc_error exceeds its end_resolution or 10% of the
+    interval width, and nothing else (no error at a physical bound, mirrored fractions skipped)."""
+    def test_rule(self):
+        iso = load()
+        base = {"status": "ok", "interval": [0.5, 1.0], "end_resolution": [0.01, 0.0]}
+        self.assertEqual(iso.imprecise_ends({"A": dict(base, end_mc_error=[0.009, None])}), [])
+        self.assertEqual(len(iso.imprecise_ends({"A": dict(base, end_mc_error=[0.011, None])})), 1)
+        wide = dict(base, end_resolution=[0.2, 0.0])
+        self.assertEqual(len(iso.imprecise_ends({"A": dict(wide, end_mc_error=[0.051, None])})), 1)
+        self.assertEqual(iso.imprecise_ends({"A": dict(wide, end_mc_error=[0.049, None])}), [])
+        self.assertEqual(iso.imprecise_ends({"B": dict(base, end_mc_error=[0.5, None], mirrored_from="A")}), [])
+
+    def test_slope_and_clipping(self):
+        iso = load()
+        self.assertAlmostEqual(iso.end_mc_error(0.25, 0.4, 0.2, 0.6, 0.5, 100),
+                               math.sqrt(0.25 * 0.75 / 100) / 2.0, delta=1e-12)
+        self.assertAlmostEqual(iso.end_mc_error(0.0, 0.4, 0.0, 0.6, 0.5, 100),
+                               math.sqrt(0.01 * 0.99 / 100) / 4.0, delta=1e-12)
+        self.assertIsNone(iso.end_mc_error(0.3, 0.3, 0.3, 0.6, 0.5, 100))
 
 
 @unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py needs numpy")

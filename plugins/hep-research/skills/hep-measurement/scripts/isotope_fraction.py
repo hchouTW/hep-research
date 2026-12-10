@@ -427,11 +427,26 @@ SEED_DERIVATION = ("int(sha256('isotope-boundary:<seed_base>:<bin index>:<isotop
 
 
 def bb_true_templates(n: float, p: list, m: list) -> list:
-    """The Barlow-Beeston profiled true MC counts A_j = m_j / (1 + p_j t) of one bin (unit weights, the per-bin
-    stationary point of template_fit._ll_bb: (1 - t) sum_j p_j A_j = n, t in (-1 / max p_j, 1], found by bisection;
-    p_j = Y_j / mc_j). Templates with no MC count in the bin get A_j = 0 (their usual profiled value)."""
+    """The Barlow-Beeston profiled true MC counts of one bin, as template_fit._bb_bin_w profiles them (unit weights;
+    p_j = Y_j / mc_j). Usual case: A_j = m_j / (1 + p_j t) with (1 - t) sum_j p_j A_j = n, t in (-1 / max p_j, 1]
+    (bisection), and A_j = 0 for a template with no MC count in the bin. Barlow and Beeston (1993) sec. 3.3: when the
+    empty template k with the largest p_k exceeds every filled one and n > 0, the stationary point is t = -1 / p_k and
+    template k takes the share nu - sum_j p_j A_j of nu = n p_k / (1 + p_k), used when that share is positive
+    (A_k = share / p_k); the other empty templates stay at 0."""
     act = [j for j in range(len(p)) if m[j] > 0 and p[j] > 0]
     out = [0.0 if m[j] <= 0 else float(m[j]) for j in range(len(p))]
+    empty = [j for j in range(len(p)) if m[j] <= 0 and p[j] > 0]
+    if empty and n > 0:
+        k = max(empty, key=lambda j: p[j])
+        if not act or p[k] > max(p[j] for j in act) * (1.0 + 1e-12):
+            t = -1.0 / p[k]
+            nuis = {j: m[j] / (1.0 + p[j] * t) for j in act}
+            share = n * p[k] / (1.0 + p[k]) - math.fsum(p[j] * nuis[j] for j in act)
+            if share > 0.0:
+                for j in act:
+                    out[j] = nuis[j]
+                out[k] = share / p[k]
+                return out
     if not act:
         return out
     lo, hi = -1.0 / max(p[j] for j in act) + 1e-12, 1.0
@@ -552,12 +567,13 @@ def _accepted(fc_row: dict) -> tuple:
     return p, p is not None and p > 1.0 - BOUNDARY_CL
 
 
-def _bisect_end(prob, engine, acc: float, rej: float, n_toys: int, seed: int, steps: int):
+def _bisect_end(prob, engine, acc: float, rej: float, p_rej: float, n_toys: int, seed: int, steps: int):
     """Refine an end of the accepted set between an accepted (acc) and a rejected (rej) fraction by bisection, each
     point a one-value Neyman construction with the same toy seeds; returns (end, last accepted, resolution, rows,
-    failed toys). The end is the outer end of the final bracket, the innermost rejected point (rej): the accepted set
-    of the construction ends somewhere inside the bracket, so this end is never narrower than the construction, and
-    wider by at most the resolution |acc - rej|."""
+    failed toys, p-value at the end; p_rej is the p-value at the starting rej). The end is the outer end of the final
+    bracket, the innermost rejected point (rej): the accepted set of the construction ends somewhere inside the
+    bracket, so this end is never narrower than the construction, and wider by at most the resolution |acc - rej|
+    (never narrower holds for the bisection, not for the Monte Carlo error of the toys: end_mc_error)."""
     rows, failed = [], 0
     for _ in range(steps):
         mid = 0.5 * (acc + rej)
@@ -569,8 +585,22 @@ def _bisect_end(prob, engine, acc: float, rej: float, n_toys: int, seed: int, st
         if ok:
             acc = mid
         else:
-            rej = mid
-    return rej, acc, abs(acc - rej), rows, failed
+            rej, p_rej = mid, p
+    return rej, acc, abs(acc - rej), rows, failed, p_rej
+
+
+def end_mc_error(p_end: float, p_acc: float, p_rej: float, f_acc: float, f_rej: float, n_toys: int):
+    """Monte Carlo error of a refined end (review r2 C1): the binomial error of the p-value at the end,
+    sqrt(p (1 - p) / n_toys) with p clipped to [1 / n_toys, 1 - 1 / n_toys] (a p of 0 still has an error), divided
+    by the slope |dp/df| of the p-value curve between the bracketing grid values (accepted f_acc, rejected f_rej).
+    None when the slope is 0 (the end is then not determined by the toys)."""
+    if p_end is None or p_acc is None or p_rej is None or f_acc == f_rej:
+        return None
+    slope = abs(p_acc - p_rej) / abs(f_acc - f_rej)
+    if slope <= 0.0:
+        return None
+    q = min(max(p_end, 1.0 / n_toys), 1.0 - 1.0 / n_toys)
+    return math.sqrt(q * (1.0 - q) / n_toys) / slope
 
 
 def toy_calibrated_interval(bin_counts, m, mc, n_iso: int, i: int, y_hat, asymptotic, n_toys: int, seed: int) -> dict:
@@ -580,7 +610,8 @@ def toy_calibrated_interval(bin_counts, m, mc, n_iso: int, i: int, y_hat, asympt
     up to BOUNDARY_EXTEND grid steps while the accepted set reaches a scan end, then BOUNDARY_BISECT
     bisection steps at each end that is not 0 or 1; each refined end is the innermost rejected point (never narrower;
     "last_accepted" and "end_resolution" are recorded with the binomial p-value error at the threshold,
-    "p_mc_error_at_threshold"). Failed toy fits
+    "p_mc_error_at_threshold"; never narrower holds for the bisection, not for the Monte Carlo error of the toys,
+    which "end_mc_error" estimates per refined end, None at a physical bound). Failed toy fits
     are counted, never dropped, as accepting (_accepted). Status incomplete (no interval used) when the accepted set
     reaches an end of the scanned range that is not a physical bound or is not contiguous, or the engine refuses."""
     from core.stats import intervals as engine
@@ -629,7 +660,7 @@ def toy_calibrated_interval(bin_counts, m, mc, n_iso: int, i: int, y_hat, asympt
         return dict(out, status="incomplete", failed_toys=failed, reason="no grid value is accepted")
     if idx != list(range(idx[0], idx[-1] + 1)):
         reasons.append("the accepted grid values are not contiguous")
-    ends, resolution, refine = [grid[idx[0]], grid[idx[-1]]], [0.0, 0.0], {}
+    ends, resolution, refine, mc_err = [grid[idx[0]], grid[idx[-1]]], [0.0, 0.0], {}, [None, None]
     last_accepted = list(ends)
     for side, (k, edge) in enumerate(((idx[0], 0.0), (idx[-1], 1.0))):
         name = ("lower", "upper")[side]
@@ -640,14 +671,16 @@ def toy_calibrated_interval(bin_counts, m, mc, n_iso: int, i: int, y_hat, asympt
                                f"the physical bound {edge:g}")
             continue
         try:
-            ends[side], last_accepted[side], resolution[side], refine[name], f = _bisect_end(
-                prob, engine, grid[k], grid[nxt], n_toys, seed, BOUNDARY_BISECT)
+            ends[side], last_accepted[side], resolution[side], refine[name], f, p_end = _bisect_end(
+                prob, engine, grid[k], grid[nxt], pa[nxt][0], n_toys, seed, BOUNDARY_BISECT)
         except engine.IntervalsError as exc:
             return dict(out, status="incomplete", failed_toys=failed, reason=f"the engine refused: {exc}")
+        mc_err[side] = end_mc_error(p_end, pa[k][0], pa[nxt][0], grid[k], grid[nxt], n_toys)
         failed += f
         evaluated += BOUNDARY_BISECT
     alpha = 1.0 - BOUNDARY_CL
-    out.update(interval=ends, last_accepted=last_accepted, end_resolution=resolution, refinement=refine,
+    out.update(interval=ends, last_accepted=last_accepted, end_resolution=resolution, end_mc_error=mc_err,
+               refinement=refine,
                p_mc_error_at_threshold=math.sqrt(alpha * (1.0 - alpha) / n_toys), failed_toys=failed,
                toys_generated=evaluated * n_toys, status="incomplete" if reasons else "ok")
     if failed > 0.01 * evaluated * n_toys:   # the toy-failure-rate threshold of INF-1's contract ([Proposal])
@@ -703,6 +736,8 @@ def boundary_route(row: dict, bin_counts, tmpl: dict, generated: dict, backgroun
         mir = {"mirrored_from": names[0], "status": src["status"]}
         if "interval" in src:
             mir["interval"] = [1.0 - src["interval"][1], 1.0 - src["interval"][0]]
+            mir["end_mc_error"] = src["end_mc_error"][::-1]
+            mir["end_resolution"] = src["end_resolution"][::-1]
         rec["fractions"][names[1]] = mir
     for name, det in rec["fractions"].items():
         if det["status"] == "ok":
@@ -710,6 +745,21 @@ def boundary_route(row: dict, bin_counts, tmpl: dict, generated: dict, backgroun
             row["fractions"][name]["interval_68_method"] = (
                 f"toy-calibrated Feldman-Cousins, {BOUNDARY_CL:.2%} CL, {n_toys} toys per grid value, data and MC "
                 "template counts regenerated (boundary_route); profile_interval_68 is the asymptotic interval")
+
+
+def imprecise_ends(fractions: dict) -> list:
+    """The refined ends of a boundary_route record whose end_mc_error exceeds the end's end_resolution or 10% of the
+    interval width (review r2 C1), as "<fraction> <lower|upper> end <value> +- <error>" (mirrored fractions are
+    skipped: their source is checked)."""
+    out = []
+    for name, det in fractions.items():
+        if det.get("status") != "ok" or det.get("mirrored_from") or not det.get("end_mc_error"):
+            continue
+        width = det["interval"][1] - det["interval"][0]
+        for side, err in enumerate(det["end_mc_error"]):
+            if err is not None and (err > det["end_resolution"][side] or err > 0.1 * width):
+                out.append(f"{name} {('lower', 'upper')[side]} end {det['interval'][side]:.4g} +- {err:.2g}")
+    return out
 
 
 def _uncertainty(f: dict) -> float:
@@ -873,6 +923,12 @@ def main(argv=None) -> int:
                                             f"{route['toys_per_grid_value']} toys per grid value; "
                                             "toy_calibrated_interval_68); profile_interval_68 is the asymptotic "
                                             "interval, kept for comparison")
+                        loose = imprecise_ends(det)
+                        if loose:
+                            warnings.append(f"bin {k + 1}: the Monte Carlo error of a toy-calibrated interval end "
+                                            f"exceeds its bisection resolution or 10% of the interval width "
+                                            f"({'; '.join(loose)}): the end is uncertain by about end_mc_error; "
+                                            "more toys (--boundary-toys) reduce it as 1/sqrt(toys)")
                         why = [route["reason"]] if route.get("reason") else [
                             f"{n}: {d.get('reason') or 'as ' + d.get('mirrored_from', '?')}"
                             for n, d in det.items() if d.get("status") != "ok"]

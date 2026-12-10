@@ -890,8 +890,11 @@ warning; no number is changed or repaired. One known escape remains (last item).
   asymptotic interval). Ensemble `conditional-fluctuated-aux`: nuisances and the Barlow-Beeston true template counts
   at their conditional best fit, the data and the MC template counts regenerated as Poisson counts in every toy
   (holding the MC fixed leaves out the template statistics and undercovers). Each refined end is the innermost
-  rejected point (never narrower). `--boundary-toys`, default 100 per grid value, 0 = not calibrated; a routed bin
-  costs about 40-100 s (FIX-ISOTOPE-BOUNDARY).
+  rejected point: never narrower than the bisection bracket, but not free of the toys' Monte Carlo error, which
+  `end_mc_error` estimates per end (binomial p-value error over the p-value slope between the bracketing grid
+  values; a warning when it exceeds the end resolution or 10% of the width, e.g. about 0.03-0.05 on a flat p-value
+  curve at 100 toys). `--boundary-toys`, default 100 per grid value, 0 = not calibrated; the error falls as
+  1/sqrt(toys); a routed bin costs about 40-100 s (FIX-ISOTOPE-BOUNDARY).
 - **Boundary minimum in the ledger**: a valid boundary minimum of the reported fit (first- and second-order KKT) is the
   ledger item `boundary-minimum` (source `numerical-guard`, result pass, `summary: true`): `shape-limit` at `mu = 0`
   (counted in `fit_diagnostics.observed.boundary_minima`) and `covariance_fit.py fit` at its active bounds (output
