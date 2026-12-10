@@ -302,7 +302,7 @@ class UnfoldingClosure(Base):
 
 @NEEDS_SCIPY
 class C90Fit(Base):
-    def cfg(self, flat):
+    def cfg(self, flat, **extra):
         from tests.core.test_properties_step0 import C90_EDGES, c90_table
         d, truth = c90_table()
         y = truth["mean"]
@@ -317,7 +317,7 @@ class C90Fit(Base):
         rec = self.put("rec.json", {"extension": {"periods": periods, "dataset_id": "synthetic",
                                                   "observable": {"variables": [{"name": "energy", "unit": "GeV"}]}}})
         return self.put("cfg.json", {"status": "synthetic", "measurement": rec,
-                                     "start": {"transition_days": 600.0, "t_half_days": 0.0}})
+                                     "start": {"transition_days": 600.0, "t_half_days": 0.0}, **extra})
 
     def test_degenerate_series_is_not_converged(self):
         ms = load_script("modulation_series_fit")
@@ -329,6 +329,17 @@ class C90Fit(Base):
         self.assertEqual((code, out["status"]), (1, "not-converged"))
         self.assert_item(out, "fit-converged", "fail", "none")
         self.missing_and_malformed(lambda a: run(ms.main, a), ["c90-fit", "--input", self.cfg(False)])
+
+    def test_per_bin_form_is_warned(self):
+        """stage1-joint-form (T2, after review r1 B2): the joint form passes it; the per-bin form, outside the
+        validated domain (its synthetic closure failed), keeps its status and carries the warned item."""
+        ms = load_script("modulation_series_fit")
+        code, out = run(ms.main, ["c90-fit", "--input", self.cfg(False)])
+        self.assertEqual(code, 0, out.get("error"))
+        self.assert_item(out, "stage1-joint-form", "pass", "none")
+        code, out = run(ms.main, ["c90-fit", "--input", self.cfg(False, stage1="per-bin")])
+        self.assertIn(out["status"], ("ok", "not-converged"), out.get("error"))
+        self.assert_item(out, "stage1-joint-form", "fail", "warned")
 
 
 @NEEDS_NUMPY

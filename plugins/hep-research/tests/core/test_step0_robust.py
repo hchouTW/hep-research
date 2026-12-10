@@ -13,7 +13,7 @@ warning or refusal as well (review r1 N5). This module checks:
   tested-in-declared-environment or higher that names its contract.
 PENDING tools are listed as `pending`, not robust, until their Capabilities grade is established (open item of the
 T2 record, review r1 B2); a PENDING tool that gains a tested row fails until it is moved to TESTED_ROWS.
-ROW_AUDIT_OPEN (the rest) names the tools whose Capabilities row T2 has not audited for the four-part set.
+ROW_AUDIT_OPEN (the rest) names the tools the T2 audit left open (gate-3 items of the T2 record).
 """
 import importlib
 import json
@@ -166,12 +166,20 @@ TESTED_ROWS = {
     S + "simcal_chain.py check": "Simulator calibration stage-graph checks:",
     S + "simcal_chain.py p4": "Simulator calibration stage-graph checks:",
     "core/stats/unfolding_diagnostics.py closure": "Unfolding closure and pull diagnostic:",
+    # rows added by the T2 audit of committed evidence (orchestrator decision 2026-12-10; T2 record, audit table)
+    "core/stats/poisson_diagnostics.py fc-interval": "Feldman-Cousins interval for a Poisson count with a known",
+    "core/stats/likelihood_limits.py contour": "Two-signal-strength profile-likelihood contours:",
+    S + "bayes_diagnostics.py diagnose": "MCMC convergence diagnostics:",
+    S + "tail_extrapolation.py": "Background tail extrapolation with a model envelope:",
+    S + "efficiency.py interval": "Binomial efficiency intervals:",
+    S + "result_artifact.py": "Statistical-result artifact writer:",
 }
 # not robust until the Capabilities grade is established (review r1 B2; question to the user in the T2 record)
 PENDING = {S + "modulation_series_fit.py c90-fit": "no graded Capabilities row; the per-bin stage-1 form failed its "
                                                    "closure (VALIDATION-vol2, R4 per-bin closure check)"}
-# tools listed as robust whose Capabilities row has not been audited for the four-part set in T2 (review r1 B2,
-# question to the user): each relies on a row graded tested before R6 or on a row that does not name it
+# tools listed as robust whose four-part evidence the T2 audit found incomplete, or resting on slow-tier tests not
+# shown to run in the declared environment: open gate-3 items of the T2 record (audit table); each relies on a row
+# graded tested before R6 or on a row that does not name it
 ROW_AUDIT_OPEN = [r[0] for r in REGISTRY if r[0] not in TESTED_ROWS and r[0] not in PENDING]
 
 

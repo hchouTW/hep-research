@@ -2358,3 +2358,18 @@ Review r2 (2026-12-10), N1 and N2:
   - static: check_wiring --since FORK, capability_map --check, check_layering, check_instruction_text and
     check_ownership: exit 0. skill_scripts.json is regenerated. The reference inventory is regenerated after the
     commit. check_naming --base FORK: passes after the new test names were fixed.
+- Four-part audit and c90-fit (2026-12-10, after the orchestrator's decision on review r1 B2):
+  - Six Capabilities rows were added from committed default-tier evidence: `fc-interval` (exact belt coverage),
+    `contour` (2000-toy Wilks coverage), `bayes_diagnostics.py diagnose` (ArviZ oracle; coverage not applicable),
+    `tail_extrapolation.py` (60-toy envelope coverage), `efficiency.py interval` (exact binomial coverage) and
+    `result_artifact.py` (writer; oracle and coverage not applicable). Each names its contract, and every operation
+    of each contract has an applicability block. No R6 exemption was added.
+  - 16 tools remain open gate-3 items, listed in the T2 record's audit table by missing part.
+  - `modulation_series_fit.py c90-fit`: the new `stage1-joint-form` warn condition declares the per-bin form
+    outside the validated domain, and test_applicability_step0 C90Fit.test_per_bin_form_is_warned checks it. The
+    joint form is graded by the preregistered study `c90_closure` (T2-4 design and rule verbatim, seed base
+    202640001). It stays `pending` until the verdict.
+  - Tests: C90Fit, test_modulation_series_fit_t2, test_applicability_tools and test_applicability_contracts: 95 OK.
+    test_step0_robust, test_applicability_contracts, test_capability_map, doc_consistency, reference_links and
+    documented_output_claims: 64 OK. capability_map --check, build_applicability_table --check and
+    check_instruction_text pass.

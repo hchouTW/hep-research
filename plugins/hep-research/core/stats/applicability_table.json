@@ -3872,6 +3872,15 @@
       },
       "on_fail": "fail",
       "reason": "every stage's optimizer must succeed with EDM <= EDM_TOL_BASE and a positive-definite Hessian; otherwise the parameters and their propagated uncertainties are not a result"
+     },
+     {
+      "id": "stage1-joint-form",
+      "check": {
+       "computed": "stage1_form_is_joint",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "only the joint stage-1 form (one common Delta t) is inside the validated domain: the per-bin form (stage1: per-bin) failed its synthetic closure (Delta t bias -0.745 sigma, about -16 d; VALIDATION-vol2, R4 per-bin closure check), so a per-bin fit is reported with this warning (hep-statistics T2; the bias fix is a follow-up package)"
      }
     ],
     "shared": {

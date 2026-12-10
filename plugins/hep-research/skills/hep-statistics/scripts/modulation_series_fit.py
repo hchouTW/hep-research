@@ -102,7 +102,9 @@ input or NumPy/SciPy missing (as the other marked hep-statistics scripts); 3 inc
 c90-fit applicability (hep-statistics T2; contracts/tool_contracts/modulation_series_fit.json through
 core/stats/applicability_table.json; --applicability FILE): "assumption_ledger" with stage1-interior (fail: no stage-1
 parameter on a bound) and fit-converged (fail: every stage's optimizer succeeded with EDM <= EDM_TOL_BASE and a
-positive-definite Hessian); either failing keeps the status not-converged (exit 1). A missing declaration is
+positive-definite Hessian); either failing keeps the status not-converged (exit 1). stage1-joint-form (warn): the
+per-bin stage-1 form is outside the validated domain (its synthetic closure failed), so it is reported with a warning,
+status unchanged. A missing declaration is
 incomplete (exit 3), a bad --applicability file rejected (exit 2).
 Run: python3 <plugin root>/skills/hep-statistics/scripts/modulation_series_fit.py fit --input series.json --out DIR
 """
@@ -2975,6 +2977,8 @@ def main(argv=None) -> int:
                 fit = result["fit"]
                 ctx.check("stage1-interior", not fit["stage1"]["at_bound"])
                 ctx.check("fit-converged", bool(fit["converged"]), evidence={"reason": fit.get("reason")})
+                form = _c90_stage1(cfg)
+                ctx.check("stage1-joint-form", form == "joint", evidence={"stage1": form})
                 result = ctx.finish(result)
     except pf_tool.FitInputError as exc:
         print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))

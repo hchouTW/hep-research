@@ -37,13 +37,24 @@ Software checks establish contract consistency only, not physical validity.
     `modulation_series_fit.py c90-fit` of a series without modulation (C = 0, t_half and Delta t undetermined)
     crashed in stage 2 (joint stage 1) or returned converged with standard errors of 1e16 days (per-bin stage 1); it
     is now not-converged (reasons `stage-1-not-converged` or `stage-1-covariance-not-positive-definite`).
+  - `modulation_series_fit.py c90-fit` gains the applicability condition `stage1-joint-form` (`warn`, additive): a
+    fit with `"stage1": "per-bin"` keeps its status and carries a warned ledger item. The per-bin form is outside the
+    validated domain because its synthetic closure failed (Delta t bias -0.745 sigma, VALIDATION-vol2). Fixing that
+    bias is left to a follow-up package. The joint form (the default) is unchanged.
   - Tests: `tests/core/test_properties_step0.py` (Hypothesis), `tests/core/metamorphic_cases_t2.py` (registered in
     `tests/core/metamorphic.py` with the new STEP0 transformations), `tests/core/test_fault_injection_step0.py`,
     `tests/core/test_applicability_step0.py` and the robust registry `tests/core/test_step0_robust.py`;
     `tests/core/test_four_part_step0.py` (the four-part set of section 7.1 for `simcal_chain.py` check and p4 and
     `unfolding_diagnostics.py closure`). `docs/capability-matrix.md` gains:
-    - two Capabilities rows graded tested-in-declared-environment, for the simcal stage-graph checks and the
-      unfolding closure diagnostic;
+    - eight Capabilities rows graded tested-in-declared-environment, each naming its contract:
+      - simcal stage-graph checks and the unfolding closure diagnostic;
+      - from the four-part audit of committed evidence: `poisson_diagnostics.py fc-interval`,
+        `likelihood_limits.py contour`, `bayes_diagnostics.py diagnose`, `tail_extrapolation.py`,
+        `efficiency.py interval` and `result_artifact.py`.
+      The 16 other tools listed robust are open gate-3 items in the T2 record.
+    - a preregistered rerun of the frozen T2-4 closure for `modulation_series_fit.py c90-fit`, joint form
+      (development record `docs/dev/hep-statistics-plan/studies/T2/c90_closure.prereg.json`). Until its verdict,
+      c90-fit stays `pending`;
     - the section "Robust Step 0 default tools (hep-statistics T2)": 26 tools, 25 robust, with
       `modulation_series_fit.py c90-fit` pending until its Capabilities grade is established;
     - 15 rows in "Applicability declarations". The stale R6 row exemption of the uncertainty projection
