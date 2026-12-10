@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.7 CMB-1 (phase 3, order 3.1, P1; depends on R1b, R6b)
 - Branch / FORK: hepstats/cmb-1 / 42a3692ecc66ccc7d3f9e91ea601720642e0fd52
-- Status: done-ready-for-integration (code commit da4c63f3a; review r2 ACCEPT-CONDITIONAL, conditions met; coverage study passed; last 2-h window 18:36:19Z)
+- Status: done-ready-for-integration (code commit da4c63f3a; review r2 ACCEPT-CONDITIONAL, conditions met; coverage study passed; readers run at c8f235b08 149/149 OK; last 2-h window 2026-12-11T01:42:52Z)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded): `rg -n -i 'rho[-_ ]scan|rho_scan|correlation[- ]scan|scan.*correlation
@@ -194,6 +194,40 @@ n/a (no SKILL.md Step 0 row; not an R4 item).
 - Code, docs (core-stats-commands section 24, script docstring, contract reason of `rho-declared`, regenerated
   applicability table), CHANGELOG entry (own, not yet integrated) and VALIDATION (appended lines) updated.
 
+Post-verdict readers run at the final HEAD c8f235b08 (R3a rule: the docs commits after the campaign commit da4c63f3a
+touch VALIDATION, CHANGELOG, `docs/capability-matrix.md` and this record):
+- List (`$HUB/.hepstats/CMB-1/readers_final.tsv`, each module with its reason): 149 modules = modlist2 class 1 (28,
+  names a changed file) and class 3 (45 glob scanners, 9 `--help` runners) of `git diff da4c63f3a..c8f235b08`, R3a's
+  readers-final2 list (59 more; test_simcal_engine absent at HEAD), the whole-tree .md scanners, test_skill_scripts,
+  test_batch_privacy, test_cosmic_ray_flux, test_reference_inventory, test_doc_consistency, test_intervals_studies.
+  Class 2 (import closure only) left out, as for R3a (orchestrator, 2026-12-10). `--list` is one `+`-joined token
+  (6076 bytes, no whitespace); dry run: shlex gives 11 tokens and the job entry's argparse parses mode modules, 149
+  modules, ranges 0-50, 50-100, 100-149, module timeout 1800 s. 3 chunks of 50, S6 resources, throttle 3, 8-node
+  exclusion.
+
+| Request | Kind | Campaign (mode) | Commit | Resources | Max core-h | Config hash | Bundle | State |
+|---|---|---|---|---|---|---|---|---|
+| CMB-1-readers-final-37 | pilot | readers-final (modules) | c8f235b08 | 1 CPU, 2000 MB, 01:00:00 | 7 | 0a9db9c130ce | 279eb70ff00e | superseded |
+| CMB-1-readers-final-38 | pilot | readers-final (modules) | c8f235b08 | 1 CPU, 2000 MB, 01:00:00 | 7 | c0d6829eefc9 | 279eb70ff00e | collected: c0000 hpa-wn13, 17:58:18Z to 18:10:18Z, 727 s, 422 MB, 50/50 OK |
+| CMB-1-readers-final-39 | full, c0001-c0002 | readers-final (modules) | c8f235b08 | 1 CPU, 2000 MB, 01:00:00 | 7 | 0a9db9c130ce | 279eb70ff00e | superseded |
+| CMB-1-readers-final-40 | full, c0001-c0002 | readers-final (modules) | c8f235b08 | 1 CPU, 2000 MB, 01:00:00 | 7 | c0d6829eefc9 | 279eb70ff00e | failed: job 8346360, exit 120 on hpa-wn13 at 22:34:20Z (wn13 drained ceph_write_problem 22:37:33Z, site cause); campaign closed |
+| CMB-1-readers-final2-41 | full, c0001-c0002 | readers-final2 (modules) | c8f235b08 | 1 CPU, 2000 MB, 01:00:00 | 7 | ad4112b11c45 | cf2375aa8e37 | superseded |
+| CMB-1-readers-final2-42 | full, c0001-c0002 | readers-final2 (modules) | c8f235b08 | 1 CPU, 2000 MB, 01:00:00 | 7 | 301c7b5fae60 | cf2375aa8e37 | collected: c0001 hpa-wn14 675 s 427 MB 50/50 OK, c0002 hpa-wn14 435 s 151 MB 49/49 OK; campaign closed |
+
+- readers-final2 is the redo campaign (2026-12-09 ruling) for c0001-c0002 with the same list and chunk layout; it was
+  requested as `full` with CHUNKS c0001 c0002 because `--pilot` in a fresh campaign takes c0000; its c0000 was never
+  submitted. Evidence: readers-final c0000 plus readers-final2 c0001-c0002 = 149 of 149 modules OK, none failed, empty
+  or timed out.
+- Record scan (`scan_rf.txt`, `scan_rf2.txt`): no NUL byte, no truncated log in the evidence chunks (the only truncated
+  log is in readers-final's failed c0001). 2-h rule (`rule2h_rf.txt`, `rule2h_rf2.txt`, 23:55Z): readers-final c0000
+  ended 18:10:18Z on wn13, more than 2 h before its drain at 22:37:33Z (window closed 20:10:18Z): valid;
+  readers-final2 c0001 and c0002 on hpa-wn14, no drain, windows open until 01:42:52Z and 01:38:53Z (2026-12-11).
+- Against the campaigns at da4c63f3a: 146 of the 149 modules ran in units-fork and units-head2, all OK there; the
+  modules that failed in those campaigns (event-display test_page, test_multiple_testing, test_combine_likelihoods at
+  FORK) are not in the readers list. The 3 readers-only modules: test_intervals_studies (OK at FORK and HEAD locally,
+  Verification) and two ams-02 profile tests (covered by the static profile-tests checks at FORK and HEAD). No
+  regression from the post-verdict docs commits.
+
 ## Independent review
 Step 8 (A3, A6.1 #4) by fresh-context reviewer subagents started by the orchestrator, read-only. Full reviews:
 `$HUB/.hepstats/tmp/review-CMB-1/review-r1.md` (probes probe1-4.py) and `$HUB/.hepstats/tmp/review-CMB-1-r2/review-r2.md`
@@ -380,7 +414,8 @@ Coverage study campaign: prereg committed in b63e5dcbd before its first request;
   independence and a sourced declaration.
 
 ## Resume
-- Done, ready for integration (step 8 r2 ACCEPT-CONDITIONAL; its conditions met: test_intervals_studies at FORK and
-  HEAD, coverage study passed). Every CMB-1 campaign is closed. The last 2-h window closes at 18:36:19Z (coverage2
-  c0023, hpa-wn11); the orchestrator merges after it. Run worktrees `$HUB/run-CMB-1-*` hold no work and may be removed
-  (A9.4).
+- Done, ready for integration at HEAD (this record-only commit after c8f235b08): step 8 r2 ACCEPT-CONDITIONAL with its
+  conditions met, coverage study passed, FORK and HEAD campaigns agree, and the post-verdict readers run
+  (readers-final c0000 plus readers-final2 c0001-c0002) is 149/149 OK. Every CMB-1 campaign is closed. The last 2-h
+  window closes at 2026-12-11T01:42:52Z (readers-final2 c0001, hpa-wn14). Run worktrees `$HUB/run-CMB-1-*` hold no
+  work and may be removed (A9.4).
