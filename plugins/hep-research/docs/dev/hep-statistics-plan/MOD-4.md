@@ -397,6 +397,17 @@ the probes in `review-MOD-4*/`. The fixes are detailed under Verification (one b
   - N-r5-5 (KKT is local): documented ("a local minimum on the bound"). Round 6 also rejects a shallow bound
     minimum with lower -ln L within one error inside: chk32 dscb tr 5, ah = 5 on a 1e-4 plateau, accepted at the
     intermediate round-6 state.
+- r6 (focused review of round 6, ACCEPT, `$HUB/.hepstats/tmp/review-MOD-4/review-r6.md`): in 3000 realistic fits
+  guard (b) changed no status; no false acceptance anywhere.
+  - N-r6-1: a pre-existing problem with free-slope fits and `Exponential.integral` without expm1. Recorded as Open
+    issue 3 (follow-up package).
+  - N-r6-2: the wording "below its value on the bound" becomes "more than EDM_TOL below". This goes in the
+    post-campaign docs commit.
+  - N-r6-3: VALIDATION R6 "48 of 48 narrower than the error" in fact means 36 narrower plus 12 at U = 2 errors. An
+    appended scope note goes in the post-campaign docs commit.
+  - N-r6-4: the inside-point guard steps a single coordinate without re-profiling the others. It is conservative: it
+    can miss a lower point reachable only along a correlated direction, but it never rejects a convex bound minimum.
+    Covered by the "local minimum" wording; no change.
 
 ## Step 0 default tools
 
@@ -504,6 +515,20 @@ MOD-4-units-head5-34, MOD-4-static-head5-36, MOD-4-batch-privacy-head5-38 and th
 -43 (plus every earlier superseded id above). HEAD for the campaigns is now e3727de93; later commits touch only this
 record.
 
+Collected so far (2026-12-10 ~18:00Z; read from the campaign directories, no Slurm polling; `scan_campaign.py`:
+no NUL or truncation; nodes outside the drained set):
+
+| Campaign | Request | Node | Elapsed | Result |
+|---|---|---|---|---|
+| static-fork | MOD-4-static-fork-2 | hpa-wn11 | 517 s | 30 checks pass, 0 fail, 2 skip |
+| batch-privacy-fork | MOD-4-batch-privacy-fork-6 | hpa-wn14 | 231 s | 1/1 module ok |
+| units-fork2 pilot c0000 | MOD-4-units-fork2-14 | hpa-wn13 | 650 s (limit 1 h, max RSS 335 MB) | 28/28 modules ok |
+
+The units-fork2 pilot passed, so its full request is frozen: MOD-4-units-fork2-46, chunks c0001 to c0024, same config
+hash 732c32a5 and bundle as the pilot, throttle 12, 8-node exclude list (the plain block-5 request -45 is
+superseded). head6 (-40, -42, -44) has not run yet; the units-head6 full request follows its pilot. Then: the
+FORK/HEAD comparison, VALIDATION, the post-campaign docs commit (N-r6-2, N-r6-3) and its readers run.
+
 ## Open issues
 
 1. Spec deviation (A6.1 #1, needs the user's agreement): `shapes.py` does not factor out hep-detector's Crystal Ball
@@ -518,3 +543,14 @@ record.
    `exponnorm`, `cauchy`, `norm`) and the RooFit formulas transcribed in the test (RooNovosibirsk, RooCrystalBall,
    RooArgusBG with general p, the running-width Breit-Wigner), each to 1e-10 relative. Recommendation: accept as a
    recorded deviation and gate-3 condition (as pyhf), rerun where PyROOT exists.
+3. Follow-up fix package (review r6 N-r6-1; pre-existing, outside this diff; raised by the orchestrator at gate 3):
+   signal-plus-background fits with a free exponential slope often fail honestly. In the reviewer's chk40, 67 of 600
+   (slope variant) and 154 of 600 (broad-signal variant) fail, identically before and after round 6.
+   - newton_fit stops after one iteration (`invalid_domain_nearby`, `line_search_stalled`), often at the start
+     values. Other starts converge.
+   - `Exponential.integral` computes (e^(sl b) - e^(sl a)) / sl without expm1. Near slope 0, the usual start, the pdf
+     is off by 5.6e-6 relative at slope 1e-12 and 8.2e-8 at 1e-10. `normalization-verified` reports this honestly,
+     but -ln L is noisy there.
+   - Proposed package: an expm1 form of `Exponential.integral` (and of its CDF) near slope 0, then rerun the chk40
+     fits. No false ok was found, so this is not a blocker for MOD-4.
+
