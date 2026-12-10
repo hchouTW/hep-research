@@ -138,7 +138,17 @@ minutes in total; a study by A9.6 (spec names TST-5 as a study), run as 10 chunk
 ## Verification
 
 - Baseline: as Slurm campaigns at FORK (Batch runs; brief-common Parallelism): `static-fork`, `units-fork`.
-- Tests: written (see Design); local runs listed under Open issues / Batch runs when done.
+- Tests: written (see Design). Local `lrun` runs at 2277f1e64, all OK: the 3 new modules (35 tests; euler about 4 s,
+  look_elsewhere_2d about 7 s, contracts about 1 s), test_global_significance (10, 22 s), test_statistical_semantics
+  (23 s), test_statistical_result_v11, test_reconstruction_old_recipes, test_applicability_contracts (12 s),
+  test_numerical_guards, test_cli_robustness (209 s), test_core_stats_guide (34 s), test_identity_and_versions (18 s),
+  test_measurement_contract, test_statistics_evidence, test_python_compat, test_routing_tables, test_capability_map,
+  test_gate_verdict_snapshot, test_cli_input_fuzz (385 s); check_layering, instruction text, wiring,
+  capability_map/skill_scripts/reference_inventory/applicability table `--check`, measure_entrypoints,
+  check_routing_static OK; check_naming new_findings empty (pre-existing violations unchanged).
+- Study smoke run (not evidence): items 0-300 of seed base 202636001 run after the prereg was fixed and without
+  changing it; partial runs merge exactly (69 count keys) and `verdict` returns "inconclusive" (toys != items) as
+  designed. The placement run used seed 1 (disjoint from the study base).
 - Full checks: `static-head`, `units-head` at the code commit, compared with FORK after collection.
 
 ## Independent review
@@ -157,9 +167,29 @@ None (P2).
 
 ## Batch runs
 
+Code commit 2277f1e64 (HEAD), FORK 3bb3e9403. Every campaign was frozen by block 5 and refrozen by
+`add_exclude_wn10.sh` (8-node exclusion); the plain block 5 request of each pair is withdrawn. Never submitted by
+this package.
+
+| Request | Campaign | Commit | Kind | Content | Resources | Status |
+|---|---|---|---|---|---|---|
+| TST-5-static-fork-2 | static-fork | FORK | full (check) | `--layout static --shards 1 --jobs 2` | 8 CPU, 16000 MB, 02:00:00 | requested |
+| TST-5-static-head-4 | static-head | HEAD | full (check) | same | same | requested |
+| TST-5-privacy-fork-6 | privacy-fork | FORK | single chunk | tests.adapters.test_batch_privacy | 1 CPU, 2000 MB, 01:00:00 | requested |
+| TST-5-privacy-head-8 | privacy-head | HEAD | single chunk | same | same | requested |
+| TST-5-units-fork-12 | units-fork | FORK | pilot (c0000 of 25) | units.list, 713 modules, chunks of 29, throttle 25 | 1 CPU, 2000 MB, 01:00:00 | requested |
+| TST-5-units-head-14 | units-head | HEAD | pilot (c0000 of 25) | same list | same | requested |
+| TST-5-ec2d-10 | ec2d | HEAD | pilot (c0000 of 20) | ec_2d.py, 500000 toys, chunks of 25000, seed 202636001 | 1 CPU, 2000 MB, 01:00:00 (S6 pilot) | requested |
+
+Withdrawn: -1, -3, -5, -7, -9, -11, -13. Module list: `$HUB/.hepstats/TST-5/units.list` from modlist2.py (R10b rule,
+FORK..HEAD diff, fixed brief list; 714 modules: 129 class 1, 539 class 2, 39 class 3, 7 help runners) minus
+test_batch_privacy (own campaign); ordered by order.py with timing.summ (estimated max chunk 1245 s). The three new
+test modules do not exist at FORK, so they fail there by construction. Full requests for units and ec2d follow the
+pilots.
+
 ## Open issues
 
-- Contracts version 3.35.0 assumes R10b keeps 3.34.0; block 3 renumbers if needed (the fixture move is mechanical:
-  version strings only).
+- Contracts version 3.35.0 assumes R10b keeps 3.34.0 (R10b runs in parallel); block 3 renumbers if needed (the
+  fixture move is mechanical: version strings only).
 - The `global_significance.py` 2D label upgrade (`LABEL_2D`) and the capability row's grade depend on the ec_2d
   verdict; if the study fails, revert the label before step 10 and keep the row at demonstrated.
