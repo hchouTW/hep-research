@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.7 CMB-1 (phase 3, order 3.1, P1; depends on R1b, R6b)
 - Branch / FORK: hepstats/cmb-1 / 42a3692ecc66ccc7d3f9e91ea601720642e0fd52
-- Status: waiting for jobs (code commit da4c63f3a; review r2 ACCEPT-CONDITIONAL; full units requests, FORK redo campaigns, coverage-study pilot)
+- Status: waiting for jobs (code commit da4c63f3a; review r2 ACCEPT-CONDITIONAL; FORK/HEAD checks agree; coverage study full request)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded): `rg -n -i 'rho[-_ ]scan|rho_scan|correlation[- ]scan|scan.*correlation
@@ -140,7 +140,13 @@ n/a (no SKILL.md Step 0 row; not an R4 item).
   configuration of the micro-benchmark (0.089, 0.21, 0.36, 0.002 s per toy for G-rho1, P-rho1, P-rho05, G-curve-sum;
   about 27 CPU-minutes for 9600 items, about 110 s for the slowest chunk of 300).
 - Step-7 path-join check (shipped Python): no offending line.
-- Full checks: pending (campaigns).
+- `tests.core.test_intervals_studies` (orchestrator rule 2026-12-10 and review r2 condition: the frozen units list
+  lacks it although the diff regenerates `applicability_table.json`), lrun on the login node in the clean run
+  worktrees: FORK 42a3692ec (`run-CMB-1-static-fork2`) 11 tests OK (skipped 1: `test_run_needs_pyhf`, pyhf not
+  installed), 8.3 s; HEAD da4c63f3a (`run-CMB-1-static-head2`) 11 tests OK (the same skip), 3.9 s. Logs
+  `$HUB/.hepstats/CMB-1/intervals_studies_static-fork2.txt`, `intervals_studies_static-head2.txt`.
+- Full checks: static, units (692 modules) and batch-privacy at FORK and HEAD agree (Batch runs, collection 2);
+  coverage study pending.
 
 ## Review r1 response (2026-12-10; review by the orchestrator's step 8, REJECT with B1, B2)
 - B1: `rho_values(..., unit=True)` for the `rho_scan` key of the input rejects values outside [0, 1] (exit 2);
@@ -217,15 +223,46 @@ each plain block-5 request is superseded by the next one.
 | CMB-1-batch-privacy-head2-19 | pilot | batch-privacy-head2 (modules) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 3 | 4d36d5ef525a | a59eeee24e3a | superseded |
 | CMB-1-batch-privacy-head2-20 | pilot | batch-privacy-head2 (modules) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 3 | 66c1f8b99240 | a59eeee24e3a | collected (8336044) |
 | CMB-1-coverage2-21 | pilot | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 4c4d7e2918f2 | d27bd3fdd609 | superseded |
-| CMB-1-coverage2-22 | pilot | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 3b8b9c225ee0 | d27bd3fdd609 | requested (block 6 refused for the S7 throttle; re-queued by the orchestrator) |
+| CMB-1-coverage2-22 | pilot | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 3b8b9c225ee0 | d27bd3fdd609 | pilot c0000 collected (8337579, hpa-wn11, 11 s) |
 | CMB-1-units-fork-23 | full, c0001-c0024 | units-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 51 | b67f9bbc0bb7 | e888c722c56f | superseded (throttle 12, 8 excluded) |
-| CMB-1-units-fork-24 | full, c0001-c0024 | units-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 51 | e6efc8bc7ca7 | e888c722c56f | requested (throttle 12, 8 excluded) |
+| CMB-1-units-fork-24 | full, c0001-c0024 | units-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 51 | e6efc8bc7ca7 | e888c722c56f | collected (8341358), compared, closed |
 | CMB-1-units-head2-25 | full, c0001-c0024 | units-head2 (modules) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 51 | d19a1f3a9584 | 12e97994ecf3 | superseded (throttle 12, 8 excluded) |
-| CMB-1-units-head2-26 | full, c0001-c0024 | units-head2 (modules) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 51 | a0e2e3cdfa63 | 12e97994ecf3 | requested (throttle 12, 8 excluded) |
+| CMB-1-units-head2-26 | full, c0001-c0024 | units-head2 (modules) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 51 | a0e2e3cdfa63 | 12e97994ecf3 | collected (8342096), compared, closed |
 | CMB-1-static-fork2-27 | full | static-fork2 (check) | 42a3692ec | 8 CPU, 16000 MB, 02:00:00 | 48 | 0cc332d23052 | 82c5e781d29b | superseded (throttle 1, 8 excluded) |
-| CMB-1-static-fork2-28 | full | static-fork2 (check) | 42a3692ec | 8 CPU, 16000 MB, 02:00:00 | 48 | 13c910a6e6cd | 82c5e781d29b | requested (throttle 1, 8 excluded) |
+| CMB-1-static-fork2-28 | full | static-fork2 (check) | 42a3692ec | 8 CPU, 16000 MB, 02:00:00 | 48 | 13c910a6e6cd | 82c5e781d29b | collected (8340460), compared, closed |
 | CMB-1-batch-privacy-fork2-29 | pilot | batch-privacy-fork2 (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 3 | ac315582dfbf | 9fd467aa92f3 | superseded (throttle 1, 8 excluded) |
-| CMB-1-batch-privacy-fork2-30 | pilot | batch-privacy-fork2 (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 3 | 6a82fcddbfcc | 9fd467aa92f3 | requested (throttle 1, 8 excluded) |
+| CMB-1-batch-privacy-fork2-30 | pilot | batch-privacy-fork2 (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 3 | 6a82fcddbfcc | 9fd467aa92f3 | collected (8340844), compared, closed |
+| CMB-1-coverage2-31 | full, c0001-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 4c4d7e2918f2 | d27bd3fdd609 | superseded |
+| CMB-1-coverage2-32 | full, c0001-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | requested (throttle 10, 8 excluded) |
+
+Collection 2 (block 7 by the orchestrator; checked 15:11Z):
+- coverage2 pilot c0000 (8337579, hpa-wn11, 10:28:20Z to 10:28:31Z, 11 s): counts only, no outcome read. 300 G-rho1
+  toys (items 0-300, the first 300 of the 2400 G-rho1 toys of the prereg: 4 configurations x 2400 = 9600 items,
+  chunks of 300), 0 failed, all other configurations 0 toys; every prereg field present for all four configurations.
+  The chunk was reproduced on the login node from `run-CMB-1-coverage2` (`combination_coverage.py run --start 0 --stop
+  300`): the result is identical (compared by hash, values not displayed), so the job ran the intended preregistered
+  toys (seeds from the prereg, `toy_seed(202631000, i)`). 11 s for 300 Gaussian toys is 0.037 s per toy on an idle
+  node (0.089 s on the loaded login node). Full request coverage2-32: c0001-c0031 at the S6 resources (1 CPU, 2000 MB,
+  01:00:00; the slowest configuration, P-rho05, took 0.36 s per toy on the login node, about 110 s per chunk), throttle
+  10.
+- 2-h rule (`rule2h_2.txt`; sacct, sacctmgr events and `sinfo -R`: drained now only hpa-wn12 and hpa-wn22): no suspect
+  chunk in static-fork2, batch-privacy-fork2, units-fork (c0000-c0024), static-head2, units-head2 (c0000-c0024),
+  batch-privacy-head2 or coverage2 c0000; the windows of units-fork c0001-c0024 close by 15:27Z and of units-head2
+  c0001-c0024 by 15:58Z (wn11, wn13, wn14): recheck at the next collection.
+- Record scan (`scan_full.txt`): no NUL byte; one TRUNC flag on both sides, units-fork and units-head2 c0017
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN", the same at FORK and HEAD, as recorded by
+  INF-4).
+- FORK vs HEAD:
+  - static-fork2 vs static-head2: 30 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail on both.
+  - batch-privacy-fork2 vs batch-privacy-head2: 1/1 OK on both.
+  - units-fork vs units-head2, 692 modules in 25 chunks each: FORK 689 OK, 3 failed or empty; HEAD 691 OK, 1 empty.
+    The empty module on both sides is event-display.test_page (NO TESTS RAN). FORK only:
+    `test_combine_likelihoods` (absent at FORK, expected) and `test_multiple_testing`
+    (`Properties.test_adjusted_bounds_and_nesting`, Hypothesis example p = [0.25], level 0.25: the known Sidak tie at
+    p == level, brief-common "Known flakes"; HEAD passed). No module fails at HEAD that passes at FORK; no timeout.
+  - Campaigns closed in the ledger after comparison (orchestrator): static-fork, batch-privacy-fork, static-head2,
+    batch-privacy-head2, static-fork2, batch-privacy-fork2, units-fork, units-head2. coverage2 stays open for its
+    full request.
 
 After review r1 the HEAD side was frozen again at the fix commit da4c63f3a under new campaign names (`*-head2`,
 `coverage2`; the earlier run worktrees are at b63e5dcbd), with the same module list and layout as `units-fork`
@@ -273,12 +310,9 @@ Coverage study campaign: prereg committed in b63e5dcbd before its first request;
   independence and a sourced declaration.
 
 ## Resume
-- Waiting for jobs: coverage2-22 (pilot, re-queued by the orchestrator), units-fork-24 and units-head2-26 (full,
-  c0001-c0024), static-fork2-28 (full), batch-privacy-fork2-30 (single-chunk pilot)
-  (`$HUB/.hepstats/jobs/CMB-1/resume.json`).
-- Next: after the coverage2 pilot, a full request c0001-c0031 (at least the S6 resources, throttle <= 10, block 5
-  KIND=full CHUNKS=..., then `add_exclude_wn10.sh`). At collection: the 2-h rule and the record scan for every chunk
-  (including the open windows of the collected pilots, until 11:22Z); FORK vs HEAD for static-fork2/static-head2,
-  units-fork/units-head2 (all 25 chunks) and batch-privacy-fork2/batch-privacy-head2; merge the coverage2 chunks, run
-  `combination_coverage.py verdict`, and read G-curve-sum by hand as stated in Design (N8). On pass, raise the
-  capability-matrix grade to tested and append the numbers to VALIDATION (own section). Then DONE_READY.
+- Waiting for jobs: coverage2-32 (full, c0001-c0031) (`$HUB/.hepstats/jobs/CMB-1/resume.json`).
+- At collection: the 2-h rule and the record scan for coverage2 c0001-c0031, and the open windows of units-fork (until
+  15:27Z) and units-head2 (until 15:58Z); merge the 32 coverage2 chunks, run `combination_coverage.py verdict`, and
+  read G-curve-sum by hand as stated in Design (N8). On pass, raise the capability-matrix grade to tested and append
+  the numbers to VALIDATION (own section); record the verdict, job ids and nodes under Verification. Close coverage2,
+  remove the run worktrees of the closed campaigns (A9.4). Then DONE_READY.
