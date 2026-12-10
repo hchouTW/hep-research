@@ -313,6 +313,13 @@ run per chunk range ([0,24), [24,48), [48,72), [72,95)): parsed, 95 modules, 9 t
 INF-5-readers-final2-35 (pilot c0000; plain request -34 superseded); the full request for c0001-c0003 follows the
 pilot.
 
+readers-final2 pilot c0000 (job 8346505) failed with exit 120 on hpa-wn13 at 22:34:20Z; wn13 was drained for
+ceph_write_problem at 22:37:33Z (site cause). readers-final2 closed in the ledger with that reason (23:24:58Z), no
+evidence used. Redone under the 2026-12-09 ruling as campaign readers-final3 at 18642835f: identical list, chunk
+layout and config (only campaign_dir differs), 8-node exclude list, throttle 4; request INF-5-readers-final3-37
+(pilot c0000; plain request -36 superseded), full request for c0001-c0003 after the pilot. The earlier INF-5 chunks
+on wn13 ended by 16:33:35Z, more than 2 h before that drain, so they stay valid.
+
 The module list (.hepstats/INF-5/units.list) is all test modules at HEAD; test_partial_pooling is absent at
 FORK, so its failure there is expected.
 
