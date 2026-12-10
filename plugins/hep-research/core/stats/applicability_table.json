@@ -2530,6 +2530,217 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/cutflow_stats.py": {
+   "efficiency": {
+    "method": "cutflow-efficiency",
+    "conditions": [
+     {
+      "id": "wald-requested",
+      "check": {
+       "computed": "wald_requested",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "the Wald interval's coverage is erratic even when n eps (1 - eps) reaches 5 or 10 (Brown, Cai, DasGupta 2001) and its width is 0 when nothing or everything passes: it is given only on explicit request, never by a threshold"
+     },
+     {
+      "id": "boundary-modification",
+      "check": {
+       "computed": "boundary_modification_kept",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "without the Brown-Cai-DasGupta boundary modification the pointwise coverage of Wilson and Jeffreys dips further near eps = 0 and 1 (Wilson at 95%: about 0.84, about 0.92 with it); unit or constant weights only"
+     },
+     {
+      "id": "steps-defined-probable",
+      "check": {
+       "computed": "probability_some_conditional_undefined",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 0.001,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "efficiency-toys",
+      "reason": "conditioning on every conditional efficiency being defined (no empty parent step) correlates them, strongly at small counts (3 steps, n_top = 5, p = 0.4: corr(eps_1, eps_2) about -0.6); the delta-method zero correlation holds only when an empty step is improbable; unit or constant weights only"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "min_effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "efficiency-bootstrap",
+      "reason": "with weights and a small effective sample size the sum-of-squared-weights (delta-method) approximations are unreliable; weighted samples only"
+     },
+     {
+      "id": "signed-weight-intervals",
+      "check": {
+       "computed": "weights_non_negative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with signed weights an efficiency can leave [0, 1]: the interval is the normal approximation est +- z sigma, not clipped, and is not a probability interval there (efficiency-bootstrap gives percentile intervals from the event table); weighted samples only"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closed-form (multinomial or delta-method) covariance: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided intervals; a one-sided bound at zero or full passing is reported beside the interval, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_stats.py"
+    ]
+   },
+   "efficiency-toys": {
+    "method": "cutflow-conditional-toys",
+    "conditions": [
+     {
+      "id": "wald-requested",
+      "check": {
+       "computed": "wald_requested",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "the Wald interval's coverage is erratic even when n eps (1 - eps) reaches 5 or 10 (Brown, Cai, DasGupta 2001) and its width is 0 when nothing or everything passes: it is given only on explicit request, never by a threshold"
+     },
+     {
+      "id": "boundary-modification",
+      "check": {
+       "computed": "boundary_modification_kept",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "without the Brown-Cai-DasGupta boundary modification the pointwise coverage of Wilson and Jeffreys dips further near eps = 0 and 1 (Wilson at 95%: about 0.84, about 0.92 with it); unit or constant weights only"
+     },
+     {
+      "id": "toy-count",
+      "check": {
+       "computed": "n_toys",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with fewer toys the Monte Carlo error of the toy correlations (about 1/sqrt(accepted toys)) is visible"
+     },
+     {
+      "id": "accepted-toys",
+      "check": {
+       "computed": "accepted_toys",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "few toys have every conditional efficiency defined: the conditional covariance rests on few toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "parametric toys at the plug-in cell fractions with the top count fixed (ensemble plug-in), generated in the tool itself; no auxiliary measurement to fluctuate"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided intervals; a one-sided bound at zero or full passing is reported beside the interval, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_stats.py"
+    ]
+   },
+   "efficiency-bootstrap": {
+    "method": "cutflow-poisson-bootstrap",
+    "conditions": [
+     {
+      "id": "bootstrap-replicates",
+      "check": {
+       "computed": "n_boot",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a percentile interval from fewer replicates has visible Monte Carlo noise in its endpoints"
+     },
+     {
+      "id": "bootstrap-denominator-positive",
+      "check": {
+       "computed": "nonpositive_denominator_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "replicates with a non-positive denominator (possible with signed weights or few events) have no efficiency; they are counted and left out, which conditions the intervals"
+     },
+     {
+      "id": "interval-inside-unit",
+      "check": {
+       "computed": "intervals_inside_unit",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with signed weights an interval can leave [0, 1]; it is not clipped, and is not a probability interval there"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "nonparametric resampling of the observed events: no toy ensemble of a model"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided intervals; a one-sided bound at zero or full passing is reported beside the interval, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_stats.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/efficiency.py": {
    "interval": {
     "method": "binomial-interval",

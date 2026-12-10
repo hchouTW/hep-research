@@ -1,0 +1,105 @@
+{
+ "package": "SEL-2",
+ "date": "2026-12-10",
+ "study": "SEL-2 covariance_toys",
+ "criterion_part_b_6_6_sel2_verbatim": "Acceptance: the coverage of each single-step unweighted interval is tested exactly, by the SEL-1 criterion; toys are used only for the joint, covariance and weighted checks; the covariance of the cumulative efficiencies agrees with the empirical covariance in toys; the quadrature sum of the conditional efficiencies agrees with the final binomial error to first order; the delta-method formula for the weighted covariance agrees with the empirical covariance in toys by the R1 approximation rule (τ_approx pre-registered) (including the case of a weight change at a step); \"treating the errors of cumulative yields as independent\" is written as a negative test.",
+ "scope_of_this_study": "the two toy parts of the acceptance: (1) the covariance of the cumulative efficiencies (unit weights, fixed top count: the multinomial formula is exact) against the toy covariance by the R1 agreement rule; (2) the weighted delta-method covariance (with and without a declared weight change) against the toy covariance by the R1 approximation rule with the spec's negative control. The exact single-step coverage, the quadrature check and the negative test are fast-tier tests (exact_coverage.prereg.json and tests/skills/hep_statistics/test_cutflow_stats.py).",
+ "rule_verbatim_part_b_r2": "R1 agreement rule (two implementations of the same quantity): |Δ| ≤ z_{1−α/(2m)}·σ_comb; where it is used outside coverage and CLs and states no tolerance of its own, the power tolerance is 0.02 relative [Proposal], with σ_comb estimated by bootstrap when the compared quantity is a variance or a ratio. R1 approximation rule: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, toy count with (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx (β = 0.2), and a negative control with |Δ_nc| ≥ τ_approx + (z + 3.1)·σ_comb that must be rejected. SEL-2 control: the covariance with n_k and n_0 treated as independent Poisson counts, compared on Var(E_k) only where E ≥ 0.5 (error 2E/(1 − E)).",
+ "quantity": "per setting and entry (j <= k) of the covariance matrix of the cumulative efficiencies (E_1, E_2, E_3), E_k = W_k / W_0: delta = (V - T) / T, relative to the toy value; V = the covariance of cutflow_stats.efficiency_table (cumulative_covariance) on a cutflow/1 document holding the population inputs (expected sumw, sumw2 and, for w2, the weight products C_ab; unit weights: the counts n_0 P_k), T = the sample covariance (n - 1) of the toy efficiencies; sigma_comb = standard deviation of (V - T_b) / T_b over bootstrap resamples b of the toy groups (the toy MC error alone; V is exact for the given inputs)",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "m": 24,
+ "m_derivation": "24 tested comparisons: 4 settings x 6 entries (3 variances, 3 covariances); the 4 negative-control rows are not counted",
+ "z": 3.0780880728421613,
+ "z_derivation": "z_(1 - alpha/(2m)) with alpha = 0.05, m = 24",
+ "power_tolerance": 0.02,
+ "power_tolerance_basis": "[Proposal] the spec's default for the agreement rule outside coverage and CLs (Part B R2): unit-weight settings u200, u20",
+ "tau_approx": 0.05,
+ "tau_basis": "[Proposal] 0.05 relative to the toy value for the delta-method covariance of weighted settings w1, w2 (the spec gives no SEL-2 value); the linearization error at about 300 to 1000 events per step is expected at the per-cent level",
+ "items": 500000,
+ "toys_per_setting": 500000,
+ "toy_count_derivation": "(z + z_0.8) sigma_comb <= tolerance at the hardest entry, Cov(E_1, E_3) with correlation about 0.33: Gaussian approximation sigma_rel = sqrt((1 + 1/rho^2)/N) = 0.0045 at N = 500000, (z + z_0.8) sigma_rel = 0.0178 <= 0.02 (agreement) and <= 0.05 (approximation); variances sqrt(2/N) = 0.0020, power 0.0078. The verdict checks the power with the bootstrap sigma_comb and is inconclusive where it does not hold.",
+ "groups": 100,
+ "groups_rule": "toy i counts in group i mod 100; the verdict resamples the 100 groups with replacement",
+ "bootstrap_resamples": 2000,
+ "verdict_bootstrap_seed": 202645900,
+ "control": "for w1 and w2: Var(E_k) = (C_kk + E_k^2 C_00) / W_0^2 (W_k and W_0 treated as independent Poisson sums) at k = 1, 2 (E = 0.8 and 0.6 for w1, 0.8 and 0.54 for w2, all >= 0.5), computed from the population inputs; each must be rejected",
+ "control_check": "design numbers from the closed-form population inputs (computed on the login node before this preregistration; no toy compared): control error relative to the delta-method variance w1 +8.00 (E_1), +3.00 (E_2); w2 +8.00 (E_1), +2.88 (E_2); requirement tau + (z + 3.1) sigma_comb with sigma_comb = sqrt(2/N) = 0.0020 is about 0.062",
+ "ensemble_kind": "plug-in",
+ "ensemble": "toys generated at the declared population parameters: unit weights nested binomials from the fixed top count; weighted settings a Poisson(poisson_mean) number of events, each with a log-normal magnitude, a sign (negative with negative_fraction), independent pass decisions per step and, for w2, a scale factor uniform in scale_factor_range multiplying its weight from change_step on",
+ "seed_rule": "toy i of setting s: numpy default_rng(toy_ensemble.toy_seed(seed_s, i)); draws in the order of covariance_toys.toy",
+ "seed_disjointness": "SEL-2 seed range 202645000-202645999: setting bases 202645001-202645004 (no offsets) and the verdict bootstrap seed 202645900 (a numpy seed, not a toy_seed stream). Scanned 2026-12-10: no number 202645000-202645999 in docs/dev/hep-statistics-plan/studies/** of hepstats/integration (36fc8afc6) and the 51 other hepstats/* branches.",
+ "failure_policy": "a toy whose top-step total weight is <= 0 is counted failed and left out; more than max_failed_fraction failed in a setting makes the verdict inconclusive",
+ "max_failed_fraction": 0.001,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "chunk_size": 50000,
+ "pilot": "login-node timing run 2026-12-10 with development seeds 11-14 (not study seeds) for items 0-1999 of all four settings: 434 microseconds per item (all four settings), 0 failed toys; only the elapsed time and the failure counts were read, no covariance was compared. The formula values V of the four settings were computed (no toys): they equal the closed forms of the control_check design. Each chunk of 50000 items is expected to take about 25 s.",
+ "verdict_rule": "pass when every tested row holds (|delta| <= tolerance_term + z sigma_comb, tolerance_term 0 for the agreement rule and tau for the approximation rule, and (z + z_0.8) sigma_comb <= power tolerance or tau) and every control row is rejected (|delta| > tau + z sigma_comb) with |delta| >= tau + (z + 3.1) sigma_comb; fail when a tested row fails or a control is not rejected; inconclusive when a setting lacks toys, more than 0.1% failed, a tested row is underpowered or a control misses the design requirement",
+ "settings": [
+  {
+   "name": "u200",
+   "description": "unit weights, chain of three cuts, fixed top count 200, pass probabilities 0.8, 0.75, 0.5 (E = 0.8, 0.6, 0.3)",
+   "weights": "unit",
+   "top_count": 200,
+   "pass_probabilities": [
+    0.8,
+    0.75,
+    0.5
+   ],
+   "seed": 202645001
+  },
+  {
+   "name": "u20",
+   "description": "the same at a fixed top count of 20 (n = 16, 12, 6)",
+   "weights": "unit",
+   "top_count": 20,
+   "pass_probabilities": [
+    0.8,
+    0.75,
+    0.5
+   ],
+   "seed": 202645002
+  },
+  {
+   "name": "w1",
+   "description": "non-negative log-normal weights (sigma 0.5), Poisson(1000) events, pass probabilities 0.8, 0.75, 0.5 independent of the weights, no weight change",
+   "weights": "non-negative",
+   "poisson_mean": 1000,
+   "negative_fraction": 0.0,
+   "lognormal_sigma": 0.5,
+   "pass_probabilities": [
+    0.8,
+    0.75,
+    0.5
+   ],
+   "seed": 202645003,
+   "controls": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "w2",
+   "description": "signed weights (15% negative, magnitudes log-normal sigma 0.5), Poisson(1000) events, same pass probabilities, a per-event scale factor uniform in [0.7, 1.1] from step c2 on (declared weight change; C_ab from weight_products)",
+   "weights": "signed",
+   "poisson_mean": 1000,
+   "negative_fraction": 0.15,
+   "lognormal_sigma": 0.5,
+   "pass_probabilities": [
+    0.8,
+    0.75,
+    0.5
+   ],
+   "change_step": 2,
+   "scale_factor_range": [
+    0.7,
+    1.1
+   ],
+   "seed": 202645004,
+   "controls": [
+    1,
+    2
+   ]
+  }
+ ]
+}

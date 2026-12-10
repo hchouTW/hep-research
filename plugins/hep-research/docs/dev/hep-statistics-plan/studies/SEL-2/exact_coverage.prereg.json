@@ -1,0 +1,58 @@
+{
+ "study": "SEL-2 exact coverage of the single-step unweighted cutflow intervals",
+ "package": "SEL-2",
+ "date": "2026-12-10",
+ "criterion": "Acceptance (Part B §6.6 SEL-2): the coverage of each single-step unweighted interval is tested exactly, by the SEL-1 criterion. SEL-1 criterion (Part B §6.6 SEL-1): For unweighted data, coverage is computed exactly by summation over the binomial distribution (not with toys) on a declared ε grid that includes values close to 0 and 1; the grid is pre-registered exactly (uniform points plus log-spaced points down to about 1e-4 and up to about 1 − 1e-4) and the criterion is one-sided: mean coverage over the grid ≥ nominal − δ (δ = 0.02 `[Proposal]`; correct Wilson and Jeffreys intervals overcover on average at small n, so a two-sided criterion would fail them), with the minimum coverage recorded; because a mean-coverage criterion also passes a substituted method (Wald at large n, Clopper–Pearson in place of Wilson), the endpoints are also tested against their closed forms (the Wilson formula, Beta quantiles for Jeffreys and Clopper–Pearson).",
+ "section": "Part B §6.6 SEL-2, Acceptance (first clause); SEL-1 Acceptance",
+ "computation": "exact summation, no toys, no seed. (A) Intervals as cutflow_stats.py efficiency reports them: for each denominator n of the set and each k = 0..n, a two-step unit-weight cutflow/1 document (top n, step k) read through cutflow_stats.efficiency_table; the conditional and cumulative intervals of the step are the single-step intervals at (k, n). Coverage at eps = sum over k of Bin(k; n, eps) 1[l_k <= eps <= u_k], endpoints inclusive. (B) Conditional efficiency of the second step of a chain with a fixed top count n0, first-step probability p1 and second-step probability eps: coverage conditional on the step being defined = sum over n1 = 1..n0 of Bin(n1; n0, p1) cov(n1, eps) / (1 - (1 - p1)^n0), cov(n1, eps) the coverage of (A) at n = n1 (intervals from cutflow_stats on two-step documents)",
+ "grid": {
+  "definition": "99 uniform points i/100 (i = 1..99); 8 log-spaced points 10^(-4 + 0.25 j) (j = 0..7); their mirrors 1 - 10^(-4 + 0.25 j)",
+  "points": 115,
+  "source": "the SEL-1 pre-registered grid v1 (docs/dev/hep-statistics-plan/studies/SEL-1/exact-coverage.prereg.json), unchanged"
+ },
+ "n": [
+  2,
+  5,
+  10,
+  20,
+  30,
+  50,
+  51,
+  100,
+  200,
+  500,
+  1000
+ ],
+ "chain": {
+  "n0": [
+   5,
+   20,
+   100
+  ],
+  "p1": [
+   0.3,
+   0.7
+  ]
+ },
+ "cl": [
+  0.6827,
+  0.95
+ ],
+ "methods_under_criterion": [
+  "wilson (Brown-Cai-DasGupta modified)",
+  "jeffreys (Brown-Cai-DasGupta modified)",
+  "clopper-pearson"
+ ],
+ "delta": 0.02,
+ "delta_proposal": true,
+ "criterion_rule": "(A) and (B): mean coverage over the grid >= cl - delta for every n (or n0, p1), cl and method under the criterion; clopper-pearson pointwise coverage >= cl at every grid point (A and B)",
+ "identity": "(A) the tool's intervals equal efficiency.py interval_of at every (k, n) of the set (same method, cl, modification) to 1e-12, so the closed-form endpoint tests of SEL-1 carry over",
+ "recorded_not_judged": [
+  "minimum coverage of every method, n, cl",
+  "(B) the same minima"
+ ],
+ "negative_control": "wald at n = 10 and n = 20 (A): mean coverage over the grid < cl - delta at both cl (expected to fail the criterion)",
+ "failure_policy": "a failed criterion is a result, recorded as such; the grid, n set, chain set, cl set and delta are never changed after this file is committed",
+ "pilot": "none: no coverage number of the tool was computed before this file was committed",
+ "tier": "fast (committed test tests/skills/hep_statistics/test_cutflow_stats.py, class ExactCoverage); exact computation"
+}
