@@ -120,13 +120,30 @@ reader of any changed file). Same list at FORK and HEAD, chunks of 32 modules ba
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | R3a-static-fork-1 | full | 42a3692ec | static-fork | superseded by -2 (exclude list) | | | | | |
-| R3a-static-fork-2 | full | 42a3692ec | static-fork | waiting for approval | | | max 48 | | |
+| R3a-static-fork-2 | full | 42a3692ec | static-fork | submitted by the orchestrator | 8335423 | COMPLETED on hpa-wn12, ended 08:48:06Z | max 48 | | suspect: wn12 drained ceph_write_problem 08:56:33Z (2-h rule); redone as static-fork2 |
 | R3a-static-head-3 | full | fbdc54397 | static-head | superseded by -4 (exclude list) | | | | | |
-| R3a-static-head-4 | full | fbdc54397 | static-head | waiting for approval | | | max 48 | | |
+| R3a-static-head-4 | full | fbdc54397 | static-head | submitted by the orchestrator | 8335921 | FAILED exit 120 on hpa-wn12 08:55:49Z (ceph fault) | max 48 | | site fault; redone as static-head2 |
 | R3a-units-fork-5 | pilot | 42a3692ec | units-fork | superseded by -6 (exclude list, throttle 25) | | | | | |
-| R3a-units-fork-6 | pilot (c0000) | 42a3692ec | units-fork | waiting for approval | | | max 53 (campaign) | | |
+| R3a-units-fork-6 | pilot (c0000) | 42a3692ec | units-fork | submitted by the orchestrator | 8335593 | COMPLETED on hpa-wn14, 1:48 | about 0.03 | c0000 | 32/32 modules OK (441 tests); scan clean |
 | R3a-units-head-7 | pilot | fbdc54397 | units-head | superseded by -8 (exclude list, throttle 25) | | | | | |
-| R3a-units-head-8 | pilot (c0000) | fbdc54397 | units-head | waiting for approval | | | max 53 (campaign) | | |
+| R3a-units-head-8 | pilot (c0000) | fbdc54397 | units-head | submitted by the orchestrator | 8335933 | COMPLETED on hpa-wn14, 1:50 | about 0.03 | c0000 | 32/32 modules OK (441 tests), every module equal to FORK; scan clean |
+
+| R3a-static-fork2-9 | full | 42a3692ec | static-fork2 | superseded by -10 (exclude list) | | | | | |
+| R3a-static-fork2-10 | full | 42a3692ec | static-fork2 | waiting for approval | | | max 48 | | redo of static-fork-2 |
+| R3a-static-head2-11 | full | fbdc54397 | static-head2 | superseded by -12 (exclude list) | | | | | |
+| R3a-static-head2-12 | full | fbdc54397 | static-head2 | waiting for approval | | | max 48 | | redo of static-head-4 |
+| R3a-units-fork-13 | full (c0001-c0025) | 42a3692ec | units-fork | superseded by -14 (exclude list) | | | | | |
+| R3a-units-fork-14 | full (c0001-c0025) | 42a3692ec | units-fork | waiting for approval | | | max 53 (campaign) | | |
+| R3a-units-head-15 | full (c0001-c0025) | fbdc54397 | units-head | superseded by -16 (exclude list) | | | | | |
+| R3a-units-head-16 | full (c0001-c0025) | fbdc54397 | units-head | waiting for approval | | | max 53 (campaign) | | |
+
+Pilot sizing for the full units requests: c0000 (32 modules, about 448 s of CI time by module_timings) took 108 s and
+110 s on hpa-wn14. The chunks are balanced at about 448 s of CI time each (the last one 126 s); the largest single module
+is about 355 s (test_simcal_toy_ppf). The 01:00:00 limit therefore holds about 8 times the observed chunk time, and it
+also holds one module reaching the default --module-timeout of 1800 s plus the rest of its chunk (about 448 s of CI
+time). The resources are unchanged (S6 pilot values; same list, order, configs and bundles as the pilots).
+Node check 09:30Z: wn14 not drained (`sacctmgr show event`; its 2-h window ends 10:56Z, checked again at collection);
+the drained nodes are wn12 and wn22, neither in the units pilots.
 
 Configs: static campaigns `--layout static --shards 1 --jobs 2` at the check-job resources (8 CPU / 16000 MB / 02:00:00);
 every config carries the 8-node `slurm.exclude_nodes` list (wn06-09, wn21, wn23, wn24, wn10) set by
