@@ -183,8 +183,12 @@
 | UNC-2-static-head2-16 | full | 5007395ce | static-head2 (check, static layout) | requested | | | | | |
 | UNC-2-units-head2-18 | pilot | 5007395ce | units-head2 (same 694-module list, 25 chunks of 28, throttle 12) | requested | | | | | |
 | UNC-2-batch-privacy-head2-20 | pilot | 5007395ce | batch-privacy-head2 (1 chunk) | requested | | | | | |
-| UNC-2-overlap-correlation2-22 | pilot | 5007395ce | overlap-correlation2 (study, 256000 items, 32 chunks of 8000, throttle 10; pilot = c0000) | requested | | | | | |
+| UNC-2-overlap-correlation2-22 | pilot | 5007395ce | overlap-correlation2 (study, 256000 items, 32 chunks of 8000, throttle 10; pilot = c0000) | submitted by the orchestrator | | | | | |
 | UNC-2-static-head2-15, -units-head2-17, -batch-privacy-head2-19, -overlap-correlation2-21 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| UNC-2-static-head3-24 | full | 20c8fa44e | static-head3 (check, static layout) | requested | | | | | |
+| UNC-2-units-head3-26 | pilot | 20c8fa44e | units-head3 (same 694-module list, 25 chunks of 28, throttle 12) | requested | | | | | |
+| UNC-2-batch-privacy-head3-28 | pilot | 20c8fa44e | batch-privacy-head3 (1 chunk) | requested | | | | | |
+| UNC-2-static-head3-23, -units-head3-25, -batch-privacy-head3-27 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | UNC-2-static-head2-16, -units-head2-18, -batch-privacy-head2-20 | | | | not submitted; superseded after review r2 (code change 47c0f3f90) by the head3 requests | | | | | |
 | UNC-2-static-head-8, -units-head-10, -batch-privacy-head-12, -overlap-correlation-14 | | | | superseded after review r1 (code change 8560613a4) | | | | | |
 | UNC-2-static-fork-1, -units-fork-3, -batch-privacy-fork-5, -static-head-7, -units-head-9, -batch-privacy-head-11, -overlap-correlation-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
