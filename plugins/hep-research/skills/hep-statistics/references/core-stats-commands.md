@@ -1153,7 +1153,10 @@ gate, `gate.projection`).
   Asimov data at theta0). Optional: `priors` (Gaussian widths added to F), `prior_ranges` (uniform-prior boxes:
   information gain sigma / sigma_prior with sigma_prior = range / sqrt(12), the simcal identifiability measures, the
   box of the degeneracy screen), `covariance_fixed` (Gaussian forms: the covariance part that does not shrink with
-  the exposure; required with `--k`, no default).
+  the exposure; required with `--k`, no default). One convention for every Gaussian form: the given covariance
+  (`covariance`, or `dataset.cov` of gaussian-chi2) is the total at the current exposure and `covariance_fixed` is
+  the part of it that stays, so at k the covariance is (C - C_fixed) / k + C_fixed and the k = 1 forecast does not
+  change.
 - Output: F (data and fixed parts), Sigma, marginal errors (others profiled) and conditional errors (others fixed:
   always smaller; quoting them is the classic optimistic forecast), correlations, the eigen screen and degenerate
   directions (the rule of `degeneracy.py`), `expected_relative_uncertainty` of `--poi`, and `projections` at k times
@@ -1164,7 +1167,10 @@ gate, `gate.projection`).
   `--toys N --seed S` (model-spec form) compares every forecast error with the toy spread of the fitted estimates by
   the R1 approximation rule (`--tau-approx`, default 0.1 [Proposal]; alpha 0.05 over the m compared parameters; too
   few toys for power 0.8 is `undecided`, exit 3). When the toys disagree, `forecast_errors` are the toy spreads
-  (ledger `method-switched`). Boundary minima of toy fits count when KKT holds; more than 1% failed fits is `failed`.
+  (ledger `method-switched`). Toy fits run in error units (Fisher conditional errors) and start one error inside a lower bound when theta0
+  is on it; a fit failing on a lower bound counts only when the refit on the bound is not higher and the KKT derivative
+  in error units is >= -1e-4 (a minimum inside the bound is refused at every parameter unit); more than 1% failed
+  fits is `failed`.
 - Shared algebra: `fisher.py` (helper, no CLI; needs NumPy) holds `fisher_gaussian`, `fisher_poisson`, `covariance`,
   `eigen_screen` (called by `degeneracy.fisher_screen`), `correlation_measures` (called by
   `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`).

@@ -2359,3 +2359,25 @@ Review r2 (2026-12-10), N1 and N2:
   test_applicability_tools: 103 tests OK; `project_uncertainty.py` unchanged.
 - Pre-registered study `fisher_toys` (2 binned-poisson settings, 10,000 toys each, seeds 202643001-202643002, tau 0.1,
   m = 5): Slurm pending; results in the UNC-5 development record (source repository only).
+- Correction (2026-12-10, after review r1 of UNC-5): the line above "a model with theta0 on a bound switches the
+  reported errors to the toy spread (method-switched)" was wrong as written. Its test started at theta0 = 0.2 with
+  the bound at 0, near the bound but not on it. With theta0 on the bound, `--toys` stopped with a traceback, and a
+  bound-limited fit was accepted by a KKT test in raw units, which accepted minima inside the bound for wide-unit
+  parameters. Fixed: toy fits run in error units (Fisher conditional errors), start one error inside a lower bound,
+  and accept a boundary minimum only by the KKT test in error units; a Fisher-algebra refusal is JSON, exit 2. Checks
+  (one Poisson bin, mu >= 0, against the bounded MLE max(0, (n - b)/s)):
+  - theta0 = 0 with s, b = (5, 25), (1, 1e4), (0.01, 1e4), (0.001, 1e4), i.e. sigma_mu from 1 to 1e5, and theta0 =
+    0.5 and 5000 inside: 300 toys each (seed 4242), 0 failed fits, 0 estimates more than 0.01 sigma off (largest
+    6.3e-6 sigma), and the fraction at the bound equals the exact one;
+  - synthetic quadratic objectives with the minimum 0.001 to 2 errors inside the bound, -ln L offsets up to 1e7 and
+    sigma from 1e-3 to 1e5: 0 of 288 accepted; true bound minima 30 of 30 accepted, the other parameter refitted;
+  - the CLI on theta0 = 0 (sigma_mu 1, 1e4 and 1e5; 200 toys, seed 4242) returns JSON, and the toys disagree with
+    the Fisher forecast (the bound halves the spread), so the run is method-switched.
+- `covariance_fixed` (UNC-5 review r1): one convention for every Gaussian form. The given covariance (`covariance`,
+  or `dataset.cov` of gaussian-chi2) is the total at k = 1 and `covariance_fixed` the part that stays: at k the
+  covariance is (C - C_fixed) / k + C_fixed. The linear forms used to add `covariance_fixed` to `covariance`; they
+  now agree with the model-spec form (test `CovarianceFixedConvention`).
+- Scope of the pending study `fisher_toys`: it checks the Fisher marginal errors against toys in its two
+  binned-poisson settings only. Both pass asimov-quadratic (deviation about 0.05 to 0.06), so it tests the forecast
+  where the tool already trusts it, not the regime that switches to toys. The h1 efficiency row is dominated by its
+  constraint. Until its verdict, the capability grade is demonstrated-on-synthetic-data.

@@ -260,6 +260,113 @@ class ToyComparison(unittest.TestCase):
         self.assertEqual(FI.approximation_rule(1.0, {"sd": 1.05, "rel_se": 0.05}, 0.1)["verdict"], "undecided")
 
 
+def bounded_counting_doc(s, b, init):
+    return {"schema": "model-spec/1", "poi": "mu", "ensemble": "plug-in",
+            "channels": [{"name": "c", "role": "signal-region", "observed": [0]}],
+            "samples": [{"name": "s", "channel": "c", "yields": [s], "modifiers": [{"type": "poi", "parameter": "mu"}]},
+                        {"name": "b", "channel": "c", "yields": [b], "modifiers": []}], "constraints": [],
+            "parameters": [{"name": "mu", "role": "poi", "init": init, "lower": 0.0}],
+            "nll": {"family": "binned-poisson", "implementation": {"kind": "builtin", "ref": "binned-poisson"},
+                    "constants": "theta-free-dropped", "dropped_terms": ["ln n!"]}}
+
+
+class BoundaryToys(unittest.TestCase):
+    """theta0 on a lower bound with --toys (review r1 B1): toy fits run in error units and start one error inside,
+    and a boundary minimum is accepted only by a KKT test in error units. Oracle: the bounded MLE of one Poisson bin,
+    max(0, (n - b) / s), at every unit scale (sigma_mu = sqrt(b) / s from 1 to 1e5). Seeds 4243-4245 (not study)."""
+
+    def toy_estimates_against_closed_form(self, s, b, init, seed, n_toys=150):
+        from core.stats.toy_ensemble import rng_factory_for, toy_seed
+        ff = load_script("fisher_forecast")
+        prob, _ = ff.build({"form": "model-spec", "model": bounded_counting_doc(s, b, init)})
+        est, fails, kind, _, _ = ff.run_toys(prob, n_toys, seed, [None])
+        self.assertEqual(fails, 0)
+        gen = prob.model.toy_generator(kind, prob.toy[2])
+        make = rng_factory_for(prob.model.rng)
+        sigma = math.sqrt(init * s + b) / s
+        for i, e in enumerate(est):
+            toy = gen(make(toy_seed(seed, i)), i)
+            n = (toy.main["observed"] if isinstance(toy.main, dict) else list(toy.main))[0]
+            want = max(0.0, (n - b) / s)
+            self.assertLess(abs(e[0] - want) / sigma, 0.01, (s, b, i, n, e[0], want))
+            if want == 0.0:
+                self.assertEqual(e[0], 0.0)
+
+    def test_theta0_on_bound_estimates_equal_the_bounded_mle(self):
+        self.toy_estimates_against_closed_form(5.0, 25.0, 0.0, 4243)
+
+    def test_wide_unit_parameter_no_false_boundary_acceptance(self):
+        self.toy_estimates_against_closed_form(0.001, 1.0e4, 0.0, 4244)      # sigma_mu = 1e5
+        self.toy_estimates_against_closed_form(0.01, 1.0e4, 5000.0, 4245)    # sigma_mu = 1e4, theta0 inside
+
+    def test_kkt_in_error_units_refuses_an_interior_minimum(self):
+        ff = load_script("fisher_forecast")
+        fit = SimpleNamespace(ok=False)
+        for delta in (1e-3, 0.1, 2.0):           # the minimum delta errors inside the bound u >= 0
+            for off in (0.0, 1e7):
+                def f(u, delta=delta, off=off):
+                    return math.inf if u[0] < 0 else off + 0.5 * ((u[0] - delta) ** 2 + (u[1] - 1.0) ** 2)
+                fit.x, fit.fval = [0.0, 0.0], f([0.0, 0.0])
+                self.assertIsNone(ff._boundary_minimum(f, fit, [0.0, None]), (delta, off))
+
+                def g(u, delta=delta, off=off):  # the true minimum below the bound: accepted, the other refitted
+                    return math.inf if u[0] < 0 else off + 0.5 * ((u[0] + delta) ** 2 + (u[1] - 1.0) ** 2)
+                fit.x, fit.fval = [0.0, 0.0], g([0.0, 0.0])
+                got = ff._boundary_minimum(g, fit, [0.0, None])
+                self.assertIsNotNone(got)
+                self.assertAlmostEqual(got[1], 1.0, delta=1e-4)
+
+    def test_cli_theta0_on_bound_returns_json(self):
+        for s in (5.0, 0.001):
+            code, out = cli({"form": "model-spec", "model": bounded_counting_doc(s, 1.0e4 if s < 1 else 25.0, 0.0)},
+                            "--toys", "100", "--seed", "4246", "--poi", "mu")
+            self.assertIn(code, (0, 1, 3), out)
+            comp = out["toy_comparison"]
+            self.assertEqual(comp["failed_fits"], 0, comp)
+            self.assertEqual(comp["verdict"], "fails")            # the bound halves the spread
+            self.assertEqual(out["forecast_errors_from"], "toys")
+
+    def test_fisher_error_in_the_toy_comparison_is_a_refusal(self):
+        ff = load_script("fisher_forecast")
+        from core.stats import fisher as FI
+
+        def boom(sums):
+            raise FI.FisherError("the toy estimates do not vary")
+        orig = FI.spread_from_sums
+        FI.spread_from_sums = boom
+        try:
+            with self.assertRaises(ff.ForecastError):
+                ff.forecast({"form": "model-spec", "model": bounded_counting_doc(5.0, 25.0, 1.0)}, toys=20, seed=4247)
+        finally:
+            FI.spread_from_sums = orig
+
+
+class CovarianceFixedConvention(unittest.TestCase):
+    """Review r1 B3: one convention for every Gaussian form. The given covariance (covariance, dataset.cov) is the
+    total at k = 1, covariance_fixed the part of it that stays: at k, (C - C_fixed) / k + C_fixed."""
+
+    def test_linear_and_model_spec_forms_agree(self):
+        xs, sig = [0.5, 1.0, 2.0, 3.5], [0.3, 0.4, 0.2, 0.5]
+        cov = eye(4)
+        for i, s_ in enumerate(sig):
+            cov[i][i] = s_ * s_
+        cf = [[0.5 * cov[i][j] for j in range(4)] for i in range(4)]
+        _, plain = cli(line_spec(xs, sig, covariance_fixed=0), "--k", "1,4")
+        _, lin = cli(line_spec(xs, sig, covariance_fixed=cf), "--k", "1,4")
+        code, ms = cli({"form": "model-spec", "model": chi2_line_doc(), "dataset": {"x": xs, "cov": cov},
+                        "covariance_fixed": cf}, "--k", "1,4")
+        self.assertIn(code, (0, 3), ms)
+        for n in ("a", "b"):
+            self.assertAlmostEqual(lin["marginal_errors"][n] / plain["marginal_errors"][n], 1.0, delta=1e-12)
+            self.assertAlmostEqual(lin["projections"][0]["marginal_errors"][n] / plain["marginal_errors"][n], 1.0,
+                                   delta=1e-12)
+            # half the covariance stays: sigma(k) = sigma(1) sqrt(0.5 / k + 0.5) for a scaled diagonal covariance
+            want = plain["marginal_errors"][n] * math.sqrt(0.5 / 4 + 0.5)
+            self.assertAlmostEqual(lin["projections"][1]["marginal_errors"][n] / want, 1.0, delta=1e-10)
+            self.assertAlmostEqual(ms["projections"][1]["marginal_errors"][n] / want, 1.0, delta=1e-7)
+            self.assertAlmostEqual(ms["marginal_errors"][n] / lin["marginal_errors"][n], 1.0, delta=1e-7)
+
+
 class NegativeBenchmarks(unittest.TestCase):
     def test_rejections(self):
         good = line_spec([0.0, 1.0, 2.0], [1.0, 1.0, 1.0])

@@ -64,7 +64,7 @@
      "kind": "parameter",
      "unit": "1",
      "required": false,
-     "constraint": "comma-separated exposure factors in (0, 1e6]; Gaussian forms then need covariance_fixed"
+     "constraint": "comma-separated exposure factors in (0, 1e6]; Gaussian forms then need covariance_fixed, the part of the given (total, k = 1) covariance that does not shrink: at k the covariance is (C - C_fixed) / k + C_fixed"
     },
     {
      "name": "toys",

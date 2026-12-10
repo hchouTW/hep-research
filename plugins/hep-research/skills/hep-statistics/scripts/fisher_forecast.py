@@ -25,7 +25,10 @@ The spec (JSON) gives the expected information at a parameter point theta0 in on
   {name: Gaussian width} (external constraints added to F), "prior_ranges" {name: [lo, hi]} (bounded uniform priors:
   sigma_prior = (hi - lo) / sqrt(12) for the information gain and the identifiability measures of
   core/simcal/identify.py; also the box of the degeneracy screen), "covariance_fixed" (gaussian forms: the part of
-  the covariance that does not shrink with the exposure, n x n or 0; required with --k).
+  the covariance that does not shrink with the exposure, n x n or 0; required with --k). One convention for every
+  Gaussian form: the given covariance ("covariance" of the linear and jacobian forms, dataset.cov of gaussian-chi2) is
+  the TOTAL covariance at the current exposure (k = 1), and covariance_fixed is the part of it that stays; at k the
+  covariance is (C - C_fixed) / k + C_fixed, so covariance_fixed never changes the k = 1 forecast.
 Output: the Fisher matrix (the data part and the fixed part of constraints and priors), Sigma = F^-1, marginal errors
 (every other parameter profiled), conditional errors (the others fixed), the correlation matrix, the eigen screen of
 degeneracy.py (condition number, flat directions: an eigenvalue below 1e-10 of the largest, or a 1-sigma half-width
@@ -38,7 +41,10 @@ each eigen-direction of Sigma; a quadratic model gives exactly 0.5. The largest 
 is the asimov-quadratic condition (threshold 0.1 [Proposal], on_fail calibrate). Calibration: --toys N --seed S
 (model-spec form) generates N toys at theta0 with the model's generator (binned-poisson: conditional-fluctuated-aux on
 the Asimov data, so constraints fluctuate; gaussian-chi2: plug-in; priors fluctuate around theta0), fits each (damped
-Newton, core/stats/fit_diagnostics.py) and compares each forecast error with the toy standard deviation by the R1
+Newton, core/stats/fit_diagnostics.py, in error units u = (x - theta0) / sigma with sigma the Fisher conditional error,
+so no tolerance depends on a parameter's unit; with theta0 on or within one error of a lower bound the fits start one
+error inside; a fit that fails on a lower bound counts when the refit on the bound is not higher and the KKT
+derivative in error units is >= -1e-4, a valid boundary minimum) and compares each forecast error with the toy standard deviation by the R1
 approximation rule (|sigma_F / sigma_toys - 1| <= tau + z_{1-alpha/(2m)} sigma_comb, tau = --tau-approx, alpha = 0.05,
 m = the number of compared parameters, sigma_comb the relative error of the toy spread with its kurtosis): holds ->
 calibrated, the Fisher errors stand; fails -> method-switched, forecast_errors are the toy spreads; too few toys for
@@ -53,7 +59,7 @@ likelihood-only --label asimov (it keeps `projection`); design_estimates.py prec
 results.expected_relative_uncertainty, and evaluate_design.py run --figure-of-merit expected-precision --fidelity F3
 uses it (skills/hep-detector/references/system-design-workflow.md).
 Exit codes: 0 ok; 1 failed (toy fits failed); 2 rejected input (malformed spec, non-positive-definite covariance, a
-non-positive expected count, an unsupported model family); 3 incomplete (calibration not done, or undecided; or the
+non-positive expected count, an unsupported model family; toy estimates that do not vary, as JSON); 3 incomplete (calibration not done, or undecided; or the
 applicability declaration is missing).
 Run: python3 <plugin root>/skills/hep-statistics/scripts/fisher_forecast.py forecast --spec spec.json --poi mu --k 2,4
 Importable: forecast(spec, base_dir=None, poi=None, ks=(), toys=0, seed=None, tau=0.1) -> (result, context inputs).
@@ -196,17 +202,18 @@ def _gaussian_parts(spec, names, jac, ks_needed):
     cf = np.zeros((n, n)) if cf_raw in (None, 0, 0.0) and not isinstance(cf_raw, bool) else _matrix(
         cf_raw, "covariance_fixed", n, n)
     from core.stats import fisher as FI
+    stat = cov - cf                    # covariance is the total at k = 1; covariance_fixed is the part that stays
     try:
-        FI.check_covariance(cov + cf, n, "covariance + covariance_fixed")
+        FI.check_covariance(cov, n, "covariance (the total at the current exposure)")
         if np.any(cf):
-            FI.check_covariance(cov, n, "covariance (the statistical part)")
-        info_data = FI.fisher_gaussian(jac, cov + cf)
+            FI.check_covariance(stat, n, "covariance - covariance_fixed (the statistical part)")
+        info_data = FI.fisher_gaussian(jac, cov)
     except FI.FisherError as exc:
         raise ForecastError(str(exc)) from None
 
     def at_k(k, prior_info):
-        return FI.fisher_gaussian(jac, cov / k + cf) + prior_info
-    return info_data, at_k, cov + cf
+        return FI.fisher_gaussian(jac, stat / k + cf) + prior_info
+    return info_data, at_k, cov
 
 
 def _linear(spec, form, ks_needed):
@@ -410,7 +417,9 @@ def asimov_quadratic(prob: Problem, cov, prior_widths) -> dict | None:
 def _boundary_minimum(f, fit, lower):
     """A failed toy fit whose minimum lies on a lower bound: the fit with that coordinate on the bound (the others
     refitted) is accepted when it converges, is not above the failed fit and the KKT condition holds (a valid boundary
-    minimum, section 7.4); otherwise None (a failed fit)."""
+    minimum, section 7.4); otherwise None (a failed fit). f, fit and lower are in error units (run_toys), so the KKT
+    tolerance (1e-4) and step (1e-4) mean the same at every parameter unit: a minimum more than about 1e-4 sigma
+    inside the bound is refused."""
     from core.stats.fit_diagnostics import boundary_kkt, newton_fit
     for a, lo in enumerate(lower):
         if lo is None:
@@ -432,9 +441,23 @@ def _boundary_minimum(f, fit, lower):
         fx = f(x)
         if not math.isfinite(fx) or (math.isfinite(fit.fval) and fx > fit.fval + 1e-9):
             continue
-        if boundary_kkt(f, x, a, lo)[0]:
+        # error units: scale 0.01 makes boundary_kkt's step 1e-4 sigma (above the rounding of a large -ln L) with the
+        # tolerance 1e-4 per sigma unchanged
+        if boundary_kkt(f, x, a, lo, scale=0.01)[0]:
             return [float(v) for v in x]
     return None
+
+
+def _toy_scales(prob: Problem, prior_widths) -> list:
+    """Per free parameter, the Fisher conditional error at theta0 (data, constraints and priors): the error unit in which
+    run_toys fits (u = (x - theta0) / sigma), so the fit tolerances and the boundary KKT test do not depend on the
+    parameter's unit."""
+    total = np.array(prob.data_info, dtype=float) + np.array(prob.constraint_info, dtype=float)
+    for a, w in enumerate(prior_widths):
+        if w:
+            total[a, a] += 1.0 / w ** 2
+    d = np.diag(total)
+    return [float(1.0 / math.sqrt(v)) if v > 0 and math.isfinite(v) else 1.0 for v in d]
 
 
 def run_toys(prob: Problem, n_toys: int, seed: int, prior_widths, start: int = 0):
@@ -448,6 +471,12 @@ def run_toys(prob: Problem, n_toys: int, seed: int, prior_widths, start: int = 0
     gen = prob.model.toy_generator(kind, full0)
     make_rng = rng_factory_for(prob.model.rng)
     th0 = list(prob.theta0)
+    scales = _toy_scales(prob, prior_widths)
+    # every fit runs in error units u = (x - theta0) / sigma; theta0 on (or within one error of) a lower bound: the
+    # fits start one error inside the bound (a start on the bound cannot leave it: the derivative stencil steps
+    # outside the domain); theta0 stays the generation point
+    lower_u = [None if lo is None else (lo - t) / s for t, lo, s in zip(th0, lower, scales)]
+    u_start = [max(0.0, lu + 1.0) if lu is not None and lu > -1.0 else 0.0 for lu in lower_u]
     est, fails, aux_rows, gen_rows = [], 0, [], []
     for i in range(start, start + n_toys):
         rng = make_rng(toy_seed(seed, i))
@@ -461,8 +490,13 @@ def run_toys(prob: Problem, n_toys: int, seed: int, prior_widths, start: int = 0
             if not math.isfinite(v):
                 return math.inf
             return v + 0.5 * sum(((x[a] - c) / w) ** 2 for a, (c, w) in enumerate(zip(centres, prior_widths)) if w)
-        r = newton_fit(f, th0)
-        x = [float(v) for v in r.x] if r.ok else _boundary_minimum(f, r, lower)
+        def fu(u, f=f):
+            return f([t + v * s for t, v, s in zip(th0, u, scales)])
+        r = newton_fit(fu, u_start)
+        u = [float(v) for v in r.x] if r.ok else _boundary_minimum(fu, r, lower_u)
+        x = None if u is None else [t + v * s for t, v, s in zip(th0, u, scales)]
+        if x is not None:
+            x = [max(v, lo) if lo is not None else v for v, lo in zip(x, lower)]   # the bound exactly, not lo +- ulp
         if x is not None:
             est.append(x)
         else:
@@ -537,7 +571,10 @@ def forecast(spec: dict, base_dir=None, poi: str | None = None, ks=(), toys: int
         if len(est) >= 4:
             arr = np.array(est)
             for a, n in enumerate(names):
-                spread = FI.spread_from_sums(FI.moment_sums(arr[:, a] - th0[a]))
+                try:
+                    spread = FI.spread_from_sums(FI.moment_sums(arr[:, a] - th0[a]))
+                except FI.FisherError as exc:
+                    raise ForecastError(f"toy comparison, parameter {n}: {exc}") from None
                 rule = FI.approximation_rule(sig[a], spread, tau, m=len(names))
                 comp["parameters"][n] = {"toy_sd": spread["sd"], "toy_bias": float(arr[:, a].mean() - th0[a]),
                                          "kurtosis": spread["kurtosis"], "fisher_sd": sig[a], **rule}
@@ -638,6 +675,7 @@ def main(argv=None) -> int:
     if np is None:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": "NumPy is required"}, indent=1))
         return 2
+    from core.stats.fisher import FisherError
     try:
         try:
             out, ctx = run(args)
@@ -646,6 +684,9 @@ def main(argv=None) -> int:
             return 3
     except ForecastError as exc:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=1))
+        return 2
+    except FisherError as exc:          # the shared algebra refused (never a traceback)
+        print(json.dumps({"label": LABEL, "status": "rejected", "error": f"Fisher algebra: {exc}"}, indent=1))
         return 2
     inputs = {k: v for k, v in vars(args).items() if k not in ("status", "command")}
     out = {"label": LABEL, "operation": args.command, "status": "ok", "status_label": args.status, "inputs": inputs,
