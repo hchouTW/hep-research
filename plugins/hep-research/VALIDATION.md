@@ -2329,3 +2329,26 @@ Hypothesis 6.155.7; PyROOT not installed.
   override are recorded; the ledger reaches `result_artifact.py` and the publication-gate summary.
 - Result: 35 tests, 34 pass, 1 skipped (PyROOT), 26 s. Static and targeted-module campaigns at FORK and HEAD pending
   (record `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R2 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 1 (task hep-statistics MOD-4)
+
+Supersedes the run-time check and fit statements of HEPSTATS-MOD-4-SHAPES where they differ. Same environment.
+
+- The normalization check now covers every result: FFT convolutions (exact interpolant integral, checked interval by
+  interval on the grid; novosibirsk x gauss relative difference 1.9e-16, ledger `normalization-verified` pass) and
+  Argus for every p > -1 (series normalization, checked by the endpoint-substituted quadrature; p = -0.99 to 2.3,
+  c = 0 equal to m0^2 / (2 (p + 1)) within 1e-13, c != 0 equal to 1F1 and incomplete-gamma forms within 1e-12).
+- Decay-time acceptance applies to the true decay time by default (then the Gaussian resolution), the spec's lifetime
+  model; histogram and power acceptances agree with direct mpmath convolution integrals within 1e-11; the
+  measured-time form is kept as an option.
+- Unbinned fits work at narrow peaks: Gaussian fits of 400 events at 5.28 +- 0.002, 3.097 +- 0.0005 and 5279 +- 10
+  give the sample mean (1e-9 sigma) and population width (1e-6 sigma), Hessian errors within 1e-3 of sd/sqrt(N) and
+  sd/sqrt(2N); a lifetime of 1.52e-12 s gives the sample mean (1e-6) and tau/sqrt(N) (1e-3). A fit with a flat
+  direction fails `fit-converged`; a yield at its bound warns `parameter-at-bound`.
+- Moments: a tail on the bounded side of a half line has finite moments (against mpmath 1e-9 / 1e-8); half-line
+  Johnson SU moments in closed form (1e-9 / 1e-8); relativistic Breit-Wigner unbounded above: mean, no variance.
+- Independent oracles: the Ikeda parametrization of the Novosibirsk function and its FWHM 2 sqrt(2 ln 2) width, the
+  von Hippel-Quigg running width, each to 1e-10.
+- Result: `tests.core.test_shapes` 47 tests, 46 pass, 1 skipped (PyROOT), about 75 s. Static and targeted-module
+  campaigns at FORK and HEAD pending (record `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source
+  repository only).

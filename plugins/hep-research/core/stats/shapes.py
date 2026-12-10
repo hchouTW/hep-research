@@ -2,8 +2,10 @@
 
 Shapes (make(family, params, lo, hi, options)): each family is a raw density f(x) and its integral over the declared
 range [lo, hi] (either end may be infinite where the family is normalizable there); pdf(x) = f(x) / N is normalized
-over that range and zero outside it. N is analytic where a closed form exists, otherwise adaptive Gauss-Kronrod
-(7-15) quadrature, finite ends direct and infinite ends after the substitution x = a + s t / (1 - t).
+over that range and zero outside it. N is a closed form where one exists (norm method "analytic"; Argus "series", a
+convergent series of positive terms; a tabulated FFT result "piecewise-linear", the exact integral of the
+interpolant), otherwise adaptive Gauss-Kronrod (7-15) quadrature ("quadrature"), finite ends direct and infinite ends
+after the substitution x = a + s t / (1 - t).
 
   gauss                mu, sigma
   crystal-ball         mu, sigma, alpha, n; option side low (default) or high: Gaussian core, power tail beyond
@@ -22,15 +24,20 @@ over that range and zero outside it. N is analytic where a closed form exists, o
   johnson-su           mu, lambda, gamma, delta (RooJohnson; CDF Phi(gamma + delta asinh((x - mu) / lambda)))
   argus                m0, c, p (RooArgusBG: m (1 - (m/m0)^2)^p exp(c (1 - (m/m0)^2)) below m0)
   exponential          slope: exp(slope x)
-  decay                tau, sigma_t, bias; option acceptance {kind none | power (a, b) | histogram (edges, values)}:
-                       acceptance(t) times [exp(-t / tau) / tau for t >= 0] convolved with a Gaussian resolution
-                       (mean bias, width sigma_t; sigma_t = 0 is the bare exponential); the acceptance multiplies the
-                       measured time (declared)
+  decay                tau, sigma_t, bias; option acceptance {kind none | power (a, b) | histogram (edges, values),
+                       time true (default) | measured}: with time true, [acceptance(t) exp(-t / tau) / tau for true
+                       time t >= 0] convolved with a Gaussian resolution (mean bias, width sigma_t; sigma_t = 0 is the
+                       bare exponential shifted by bias), the lifetime model of the MOD-4 spec; histogram in closed
+                       form, power by one-dimensional quadrature per point; with time measured, acceptance(t_measured)
+                       times the resolved exponential (the acceptance applied after the resolution)
 
 Normalizability and moments (MOD-4 correctness conditions): a Crystal Ball tail with n <= 1 on an unbounded side is
 not normalizable (reject); on a bounded side any n > 0 is allowed. Moments on an unbounded range: the mean needs
-n > 2 and the variance n > 3 on every unbounded tail side; Voigtian and Breit-Wigner with an unbounded side have no
-mean; on a bounded range every moment exists (computed by quadrature).
+n > 2 and the variance n > 3 on a tail whose side of the range is unbounded (a tail on a bounded side is cut off);
+Voigtian and Breit-Wigner with an unbounded side have no mean; the relativistic Breit-Wigner unbounded above has no
+variance unless a running width grows (l >= 1, radius 0); Johnson SU moments are closed forms on any half line; on a
+bounded range every moment exists (computed by quadrature). A moment quadrature that does not converge is reported
+with converged false and null values (moments-exist not-checked), never as a missing moment.
 
 Convolution (convolve(shape, resolution, ...)): analytic where a closed form exists (gauss x gauss -> gauss,
 breit-wigner x gauss -> voigtian, decay without acceptance x gauss -> decay with the widths added in quadrature),
@@ -41,15 +48,19 @@ recorded. The resolution is gauss (sigma, mean) or any shape spec with a finite 
 
 Fits (fit_spec): unbinned maximum likelihood of one shape (not extended) or of a sum of components with yields
 (extended), through the model-spec/1 adapter "shapes-unbinned" (hep-statistics R1b; registered when this module is
-imported): the NLL is model_spec.ModelSpec.nll of a spec-form document, minimized with fit_diagnostics.newton_fit,
-errors from the inverse Hessian. A lifetime fit is a fit of the decay family.
+imported): the NLL is model_spec.ModelSpec.nll of a spec-form document, minimized with fit_diagnostics.newton_fit in
+coordinates where each free parameter is measured in units of its estimated error (newton_fit's finite-difference
+steps are absolute, so narrow peaks at large locations need this), errors from the inverse Hessian (errors_note says
+why errors are missing). A lifetime fit is a fit of the decay family.
 
 Applicability (tool contract contracts/tool_contracts/shapes.json, read through applicability_table.json): operations
 evaluate, convolve and fit; conditions parameters-in-domain (reject), normalizable-on-range (reject), moments-exist
 (reject, when moments are asked for), normalization-verified (fail: the normalization checked against an independent
-quadrature, relative difference at most 1e-8; not-checked when the check quadrature cannot converge, as for very heavy
-tails), fft-extension and fft-grid-step (warn), events-inside-range (reject), fit-converged (fail), parameter-at-bound
-(warn).
+integral (direct quadrature of the raw density, after the endpoint substitution for Argus, interval by interval for
+a tabulated FFT result), relative difference at most 1e-8; not-checked when the check integral cannot converge, as
+for very heavy power tails on an unbounded range), fft-extension and fft-grid-step (warn; a kernel with a step, see
+the record's kernel_max_step, limits the FFT accuracy to ~1e-4 of the peak), events-inside-range (reject),
+fit-converged (fail), parameter-at-bound (warn).
 
 CLI: python3 core/stats/shapes.py evaluate|convolve|fit --input FILE [--applicability FILE] prints JSON labeled
 [General method]. Exit codes: 0 ok; 1 failed (a fail condition fired); 2 rejected input; 3 the applicability
@@ -124,23 +135,24 @@ def _gk15(f, a: float, b: float) -> tuple[float, float]:
 
 
 def integrate(f, a: float, b: float, breaks=(), rel: float = QUAD_REL, abs_tol: float = 0.0,
-              max_intervals: int = QUAD_MAX_INTERVALS) -> tuple[float, float, bool]:
+              max_intervals: int = QUAD_MAX_INTERVALS, scale: float | None = None) -> tuple[float, float, bool]:
     """Adaptive Gauss-Kronrod 7-15 integral of f over [a, b] (ends may be infinite; breaks split the range first).
-    Returns (value, error estimate, converged)."""
+    scale: the length scale s of the infinite-end substitution (at least the distance of the farthest break; 1 when
+    neither is given). Returns (value, error estimate, converged)."""
     if not a < b:
         return 0.0, 0.0, True
     lo, hi, integrand = a, b, f
     if math.isinf(a) and math.isinf(b):
         pts = sorted(x for x in breaks if math.isfinite(x))
         c = pts[len(pts) // 2] if pts else 0.0
-        v1, e1, ok1 = integrate(f, -INF, c, [x for x in breaks if x < c], rel, abs_tol, max_intervals)
-        v2, e2, ok2 = integrate(f, c, INF, [x for x in breaks if x > c], rel, abs_tol, max_intervals)
+        v1, e1, ok1 = integrate(f, -INF, c, [x for x in breaks if x < c], rel, abs_tol, max_intervals, scale)
+        v2, e2, ok2 = integrate(f, c, INF, [x for x in breaks if x > c], rel, abs_tol, max_intervals, scale)
         return v1 + v2, e1 + e2, ok1 and ok2
     if math.isinf(b) or math.isinf(a):
         # x = base + sign * s t / (1 - t), t in [0, 1): the finite breaks map to interior t points
         base, sign = (a, 1.0) if math.isinf(b) else (b, -1.0)
         fin = [x for x in breaks if math.isfinite(x) and (x - base) * sign > 0]
-        s = max([abs(x - base) for x in fin] + [1.0])
+        s = max([abs(x - base) for x in fin] + [scale if scale and scale > 0 else (0.0 if fin else 1.0)])
 
         def mapped(t, f=f, base=base, sign=sign, s=s):
             if t >= 1.0:
@@ -237,7 +249,26 @@ class Family:
     def raw(self, x: float) -> float:
         raise NotImplementedError
 
-    def integral(self, a: float, b: float):   # analytic integral of raw over [a, b], or None
+    norm_label = "analytic"            # how integral() is computed (closed form; "series" for a convergent series)
+    check_label = "direct adaptive quadrature"
+    check_rel = 1e-13                  # target relative accuracy of the check quadrature
+
+    def integral(self, a: float, b: float):   # closed-form integral of raw over [a, b], or None
+        return None
+
+    def integral_numeric(self, a: float, b: float):
+        """(value, error, converged) of a numeric integral of raw over [a, b] that is better than the direct
+        quadrature of raw (e.g. one dimension less), or None (direct quadrature)."""
+        return None
+
+    def check_integral(self, a: float, b: float):
+        """(value, error, converged) of the independent integral used by the normalization check, or None (direct
+        adaptive quadrature of raw at check_rel)."""
+        return None
+
+    def range_moments(self, order: int):
+        """(mean, variance) on a half-unbounded or unbounded range in closed form, used when unbounded_moments() has
+        none; None if not available."""
         return None
 
     def breaks(self) -> list:
@@ -514,6 +545,17 @@ class RelativisticBreitWigner(Family):
         m0, g = self.p["m0"], self.p["gamma0"]
         return [m0 - 3 * g, m0 - g, m0, m0 + g, m0 + 3 * g]
 
+    def unbounded_moments(self, order):
+        """Unbounded above, the density falls as m^-3 when the width tends to a constant (constant width, l = 0, or
+        a Blatt-Weisskopf radius > 0): the mean exists, the variance does not. A running width with l >= 1 and
+        radius 0 grows as m^(2l): every moment asked for exists. The values come from quadrature."""
+        o = self.opts
+        bounded_width = o.get("width", "constant") == "constant" or o.get("l", 0) == 0 or o.get("radius", 0.0) > 0
+        if order >= 2 and math.isinf(self.hi) and bounded_width:
+            raise ShapeError("relativistic-bw: unbounded above the density falls as m^-3, so the variance does not "
+                             "exist (the mean does)", "moments-exist")
+        return None
+
     def scale(self):
         return self.p["gamma0"]
 
@@ -583,6 +625,51 @@ class JohnsonUnbounded(Family):
         var = 0.5 * lam * lam * (w - 1.0) * (w * math.cosh(2.0 * g / d) + 1.0)
         return mean, var
 
+    def range_moments(self, order):
+        """Truncated moments in closed form: u = gamma + delta asinh((x - mu)/lambda) is a standard normal truncated
+        to [u(lo), u(hi)] and x = mu + lambda sinh((u - gamma)/delta), so E exp(k w), w = (u - gamma)/delta, is
+        exp(s^2/2 - k gamma/delta) Z(u_lo - s, u_hi - s) / Z(u_lo, u_hi) with s = k/delta (all moments exist)."""
+        lam, g, d = self.p["lambda"], self.p["gamma"], self.p["delta"]
+        ua, ub = self._u(self.lo), self._u(self.hi)
+        z = _gauss_t_integral(ua, ub)
+        try:
+            def e(k):
+                sk = k / d
+                return math.exp(0.5 * sk * sk - k * g / d) * _gauss_t_integral(ua - sk, ub - sk) / z
+            sh = 0.5 * (e(1) - e(-1))
+            mean = self.p["mu"] + lam * sh
+            var = lam * lam * (0.25 * (e(2) + e(-2) - 2.0) - sh * sh) if order >= 2 else None
+        except (OverflowError, ZeroDivisionError):
+            return None
+        if not math.isfinite(mean) or (var is not None and not (math.isfinite(var) and var >= 0)):
+            return None
+        return mean, var
+
+
+def _argus_g(u: float, p: float, c: float) -> float:
+    """Integral of t^p exp(c t) over [0, u] (p > -1) as a series of positive terms (Argus.integral)."""
+    if u <= 0.0:
+        return 0.0
+    a = p + 1.0
+    if c >= 0.0:
+        x, term, total, k = c * u, 1.0, 0.0, 0
+        while k < 100000:
+            t = term / (a + k)
+            total += t
+            if t <= 1e-17 * total and k > x:
+                break
+            k += 1
+            term *= x / k
+        return u ** a * total
+    x = -c * u
+    term = 1.0 / a
+    total, k = term, 0
+    while k < 100000 and (term > 1e-17 * total or k < x):
+        k += 1
+        term *= x / (a + k)
+        total += term
+    return u ** a * math.exp(-x) * total
+
 
 class Argus(Family):
     name, params = "argus", ("m0", "c", "p")
@@ -600,19 +687,38 @@ class Argus(Family):
         u = 1.0 - (x / m0) ** 2
         return x * u ** self.p["p"] * math.exp(self.p["c"] * u)
 
-    def integral(self, a, b):
-        """Through u = 1 - (m/m0)^2 = v^(1/(p+1)): (m0^2 / (2 (p+1))) times the integral of exp(c v^(1/(p+1))) dv, a
-        smooth integrand (the endpoint singularity of the density in m is removed); quadrature, independent of the
-        direct one used by the normalization check."""
-        m0, c, p = self.p["m0"], self.p["c"], self.p["p"]
+    norm_label = "series"
+    check_label = "adaptive quadrature after the endpoint substitution v = u^(p+1)"
+
+    def _u_range(self, a, b):
+        m0 = self.p["m0"]
         a, b = max(a, 0.0), min(b, m0)
         if b <= a:
+            return None
+        return 1.0 - (b / m0) ** 2 if b < m0 else 0.0, 1.0 - (a / m0) ** 2
+
+    def integral(self, a, b):
+        """With u = 1 - (m/m0)^2: (m0^2 / 2) [G(u_a) - G(u_b)], G(U) = integral of u^p exp(c u) over [0, U], summed as
+        a series of positive terms: sum_k c^k U^(p+1+k) / (k! (p+1+k)) for c >= 0 and, through the lower incomplete
+        gamma function, U^(p+1) exp(c U) sum_k (-c U)^k / ((p+1)(p+2)...(p+1+k)) for c < 0."""
+        r = self._u_range(a, b)
+        if r is None:
             return 0.0
+        m0 = self.p["m0"]
+        return 0.5 * m0 * m0 * (_argus_g(r[1], self.p["p"], self.p["c"]) - _argus_g(r[0], self.p["p"], self.p["c"]))
+
+    def check_integral(self, a, b):
+        """Independent of the series: through u = v^(1/(p+1)) the integral is (m0^2 / (2 (p+1))) times the integral
+        of exp(c v^(1/(p+1))) dv, a smooth integrand without the endpoint singularity, by adaptive quadrature."""
+        r = self._u_range(a, b)
+        if r is None:
+            return 0.0, 0.0, True
+        m0, c, p = self.p["m0"], self.p["c"], self.p["p"]
         k = 1.0 / (p + 1.0)
-        v_hi = (1.0 - (a / m0) ** 2) ** (p + 1.0)
-        v_lo = (1.0 - (b / m0) ** 2) ** (p + 1.0) if b < m0 else 0.0
-        val, _, _ = integrate(lambda v: math.exp(c * v ** k) if v > 0 else 1.0, v_lo, v_hi)
-        return m0 * m0 / (2.0 * (p + 1.0)) * val
+        v, e, ok = integrate(lambda v: math.exp(c * v ** k) if v > 0 else 1.0, r[0] ** (p + 1.0), r[1] ** (p + 1.0),
+                             rel=self.check_rel)
+        f = m0 * m0 / (2.0 * (p + 1.0))
+        return f * v, f * e, ok
 
     def breaks(self):
         return [self.p["m0"]]
@@ -664,7 +770,10 @@ class Decay(Family):
         _need(self.p["sigma_t"] >= 0, "decay: sigma_t must be >= 0")
         acc = self.opts.get("acceptance", {"kind": "none"})
         _need(isinstance(acc, dict) and acc.get("kind") in ("none", "power", "histogram"),
-              "decay: option acceptance is {kind: none | power | histogram}")
+              "decay: option acceptance is {kind: none | power | histogram, time?: true | measured}")
+        _need(acc.get("time", "true") in ("true", "measured"),
+              "decay: acceptance.time is true (default: acceptance of the true decay time, before the resolution) or "
+              "measured (acceptance of the measured time)")
         if acc["kind"] == "power":
             _need(_finite(acc.get("a")) and acc["a"] > 0 and _finite(acc.get("b")) and acc["b"] > 0,
                   "decay: a power acceptance needs a > 0 and b > 0")
@@ -704,9 +813,47 @@ class Decay(Family):
             return 0.5 / tau * math.exp(-0.5 * (u / s) ** 2) * erfcx(z)
         return 0.5 / tau * math.exp(0.5 * (s / tau) ** 2 - u / tau) * math.erfc(z)
 
+    def _acc(self):
+        acc = self.opts.get("acceptance", {"kind": "none"})
+        return acc["kind"], acc.get("time", "true")
+
+    def _segments(self):
+        """Histogram acceptance on the true time: (value, start, end) with the edges cut at t_true = 0."""
+        acc = self.opts["acceptance"]
+        e = acc["edges"]
+        out = []
+        for v, e1, e2 in zip(acc["values"], e, e[1:]):
+            e1, e2 = max(e1, 0.0), max(e2, 0.0)
+            if v > 0 and e2 > e1:
+                out.append((v, e1, e2))
+        return out
+
+    def _gauss_window(self, x):
+        return self.p["sigma_t"], x - self.p["bias"]
+
     def raw(self, x):
-        a = self.acceptance(x)
-        return a * self.resolved(x) if a else 0.0
+        kind, time = self._acc()
+        if kind == "none":
+            return self.resolved(x)
+        if time == "measured":
+            a = self.acceptance(x)
+            return a * self.resolved(x) if a else 0.0
+        tau, s, b = self.p["tau"], self.p["sigma_t"], self.p["bias"]
+        if s == 0.0:
+            a = self.acceptance(x - b)
+            return a * self.resolved(x) if a else 0.0
+        if kind == "histogram":
+            # exp(-t/tau)/tau on [e1, e2) of the true time, smeared: exp(-e/tau) R(x - e) differences, R = resolved
+            return math.fsum(v * (math.exp(-e1 / tau) * self.resolved(x - e1) - math.exp(-e2 / tau) * self.resolved(x - e2))
+                             for v, e1, e2 in self._segments())
+        # power acceptance on the true time: integral over t of acc(t) exp(-t/tau)/tau N(x - bias - t; 0, s)
+        c = x - b
+        t1, t2 = max(0.0, c - 12.0 * s), c + 12.0 * s
+        if t2 <= 0.0:
+            return 0.0
+        v, _, _ = integrate(lambda t: self.acceptance(t) * math.exp(-t / tau - 0.5 * ((c - t) / s) ** 2),
+                            t1, t2, [c] if t1 < c < t2 else [], rel=1e-13)
+        return v / (tau * s * SQRT_2PI)
 
     def cdf_resolved(self, t):
         tau, s, b = self.p["tau"], self.p["sigma_t"], self.p["bias"]
@@ -720,15 +867,45 @@ class Decay(Family):
         return _phi(u / s) - tau * self.resolved(t)
 
     def integral(self, a, b):
-        if self.opts.get("acceptance", {"kind": "none"})["kind"] != "none":
+        kind, time = self._acc()
+        if kind == "none":
+            return self.cdf_resolved(b) - self.cdf_resolved(a)
+        if kind == "histogram" and time == "true" and self.p["sigma_t"] > 0:
+            tau = self.p["tau"]
+
+            def part(e):   # integral over [a, b] of exp(-e/tau) R(x - e)
+                return math.exp(-e / tau) * (self.cdf_resolved(b - e) - self.cdf_resolved(a - e))
+            return math.fsum(v * (part(e1) - part(e2)) for v, e1, e2 in self._segments())
+        return None
+
+    def integral_numeric(self, a, b):
+        """Power acceptance on the true time: integral over t of acc(t) exp(-t/tau)/tau [Phi((b - bias - t)/s) -
+        Phi((a - bias - t)/s)], one dimension instead of two."""
+        kind, time = self._acc()
+        if not (kind == "power" and time == "true" and self.p["sigma_t"] > 0):
             return None
-        return self.cdf_resolved(b) - self.cdf_resolved(a)
+        tau, s, bias = self.p["tau"], self.p["sigma_t"], self.p["bias"]
+        hi = b - bias + 12.0 * s if math.isfinite(b) else INF
+        if hi <= 0.0:
+            return 0.0, 0.0, True
+
+        def f(t):
+            w = _gauss_t_integral((a - bias - t) / s, (b - bias - t) / s) / SQRT_2PI
+            return self.acceptance(t) * math.exp(-t / tau) / tau * w
+        brk = [x for x in (a - bias, b - bias, tau) if math.isfinite(x) and 0.0 < x < hi]
+        return integrate(f, 0.0, hi, brk, scale=tau + s)
+
+    @property
+    def check_rel(self):   # the power true-time density is itself a quadrature (relative accuracy ~1e-13)
+        kind, time = self._acc()
+        return 1e-10 if kind == "power" and time == "true" and self.p["sigma_t"] > 0 else 1e-13
 
     def breaks(self):
         out = [self.p["bias"], self.p["bias"] + self.p["tau"]]
-        acc = self.opts.get("acceptance", {"kind": "none"})
-        if acc["kind"] == "histogram":
-            out += acc["edges"]
+        kind, time = self._acc()
+        if kind == "histogram":
+            shift = self.p["bias"] if time == "true" else 0.0
+            out += [e + shift for e in self.opts["acceptance"]["edges"]]
         return out
 
     def scale(self):
@@ -755,9 +932,10 @@ class Shape:
         self.fam, self.lo, self.hi = fam, fam.lo, fam.hi
         val = fam.integral(self.lo, self.hi)
         if val is not None:
-            self.norm, self.norm_method, self.norm_error, self.converged = val, "analytic", 0.0, True
+            self.norm, self.norm_method, self.norm_error, self.converged = val, fam.norm_label, 0.0, True
         else:
-            v, e, ok = integrate(fam.raw, self.lo, self.hi, self._breaks())
+            v, e, ok = fam.integral_numeric(self.lo, self.hi) or integrate(fam.raw, self.lo, self.hi, self._breaks(),
+                                                                           scale=fam.scale())
             self.norm, self.norm_method = v, "quadrature"
             self.norm_error = e / abs(v) if v else INF
             self.converged = ok
@@ -784,18 +962,28 @@ class Shape:
             return 0.0
         v = self.fam.integral(a, b)
         if v is None:
-            v, _, _ = integrate(self.fam.raw, a, b, [x for x in self.fam.breaks() if a < x < b])
+            v, _, _ = self.fam.integral_numeric(a, b) or integrate(self.fam.raw, a, b,
+                                                                   [x for x in self.fam.breaks() if a < x < b],
+                                                                   scale=self.fam.scale())
         return v / self.norm
 
     def cdf(self, x: float) -> float:
         return self.integral(self.lo, x)
 
+    @property
+    def check_method(self) -> str:
+        return self.fam.check_label
+
     def verify_normalization(self):
-        """Relative difference between the normalization in use and an independent quadrature (direct quadrature
-        against the closed form; for a quadrature normalization, a second quadrature with every interval split in
-        two plus the first one's error bound). None when the check quadrature does not converge."""
-        v, e, ok = integrate(self.fam.raw, self.lo, self.hi, self._breaks(), rel=1e-13)
-        if self.norm_method == "analytic":
+        """Relative difference between the normalization in use and an independent integral: the family's check
+        integral (check_integral) or a direct adaptive quadrature of the raw density at check_rel. For a closed-form,
+        series or piecewise-linear normalization the difference itself; for a quadrature normalization the larger of
+        the difference and the first quadrature's error bound. None (not-checked) when the check integral does not
+        converge, as for very heavy tails on an unbounded range."""
+        fam = self.fam
+        v, e, ok = fam.check_integral(self.lo, self.hi) or integrate(fam.raw, self.lo, self.hi, self._breaks(),
+                                                                      rel=fam.check_rel, scale=fam.scale())
+        if self.norm_method != "quadrature":
             if not ok:
                 return None
             return abs(v - self.norm) / self.norm
@@ -807,24 +995,38 @@ class Shape:
         """Mean (order >= 1) and variance (order >= 2) of the normalized shape on its range."""
         fam = self.fam
         unbounded = math.isinf(self.lo) or math.isinf(self.hi)
-        closed = fam.unbounded_moments(order) if unbounded else None
-        if closed is not None:
-            return {"mean": closed[0], "variance": closed[1] if order >= 2 else None, "method": "analytic"}
         if unbounded:
-            # the closed forms raise moments-exist where a moment diverges; a family without them is numeric
-            if isinstance(fam, (CrystalBall,)):
-                _cb_t_moments(*fam.tails(), order)
+            # unbounded_moments raises moments-exist where a moment diverges
+            closed = fam.unbounded_moments(order)
+            if closed is not None:
+                return {"mean": closed[0], "variance": closed[1] if order >= 2 else None, "method": "analytic",
+                        "converged": True}
+            if isinstance(fam, CrystalBall):
+                # the n > 2 (mean) and n > 3 (variance) rule applies to a tail on an unbounded side only
+                low, high = fam.tails()
+                _cb_t_moments(low if math.isinf(self.lo) else None, high if math.isinf(self.hi) else None, order)
+            closed = fam.range_moments(order)
+            if closed is not None:
+                return {"mean": closed[0], "variance": closed[1] if order >= 2 else None,
+                        "method": "analytic (truncated)", "converged": True}
         bk = self._breaks()
-        mean_v, _, ok1 = integrate(lambda x: x * fam.raw(x), self.lo, self.hi, bk)
-        mean = mean_v / self.norm
+        # the mean about a centre c, with an absolute tolerance on the scale of the shape (a relative one cannot be
+        # met when the mean is close to the centre)
+        fin = [x for x in (self.lo, self.hi) if math.isfinite(x)]
+        c = 0.5 * (self.lo + self.hi) if len(fin) == 2 else (bk[len(bk) // 2] if bk else fin[0] if fin else 0.0)
+        width = (self.hi - self.lo) if len(fin) == 2 else fam.scale()
+        mean_v, _, ok1 = integrate(lambda x: (x - c) * fam.raw(x), self.lo, self.hi, bk,
+                                   abs_tol=QUAD_REL * self.norm * width, scale=fam.scale())
+        mean = c + mean_v / self.norm
         var = None
         ok2 = True
         if order >= 2:
-            v2, _, ok2 = integrate(lambda x: (x - mean) ** 2 * fam.raw(x), self.lo, self.hi, bk)
+            v2, _, ok2 = integrate(lambda x: (x - mean) ** 2 * fam.raw(x), self.lo, self.hi, bk, scale=fam.scale())
             var = v2 / self.norm
-        if unbounded and not (ok1 and ok2):
-            raise ShapeError(f"{fam.name}: the moments on this unbounded range do not converge", "moments-exist")
-        return {"mean": mean, "variance": var, "method": "quadrature"}
+        if not (ok1 and ok2):
+            # the moments exist (or a rule above would have rejected them); the quadrature did not converge
+            return {"mean": None, "variance": None, "method": "quadrature", "converged": False}
+        return {"mean": mean, "variance": var, "method": "quadrature", "converged": True}
 
     def sampler(self, nodes: int = 2048):
         """Inverse-CDF sampler on a finite range: nodes segments, the density linear within each (the CDF of each
@@ -920,8 +1122,12 @@ def shape_from_spec(spec: dict, lo=None, hi=None) -> Shape:
 
 # ------------------------------------------------------------------------------------------- convolution
 class Tabulated(Family):
-    """A tabulated density (piecewise linear between grid points), normalized by the exact trapezoid integral."""
+    """A tabulated density (piecewise linear between grid points), normalized by the exact integral of the
+    interpolant (trapezoid sum, norm method "piecewise-linear"); the check integrates the interpolant by Gauss-Kronrod
+    quadrature on every grid interval (exact for a linear piece, so independent of the trapezoid arithmetic only)."""
     name = "tabulated"
+    norm_label = "piecewise-linear"
+    check_label = "Gauss-Kronrod quadrature on every grid interval"
 
     def __init__(self, xs, ys, lo, hi):
         super().__init__({}, {}, lo, hi)
@@ -942,6 +1148,9 @@ class Tabulated(Family):
             return 0.0
         pts = [a] + [x for x in xs if a < x < b] + [b]
         return math.fsum(0.5 * (self.raw(x1) + self.raw(x2)) * (x2 - x1) for x1, x2 in zip(pts, pts[1:]))
+
+    def breaks(self):
+        return self.xs[1:-1]
 
     def scale(self):
         return self.xs[1] - self.xs[0]
@@ -984,9 +1193,10 @@ def convolve(shape: Shape, res: dict, *, method: str = "auto", boundary: str = "
         elif fam.name == "breit-wigner":
             out = make("voigtian", {"mu": fam.p["mu"] + mean, "sigma": s, "width": fam.p["width"]}, lo, hi), \
                 "analytic:breit-wigner*gauss=voigtian"
-        elif fam.name == "decay" and fam.opts.get("acceptance", {"kind": "none"})["kind"] == "none":
+        elif fam.name == "decay" and (fam._acc()[0] == "none" or fam._acc()[1] == "true"):
+            # an acceptance of the true time commutes with the resolution: the Gaussian widths add in quadrature
             out = make("decay", {"tau": fam.p["tau"], "sigma_t": math.hypot(fam.p["sigma_t"], s),
-                                 "bias": fam.p["bias"] + mean}, lo, hi), "analytic:decay*gauss"
+                                 "bias": fam.p["bias"] + mean}, lo, hi, dict(fam.opts)), "analytic:decay*gauss"
         if out is not None:
             return out[0], {"method": out[1], "resolution_width": width}
     if method == "analytic":
@@ -1022,8 +1232,16 @@ def convolve(shape: Shape, res: dict, *, method: str = "auto", boundary: str = "
     gx[0], gx[-1] = lo, hi
     tab = Tabulated(gx, gy, lo, hi)
     out = Shape(tab)
+    # discretization estimate: the trapezoid integral on the grid against the one on every second point
+    coarse = math.fsum(0.5 * (gy[i] + gy[i + 2]) * (gx[i + 2] - gx[i]) for i in range(0, len(gx) - 2, 2))
+    tail = tab.integral(gx[len(gx) - 1 - (len(gx) - 1) % 2], gx[-1])
+    grid_rel = abs(out.norm - coarse - tail) / out.norm / 3.0
     return out, {"method": "fft", "boundary": boundary, "extend": ext, "grid_step": h, "points": points,
-                 "resolution_width": width, "kernel_half_range": m * h, "renormalized_on": [lo, hi]}
+                 "resolution_width": width, "kernel_half_range": m * h, "renormalized_on": [lo, hi],
+                 "normalization_grid_estimate": grid_rel,
+                 # largest jump between neighbouring kernel samples over the kernel's peak: above ~0.2 the kernel has
+                 # a step (e.g. a one-sided resolution) and the FFT result is accurate to ~1e-4 of the peak, not 1e-6
+                 "kernel_max_step": float(np.max(np.abs(np.diff(gv))) / np.max(gv)) if np.max(gv) > 0 else None}
 
 
 # ------------------------------------------------------------------------------------------- model-spec adapter
@@ -1070,7 +1288,8 @@ def _bound_shapes(comps, values: dict, lo, hi):
 
 def _model_spec_factory(doc, *, blocks, allow_plugin=False, base_dir=None):
     """model-spec adapter shapes-unbinned: metadata.provenance.shapes_model {range, components}; data block x (the
-    events). -ln L = sum of yields - sum_i ln(sum_c nu_c pdf_c(x_i)) (extended) or -sum_i ln pdf(x_i), full constants.
+    events). -ln L = sum of yields - sum_i ln(sum_c nu_c pdf_c(x_i)) (extended, the theta-free ln n! dropped) or
+    -sum_i ln pdf(x_i) (full constants).
     +inf where a shape is outside its domain or not normalizable at the parameter point. Generator: plug-in toys from
     the inverse-CDF sampler (python-random), Poisson total for an extended model, the observed count otherwise."""
     from core.stats.model_spec import Binding, ModelSpecError, Toy, parameters_from, poisson_draw
@@ -1185,10 +1404,13 @@ def model_document(model: dict, parameters: list, events=None) -> dict:
         pass
     doc = {"schema": "model-spec/1", "mode": "spec", "parameters": parameters,
            "nll": {"family": "unbinned-extended" if extended else "unbinned",
-                   "implementation": {"kind": "adapter", "ref": MODEL_SPEC_ID}, "constants": "full",
+                   "implementation": {"kind": "adapter", "ref": MODEL_SPEC_ID},
+                   "constants": "theta-free-dropped" if extended else "full",
                    "data_blocks": ["x"], "normalization": {"method": norm, "rel_error_bound": NORM_TOL}},
            "generator": {"provides": True, "kinds": ["plug-in"]},
            "metadata": {"provenance": {"shapes_model": model}}}
+    if extended:
+        doc["nll"]["dropped_terms"] = ["ln n! (the Poisson factorial of the event count)"]
     if shapes is None:
         del doc["nll"]["normalization"]
     return doc
@@ -1212,10 +1434,11 @@ def _guarded(ctx, fn):
 
 def _verify(ctx, shp: Shape) -> dict:
     rel = shp.verify_normalization()
-    ctx.check("normalization-verified", rel, evidence={"relative_difference": rel, "method": shp.norm_method},
-              message=f"the normalization differs from an independent quadrature by {rel!r} (relative), above "
+    ctx.check("normalization-verified", rel, evidence={"relative_difference": rel, "method": shp.norm_method,
+                                                       "check": shp.check_method},
+              message=f"the normalization differs from an independent integral by {rel!r} (relative), above "
                       f"{NORM_TOL:g}")
-    return {"value": shp.norm, "method": shp.norm_method, "relative_difference": rel}
+    return {"value": shp.norm, "method": shp.norm_method, "check": shp.check_method, "relative_difference": rel}
 
 
 def op_evaluate(doc: dict, options=None) -> dict:
@@ -1236,8 +1459,10 @@ def op_evaluate(doc: dict, options=None) -> dict:
     if order not in (0, 1, 2):
         raise ShapeError("moments is 0, 1 (mean) or 2 (mean and variance)")
     if order:
-        out["moments"] = _guarded(ctx, lambda: shp.moments(order))
-        ctx.check("moments-exist", True)
+        mom = _guarded(ctx, lambda: shp.moments(order))
+        out["moments"] = mom
+        ctx.check("moments-exist", True if mom["converged"] else None, evidence={"method": mom["method"]},
+                  message="the moments exist but their quadrature did not converge (not-checked; values null)")
     return ctx.finish(out)
 
 
@@ -1283,6 +1508,34 @@ def _hessian_cov(f, x, free):
     return inv
 
 
+def _parameter_scales(f, x, free) -> list:
+    """A step of each free parameter that changes f by about one unit of -ln L (about its error): starting from
+    1e-4 max(1, |x|), the second difference f(x + d) + f(x - d) - 2 f(x) is brought into [1e-3, 10] by factors of 4
+    (shrinking where f is not finite, at a bound), and the scale is d / sqrt(second difference)."""
+    fx = f(x)
+    out = []
+    for i in free:
+        d = 1e-4 * max(1.0, abs(x[i]))
+        ddf = None
+        for _ in range(60):
+            xp, xm = list(x), list(x)
+            xp[i] += d
+            xm[i] -= d
+            v = f(xp) + f(xm) - 2.0 * fx
+            if not math.isfinite(v):
+                d *= 0.25
+                continue
+            ddf = v
+            if v > 10.0:
+                d *= 0.25
+            elif v < 1e-3:
+                d *= 4.0
+            else:
+                break
+        out.append(d / math.sqrt(ddf) if ddf is not None and ddf > 0 and math.isfinite(fx) else d)
+    return out
+
+
 def op_fit(doc: dict, options=None) -> dict:
     """fit {model: {range, components}, parameters: [{name, init, lower?, upper?, role?}], events: [x]}: unbinned ML
     through the model-spec adapter shapes-unbinned."""
@@ -1325,13 +1578,36 @@ def op_fit(doc: dict, options=None) -> dict:
             return INF
         return model.nll(x)
     start = model.init()
-    fr = fit_diagnostics.newton_fit(lambda z: f([z[free.index(i)] if i in free else start[i]
-                                                  for i in range(len(params))]), [start[i] for i in free])
-    xhat = list(start)
-    for k, i in enumerate(free):
-        xhat[i] = fr.x[k]
-    ctx.check("fit-converged", fr.ok, evidence=fr.as_dict(),
-              message=f"the fit did not converge: {', '.join(fr.reasons) or fr.stop}")
+
+    def scaled(base, sc):
+        """f of the free parameters in scaled coordinates z: x_i = base_i + sc_k z_k (the finite-difference steps of
+        newton_fit are absolute, so each free parameter is measured in units of its estimated error)."""
+        def g(z):
+            x = list(base)
+            for k, i in enumerate(free):
+                x[i] = base[i] + sc[k] * z[k]
+            return f(x)
+        return g
+
+    def unscale(base, sc, z):
+        x = list(base)
+        for k, i in enumerate(free):
+            x[i] = base[i] + sc[k] * z[k]
+        return x
+    sc = _parameter_scales(f, start, free)
+    fr = fit_diagnostics.newton_fit(scaled(start, sc), [0.0] * len(free))
+    xhat = unscale(start, sc, fr.x)
+    if not fr.ok and math.isfinite(fr.fval):
+        # a second pass from the first one's end point, with the scales measured there
+        sc = _parameter_scales(f, xhat, free)
+        fr2 = fit_diagnostics.newton_fit(scaled(xhat, sc), [0.0] * len(free))
+        if fr2.ok or fr2.fval < fr.fval:
+            xhat, fr = unscale(xhat, sc, fr2.x), fr2
+    flat = fr.ok and (fr.hessian or {}).get("class") == "singular"
+    converged = fr.ok and not flat
+    ctx.check("fit-converged", converged, evidence=dict(fr.as_dict(), flat_direction=flat),
+              message="the fit did not converge: " + ("the Hessian is singular (a flat direction: the parameters are "
+                                                      "not identifiable)" if flat else (', '.join(fr.reasons) or fr.stop)))
     at_bound = []
     for i in free:
         p = params[i]
@@ -1345,12 +1621,25 @@ def op_fit(doc: dict, options=None) -> dict:
     if math.isfinite(fr.fval):
         shapes = _bound_shapes(comps, values, lo, hi)
     norms = [_verify(ctx, s) for s in shapes]
-    cov = _hessian_cov(lambda z: f([z[free.index(i)] if i in free else xhat[i] for i in range(len(params))]),
-                       [xhat[i] for i in free], list(range(len(free)))) if fr.ok else None
+    cov = None
+    if converged:
+        sc = _parameter_scales(f, xhat, free)
+        cz = _hessian_cov(scaled(xhat, sc), [0.0] * len(free), list(range(len(free))))
+        if cz is not None and all(math.isfinite(v) for row in cz for v in row):
+            cov = [[sc[a] * sc[b] * cz[a][b] for b in range(len(free))] for a in range(len(free))]
     names_free = [params[i].name for i in free]
     errors = {n: math.sqrt(cov[k][k]) if cov is not None and cov[k][k] > 0 else None for k, n in enumerate(names_free)}
+    if not converged:
+        errors_note = "no errors: the fit did not converge"
+    elif cov is None:
+        errors_note = ("no errors: the Hessian is not finite or not invertible at the estimate (a parameter within a "
+                       "finite-difference step of its bound, or a flat direction); use a profile scan")
+    elif any(v is None for v in errors.values()):
+        errors_note = f"no error for {[n for n, v in errors.items() if v is None]}: non-positive Hessian diagonal"
+    else:
+        errors_note = "inverse finite-difference Hessian in units of each parameter's error, rescaled"
     out = {"label": LABEL, "status": "ok", "operation": "fit", "extended": extended, "range": [lo, hi],
-           "n_events": len(events), "estimates": values, "errors": errors,
+           "n_events": len(events), "estimates": values, "errors": errors, "errors_note": errors_note,
            "covariance": {"parameters": names_free, "matrix": cov} if cov is not None else None,
            "nll": fr.fval if math.isfinite(fr.fval) else None, "fit": fr.as_dict(),
            "normalization": [{"family": s.family, **n} for s, n in zip(shapes, norms)],

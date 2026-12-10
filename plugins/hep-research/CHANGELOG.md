@@ -9,14 +9,17 @@ Software checks establish contract consistency only, not physical validity.
   subcommands `evaluate`, `convolve`, `fit`, each with `--input` and `--applicability`) with normalized shapes on a
   declared range: Gaussian, Crystal Ball (one-sided, either side), double-sided Crystal Ball, Voigtian (SciPy),
   Breit-Wigner, relativistic Breit-Wigner (constant or running width with Blatt-Weisskopf factors), Novosibirsk,
-  Johnson SU, Argus (general power), exponential and a decay-time shape (exponential times an acceptance, convolved
-  with a Gaussian resolution). Normalization is analytic where a closed form exists, otherwise adaptive Gauss-Kronrod
-  quadrature, and is checked against an independent quadrature (relative 1e-8, else `failed`). A Crystal Ball tail
-  with n <= 1 on an unbounded side is rejected; on a bounded side any n > 0 is allowed (n = 1 the logarithmic case);
-  moments on an unbounded range need n > 2 (mean) and n > 3 (variance). `convolve` uses closed forms (Gaussian with
+  Johnson SU, Argus (general power), exponential and a decay-time shape (exponential times an acceptance of the true
+  decay time, convolved with a Gaussian resolution; acceptance of the measured time on request). Normalization is
+  analytic where a closed form exists (a series for Argus, the exact interpolant integral for FFT results), otherwise
+  adaptive Gauss-Kronrod quadrature, and is checked against an independent integral (relative 1e-8, else `failed`;
+  `not-checked` only when that integral does not converge). A Crystal Ball tail with n <= 1 on an unbounded side is
+  rejected; on a bounded side any n > 0 is allowed (n = 1 the logarithmic case); a tail on an unbounded side needs
+  n > 2 for the mean and n > 3 for the variance. `convolve` uses closed forms (Gaussian with
   Gaussian, Breit-Wigner with Gaussian, decay with Gaussian) or FFT (NumPy) on an extended or mirrored range, recording
   the method, boundary, extension and grid step. `fit` is an unbinned (extended or not) maximum-likelihood fit through
-  the new model-spec/1 adapter `shapes-unbinned` (registered when `core/stats/shapes.py` is imported), with a plug-in
+  the new model-spec/1 adapter `shapes-unbinned` (registered when `core/stats/shapes.py` is imported; parameters
+  measured in units of their estimated errors, so narrow peaks at GeV scale fit), with a plug-in
   toy generator for `toy_ensemble.run_model`; lifetime fits use the decay shape. New tool contract
   `contracts/tool_contracts/shapes.json` (operations `evaluate`, `convolve`, `fit`, each with an applicability block;
   `core/stats/applicability_table.json` regenerated), new test module `tests/core/test_shapes.py`, a section in

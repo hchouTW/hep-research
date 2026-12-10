@@ -124,7 +124,7 @@
        "op": "true"
       },
       "on_fail": "reject",
-      "reason": "evaluated when moments are requested: on an unbounded range the mean of a Crystal Ball tail needs n > 2 and the variance n > 3; a Voigtian with width > 0 and a Breit-Wigner have no mean on an unbounded range; on a bounded range every moment exists"
+      "reason": "evaluated when moments are requested: the mean of a Crystal Ball tail on an unbounded side of the range needs n > 2 and the variance n > 3 (a tail on a bounded side is cut off); a Voigtian with width > 0 and a Breit-Wigner have no mean on an unbounded range; a relativistic Breit-Wigner unbounded above has no variance unless its running width grows (l >= 1, radius 0); on a bounded range every moment exists; not-checked (values null) when the moment quadrature does not converge"
      },
      {
       "id": "normalization-verified",
@@ -138,7 +138,7 @@
        "proposal": false,
        "overridable": false
       },
-      "reason": "the normalization in use (closed form or adaptive Gauss-Kronrod quadrature) agrees with an independent quadrature over the declared range to a relative 1e-8 (MOD-4 correctness condition); not-checked when the check quadrature does not converge (very heavy tails on an unbounded range)"
+      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result; not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
      }
     ],
     "shared": {
@@ -310,7 +310,7 @@
        "proposal": false,
        "overridable": false
       },
-      "reason": "the normalization in use (closed form or adaptive Gauss-Kronrod quadrature) agrees with an independent quadrature over the declared range to a relative 1e-8 (MOD-4 correctness condition); not-checked when the check quadrature does not converge (very heavy tails on an unbounded range)"
+      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result; not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
      }
     ],
     "shared": {
@@ -335,7 +335,7 @@
   },
   {
    "operation_id": "fit",
-   "summary": "unbinned maximum-likelihood fit of one shape (not extended) or a sum of components with yields (extended), through the model-spec/1 adapter shapes-unbinned; lifetime fits use the decay family (exponential times acceptance, convolved with a Gaussian resolution)",
+   "summary": "unbinned maximum-likelihood fit of one shape (not extended) or a sum of components with yields (extended), through the model-spec/1 adapter shapes-unbinned; lifetime fits use the decay family (exponential times a decay-time acceptance of the true time, convolved with a Gaussian resolution; acceptance of the measured time on request)",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
@@ -491,7 +491,7 @@
        "proposal": false,
        "overridable": false
       },
-      "reason": "the normalization in use (closed form or adaptive Gauss-Kronrod quadrature) agrees with an independent quadrature over the declared range to a relative 1e-8 (MOD-4 correctness condition); not-checked when the check quadrature does not converge (very heavy tails on an unbounded range)"
+      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result; not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
      }
     ],
     "shared": {

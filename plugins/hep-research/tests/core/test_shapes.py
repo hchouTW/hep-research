@@ -4,11 +4,15 @@ Four-part test set (spec Part B section 7.1) with the tolerances registered here
 - oracle: every family's normalization over its declared range against mpmath quadrature at 30 digits (relative error
   < 1e-8, the MOD-4 correctness condition); pointwise against SciPy (crystalball, johnsonsu, voigt_profile, argus,
   exponnorm, cauchy, norm: 1e-10 relative) and against the RooFit formulas transcribed here independently
-  (RooNovosibirsk, RooCrystalBall, RooArgusBG with general p, the running-width Breit-Wigner); against RooFit itself
+  (RooNovosibirsk, RooCrystalBall, RooArgusBG with general p, the running-width Breit-Wigner; the Novosibirsk and
+  running-width transcriptions follow the code line by line, so independent forms back them: the Ikeda
+  parametrization and FWHM of the Novosibirsk function, the von Hippel-Quigg running width, closed-form Argus
+  integrals including p < 0); true-time decay acceptance against direct convolution integrals; against RooFit itself
   when PyROOT is importable (skipped otherwise); moments against SciPy and mpmath; limits (alpha -> inf, width -> 0,
   sigma -> 0, tail -> 0, delta -> inf, sigma_t -> 0); continuity of value and slope at every join and of the tail
   integral across n = 1; convolutions against the closed forms and against direct mpmath convolution integrals;
-  fits against closed-form MLEs; agreement with hep-detector's Crystal Ball integrals (calorimeter_resolution.py);
+  fits against closed-form MLEs, also for narrow peaks at large locations (5.28 +- 0.002, 3.097 +- 0.0005) and a
+  lifetime in seconds; agreement with hep-detector's Crystal Ball integrals (calorimeter_resolution.py);
 - coverage: pulls and Hessian-interval coverage of the lifetime fit in 300 toys (tolerances in the test);
 - negative benchmarks: every reject and fail condition fires, CLI exit codes 2 and 1;
 - label and ledger propagation: the ledger through result_artifact.py to the publication-gate summary.
@@ -99,6 +103,11 @@ CASES = [
      {"acceptance": {"kind": "power", "a": 2.0, "b": 1.5}}),
     ("decay", {"tau": 1.5, "sigma_t": 0.05, "bias": 0.0}, 0.0, 6.0,
      {"acceptance": {"kind": "histogram", "edges": [0.0, 0.5, 1.0, 6.0], "values": [0.2, 0.7, 1.0]}}),
+    ("decay", {"tau": 1.5, "sigma_t": 0.05, "bias": 0.0}, -0.5, 15.0,
+     {"acceptance": {"kind": "power", "a": 2.0, "b": 1.5, "time": "measured"}}),
+    ("decay", {"tau": 1.5, "sigma_t": 0.05, "bias": 0.0}, 0.0, 6.0,
+     {"acceptance": {"kind": "histogram", "edges": [0.0, 0.5, 1.0, 6.0], "values": [0.2, 0.7, 1.0],
+                     "time": "measured"}}),
 ]
 
 
@@ -217,6 +226,101 @@ def running_breit_wigner(m, m0, g0, l_wave, ma, mb, r):
     return 2 * m / ((m0 ** 2 - m ** 2) ** 2 + (m0 * g) ** 2)
 
 
+def ikeda_novosibirsk(x, x0, sigma, eta):
+    """The Novosibirsk function in the parametrization of Ikeda et al. (Belle, NIM A441 (2000) 401):
+    exp(-ln^2(1 + Lambda tau (x - x0)) / (2 tau^2) - tau^2 / 2), Lambda = sinh(tau sqrt(ln 4)) / (sigma tau sqrt(ln 4)),
+    tau = asinh(-eta sqrt(ln 4)) / sqrt(ln 4) (RooFit's tail = eta has the opposite sign convention)."""
+    r = math.sqrt(math.log(4.0))
+    tau = math.asinh(-eta * r) / r
+    lam = math.sinh(tau * r) / (sigma * tau * r)
+    arg = 1.0 + lam * tau * (x - x0)
+    if arg <= 0:
+        return 0.0
+    return math.exp(-0.5 * math.log(arg) ** 2 / tau ** 2 - 0.5 * tau ** 2)
+
+
+def quigg_breit_wigner(m, m0, g0, l_wave, ma, mb, r):
+    """Running width in the von Hippel-Quigg form Gamma = Gamma0 (q/q0) (m0/m) F_l^2(z) / F_l^2(z0), F_0^2 = 1,
+    F_1^2 = 2z / (1 + z), F_2^2 = 13 z^2 / ((z - 3)^2 + 9 z) (Phys. Rev. D 5 (1972) 624), written independently of the
+    (q/q0)^(2l+1) B_l^2 form of the library."""
+    def q(x):
+        return math.sqrt((x * x - (ma + mb) ** 2) * (x * x - (ma - mb) ** 2)) / (2 * x)
+    def f2(z):
+        return {0: 1.0, 1: 2 * z / (1 + z), 2: 13 * z * z / ((z - 3) ** 2 + 9 * z)}[l_wave]
+    z, z0 = (q(m) * r) ** 2, (q(m0) * r) ** 2
+    g = g0 * (q(m) / q(m0)) * (m0 / m) * f2(z) / f2(z0)
+    return 2 * m / ((m0 ** 2 - m ** 2) ** 2 + (m0 * g) ** 2)
+
+
+@unittest.skipIf(mpmath is None, "mpmath not installed")
+class IndependentForms(unittest.TestCase):
+    """Oracles not transcribed from the implementation (the Novosibirsk and running-width transcriptions below
+    follow RooFit line by line, so they are not independent): the Ikeda parametrization and the defining FWHM of the
+    Novosibirsk function, the von Hippel-Quigg form of the running width, closed-form Argus integrals."""
+
+    def test_novosibirsk_ikeda_form_and_fwhm(self):
+        for tail in (0.3, -0.5, 0.05):
+            shp = S.make("novosibirsk", {"peak": 1.0, "width": 0.7, "tail": tail}, -4.0, 6.0)
+            k = quad_reference(lambda x: ikeda_novosibirsk(x, 1.0, 0.7, tail), -4.0, 6.0, shp._breaks())
+            pts = [-3.9 + 0.1 * i for i in range(99)]
+            top = max(ikeda_novosibirsk(x, 1.0, 0.7, tail) / k for x in pts)
+            for x in pts:
+                self.assertLessEqual(abs(shp.pdf(x) - ikeda_novosibirsk(x, 1.0, 0.7, tail) / k), POINT_REL * top, x)
+            # the defining property: maximum at peak, full width at half maximum 2 sqrt(2 ln 2) width
+            fmax = shp.fam.raw(1.0)
+            self.assertGreater(fmax, shp.fam.raw(1.0 - 1e-4))
+            self.assertGreater(fmax, shp.fam.raw(1.0 + 1e-4))
+
+            def half(a, b):
+                for _ in range(200):
+                    m = 0.5 * (a + b)
+                    if (shp.fam.raw(m) - 0.5 * fmax) * (shp.fam.raw(a) - 0.5 * fmax) <= 0:
+                        b = m
+                    else:
+                        a = m
+                return 0.5 * (a + b)
+            fwhm = half(1.0, 6.0) - half(-4.0, 1.0)
+            self.assertAlmostEqual(fwhm, 2 * math.sqrt(2 * math.log(2)) * 0.7, delta=1e-10)
+
+    def test_running_width_quigg_form(self):
+        for l_wave, ma, mb, r, m0, g0, lo, hi in ((1, 0.1396, 0.1396, 3.0, 0.775, 0.149, 0.3, 1.5),
+                                                   (2, 0.494, 0.1396, 1.5, 1.43, 0.11, 0.7, 2.2)):
+            opts = {"width": "running", "l": l_wave, "m_a": ma, "m_b": mb, "radius": r}
+            shp = S.make("relativistic-bw", {"m0": m0, "gamma0": g0}, lo, hi, opts)
+            k = quad_reference(lambda x: quigg_breit_wigner(x, m0, g0, l_wave, ma, mb, r), lo, hi, shp._breaks())
+            pts = [lo + (hi - lo) * (i + 0.5) / 100 for i in range(100)]
+            top = max(quigg_breit_wigner(x, m0, g0, l_wave, ma, mb, r) / k for x in pts)
+            for x in pts:
+                self.assertLessEqual(abs(shp.pdf(x) - quigg_breit_wigner(x, m0, g0, l_wave, ma, mb, r) / k),
+                                     POINT_REL * top, x)
+
+    def test_argus_closed_forms_and_verification(self):
+        """c = 0: the integral of m (1 - (m/m0)^2)^p over [0, m0] is m0^2 / (2 (p + 1)) for every p > -1, including
+        the integrable endpoint singularity p < 0; on [0, m0] in general m0^2 / 2 times 1F1(p + 1; p + 2; c) / (p + 1)
+        (for c < 0 also gamma(p + 1, -c) (-c)^-(p+1)). (The 30-digit quadrature of the density itself is not used here:
+        the float density loses digits next to the endpoint singularity.)"""
+        for p in (-0.99, -0.9, -0.5, 0.0, 0.5, 2.3):
+            shp = S.make("argus", {"m0": 1.0, "c": 0.0, "p": p}, 0.0, 1.0)
+            self.assertAlmostEqual(shp.norm / (0.5 / (p + 1.0)), 1.0, delta=1e-13, msg=p)
+            self.assertEqual(shp.norm_method, "series")
+            rel = shp.verify_normalization()
+            self.assertIsNotNone(rel, p)
+            self.assertLessEqual(rel, NORM_REL)
+        for p, c in ((-0.5, -30.0), (0.5, -20.0), (1.3, -5.0), (-0.7, 4.0)):
+            shp = S.make("argus", {"m0": 5.29, "c": c, "p": p}, 0.0, 5.29)
+            if c < 0:
+                want = 0.5 * 5.29 ** 2 * float(mpmath.gammainc(p + 1, 0, -c)) * (-c) ** -(p + 1)
+                alt = 0.5 * 5.29 ** 2 * float(mpmath.hyp1f1(p + 1, p + 2, c) / (p + 1))
+                self.assertAlmostEqual(alt / want, 1.0, delta=1e-14)
+            else:
+                want = 0.5 * 5.29 ** 2 * float(mpmath.hyp1f1(p + 1, p + 2, c) / (p + 1))
+            self.assertAlmostEqual(shp.norm / want, 1.0, delta=1e-12, msg=(p, c))
+            for lo, hi in ((5.2, 5.29), (5.2, 5.3)):
+                rel = S.make("argus", {"m0": 5.29, "c": c, "p": p}, lo, hi).verify_normalization()
+                self.assertIsNotNone(rel, (p, c, lo, hi))
+                self.assertLessEqual(rel, NORM_REL)
+
+
 @unittest.skipIf(mpmath is None, "mpmath not installed")
 class TranscribedRooFitFormulas(unittest.TestCase):
     """The normalized library shapes equal the transcribed RooFit densities, normalized by mpmath (the RooFit
@@ -304,6 +408,68 @@ class Moments(unittest.TestCase):
         var = quad_reference(lambda x: (x - mean) ** 2 * shp.pdf(x), -INF, INF, shp._breaks())
         self.assertAlmostEqual(mom["mean"], mean, delta=1e-9)
         self.assertAlmostEqual(mom["variance"], var, delta=1e-8)
+
+    def test_tail_on_the_bounded_side_of_a_half_line_has_moments(self):
+        """The n > 2 / n > 3 rule applies to a tail on an unbounded side only (spec: on a bounded range all moments
+        exist); here the tails with n = 1.5 are cut off by the finite end."""
+        cases = [("crystal-ball", {"mu": 0.0, "sigma": 1.0, "alpha": 1.0, "n": 1.5}, -INF, 5.0, {"side": "high"}),
+                 ("crystal-ball", {"mu": 0.0, "sigma": 1.0, "alpha": 1.0, "n": 1.5}, -5.0, INF, None),
+                 ("double-crystal-ball", {"mu": 0.0, "sigma": 1.0, "alpha_low": 1.0, "n_low": 1.5, "alpha_high": 1.5,
+                                          "n_high": 4.5}, -5.0, INF, None)]
+        for fam, p, lo, hi, opts in cases:
+            shp = S.make(fam, p, lo, hi, opts)
+            mom = shp.moments(2)
+            mean = quad_reference(lambda x: x * shp.pdf(x), lo, hi, shp._breaks())
+            var = quad_reference(lambda x: (x - mean) ** 2 * shp.pdf(x), lo, hi, shp._breaks())
+            self.assertTrue(mom["converged"])
+            self.assertAlmostEqual(mom["mean"], mean, delta=1e-9, msg=(fam, lo, hi))
+            self.assertAlmostEqual(mom["variance"], var, delta=1e-8, msg=(fam, lo, hi))
+        with self.assertRaises(S.ShapeError) as cm:     # the tail on the unbounded side still obeys the rule
+            S.make("crystal-ball", {"mu": 0.0, "sigma": 1.0, "alpha": 1.0, "n": 2.5}, -INF, 5.0).moments(2)
+        self.assertEqual(cm.exception.cond, "moments-exist")
+
+    def test_half_bounded_johnson_closed_form(self):
+        for lo, hi in ((-INF, 3.0), (-2.0, INF)):
+            shp = S.make("johnson-su", {"mu": 0.0, "lambda": 1.0, "gamma": -0.4, "delta": 0.6}, lo, hi)
+            mom = shp.moments(2)
+            self.assertEqual(mom["method"], "analytic (truncated)")
+            mean = quad_reference(lambda x: x * shp.pdf(x), lo, hi, shp._breaks())
+            var = quad_reference(lambda x: (x - mean) ** 2 * shp.pdf(x), lo, hi, shp._breaks())
+            self.assertAlmostEqual(mom["mean"] / mean, 1.0, delta=1e-9)
+            self.assertAlmostEqual(mom["variance"] / var, 1.0, delta=1e-8)
+        whole = S.make("johnson-su", {"mu": 0.2, "lambda": 1.3, "gamma": 0.5, "delta": 1.5})
+        trunc = whole.fam.range_moments(2)                     # the truncated form reduces to the whole-line one
+        self.assertAlmostEqual(trunc[0], whole.moments(2)["mean"], delta=1e-12)
+        self.assertAlmostEqual(trunc[1], whole.moments(2)["variance"], delta=1e-10)
+
+    def test_relativistic_breit_wigner_moments_unbounded_above(self):
+        const = S.make("relativistic-bw", {"m0": 0.775, "gamma0": 0.149}, 0.3, INF)
+        self.assertTrue(const.moments(1)["converged"])
+        with self.assertRaises(S.ShapeError) as cm:
+            const.moments(2)
+        self.assertEqual(cm.exception.cond, "moments-exist")
+        grows = S.make("relativistic-bw", {"m0": 0.775, "gamma0": 0.149}, 0.3, INF,
+                       {"width": "running", "l": 2, "m_a": 0.1396, "m_b": 0.1396, "radius": 0.0})
+        mom = grows.moments(2)
+        var = quad_reference(lambda x: (x - mom["mean"]) ** 2 * grows.pdf(x), 0.3, INF, grows._breaks())
+        self.assertAlmostEqual(mom["variance"] / var, 1.0, delta=1e-7)
+
+    def test_unconverged_moment_quadrature_is_not_checked(self):
+        doc = {"shape": {"family": "novosibirsk", "params": {"peak": 0, "width": 1, "tail": 0.2},
+                         "range": [-5, 5]}, "moments": 2}
+        real = S.integrate
+
+        def fake(*args, **kwargs):     # the moment integrals report no convergence
+            v, e, _ = real(*args, **kwargs)
+            return v, e, False
+        shp = S.make("novosibirsk", {"peak": 0, "width": 1, "tail": 0.2}, -5.0, 5.0)
+        with mock.patch.object(S, "integrate", side_effect=fake):
+            mom = shp.moments(2)
+        self.assertEqual((mom["converged"], mom["mean"], mom["variance"]), (False, None, None))
+        with mock.patch.object(S.Shape, "moments", return_value=mom):
+            out = S.op_evaluate(doc)
+        it = item(out, "moments-exist")
+        self.assertEqual((out["status"], it["result"]), ("ok", "not-checked"))
 
     def test_bounded_moments_exist_for_any_n(self):
         shp = S.make("crystal-ball", {"mu": 0.0, "sigma": 1.0, "alpha": 1.0, "n": 0.8}, -15.0, 4.0)
@@ -416,6 +582,56 @@ class Convolution(unittest.TestCase):
         for x in (0.0, 0.01, 0.5, 0.99, 1.0):
             self.assertAlmostEqual(mir.pdf(x), 1.0, delta=1e-6)
 
+    def test_fourier_result_normalization_is_verified(self):
+        """The tabulated FFT result is checked interval by interval on its grid (pass, not not-checked)."""
+        shp = S.make("novosibirsk", {"peak": 0.0, "width": 1.0, "tail": 0.4}, -4.0, 4.0)
+        conv, rec = S.convolve(shp, {"sigma": 0.3})
+        self.assertEqual((rec["method"], conv.norm_method), ("fft", "piecewise-linear"))
+        rel = conv.verify_normalization()
+        self.assertIsNotNone(rel)
+        self.assertLessEqual(rel, NORM_REL)
+        self.assertLess(rec["normalization_grid_estimate"], 1e-8)
+        self.assertLess(rec["kernel_max_step"], 0.2)
+        out = S.op_convolve({"shape": {"family": "novosibirsk", "params": {"peak": 0, "width": 1, "tail": 0.4},
+                                       "range": [-4, 4]}, "resolution": {"sigma": 0.3}})
+        self.assertEqual(item(out, "normalization-verified")["result"], "pass")
+        one_sided = {"family": "exponential", "params": {"slope": -2.0}, "range": [0.0, 3.0]}
+        _, rec = S.convolve(S.make("gauss", {"mu": 0.0, "sigma": 1.0}, -6.0, 6.0), one_sided, method="fft")
+        self.assertGreater(rec["kernel_max_step"], 0.2)     # a kernel step is visible in the record
+
+    def test_true_time_acceptance_against_direct_convolution(self):
+        """Default acceptance (time true): [acc(t) exp(-t/tau)/tau] convolved with N(bias, sigma_t), against the
+        direct mpmath convolution integral; time measured: acc(t_measured) times the resolved exponential."""
+        tau, sig, bias = 0.8, 0.1, 0.02
+        accs = [({"kind": "power", "a": 3.0, "b": 2.0}, lambda t: (3 * t) ** 2 / (1 + (3 * t) ** 2) if t > 0 else 0.0),
+                ({"kind": "histogram", "edges": [0.0, 0.3, 1.0, 10.0], "values": [0.1, 0.5, 0.9]},
+                 lambda t: 0.1 if 0 <= t < 0.3 else (0.5 if 0.3 <= t < 1 else (0.9 if 1 <= t < 10 else 0.0)))]
+        for acc, fn in accs:
+            shp = S.make("decay", {"tau": tau, "sigma_t": sig, "bias": bias}, -1.0, 6.0, {"acceptance": acc})
+
+            def direct(x, fn=fn):
+                return quad_reference(lambda t: fn(t) * math.exp(-t / tau) / tau * math.exp(-0.5 * ((x - bias - t) / sig) ** 2)
+                                      / (sig * math.sqrt(2 * math.pi)), 0.0, 10.0, [0.3, 1.0, max(min(x - bias, 9.9), 0.01)])
+            k = quad_reference(shp.fam.raw, -1.0, 6.0, shp._breaks())
+            self.assertAlmostEqual(shp.norm / k, 1.0, delta=NORM_REL)
+            for x in (-0.2, 0.05, 0.3, 0.9, 2.0, 5.0):
+                self.assertAlmostEqual(shp.fam.raw(x), direct(x), delta=1e-11, msg=(acc["kind"], x))
+            rel = shp.verify_normalization()
+            self.assertIsNotNone(rel)
+            self.assertLessEqual(rel, NORM_REL)
+            meas = S.make("decay", {"tau": tau, "sigma_t": sig, "bias": bias}, -1.0, 6.0,
+                          {"acceptance": dict(acc, time="measured")})
+            plain = S.make("decay", {"tau": tau, "sigma_t": sig, "bias": bias}, -1.0, 6.0)
+            for x in (0.05, 0.9, 2.0):
+                self.assertAlmostEqual(meas.fam.raw(x), fn(x) * plain.fam.raw(x), delta=1e-15)
+        # a true-time acceptance commutes with the resolution: decay (sigma_t 0, acceptance) x gauss is analytic
+        d0 = S.make("decay", {"tau": tau, "sigma_t": 0.0, "bias": 0.0}, -1.0, 6.0, {"acceptance": accs[1][0]})
+        conv, rec = S.convolve(d0, {"sigma": sig, "mean": bias})
+        self.assertEqual(rec["method"], "analytic:decay*gauss")
+        ref = S.make("decay", {"tau": tau, "sigma_t": sig, "bias": bias}, -1.0, 6.0, {"acceptance": accs[1][0]})
+        for x in (0.05, 0.9, 2.0):
+            self.assertAlmostEqual(conv.pdf(x), ref.pdf(x), delta=1e-14)
+
     def test_general_resolution_kernel(self):
         g = S.make("gauss", {"mu": 0.0, "sigma": 1.0}, -6.0, 6.0)
         kern = {"family": "gauss", "params": {"mu": 0.0, "sigma": 0.4}, "range": [-4.0, 4.0]}
@@ -452,6 +668,34 @@ class Fits(unittest.TestCase):
         self.assertAlmostEqual(out["estimates"]["s"], sd, delta=1e-6)
         self.assertAlmostEqual(out["errors"]["mu"], sd / math.sqrt(len(ev)), delta=1e-3 * sd)
 
+    def test_narrow_peaks_at_large_locations(self):
+        """B mass in GeV with MeV resolution and J/psi with 0.5 MeV: the MLE is the sample mean and population width
+        (1e-9 of sigma), the Hessian errors sd/sqrt(N) and sd/sqrt(2N) (1e-3), independent of the location scale."""
+        for mu0, s0 in ((5.28, 0.002), (3.097, 0.0005), (5279.0, 10.0)):
+            rng = random.Random(SEED + 6)
+            ev = [rng.gauss(mu0, s0) for _ in range(400)]
+            rows = [{"name": "mu", "init": mu0 + 0.3 * s0}, {"name": "s", "init": 1.3 * s0, "lower": 0.01 * s0}]
+            out = S.op_fit(fit_doc(ev, [{"family": "gauss", "params": {"mu": "mu", "sigma": "s"}}], rows, -INF, INF))
+            mean = math.fsum(ev) / len(ev)
+            sd = math.sqrt(math.fsum((x - mean) ** 2 for x in ev) / len(ev))
+            self.assertEqual(out["status"], "ok", (mu0, s0, out["fit"]))
+            self.assertAlmostEqual(out["estimates"]["mu"], mean, delta=1e-9 * s0)
+            self.assertAlmostEqual(out["estimates"]["s"], sd, delta=1e-6 * s0)
+            self.assertAlmostEqual(out["errors"]["mu"] / (sd / math.sqrt(400)), 1.0, delta=1e-3)
+            self.assertAlmostEqual(out["errors"]["s"] / (sd / math.sqrt(800)), 1.0, delta=1e-3)
+
+    def test_lifetime_in_seconds(self):
+        """A second scale for the lifetime fit: tau = 1.52e-12 s (B meson), the MLE is the mean and its error
+        tau/sqrt(N)."""
+        rng = random.Random(SEED + 7)
+        ev = [rng.expovariate(1 / 1.52e-12) for _ in range(500)]
+        out = S.op_fit(fit_doc(ev, [{"family": "decay", "params": {"tau": "tau", "sigma_t": 0.0, "bias": 0.0}}],
+                               [{"name": "tau", "init": 1.0e-12, "lower": 1e-14, "upper": 1e-10}], 0.0, INF))
+        mean = math.fsum(ev) / len(ev)
+        self.assertEqual(out["status"], "ok", out["fit"])
+        self.assertAlmostEqual(out["estimates"]["tau"] / mean, 1.0, delta=1e-6)
+        self.assertAlmostEqual(out["errors"]["tau"] / (mean / math.sqrt(len(ev))), 1.0, delta=1e-3)
+
     def test_extended_fit_yields_sum_to_the_count(self):
         rng = random.Random(SEED + 2)
         ev = [x for x in (rng.gauss(5.28, 0.01) for _ in range(200)) if 5.2 <= x <= 5.3]
@@ -466,6 +710,9 @@ class Fits(unittest.TestCase):
         self.assertEqual(out["fit"]["status"], "converged")
         self.assertAlmostEqual(out["estimates"]["ns"] + out["estimates"]["nb"], len(ev), delta=1e-3)
         self.assertTrue(out["extended"])
+        doc = S.model_document({"range": [5.2, 5.3], "components": comps}, rows)
+        self.assertEqual(doc["nll"]["constants"], "theta-free-dropped")
+        self.assertTrue(any("ln n!" in t for t in doc["nll"]["dropped_terms"]))
 
     def test_location_equivariance(self):
         """Metamorphic (section 7.3 style): shifting the events, the range and the location start by c shifts the
@@ -584,6 +831,23 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertEqual((code, out["status"]), (1, "failed"), out["fit"])
         self.assertEqual((item(out, "fit-converged")["result"], item(out, "fit-converged")["action"]), ("fail", "none"))
 
+    def test_parameter_at_bound_warns(self):
+        """A background yield whose MLE is below its lower bound 0 (pure signal data, the flat component's events
+        all explained by the peak) ends at the bound: parameter-at-bound warned, and the record says why errors are
+        not intervals."""
+        rng = random.Random(SEED + 8)
+        ev = [x for x in (rng.gauss(0.0, 1.0) for _ in range(300)) if -4.0 <= x <= 4.0]
+        comps = [{"family": "gauss", "params": {"mu": 0.0, "sigma": 1.0}, "yield": "ns"},
+                 {"family": "exponential", "params": {"slope": 0.0}, "yield": "nb"}]
+        lo_nb = 40.0     # forces the bound: the fitted background would be ~0
+        rows = [{"name": "ns", "init": 250.0, "lower": 0, "upper": 2000},
+                {"name": "nb", "init": 60.0, "lower": lo_nb, "upper": 2000}]
+        code, out = cli("fit", fit_doc(ev, comps, rows, -4.0, 4.0))
+        it = item(out, "parameter-at-bound")
+        self.assertEqual((it["result"], it["action"]), ("fail", "warned"), out["fit"])
+        self.assertIn("nb", it["evidence"]["parameters"])
+        self.assertAlmostEqual(out["estimates"]["nb"], lo_nb, delta=1e-6 * 2000)
+
     def test_unverified_normalization_fails(self):
         with mock.patch.object(S.Shape, "verify_normalization", return_value=3e-6):
             code, out = cli("evaluate", {"shape": {"family": "gauss", "params": {"mu": 0, "sigma": 1}, "range": [-1, 2]}})
@@ -642,6 +906,7 @@ class LedgerPropagation(unittest.TestCase):
         self.assertTrue(validate_artifact(art).ok, validate_artifact(art).as_dict())
         summary = {i["name"]: i for i in publication_gate(art)["ledger_summary"]}
         self.assertEqual(summary["fft-extension"]["action"], "warned")
+        self.assertEqual(item(out, "normalization-verified")["result"], "pass")
 
     def test_fit_output_carries_the_model_spec_ledger(self):
         out = S.op_fit(fit_doc([0.1, 0.5, 0.9, 1.4, 2.0, 3.1], [{"family": "decay", "params": {"tau": "tau",
