@@ -194,6 +194,48 @@ Files:
   modules. No test module reads `studies/UNC-5` (grep: only a docstring mention in test_fisher_forecast; the study
   readers test_intervals_studies, test_model_spec_consistency and test_toy_ensemble_model read INF-1, R1b and R2).
   Append-only: CHANGELOG +27/-0, VALIDATION +43/-0 against FORK.
+- r2 (fresh context, $HUB/.hepstats/tmp/review-UNC-5/review-r2.md, probes q1-q7 in review-UNC-5-r2/probes/): REJECT.
+  Verified: B2 disclosure and the hash claim, B3 (closed form to 2e-16), C1, append-only, module-list coverage, and no
+  crash or false acceptance in the round-1 regime. Blocker B1-r2: (1) the centred error-unit fits stalled at high
+  statistics (46-106 of 200 failed at 2.5e7-1e10 counts; 0 before); (2) upper bounds not handled (160/200 failed with
+  theta0 on an upper bound). Condition C2: test_fisher_forecast over the 60 s fast tier. Notes N7 (KKT step grew with
+  the bound distance), N8 (Newton stalls next to a bound, about 1%), N9 (no spread is a calibration outcome), N10
+  (stale wording), nit (boolean covariance_fixed).
+- Fixes after r2:
+  - B1-r2: fits in u = x / sigma (not centred), so newton_fit's stencil is 1e-4 max(sigma, |x|) in parameter units;
+    when the fit fails and is not a valid boundary minimum (decided first, in error units), refit in
+    parameter units from the same start and then from the stalled point; lower and upper
+    bounds both get the inward start (`_inward_start`: one error inside, or the middle of an interval narrower than
+    two errors) and the boundary acceptance.
+  - N7: the KKT derivative is taken in coordinates shifted so that the bound is 0 (step and tolerance 1e-4 errors at
+    any bound distance); the "every parameter unit" wording now says this.
+  - N8: one refit from the inward point the KKT derivative names.
+  - N9: no toy spread makes that parameter and the comparison undecided (exit 3).
+  - Nit: a boolean covariance_fixed is refused in every form.
+  - C2: BoundaryToys uses 40 toys per in-process case and 20 through the CLI.
+  - Tests: high statistics (1e8 counts), upper bound (on it, 0.5 sigma below it, and lower bound with the upper 0.5
+    sigma above), the shifted KKT at a bound 5000 errors away, no spread is undecided, boolean covariance_fixed.
+- Probe reruns after r2 (`$HUB/.hepstats/UNC-5/probes-r2/`; q1 adapted to the (lo, hi) bounds and counting an accepted
+  point as false only if it is not the interior minimum, because the inward retry may return that):
+  - q3 (7 x 200, 1e2 to 1e10 counts): 0 failed everywhere, the same as pre-B1. q7: 0 of 60 failed.
+  - q2 (19 cases x 200, including the three upper-bound cases): 0 failed, 0 off by more than 0.01 sigma.
+  - q4 (6 x 150, correlated cards): 0 failed, 0 off; N8's 1-2 failures are gone.
+  - q1: 0 false acceptances, 0 missed bound minima.
+  - CLI: cli_upper exit 0 (0 failed, method-switched); cli_far exit 0 (0 failed; undecided at 100 toys); cli_novary
+    exit 3 (undecided, no spread).
+- Study after r2:
+  - fisher-toys3's pilot ran before the r2 verdict: c0000 (items 0-2499, study seeds) as job 8343342_0 on hpa-wn16,
+    COMPLETED, 19 s, MaxRSS 56 MB, ru_maxrss 33148 KiB. Its counts were not read; the campaign is closed in
+    `jobs/ledger.jsonl` and kept as information only.
+  - The superseding prereg `fisher_toys3.prereg.json` discloses that run (field `study_seed_runs`), the r2 code change
+    with the smoke check (the modified copy, seeds 11 and 12, items 0-30: 0 failed, counts within 6.4e-6 relative of
+    the 02433f6c2 code and 2.8e-6 of pre-B1), the extra smoke runs, the no-spread case of the verdict precedence and
+    the corrected `ensemble` wording. It lists every changed field; seeds, N, rule and settings are unchanged.
+- Checks after r2 (lrun, 37-module set): 606 tests, 37 skips, 605 passed. The one failure was the stale reference
+  inventory; after regeneration, test_reference_inventory and test_reference_soft_budget give 6 OK.
+  project_uncertainty is green. naming pass, layering ok, wiring ok, routing ok, capability_map ok, applicability
+  table not stale, skill_scripts and reference_inventory regenerated (ok), interpreter guard no problems,
+  tool_contract ok. CHANGELOG +28/-0 and VALIDATION +61/-0 against FORK.
 
 ## Step 0 default tools
 None changed (fisher_forecast.py is new and not a Step 0 default; degeneracy.py's output is unchanged).
@@ -202,6 +244,10 @@ None changed (fisher_forecast.py is new and not a Step 0 default; degeneracy.py'
 - `tests/skills/hep_statistics/test_fisher_forecast.py`: fast tier; needs NumPy (as the other hep-statistics fit
   tests). No slow tier, no optional module. 27 tests in about 18 s before review r1; 33 tests in about 115 s after it
   (the `BoundaryToys` class fits 3 x 150 toys in process and 2 x 100 through the CLI).
+  After review r2 (C2): 36 tests in 49-56 s (32 s once under lrun); `BoundaryToys` fits 40 toys per in-process case
+  and 20 through the CLI, and the 1e8-count case takes about 4 s. In units-head3 the module is at position 343 (chunk
+  12). With the r1 timing (about 115 s) that chunk was estimated at about 592 s; with the r2 timing it is about
+  60 s less.
 
 ## Deferred metamorphic tests
 None (P2; metamorphic tests added in the module).
@@ -238,5 +284,14 @@ None (P2; metamorphic tests added in the module).
     in `$HUB/.hepstats/jobs/ledger.jsonl` (never submitted).
   - Every config carries the 8-node exclude list (add_exclude_wn10.sh); the plain b5 requests 17, 19, 21 and 23
     are superseded.
+- After review r2 (REJECT, B1-r2: run_toys changed in f6b7f7a8f):
+  - fisher-toys3 is closed in the ledger. Its c0000 pilot ran (job 8343342_0, information only, counts not read).
+    head2 (requests 18, 20, 22) was never submitted and is closed too. The FORK runs stay valid.
+  - The superseding prereg fisher_toys3.prereg.json is committed in 424eb3a26.
+  - HEAD is refrozen at 424eb3a26 as static-head3 (UNC-5-static-head3-26), units-head3 (UNC-5-units-head3-28, pilot,
+    throttle 12, the same 696-module list) and batch-privacy-head3 (UNC-5-batch-privacy-head3-30).
+  - Study fisher-toys4 (UNC-5-fisher-toys4-32) at 424eb3a26 with `--prereg=.../fisher_toys3.prereg.json`: pilot, 4
+    chunks of 2,500 (throttle 4 <= 10), every item rerun, including 0-2499; ru_maxrss goes to the job log.
+  - Every config carries the 8-node exclude list. The plain b5 requests 25, 27, 29 and 31 are superseded.
 
 ## Open issues
