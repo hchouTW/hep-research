@@ -38,6 +38,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"model_spec.json", "toy_ensemble.json"}  # 
 LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow.json"}  # hep-statistics R10b (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"uncertainty_breakdown.json"}  # hep-statistics UNC-3 (1.2.0, applicability)
 LATER_CONTRACTS = LATER_CONTRACTS | {"simcal_engine.json"}  # hep-statistics R3a (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_factorization.json"}  # hep-statistics SEL-3 (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

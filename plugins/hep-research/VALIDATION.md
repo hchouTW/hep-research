@@ -2451,3 +2451,32 @@ had a drain event. The first static pair ran on hpa-wn12, which was drained for 
   - rejection 1.000 without the component and 0.000 with it.
   The component is conservative. It is not a calibrated covariance: the test bounds the rejection by the nominal
   level from above, and the capability text now says so.
+
+## HEPSTATS-SEL3-FACTORIZATION (2026-12-10, login node E6): correlations between cuts and factorization (task hep-statistics SEL-3)
+
+`skills/hep-statistics/scripts/cutflow_factorization.py`, `tests/skills/hep_statistics/test_cutflow_factorization.py`
+(30 tests, about 9 s of test time, 36 s wall on the login node; Python 3.13, NumPy 2.4.6, SciPy 1.17.1; SYNTHETIC
+inputs) and `tests/core/metamorphic_cases_sel3.py`. The acceptance follows the pre-registration
+`docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json` (development record; source
+repository only), committed before any of its quantities was computed.
+
+| Criterion (Part B section 6.6 SEL-3) | Configuration | Result |
+|---|---|---|
+| Under independence, P(p <= alpha) <= alpha (exact summation, two-sided Fisher test) | N = 4, 8, 15, 30, 50; pA, pB in {0.1, 0.3, 0.5, 0.7, 0.95}; alpha = 0.01, 0.05, 0.1, 0.3173 (500 points) | met at every point; largest P(p <= alpha)/alpha 0.20, 0.33, 0.82, 0.78, 0.81 at N = 4, 8, 15, 30, 50 |
+| Holm-corrected family of the three pairs of three independent cuts: familywise rate <= alpha | N = 6, 12; three probability triples; alpha = 0.05, 0.1, 0.3173 (18 points) | met; largest rate 0.45 alpha; uncorrected family (recorded) up to 1.51 alpha (N = 12, all p = 0.5, alpha = 0.3173: 0.478) |
+| Odds ratios and correction factors recovered on synthetic events with known correlations | four constructed 2x2 populations (unit, constant 2, cell-dependent weights; C = 1.5, 1, 1.125; odds ratio 6, 1, 3) and three overlapping regions (Poisson and fixed initial count) | every estimate equal to the population value within 1e-12 (C, sample odds ratio, N-1 efficiencies, overlap covariances) |
+| Section 7.1 coverage, weighted correction factor (fast tier, CMB-2 pattern: >= 0.6827 - 0.03, 2200 toys) | about 2000 events per toy, Gamma(4, 0.25) weights; independent and correlated cells (C = 1, 1.282), seeds 202646001-2 | 0.682 and 0.684: met; mean pull of log C 0.007 and -0.039, pull width 1.006 and 1.007 (recorded) |
+
+Recorded, not judged: the exact coverage of the unweighted log-scale interval of C at 68.27% CL is 0.698 and 0.656
+(independent and correlated cells) at N = 20, 0.686 and 0.681 at N = 50, 0.684 and 0.681 at N = 100, 0.683 and
+0.682 at N = 200 (no table without an estimate at these N). Oracles: Fisher p-values equal `scipy.stats.fisher_exact`
+and a direct hypergeometric sum; the variance of log C equals the multinomial closed form; the conditional odds-ratio
+interval equals an independent inversion of the noncentral hypergeometric tails; the N-1 intervals equal the SEL-1
+Wilson interval. Negative benchmarks: no event table, cumulative flags and predicates not evaluated are incomplete
+(exit 3); cut sets not closed under the tree, unknown steps, a level outside (0, 1) and a wrong event-table hash are
+rejected (exit 2); an undefined correction factor fails (exit 1); naive quadrature of the relative errors of
+eps_AB, eps_A and eps_B overstates the variance of log C more than threefold at independence. The ledger reaches
+`result_artifact.py` and the publication-gate summary; signed weights and small effective samples route to
+`bootstrap` (`method-switched`).
+
+Passing checks show software consistency, not physical validity.

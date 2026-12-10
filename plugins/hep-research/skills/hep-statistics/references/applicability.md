@@ -48,6 +48,9 @@ Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-sta
 Both subcommands of `uncertainty_breakdown.py` (impacts and grouped breakdowns, hep-statistics UNC-3) are declared;
 `breakdown-closure` warns when the breakdown is not additive and never adjusts it ([post-fit nuisance
 diagnostics](nuisance-modeling.md#post-fit-nuisance-diagnostics)).
+The four operations of `cutflow_factorization.py` (`n-minus-one`, `factorization`, `bootstrap`, `overlap`; cut
+correlations, hep-statistics SEL-3) are declared; weighted runs with signed weights or few effective events route
+in-process to `bootstrap` ([command reference](core-stats-commands.md#cut-correlations-and-factorization-cutflow_factorizationpy)).
 
 ## What happens when a condition fails
 
