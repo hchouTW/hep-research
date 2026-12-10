@@ -695,7 +695,7 @@
        "op": "true"
       },
       "on_fail": "reject",
-      "reason": "the weight of an event must follow from a declared unique event key: cross-analysis data needs at least the run and event number (and the block where the experiment has one) and a stream policy, simulation the sample (dataset) identifier and the event number; a single-analysis scheme a seed and the event index; without event keys the weights cannot be reproduced by another analysis"
+      "reason": "the weight of an event must follow from a declared unique event key: cross-analysis data needs at least the run and event number (and the block where the experiment has one) and a stream policy, simulation the sample (dataset) identifier and the event number; a single-analysis scheme a seed and the event index; without event keys the weights cannot be reproduced by another analysis; key values are made canonical (a canonical decimal string is the integer it spells, so integer and text readings of one event number agree), integer-like strings such as '007' or '+5' are ambiguous and rejected, and within one input a role must hold integers only or strings only"
      },
      {
       "id": "event-keys-unique",
@@ -737,7 +737,7 @@
        "op": "true"
       },
       "on_fail": "reject",
-      "reason": "the weight of an event must follow from a declared unique event key: cross-analysis data needs at least the run and event number (and the block where the experiment has one) and a stream policy, simulation the sample (dataset) identifier and the event number; a single-analysis scheme a seed and the event index; without event keys the weights cannot be reproduced by another analysis"
+      "reason": "the weight of an event must follow from a declared unique event key: cross-analysis data needs at least the run and event number (and the block where the experiment has one) and a stream policy, simulation the sample (dataset) identifier and the event number; a single-analysis scheme a seed and the event index; without event keys the weights cannot be reproduced by another analysis; key values are made canonical (a canonical decimal string is the integer it spells, so integer and text readings of one event number agree), integer-like strings such as '007' or '+5' are ambiguous and rejected, and within one input a role must hold integers only or strings only"
      },
      {
       "id": "event-keys-unique",
@@ -760,7 +760,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "a bootstrap covariance is a plug-in estimate conditional on the sample: with few (effective) events in a measurement it is unreliable, and a model-based covariance is preferred; effective events (sum a)^2 / sum a^2 over the contributing events (not checked when covariance input gives neither events nor effective_events)"
+      "reason": "a bootstrap covariance is a plug-in estimate conditional on the sample: with few (effective) events in a measurement it is unreliable, and a model-based covariance is preferred; effective events (sum a)^2 / sum a^2 over the contributing events (covariance: checked on the measurements whose input gives events or effective_events, the others listed as without counts; not checked when none gives them)"
      },
      {
       "id": "replicas-defined",
@@ -857,7 +857,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "a bootstrap covariance is a plug-in estimate conditional on the sample: with few (effective) events in a measurement it is unreliable, and a model-based covariance is preferred; effective events (sum a)^2 / sum a^2 over the contributing events (not checked when covariance input gives neither events nor effective_events)"
+      "reason": "a bootstrap covariance is a plug-in estimate conditional on the sample: with few (effective) events in a measurement it is unreliable, and a model-based covariance is preferred; effective events (sum a)^2 / sum a^2 over the contributing events (covariance: checked on the measurements whose input gives events or effective_events, the others listed as without counts; not checked when none gives them)"
      },
      {
       "id": "replicas-defined",

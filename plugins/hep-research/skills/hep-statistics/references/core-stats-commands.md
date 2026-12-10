@@ -1111,7 +1111,7 @@ analyses that declare the same scheme give the same event the same weights. `wei
 
 - `weights --input FILE [--replicas 10 --first-replica 0]`: input `{"scheme", "events": [{"key": {...}}]}`; prints each
   event's weights for replicas [first, first + R), its hash and the `scheme_digest` (at most 1e6 numbers).
-- `correlate --input FILE [--replicas 2000 --first-replica 0 --emit-replicas]`: input `{"scheme", "events": [{"key",
+- `correlate --input FILE [--replicas 2000 (`[Proposal]` default) --first-replica 0 --emit-replicas]`: input `{"scheme", "events": [{"key",
   "channels": {name: contribution}, "values": {name: number}}], "measurements": [...]}`; a measurement is a `sum` of a
   channel, a weighted `mean` of a value over a channel, or a `ratio` of two channels. Every replica refills every
   measurement from the weighted events, so an event in several channels is resampled once. Output: `nominal`,
@@ -1125,7 +1125,11 @@ analyses that declare the same scheme give the same event the same weights. `wei
 - Scheme (`"scheme"`): `scope` `cross-analysis` (keys: data `run` and `event`, `block` where the experiment has one,
   and `stream_policy` `physical-event` or `per-stream`; simulation `sample` and `event`; `fields` maps each role to
   the field name) or `single-analysis` (an integer `seed` and the event index: one analysis only); `namespace`
-  separates independent bootstrap campaigns.
+  separates independent bootstrap campaigns. Key values are integers or strings, made canonical: a canonical decimal
+  string ("42", "-3") is that integer, so integer and text readings of one event agree; other integer-like strings
+  ("007", "+5", "-0", " 5") and control characters are rejected, and so is a role holding integers for some events
+  and other strings for others (`event-keys-declared`). In `covariance`, `bootstrap-counts-sufficient` is checked on
+  the measurements that give `events` or `effective_events`; the others are listed in the ledger as without counts.
 - Conditions (contract `contracts/tool_contracts/poisson_bootstrap.json`): `event-keys-declared` and
   `event-keys-unique` (reject), `bootstrap-counts-sufficient` (warn below 10 `[Proposal]` effective events),
   `replicas-defined` (fail), `covariance-positive-definite` (refuse; never repaired), `replicas-converged` (incomplete

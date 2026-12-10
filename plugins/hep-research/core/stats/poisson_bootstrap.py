@@ -11,8 +11,15 @@ on the observed sample.
 
 Weight scheme (SCHEME, version 1; any language can reproduce it):
   1. Key: the event's declared key values, in the fixed role order sample, run, block, event, stream (only the declared
-     roles; single-analysis scope: the role index), each an integer or a string. Encoding: the UTF-8 bytes of the JSON
-     array [namespace, scope, value_1, ...], written without spaces (separators "," and ":"), non-ASCII text kept.
+     roles; single-analysis scope: the role index), each an integer or a string, made canonical first so that the JSON
+     type an input format happens to use does not change the weights (one analysis may read event numbers from ROOT as
+     integers, another from CSV as text): a string of decimal digits in canonical form ("0" or an optional "-" and no
+     leading zero: "17", "-3") is the integer it spells; other strings that look like integers ("007", "+5", "-0",
+     " 5", "5 ") are rejected as ambiguous; any other non-empty string stays a string and may hold no control
+     character (U+0000-U+001F, U+007F). Within one input each role holds integers only or strings only (rejected
+     otherwise). Encoding: the UTF-8 bytes of the JSON array [namespace, scope, (seed, single-analysis), value_1, ...],
+     written without spaces (separators "," and ":"); integers in decimal, strings in double quotes with only '"' and
+     '\\' escaped (as '\\"' and '\\\\'), every other character, non-ASCII included, written as itself.
   2. h = the 8-byte BLAKE2b digest of those bytes (hashlib.blake2b(digest_size=8)), read as a little-endian unsigned
      64-bit integer.
   3. Replica r (r = 0, 1, ...): z = SplitMix64 output number r + 1 with seed h, that is s = (h + (r + 1) * G) mod 2^64,
@@ -21,7 +28,9 @@ Weight scheme (SCHEME, version 1; any language can reproduce it):
   4. u = z >> 11 (53 bits); the weight is the number of thresholds T_k <= u, T_k = floor(2^53 P(X <= k)) for
      X ~ Poisson(1), k = 0 ... 16 (POISSON1_THRESHOLDS). Integer comparisons only: no floating point in the weights.
      The weights run from 0 to 17; the mass cut above 17 is below 1e-15.
-The scheme digest (scheme_digest) is the SHA-256 of the normalized declaration (hash name, namespace, scope, kind,
+Two different keys whose 64-bit hashes collide get identical weights (probability about n^2 / 2^65 for n events,
+3e-4 at 1e8 events; the effect on a covariance is negligible); duplicate keys are detected on the key bytes, not on
+the hash. The scheme digest (scheme_digest) is the SHA-256 of the normalized declaration (hash name, namespace, scope, kind,
 roles, stream policy, seed). Field names are not part of it: one analysis may call the block field "lumi" and another
 "lb" and still share weights.
 
@@ -72,7 +81,8 @@ replicas-defined (fail: a mean or ratio undefined in a replica), replicas-conver
 error of a correlation coefficient above the tolerance 0.03 means more replicas are needed; the run is incomplete and
 reports replicas_needed), covariance-positive-definite (refuse: a correlation of +-1 or too few replicas; never
 repaired), same-weight-scheme and scheme-scope (reject, covariance), weights-through-chain (declared; warn when the
-replicas' data-dependent steps are not declared to have used the weights). Thresholds are [Proposal] defaults.
+replicas' data-dependent steps are not declared to have used the weights). Thresholds and the default of 2000
+replicas are [Proposal] defaults.
 
 Usage:
   python3 core/stats/poisson_bootstrap.py weights --input events.json --replicas 10
@@ -110,6 +120,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
 
 from core import trace
@@ -180,6 +191,8 @@ def normalize_scheme(decl) -> dict:
     if scope not in SCOPES:
         raise BootstrapError(f"scheme scope must be one of {', '.join(SCOPES)} (no default)")
     namespace = _text(decl.get("namespace", NAMESPACE), "scheme namespace")
+    if canonical_key_value(namespace) != namespace:
+        raise BootstrapError("scheme namespace must be a non-numeric string without control characters")
     fields = decl.get("fields", {})
     if not isinstance(fields, dict) or not all(isinstance(k, str) for k in fields):
         raise BootstrapError("scheme fields must be an object {role: field name}")
@@ -238,9 +251,36 @@ def keys_missing_roles(scheme: dict) -> list[str]:
     return [r for r in REQUIRED_ROLES[scheme["kind"]] if r not in scheme["fields"]]
 
 
+_CANONICAL_INT = re.compile(r"(?:0|-?[1-9][0-9]*)\Z")
+_INT_LIKE = re.compile(r"\s*[-+]?[0-9]+\s*\Z")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def canonical_key_value(v):
+    """The canonical form of one key value (scheme step 1), or None when it is not acceptable: an integer stays; a
+    canonical decimal string ("17", "-3") becomes that integer; another integer-like string ("007", "+5", "-0", " 5")
+    is ambiguous; any other non-empty string without control characters stays a string. Booleans and floats are
+    refused (no unambiguous text form)."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v
+    if not isinstance(v, str) or not v or _CONTROL.search(v):
+        return None
+    try:
+        v.encode("utf-8")
+    except UnicodeEncodeError:  # a lone surrogate has no UTF-8 form
+        return None
+    if _CANONICAL_INT.match(v):
+        return int(v)
+    if _INT_LIKE.match(v):
+        return None
+    return v
+
+
 def key_values(scheme: dict, event: dict, position: int) -> list | None:
-    """The key values of one event in role order, or None when a declared key field is missing or not an integer or
-    string (a float key has no unambiguous text form)."""
+    """The canonical key values of one event in role order, or None when a declared key field is missing or its value
+    is not acceptable (canonical_key_value)."""
     if scheme["scope"] == "single-analysis":
         if "index" not in scheme["fields"]:
             return [position]
@@ -252,11 +292,20 @@ def key_values(scheme: dict, event: dict, position: int) -> list | None:
         return None
     vals = []
     for role in scheme["roles"]:
-        v = raw.get(scheme["fields"][role])
-        if isinstance(v, bool) or not isinstance(v, (int, str)) or (isinstance(v, str) and not v):
+        v = canonical_key_value(raw.get(scheme["fields"][role]))
+        if v is None:
             return None
         vals.append(v)
     return vals
+
+
+def mixed_type_roles(scheme: dict, values: list) -> list[str]:
+    """The roles that hold integers for some events and strings for others (after canonicalization)."""
+    if scheme["scope"] != "cross-analysis":
+        return []
+    rows = [v for v in values if v is not None]
+    return [role for i, role in enumerate(scheme["roles"])
+            if len({isinstance(v[i], int) for v in rows}) > 1]
 
 
 def key_bytes(scheme: dict, values: list) -> bytes:
@@ -350,12 +399,17 @@ def event_keys(ctx, scheme: dict, events) -> list[int]:
     missing_roles = keys_missing_roles(scheme)
     values = [key_values(scheme, e, i) for i, e in enumerate(events)]
     bad = [i for i, v in enumerate(values) if v is None]
-    ctx.check("event-keys-declared", not missing_roles and not bad,
+    mixed = mixed_type_roles(scheme, values)
+    ctx.check("event-keys-declared", not missing_roles and not bad and not mixed,
               evidence={"scope": scheme["scope"], "kind": scheme["kind"], "roles": scheme["roles"],
-                        "missing_roles": missing_roles, "events_without_key": len(bad)},
+                        "missing_roles": missing_roles, "events_without_key": len(bad),
+                        "roles_with_mixed_types": mixed},
               message=(f"the scheme lacks the key roles {missing_roles}" if missing_roles else
-                       f"{len(bad)} event(s) (first at position {bad[0] if bad else None}) lack an integer or string "
-                       "value for every declared key field"))
+                       f"{len(bad)} event(s) (first at position {bad[0]}) lack an acceptable value for a declared key "
+                       "field (an integer, a canonical decimal string, or a non-numeric string without control "
+                       "characters; strings such as '007' or '+5' are ambiguous)" if bad else
+                       f"the key roles {mixed} hold integers for some events and non-numeric strings for others: one "
+                       "role must have one type within an input"))
     texts = [key_bytes(scheme, v) for v in values]
     seen: dict[bytes, int] = {}
     dups = []
@@ -516,8 +570,14 @@ def effective_events(a_col) -> float:
     """(sum a)^2 / sum a^2 over the events with a non-zero contribution: the event count for unit contributions."""
     np = _numpy()
     a_col = np.asarray(a_col, dtype=float)
-    s2 = float(np.sum(a_col ** 2))
-    return float(np.sum(a_col)) ** 2 / s2 if s2 > 0 else 0.0
+    scale = float(np.max(np.abs(a_col))) if a_col.size else 0.0
+    if not scale > 0:
+        return 0.0
+    if not math.isfinite(scale):
+        raise BootstrapError("a channel contribution is not finite")
+    b = a_col / scale  # scaled so that the squares cannot overflow
+    s2 = float(np.sum(b ** 2))
+    return float(np.sum(b)) ** 2 / s2
 
 
 def _positive_definite(cov) -> tuple[bool, str | None]:
@@ -541,7 +601,11 @@ def summarize(ctx, values, names: list[str], replicas: int, nominal, extra: dict
     if undefined:
         out.update(covariance=None, correlation=None)
         return out
-    cov = replica_covariance(values)
+    with np.errstate(over="ignore", invalid="ignore"):
+        cov = replica_covariance(values)
+    if not np.all(np.isfinite(cov)):
+        raise BootstrapError("the replica covariance overflows double precision (contributions or replica values of "
+                             "order 1e154 or more): rescale the measurements and rerun")
     sd = np.sqrt(np.diag(cov))
     if np.any(sd == 0):
         zero = [n for n, s in zip(names, sd) if s == 0]
@@ -634,7 +698,8 @@ def op_correlate(args, options: dict) -> dict:
     vals = replica_statistics(sums, cols, measurements)
     exact = None
     if any(m["statistic"] == "sum" for m in measurements):
-        gram = a.T @ a
+        with np.errstate(over="ignore", invalid="ignore"):  # an overflow is rejected in summarize
+            gram = a.T @ a
         exact = [[float(gram[idx[("channel", mi["channel"])], idx[("channel", mj["channel"])]])
                   if mi["statistic"] == "sum" and mj["statistic"] == "sum" else None for mj in measurements]
                  for mi in measurements]
@@ -712,13 +777,11 @@ def op_covariance(args, options: dict) -> dict:
                       "indices differ; declare a cross-analysis scheme with event keys")
     ctx.check("weights-through-chain", evidence={"chain": doc.get("chain")})
     eff_known = {n: eff.get(n, counts.get(n)) for n in names if n in eff or n in counts}
-    if len(eff_known) == len(names):
-        ctx.check("bootstrap-counts-sufficient", min(eff_known.values()), evidence={"effective_events": eff_known},
-                  message="a measurement has fewer effective events than the threshold: the bootstrap covariance is a "
-                          "plug-in estimate conditional on the sample and unreliable there; use a model-based "
-                          "covariance")
-    else:
-        ctx.check("bootstrap-counts-sufficient", None, evidence={"effective_events": eff_known})
+    not_given = [n for n in names if n not in eff_known]
+    ctx.check("bootstrap-counts-sufficient", min(eff_known.values()) if eff_known else None,
+              evidence={"effective_events": eff_known, "measurements_without_counts": not_given},
+              message="a measurement has fewer effective events than the threshold: the bootstrap covariance is a "
+                      "plug-in estimate conditional on the sample and unreliable there; use a model-based covariance")
     np = _numpy()
     vals = np.asarray(rows, dtype=float).T
     res = summarize(ctx, vals, names, vals.shape[0], nominal, {"analyses": dict(zip(names, analyses))})

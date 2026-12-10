@@ -9,7 +9,9 @@ Software checks establish contract consistency only, not physical validity.
   Poisson bootstrap with event-keyed weights. The weight of an event in replica r follows from its declared key (run,
   block, event and a stream policy for data; sample and event for simulation), a namespace and r alone (scheme
   `blake2b64-splitmix64-poisson1/1`, integer arithmetic only), so independently run analyses give the same events the
-  same weights and their replicas can be paired. Subcommands `weights` (standard library), `correlate` (event-level
+  same weights and their replicas can be paired. Key values are made canonical: an event number read as an integer
+  and as its decimal text gets the same weights, and ambiguous integer-like text ("007", "+5") or a role of mixed
+  types is rejected. Subcommands `weights` (standard library), `correlate` (event-level
   input: sums, weighted means and ratios of channels; covariance, correlation, the standard error (1 - rho^2)/sqrt(R)
   of each coefficient, `replicas_needed`, and the exact bootstrap covariance of sums) and `covariance` (replica values
   from other analyses' full chains, paired by replica index). Applicability declared in the new tool contract

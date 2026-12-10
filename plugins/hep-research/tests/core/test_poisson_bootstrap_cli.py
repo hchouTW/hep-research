@@ -101,6 +101,57 @@ class IndependentAnalyses(Base):
             self.assertEqual(w1[k], w2[k], k)
         self.assertEqual(len({tuple(v) for v in w1.values()}), 80)  # replicas differ between events
 
+    def test_integer_and_text_event_numbers_give_identical_weights(self):
+        """Review r1 B3: one analysis reads run and event numbers as integers (ROOT), another as text (CSV); two
+        processes must give the same weights to the same events, and to no other."""
+        ev1 = [{"key": {"run": r, "event": e}} for r in (7, 8) for e in range(30)]
+        ev2 = [{"key": {"run": str(r), "event": str(e)}} for r in (8, 7) for e in range(29, -1, -1)]
+        outs = []
+        for events in (ev1, ev2):
+            cp = subprocess.run([sys.executable, str(MODULE), "weights", "--input",
+                                 self.file({"scheme": DATA, "events": events}), "--replicas", "20"],
+                                capture_output=True, text=True, timeout=120, cwd=str(ROOT))
+            self.assertEqual(cp.returncode, 0, cp.stderr[-800:])
+            outs.append(json.loads(cp.stdout))
+        w1 = {(e["key"]["run"], e["key"]["event"]): e["weights"] for e in outs[0]["events"]}
+        w2 = {(int(e["key"]["run"]), int(e["key"]["event"])): e["weights"] for e in outs[1]["events"]}
+        self.assertEqual(w1, w2)
+        self.assertEqual(len({tuple(v) for v in w1.values()}), 60)
+
+    @unittest.skipIf(not HAVE_NUMPY, "NumPy not installed")
+    def test_integer_and_text_analyses_pair_to_the_overlap_correlation(self):
+        """Review r1 B3: the cross-analysis int-versus-string case through covariance: rho = 0.5, not 0."""
+        ev1 = [{"key": {"run": 3, "event": i}, "channels": {"A": 1.0, "Atot": 1.0}} for i in range(2000)]
+        ev2 = [{"key": {"run": "3", "event": str(i)}, "channels": {"B": 1.0, "Btot": 1.0}}
+               for i in range(1000, 3000)]
+        reps = []
+        for events, name in ((ev1, "A"), (ev2, "B")):
+            ms = [{"name": name, "statistic": "sum", "channel": name},
+                  {"name": name + "tot", "statistic": "sum", "channel": name + "tot"}]
+            _, out = self.correlate(events, ms, replicas=3000, extra=["--emit-replicas"])
+            rv = out["replica_values"][0]
+            rv["analysis"] = f"analysis-{name}"
+            reps.append(rv)
+        code, out = self.run_cli(["covariance", "--input", self.file({"measurements": reps})])
+        self.assertEqual(code, 0, out)
+        self.assertLess(abs(out["correlation"][0][1] - 0.5), 4 * 0.75 / math.sqrt(3000), out["correlation"])
+
+    def test_mixed_and_ambiguous_key_types_are_rejected(self):
+        """Review r1 B3: run 5 and "5" are one event (a duplicate); a role holding integers and non-numeric strings,
+        and integer-like strings that are not canonical, are rejected."""
+        base = [{"key": {"run": 5, "event": i}} for i in range(4)]
+        for events, needle in (
+                (base + [{"key": {"run": "5", "event": "0"}}], "event-keys-unique"),
+                (base + [{"key": {"run": "five", "event": 9}}], "hold integers for some events"),
+                (base + [{"key": {"run": 5, "event": "007"}}], "ambiguous"),
+                (base + [{"key": {"run": 5, "event": "+9"}}], "ambiguous"),
+                (base + [{"key": {"run": 5, "event": "-0"}}], "ambiguous"),
+                (base + [{"key": {"run": 5, "event": "a\nb"}}], "acceptable value")):
+            code, out = self.run_cli(["weights", "--input", self.file({"scheme": DATA, "events": events}),
+                                      "--replicas", "3"])
+            self.assertEqual((code, out["status"]), (2, "rejected"), events[-1])
+            self.assertIn(needle, out["error"])
+
     @unittest.skipIf(not HAVE_NUMPY, "NumPy not installed")
     def test_replicas_of_two_analyses_pair_to_the_overlap_correlation(self):
         """Analysis 1 selects events 0..1999 (measurement A), analysis 2 events 1000..2999 (measurement B), each with
@@ -267,6 +318,29 @@ class Conditions(Base):
         code, out = self.run_cli(["covariance", "--input", self.file({"measurements": reps})])
         self.assertEqual(code, 0, out)
         self.assertEqual(self.item(out, "bootstrap-counts-sufficient")["result"], "not-checked")
+
+    def test_counts_are_checked_on_the_measurements_that_give_them(self):
+        """Review r1 B2: one measurement gives 4 events, the other none: the check runs on the first and warns."""
+        _, a = self.correlate(overlap(400, 400, 400), replicas=1200, extra=["--emit-replicas"])
+        reps = [{k: v for k, v in r.items() if k not in ("events", "effective_events")} for r in a["replica_values"]]
+        reps[0]["events"] = 4
+        code, out = self.run_cli(["covariance", "--input", self.file({"measurements": reps})])
+        self.assertEqual(code, 0, out)
+        it = self.item(out, "bootstrap-counts-sufficient")
+        self.assertEqual((it["result"], it["action"]), ("fail", "warned"))
+        self.assertEqual(it["evidence"]["value"]["effective_events"], {reps[0]["name"]: 4})
+        self.assertEqual(it["evidence"]["value"]["measurements_without_counts"], [reps[1]["name"]])
+
+    def test_huge_contributions_do_not_overflow(self):
+        """Review r1 N1: contributions of 1e200 (squares overflow a float) give a defined rejection (exit 2, JSON), not a
+        traceback; the effective event count itself is computed without overflow."""
+        events = overlap(30, 30, 30)
+        for e in events:
+            e["channels"] = {c: 1e200 for c in e["channels"]}
+        code, out = self.correlate(events, replicas=500)
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("overflows", out["error"])
+        self.assertAlmostEqual(pb.effective_events([1e200] * 60), 60.0, places=9)
 
     def test_undefined_replica_fails_and_infinity_is_rejected(self):
         _, a = self.correlate(overlap(400, 400, 400), replicas=1200, extra=["--emit-replicas"])

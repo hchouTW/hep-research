@@ -167,6 +167,9 @@ sums. Commands: [command reference](core-stats-commands.md#poisson_bootstrappy-c
 - **Event keys.** Across analyses the weights come from a declared unique key: run and event number, plus the block
   where the experiment has one, and a stream policy for data (one weight for an event recorded in several streams, or
   one per stream); the sample identifier and event number for simulation. Without keys the tool rejects the input.
+  Key values are made canonical, so an event number read as the integer 42 (ROOT) and as the text "42" (CSV) gets the
+  same weights. Integer-like text that is not canonical ("007", "+5") is rejected as ambiguous, as is a role that
+  holds integers for some events and other text for others.
   Within one analysis, a seed and the event index will do (scope `single-analysis`); such replicas are never paired
   across analyses.
 - **Resample events, never bin contents.** An event that enters two bins, two measurements or a fit and its
@@ -186,7 +189,10 @@ sums. Commands: [command reference](core-stats-commands.md#poisson_bootstrappy-c
   replicas than measurements, is refused rather than repaired.
 - **Downstream.** The correlation and the `standard_errors` enter `build_covariance.py` as a `matrix` source, or a
   combination (`combine_measurements.py`, likelihood-level combinations) as the statistical correlation. Inverting a
-  replica covariance in a χ² needs the finite-sample corrections of `covariance_fit.py --covariance-from-samples`.
+  replica covariance in a χ² is noisy at finite R. The Hartlap and Sellentin–Heavens corrections of
+  `covariance_fit.py --covariance-from-samples` hold only when the χ² data vector is independent of the replicas. A
+  Poisson bootstrap of the same observed events is not independent of them, so those corrections do not apply. Use
+  enough replicas that the replica noise is negligible against the covariance, and state R.
 - **Who owns which case.** Within one analysis that has event-level pass flags, the yields' correlation is a direct
   computation from the flags (planned for the cutflow statistics, hep-statistics SEL-3). Across analyses, or without
   flags, use this tool. The

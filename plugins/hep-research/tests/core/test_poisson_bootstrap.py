@@ -110,6 +110,24 @@ class WeightScheme(unittest.TestCase):
         self.assertEqual(pb.key_values(scheme(), {"key": {"run": 1, "event": 2.0}}, 0), None)  # float key
         self.assertEqual(pb.key_values(scheme(), {"key": {"run": 1, "event": True}}, 0), None)
 
+    def test_key_values_are_canonical(self):
+        """Review r1 B3: the JSON type of a key value does not change the weights; ambiguous strings are refused."""
+        c = pb.canonical_key_value
+        for v, want in ((17, 17), ("17", 17), ("-3", -3), ("0", 0), ("run-A", "run-A"), ("ü", "ü"),
+                        ("007", None), ("+5", None), ("-0", None), (" 5", None), ("5 ", None), ("", None),
+                        ("a\tb", None), ("\x7f", None), ("\ud800", None), (True, None), (1.0, None), (None, None)):
+            self.assertEqual(c(v), want, repr(v))
+        s = scheme()
+        self.assertEqual(pb.key_values(s, {"key": {"run": "1", "event": "42"}}, 0), [1, 42])
+        self.assertEqual(pb.event_hash(s, pb.key_values(s, {"key": {"run": "1", "event": "42"}}, 0)),
+                         0x58786386C1DBF7D2)  # the golden key, read as text
+        self.assertEqual(pb.mixed_type_roles(s, [[1, 2], ["x", 3]]), ["run"])
+        self.assertEqual(pb.mixed_type_roles(s, [[1, 2], [4, 3]]), [])
+        with self.assertRaises(pb.BootstrapError):
+            scheme(namespace="12")
+        with self.assertRaises(pb.BootstrapError):
+            scheme(namespace="a\nb")
+
     @needs_numpy
     def test_numpy_weights_equal_the_reference(self):
         rng = random.Random(11)
