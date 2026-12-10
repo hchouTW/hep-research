@@ -124,7 +124,7 @@
   readers of the changed files 224 OK (3 skipped) plus test_shipped_links OK; fuzz of the module OK. Module list
   rebuilt at 8560613a4: unchanged (695; `modlist2.r1.tsv`), so units-fork/units-head lists stay.
 - Full checks: static-head2, units-head2 and batch-privacy-head2 at the record commit after 8560613a4 against the
-  FORK campaigns (the -head campaigns at b38311655 are superseded by the r1 code change).
+  FORK campaigns (the -head campaigns at b38311655 are superseded by the r1 code change); record commit 5007395ce.
 
 ## Independent review
 
@@ -149,6 +149,11 @@
 | UNC-2-units-head-10 | pilot | b38311655 | units-head (694 modules: the FORK list plus the 3 new modules; 25 chunks of 28, throttle 12) | requested | | | | | |
 | UNC-2-batch-privacy-head-12 | pilot | b38311655 | batch-privacy-head (the same, 1 chunk) | requested | | | | | |
 | UNC-2-overlap-correlation-14 | pilot | b38311655 | overlap-correlation (study, 256000 items, 32 chunks of 8000, throttle 10; pilot = c0000) | requested | | | | | |
+| UNC-2-static-head2-16 | full | 5007395ce | static-head2 (check, static layout) | requested | | | | | |
+| UNC-2-units-head2-18 | pilot | 5007395ce | units-head2 (same 694-module list, 25 chunks of 28, throttle 12) | requested | | | | | |
+| UNC-2-batch-privacy-head2-20 | pilot | 5007395ce | batch-privacy-head2 (1 chunk) | requested | | | | | |
+| UNC-2-overlap-correlation2-22 | pilot | 5007395ce | overlap-correlation2 (study, 256000 items, 32 chunks of 8000, throttle 10; pilot = c0000) | requested | | | | | |
+| UNC-2-static-head2-15, -units-head2-17, -batch-privacy-head2-19, -overlap-correlation2-21 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | UNC-2-static-head-8, -units-head-10, -batch-privacy-head-12, -overlap-correlation-14 | | | | superseded after review r1 (code change 8560613a4) | | | | | |
 | UNC-2-static-fork-1, -units-fork-3, -batch-privacy-fork-5, -static-head-7, -units-head-9, -batch-privacy-head-11, -overlap-correlation-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
