@@ -5216,7 +5216,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "7c6d552f6 2026-12-09"
+   "last_commit": "a09d5d56e 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5471,7 +5471,7 @@
     "hep-computing",
     "hep-measurement"
    ],
-   "last_commit": "16214af17 2026-10-26"
+   "last_commit": "374e7b622 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/pdf-fit-statistics.md",
@@ -5555,7 +5555,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "47bf0b245 2026-12-09"
+   "last_commit": "a09d5d56e 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
