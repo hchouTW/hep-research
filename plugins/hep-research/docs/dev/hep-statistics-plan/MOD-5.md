@@ -135,6 +135,10 @@
 | MOD-5-units-head3-30 | pilot | 2076edb83 | units-head3 (the units-head2 list, 694 modules, throttle 12) | requested | | | | | |
 | MOD-5-units-head2-20 | | | | superseded by units-head3-30 (code changed at 2076edb83 before it ran) | | | | | |
 | MOD-5-injection-recovery2-25, -static-head3-27, -units-head3-29 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| hash check (orchestrator, 2026-12-10) | | 2076edb83 | injection-recovery2 c0000 rerun on the login node (lrun, job environment, the job's script command, cwd at the plugin root) from a clean extraction of 2076edb83 (6009 of 6009 tracked files, hashes checked) | | | | | | sha256 of the canonical JSON (sort_keys) of the collected c0000-a01.json "result" = sha256 of the local output = 34c26928e1f7ce5807ff0a4fc536d75fdea6b3d813f33b408332493b19c68b51: IDENTICAL; compared by hash only, no outcome read. git diff 0b202ab9f..2076edb83 on the files the study imports (core/stats/nonparametric.py, spurious_signal.py, toy_ensemble.py, core/simcal/vmodel_infer.py, the script and the prereg): only nonparametric.py changed, 13 lines, all renames (GRID_SPANS_SD, se_kernel, dS, lb, ZZ); no old name left. injection-recovery2-26 kept at 0b202ab9f |
+| MOD-5-batch-privacy-head3-32 | pilot | 2076edb83 | batch-privacy-head3 (tests.adapters.test_batch_privacy alone; refrozen because the code changed) | requested | | | | | |
+| MOD-5-batch-privacy-head3-31 | | | (plain block-5 request) | superseded by the 8-node exclusion request -32 | | | | | |
+| MOD-5-batch-privacy-head2-22 | | | | information only: the HEAD evidence is batch-privacy-head3-32 | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and
