@@ -3912,7 +3912,7 @@
     "hep-detector",
     "hep-theory"
    ],
-   "last_commit": "31ae64d0b 2026-11-19"
+   "last_commit": "460339833 2026-12-10"
   },
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
@@ -5289,7 +5289,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "dfcc5a997 2026-12-10"
+   "last_commit": "2e3bba32d 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
