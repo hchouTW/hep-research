@@ -129,11 +129,12 @@ def run(prereg: dict, start: int, stop: int) -> dict:
 
 def verdict(prereg: dict, merged: dict) -> dict:
     """Coverage: section 7.1 rule (CMB-2 pattern), per configuration covered / runs >= C - delta (coverage_level,
-    coverage_delta); failed runs count as not covering; the binomial error must be <= binomial_error_max. Recovery: the
-    R1 agreement rule, for each configuration with injected > 0, |mean d| <= z_(1 - alpha / (2 m)) sigma_comb,
-    sigma_comb = sd(d) / sqrt(n), valid only when (z + z_(1 - beta)) sigma_comb <= power_tolerance_relative x
-    injected. Coverage (m = all configurations, z_(1 - alpha / m)) and recovery (m = the injected configurations)
-    are two families, each at family_alpha."""
+    coverage_delta); failed runs count as not covering; the binomial error at the nominal level must be <=
+    binomial_error_max (a design requirement on the run count, so a coverage far below nominal still fails).
+    Recovery: the R1 agreement rule, for each configuration with injected > 0, |mean d| <= z_(1 - alpha / (2 m))
+    sigma_comb, sigma_comb = sd(d) / sqrt(n), valid only when (z + z_(1 - beta)) sigma_comb <=
+    power_tolerance_relative x injected. Coverage (m = all configurations, z_(1 - alpha / m)) and recovery (m = the
+    injected configurations) are two families, each at family_alpha."""
     check_prereg(prereg)
     confs, n_req, a = prereg["configurations"], prereg["items"], prereg["family_alpha"]
     C, delta = prereg["coverage_level"], prereg["coverage_delta"]
@@ -156,8 +157,9 @@ def verdict(prereg: dict, merged: dict) -> dict:
             reasons.append(f"{name}: spurious scan below threshold in {below} chunks")
         cov = k / n if n else float("nan")
         berr = math.sqrt(cov * (1 - cov) / n) if n else float("nan")
-        if not berr <= prereg["binomial_error_max"]:
-            reasons.append(f"{name}: binomial error {berr:.4g}")
+        berr_nominal = math.sqrt(C * (1 - C) / n) if n else float("nan")   # the design requirement, at C
+        if not berr_nominal <= prereg["binomial_error_max"]:
+            reasons.append(f"{name}: binomial error at the nominal level {berr_nominal:.4g}")
         row = {"configuration": name, "spectrum": conf["spectrum"], "method": conf["method"],
                "injected": conf["injected"], "seen_before_prereg": conf.get("seen_before_prereg"), "runs": n,
                "failed": f, "covered": k, "coverage": cov, "nominal": C, "delta": delta, "binomial_error": berr,

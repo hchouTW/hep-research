@@ -71,7 +71,7 @@ class RunAndVerdict(unittest.TestCase):
         self.assertEqual((res["m_coverage"], res["m_recovery"]), (2, 1))
         row = [r for r in res["rows"] if r["configuration"] == "gp_a"][0]
         self.assertEqual(row["power_tolerance"], 0.02 * 250)
-        self.assertEqual(res["verdict"], "inconclusive")       # 2 runs: binomial error and power fail
+        self.assertEqual(res["verdict"], "inconclusive")       # 2 runs: run count and power fail
 
     def test_missing_key_stops(self):
         st = load()
