@@ -173,9 +173,9 @@ def stand_in_pyhf():
                     nu[off + k] += f * y
             return nu
 
-        def logpdf(self, q, data):
+        def logpdf(self, q, pyhf_data):
             q = [float(v) for v in q]
-            main, aux = list(data[:self.nbins]), list(data[self.nbins:])
+            main, aux = list(pyhf_data[:self.nbins]), list(pyhf_data[self.nbins:])
             val = 0.0
             for n, v in zip(main, self.expected(q)):
                 if not v > 0:
@@ -194,12 +194,14 @@ def stand_in_pyhf():
                 m for m in self.spec["measurements"] if m["name"] == measurement_name)
             return Model(self.spec, meas)
 
-        def data(self, model):
+        def observation_vector(self, model):
             obs = {o["name"]: o["data"] for o in self.spec["observations"]}
             main = [v for ch in self.spec["channels"] for v in obs[ch["name"]]]
             return main + [0.0] * len(model.constrained)
 
-    def fit(data, model, init_pars=None, fixed_params=None, return_fitted_val=False):
+    setattr(Workspace, "data", Workspace.observation_vector)   # pyhf's name for it (Workspace.data(model))
+
+    def fit(pyhf_data, model, init_pars=None, fixed_params=None, return_fitted_val=False):
         init = np.array(init_pars if init_pars is not None else model.config.suggested_init(), float)
         fixed = list(fixed_params if fixed_params is not None else model.config.suggested_fixed())
         free = [i for i, f in enumerate(fixed) if not f]
@@ -208,7 +210,7 @@ def stand_in_pyhf():
         def nll(x):
             q = init.copy()
             q[free] = x
-            return -float(model.logpdf(q, data)[0])
+            return -float(model.logpdf(q, pyhf_data)[0])
         r = minimize(nll, init[free], method="L-BFGS-B", bounds=bounds,
                      options={"ftol": 1e-15, "gtol": 1e-11, "maxiter": 20000})
         if not r.success and not np.isfinite(r.fun):

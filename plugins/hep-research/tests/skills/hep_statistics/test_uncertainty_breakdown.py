@@ -38,7 +38,7 @@ def load_script(name):
     return mod
 
 
-UB = load_script("uncertainty_breakdown")
+TOOL = load_script("uncertainty_breakdown")
 REL = 1e-6
 REL_PROFILE = 1e-5
 NAMES = ("mu", "a", "b", "c")
@@ -107,17 +107,17 @@ def options(doc=None):
 
 
 def run_impacts(model, prefit=None, opts=None):
-    eng = UB.Engine(model)
-    ctx = UB._ctx("impacts", opts or options())
-    out = UB.impacts(eng, prefit or {}, ctx)
+    eng = TOOL.Engine(model)
+    ctx = TOOL._ctx("impacts", opts or options())
+    out = TOOL.impacts(eng, prefit or {}, ctx)
     return ctx.finish(out)
 
 
 def run_breakdown(model, groups=GROUPS, method="hessian", stat_definition="frozen-at-postfit", stat_free=(),
                   prefit=None, opts=None):
-    eng = UB.Engine(model)
-    ctx = UB._ctx("breakdown", opts or options())
-    out = UB.breakdown(eng, prefit or {}, groups, method, stat_definition, list(stat_free), ctx)
+    eng = TOOL.Engine(model)
+    ctx = TOOL._ctx("breakdown", opts or options())
+    out = TOOL.breakdown(eng, prefit or {}, groups, method, stat_definition, list(stat_free), ctx)
     return ctx.finish(out)
 
 
@@ -415,7 +415,7 @@ class RefusalsAndFailures(unittest.TestCase):
 
     def test_hessian_not_positive_definite_refuses(self):
         model = quadratic(cov_from(SIG, CORR_MIXED))
-        with mock.patch.object(UB.Engine, "covariance", lambda self, x, frozen=(): (None, list(self.free))):
+        with mock.patch.object(TOOL.Engine, "covariance", lambda self, x, frozen=(): (None, list(self.free))):
             for out in (run_impacts(model), run_breakdown(model)):
                 item = ledger(out)["hessian-pd"]
                 self.assertEqual((item["result"], item["action"]), ("fail", "none"))
@@ -438,7 +438,7 @@ class RefusalsAndFailures(unittest.TestCase):
 
     def test_failed_global_fit(self):
         bad = iv.Fit([0.0] * 4, math.nan, False, ["not_converged"])
-        with mock.patch.object(UB.iv, "_bounded_fit", lambda *a, **k: bad):
+        with mock.patch.object(TOOL.iv, "_bounded_fit", lambda *a, **k: bad):
             out = run_impacts(quadratic(cov_from(SIG, CORR_MIXED)))
         self.assertEqual(out["status"], "failed")
         self.assertEqual(ledger(out)["fit-converged"]["result"], "fail")
@@ -446,7 +446,7 @@ class RefusalsAndFailures(unittest.TestCase):
 
     def test_invalid_boundary_stop_fails_boundary_minimum(self):
         bad = iv.Fit([0.0] * 4, 1.0, False, ["boundary_not_a_minimum"], {0: "lower"})
-        with mock.patch.object(UB.iv, "_bounded_fit", lambda *a, **k: bad):
+        with mock.patch.object(TOOL.iv, "_bounded_fit", lambda *a, **k: bad):
             out = run_breakdown(quadratic(cov_from(SIG, CORR_MIXED)))
         self.assertEqual(out["status"], "failed")
         self.assertEqual(ledger(out)["boundary-minimum"]["result"], "fail")
