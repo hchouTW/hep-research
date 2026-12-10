@@ -2364,3 +2364,7 @@ Review r2 (2026-12-10), N1 and N2:
   (Slurm).
 - Micro-benchmark (seed 1, not the study stream): 30 to 40 ms per item (9 arms), 6 to 8 CPU-minutes for the 12,000
   items.
+- Review r1 (2026-12-10, N2): the single-truth equality with `outer-coverage` holds when no toy's covariance is near
+  singular. The gate's rcond eigenvalue test (1e-12) can fail a toy that `outer-coverage`'s solve accepts. Reviewer
+  rerun, 80 toys: equal for full-rank TSVD, Tikhonov LOO-CV, L-curve and GCV with an efficiency uncertainty; one toy
+  differs for TSVD {8, 6, 4} chosen by GCV with a redrawn response. The study arms are all full rank.

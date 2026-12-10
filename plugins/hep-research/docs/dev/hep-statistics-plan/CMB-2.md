@@ -110,9 +110,11 @@ examples/unfolding-coverage problem (10 bins), 5 truths fixed in advance (model,
 full-rank inversion (TSVD keep 10, fixed). Negative control: Tikhonov 0.1 fixed (must fail). Recorded: fixed Tikhonov
 1e-2, 1e-3, 1e-4; GCV over 1e-6..1e-1 with and without undersmoothing 1 step and bias correction K = 1. Seed
 202644000 (bases 202644000-202644004 inside the reserved 202644xxx; checked against every `studies/*prereg.json` on
-all 50 `hepstats/*` branches and main: largest base in use 202642001, nothing in 202644xxx); 12000 items, one chunk
+all 50 `hepstats/*` branches and main: largest base in use 202642001, nothing in 202644xxx; rescanned by review r1 on
+all 51 branches, `studies/**/*.json|py`: UNC-5 202643001/202643002 appeared since, still nothing in 202644xxx); 12000 items, one chunk
 (counts as its own pilot). Verdict: inconclusive if any (arm, truth) lacks 2400 toys or the negative control does not
-fail (CMB-1 precedent `[Proposal]`; flagged to the orchestrator as possibly a reading beyond the spec rule, A4 #5);
+fail (an instance of the CMB-1 precedent, not a new A4 #5 rule: orchestrator ruling 2026-12-10, reported to the user
+at gate 3);
 otherwise pass iff the tested arm passes.
 
 Registrations (A3.1): capability-matrix Capabilities row (names `unfolding_coverage_gate.json`; grade
@@ -152,6 +154,24 @@ n/a (no SKILL.md Step 0 row; not an R4 item).
   the 6-bin problem, seeds 1 and 2 on the study configuration; micro-benchmark with seed 1 (items 0-20 and
   11980-12000, 845 ms and 787 ms, outputs not read). The study's seed stream was not run before the prereg commit.
 - Full checks: pending (campaigns).
+
+## Review r1 response (2026-12-10; step-8 review ACCEPT-CONDITIONAL, C1 and N1-N7)
+- C1: `unfolding.md` (fully Bayesian and unbinned unfolding) now says to apply the same gate rule with their own outer
+  toys, and that `unfolding_coverage_gate.py` does not support them (Tikhonov and TSVD only).
+- N1: the spec's toy count uses the normal approximation; at its minimum the exact binomial family-wise pass
+  probability is slightly below 1 - alpha (0.9456 at m = 60, N = 2380; 0.9498 at m = 55, N = 2341); the study's 2400
+  gives 0.9526. Left as the spec's rule; a user wanting the exact 1 - alpha should add a margin.
+- N2: the oracle equality with `outer-coverage` is scoped to "no toy's covariance near singular" in the test docstring,
+  the capability-matrix row and a VALIDATION line (appended).
+- N3: seed-scan line under Design refreshed (UNC-5 202643001/2; no collision); the prereg is unchanged.
+- N4: test docstring now says 2,378 at C = 0.683 (2,380 at 0.6827).
+- N5: TSVD with a selection criterion under the `inverse` rule fails every truncated toy (conservative; the failure's
+  cause is the joint rule). A warn condition for that combination would be a contract change; left for later.
+- N6: a delta above the default only warns (ledger item `delta-default`), by design; a label on the output is left for
+  later.
+- N7: the no-op `0.05 / 55 / 2 * 2` in the test is now `0.05 / 55`.
+- Script code paths and `studies/` unchanged (orchestrator instruction). The HEAD campaigns stay at 37f884249; a
+  readers-final campaign at the post-review commit covers the readers of the changed files (Batch runs).
 
 ## Independent review
 
@@ -205,8 +225,8 @@ each plain block-5 request is superseded by the next one.
 | CMB-2-gate-family-14 | pilot | gate-family (study) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 3 | f147001200cb | 4ef3fcafb09f | requested (8 excluded) |
 
 ## Open issues
-- Study verdict reading of the negative control (inconclusive when Tikhonov 0.1 does not fail) is a `[Proposal]`
-  following CMB-1; the orchestrator may rule it a new pre-registration rule (A4 #5).
+- Study verdict reading of the negative control (inconclusive when Tikhonov 0.1 does not fail): ruled by the
+  orchestrator (2026-12-10) an instance of the CMB-1 precedent, not a new A4 #5 rule; reported to the user at gate 3.
 
 ## Resume
 - Waiting for jobs: CMB-2-static-fork-2, CMB-2-static-head-4, CMB-2-units-fork-6 (pilot c0000),

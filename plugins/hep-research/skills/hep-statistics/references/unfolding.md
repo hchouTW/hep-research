@@ -132,8 +132,9 @@ A pass is evidence for the declared truths only: state them with the result.
 
 **Fully Bayesian and unbinned unfolding (evaluated, not included).** Fully Bayesian unfolding samples the posterior
 of the truth bins with a prior. It needs no new tool beyond a likelihood and the core sampler
-(`bayes_diagnostics.py`, `mcmc.py`). Its credible intervals have no frequentist coverage guarantee: run this gate on
-their coverage at the declared truths before quoting them as confidence intervals. Unbinned unfolding (OmniFold and
-other classifier-based reweighting) is not a fully Bayesian method, and its training side belongs to hep-ml. The gate
-applies to the binned summaries of its output, with the full training repeated in every toy. Neither is shipped as a
-hep-statistics tool: no new dependency, and the gate covers their validation.
+(`bayes_diagnostics.py`, `mcmc.py`). Its credible intervals have no frequentist coverage guarantee: before quoting
+them as confidence intervals, apply the same gate rule (declared family of truths, toy count, per-bin and joint tests
+against C - delta) with their own outer toys. Unbinned unfolding (OmniFold and other classifier-based reweighting) is
+not a fully Bayesian method, and its training side belongs to hep-ml; the same rule applies to the binned summaries of
+its output, with the full training repeated in every toy. Neither is supported by `unfolding_coverage_gate.py`, which
+takes only Tikhonov and TSVD procedures, and neither is shipped as a hep-statistics tool (no new dependency).

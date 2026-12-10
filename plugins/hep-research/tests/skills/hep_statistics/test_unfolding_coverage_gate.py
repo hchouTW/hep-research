@@ -1,14 +1,15 @@
 """hep-statistics CMB-2: skills/hep-statistics/scripts/unfolding_coverage_gate.py (spec Part B section 6.7 CMB-2).
 
 Four-part test set (section 7.1), fast tier; tolerances fixed here before the first run:
-- oracle: the toy count equals the closed form (m = 60, C = 0.683: 2,380, the spec's "about 2,400"; the binomial floor
-  2,167 at C = 0.6827; delta 0.03 at 68.27% and 0.015 at 95%), with the normal quantile checked against an erfc
-  bisection to 1e-9; at a single truth the gate's per-bin and joint coverage equal those of the existing
-  core/stats/unfolding_diagnostics.py outer-coverage exactly (same toys, fixed and GCV-chosen settings, with response
-  and efficiency sources), and its bias equals the outer-coverage bias to 1e-9 relative; the bias-correction matrix
-  equals 2I - A R at K = 1 and the expectation identity E[x_bc] - t = -(I - A R)^(K+1) t holds to 1e-9 relative; the
-  joint statistic equals d^T C^-1 d from a direct solve (1e-9 relative), its pseudo-inverse the sum over the r largest
-  eigenpairs; the one-sided upper bound equals tail_estimation.one_sided_upper.
+- oracle: the toy count equals the closed form (m = 60, C = 0.683: 2,378; 2,380 at C = 0.6827, the spec's "about 2,400";
+  the binomial floor 2,167 at C = 0.6827; delta 0.03 at 68.27% and 0.015 at 95%), with the normal quantile checked
+  against an erfc bisection to 1e-9; at a single truth the gate's per-bin and joint coverage equal those of the existing
+  core/stats/unfolding_diagnostics.py outer-coverage exactly when no toy's covariance is near singular (same toys, fixed
+  and GCV-chosen settings, with response and efficiency sources), and its bias equals the outer-coverage bias to 1e-9
+  relative; the bias-correction matrix equals 2I - A R at K = 1 and the expectation identity E[x_bc] - t = -(I - A
+  R)^(K+1) t holds to 1e-9 relative; the joint statistic equals d^T C^-1 d from a direct solve (1e-9 relative), its
+  pseudo-inverse the sum over the r largest eigenpairs; the one-sided upper bound equals
+  tail_estimation.one_sided_upper.
 - coverage (smoke only; the acceptance is the preregistered study gate_family, docs/dev/hep-statistics-plan/studies/
   CMB-2, development record): the full-rank inversion of a 6-bin problem covers within four binomial errors of
   0.6827 in every bin and jointly (400 toys); the study script reproduces the gate's counts, is deterministic, and
@@ -122,7 +123,7 @@ class Oracles(Base):
         self.assertAlmostEqual(ucg.default_delta(0.6827), 0.03)
         self.assertAlmostEqual(ucg.default_delta(0.95), 0.015)
         # the normal quantile against an independent erfc bisection
-        target = 0.05 / 55 / 2 * 2   # one-sided tail alpha / m
+        target = 0.05 / 55   # one-sided tail alpha / m
         lo, hi = 0.0, 10.0
         for _ in range(200):
             mid = 0.5 * (lo + hi)
