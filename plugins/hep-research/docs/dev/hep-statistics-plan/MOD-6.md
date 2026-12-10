@@ -117,6 +117,16 @@
   drained with a ceph reason: wn12, wn22; `sacctmgr show event` for wn11 and wn13 since 12:00Z: none), so no chunk
   is suspect. static-head2 equals static-fork check by check. units-fork, batch-privacy-fork and robust-calibration
   had no chunk submitted at this collection.
+- Collection 2026-12-10 ~21:50Z (A9.6): units-head2 (full), batch-privacy-fork, the units-fork pilot and the study
+  pilot. Content scan: no NUL, no bad JSON, no font error; the one "truncated" flag is
+  `skills.hep-computing.assets.event-display.test_page` (108 bytes, "NO TESTS RAN": the hyphenated module, known on
+  both sides in INF-4 and CMB-1), not a truncation. 2-h rule: all chunks ended by 18:23:43Z on hpa-wn11, wn13 and
+  wn17; `sacctmgr show event` since 14:00Z for these nodes: none; `sinfo -R`: only wn12 and wn22 (ceph, earlier):
+  no suspect chunk, every window closed (21:48Z). units-head2 failures: (1) that `test_page` module ("NO TESTS RAN");
+  (2) `tests.skills.hep_statistics.test_multiple_testing.Properties.test_adjusted_bounds_and_nesting`, Hypothesis
+  example p = [0.25], level 0.25, bonferroni against sidak at the rejection edge: the known Sidak flake (INF-1, INF-4,
+  CMB-1, R9, R10b, TST-1, TST-3 records); MOD-6 does not touch multiple_testing. Both are compared with units-fork when
+  it completes. batch-privacy fork and head equal: closed.
 - Full checks: static-head2, units-head2 and batch-privacy-head2 campaigns at db46825bb (the r1 docs commit; the
   study stays at 995e80b0c, its pinned files byte-identical).
 
@@ -136,14 +146,18 @@
 |---|---|---|---|---|---|---|---|---|---|
 | MOD-6-static-fork-2 | full | 3bb3e9403 | static-fork (check, static layout) | s001 | 8342414 | COMPLETED (516 s, max RSS 2189 MB) | 1.15 (hpa-wn11) | complete (1/1) | 30 pass, 0 fail, 2 skip (claude-plugin-validate, codex-plugin-load) |
 | MOD-6-static-head-4 | full | 995e80b0c | static-head (check, static layout) | requested | | | | | |
-| MOD-6-units-fork-6 | pilot | 3bb3e9403 | units-fork (693 modules, 25 chunks of 28, throttle 12) | requested | | | | | |
+| MOD-6-units-fork-6 | pilot | 3bb3e9403 | units-fork (693 modules, 25 chunks of 28, throttle 12) | s001 (c0000) | 8343144 | COMPLETED (160 s, max RSS 102 MB) | 0.04 (hpa-wn13) | 1/25 | 28 modules ok |
+| MOD-6-units-fork-24 | full | 3bb3e9403 | units-fork c0001-c0024 (same list; 1 CPU, 2000 MB, 1 h; throttle 12, 8-node exclusion) | requested | | | | | |
+| MOD-6-units-fork-23 | | | (plain block-5 request) | superseded by the 8-node exclusion request -24 | | | | | |
 | MOD-6-units-head-8 | pilot | 995e80b0c | units-head (696 modules, 25 chunks of 28, throttle 12) | requested | | | | | |
-| MOD-6-batch-privacy-fork-10 | pilot | 3bb3e9403 | batch-privacy-fork (tests.adapters.test_batch_privacy alone) | requested | | | | | |
+| MOD-6-batch-privacy-fork-10 | pilot | 3bb3e9403 | batch-privacy-fork (tests.adapters.test_batch_privacy alone) | s001 | 8342551 | COMPLETED (237 s, max RSS 365 MB) | 0.07 (hpa-wn13) | complete (1/1) | 1 module ok; equal to batch-privacy-head2; closed |
 | MOD-6-batch-privacy-head-12 | pilot | 995e80b0c | batch-privacy-head (tests.adapters.test_batch_privacy alone) | requested | | | | | |
-| MOD-6-robust-calibration-14 | pilot | 995e80b0c | robust-calibration (study, 44 chunks of 50, throttle 10; pilot one chunk) | requested | | | | | |
+| MOD-6-robust-calibration-14 | pilot | 995e80b0c | robust-calibration (study, 44 chunks of 50, throttle 10; pilot one chunk) | s001 (c0000) | 8342809 | COMPLETED (109 s, max RSS 64 MB, sampled: elapsed far above 15 s) | 0.03 (hpa-wn13) | 1/44 | 46 count keys, 50 runs per test, 0 failed in every test (outcome counts not read) |
+| MOD-6-robust-calibration-26 | full | 995e80b0c | robust-calibration c0001-c0043 (preregistered S6 resources kept: 1 CPU, 2000 MB, 1 h; pilot 109 s, 64 MB; throttle 10, 8-node exclusion) | requested | | | | | |
+| MOD-6-robust-calibration-25 | | | (plain block-5 request) | superseded by the 8-node exclusion request -26 | | | | | |
 | MOD-6-static-head2-16 | full | db46825bb | static-head2 (check, static layout; after r1) | s001 | 8342202 | COMPLETED (447 s, max RSS 1832 MB) | 0.99 (hpa-wn13) | complete (1/1) | 30 pass, 0 fail, 2 skip; check by check equal to static-fork |
 | MOD-6-units-head2-18 | pilot | db46825bb | units-head2 (same 696-module list, throttle 12; after r1) | s001 (c0000) | 8342438 | COMPLETED (251 s, max RSS 251 MB) | 0.07 (hpa-wn13) | 1/25 | 28 modules ok, 0 failed, 0 timed out |
-| MOD-6-units-head2-22 | full | db46825bb | units-head2 c0001-c0024 (same list; 1 CPU, 2000 MB, 1 h kept: pilot 251 s, 251 MB; throttle 12, 8-node exclusion) | requested | | | | | |
+| MOD-6-units-head2-22 | full | db46825bb | units-head2 c0001-c0024 (same list; 1 CPU, 2000 MB, 1 h kept: pilot 251 s, 251 MB; throttle 12, 8-node exclusion) | submitted | 25 chunks in all | all COMPLETED (max 944 s, max RSS 916 MB) | 2.75 (hpa-wn13 17, hpa-wn17 8) | complete (25/25) | 694 ok, 2 failed (known, below); FORK comparison pending units-fork |
 | MOD-6-units-head2-21 | | | (plain block-5 request) | superseded by the 8-node exclusion request -22 | | | | | |
 | MOD-6-batch-privacy-head2-20 | pilot | db46825bb | batch-privacy-head2 (after r1) | s001 | 8342279 | COMPLETED (208 s, max RSS 363 MB) | 0.06 (hpa-wn13) | complete (1/1) | 1 module ok |
 | MOD-6-static-head-4, -units-head-8, -batch-privacy-head-12 | | 995e80b0c | | superseded after review r1 (docs commit db46825bb) | | | | | |
