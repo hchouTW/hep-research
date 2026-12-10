@@ -6,7 +6,8 @@
   Argus; resolution convolution; decay-time acceptance)
 - Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
   FIX-PHASE2-ROWS)
-- Status: in progress (step-8 reviews r1 to r4 REJECT and r5 ACCEPT-CONDITIONAL addressed in rounds 2 to 6; campaigns re-prepared)
+- Status: in progress (step-8 reviews r1 to r4 REJECT, r5 ACCEPT-CONDITIONAL and r6 ACCEPT addressed in rounds 2 to 6;
+  units-head6 found one regression, fixed in 6e8c5c85b; units-fork3 redo and units-head7 pending)
 
 ## Current state check
 
@@ -545,6 +546,53 @@ none on wn11, wn13 or wn16.
   the same config hash (3128a5f6) and bundle as the pilot, throttle 12 and the 8-node exclude list. The plain
   block-5 request -47 is superseded.
 - MOD-4-units-fork2-46 (full) was approved and submitted at ~22:20Z.
+
+Collected 2026-12-10 ~23:30Z: units-fork2 (-46, c0001 to c0024) and units-head6 (-48, c0001 to c0024). Read from
+the campaign directories (no Slurm polling). `sinfo -R`: hpa-wn13 drained for ceph_write_problem at 22:37:33Z (also
+wn12, wn22); `sacctmgr show event` returned no rows for wn11, wn13, wn16, wn17, wn20 since 12-10 00:00.
+
+- 2-h rule, units-fork2: six chunks ended on hpa-wn13 within 2 h before the drain and are suspect; their records
+  are not used. `scan_campaign.py` also finds NUL bytes in four logs each of c0015 and c0018.
+
+  | Chunk | Array task | Ended (UTC) |
+  |---|---|---|
+  | c0001 | 8346189_0 | 22:25:32 |
+  | c0011 | 8346189_10 | 22:24:33 |
+  | c0013 | 8346189_12 | 22:30:28 |
+  | c0014 | 8346189_13 | 22:30:34 |
+  | c0015 | 8346189_14 | 22:30:51 |
+  | c0018 | 8346189_17 | 22:31:42 |
+
+  The other 18 chunks ran on wn16 and wn17. The units-fork2 pilot c0000 (wn13, ended 13:46Z) and
+  batch-privacy-head6 (wn13, ended 18:40Z) ended more than 2 h before the drain and stay valid.
+- units-head6: no chunk on wn13 (c0001, c0002 on wn20; c0003 to c0024 on wn11; c0013 had one preempted attempt,
+  then done). `scan_campaign.py`: no NUL.
+- Both scans flag `skills.hep-computing.assets.event-display.test_page` in c0024 as TRUNC. The log is complete: "Ran 0
+  tests ... NO TESTS RAN", the same at FORK and HEAD. The scan only looks for an OK or FAILED line.
+- Module-by-module comparison of the 528 usable FORK modules with the 696 HEAD modules
+  (`$HUB/.hepstats/tmp/MOD-4/compare_units.py`): 526 identical (test count and result). Two differ:
+  - `tests.core.test_shapes`: errors at FORK (module absent), 56 tests OK (1 skipped) at HEAD. Expected.
+  - `tests.contracts.test_reconstruction_old_recipes`: 4 OK at FORK, FAILED (failures=3) at HEAD. A regression of
+    this package: the new `contracts/tool_contracts/shapes.json` was not classified, so the 16-old-contract count,
+    the old-or-later set and the recorded digests failed. Fixed in 6e8c5c85b by one appended `LATER_CONTRACTS` line,
+    as the earlier packages did (nothing re-recorded). Locally, with `test_applicability_contracts` and
+    `test_applicability_tools`: 61 OK. The local 13-module set of rounds 4 to 6 did not include this module.
+  - All other HEAD modules are OK or ran no tests.
+- Redo request for the suspect FORK chunks (redo ruling 2026-12-09): MOD-4-units-fork3-50, a new campaign
+  units-fork3. KIND=full, chunks c0001 c0011 c0013 c0014 c0015 c0018. Same 696-module list, layout, seed and
+  resources as units-fork2: the batch config differs only in `campaign_dir`. Includes the 8-node exclude list,
+  throttle 12, config 7bd88ae4, bundle 05b96e31. The plain block-5 request -49 is superseded.
+- 6e8c5c85b makes the units-head6 results stale. Refrozen: MOD-4-units-head7-52, a pilot at 6e8c5c85b with the same
+  list, layout, seed and resources. Its config differs from units-head6 only in `campaign_dir`; config eea0aaf5,
+  bundle 76a66e29, 8-node exclude list, throttle 12. Its chunks field is empty: block 6's pilot takes c0000. The
+  plain request -51 is superseded.
+- static-head6 still holds for the code. The only change since is one line in a test module, which runs in the
+  units campaigns, not in the static check. batch-privacy-head6 is unaffected for the same reason.
+- Next:
+  1. Collect units-fork3 and the units-head7 pilot, then freeze the units-head7 full request.
+  2. Compare FORK (units-fork2 without the six suspect chunks, plus units-fork3) with units-head7.
+  3. Make ONE docs commit: N-r6-2 and N-r6-3, plus the VALIDATION campaign results.
+  4. Freeze its readers run.
 
 ## Open issues
 
