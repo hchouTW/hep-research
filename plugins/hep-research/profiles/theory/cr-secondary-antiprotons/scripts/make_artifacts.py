@@ -29,7 +29,7 @@ from core import repro  # noqa: E402
 sys.path.insert(0, str(HERE))
 
 PROFILE_ID, PROFILE_VERSION = "theory:cr-secondary-antiprotons", "0.1.0"
-PLUGIN_VERSION, CONTRACTS = "0.79.0", "3.31.0"
+PLUGIN_VERSION, CONTRACTS = "0.80.0", "3.31.0"
 CREATED = "2026-10-15"
 MODEL_FAMILY = "cosmic-ray-secondary-source-term"
 SPEC_PATH = PROFILE / "derivations" / "theory-spec.json"
