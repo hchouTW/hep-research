@@ -2337,8 +2337,8 @@ lone side marked `gaussian: false`) in C instead of entering the sides as two in
 effa083d9, follow-up fae5f963f. Parent record: the evidence test file at fae5f963f copied into a full checkout
 (temporary index and checkout-index) of the parent f2639cd04, the method with no adaptation; there the synthetic
 record with the pair "energy (+)", "energy (-)" builds with exit 0, status ok and both sides `in_matrix` true, so the
-test fails by assertion (0 != 2); it passes at fae5f963f. Python 3.13.18, NumPy 2.4.6. Advisory waiver proposed (no
-committed or released record has such a pair); not signed off (no `review`).
+test fails by assertion (0 != 2); it passes at fae5f963f. Python 3.13.18, NumPy 2.4.6. Advisory SFA-2026-079
+(affected from 0.77.0); not signed off (no `review`). C1 is below the S2 minimum (C2): the evidence is behavioral.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|

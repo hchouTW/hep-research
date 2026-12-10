@@ -32,7 +32,9 @@ Software checks establish contract consistency only, not physical validity.
   `--exclude` naming both sides leaves them out of C as before, so the fit can carry the asymmetric error (excluding
   one side only is refused); `series` has no `--exclude`, so such a record needs those columns removed. Inputs
   without such components build the same matrix as before. Test: `tests/skills/hep_statistics/test_build_covariance.py`
-  (`RecordDriven.test_asymmetric_pair_is_never_two_independent_sources`).
+  (`RecordDriven.test_asymmetric_pair_is_never_two_independent_sources`). Sci-fix BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT, advisory
+  `docs/evidence/advisories/SFA-2026-079.json` (affected from 0.77.0, where the dataset and series builds were
+  introduced).
 
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,

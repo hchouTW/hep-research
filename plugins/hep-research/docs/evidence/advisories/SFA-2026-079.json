@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-079",
+ "published": "2026-12-10T00:00:00Z",
+ "modified": "2026-12-10T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT"
+ ],
+ "summary": "build_covariance.py dataset and series entered the two sides of an asymmetric uncertainty (a \"<name> (+)\" / \"<name> (-)\" pair of dataset-record columns) as two independent symmetric sources of the covariance and returned status ok.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/build_covariance.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.77.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f65482c81046a45457126ba9c43169860d0d2868",
+    "fixed_commit": "effa083d9bf447adbe6a1de470ea6275a6146cf4",
+    "introduced_basis": "build_covariance.py exists in 0.76.0, but its record-driven dataset and series builds (build_dataset, build_series), where the defect lives, were added by f65482c81 (cr-flux-fits H2), first released in 0.77.0; 0.76.0's build and scan take no dataset-record columns"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "build_covariance.py dataset and series matrix (and the set members built from them) for a record with '(+)'/'(-)' uncertainty columns"
+  ],
+  "bias": "each side of the asymmetric error entered C as its own source with its own correlation model, so the variance of that source was the sum of the squared plus and minus sides and the two sides were treated as independent, instead of the error being refused or carried in the fit; the result was labelled ok",
+  "trigger": "a dataset record whose uncertainties include a '<name> (+)' / '<name> (-)' pair (as the HEPData adapter's reader and import_published_table.py write for asymmetric errors) given to build_covariance.py dataset or series with a lengths entry for each side; the committed records and covariance set have no such pair"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/build_covariance.py"
+   ],
+   "how_to_recognize": "build_covariance.py dataset or series JSON whose components list both '<name> (+)' and '<name> (-)' with in_matrix true"
+  }
+ },
+ "remedy": "rebuild with the fixed version: in dataset, exclude both sides (--exclude) and carry the asymmetric error in the fit; in series, remove those columns from the record (or give a symmetric component with its stated rule); a lone side marked gaussian false is refused likewise",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/effa083d9bf447adbe6a1de470ea6275a6146cf4"
+ ]
+}
