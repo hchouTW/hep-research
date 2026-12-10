@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.7 CMB-1 (phase 3, order 3.1, P1; depends on R1b, R6b)
 - Branch / FORK: hepstats/cmb-1 / 42a3692ecc66ccc7d3f9e91ea601720642e0fd52
-- Status: waiting for jobs (code commit b63e5dcbd; FORK/HEAD static, units and batch-privacy campaigns, coverage-study pilot)
+- Status: waiting for jobs (code commit da4c63f3a after review r1; FORK/HEAD static, units and batch-privacy campaigns, coverage-study pilot)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded): `rg -n -i 'rho[-_ ]scan|rho_scan|correlation[- ]scan|scan.*correlation
@@ -199,17 +199,33 @@ each plain block-5 request is superseded by the next one.
 | CMB-1-static-fork-1 | full | static-fork (check) | 42a3692ec | 8 CPU, 16000 MB, 02:00:00 | 48 | 1ce67ed61cea | 11283c4d3e2c | superseded |
 | CMB-1-static-fork-2 | full | static-fork (check) | 42a3692ec | 8 CPU, 16000 MB, 02:00:00 | 48 | cce849fcad50 | 11283c4d3e2c | requested |
 | CMB-1-static-head-3 | full | static-head (check) | b63e5dcbd | 8 CPU, 16000 MB, 02:00:00 | 48 | e59964e1bb46 | 68c275894124 | superseded |
-| CMB-1-static-head-4 | full | static-head (check) | b63e5dcbd | 8 CPU, 16000 MB, 02:00:00 | 48 | 2d01268f8932 | 68c275894124 | requested |
+| CMB-1-static-head-4 | full | static-head (check) | b63e5dcbd | 8 CPU, 16000 MB, 02:00:00 | 48 | 2d01268f8932 | 68c275894124 | stale (code before the review r1 fixes; replaced at da4c63f3a) |
 | CMB-1-units-fork-5 | pilot | units-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 51 | b67f9bbc0bb7 | e888c722c56f | superseded |
 | CMB-1-units-fork-6 | pilot | units-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 51 | 0412abf07132 | e888c722c56f | requested |
 | CMB-1-batch-privacy-fork-7 | pilot | batch-privacy-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 3 | f7d920f8d923 | 9f2030f91554 | superseded |
 | CMB-1-batch-privacy-fork-8 | pilot | batch-privacy-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 3 | af5d9cc016f4 | 9f2030f91554 | requested |
 | CMB-1-units-head-9 | pilot | units-head (modules) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 51 | d2caec98e389 | e2543d4a62e5 | superseded |
-| CMB-1-units-head-10 | pilot | units-head (modules) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 51 | 4fab98b9284a | e2543d4a62e5 | requested |
+| CMB-1-units-head-10 | pilot | units-head (modules) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 51 | 4fab98b9284a | e2543d4a62e5 | stale (code before the review r1 fixes; replaced at da4c63f3a) |
 | CMB-1-batch-privacy-head-11 | pilot | batch-privacy-head (modules) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 3 | 403c18da0529 | 1e1cbcdea644 | superseded |
-| CMB-1-batch-privacy-head-12 | pilot | batch-privacy-head (modules) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 3 | 521da2316ab0 | 1e1cbcdea644 | requested |
+| CMB-1-batch-privacy-head-12 | pilot | batch-privacy-head (modules) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 3 | 521da2316ab0 | 1e1cbcdea644 | stale (code before the review r1 fixes; replaced at da4c63f3a) |
 | CMB-1-coverage-13 | pilot | coverage (study) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 65 | 85f2393b5edd | 164cdf059e4a | superseded |
-| CMB-1-coverage-14 | pilot | coverage (study) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 65 | 574cbb1d3e4f | 164cdf059e4a | requested |
+| CMB-1-coverage-14 | pilot | coverage (study) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 65 | 574cbb1d3e4f | 164cdf059e4a | stale (code before the review r1 fixes; replaced at da4c63f3a) |
+| CMB-1-static-head2-15 | full | static-head2 (check) | da4c63f3a | 8 CPU, 16000 MB, 02:00:00 | 48 | 4664889cf993 | 5c93efba5116 | superseded |
+| CMB-1-static-head2-16 | full | static-head2 (check) | da4c63f3a | 8 CPU, 16000 MB, 02:00:00 | 48 | afb8b298f469 | 5c93efba5116 | requested |
+| CMB-1-units-head2-17 | pilot | units-head2 (modules) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 51 | d19a1f3a9584 | 12e97994ecf3 | superseded |
+| CMB-1-units-head2-18 | pilot | units-head2 (modules) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 51 | eee53a2bfacf | 12e97994ecf3 | requested |
+| CMB-1-batch-privacy-head2-19 | pilot | batch-privacy-head2 (modules) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 3 | 4d36d5ef525a | a59eeee24e3a | superseded |
+| CMB-1-batch-privacy-head2-20 | pilot | batch-privacy-head2 (modules) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 3 | 66c1f8b99240 | a59eeee24e3a | requested |
+| CMB-1-coverage2-21 | pilot | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 4c4d7e2918f2 | d27bd3fdd609 | superseded |
+| CMB-1-coverage2-22 | pilot | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 3b8b9c225ee0 | d27bd3fdd609 | requested |
+
+After review r1 the HEAD side was frozen again at the fix commit da4c63f3a under new campaign names (`*-head2`,
+`coverage2`; the earlier run worktrees are at b63e5dcbd), with the same module list and layout as `units-fork`
+(checked: identical `--list` and chunk starts, stops and seeds) and the same changed-file set, so the list is
+unchanged. The FORK side (static-fork-2, units-fork-6, batch-privacy-fork-8) stays valid. Pilots: every `pilot`
+request submits one chunk (block 6 `--pilot`, c0000) at the S6 pilot resources (1 CPU, 2000 MB, 01:00:00); the
+32-chunk plan of `coverage2` is the campaign's plan, and its other 31 chunks get a `full` request after the pilot.
+The coverage prereg is unchanged since b63e5dcbd (empty diff in `run-CMB-1-coverage2`).
 
 Coverage study campaign: prereg committed in b63e5dcbd before its first request; 9600 items, 32 chunks of 300
 (about 110 s for the slowest chunk at the micro-benchmark rate), throttle 32; the toy seeds come from the prereg
@@ -220,8 +236,9 @@ Coverage study campaign: prereg committed in b63e5dcbd before its first request;
   independence and a sourced declaration.
 
 ## Resume
-- Waiting for jobs: the seven requested rows above (`$HUB/.hepstats/jobs/CMB-1/resume.json`). After the pilots: full
-  requests for units-fork/units-head c0001-c0024 and coverage c0001-c0031 (block 5 KIND=full CHUNKS=..., then
+- Waiting for jobs: the seven requested rows above (static-fork-2, units-fork-6, batch-privacy-fork-8,
+  static-head2-16, units-head2-18, batch-privacy-head2-20, coverage2-22; `$HUB/.hepstats/jobs/CMB-1/resume.json`).
+  After the pilots: full requests for units-fork/units-head2 c0001-c0024 and coverage2 c0001-c0031 (block 5 KIND=full CHUNKS=..., then
   `add_exclude_wn10.sh`). At collection: FORK vs HEAD for static and units, batch-privacy both sides; merge the
   coverage chunks and run `combination_coverage.py verdict`; on pass, raise the capability-matrix grade to tested and
   append the numbers to VALIDATION (own section). Then DONE_READY.
