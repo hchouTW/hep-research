@@ -5,6 +5,22 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics UNC-2 (statistical correlation of overlapping data): new `core/stats/poisson_bootstrap.py`, the
+  Poisson bootstrap with event-keyed weights. The weight of an event in replica r follows from its declared key (run,
+  block, event and a stream policy for data; sample and event for simulation), a namespace and r alone (scheme
+  `blake2b64-splitmix64-poisson1/1`, integer arithmetic only), so independently run analyses give the same events the
+  same weights and their replicas can be paired. Subcommands `weights` (standard library), `correlate` (event-level
+  input: sums, weighted means and ratios of channels; covariance, correlation, the standard error (1 - rho^2)/sqrt(R)
+  of each coefficient, `replicas_needed`, and the exact bootstrap covariance of sums) and `covariance` (replica values
+  from other analyses' full chains, paired by replica index). Applicability declared in the new tool contract
+  `contracts/tool_contracts/poisson_bootstrap.json` (`event-keys-declared`, `event-keys-unique`,
+  `bootstrap-counts-sufficient`, `replicas-defined`, `covariance-positive-definite`, `replicas-converged`,
+  `same-weight-scheme`, `scheme-scope`, `weights-through-chain`); `core/stats/applicability_table.json` regenerated.
+  Docs: `resampling.md` section "Overlapping samples: the Poisson bootstrap", `core-stats-commands.md` section 24,
+  the exit-code row in `core-stats-guide.md`, `applicability.md`. Tests: `tests/core/test_poisson_bootstrap.py`,
+  `tests/core/test_poisson_bootstrap_cli.py`. Study: `docs/dev/hep-statistics-plan/studies/UNC-2/` (development
+  record; source repository only).
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

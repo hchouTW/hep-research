@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 343009,
+   "bytes": 351080,
    "uncited": 0
   },
   "hep-theory": {
@@ -4089,6 +4089,7 @@
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
     "skills/hep-ml/references/robustness-and-distribution-shift.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
+    "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/scripts/project_uncertainty.py",
     "skills/hep-theory/references/event-generation.md",
     "tests/contracts/test_systematics_scaling_m5.py",
@@ -5169,8 +5170,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 12243,
-   "lines": 167,
+   "bytes": 12598,
+   "lines": 170,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5184,6 +5185,7 @@
     "contracts/tool_contracts/model_comparison.json",
     "contracts/tool_contracts/model_spec.json",
     "contracts/tool_contracts/multiple_testing.json",
+    "contracts/tool_contracts/poisson_bootstrap.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
     "contracts/tool_contracts/resample.json",
     "contracts/tool_contracts/sensitivity_and_gof.json",
@@ -5264,8 +5266,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 104999,
-   "lines": 1101,
+   "bytes": 108612,
+   "lines": 1140,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5294,8 +5296,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 6726,
-   "lines": 58,
+   "bytes": 6823,
+   "lines": 59,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/methods/inference-and-unfolding.md",
@@ -5489,8 +5491,8 @@
   {
    "path": "skills/hep-statistics/references/resampling.md",
    "owner": "hep-statistics",
-   "bytes": 11560,
-   "lines": 152,
+   "bytes": 15566,
+   "lines": 196,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/tool_contracts/resample.json",

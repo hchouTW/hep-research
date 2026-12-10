@@ -28,6 +28,7 @@ SUBCOMMAND_MODULES = (
     "intervals",
     "model_spec",     # FIX-R1B-R2-APPLICABILITY: check (applicability of the model specification)
     "toy_ensemble",   # FIX-R1B-R2-APPLICABILITY: run-model (applicability of the toy harness)
+    "poisson_bootstrap",  # UNC-2: weights, correlate, covariance (event-keyed Poisson bootstrap)
 )
 VALIDATORS = (
     "validate_covariance",

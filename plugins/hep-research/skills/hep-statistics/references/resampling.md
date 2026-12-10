@@ -16,6 +16,7 @@ echoes its seed and resample count, and writes an `assumption_ledger` ([applicab
 7. [Permutation tests and p-values](#permutation-tests-and-p-values)
 8. [Validated range](#validated-range)
 9. [Related tools](#related-tools)
+10. [Overlapping samples: the Poisson bootstrap](#overlapping-samples-the-poisson-bootstrap)
 
 ## Which operation
 
@@ -149,3 +150,46 @@ the table above, not the nominal level, is the guide to the coverage.
 - `sweighted_fit.py bootstrap`: a bootstrap of an sWeighted fit (refits every resample).
 - Covariances estimated from resamples need the finite-sample corrections of the covariance tools before they enter a
   χ² ([covariance assembly](combinations.md)).
+
+## Overlapping samples: the Poisson bootstrap
+
+Two measurements that share events are statistically correlated: nested selections, a varied cut against the nominal
+one, partially overlapping signal regions, or two analyses of the same data. `core/stats/poisson_bootstrap.py`
+(hep-statistics UNC-2) estimates that correlation by giving every event an independent Poisson(1) weight in each
+replica and recomputing every measurement from the weighted events. For sums the result is exact in the limit of many
+replicas: Cov(Σ a_e, Σ b_e) = Σ_shared a_e b_e, so two counts with n_A and n_B events, n_AB of them shared, have
+ρ = n_AB / √(n_A n_B) (nested: √(n_B / n_A)). The tool prints this limit beside the replica estimate for every pair of
+sums. Commands: [command reference](core-stats-commands.md#poisson_bootstrappy-correlation-of-overlapping-data).
+
+- **Why Poisson weights.** Each event's weight is independent of every other event's, so an analysis that sees only
+  some of the events still draws the same weights for them. A multinomial bootstrap fixes the total and couples all
+  events: it cannot be shared between analyses that select different events.
+- **Event keys.** Across analyses the weights come from a declared unique key: run and event number, plus the block
+  where the experiment has one, and a stream policy for data (one weight for an event recorded in several streams, or
+  one per stream); the sample identifier and event number for simulation. Without keys the tool rejects the input.
+  Within one analysis, a seed and the event index will do (scope `single-analysis`); such replicas are never paired
+  across analyses.
+- **Resample events, never bin contents.** An event that enters two bins, two measurements or a fit and its
+  background estimate must carry the same weight in all of them. Resampling each bin's count independently gives zero
+  correlation for two measurements that share half their events (a test shows this). When the selection is
+  deterministic, filling the final histograms with the weights is the whole method. Otherwise every data-dependent step
+  (fits, data-driven backgrounds, corrections or thresholds derived from the data) reruns once per replica; declare
+  `weights-through-chain` with `covariance` once that is done.
+- **Conditional on the sample.** A bootstrap covariance is a plug-in estimate given the observed events. Below about
+  10 effective events in a measurement (`[Proposal]`) it is unreliable, and the run warns: use a model-based covariance
+  there.
+- **Enough replicas.** The standard error of a correlation coefficient is about (1 − ρ²)/√R. The tool compares the
+  largest one with a declared tolerance (0.03 `[Proposal]`, so R ≈ 1100 at ρ = 0). Above it, the run is incomplete
+  and gives `replicas_needed`. Replica ranges can run as separate jobs (`--first-replica`) and be joined with
+  `covariance`.
+- **Correlations near ±1.** The covariance is checked to be positive definite. A measurement entered twice, or no more
+  replicas than measurements, is refused rather than repaired.
+- **Downstream.** The correlation and the `standard_errors` enter `build_covariance.py` as a `matrix` source, or a
+  combination (`combine_measurements.py`, likelihood-level combinations) as the statistical correlation. Inverting a
+  replica covariance in a χ² needs the finite-sample corrections of `covariance_fit.py --covariance-from-samples`.
+- **Who owns which case.** Within one analysis that has event-level pass flags, the yields' correlation is a direct
+  computation from the flags (planned for the cutflow statistics, hep-statistics SEL-3). Across analyses, or without
+  flags, use this tool. The
+  paired bootstrap of simulated samples in hep-measurement's
+  [systematics](../../hep-measurement/references/systematics.md#is-a-variations-shift-significant) is the same idea
+  for the simulation side of a cut variation.

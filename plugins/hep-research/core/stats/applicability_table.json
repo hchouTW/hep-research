@@ -684,6 +684,236 @@
     "note": "FIX-R1B-R2-APPLICABILITY (user decision 2026-12-10): the model specification's own applicability operation; the model-spec ledger items (ModelSpec.ledger_items, source model-spec) follow the condition outcomes in the output"
    }
   },
+  "core/stats/poisson_bootstrap.py": {
+   "weights": {
+    "method": "poisson-bootstrap-weights",
+    "conditions": [
+     {
+      "id": "event-keys-declared",
+      "check": {
+       "computed": "event_keys_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the weight of an event must follow from a declared unique event key: cross-analysis data needs at least the run and event number (and the block where the experiment has one) and a stream policy, simulation the sample (dataset) identifier and the event number; a single-analysis scheme a seed and the event index; without event keys the weights cannot be reproduced by another analysis"
+     },
+     {
+      "id": "event-keys-unique",
+      "check": {
+       "computed": "event_keys_unique",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "two events with the same key get the same weights in every replica: a duplicate key would correlate two different events, or count one event twice"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: the operation resamples the events"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the replicas reweight the observed events (nonparametric Poisson bootstrap), not toys generated from a fitted model with nuisances: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a one- or two-sided choice: the output is a covariance and correlation matrix"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_poisson_bootstrap.py",
+     "tests/core/test_poisson_bootstrap_cli.py"
+    ]
+   },
+   "correlate": {
+    "method": "poisson-bootstrap-correlation",
+    "conditions": [
+     {
+      "id": "event-keys-declared",
+      "check": {
+       "computed": "event_keys_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the weight of an event must follow from a declared unique event key: cross-analysis data needs at least the run and event number (and the block where the experiment has one) and a stream policy, simulation the sample (dataset) identifier and the event number; a single-analysis scheme a seed and the event index; without event keys the weights cannot be reproduced by another analysis"
+     },
+     {
+      "id": "event-keys-unique",
+      "check": {
+       "computed": "event_keys_unique",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "two events with the same key get the same weights in every replica: a duplicate key would correlate two different events, or count one event twice"
+     },
+     {
+      "id": "bootstrap-counts-sufficient",
+      "check": {
+       "computed": "min_effective_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a bootstrap covariance is a plug-in estimate conditional on the sample: with few (effective) events in a measurement it is unreliable, and a model-based covariance is preferred; effective events (sum a)^2 / sum a^2 over the contributing events (not checked when covariance input gives neither events nor effective_events)"
+     },
+     {
+      "id": "replicas-defined",
+      "check": {
+       "computed": "every_replica_defined",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a mean or ratio whose weighted denominator is zero in a replica (or a non-finite replica value) is undefined there; dropping such replicas would bias the covariance, so none is computed"
+     },
+     {
+      "id": "covariance-positive-definite",
+      "check": {
+       "computed": "covariance_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a bootstrap covariance that is not positive definite (a correlation of +-1, for example one measurement entered twice, a constant measurement, or no more replicas than measurements) cannot feed a combination or fit; it is never repaired (SFA-2026-010 COV-NOREPAIR)"
+     },
+     {
+      "id": "replicas-converged",
+      "check": {
+       "computed": "max_correlation_standard_error",
+       "op": "<="
+      },
+      "on_fail": "calibrate",
+      "threshold": {
+       "value": 0.03,
+       "proposal": true,
+       "overridable": true
+      },
+      "calibration_input": "replicas",
+      "reason": "the replica count must meet the declared tolerance on every correlation coefficient: SE(rho_hat) ~ (1 - rho_hat^2) / sqrt(R); above the tolerance the run is incomplete and reports replicas_needed"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: the operation resamples the events"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the replicas reweight the observed events (nonparametric Poisson bootstrap), not toys generated from a fitted model with nuisances: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a one- or two-sided choice: the output is a covariance and correlation matrix"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_poisson_bootstrap.py",
+     "tests/core/test_poisson_bootstrap_cli.py"
+    ]
+   },
+   "covariance": {
+    "method": "poisson-bootstrap-replica-covariance",
+    "conditions": [
+     {
+      "id": "same-weight-scheme",
+      "check": {
+       "computed": "same_weight_scheme",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "replicas are paired by index only when every measurement used the same weight scheme (scheme digest) and the same replica range; replicas of different weights are unrelated and would give zero covariance by construction"
+     },
+     {
+      "id": "scheme-scope",
+      "check": {
+       "computed": "scheme_scope_allows_analyses",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a single-analysis scheme (seeded event index) cannot pair replicas of different analyses, whose event indices differ; across analyses the weights must come from event keys"
+     },
+     {
+      "id": "weights-through-chain",
+      "check": {
+       "declared": "weights-through-chain"
+      },
+      "on_fail": "warn",
+      "reason": "each replica's weights must flow through every data-dependent step of the measurement (fits, data-driven backgrounds, corrections or thresholds derived from data); resampling bin contents instead of events is wrong whenever an event enters more than one bin, measurement or step; only the user can declare it (--applicability declarations)"
+     },
+     {
+      "id": "bootstrap-counts-sufficient",
+      "check": {
+       "computed": "min_effective_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a bootstrap covariance is a plug-in estimate conditional on the sample: with few (effective) events in a measurement it is unreliable, and a model-based covariance is preferred; effective events (sum a)^2 / sum a^2 over the contributing events (not checked when covariance input gives neither events nor effective_events)"
+     },
+     {
+      "id": "replicas-defined",
+      "check": {
+       "computed": "every_replica_defined",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a mean or ratio whose weighted denominator is zero in a replica (or a non-finite replica value) is undefined there; dropping such replicas would bias the covariance, so none is computed"
+     },
+     {
+      "id": "covariance-positive-definite",
+      "check": {
+       "computed": "covariance_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a bootstrap covariance that is not positive definite (a correlation of +-1, for example one measurement entered twice, a constant measurement, or no more replicas than measurements) cannot feed a combination or fit; it is never repaired (SFA-2026-010 COV-NOREPAIR)"
+     },
+     {
+      "id": "replicas-converged",
+      "check": {
+       "computed": "max_correlation_standard_error",
+       "op": "<="
+      },
+      "on_fail": "calibrate",
+      "threshold": {
+       "value": 0.03,
+       "proposal": true,
+       "overridable": true
+      },
+      "calibration_input": "input",
+      "reason": "the replica count must meet the declared tolerance on every correlation coefficient: SE(rho_hat) ~ (1 - rho_hat^2) / sqrt(R); above the tolerance the run is incomplete and reports replicas_needed"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: the operation resamples the events"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the replicas reweight the observed events (nonparametric Poisson bootstrap), not toys generated from a fitted model with nuisances: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a one- or two-sided choice: the output is a covariance and correlation matrix"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_poisson_bootstrap.py",
+     "tests/core/test_poisson_bootstrap_cli.py"
+    ]
+   }
+  },
   "core/stats/poisson_diagnostics.py": {
    "cls-limit": {
     "method": "cls-counting-limit",

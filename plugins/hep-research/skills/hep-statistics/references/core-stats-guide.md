@@ -20,6 +20,7 @@ The scripts are **diagnostics, not frameworks**: small counting, template and un
 | `statistical_toys.py`, `unfolding_diagnostics.py` | ok | — | rejected input |
 | `template_fit.py` | ok | fit `failed` (infeasible model or no convergence) | rejected input |
 | `resample.py` | ok | refused/failed | bad input |
+| `poisson_bootstrap.py` | ok | refused/failed (exit 3: more replicas needed) | rejected input |
 | `intervals.py` | ok | refused/failed (exit 3 incomplete: route or toys not run) | rejected input |
 | `model_spec.py` | ok | — | rejected input (exit 3: declaration missing) |
 | `toy_ensemble.py` | ok | `failed`: toys not of the requested ensemble's scheme | rejected input |

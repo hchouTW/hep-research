@@ -45,6 +45,9 @@ holds the declaration until a review approves it.
 Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-statistics UNC-4) is declared too;
 `asymptotic-limit-bands` routes in-process to `toy-limit-bands` below its `asymptotic-band-counts` threshold
 ([expected sensitivity](inference-recipes.md#expected-sensitivity)).
+The three operations of `core/stats/poisson_bootstrap.py` (`weights`, `correlate`, `covariance`; hep-statistics
+UNC-2) are declared too. `replicas-converged` is a calibrate condition: too few replicas leave the run incomplete, and
+the output gives the replica count needed ([overlapping samples](resampling.md#overlapping-samples-the-poisson-bootstrap)).
 
 ## What happens when a condition fails
 
