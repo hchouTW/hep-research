@@ -192,25 +192,41 @@ None (P2).
 
 ## Batch runs
 
-Code commit 2277f1e64 (HEAD), FORK 3bb3e9403. Every campaign was frozen by block 5 and refrozen by
-`add_exclude_wn10.sh` (8-node exclusion); the plain block 5 request of each pair is withdrawn. Never submitted by
-this package.
+FORK 3bb3e9403. Code commits: 2277f1e64 (first freeze), then ef0cc938b (review r1 fixes and `ec_2d2.prereg.json`).
+Every campaign was frozen by block 5 and refrozen by `add_exclude_wn10.sh` (8-node exclusion). The plain block 5
+request of each pair is withdrawn. This package never submits.
 
 | Request | Campaign | Commit | Kind | Content | Resources | Status |
 |---|---|---|---|---|---|---|
-| TST-5-static-fork-2 | static-fork | FORK | full (check) | `--layout static --shards 1 --jobs 2` | 8 CPU, 16000 MB, 02:00:00 | requested |
-| TST-5-static-head-4 | static-head | HEAD | full (check) | same | same | requested |
-| TST-5-privacy-fork-6 | privacy-fork | FORK | single chunk | tests.adapters.test_batch_privacy | 1 CPU, 2000 MB, 01:00:00 | requested |
-| TST-5-privacy-head-8 | privacy-head | HEAD | single chunk | same | same | requested |
-| TST-5-units-fork-12 | units-fork | FORK | pilot (c0000 of 25) | units.list, 713 modules, chunks of 29, throttle 25 | 1 CPU, 2000 MB, 01:00:00 | requested |
-| TST-5-units-head-14 | units-head | HEAD | pilot (c0000 of 25) | same list | same | requested |
-| TST-5-ec2d-10 | ec2d | HEAD | pilot (c0000 of 20) | ec_2d.py, 500000 toys, chunks of 25000, seed 202636001 | 1 CPU, 2000 MB, 01:00:00 (S6 pilot) | requested |
+| TST-5-static-fork-2 | static-fork | FORK | full (check) | `--layout static --shards 1 --jobs 2` | 8 CPU, 16000 MB, 02:00:00 | approved, being submitted (valid) |
+| TST-5-privacy-fork-6 | privacy-fork | FORK | single chunk | tests.adapters.test_batch_privacy | 1 CPU, 2000 MB, 01:00:00 | approved, being submitted (valid) |
+| TST-5-static-head-4 | static-head | 2277f1e64 | full (check) | as static-fork | as static-fork | superseded by -16 (code changed) |
+| TST-5-privacy-head-8 | privacy-head | 2277f1e64 | single chunk | as privacy-fork | as privacy-fork | superseded by -18 |
+| TST-5-ec2d-10 | ec2d | 2277f1e64 | pilot | `ec_2d.prereg.json` (seed 202636001) | 1 CPU, 2000 MB, 01:00:00 | withdrawn (prereg superseded, r1 B1/B2) |
+| TST-5-units-fork-12 | units-fork | FORK | pilot | 713-module list v1 | 1 CPU, 2000 MB, 01:00:00 | rejected (list missed tests.core.test_intervals_studies); replaced by -22 |
+| TST-5-units-head-14 | units-head | 2277f1e64 | pilot | 713-module list v1 | same | superseded by -24 (same list defect; code changed) |
+| TST-5-static-head2-16 | static-head2 | ef0cc938b | full (check) | as static-fork | 8 CPU, 16000 MB, 02:00:00 | requested |
+| TST-5-privacy-head2-18 | privacy-head2 | ef0cc938b | single chunk | tests.adapters.test_batch_privacy | 1 CPU, 2000 MB, 01:00:00 | requested |
+| TST-5-ec2d2-20 | ec2d2 | ef0cc938b | pilot (c0000 of 20) | ec_2d.py with `ec_2d2.prereg.json`, 500000 toys, chunks of 25000, seed 202636201; throttle 10 | 1 CPU, 2000 MB, 01:00:00 (S6 pilot) | requested |
+| TST-5-units-fork2-22 | units-fork2 | FORK | pilot (c0000 of 25) | units.list v2, 714 modules, chunks of 29; throttle 12 | 1 CPU, 2000 MB, 01:00:00 | requested |
+| TST-5-units-head2-24 | units-head2 | ef0cc938b | pilot (c0000 of 25) | the same list v2 | same | requested |
 
-Withdrawn: -1, -3, -5, -7, -9, -11, -13. Module list: `$HUB/.hepstats/TST-5/units.list` from modlist2.py (R10b rule,
-FORK..HEAD diff, fixed brief list; 714 modules: 129 class 1, 539 class 2, 39 class 3, 7 help runners) minus
-test_batch_privacy (own campaign); ordered by order.py with timing.summ (estimated max chunk 1245 s). The three new
-test modules do not exist at FORK, so they fail there by construction. Full requests for units and ec2d follow the
-pilots.
+Withdrawn plain block 5 requests: -1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23.
+
+Module list v2 is `$HUB/.hepstats/TST-5/units.list`; v1 files are kept beside it as `*.v1.*`. It comes from R10b's
+modlist2.py (FORK..ef0cc938b diff, fixed brief list), with two changes:
+- the folder-loader rule now applies to every changed `contracts/tool_contracts/*.json`. It used to name only
+  `model_comparison.json` (approver note); the change added no module.
+- `tests.core.test_intervals_studies` is on the fixed list. It loads the INF-1 study scripts with
+  `importlib.import_module("<name>")`, a name without a dot that the dotted-string rule misses, and those scripts
+  reach `core/stats/applicability.py`. That makes it class 1 under ruling 2026-12-08 (a). INF-5 and UNC-3 list it
+  too.
+
+The list has 715 modules, minus test_batch_privacy (its own campaign), giving 714. They are ordered by order.py with
+timing.summ (estimated maximum chunk 1246 s). Excluded with a reason: `tests.examples.test_end_to_end_sample`. The
+script prints "no edge", but the real reason is that it skips without pyhf. The three new test modules do not exist
+at FORK, so they fail there by construction. Full requests for units and ec2d2 follow the pilots. The new targeted-
+modules and study campaigns use throttle 12 and 10 (ruling 2026-12-10, S7).
 
 ## Open issues
 
