@@ -147,6 +147,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-statistics/scripts/roofit_fit_check.py": ["result", "--file", M, "--name", "r", "--edm-max", "1e-3"],
     "skills/hep-statistics/scripts/bayes_diagnostics.py": ["diagnose", "--input", M],
     "skills/hep-statistics/scripts/model_comparison.py": ["lrt", "--input", M],
+    "skills/hep-statistics/scripts/robust_fit.py": ["fit", "--input", M, "--loss", "huber"],
     "skills/hep-statistics/scripts/covariance_fit.py": ["fit", "--input", M],
     "skills/hep-statistics/scripts/propagation_fit.py": ["fit", "--input", M, "--provider-registry", M],
     "skills/hep-statistics/scripts/modulation_series_fit.py": ["fit", "--input", M],

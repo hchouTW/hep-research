@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 343009,
+   "bytes": 348542,
    "uncited": 0
   },
   "hep-theory": {
@@ -5186,6 +5186,7 @@
     "contracts/tool_contracts/multiple_testing.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
     "contracts/tool_contracts/resample.json",
+    "contracts/tool_contracts/robust_fit.json",
     "contracts/tool_contracts/sensitivity_and_gof.json",
     "contracts/tool_contracts/statistical_toys.json",
     "contracts/tool_contracts/toy_ensemble.json",
@@ -5208,6 +5209,7 @@
     "skills/hep-statistics/scripts/expected_bands.py",
     "skills/hep-statistics/scripts/model_comparison.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
+    "skills/hep-statistics/scripts/robust_fit.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
     "skills/hep-statistics/scripts/two_sample.py",
     "tests/contracts/test_applicability_contracts.py"
@@ -5264,8 +5266,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 104999,
-   "lines": 1101,
+   "bytes": 107992,
+   "lines": 1133,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5383,8 +5385,8 @@
   {
    "path": "skills/hep-statistics/references/likelihood-fitting.md",
    "owner": "hep-statistics",
-   "bytes": 7091,
-   "lines": 65,
+   "bytes": 9210,
+   "lines": 88,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-computing/references/root-debugging.md",
@@ -5394,8 +5396,10 @@
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-statistics/references/roofit-and-roostats-methods.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/time-series-inference.md",
     "skills/hep-statistics/scripts/roofit_fit_check.py",
     "tests/skills/hep_statistics/test_weighted_unbinned_fit.py",
@@ -5537,8 +5541,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 5331,
-   "lines": 32,
+   "bytes": 5752,
+   "lines": 33,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

@@ -51,6 +51,7 @@ HELPERS = (
     "mcmc",
     "evidence",
     "sampler_formats",
+    "robust",             # MOD-6
 )
 
 

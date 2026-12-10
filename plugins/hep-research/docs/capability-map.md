@@ -36,7 +36,7 @@ session, so this map was rebuilt rather than copied; differences from the plan's
 | detector-design | Detector design principles, a sourced detector atlas, and the system design loop (derived verdicts) | hep-detector | tool | yes | D6, D13, D14, DSD-M0, DSD-M1, DSD-M2, DSD-M3, DSD-M4, DSD-SEARCH, G4-B2, G4-B3, G4-C2, G4-C3 |  |
 | geomagnetic-backtracing | Geomagnetic backtracing with an external tracer | hep-detector | tool | yes | D12 |  |
 | full-detector-simulation | Full detector simulation with Geant4: reproducible runs, implementation checks, convergence gate, independent-reference benchmarks, box-element spectrometers with fields (element_sim), digitization and reconstruction with tail sources (simreco), the F4 qualification path | hep-detector | tool | yes | G4-WP1, G4-WP2, G4-WP3, G4-B1, G4-B2, G4-B3, G4-C2 |  |
-| fits-and-limits | Likelihoods, binned and unbinned fits, template fits, intervals and limits, significance and look-elsewhere effects | hep-statistics | tool | yes | S7, S8, TST-2, INF-2, UNC-4, TST-3, INF-1, INF-4 |  |
+| fits-and-limits | Likelihoods, binned and unbinned fits, template fits, intervals and limits, significance and look-elsewhere effects | hep-statistics | tool | yes | S7, S8, TST-2, INF-2, UNC-4, TST-3, INF-1, INF-4, MOD-6 |  |
 | covariance-and-combinations | Covariance assembly and validation, combinations, comparisons with published records | hep-statistics | tool | yes | S3, S4, UNC-1 |  |
 | unfolding | Unfolding with regularization and coverage | hep-statistics | tool | yes | S10 |  |
 | bayesian | Bayesian posteriors, priors, samplers and convergence diagnostics | hep-statistics | tool | yes | INF-3 |  |

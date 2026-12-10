@@ -62,3 +62,26 @@ Provide pre/postfit yields, residuals, estimates, correlations, and pulls/constr
 Use goodness-of-fit statistics consistent with the data model. Sparse counts do not automatically justify Gaussian per-bin chi-square tests. Treat zero-count terms in saturated deviance through their limits. Fitted parameters, boundaries, and nuisances affect the reference distribution; use refitted toys when needed. A good goodness-of-fit value does not establish absence of bias; perform closure or injection tests.
 
 Judge injection tests and pulls on an ensemble: a single fit is not expected to return the injected value, so report the ensemble bias, coverage and failure rate. Pulls are standard normal only when the asymptotic approximation holds, the uncertainty definition fits and the parameter is far from a boundary; for low counts or non-Gaussian cases compare against the pull distribution of toys instead.
+
+## Robust likelihoods and errors in variables
+
+Outliers. A chi2 fit gives every point a quadratic pull, so one point far from the curve moves the estimate by many
+standard errors and its Hessian errors stay small. Look first (`robust_fit.py outliers`: standardized and
+leave-one-out residuals with Bonferroni p-values) and find a cause; do not delete points. A heavy-tailed loss
+bounds the pull: Huber's (quadratic within k sigma, linear beyond; 95% efficient on clean Gaussian data at
+k = 1.345) or the Student-t likelihood (redescending: far points barely count; efficiency 0.93 at nu = 4 on clean
+data). Their intervals need toys: Huber is an M-estimator (sandwich covariance, not the Hessian), the t Fisher
+information assumes t-distributed errors, and neither is a Gaussian interval. `robust_fit.py fit --toys` generates
+the toys from a contamination model you declare (for example 10% of the points with ten times the error) and
+returns the studentized bootstrap interval. Neither loss protects against a point far out in x (leverage): it pulls
+the curve towards itself and keeps a small residual; the leverage warning names it. With asymmetric contamination
+(all outliers on one side) a robust estimate is still biased, less than the chi2 one (Huber more than Student-t).
+
+Errors in x. Least squares that ignores x errors flattens a slope by the reliability ratio
+var(x_true) / (var(x_true) + sigma_x^2) (regression dilution). Fit with the true x of each point as a nuisance
+(`robust_fit.py eiv`; York's solution for a straight line). Two traps: the maximum-likelihood estimate of an error
+scale shared by all points is inconsistent once the true x are profiled (Neyman-Scott: about half the true
+variance for a line), so give the errors and read chi2 / ndf; and a nonlinear curve is biased at order sigma_x^2 with
+Hessian errors that can be far too small, so measure the bias and calibrate the interval with toys. The scale
+nuisances of `covariance_fit.py` (an energy or rigidity scale) and the simcal map term (`core/simcal/map_term.py`)
+handle a common x shift; `eiv` handles independent per-point x errors.

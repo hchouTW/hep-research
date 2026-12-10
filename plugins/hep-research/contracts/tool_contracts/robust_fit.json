@@ -1,0 +1,839 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "robust-fit",
+ "entry": "skills/hep-statistics/scripts/robust_fit.py",
+ "operations": [
+  {
+   "operation_id": "fit",
+   "summary": "Fit of y = f(x; theta) to points with known errors under the gauss (chi2), Huber (sandwich covariance) or fixed-nu Student-t loss; robust intervals calibrated with toys from a declared contamination model (studentized parametric bootstrap), toy bias and spread",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--loss",
+      "input": "loss"
+     },
+     {
+      "flag": "--huber-k",
+      "input": "huber_k"
+     },
+     {
+      "flag": "--nu",
+      "input": "nu"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: x, y, sigma (> 0) of n points, model {family polynomial | gaussian-peak | exponential | power-law, order, background_order, x0}, start (optional), contamination (the declared error distribution of the calibration toys: gaussian, student-t with nu, or mixture with fraction < 0.5, width and shift)"
+    },
+    {
+     "name": "loss",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "gauss, huber or student-t"
+    },
+    {
+     "name": "huber_k",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "Huber constant in units of sigma, > 0",
+     "default": 1.345
+    },
+    {
+     "name": "nu",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "Student-t degrees of freedom (fixed), > 0",
+     "default": 4.0
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "calibration toys, 0 to 10000 (partition beyond); 0 leaves robust and errors-in-variables intervals uncalibrated (incomplete)",
+     "default": 0
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the calibration toys, echoed; required with toys"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "confidence level of the intervals, in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "covariance_approx",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "calibration",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "minima",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the fit did not converge or its curvature is not positive definite (fit-converged)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired (contamination-declared); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a huber or student-t interval without toy calibration (interval-toy-calibrated), NumPy or SciPy missing, or the applicability declaration missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "robust-fit",
+    "conditions": [
+     {
+      "id": "contamination-declared",
+      "check": {
+       "computed": "contamination_declared_with_toys",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "calibration toys generate from a declared contamination model (input key contamination), never from a default"
+     },
+     {
+      "id": "independent-points",
+      "check": {
+       "declared": "independent-points"
+      },
+      "on_fail": "warn",
+      "reason": "the likelihood treats the point errors as independent (no covariance between points, and in eiv none between the x and y error of a point)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a fit whose EDM exceeds 1e-5 (in -ln L) or whose curvature is not positive definite has no valid estimate or covariance"
+     },
+     {
+      "id": "unique-minimum",
+      "check": {
+       "computed": "unique_minimum",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a second minimum within Delta(-ln L) 0.5 and more than one standard error away (the Student-t loss is not convex): the estimate depends on the start"
+     },
+     {
+      "id": "leverage-bounded",
+      "check": {
+       "computed": "max_leverage",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "reason": "an M-estimator (and a leave-one-out residual) bounds the influence of large residuals, not of points far out in x: a point with leverage above 0.5 can still dominate the fit",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "gaussian-residuals",
+      "check": {
+       "computed": "min_bonferroni_p_standardized_residual",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "reason": "for the chi2 (gauss) loss: a standardized residual beyond the Bonferroni level 0.05 means an outlying point pulls the chi2 estimate; a robust loss is the remedy",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "toy_failure_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "reason": "calibration toys that do not converge are left out, so the calibrated interval is conditional on convergence; above 1% that matters",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "enough-toys",
+      "check": {
+       "computed": "toys",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "reason": "fewer than 200 calibration toys give noisy quantiles for a 68% studentized interval",
+      "threshold": {
+       "value": 200,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "interval-toy-calibrated",
+      "check": {
+       "computed": "interval_calibrated",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "reason": "intervals of a robust loss (huber, student-t) are calibrated with toys from the declared contamination model; the Gaussian interval from the sandwich (huber) or Fisher (student-t) covariance is never applied directly (spec 6.4 MOD-6)",
+      "calibration_input": "toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a curve fit with intervals: no hypothesis test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the calibration toys are a parametric bootstrap at the fitted point of a model without auxiliary measurements or nuisance constraints: no ensemble kind is chosen (the generation point and the declared error model are echoed in the output)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the intervals are two-sided at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "points",
+      "limit": 5000,
+      "unit": "1",
+      "overridable": true,
+      "note": "points of one fit: the validated runtime"
+     },
+     {
+      "cap": "toys",
+      "limit": 10000,
+      "unit": "1",
+      "overridable": false,
+      "note": "calibration toys are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_robust.py",
+     "tests/skills/hep_statistics/test_robust_fit.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "eiv",
+   "summary": "Errors-in-variables fit: the true x of every point profiled as a nuisance (weighted orthogonal-distance regression, chi2 with n - p degrees of freedom), no shared error scale fitted (Neyman-Scott), toy-calibrated interval and toy bias (order sigma_x^2 for nonlinear models)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: x, y, sigma_x (> 0), sigma_y (> 0) of n points, model, start (optional), fit_scale (optional; true is rejected)"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "calibration toys, 0 to 10000 (partition beyond); 0 leaves robust and errors-in-variables intervals uncalibrated (incomplete)",
+     "default": 0
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the calibration toys, echoed; required with toys"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "confidence level of the intervals, in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "chi2",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "ndf",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "xi",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "calibration",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the fit did not converge or its curvature is not positive definite (fit-converged)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired (shared-scale-not-fitted); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "an interval without toy calibration (interval-toy-calibrated), NumPy or SciPy missing, or the applicability declaration missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "errors-in-variables-fit",
+    "conditions": [
+     {
+      "id": "shared-scale-not-fitted",
+      "check": {
+       "computed": "shared_scale_not_requested",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "with the true x of every point profiled, the maximum-likelihood estimate of a shared error scale is inconsistent (Neyman-Scott: about half the true variance for a straight line); errors are given, and chi2 / ndf is reported"
+     },
+     {
+      "id": "independent-points",
+      "check": {
+       "declared": "independent-points"
+      },
+      "on_fail": "warn",
+      "reason": "the likelihood treats the point errors as independent (no covariance between points, and in eiv none between the x and y error of a point)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a fit whose EDM exceeds 1e-5 (in -ln L) or whose curvature is not positive definite has no valid estimate or covariance"
+     },
+     {
+      "id": "goodness-of-fit",
+      "check": {
+       "computed": "chi2_p_value",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "reason": "a chi2 p-value below 0.001 means the declared errors do not describe the scatter; no shared scale is fitted to absorb it",
+      "threshold": {
+       "value": 0.001,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "toy_failure_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "reason": "calibration toys that do not converge are left out, so the calibrated interval is conditional on convergence; above 1% that matters",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "enough-toys",
+      "check": {
+       "computed": "toys",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "reason": "fewer than 200 calibration toys give noisy quantiles for a 68% studentized interval",
+      "threshold": {
+       "value": 200,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "eiv-bias-small",
+      "check": {
+       "computed": "max_abs_toy_bias_over_toy_sd",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "reason": "a nonlinear errors-in-variables fit is biased at order sigma_x^2: a toy bias above 0.2 toy standard deviations is reported as a warning (the studentized interval corrects it only to first order)",
+      "threshold": {
+       "value": 0.2,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "interval-toy-calibrated",
+      "check": {
+       "computed": "interval_calibrated",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "reason": "errors-in-variables intervals are calibrated with toys at the fitted (theta, xi): Wilks is not assumed (spec 6.4 MOD-6)",
+      "calibration_input": "toys"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a curve fit with intervals: no hypothesis test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the calibration toys are a parametric bootstrap at the fitted point of a model without auxiliary measurements or nuisance constraints: no ensemble kind is chosen (the generation point and the declared error model are echoed in the output)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the intervals are two-sided at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "eiv points",
+      "limit": 500,
+      "unit": "1",
+      "overridable": true,
+      "note": "points of one errors-in-variables fit: a dense (2n) x (n + p) Jacobian"
+     },
+     {
+      "cap": "toys",
+      "limit": 10000,
+      "unit": "1",
+      "overridable": false,
+      "note": "calibration toys are partitioned, never lifted"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_robust.py",
+     "tests/skills/hep_statistics/test_robust_fit.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "outliers",
+   "summary": "Outlier diagnostics of a curve fit: standardized residuals with leverage, leave-one-out residuals with two-sided p-values and Bonferroni adjustment, parameter shifts in standard errors; points are never removed",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--loss",
+      "input": "loss"
+     },
+     {
+      "flag": "--huber-k",
+      "input": "huber_k"
+     },
+     {
+      "flag": "--nu",
+      "input": "nu"
+     },
+     {
+      "flag": "--alpha",
+      "input": "alpha"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: x, y, sigma (> 0) of n points, model {family polynomial | gaussian-peak | exponential | power-law, order, background_order, x0}, start (optional), contamination (the declared error distribution of the calibration toys: gaussian, student-t with nu, or mixture with fraction < 0.5, width and shift)"
+    },
+    {
+     "name": "loss",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "gauss, huber or student-t",
+     "default": "gauss"
+    },
+    {
+     "name": "huber_k",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "Huber constant in units of sigma, > 0",
+     "default": 1.345
+    },
+    {
+     "name": "nu",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "Student-t degrees of freedom (fixed), > 0",
+     "default": 4.0
+    },
+    {
+     "name": "alpha",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "Bonferroni-adjusted p below which a point is flagged, in (0, 1)",
+     "default": 0.05
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "confidence level of the intervals, in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "points",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "flagged",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "parameters",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the fit of all points did not converge (fit-converged)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy missing, or the applicability declaration missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "outlier-diagnostics",
+    "conditions": [
+     {
+      "id": "independent-points",
+      "check": {
+       "declared": "independent-points"
+      },
+      "on_fail": "warn",
+      "reason": "the likelihood treats the point errors as independent (no covariance between points, and in eiv none between the x and y error of a point)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a fit whose EDM exceeds 1e-5 (in -ln L) or whose curvature is not positive definite has no valid estimate or covariance"
+     },
+     {
+      "id": "leave-one-out-refits",
+      "check": {
+       "computed": "all_leave_one_out_refits_converged",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a point whose leave-one-out refit does not converge has no deleted residual"
+     },
+     {
+      "id": "leverage-bounded",
+      "check": {
+       "computed": "max_leverage",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "reason": "an M-estimator (and a leave-one-out residual) bounds the influence of large residuals, not of points far out in x: a point with leverage above 0.5 can still dominate the fit",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      }
+     },
+     {
+      "id": "no-flagged-outliers",
+      "check": {
+       "computed": "no_point_flagged",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "points flagged at the Bonferroni-adjusted level are reported, never removed: refit with a robust loss rather than deleting them"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a curve fit with intervals: no hypothesis test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the calibration toys are a parametric bootstrap at the fitted point of a model without auxiliary measurements or nuisance constraints: no ensemble kind is chosen (the generation point and the declared error model are echoed in the output)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the intervals are two-sided at the given confidence level: no one- or two-sided choice is offered"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "outlier points",
+      "limit": 1000,
+      "unit": "1",
+      "overridable": true,
+      "note": "points of one diagnosis: n leave-one-out refits"
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_robust.py",
+     "tests/skills/hep_statistics/test_robust_fit.py"
+    ]
+   }
+  }
+ ]
+}
