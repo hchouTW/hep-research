@@ -150,5 +150,26 @@ None changed (fisher_forecast.py is new and not a Step 0 default; degeneracy.py'
 None (P2; metamorphic tests added in the module).
 
 ## Batch runs
+- Targeted modules: `$HUB/.hepstats/UNC-5/modlist2.py` (copy of the MOD-6/T2 tool, FORK..670330c82): 697 modules
+  (`$HUB/.hepstats/UNC-5/modlist2.tsv`; class1 51, class2 595, class3 51 (glob 36, iterates-skills 2, help runners 9,
+  fixed 4)), including `tests.core.test_intervals_studies`, the closure of `core/stats/applicability.py` (the table is
+  regenerated), of degeneracy.py (covariance_fit, propagation_fit), of `core/simcal/identify.py` (simcal tests) and of
+  `core/stats/fisher.py`. Rule: the brief's union (named readers, import closure, whole-tree scanners, fixed list; no
+  earlier list). Lists `units-fork.list` (695: without the new `test_fisher_forecast` and
+  `tests.adapters.test_batch_privacy`, which runs alone) and `units-head.list` (696), ordered by `order.py` with
+  `$HUB/.hepstats/T2/timing.summ` (25 chunks of 28, estimated max chunk about 511 s).
+- Left out (185, `modlist2.excluded.tsv`): 66 test modules of registered profiles (covered by the static campaigns'
+  profile-tests checks, ruling 2026-12-07) and 119 with no edge to a changed file. The 128 with a dynamic-loading or
+  name hit were checked by hand (`excluded_dyn.txt`): hits are sys.path or glob of their own folders, `run_path` of
+  their own provider, `uproot.writing.identify`, the hep-computing and hep-theory READMEs (unchanged), the word
+  "capability" in test data and the record name `fisher_full` in test_pbar_dm_controls (no load); none reaches a
+  changed file.
+- Requests (block 5 then `add_exclude_wn10.sh`; the plain b5 requests 1, 3, 5, 9, 11, 13, 15 are superseded):
+  - FORK 28999792d: UNC-5-static-fork-2 (check, full), UNC-5-units-fork-4 (pilot, throttle 12),
+    UNC-5-batch-privacy-fork-6 (pilot).
+  - HEAD 670330c82: UNC-5-static-head-10, UNC-5-units-head-12 (pilot, throttle 12), UNC-5-batch-privacy-head-14.
+  - Study: UNC-5-fisher-toys2-16 (pilot, 4 chunks of 2,500, throttle 4 <= 10) at 670330c82. The campaign fisher-toys
+    (requests 7, 8 at a3d969eb1) is superseded before any submission: the study script's alias was renamed for the
+    naming gate after it was frozen.
 
 ## Open issues
