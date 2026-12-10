@@ -902,9 +902,14 @@ warning; no number is changed or repaired. One known escape remains (last item).
   power laws, plugin) fitted from one start fits very poorly (`p_value` below 1e-3 `[Proposal]`): the minimizer may
   have stopped in a local minimum, or the model does not describe the data. With a sample covariance it is judged on
   the reported `p_value` (the Hotelling value).
-- **Known escape** (open, a deviation from "every class caught"): a local minimum whose fit is still acceptable (for
-  example p = 0.02) is not detected; refit a nonlinear model from other starts (`fit_diagnostics.multistart`).
-  Multistart by default is left to a follow-up package.
+- **Multistart by default** (FIX-MULTISTART, closes the former known escape E3b, a local minimum whose fit is still
+  acceptable): `covariance_fit.py fit` fits a nonlinear model whose free parameters all have finite `bounds`
+  (datasets form) from max(2d, 16) starts: the user start, then deterministic Halton points in the box
+  (`fit_diagnostics.start_points`, fixed seed `MULTISTART_SEED`), basins by `fit_diagnostics.multistart`; the lowest
+  minimum is reported (the user start's when within 0.005 in NLL). Output `multistart` (starts, converged, seed,
+  `distinct_minima`, `basins`, `user_start`); tied minima add a warning. Opt out with `"multistart": false` in the
+  input. A nonlinear fit from one start (a bound open or missing, the plain form, or opted out) carries
+  `multistart.ran: false` and a "single start, ..." warning: give finite bounds to every free parameter to remove it.
 
 ## Two-sample and goodness-of-fit tests
 
