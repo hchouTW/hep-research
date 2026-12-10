@@ -123,8 +123,9 @@
 - Review r1 (ACCEPT-CONDITIONAL) fixes in 8560613a4: tests 27 + 28 + 2 OK; with test_intervals_studies and the other
   readers of the changed files 224 OK (3 skipped) plus test_shipped_links OK; fuzz of the module OK. Module list
   rebuilt at 8560613a4: unchanged (695; `modlist2.r1.tsv`), so units-fork/units-head lists stay.
-- Full checks: static-head3, units-head3 and batch-privacy-head3 at the record commit after 47c0f3f90 (review r2
-  fixes) against the FORK campaigns; the -head (b38311655) and -head2 (5007395ce) campaigns are superseded. The study
+- Full checks: static-head4, units-head4 and batch-privacy-head4 at the record commit after d070652cb (test-only
+  naming rename after static-head3 failed check_naming) against the FORK campaigns; static-head3 and units-head3
+  (pilot c0000 28/28 OK) are closed as superseded; the -head (b38311655) and -head2 (5007395ce) campaigns are superseded. The study
   pilot overlap-correlation2 runs at 5007395ce, whose study weights equal those of 47c0f3f90 (hash above).
 
 ## Independent review
@@ -158,6 +159,13 @@
   - Study weights after the R2 fixes: the reviewer's `studyw.py` rerun on the new code gives the same hash
     f9e9770d0a2acebde08669e191c469fcf201a483330ae46ea025e4ee3c3a9f3d, so the study pilot frozen at 5007395ce and
     later chunks compute the same weights.
+- Focused re-review note after step 8's ACCEPT (orchestrator condition, 2026-12-10): static-head3 failed the naming
+  check (three naming.common.forbidden findings in the new tests). Fixed in d070652cb as a test-only rename:
+  `git diff fc6027aa2 d070652cb` touches only tests/core/test_poisson_bootstrap.py and
+  tests/core/test_poisson_bootstrap_cli.py (DATA -> DATA_SCHEME, decorator argument test -> case; 26 lines each way,
+  no other edit). core/stats/poisson_bootstrap.py, the contract, the docs, the study script and the prereg are
+  unchanged, so the tool and the study weights (hash f9e9770d...) are unchanged. check_naming: no new findings; both
+  test modules OK.
 
 ## Test timings and optional modules
 - `tests.core.test_poisson_bootstrap` 3.6 s, `tests.core.test_poisson_bootstrap_cli` about 19 s,
@@ -173,9 +181,9 @@
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| UNC-2-static-fork-2 | full | 3bb3e9403 | static-fork (check, static layout) | requested | | | | | |
-| UNC-2-units-fork-4 | pilot | 3bb3e9403 | units-fork (691 modules, 25 chunks of 28, throttle 12) | requested | | | | | |
-| UNC-2-batch-privacy-fork-6 | pilot | 3bb3e9403 | batch-privacy-fork (tests.adapters.test_batch_privacy alone, 1 chunk) | requested | | | | | |
+| UNC-2-static-fork-2 | full | 3bb3e9403 | static-fork (check, static layout) | submitted | 8342188 | COMPLETED hpa-wn13 (457 s, 2.1 GB), scan clean, 2-h window clear | | | 30 pass, 0 fail, 2 skip (baseline); complete |
+| UNC-2-units-fork-4 | pilot | 3bb3e9403 | units-fork (691 modules, 25 chunks of 28, throttle 12) | submitted | 8342885 | c0000 COMPLETED hpa-wn17 (141 s, 288 MB), scan clean | | | c0000 28/28 OK |
+| UNC-2-batch-privacy-fork-6 | pilot | 3bb3e9403 | batch-privacy-fork (tests.adapters.test_batch_privacy alone, 1 chunk) | submitted | 8342274 | COMPLETED hpa-wn13 (211 s), scan clean | | | 1/1 OK; complete (whole campaign) |
 | UNC-2-static-head-8 | full | b38311655 | static-head (check, static layout) | requested | | | | | |
 | UNC-2-units-head-10 | pilot | b38311655 | units-head (694 modules: the FORK list plus the 3 new modules; 25 chunks of 28, throttle 12) | requested | | | | | |
 | UNC-2-batch-privacy-head-12 | pilot | b38311655 | batch-privacy-head (the same, 1 chunk) | requested | | | | | |
@@ -183,11 +191,11 @@
 | UNC-2-static-head2-16 | full | 5007395ce | static-head2 (check, static layout) | requested | | | | | |
 | UNC-2-units-head2-18 | pilot | 5007395ce | units-head2 (same 694-module list, 25 chunks of 28, throttle 12) | requested | | | | | |
 | UNC-2-batch-privacy-head2-20 | pilot | 5007395ce | batch-privacy-head2 (1 chunk) | requested | | | | | |
-| UNC-2-overlap-correlation2-22 | pilot | 5007395ce | overlap-correlation2 (study, 256000 items, 32 chunks of 8000, throttle 10; pilot = c0000) | submitted by the orchestrator | | | | | |
+| UNC-2-overlap-correlation2-22 | pilot | 5007395ce | overlap-correlation2 (study, 256000 items, 32 chunks of 8000, throttle 10; pilot = c0000) | submitted | 8342484 | c0000 COMPLETED hpa-wn13 (51 s, 46 MB), scan clean | | | c0000: 8000 toys, 0 failed (counts only read) | | | | | |
 | UNC-2-static-head2-15, -units-head2-17, -batch-privacy-head2-19, -overlap-correlation2-21 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
-| UNC-2-static-head3-24 | full | 20c8fa44e | static-head3 (check, static layout) | requested | | | | | |
-| UNC-2-units-head3-26 | pilot | 20c8fa44e | units-head3 (same 694-module list, 25 chunks of 28, throttle 12) | requested | | | | | |
-| UNC-2-batch-privacy-head3-28 | pilot | 20c8fa44e | batch-privacy-head3 (1 chunk) | requested | | | | | |
+| UNC-2-static-head3-24 | full | 20c8fa44e | static-head3 (check, static layout) | submitted | 8342624 | COMPLETED hpa-wn17, scan clean, 2-h window clear | | | 29 pass, 1 fail (naming: 3 new findings in the UNC-2 tests), 2 skip; closed, superseded by static-head4 |
+| UNC-2-units-head3-26 | pilot | 20c8fa44e | units-head3 (same 694-module list, 25 chunks of 28, throttle 12) | submitted | 8343182 | c0000 COMPLETED hpa-wn13 (184 s, 132 MB), scan clean | | | c0000 28/28 OK; closed, superseded by units-head4 (code change d070652cb) |
+| UNC-2-batch-privacy-head3-28 | pilot | 20c8fa44e | batch-privacy-head3 (1 chunk) | submitted | 8342867 | COMPLETED hpa-wn13 (233 s), scan clean | | | 1/1 OK; superseded by batch-privacy-head4 |
 | UNC-2-static-head3-23, -units-head3-25, -batch-privacy-head3-27 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | UNC-2-static-head2-16, -units-head2-18, -batch-privacy-head2-20 | | | | not submitted; superseded after review r2 (code change 47c0f3f90) by the head3 requests | | | | | |
 | UNC-2-static-head-8, -units-head-10, -batch-privacy-head-12, -overlap-correlation-14 | | | | superseded after review r1 (code change 8560613a4) | | | | | |
