@@ -488,6 +488,22 @@ MOD-4-units-head4-28, MOD-4-static-head4-30, MOD-4-batch-privacy-head4-32 and th
 -37 (plus every earlier superseded id above). HEAD for the campaigns is now 774f50018; later commits touch only this
 record.
 
+Round 6 (2026-12-10, after review r5 ACCEPT-CONDITIONAL; `sinfo -R`: hpa-wn12 and hpa-wn22 drained). The round-6 code
+commit e3727de93 makes the head5 requests stale (approved, none submitted); refrozen with the same 696-module list,
+layout and seeds and the 8-node exclude list (checked in each config):
+
+| Campaign | Commit | Mode | Chunks | Resources | Request (to submit) |
+|---|---|---|---|---|---|
+| units-head6 | e3727de93 | modules (same 696, 25 x 28) | pilot c0000 | 1 CPU, 2 GB, 1 h, throttle 12 | MOD-4-units-head6-40 |
+| static-head6 | e3727de93 | check (`--layout static --shards 1 --jobs 2`) | 1 | 8 CPU, 16 GB, 2 h | MOD-4-static-head6-42 |
+| batch-privacy-head6 | e3727de93 | modules (test_batch_privacy) | 1 | 1 CPU, 2 GB, 1 h | MOD-4-batch-privacy-head6-44 |
+
+Valid: MOD-4-static-fork-2, MOD-4-batch-privacy-fork-6 (submitted), MOD-4-units-fork2-14 (queued),
+MOD-4-units-head6-40, MOD-4-static-head6-42, MOD-4-batch-privacy-head6-44. Superseded (not to be submitted):
+MOD-4-units-head5-34, MOD-4-static-head5-36, MOD-4-batch-privacy-head5-38 and the plain block-5 requests -39, -41,
+-43 (plus every earlier superseded id above). HEAD for the campaigns is now e3727de93; later commits touch only this
+record.
+
 ## Open issues
 
 1. Spec deviation (A6.1 #1, needs the user's agreement): `shapes.py` does not factor out hep-detector's Crystal Ball
