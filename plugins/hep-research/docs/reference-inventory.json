@@ -5289,7 +5289,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "884393a54 2026-12-10"
+   "last_commit": "dfcc5a997 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5327,7 +5327,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "873981da5 2026-12-08"
+   "last_commit": "297f9b3ac 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/extension-points.md",
@@ -5378,7 +5378,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "f95095cd8 2026-12-09"
+   "last_commit": "297f9b3ac 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/likelihood-fitting.md",

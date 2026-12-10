@@ -363,10 +363,10 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `applicability.md` | hep-statistics | 12.2 | no | 38 | - | 7c6d552f6 2026-12-09 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 6.0 | yes | 7 | - | 6a70f37eb 2026-10-29 |
-| `core-stats-commands.md` | hep-statistics | 103.6 | yes | 16 | hep-detector, hep-measurement | 884393a54 2026-12-10 |
-| `core-stats-guide.md` | hep-statistics | 6.7 | yes | 24 | hep-detector, hep-measurement | 873981da5 2026-12-08 |
+| `core-stats-commands.md` | hep-statistics | 103.6 | yes | 16 | hep-detector, hep-measurement | dfcc5a997 2026-12-10 |
+| `core-stats-guide.md` | hep-statistics | 6.7 | yes | 24 | hep-detector, hep-measurement | 297f9b3ac 2026-12-10 |
 | `extension-points.md` | hep-statistics | 14.9 | no | 6 | - | 28fa74495 2026-12-09 |
-| `inference-recipes.md` | hep-statistics | 33.4 | yes | 19 | hep-detector, hep-measurement, hep-ml | f95095cd8 2026-12-09 |
+| `inference-recipes.md` | hep-statistics | 33.4 | yes | 19 | hep-detector, hep-measurement, hep-ml | 297f9b3ac 2026-12-10 |
 | `likelihood-fitting.md` | hep-statistics | 7.1 | yes | 13 | hep-computing, hep-detector | 09237aeef 2026-10-17 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `multiple-testing.md` | hep-statistics | 8.5 | no | 4 | - | 12c09eaef 2026-12-07 |
