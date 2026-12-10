@@ -165,3 +165,35 @@ deferred to phase 3/4.
   accounting ..." row, which names `core/stats/toy_ensemble.py`. 50 are exempt.
 - The earlier R1b/R2-only test is kept as well.
 - Open issue 1 above is resolved by this decision.
+
+### Verification of the r1 fixes
+Login node E6, 2026-12-10. Logs in `$HUB/.hepstats/FIX-R1B-R2-APPLICABILITY/after-r1/`. All OK.
+
+| Module | Tests | Seconds |
+|---|---|---|
+| `test_model_spec_applicability` | 16 | 4 |
+| `test_toy_ensemble_model` | 20 | 18 |
+| `test_model_spec` | 36 | 4 |
+| `test_applicability_tools` | 36 | 10 |
+| `tests.contracts.test_applicability_contracts` | 20 | 0.5 |
+| `test_model_spec_contract` | 15 | 0.1 |
+| `test_tool_contract` | 34 | 124 |
+| `test_reconstruction_old_recipes` | 4 | 4 |
+| `test_check_ownership` | 10 | 17 |
+| `test_run_all_checks` | 19 | 5 |
+| `test_skill_scripts` | 7 | 23 |
+| `test_reference_inventory` (inventory regenerated) | 2 | 108 |
+| `test_reference_soft_budget` | 4 | 18 |
+| `test_shipped_links` | 5 | 3 |
+| `test_doc_consistency` | 10 | 0.04 |
+| `test_documented_output_claims` | 5 | 2 |
+| `test_reference_links` | 6 | 5 |
+| `test_core_stats_guide` | 15 | 31 |
+| `test_cli_input_fuzz` | 5 | 301 |
+
+Static checks:
+- `build_applicability_table --check`: not stale.
+- `check_wiring --since 688c4ed1a`: pass.
+- `check_ownership`: pass.
+- `check_naming --base 688c4ed1a`: two variables named `new` were flagged (forbidden names table) and renamed to
+  `study_item` and `unexempt`; the rerun passes. The two modules that use them were rerun after the rename: OK.

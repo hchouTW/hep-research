@@ -502,8 +502,8 @@ class T14CapabilityMatrix(unittest.TestCase):
                 failing.append(key)
         self.assertEqual(len(graded), len(set(graded)), "two graded rows share a key: lengthen ROW_KEY")
         self.assertTrue(all(isinstance(r, str) and r for r in R6_ROW_EXEMPTIONS.values()))
-        new = sorted(set(failing) - set(R6_ROW_EXEMPTIONS))
-        self.assertEqual(new, [], "rows claiming tested/robust/benchmarked without a contract with an applicability block")
+        unexempt = sorted(set(failing) - set(R6_ROW_EXEMPTIONS))
+        self.assertEqual(unexempt, [], "rows claiming tested/robust/benchmarked without a contract with an applicability block")
         stale = sorted(set(R6_ROW_EXEMPTIONS) - set(failing))
         self.assertEqual(stale, [], "stale exemptions (the row now complies or is gone): remove them")
         for prefix in ("Shared model specification (model-spec/1)", "Toy harness on the model specification"):

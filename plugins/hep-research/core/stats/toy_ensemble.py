@@ -417,17 +417,17 @@ def _merged_failure_rate(merged: list, out: dict, warnings: list) -> list:
         holds = rate <= ev["threshold"] if ev["op"] == "<=" else rate < ev["threshold"]
         if ev.get("value") == rate and (item["result"] == "pass") == holds:
             continue
-        new = {key: v for key, v in item.items() if key not in ("result", "action", "note")}
-        new["evidence"] = dict(ev, value=rate)
+        study_item = {key: v for key, v in item.items() if key not in ("result", "action", "note")}
+        study_item["evidence"] = dict(ev, value=rate)
         warnings = [w for w in warnings if not w.startswith("toy-failure-rate:")]
         if holds:
-            new.update(result="pass", action="none", note="recomputed from the merged outcome counts")
+            study_item.update(result="pass", action="none", note="recomputed from the merged outcome counts")
         else:
             text = (f"{failed} of {out['generated']} toys failed in the merged study (failed toys are counted, never "
                     "dropped; the coverage depends on the failure policy)")
-            new.update(result="fail", action="warned", note=f"{text}; recomputed from the merged outcome counts")
+            study_item.update(result="fail", action="warned", note=f"{text}; recomputed from the merged outcome counts")
             warnings.append(f"toy-failure-rate: {text}")
-        merged[k] = new
+        merged[k] = study_item
     return warnings
 
 
