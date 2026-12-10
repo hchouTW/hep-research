@@ -2352,3 +2352,22 @@ Supersedes the run-time check and fit statements of HEPSTATS-MOD-4-SHAPES where 
 - Result: `tests.core.test_shapes` 47 tests, 46 pass, 1 skipped (PyROOT), about 75 s. Static and targeted-module
   campaigns at FORK and HEAD pending (record `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source
   repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R3 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 2 (task hep-statistics MOD-4)
+
+Corrects HEPSTATS-MOD-4-SHAPES-R2: its "Argus for every p > -1" held only for ranges ending at or beyond m0 and for
+[0, m0]; on ranges far below m0 with strongly negative c the round-2 series cancelled (relative error up to 6e5, some
+integrals negative). Same environment.
+
+- Argus with c < 0 is now normalized through incomplete gamma functions without cancellation: 14 cases (ranges [1, 2],
+  [3, 4], [4.5, 5], [3, 3.001] with c from -20 to -200, p from -0.999 to 2.3; [0, m0] with c = -800 and -2000)
+  agree with a 40-digit split quadrature within 1e-11 and pass the normalization check; a density that overflows in
+  floating point (c = +800) is rejected with that reason.
+- Relativistic Breit-Wigner unbounded above: the variance exists only for a running width with l = 2 and radius 0;
+  l = 1 with radius 0 (density ~ m^-3) has a mean and no variance (rejected under moments-exist).
+- FFT convolution: new warning `fft-discretization` when the discretization estimate exceeds 1e-8 (default grid
+  7.6e-10; 256 points 2.2e-6, warned).
+- Fits: a minimum on a parameter bound is accepted by the KKT conditions (signal yield 0 in background-only data:
+  status ok, background yield = N with error sqrt(N) within 1e-3, parameter-at-bound warned).
+- Result: `tests.core.test_shapes` 49 tests, 48 pass, 1 skipped (PyROOT), 53 s. Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).

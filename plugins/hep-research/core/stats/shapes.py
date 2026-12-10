@@ -2,8 +2,9 @@
 
 Shapes (make(family, params, lo, hi, options)): each family is a raw density f(x) and its integral over the declared
 range [lo, hi] (either end may be infinite where the family is normalizable there); pdf(x) = f(x) / N is normalized
-over that range and zero outside it. N is a closed form where one exists (norm method "analytic"; Argus "series", a
-convergent series of positive terms; a tabulated FFT result "piecewise-linear", the exact integral of the
+over that range and zero outside it. N is a closed form where one exists (norm method "analytic"; Argus "series": a
+positive-term series, or incomplete gamma functions with a continued fraction for c < 0, quadrature where these over-
+or underflow; a tabulated FFT result "piecewise-linear", the exact integral of the
 interpolant), otherwise adaptive Gauss-Kronrod (7-15) quadrature ("quadrature"), finite ends direct and infinite ends
 after the substitution x = a + s t / (1 - t).
 
@@ -34,8 +35,9 @@ after the substitution x = a + s t / (1 - t).
 Normalizability and moments (MOD-4 correctness conditions): a Crystal Ball tail with n <= 1 on an unbounded side is
 not normalizable (reject); on a bounded side any n > 0 is allowed. Moments on an unbounded range: the mean needs
 n > 2 and the variance n > 3 on a tail whose side of the range is unbounded (a tail on a bounded side is cut off);
-Voigtian and Breit-Wigner with an unbounded side have no mean; the relativistic Breit-Wigner unbounded above has no
-variance unless a running width grows (l >= 1, radius 0); Johnson SU moments are closed forms on any half line; on a
+Voigtian and Breit-Wigner with an unbounded side have no mean; the relativistic Breit-Wigner unbounded above has a
+mean but no variance (density ~ m^-3), except a running width with l = 2 and radius 0 (density ~ m^-7); Johnson SU
+moments are closed forms on any half line; on a
 bounded range every moment exists (computed by quadrature). A moment quadrature that does not converge is reported
 with converged false and null values (moments-exist not-checked), never as a missing moment.
 
@@ -51,7 +53,9 @@ Fits (fit_spec): unbinned maximum likelihood of one shape (not extended) or of a
 imported): the NLL is model_spec.ModelSpec.nll of a spec-form document, minimized with fit_diagnostics.newton_fit in
 coordinates where each free parameter is measured in units of its estimated error (newton_fit's finite-difference
 steps are absolute, so narrow peaks at large locations need this), errors from the inverse Hessian (errors_note says
-why errors are missing). A lifetime fit is a fit of the decay family.
+why errors are missing). A minimum on a bound of the parameter table (a yield at 0) is accepted by the KKT conditions:
+the parameters near a bound are set to it, the others refitted, and the fit converges when -ln L rises into the
+interior (fit-converged pass, parameter-at-bound warn, no Hessian error for the parameter at the bound). A lifetime fit is a fit of the decay family.
 
 Applicability (tool contract contracts/tool_contracts/shapes.json, read through applicability_table.json): operations
 evaluate, convolve and fit; conditions parameters-in-domain (reject), normalizable-on-range (reject), moments-exist
@@ -60,7 +64,9 @@ integral (direct quadrature of the raw density, after the endpoint substitution 
 a tabulated FFT result), relative difference at most 1e-8; not-checked when the check integral cannot converge, as
 for very heavy power tails on an unbounded range), fft-extension and fft-grid-step (warn; a kernel with a step, see
 the record's kernel_max_step, limits the FFT accuracy to ~1e-4 of the peak), events-inside-range (reject),
-fit-converged (fail), parameter-at-bound (warn).
+fit-converged (fail), parameter-at-bound (warn), fft-discretization (warn: the FFT result's discretization
+estimate, trapezoid on the grid against every second point, at most 1e-8; the normalization check of an FFT result
+re-integrates the same interpolant, so this is its accuracy figure).
 
 CLI: python3 core/stats/shapes.py evaluate|convolve|fit --input FILE [--applicability FILE] prints JSON labeled
 [General method]. Exit codes: 0 ok; 1 failed (a fail condition fired); 2 rejected input; 3 the applicability
@@ -546,12 +552,13 @@ class RelativisticBreitWigner(Family):
         return [m0 - 3 * g, m0 - g, m0, m0 + g, m0 + 3 * g]
 
     def unbounded_moments(self, order):
-        """Unbounded above, the density falls as m^-3 when the width tends to a constant (constant width, l = 0, or
-        a Blatt-Weisskopf radius > 0): the mean exists, the variance does not. A running width with l >= 1 and
-        radius 0 grows as m^(2l): every moment asked for exists. The values come from quadrature."""
+        """Unbounded above, the density 2m / ((m0^2 - m^2)^2 + m0^2 Gamma^2) falls as m^-3 unless m0 Gamma grows
+        faster than m^2: a constant width, l = 0, a Blatt-Weisskopf radius > 0 (Gamma tends to a constant) and l = 1
+        with radius 0 (Gamma ~ m^2, the same order as m^2 - m0^2) all give m^-3: the mean exists, the variance does
+        not. Only l = 2 with radius 0 (Gamma ~ m^4, density ~ m^-7) has a variance. The values come from quadrature."""
         o = self.opts
-        bounded_width = o.get("width", "constant") == "constant" or o.get("l", 0) == 0 or o.get("radius", 0.0) > 0
-        if order >= 2 and math.isinf(self.hi) and bounded_width:
+        steep = o.get("width", "constant") == "running" and o.get("l", 0) == 2 and o.get("radius", 0.0) == 0
+        if order >= 2 and math.isinf(self.hi) and not steep:
             raise ShapeError("relativistic-bw: unbounded above the density falls as m^-3, so the variance does not "
                              "exist (the mean does)", "moments-exist")
         return None
@@ -647,28 +654,71 @@ class JohnsonUnbounded(Family):
 
 
 def _argus_g(u: float, p: float, c: float) -> float:
-    """Integral of t^p exp(c t) over [0, u] (p > -1) as a series of positive terms (Argus.integral)."""
+    """Integral of t^p exp(c t) over [0, u] (p > -1, c >= 0) as a series of positive terms (Argus.integral)."""
     if u <= 0.0:
         return 0.0
     a = p + 1.0
-    if c >= 0.0:
-        x, term, total, k = c * u, 1.0, 0.0, 0
-        while k < 100000:
-            t = term / (a + k)
-            total += t
-            if t <= 1e-17 * total and k > x:
-                break
-            k += 1
-            term *= x / k
-        return u ** a * total
-    x = -c * u
+    x, term, total, k = c * u, 1.0, 0.0, 0
+    while k < 100000:
+        t = term / (a + k)
+        total += t
+        if t <= 1e-17 * total and k > x:
+            break
+        k += 1
+        term *= x / k
+    return u ** a * total
+
+
+def _gamma_lower_scaled(a: float, x: float) -> float:
+    """gamma(a, x) / (exp(-x) x^a), the series of positive terms sum_k x^k / (a (a+1) ... (a+k)); for x < a + 1."""
     term = 1.0 / a
     total, k = term, 0
-    while k < 100000 and (term > 1e-17 * total or k < x):
+    while k < 100000 and term > 1e-17 * total:
         k += 1
         term *= x / (a + k)
         total += term
-    return u ** a * math.exp(-x) * total
+    return total
+
+
+def _gamma_upper_scaled(a: float, x: float) -> float:
+    """Gamma(a, x) / (exp(-x) x^a) by its continued fraction (modified Lentz); for x >= a + 1."""
+    tiny = 1e-300
+    b = x + 1.0 - a
+    c, d = 1.0 / tiny, 1.0 / b
+    h = d
+    for i in range(1, 100000):
+        an = -i * (i - a)
+        b += 2.0
+        d = an * d + b
+        d = tiny if abs(d) < tiny else d
+        c = b + an / c
+        c = tiny if abs(c) < tiny else c
+        d = 1.0 / d
+        step = d * c
+        h *= step
+        if abs(step - 1.0) < 1e-16:
+            break
+    return h
+
+
+def _argus_negative_c(ub: float, ua: float, p: float, b: float) -> float:
+    """Integral of u^p exp(-b u) over [ub, ua] (b > 0) through incomplete gamma functions without subtracting nearly
+    equal numbers: (Gamma(a, x_b) - Gamma(a, x_a)) / b^a with x = b u, a = p + 1, each written as exp(-x) x^a times its
+    scaled series or continued fraction, in logarithms (no overflow for large b u)."""
+    a = p + 1.0
+    xb, xa = b * ub, b * ua
+
+    def pre(x):   # log of exp(-x) x^a / b^a
+        return -x + a * math.log(x) - a * math.log(b)
+    if xb >= a + 1.0:
+        # both upper: Gamma(a, x_b) [1 - Gamma(a, x_a) / Gamma(a, x_b)]
+        hb, ha = _gamma_upper_scaled(a, xb), _gamma_upper_scaled(a, xa)
+        return math.exp(pre(xb)) * (hb - math.exp(pre(xa) - pre(xb)) * ha)
+    lower_b = math.exp(pre(xb)) * _gamma_lower_scaled(a, xb) if xb > 0.0 else 0.0
+    if xa < a + 1.0:
+        return math.exp(pre(xa)) * _gamma_lower_scaled(a, xa) - lower_b
+    upper_a = math.exp(pre(xa)) * _gamma_upper_scaled(a, xa)
+    return math.exp(math.lgamma(a) - a * math.log(b)) - upper_a - lower_b
 
 
 class Argus(Family):
@@ -698,18 +748,36 @@ class Argus(Family):
         return 1.0 - (b / m0) ** 2 if b < m0 else 0.0, 1.0 - (a / m0) ** 2
 
     def integral(self, a, b):
-        """With u = 1 - (m/m0)^2: (m0^2 / 2) [G(u_a) - G(u_b)], G(U) = integral of u^p exp(c u) over [0, U], summed as
-        a series of positive terms: sum_k c^k U^(p+1+k) / (k! (p+1+k)) for c >= 0 and, through the lower incomplete
-        gamma function, U^(p+1) exp(c U) sum_k (-c U)^k / ((p+1)(p+2)...(p+1+k)) for c < 0."""
+        """With u = 1 - (m/m0)^2 the integral is (m0^2 / 2) times the integral of u^p exp(c u) over [u_b, u_a]. For
+        c >= 0: G(u_a) - G(u_b), G(U) = sum_k c^k U^(p+1+k) / (k! (p+1+k)) (positive terms). For c < 0: incomplete
+        gamma functions, the upper one by its continued fraction where x = -c u >= p + 2, so that ranges far below m0
+        with strongly negative c do not cancel (_argus_negative_c). None (quadrature instead) if the result is not a
+        finite positive number (floating-point overflow or underflow)."""
         r = self._u_range(a, b)
         if r is None:
             return 0.0
-        m0 = self.p["m0"]
-        return 0.5 * m0 * m0 * (_argus_g(r[1], self.p["p"], self.p["c"]) - _argus_g(r[0], self.p["p"], self.p["c"]))
+        m0, c, p = self.p["m0"], self.p["c"], self.p["p"]
+        try:
+            if c >= 0.0:
+                v = _argus_g(r[1], p, c) - _argus_g(r[0], p, c)
+            else:
+                v = _argus_negative_c(r[0], r[1], p, -c)
+        except (OverflowError, ValueError, ZeroDivisionError):
+            return None
+        if not (math.isfinite(v) and v > 0.0):
+            return None
+        return 0.5 * m0 * m0 * v
 
-    def check_integral(self, a, b):
+    def integral_numeric(self, a, b):
+        """Fallback when the series is not representable: the endpoint-substituted quadrature (check_integral)."""
+        return self.check_integral(a, b, force=True)
+
+    def check_integral(self, a, b, force=False):
         """Independent of the series: through u = v^(1/(p+1)) the integral is (m0^2 / (2 (p+1))) times the integral
-        of exp(c v^(1/(p+1))) dv, a smooth integrand without the endpoint singularity, by adaptive quadrature."""
+        of exp(c v^(1/(p+1))) dv, a smooth integrand without the endpoint singularity, by adaptive quadrature. When
+        that quadrature is itself the normalization (the series fell back), the check is the direct quadrature."""
+        if not force and self.integral(a, b) is None:
+            return None
         r = self._u_range(a, b)
         if r is None:
             return 0.0, 0.0, True
@@ -934,14 +1002,18 @@ class Shape:
         if val is not None:
             self.norm, self.norm_method, self.norm_error, self.converged = val, fam.norm_label, 0.0, True
         else:
-            v, e, ok = fam.integral_numeric(self.lo, self.hi) or integrate(fam.raw, self.lo, self.hi, self._breaks(),
-                                                                           scale=fam.scale())
+            try:
+                v, e, ok = fam.integral_numeric(self.lo, self.hi) or integrate(fam.raw, self.lo, self.hi,
+                                                                               self._breaks(), scale=fam.scale())
+            except OverflowError:
+                v, e, ok = INF, INF, False
             self.norm, self.norm_method = v, "quadrature"
             self.norm_error = e / abs(v) if v else INF
             self.converged = ok
         if not (math.isfinite(self.norm) and self.norm > 0):
             raise ShapeError(f"{fam.name}: the integral over [{self.lo:g}, {self.hi:g}] is {self.norm!r}, not a "
-                             "positive number (the range misses the support)", "normalizable-on-range")
+                             "finite positive number (the range misses the support, or the density over- or "
+                             "underflows in floating point there)", "normalizable-on-range")
 
     def _breaks(self):
         return [x for x in self.fam.breaks() if self.lo < x < self.hi]
@@ -1484,6 +1556,11 @@ def op_convolve(doc: dict, options=None) -> dict:
                             "boundary": rec["boundary"]})
         ctx.check("fft-grid-step", rec["resolution_width"] / rec["grid_step"],
                   evidence={"grid_step": rec["grid_step"], "resolution_width": rec["resolution_width"]})
+        ctx.check("fft-discretization", rec["normalization_grid_estimate"],
+                  evidence={"normalization_grid_estimate": rec["normalization_grid_estimate"],
+                            "kernel_max_step": rec["kernel_max_step"]},
+                  message=f"the FFT grid's discretization estimate {rec['normalization_grid_estimate']:.3g} exceeds the "
+                          "threshold: use more points")
     norm = _verify(ctx, conv)
     pts = doc.get("evaluate", [])
     if not isinstance(pts, list) or not all(_finite(x) for x in pts) or len(pts) > 100000:
@@ -1534,6 +1611,59 @@ def _parameter_scales(f, x, free) -> list:
                 break
         out.append(d / math.sqrt(ddf) if ddf is not None and ddf > 0 and math.isfinite(fx) else d)
     return out
+
+
+def _bound_kkt(f, x, params, free):
+    """KKT acceptance of a minimum on a bound. Candidates: free parameters within three estimated errors of a bound
+    at the end point of the unconstrained search. They are set to the bound, the other free parameters are minimized
+    with newton_fit (scaled as in op_fit), and the point is accepted when that fit converges (positive-definite
+    projected Hessian, EDM <= 1e-5) and, for each active parameter, -ln L rises when it moves into the interior by a
+    hundredth of its scale (the gradient points out of the allowed region). Returns (x, FitResult, active names, kkt
+    evidence) or None."""
+    from core.stats import fit_diagnostics
+    sc_all = _parameter_scales(f, x, free)
+    cand = {}
+    for k, i in enumerate(free):
+        p = params[i]
+        if p.lower is not None and x[i] - p.lower <= 3.0 * sc_all[k]:
+            cand[i] = (p.lower, 1.0)
+        elif p.upper is not None and p.upper - x[i] <= 3.0 * sc_all[k]:
+            cand[i] = (p.upper, -1.0)
+    if not cand:
+        return None
+    xb = list(x)
+    for i, (v, _) in cand.items():
+        xb[i] = v
+    if not math.isfinite(f(xb)):
+        return None
+    rest = [i for i in free if i not in cand]
+    if rest:
+        sc = _parameter_scales(f, xb, rest)
+
+        def g(z, base=list(xb)):
+            y = list(base)
+            for k, i in enumerate(rest):
+                y[i] = base[i] + sc[k] * z[k]
+            return f(y)
+        fr = fit_diagnostics.newton_fit(g, [0.0] * len(rest))
+        if not fr.ok:
+            return None
+        for k, i in enumerate(rest):
+            xb[i] = xb[i] + sc[k] * fr.x[k]
+    else:
+        fr = fit_diagnostics.FitResult([], f(xb), "converged", [], 0, 0.0, "all_free_parameters_at_bounds")
+    f0 = f(xb)
+    rises = {}
+    for k, i in enumerate(free):
+        if i not in cand:
+            continue
+        y = list(xb)
+        y[i] += cand[i][1] * 0.01 * sc_all[k]
+        rises[params[i].name] = f(y) - f0
+    if not all(math.isfinite(v) and v > 0.0 for v in rises.values()):
+        return None
+    names = [params[i].name for i in free if i in cand]
+    return xb, fr, names, {"active": names, "nll_rise_inward": rises}
 
 
 def op_fit(doc: dict, options=None) -> dict:
@@ -1603,9 +1733,18 @@ def op_fit(doc: dict, options=None) -> dict:
         fr2 = fit_diagnostics.newton_fit(scaled(xhat, sc), [0.0] * len(free))
         if fr2.ok or fr2.fval < fr.fval:
             xhat, fr = unscale(xhat, sc, fr2.x), fr2
+    active, kkt = [], None
+    if not fr.ok and math.isfinite(fr.fval):
+        # the minimum may lie on a bound (newton_fit sees the bound as +inf): KKT acceptance at an active bound
+        got = _bound_kkt(f, xhat, params, free)
+        if got is not None:
+            xhat, fr, active, kkt = got
     flat = fr.ok and (fr.hessian or {}).get("class") == "singular"
     converged = fr.ok and not flat
-    ctx.check("fit-converged", converged, evidence=dict(fr.as_dict(), flat_direction=flat),
+    fit_evidence = dict(fr.as_dict(), flat_direction=flat)
+    if kkt is not None:
+        fit_evidence["kkt_at_bound"] = kkt
+    ctx.check("fit-converged", converged, evidence=fit_evidence,
               message="the fit did not converge: " + ("the Hessian is singular (a flat direction: the parameters are "
                                                       "not identifiable)" if flat else (', '.join(fr.reasons) or fr.stop)))
     at_bound = []
@@ -1622,22 +1761,35 @@ def op_fit(doc: dict, options=None) -> dict:
         shapes = _bound_shapes(comps, values, lo, hi)
     norms = [_verify(ctx, s) for s in shapes]
     cov = None
-    if converged:
-        sc = _parameter_scales(f, xhat, free)
-        cz = _hessian_cov(scaled(xhat, sc), [0.0] * len(free), list(range(len(free))))
+    inner = [i for i in free if params[i].name not in active]
+    if converged and inner:
+        sc = _parameter_scales(f, xhat, inner)
+
+        def g_inner(z):
+            x = list(xhat)
+            for k, i in enumerate(inner):
+                x[i] = xhat[i] + sc[k] * z[k]
+            return f(x)
+        cz = _hessian_cov(g_inner, [0.0] * len(inner), list(range(len(inner))))
         if cz is not None and all(math.isfinite(v) for row in cz for v in row):
-            cov = [[sc[a] * sc[b] * cz[a][b] for b in range(len(free))] for a in range(len(free))]
-    names_free = [params[i].name for i in free]
-    errors = {n: math.sqrt(cov[k][k]) if cov is not None and cov[k][k] > 0 else None for k, n in enumerate(names_free)}
+            cov = [[sc[a] * sc[b] * cz[a][b] for b in range(len(inner))] for a in range(len(inner))]
+    names_inner = [params[i].name for i in inner]
+    errors = {params[i].name: None for i in free}
+    errors.update({n: math.sqrt(cov[k][k]) if cov is not None and cov[k][k] > 0 else None
+                   for k, n in enumerate(names_inner)})
+    names_free = names_inner
     if not converged:
         errors_note = "no errors: the fit did not converge"
-    elif cov is None:
+    elif cov is None and inner:
         errors_note = ("no errors: the Hessian is not finite or not invertible at the estimate (a parameter within a "
                        "finite-difference step of its bound, or a flat direction); use a profile scan")
-    elif any(v is None for v in errors.values()):
-        errors_note = f"no error for {[n for n, v in errors.items() if v is None]}: non-positive Hessian diagonal"
+    elif any(errors[n] is None for n in names_inner):
+        errors_note = f"no error for {[n for n in names_inner if errors[n] is None]}: non-positive Hessian diagonal"
     else:
         errors_note = "inverse finite-difference Hessian in units of each parameter's error, rescaled"
+    if converged and active:
+        errors_note += (f"; {active} at an active bound (KKT): no Hessian error, the covariance is that of the other "
+                        "free parameters with these fixed at the bound; use a profile scan for an interval")
     out = {"label": LABEL, "status": "ok", "operation": "fit", "extended": extended, "range": [lo, hi],
            "n_events": len(events), "estimates": values, "errors": errors, "errors_note": errors_note,
            "covariance": {"parameters": names_free, "matrix": cov} if cov is not None else None,

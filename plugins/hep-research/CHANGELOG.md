@@ -17,9 +17,11 @@ Software checks establish contract consistency only, not physical validity.
   rejected; on a bounded side any n > 0 is allowed (n = 1 the logarithmic case); a tail on an unbounded side needs
   n > 2 for the mean and n > 3 for the variance. `convolve` uses closed forms (Gaussian with
   Gaussian, Breit-Wigner with Gaussian, decay with Gaussian) or FFT (NumPy) on an extended or mirrored range, recording
-  the method, boundary, extension and grid step. `fit` is an unbinned (extended or not) maximum-likelihood fit through
+  the method, boundary, extension, grid step and a discretization estimate (`fft-discretization` warns above 1e-8).
+  `fit` is an unbinned (extended or not) maximum-likelihood fit through
   the new model-spec/1 adapter `shapes-unbinned` (registered when `core/stats/shapes.py` is imported; parameters
-  measured in units of their estimated errors, so narrow peaks at GeV scale fit), with a plug-in
+  measured in units of their estimated errors, so narrow peaks at GeV scale fit; a minimum on a parameter bound, such
+  as a signal yield at 0, is accepted by the KKT conditions with a `parameter-at-bound` warning), with a plug-in
   toy generator for `toy_ensemble.run_model`; lifetime fits use the decay shape. New tool contract
   `contracts/tool_contracts/shapes.json` (operations `evaluate`, `convolve`, `fit`, each with an applicability block;
   `core/stats/applicability_table.json` regenerated), new test module `tests/core/test_shapes.py`, a section in

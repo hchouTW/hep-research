@@ -6,7 +6,7 @@
   Argus; resolution convolution; decay-time acceptance)
 - Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
   FIX-PHASE2-ROWS)
-- Status: in progress (step-8 review r1 REJECT addressed in round 2; campaigns re-prepared)
+- Status: in progress (step-8 reviews r1 and r2 REJECT addressed in rounds 2 and 3; campaigns re-prepared)
 
 ## Current state check
 
@@ -64,7 +64,8 @@ Files:
     time, then the resolution, the spec's lifetime model; histogram in closed form as differences of shifted
     exponentially modified Gaussians, power by a one-dimensional quadrature per point and for the normalization) or
     measured (acceptance of the measured time)). Norm method per family: `analytic` (closed form), `series` (Argus:
-    positive-term series of the incomplete-gamma integral), `piecewise-linear` (FFT result: exact interpolant
+    positive-term series for c >= 0; for c < 0 incomplete gamma functions, the upper one by its continued fraction,
+    in logarithms, without subtracting nearly equal numbers; quadrature only where the density over- or underflows), `piecewise-linear` (FFT result: exact interpolant
     integral) or `quadrature`; each family names its independent check integral (direct quadrature; Argus after the
     endpoint substitution; FFT result interval by interval on its grid).
   - `Shape` (`make(family, params, lo, hi, options)`): `pdf`, `integral`, `cdf`, `verify_normalization()`,
@@ -102,9 +103,9 @@ with reasons, since no p-value, toy or interval construction is made):
 
 | Operation (method) | Conditions |
 |---|---|
-| `evaluate` (shape-normalization) | `parameters-in-domain` (reject), `normalizable-on-range` (reject: CB/DSCB tail n <= 1 on an unbounded side, exponential rising to an unbounded end, Argus range, running-width threshold, zero integral), `moments-exist` (reject, when moments are requested: a tail on an unbounded side needs n > 2 for the mean, n > 3 for the variance; Voigtian with width > 0 and Breit-Wigner on an unbounded range; relativistic BW unbounded above has no variance unless the running width grows; not-checked with null values when the moment quadrature does not converge), `normalization-verified` (fail; threshold 1e-8, not overridable; not-checked only when the check integral does not converge) |
-| `convolve` (resolution-convolution) | `parameters-in-domain`, `normalizable-on-range`, `fft-extension` (warn, >= 8 resolution widths, overridable proposal; not checked with mirror), `fft-grid-step` (warn, >= 10 steps per width, overridable proposal), `normalization-verified` |
-| `fit` (unbinned-shape-fit) | `parameters-in-domain`, `normalizable-on-range`, `events-inside-range` (reject), `fit-converged` (fail), `parameter-at-bound` (warn), `normalization-verified` |
+| `evaluate` (shape-normalization) | `parameters-in-domain` (reject), `normalizable-on-range` (reject: CB/DSCB tail n <= 1 on an unbounded side, exponential rising to an unbounded end, Argus range, running-width threshold, zero integral), `moments-exist` (reject, when moments are requested: a tail on an unbounded side needs n > 2 for the mean, n > 3 for the variance; Voigtian with width > 0 and Breit-Wigner on an unbounded range; relativistic BW unbounded above has a mean but no variance (m^-3) except running width with l = 2 and radius 0; not-checked with null values when the moment quadrature does not converge), `normalization-verified` (fail; threshold 1e-8, not overridable; not-checked only when the check integral does not converge) |
+| `convolve` (resolution-convolution) | `parameters-in-domain`, `normalizable-on-range`, `fft-extension` (warn, >= 8 resolution widths, overridable proposal; not checked with mirror), `fft-grid-step` (warn, >= 10 steps per width, overridable proposal), `fft-discretization` (warn, discretization estimate <= 1e-8, overridable proposal), `normalization-verified` (for an FFT result: the interpolant's arithmetic only) |
+| `fit` (unbinned-shape-fit) | `parameters-in-domain`, `normalizable-on-range`, `events-inside-range` (reject), `fit-converged` (fail; pass also for a KKT minimum on a bound), `parameter-at-bound` (warn), `normalization-verified` |
 
 Ledger: the condition outcomes; `fit` appends the bound model's `ModelSpec.ledger_items()` (source `model-spec`,
 here `model-analytic-gradient`, optional). No schema, vocabulary or contracts-version change.
@@ -144,6 +145,11 @@ Seeds 202637001 and offsets (base 202637xxx, unused elsewhere; no study, so no p
   interpreter guard, applicability table, capability map, instruction text, check_wiring --since FORK pass;
   reference_inventory and skill_scripts --check pass after regeneration. Reviewer scripts chk3 (narrow-peak fits) and
   chk4 (FFT verification, kernels) rerun: results in the review-response bullets above.
+- Round 3 (login node, lrun, working tree of the round-3 code commit): `tests.core.test_shapes` 49 tests, 48 pass, 1
+  skipped (PyROOT), 53 s; with the 15 affected modules of round 2 plus `tests.core.test_intervals_studies`: 284 tests
+  OK (5 skipped), 733 s. Tool checks: check_layering, check_naming (no new finding), interpreter guard, applicability
+  table, capability map, reference_inventory and skill_scripts (both regenerated), instruction text, check_wiring
+  --since FORK: pass. CHANGELOG +25/-0, VALIDATION appended (section R3).
 - Full checks: static and targeted-modules campaigns at FORK and HEAD (see Batch runs; results pending).
 - Module list (brief-common "Module lists"): INF-3's builder `modlist2.py` run unchanged from a copy in
   `$HUB/.hepstats/MOD-4/` (rule in its docstring) on FORK..HEAD: 693 modules (class 1: 50, class 2 import closure and
@@ -178,7 +184,8 @@ Seeds 202637001 and offsets (base 202637xxx, unused elsewhere; no study, so no p
     interval (default novosibirsk x gauss: verify 1.9e-16, `normalization-verified` pass in the op_convolve ledger);
     the record carries `normalization_grid_estimate` (trapezoid h vs 2h, 3e-10 there). Argus: closed-form series
     (norm method `series`), checked by the substituted quadrature with its convergence flag (p = -0.99 ... 2.3, ranges
-    ending at and beyond m0: pass; c = 0 exact m0^2/(2(p+1)) to 1e-13; 1F1 and incomplete-gamma oracles to 1e-12).
+    ending at and beyond m0: pass; NOT every range: review r2 found the c < 0 series cancelling on ranges far below
+    m0, fixed in round 3, below; c = 0 exact m0^2/(2(p+1)) to 1e-13; 1F1 and incomplete-gamma oracles to 1e-12).
     The infinite-end substitution now takes the family's length scale (a lifetime in seconds was mis-integrated with
     the old floor of 1). Contract reason and docs corrected. Tests: `test_fourier_result_normalization_is_verified`,
     `IndependentForms.test_argus_closed_forms_and_verification`, ledger test asserts `normalization-verified` pass.
@@ -202,6 +209,34 @@ Seeds 202637001 and offsets (base 202637xxx, unused elsewhere; no study, so no p
     RooFit transcriptions are labelled as transcriptions. N4: the FFT record carries `kernel_max_step` and the docs
     state the ~1e-4 accuracy with a kernel step (one-sided kernel: 0.29 > 0.2, flagged in a test). N5: `errors_note`.
     N7: lifetime in seconds and narrow peaks.
+
+- Review r2 (REJECT, 2026-12-10, `$HUB/.hepstats/tmp/review-MOD-4/review-r2.md`), round 3 changes:
+  - B1-r2: for c < 0 the Argus integral is (Gamma(a, x_b) - Gamma(a, x_a)) / b^a (a = p + 1, x = -c u), each term
+    as exp(-x) x^a times its scaled series (x < a + 1) or continued fraction (x >= a + 1), in logarithms; no
+    difference of nearly equal numbers, no overflow at |c| u > 700. Where the series is still not a finite positive
+    number (the density itself overflows, e.g. c = +800) the norm falls back to the substituted quadrature (method
+    `quadrature`, checked by direct quadrature) or the range is rejected with a reason naming floating point.
+    Reviewer chk5: 0 of 640 combinations fail or are rejected (round 2: 21 and 6); its "series off" lines for
+    c = -200 on [1, 2] (5.7e-6) are its single-interval mpmath reference, off by that much (a 40-piece mpmath quad
+    agrees with the library to 1e-12). chk6: every listed case within 3e-15, c = -800 and -2000 on [0, m0] correct.
+    Test `IndependentForms.test_argus_ranges_far_below_the_endpoint` (14 cases incl. [1, 2] and [3, 4] with c = -60,
+    c = -200 with p = -0.9 and -0.999, c = -800 and -2000 on [0, m0], a 0.001-wide range; oracle a 60-piece 40-digit
+    quadrature; mpmath's 1F1 is only ~1e-19 absolute at large negative argument, unusable as the oracle there). The
+    round-2 "every p > -1" claims are corrected here and in VALIDATION (new section R3).
+  - B3-r2: the variance unbounded above exists only for a running width with l = 2 and radius 0; l = 1 with radius
+    0 grows as m^2 and leaves m^-3 (reviewer chk5: m^3 f -> 1.8938, now REJECT for the variance). Docstring,
+    contract reason, applicability table, docs corrected. Test cases l = 1 / radius 0 and 3 (N-r2-3), l = 0, l = 2
+    / radius 1.5 (all: mean, no variance, m^-3 checked) and l = 2 / radius 0 (m^-7, variance against mpmath).
+  - N-r2-1: new warn condition `fft-discretization` (convolve): `normalization_grid_estimate` <= 1e-8 (overridable
+    proposal); the contract states that `normalization-verified` re-integrates the interpolant only. Default grid
+    7.6e-10 (pass); 256 points 2.2e-6 (warned, tested).
+  - N-r2-2: KKT acceptance at an active bound (`_bound_kkt`): parameters within three estimated errors of a bound
+    at the end of a failed search are set to it, the others refitted (must converge), and -ln L must rise when each
+    moves into the interior by 0.01 of its scale; then status ok, `fit-converged` pass with evidence `kkt_at_bound`,
+    `parameter-at-bound` warned, no Hessian error for it (errors_note says so). Tests: the B4 test now ends ok;
+    `NegativeBenchmarks.test_signal_yield_at_zero` (ns = 0, nb = N with error sqrt(N) to 1e-3; with 150 peak events
+    added the interior minimum is kept, no bound warning).
+  - N-r2-4: core-stats-commands.md aligned (BW variance exception, Argus, fft-discretization, KKT).
 
 ## Independent review
 

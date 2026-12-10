@@ -320,6 +320,33 @@ class IndependentForms(unittest.TestCase):
                 self.assertIsNotNone(rel, (p, c, lo, hi))
                 self.assertLessEqual(rel, NORM_REL)
 
+    def test_argus_ranges_far_below_the_endpoint(self):
+        """Review r2 (B1-r2): strongly negative c on ranges well below m0, where G(u_a) - G(u_b) cancels; and
+        |c| u > 700. Oracle: (m0^2 / 2) times the 40-digit quadrature of u^p exp(c u) over [u_b, u_a] split into 60
+        pieces (a 1F1 difference is not usable here: mpmath's 1F1 at large negative argument is accurate only to
+        ~1e-19 absolute, while the integral is as small as 1e-76)."""
+        mpmath.mp.dps = 40
+        m0 = 5.29
+        cases = [(0.5, -20.0, 1.0, 2.0), (-0.5, -20.0, 1.0, 2.0), (0.5, -60.0, 1.0, 2.0), (0.0, -60.0, 1.0, 2.0),
+                 (1.0, -60.0, 1.0, 2.0), (2.3, -60.0, 1.0, 2.0), (-0.9, -200.0, 1.0, 2.0), (-0.999, -200.0, 1.0, 2.0),
+                 (0.5, -30.0, 3.0, 4.0), (0.5, -60.0, 3.0, 4.0), (0.5, -100.0, 4.5, 5.0), (0.5, -800.0, 0.0, 5.29),
+                 (-0.5, -2000.0, 0.0, 5.29), (0.5, -60.0, 3.0, 3.001)]
+        for p, c, lo, hi in cases:
+            shp = S.make("argus", {"m0": m0, "c": c, "p": p}, lo, hi)
+            ua = 1 - (mpmath.mpf(lo) / m0) ** 2
+            ub = 1 - (mpmath.mpf(hi) / m0) ** 2 if hi < m0 else mpmath.mpf(0)
+            want = float(mpmath.mpf(m0) ** 2 / 2 * mpmath.quad(lambda u: u ** p * mpmath.exp(c * u),
+                                                                mpmath.linspace(ub, ua, 61)))
+            self.assertEqual(shp.norm_method, "series", (p, c, lo, hi))
+            self.assertAlmostEqual(shp.norm / want, 1.0, delta=1e-11, msg=(p, c, lo, hi))
+            rel = shp.verify_normalization()
+            self.assertIsNotNone(rel, (p, c, lo, hi))
+            self.assertLessEqual(rel, NORM_REL, (p, c, lo, hi))
+        mpmath.mp.dps = 30
+        with self.assertRaises(S.ShapeError) as cm:    # the density itself overflows: an honest rejection
+            S.make("argus", {"m0": m0, "c": 800.0, "p": 0.5}, 0.0, m0)
+        self.assertIn("floating point", str(cm.exception))
+
 
 @unittest.skipIf(mpmath is None, "mpmath not installed")
 class TranscribedRooFitFormulas(unittest.TestCase):
@@ -448,8 +475,19 @@ class Moments(unittest.TestCase):
         with self.assertRaises(S.ShapeError) as cm:
             const.moments(2)
         self.assertEqual(cm.exception.cond, "moments-exist")
+        # review r2 (B3-r2): l = 1 with radius 0 grows as m^2 only, the density falls as m^-3 (no variance), as with
+        # a radius > 0 (N-r2-3); l = 2 with radius 0 falls as m^-7 and has a variance
+        for l_wave, radius in ((1, 0.0), (1, 3.0), (0, 0.0), (2, 1.5)):
+            shp = S.make("relativistic-bw", {"m0": 0.775, "gamma0": 0.149}, 0.3, INF,
+                         {"width": "running", "l": l_wave, "m_a": 0.1396, "m_b": 0.1396, "radius": radius})
+            self.assertAlmostEqual(1e4 ** 3 * shp.fam.raw(1e4) / (1e5 ** 3 * shp.fam.raw(1e5)), 1.0, delta=1e-3)
+            self.assertTrue(shp.moments(1)["converged"], (l_wave, radius))
+            with self.assertRaises(S.ShapeError) as cm:
+                shp.moments(2)
+            self.assertEqual(cm.exception.cond, "moments-exist", (l_wave, radius))
         grows = S.make("relativistic-bw", {"m0": 0.775, "gamma0": 0.149}, 0.3, INF,
                        {"width": "running", "l": 2, "m_a": 0.1396, "m_b": 0.1396, "radius": 0.0})
+        self.assertAlmostEqual(1e3 ** 7 * grows.fam.raw(1e3) / (1e4 ** 7 * grows.fam.raw(1e4)), 1.0, delta=1e-3)
         mom = grows.moments(2)
         var = quad_reference(lambda x: (x - mom["mean"]) ** 2 * grows.pdf(x), 0.3, INF, grows._breaks())
         self.assertAlmostEqual(mom["variance"] / var, 1.0, delta=1e-7)
@@ -832,9 +870,8 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertEqual((item(out, "fit-converged")["result"], item(out, "fit-converged")["action"]), ("fail", "none"))
 
     def test_parameter_at_bound_warns(self):
-        """A background yield whose MLE is below its lower bound 0 (pure signal data, the flat component's events
-        all explained by the peak) ends at the bound: parameter-at-bound warned, and the record says why errors are
-        not intervals."""
+        """A background yield whose MLE lies below its lower bound (pure signal data) ends at the bound, accepted by
+        the KKT conditions (review r2 N-r2-2): status ok, parameter-at-bound warned, no Hessian error for it."""
         rng = random.Random(SEED + 8)
         ev = [x for x in (rng.gauss(0.0, 1.0) for _ in range(300)) if -4.0 <= x <= 4.0]
         comps = [{"family": "gauss", "params": {"mu": 0.0, "sigma": 1.0}, "yield": "ns"},
@@ -847,6 +884,36 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertEqual((it["result"], it["action"]), ("fail", "warned"), out["fit"])
         self.assertIn("nb", it["evidence"]["parameters"])
         self.assertAlmostEqual(out["estimates"]["nb"], lo_nb, delta=1e-6 * 2000)
+        self.assertEqual((code, out["status"], item(out, "fit-converged")["result"]), (0, "ok", "pass"))
+        self.assertIsNone(out["errors"]["nb"])
+        self.assertIn("active bound", out["errors_note"])
+
+    def test_signal_yield_at_zero(self):
+        """A search fit with no signal: flat events with a gap at the peak, signal yield bounded below by 0. The
+        MLE is ns = 0 (KKT: -ln L rises for ns > 0), nb equals the event count with error sqrt(N) (1e-3)."""
+        rng = random.Random(SEED + 9)
+        ev = [x for x in (-4.0 + 8.0 * rng.random() for _ in range(400)) if abs(x) > 0.6]
+        comps = [{"family": "gauss", "params": {"mu": 0.0, "sigma": 0.3}, "yield": "ns"},
+                 {"family": "exponential", "params": {"slope": 0.0}, "yield": "nb"}]
+        rows = [{"name": "ns", "init": 10.0, "lower": 0, "upper": 500},
+                {"name": "nb", "init": 300.0, "lower": 0, "upper": 2000}]
+        code, out = cli("fit", fit_doc(ev, comps, rows, -4.0, 4.0))
+        self.assertEqual((code, out["status"]), (0, "ok"), out["fit"])
+        self.assertEqual(out["estimates"]["ns"], 0.0)
+        self.assertAlmostEqual(out["estimates"]["nb"], len(ev), delta=1e-6 * len(ev))
+        self.assertAlmostEqual(out["errors"]["nb"] / math.sqrt(len(ev)), 1.0, delta=1e-3)
+        self.assertEqual(item(out, "parameter-at-bound")["action"], "warned")
+        kkt = item(out, "fit-converged")["evidence"]["value"]["kkt_at_bound"] \
+            if "value" in item(out, "fit-converged")["evidence"] else item(out, "fit-converged")["evidence"]["kkt_at_bound"]
+        self.assertEqual(kkt["active"], ["ns"])
+        self.assertGreater(kkt["nll_rise_inward"]["ns"], 0.0)
+        # an interior minimum is not forced onto the bound: 150 peak events fill the gap (expected background there
+        # about 60), so ns > 0
+        ev2 = ev + [rng.gauss(0.0, 0.3) for _ in range(150)]
+        code, out = cli("fit", fit_doc([x for x in ev2 if -4 <= x <= 4], comps, rows, -4.0, 4.0))
+        self.assertEqual(out["status"], "ok")
+        self.assertGreater(out["estimates"]["ns"], 10.0)
+        self.assertEqual(item(out, "parameter-at-bound")["result"], "pass")
 
     def test_unverified_normalization_fails(self):
         with mock.patch.object(S.Shape, "verify_normalization", return_value=3e-6):
@@ -864,11 +931,14 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(item(out, "fft-extension")["action"], "warned")
         self.assertEqual(item(out, "fft-grid-step")["action"], "warned")
+        self.assertEqual(item(out, "fft-discretization")["action"], "warned")   # 256 points: estimate ~2e-6
+        self.assertGreater(out["convolution"]["normalization_grid_estimate"], 1e-8)
         self.assertEqual(out["convolution"]["method"], "fft")
         doc.update(extend=None, points=1 << 14)
         doc.pop("extend")
         code, out = cli("convolve", doc)
         self.assertEqual((item(out, "fft-extension")["result"], item(out, "fft-grid-step")["result"]), ("pass", "pass"))
+        self.assertEqual(item(out, "fft-discretization")["result"], "pass")
         appl = {"overrides": [{"condition": "fft-extension", "value": 0.5, "justification": "shape vanishes at the edges"}]}
         code, out = cli("convolve", dict(doc, extend=1.0), appl)
         self.assertEqual(item(out, "fft-extension")["override"]["value"], 0.5)

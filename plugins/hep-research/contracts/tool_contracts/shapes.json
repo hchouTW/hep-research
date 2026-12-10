@@ -124,7 +124,7 @@
        "op": "true"
       },
       "on_fail": "reject",
-      "reason": "evaluated when moments are requested: the mean of a Crystal Ball tail on an unbounded side of the range needs n > 2 and the variance n > 3 (a tail on a bounded side is cut off); a Voigtian with width > 0 and a Breit-Wigner have no mean on an unbounded range; a relativistic Breit-Wigner unbounded above has no variance unless its running width grows (l >= 1, radius 0); on a bounded range every moment exists; not-checked (values null) when the moment quadrature does not converge"
+      "reason": "evaluated when moments are requested: the mean of a Crystal Ball tail on an unbounded side of the range needs n > 2 and the variance n > 3 (a tail on a bounded side is cut off); a Voigtian with width > 0 and a Breit-Wigner have no mean on an unbounded range; a relativistic Breit-Wigner unbounded above has a mean but no variance (density ~ m^-3), except a running width with l = 2 and radius 0 (density ~ m^-7); on a bounded range every moment exists; not-checked (values null) when the moment quadrature does not converge"
      },
      {
       "id": "normalization-verified",
@@ -138,7 +138,7 @@
        "proposal": false,
        "overridable": false
       },
-      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result; not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
+      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result (for an FFT result this checks the arithmetic of the piecewise-linear normalization, not the accuracy of the convolution: see fft-discretization); not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
      }
     ],
     "shared": {
@@ -299,6 +299,20 @@
       "reason": "FFT convolution: the grid resolves the kernel, at least this many grid steps per resolution width; a coarser grid biases the convolved shape"
      },
      {
+      "id": "fft-discretization",
+      "check": {
+       "computed": "normalization_grid_estimate",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1e-08,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "FFT convolution: the discretization error of the tabulated result, estimated as one third of the difference between its trapezoid integrals on the grid and on every second grid point, is at most this relative value; normalization-verified re-integrates the same piecewise-linear interpolant (it checks the normalization arithmetic, not the accuracy of the convolution), so this estimate is the accuracy figure; a kernel with a step (kernel_max_step in the record) limits the accuracy to about 1e-4 of the peak beyond what this estimate sees"
+     },
+     {
       "id": "normalization-verified",
       "check": {
        "computed": "normalization_relative_difference",
@@ -310,7 +324,7 @@
        "proposal": false,
        "overridable": false
       },
-      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result; not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
+      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result (for an FFT result this checks the arithmetic of the piecewise-linear normalization, not the accuracy of the convolution: see fft-discretization); not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
      }
     ],
     "shared": {
@@ -468,7 +482,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "the unbinned fit converged by the fit_diagnostics verdict (finite -ln L, positive-definite Hessian of the free parameters, EDM <= 1e-5); otherwise the estimates are not a minimum"
+      "reason": "the unbinned fit converged by the fit_diagnostics verdict (finite -ln L, positive-definite Hessian of the free parameters, EDM <= 1e-5) without a flat direction (singular Hessian), or its minimum lies on a bound of the parameter table and satisfies the KKT conditions there (the other free parameters converge with the bounded ones fixed, and -ln L rises into the interior); otherwise the estimates are not a minimum"
      },
      {
       "id": "parameter-at-bound",
@@ -477,7 +491,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "no free parameter ended at a bound of the parameter table: for one that did, the Hessian error is not an interval (report a profile scan instead)"
+      "reason": "no free parameter ended at a bound of the parameter table: for one that did (accepted by the KKT conditions), no Hessian error is given and the covariance is that of the other parameters with it fixed (report a profile scan instead)"
      },
      {
       "id": "normalization-verified",
@@ -491,7 +505,7 @@
        "proposal": false,
        "overridable": false
       },
-      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result; not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
+      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result (for an FFT result this checks the arithmetic of the piecewise-linear normalization, not the accuracy of the convolution: see fft-discretization); not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
      }
     ],
     "shared": {
