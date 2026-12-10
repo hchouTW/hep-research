@@ -17,7 +17,8 @@ Software checks establish contract consistency only, not physical validity.
   duplicated input; an undeclared rho is incomplete (exit 3) unless a rho scan is attached (values in [0, 1]; every
   scan row gets the failure checks and the BLUE warning of the nominal fit); negative BLUE weights warn. `rho-scan` reports the combined value and interval at each rho and their spread. New test module
   `tests/skills/hep_statistics/test_combine_likelihoods.py`; preregistered coverage study
-  `docs/dev/hep-statistics-plan/studies/CMB-1/combination_coverage.{py,prereg.json}` (development record). Docs:
+  `docs/dev/hep-statistics-plan/studies/CMB-1/combination_coverage.{py,prereg.json}` (development record; passed on
+  Slurm, capability grade tested). Docs:
   `combinations.md` (likelihood-level combination), `core-stats-commands.md` (section 24), `skill-scripts.md`,
   `applicability.md`, README (fifty-two helpers), capability matrix rows, capability map item CMB-1. New tool, no
   change of existing behaviour.

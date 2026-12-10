@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.7 CMB-1 (phase 3, order 3.1, P1; depends on R1b, R6b)
 - Branch / FORK: hepstats/cmb-1 / 42a3692ecc66ccc7d3f9e91ea601720642e0fd52
-- Status: waiting for jobs (code commit da4c63f3a; review r2 ACCEPT-CONDITIONAL; FORK/HEAD checks agree; coverage study full request)
+- Status: done-ready-for-integration (code commit da4c63f3a; review r2 ACCEPT-CONDITIONAL, conditions met; coverage study passed; last 2-h window 18:36:19Z)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded): `rg -n -i 'rho[-_ ]scan|rho_scan|correlation[- ]scan|scan.*correlation
@@ -145,8 +145,24 @@ n/a (no SKILL.md Step 0 row; not an R4 item).
   worktrees: FORK 42a3692ec (`run-CMB-1-static-fork2`) 11 tests OK (skipped 1: `test_run_needs_pyhf`, pyhf not
   installed), 8.3 s; HEAD da4c63f3a (`run-CMB-1-static-head2`) 11 tests OK (the same skip), 3.9 s. Logs
   `$HUB/.hepstats/CMB-1/intervals_studies_static-fork2.txt`, `intervals_studies_static-head2.txt`.
-- Full checks: static, units (692 modules) and batch-privacy at FORK and HEAD agree (Batch runs, collection 2);
-  coverage study pending.
+- Full checks: static, units (692 modules) and batch-privacy at FORK and HEAD agree (Batch runs, collection 2).
+- Coverage study `combination_coverage` (A9.6 evidence): preregistration
+  `docs/dev/hep-statistics-plan/studies/CMB-1/combination_coverage.prereg.json`, commit b63e5dcbd, unchanged since;
+  run commit da4c63f3a, campaign `coverage2`, configuration hash 0bed73bdad07 (full requests; 3b8b9c225ee0 for the
+  pilot request -22), bundle d27bd3fdd609; partition edr1-al9_short_serial; jobs 8337579 (c0000, hpa-wn11), 8342376
+  (c0016, hpa-wn13), 8342493 (c0001-c0015, c0017-c0031, hpa-wn11). Collection 3 (17:01Z): `batch_campaign.py status`
+  complete, 32 of 32 chunks done, no duplicate or quarantined chunk, longest 68 s, peak 76 MB; merged file
+  `$HUB/.hepstats/jobs/CMB-1/coverage2.merged.json` (status complete, 32 of 32 chunks, no problem or provenance
+  warning), 2400 toys per configuration, 0 failed. Record scan (`scan_cov2_full.txt`): no NUL byte, no truncated
+  record, no drained node. 2-h rule (`rule2h_4.txt`; drained now only hpa-wn12, hpa-wn22): no suspect chunk; windows
+  open until 18:05:08Z (c0016, hpa-wn13) and 18:34:04Z to 18:36:19Z (c0001-c0031, hpa-wn11); c0000's closed at 12:28Z.
+- Verdict (`combination_coverage.py verdict` in `run-CMB-1-coverage2`, output
+  `$HUB/.hepstats/jobs/CMB-1/coverage2.verdict.json`): pass. Coverage +- binomial error against C - delta = 0.6527:
+  G-rho1 0.6796 +- 0.0095, P-rho1 0.6746 +- 0.0096, P-rho05 0.6929 +- 0.0094 (all pass; mean pulls 0.011, -0.020,
+  0.037, widths 0.994, 1.019, 0.981). Negative control G-curve-sum (recorded): 0.5800 +- 0.0101, against the expected
+  0.586; it is below 0.6527, so by the N8 reading (Design) the study tells the hidden-sharing curve sum from a correct
+  combination and the pass stands. Grade raised to tested in `docs/capability-matrix.md`; numbers appended to
+  VALIDATION (HEPSTATS-CMB-1-COMBINATION).
 
 ## Review r1 response (2026-12-10; review by the orchestrator's step 8, REJECT with B1, B2)
 - B1: `rho_values(..., unit=True)` for the `rho_scan` key of the input rejects values outside [0, 1] (exit 2);
@@ -237,7 +253,7 @@ each plain block-5 request is superseded by the next one.
 | CMB-1-coverage2-33 | full, c0016 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 4c4d7e2918f2 | d27bd3fdd609 | superseded |
 | CMB-1-coverage2-34 | full, c0016 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | collected (8342376, hpa-wn13): sizing chunk of the heaviest configuration |
 | CMB-1-coverage2-35 | full, c0001-c0015 c0017-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 4c4d7e2918f2 | d27bd3fdd609 | superseded |
-| CMB-1-coverage2-36 | full, c0001-c0015 c0017-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | requested (throttle 10, 8 excluded) |
+| CMB-1-coverage2-36 | full, c0001-c0015 c0017-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | collected (8342493, 30 tasks, hpa-wn11), merged, closed |
 
 Sizing chunk c0016 (coverage2-34, job 8342376, hpa-wn13, 16:04:00Z to 16:05:08Z), checked 16:13Z, counts only:
 - `batch_campaign.py status`: done, COMPLETED, exit 0, elapsed_s 68, max_rss_mb 72.5 (sampled; the c0000 pilot's 0.87
@@ -334,9 +350,7 @@ Coverage study campaign: prereg committed in b63e5dcbd before its first request;
   independence and a sourced declaration.
 
 ## Resume
-- Waiting for approval and jobs: coverage2-36 (full, c0001-c0015 and c0017-c0031)
-  (`$HUB/.hepstats/jobs/CMB-1/resume.json`). c0016's 2-h window closes at 18:05:08Z.
-- At collection: the 2-h rule and the record scan for coverage2 c0001-c0031, and c0016's window (until 18:05:08Z); merge the 32 coverage2 chunks, run `combination_coverage.py verdict`, and
-  read G-curve-sum by hand as stated in Design (N8). On pass, raise the capability-matrix grade to tested and append
-  the numbers to VALIDATION (own section); record the verdict, job ids and nodes under Verification. Close coverage2,
-  remove the run worktrees of the closed campaigns (A9.4). Then DONE_READY.
+- Done, ready for integration (step 8 r2 ACCEPT-CONDITIONAL; its conditions met: test_intervals_studies at FORK and
+  HEAD, coverage study passed). Every CMB-1 campaign is closed. The last 2-h window closes at 18:36:19Z (coverage2
+  c0023, hpa-wn11); the orchestrator merges after it. Run worktrees `$HUB/run-CMB-1-*` hold no work and may be removed
+  (A9.4).

@@ -2327,3 +2327,16 @@ Review r2 (2026-12-10), N1 and N2:
   comparisons); tolerance tightened from 0.01 to 1e-4 sigma. A correlated asymmetric pair (rho 0.6) equals a direct
   Nelder-Mead profile to 1e-6 sigma. `test_combine_likelihoods`: 30 tests OK (44 s). Study toys unchanged: 20 toys per
   configuration give identical counts at b63e5dcbd and at the fix commit.
+- Coverage study `combination_coverage` (Slurm, 2026-12-10): preregistration
+  `docs/dev/hep-statistics-plan/studies/CMB-1/combination_coverage.prereg.json`, committed in b63e5dcbd and unchanged
+  since; run commit da4c63f3a (campaign `coverage2`, configuration hash 0bed73bdad07 for the full requests, bundle
+  d27bd3fdd609); partition edr1-al9_short_serial; jobs 8337579 (c0000, hpa-wn11), 8342376 (c0016, hpa-wn13) and
+  8342493 (c0001-c0015, c0017-c0031, hpa-wn11); 32 of 32 chunks merged, no failed toy; peak 76 MB, longest chunk 68 s.
+  68.27% profile-likelihood intervals (C - delta = 0.6527, m = 3, 2400 toys each), coverage +- binomial error, mean
+  pull and pull width:
+  - G-rho1 (Gaussian inputs, fully shared systematic): 0.6796 +- 0.0095; pull 0.011, width 0.994. Pass.
+  - P-rho1 (tabulated Poisson inputs, shared normalization, rho = 1): 0.6746 +- 0.0096; pull -0.020, width 1.019. Pass.
+  - P-rho05 (the same, rho = 0.5): 0.6929 +- 0.0094; pull 0.037, width 0.981. Pass.
+  - G-curve-sum (recorded negative control, sharing hidden): 0.5800 +- 0.0101 (expected 0.586), below 0.6527, so the
+    study tells the curve sum from a correct combination.
+  Verdict: pass (`combination_coverage.py verdict`, `$HUB/.hepstats/jobs/CMB-1/coverage2.verdict.json`).
