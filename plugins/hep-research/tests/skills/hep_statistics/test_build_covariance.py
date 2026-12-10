@@ -6,9 +6,10 @@ record-driven classes below (cr-flux-fits WP H2), which also read the AMS-02 pro
 covariance set in skills/hep-statistics/assets/crflux-covariance/: the log10-gauss kernel of Derome et al. 2019 Eq. 15,
 a time-integrated build equal to the sum of its per-source blocks, the series build with no time-independent component
 in the assembled C (H2-3, read from the component tags), the derived time-independent part, refusals of an unstated
-time class or a missing length, and the committed set (H2-1, H2-2): scale factors 0.5, 1, 2, third-party members that
-pass the validator and a Cholesky factorization, fingerprints of every member, and a rebuild of the small members that
-matches them. HEP_SLOW_TESTS=1 rebuilds and checks every member (about 30 minutes)."""
+time class, a missing length or an asymmetric '(+)'/'(-)' pair entered as two sources, and the committed set
+(H2-1, H2-2): scale factors 0.5, 1, 2, third-party members that pass the validator and a Cholesky factorization,
+fingerprints of every member, and a rebuild of the small members that matches them. HEP_SLOW_TESTS=1 rebuilds and
+checks every member (about 30 minutes)."""
 import json
 import math
 import subprocess
@@ -266,6 +267,39 @@ class RecordDriven(unittest.TestCase):
         lengths["components"]["acceptance"].pop("basis")
         code, out, _ = run_rec("dataset", integrated_record(), lengths=lengths)
         self.assertEqual(code, 2, out)
+
+    def test_asymmetric_pair_is_never_two_independent_sources(self):
+        lengths = json.loads(json.dumps(LENGTHS))
+        for side in ("energy (+)", "energy (-)"):
+            lengths["components"][side] = {"length": 0.3, "basis": "test"}
+        integ_cls = "not-applicable: time-integrated table (one period)"
+
+        def with_sides(rec_unc, cls, sides=("+", "-")):
+            for sign in sides:
+                rec_unc.append(dict(_unc(f"energy ({sign})", [0.4, 0.2, 0.1, 0.05, 0.02], cls), gaussian=False))
+
+        rec = integrated_record()
+        with_sides(rec["extension"]["data"]["uncertainties"], integ_cls)
+        code, out, doc = run_rec("dataset", rec, lengths=lengths)
+        self.assertEqual(code, 2, out)
+        self.assertEqual(out["status"], "rejected")
+        self.assertIn("two sides of one asymmetric", out["error"])
+        self.assertIsNone(doc)
+        code, out, doc = run_rec("dataset", rec, "--exclude", "energy (+),energy (-)", lengths=lengths)
+        self.assertEqual(code, 0, out)
+        self.assertEqual({c["name"] for c in doc["components"] if c["in_matrix"]},
+                         {"statistical", "acceptance", "rigidity_scale"})
+        lone = integrated_record()
+        with_sides(lone["extension"]["data"]["uncertainties"], integ_cls, sides=("+",))
+        code, out, _ = run_rec("dataset", lone, lengths=lengths)
+        self.assertEqual(code, 2, out)
+        self.assertIn("non-Gaussian asymmetric", out["error"])
+        rec = series_record()
+        for p in rec["extension"]["x:periods"]:
+            with_sides(p["data"]["uncertainties"], "time-dependent")
+        code, out, _ = run_rec("series", rec, "--tau-days", 100, lengths=lengths)
+        self.assertEqual(code, 2, out)
+        self.assertIn("two sides of one asymmetric", out["error"])
 
     def test_series_has_no_time_independent_component_in_c(self):
         """H2-3 on a synthetic series: the tags say so and the matrix equals C_stat + C_tdep exactly."""

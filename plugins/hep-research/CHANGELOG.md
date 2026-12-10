@@ -23,6 +23,14 @@ Software checks establish contract consistency only, not physical validity.
   YAML, FITS and ROOT files skipped without PyYAML, astropy, PyROOT or uproot, with stand-in objects for the ROOT
   readers).
 
+- hep-statistics R9 F3 (user decision 2026-12-10): `build_covariance.py dataset` and `series` refuse (exit 2,
+  `rejected`) an asymmetric uncertainty in C instead of entering it as independent symmetric sources: a
+  "<name> (+)" / "<name> (-)" pair of components, or one side alone marked `"gaussian": false`. Before, each side
+  entered C as its own source (the lengths file had to name both sides, but nothing refused it). `--exclude` leaves
+  the sides out of C as before, so the fit can carry the asymmetric error; inputs without such components build
+  the same matrix as before. Test: `tests/skills/hep_statistics/test_build_covariance.py`
+  (`RecordDriven.test_asymmetric_pair_is_never_two_independent_sources`).
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

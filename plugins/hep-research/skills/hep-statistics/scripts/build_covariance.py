@@ -64,6 +64,9 @@ common scale factor (--scale; 0 and "inf" stay as they are): that factor is the 
 Assumptions and validity: Gaussian uncertainties; the models are proposals, not measurements of a correlation; the
 length or rho comes from the user's argument (detector granularity, run length), and the scan shows its effect.
 Lengths taken from one analysis and applied to other tables are an assumption that every record-driven output lists.
+dataset and series refuse (exit 2) an asymmetric uncertainty in C: a "<name> (+)" / "<name> (-)" pair, or one
+side alone marked "gaussian": false, is never entered as independent symmetric sources (exclude it and carry it in
+the fit).
 
 Input JSON (build, scan): {"values": [...] (central values, length n; needed for "relative"), "x": [...] (bin
 centres, x > 0, for length, log10-gauss and antisymmetric), "times": [...] (for exp-time), "sources": [{"name",
@@ -119,6 +122,7 @@ import fnmatch
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -439,10 +443,30 @@ def _payload(binned: dict, where: str):
             raise InputError(f"{where}: uncertainty {u['name']!r} has {len(u['values'])} values for {n} bins")
         comps.append({"name": u["name"], "kind": u.get("kind"), "values": [float(v) for v in u["values"]],
                       "time_class": time_class(ext_get(u, "time_class")),
-                      "time_class_tag": ext_get(u, "time_class")})
+                      "time_class_tag": ext_get(u, "time_class"), "gaussian": u.get("gaussian")})
     if not comps:
         raise InputError(f"{where}: no uncertainty columns")
     return n, comps
+
+
+def _refuse_asymmetric_sides(comps, exclude=()):
+    """An asymmetric error is one source: a "<name> (+)" / "<name> (-)" pair (or one non-Gaussian side alone) is
+    never entered in C as independent symmetric sources. Excluded components are not checked."""
+    sides = {}
+    for c in comps:
+        m = re.fullmatch(r"(.*) \(([+-])\)", c["name"])
+        if m and c["name"] not in exclude:
+            sides.setdefault(m.group(1), {})[m.group(2)] = c
+    for base, pair in sides.items():
+        if len(pair) == 2:
+            raise InputError(f"components {base + ' (+)'!r} and {base + ' (-)'!r} are the two sides of one asymmetric "
+                             "uncertainty: C would count them as two independent symmetric sources; nothing is "
+                             "symmetrized here, so exclude them (--exclude) and carry the asymmetric error in the fit")
+        (c,) = pair.values()
+        if c.get("gaussian") is False:
+            raise InputError(f"component {c['name']!r} is one side of a non-Gaussian asymmetric uncertainty: C would "
+                             "treat it as a symmetric source; nothing is symmetrized here, so exclude it (--exclude) "
+                             "or give a symmetric component")
 
 
 def _labels(edges, prefix=""):
@@ -465,6 +489,7 @@ def build_dataset(record: dict, lengths: Lengths, factor: float = 1.0, exclude=(
     edges = [float(v) for v in binned["edges"]]
     total = np.zeros((n, n))
     tags, excluded = [], []
+    _refuse_asymmetric_sides(comps, exclude)
     for c in comps:
         if c["time_class"] not in ("statistical", "time-integrated"):
             raise InputError(f"component {c['name']!r} has time class {c['time_class_tag']!r}: a time-integrated "
@@ -525,6 +550,7 @@ def build_series(record: dict, lengths: Lengths, tau_days: float, factor: float 
         for c in comps:
             sig[c["name"]].append(c["values"])
         total_sys.append(ext_get(p, "systematic_total"))
+    _refuse_asymmetric_sides(ref_comps)
     for c in ref_comps:
         if c["time_class"] not in ("statistical", "time-dependent", "time-independent"):
             raise InputError(f"component {c['name']!r} has time class {c['time_class_tag']!r}: a series build needs "
