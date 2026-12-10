@@ -109,7 +109,24 @@ holds the Skill scripts list since GUIDE-SPLIT, as UNC-4 did).
 None (T1 is integrated; UNC-3 adds its own property and metamorphic tests).
 
 ## Batch runs
-(filled below after block 5)
+Prepared 2026-12-10 with block 5 and `add_exclude_wn10.sh` (8-node exclude list); not submitted (the orchestrator
+submits). The plain block-5 requests -1, -3, -5, -7, -9 are superseded. Resume file `$HUB/.hepstats/jobs/UNC-3/resume.json`.
+
+| Request | Campaign | Mode | Commit | Chunks | Resources | Status |
+|---|---|---|---|---|---|---|
+| UNC-3-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 42a3692ec (FORK) | 1 | 8 CPU, 16 GB, 2 h | requested |
+| UNC-3-static-head-4 | static-head | check | e6fd3170a | 1 | 8 CPU, 16 GB, 2 h | requested |
+| UNC-3-units-fork-6 | units-fork | modules, pilot (c0000) | 42a3692ec (FORK) | 21 x 40 (last 10), throttle 21 | 1 CPU, 2 GB, 1 h | requested |
+| UNC-3-units-head-8 | units-head | modules, pilot (c0000) | e6fd3170a | 21, same list | 1 CPU, 2 GB, 1 h | requested |
+| UNC-3-width-coverage-10 | width-coverage | study, pilot = whole study | e6fd3170a | 1 x 2400, seed 202633001 | 1 CPU, 2 GB, 1 h | requested |
+
+Module list `$HUB/.hepstats/UNC-3/units.list` (same at FORK and HEAD): all 807 `tests/**/test_*.py` modules at HEAD
+plus the out-of-tree `docs.dev.cr-propagation.test_workflow_check` and
+`profiles.theory.cr-positron-phenomenology.tests.{test_artifacts,test_model}` (810), ordered so that chunks are balanced
+by `tools/module_timings.json` (untimed 30 s; estimated 539-613 s per chunk, under 1 h). Left out: the other
+profile and asset test modules outside tests/ (registered profiles, run by their own suites through
+`tests/` drivers as for UNC-4, untouched by this package). At FORK the two new modules do not exist and fail to
+import (expected difference).
 
 ## Open issues
 1. Spec deviation (A6.1 item 1): the acceptance "agreement with the pyhf version on the same model" cannot run real
@@ -120,7 +137,8 @@ None (T1 is integrated; UNC-3 adds its own property and metamorphic tests).
    `observation_vector` with `setattr` for pyhf's `Workspace.data`). Rerun result recorded under Verification.
 
 ## Resume
-- Done: steps 1, 3-6; code, tests, registrations, prereg and study script committed; campaigns prepared (Batch runs).
+- Done: steps 1, 3-6; code, tests, registrations, prereg and study script committed (a09d5d56e, e6fd3170a); campaigns
+  prepared, requests UNC-3-static-fork-2, -static-head-4, -units-fork-6, -units-head-8, -width-coverage-10.
 - Next: after block 7 merges the campaigns: compare static-fork/static-head and units-fork/units-head module by
   module; run `width_coverage.py verdict` on the merged study; record verdict in Verification and VALIDATION (step 9
   after review); then DONE_READY.
