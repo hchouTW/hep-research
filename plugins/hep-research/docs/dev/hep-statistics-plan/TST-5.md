@@ -11,7 +11,7 @@
 - Branch / FORK: hepstats/tst-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration after FIX-PHASE2-ROWS, on
   INTEGRATION 42a3692ec of gate 2)
 - Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; reviews r1, r2 and r3
-  handled; step-10 readers at the r3 fix commit pending as a batch campaign)
+  handled; step-10 readers at the r3 fix commit bc561e101 requested as pilots -40 and -42; -36 and -38 withdrawn)
 
 ## Current state check
 
@@ -422,10 +422,48 @@ Checks before freezing:
 
 | Request | Campaign | Commit | Kind | Chunks | Status |
 |---|---|---|---|---|---|
-| TST-5-readers-final-36 | readers-final | 232d2a24c | full (resources as the units pilots) | c0000-c0004 | requested |
-| TST-5-readers-slow-38 | readers-slow | 232d2a24c | full, one module per chunk | c0000-c0004 | requested |
+| TST-5-readers-final-36 | readers-final | 232d2a24c | full (resources as the units pilots) | c0000-c0004 | withdrawn (review r3: the r3 fixes changed code docstrings, applicability_table.json and a test; replaced by -40) |
+| TST-5-readers-slow-38 | readers-slow | 232d2a24c | full, one module per chunk | c0000-c0004 | withdrawn (replaced by -42) |
 
 Withdrawn plain block 5 requests: -35, -37.
+
+Step-10 readers at bc561e101 (the review r2/r3 fix commit). It changes the euler_characteristic.py docstrings, the
+euler_block flag check in global_significance.py, the look_elsewhere_2d contract reason and the generated
+applicability_table.json, core-stats-commands.md, inference-recipes.md, the reference inventory, skill_scripts.json,
+VALIDATION.md (appended HEPSTATS-TST5-R3), test_look_elsewhere_2d.py (the downstream test) and this record. Two
+campaigns, both 1 CPU, 2000 MB, 01:00:00, throttle 12, with the 8-node exclusion. The earlier pilots ran at other
+commits, so each campaign starts with a pilot (c0000); the full requests follow the pilots:
+- `readers-final2`: 585 modules in 17 chunks of up to 35, ordered by order.py with timing.summ (estimated maximum
+  chunk 1430 s, total 24084 s).
+- `readers-slow2`: the same 5 slow modules, one per chunk.
+
+The list is `$HUB/.hepstats/TST-5/readers2/` (`keep.tsv` with a reason for each of the 590 modules, `bulk.list`,
+`slow.list`, `excluded.tsv`). It is the union of:
+- modlist2.py over 232d2a24c..bc561e101: class 1 readers of the changed files (VALIDATION.md, euler_characteristic.py,
+  global_significance.py, the contract JSON, applicability_table.json, skill_scripts.json, the references), class 2
+  importers of their readers (contracts/design.py, core/stats/applicability.py, recipe_semantics, tool_contract,
+  global_significance, check_instruction_text, detsim_canonical and others), class 3 scanners and help runners;
+- the readers-final (v1) list `readers/keep.tsv` (156), which already holds R3a's readers-final2 and
+  test_skill_scripts, test_cosmic_ray_flux and test_input_inspector.
+
+Excluded with a reason (105 modules): those whose only edge is class 2 through `examples/bc-usine-reproduction/run.py`
+or `skills/hep-statistics/scripts/propagation_fit.py` (the same reason as for readers-final). The registered-profile
+tests stay out under the 2026-12-07 ruling (static campaigns' profile-tests check), as modlist2.py marks them.
+
+Checks before freezing:
+- The local targeted tests at bc561e101 (94 tests, the changed and directly affected modules, `lrun`, 139 s) and the
+  static tools (naming, layering, instruction text, wiring, capability_map, skill_scripts, reference_inventory,
+  applicability table, entrypoints, routing static) are OK; the tool contract check passes.
+- Dry-run argparse proof (`$HUB/.hepstats/TST-5/readers2/argproof.out`): every chunk command of both frozen campaigns
+  parses with hepstats_job.py's own parser, nothing run. The list is one `+`-joined token. The chunks cover all 585
+  and 5 modules exactly once, and every name resolves to a file in the run worktree.
+
+| Request | Campaign | Commit | Kind | Chunks | Status |
+|---|---|---|---|---|---|
+| TST-5-readers-final2-40 | readers-final2 | bc561e101 | pilot (c0000 of 17) | c0000 | requested |
+| TST-5-readers-slow2-42 | readers-slow2 | bc561e101 | pilot (c0000 of 5, test_tool_contract) | c0000 | requested |
+
+Withdrawn plain block 5 requests: -39, -41.
 
 ## Open issues
 
