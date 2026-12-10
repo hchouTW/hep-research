@@ -89,11 +89,21 @@ no new core module, no change.
   (same seed, same record; other seed, other toys); `--boundary-toys 0`; interior bins of the example equal FORK
   values (1e-12) with no new key; `--boundary-toys -1` rejected.
 - Module runs (login node, lrun, HEAD 4eb874bb8): test_isotope_fraction 13 s OK (1 slow skipped); test_fault_injection
-  103 s OK (1 expected failure E3b; FORK: FORK_FI_SECS); test_cli_contract 24 s OK; test_cli_robustness 156 s OK;
+  103 s OK (1 expected failure E3b; a FORK tree export ran it in 85 s test time with two unrelated import errors from the partial export, so the difference is about 20 s at that load, against about 55 s measured directly for the E2 CLI run); test_cli_contract 24 s OK; test_cli_robustness 156 s OK;
   test_intervals 168 s OK. Further checks: see Full checks.
 
 ## Full checks
-FULL_CHECKS
+Rerun at 6fe681554 (after the naming fix and the regenerated reference inventory; login node, lrun, load 5-7):
+- `python3 tools/check_naming.py --base 688c4ed1a`: exit 0 (the first run found four generic names, `test` and `data`,
+  in the new code and test; renamed `fc_row`, `bin_counts`, `counts`). `python3 tools/check_wiring.py --since
+  688c4ed1a`: exit 0. `python3 tools/check_ownership.py`: exit 0, no problem.
+- test_isotope_fraction_boundary 10 OK (48.5 s test time, 79 s wall); test_isotope_fraction OK, 20 s; test_fault_injection
+  OK (1 expected failure), 96 s; test_cli_contract OK, 9 s; test_reference_soft_budget OK, 18 s (it had failed on the
+  stale `docs/reference-inventory.*`, regenerated with `tools/reference_inventory.py`: two size/date rows);
+  test_reference_inventory OK, 19 s; test_check_ownership OK, 2 s; test_run_all_checks OK, 5 s; test_doc_consistency OK,
+  0.5 s. Earlier at b7a3958db (unchanged since except the renames): test_cli_robustness OK 156 s, test_intervals OK
+  168 s, test_documented_output_claims OK, test_reference_links OK, test_shipped_links OK, test_core_stats_guide OK 72 s.
+- Not run: the static campaign and the full unit campaign (no Slurm in this package); the orchestrator decides.
 
 ## Open issues
 1. test_fault_injection runtime (not editable here): `_isotope_degenerate` runs the CLI on the E2 input, which now

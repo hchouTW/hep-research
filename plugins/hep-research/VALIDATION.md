@@ -2146,3 +2146,28 @@ Note appended 2026-12-09 to section HEPSTATS-INF-4-MODEL-COMPARISON (package FIX
 since 08:00Z): only hpa-wn15 (drained 15:45:40Z, event 19:34:47Z) and hpa-wn22 (2026-12-05), neither of which ran an
 INF-4 chunk (chunk nodes hpa-wn05, hpa-wn14, hpa-wn16, hpa-wn17); no INF-4 chunk is suspect. INF-4 was merged
 afterwards (merge f4c6e9592).
+
+## HEPSTATS-FIX-ISOTOPE-BOUNDARY (2026-12-10, login node E6): toy-calibrated isotope fraction interval at a valid boundary minimum (task hep-statistics FIX-ISOTOPE-BOUNDARY)
+
+- Change: `skills/hep-measurement/scripts/isotope_fraction.py fit` (cross-owner, user decision 2026-12-10) adds the
+  68.27% Feldman-Cousins interval of `core/stats/intervals.py neyman_grid` (model-spec adapter `fraction_model`,
+  ensemble conditional-fixed-aux, failed toys counted as accepting) in bins whose engine fit is a valid boundary
+  minimum; the asymptotic `profile_interval_68` is kept. Record: docs/dev/hep-statistics-plan/FIX-ISOTOPE-BOUNDARY.md.
+- Synthetic pure-A bin (6 mass bins, two templates of 1000 MC events, data = template A; seed base 3, 100 toys per
+  grid value, 10 grid values): [0.99434, 1] against the asymptotic [0.99321, 1]; 14 of 1000 toy fits failed
+  (counted as accepting). E2 input (two equal-mass isotopes, example configuration with 200000 MC events per
+  isotope, `fit --seed 3 --no-nuisances`): bin 1 [0.6671, 1] against [0.7840, 1], no failed toy; bin 2 converged,
+  unchanged.
+- Interior bins: example configuration with the data of `test_isotope_fraction.Fractions` (seed 7), `fit --seed 3`
+  with nuisances, FORK 688c4ed1a against HEAD 4eb874bb8: `bins` identical (sha256 of the sorted-key JSON
+  6d0ab05a3c65a3ba0aa0008da38da236e5264838765aa7b334968b6d9a5deaf6 on both); the output differs only by the two new
+  `inputs` keys `boundary_toys` and `boundary_seed`.
+- Tests (Python 3.13, lrun, load 5-7, at 6fe681554): new `tests.skills.hep_measurement.test_isotope_fraction_boundary`
+  10 OK (48.5 s test time, 79 s wall; 40.9 s in an earlier run), including an independent in-test Feldman-Cousins
+  construction (scipy minimizers, NumPy toys, 40 toys per grid value, another seed) whose p-values agree within
+  4 sigma at every grid value; `test_isotope_fraction` OK (1 slow skipped); `test_fault_injection` OK (1 expected
+  failure, E3b; 96-103 s, its E2 fixture now routes one bin); `test_cli_contract`, `test_cli_robustness`,
+  `test_intervals`, `test_check_ownership`, `test_run_all_checks`, `test_doc_consistency`,
+  `test_documented_output_claims`, `test_reference_soft_budget`, `test_reference_inventory`, `test_reference_links`,
+  `test_shipped_links`, `test_core_stats_guide` OK. `check_naming.py --base 688c4ed1a`, `check_wiring.py --since
+  688c4ed1a`, `check_ownership.py`: exit 0. No coverage study and no batch campaign were run.
