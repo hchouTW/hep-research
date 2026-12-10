@@ -3,8 +3,8 @@
 - Spec: Part B §6.4 MOD-6 (A5.2 row); rules: §4 R1 agreement and approximation rules, §3.5-§3.8 (applicability,
   ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-6 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_JOBS after review r1 (ACCEPT-CONDITIONAL, no B): FORK campaigns and the study pilot at 995e80b0c
-  submitted; HEAD campaigns refrozen at the r1 docs commit
+- Status: study verdict pass (VALIDATION HEPSTATS-MOD6); WAITING_APPROVAL for the units-fork redo (units-fork3, 8
+  suspect chunks) and the readers run of the post-verdict docs commit
 
 ## Current state check
 - Search commands: `rg -n -i 'huber|student|robust|errors.in.variables|deming|york|odr|orthogonal distance|outlier'`
@@ -127,10 +127,30 @@
   example p = [0.25], level 0.25, bonferroni against sidak at the rejection edge: the known Sidak flake (INF-1, INF-4,
   CMB-1, R9, R10b, TST-1, TST-3 records); MOD-6 does not touch multiple_testing. Both are compared with units-fork when
   it completes. batch-privacy fork and head equal: closed.
+- Collection 2026-12-10 ~22:55Z: units-fork (full) and robust-calibration (full), both closed by block 7. hpa-wn13
+  was drained for ceph_write_problem at 22:37:33Z (`sacctmgr show event`): the 8 units-fork chunks that ended there from
+  22:11Z to 22:24Z are suspect (2-h rule) and redone in units-fork3; the units-fork pilot c0000 (18:23Z), the study
+  pilot c0000 (17:27Z) and every earlier wn13 chunk (units-head2 by 18:16Z, static-head2, batch-privacy) ended before
+  20:37:33Z. No robust-calibration chunk ran on wn13 after 20:37:33Z. Content scan of both campaigns clean.
+- Study verdict (committed script at 995e80b0c on the merged file, all 44 chunks): pass, no inconclusive reason.
+  Coverage 0.6695, 0.6723 (G Huber, t), 0.6650, 0.6795 (M Huber, t), 0.6759, 0.6732 (E slope, intercept) against
+  0.6527; agreement |mean d| within z sigma_comb for all four (sd d slope 0.133 Huber, 0.168 t, as expected from the
+  efficiencies); bias 0.194 (Huber) and 0.090 (t) within 0.31, the chi2 control 0.791 rejected (requirement 0.355
+  met). Every coverage point is below nominal, within delta. Details: VALIDATION HEPSTATS-MOD6.
+- units-head2 against units-fork (non-suspect chunks): 469 modules compared, no difference; the Sidak Hypothesis
+  flake fails identically at FORK (same example). The new modules are OK at HEAD. 224 FORK modules wait for
+  units-fork3 (among them the `test_page` module, "NO TESTS RAN" at HEAD).
+- Grade: capability-matrix row raised to tested (fast tier plus the study), with the straight-line EIV scope.
 - Full checks: static-head2, units-head2 and batch-privacy-head2 campaigns at db46825bb (the r1 docs commit; the
   study stays at 995e80b0c, its pinned files byte-identical).
 
 ## Independent review
+- r1 (2026-12-10, `$HUB/.hepstats/tmp/review-MOD-6/review-r1.md`): ACCEPT-CONDITIONAL, no B findings. The reviewer
+  independently confirmed the efficiencies, the asymptotic and n = 30 biases, the sandwich, York/Deming, the nonlinear
+  errors-in-variables profile, Neyman-Scott, the refusals, scale robustness, prereg integrity and the module list;
+  tau 0.3 accepted as an instance of the R1 approximation rule (no A4 #5 stop). Conditions N1 and N2 fixed in
+  db46825bb; N3-N10 handled in docs and this record (Open issues). The study evidence and the FORK/HEAD comparison
+  were not reviewed in r1 (no campaign had run); the evidence above is for the next review.
 
 ## Test timings and optional modules
 - `tests.core.test_robust` about 22 s, `tests.skills.hep_statistics.test_robust_fit` about 23 s,
@@ -147,13 +167,15 @@
 | MOD-6-static-fork-2 | full | 3bb3e9403 | static-fork (check, static layout) | s001 | 8342414 | COMPLETED (516 s, max RSS 2189 MB) | 1.15 (hpa-wn11) | complete (1/1) | 30 pass, 0 fail, 2 skip (claude-plugin-validate, codex-plugin-load) |
 | MOD-6-static-head-4 | full | 995e80b0c | static-head (check, static layout) | requested | | | | | |
 | MOD-6-units-fork-6 | pilot | 3bb3e9403 | units-fork (693 modules, 25 chunks of 28, throttle 12) | s001 (c0000) | 8343144 | COMPLETED (160 s, max RSS 102 MB) | 0.04 (hpa-wn13) | 1/25 | 28 modules ok |
-| MOD-6-units-fork-24 | full | 3bb3e9403 | units-fork c0001-c0024 (same list; 1 CPU, 2000 MB, 1 h; throttle 12, 8-node exclusion) | requested | | | | | |
+| MOD-6-units-fork-24 | full | 3bb3e9403 | units-fork c0001-c0024 (same list; 1 CPU, 2000 MB, 1 h; throttle 12, 8-node exclusion) | submitted | 8346033 | all COMPLETED (max 720 s, max RSS 698 MB) | 2.18 incl. pilot (hpa-wn13, hpa-wn14) | complete (25/25), closed by block 7 22:34Z | c0001-c0004, c0014, c0016, c0020, c0022 (array indices 0-3, 13, 15, 19, 21) ended on hpa-wn13 22:11-22:24Z, drained 22:37:33Z: suspect, records not used, redone in units-fork3; the other 17 chunks (469 modules) equal HEAD |
 | MOD-6-units-fork-23 | | | (plain block-5 request) | superseded by the 8-node exclusion request -24 | | | | | |
 | MOD-6-units-head-8 | pilot | 995e80b0c | units-head (696 modules, 25 chunks of 28, throttle 12) | requested | | | | | |
 | MOD-6-batch-privacy-fork-10 | pilot | 3bb3e9403 | batch-privacy-fork (tests.adapters.test_batch_privacy alone) | s001 | 8342551 | COMPLETED (237 s, max RSS 365 MB) | 0.07 (hpa-wn13) | complete (1/1) | 1 module ok; equal to batch-privacy-head2; closed |
 | MOD-6-batch-privacy-head-12 | pilot | 995e80b0c | batch-privacy-head (tests.adapters.test_batch_privacy alone) | requested | | | | | |
 | MOD-6-robust-calibration-14 | pilot | 995e80b0c | robust-calibration (study, 44 chunks of 50, throttle 10; pilot one chunk) | s001 (c0000) | 8342809 | COMPLETED (109 s, max RSS 64 MB, sampled: elapsed far above 15 s) | 0.03 (hpa-wn13) | 1/44 | 46 count keys, 50 runs per test, 0 failed in every test (outcome counts not read) |
-| MOD-6-robust-calibration-26 | full | 995e80b0c | robust-calibration c0001-c0043 (preregistered S6 resources kept: 1 CPU, 2000 MB, 1 h; pilot 109 s, 64 MB; throttle 10, 8-node exclusion) | requested | | | | | |
+| MOD-6-robust-calibration-26 | full | 995e80b0c | robust-calibration c0001-c0043 (preregistered S6 resources: 1 CPU, 2000 MB, 1 h; throttle 10, 8-node exclusion) | submitted | 8347313 | all COMPLETED (max 129 s, max RSS 71 MB) | 1.31 incl. pilot (hpa-wn20; c0000 on hpa-wn13 ended 17:27Z) | complete (44/44), closed by block 7 22:53Z; merged sha256 1aa7cf5984ec | pass (VALIDATION HEPSTATS-MOD6) |
+| MOD-6-units-fork3-28 | pilot (redo) | 3bb3e9403 | units-fork3: redo of the 8 suspect units-fork chunks (same list and config, 8-node exclusion; pilot c0001; the full request for c0002-c0004, c0014, c0016, c0020, c0022 follows) | requested | | | | | |
+| MOD-6-units-fork3-27 | | | (plain block-5 request) | superseded by the 8-node exclusion request -28 | | | | | |
 | MOD-6-robust-calibration-25 | | | (plain block-5 request) | superseded by the 8-node exclusion request -26 | | | | | |
 | MOD-6-static-head2-16 | full | db46825bb | static-head2 (check, static layout; after r1) | s001 | 8342202 | COMPLETED (447 s, max RSS 1832 MB) | 0.99 (hpa-wn13) | complete (1/1) | 30 pass, 0 fail, 2 skip; check by check equal to static-fork |
 | MOD-6-units-head2-18 | pilot | db46825bb | units-head2 (same 696-module list, throttle 12; after r1) | s001 (c0000) | 8342438 | COMPLETED (251 s, max RSS 251 MB) | 0.07 (hpa-wn13) | 1/25 | 28 modules ok, 0 failed, 0 timed out |

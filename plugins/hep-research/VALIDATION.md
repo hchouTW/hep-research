@@ -2295,3 +2295,77 @@ Review r2 (2026-12-10), N1 and N2:
   - test_doc_consistency, test_documented_output_claims, test_reference_inventory and test_reference_soft_budget: OK
   - check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership: exit 0
   - test_fault_injection (not edited): 56 OK, 1 expected failure (E3b), 111 s
+
+## HEPSTATS-MOD6 (2026-12-10, Slurm E6): robust likelihoods, errors in variables, outlier diagnostics (task hep-statistics MOD-6)
+
+`skills/hep-statistics/scripts/robust_fit.py` over `core/stats/robust.py` (hep-statistics MOD-6, Part B section 6.4):
+Huber and Student-t losses with toy-calibrated intervals, errors-in-variables fits with the true x profiled per point,
+outlier diagnostics. Synthetic inputs only.
+
+- Fast tier (login node, lrun, single-thread BLAS, Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/core/test_robust.py` 23 OK, `tests/skills/hep_statistics/test_robust_fit.py` 14 OK,
+  `tests/skills/hep_statistics/test_robust_study.py` 4 OK.
+  - Oracles: Pearson-York (5.47991, -0.480533, chi2 11.8663), York 2004 (rtol 1e-8, se rtol 1e-6), Deming closed form;
+    Huber efficiency 0.950 and Student-t (nu 4) 0.926 reached by the sandwich at n = 20000; outlier oracle.
+  - Negative benchmarks where chi2 fails: a +25 sigma outlier, regression dilution, the Neyman-Scott shared scale.
+  - The nonlinear errors-in-variables bias test is a demonstration, not evidence: its thresholds were set after the
+    observed values were seen.
+  - Fault injection (degenerate design, two symmetric minima) and scale tests (amplitudes 1e-12 to 1e15, a peak of
+    width 5e-6 at 1000).
+- Study `robust_calibration` (section 7.1 coverage, CMB-2 pattern; R1 agreement rule; R1 approximation rule with a
+  negative control): preregistration `docs/dev/hep-statistics-plan/studies/MOD-6/robust_calibration.prereg.json`,
+  committed in 3a95c3057 before any request; code commit 12d0fb9a0; run commit 995e80b0c (later commits change docs and
+  tests only). Campaign `robust-calibration`: pilot MOD-6-robust-calibration-14 (job 8342809, c0000) and full
+  MOD-6-robust-calibration-26 (job 8347313, c0001-c0043), 1 CPU, 2000 MB, 01:00:00, partition
+  `edr1-al9_short_serial`, nodes hpa-wn13 (c0000 only, ended 17:27Z) and hpa-wn20. Config hash `3304142f…`, bundle
+  `7980c6f9…`; merged file sha256 `1aa7cf5984ec…`; merge complete, 44 of 44 chunks, no problems. Content scan clean;
+  2-h rule: no chunk ended on hpa-wn13 after 20:37:33Z (its drain at 22:37:33Z), so none is suspect.
+  - Design: line c0 + c1 (x - 0.5), 30 points on [0, 1], sigma 1, truth (1, 2); configurations G (clean), M (10% of
+    points with 10 sigma errors), A (10% shifted by +8 sigma); E errors in variables (a straight line, 20 points,
+    sigma_x 0.1, sigma_y 0.2). 2200 toys, seeds 202642001 (data) and 202642002 (200 calibration toys per fit).
+  - Every count: 2200 runs per test, 0 failed fits.
+
+| Test (C = 0.6827, delta 0.03, m 6) | Covered | Coverage | Binomial error | Threshold | Result |
+|---|---|---|---|---|---|
+| Huber slope, clean (G) | 1473 | 0.6695 | 0.0100 | 0.6527 | pass |
+| Student-t slope, clean (G) | 1479 | 0.6723 | 0.0100 | 0.6527 | pass |
+| Huber slope, symmetric outliers (M) | 1463 | 0.6650 | 0.0101 | 0.6527 | pass |
+| Student-t slope, symmetric outliers (M) | 1495 | 0.6795 | 0.0099 | 0.6527 | pass |
+| errors-in-variables slope (E, straight line) | 1487 | 0.6759 | 0.0100 | 0.6527 | pass |
+| errors-in-variables intercept (E, straight line) | 1481 | 0.6732 | 0.0100 | 0.6527 | pass |
+
+| Agreement with chi2, clean (m 4) | mean d | sd d | bound z sigma_comb | Result |
+|---|---|---|---|---|
+| Huber intercept | 0.0008 | 0.040 | 0.0021 | pass |
+| Huber slope | 0.0013 | 0.133 | 0.0071 | pass |
+| Student-t intercept | 0.0013 | 0.050 | 0.0027 | pass |
+| Student-t slope | 0.0031 | 0.168 | 0.0089 | pass |
+
+| Bias of the intercept, one-sided outliers (A; tau 0.3, m 2) | mean error | sigma_comb | bound | Result |
+|---|---|---|---|---|
+| Huber | 0.194 | 0.0053 | 0.312 | pass |
+| Student-t | 0.090 | 0.0048 | 0.311 | pass |
+| chi2 (negative control, exact bias 0.8) | 0.791 | 0.0103 | 0.323 | rejected, as required (requirement 0.355 met) |
+
+  - Verdict (committed script `robust_calibration.py verdict`): pass; no inconclusive reason; every power condition met.
+  - Every coverage point lies below nominal (by 0.003 to 0.018), within delta. The binomial error rule is applied at the
+    nominal level as preregistered (0.0099); at the observed coverages it is 0.0099 to 0.0101.
+  - Reading of the agreement family (review r1 N4): with a symmetric design and symmetric errors the paired difference is
+    symmetric about 0 for these estimators, so this family detects only symmetry-breaking defects. The spreads sd d of
+    the slope, 0.133 (Huber) and 0.168 (Student-t), match the asymptotic se_LS sqrt(1/eff - 1), about 0.14 and 0.17.
+  - Reading of the bias family: tau 0.3 absorbs the known asymptotic robust biases (0.182 and 0.085); "smaller bias with
+    injected outliers" follows from the robust rows passing together with the chi2 control being rejected.
+  - Scope: errors-in-variables coverage is tested for a straight line only; nonlinear calibration is demonstrated, not
+    coverage-tested.
+- FORK (3bb3e9403) against HEAD (db46825bb):
+  - Static checks (static-fork job 8342414, static-head2 job 8342202): 30 pass, 2 skip (`claude-plugin-validate`,
+    `codex-plugin-load`), 0 fail on both sides, every check with the same status.
+  - test_batch_privacy alone (batch-privacy-fork job 8342551, batch-privacy-head2 job 8342279): OK on both sides.
+  - Targeted modules (696 at HEAD, 693 at FORK): units-head2 (jobs 8342438 and 8342886) 694 OK, 2
+    failed. units-fork (jobs 8343144, 8346033): 8 chunks that ended on hpa-wn13 between 22:11Z and 22:24Z are suspect
+    (drain 22:37:33Z) and are redone in the campaign units-fork3; on the 469 modules of the other 17 chunks every status
+    equals HEAD. `test_multiple_testing.Properties.test_adjusted_bounds_and_nesting` fails at FORK and HEAD with the same
+    Hypothesis example (p = [0.25], level 0.25: the known Sidak tie). The three new modules are OK at HEAD. The
+    comparison of the remaining 224 modules follows the redo (record MOD-6).
+
+Passing checks show software consistency, not physical validity.
