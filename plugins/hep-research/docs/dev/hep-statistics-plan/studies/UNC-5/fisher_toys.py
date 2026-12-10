@@ -9,7 +9,8 @@ stream model.rng seeded toy_ensemble.toy_seed(seed_c, i); damped Newton fits fro
 accepted by KKT). The counts are additive: per setting the toys and failed fits, per free parameter the number of
 converged estimates and the sums of (estimate - theta0)^k, k = 1..4.
 
-  run --prereg P --start A --stop B --out F   items A <= i < B; writes additive counts only (every key in every chunk)
+  run --prereg P --start A --stop B --out F   items A <= i < B; writes additive counts only (every key in every chunk);
+                                              prints ru_maxrss (self, children) to stderr for the job log
   verdict --prereg P --merged M               the preregistered verdict from the merged counts (login node)
 All inputs SYNTHETIC.
 """
@@ -17,6 +18,7 @@ import argparse
 import importlib.util
 import json
 import os
+import resource
 import sys
 from pathlib import Path
 
@@ -126,6 +128,9 @@ def main(argv=None) -> int:
             print(f"range [{args.start}, {args.stop}) outside the {prereg['items']} items", file=sys.stderr)
             return 2
         Path(args.out).write_text(json.dumps(run(prereg, args.start, args.stop), indent=1) + "\n", encoding="utf-8")
+        # memory self-measure for the job log (stderr, never the counts): ru_maxrss in KiB on Linux
+        print(f"ru_maxrss_kib self {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss} "
+              f"children {resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss}", file=sys.stderr)
         return 0
     merged = json.loads(Path(args.merged).read_text(encoding="utf-8"))
     merged = merged.get("results") or merged.get("merged") or merged  # batch_campaign merge nests the counts
