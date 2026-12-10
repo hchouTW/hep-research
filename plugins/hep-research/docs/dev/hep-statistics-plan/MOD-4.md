@@ -157,6 +157,21 @@ Seeds 202637001 and offsets (base 202637xxx, unused elsewhere; no study, so no p
   changed file, 66 profile tests under hyphenated profile folders (covered by the static campaigns' profile-tests
   check). The same list runs at FORK and HEAD; `tests.core.test_shapes` does not exist at FORK (expected failure
   there).
+- Module list correction (round 2, approver rejection of units-fork-4 and units-head-10, review B6): the round-1
+  statement "every module whose closure reaches core/stats/applicability.py is in" was wrong: modlist2.py resolves
+  dotless `importlib.import_module` names only against the root, the importer's folder, skills scripts, tools and
+  contracts, not against folders a test adds to `sys.path`, so `tests.core.test_intervals_studies` (sys.path +
+  `docs/dev/hep-statistics-plan/studies/INF-1`, `import_module("toy_cls_agreement" | "neyman_coverage_common" |
+  "pyhf_toy_cls")` -> core.stats.intervals -> core.stats.applicability) was excluded as "no edge". Added. Traced by
+  hand: every excluded module grepped for `sys.path.insert`, `import_module(`, `run_path`, `spec_from_file_location`,
+  `run_module`, `subprocess` (`$HUB/.hepstats/MOD-4/noedge.list`, 122 "no edge" modules); each imported in a fresh
+  interpreter (`noedge.probe.txt`: none loads core.stats.applicability or shapes at import); the in-function loaders:
+  test_calo_scenarios (`t08_scenarios`, imported with its sys.path: no applicability), test_intervals_studies
+  (added); the other `import_module` users (test_e6_harness_carried, test_toy_ensemble_model, test_hostcaps) are
+  already in the list. The builder copy's whole-folder map now keys on `contracts/tool_contracts/shapes.json`
+  (it still named INF-4's model_comparison.json); rerun on FORK..round-2 tree: the same 693 modules. Result: 696
+  modules (`units.list`; round-1 list kept as `units.r0.list`), 25 chunks of 28 (last 24), estimated max chunk
+  562 s; throttle 12 (ruling 2026-12-10).
 
 - Review r1 (REJECT, 2026-12-10, `$HUB/.hepstats/tmp/review-MOD-4/review-r1.md`), round 2 changes:
   - B1: FFT results are `piecewise-linear` (exact interpolant integral) and checked by Gauss-Kronrod on every grid
@@ -216,9 +231,22 @@ Seeds 202637101 (units), 202637102 (batch-privacy).
 | units-head | d8de43c53 | modules (same 695, same layout and seeds) | pilot c0000 | as units-fork | MOD-4-units-head-10 |
 | batch-privacy-head | d8de43c53 | modules (test_batch_privacy) | 1 | 1 CPU, 2 GB, 1 h | MOD-4-batch-privacy-head-12 |
 
-Next: after the pilots, full requests for units-fork and units-head c0001-c0024 (block 5 again), then the
-module-by-module FORK/HEAD comparison, 2-h rule check, and step 7 completion. HEAD for the campaigns is d8de43c53;
-later commits touch only this record.
+Approver (2026-12-10): static-fork-2 and batch-privacy-fork-6 APPROVED (queued); units-fork-4 and units-head-10
+REJECTED (missing test_intervals_studies, throttle 25); static-head-8 and batch-privacy-head-12 approved but stale
+after the round-2 code commit ac7682008. Round 2 (2026-12-10, `sinfo -R`: hpa-wn12 and hpa-wn22 drained):
+
+| Campaign | Commit | Mode | Chunks | Resources | Request (to submit) |
+|---|---|---|---|---|---|
+| units-fork2 | 3bb3e9403 | modules (696, 25 x 28) | pilot c0000 | 1 CPU, 2 GB, 1 h, throttle 12, 51 core-h | MOD-4-units-fork2-14 |
+| units-head2 | ac7682008 | modules (same 696, same layout and seeds) | pilot c0000 | as units-fork2 | MOD-4-units-head2-16 |
+| static-head2 | ac7682008 | check (`--layout static --shards 1 --jobs 2`) | 1 | 8 CPU, 16 GB, 2 h | MOD-4-static-head2-18 |
+| batch-privacy-head2 | ac7682008 | modules (test_batch_privacy) | 1 | 1 CPU, 2 GB, 1 h | MOD-4-batch-privacy-head2-20 |
+
+Superseded (not to be submitted): MOD-4-units-fork-4, MOD-4-units-head-10, MOD-4-static-head-8,
+MOD-4-batch-privacy-head-12 (and the plain block-5 requests -1, -3, -5, -7, -9, -11, -13, -15, -17, -19). Still valid:
+MOD-4-static-fork-2, MOD-4-batch-privacy-fork-6 (FORK unchanged). Next: after the pilots, full requests for
+units-fork2 and units-head2 c0001-c0024, the module-by-module FORK/HEAD comparison, the 2-h rule check, step 7
+completion. HEAD for the campaigns is ac7682008; later commits touch only this record.
 
 ## Open issues
 
