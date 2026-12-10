@@ -127,7 +127,8 @@ holds the Skill scripts list since GUIDE-SPLIT, as UNC-4 did).
     differences are the two new modules (import errors at FORK, expected). Every other module has the same status and
     the same test count.
   - Scans: no NUL bytes, truncated logs, bad JSON or "Failed to find font" in any compared chunk. sacct NodeList and
-    the drain events (`sinfo -R`, `sacctmgr show event`) checked at 15:10Z: only hpa-wn12 (08:56:33Z, the earlier fork
+    the drain events (`sinfo -R`, `sacctmgr show event`) checked at 15:10Z and again at 15:43Z, after the last
+    2-h window (units-head2 ended 13:42Z) closed: only hpa-wn12 (08:56:33Z, the earlier fork
     runs, redone) and hpa-wn22 are drained; hpa-wn11, wn13 and wn14 are not.
 - Coverage study width_coverage2 (A9.6 evidence): preregistration `studies/UNC-3/width_coverage2.prereg.json`
   (committed in 374e7b622, sha256 223cbf9b…); run commit 374e7b622; request UNC-3-width-coverage2-16, config hash
