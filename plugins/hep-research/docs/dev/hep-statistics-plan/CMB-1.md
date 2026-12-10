@@ -235,7 +235,21 @@ each plain block-5 request is superseded by the next one.
 | CMB-1-coverage2-31 | full, c0001-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 4c4d7e2918f2 | d27bd3fdd609 | superseded |
 | CMB-1-coverage2-32 | full, c0001-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | rejected by the approver (item 5: the 11 s pilot had no memory sample, the study does not measure its memory, and c0000 is the lightest configuration) |
 | CMB-1-coverage2-33 | full, c0016 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 4c4d7e2918f2 | d27bd3fdd609 | superseded |
-| CMB-1-coverage2-34 | full, c0016 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | requested (throttle 10, 8 excluded; sizing chunk of the heaviest configuration) |
+| CMB-1-coverage2-34 | full, c0016 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | collected (8342376, hpa-wn13): sizing chunk of the heaviest configuration |
+| CMB-1-coverage2-35 | full, c0001-c0015 c0017-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 4c4d7e2918f2 | d27bd3fdd609 | superseded |
+| CMB-1-coverage2-36 | full, c0001-c0015 c0017-c0031 | coverage2 (study) | da4c63f3a | 1 CPU, 2000 MB, 01:00:00 | 65 | 0bed73bdad07 | d27bd3fdd609 | requested (throttle 10, 8 excluded) |
+
+Sizing chunk c0016 (coverage2-34, job 8342376, hpa-wn13, 16:04:00Z to 16:05:08Z), checked 16:13Z, counts only:
+- `batch_campaign.py status`: done, COMPLETED, exit 0, elapsed_s 68, max_rss_mb 72.5 (sampled; the c0000 pilot's 0.87
+  MB at 14 s was not a real sample). sacct: Elapsed 00:01:08, TotalCPU 00:55.3 (below elapsed, single-threaded),
+  MaxRSS 74196K on the batch step, ReqMem 2000M.
+- Output: P-rho05 300 toys, 0 failed; no other configuration touched (items 4800-5100).
+- Scan (`scan_cov2.txt`): no NUL byte, no truncated record, node not drained. 2-h rule (`rule2h_3.txt`): no drain on
+  hpa-wn13; window open until 18:05:08Z. The units-fork and units-head2 windows have closed with no suspect chunk.
+- Sizing of the full request: the heaviest configuration takes 68 s and 72.5 MB per chunk of 300 toys, so every chunk
+  is expected under about 1.5 min and under 100 MB; the request keeps the S6 resources (1 CPU, 2000 MB, 01:00:00:
+  27-fold memory and about 50-fold time headroom), chunks c0001-c0015 and c0017-c0031 (30 chunks), the same
+  configuration hash and bundle, throttle 10, the 8-node exclusion.
 
 coverage2-32 was rejected (first rejection of this campaign; a second goes to the user, A4 #14). Remedy as the
 approver set it: one extra sizing chunk of the heaviest configuration at the S6 pilot resources, c0016 = items
@@ -320,11 +334,9 @@ Coverage study campaign: prereg committed in b63e5dcbd before its first request;
   independence and a sourced declaration.
 
 ## Resume
-- Waiting for jobs: coverage2-34 (sizing chunk c0016, P-rho05) (`$HUB/.hepstats/jobs/CMB-1/resume.json`). After it,
-  check its sizing (see Batch runs) and freeze the full request for c0001-c0015 and c0017-c0031 citing its elapsed_s
-  and max_rss_mb.
-- At collection: the 2-h rule and the record scan for coverage2 c0001-c0031, and the open windows of units-fork (until
-  15:27Z) and units-head2 (until 15:58Z); merge the 32 coverage2 chunks, run `combination_coverage.py verdict`, and
+- Waiting for approval and jobs: coverage2-36 (full, c0001-c0015 and c0017-c0031)
+  (`$HUB/.hepstats/jobs/CMB-1/resume.json`). c0016's 2-h window closes at 18:05:08Z.
+- At collection: the 2-h rule and the record scan for coverage2 c0001-c0031, and c0016's window (until 18:05:08Z); merge the 32 coverage2 chunks, run `combination_coverage.py verdict`, and
   read G-curve-sum by hand as stated in Design (N8). On pass, raise the capability-matrix grade to tested and append
   the numbers to VALIDATION (own section); record the verdict, job ids and nodes under Verification. Close coverage2,
   remove the run worktrees of the closed campaigns (A9.4). Then DONE_READY.
