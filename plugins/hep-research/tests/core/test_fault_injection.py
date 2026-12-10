@@ -399,7 +399,8 @@ def _isotope_degenerate():
         dd.write_text(json.dumps({"bins": bins}))
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            mod.main(["fit", "--config", str(c), "--data", str(dd), "--seed", "3", "--no-nuisances"])
+            mod.main(["fit", "--config", str(c), "--data", str(dd), "--seed", "3", "--no-nuisances",
+                      "--boundary-toys", "0"])  # reads only profile_interval_68; the toy route is tested in test_isotope_fraction_boundary
     _ISO_CACHE["out"] = json.loads(buf.getvalue())
     return _ISO_CACHE["out"]
 
