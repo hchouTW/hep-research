@@ -8,7 +8,7 @@ hep-statistics T1 (task specification Part B §7.2) adds: a likelihood-ratio-ord
 contains the constrained MLE; a CLs upper limit is not below the CLs+b limit of the same statistic and ensemble; a
 tightly constrained nuisance approaches the result with the nuisance fixed; an assembled covariance is positive
 semidefinite or refused; the same seed gives the same result and different seeds are distributed as expected. The
-cutflow property waits for a cutflow implementation (R10b, SEL-2; see CutflowProperties). The metamorphic tests of
+cutflow property runs on cutflow/1 (R10b; its efficiency half waits for SEL-2; see CutflowProperties). The metamorphic tests of
 §7.3 are in tests/core/test_metamorphic.py.
 Run from the plugin root with `python3 -m unittest discover -s tests -t .`.
 """
@@ -508,19 +508,42 @@ class SeedProperties(unittest.TestCase):
         self.assertGreater(min(upper, 1.0 - upper), 0.5e-4, f"dispersion statistic {stat:.2f} for 40 seeds")
 
 
+@unittest.skipUnless(HAVE, SKIP)
 class CutflowProperties(unittest.TestCase):
-    """§7.2 cutflow property: unweighted counts of a nested cutflow are non-increasing, and after a step with zero
-    count the conditional efficiencies are null with a reason, never NaN. No cutflow implementation exists at this
-    commit (R10b adds cutflow/1, contracts/cutflow.py; SEL-2 the efficiencies, cutflow_stats.py). The package that adds
-    one replaces this test with the property test (task specification A3 step 6)."""
+    """§7.2 cutflow property on cutflow/1 (hep-statistics R10b, contracts/cutflow.py): the unweighted counts of any
+    nested cutflow aggregated from events are non-increasing along every edge and the document validates ok, also with
+    steps of zero count; raising one count above its parent's is rejected (CF-03). The second half of the property
+    (after a step with zero count the conditional efficiencies are null with a reason, never NaN) belongs to the
+    cutflow efficiencies of SEL-2 (cutflow_stats.py) and waits for them."""
 
-    IMPLEMENTATIONS = ("contracts/cutflow.py", "skills/hep-statistics/scripts/cutflow_stats.py")
+    EFFICIENCIES = "skills/hep-statistics/scripts/cutflow_stats.py"
 
-    def test_cutflow_property_waits_for_an_implementation(self):
-        present = [p for p in self.IMPLEMENTATIONS if (ROOT / p).exists()]
-        if not present:
-            self.skipTest("no cutflow implementation yet (R10b, SEL-2): the §7.2 cutflow property is pending")
-        self.fail(f"{present} exist: replace this test with the §7.2 cutflow property test")
+    @fast(60)
+    @given(seed=st.integers(0, 10 ** 6), n=st.integers(0, 60), depth=st.integers(1, 6), bump=st.integers(1, 5))
+    def test_counts_non_increasing_and_rise_rejected(self, seed, n, depth, bump):
+        from contracts import cutflow
+        from tests.contracts import cutflow_fixtures as fx
+        rng = random.Random(seed)
+        steps = fx.chain_steps([f"s{i}" for i in range(depth)])
+        events = fx.random_events(rng, steps, n)
+        y = fx.aggregate(events, steps)
+        names = [s["name"] for s in steps]
+        for parent, child in zip(names, names[1:]):
+            self.assertLessEqual(y[child]["n"], y[parent]["n"])
+        report, _ = cutflow.read_cutflow(fx.document(steps, [fx.mc_sample("mc", y)]))
+        self.assertEqual(report["status"], "ok", report["findings"])
+        if depth > 1:
+            k = rng.randrange(1, depth)
+            y[names[k]]["n"] = y[names[k - 1]]["n"] + bump
+            report, _ = cutflow.read_cutflow(fx.document(steps, [fx.mc_sample("mc", y)]))
+            self.assertEqual(report["status"], "rejected")
+            self.assertIn("cutflow.cf03_count_rises", [f["code"] for f in report["findings"]])
+
+    def test_efficiencies_after_a_zero_count_wait_for_sel2(self):
+        if not (ROOT / self.EFFICIENCIES).exists():
+            self.skipTest("no cutflow efficiencies yet (SEL-2, cutflow_stats.py): null-with-reason after a zero count "
+                          "is pending")
+        self.fail(f"{self.EFFICIENCIES} exists: add the §7.2 null-efficiency property for it here")
 
 
 if __name__ == "__main__":

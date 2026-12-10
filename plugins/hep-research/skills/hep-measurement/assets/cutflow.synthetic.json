@@ -1,0 +1,169 @@
+{
+ "schema": "cutflow/1",
+ "cutflow_id": "dimuon_demo_cutflow_v1",
+ "description": "Synthetic demonstration cutflow (hep-statistics R10b): a selection chain that branches into a control and a signal region, one signed-weight simulated sample with a scale factor applied in the signal region only and an event table, and blinded pseudo-data. Numbers are synthetic.",
+ "producer": {
+  "tool": "synthetic generator of the R10b tests",
+  "version": "1"
+ },
+ "required_extensions": [],
+ "steps": [
+  {
+   "name": "all_generated",
+   "kind": "initial",
+   "parent": null,
+   "definition": "all events of the production"
+  },
+  {
+   "name": "mass_window_100_300",
+   "kind": "selection",
+   "parent": "all_generated",
+   "definition": "100 <= m < 300 GeV"
+  },
+  {
+   "name": "njet_ge3",
+   "kind": "selection",
+   "parent": "mass_window_100_300",
+   "definition": "njet >= 3",
+   "children": "partition"
+  },
+  {
+   "name": "cr_ttbar_njet_eq3",
+   "kind": "region",
+   "parent": "njet_ge3",
+   "definition": "njet == 3"
+  },
+  {
+   "name": "sr_njet_ge4",
+   "kind": "region",
+   "parent": "njet_ge3",
+   "definition": "njet >= 4"
+  }
+ ],
+ "samples": [
+  {
+   "name": "ttbar_synthetic",
+   "kind": "mc",
+   "status_label": "synthetic",
+   "weights": "signed",
+   "generator": "synthetic NLO-like generator, 10% negative weights",
+   "normalization": {
+    "applied": true,
+    "kind": "integrated-luminosity",
+    "description": "L x sigma / full signed generator-weight sum"
+   },
+   "initial_count": "fixed",
+   "process_role": "background",
+   "yields": {
+    "all_generated": {
+     "n": 10000,
+     "n_neg": 1000,
+     "sumw": 48000.0,
+     "sumw2": 360000.0,
+     "sumw_pos": 54000.0,
+     "sumw_neg": 6000.0
+    },
+    "mass_window_100_300": {
+     "n": 8000,
+     "n_neg": 800,
+     "sumw": 38400.0,
+     "sumw2": 288000.0,
+     "sumw_pos": 43200.0,
+     "sumw_neg": 4800.0
+    },
+    "njet_ge3": {
+     "n": 3000,
+     "n_neg": 300,
+     "sumw": 14400.0,
+     "sumw2": 108000.0,
+     "sumw_pos": 16200.0,
+     "sumw_neg": 1800.0
+    },
+    "cr_ttbar_njet_eq3": {
+     "n": 1800,
+     "n_neg": 180,
+     "sumw": 8640.0,
+     "sumw2": 64800.0,
+     "sumw_pos": 9720.0,
+     "sumw_neg": 1080.0
+    },
+    "sr_njet_ge4": {
+     "n": 1200,
+     "n_neg": 120,
+     "sumw": 5472.0,
+     "sumw2": 38988.0,
+     "sumw_pos": 6156.0,
+     "sumw_neg": 684.0,
+     "weight_change": {
+      "kind": "scale-factor",
+      "description": "b-tag scale factor 0.95 applied in the SR only"
+     }
+    }
+   },
+   "weight_products": [
+    {
+     "ancestor": "all_generated",
+     "descendant": "sr_njet_ge4",
+     "value": 41040.0
+    },
+    {
+     "ancestor": "mass_window_100_300",
+     "descendant": "sr_njet_ge4",
+     "value": 41040.0
+    },
+    {
+     "ancestor": "njet_ge3",
+     "descendant": "sr_njet_ge4",
+     "value": 41040.0
+    }
+   ],
+   "events": {
+    "path": "cutflow.synthetic.events.csv",
+    "sha256": "e3f5b350fe4252cad5c6a3290f753f68593838eab86993c07e16dbf9d587bcdf",
+    "format": "csv",
+    "key_columns": [
+     "run",
+     "event"
+    ],
+    "weight_column": "w",
+    "flag_semantics": "predicate",
+    "flag_columns": {
+     "mass_window_100_300": "pass_mass_window",
+     "njet_ge3": "pass_njet_ge3",
+     "cr_ttbar_njet_eq3": "pass_cr",
+     "sr_njet_ge4": "pass_sr"
+    },
+    "step_weight_columns": {
+     "sr_njet_ge4": "w_sr"
+    }
+   }
+  },
+  {
+   "name": "pseudo_data",
+   "kind": "data",
+   "status_label": "synthetic",
+   "weights": "unit",
+   "initial_count": "poisson",
+   "yields": {
+    "all_generated": {
+     "missing": "not-applicable"
+    },
+    "mass_window_100_300": {
+     "n": 41000
+    },
+    "njet_ge3": {
+     "n": 15100
+    },
+    "cr_ttbar_njet_eq3": {
+     "n": 9050
+    },
+    "sr_njet_ge4": {
+     "masked": {
+      "reason": "blinded",
+      "policy_ref": "synthetic blinding policy"
+     }
+    }
+   }
+  }
+ ]
+}
