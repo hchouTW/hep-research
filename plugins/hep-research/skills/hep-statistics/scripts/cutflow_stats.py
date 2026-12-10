@@ -41,8 +41,9 @@ Usage: cutflow_stats.py efficiency --cutflow FILE [--sample NAME --cl 0.6827 --m
        cutflow_stats.py efficiency-toys --cutflow FILE [--sample NAME --cl --method --no-boundary-modification
                                         --n-toys 20000 --seed 1]
        cutflow_stats.py efficiency-bootstrap --cutflow FILE [--sample NAME --cl --n-boot 2000 --seed 1]
-Exit codes: 0 ok; 2 bad input (also a rejected cutflow/1 document); 3 incomplete (missing counts, covariance inputs or
-event table, or the applicability declaration missing). Output JSON labelled [General method].
+Exit codes: 0 ok; 1 refused or failed; 2 bad input (also a rejected cutflow/1 document or a published sample);
+3 incomplete (missing counts, covariance inputs or event table, or the applicability declaration missing). Output
+JSON labelled [General method].
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -95,7 +96,7 @@ class _Parser(argparse.ArgumentParser):
         sys.exit(2)
 
 
-def _root() -> str:
+def _plugin_root() -> str:
     root = str(Path(__file__).resolve().parents[3])
     if root not in sys.path:
         sys.path.insert(0, root)
@@ -114,13 +115,13 @@ def _efficiency():
 
 
 def _applicability():
-    _root()
+    _plugin_root()
     from core.stats import applicability
     return applicability
 
 
 def _cutflow_module():
-    _root()
+    _plugin_root()
     from contracts import cutflow
     return cutflow
 
