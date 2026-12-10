@@ -3,7 +3,8 @@
 - Spec: Part B §6.4 MOD-5 (A5.2 row 3.1, depends on R1b, P2); rules: §4 R2 (R1 agreement rule), §3.5-§3.8
   (applicability, ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_JOBS (static and targeted-module campaigns at FORK and HEAD, study pilot)
+- Status: WAITING_JOBS after review r1 (REJECT; fixes below): static and targeted-module campaigns at FORK and at
+  0b202ab9f, pilot of the study injection_recovery2
 
 ## Current state check
 - Search commands: `rg -n -i 'gaussian process|kriging|kde|kernel density|p-spline|spurious'` over the plugin
@@ -29,11 +30,20 @@
   fit runs in the scaled space y / r, where the model is the plain GP-plus-trend model and `vmodel_infer.Objective`
   is reused unchanged (test: Objective equality, and the scaled fit equals the GLS with kernel r_i r_j K_ij).
   Without the reference a single stationary amplitude on a steeply falling spectrum gave a spurious signal equal to
-  the statistical error (exploration 1); without the window exclusion the reference followed part of the peak and
-  the yield was biased low by about 2% on Asimov data (exploration 5).
-- Signal absorption: GP length lower bound = 3 signal widths, spline knot spacing >= 2 widths ([Proposal]), refused
-  below unless overridden; hyperparameters fitted with the signal column in the restricted likelihood (mu
-  integrated), or on declared signal-free data (`hyperparameter_data`).
+  the statistical error (explore1). The window exclusion was adopted at 09:47:26Z after the pilot.py toy means on
+  the study's dijet40 configuration (gp 235.3, spline 236.4 at injected 250) had been seen; the Asimov value 246.4
+  was read only afterwards (review r1 B2(c); the superseded prereg stated the order wrongly). Design decision for
+  the user at the gate: the multiplicative log-quadratic reference and its window go beyond the spec (N11).
+- Limitation (N6): the reference is fitted and then held fixed (its coefficient uncertainty is not propagated);
+  `yield_scan` takes the hyperparameter grid from the template with the whole-range reference and the yields with
+  the windowed one per mass.
+- Signal absorption: GP length lower bound = 3 signal widths, spline knot spacing >= 2 widths ([Proposal]; the
+  realized knot step, range / floor(range / spacing), is checked since r1 N1), refused below unless overridden;
+  hyperparameters fitted with the signal column in the restricted likelihood (mu integrated), or on declared
+  signal-free data (`hyperparameter_data`). The signal column is the effective guard; with it in the fit the length
+  bound alone changes nothing measurable (review r1 probe), so the bound is the secondary guard, needed above all with
+  `hyperparameter_data` (N2). The negative benchmark was replaced after the exploration output was seen (N2;
+  disclosed in injection_recovery2.prereg.json).
 - Hyperparameter uncertainty: posterior grid (15 points per GP axis, 41 for the spline) around the mode, widened from
   +-5 to 10 and 20 Laplace sd while the edge weight exceeds 1e-3; outputs are mixtures (law of total variance);
   unresolved posteriors (ESS < 5 or edge weight) fail.
@@ -41,9 +51,11 @@
 - Spurious signal: yields on a background-only template at declared masses (hyperparameters from the template
   without a signal column; at each mass the reference the fit would use); declared threshold (no default); refused
   above; the measured maximum always carried as `spurious_systematic`, `total_error` = hypot. A yield without the
-  scan is incomplete (exit 3). Template MC precision: error at the maximum above half the threshold needs
+  scan is incomplete (exit 3), and so is a fit reading a scan whose status is not ok (failed, incomplete, rejected,
+  or refused for a condition other than the threshold; r1 B3). Template MC precision: error at the maximum above half the threshold needs
   `--mc-toys` (allowance = quantile 0.68 of toy maxima, [Proposal]).
-- KDE: Gaussian, reflection, Silverman/Scott/fixed bandwidth, refusal below one signal width, bias h^2 f''/2
+- KDE: Gaussian, reflection, Silverman/Scott/fixed bandwidth, refusal below one signal width only with
+  `--signal-width` (N5: documented), bias h^2 f''/2
   relative to the peak density warned above 5% ([Proposal]), bootstrap covariance with the bandwidth re-selected.
 - Registries: `core/OWNERS.json` stats files, `test_core_stats_guide` HELPERS, `test_cli_input_fuzz` NO_CLI,
   `test_cli_robustness` MISSING_FILE_ARGS, `test_reconstruction_old_recipes` LATER_CONTRACTS; capability-matrix
@@ -68,20 +80,33 @@
   check_instruction_text pass, insert_interpreter_guard --check ok, tool_contract.py on the new contract pass,
   reference_inventory regenerated (status ok), skill_scripts.py regenerated, capability_map.py --write (no errors).
   check_naming timed out on the login node (300 s): left to the static campaigns.
-- Study: `studies/MOD-5/injection_recovery.prereg.json` committed first (331572e1b) before any study seed was run;
-  pilot request one chunk.
-- Full checks: static-head and units-head campaigns at HEAD.
+- Study, first version: `injection_recovery.prereg.json` (331572e1b, 09:56:28Z) was committed before the engine
+  commit 37a02d3bf (10:14Z); no engine change happened in between (N10). Superseded, never run: its verdict needed a
+  key it lacked (B1) and its disclosure was incomplete and misordered (B2).
+- Study, current: `injection_recovery2.prereg.json` (0b202ab9f; applies to code commit 981707138; script
+  `injection_recovery2.py`; seeds 202638101-202638108). Configurations: dijet40 (seen before the prereg: explored on
+  the login node) and dijet4p36 (four-parameter dijet, 36 bins on [200, 272], signal 248 / width 2.5, injected 300;
+  never run before the prereg, chosen by arithmetic only), each gp and spline x injected 0 and S: coverage m = 8,
+  recovery m = 4. The strict R1 recovery bound (all 2200 runs, about 0.05 sd) and the two families (coverage,
+  recovery, each at alpha 0.05) are deliberate (N7); whether recovery should instead be an approximation-rule case is
+  a question for the user. Complete chronological disclosure in its `disclosure` field. Fast-tier test of the script:
+  `tests.skills.hep_statistics.test_nonparametric_study` (run, merge, verdict, missing keys, prereg schema).
+- After r1 (login node, lrun): `tests.core.test_nonparametric` OK (22 s), `test_nonparametric_background` 41 OK
+  (50 s; new: failed and incomplete scans, exit-3 template precision, metamorphic 1e-6), `test_nonparametric_study`
+  OK (about 10 to 32 s). Module list rebuilt at 0b202ab9f: 695 (the study test added); units-head2 694, units-fork2
+  691 (unchanged list).
+- Full checks: static-head2 and units-head2 campaigns at 0b202ab9f.
 
 ## Independent review
 
 ## Test timings and optional modules
-- `tests.core.test_nonparametric` plus `tests.skills.hep_statistics.test_nonparametric_background`: 28.7 s together
-  on the login node (39 tests; each well under 60 s). Both need NumPy and SciPy (skip without them); none needs
+- `tests.core.test_nonparametric` 22 s, `tests.skills.hep_statistics.test_nonparametric_background` 50 s,
+  `tests.skills.hep_statistics.test_nonparametric_study` 10-32 s on the loaded login node. Both need NumPy and SciPy (skip without them); none needs
   pyhf or ROOT. Not added to tools/module_timings.json or tools/optional_modules.json (brief).
 
 ## Deferred metamorphic tests
-- None deferred: amplitude scaling (the spectrum times c: yield, error and spurious systematic times c) and the
-  kind values/counts relation are in the CLI tests.
+- None deferred: amplitude scaling (the spectrum times c: yield, error and spurious systematic times c, 1e-6) is in
+  the CLI tests.
 
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
@@ -94,6 +119,13 @@
 | MOD-5-batch-privacy-head-12 | pilot | d270f5b1d | batch-privacy-head (the same) | requested | | | | | |
 | MOD-5-injection-recovery-14 | pilot | d270f5b1d | injection-recovery (study, 2200 items, 44 chunks of 50; pilot = c0000) | requested | | | | | |
 | MOD-5-static-fork-1, -static-head-3, -units-fork-5, -units-head-7, -batch-privacy-fork-9, -batch-privacy-head-11, -injection-recovery-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
+| MOD-5-static-head-4, -units-fork-6, -units-head-8, -batch-privacy-head-12, -injection-recovery-14 | | | | superseded after review r1 (code change; throttles above the 12-10 ruling) | | | | | |
+| MOD-5-units-fork2-16 | pilot | 3bb3e9403 | units-fork2 (691 modules, 25 chunks of 28, throttle 12) | requested | | | | | |
+| MOD-5-static-head2-18 | full | 0b202ab9f | static-head2 (check, static layout) | requested | | | | | |
+| MOD-5-units-head2-20 | pilot | 0b202ab9f | units-head2 (694 modules: the FORK list plus the 3 new modules; throttle 12) | requested | | | | | |
+| MOD-5-batch-privacy-head2-22 | pilot | 0b202ab9f | batch-privacy-head2 | requested | | | | | |
+| MOD-5-injection-recovery2-24 | pilot | 0b202ab9f | injection-recovery2 (2200 items, 44 chunks of 50, throttle 10; pilot = c0000) | requested | | | | | |
+| MOD-5-units-fork2-15, -static-head2-17, -units-head2-19, -batch-privacy-head2-21, -injection-recovery2-23 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and
@@ -102,5 +134,12 @@
 - `[Proposal]` values: length factor 3, knot factor 2, reference window 3 widths, amplitude Half-Normal scale 3 x
   RMS, grid ESS 5 and edge 1e-3, KDE bias 5%, bandwidth >= 1 signal width, template precision 0.5 and allowance
   quantile 0.68.
-- Disclosure: login-node explorations computed means and coverage fractions before the preregistration (the
-  orchestrator rule of 2026-12-10 was read afterwards); all are listed in the prereg's disclosure field.
+- Disclosure: login-node explorations computed means and coverage fractions on dijet40 before the preregistration
+  (the orchestrator rule of 2026-12-10 was read afterwards); the reference window and the recovery reference value
+  were chosen after those outcomes; all runs and values, in order, are in injection_recovery2.prereg.json. The
+  fresh configuration dijet4p36 is the evidence not tuned on.
+- Differences from LHC practice (N8, also in the reference): one threshold kind per run (ATLAS accepts 10% of the
+  expected signal OR 20% of sigma_stat), the MC relaxation as a quantile of toy maxima, the scan hyperparameters
+  from the template without a signal column.
+- Review r1 orchestrator decisions (reported to the user by the orchestrator): new prereg instead of editing, a
+  fresh configuration, prereg before any request.
