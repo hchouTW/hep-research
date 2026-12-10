@@ -213,6 +213,55 @@ request of each pair is withdrawn. This package never submits.
 
 Withdrawn plain block 5 requests: -1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23.
 
+Collection 1 (2026-12-10, collected by the orchestrator). Every chunk is content-scanned: no NUL bytes, every JSON
+parses, no "Failed to find font", and every module log ends with its unittest summary. The nodes are hpa-wn11 and
+hpa-wn14, and `sacctmgr show event` shows no drain or `sinfo -R` entry for either since 09:00Z. At 14:49Z the 2-h
+window was closed for ec2d2 c0000, static-fork and privacy-fork; it was still open for the later chunks, which must be
+rechecked after 16:14Z.
+
+| Request | Node | Elapsed | Result |
+|---|---|---|---|
+| static-fork-2 (FORK) | wn14 | 526 s | 30 pass, 0 fail, 2 skip |
+| static-head2-16 (ef0cc938b) | wn14 | 544 s | 29 pass, 1 fail (`reference_inventory`: committed inventory stale), 2 skip |
+| privacy-fork-6 (FORK) | wn11 | 230 s | 1 module OK |
+| privacy-head2-18 (ef0cc938b) | wn11 | 261 s | 1 module OK |
+| units-fork2-22 c0000 (FORK) | wn11 | 378 s | 28 OK, 1 failed: `tests.contracts.test_trials_method_euler`, ModuleNotFoundError (new module, absent at FORK by construction) |
+| units-head2-24 c0000 (ef0cc938b) | wn11 | 347 s, max RSS 134 MB | 29 OK |
+| ec2d2-20 c0000 (ef0cc938b) | wn14 | 41 s, max RSS 38 MB | 25,000 toys, 69 count keys (structure only; no outcome read before the merge) |
+
+FORK vs HEAD:
+- privacy: no difference.
+- static: one new failure at HEAD, `reference_inventory`. The review r1 edits to `core-stats-commands.md` and
+  `inference-recipes.md` changed their digests, and the inventory was not regenerated. `tools/skill_scripts.json` line
+  references were stale in the same way; the static set did not report that, but `skill_scripts.py --check` failed
+  locally.
+- Both were regenerated at baeaabe55. With lrun, all of the following pass: reference_inventory, skill_scripts,
+  capability_map and applicability table `--check`; naming (no new findings), layering, instruction text, wiring,
+  entrypoints and routing static.
+- The FORK..HEAD changed-file set is unchanged, so module list v2 stands.
+- Superseded by this fix: static-head2-16, privacy-head2-18 and units-head2-24 (ef0cc938b). Their outputs are kept
+  as information only.
+
+Requests after collection 1 (all with the 8-node exclusion):
+
+| Request | Campaign | Commit | Kind | Chunks | Resources | Throttle |
+|---|---|---|---|---|---|---|
+| TST-5-static-head3-26 | static-head3 | baeaabe55 | full (check) | 1 | 8 CPU, 16000 MB, 02:00:00 | 1 |
+| TST-5-privacy-head3-28 | privacy-head3 | baeaabe55 | single chunk (S6 pilot resources) | 1 | 1 CPU, 2000 MB, 01:00:00 | 1 |
+| TST-5-units-fork2-30 | units-fork2 | FORK | full | c0001-c0024 | 1 CPU, 2000 MB, 01:00:00 | 12 |
+| TST-5-units-head3-32 | units-head3 | baeaabe55 | full | c0000-c0024 | 1 CPU, 2000 MB, 01:00:00 | 12 |
+| TST-5-ec2d2-34 | ec2d2 | ef0cc938b | full | c0001-c0019 | 1 CPU, 2000 MB, 00:15:00 | 10 |
+
+Notes on these requests:
+- units-head3 is a new campaign at the new commit. It takes the units-head2 pilot (same list, same resources) as its
+  pilot, so it requests all 25 chunks.
+- ec2d2 stays at ef0cc938b. The study script, prereg, euler module, toy_ensemble and job entry are byte-identical at
+  baeaabe55.
+- Resources come from the pilots. The units estimate is at most 1246 s per chunk; the c0000 chunks took 347-378 s.
+  The ec2d2 chunks take about 41 s.
+- Withdrawn plain block 5 requests: -25, -27, -29, -31, -33.
+
+
 Module list v2 is `$HUB/.hepstats/TST-5/units.list`; v1 files are kept beside it as `*.v1.*`. It comes from R10b's
 modlist2.py (FORK..ef0cc938b diff, fixed brief list), with two changes:
 - the folder-loader rule now applies to every changed `contracts/tool_contracts/*.json`. It used to name only
