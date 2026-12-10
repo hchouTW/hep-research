@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.7 CMB-1 (phase 3, order 3.1, P1; depends on R1b, R6b)
 - Branch / FORK: hepstats/cmb-1 / 42a3692ecc66ccc7d3f9e91ea601720642e0fd52
-- Status: in progress (waiting for jobs: FORK/HEAD static and units campaigns and the coverage-study pilot)
+- Status: waiting for jobs (code commit b63e5dcbd; FORK/HEAD static, units and batch-privacy campaigns, coverage-study pilot)
 
 ## Current state check
 - Search commands (plugin root, docs/dev excluded): `rg -n -i 'rho[-_ ]scan|rho_scan|correlation[- ]scan|scan.*correlation
@@ -143,10 +143,48 @@ inserted. SKILL.md and `core-stats-guide.md` untouched (no Step 0 row; quick-loa
 None: the module has its own metamorphic tests (split sample, input order, scan rows).
 
 ## Batch runs
-none yet
+Module-list rule (A3.1 / brief-common, the INF-3/INF-4 `modlist2.py` rule unchanged): `$HUB/.hepstats/CMB-1/modlist2.py
+PLUGIN FORK HEAD extra(empty) old(empty) fixed.list` (fixed list = INF-4's `fixed.list`: brief-common class 3,
+step-10 readers, UNC-4 `valreaders.list`). Result `$HUB/.hepstats/CMB-1/modlist.tsv`: 693 modules (class 1: names a
+changed file; class 2: closure reaches a changed .py or a reader, which with the regenerated
+`applicability_table.json` includes every module reaching `core/stats/applicability.py`; class 3: scanners, globs,
+skill-folder iteration, `--help` runners, fixed list); exclusions with reasons in `modlist2.excluded.tsv`.
+`tests.adapters.test_batch_privacy` runs alone in single-chunk campaigns on both sides; the other 692 modules run in
+`units-fork`/`units-head`, 25 chunks of 28, throttle 25, ordered with `order.py` (slowest first to the lightest chunk;
+INF-4 `timing.summ` plus 90 s for `test_combine_likelihoods`): estimated largest chunk 1224 s, total 30,096 s. Same
+list (`$HUB/.hepstats/CMB-1/units.list`), layout, starts, stops and seeds at FORK and HEAD. Only
+`test_combine_likelihoods` is absent at FORK (expected failure there).
+
+Every config was frozen with block 5, then `add_exclude_wn10.sh` (8-node exclusion, check-config, refreeze, request);
+each plain block-5 request is superseded by the next one.
+
+| Request | Kind | Campaign (mode) | Commit | Resources | Max core-h | Config hash | Bundle | State |
+|---|---|---|---|---|---|---|---|---|
+| CMB-1-static-fork-1 | full | static-fork (check) | 42a3692ec | 8 CPU, 16000 MB, 02:00:00 | 48 | 1ce67ed61cea | 11283c4d3e2c | superseded |
+| CMB-1-static-fork-2 | full | static-fork (check) | 42a3692ec | 8 CPU, 16000 MB, 02:00:00 | 48 | cce849fcad50 | 11283c4d3e2c | requested |
+| CMB-1-static-head-3 | full | static-head (check) | b63e5dcbd | 8 CPU, 16000 MB, 02:00:00 | 48 | e59964e1bb46 | 68c275894124 | superseded |
+| CMB-1-static-head-4 | full | static-head (check) | b63e5dcbd | 8 CPU, 16000 MB, 02:00:00 | 48 | 2d01268f8932 | 68c275894124 | requested |
+| CMB-1-units-fork-5 | pilot | units-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 51 | b67f9bbc0bb7 | e888c722c56f | superseded |
+| CMB-1-units-fork-6 | pilot | units-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 51 | 0412abf07132 | e888c722c56f | requested |
+| CMB-1-batch-privacy-fork-7 | pilot | batch-privacy-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 3 | f7d920f8d923 | 9f2030f91554 | superseded |
+| CMB-1-batch-privacy-fork-8 | pilot | batch-privacy-fork (modules) | 42a3692ec | 1 CPU, 2000 MB, 01:00:00 | 3 | af5d9cc016f4 | 9f2030f91554 | requested |
+| CMB-1-units-head-9 | pilot | units-head (modules) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 51 | d2caec98e389 | e2543d4a62e5 | superseded |
+| CMB-1-units-head-10 | pilot | units-head (modules) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 51 | 4fab98b9284a | e2543d4a62e5 | requested |
+| CMB-1-batch-privacy-head-11 | pilot | batch-privacy-head (modules) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 3 | 403c18da0529 | 1e1cbcdea644 | superseded |
+| CMB-1-batch-privacy-head-12 | pilot | batch-privacy-head (modules) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 3 | 521da2316ab0 | 1e1cbcdea644 | requested |
+| CMB-1-coverage-13 | pilot | coverage (study) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 65 | 85f2393b5edd | 164cdf059e4a | superseded |
+| CMB-1-coverage-14 | pilot | coverage (study) | b63e5dcbd | 1 CPU, 2000 MB, 01:00:00 | 65 | 574cbb1d3e4f | 164cdf059e4a | requested |
+
+Coverage study campaign: prereg committed in b63e5dcbd before its first request; 9600 items, 32 chunks of 300
+(about 110 s for the slowest chunk at the micro-benchmark rate), throttle 32; the toy seeds come from the prereg
+(base 202631000), the chunk seeds of the plan only label chunks.
 
 ## Open issues
 none
 
 ## Resume
-- See Verification and Batch runs.
+- Waiting for jobs: the seven requested rows above (`$HUB/.hepstats/jobs/CMB-1/resume.json`). After the pilots: full
+  requests for units-fork/units-head c0001-c0024 and coverage c0001-c0031 (block 5 KIND=full CHUNKS=..., then
+  `add_exclude_wn10.sh`). At collection: FORK vs HEAD for static and units, batch-privacy both sides; merge the
+  coverage chunks and run `combination_coverage.py verdict`; on pass, raise the capability-matrix grade to tested and
+  append the numbers to VALIDATION (own section). Then DONE_READY.
