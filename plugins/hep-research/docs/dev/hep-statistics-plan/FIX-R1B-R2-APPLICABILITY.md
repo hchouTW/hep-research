@@ -210,3 +210,11 @@ Review r2 (2026-12-10), N1 and N2:
 - The exemptions are built from a list of pairs, with an import-time assertion and a test that the keys are unique.
 - Check that the exemption works: removing that row's exemption makes the test fail.
 - `test_applicability_contracts` 20 tests OK; `check_naming --base 688c4ed1a` passes (SITE_PY 3.13.18).
+
+## Correction 2026-12-10 (FIX-PHASE2-ROWS)
+Appended by FIX-PHASE2-ROWS (gate-2 condition c2); the lines above are unchanged.
+- The counts "8 comply ... 50 are exempt" in "User decision 2026-12-10" (and "50 of the 58" in Current state check
+  and Open issues, written before the rule was tightened) are superseded by "Review r2 fixes": 58 graded, 7
+  compliant, 51 exempt. 51 is the number of `R6_ROW_EXEMPTIONS` entries at INTEGRATION 42a3692ec.
+- After FIX-PHASE2-ROWS the five phase-2 rows (TST-2, TST-3, UNC-1, UNC-4, INF-3) name their tool contracts and
+  their exemptions are removed: 58 graded, 12 compliant, 46 exempt.
