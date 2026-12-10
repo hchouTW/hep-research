@@ -3190,6 +3190,84 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/fisher_forecast.py": {
+   "forecast": {
+    "method": "fisher-forecast",
+    "conditions": [
+     {
+      "id": "fisher-nondegenerate",
+      "check": {
+       "computed": "fisher_nondegenerate",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the Fisher matrix has a degenerate direction (an eigenvalue at most 1e-10 of the largest, or a 1-sigma half-width beyond half the prior box): the design does not constrain that combination and no marginal error is reported along it"
+     },
+     {
+      "id": "asimov-quadratic",
+      "check": {
+       "computed": "asimov_quadratic_deviation",
+       "op": "<="
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "toys",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Fisher forecast is the quadratic (linear-Gaussian) approximation at theta0; where the Asimov -ln L at theta0 +- 1 sigma along the eigen-directions of Sigma departs from 0.5 by more than the threshold (relative), the model is nonlinear there and the forecast is compared with toys (R1 approximation rule)"
+     },
+     {
+      "id": "toy-fit-failures",
+      "check": {
+       "computed": "toy_failure_fraction",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "too many toy fits failed: the spread of the converged ones is not a calibration of the forecast"
+     },
+     {
+      "id": "expected-counts",
+      "check": {
+       "computed": "min_expected_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a jacobian-poisson forecast carries no model to check its linearity; below about 10 expected counts per bin the Poisson likelihood is far from quadratic and the Fisher errors are optimistic or pessimistic (use the model-spec form with toys)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a local Fisher forecast at a stated theta0: no test statistic, no extremum over a parameter undefined under a null hypothesis"
+     },
+     "ensemble-consistency": {
+      "applies": true,
+      "reason": "the comparison toys are generated at theta0 with the model's generator: conditional-fluctuated-aux on the Asimov data (binned-poisson; the conditional fit point is theta0), plug-in (gaussian-chi2)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a forecast spread, not an interval: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_fisher_forecast.py",
+     "tests/core/test_applicability_tools.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/model_comparison.py": {
    "lrt": {
     "method": "nested-likelihood-ratio",
