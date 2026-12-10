@@ -2,7 +2,7 @@
 
 - Spec: Part B §4 R3 (phase 3.1, P2); A5.2 row R3a (coordination: `core/OWNERS.json` admission rule, pre-approved as Q2)
 - Branch / FORK: hepstats/r3a / 42a3692ecc66ccc7d3f9e91ea601720642e0fd52
-- Status: done, ready for step 8 r2 (campaigns collected and compared; review r1 conditions handled)
+- Status: done, ready for review (campaigns collected and compared; review r1 conditions handled; step-10 readers 92/92 OK)
 
 ## Current state check
 - Search commands: `grep -rln 'from core.simcal' --include=*.py .`; `grep -n '^def \|^class ' core/simcal/{emulator,likelihood,fit,design,closure,pooling}.py`;
@@ -106,7 +106,8 @@ contract adds no schema, vocabulary or version change (contract 1.2.0, existing 
     counts (4 modules skip one slow-tier/compiler test each, at both); no test in this tree reads HEP_G4SIM_DIGI_BIN.
     `test_simcal_g4sim_eval_base` and `test_simcal_toy_ppf` OK at both.
   - After the test/doc commit (login node, lrun): test_simcal_engine, test_reconstruction_old_recipes,
-    test_applicability_contracts 37 OK; step-10 readers and the test_batch_privacy campaign: see Batch runs.
+    test_applicability_contracts 37 OK; step-10 readers at 8e8399c1e (readers-final2, Slurm job 8342248, hpa-wn13):
+    92/92 modules OK, test_batch_privacy included; scan clean.
 
 ## Independent review
 - r1 (2026-12-10, `$HUB/.hepstats/tmp/review-R3a/review-r1.md`): ACCEPT-CONDITIONAL, no blockers. Conditions: (1)
@@ -190,6 +191,19 @@ test_reconstruction_old_recipes, test_applicability_contracts, test_tool_contrac
 test_design_contracts; about 961 s of CI time; includes test_batch_privacy, which puts the set over the lrun budget).
 1 CPU / 2000 MB / 01:00:00 (S6 pilot; a single-chunk campaign is its own pilot), exclude list, throttle 1.
 
+| R3a-readers-final-17 | pilot (single chunk) | 8e8399c1e | readers-final | superseded by -18 (exclude list) | | | | | |
+| R3a-readers-final-18 | pilot (single chunk) | 8e8399c1e | readers-final | REJECTED by the approver (item 7, coverage: test_validation_volumes, test_adapter_declarations, test_calo_stated_text, test_photon_likelihood_stated_text, test_check_ownership missing) | | | | | not run |
+| R3a-readers-final2-19 | pilot (single chunk) | 8e8399c1e | readers-final2 | superseded by -20 (exclude list) | | | | | |
+| R3a-readers-final2-20 | pilot (single chunk, own pilot) | 8e8399c1e | readers-final2 | approved, submitted by the orchestrator | 8342248 | COMPLETED on hpa-wn13, 19:36 | about 0.33 | 1/1 | 92/92 modules OK; NUL/truncation/font scan clean; 2-h drain window closes about 17:55Z |
+
+readers-final2 list rule (after the rejection of -18): `$HUB/.hepstats/R3a/readers-final2.txt`, 92 modules = the 63 of
+readers-final plus 29 from a grep for VALIDATION, capability-matrix/capability_matrix, hep-statistics-plan, R3a.md,
+test_simcal_engine, test_reconstruction_old_recipes and old_recipe_results over tests, docs, profiles, tools,
+contracts, core, skills and adapters (every test module hit kept, even docstring-only mentions), plus the test modules
+that run a hit tool or helper (check_ownership, check_wiring, check_instruction_text, check_retired_names,
+reference_inventory, validation_volumes, workflow_check, metamorphic, the usine studies, band_scan, the cr-propagation
+campaign fixtures). It includes the five modules the approver named.
+
 Configs: static campaigns `--layout static --shards 1 --jobs 2` at the check-job resources (8 CPU / 16000 MB / 02:00:00);
 every config carries the 8-node `slurm.exclude_nodes` list (wn06-09, wn21, wn23, wn24, wn10) set by
 `add_exclude_wn10.sh` after the block-5 freeze, then check-config and re-freeze (orchestrator ruling 2026-12-10).
@@ -198,9 +212,6 @@ every config carries the 8-node `slurm.exclude_nodes` list (wn06-09, wn21, wn23,
 None.
 
 ## Resume
-- Done: steps 3-6 and the step-7 login-node checks; implementation committed at fbdc54397; four campaigns frozen
-  (requests above), `$HUB/.hepstats/jobs/R3a/resume.json` written. Nothing uncommitted besides this record update.
-- Next: after approval and the pilots, freeze the full requests (remaining chunks c0001-c0025 of units-fork and
-  units-head, same configs); when everything is collected, scan the records (NUL, truncated logs, font errors, node
-  drains), compare FORK and HEAD check by check and module by module (new module test_simcal_engine expected to fail at
-  FORK only), record the result in Verification and here, then return DONE_READY. Step 8 (review) is the orchestrator's.
+- Done: steps 3-7, 9 and 10. Code at fbdc54397; tests and docs at 8e8399c1e; this record commit on top. All campaigns
+  are collected and closed. The last 2-h drain window (readers-final2 on hpa-wn13) closes about 17:55Z.
+- Next: orchestrator: step 8 r2 if wanted, merge after the window closes.
