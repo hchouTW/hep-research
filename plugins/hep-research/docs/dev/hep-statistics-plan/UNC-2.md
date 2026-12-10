@@ -4,8 +4,8 @@
   analysis with event flags, UNC-2 every other case); rules: §4 R2 (R1 agreement rule), §3.5-§3.8 (applicability,
   ledger), §7.1-§7.4
 - Branch / FORK: hepstats/unc-2 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_JOBS: static and targeted-module campaigns at FORK and HEAD, the single-chunk test_batch_privacy
-  pair, pilot of the study overlap_correlation
+- Status: in progress (waiting for jobs: static and targeted-module campaigns at FORK and HEAD, the single-chunk
+  test_batch_privacy pair, pilot of the study overlap_correlation; see Batch runs)
 
 ## Current state check
 - Search commands: `rg -n -i 'poisson bootstrap|poisson\(1\)|bootstrap.*overlap|overlapping (samples|events)|event key|event id'`
@@ -30,6 +30,9 @@
   tests, the study overlap_correlation.
 - Placed in core/stats (like INF-2's resample.py) so MOD-1 (Poisson-bootstrap option) and SEL-5 import it; core
   imports nothing from skills.
+- Event-key reading: the spec asks for "at least run, luminosity block or event number"; the tool requires run and
+  event for data and makes the block optional (declared where the experiment has one), since (run, event) is unique
+  in the large collider experiments and the block refines it only where the event number restarts per block.
 - Out: the within-one-analysis case with event-level pass flags (SEL-3, `cutflow_stats.py`); refitting other
   analyses' chains (the `covariance` operation takes their replica values; propagating weights through each chain is
   the caller's duty, declared and warned).
@@ -37,7 +40,10 @@
 ## Design
 - Weights: scheme `blake2b64-splitmix64-poisson1/1`. Key bytes = compact JSON (UTF-8) of [namespace, scope, (seed,
   single-analysis only), values in role order sample, run, block, event, stream]; h = 8-byte BLAKE2b digest read
-  little-endian; replica r uses SplitMix64 output r + 1 seeded by h; u = z >> 11; the weight is the number of 53-bit
+  little-endian; key values are made canonical first (review r1 B3: a canonical decimal string is the integer it
+  spells, so integer and text readings of one event number give the same weights; non-canonical integer-like strings
+  and control characters are rejected; one role holds one type within an input); replica r uses SplitMix64 output
+  r + 1 seeded by h; u = z >> 11; the weight is the number of 53-bit
   Poisson(1) CDF thresholds T_0..T_16 at or below u (17 integers in `POISSON1_THRESHOLDS`, recomputed with Decimal in
   the tests). Integer arithmetic only, so every platform and language gives the same weights; `weights` runs on the
   standard library, NumPy vectorizes the rest (imported lazily; `correlate` without NumPy is missing-dependency, 3).
@@ -101,9 +107,24 @@
   64000 toys per configuration, seeds 202641000-202641003 (verdict bootstrap 202641900), disjoint from every
   studies/** file on main and all hepstats/* branches (scan 2026-12-10). Disclosure: one login-node micro-benchmark
   (seed 1, namespace "benchmark", 40 toys per configuration; timing and failure counts only) before the prereg,
-  recorded in the prereg.
-- Full checks: static-head, units-head and batch-privacy-head at b38311655 (record commit; code and lists as at
-  bcee81516) against the FORK campaigns.
+  recorded in the prereg. Also before the prereg (11:19Z), one `correlate` CLI smoke input
+  (`$HUB/.hepstats/tmp/UNC-2/smoke.json`: default namespace, run 1, channels A/all/pass) checked the CLI output
+  shape; it used neither the study's process, seeds, namespace nor configurations (review r1 N8).
+- T5 (bin-content control) is drawn with the toy's generator, not through the tool; its expected Delta is about
+  -0.5 against sigma about 0.003, so it shows only that the verdict machinery rejects a gross error, not the tool's
+  power (review r1 N3). The study recomputes means and ratios itself; `replica_statistics` and `summarize` are
+  covered by the fast-tier oracles.
+- Expected outcome (review r1 N4, reviewer computation without study seeds): Delta about -0.0006 for sums and ratios
+  and about -0.002 for averages (plug-in bias -0.0016 of the linearized limit plus the finite-R bias), against bounds
+  of about 0.0045-0.0075; T3 carries the largest known bias (about 0.27 of its bound); to be noted with the verdict.
+- Review r1 fixes: B3 canonicalization leaves the study's own key bytes unchanged (its keys are the integers
+  run = toy index, event = position, and its namespaces are non-numeric strings), so its weights are the same as
+  at fae72c83e; the prereg is unchanged and the study runs at the new code.
+- Review r1 (ACCEPT-CONDITIONAL) fixes in 8560613a4: tests 27 + 28 + 2 OK; with test_intervals_studies and the other
+  readers of the changed files 224 OK (3 skipped) plus test_shipped_links OK; fuzz of the module OK. Module list
+  rebuilt at 8560613a4: unchanged (695; `modlist2.r1.tsv`), so units-fork/units-head lists stay.
+- Full checks: static-head2, units-head2 and batch-privacy-head2 at the record commit after 8560613a4 against the
+  FORK campaigns (the -head campaigns at b38311655 are superseded by the r1 code change).
 
 ## Independent review
 
@@ -128,12 +149,16 @@
 | UNC-2-units-head-10 | pilot | b38311655 | units-head (694 modules: the FORK list plus the 3 new modules; 25 chunks of 28, throttle 12) | requested | | | | | |
 | UNC-2-batch-privacy-head-12 | pilot | b38311655 | batch-privacy-head (the same, 1 chunk) | requested | | | | | |
 | UNC-2-overlap-correlation-14 | pilot | b38311655 | overlap-correlation (study, 256000 items, 32 chunks of 8000, throttle 10; pilot = c0000) | requested | | | | | |
+| UNC-2-static-head-8, -units-head-10, -batch-privacy-head-12, -overlap-correlation-14 | | | | superseded after review r1 (code change 8560613a4) | | | | | |
 | UNC-2-static-fork-1, -units-fork-3, -batch-privacy-fork-5, -static-head-7, -units-head-9, -batch-privacy-head-11, -overlap-correlation-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), capability-matrix
   rows, capability-map item list of covariance-and-combinations, `core/stats/applicability_table.json` (regenerate
   after merging siblings), reference inventory and skill_scripts.json may meet sibling edits.
-- `[Proposal]` values: bootstrap-counts-sufficient 10 events, replicas-converged SE <= 0.03, default R 2000.
+- `[Proposal]` values: bootstrap-counts-sufficient 10 events, replicas-converged SE <= 0.03, default R 2000 (marked
+  in the docstring and `core-stats-commands.md`, review r1 N5).
+- Capability-matrix grade: demonstrated-on-synthetic-data until the study verdict (review r1 B1); at resume write the
+  VALIDATION entry HEPSTATS-UNC2 (A9.6 evidence list) and set the grade from the verdict.
 - MOD-1 and SEL-5: import `core.stats.poisson_bootstrap` (`normalize_scheme`, `event_weights`, `bootstrap_sums`,
   `summarize`); the CLI interface and output schema are in `core-stats-commands.md` section 24.
