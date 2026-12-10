@@ -13,8 +13,9 @@ Software checks establish contract consistency only, not physical validity.
   `contracts/tool_contracts/look_elsewhere_2d.json` (applicability declared; `core/stats/applicability_table.json`
   regenerated), new tests `tests/core/test_stats_euler_characteristic.py`,
   `tests/skills/hep_statistics/test_look_elsewhere_2d.py`, `tests/contracts/test_trials_method_euler.py`, and the
-  preregistered study `docs/dev/hep-statistics-plan/studies/TST-5/ec_2d.py` with `ec_2d.prereg.json` (development
-  record, source repository only). Contracts 3.35.0: `significance.trials_method` gains `euler-characteristic`
+  preregistered study `docs/dev/hep-statistics-plan/studies/TST-5/ec_2d.py` with `ec_2d2.prereg.json`, which
+  supersedes `ec_2d.prereg.json` (development record, source repository only; verdict pass on 500,000 toys,
+  VALIDATION HEPSTATS-TST5). Contracts 3.35.0: `significance.trials_method` gains `euler-characteristic`
   (`gross-vitells` keeps its 1D meaning); fixtures, templates and profile constants moved with the version (version
   strings only). `global_significance.py`: a 2D scan with one selection variant is labelled
   "[General method] 2D scan with one selection variant (validated, hep-statistics TST-5)" instead of EXPERIMENTAL and

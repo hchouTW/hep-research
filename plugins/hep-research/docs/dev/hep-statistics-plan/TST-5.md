@@ -10,8 +10,8 @@
   tier 3 (about 4×10⁵ or more brute-force scans)
 - Branch / FORK: hepstats/tst-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration after FIX-PHASE2-ROWS, on
   INTEGRATION 42a3692ec of gate 2)
-- Status: in progress (steps 3-6 done; study preregistered; steps 2/7 and the study pilot frozen as campaigns,
-  waiting for jobs)
+- Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; review r1 handled; step-10
+  readers pending as a batch campaign)
 
 ## Current state check
 
@@ -174,17 +174,75 @@ is in the new file's `disclosure`). Tier from the login-node timing: about 2.2 m
 - r1 fixes in code: `toy_check` compares at the observed statistic when 10 or more toys reach it, otherwise at the
   highest level with 10 exceedances (N1). The contract states that the run-time sigma is conservative (N2).
   `euler_block` decides `applies` from the boolean checks only (N3). Each fix has a test.
-- Full checks: `static-head`, `units-head` at the code commit, compared with FORK after collection.
+- Full checks (Slurm E6, FORK 3bb3e9403 vs HEAD baeaabe55; nodes hpa-wn11, wn13, wn14, wn17):
+  - Every chunk content-scanned clean: no NUL bytes, every JSON parses, no "Failed to find font", every module log ends
+    with its unittest summary.
+  - 2-h ceph rule: no node was drained within 2 h after its last chunk ended. The windows closed at hpa-wn14 14:42Z,
+    hpa-wn11 19:36Z, hpa-wn17 20:20Z and hpa-wn13 20:22Z. `sacctmgr show event` shows no event for any of the four
+    since 09:00Z, and `sinfo -R` lists only wn12 and wn22, which ran no TST-5 chunk.
+  - Static (static-fork-2 vs static-head3): 30 pass, 2 skip, 0 fail on both sides, every check equal. An earlier HEAD,
+    static-head2 at ef0cc938b, failed `reference_inventory`, because the inventory was not regenerated after the r1
+    doc edits; `skill_scripts.json` was stale too. Both were regenerated in baeaabe55.
+  - Privacy (privacy-fork-6 vs privacy-head3): OK on both sides.
+  - Units (units-fork2 vs units-head3, 714 modules): HEAD 713 OK, FORK 710 OK.
+    - The differences are the three new modules (absent at FORK: ModuleNotFoundError) and `test_global_significance`
+      (7 tests at FORK, 10 at HEAD).
+    - `skills.hep-computing.assets.event-display.test_page` gives "NO TESTS RAN" on both sides. It is a page helper
+      without test cases; it entered the list as class 2 (its closure reaches `contracts/__init__.py`).
+    - Every other module has the same status and test count on both sides, `tests.core.test_intervals_studies`
+      (11 OK) included.
+    - units-fork2 c0016 was restarted once by the scheduler (preempted before it started); its second attempt
+      completed on wn13.
+- Study ec_2d (`ec_2d2.prereg.json`, run commit ef0cc938b, 20 of 20 chunks, 500,000 toys): **pass**.
+  - All 15 tested comparisons are within tau_approx + z sigma. The largest relative difference is +0.213 at p = 1e-3
+    on chi2_2, against a bound of 0.375.
+  - The negative control is rejected: -0.544 against a bound of 0.220.
+  - Full table: VALIDATION HEPSTATS-TST5.
+  - The bias at p = 0.1, recorded as the spec requires: chi2_1 +9.6%, chi2_2 +11.5%, q0 +7.9%. See Open issues for the
+    chi2_2 value above "about 10%".
+  - The verdict was computed on the merged counts after collection (lrun, `ec_2d.py verdict`, output in
+    `$HUB/.hepstats/tmp/TST-5/ec2d2_verdict.json`). No outcome on this seed base was read before.
+- Grade: the capability-matrix row moves from "demonstrated" to "tested". It names the study result and
+  `look_elsewhere_2d.json`, whose two operations both have applicability blocks. With the verdict pass, `LABEL_2D`
+  stays (r1 N4 condition met).
 
 ## Independent review
 
+- r1 (2026-12-10, fresh context, `$HUB/.hepstats/tmp/review-TST-5/review-r1.md`): REJECT. Code, formulas, oracle
+  tests and contract change sound; blocked on prereg integrity.
+  - B1 (study-stream outcomes read before the prereg commit, record misstated it): fixed. `ec_2d.prereg.json` kept
+    unchanged and superseded; `ec_2d2.prereg.json` with a new, never-run seed base 202636201 and a full disclosure;
+    TST-5-ec2d-10 withdrawn; the record's statement corrected (Verification).
+  - B2 (pilots undisclosed or misdescribed): fixed. bench.py, both levels.py runs, the 08:41Z smoke run with every
+    printed row, the 09:10Z rerun and the 09:21Z text edit are listed in the new file's `disclosure`.
+  - N1 fixed: `toy_check` at the observed statistic when 10 or more toys reach it (test added).
+  - N2 fixed: the contract reason states that the run-time sigma is conservative.
+  - N3 fixed: `euler_block` takes `applies` from the boolean checks only (test added).
+  - N4 handled: the label and the row's "no longer EXPERIMENTAL" were conditional on the verdict; the verdict is pass;
+    the record states that global_significance's own 2D toys are validated only by the 150-toy oracle equality.
+  - N5 fixed: chunking stated as 20 x 25,000.
+  - N6 handled: levels kept unchanged (preferred option); their toy-fitted placement at seed 1 disclosed.
+  - N7 handled: grid-threshold rationale in the contract and the record.
+- Approver note on TST-5-units-fork-12 (rejected): the list missed `tests.core.test_intervals_studies` (loads INF-1
+  study scripts by `importlib.import_module` without a dot). Fixed: list v2 adds it (fixed list) and the folder-loader
+  rule covers every changed tool contract; units-fork2 and units-head3 ran on v2. The exclusion reason of
+  `tests.examples.test_end_to_end_sample` is "skips without pyhf".
+- r2: not yet held.
+
 ## Step 0 default tools
+
+SKILL.md Step 0 row "Scan look-elsewhere" now also names `sc/look_elsewhere_2d.py euler` for 2D scans. No frozen Step 0
+tool (R4.md) changed behaviour; `global_significance.py` gains an additive output block only.
 
 ## Test timings and optional modules
 
-- New test modules (local `lrun` seconds to be filled after the campaigns): `tests.core.test_stats_euler_characteristic`,
-  `tests.skills.hep_statistics.test_look_elsewhere_2d`, `tests.contracts.test_trials_method_euler`. None needs pyhf or
-  ROOT.
+- New test modules. Times are from the batch log at HEAD, with the local lrun time in brackets:
+  - `tests.core.test_stats_euler_characteristic`: 18 tests, 0.26 s (about 4 s).
+  - `tests.skills.hep_statistics.test_look_elsewhere_2d`: 13 tests, 3.2 s (about 7 s).
+  - `tests.contracts.test_trials_method_euler`: 5 tests, 0.01 s (about 1 s).
+  - `tests.skills.hep_statistics.test_global_significance`: 10 tests, 9.0 s.
+  - None needs pyhf or ROOT, and none is slow-tier.
+- Study timing: about 41 s of batch time per chunk of 25,000 toys (1 CPU, max RSS 38 MB).
 
 ## Deferred metamorphic tests
 
@@ -277,12 +335,31 @@ script prints "no edge", but the real reason is that it skips without pyhf. The 
 at FORK, so they fail there by construction. Full requests for units and ec2d2 follow the pilots. The new targeted-
 modules and study campaigns use throttle 12 and 10 (ruling 2026-12-10, S7).
 
+Collection 2 (block 7 at about 21:50Z: no open TST-5 campaign; every TST-5 campaign closed in the ledger by block 7):
+
+| Request | Slurm jobs | Nodes | Merged | Result |
+|---|---|---|---|---|
+| TST-5-static-head3-26 | 8342578 | wn11 | 1/1 | 30 pass, 2 skip, 0 fail (equal to static-fork-2) |
+| TST-5-privacy-head3-28 | 8342836 | wn11 | 1/1 | OK (equal to privacy-fork-6) |
+| TST-5-units-fork2-22 / -30 | 8342136, 8342387 | wn11, wn13 | 25/25 | 710 OK, 4 failed (3 new modules absent, test_page no tests) |
+| TST-5-units-head3-32 | 8343065 | wn13, wn17 | 25/25 | 713 OK, 1 failed (test_page no tests) |
+| TST-5-ec2d2-20 / -34 | 8340579, 8342252 | wn14, wn13 | 20/20 | 500,000 toys; verdict pass |
+
+No units full request is still needed.
+
 ## Open issues
 
 - Contracts version 3.35.0 assumes R10b keeps 3.34.0 (R10b runs in parallel); block 3 renumbers if needed (the
   fixture move is mechanical: version strings only).
 - The `global_significance.py` 2D label upgrade (`LABEL_2D`) and the capability row's "no longer EXPERIMENTAL"
-  depend on the ec_2d verdict (r1 N4). If the verdict is fail or inconclusive, revert both before step 10 and keep the
-  row at demonstrated.
+  depended on the ec_2d verdict (r1 N4). The verdict is pass, so both stay.
+- Bias at p = 0.1: chi2_2 shows +11.5%, above the spec's "about 10%" at which tau_approx at p = 0.1 is to be raised.
+  - The preregistration fixed tau = 0.15 before the run, and the comparison passes at that stricter value (bound
+    0.165), so the verdict stands as computed.
+  - Raising tau would only widen the tolerance, so no new preregistration is needed for this verdict.
+  - The run-time `expansion-toy-check` of `look_elsewhere_2d.py` uses the same schedule (0.15 at p = 0.1); a chi2_2
+    field near p = 0.1 with very many toys could fail the check, and it would then fall back to the toys.
+  - Recorded for the reviewer; no change was made.
+- Contracts 3.35.0: R10b (3.34.0) is now on the integration branch, so block 3 keeps 3.35.0 or renumbers.
 - `ec_2d.prereg.json` is superseded and kept unchanged; reason above (Verification, r1 B1/B2). Its request
   TST-5-ec2d-10 is withdrawn.
