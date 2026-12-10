@@ -866,7 +866,8 @@ interfaces, declaration format, Python API and closure rules: [extension points]
 
 The fault classes of the numerical-guard layer (hep-statistics R7b, after the R7a core in
 [Conventions in detail](#conventions-in-detail)): each case ends correct, failed or incomplete, or carries a
-warning; no number is changed or repaired. One known escape remains (last item).
+warning; no number is changed or repaired. No known escape remains: the former E3b is closed by
+multistart by default (last item).
 
 - **Near-singular joint covariance**: `combine_measurements.py` reports `joint_covariance_conditioning` (condition
   number of the joint covariance on its correlation matrix, `near_singular` above 1e10, as `covariance_fit.py`), and
@@ -907,8 +908,8 @@ warning; no number is changed or repaired. One known escape remains (last item).
   (datasets form) from max(2d, 16) starts: the user start, then deterministic Halton points in the box
   (`fit_diagnostics.start_points`, fixed seed `MULTISTART_SEED`), basins by `fit_diagnostics.multistart`; the lowest
   minimum is reported (the user start's when within 0.005 in NLL). Output `multistart` (starts, converged, seed,
-  `distinct_minima`, `basins`, `user_start`); tied minima add a warning. Opt out with `"multistart": false` in the
-  input. A nonlinear fit from one start (a bound open or missing, the plain form, or opted out) carries
+  `distinct_minima`, `basins`, `user_start`); tied minima add a warning, and so does p < 1e-3 after the starts.
+  Opt out with `"multistart": false` in the input. A nonlinear fit from one start (a bound open or missing, the plain form, or opted out) carries
   `multistart.ran: false` and a "single start, ..." warning: give finite bounds to every free parameter to remove it.
 
 ## Two-sample and goodness-of-fit tests

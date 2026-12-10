@@ -61,8 +61,8 @@
   n_converged, seed, design, user_start_included: true, distinct_minima, flags, basins: [{x, delta_chi2, starts}],
   user_start: {converged, delta_chi2, reported}, failed_reasons}`; without multistart `{ran: false, n_starts: 1,
   reason: "open-bounds" | "opted-out"}` plus a warning "single start, open bounds: ..." or "single start, multistart
-  off: ...". The R7b poor-fit warning stays for single-start fits and is not given after a multistart. The new
-  warning avoids the phrase "local minimum" so that the R7b trap warning stays recognizable.
+  off: ...". The R7b poor-fit warning stays for single-start fits; after a multistart, p < 1e-3 gets its own warning
+  (r1 N1). The new warning avoids the phrase "local minimum" so that the R7b trap warning stays recognizable.
 - Open bounds: the warning is preferred (R7b option (a)) over relying on the R7b poor-fit warning, which misses E3b.
   Consequence: every nonlinear single-start fit now carries a warning, including CRFLUX-R3's free and null fits and
   the plain-form fits (pbar-p-curvature-offset example; its checks read numbers only).
@@ -104,6 +104,12 @@
   `extension_components[0].source` of the free and null fits (2: the absolute path of the tree the plugin was loaded
   from). New at HEAD: `free.multistart`, `null.multistart` (`ran: false, n_starts: 1, reason: open-bounds`) and one
   "single start, open bounds" warning in each. No physics value changed, so no tolerance was needed.
+- CRFLUX-R1 after review r1 (login node, lrun, FORK full-tree export and the HEAD working tree run at the same time;
+  `$HUB/.hepstats/FIX-MULTISTART/crflux-r1-{fork,head}/`): `r1_fit.py` FORK 249 s wall (527 s user CPU), HEAD 153 s
+  wall (805 s user CPU; multithreaded BLAS); the reviewer measured 1403 s at b1e2319f8 without the opt-out and 109 s at
+  FORK. `summary.json` is identical in all 172 fields. `fit-of-record.json` is identical except the plugin's absolute
+  source path, plus 18 new `multistart` fields (16 starts, user start reported). `r1_attribution.py` FORK 303 s, HEAD
+  847 s; `attribution.json` is identical in all 249 fields.
 - Checks: `check_naming.py --base 688c4ed1a`, `check_wiring.py --since 688c4ed1a`, `check_ownership.py`,
   `scifix_advisories.py check` (72 advisories, no problems), `scifix_ledger.py report` (exit 0): results below.
 
@@ -117,7 +123,35 @@
 
 ## Independent review
 
+- r1 (fresh context, 2026-12-10, range 688c4ed1a..b1e2319f8; `$HUB/.hepstats/FIX-MULTISTART/review-r1.md`): ACCEPT, no
+  blocking findings. The reviewer reproduced E3/E3b, the discrimination at FORK (the 3 evidence tests fail by assertion),
+  minimum selection, failure paths, bounds handling, determinism, the CRFLUX-R3 comparison, and the CRFLUX-R1
+  results (unchanged). Findings and how each was handled:
+  - N1 (poor-fit warning dropped after a multistart; E3 input with bounds [2, 5]: a = 2.103, chi2 1854, no warning):
+    fixed. `_multistart_poor_fit_warning` warns when p < POOR_FIT_P after the starts ("fits poorly after N starts":
+    a missed basin or a wrong model). Test `test_poor_fit_after_multistart_is_still_warned`.
+  - N2 (CRFLUX-R1 `r1_fit.py` 109 s -> 1403 s; `r1_attribution.py` fully bounded too): the profile refits of both
+    drivers, warm-started from the multistarted best fit, now pass `"multistart": false`, with a code comment. The fit of
+    record, the CLI-vs-function check, the three studies, the fits `r1_attribution.py` reports and its brentq
+    error-split refits (cold-started from START) keep multistart. These fixtures belong to the cr-flux-fits work (WP R1),
+    not to hep-statistics: a cross-owner edit of two test-fixture drivers, no physics change. Timings and comparison under
+    Verification.
+  - N3 (core-stats-commands.md still said one known escape remains): changed to "No known escape remains".
+  - N4 (reference for keeping the user start was ms.best, a possibly tied basin; `user_start.delta_chi2` could go
+    negative): now the lowest basin (`basins[0]`), and delta_chi2 is clipped at 0. Test
+    `test_user_start_delta_is_measured_from_the_lowest_minimum`.
+  - N5 (the plain form with `"multistart": false` reported open-bounds): `fit()` takes `multistart`; the plain form
+    records `reason: "opted-out"` with the matching warning; docstring says the plain form is always one start. Test
+    `test_plain_form_opt_out_is_recorded`.
+  - N6 (basin grouping by a straight-segment barrier can merge minima; tie missed): a gap line in the ledger entry.
+  - N7: this section.
+  - Orchestrator note: `--boundary-toys` is not added to `tests/core/test_fault_injection.py` (sibling branch only).
+
 ## Open issues
+
+- After review r1, `r1_attribution.py` takes about 2.8x the FORK time (847 s against 303 s on a shared login node). Its
+  brentq error-split refits are cold-started from START, not from a multistarted optimum, so they keep multistart
+  (outputs identical to FORK). Opting them out too would be a further cross-owner choice for the cr-flux-fits owner.
 
 - Every nonlinear single-start fit gains a warning (CRFLUX-R3, plain-form plugin fits). Intended by option (a); a
   user can remove it only by bounding every free parameter (the opt-out keeps a warning, by section 7.4).

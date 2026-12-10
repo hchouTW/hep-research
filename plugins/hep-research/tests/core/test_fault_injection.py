@@ -714,6 +714,39 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
         self.assertEqual(r["theta"], single["theta"])      # identical numbers: the user start's minimum is kept
         self.assertEqual(r["chi2"], single["chi2"])
 
+    def test_poor_fit_after_multistart_is_still_warned(self):
+        # review r1 N1: with the box [2, 5] (the global minimum a = 1.30 lies outside) the E3 input (sigma 0.1, start
+        # 2.5) ends at a = 2.10 with p about 0 after 16 starts; it must carry the poor-fit warning (section 7.4)
+        r = self._wave(2.5, bounds=[[2.0, 5.0]])
+        self.assertTrue(r["multistart"]["ran"])
+        self.assertLess(r["p_value"], 1e-3)
+        self.assertTrue(any("fits poorly after 16 starts" in w for w in r.get("warnings", [])), r.get("warnings"))
+        good = self._wave(2.5, bounds=[[0.1, 5.0]])     # the global minimum, p 0.15: no warning
+        self.assertNotIn("warnings", good)
+
+    def test_user_start_delta_is_measured_from_the_lowest_minimum(self):
+        # review r1 N4: user_start.delta_chi2 is relative to the lowest basin and never negative
+        for start, sigma in ((1.3, 1.5), (3.0, 1.5), (2.5, 0.1)):
+            ms = self._wave(start, sigma=sigma, bounds=[[0.1, 5.0]])["multistart"]
+            self.assertEqual(ms["basins"][0]["delta_chi2"], 0.0)
+            self.assertGreaterEqual(ms["user_start"]["delta_chi2"], 0.0)
+
+    def test_plain_form_opt_out_is_recorded(self):
+        # review r1 N5: the plain form is always one start; "multistart": false records the reason opted-out
+        _need_scipy(self)
+        import covariance_fit as cf
+        x = [0.5 * k for k in range(10)]
+        w = [math.exp(-0.7 * v) for v in x]
+        cov = [[1e-6 if i == j else 0.0 for j in range(10)] for i in range(10)]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "e.json"
+            p.write_text(json.dumps({"model": "exponential-normalized", "x": x, "y": [v / sum(w) for v in w],
+                                     "cov": cov, "start": [0.5], "multistart": False}))
+            code, out = _run_main(cf.main, ["fit", "--input", str(p)])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["multistart"]["reason"], "opted-out")
+        self.assertTrue(any(w.startswith("single start, multistart off") for w in out["warnings"]), out["warnings"])
+
     def test_multistart_is_deterministic(self):
         a = self._wave(3.0, sigma=1.5, bounds=[[0.1, 5.0]])
         b = self._wave(3.0, sigma=1.5, bounds=[[0.1, 5.0]])

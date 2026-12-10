@@ -67,9 +67,11 @@ Input (fit, joint datasets with optional scale nuisances; S4): {"model", "model_
   the lowest converged minimum is reported, the user start's when it is within 0.005 in NLL of it. Output
   "multistart": {ran, n_starts, n_converged, seed, user_start_included, distinct_minima, flags, basins [{x,
   delta_chi2, starts}], user_start {converged, delta_chi2, reported}, failed_reasons}; minima tied within the
-  tolerance add a warning. "multistart": false (input key) opts out. Otherwise (a bound open or missing, the plain
-  form, or opted out) a nonlinear model is fitted from the user start only, with "multistart": {"ran": false,
-  "reason": "open-bounds" | "opted-out"} and a "single start, ..." warning. Linear models are unchanged.
+  tolerance add a warning, and so does a fit with p < 1e-3 after the starts (a missed basin or a wrong model).
+  "multistart": false (input key) opts out. Otherwise (a bound open or missing, the plain form, or opted out) a
+  nonlinear model is fitted from the user start only, with "multistart": {"ran": false, "reason": "open-bounds" |
+  "opted-out"} and a "single start, ..." warning; in the plain form, which takes no bounds and is always one start,
+  "multistart": false only makes the reason "opted-out". Linear models are unchanged.
 Input (break-scan): {"y", "cov", "x", "smoothness": 0 (sharp), "break_range": [lo, hi], "grid_points": 40}: the profile
   chi2 over ln x_b, a toy-calibrated interval for the break (not Wilks: the break is not a regular parameter) and the
   toy-calibrated no-break test.
@@ -469,7 +471,9 @@ def _multistart_flag(doc) -> bool:
 
 
 def fit(y, cov, model="constant", x=None, constraints=None, start=None, multiplicative=None, logdet=True,
-        model_options=None, allow_plugin=False, base_dir=None) -> dict:
+        model_options=None, allow_plugin=False, base_dir=None, multistart=True) -> dict:
+    """The plain fit: one start always (it takes no bounds). multistart=False ("multistart": false in the input) only
+    changes the recorded reason and warning to opted-out (FIX-MULTISTART review r1 N5)."""
     y = np.asarray(y, dtype=float)
     cov = np.asarray(cov, dtype=float)
     n = len(y)
@@ -500,7 +504,7 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
             try:
                 for _ in range(iters + 1):
                     res = fit(y, cov, model, x, constraints, start, dict(sub, t0_prediction=t0.tolist()), logdet,
-                              model_options, allow_plugin, base_dir)
+                              model_options, allow_plugin, base_dir, multistart)
                     t0 = np.asarray(model_fn(model, x, model_options, allow_plugin, base_dir)[0](np.asarray(res["theta"])))
             finally:
                 fit._inner = False
@@ -558,9 +562,9 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
     from scipy.stats import chi2 as chi2_dist
     pv = float(chi2_dist.sf(chi2, dof)) if dof > 0 else None
     if model in NONLINEAR_MODELS:   # the plain fit takes no bounds: one start (FIX-MULTISTART)
-        extra["warnings"] = [w for w in (_single_start_warning(model, pv), _single_start_note(model, "open-bounds"))
-                             if w]
-        extra["multistart"] = {"ran": False, "n_starts": 1, "reason": "open-bounds"}
+        why = "open-bounds" if multistart else "opted-out"
+        extra["warnings"] = [w for w in (_single_start_warning(model, pv), _single_start_note(model, why)) if w]
+        extra["multistart"] = {"ran": False, "n_starts": 1, "reason": why}
     return {"label": LABEL, "model": model, "theta": theta.tolist(), "theta_errors": np.sqrt(np.diag(cov_theta)).tolist(),
             "chi2": chi2, "dof": int(dof), "p_value": pv,
             "covariance": info, "multiplicative_mode": mode, "logdet": bool(logdet and mode == "model"), **extra,
@@ -936,14 +940,25 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
             out["boundary_minimum"] = {"regime": boundary_regime, "parameters": list(at_bound)}
     if ms_record is not None:   # nonlinear models only (FIX-MULTISTART); linear models keep their output
         out["multistart"] = ms_record
-        if ms_record["ran"]:
-            warns = [_MULTISTART_TIE_WARNING.format(model=model)] if "tie" in ms_record["flags"] else []
+        if ms_record["ran"]:   # review r1 N1: a very poor fit after the starts is still warned (section 7.4)
+            warns = [w for w in (_MULTISTART_TIE_WARNING.format(model=model) if "tie" in ms_record["flags"] else None,
+                                 _multistart_poor_fit_warning(model, out["p_value"], ms_record["n_starts"])) if w]
         else:
             warns = [w for w in (_single_start_warning(model, out["p_value"]),
                                  _single_start_note(model, ms_record["reason"])) if w]
         if warns:
             out["warnings"] = warns
     return out
+
+
+def _multistart_poor_fit_warning(model, p_value, n_starts):
+    """After a multistart, a fit with p < POOR_FIT_P is still warned (FIX-MULTISTART review r1 N1): the starts may
+    have missed a narrow basin, or the model does not describe the data. None otherwise."""
+    if model in NONLINEAR_MODELS and p_value is not None and p_value < POOR_FIT_P:
+        return (f"the {model} model fits poorly after {n_starts} starts (p = {p_value:.3g} < {POOR_FIT_P}): the starts "
+                "may have missed the basin of the global minimum (a narrow basin or one outside the bounds), or the "
+                "model does not describe the data")
+    return None
 
 
 _MULTISTART_TIE_WARNING = ("multistart found separate minima of the {model} model within the tie tolerance of the "
@@ -1003,7 +1018,8 @@ def _multistart_bounded(solve, verdict_at, m2ll, p0, free, box):
     k_best = next(k for k, r in enumerate(results) if r is ms.best)
     user = solved[0]
     user_nll = nll([user[0][i] for i in free]) if user is not None else None
-    keep_user = user is not None and user_nll <= ms.best.fval + fd.MULTISTART_TIE
+    low = ms.basins[0]["fval"]   # the true lowest minimum (ms.best may be a tied basin up to MULTISTART_TIE above)
+    keep_user = user is not None and user_nll <= low + fd.MULTISTART_TIE
     p, at_b, regime = user if keep_user else solved[k_best]
     rec = {"ran": True, "n_starts": ms.n_starts, "n_converged": ms.n_converged, "seed": MULTISTART_SEED,
            "design": "user start, then fit_diagnostics.start_points (Halton, Cranley-Patterson shift) in the bounds "
@@ -1012,7 +1028,7 @@ def _multistart_bounded(solve, verdict_at, m2ll, p0, free, box):
            "basins": [{"x": list(b["x"]), "delta_chi2": 2.0 * b["delta_nll"], "starts": b["starts"]}
                       for b in ms.basins],
            "user_start": {"converged": user is not None,
-                          "delta_chi2": None if user is None else 2.0 * (user_nll - ms.best.fval),
+                          "delta_chi2": None if user is None else max(0.0, 2.0 * (user_nll - low)),
                           "reported": bool(keep_user)},
            "failed_reasons": dict(ms.failed_reasons)}
     return p, at_b, regime, rec
@@ -2034,10 +2050,10 @@ def main(argv=None) -> int:
         elif any(k in doc for k in ("datasets", "scale_nuisance", "bins", "fixed", "bounds", "scales")):
             out = fit_datasets(doc, a.allow_plugin, Path(a.input).resolve().parent)
         else:
-            _multistart_flag(doc)   # validated; the plain form takes no bounds, so it is always one start
             out = fit(doc["y"], doc["cov"], doc.get("model", "constant"), doc.get("x"), doc.get("constraints"),
                       doc.get("start"), doc.get("multiplicative"), model_options=doc.get("model_options"),
-                      allow_plugin=a.allow_plugin, base_dir=Path(a.input).resolve().parent)
+                      allow_plugin=a.allow_plugin, base_dir=Path(a.input).resolve().parent,
+                      multistart=_multistart_flag(doc))   # the plain form takes no bounds: always one start
     except KeyError as exc:
         print(json.dumps({"status": "rejected", "error": f"missing {exc}"}))
         return 2

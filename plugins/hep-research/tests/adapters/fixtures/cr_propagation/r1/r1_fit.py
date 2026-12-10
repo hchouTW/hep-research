@@ -53,7 +53,7 @@ def load(plugin_root):
             "sys_total": np.asarray(ext["ams02:systematic_total"]["values"], dtype=float)[sel]}
 
 
-def doc_for(d, sigma2, function="bin_average", x=None, fixed=None, start=None):
+def doc_for(d, sigma2, function="bin_average", x=None, fixed=None, start=None, multistart=None):
     ds = {"name": "proton-flux-2021-review", "y": d["y"].tolist(), "cov": np.diag(sigma2).tolist()}
     if x is None:
         ds["bins"] = d["bins"].tolist()
@@ -64,6 +64,8 @@ def doc_for(d, sigma2, function="bin_average", x=None, fixed=None, start=None):
            "datasets": [ds], "start": list(start or START), "bounds": BOUNDS, "scales": SCALES}
     if fixed:
         doc["fixed"] = [{"index": i, "value": v} for i, v in fixed.items()]
+    if multistart is not None:
+        doc["multistart"] = multistart
     return doc
 
 
@@ -141,7 +143,10 @@ def profile_interval(cf, d, sigma2, best, k, chi2_min):
         if key not in cache:
             start = list(best["theta"])
             start[k] = key
-            out = run_fit(cf, doc_for(d, sigma2, fixed={k: key}, start=start))
+            # a profile refit starts from the fit of record, which covariance_fit already multistarted (all five
+            # parameters are bounded): a single start is enough here, and its single-start warning is expected and
+            # not read (only chi2 is used). Multistarting every brentq point cost 13x the runtime (FIX-MULTISTART r1)
+            out = run_fit(cf, doc_for(d, sigma2, fixed={k: key}, start=start, multistart=False))
             if out.get("at_bound"):
                 raise RuntimeError(f"profile fit of {NAMES[k]} at {key}: parameters at a bound {out['at_bound']}")
             cache[key] = out["chi2"] - chi2_min - 1.0

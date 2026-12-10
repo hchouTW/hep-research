@@ -13309,6 +13309,8 @@
     "one input only for the oracle: the E3b wave (20 points, seed 2, sigma 1.5, start 3.0, box [0.1, 5]); the E3 input (sigma 0.1, start 2.5) is checked against the tool's own fit from the start 1.3 (consistency), not the oracle",
     "the multistart covers only fully bounded boxes: with a bound open or missing (for example the CRFLUX-R3 fits, bounds [0, null] on one parameter) the fit is still from one start and only warned; a lower minimum outside a stated box is never searched",
     "the starts are max(2d, 16) Halton points: a basin narrower than the design spacing can still be missed (not a guarantee of the global minimum)",
+    "fit_diagnostics.multistart groups endpoints into basins by a barrier on the straight segment between them: two separate minima whose connecting segment does not rise (for example sin(a^2 x / 1.69) without a barrier at 0) are merged into one basin, so distinct_minima is undercounted and the tie flag and its warning are missed (review r1 N6)",
+    "after a multistart a fit with p < 1e-3 is warned (review r1 N1); a fit trapped outside the box or in a missed narrow basin with an acceptable p is not",
     "the warning text is new output on every nonlinear single-start fit, including CRFLUX-R3's free and null fits (numbers unchanged there)",
     "the fix commit is on the hepstats/fix-multistart branch; its hash holds only if the branch is merged with a merge commit",
     "no maintainer sign-off (review)"

@@ -19,6 +19,14 @@ Software checks establish contract consistency only, not physical validity.
   Example impact (E3b input: `sin(a x)`, 20 points, sigma 1.5, start 3.0, bounds [0.1, 5]): a = 3.06, chi2 33.9 with no
   warning before; a = 1.306, chi2 25.4 now. Sci-fix COVARIANCE-FIT-ACCEPTABLE-LOCAL-MINIMUM-UNWARNED, advisory
   `docs/evidence/advisories/SFA-2026-078.json`. No schema or contract change.
+  After review r1: a fit with p < 1e-3 after the starts carries a warning ("fits poorly after N starts");
+  `user_start.delta_chi2` is measured from the lowest minimum; the plain form records `"multistart": false` as
+  `reason: "opted-out"`. Runtime: a fully bounded nonlinear fit costs about 16 fits. The CRFLUX-R1 fixture drivers
+  (`tests/adapters/fixtures/cr_propagation/r1/r1_fit.py`, `r1_attribution.py`) now pass `"multistart": false` to their
+  profile refits, which start from the multistarted best fit; their outputs are identical to FORK. Login node, lrun,
+  two runs at once: `r1_fit.py` 249 s at FORK, 153 s now (1403 s at b1e2319f8 without the opt-out, review r1);
+  `r1_attribution.py` 303 s at FORK, 847 s now (its 3 x brentq error-split refits and the fits it reports still
+  multistart).
 
 - hep-statistics INF-1 fix (orchestrator fix FIX-INF1-LEDGER, 2026-12-09; the entries below stay as written):
   `intervals.py neyman` with a user ordering on the exact single-count path recorded its `coverage-toys` calibration
