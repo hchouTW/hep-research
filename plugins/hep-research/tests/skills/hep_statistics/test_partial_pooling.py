@@ -170,6 +170,8 @@ class Oracle(unittest.TestCase):
                 hi = math.sqrt(max(0.0, (g - 1) * var / lo_q - s * s))
                 self.assertAlmostEqual(qp["lower"], lo, delta=1e-6 * max(1.0, lo))
                 self.assertAlmostEqual(qp["upper"], hi, delta=1e-6 * max(1.0, hi))
+                self.assertEqual(qp["degenerate"], hi == 0.0)   # [0, 0] is flagged, not read as tau = 0
+                self.assertEqual("note" in qp, hi == 0.0)
             if want > 0:   # q = 1 at the REML estimate: the mHK interval is the t interval of the mean
                 iv = pp.hartung_knapp_interval(y, [s] * g, want, 0.95)
                 half = scipy_stats.t.ppf(0.975, g - 1) * math.sqrt(var / g)
@@ -434,8 +436,9 @@ class Coverage(unittest.TestCase):
     def test_study_script_smoke(self):
         """The study script at small N: every key in every chunk, determinism, two partial runs merge to one run."""
         st = load_script("coverage", STUDY / "coverage.py")
-        prereg = json.loads((STUDY / "coverage.prereg.json").read_text())
-        small = dict(prereg, bayes=dict(prereg["bayes"], draws=400))
+        prereg = json.loads((STUDY / "coverage2.prereg.json").read_text())
+        # seeds 7 and 8, not the study's: the smoke test evaluates no preregistered item
+        small = dict(prereg, seed=7, tool_seed=8, bayes=dict(prereg["bayes"], draws=400))
         one = st.run(small, 0, 2)
         again = st.run(small, 0, 2)
         self.assertEqual(one, again)

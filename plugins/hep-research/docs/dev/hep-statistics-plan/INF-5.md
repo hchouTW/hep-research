@@ -134,21 +134,27 @@ Test plan (§7.1; `tests/skills/hep_statistics/test_partial_pooling.py`, fast ti
 - Metamorphic (P2, not required): a shift of every estimate by c and a permutation of the groups shift mu, the mu
   interval and the shrunken estimates by c and leave tau and its interval unchanged.
 
-Study (A9.6; `docs/dev/hep-statistics-plan/studies/INF-5/coverage.prereg.json`, `coverage.py`; committed before any
-request): the §7.1 coverage rule (CMB-2 pattern) as stated, no new rule. 30 tests: 6 REML configurations (G = 5, 10
+Study (A9.6; `docs/dev/hep-statistics-plan/studies/INF-5/coverage2.prereg.json`, `coverage.py`; committed before any
+request. It supersedes `coverage.prereg.json`, which is never submitted: its pilot disclosure was incomplete and
+softened, review r1 B1; see "Review r1 corrections"): the §7.1 coverage rule (CMB-2 pattern) as stated, no new rule. 30 tests: 6 REML configurations (G = 5, 10
 groups with errors 0.5 to 2; tau = 0, 0.5, 2) x {mu mHK interval, tau Q-profile interval} x {68%, 95%}, and one
 Bayesian configuration (G = 5, truth from the uniform priors mu in [-5, 5], tau in [0, 3]: prior-predictive coverage
 of the equal-tailed credible intervals of mu, tau and theta_1) x 2 levels. m = 30, z_{1-0.05/30} = 2.9352; N = 2200
 replicates (68%: N >= 2083 and the binomial-error rule N >= 2176; 95%: N >= 1819). Pass: every coverage >= level -
 delta (0.03 at 68%, 0.015 at 95%); a run not ok counts as not covering; more than 2% not ok is inconclusive. The
-plug-in Wald coverage is recorded (the "plug-in intervals undercover" statement), not tested. Seeds 202635001 + c
-(c = 0..6) and tool seed 202635101, checked disjoint on 2026-12-10 from every studies/** file on the integration
-branch and the 44 hepstats/* branches (largest bases in use 202631xxx, 202633xxx). Tier: study (2200 items at about
+plug-in Wald coverage is recorded (the "plug-in intervals undercover" statement), not tested. Seeds 202635201 + c
+(c = 0..6) and tool seed 202635301 (coverage2; the superseded file had 202635001 + c and 202635101), checked disjoint
+on 2026-12-10 from every studies/** file on main and the 46 hepstats/* branches (numbers in use at or above
+202618000: 202630000, 202631xxx, 202633xxx, 202635xxx of INF-5 itself, 202636xxx, 202639999). Tier: study (2200 items at about
 2 s each, 1.2 core-hours); chunks of 100 items (22 chunks, about 4 minutes each).
 
-Micro-benchmarks (login node, 2026-12-10, not study seeds): REML 0.016-0.08 s per run; 200 replicates per REML
-configuration gave mu mHK coverage 0.67-0.82 (68%) and 0.93-0.995 (95%), tau Q-profile 0.655-0.87 and 0.935-0.98,
-the plug-in Wald 0.62-0.74 at 68%; Bayesian 5000 x 4 draws 1.7 s per run, 60 of 60 prior-predictive runs ok (4000
+Micro-benchmarks and coverage pilots (login node, 2026-12-10, not study seeds; listed in full in the disclosure of
+coverage2.prereg.json): REML 0.016-0.08 s per run; 200 replicates per REML configuration (numpy seeds 5000-5199,
+all six configurations) gave mu mHK coverage 0.67-0.82 (68%) and 0.93-0.995 (95%; 0.930 at g10-tau2p0, below the
+pass line 0.935), tau Q-profile 0.655-0.87 and 0.935-0.98, the plug-in Wald 0.62-0.74 at 68%; a second pilot of
+3000 REML runs (1500 each at g10-tau2p0 and g10-tau0p5, numpy seeds 90000-91499) gave mu 0.674/0.940 and
+0.697/0.961, tau 0.691/0.942 and 0.695/0.955; Bayesian prior-predictive pilot numpy seeds 1000-1059 (tool seeds
+77-136); Bayesian 5000 x 4 draws 1.7 s per run, 60 of 60 prior-predictive runs ok (4000
 draws: 20 of 20; 10000 draws: 10 of 10); the eight-group example with seed 11 and 4000 draws gave R-hat 1.011 (failed
 as it should; the default became 5000 draws).
 
@@ -157,10 +163,13 @@ as it should; the default became 5000 draws).
 - Baseline (step 2): Slurm campaigns static-fork (check, FORK) and units-fork (modules, FORK), prepared with the
   HEAD campaigns (brief "Parallelism"); see Batch runs.
 - Tests (step 6, login node via lrun, at fc8a5da7b): tests.skills.hep_statistics.test_partial_pooling 21 tests OK
-  (73.8 s). A first run before the final edits had 3 failures, all test defects, fixed: the finite-difference
+  (73.8 s wall in my run on a loaded login node; the review run gave 28.0 s test time, 44.5 s wall; the batch
+  timing from units-head is the one for module_timings.json). A first run before the final edits had 3 failures, all test defects, fixed: the finite-difference
   check of the REML gradient used a one-sided 1e-6 step (now central 1e-5, one-sided second order at 0); the
   tau-not-identified case used groups whose REML maximum was interior with the mocked range (now widely spread
-  groups with small errors); the incomplete-without-sensitivity case ran 2000 draws and failed convergence
+  groups with small errors; both conditions are guards, unreachable in practice: for G >= 2 the REML maximum is
+  finite and below T_max, and the KKT failure needs a weakly active boundary with positive curvature, so their
+  tests mock the estimator); the incomplete-without-sensitivity case ran 2000 draws and failed convergence
   first (ESS bulk 323 < 400, correctly), now 5000 draws with wider priors so the calibration-not-done path is
   reached. 18 registry and documentation reader modules (cli robustness, reconstruction recipes, applicability
   contracts and tools, capability map, wiring, doc consistency, documented output claims, shipped and reference
@@ -210,6 +219,24 @@ FORK, so its failure there is expected.
 
 ## Open issues
 
-- REML coverage pilot on the login node (1500 toys): the modified Hartung-Knapp mu interval at G=10, tau=2
-  gave 0.940 at 95 %, close to the CMB-2 line for m=30; the prereg was not changed. The verdict comes from the
-  batch study.
+- REML coverage pilots on the login node (corrected after review r1: 200 runs per configuration at numpy seeds
+  5000-5199, then 3000 runs, 1500 each at g10-tau2p0 and g10-tau0p5, numpy seeds 90000-91499): the mHK mu interval
+  at G = 10, tau = 2 gave 0.930 at 95% (200 runs), below the pass line 0.935, and 0.940 (1500 runs). The design was
+  not changed; the verdict comes from the batch study (coverage2), and a fail is a result. The reviewer's estimate:
+  P(coverage < 0.935) about 20%.
+- N3 (validated_range of both operations) and the matrix grade are set after the study: reml G in {5, 10}, error
+  ratio 4, tau in {0, 0.5, 2}; bayes only at G = 5 (convergence at G = 2-3 with wide tau priors untested).
+- N6 (tau posterior quantiles against the quadrature oracle) not added in this round.
+
+## Review r1 corrections
+
+- B1: coverage.prereg.json is superseded by coverage2.prereg.json (same design, new seed base 202635201 / tool seed
+  202635301, a complete disclosure of the bayes pilot, both REML coverage pilots with seeds, configurations, run counts
+  and values 0.930 and 0.940, and the smoke test at the old study seeds). The old file is unedited and never
+  submitted; request INF-5-coverage-13 is withdrawn. The smoke test now uses seeds 7 and 8. The micro-benchmark,
+  study and open-issue paragraphs above were corrected (run counts, seeds, the tau = 0.5 configuration, the test
+  time, 46 branches).
+- N1: the mHK undercoverage regime is stated in the script docstring and the recipe. N2: a Q-profile interval [0, 0]
+  carries "degenerate": true and a note; the recipe advises an upper limit near tau = 0. N4: the bayes
+  flip-flopping reason now speaks of equal-tailed credible intervals. N5: tau-identified and tau-boundary-kkt are
+  guards (Verification). N7 (README count with CMB-1 must become fifty-three) is for block 3.

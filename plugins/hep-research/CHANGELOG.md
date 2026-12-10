@@ -17,7 +17,7 @@ Software checks establish contract consistency only, not physical validity.
   the INF-3 convergence conditions, exact draws of every group parameter, prior-sensitivity report). Fewer than 5
   groups warn and recommend `bayes`. New section "Hierarchical models and partial pooling" in `inference-recipes.md`;
   `skill-scripts.md` and README list the script; test `tests/skills/hep_statistics/test_partial_pooling.py`;
-  preregistered study `docs/dev/hep-statistics-plan/studies/INF-5/coverage.prereg.json` with `coverage.py`
+  preregistered study `docs/dev/hep-statistics-plan/studies/INF-5/coverage2.prereg.json` with `coverage.py`
   (development record; source repository only). `simcal_fit.py pool` is unchanged.
 
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user

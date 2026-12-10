@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 345154,
+   "bytes": 345540,
    "uncited": 0
   },
   "hep-theory": {
@@ -5352,8 +5352,8 @@
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
-   "bytes": 35086,
-   "lines": 373,
+   "bytes": 35472,
+   "lines": 377,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5381,7 +5381,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "297f9b3ac 2026-12-10"
+   "last_commit": "fc8a5da7b 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/likelihood-fitting.md",
@@ -5552,7 +5552,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "47bf0b245 2026-12-09"
+   "last_commit": "fc8a5da7b 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",

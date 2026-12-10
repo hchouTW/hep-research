@@ -476,7 +476,7 @@
      },
      "flip-flopping": {
       "applies": false,
-      "reason": "the intervals are two-sided by construction (mu, groups) or the Q-profile interval of tau, which reaches 0 by itself; no one- or two-sided choice is made from the data"
+      "reason": "the credible intervals of mu, tau and every theta_g are equal-tailed by construction; no one- or two-sided choice is made from the data"
      }
     },
     "validated_range": [],

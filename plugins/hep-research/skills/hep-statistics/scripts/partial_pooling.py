@@ -19,9 +19,12 @@ Subcommands (operations of contracts/tool_contracts/partial_pooling.json):
          Intervals: mu by the modified Hartung-Knapp-Sidik-Jonkman (mHK) t interval with G - 1 degrees of freedom,
          variance max(1, q) / sum w (q the weighted residual mean square; Roever, Knapp and Friede 2015): the declared
          correction for the uncertainty of tau_hat (the plug-in Wald interval, which undercovers when tau_hat is
-         uncertain or 0, is reported beside it as a labelled reference); tau by the Q-profile interval (Viechtbauer
+         uncertain or 0, is reported beside it as a labelled reference). The max(1, q) truncation makes mHK
+         conservative near tau_hat = 0; with tau above the standard errors, few groups and unequal errors its
+         coverage can be slightly below nominal (INF-5 coverage study). tau by the Q-profile interval (Viechtbauer
          2007: the generalized Q statistic is chi2_{G-1} at the true tau, so the interval is exact in this model;
-         its ends are 0 when Q(0) is below the chi2 quantile). Groups: the shrunken estimates mu_hat + (1 - B_g)
+         its ends are 0 when Q(0) is below the chi2 quantile; when both ends are 0 the interval is flagged
+         "degenerate": it does not mean tau is known to be 0, and an upper limit is the better summary). Groups: the shrunken estimates mu_hat + (1 - B_g)
          (y_g - mu_hat), B_g = s_g^2 / (s_g^2 + tau_hat^2), and their plug-in standard deviations, conditional on
          tau_hat (no interval); "group_intervals": true routes the group intervals to bayes (the input then needs a
          "bayes" object). "fixed_tau": t gives the result conditional on a declared tau (no estimation, no tau or mu
@@ -218,7 +221,8 @@ def reml_tau(y, s) -> dict:
 
 def q_profile(y, s, cl: float) -> dict:
     """Q-profile interval of tau (Viechtbauer 2007) at level cl: the tau^2 with Q(tau^2) between the chi2_{G-1}
-    quantiles (1 - cl)/2 and (1 + cl)/2; an end is 0 when Q(0) is already below its quantile."""
+    quantiles (1 - cl)/2 and (1 + cl)/2; an end is 0 when Q(0) is already below its quantile ("degenerate" when
+    both are)."""
     from scipy import optimize, stats
     y, s2 = _arrays(y, s)
     dof = len(y) - 1
@@ -238,7 +242,10 @@ def q_profile(y, s, cl: float) -> dict:
     lower, upper = solve(q_hi), solve(q_lo)
     return {"lower": math.sqrt(lower), "upper": math.sqrt(upper) if math.isfinite(upper) else math.inf,
             "method": "Q-profile (Viechtbauer 2007), exact in the normal-normal model with known standard errors",
-            "chi2_quantiles": [q_lo, q_hi], "q_at_zero": q0}
+            "chi2_quantiles": [q_lo, q_hi], "q_at_zero": q0, "degenerate": upper == 0.0,
+            **({"note": "both ends are 0 (Q(0) below the lower chi2 quantile): the data do not exclude tau = 0 at "
+                        "this level, which does not mean tau = 0; quote an upper limit of tau instead"}
+               if upper == 0.0 else {})}
 
 
 def hartung_knapp_interval(y, s, t2: float, cl: float) -> dict:

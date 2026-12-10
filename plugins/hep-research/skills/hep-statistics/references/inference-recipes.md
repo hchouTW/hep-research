@@ -326,7 +326,11 @@ error from each group fit; the profile is checked against a parabola, `stage1-ga
 - `reml` (empirical Bayes): tau by REML; tau_hat = 0 is a boundary maximum checked by the KKT conditions (ledger
   `boundary-minimum`, no curvature error); mu by the modified Hartung-Knapp-Sidik-Jonkman interval, the declared
   correction for the uncertainty of tau_hat (the plug-in Wald interval undercovers when tau_hat is uncertain or 0 and
-  is shown only as a reference); tau by the Q-profile interval; shrunken group estimates without intervals.
+  is shown only as a reference; mHK is conservative near tau_hat = 0, and with tau above the standard errors, few
+  groups and unequal errors its coverage can be slightly below nominal, see the INF-5 coverage study); tau by the
+  Q-profile interval (an interval [0, 0] is flagged `degenerate`: tau = 0 is not excluded, which is not tau = 0;
+  near tau = 0 quote an upper limit, and note that a Bayesian equal-tailed tau interval never contains 0);
+  shrunken group estimates without intervals.
   `group_intervals` routes the group intervals to `bayes`; fewer than 5 groups warns (`groups-min`): use `bayes`.
 - `bayes` (full Bayesian): priors on mu and tau (R8 `prior`, tau's support in [0, inf)), the posterior of (mu, tau)
   with the groups integrated out, sampled under the INF-3 convergence conditions, every theta_g drawn exactly given
