@@ -101,8 +101,9 @@ class EngineOracles(unittest.TestCase):
 
 @unittest.skipIf(np is None, "the engine's response models need NumPy and SciPy")
 class EmulatorErrorCoverage(unittest.TestCase):
-    """P10: a biased emulator with its error component in the covariance keeps the GLS chi2 calibrated; without it the
-    chi2 test rejects far above its level (the emulator must not be treated as exact)."""
+    """P10: the emulator must not be treated as exact. Without its error component a biased emulator makes the GLS chi2
+    test reject far above its level; with the component (estimated out of sample: t0 is not a validation point) the
+    test is conservative (rejection at most the nominal level). It is not a calibration test."""
 
     def test_error_component_restores_chi2_coverage(self):
         from scipy.stats import chi2
@@ -110,10 +111,11 @@ class EmulatorErrorCoverage(unittest.TestCase):
         tgt = _target(5, sigma=0.02)
         rm = engine.TotalDegreeChebyshevResponse(sim, [tgt], [-1], [1], 2, 12, seed=5)
         t0 = np.array([0.37])
-        grid = [np.array([x]) for x in np.linspace(-1, 1, 41)] + [t0]
+        grid = [np.array([x]) for x in np.linspace(-1, 1, 41)]    # held-out points; t0 = 0.37 is not one of them
+        self.assertFalse(any(abs(float(x[0]) - 0.37) < 1e-6 for x in grid))
         rm.validate_table(grid, {"t": [sim(x)["t"] for x in grid]}, 1.0)
         bias = rm.components(t0)["t"][0] - sim(t0)["t"][0]
-        self.assertTrue(np.all(rm.error["t"] >= np.abs(bias)))
+        self.assertTrue(np.all(rm.error["t"] >= np.abs(bias)))    # out of sample: the component covers the bias at t0
         self.assertGreater(float(np.max(np.abs(bias) / tgt.sigma)), 1.0)   # the bias matters at this sigma
         rng = np.random.default_rng(11)
         crit = chi2.ppf(0.95, 5)
@@ -191,7 +193,8 @@ class EngineLedgerAndLabel(unittest.TestCase):
             code, out, _ = run_cli(table_doc(shift=0.05), "--applicability", str(appl))
         self.assertEqual((code, out["status"]), (0, "ok"))
         item = next(i for i in out["assumption_ledger"] if i["name"] == "response-within-tolerance")
-        self.assertEqual(item["override"]["value"], 0.6)
+        self.assertEqual(item["override"], {"kind": "threshold", "default": 0.02, "value": 0.6, "justification": "test"})
+        self.assertEqual(item["result"], "pass")    # 0.5 sigma is within the overridden threshold 0.6
         self.assertEqual(out["tolerance_sigma"], 0.6)
 
 

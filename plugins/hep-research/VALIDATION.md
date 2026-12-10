@@ -2335,3 +2335,32 @@ tests `tests/core/test_simcal_engine.py`. Login node, Python 3.13.18, NumPy 2.4.
   held-out points out of 44 warn (held-out-fraction). An `--applicability` override of the tolerance to 0.6 is
   recorded in the item and makes the shifted case ok.
 - Tests: `tests.core.test_simcal_engine` 13 OK, 19 s (lrun).
+
+## HEPSTATS-R3A-ENGINE-CAMPAIGNS (2026-12-10, Slurm, E6): FORK/HEAD comparison and review r1 (task hep-statistics R3a)
+
+Campaigns at FORK 42a3692ec and HEAD fbdc54397. Each has the 8-node exclude list. Nodes hpa-wn11 and hpa-wn14; neither
+had a drain event. The first static pair ran on hpa-wn12, which was drained for a ceph fault, and was redone.
+- Static check (run_all_checks --part static): 32 checks at both commits, the same outcome for each. 30 pass; the
+  plugin-validate and plugin-load checks skip at both.
+- All test modules: 809 at both commits (the same list and order), 26 chunks each.
+  - FORK: 807 OK, 2 failed.
+  - HEAD: 806 OK, 3 failed.
+  - The differences, module by module:
+    - `tests.core.test_simcal_engine`: absent at FORK (import error), 13 OK at HEAD.
+    - `tests.contracts.test_reconstruction_old_recipes`: fails at HEAD. Its classification list of tool contracts
+      lacked the new `simcal_engine.json`. Fixed in the test (added to LATER_CONTRACTS, as for earlier packages); 4 OK
+      after the fix.
+    - `tests.skills.hep_computing.test_executor_b2`: fails at both (3 failures at FORK, 1 at HEAD). This is the known
+      flake.
+    - `tests.adapters.test_t04_evaluation_tasks`: the known TimedOutIsIncomplete flake, at HEAD only.
+  - Every other module has the same test count and status at both commits.
+- The 12 g4sim_digi modules ran at both commits (Linux x86_64 nodes) with identical counts. 4 of them skip one test
+  each at both commits (slow tier or compiler conditions). No test in this tree reads HEP_G4SIM_DIGI_BIN.
+  `test_simcal_g4sim_eval_base` and `test_simcal_toy_ppf` are OK at both.
+- Records scan: no NUL bytes, no truncated logs, no "Failed to find font" in any of the four collected campaigns.
+- Review r1 note N1: the coverage test now estimates the error component out of sample (t0 = 0.37 is not a held-out
+  point). Same numbers (2000 toys, seed 11):
+  - largest bias 11.2 sigma; error component up to 18.4 sigma;
+  - rejection 1.000 without the component and 0.000 with it.
+  The component is conservative. It is not a calibrated covariance: the test bounds the rejection by the nominal
+  level from above, and the capability text now says so.

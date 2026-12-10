@@ -2,7 +2,7 @@
 
 - Spec: Part B §4 R3 (phase 3.1, P2); A5.2 row R3a (coordination: `core/OWNERS.json` admission rule, pre-approved as Q2)
 - Branch / FORK: hepstats/r3a / 42a3692ecc66ccc7d3f9e91ea601720642e0fd52
-- Status: in progress (implemented and committed; waiting for the FORK/HEAD static and all-module campaigns)
+- Status: done, ready for step 8 r2 (campaigns collected and compared; review r1 conditions handled)
 
 ## Current state check
 - Search commands: `grep -rln 'from core.simcal' --include=*.py .`; `grep -n '^def \|^class ' core/simcal/{emulator,likelihood,fit,design,closure,pooling}.py`;
@@ -93,9 +93,45 @@ contract adds no schema, vocabulary or version change (contract 1.2.0, existing 
   record JSON, inside() and evaluation counts for 27 synthetic cases (positive and signed providers, d = 1, 2, 3, 4, 6;
   polynomial degree 3, tensor 6 nodes, provider; quadratic helpers): 27/27 identical
   (`$HUB/.hepstats/R3a/bitid-fork-head.json`; rerun after the `_simulator` rename: identical).
-- Full checks: see Batch runs.
+- Full checks (Slurm; FORK 42a3692ec vs HEAD fbdc54397; nodes wn11/wn14, no drain within 2 h of any chunk end;
+  NUL/truncation/font scan clean on all four campaigns):
+  - static (static-fork2 vs static-head2): 32 checks, identical; 30 pass, 2 skip (plugin validate/load) at both.
+  - modules (units-fork vs units-head, 809 modules): FORK 807 OK / 2 failed, HEAD 806 OK / 3 failed. Differences:
+    `tests.core.test_simcal_engine` (absent at FORK, 13 OK at HEAD); `tests.contracts.test_reconstruction_old_recipes`
+    (HEAD regression: its tool-contract classification lacked `simcal_engine.json`; my pre-freeze reader run missed this
+    whole-folder reader; fixed test-only by adding it to LATER_CONTRACTS, 4 OK after); known flakes
+    `test_executor_b2` (fails at both) and `test_t04_evaluation_tasks` TimedOutIsIncomplete (HEAD only). All other
+    modules identical in test count and status.
+  - g4sim_digi (spec Constraint): the 12 `g4sim_digi` modules RAN at FORK and HEAD (Linux x86_64 nodes) with identical
+    counts (4 modules skip one slow-tier/compiler test each, at both); no test in this tree reads HEP_G4SIM_DIGI_BIN.
+    `test_simcal_g4sim_eval_base` and `test_simcal_toy_ppf` OK at both.
+  - After the test/doc commit (login node, lrun): test_simcal_engine, test_reconstruction_old_recipes,
+    test_applicability_contracts 37 OK; step-10 readers and the test_batch_privacy campaign: see Batch runs.
 
 ## Independent review
+- r1 (2026-12-10, `$HUB/.hepstats/tmp/review-R3a/review-r1.md`): ACCEPT-CONDITIONAL, no blockers. Conditions: (1)
+  campaigns collected, scanned and equal FORK/HEAD apart from the new module: done (Verification; one HEAD regression in
+  test_reconstruction_old_recipes found and fixed test-only); (2) g4sim_digi run/skip stated: done; (3) notes handled:
+  - N1 handled: coverage test estimates the error out of sample (t0 not a held-out point); docstring and capability row
+    reworded to "conservative (rejection at most nominal)"; VALIDATION HEPSTATS-R3A-ENGINE-CAMPAIGNS.
+  - N2 recorded: the bit-identity check stays a one-off outside the tree (`$HUB/.hepstats/R3a/bitid.py`, 27/27); the
+    reviewer's own check `$HUB/.hepstats/tmp/review-R3a/extra.py` adds 20/20 identical cases over build_response_model end
+    to end (provider, polynomial degree 2/4, tensor 2/4 nodes, d = 1, 2, 4, 7), a log-scale coordinate and the refusal
+    paths. No frozen-copy regression test is added (the moved code is now tested through the engine and the subclasses).
+  - N3 recorded, not changed: the geant4 adapter consumers missing from `core/OWNERS.json` simcal `consumers` predate
+    R3a; changing the registry now would make the collected campaigns stale; left for the simcal steward (the list is
+    not checked by tools).
+  - N4 recorded: propagation_fit.py now imports `core.simcal.engine` at module import time (FORK imported `core.*` only
+    inside functions); harmless inside the plugin (the engine imports only the standard library and NumPy in a try);
+    the widened import closure is covered by the all-module campaigns.
+  - N5 recorded for R3b/DOM-4: the engine keeps `targets` as a snapshot list of the dataset objects; propagation_fit
+    never rebinds `model.datasets` afterwards, so nothing changes.
+  - N6 handled: the override test pins the whole ledger override record (kind, default 0.02, value, justification).
+  - N7 recorded: `inside-box` of `check` compares user points with the box exactly (a point outside by any amount is
+    extrapolation and rejected), while `inside()` keeps the 1e-9 tolerance of propagation_fit; left as is (a code change
+    would make the campaigns stale; R3b may align them).
+  - N8 recorded: the capability row sits after the simcal row; block 3 should watch the merge.
+  - N9: Verification and Batch runs completed here.
 
 ## Test timings and optional modules
 - New module `tests.core.test_simcal_engine`: 19.3 s (login node, lrun). Needs NumPy and SciPy (skips without); no pyhf or
@@ -144,6 +180,15 @@ also holds one module reaching the default --module-timeout of 1800 s plus the r
 time). The resources are unchanged (S6 pilot values; same list, order, configs and bundles as the pilots).
 Node check 09:30Z: wn14 not drained (`sacctmgr show event`; its 2-h window ends 10:56Z, checked again at collection);
 the drained nodes are wn12 and wn22, neither in the units pilots.
+| R3a-static-fork2-10 / -12 / units-fork-14 / units-head-16 | | | | collected by block 7 | 8337327, 8339384, 8340838, 8341717 | all COMPLETED (wn11, wn14) | | 1/1, 1/1, 26/26, 26/26 | compared in Verification; campaigns closed by block 7 (ledger) |
+
+Step-10 readers at the final head (test- and doc-only commit after fbdc54397): one single-chunk campaign `readers-final`
+(63 modules, `$HUB/.hepstats/R3a/readers-final.txt`: UNC-4's VALIDATION/doc reader list `valreaders.list`, the
+whole-tree scanners test_handoffs, test_pyproject, test_subprocess_timeouts, test_no_bytecode, test_constant_literals,
+test_check_naming, test_capability_map, and the changed or contract-folder readers test_simcal_engine,
+test_reconstruction_old_recipes, test_applicability_contracts, test_tool_contract, test_recipe_semantics,
+test_design_contracts; about 961 s of CI time; includes test_batch_privacy, which puts the set over the lrun budget).
+1 CPU / 2000 MB / 01:00:00 (S6 pilot; a single-chunk campaign is its own pilot), exclude list, throttle 1.
 
 Configs: static campaigns `--layout static --shards 1 --jobs 2` at the check-job resources (8 CPU / 16000 MB / 02:00:00);
 every config carries the 8-node `slurm.exclude_nodes` list (wn06-09, wn21, wn23, wn24, wn10) set by
