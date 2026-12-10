@@ -9,10 +9,13 @@ breakdown runs end to end as a library call (Hessian widths, --stat-definition s
 at their true values) and two intervals are tested:
   total        mu_hat +- sigma_total covers mu_true;
   statistical  mu_hat_stat_only +- sigma_stat covers mu_true (the statistics-only fit with nuisances at the truth).
-A toy whose run is not ok (status failed or refused, or a width not computed) counts as failed and as not covered.
+A toy whose run is not ok (status failed or refused, a width not computed, or the statistics-only fit stopped on a
+bound that was interior in the global fit: no width, refits-interior) counts as failed and as not covered.
 
   run --prereg P --start A --stop B --out F   items A <= i < B; writes additive counts only (every key in every chunk)
-  verdict --prereg P --merged M               the preregistered verdict from the merged counts (login node)
+  verdict --prereg P --merged M               the preregistered verdict from the merged counts (login node); M is
+                                              batch_campaign's merged file {"status", "merged": {counts}, ...} or
+                                              the counts themselves; anything else is rejected (exit 2)
 All inputs SYNTHETIC.
 """
 import argparse
@@ -78,6 +81,16 @@ def run(prereg: dict, start: int, stop: int) -> dict:
     return out
 
 
+def counts_of(doc) -> dict:
+    """The additive counts of a merged file: batch_campaign merge writes them under "merged" (with "status",
+    "problems", ...); a bare counts object is accepted too. Raises ValueError when the counts are missing."""
+    counts = doc.get("merged") if isinstance(doc, dict) and isinstance(doc.get("merged"), dict) else doc
+    keys = {"toys", "failed", *(f"{t}_covered" for t in TESTS)}
+    if not isinstance(counts, dict) or not keys <= set(counts):
+        raise ValueError(f"no study counts {sorted(keys)} in the merged file")
+    return counts
+
+
 def verdict(prereg: dict, merged: dict) -> dict:
     """Section 7.1 coverage rule (CMB-2 pattern): per test the coverage point estimate is >= C - delta,
     delta = min(0.03, 0.3 (1 - C)); failed toys count as not covered; inconclusive when the toy count differs from the
@@ -118,9 +131,17 @@ def main(argv=None) -> int:
             return 2
         Path(args.out).write_text(json.dumps(run(prereg, args.start, args.stop), indent=1) + "\n", encoding="utf-8")
         return 0
-    merged = json.loads(Path(args.merged).read_text(encoding="utf-8"))
-    merged = merged.get("results") or merged.get("merged") or merged  # batch_campaign merge nests the counts
+    doc = json.loads(Path(args.merged).read_text(encoding="utf-8"))
+    try:
+        merged = counts_of(doc)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     res = verdict(prereg, merged)
+    if isinstance(doc.get("status"), str):          # batch_campaign merge status: anything but complete is partial
+        res["merge_status"] = doc["status"]
+        if doc["status"] != "complete":
+            res["verdict"] = "inconclusive"
     print(json.dumps(res, indent=1))
     return 0 if res["verdict"] == "pass" else 1
 

@@ -1,0 +1,165 @@
+{
+ "study": "UNC-3 width_coverage2",
+ "supersedes": "width_coverage.prereg.json (2026-12-10, seed 202633001): never requested; its disclosure was inaccurate (review r1 B2), see the UNC-3 record",
+ "package": "UNC-3",
+ "date": "2026-12-10",
+ "criterion_part_b_6_5_unc3_verbatim": "the declared conventions are recorded: pre-fit or post-fit impacts (θ̂ ± σ_prefit or ± σ_postfit, with refit), asymmetric up and down shifts kept separate, frozen-group values (post-fit θ̂, not nominal), and the definition of the statistical component (all nuisances frozen at θ̂, or a statistics-only fit).",
+ "section_7_1_part_verbatim": "Coverage: bias, pulls and coverage in toys, with binomial errors.",
+ "rule_verbatim_section_7_1": "A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01",
+ "tests": {
+  "total": "mu_hat +- sigma_total (Hessian width of uncertainty_breakdown.py breakdown, --sigma-method hessian) covers mu_true",
+  "statistical": "mu_hat_stat_only +- sigma_stat (--stat-definition stat-only-fit, nuisances fixed at their true values through the prefit centres) covers mu_true"
+ },
+ "cl": 0.6827,
+ "family_alpha": 0.05,
+ "m": 2,
+ "z": 1.9599639845400536,
+ "toy_count_derivation": "C = 0.6827, delta = min(0.03, 0.3 x 0.3173) = 0.03; N >= z_(1-0.05/2)^2 C (1 - C) / delta^2 = 1.95996^2 x 0.21662 / 0.0009 = 924.6; the binomial error <= 0.01 needs N >= C (1 - C) / 1e-4 = 2166.2; N = 2400 (binomial error at nominal 0.0095)",
+ "items": 2400,
+ "seed": 202633101,
+ "seed_rule": "toy i: the card's builtin generator (model.rng python-random) seeded toy_ensemble.toy_seed(202633101, i); one stream, no offsets",
+ "seed_disjointness": "UNC-3 range 202633000-202633999; base 202633101 with no offset, a base no study uses: the superseded width_coverage.prereg.json used 202633001 (toys 0-4 of it were evaluated in a smoke run), CMB-1 uses 202631000-202631999. Scanned 2026-12-10 on all 43 hepstats/* branches (studies/**/*.prereg.json and study scripts): no other number in 202630000-202639999; the other bases are below 202618000. toy_seed hashes (base, i), so only an equal base could collide.",
+ "ensemble": "conditional-fluctuated-aux",
+ "ensemble_note": "at theta_true: the card's observed counts are its expected counts at theta_true and its auxiliary data nominal (0), so the conditional generation point equals theta_true (aux redrawn N(theta, 1) per toy, counts Poisson)",
+ "card": {
+  "poi": "mu",
+  "ensemble": "conditional-fluctuated-aux",
+  "signal_contamination": "modeled",
+  "channels": [
+   {
+    "name": "SR",
+    "role": "signal-region",
+    "observed": [
+     50.0,
+     43.0
+    ]
+   },
+   {
+    "name": "CR",
+    "role": "control-region",
+    "observed": [
+     201.0
+    ]
+   }
+  ],
+  "samples": [
+   {
+    "name": "signal",
+    "channel": "SR",
+    "yields": [
+     10.0,
+     5.0
+    ],
+    "modifiers": [
+     {
+      "type": "poi",
+      "parameter": "mu"
+     },
+     {
+      "type": "constrained-normalization",
+      "parameter": "lumi"
+     }
+    ]
+   },
+   {
+    "name": "signal",
+    "channel": "CR",
+    "yields": [
+     1.0
+    ],
+    "modifiers": [
+     {
+      "type": "poi",
+      "parameter": "mu"
+     },
+     {
+      "type": "constrained-normalization",
+      "parameter": "lumi"
+     }
+    ]
+   },
+   {
+    "name": "bkg",
+    "channel": "SR",
+    "yields": [
+     40.0,
+     38.0
+    ],
+    "modifiers": [
+     {
+      "type": "free-normalization",
+      "parameter": "k_bkg"
+     },
+     {
+      "type": "constrained-normalization",
+      "parameter": "jes",
+      "hi": 1.12,
+      "lo": 0.9
+     }
+    ]
+   },
+   {
+    "name": "bkg",
+    "channel": "CR",
+    "yields": [
+     200.0
+    ],
+    "modifiers": [
+     {
+      "type": "free-normalization",
+      "parameter": "k_bkg"
+     },
+     {
+      "type": "constrained-normalization",
+      "parameter": "jes",
+      "hi": 1.03,
+      "lo": 0.98
+     }
+    ]
+   }
+  ],
+  "constraints": [
+   {
+    "parameter": "lumi",
+    "kind": "auxiliary-measurement",
+    "aux_id": "lumi-run2",
+    "form": "gaussian",
+    "width": 0.05
+   },
+   {
+    "parameter": "jes",
+    "kind": "auxiliary-measurement",
+    "aux_id": "jes-calib",
+    "form": "gaussian"
+   }
+  ]
+ },
+ "theta_true": {
+  "mu": 1.0,
+  "lumi": 0.0,
+  "k_bkg": 1.0,
+  "jes": 0.0
+ },
+ "mu_true": 1.0,
+ "truth_centres": {
+  "k_bkg": 1.0,
+  "lumi": 0.0,
+  "jes": 0.0
+ },
+ "groups": {
+  "norm": [
+   "k_bkg"
+  ],
+  "exp": [
+   "lumi",
+   "jes"
+  ]
+ },
+ "failure_policy": "a toy whose breakdown run is not ok (status failed or refused, a width or the statistics-only POI not computed, the statistics-only fit stopped on a bound that was interior in the global fit (refits-interior: no width), or a rejected model) counts as failed and as not covered in both tests; more than max_failed_fraction failed toys makes the verdict inconclusive (the INF-4 pattern)",
+ "max_failed_fraction": 0.02,
+ "chunk_size": 2400,
+ "pilot": "login-node pilot 2026-12-10 for timing only: seed 7 (not a study seed), 40 toys, 0.7 s, 0 failed. One chunk at the S6 pilot resources, so the pilot request is the whole study",
+ "verdict_rule": "pass when both tests have coverage point estimate >= 0.6827 - 0.03 = 0.6527; fail otherwise; inconclusive when the merged toy count differs from 2400 or more than 2% of the toys failed. Over-coverage is not tested (one-sided rule)",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "disclosure": "Before this file was committed: (1) the pilot above (seed 7, 40 toys) computed coverage counts into a temporary file; only the toy and failure counts were looked at; (2) under the superseded width_coverage.prereg.json, a smoke run of study toys 0-4 at seed 202633001 (two partial runs and a synthetic merged file) computed coverage counts into temporary files; only the toy and failure counts were looked at. The card, groups, theta_true, truth_centres, tests, CL, alpha, toy count, failure fraction and verdict rule were fixed before either run and are unchanged from the superseded file; the seed base and the failure policy text (the refits-interior case added by the review-r1 B1 fix of uncertainty_breakdown.py) changed. No toy at seed 202633101 was evaluated before this file was committed. The fast test of width_coverage.py uses seed 7."
+}

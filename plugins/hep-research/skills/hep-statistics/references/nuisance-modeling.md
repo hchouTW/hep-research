@@ -258,7 +258,8 @@ with signs, the linear Hessian value `+-sigma C_mu,k / C_k,k` beside each (label
 pull-plot data; pre-fit centres and widths come from a builtin card or `--prefit`. `breakdown --groups`: freeze-one
 and sequential components (both orders) with groups frozen at their post-fit `theta_hat`, never at nominal values;
 the statistical component as declared (`--stat-definition frozen-at-postfit` or `stat-only-fit`, `--stat-free` for
-parameters that stay free); `--sigma-method hessian` or `profile` (up and down separate). The closure is reported and
+parameters that stay free); `--sigma-method hessian` or `profile` (up and down separate). A refit cut off by a bound
+gives a null impact or width (`refits-interior`). The closure is reported and
 never adjusted: no rescaling, and a negative squared difference gives a null component, not a clipped 0 (the pyhf
 diagnostic clips it). The applicability conditions (`breakdown-closure` warns above a [Proposal] 0.05) go into
 `assumption_ledger`; `result_artifact.py` copies `artifact_uncertainty_breakdown` into the result's

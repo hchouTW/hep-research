@@ -8,7 +8,9 @@ C_mu,mu - C_mu,G C_GG^-1 C_G,mu, so the freeze-one component is sqrt(C_mu,G C_GG
 1 / sqrt(H_mu,mu) (H = C^-1). Tolerances, fixed before the first run: 1e-6 relative (impacts and widths of the Hessian
 method; finite-difference Hessian with step 1e-4 on a quadratic), 1e-5 relative (profile widths, bisection to 1e-7 of
 the step scale). The agreement with pyhf_nuisance_diagnostics.py is test_uncertainty_breakdown_pyhf.py."""
+import contextlib
 import importlib.util
+import io
 import json
 import math
 import subprocess
@@ -316,6 +318,56 @@ class NonAdditivity(unittest.TestCase):
         self.assertIn("statistical symmetric", item["evidence"]["negative"])
 
 
+class NonQuadraticOracle(unittest.TestCase):
+    """Analytic oracles where the quadratic approximation is wrong (review r1 N1, N2), tolerance 1e-5 relative (fixed
+    before the first run; the fits and the finite-difference Hessian are the error sources)."""
+    K = 0.3
+
+    def close(self, a, b, rel=1e-5):
+        self.assertLessEqual(abs(a - b), rel * max(1.0, abs(b)), f"{a} != {b}")
+
+    def test_refit_impacts_differ_from_the_linear_ones(self):
+        """-ln L = (mu - g(a))^2 / (2 s^2) + a^2 / 2 + b^2 / 2 with g(a) = a + K a^2: best fit mu = a = 0,
+        C_aa = 1 and C_mu,a = 1 (g'(0) = 1), so the linear impacts of a are +-1 while the refits give the conditional
+        mu_hat(a = +-1) = g(+-1) = +-1 + K exactly."""
+        s2, k = 0.25, self.K
+
+        def nll(th):
+            mu, a, b = th
+            return (mu - a - k * a * a) ** 2 / (2 * s2) + 0.5 * a * a + 0.5 * b * b
+        model = ms.from_callable(nll, [{"name": "mu", "role": "poi", "init": 0.1},
+                                       {"name": "a", "role": "nuisance", "init": 0.1},
+                                       {"name": "b", "role": "nuisance", "init": 0.1}])
+        out = run_impacts(model)
+        self.assertEqual(out["status"], "ok")
+        row = next(r for r in out["nuisances"] if r["name"] == "a")
+        self.close(row["sigma_postfit"], 1.0)
+        self.close(row["impacts"]["postfit_up"], 1.0 + k)
+        self.close(row["impacts"]["postfit_down"], -1.0 + k)
+        self.close(row["impacts_hessian_approximation"]["postfit_up"], 1.0)
+        self.close(row["impacts_hessian_approximation"]["postfit_down"], -1.0)
+
+    def test_profile_widths_are_asymmetric(self):
+        """-ln L = u(mu)^2 / (2 sigma^2) + a^2 / 2 with u(mu) = mu + K mu^2: the Hessian width is sigma; the profile
+        crossings u(mu) = +-sigma give up = (-1 + sqrt(1 + 4 K sigma)) / (2 K), down = (1 - sqrt(1 - 4 K sigma)) / (2 K)."""
+        sig, k = 0.5, self.K
+
+        def nll(th):
+            mu, a = th
+            return (mu + k * mu * mu) ** 2 / (2 * sig * sig) + 0.5 * a * a
+        model = ms.from_callable(nll, [{"name": "mu", "role": "poi", "init": 0.1},
+                                       {"name": "a", "role": "nuisance", "init": 0.1}])
+        out = run_breakdown(model, groups={"A": ["a"]}, method="profile")
+        self.assertEqual(out["status"], "ok", out.get("warnings"))
+        up = (-1 + math.sqrt(1 + 4 * k * sig)) / (2 * k)
+        down = (1 - math.sqrt(1 - 4 * k * sig)) / (2 * k)
+        self.close(out["total"]["up"], up)
+        self.close(out["total"]["down"], down)
+        self.assertGreater(out["total"]["down"] - out["total"]["up"], 0.05)
+        out_h = run_breakdown(model, groups={"A": ["a"]})
+        self.close(out_h["total"]["symmetric"], sig)
+
+
 class BuiltinCard(unittest.TestCase):
     def test_impacts_on_a_card(self):
         code, out = cli("impacts", card())
@@ -340,6 +392,20 @@ class BuiltinCard(unittest.TestCase):
         row = next(r for r in out["nuisances"] if r["name"] == "k_fake")
         self.assertEqual((row["centre"], row["sigma_prefit"]), (1.0, 0.2))
         self.assertIn("Poisson constraint", row["note"])
+
+    def test_poisson_prefit_width_scales_with_the_auxiliary_datum(self):
+        """Poisson(tau a | tau f), tau = 1 / w^2: the curvature width at f = a is w sqrt(a) (review r1 N3)."""
+        doc = card(poisson=True)
+        model = ms.from_document(doc)
+        k = [model.names[i] for i, _, _ in iv._card(model).constraints].index("k_fake")
+        aux = list(model.blocks["aux"])
+        aux[k] = 2.25
+        table = TOOL.prefit_from_card(ms.from_document(card(poisson=True), dataset={"aux": aux}))
+        self.assertEqual(table["k_fake"]["centre"], 2.25)
+        self.assertAlmostEqual(table["k_fake"]["sigma"], 0.2 * 1.5, delta=1e-12)
+        aux[k] = 0.0
+        self.assertIsNone(TOOL.prefit_from_card(ms.from_document(card(poisson=True), dataset={"aux": aux}))
+                          ["k_fake"]["sigma"])
 
     def test_breakdown_on_a_card_with_prefit_override(self):
         code, out = cli("breakdown", card(), groups={"norm": ["k_bkg"], "exp": ["lumi", "jes"]},
@@ -457,6 +523,55 @@ class RefusalsAndFailures(unittest.TestCase):
         led = ledger(out)
         self.assertEqual((led["boundary-minimum"]["result"], led["boundary-minimum"].get("summary")), ("pass", True))
         self.assertEqual((led["regular-mle"]["result"], led["regular-mle"]["action"]), ("fail", "warned"))
+
+    def test_refit_on_a_bound_is_flagged_not_reported(self):
+        """Review r1 B1: mu >= 0 with mu_hat = 0.1; the shifts that pull mu below 0 end on the bound. Their cut-off
+        shifts (-0.1 against the true -0.2 and -0.15) are kept beside a null impact, never reported or ranked."""
+        cov = cov_from(SIG, CORR_MIXED)
+        out = run_impacts(quadratic(cov, x0=[0.1, 0.2, -0.4, 0.7], bounds={"mu": (0.0, None)}))
+        led = ledger(out)
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(led["regular-mle"]["result"], "pass")
+        self.assertEqual((led["refits-interior"]["result"], led["refits-interior"]["action"]), ("fail", "warned"))
+        self.assertIn("a postfit_down", led["refits-interior"]["evidence"]["refits"])
+        self.assertIn("b postfit_up", led["refits-interior"]["evidence"]["refits"])
+        rows = {r["name"]: r for r in out["nuisances"]}
+        self.assertIsNone(rows["a"]["impacts"]["postfit_down"])
+        self.assertEqual(rows["a"]["refit_status"]["postfit_down"], "at-bound")
+        cut = rows["a"]["impacts_cut_at_bound"]["postfit_down"]
+        self.assertAlmostEqual(cut["shift"], -0.1, delta=1e-6)
+        self.assertEqual(cut["at_bound"], ["mu"])
+        self.assertIsNone(rows["b"]["impacts"]["postfit_up"])
+        want = cov[0][1] / math.sqrt(cov[1][1])                         # the interior side is still the oracle
+        self.assertAlmostEqual(rows["a"]["impacts"]["postfit_up"], want, delta=1e-6)
+        for r in out["pull_plot"]:
+            self.assertNotIn(-0.1, [round(v, 6) for v in (r["postfit_up"], r["postfit_down"]) if v is not None])
+
+    def test_statistics_only_fit_on_a_bound_gives_no_width(self):
+        cov = cov_from(SIG, CORR_MIXED)
+        prefit = {"a": {"centre": -3.0, "sigma": 1.0}, "b": {"centre": 3.0, "sigma": 1.0},
+                  "c": {"centre": -2.0, "sigma": 1.0}}
+        out = run_breakdown(quadratic(cov, x0=[0.1, 0.2, -0.4, 0.7], bounds={"mu": (0.0, None)}),
+                            stat_definition="stat-only-fit", prefit=prefit)
+        stat = out["statistical"]
+        self.assertIsNone(stat["width"])
+        self.assertIsNone(stat["poi_hat_stat_only"])
+        self.assertEqual(stat["cut_at_bound"]["at_bound"], ["mu"])
+        self.assertAlmostEqual(stat["cut_at_bound"]["poi_hat"], 0.0, delta=1e-9)
+        item = ledger(out)["refits-interior"]
+        self.assertEqual((item["result"], item["evidence"]["refits"]), ("fail", ["statistics-only fit"]))
+        self.assertIsNone(out["systematic_total"]["symmetric"]["component"])
+        self.assertEqual(ledger(run_breakdown(quadratic(cov)))["refits-interior"]["result"], "pass")
+
+    def test_failed_fit_with_a_parameter_on_a_bound_blames_fit_converged(self):
+        """Review r1 N6: a failure for another reason is not a boundary-minimum failure."""
+        bad = iv.Fit([0.0] * 4, 1.0, False, ["not_converged"], {0: "lower"})
+        with mock.patch.object(TOOL.iv, "_bounded_fit", lambda *a, **k: bad):
+            out = run_impacts(quadratic(cov_from(SIG, CORR_MIXED)))
+        led = ledger(out)
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual(led["fit-converged"]["result"], "fail")
+        self.assertNotEqual(led.get("boundary-minimum", {}).get("result"), "fail")
 
     def test_unbracketed_profile_width_fails(self):
         params = [{"name": "mu", "role": "poi", "init": 1.0, "lower": -5.0, "upper": 2.0},
@@ -600,6 +715,85 @@ class PropertyAndMetamorphic(unittest.TestCase):
         self.assertAlmostEqual(sc_b["statistical"]["width"]["symmetric"],
                                base_b["statistical"]["width"]["symmetric"], delta=1e-6)
 
+
+
+# ------------------------------------------------------------------------------- the width_coverage study, fast tier
+STUDY = ROOT / "docs" / "dev" / "hep-statistics-plan" / "studies" / "UNC-3"
+SEED_KEYS = {"study", "supersedes", "seed", "seed_rule", "seed_disjointness", "failure_policy", "pilot", "disclosure"}
+
+
+def load_study():
+    spec = importlib.util.spec_from_file_location("unc3_width_coverage", STUDY / "width_coverage.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class WidthCoverageStudy(unittest.TestCase):
+    """A9.6 tier 1 for studies/UNC-3 (review r1 N4): count schema, determinism, partial runs merging, the verdict on
+    synthetic counts and the merged-file layout. Seed 7, never a study seed; the preregistrations are only read."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load_study()
+        cls.prereg = json.loads((STUDY / "width_coverage2.prereg.json").read_text(encoding="utf-8"))
+        cls.small = dict(cls.prereg, seed=7, items=4)
+
+    def test_prereg_follows_the_coverage_rule_and_supersedes_the_first(self):
+        p = self.prereg
+        c, delta = p["cl"], min(0.03, 0.3 * (1 - p["cl"]))
+        self.assertEqual(p["m"], len(self.mod.TESTS))
+        self.assertGreaterEqual(p["items"], p["z"] ** 2 * c * (1 - c) / delta ** 2)
+        self.assertLessEqual(math.sqrt(c * (1 - c) / p["items"]), 0.01)
+        self.assertEqual(p["items"] % p["chunk_size"], 0)
+        old = json.loads((STUDY / "width_coverage.prereg.json").read_text(encoding="utf-8"))
+        changed = {k for k in set(old) | set(p) if old.get(k) != p.get(k)}
+        self.assertLessEqual(changed, SEED_KEYS)
+        self.assertNotEqual(old["seed"], p["seed"])
+        self.assertIn(p["seed"], range(202633000, 202634000))
+        self.assertIn("width_coverage.prereg.json", p["supersedes"])
+
+    def test_partial_runs_merge_to_the_whole_and_repeat(self):
+        whole = self.mod.run(self.small, 0, 4)
+        self.assertEqual(set(whole), {"toys", "failed", "total_covered", "statistical_covered"})
+        self.assertEqual(whole["toys"], 4)
+        a, b = self.mod.run(self.small, 0, 1), self.mod.run(self.small, 1, 4)
+        self.assertEqual({k: a[k] + b[k] for k in a}, whole)
+        self.assertEqual(self.mod.run(self.small, 0, 4), whole)
+        for t in self.mod.TESTS:
+            self.assertLessEqual(whole[f"{t}_covered"], whole["toys"] - whole["failed"])
+
+    def test_verdict_on_synthetic_counts(self):
+        n = self.prereg["items"]
+        counts = {"toys": n, "failed": 0, "total_covered": 1640, "statistical_covered": 1567}
+        self.assertEqual(self.mod.verdict(self.prereg, counts)["verdict"], "pass")       # 0.6833, 0.6529 >= 0.6527
+        self.assertEqual(self.mod.verdict(self.prereg, dict(counts, statistical_covered=1566))["verdict"], "fail")
+        self.assertEqual(self.mod.verdict(self.prereg, dict(counts, failed=49))["verdict"], "inconclusive")
+        self.assertEqual(self.mod.verdict(self.prereg, dict(counts, failed=48))["verdict"], "pass")
+        self.assertEqual(self.mod.verdict(self.prereg, dict(counts, toys=n - 1))["verdict"], "inconclusive")
+
+    def test_verdict_reads_the_batch_campaign_merged_layout(self):
+        counts = {"toys": self.prereg["items"], "failed": 0, "total_covered": 1700, "statistical_covered": 1700}
+        with tempfile.TemporaryDirectory() as workdir:
+            pre = Path(workdir) / "p.json"
+            pre.write_text(json.dumps(self.prereg))
+            runs = {}
+            for name, doc in (("merged", {"status": "complete", "merged": counts, "problems": []}),
+                              ("bare", counts),
+                              ("partial", {"status": "incomplete", "merged": counts, "problems": ["c0000 missing"]}),
+                              ("empty", {"status": "complete", "merged": {}}),
+                              ("nested", {"results": counts})):
+                m = Path(workdir) / f"{name}.json"
+                m.write_text(json.dumps(doc))
+                so = io.StringIO()
+                with contextlib.redirect_stdout(so), contextlib.redirect_stderr(io.StringIO()):
+                    code = self.mod.main(["verdict", "--prereg", str(pre), "--merged", str(m)])
+                runs[name] = (code, json.loads(so.getvalue())["verdict"] if so.getvalue() else None)
+        self.assertEqual(runs["merged"], (0, "pass"))
+        self.assertEqual(runs["bare"], (0, "pass"))
+        self.assertEqual(runs["partial"], (1, "inconclusive"))
+        self.assertEqual(runs["empty"], (2, None))
+        self.assertEqual(runs["nested"], (2, None))
 
 if __name__ == "__main__":
     unittest.main()

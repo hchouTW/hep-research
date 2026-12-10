@@ -47,12 +47,18 @@ holds the Skill scripts list since GUIDE-SPLIT, as UNC-4 did).
   (method group-freeze, order, groups[name,...], closure{}), validated by `contracts/validate.py` in a test.
 - Applicability (contract, method ids `refit-impacts` and `group-freeze-breakdown`; thresholds [Proposal]):
   - impacts: fit-converged (fail), boundary-minimum (fail, summary; boundary_not_a_minimum fails it first, as
-    intervals.py), regular-mle (warn), hessian-pd (refuse), prefit-widths-declared (warn), shift-inside-bounds (warn),
-    refits-converged (fail).
+    intervals.py; a failure for another reason is fit-converged's only), regular-mle (warn), hessian-pd (refuse),
+    prefit-widths-declared (warn), shift-inside-bounds (warn), refits-interior (warn; review r1 B1), refits-converged
+    (fail).
   - breakdown: fit-converged, boundary-minimum, regular-mle (warn), hessian-pd (refuse; hessian method only),
     groups-cover-nuisances (warn), breakdown-closure (warn; computed |sqrt(sum sq)/sigma_total - 1| <= 0.05,
-    overridable), quadrature-difference-nonnegative (warn), profile-bracketed (fail; profile method), refits-converged
-    (fail).
+    overridable), quadrature-difference-nonnegative (warn), profile-bracketed (fail; profile method), refits-interior
+    (warn), refits-converged (fail).
+  - refits-interior (review r1 B1): a refit (impact shift, or the statistics-only fit) that ends with a parameter on a
+    bound that was interior in the global fit is cut off by the bound; the impact (or the statistical width) is null,
+    refit status `at-bound`, the cut-off value kept beside it (`impacts_cut_at_bound`, `statistical.cut_at_bound`),
+    never ranked. Pre-fit width of a Poisson constraint Poisson(tau a | tau f): w sqrt(a), the curvature width at f = a
+    (review r1 N3; none for a <= 0).
   - Shared: davies, ensemble-consistency, flip-flopping applies false (reasons in the contract).
   - These are instances of the existing R6 mechanism (no new pre-registration rule).
 - Ledger: every operation prints `assumption_ledger` (own items + model-spec items); `result_artifact.py` copies it.
@@ -62,7 +68,7 @@ holds the Skill scripts list since GUIDE-SPLIT, as UNC-4 did).
   UNC-3 in `fits-and-limits` (generated table regenerated); `tools/skill_scripts.json`, reference inventory;
   `test_cli_robustness.py` MISSING_FILE_ARGS; `test_reconstruction_old_recipes.py` LATER_CONTRACTS; CHANGELOG.
 - Test plan (§7.1) and tiers (A9.6):
-  - Fast tier `tests/skills/hep_statistics/test_uncertainty_breakdown.py` (31 tests, about 10 s): oracle = quadratic
+  - Fast tier `tests/skills/hep_statistics/test_uncertainty_breakdown.py` (41 tests after review r1): oracle = quadratic
     NLL via `ms.from_callable` (tolerances fixed in the module docstring before the first run: 1e-6 relative Hessian,
     1e-5 profile); non-additive example (correlated groups: difference reported equal to the analytic value,
     components not rescaled, breakdown-closure warns; override recorded; negative squared difference null, not
@@ -71,12 +77,25 @@ holds the Skill scripts list since GUIDE-SPLIT, as UNC-4 did).
     failure, invalid boundary stop, valid boundary minimum + regular-mle, profile not bracketed, warnings); ledger to
     `result_artifact.py`, `validate_artifact` and `publication_gate`; Hypothesis property (random covariances:
     components in [0, total], equal to the analytic value, sequential telescopes); metamorphic (nuisance rescaling).
+    Added after review r1: non-quadratic oracles (refit impacts g(+-1) = +-1 + K against linear +-1; asymmetric
+    profile widths from u(mu) = mu + K mu^2, tolerance 1e-5); refits on a bound (the reviewer's reproduction) and the
+    statistics-only fit on a bound; a failed fit with a parameter on a bound blames fit-converged; Poisson width
+    w sqrt(aux); and `WidthCoverageStudy` (A9.6 tier 1 of the study: prereg checks, schema, determinism, partial runs
+    merging, verdict on synthetic counts, the batch_campaign merged layout; seed 7). The study test lives in this
+    module so that the units module list stays unchanged.
   - Agreement `tests/skills/hep_statistics/test_uncertainty_breakdown_pyhf.py` (about 3 s): stand-in pyhf module
     driving `pyhf_nuisance_diagnostics.diagnostics()` on `model_card.to_pyhf(card)`; tolerances fixed beforehand
     (1e-3 sigma_total for POI-scale, 1e-3 absolute for nuisance-scale); measured largest difference 2.3e-5
     sigma_total; the real-pyhf class skips here (5 tests).
-  - Coverage: study `studies/UNC-3/width_coverage` (§7.1 CMB-2 pattern, an existing rule; m = 2, C = 0.6827,
-    delta = 0.03, N = 2400, seed 202633001, failure policy as INF-4). Micro-benchmark: 40 toys in 0.7 s (seed 7), so
+  - Coverage: study `studies/UNC-3/width_coverage2` (§7.1 CMB-2 pattern, an existing rule; m = 2, C = 0.6827,
+    delta = 0.03, N = 2400, seed 202633101, failure policy as INF-4 plus the refits-interior case). It supersedes
+    `width_coverage.prereg.json` (seed 202633001), which was never requested: its disclosure said no coverage had been
+    computed before it was committed, which was false (the seed-7 pilot and the toys 0-4 smoke run below computed
+    coverage counts into temporary files; the counts were not read). The file stays unedited (A9.6); as in the INF-3
+    precedent a new preregistration with a fresh seed base and a true disclosure replaces it (review r1 B2). UNC-3 has
+    no coverage acceptance of its own (the prereg quotes the conventions sentence); the study is the coverage part of
+    the §7.1 test set. Bias and pull counts are not added (review N5, optional; the design stays as preregistered).
+    Micro-benchmark: 40 toys in 0.7 s (seed 7), so
     the study is one chunk at the S6 pilot resources (its own pilot). Disclosure: after the preregistration was written
     and before it was committed, a smoke test ran study toys 0-4 (two partial runs to check that the counts merge); only
     the toy and failure counts were looked at.
@@ -94,6 +113,12 @@ holds the Skill scripts list since GUIDE-SPLIT, as UNC-4 did).
   --check` not stale; `check_wiring.py --since FORK` pass; `capability_map.py --check`, `skill_scripts.py --check`,
   `insert_interpreter_guard.py --check`, `reference_inventory.py --check` pass; `check_naming.py --base BASE_COMMIT`:
   pass after the fixes of Open issues 2 (no new findings).
+- After review r1 (login node, lrun): the two new modules 52 tests OK, 5 skipped (real pyhf); test_applicability_contracts,
+  test_cli_robustness, test_reconstruction_old_recipes, test_doc_consistency, test_reference_inventory,
+  test_reference_soft_budget, test_capability_map, test_documented_output_claims, test_result_artifact (84 OK) and
+  tests.core.test_applicability_tools (36 OK); tool_contract.py pass, build_applicability_table --check not stale,
+  check_wiring --since FORK pass, capability_map, skill_scripts, insert_interpreter_guard and reference_inventory
+  --check pass; check_naming --base BASE_COMMIT pass (after renaming one `tmp`).
 - Full checks (step 7): static-head and units-head campaigns at HEAD; comparison with FORK after they are merged.
 
 ## Independent review
@@ -101,7 +126,8 @@ holds the Skill scripts list since GUIDE-SPLIT, as UNC-4 did).
 ## Step 0 default tools
 
 ## Test timings and optional modules
-- `tests.skills.hep_statistics.test_uncertainty_breakdown`: about 10 s (login node, lrun).
+- `tests.skills.hep_statistics.test_uncertainty_breakdown`: 19-40 s on the loaded login node (lrun; the reviewer
+  measured 40 s); take the units-head value for `module_timings.json`.
 - `tests.skills.hep_statistics.test_uncertainty_breakdown_pyhf`: about 3 s; needs NumPy and SciPy for the stand-in
   class; its `RealPyhf` class needs pyhf (list for `tools/optional_modules.json`).
 
@@ -135,6 +161,10 @@ import (expected difference).
    `test_uncertainty_breakdown_pyhf.py` (`StandIn` runs, `RealPyhf` skips). Listed for the final report.
 2. `check_naming.py` (first run) reported 4 new names in the new tests (`UB`, `data`); renamed (`TOOL`, `pyhf_data`,
    `observation_vector` with `setattr` for pyhf's `Workspace.data`). Rerun result recorded under Verification.
+
+3. Review r1 (2026-12-10, ACCEPT-CONDITIONAL): B1 fixed (refits-interior); B2 fixed (width_coverage2, see Design);
+   N3, N4, N6, N9 done; C3: the matrix row now says "tested, fast tier only" until the study passes; N1 and N2 done
+   (non-quadratic oracles); N5 (bias and pull counts) and N8 (SKILL.md task row) not done, optional.
 
 ## Resume
 - Done: steps 1, 3-6; code, tests, registrations, prereg and study script committed (a09d5d56e, e6fd3170a); campaigns

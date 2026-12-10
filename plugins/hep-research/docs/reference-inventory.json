@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 345044,
+   "bytes": 345121,
    "uncited": 0
   },
   "hep-theory": {
@@ -5215,7 +5215,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "7c6d552f6 2026-12-09"
+   "last_commit": "a09d5d56e 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5447,8 +5447,8 @@
   {
    "path": "skills/hep-statistics/references/nuisance-modeling.md",
    "owner": "hep-statistics",
-   "bytes": 23642,
-   "lines": 292,
+   "bytes": 23719,
+   "lines": 293,
    "linked_from_skill_md": true,
    "cited_by": [
     "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py",
@@ -5470,7 +5470,7 @@
     "hep-computing",
     "hep-measurement"
    ],
-   "last_commit": "16214af17 2026-10-26"
+   "last_commit": "a09d5d56e 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/pdf-fit-statistics.md",
@@ -5554,7 +5554,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "47bf0b245 2026-12-09"
+   "last_commit": "a09d5d56e 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",

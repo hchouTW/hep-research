@@ -4344,6 +4344,15 @@
       "reason": "theta_hat +- sigma lies outside the parameter's bounds for at least one impact: that impact is null (outside-bounds), not clipped to the bound"
      },
      {
+      "id": "refits-interior",
+      "check": {
+       "computed": "refits_interior",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a refit (an impact shift, or the statistics-only fit) stopped with a parameter on a bound that was interior in the global fit: its POI shift or width is cut off by the bound (an artificial asymmetry), so it is null (status at-bound) with the cut-off value beside it, never reported as a valid impact or width"
+     },
+     {
       "id": "refits-converged",
       "check": {
        "computed": "refits_converged",
@@ -4453,6 +4462,15 @@
       },
       "on_fail": "fail",
       "reason": "--sigma-method profile: both crossings of Delta(-ln L) = 1/2 must be bracketed inside the POI bounds for every width; an unbracketed width gives no component"
+     },
+     {
+      "id": "refits-interior",
+      "check": {
+       "computed": "refits_interior",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a refit (an impact shift, or the statistics-only fit) stopped with a parameter on a bound that was interior in the global fit: its POI shift or width is cut off by the bound (an artificial asymmetry), so it is null (status at-bound) with the cut-off value beside it, never reported as a valid impact or width"
      },
      {
       "id": "refits-converged",

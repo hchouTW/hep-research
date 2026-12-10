@@ -35,8 +35,9 @@ Conventions (each echoed in the output under "conventions"):
   impacts        impacts are POI shifts, not uncertainty components: correlated impacts are never added in
                  quadrature into a total.
 Pre-fit widths and centres: a builtin binned-poisson card gives them (Gaussian and log-normal constraints: centre the
-auxiliary datum, width 1 in the standardized parameter; Poisson constraints: centre the auxiliary datum, width
-1/sqrt(tau), a Gaussian approximation flagged as such); free normalizations are unconstrained. --prefit FILE, a JSON
+auxiliary datum, width 1 in the standardized parameter; Poisson constraints Poisson(tau a | tau f): centre the
+auxiliary datum a, width sqrt(a / tau) = w sqrt(a), the Gaussian approximation at f = a, flagged as such; no width when
+a <= 0); free normalizations are unconstrained. --prefit FILE, a JSON
 object {name: {"centre": c, "sigma": s}} (sigma null: unconstrained), gives or overrides them for any model.
 --groups FILE: {"group name": ["parameter", ...]}; groups are disjoint sets of free nuisances.
 
@@ -121,7 +122,8 @@ def _read_json(path, what: str):
 
 def prefit_from_card(model) -> dict:
     """{name: {"centre", "sigma", "form"}} of a builtin binned-poisson card: constrained normalizations with their
-    auxiliary datum as centre (width 1 standardized; Poisson: 1/sqrt(tau) = the declared width), free
+    auxiliary datum as centre (width 1 standardized; Poisson(tau a | tau f): w sqrt(a), the curvature width at
+    f = a, None when a <= 0), free
     normalizations unconstrained (sigma None). Empty for other implementations."""
     card = iv._card(model)
     if card is None:
@@ -130,7 +132,11 @@ def prefit_from_card(model) -> dict:
     aux = list(model.blocks.get("aux", []))
     for k, (i, form, w) in enumerate(card.constraints):
         centre = float(aux[k]) if k < len(aux) else (1.0 if form == "poisson" else 0.0)
-        out[model.names[i]] = {"centre": centre, "sigma": float(w) if form == "poisson" else 1.0, "form": form}
+        if form == "poisson":
+            sigma = float(w) * math.sqrt(centre) if centre > 0 else None
+        else:
+            sigma = 1.0
+        out[model.names[i]] = {"centre": centre, "sigma": sigma, "form": form}
     for s in model.doc.get("samples", []):
         for m in s.get("modifiers", []):
             if m.get("type") == "free-normalization" and m.get("parameter") in model.names:
@@ -264,8 +270,9 @@ def _global(eng: Engine, ctx) -> iv.Fit:
         # a boundary stop that is not a valid minimum: boundary-minimum fails before fit-converged reports it
         ctx.check("boundary-minimum", False, evidence={"parameters": {eng.model.names[i]: s for i, s in
                                                                      (glob.at_bound or {}).items()}})
-    elif glob.at_bound:
-        ctx.check("boundary-minimum", glob.ok, evidence={"parameters": {eng.model.names[i]: s for i, s in
+    elif glob.at_bound and glob.ok:
+        # a failure for another reason is fit-converged's, not boundary-minimum's
+        ctx.check("boundary-minimum", True, evidence={"parameters": {eng.model.names[i]: s for i, s in
                                                                          glob.at_bound.items()}})
     ctx.check("fit-converged", glob.ok, evidence={"reasons": glob.reasons} if not glob.ok else None)
     if glob.ok:
@@ -273,6 +280,12 @@ def _global(eng: Engine, ctx) -> iv.Fit:
         ctx.check("regular-mle", regular, evidence=None if regular else
                   {"at_bound": [eng.model.names[i] for i in glob.at_bound]})
     return glob
+
+
+def _new_bounds(eng: Engine, fit: iv.Fit, glob: iv.Fit) -> list:
+    """Names of the parameters a refit left on a bound that were interior in the global fit: the refit result is
+    cut off there (an artificial asymmetry), so it is not reported as a valid impact or width."""
+    return [eng.model.names[i] for i in sorted(set(fit.at_bound) - set(glob.at_bound))]
 
 
 def _common(eng: Engine, op: str) -> dict:
@@ -307,7 +320,7 @@ def impacts(eng: Engine, prefit: dict, ctx) -> dict:
     missing_width = [n for n in eng.nuisances if n not in prefit]
     ctx.check("prefit-widths-declared", not missing_width,
               evidence={"without_width": missing_width} if missing_width else None)
-    rows, failures, outside = [], [], []
+    rows, failures, outside, at_bound_refits = [], [], [], []
     for i in idx:
         if i == p:
             continue
@@ -338,7 +351,12 @@ def impacts(eng: Engine, prefit: dict, ctx) -> dict:
                     outside.append(f"{name} {key}")
                     continue
                 fit = eng.fit({i: val}, [glob.x])
-                if fit.ok:
+                cut = _new_bounds(eng, fit, glob) if fit.ok else []
+                if fit.ok and cut:
+                    imp[key], stat[key] = None, "at-bound"
+                    r.setdefault("impacts_cut_at_bound", {})[key] = {"shift": fit.x[p] - mu_hat, "at_bound": cut}
+                    at_bound_refits.append(f"{name} {key}")
+                elif fit.ok:
                     imp[key], stat[key] = fit.x[p] - mu_hat, "ok"
                 else:
                     imp[key], stat[key] = None, "failed"
@@ -359,6 +377,8 @@ def impacts(eng: Engine, prefit: dict, ctx) -> dict:
                          "prefit_up": r["impacts"].get("prefit_up"), "prefit_down": r["impacts"].get("prefit_down")}
                         for r in rows]
     ctx.check("shift-inside-bounds", not outside, evidence={"shifts": outside} if outside else None)
+    ctx.check("refits-interior", not at_bound_refits,
+              evidence={"refits": at_bound_refits} if at_bound_refits else None)
     ctx.check("refits-converged", not failures, evidence={"failed": [f["fit"] for f in failures]} if failures else None)
     out["failures"] = failures
     out["fit_count"] = _fits(eng)
@@ -442,6 +462,7 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
         out["status"] = "failed"
         return out
     failures: list = []
+    at_bound_refits: list = []
     widths = _Widths(eng, method, ctx, failures)
     p = eng.p
     cov0, _ = eng.covariance(glob.x)
@@ -490,8 +511,12 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
         stat_info = {"definition": "every nuisance except --stat-free frozen at theta_hat", "width": stat_w}
     else:
         fit = eng.fit(centres, [glob.x])
+        cut = _new_bounds(eng, fit, glob) if fit.ok else []
         if not fit.ok:
             failures.append({"fit": "statistics-only fit", "status": "failed", "reasons": fit.reasons})
+            stat_w = None
+        elif cut:
+            at_bound_refits.append("statistics-only fit")
             stat_w = None
         else:
             stat_w = widths.at("statistics-only fit", fit.x, fit.nll, centres, scale)
@@ -499,6 +524,11 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
                                    "the POI refitted", "width": stat_w,
                      "poi_hat_stat_only": fit.x[p] if fit.ok else None,
                      "nominal_centres": {names[i]: v for i, v in centres.items()}}
+        if cut:
+            stat_info["poi_hat_stat_only"] = None
+            stat_info["cut_at_bound"] = {"poi_hat": fit.x[p], "at_bound": cut,
+                                         "note": "the statistics-only fit stopped on a bound that was interior in "
+                                                 "the global fit: no width is reported"}
     out["statistical"] = stat_info
     out["systematic_total"] = _component(total, stat_w, sides)
     # coverage of the nuisances by the groups
@@ -539,6 +569,8 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
     if method == "profile":
         ctx.check("profile-bracketed", not widths.unbracketed,
                   evidence={"not_bracketed": widths.unbracketed} if widths.unbracketed else None)
+    ctx.check("refits-interior", not at_bound_refits,
+              evidence={"refits": at_bound_refits} if at_bound_refits else None)
     ctx.check("refits-converged", not failures and widths.hessian_ok,
               evidence={"failed": [f["fit"] for f in failures]} if failures else None)
     out["failures"] = failures

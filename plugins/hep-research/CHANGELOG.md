@@ -25,7 +25,11 @@ Software checks establish contract consistency only, not physical validity.
   `test_uncertainty_breakdown_pyhf.py`. Spec deviation (agreed by the user 2026-12-10): agreement with the pyhf version
   is checked through a stand-in pyhf module that drives `pyhf_nuisance_diagnostics.diagnostics()` on the same card
   (largest difference 2.3e-5 sigma_total on the test card; tolerance 1e-3 sigma_total); the test against real pyhf
-  runs only where pyhf is installed and skips here.
+  runs only where pyhf is installed and skips here. Review r1 additions: a refit (impact shift or statistics-only fit)
+  that stops on a bound interior in the global fit gives a null impact or width (refit status `at-bound`, the cut-off
+  value kept beside it) and the new warn condition `refits-interior` on both operations; the Poisson pre-fit width is
+  `w sqrt(aux)` (the curvature width at the auxiliary datum); a failed global fit with a parameter on a bound is
+  attributed to `fit-converged`, not `boundary-minimum`.
 
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
