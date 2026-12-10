@@ -375,12 +375,9 @@ _R6_ROW_EXEMPTION_PAIRS = [
     ("Berger-Boos upper limit (single-bin background nuisance)", GRADED_BEFORE_R6),
     ("Combinations (GLS) with declared correlations", GRADED_BEFORE_R6),
     ("Comparison with published records, no detector modules", GRADED_BEFORE_R6),
-    ("Bayesian inference (samplers, priors, convergence)", GRADED_BEFORE_R6),
     ("ON/OFF significance (Li & Ma) with toy-calibrated and exact ", GRADED_BEFORE_R6),
     ("Global significance of 1D scans (look-elsewhere: brute-force", GRADED_BEFORE_R6),
-    ("Multiple testing: Bonferroni, Holm, Sidak (FWER), Benjamini-", GRADED_BEFORE_R6),
     ("Expected discovery sensitivity (Asimov, with a background un", GRADED_BEFORE_R6),
-    ("Choice of the chi2 form for histogram fits; comparison of we", GRADED_BEFORE_R6),
     ("Asymptotic CLs limit and expected 1/2-sigma bands (CLs and C", GRADED_BEFORE_R6),
     ("HistFactory interpolation codes in shape-limit (code0, code1", GRADED_BEFORE_R6),
     ("Barlow-Beeston-lite MC statistics (per-bin `mc_stat`) in mul", GRADED_BEFORE_R6),
@@ -401,8 +398,6 @@ _R6_ROW_EXEMPTION_PAIRS = [
     ("statistical-result semantics, publication gate, migration (c", GRADED_BEFORE_R6),
     ("statistical-result hardening, gate refusals (contracts 2.6.0", GRADED_BEFORE_R6),
     ("Broken power laws and plug-in models in covariance fits; toy", GRADED_BEFORE_R6),
-    ("Covariances estimated from samples (UNC-1): Hartlap factor, ", GRADED_BEFORE_R6),
-    ("Expected results and sensitivity (UNC-4): Asimov and toy exp", GRADED_BEFORE_R6),
     ("Joint fit of several datasets with a per-dataset scale nuisa", GRADED_BEFORE_R6),
     ("High-count ratio covariance without toys", GRADED_BEFORE_R6),
     ("D'Agostini unfolding of data with covariance", GRADED_BEFORE_R6),
@@ -484,6 +479,45 @@ class T14CapabilityMatrix(unittest.TestCase):
                 block = op.get("applicability")
                 self.assertTrue(block and block["conditions"], (contract, op["operation_id"]))
                 self.assertEqual(table[doc["entry"]][op["operation_id"]], block)
+
+    # FIX-PHASE2-ROWS (gate-2 carry-forward condition c2): the five phase-2 rows name their tools' contracts in the
+    # form of the R1b/R2 rows; their exemptions are removed from R6_ROW_EXEMPTIONS (51 -> 46)
+    PHASE2_ROWS = {
+        "Multiple testing: Bonferroni, Holm, Sidak (FWER)": ("multiple_testing.json", ("bonferroni", "holm", "sidak", "bh", "by")),
+        "Choice of the chi2 form for histogram fits": ("sensitivity_and_gof.json", ("fit", "chi2-fit", "compare-weighted")),
+        "Covariances estimated from samples (UNC-1)": ("covariance_fit.json", ("fit", "fit-sellentin-heavens")),
+        "Expected results and sensitivity (UNC-4)": ("expected_bands.json", (
+            "asymptotic-limit-bands", "toy-limit-bands", "compare-bands", "significance-bands", "power-curve",
+            "sensitivity")),
+        "Bayesian inference (samplers, priors, convergence)": ("bayes_diagnostics.json", ("posterior", "evidence",
+                                                                                           "bayes-factor")),
+    }
+
+    def test_phase2_rows_name_their_contracts(self):
+        """TST-2, TST-3, UNC-1, UNC-4 and INF-3 rows claim tested, so each names (status cell) the tool contract and
+        (row) its contracts/tool_contracts path; every operation of the contract has an applicability block equal to
+        the table's, the row names each graded operation, and none of the five is exempt."""
+        text = (ROOT / "docs" / "capability-matrix.md").read_text()
+        table = self.table()
+        for prefix, (contract, graded_ops) in self.PHASE2_ROWS.items():
+            line = next(x for x in text.splitlines() if x.startswith(f"| {prefix}"))
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            self.assertIn("hep-statistics", cells[1])
+            self.assertTrue(cells[2].startswith("tested"), prefix)
+            self.assertIn(f"`{contract}`", cells[2], prefix)
+            self.assertIn(f"contracts/tool_contracts/{contract}", line, prefix)
+            self.assertFalse(any(prefix.startswith(k) or k.startswith(prefix[:ROW_KEY]) for k in R6_ROW_EXEMPTIONS),
+                             prefix)
+            doc = json.loads((ROOT / "contracts" / "tool_contracts" / contract).read_text())
+            self.assertEqual(doc["contract_version"], "1.2.0")
+            ops = {op["operation_id"]: op for op in doc["operations"]}
+            self.assertLessEqual(set(graded_ops), set(ops), prefix)
+            for op_id in graded_ops:
+                self.assertIn(f"`{op_id}`", cells[2], (prefix, op_id))
+            for op_id, op in ops.items():
+                block = op.get("applicability")
+                self.assertTrue(block and block["conditions"], (contract, op_id))
+                self.assertEqual(table[doc["entry"]][op_id], block)
 
     def test_every_graded_hep_statistics_row_names_a_contract_with_applicability(self):
         """R6a section 7 for all hep-statistics rows of the Capabilities table, with the recorded exemptions."""
