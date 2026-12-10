@@ -139,6 +139,10 @@
 | MOD-5-batch-privacy-head3-32 | pilot | 2076edb83 | batch-privacy-head3 (tests.adapters.test_batch_privacy alone; refrozen because the code changed) | requested | | | | | |
 | MOD-5-batch-privacy-head3-31 | | | (plain block-5 request) | superseded by the 8-node exclusion request -32 | | | | | |
 | MOD-5-batch-privacy-head2-22 | | | | information only: the HEAD evidence is batch-privacy-head3-32 | | | | | |
+| collection 2 (block 7, 16:22Z) | | | | units-fork2-16 c0000: wn13, 15:25:28-15:27:10Z, exit 0, 28 modules ok, 0 failed, 0 timed out; scan_campaign: no problems (bad nodes wn12, wn22 only); 2-h recheck pending | | | | | |
+| MOD-5-units-fork2-34 | full | 3bb3e9403 | units-fork2 c0001-c0024 (same list, config hash 732c32a5efaf and bundle 73706a2edb73 as the pilot; 8-node exclude list; throttle 12) | requested | | | | | |
+| MOD-5-units-fork2-33 | | | (plain block-5 request) | superseded by the 8-node exclusion request -34 | | | | | |
+| MOD-5-units-head2 campaign | | | | closed in the ledger by the orchestrator (information only) | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and
