@@ -81,7 +81,52 @@
 - Other targeted modules and the step-7 checks: see "Test runs" below.
 
 ## Test runs
-(appended after the runs)
+Login node E6, Python 3.13.18, 2026-12-10. Code at commit 297f9b3ac (the runs started on the identical working
+tree). Logs are in `$HUB/.hepstats/FIX-R1B-R2-APPLICABILITY/after/`.
+
+Seconds are wall time (lrun), with the test count:
+
+| Module | Result | Seconds | Tests |
+|---|---|---|---|
+| `test_model_spec_applicability` (new) | OK | 1.4 | 13 |
+| `test_model_spec` | OK | 11 | 36 |
+| `test_model_spec_consistency` | OK | 1.3 | 11 |
+| `test_toy_ensemble_model` | OK | 19 | 20 |
+| `test_applicability_tools` | OK | 13 | 36 |
+| `test_intervals` | OK | 161 | 44 |
+| `tests.contracts.test_applicability_contracts` | OK | 0.5 | 19 |
+| `test_model_spec_contract` | OK | 0.1 | 15 |
+| `test_tool_contract` | OK | 126 | 34 |
+| `test_reconstruction_old_recipes` | OK | 1.2 | 4 |
+| `tests.tools.test_check_ownership` | OK | 8 | 10 |
+| `test_run_all_checks` | OK | 5 | 19 |
+| `test_skill_scripts` | OK | 6 | 7 |
+| `test_python_compat` | OK | 8 | 7 |
+| `test_reference_inventory` | OK after regenerating `docs/reference-inventory.*` with `tools/reference_inventory.py` (stale on the first run: heading anchors and line numbers moved) | 26 | 2 |
+| `test_check_instruction_text` | OK | 28 | 3 |
+| `test_reference_soft_budget` | OK | 19 | 4 |
+| `test_shipped_links` | OK | 2 | 5 |
+| `test_check_wiring` | OK | 11 | 14 |
+| `tests.skills.test_doc_consistency` | OK | 0.03 | 10 |
+| `test_documented_output_claims` | OK | 15 | 5 |
+| `test_reference_links` | OK | 6 | 6 |
+| `test_cli_robustness` | OK | 123 | 10 |
+| `hep_statistics.test_core_stats_guide` | OK | 54 | 15 |
+| `hep_statistics.test_cli_input_fuzz` | OK | 290 | 5 |
+
+The new module's 1.4 s is appended at the end of `seconds` in `tools/module_timings.json`.
+
+Static checks, all exit 0 and pass:
+- `tools/build_applicability_table.py --check`: not stale.
+- `tools/check_naming.py --base 688c4ed1a`: no new findings.
+- `tools/check_wiring.py --since 688c4ed1a`: pass.
+- `tools/check_ownership.py`: pass, 26 topics.
+- `tools/skill_scripts.py --check`: up to date.
+- `contracts/tool_contract.py` on both new contracts: pass, help check included.
+
+Not run here: the full static and unit campaigns (step 7/10 Slurm, A9). The regenerated applicability table makes
+every module whose import closure reaches `core/stats/applicability.py` class 1 (brief 2026-12-08 (a), about 270
+modules), so the orchestrator's campaigns cover them.
 
 ## Independent review
 
