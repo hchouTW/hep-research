@@ -140,14 +140,25 @@ submits). The plain block-5 requests -1, -3, -5, -7, -9 are superseded. Resume f
 
 | Request | Campaign | Mode | Commit | Chunks | Resources | Status |
 |---|---|---|---|---|---|---|
-| UNC-3-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 42a3692ec (FORK) | 1 | 8 CPU, 16 GB, 2 h | submitted (job 8333933), valid |
+| UNC-3-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 42a3692ec (FORK) | 1 | 8 CPU, 16 GB, 2 h | completed on hpa-wn12 (8333933): suspect under the 2-h rule, redone as static-fork2 |
 | UNC-3-static-head-4 | static-head | check | e6fd3170a | 1 | 8 CPU, 16 GB, 2 h | superseded (stale commit, review r1 B1) |
-| UNC-3-units-fork-6 | units-fork | modules, pilot (c0000) | 42a3692ec (FORK) | 21 x 40 (last 10), throttle 21 | 1 CPU, 2 GB, 1 h | requested |
+| UNC-3-units-fork-6 | units-fork | modules, pilot (c0000) | 42a3692ec (FORK) | 21 x 40 (last 10), throttle 21 | 1 CPU, 2 GB, 1 h | c0000 completed on hpa-wn12 (8334179): suspect, redone as units-fork2 |
 | UNC-3-units-head-8 | units-head | modules, pilot (c0000) | e6fd3170a | 21, same list | 1 CPU, 2 GB, 1 h | approval withdrawn, superseded |
 | UNC-3-width-coverage-10 | width-coverage | study, pilot = whole study | e6fd3170a | 1 x 2400, seed 202633001 | 1 CPU, 2 GB, 1 h | approval withdrawn; prereg superseded (review r1 B2) |
-| UNC-3-static-head2-12 | static-head2 | check | 374e7b622 | 1 | 8 CPU, 16 GB, 2 h | requested |
-| UNC-3-units-head2-14 | units-head2 | modules, pilot (c0000) | 374e7b622 | 21, same list | 1 CPU, 2 GB, 1 h | requested |
-| UNC-3-width-coverage2-16 | width-coverage2 | study, pilot = whole study | 374e7b622 | 1 x 2400, seed 202633101 | 1 CPU, 2 GB, 1 h | requested |
+| UNC-3-static-head2-12 | static-head2 | check | 374e7b622 | 1 | 8 CPU, 16 GB, 2 h | completed hpa-wn14 (8336046), scan clean |
+| UNC-3-units-head2-14 | units-head2 | modules, pilot (c0000) | 374e7b622 | 21, same list | 1 CPU, 2 GB, 1 h | c0000 completed hpa-wn14 (8336166), scan clean |
+| UNC-3-width-coverage2-16 | width-coverage2 | study, pilot = whole study | 374e7b622 | 1 x 2400, seed 202633101 | 1 CPU, 2 GB, 1 h | completed hpa-wn14 (8336241), merged complete (2400 toys, 0 failed); verdict not yet computed |
+| UNC-3-static-fork2-18 | static-fork2 | check (redo of static-fork-2) | 42a3692ec (FORK) | 1, throttle 1 | 8 CPU, 16 GB, 2 h | requested |
+| UNC-3-units-fork2-20 | units-fork2 | modules, c0000 only (redo of units-fork-6 c0000) | 42a3692ec (FORK) | 21 planned, c0000 run, throttle 1 | 1 CPU, 2 GB, 1 h | requested |
+| UNC-3-units-fork-22 | units-fork | modules, full c0001-c0020 | 42a3692ec (FORK) | 20 | 1 CPU, 2 GB, 1 h | requested |
+| UNC-3-units-head2-24 | units-head2 | modules, full c0001-c0020 | 374e7b622 | 20 | 1 CPU, 2 GB, 1 h | requested |
+
+hpa-wn12 was drained (ceph_write_problem, 08:56:33Z) within 2 h after static-fork-2 and units-fork-6 c0000 ended there
+(08:02 and 08:08), so both are suspect and are redone as new campaigns at the same commit and resources (throttle 1).
+The head2 jobs ran on hpa-wn14 (not drained); their records and outputs have no NUL bytes, no truncated logs, valid
+JSON and no "Failed to find font". The full requests keep the frozen configurations (same config hashes) and the 1-h
+limit, which holds with the default 1800 s module timeout (estimated chunks 539-613 s; c0000 took about 6 min).
+width-coverage2 is one chunk, so it is complete; no further request.
 
 After review r1 (2026-12-10): re-frozen at 374e7b622; plain block-5 requests -11, -13, -15 superseded. units-fork-6
 stays valid: the module list is unchanged (rebuilt at 374e7b622, byte-identical; the study fast test went into an
