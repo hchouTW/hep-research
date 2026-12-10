@@ -1,6 +1,6 @@
 """hep-statistics INF-5: skills/hep-statistics/scripts/partial_pooling.py (spec Part B section 6.2 INF-5).
 
-Four-part test set (section 7.1), fast tier (the coverage acceptance is judged by the preregistered study `coverage`,
+Four-part test set (section 7.1), fast tier (the coverage acceptance is judged by the preregistered study `coverage2`,
 docs/dev/hep-statistics-plan/studies/INF-5, development record):
 - oracle: with equal standard errors the REML tau^2 is max(0, S^2 - s^2) (S^2 the sample variance), the Q-profile ends
   solve (G - 1) S^2 / (s^2 + tau^2) = chi2 quantile, and the mHK interval is the Student t interval of the mean; the
@@ -447,7 +447,7 @@ class Coverage(unittest.TestCase):
         self.assertTrue(all(isinstance(v, int) for v in one.values()))
         self.assertFalse([k for k in one if any(w in k for w in ("seed", "mean", "median"))])
         res = st.verdict(small, one)
-        self.assertEqual(res["verdict"], "inconclusive")   # 2 of the preregistered items
+        self.assertEqual(res["verdict"], "inconclusive")   # 2 items, too few for a verdict
         self.assertEqual(res["m"], prereg["m"])
 
 

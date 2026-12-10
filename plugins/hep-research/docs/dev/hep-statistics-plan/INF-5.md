@@ -180,9 +180,37 @@ as it should; the default became 5000 draws).
   check_wiring --since FORK, check_naming --base (no new findings after renaming mhk_interval to
   hartung_knapp_interval), check_layering, check_instruction_text, measure_entrypoints and tool_contract.py on
   partial_pooling.json all pass. Full static checks run as the campaigns below.
-- Full checks (step 7): static-head and units-head campaigns at HEAD; comparison with FORK after they are merged.
+- Login-node verification after the review-r1 fixes (at 5d42ee0c8, review r2 N3): test_partial_pooling with 7 reader
+  modules (applicability contracts and tools, doc consistency, documented output claims, reference inventory,
+  capability map, reference links) 119 tests OK (154.5 s); the light static checks (as above) all rc 0.
+- Full checks (step 7, Slurm): static FORK 3bb3e9403 (job 8337441) and HEAD 5d42ee0c8 (job 8337830) give the same
+  status for all 32 checks (30 pass; claude-plugin-validate and codex-plugin-load skip). Modules, 809 in 21 chunks:
+  FORK 807 OK, failed test_partial_pooling (absent at FORK, expected) and test_t04_evaluation_tasks
+  TimedOutIsIncomplete (known flake, brief; untouched by INF-5; passes at HEAD); HEAD 809 OK. No new failure.
+- Study coverage2 (Slurm, 22 chunks, merged counts; `coverage.py verdict --prereg coverage2.prereg.json`): verdict
+  pass, 30 of 30 coverages at or above level - delta. Lowest margins: g5-tau2p0 tau 68% 0.656 (line 0.650),
+  g10-tau2p0 mu 68% 0.665, g5-tau2p0 mu 95% and tau 95% 0.943 (line 0.935); g10-tau2p0 mu 95% 0.948. Bayesian
+  runs failed 8 of 2200 (convergence conditions; counted as not covering). The plug-in Wald interval of mu
+  undercovers (0.60-0.73 at 68%, 0.86-0.97 at 95%), as the spec states. Full table: VALIDATION
+  HEPSTATS-INF-5-PARTIAL-POOLING; verdict file .hepstats/jobs/INF-5/coverage2.verdict.json.
+- 2-h ceph rule, per node (last chunk end; window end): hpa-wn13 16:33:35Z (18:33:35Z), wn14 17:32:39Z (19:32:39Z),
+  wn11 17:35:54Z (19:35:54Z), wn17 17:37:12Z (19:37:12Z). No drain event of these nodes on 2026-12-10 at 17:59Z
+  (`sacctmgr show event`, `sinfo -R`); the latest window closes at 19:37:12Z.
+- Content scan of every chunk of every campaign: no NUL bytes, every JSON parses, no truncated module log, no "Failed
+  to find font".
 
 ## Independent review
+
+- r1 (step 8, fresh context, 2026-12-10, at fc8a5da7b / 18826a512): ACCEPT-CONDITIONAL. Blocking B1: the pilot
+  disclosure of coverage.prereg.json was incomplete and softened. Notes N1-N9. Fixed in 5d42ee0c8 (coverage2.prereg.json,
+  N1, N2, N4, N5 in the record); see "Review r1 corrections".
+- r2 (step 8, fresh context, 2026-12-10, at 8da652e5a): ACCEPT-CONDITIONAL, B1 resolved, no blocking finding.
+  Conditions: no new failures FORK vs HEAD, the coverage2 verdict in the record and VALIDATION, the grade and the
+  validated regimes after the study (all met above). Notes: N1 stale smoke-test wording (fixed in the post-verdict
+  commit), N2 a 154-character docstring line in partial_pooling.py:27 (recorded here, not changed: a script edit
+  would make the approved HEAD static check stale; for the next code change), N3 login-node verification (added to
+  Verification), N4 throttle (refrozen at 12/12/10), N5 fast-tier time (11.5 s in the batch run, below 60 s), N6
+  wording (accepted as written).
 
 ## Step 0 default tools
 
@@ -190,7 +218,7 @@ as it should; the default became 5000 draws).
 
 | Module | Tests | Time (login node) | Tier |
 |---|---|---|---|
-| tests.skills.hep_statistics.test_partial_pooling | 21 | 73.8 s | default (the coverage smoke test runs the study script on a few toys) |
+| tests.skills.hep_statistics.test_partial_pooling | 21 | 73.8 s (loaded login node); 28.0 s (review r1), 55.3 s (review r2, loaded); 11.5 s in the units-head2 batch run | default (fast tier, below the 60 s budget; the coverage smoke test runs the study script on two items at seeds 7 and 8) |
 
 No optional modules. The coverage study itself runs only as a batch campaign.
 
@@ -252,6 +280,19 @@ Full requests for the remaining chunks (block 5 and add_exclude_wn10.sh, 1 CPU, 
 pilots'): INF-5-units-fork-27 (c0001-c0020, throttle 12), INF-5-units-head2-29 (c0001-c0020, throttle 12),
 INF-5-coverage2-31 (c0001-c0021, throttle 10). Plain block-5 requests -26, -28, -30 superseded.
 
+Full campaigns collected (block 7) and closed in the ledger with reasons (2026-12-10T18:03:39Z; block 7 had closed
+them on completion):
+
+| Campaign | Jobs | Nodes | Result |
+|---|---|---|---|
+| static-fork | 8337441 | wn14 | 30 pass, 2 skip |
+| static-head2 | 8337830 | wn11 | 30 pass, 2 skip (same statuses) |
+| units-fork | 8341601 (c0000), 8342455 (c0001-c0020) | wn11, wn13, wn14 | 807 OK, 2 failed (expected / known flake) |
+| units-head2 | 8342155 (c0000), 8342652 (c0001-c0020) | wn11, wn13, wn14, wn17 | 809 OK |
+| coverage2 | 8340461 (c0000), 8342290 (c0001-c0021) | wn13, wn14 | 2200 items, verdict pass |
+
+All 64 array tasks COMPLETED, exit 0, one attempt each.
+
 The module list (.hepstats/INF-5/units.list) is all test modules at HEAD; test_partial_pooling is absent at
 FORK, so its failure there is expected.
 
@@ -262,8 +303,12 @@ FORK, so its failure there is expected.
   at G = 10, tau = 2 gave 0.930 at 95% (200 runs), below the pass line 0.935, and 0.940 (1500 runs). The design was
   not changed; the verdict comes from the batch study (coverage2), and a fail is a result. The reviewer's estimate:
   P(coverage < 0.935) about 20%.
-- N3 (validated_range of both operations) and the matrix grade are set after the study: reml G in {5, 10}, error
-  ratio 4, tau in {0, 0.5, 2}; bayes only at G = 5 (convergence at G = 2-3 with wide tau priors untested).
+- r1 N3 resolved after the study: the validated regimes (reml G in {5, 10}, error ratio 4, tau in {0, 0.5, 2};
+  bayes only at G = 5, convergence at G = 2-3 with wide tau priors untested) are in the matrix row and VALIDATION.
+  The contract's `validated_range` stays empty: its entries are runtime caps (cap, limit, unit), not parameter
+  regimes, and a contract edit would make the approved HEAD static check stale. Matrix grade: tested.
+- r2 N2 (154-character line, partial_pooling.py:27) is left for the next code change.
+- N7 (block 3): merged with CMB-1 the README helper count must read fifty-three.
 - N6 (tau posterior quantiles against the quadrature oracle) not added in this round.
 
 ## Review r1 corrections
