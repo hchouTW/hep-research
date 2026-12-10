@@ -283,6 +283,21 @@ MOD-4-static-fork-2, MOD-4-batch-privacy-fork-6 (FORK unchanged). Next: after th
 units-fork2 and units-head2 c0001-c0024, the module-by-module FORK/HEAD comparison, the 2-h rule check, step 7
 completion. HEAD for the campaigns is ac7682008; later commits touch only this record.
 
+Round 3 (2026-12-10, after review r2 REJECT; `sinfo -R`: hpa-wn12 and hpa-wn22 drained). The round-3 code commit
+33c72e3b4 makes units-head2-16, static-head2-18 and batch-privacy-head2-20 stale; refrozen with the same 696-module
+list, layout and seeds:
+
+| Campaign | Commit | Mode | Chunks | Resources | Request (to submit) |
+|---|---|---|---|---|---|
+| units-head3 | 33c72e3b4 | modules (same 696, 25 x 28) | pilot c0000 | 1 CPU, 2 GB, 1 h, throttle 12 | MOD-4-units-head3-22 |
+| static-head3 | 33c72e3b4 | check (`--layout static --shards 1 --jobs 2`) | 1 | 8 CPU, 16 GB, 2 h | MOD-4-static-head3-24 |
+| batch-privacy-head3 | 33c72e3b4 | modules (test_batch_privacy) | 1 | 1 CPU, 2 GB, 1 h | MOD-4-batch-privacy-head3-26 |
+
+Valid: MOD-4-static-fork-2, MOD-4-batch-privacy-fork-6 (submitted), MOD-4-units-fork2-14 (queued),
+MOD-4-units-head3-22, MOD-4-static-head3-24, MOD-4-batch-privacy-head3-26. Superseded (not to be submitted):
+MOD-4-units-head2-16, MOD-4-static-head2-18, MOD-4-batch-privacy-head2-20 and the plain block-5 requests -21, -23,
+-25. HEAD for the campaigns is now 33c72e3b4; later commits touch only this record.
+
 ## Open issues
 
 1. Spec deviation (A6.1 #1, needs the user's agreement): `shapes.py` does not factor out hep-detector's Crystal Ball
