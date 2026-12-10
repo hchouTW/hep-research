@@ -208,7 +208,8 @@ def load_sources(records: list[Path], ledgers: list[Path]) -> list[dict]:
             if not isinstance(s, dict):
                 raise ValueError(f"{path}: source {sid!r} is not an object (a literature record maps ids to source objects)")
             level = _checked_level(path, sid, s)
-            ids = s.get("identifiers") if isinstance(s.get("identifiers"), dict) else {}
+            raw_ids = s.get("identifiers")
+            ids: dict = raw_ids if isinstance(raw_ids, dict) else {}
             if "dois" in ids or "arxiv_ids" in ids:  # still in ledger form
                 ids = _ids(path, sid, s)
             if isinstance(ids.get("inspire"), int) and not isinstance(ids.get("inspire"), bool):
@@ -240,7 +241,7 @@ def _best(candidates: list[dict]) -> dict | None:
     rank = {lv: i for i, lv in enumerate(READ_LEVELS)}
     best = None
     for s in candidates:
-        if best is None or rank.get(s.get("level"), -1) > rank.get(best.get("level"), -1):
+        if best is None or rank.get(str(s.get("level")), -1) > rank.get(str(best.get("level")), -1):
             best = s
     return best
 
