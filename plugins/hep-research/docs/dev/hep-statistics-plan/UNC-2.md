@@ -102,7 +102,8 @@
   studies/** file on main and all hepstats/* branches (scan 2026-12-10). Disclosure: one login-node micro-benchmark
   (seed 1, namespace "benchmark", 40 toys per configuration; timing and failure counts only) before the prereg,
   recorded in the prereg.
-- Full checks: static-head and units-head campaigns at HEAD against static-fork and units-fork.
+- Full checks: static-head, units-head and batch-privacy-head at b38311655 (record commit; code and lists as at
+  bcee81516) against the FORK campaigns.
 
 ## Independent review
 
@@ -120,6 +121,14 @@
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| UNC-2-static-fork-2 | full | 3bb3e9403 | static-fork (check, static layout) | requested | | | | | |
+| UNC-2-units-fork-4 | pilot | 3bb3e9403 | units-fork (691 modules, 25 chunks of 28, throttle 12) | requested | | | | | |
+| UNC-2-batch-privacy-fork-6 | pilot | 3bb3e9403 | batch-privacy-fork (tests.adapters.test_batch_privacy alone, 1 chunk) | requested | | | | | |
+| UNC-2-static-head-8 | full | b38311655 | static-head (check, static layout) | requested | | | | | |
+| UNC-2-units-head-10 | pilot | b38311655 | units-head (694 modules: the FORK list plus the 3 new modules; 25 chunks of 28, throttle 12) | requested | | | | | |
+| UNC-2-batch-privacy-head-12 | pilot | b38311655 | batch-privacy-head (the same, 1 chunk) | requested | | | | | |
+| UNC-2-overlap-correlation-14 | pilot | b38311655 | overlap-correlation (study, 256000 items, 32 chunks of 8000, throttle 10; pilot = c0000) | requested | | | | | |
+| UNC-2-static-fork-1, -units-fork-3, -batch-privacy-fork-5, -static-head-7, -units-head-9, -batch-privacy-head-11, -overlap-correlation-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), capability-matrix
