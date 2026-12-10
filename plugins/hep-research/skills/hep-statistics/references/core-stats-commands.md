@@ -1122,7 +1122,9 @@ rescaled to the start so that tiny or huge parameters and narrow peaks fit). Sub
   (chi2 with n - p degrees of freedom; York's straight-line solution for a line). No shared error scale is fitted
   (`fit_scale` is rejected: Neyman-Scott); `goodness-of-fit` warns below p = 0.001. The interval is the toy-calibrated
   one (`--toys`, Wilks not assumed) and `eiv-bias-small` warns when the toy bias exceeds 0.2 toy standard deviations
-  (the order sigma_x^2 bias of a nonlinear model).
+  (the order sigma_x^2 bias of a nonlinear model). Interval coverage is tested for a straight line only (study
+  `robust_calibration`, configuration E); nonlinear calibration is demonstrated, not coverage-tested. The errors are
+  the Gauss-Newton (expected-information) approximation of the profile curvature (York's covariance for a line).
 - `outliers`: the fit (`--loss`, default gauss), then per point the standardized residual r / sqrt(1 - h), the
   leverage h, the leave-one-out residual with its p-value and the Bonferroni p (flagged below `--alpha`, default
   0.05) and the parameter shifts in standard errors. Points are never removed.

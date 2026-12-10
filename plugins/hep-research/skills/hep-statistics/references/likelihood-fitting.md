@@ -73,7 +73,12 @@ k = 1.345) or the Student-t likelihood (redescending: far points barely count; e
 data). Their intervals need toys: Huber is an M-estimator (sandwich covariance, not the Hessian), the t Fisher
 information assumes t-distributed errors, and neither is a Gaussian interval. `robust_fit.py fit --toys` generates
 the toys from a contamination model you declare (for example 10% of the points with ten times the error) and
-returns the studentized bootstrap interval. Neither loss protects against a point far out in x (leverage): it pulls
+returns the studentized bootstrap interval. No error scale is estimated: k and the t scale are in units of the
+declared sigma, so a misstated sigma changes the effective k, the t Fisher covariance and the toys (generated at
+the declared sigma); check sigma first (the chi2 fit's goodness of fit on clean data, or the residual spread).
+The calibration label (`calibrated` against `method-switched`) compares the toy and analytic intervals within 0.1
+of the half-width without a Monte Carlo error term, so at 200 toys it is partly noise; the reported interval is
+the calibrated one either way. Neither loss protects against a point far out in x (leverage): it pulls
 the curve towards itself and keeps a small residual; the leverage warning names it. With asymmetric contamination
 (all outliers on one side) a robust estimate is still biased, less than the chi2 one (Huber more than Student-t).
 
@@ -82,6 +87,10 @@ var(x_true) / (var(x_true) + sigma_x^2) (regression dilution). Fit with the true
 (`robust_fit.py eiv`; York's solution for a straight line). Two traps: the maximum-likelihood estimate of an error
 scale shared by all points is inconsistent once the true x are profiled (Neyman-Scott: about half the true
 variance for a line), so give the errors and read chi2 / ndf; and a nonlinear curve is biased at order sigma_x^2 with
-Hessian errors that can be far too small, so measure the bias and calibrate the interval with toys. The scale
+Hessian errors that can be far too small, so measure the bias and calibrate the interval with toys. The coverage of
+the toy-calibrated `eiv` interval is tested for a straight line only; for a nonlinear curve the calibration is
+demonstrated (an exponential with large x errors), not coverage-tested, so check it with your own toys. The `eiv`
+errors are the Gauss-Newton (expected-information) approximation of the profile curvature, equal to York's
+covariance for a line (the exact profile curvature differs by about 1% on the Pearson-York data). The scale
 nuisances of `covariance_fit.py` (an energy or rigidity scale) and the simcal map term (`core/simcal/map_term.py`)
 handle a common x shift; `eiv` handles independent per-point x errors.

@@ -14,7 +14,9 @@ tests/skills/hep_statistics/test_robust_fit.py):
   standard errors, Huber and Student-t by less than 1; least squares that ignores x errors is attenuated by the
   reliability ratio (regression dilution), the errors-in-variables fit is not; the maximum-likelihood shared scale
   with profiled x is about half the truth (Neyman-Scott) while chi2 / ndf is about 1; a nonlinear errors-in-variables
-  fit is biased at order sigma_x^2 and the toys measure it, and its Hessian error is too small;
+  fit is biased at order sigma_x^2 and the toys measure it, and its Hessian error is too small (a demonstration, not
+  evidence: its thresholds 3.0 and 1.5 were set after seeing the observed values 3.6 and 2.7 at the fixed seed; not an
+  acceptance test);
 - fault injection (section 7.4): a degenerate design is not converged; equal clusters give two minima flagged as not
   unique.
 Scale and parameterization (section 7.3 amplitude scaling and the brief): y and sigma times c = 1e-12 or 1e12 scale
@@ -243,6 +245,7 @@ class ChiSquareFails(unittest.TestCase):
         cal = R.eiv_calibrate(m, x, sx, sy, res, n_toys=300, seed=12)
         self.assertEqual(cal["n_failed"], 0)
         z = [abs(b) / e for b, e in zip(cal["bias"], cal["bias_error"])]
+        # demonstration, not evidence: the thresholds 3.0 and 1.5 were set after seeing the observed values at this seed
         self.assertGreater(max(z), 3.0, cal)          # fixed seed: 3.6 (one-sided p about 2e-4)
         # and the Hessian error of the amplitude is far too small (Wilks not assumed): toy sd / se 2.7
         self.assertGreater(cal["sd_over_se"][0], 1.5, cal)

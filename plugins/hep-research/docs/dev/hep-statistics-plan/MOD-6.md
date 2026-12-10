@@ -3,8 +3,8 @@
 - Spec: Part B §6.4 MOD-6 (A5.2 row); rules: §4 R1 agreement and approximation rules, §3.5-§3.8 (applicability,
   ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-6 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_JOBS: static and targeted-module campaigns at FORK and at 995e80b0c, pilot of the study
-  robust_calibration
+- Status: WAITING_JOBS after review r1 (ACCEPT-CONDITIONAL, no B): FORK campaigns and the study pilot at 995e80b0c
+  submitted; HEAD campaigns refrozen at the r1 docs commit
 
 ## Current state check
 - Search commands: `rg -n -i 'huber|student|robust|errors.in.variables|deming|york|odr|orthogonal distance|outlier'`
@@ -23,6 +23,13 @@
   calibration study.
 - Out: robust losses for binned Poisson or unbinned likelihoods (only points with known errors); errors in variables
   with correlated x-y errors or a fitted shared scale (refused: Neyman-Scott); point removal (diagnostics only).
+- Validated scope (r1 N2): errors-in-variables interval coverage is tested for a straight line only (study
+  configuration E); nonlinear errors-in-variables calibration (`eiv_calibrate`, `eiv-bias-small`) is demonstrated by
+  the post-hoc exponential test, not coverage-tested. Stated in the matrix row and both references.
+- Why not the R1 model spec or `covariance_fit` (r1 N10): per-point robust losses need independent points (rho acts
+  on each residual), and a correlated covariance has no Cholesky-whitened robust analogue (the whitened residuals
+  mix points, so down-weighting one no longer down-weights one measurement). The package is therefore a standalone
+  point-fit tool with its own model families; wiring into the R1 model spec is left to a later package.
 
 ## Design
 - Losses: `gauss` (chi2), `huber` (k = 1.345, 95% efficiency at the Gaussian) and fixed-nu `student-t` (nu = 4,
@@ -35,7 +42,10 @@
   incomplete, condition `interval-toy-calibrated` calibrate). Toys: studentized parametric bootstrap from the
   declared contamination model (`gaussian`, `student-t` nu, or `mixture` fraction < 0.5, width, shift); toys without
   a declared model are rejected.
-- Errors in variables: the true x profiled per point (weighted orthogonal distance), joint Gauss-Newton curvature;
+- Errors in variables: the true x profiled per point (weighted orthogonal distance); errors from the Gauss-Newton
+  (expected-information) approximation of the profile curvature (r1 N7; the exact profile Hessian gives se about 1%
+  smaller on Pearson-York; the docstring of robust.py says "profile curvature" and is left unchanged because the
+  study pins that file);
   for a line the theta-block covariance equals York et al. 2004 exactly (test). No shared fitted scale (Neyman-Scott:
   the MLE is about half, test); bias and interval from toys (nonlinear bias O(sigma_x^2), test), Wilks not assumed;
   GOF chi2 with n - p.
@@ -49,11 +59,19 @@
   peak.
 - Caps (o = refuse above): MAX_POINTS 5000, MAX_EIV_POINTS 500, MAX_OUTLIER_POINTS 1000, MAX_TOYS 10000
   (partition and merge); CALIBRATION_TOLERANCE 0.1, EDM_MAX 1e-5 ([Proposal]).
+- Applicability and ledger (r1 N9): `fit` contamination-declared (reject), independent-points (declared, warn),
+  fit-converged (fail), unique-minimum, leverage-bounded (0.5), gaussian-residuals (0.05), toy-failure-rate (0.01),
+  enough-toys (200) (warn), interval-toy-calibrated (calibrate); `eiv` shared-scale-not-fitted (reject),
+  independent-points, fit-converged, goodness-of-fit (0.001), toy-failure-rate, enough-toys, eiv-bias-small (0.2),
+  interval-toy-calibrated; `outliers` independent-points, fit-converged, leave-one-out-refits, leverage-bounded,
+  no-flagged-outliers. Ledger: result_artifact items with the applicability outcome and the calibration action
+  (`calibrated` or `method-switched`); incomplete without toys.
 - Registries: `core/OWNERS.json` stats files, `test_core_stats_guide` HELPERS, `test_cli_input_fuzz` NO_CLI and
   FILL_BY_SCRIPT (`--loss huber`), `test_cli_robustness` MISSING_FILE_ARGS, `test_reconstruction_old_recipes`
   LATER_CONTRACTS. No R6 row exemption.
 
 ## Verification
+- Baseline: campaigns static-fork, units-fork and batch-privacy-fork at FORK (submitted after r1; pending).
 - Oracles (`tests/core/test_robust.py`, 23 tests): Pearson-York data (a 5.47991, b -0.480533, chi2 11.8663, 8 dof)
   and York 2004 algorithm (rtol 1e-8, se rtol 1e-6), Deming closed form; WLS equality of `gauss`; Huber efficiency
   0.950 and t efficiency (quadrature against 2e6 Monte Carlo draws); sandwich n var at n = 20000; outlier oracle
@@ -61,7 +79,7 @@
   sigma outlier moves LS by > 3 se and the robust fits by < 1 se; regression dilution of ordinary LS with x errors;
   Neyman-Scott shared-scale MLE about (n - 2)/(2n); nonlinear errors-in-variables bias (exponential, sigma_x 0.5,
   300 toys, seed 12: z > 3, observed 3.6, and toy sd over se > 1.5, observed 2.7; thresholds set after seeing the
-  values: a fast-tier demonstration, not an acceptance). Fault injection: degenerate x not converged; symmetric two
+  values: a demonstration, not evidence; since r1 N1 the matrix row and the test say so too). Fault injection: degenerate x not converged; symmetric two
   clusters with nu = 1 give two minima (not unique).
 - CLI (`tests/skills/hep_statistics/test_robust_fit.py`, 14 tests): gauss interval value +- z se; robust without
   toys exit 3; calibrated huber and t; rejections (toys without contamination or seed, toys 20000, fit_scale);
@@ -132,5 +150,37 @@
 - Verdict precedence (stated before any result): `robust_calibration.py verdict` returns inconclusive whenever an
   inconclusive reason exists, also over a failing row; the report lists each row's own outcome, and any failing
   coverage or bias row blocks the tested grade whatever the overall label.
+- Review r1 (ACCEPT-CONDITIONAL, no B findings; `$HUB/.hepstats/tmp/review-MOD-6/review-r1.md`). Fixed in docs and
+  tests only; `robust.py`, `robust_fit.py` and `studies/MOD-6` are byte-identical to 995e80b0c (the study runs
+  there):
+  - N1: the nonlinear EIV bias test is labelled a demonstration (thresholds set after observation) in the matrix row
+    and in `test_robust.py` (docstring and assertion comment).
+  - N2: straight-line-only EIV coverage stated in the matrix row, `likelihood-fitting.md`, `core-stats-commands.md`
+    and Scope.
+  - N3, tau reasoning: tau_approx 0.3 absorbs the known asymptotic robust bias (Huber 0.182, t 0.085; the reviewer's
+    independent n = 30 run: 0.199 and 0.094), so a correct implementation passes by design (margin about 0.11, 20
+    sigma_comb); it fails on an implementation defect or a finite-sample bias above about 0.31. "Smaller bias with
+    injected outliers" follows from the robust rows passing together with the chi2 control (bias 0.8) being
+    rejected at the same tau and toy count, not from the robust rows alone. The biases are population quadratures,
+    not study outcomes, and were disclosed.
+  - N4, agreement family: with a symmetric design and symmetric errors, d = theta_robust - theta_LS is symmetric
+    about 0 for any odd, equivariant psi, so E[d] = 0 whatever k or nu: family 2 (m 4) detects only
+    symmetry-breaking defects and cannot fail otherwise. The substantive agreement evidence is the efficiency tests
+    and test_agreement_without_outliers. The verdict report will give sd_d descriptively against
+    se_LS sqrt(1/eff - 1), about 0.14 (Huber) and 0.17 (t) on the slope; VALIDATION will not present family 2 as
+    more than this.
+  - N5: the prereg field `rule_verbatim_r1_agreement` (line 12) ends with a paraphrase ("(task spec R2 acceptance;
+    toy count so that ... beta = 0.2)") that is not spec text, and drops the spec's ", with sigma_comb estimated by
+    bootstrap when the compared quantity is a variance or a ratio (heavy tails)". Not material (d is a mean); the
+    prereg is not edited.
+  - N6, known limitation: the run-time `interval-toy-calibrated` verdict compares toy and analytic intervals with
+    CALIBRATION_TOLERANCE 0.1 of the half-width and no z sigma_comb term (§3.6 asks for the R1 approximation rule);
+    at 200 toys the label is partly noise. The reported interval is the calibrated one either way. Code not changed
+    now (the study pins robust_fit.py); documented in `likelihood-fitting.md`; a later fix adds the MC-error term.
+  - N7: wording fixed in the record and references (above); robust.py docstring left.
+  - N8: no scale is estimated; k and the t scale are in units of the declared sigma, so a misstated sigma changes the
+    effective k, the t Fisher covariance and the toys. Stated in `likelihood-fitting.md`; no `sigma-known` condition
+    added now (it would change robust_fit.py and the contract, which the study pins); candidate for a later package.
+  - N9: Baseline bullet and the applicability/ledger line added. N10: Scope reason added.
 - The bias test of `test_robust.py` uses thresholds set after seeing the observed values (above): it demonstrates
   the O(sigma_x^2) bias, it is not an acceptance test.
