@@ -140,11 +140,18 @@ submits). The plain block-5 requests -1, -3, -5, -7, -9 are superseded. Resume f
 
 | Request | Campaign | Mode | Commit | Chunks | Resources | Status |
 |---|---|---|---|---|---|---|
-| UNC-3-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 42a3692ec (FORK) | 1 | 8 CPU, 16 GB, 2 h | requested |
-| UNC-3-static-head-4 | static-head | check | e6fd3170a | 1 | 8 CPU, 16 GB, 2 h | requested |
+| UNC-3-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 42a3692ec (FORK) | 1 | 8 CPU, 16 GB, 2 h | submitted (job 8333933), valid |
+| UNC-3-static-head-4 | static-head | check | e6fd3170a | 1 | 8 CPU, 16 GB, 2 h | superseded (stale commit, review r1 B1) |
 | UNC-3-units-fork-6 | units-fork | modules, pilot (c0000) | 42a3692ec (FORK) | 21 x 40 (last 10), throttle 21 | 1 CPU, 2 GB, 1 h | requested |
-| UNC-3-units-head-8 | units-head | modules, pilot (c0000) | e6fd3170a | 21, same list | 1 CPU, 2 GB, 1 h | requested |
-| UNC-3-width-coverage-10 | width-coverage | study, pilot = whole study | e6fd3170a | 1 x 2400, seed 202633001 | 1 CPU, 2 GB, 1 h | requested |
+| UNC-3-units-head-8 | units-head | modules, pilot (c0000) | e6fd3170a | 21, same list | 1 CPU, 2 GB, 1 h | approval withdrawn, superseded |
+| UNC-3-width-coverage-10 | width-coverage | study, pilot = whole study | e6fd3170a | 1 x 2400, seed 202633001 | 1 CPU, 2 GB, 1 h | approval withdrawn; prereg superseded (review r1 B2) |
+| UNC-3-static-head2-12 | static-head2 | check | 374e7b622 | 1 | 8 CPU, 16 GB, 2 h | requested |
+| UNC-3-units-head2-14 | units-head2 | modules, pilot (c0000) | 374e7b622 | 21, same list | 1 CPU, 2 GB, 1 h | requested |
+| UNC-3-width-coverage2-16 | width-coverage2 | study, pilot = whole study | 374e7b622 | 1 x 2400, seed 202633101 | 1 CPU, 2 GB, 1 h | requested |
+
+After review r1 (2026-12-10): re-frozen at 374e7b622; plain block-5 requests -11, -13, -15 superseded. units-fork-6
+stays valid: the module list is unchanged (rebuilt at 374e7b622, byte-identical; the study fast test went into an
+existing module).
 
 Module list `$HUB/.hepstats/UNC-3/units.list` (same at FORK and HEAD): all 807 `tests/**/test_*.py` modules at HEAD
 plus the out-of-tree `docs.dev.cr-propagation.test_workflow_check` and
@@ -167,8 +174,9 @@ import (expected difference).
    (non-quadratic oracles); N5 (bias and pull counts) and N8 (SKILL.md task row) not done, optional.
 
 ## Resume
-- Done: steps 1, 3-6; code, tests, registrations, prereg and study script committed (a09d5d56e, e6fd3170a); campaigns
-  prepared, requests UNC-3-static-fork-2, -static-head-4, -units-fork-6, -units-head-8, -width-coverage-10.
-- Next: after block 7 merges the campaigns: compare static-fork/static-head and units-fork/units-head module by
-  module; run `width_coverage.py verdict` on the merged study; record verdict in Verification and VALIDATION (step 9
+- Done: steps 1, 3-6; code, tests, registrations, prereg and study script committed (a09d5d56e, e6fd3170a); review r1
+  fixes 374e7b622; valid requests UNC-3-static-fork-2 (submitted), -units-fork-6, -static-head2-12, -units-head2-14,
+  -width-coverage2-16.
+- Next: after block 7 merges the campaigns: compare static-fork/static-head2 and units-fork/units-head2 module by
+  module; run `width_coverage.py verdict --prereg width_coverage2.prereg.json` on the merged study; record verdict in Verification and VALIDATION (step 9
   after review); then DONE_READY.
