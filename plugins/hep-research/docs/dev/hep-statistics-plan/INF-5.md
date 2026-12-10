@@ -1,0 +1,174 @@
+# INF-5 Hierarchical models and partial pooling
+
+- Spec: Part B §6.2 INF-5 (phase 3, order 3.1; depends on R1b, INF-3, and R6b under A5.1; P2; layers L1, L2; goal G);
+  §3.5-§3.7 (applicability, ledger, the boundary tau_hat = 0 per §3.7); §7.1 (four-part test set, coverage rule);
+  Appendix C ("A general partial-pooling tool extracted from `simcal_fit.py pool`", L1, L2); Appendix D (row "Partial
+  pooling: Partial (simcal only)"); A9.6 (study)
+- Branch / FORK: hepstats/inf-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration after gate 2 at 42a3692ec plus
+  FIX-PHASE2-ROWS; contains R1b, R6b, R8, INF-3, INF-4)
+- Status: in progress (steps 1-6 done 2026-12-10; step 7 campaigns prepared, waiting for jobs)
+
+## Current state check
+
+- Search commands (worktree `plugins/hep-research`):
+  - `grep -rn -i -E 'partial.pool|pooling|hierarch|REML|empirical.bayes|DerSimonian|random.effect' --include=*.py .`
+  - `grep -rln -i 'birge|DerSimonian|random.effects|between-group' --include=*.py --include=*.md skills core`
+  - `grep -n 'pool' skills/hep-statistics/scripts/simcal_fit.py`; `grep -n '^def \|^class ' core/simcal/pooling.py`
+  - `docs/capability-map.json`, `docs/capability-matrix.md` (rows `fits-and-limits`, `bayesian`)
+- Existing implementations found (at FORK):
+  - `core/simcal/pooling.py` (886 lines; CLI `skills/hep-statistics/scripts/simcal_fit.py pool`, docstring lines
+    12-27): the simulator-calibration pooled fit. Per segment and pooled parameter theta_s,j ~ N(theta_bar_j,
+    tau_pool_j^2) in a link space; `reml` (line 577) estimates tau_pool by the REML likelihood of the linearized
+    model with projected Fisher scoring (tau_pool = 0 exact at the boundary), its set {q <= chi2_1(0.90)}; the joint
+    fit (`Segmented`, non-centred z_s,j pseudo-rows), grades and gates. Bound to simcal contracts (segments, links,
+    Gaussian blocks only). As the spec says ("only in simcal").
+  - `core/stats/mcmc.py` (INF-3): `posterior` (priors, R8 sampler, the convergence conditions chains-min, draws-min,
+    rhat-max, ess-bulk-min, ess-tail-min, quantile-mcse through the caller's applicability Context),
+    `prior_sensitivity` (importance reweighting), `summarize`/`diagnose_param` (quantiles with MCSE);
+    `core/stats/extension_points.py` (R8): point `prior` (built-in `uniform`, `jeffreys-poisson`; user priors through
+    an extension registry), point `sampler-optimizer` (built-in `core-metropolis`), `finish`, the prior-sensitivity
+    obligation; `core/stats/evidence.py` (INF-3 nested sampling; not needed here, see Scope).
+  - `skills/hep-statistics/scripts/model_comparison.py` (INF-4): `load_model`, `fit` (L-BFGS-B plus the
+    fit_diagnostics verdict, KKT on bounds), `information` (observed information with one-sided differences on
+    bounds) on model-spec/1 models (R1b `core/stats/model_spec.py`).
+  - `core/stats/fit_diagnostics.py:701 boundary_ledger_item` (R7b): the `boundary-minimum` ledger item of §3.7;
+    `core/stats/applicability.py Context.guard_item` records it.
+  - No general hierarchical / random-effects / REML / empirical-Bayes code outside simcal; no Birge-ratio or
+    DerSimonian-Laird code anywhere (the matches of the second search are unrelated prose in other skills).
+- Differences from the spec's "Current state": none that change the scope. The spec says "only in simcal"; INF-3's
+  general sampler and INF-4's model-spec fits now exist and are reused.
+- Environment: S3 Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (`env.lock`). No new package (A4 #10 not triggered; no
+  PyMC or Stan, as the user chose for INF-1 and INF-3).
+
+## Scope
+
+(a)/(b) implement as specified, narrowed to the normal-normal model:
+- new skill script `skills/hep-statistics/scripts/partial_pooling.py` (Appendix C, L1/L2) with the spec's two routes,
+  `reml` (REML / empirical Bayes) and `bayes` (full Bayesian, the INF-3 engine and R8 priors), on group estimates
+  with standard errors (summary form) or on one model-spec/1 model per group (model form: each group fitted with
+  INF-4's `model_comparison.fit`, the pooled parameter's estimate and error from the observed information over all
+  free parameters, the normal summary checked against the group's profile likelihood).
+- The model is y_g ~ N(theta_g, s_g^2), theta_g ~ N(mu, tau^2) (one pooled parameter, independent groups, known
+  errors). Not in scope, recorded as limits in the docs: correlated group estimates (shared systematics; declared
+  assumption `groups-independent`), several pooled parameters jointly, exact non-Gaussian group likelihoods (low
+  counts: `stage1-gaussian` warns; the simcal joint fit stays the tool for simulator calibration).
+- `simcal_fit.py pool` / `core/simcal/pooling.py` keep their code and outputs (switching them would change seeded
+  outputs, A4 #8, for no gain; INF-3/INF-4 pattern). Its REML is used as an independent oracle in the tests.
+- Evidence (nested sampling) is not used: the spec asks for no model comparison here; comparing pooled against
+  unpooled models is `bayes_diagnostics.py bayes-factor` / `model_comparison.py`.
+- No SKILL.md change (load budget; A2.1 append-only): the script is reached from `skill-scripts.md` and the new
+  section of `inference-recipes.md` (both linked from the Resources table through the guide).
+- Acceptance: the two limits by fast-tier oracle tests; coverage by the preregistered study `coverage` (§7.1 rule,
+  CMB-2 pattern; an instance of the existing rule, no new rule).
+
+## Design
+
+Files and interfaces:
+- `skills/hep-statistics/scripts/partial_pooling.py` (new; NumPy and SciPy imported lazily, `--help` without them;
+  JSON on stdout; exit 0 ok, 1 failed or refused, 2 rejected, 3 incomplete). `--input`, `--allow-plugin`,
+  `--extension-registry`, `--applicability`.
+  - `reml`: tau^2 maximizes the REML log-likelihood l(tau^2) = -1/2 [sum ln(s^2 + tau^2) + ln sum w + sum w (y -
+    mu_hat)^2] over tau^2 >= 0: a 400-point grid on [0, T_max] (T_max = 10 max(range y, max s); the multistart of
+    §3.7) refined by a bounded scalar search; tau_hat = 0 only when the first-order KKT condition holds (dl/dtau^2 at 0
+    <= tolerance 1e-8 sum(w^2)/2) and, when weakly active, the second-order one (curvature <= 0); then the
+    `boundary-minimum` ledger item (source numerical-guard, summary) and no curvature error of tau. Intervals: mu by
+    the modified Hartung-Knapp-Sidik-Jonkman t interval (variance max(1, q) / sum w, G - 1 dof), the declared
+    correction for the uncertainty of tau_hat; the plug-in Wald interval beside it, labelled a reference that
+    undercovers; tau by the Q-profile interval (Viechtbauer 2007; exact in this model, reaches 0 by itself, so the
+    boundary needs no special interval). Cochran Q, its p-value and I^2. Groups: shrunken estimates mu_hat + (1 -
+    B_g)(y_g - mu_hat), B_g = s_g^2 / (s_g^2 + tau_hat^2), with plug-in standard deviations labelled "no interval";
+    `group_intervals: true` routes the group intervals to `bayes` (settings under `bayes`). `fixed_tau` (number or
+    "inf") gives the conditional result: 0 is complete pooling, "inf" no pooling.
+  - `bayes`: priors on mu and tau selected at the R8 point `prior` (tau's support must lie in [0, inf)); the
+    log-likelihood of (mu, tau) with theta integrated out, sum ln N(y_g; mu, s_g^2 + tau^2); sampled by the R8 sampler
+    (default `core-metropolis`) through `mcmc.posterior` with the INF-3 convergence conditions; theta_g drawn exactly
+    from N(mu + (1 - B_g)(y_g - mu), (1 - B_g) s_g^2) for each draw (seed toy_seed(seed, 2^21 + g)); equal-tailed
+    credible intervals of mu, tau and every theta_g with the MCSE of their ends; the R8 prior-sensitivity obligation
+    fulfilled by `mcmc.prior_sensitivity` (as `bayes_diagnostics.py posterior`). Default 5000 draws x 4 chains.
+- Contract `contracts/tool_contracts/partial_pooling.json` (1.2.0; applicability per operation); regenerated
+  `core/stats/applicability_table.json` (`tools/build_applicability_table.py`); `LATER_CONTRACTS` in
+  `tests/contracts/test_reconstruction_old_recipes.py`; `MISSING_FILE_ARGS` in `tests/skills/test_cli_robustness.py`.
+- Docs: `inference-recipes.md` new section "Hierarchical models and partial pooling" (inserted before "Extrapolating a
+  background tail"); `skill-scripts.md` line; README count (fifty-two) and script line; capability map
+  (`fits-and-limits` items += INF-5; regenerated `capability-map.md`), capability-matrix row (names
+  `partial_pooling.json`, the R6a §7 row rule) and the two "Applicability declarations" rows; CHANGELOG (Unreleased);
+  regenerated `tools/skill_scripts.json`, `docs/reference-inventory.*`. VALIDATION after the study (step 9).
+
+Applicability conditions (method names `partial-pooling-reml`, `partial-pooling-bayes`):
+
+| Operation | Condition | Check | on_fail |
+|---|---|---|---|
+| reml | `groups-min` | G >= 5 `[Proposal]`, the spec's example, overridable | warn (recommends bayes) |
+| reml | `groups-independent` | declared (`--applicability` declarations) | warn |
+| reml | `tau-identified` | REML maximum below T_max | fail |
+| reml | `tau-boundary-kkt` | tau_hat = 0 is a valid boundary maximum (first and second order) | fail |
+| reml | `group-intervals-plugin` | group intervals not requested | route to bayes |
+| reml, bayes | `stage1-converged` | model form: every group fit converged, positive variance | fail |
+| reml, bayes | `stage1-interior` | model form: the pooled parameter is not on a bound in any group fit | refuse |
+| reml, bayes | `stage1-gaussian` | model form: max over groups of abs(2 dNLL / k^2 - 1) at theta_hat +- k se, k = 1, 2, <= 0.1 `[Proposal]` | warn |
+| bayes | `chains-min`, `draws-min` | >= 2 chains, >= 50 draws (INF-3) | reject |
+| bayes | `rhat-max`, `ess-bulk-min`, `ess-tail-min`, `quantile-mcse` | INF-3 values (1.01, 400, 400) | fail |
+
+Shared conditions: davies, ensemble-consistency and flip-flopping do not apply (reasons in the contract). Ledger
+items: the conditions above, `boundary-minimum` (numerical guard) at tau_hat = 0, the R8 items of each prior
+(`prior-normalized`, `prior-sensitivity`) and of the sampler, with sources retagged per parameter (mu, tau) as in
+`bayes_diagnostics.py`.
+
+Test plan (§7.1; `tests/skills/hep_statistics/test_partial_pooling.py`, fast tier):
+- Oracle: equal-error closed forms (REML tau^2 = max(0, S^2 - s^2); Q-profile ends; the mHK interval equals the t
+  interval of the mean when q = 1); REML against a dense grid, its gradient against a finite difference, and against
+  the existing simcal REML (`core/simcal/pooling.reml` on the same linear mixed model); the two pooling limits
+  (`fixed_tau` 0, "inf", 1e6; bayes with a tau prior near 0 or far above the spread; `conditional_draws` at tau = 0
+  and 1e9); the bayes posterior of mu (mean, five quantiles) and the posterior means of theta_g against a 1601 x 1601
+  quadrature, within five Monte Carlo standard errors; the model form against the summary form for constant models.
+- Coverage: the study (below); fast-tier smoke of the study script (determinism, two partial runs merge to one).
+- Negative benchmarks: rejected inputs (one group, se = 0, duplicate names, unknown keys, group_intervals without
+  bayes, negative fixed_tau, bad cl, mixed forms, parameter in the summary form, non-object, duplicate JSON keys; bayes
+  without a prior, a tau prior below 0, negative seed, one chain, ten draws; an override of a condition the run does
+  not have); three groups warn (groups-min) and the declaration lifts groups-independent; tau not identified (a
+  shrunken T_max) fails; a boundary without KKT fails and reports no tau interval; a group on its bound is refused;
+  a group fit with a flat direction fails; a non-parabolic group profile warns; unconverged chains fail; no
+  prior-sensitivity report is incomplete; group intervals route to bayes.
+- Label and ledger propagation: boundary-minimum and the route through `result_artifact.py` into the artifact and the
+  publication-gate summary; the contract equals the generated table and passes `tool_contract.check`.
+- Metamorphic (P2, not required): a shift of every estimate by c and a permutation of the groups shift mu, the mu
+  interval and the shrunken estimates by c and leave tau and its interval unchanged.
+
+Study (A9.6; `docs/dev/hep-statistics-plan/studies/INF-5/coverage.prereg.json`, `coverage.py`; committed before any
+request): the §7.1 coverage rule (CMB-2 pattern) as stated, no new rule. 30 tests: 6 REML configurations (G = 5, 10
+groups with errors 0.5 to 2; tau = 0, 0.5, 2) x {mu mHK interval, tau Q-profile interval} x {68%, 95%}, and one
+Bayesian configuration (G = 5, truth from the uniform priors mu in [-5, 5], tau in [0, 3]: prior-predictive coverage
+of the equal-tailed credible intervals of mu, tau and theta_1) x 2 levels. m = 30, z_{1-0.05/30} = 2.9352; N = 2200
+replicates (68%: N >= 2083 and the binomial-error rule N >= 2176; 95%: N >= 1819). Pass: every coverage >= level -
+delta (0.03 at 68%, 0.015 at 95%); a run not ok counts as not covering; more than 2% not ok is inconclusive. The
+plug-in Wald coverage is recorded (the "plug-in intervals undercover" statement), not tested. Seeds 202635001 + c
+(c = 0..6) and tool seed 202635101, checked disjoint on 2026-12-10 from every studies/** file on the integration
+branch and the 44 hepstats/* branches (largest bases in use 202631xxx, 202633xxx). Tier: study (2200 items at about
+2 s each, 1.2 core-hours); chunks of 100 items (22 chunks, about 4 minutes each).
+
+Micro-benchmarks (login node, 2026-12-10, not study seeds): REML 0.016-0.08 s per run; 200 replicates per REML
+configuration gave mu mHK coverage 0.67-0.82 (68%) and 0.93-0.995 (95%), tau Q-profile 0.655-0.87 and 0.935-0.98,
+the plug-in Wald 0.62-0.74 at 68%; Bayesian 5000 x 4 draws 1.7 s per run, 60 of 60 prior-predictive runs ok (4000
+draws: 20 of 20; 10000 draws: 10 of 10); the eight-group example with seed 11 and 4000 draws gave R-hat 1.011 (failed
+as it should; the default became 5000 draws).
+
+## Verification
+
+- Baseline (step 2): Slurm campaigns static-fork (check, FORK) and units-fork (modules, FORK), prepared with the
+  HEAD campaigns (brief "Parallelism"); see Batch runs.
+- Tests: see the step-6 results below.
+- Full checks (step 7): static-head and units-head campaigns at HEAD; comparison with FORK after they are merged.
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+
+## Deferred metamorphic tests
+
+None (T1 is integrated; INF-5 adds its own metamorphic test).
+
+## Batch runs
+
+## Open issues

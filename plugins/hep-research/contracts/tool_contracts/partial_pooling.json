@@ -1,0 +1,490 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "partial_pooling",
+ "entry": "skills/hep-statistics/scripts/partial_pooling.py",
+ "operations": [
+  {
+   "operation_id": "reml",
+   "summary": "REML / empirical Bayes in the normal-normal model y_g ~ N(theta_g, s_g^2), theta_g ~ N(mu, tau^2): tau_hat (REML, boundary tau = 0 by the KKT conditions), the modified Hartung-Knapp-Sidik-Jonkman interval of mu, the Q-profile interval of tau, Cochran Q and I^2, shrunken group estimates; fixed_tau gives the complete-pooling (0) and no-pooling (inf) limits",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): groups [{name, estimate, se}] or [{name, model, data?, start?}] with parameter; cl?, fixed_tau?, group_intervals? with bayes settings"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run plugin NLLs of the group models and user R8 components (your Python code)"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 declaration file of user priors and samplers (references/extension-points.md)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "mu",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "tau",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "groups",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "heterogeneity",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "pooling",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "tau is not identified (tau-identified), tau_hat = 0 is not a valid boundary maximum (tau-boundary-kkt), a group fit did not converge (stage1-converged; status failed), or the pooled parameter is on a bound in a group fit (stage1-interior; status refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, fewer than two groups, a non-positive standard error, mixed group forms, group_intervals without bayes settings; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy is missing, the applicability declaration is missing, or (after the group-interval route) a prior has no prior-sensitivity report"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "partial-pooling-reml",
+    "conditions": [
+     {
+      "id": "groups-min",
+      "check": {
+       "computed": "number_of_groups",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with fewer groups the between-group spread tau is estimated from too few values to be reliable: use the full Bayesian route (bayes), with a prior-sensitivity report on the tau prior"
+     },
+     {
+      "id": "groups-independent",
+      "check": {
+       "declared": "groups-independent"
+      },
+      "on_fail": "warn",
+      "reason": "the model takes the group estimates as independent with known standard errors; shared systematic uncertainties correlate them, which this tool does not model: declare the independence (with a justification) or remove the shared part first"
+     },
+     {
+      "id": "tau-identified",
+      "check": {
+       "computed": "tau_hat_below_search_limit",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the REML maximum lies at the upper end T_max = 10 max(range of the estimates, largest standard error) of the search: tau is not identified by the estimates (no finite maximum in range)"
+     },
+     {
+      "id": "tau-boundary-kkt",
+      "check": {
+       "computed": "boundary_kkt_holds",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "tau_hat = 0 is accepted only as a valid boundary maximum (plan section 3.7): the derivative of the REML log-likelihood in tau^2 at 0 is not positive and, when it is zero within tolerance (weakly active), its curvature is not positive; otherwise the search stopped at 0 without a maximum there"
+     },
+     {
+      "id": "group-intervals-plugin",
+      "check": {
+       "computed": "group_intervals_not_requested",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bayes",
+      "reason": "plug-in group intervals at tau_hat undercover when tau_hat is uncertain or 0 (the uncertainty of tau_hat is ignored); group intervals come from the full Bayesian route, which integrates over tau"
+     },
+     {
+      "id": "stage1-converged",
+      "check": {
+       "computed": "group_fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "model form: every group fit converged (model_comparison.py fit: the verdict of fit_diagnostics.newton_fit and boundary_minimum) and the observed information gives a positive variance of the pooled parameter; a group summary from an unconverged fit is not used"
+     },
+     {
+      "id": "stage1-interior",
+      "check": {
+       "computed": "pooled_parameter_interior_in_every_group",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "model form: the pooled parameter lies on one of its bounds in a group fit; a normal summary (estimate, standard error) does not describe a likelihood cut off at a bound, so pooling the summaries would be wrong"
+     },
+     {
+      "id": "stage1-gaussian",
+      "check": {
+       "computed": "max_relative_profile_deviation",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "model form: the profile NLL of the pooled parameter at theta_hat +- k se (k = 1, 2) deviates from the parabola k^2/2 by more than the relative threshold in some group; the normal-normal model then approximates the group likelihoods (low counts, a nearby bound): pool exact likelihoods with a joint fit instead"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test statistic and no extremum over a scan of a parameter undefined under a null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the intervals are two-sided by construction (mu, groups) or the Q-profile interval of tau, which reaches 0 by itself; no one- or two-sided choice is made from the data"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_partial_pooling.py"
+    ],
+    "note": "INF-5: the groups-min threshold 5 is the spec's example (Part B 6.2 INF-5, [Proposal]); the declared correction of the mu interval is the modified Hartung-Knapp-Sidik-Jonkman variance max(1, q) / sum w; group intervals route to bayes"
+   }
+  },
+  {
+   "operation_id": "bayes",
+   "summary": "full Bayesian normal-normal model: priors on mu and tau (R8 point prior), p(mu, tau | y) with the group parameters integrated out, sampled by an R8 sampler (default core-metropolis) under the INF-3 convergence conditions; every theta_g drawn exactly given (mu, tau); equal-tailed credible intervals with the MCSE of their ends; prior-sensitivity report",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--allow-plugin",
+      "input": "allow_plugin"
+     },
+     {
+      "flag": "--extension-registry",
+      "input": "extension_registry"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON (module --help): groups (as reml), cl?, priors {mu, tau}, sensitivity?, seed, draws?, chains?, burn?, sampler?, sampler_params?"
+    },
+    {
+     "name": "allow_plugin",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run plugin NLLs of the group models and user R8 components (your Python code)"
+    },
+    {
+     "name": "extension_registry",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "extension-registry/1 declaration file of user priors and samplers (references/extension-points.md)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "mu",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "tau",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "groups",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "convergence",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "prior_sensitivity",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a convergence condition failed (rhat-max, ess-bulk-min, ess-tail-min, quantile-mcse), the density or a user component raised, a group fit did not converge (stage1-converged), the pooled parameter is on a bound in a group fit (stage1-interior; status refused), or an admission check refused a component (status refused)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed input, a missing prior, a tau prior with support below 0, too few chains or draws; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "a prior without its prior-sensitivity report, NumPy or SciPy missing, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "partial-pooling-bayes",
+    "conditions": [
+     {
+      "id": "chains-min",
+      "check": {
+       "computed": "chains",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 2,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "R-hat compares chains: fewer than 2 chains cannot show convergence (4 or more are recommended)"
+     },
+     {
+      "id": "draws-min",
+      "check": {
+       "computed": "draws_per_chain",
+       "op": ">="
+      },
+      "on_fail": "reject",
+      "threshold": {
+       "value": 50,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "fewer than 50 kept draws per chain: the rank-normalized diagnostics are not reliable"
+     },
+     {
+      "id": "rhat-max",
+      "check": {
+       "computed": "max_rank_normalized_split_rhat",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "rank-normalized split R-hat (the larger of bulk and folded, maximum over parameters) above the limit: the chains have not converged to one distribution (Vehtari et al. 2021); undefined R-hat (a chain that never moves) counts as a failure"
+     },
+     {
+      "id": "ess-bulk-min",
+      "check": {
+       "computed": "min_bulk_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "bulk ESS below the floor: the posterior location and quantiles near the centre are not established"
+     },
+     {
+      "id": "ess-tail-min",
+      "check": {
+       "computed": "min_tail_ess",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 400,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "tail ESS below the floor: the 5% and 95% quantiles, and credible bounds, are not established"
+     },
+     {
+      "id": "quantile-mcse",
+      "check": {
+       "computed": "every_quantile_has_mcse",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every reported quantile (upper limit, credible bound) carries its Monte Carlo standard error; an undefined MCSE (ties, a degenerate quantile) makes the quantile unusable"
+     },
+     {
+      "id": "stage1-converged",
+      "check": {
+       "computed": "group_fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "model form: every group fit converged (model_comparison.py fit: the verdict of fit_diagnostics.newton_fit and boundary_minimum) and the observed information gives a positive variance of the pooled parameter; a group summary from an unconverged fit is not used"
+     },
+     {
+      "id": "stage1-interior",
+      "check": {
+       "computed": "pooled_parameter_interior_in_every_group",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "model form: the pooled parameter lies on one of its bounds in a group fit; a normal summary (estimate, standard error) does not describe a likelihood cut off at a bound, so pooling the summaries would be wrong"
+     },
+     {
+      "id": "stage1-gaussian",
+      "check": {
+       "computed": "max_relative_profile_deviation",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "model form: the profile NLL of the pooled parameter at theta_hat +- k se (k = 1, 2) deviates from the parabola k^2/2 by more than the relative threshold in some group; the normal-normal model then approximates the group likelihoods (low counts, a nearby bound): pool exact likelihoods with a joint fit instead"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no test statistic and no extremum over a scan of a parameter undefined under a null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the intervals are two-sided by construction (mu, groups) or the Q-profile interval of tau, which reaches 0 by itself; no one- or two-sided choice is made from the data"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_partial_pooling.py"
+    ],
+    "note": "INF-5: convergence thresholds as INF-3 (R-hat <= 1.01, bulk and tail ESS >= 400, [Proposal]); recommended when there are few groups or tau_hat is uncertain or 0"
+   }
+  }
+ ]
+}

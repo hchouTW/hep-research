@@ -316,6 +316,25 @@ extreme as the observation. It is evidence about model adequacy, not proof of it
 frequentist p-value (it uses the data twice); see [inference reasoning](statistical-inference-for-physics.md#bayesian-inference).
 Commands, conditions and outputs: [core statistics commands](core-stats-commands.md#bayesian-engine-bayes_diagnosticspy).
 
+## Hierarchical models and partial pooling
+
+A parameter measured in several groups (periods, subdetectors, channels) is pooled partially by the normal-normal
+model y_g ~ N(theta_g, s_g^2), theta_g ~ N(mu, tau^2): tau = 0 is complete pooling (every group at the
+inverse-variance mean), tau -> infinity no pooling (each group on its own). `scripts/partial_pooling.py` runs it on
+group estimates with standard errors, or on one model-spec model per group (the pooled parameter's estimate and
+error from each group fit; the profile is checked against a parabola, `stage1-gaussian`).
+- `reml` (empirical Bayes): tau by REML; tau_hat = 0 is a boundary maximum checked by the KKT conditions (ledger
+  `boundary-minimum`, no curvature error); mu by the modified Hartung-Knapp-Sidik-Jonkman interval, the declared
+  correction for the uncertainty of tau_hat (the plug-in Wald interval undercovers when tau_hat is uncertain or 0 and
+  is shown only as a reference); tau by the Q-profile interval; shrunken group estimates without intervals.
+  `group_intervals` routes the group intervals to `bayes`; fewer than 5 groups warns (`groups-min`): use `bayes`.
+- `bayes` (full Bayesian): priors on mu and tau (R8 `prior`, tau's support in [0, inf)), the posterior of (mu, tau)
+  with the groups integrated out, sampled under the INF-3 convergence conditions, every theta_g drawn exactly given
+  (mu, tau); credible intervals with their MCSE and the prior-sensitivity report (with few groups the tau posterior
+  follows its prior).
+The group estimates must be independent (declare `groups-independent`; shared systematics correlate them).
+Simulator calibration keeps its own pooled fit (`simcal_fit.py pool`).
+
 ## Extrapolating a background tail
 
 A background that is only known in a control region (CR) and must be carried into a signal region (SR) further along
