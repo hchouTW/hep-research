@@ -411,16 +411,246 @@ def fraction_identifiability(bin_counts, m, mc, n_iso: int, iso: list, y_hat) ->
                                 "inconclusive_parameters": inconclusive, "note": note, "scans": scans}}
 
 
+# ------------------------------------------------------------------ boundary route (hep-statistics FIX-ISOTOPE-BOUNDARY)
+# At a valid boundary minimum (plan section 3.7) the asymptotic Delta(-ln L) = 0.5 interval is joined by a toy-calibrated
+# one: the Feldman-Cousins construction of the INF-1 engine (core/stats/intervals.py neyman_grid, ordering
+# feldman-cousins: the two-sided profile likelihood ratio with the bounded MLE, the nuisances profiled) on the bin's
+# fraction likelihood, given to the engine as a model-spec/1 model by fraction_model below.
+BOUNDARY_TOYS = 100          # toys per grid value (default of --boundary-toys; 0 = not calibrated)
+BOUNDARY_CL = 0.682689492    # the CL of the profile interval (Delta(-ln L) = 0.5: 1 sigma, two-sided)
+BOUNDARY_GRID = 7            # coarse grid values over the asymptotic interval widened by its width on each side
+BOUNDARY_BISECT = 3          # bisection steps refining each end that is not a physical bound (0 or 1)
+BOUNDARY_ENSEMBLE = "conditional-fixed-aux"
+SEED_DERIVATION = ("int(sha256('isotope-boundary:<seed_base>:<bin index>:<isotope>')[:6], big-endian); toy i of each "
+                   "grid value: toy_ensemble.toy_seed(seed, i)")
+
+
+def fraction_model(bin_counts, m, mc, n_iso: int, i: int, y_hat):
+    """model-spec/1 adapter (core/stats/model_spec.py ModelSpec, opaque) of one bin's likelihood with fraction i as the
+    POI: the same profiled Barlow-Beeston -ln L as the fit (template_fit._ll_bb; yields floored at 1e-9 as in the
+    profile scan), parametrized as theta = [fraction (POI, [0, 1]), the total isotope yield (>= 0), stick-breaking
+    shares in [0, 1] of the other isotopes (when more than one), background yields (>= 0)]. Toy generator (ensemble
+    conditional-fixed-aux): the nuisances at their conditional best fit on the observed counts at the generated
+    fraction, data drawn as Poisson counts with means sum_j Y_j m_jb / mc_j (the MC templates are the auxiliary
+    observations, held at their measured values). Returns (model, x_hat), x_hat the fitted yields y_hat in these
+    coordinates."""
+    from core.stats import intervals as engine
+    from core.stats import model_spec as ms
+    others = [j for j in range(n_iso) if j != i]
+    nu = len(others) - 1
+    nbkg = len(m) - n_iso
+
+    def yields(th):
+        y = [0.0] * len(m)
+        y[i] = th[1] * th[0]
+        rest, left = th[1] * (1.0 - th[0]), 1.0
+        for k, j in enumerate(others):
+            share = left * th[2 + k] if k < nu else left
+            left -= share
+            y[j] = rest * share
+        for k in range(nbkg):
+            y[n_iso + k] = th[2 + nu + k]
+        return [max(v, 1e-9) for v in y]
+
+    def nll(th, blocks):
+        return -template_fit._ll_bb(blocks["observed"], m, mc, yields(th))
+
+    tot = sum(y_hat[:n_iso])
+    x_hat = [min(max(y_hat[i] / tot, 0.0), 1.0), tot]
+    left = tot - y_hat[i]
+    for j in others[:nu]:
+        x_hat.append(min(max(y_hat[j] / left, 0.0), 1.0) if left > 0 else 0.5)
+        left -= y_hat[j]
+    x_hat += [max(v, 0.0) for v in y_hat[n_iso:]]
+    rows = ([{"name": "fraction", "role": "poi", "init": x_hat[0], "lower": 0.0, "upper": 1.0},
+             {"name": "total_yield", "role": "nuisance", "init": x_hat[1], "lower": 0.0}]
+            + [{"name": f"share_{k}", "role": "nuisance", "init": x_hat[2 + k], "lower": 0.0, "upper": 1.0}
+               for k in range(nu)]
+            + [{"name": f"background_{k}", "role": "nuisance", "init": x_hat[2 + nu + k], "lower": 0.0}
+               for k in range(nbkg)])
+    holder: list = []
+
+    def generator(kind, th, aux_obs):
+        cond = engine.Problem(holder[0], "fraction").fit(None, th[0])
+        if not cond.ok:
+            raise engine.IntervalsError(f"the conditional fit at the generated fraction {th[0]:.6g} failed "
+                                        f"({cond.reasons}): no generation point")
+        y = yields(cond.x)
+        mean = [math.fsum(y[j] * m[j][b] / mc[j] for j in range(len(m))) for b in range(len(bin_counts))]
+
+        def generate(rng, index):
+            return ms.Toy([ms.poisson_draw(rng, v) for v in mean], (), tuple(cond.x))
+        return generate
+    doc = {"schema": ms.SCHEMA, "mode": "opaque", "parameters": rows, "ensemble": BOUNDARY_ENSEMBLE,
+           "nll": {"family": "binned-poisson-bb",
+                   "implementation": {"kind": "opaque", "ref": "isotope_fraction.fraction_model"}},
+           "generator": {"provides": True, "kinds": [BOUNDARY_ENSEMBLE]}}
+    binding = ms.Binding(nll, {"observed": [float(v) for v in bin_counts]}, {"observed": [len(bin_counts)]}, None,
+                         generator, None, (BOUNDARY_ENSEMBLE,), "python-random", None,
+                         {"family": "binned-poisson-bb", "adapter": "isotope_fraction.fraction_model"})
+    model = ms.ModelSpec(doc, ms.parameters_from(rows), binding, opaque=True)
+    holder.append(model)
+    return model, x_hat
+
+
+def boundary_seed(base: int, k: int, name: str) -> int:
+    """The toy seed of bin k's fraction name (SEED_DERIVATION)."""
+    import hashlib
+    return int.from_bytes(hashlib.sha256(f"isotope-boundary:{base}:{k}:{name}".encode()).digest()[:6], "big")
+
+
+def _accepted(test: dict) -> tuple:
+    """(p, accepted) of one grid value's Feldman-Cousins test with the failed toys counted as t >= t_obs: the p-value
+    is then the largest any values of the failed toys could give, so the accepted set, and the interval, contain the
+    ones the construction would give with those toys' true statistics (never narrower)."""
+    n = test["n"] + test["failed"]
+    p = (test["k"] + test["failed"]) / n if n else None
+    return p, p is not None and p > 1.0 - BOUNDARY_CL
+
+
+def _bisect_end(prob, engine, acc: float, rej: float, n_toys: int, seed: int, steps: int):
+    """Refine an end of the accepted set between an accepted (acc) and a rejected (rej) fraction by bisection, each
+    point a one-value Neyman construction with the same toy seeds; returns (end, resolution, rows, failed toys). The
+    end is the outermost accepted point (never narrower than the construction)."""
+    rows, failed = [], 0
+    for _ in range(steps):
+        mid = 0.5 * (acc + rej)
+        test = engine.neyman_grid(prob, "feldman-cousins", BOUNDARY_CL, [mid], n_toys, seed,
+                                  BOUNDARY_ENSEMBLE)["rows"][0]["tests"]["two-sided"]
+        failed += test["failed"]
+        p, ok = _accepted(test)
+        rows.append({"fraction": mid, "p": p, "accepted": ok, "failed_toys": test["failed"]})
+        if ok:
+            acc = mid
+        else:
+            rej = mid
+    return acc, abs(acc - rej), rows, failed
+
+
+def toy_calibrated_interval(bin_counts, m, mc, n_iso: int, i: int, y_hat, asymptotic, n_toys: int, seed: int) -> dict:
+    """The 68.27% Feldman-Cousins interval of fraction i by the INF-1 engine (comment above BOUNDARY_TOYS): a grid of
+    BOUNDARY_GRID values over the asymptotic interval widened by its width on each side (clipped to [0, 1]) plus the
+    engine's fitted fraction, then BOUNDARY_BISECT bisection steps at each end that is not 0 or 1. Failed toy fits
+    are counted, never dropped, as accepting (_accepted). Status incomplete (no interval used) when the accepted set
+    reaches an end of the scanned range that is not a physical bound or is not contiguous, or the engine refuses."""
+    from core.stats import intervals as engine
+    model, _ = fraction_model(bin_counts, m, mc, n_iso, i, y_hat)
+    prob = engine.Problem(model, "fraction")
+    glob = prob.fit(None)
+    out = {"cl": BOUNDARY_CL, "ordering": "feldman-cousins", "ensemble": BOUNDARY_ENSEMBLE,
+           "toys_per_grid_value": n_toys, "seed": seed,
+           "failure_policy": "a failed toy fit counts as t >= t_obs (the interval is never narrower)"}
+    if not glob.ok:
+        return dict(out, status="incomplete", reason=f"the engine's fit failed ({glob.reasons})")
+    lo_a, hi_a = asymptotic
+    w = max(hi_a - lo_a, 1e-3)
+    a, b = max(0.0, lo_a - w), min(1.0, hi_a + w)
+    grid = sorted({a + (b - a) * k / (BOUNDARY_GRID - 1) for k in range(BOUNDARY_GRID)} | {glob.x[0]})
+    out["grid"] = grid
+    try:
+        res = engine.neyman_grid(prob, "feldman-cousins", BOUNDARY_CL, grid, n_toys, seed, BOUNDARY_ENSEMBLE)
+    except engine.IntervalsError as exc:
+        return dict(out, status="incomplete", reason=f"the engine refused: {exc}")
+    tests = [r["tests"]["two-sided"] for r in res["rows"]]
+    pa = [_accepted(t) for t in tests]
+    out["p_values"], out["accepted"] = [p for p, _ in pa], [ok for _, ok in pa]
+    failed, evaluated, reasons = sum(t["failed"] for t in tests), len(grid), []
+    idx = [k for k, (_, ok) in enumerate(pa) if ok]
+    if not idx:
+        return dict(out, status="incomplete", failed_toys=failed, reason="no grid value is accepted")
+    if idx != list(range(idx[0], idx[-1] + 1)):
+        reasons.append("the accepted grid values are not contiguous")
+    ends, resolution, refine = [grid[idx[0]], grid[idx[-1]]], [0.0, 0.0], {}
+    for side, (k, edge) in enumerate(((idx[0], 0.0), (idx[-1], 1.0))):
+        name = ("lower", "upper")[side]
+        nxt = k - 1 if side == 0 else k + 1
+        if not 0 <= nxt < len(grid):
+            if grid[k] != edge:
+                reasons.append(f"the accepted set reaches the {name} end of the scanned range {grid[k]:.6g}, not "
+                               f"the physical bound {edge:g}")
+            continue
+        try:
+            ends[side], resolution[side], refine[name], f = _bisect_end(prob, engine, grid[k], grid[nxt], n_toys,
+                                                                        seed, BOUNDARY_BISECT)
+        except engine.IntervalsError as exc:
+            return dict(out, status="incomplete", failed_toys=failed, reason=f"the engine refused: {exc}")
+        failed += f
+        evaluated += BOUNDARY_BISECT
+    out.update(interval=ends, end_resolution=resolution, refinement=refine, failed_toys=failed,
+               toys_generated=evaluated * n_toys, status="incomplete" if reasons else "ok")
+    if failed > 0.01 * evaluated * n_toys:   # the toy-failure-rate threshold of INF-1's contract ([Proposal])
+        out["note"] = (f"{failed} of {evaluated * n_toys} toy fits failed (above 1%): counted as accepting, so the "
+                       "interval is conservative")
+    if reasons:
+        out["reason"] = "; ".join(reasons)
+    return out
+
+
+def boundary_route(row: dict, data, tmpl: dict, generated: dict, backgrounds: dict, n_toys: int, seed_base: int,
+                   k: int) -> None:
+    """Section 3.7 route of bin k (in place). When the engine's bounded fit of the bin (core/stats/intervals.py,
+    first- and second-order KKT) ends at a valid boundary minimum, every fraction with a profile interval gets the
+    toy-calibrated interval ("toy_calibrated_interval_68" and "interval_68_method"; the asymptotic
+    "profile_interval_68" is kept for comparison) and the row a "boundary_route" record. With two isotopes the second
+    fraction's interval is the mirror [1 - hi, 1 - lo] of the first (f_B = 1 - f_A exactly). A bin without a
+    valid boundary minimum is left unchanged; a converged-at-boundary bin the engine does not confirm gets a record
+    with run false."""
+    scans = (row.get("identifiability") or {}).get("scans") or {}
+    names = [n for n in tmpl if scans.get(n, {}).get("identified") and scans[n].get("interval_68")]
+    if not names:
+        return
+    from core.stats import intervals as engine
+    iso = list(tmpl)
+    m = [tmpl[n] for n in tmpl] + [backgrounds[n] for n in backgrounds]
+    mc = [generated[n] for n in tmpl] + [max(sum(backgrounds[n]), 1e-300) for n in backgrounds]
+    y = [row["yields"][n] for n in iso + list(backgrounds)]
+    model, _ = fraction_model(data, m, mc, len(iso), 0, y)
+    glob = engine.Problem(model, "fraction").fit(None)
+    if not (glob.ok and glob.at_bound):
+        if row["fit_outcome"] == "converged-at-boundary":
+            row["boundary_route"] = {"run": False, "reason": "the engine's bounded fit does not end at a valid "
+                                     f"boundary minimum (ok {glob.ok}, parameters at a bound "
+                                     f"{[model.names[j] for j in glob.at_bound]}, reasons {glob.reasons}): the "
+                                     "asymptotic profile intervals are kept"}
+        return
+    rec = {"run": n_toys > 0, "condition": "valid boundary minimum (core/stats/intervals.py bounded fit: first- and "
+           "second-order KKT)", "parameters_at_bound": {model.names[j]: s for j, s in glob.at_bound.items()},
+           "engine": "core/stats/intervals.py neyman_grid (INF-1), model-spec adapter isotope_fraction.fraction_model",
+           "cl": BOUNDARY_CL, "ensemble": BOUNDARY_ENSEMBLE, "toys_per_grid_value": n_toys, "seed_base": seed_base,
+           "seed_derivation": SEED_DERIVATION, "fractions": {}}
+    row["boundary_route"] = rec
+    if n_toys <= 0:
+        rec["reason"] = "--boundary-toys 0: not calibrated; the asymptotic profile intervals are kept"
+        return
+    for name in (names[:1] if len(iso) == 2 else names):
+        rec["fractions"][name] = toy_calibrated_interval(data, m, mc, len(iso), iso.index(name), y,
+                                                         scans[name]["interval_68"], n_toys,
+                                                         boundary_seed(seed_base, k, name))
+    if len(iso) == 2 and len(names) == 2:
+        src = rec["fractions"][names[0]]
+        mir = {"mirrored_from": names[0], "status": src["status"]}
+        if "interval" in src:
+            mir["interval"] = [1.0 - src["interval"][1], 1.0 - src["interval"][0]]
+        rec["fractions"][names[1]] = mir
+    for name, det in rec["fractions"].items():
+        if det["status"] == "ok":
+            row["fractions"][name]["toy_calibrated_interval_68"] = det["interval"]
+            row["fractions"][name]["interval_68_method"] = (
+                f"toy-calibrated Feldman-Cousins, {BOUNDARY_CL:.2%} CL, {n_toys} toys per grid value "
+                "(boundary_route); profile_interval_68 is the asymptotic interval")
+
+
 def _uncertainty(f: dict) -> float:
-    """A fraction's uncertainty for the composition table: the Hessian error, or half the profile interval where the
-    profile scan replaced it (R7b); 0 when neither exists (an unidentified fraction has a null value there). A
-    negative, non-finite or inverted value is an internal error, never written (R7b step-8 review B1)."""
+    """A fraction's uncertainty for the composition table: the Hessian error, or half the toy-calibrated interval at a
+    valid boundary minimum (FIX-ISOTOPE-BOUNDARY), else half the profile interval where the profile scan replaced it
+    (R7b); 0 when none exists (an unidentified fraction has a null value there). A negative, non-finite or inverted
+    value is an internal error, never written (R7b step-8 review B1)."""
     if f.get("error") is not None:
         e = f["error"]
         if not (math.isfinite(e) and e >= 0):
             raise ValueError(f"fraction error {e!r} is not a finite non-negative number")
         return e
-    iv = f.get("profile_interval_68")
+    iv = f.get("toy_calibrated_interval_68") or f.get("profile_interval_68")
     if not iv:
         return 0.0
     if not (all(map(math.isfinite, iv)) and iv[0] <= iv[1]):
@@ -428,7 +658,8 @@ def _uncertainty(f: dict) -> float:
     return 0.5 * (iv[1] - iv[0])
 
 
-def fit_all(cfg: dict, data: dict, seed: int, nuisance_shifts: bool = True) -> dict:
+def fit_all(cfg: dict, data: dict, seed: int, nuisance_shifts: bool = True, boundary_toys: int = BOUNDARY_TOYS,
+            boundary_seed_base: int | None = None) -> dict:
     chk = check_config(cfg)
     nb, nv = len(chk["edges"]) - 1, len(chk["vedges"]) - 1
     bins = data.get("bins") if isinstance(data, dict) else None
@@ -448,6 +679,10 @@ def fit_all(cfg: dict, data: dict, seed: int, nuisance_shifts: bool = True) -> d
     for k in range(nb):
         row = fit_bin([float(v) for v in bins[k]], base["templates"][k], base["generated"],
                       {n: bkg[n][k] for n in bkg})
+        if row.get("identifiability"):   # section 3.7 boundary route (FIX-ISOTOPE-BOUNDARY); nominal templates only
+            boundary_route(row, [float(v) for v in bins[k]], base["templates"][k], base["generated"],
+                           {n: bkg[n][k] for n in bkg}, boundary_toys, seed if boundary_seed_base is None
+                           else boundary_seed_base, k)
         row["rigidity_bin"] = [chk["edges"][k], chk["edges"][k + 1]]
         rows.append(row)
     if nuisance_shifts:
@@ -485,6 +720,11 @@ def main(argv=None) -> int:
     p.add_argument("--data", type=Path, required=True)
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--no-nuisances", action="store_true", dest="no_nuisances")
+    p.add_argument("--boundary-toys", type=int, default=BOUNDARY_TOYS, dest="boundary_toys",
+                   help=f"toys per grid value of the toy-calibrated interval at a valid boundary minimum (default "
+                        f"{BOUNDARY_TOYS}; 0: not calibrated, the asymptotic profile interval is kept)")
+    p.add_argument("--boundary-seed", type=int, default=None, dest="boundary_seed",
+                   help="seed base of those toys (default: --seed)")
     add_status_argument(p)
     p = sub.add_parser("templates", help="build the templates and their overlaps")
     p.add_argument("--config", type=Path, required=True)
@@ -536,7 +776,9 @@ def main(argv=None) -> int:
                     data = json.loads(Path(args.data).read_text(encoding="utf-8"))
                 except (OSError, ValueError) as exc:
                     raise InputError(f"cannot read {args.data}: {exc}") from None
-                result = fit_all(cfg, data, args.seed, not args.no_nuisances)
+                if not 0 <= args.boundary_toys <= 100000:
+                    raise InputError("--boundary-toys must lie in [0, 100000]")
+                result = fit_all(cfg, data, args.seed, not args.no_nuisances, args.boundary_toys, args.boundary_seed)
                 if any(r["fit_outcome"] in template_fit.FAILED_OUTCOMES for r in result["bins"]):
                     status = "failed"
                 for k, r in enumerate(result["bins"]):   # as template_fit._overall and charge_confusion_rate (R7a)
@@ -549,6 +791,22 @@ def main(argv=None) -> int:
                         warnings.append(f"bin {k + 1}: {', '.join(flat)} not identified (profile -ln L rises by less "
                                         f"than {fit_diagnostics.FLAT_DELTA_NLL} over [0, 1]): no point estimate, "
                                         "the profile scan (identifiability.scans) is the result")
+                    route = r.get("boundary_route")
+                    if route:   # FIX-ISOTOPE-BOUNDARY: section 3.7 route at a valid boundary minimum
+                        det = route.get("fractions", {})
+                        done = [n for n in r["fractions"] if det.get(n, {}).get("status") == "ok"]
+                        if done:
+                            warnings.append(f"bin {k + 1}: valid boundary minimum: the 68.27% intervals of "
+                                            f"{', '.join(done)} are toy-calibrated (Feldman-Cousins, "
+                                            f"{route['toys_per_grid_value']} toys per grid value; "
+                                            "toy_calibrated_interval_68); profile_interval_68 is the asymptotic "
+                                            "interval, kept for comparison")
+                        why = [route["reason"]] if route.get("reason") else [
+                            f"{n}: {d.get('reason') or 'as ' + d.get('mirrored_from', '?')}"
+                            for n, d in det.items() if d.get("status") != "ok"]
+                        if why:
+                            warnings.append(f"bin {k + 1}: no toy-calibrated boundary interval ({'; '.join(why)}): "
+                                            "the asymptotic profile_interval_68 is reported")
                     unsure = (r.get("identifiability") or {}).get("inconclusive_parameters")
                     if unsure:   # R7b: the scan could not decide; the (warned) Hessian errors are kept
                         warnings.append(f"bin {k + 1}: the profile scan of {', '.join(unsure)} is inconclusive "
