@@ -226,6 +226,12 @@ Still valid: INF-5-static-fork-2 and INF-5-units-fork-11 (FORK unchanged). Super
 INF-5-units-head-12 (stale, code changed), INF-5-coverage-13 (withdrawn, review r1 B1), and the plain block-5
 requests -14, -16, -18. None of the INF-5 jobs had run (hpa-wn12 drain does not affect them).
 
+Approver decision (review r2 stage): static-fork-2 and static-head2-15 approved. units-fork-11, units-head2-17 and
+coverage2-19 rejected on item 6 only (throttle 21/21/22 against the 2026-12-10 ruling: at most 12 for module
+campaigns, 10 for studies); refrozen with block 5 and add_exclude_wn10.sh at throttle 12, 12 and 10, bundles
+unchanged: INF-5-units-fork-21, INF-5-units-head2-23, INF-5-coverage2-25 (pilots, chunk c0000). Plain block-5
+requests -20, -22, -24 superseded. The module list includes tests.core.test_intervals_studies (line 455).
+
 The module list (.hepstats/INF-5/units.list) is all test modules at HEAD; test_partial_pooling is absent at
 FORK, so its failure there is expected.
 
