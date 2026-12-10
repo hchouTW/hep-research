@@ -529,6 +529,23 @@ hash 732c32a5 and bundle as the pilot, throttle 12, 8-node exclude list (the pla
 superseded). head6 (-40, -42, -44) has not run yet; the units-head6 full request follows its pilot. Then: the
 FORK/HEAD comparison, VALIDATION, the post-campaign docs commit (N-r6-2, N-r6-3) and its readers run.
 
+Collected 2026-12-10 ~22:15Z. Read from the campaign directories (no Slurm polling). `scan_campaign.py`: no NUL or
+truncation. 2-h rule: `sinfo -R` and `sacctmgr show event` show drain events only on hpa-wn12 (11:41Z) and hpa-wn22,
+none on wn11, wn13 or wn16.
+
+| Campaign | Request | Node | Ended | Elapsed | Result |
+|---|---|---|---|---|---|
+| static-head6 | MOD-4-static-head6-42 | hpa-wn11 | 18:27:17Z | 482 s | 30 checks pass, 0 fail, 2 skip (= static-fork) |
+| batch-privacy-head6 | MOD-4-batch-privacy-head6-44 | hpa-wn13 | 18:40:26Z | 233 s | 1/1 module ok (= batch-privacy-fork) |
+| units-head6 pilot c0000 | MOD-4-units-head6-40 | hpa-wn16 | 19:01:09Z | 892 s (max RSS 409 MB) | 28/28 modules ok (FORK c0000 also 28/28) |
+
+- static-head6 and batch-privacy-head6 are complete and their 2-h windows have passed, so they are ready to close.
+  Closing is the orchestrator's block 7, which this package does not run.
+- The units-head6 pilot passed, so its full request is frozen: MOD-4-units-head6-48, chunks c0001 to c0024. It has
+  the same config hash (3128a5f6) and bundle as the pilot, throttle 12 and the 8-node exclude list. The plain
+  block-5 request -47 is superseded.
+- MOD-4-units-fork2-46 (full) was approved and submitted at ~22:20Z.
+
 ## Open issues
 
 1. Spec deviation (A6.1 #1, needs the user's agreement): `shapes.py` does not factor out hep-detector's Crystal Ball
