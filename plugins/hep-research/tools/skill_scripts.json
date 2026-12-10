@@ -1541,6 +1541,13 @@
    ]
   },
   {
+   "path": "skills/hep-statistics/scripts/uncertainty_breakdown.py",
+   "depth": 3,
+   "skills": [
+    "hep-statistics"
+   ]
+  },
+  {
    "path": "skills/hep-theory/scripts/bartels_rotation.py",
    "depth": 3,
    "skills": [
@@ -2294,7 +2301,7 @@
   }
  ],
  "counts": {
-  "scripts": 242,
+  "scripts": 243,
   "unresolved": 81,
   "named_without_main": 38
  }

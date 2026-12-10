@@ -220,6 +220,8 @@ def build(cli: dict, a: argparse.Namespace, model_bytes: bytes | None) -> dict:
             ext["identifiability"] = cli["identifiability"]
     if isinstance(cli.get("assumption_ledger"), list):  # R6b: the applicability conditions the run checked
         ext["assumption_ledger"] = cli["assumption_ledger"]
+    if isinstance(cli.get("artifact_uncertainty_breakdown"), dict):  # UNC-3: the grouped breakdown, as reported
+        ext["uncertainty_breakdown"] = cli["artifact_uncertainty_breakdown"]
     tail = cli.get("toy_tail")
     if "q0_observed" in cli and isinstance(tail, dict):
         if tail.get("estimate") is None and "upper_bound" in tail:

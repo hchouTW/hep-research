@@ -45,6 +45,9 @@ holds the declaration until a review approves it.
 Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-statistics UNC-4) is declared too;
 `asymptotic-limit-bands` routes in-process to `toy-limit-bands` below its `asymptotic-band-counts` threshold
 ([expected sensitivity](inference-recipes.md#expected-sensitivity)).
+Both subcommands of `uncertainty_breakdown.py` (impacts and grouped breakdowns, hep-statistics UNC-3) are declared;
+`breakdown-closure` warns when the breakdown is not additive and never adjusts it ([post-fit nuisance
+diagnostics](nuisance-modeling.md#post-fit-nuisance-diagnostics)).
 
 ## What happens when a condition fails
 

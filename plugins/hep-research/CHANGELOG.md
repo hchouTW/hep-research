@@ -24,6 +24,32 @@ Software checks establish contract consistency only, not physical validity.
   for SEL-2). References: `core-stats-commands.md` section "Cutflow format `cutflow/1`", one sentence in
   hep-measurement `weights-normalization.md`.
 
+- hep-statistics UNC-3 (uncertainty breakdown and reporting, spec Part B section 6.5): new skill script
+  `skills/hep-statistics/scripts/uncertainty_breakdown.py` (standard library) on any model-spec model, the general,
+  pyhf-free version of `pyhf_nuisance_diagnostics.py`. `impacts`: pre- and post-fit impacts by refit (up and down
+  separate, signs kept), the linear Hessian value beside each (labeled `impacts_hessian_approximation`, never ranked),
+  the ranking and pull-plot data; pre-fit centres and widths from a builtin card or `--prefit`. `breakdown --groups`:
+  freeze-one and sequential components (both orders) with groups frozen at post-fit `theta_hat`, the statistical
+  component (`--stat-definition frozen-at-postfit` or `stat-only-fit`, `--stat-free`), the total systematic, the
+  closure (reported, never adjusted; a negative squared difference gives a null component with the raw value and a
+  warning, never a clipped 0), `--sigma-method hessian` or `profile`, and `artifact_uncertainty_breakdown` in the
+  shape of the `uncertainty_breakdown` field of `ext_statistical_result`. New tool contract
+  `contracts/tool_contracts/uncertainty_breakdown.json` (1.2.0; operations `impacts`, `breakdown` with applicability
+  blocks; `breakdown-closure` warns above a [Proposal] 0.05 of `|sqrt(sum of squares) / sigma_total - 1|`),
+  `core/stats/applicability_table.json` regenerated. `result_artifact.py` now also copies a tool's
+  `artifact_uncertainty_breakdown` into `extension.uncertainty_breakdown` (additive; outputs without that key are
+  unchanged). Guidance appended to "Post-fit nuisance diagnostics" in `nuisance-modeling.md`; lines in
+  `skill-scripts.md`, `applicability.md` and the skill README (fifty-two helpers); capability-matrix rows and the
+  capability map item UNC-3. New tests `tests/skills/hep_statistics/test_uncertainty_breakdown.py` and
+  `test_uncertainty_breakdown_pyhf.py`. Spec deviation (agreed by the user 2026-12-10): agreement with the pyhf version
+  is checked through a stand-in pyhf module that drives `pyhf_nuisance_diagnostics.diagnostics()` on the same card
+  (largest difference 2.3e-5 sigma_total on the test card; tolerance 1e-3 sigma_total); the test against real pyhf
+  runs only where pyhf is installed and skips here. Review r1 additions: a refit (impact shift or statistics-only fit)
+  that stops on a bound interior in the global fit gives a null impact or width (refit status `at-bound`, the cut-off
+  value kept beside it) and the new warn condition `refits-interior` on both operations; the Poisson pre-fit width is
+  `w sqrt(aux)` (the curvature width at the auxiliary datum); a failed global fit with a parameter on a bound is
+  attributed to `fit-converged`, not `boundary-minimum`.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

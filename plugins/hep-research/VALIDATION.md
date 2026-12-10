@@ -2338,3 +2338,47 @@ Review r2 (2026-12-10), N1 and N2:
     - two known flakes, test_t04_evaluation_tasks and test_multiple_testing.
   - Content scans clean. HEAD chunk c0000 ran on a node drained 24 min later. It was redone (units-head2):
     29/29 OK, the same as FORK.
+
+## HEPSTATS-UNC3 (2026-12-10, Slurm E6): uncertainty breakdown and impacts, width-coverage study (task hep-statistics UNC-3)
+
+`skills/hep-statistics/scripts/uncertainty_breakdown.py` (hep-statistics UNC-3, Part B section 6.5): impacts by refit,
+ranking, pull-plot data and grouped breakdowns on any model-spec model. Synthetic inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13): `tests/skills/hep_statistics/test_uncertainty_breakdown.py`
+  41 OK and `test_uncertainty_breakdown_pyhf.py` 11 tests, 5 skipped (the real-pyhf class; pyhf is not installed).
+  - Quadratic oracle: refit impacts, conditional-variance components and statistical widths within 1e-6 relative.
+  - Non-quadratic oracles: refit impacts g(+-1) = +-1 + K against linear +-1; asymmetric profile widths.
+  - A non-additive example: the closure difference is reported, never adjusted.
+  - Refusals and failures for every applicability condition, including refits that stop on a bound (`refits-interior`).
+  - The ledger reaches `result_artifact.py`, `validate_artifact` and `publication_gate`.
+  - Spec deviation (user, 2026-12-10): the agreement with the pyhf version runs against a stand-in pyhf module
+    (largest difference 2.3e-5 sigma_total, tolerance 1e-3); the test against real pyhf skips where pyhf is absent.
+- Coverage study `width_coverage2` (§7.1 coverage, CMB-2 pattern): preregistration
+  `docs/dev/hep-statistics-plan/studies/UNC-3/width_coverage2.prereg.json`, committed in 374e7b622 before any request; it
+  supersedes `width_coverage.prereg.json`, which was never run. Run commit 374e7b622, campaign `width-coverage2`, request
+  UNC-3-width-coverage2-16, one chunk at the pilot resources (1 CPU, 2000 MB, 01:00:00), so it is the study result.
+  Slurm job 8336241, partition `edr1-al9_short_serial`, node hpa-wn14; Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1
+  (`env.lock`). Config hash `534439ad…`, bundle `c94261d2…`. Merged file sha256 `552b60be…`; merge complete, 1 of 1
+  chunk, no problems.
+  - Design: card with two signal-region bins and one control region, nuisances lumi, jes (Gaussian) and a free k_bkg;
+    2400 toys, conditional-fluctuated-aux at theta_true (mu = 1), seed 202633101. Two tests at C = 0.6827,
+    delta = 0.03, m = 2: the Hessian total width and the statistics-only width (nuisances at the truth) cover mu_true.
+  - Merged counts: 2400 toys, 0 failed; total covered 1614, statistical covered 1653.
+
+| Test | Coverage | Binomial error | Threshold | Result |
+|---|---|---|---|---|
+| total (Hessian sigma_total) | 0.6725 | 0.0096 | 0.6527 | pass |
+| statistical (statistics-only fit) | 0.6888 | 0.0095 | 0.6527 | pass |
+
+  - Verdict: pass. Failures by outcome: none. The total width under-covers nominal by 0.010, within delta.
+- FORK (42a3692ec) against HEAD (374e7b622), batch nodes hpa-wn11, hpa-wn13 and hpa-wn14:
+  - Static checks (static-fork2 job 8338363, static-head2 job 8336046): 30 pass, 2 skip, 0 fail on both sides, every
+    check with the same status. The skips are `claude-plugin-validate` and `codex-plugin-load`.
+  - 810 targeted modules in 21 chunks: units-fork (job 8340873, c0001-c0020) with units-fork2 (job 8340584, c0000)
+    against units-head2 (jobs 8336166 and 8342030). HEAD has 810 OK. FORK has 808 OK. The only differences are the two
+    new modules, which do not exist at FORK. Every other module has the same status and test count on both sides.
+  - Content scans clean: no NUL bytes, no truncated log, valid JSON, no "Failed to find font". FORK chunks that ran on
+    hpa-wn12 (static-fork-2, units-fork-6 c0000) were redone as static-fork2 and units-fork2, because that node was
+    drained within 2 h after they ended.
+
+Passing checks show software consistency, not physical validity.
