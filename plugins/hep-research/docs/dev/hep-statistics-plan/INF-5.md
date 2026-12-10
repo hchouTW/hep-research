@@ -214,6 +214,18 @@ FORK 3bb3e9403. resume.json at .hepstats/jobs/INF-5/resume.json.
 Superseded, never to be submitted: -1, -3, -5, -7, -9 (plain block-5 requests without the exclude list);
 -6, -8, -10 (exclude-list requests that the helper labelled kind full because a request for the campaign
 already existed; same config hash and bundle as -11, -12, -13, which carry kind pilot).
+After review r1 (code commit 5d42ee0c8; the module list is unchanged):
+
+| Request | Campaign | Mode | Commit | Kind | Items / chunk | Resources | Max core-h | State |
+|---|---|---|---|---|---|---|---|---|
+| INF-5-static-head2-15 | static-head2 | check | 5d42ee0c8 | full | 1 / 1 | 8 CPU, 16000 MB, 2 h | 48 | requested |
+| INF-5-units-head2-17 | units-head2 | modules (809) | 5d42ee0c8 | pilot c0000 | 809 / 40 | 1 CPU, 2000 MB, 1 h | 43 | requested |
+| INF-5-coverage2-19 | coverage2 | study (coverage2.prereg.json) | 5d42ee0c8 | pilot c0000 | 2200 / 100 | 1 CPU, 2000 MB, 1 h | 45 | requested |
+
+Still valid: INF-5-static-fork-2 and INF-5-units-fork-11 (FORK unchanged). Superseded: INF-5-static-head-4 and
+INF-5-units-head-12 (stale, code changed), INF-5-coverage-13 (withdrawn, review r1 B1), and the plain block-5
+requests -14, -16, -18. None of the INF-5 jobs had run (hpa-wn12 drain does not affect them).
+
 The module list (.hepstats/INF-5/units.list) is all test modules at HEAD; test_partial_pooling is absent at
 FORK, so its failure there is expected.
 
