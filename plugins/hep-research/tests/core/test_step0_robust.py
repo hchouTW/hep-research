@@ -1,10 +1,19 @@
-"""Robust registry of the Step 0 default tools (hep-statistics T2; Part B §8, A6.1 item 2). A tool is robust when it is
-tested in its declared environment (its contract operation carries an applicability block whose validated_by modules
-exist) and has property (§7.2), metamorphic (§7.3) and fault-injection (§7.4) tests. REGISTRY lists every tool of
-R4.md "### All" (26, with the 2026-12-10 amendment: efficiency.py interval) with its contract operation and the test
-ids of each kind; this module checks that the list is R4's list, that every id names an existing test or registered
-metamorphic case, and that docs/capability-matrix.md "Robust Step 0 default tools" lists exactly these tools as
-robust. Register a new Step 0 tool here, with its tests, when R4's list changes.
+"""Robust registry of the Step 0 default tools (hep-statistics T2; Part B §8, A6.1 item 2). Part B §8: robust is
+tested-in-declared-environment plus property (§7.2), metamorphic (§7.3) and fault-injection (§7.4) tests. For a
+hep-statistics row, tested-in-declared-environment needs the four-part test set (§7.1) and the applicability
+declaration and ledger (R6a-design §7); the tool's Capabilities row in docs/capability-matrix.md carries that grade.
+REGISTRY lists every tool of R4.md "### All" (26, with the 2026-12-10 amendment: efficiency.py interval) with its
+contract operation and the test ids of each kind. Fault-injection lists name the end-to-end tests that show the
+warning or refusal as well (review r1 N5). This module checks:
+- that the list is R4's list;
+- that every id names an existing test or registered metamorphic case;
+- that every operation declares applicability;
+- that docs/capability-matrix.md "Robust Step 0 default tools" lists exactly these tools;
+- that every tool listed as robust whose grade T2 raised (TESTED_ROWS) has a Capabilities row graded
+  tested-in-declared-environment or higher that names its contract.
+PENDING tools are listed as `pending`, not robust, until their Capabilities grade is established (open item of the
+T2 record, review r1 B2); a PENDING tool that gains a tested row fails until it is moved to TESTED_ROWS.
+ROW_AUDIT_OPEN (the rest) names the tools whose Capabilities row T2 has not audited for the four-part set.
 """
 import importlib
 import json
@@ -22,6 +31,7 @@ from tests.core import metamorphic as mm  # noqa: E402
 S = "skills/hep-statistics/scripts/"
 P0, P1 = "tests.core.test_properties.", "tests.core.test_properties_step0."
 F0, F1 = "tests.core.test_fault_injection.", "tests.core.test_fault_injection_step0."
+A1, Q1 = "tests.core.test_applicability_step0.", "tests.core.test_four_part_step0."
 
 # (R4 line, entry, operation): property tests, metamorphic case ids, fault-injection tests
 REGISTRY = [
@@ -38,6 +48,7 @@ REGISTRY = [
      [P1 + "ProfileLimitProperties.test_profile_cls_expected_band_is_ordered"],
      ["t2-profile-cls-count-increment"],
      [F1 + "Boundary.test_profile_cls_at_an_extreme_deficit_is_not_a_limit_near_zero",
+      F1 + "Boundary.test_profile_cls_deficit_band_is_never_a_wrong_ok",
       F0 + "HighToyFailureRate.test_likelihood_limits_toy_failures_make_the_run_incomplete"]),
     ("core/stats/likelihood_limits.py shape-limit", "core/stats/likelihood_limits.py", "shape-limit",
      [P1 + "ProfileLimitProperties.test_shape_limit_asymptotic_cls_not_below_signal_plus_background"],
@@ -57,11 +68,12 @@ REGISTRY = [
     (S + "pdf_reweighting.py", S + "pdf_reweighting.py", "reweight",
      [P1 + "PdfReweightingProperties.test_weights_average_to_one_and_neff_is_bounded"],
      ["t2-pdf-reweighting-permutation"],
-     [F1 + "SmallEffectiveSample.test_one_dominant_replica"]),
+     [F1 + "SmallEffectiveSample.test_one_dominant_replica", A1 + "PdfReweighting.test_effective_replicas_warn"]),
     (S + "modulation_series_fit.py c90-fit", S + "modulation_series_fit.py", "c90-fit",
      [P1 + "C90FitProperties.test_noise_free_series_returns_its_truth"],
      ["t2-c90-fit-unit-rescaling"],
-     [F1 + "DegenerateDirection.test_c90_series_without_modulation_is_not_converged"]),
+     [F1 + "DegenerateDirection.test_c90_series_without_modulation_is_not_converged",
+      A1 + "C90Fit.test_degenerate_series_is_not_converged"]),
     ("core/stats/statistical_toys.py ratio-cov", "core/stats/statistical_toys.py", "ratio-cov",
      [P1 + "RatioCovProperties.test_systematic_correlation_is_symmetric_with_unit_diagonal"],
      ["t2-ratio-cov-bin-reordering"],
@@ -73,11 +85,14 @@ REGISTRY = [
     (S + "simcal_chain.py check", S + "simcal_chain.py", "check",
      [P1 + "SimcalChainProperties.test_dag_has_no_finding_and_a_back_edge_is_a_cycle"],
      ["t2-simcal-chain-permutation"],
-     [F1 + "DegenerateDirection.test_simcal_cycle_and_unconstrainable_parameter_fail"]),
+     [F1 + "DegenerateDirection.test_simcal_cycle_and_unconstrainable_parameter_fail",
+      A1 + "SimcalChain.test_cycle_and_coverage_fail"]),
     (S + "simcal_chain.py p4", S + "simcal_chain.py", "p4",
      [P1 + "SimcalChainProperties.test_dag_has_no_finding_and_a_back_edge_is_a_cycle"],
      ["t2-simcal-chain-permutation"],
-     [F1 + "DegenerateDirection.test_simcal_cycle_and_unconstrainable_parameter_fail"]),
+     [F1 + "DegenerateDirection.test_simcal_cycle_and_unconstrainable_parameter_fail",
+      A1 + "SimcalChain.test_cycle_and_coverage_fail",
+      Q1 + "SimcalChainLedger.test_failed_check_and_p4_ledgers_hold_the_artifact_gate"]),
     ("core/stats/likelihood_limits.py profile-significance", "core/stats/likelihood_limits.py", "profile-significance",
      [P1 + "ProfileLimitProperties.test_half_chi2_p_value_is_half_the_naive_one"],
      ["t2-profile-significance-count-increment"],
@@ -107,7 +122,8 @@ REGISTRY = [
     (S + "split_consistency.py", S + "split_consistency.py", "gaussian",
      [P1 + "SplitConsistencyProperties.test_two_splits_overall_equals_pairwise"],
      ["t2-split-consistency-permutation", "t2-split-consistency-unit-rescaling", "t2-split-consistency-renaming"],
-     [F1 + "FullyCorrelatedCopy.test_duplicated_split_is_rejected_and_near_copy_warned"]),
+     [F1 + "FullyCorrelatedCopy.test_duplicated_split_is_rejected_and_near_copy_warned",
+      A1 + "SplitConsistency.test_shared_blocks_and_conditioning_warn"]),
     (S + "combine_measurements.py", S + "combine_measurements.py", "combine",
      [P1 + "CombineMeasurementsProperties.test_uncorrelated_measurements_combine_between_them"],
      ["t2-combine-permutation"],
@@ -120,7 +136,9 @@ REGISTRY = [
     ("core/stats/unfolding_diagnostics.py closure", "core/stats/unfolding_diagnostics.py", "closure",
      [P1 + "UnfoldingProperties.test_full_rank_closure_is_exact"],
      ["t2-closure-bin-reordering"],
-     [F1 + "ModelInfeasible.test_closure_against_the_model_truth_is_warned"]),
+     [F1 + "ModelInfeasible.test_closure_against_the_model_truth_is_warned",
+      A1 + "UnfoldingClosure.test_closure_conditions_warn",
+      Q1 + "ClosureNegative.test_biased_regularized_closure_is_warned"]),
     (S + "project_uncertainty.py", S + "project_uncertainty.py", "projection",
      [P1 + "ProjectionProperties.test_total_does_not_grow_with_exposure"],
      ["t2-projection-exposure-composition"],
@@ -140,6 +158,21 @@ REGISTRY = [
 ]
 
 SECTION = "## Robust Step 0 default tools (hep-statistics T2)"
+TESTED = ("tested-in-declared-environment", "robust", "benchmarked")
+
+# Capabilities rows that T2 raised to tested-in-declared-environment with the four-part set (review r1 B2): R4 line ->
+# the start of the row's capability cell; the row must name the tool's contract file
+TESTED_ROWS = {
+    S + "simcal_chain.py check": "Simulator calibration stage-graph checks:",
+    S + "simcal_chain.py p4": "Simulator calibration stage-graph checks:",
+    "core/stats/unfolding_diagnostics.py closure": "Unfolding closure and pull diagnostic:",
+}
+# not robust until the Capabilities grade is established (review r1 B2; question to the user in the T2 record)
+PENDING = {S + "modulation_series_fit.py c90-fit": "no graded Capabilities row; the per-bin stage-1 form failed its "
+                                                   "closure (VALIDATION-vol2, R4 per-bin closure check)"}
+# tools listed as robust whose Capabilities row has not been audited for the four-part set in T2 (review r1 B2,
+# question to the user): each relies on a row graded tested before R6 or on a row that does not name it
+ROW_AUDIT_OPEN = [r[0] for r in REGISTRY if r[0] not in TESTED_ROWS and r[0] not in PENDING]
 
 
 def r4_all():
@@ -194,9 +227,29 @@ class RobustRegistry(unittest.TestCase):
         body = text.split(SECTION, 1)[1].split("\n## ", 1)[0]
         rows = re.findall(r"^\| (\d+) \| `([^`]+)` \| `([^`]+)` \| (\w+) \| `([^`]+)` \|", body, re.M)
         self.assertEqual([(r[1], r[2]) for r in rows], [(e, o) for _, e, o, *_ in REGISTRY])
+        lines = {(e, o): line for line, e, o, *_ in REGISTRY}
         for num, entry, op, status, contract in rows:
-            self.assertEqual(status, "robust", entry)
+            self.assertEqual(status, "pending" if lines[(entry, op)] in PENDING else "robust", entry)
             self.assertEqual(contract, f"contracts/tool_contracts/{Path(entry).stem}.json")
+
+    def test_raised_tools_have_a_tested_capabilities_row(self):
+        text = (ROOT / "docs" / "capability-matrix.md").read_text()
+        cap = text.split("## Capabilities", 1)[1].split("\n## ", 1)[0]
+        rows = [line for line in cap.splitlines() if line.startswith("| ")]
+        entries = {line: entry for line, entry, *_ in REGISTRY}
+        self.assertLessEqual(set(TESTED_ROWS) | set(PENDING), set(entries))
+        self.assertFalse(set(TESTED_ROWS) & set(PENDING))
+        for line, key in TESTED_ROWS.items():
+            with self.subTest(tool=line):
+                hits = [r for r in rows if r.startswith("| " + key)]
+                self.assertEqual(len(hits), 1, key)
+                grade = hits[0].split("|")[3].strip()
+                self.assertTrue(grade.startswith(TESTED), grade)
+                self.assertIn(f"`{Path(entries[line]).stem}.json`", hits[0])
+        for line in PENDING:
+            stem = Path(entries[line]).stem
+            self.assertFalse([r for r in rows if f"`{stem}.json`" in r and r.split("|")[3].strip().startswith(TESTED)],
+                             f"{line} now has a tested row: move it from PENDING to TESTED_ROWS")
 
 
 if __name__ == "__main__":

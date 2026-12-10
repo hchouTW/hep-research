@@ -64,14 +64,14 @@ class Boundary(unittest.TestCase):
     def test_profile_cls_at_an_extreme_deficit_is_not_a_limit_near_zero(self):
         """profile-cls, n = 0 against b = 10 with 400 toys: no background-only toy is as extreme, so CLb = 0 and CLs is
         0/0. Fixed in T2: the floor of CLb at 1/toys read CLs as 0 and returned ok with a limit near 0 (5e-5, where
-        the known-background CLs limit is 3.0); now incomplete (cls-undetermined). At b = 2 the limit stays near
-        -ln(0.05) = 3.0 (within its MC range)."""
+        the known-background CLs limit is 3.0); now incomplete (cls-undetermined). At b = 2 the limit is near
+        -ln(0.05) = 3.0 with 2000 toys and a bounded MC range."""
         import contextlib
         import io
-        for b, sig, want in ((10.0, 1.0, ("incomplete", 3)), (2.0, 0.2, ("ok", 0))):
+        for b, sig, toys, want in ((10.0, 1.0, 400, ("incomplete", 3)), (2.0, 0.2, 2000, ("ok", 0))):
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
-                code = ll.main(["profile-cls", "--n", "0", "--b", str(b), "--sigma-b", str(sig), "--toys", "400",
+                code = ll.main(["profile-cls", "--n", "0", "--b", str(b), "--sigma-b", str(sig), "--toys", str(toys),
                                 "--seed", "1"])
             out = json.loads(buf.getvalue())
             self.assertEqual((out["status"], code), want, b)
@@ -79,6 +79,25 @@ class Boundary(unittest.TestCase):
                 self.assertGreater(out["observed_upper_limit"], 2.0)
             else:
                 self.assertEqual(out["incomplete_reasons"], ["cls-undetermined"])
+
+    def test_profile_cls_deficit_band_is_never_a_wrong_ok(self):
+        """profile-cls, n = 0, b in [4, 10], sigma_b 0.1 and 1, 400 toys, seeds 1-3 (review r1 B1): before the fix,
+        b = 6-8 gave ok with limits of 0 to 0.8 and no warning, depending on the seed. Now every run is incomplete
+        (cls-undetermined), or ok with a bounded MC range that holds the known-background CLs limit -ln 0.05 = 3.0
+        (sigma_b only widens it)."""
+        oracle = -math.log(0.05)
+        for b in (4.0, 5.0, 6.0, 6.5, 7.0, 8.0, 10.0):
+            for sig in (0.1, 1.0):
+                for seed in (1, 2, 3):
+                    r = ll.profile_cls(0, b, sig, 0.95, 400, 0, seed)
+                    key = (b, sig, seed, r.get("status", "ok"), r["observed_upper_limit"], r["observed_limit_mc_range"])
+                    if r.get("status") == "incomplete":
+                        self.assertEqual(r["incomplete_reasons"], ["cls-undetermined"], key)
+                        continue
+                    lo, hi = r["observed_limit_mc_range"]
+                    self.assertIsNotNone(hi, key)
+                    self.assertTrue(lo <= r["observed_upper_limit"] <= hi, key)
+                    self.assertTrue(lo <= oracle * 1.2 and hi >= oracle * 0.8, key)
 
     def test_efficiency_at_zero_and_all_passing(self):
         """efficiency interval, k = 0 and k = n: the Clopper-Pearson ends in closed form, and Wilson and Jeffreys

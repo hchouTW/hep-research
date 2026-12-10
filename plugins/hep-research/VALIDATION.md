@@ -2306,15 +2306,46 @@ Review r2 (2026-12-10), N1 and N2:
   added to existing contracts (bayes_diagnostics diagnose, likelihood_limits contour and shape-significance). Exit codes
   are unchanged. The new warn conditions are additive, with ledger entries.
 - Escapes found by fault injection, both fixed (the new tests fail on the FORK code):
-  - E-T2-1, `likelihood_limits.py profile-cls`, n = 0, b = 10, sigma_b = 1, 400 toys: FORK returned ok with an upper
-    limit of 5.0e-5. The known-background CLs limit is 3.0. No background-only toy was as extreme as n = 0, so CLs
-    was 0/0. It is now `incomplete` (`cls-undetermined`, exit 3). At b = 2 the limit is unchanged (2.94). Remedy:
-    for a large deficit, use `cls-limit` (known background) or more toys.
+  - E-T2-1, `likelihood_limits.py profile-cls`, n = 0, 400 toys, cl 0.95. The known-background CLs limit is
+    -ln 0.05 = 3.0 for any b.
+    - b = 10, sigma_b = 1: FORK returned ok with an upper limit of 5.0e-5.
+    - Step-8 review r1 sweep, b = 3 to 10, sigma_b 0.1 and 1, seeds 1-3: at HEAD 5c19c1b7b, with only the
+      CLb = 0 check, runs at b = 5.5 to 8 still returned ok with limits of 0 to 0.8 and no warning, depending on the
+      seed.
+    - Cause: the toys cannot resolve CLs at the limit when few signal-plus-background toys lie beyond the
+      observation there, (1 - cl) x CLb x toys of order 1 or less. CLs+b is then 0 in the toys, CLs reads 0 (or
+      0/0), and the scan walks toward 0.
+    - Fix: the run is `incomplete` (`cls-undetermined`, exit 3) when the upper end of `observed_limit_mc_range` is
+      not reached in the scan, or when (1 - cl) x CLb x toys < 1 at the limit (new field
+      `expected_clsb_toys_at_limit`).
+    - Same sweep after the fix: all 54 runs are `incomplete` (b = 3 to 10).
+    - Runs that keep `ok`, each with a bounded MC range:
+      - n = 0, b = 2, sigma_b 0.2, 2000 toys: 3.21 and 2.88 (seeds 1, 2)
+      - n = 0, b = 1, 400 toys: 3.24 and 2.97
+      - n = 3, b = 3, sigma_b 0.5: 5.50
+      - n = 10, b = 5, sigma_b 1: 12.2 and 12.1
+      - n = 20, b = 10: 19.5 and 20.1
+      - n = 50, b = 30: 34.0 and 34.5
+    - Runs that change from ok to `incomplete` at 400 toys:
+      - n = 0, b = 2: 2.94, MC range [2.13, None]
+      - n = 2, b = 4: MC range [3.2, None]
+      - n = 1, b = 3: MC range [2.6, None]
+    - Remedy: more toys (n = 0, b = 2 needs about 2000), or `cls-limit` for a known background.
+    - Sweep after the fix: $HUB/.hepstats/T2/dev/sweep_r2b.txt (login node, lrun).
   - E-T2-2, `modulation_series_fit.py c90-fit`, synthetic 7-bin, 80-rotation series with C = 0 in every bin
     (t_half and Delta t undetermined): on FORK the joint stage 1 crashed in stage 2 (LinAlgError), and the per-bin
     stage 1 returned converged with standard errors of 1e16 days. It is now not converged. A parameter whose
     standard error exceeds the width of its finite allowed range counts as undetermined, and a stage-2 Cholesky
     failure is caught.
+- Four-part set (review r1 B2), tests/core/test_four_part_step0.py, 6 OK, 6 s:
+  - `simcal_chain.py` check and p4: oracle against hand-derived graphs; coverage not applicable (deterministic graph
+    verdicts); failed ledger items hold the result_artifact gate.
+  - `unfolding_diagnostics.py closure`: exact inverse of the 4-bin test response, 1500 Poisson toys, seed 20261210.
+    Per-bin mean pulls are within 3/sqrt(N) and pull widths within 3/sqrt(2N) of 1. Per-bin 68.27% coverage is at
+    least 0.6527 (CMB-2 rule, m = 4). All tolerances were registered in the module before the run.
+  - A biased Tikhonov closure (relative strength 0.1, tilt 0.3, 200 toys) is warned.
+  - `modulation_series_fit.py c90-fit` stays `pending` (not robust): the per-bin stage-1 form failed its closure
+    (VALIDATION-vol2), and the joint-form closure (T2-4) predates the T2 code.
 - Tests (Python 3.13, lrun, load 5-8):
   - new modules: test_properties_step0, test_applicability_step0, test_fault_injection_step0 and test_step0_robust,
     plus test_metamorphic with the 25 T2 cases: 110 OK in 59 s

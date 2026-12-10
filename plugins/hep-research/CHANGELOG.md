@@ -16,7 +16,7 @@ Software checks establish contract consistency only, not physical validity.
     `simcal_chain.json` (check, p4), `unfolding_diagnostics.json` (closure), `modulation_series_fit.json` (c90-fit);
     new operations `diagnose` in `bayes_diagnostics.json` and `contour`, `shape-significance` in
     `likelihood_limits.json`. Each of these takes `--applicability FILE` and prints an `assumption_ledger`
-    (additive output). The conditions record what the tools already checked, so exit codes are unchanged.
+    (additive output). The conditions record what the tools already checked, so exit codes are unchanged for valid runs. The only new exit path is exit 3 when the applicability declaration is missing, which the shipped contracts never cause. In addition, `li_ma_significance.py` exits 1 if its own ensemble-consistency check fails, and `unfolding_diagnostics.py closure` maps its status to 0/1/3 instead of always 0. Neither path is reached with the shipped declarations.
   - New warnings (additive; the status is unchanged): `project_uncertainty.py` with `counting` when the scaled
     background b x k is below 10; `pdf_reweighting.py` when the effective number of replicas is below 10 without
     `--min-neff`; `split_consistency.py` when a difference covariance has a condition number above 1e10;
@@ -25,17 +25,28 @@ Software checks establish contract consistency only, not physical validity.
     threshold (in `shape-significance` a toy p-value from `--toys` replaces the half-chi2 one: method-switched);
     `bayes_diagnostics.py diagnose` below 4 chains; `result_artifact.py` when the CLI output has no ledger.
     `look_elsewhere.py brute` and `gross-vitells` print `status` and `assumption_ledger` (additive).
-  - Fixed (found by fault injection): `likelihood_limits.py profile-cls` at an extreme deficit, where no
-    background-only toy is as extreme as the observation, returned ok with a limit near 0 (CLs = 0/0 read as 0); it is
-    now incomplete, exit 3, `incomplete_reasons: ["cls-undetermined"]` and a `cls_undetermined` note.
+  - Fixed (found by fault injection): `likelihood_limits.py profile-cls` with a count below the background
+    returned `ok` with a limit far too low and no warning when its toys could not resolve CLs at the limit. Example:
+    n = 0, b = 6 to 10, sigma_b 0.1 or 1, 400 toys gave limits of 0 to 1.2; the known-background CLs limit is 3.0.
+    CLs+b was 0 in the toys, so CLs read 0, or 0/0, and the scan walked toward 0. Such runs are now `incomplete`
+    (exit 3, `incomplete_reasons: ["cls-undetermined"]`, a `cls_undetermined` note) when either:
+    - the upper end of `observed_limit_mc_range` is not reached in the scan, or
+    - (1 - cl) x CLb x toys < 1 at the limit. The new field `expected_clsb_toys_at_limit` reports this number.
+    Runs that were `ok` with a bounded MC range are unchanged. The remedy is more `--toys` (n = 0, b = 2 needs about
+    2000), or `poisson_diagnostics.py cls-limit` for a known background.
     `modulation_series_fit.py c90-fit` of a series without modulation (C = 0, t_half and Delta t undetermined)
     crashed in stage 2 (joint stage 1) or returned converged with standard errors of 1e16 days (per-bin stage 1); it
     is now not-converged (reasons `stage-1-not-converged` or `stage-1-covariance-not-positive-definite`).
   - Tests: `tests/core/test_properties_step0.py` (Hypothesis), `tests/core/metamorphic_cases_t2.py` (registered in
     `tests/core/metamorphic.py` with the new STEP0 transformations), `tests/core/test_fault_injection_step0.py`,
     `tests/core/test_applicability_step0.py` and the robust registry `tests/core/test_step0_robust.py`;
-    `docs/capability-matrix.md` gains the section "Robust Step 0 default tools (hep-statistics T2)" (26 tools,
-    robust) and 15 rows in "Applicability declarations". The stale R6 row exemption of the uncertainty projection
+    `tests/core/test_four_part_step0.py` (the four-part set of section 7.1 for `simcal_chain.py` check and p4 and
+    `unfolding_diagnostics.py closure`). `docs/capability-matrix.md` gains:
+    - two Capabilities rows graded tested-in-declared-environment, for the simcal stage-graph checks and the
+      unfolding closure diagnostic;
+    - the section "Robust Step 0 default tools (hep-statistics T2)": 26 tools, 25 robust, with
+      `modulation_series_fit.py c90-fit` pending until its Capabilities grade is established;
+    - 15 rows in "Applicability declarations". The stale R6 row exemption of the uncertainty projection
     was removed.
 
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user

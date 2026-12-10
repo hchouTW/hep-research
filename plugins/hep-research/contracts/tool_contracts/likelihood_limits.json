@@ -158,7 +158,7 @@
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a calibrate condition was not calibrated, its calibration failed with no toy value to replace it, or it did not decide (incomplete_reasons calibration-not-done, calibration-not-applied, calibration-undecided), no background-only toy as extreme as the observation at the limit (incomplete_reasons cls-undetermined: CLs is 0/0), or the applicability declaration is missing"
+     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a calibrate condition was not calibrated, its calibration failed with no toy value to replace it, or it did not decide (incomplete_reasons calibration-not-done, calibration-not-applied, calibration-undecided), profile-cls toys that cannot resolve CLs at the limit (incomplete_reasons cls-undetermined: the upper end of observed_limit_mc_range not reached, or (1 - cl) x CLb x toys < 1), or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],

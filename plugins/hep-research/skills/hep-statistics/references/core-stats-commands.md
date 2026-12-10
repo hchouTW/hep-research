@@ -161,8 +161,11 @@ is `incomplete`, exit 3: `shape-limit` needs `--toys` (calibration at the limit)
 `profile-significance` needs enough `--toys` for its calibration gate to decide. `contour` and `shape-significance`
 (hep-statistics T2) also take `--applicability FILE`: asymptotic-counts warns below the threshold (in `shape-significance`
 a toy p-value from `--toys` replaces the half-chi2 one, action method-switched) and fit-converged records the observed
-fit; status and exit codes are unchanged. `profile-cls` is `incomplete` (`cls-undetermined`, exit 3) when no
-background-only toy is as extreme as the observation at the limit (CLs is 0/0 there): give more `--toys`.
+fit; status and exit codes are unchanged. `profile-cls` is `incomplete` (`cls-undetermined`, exit 3) when its toys
+cannot resolve CLs at the limit: the upper end of `observed_limit_mc_range` is not reached in the scan, or fewer than
+one signal-plus-background toy is expected beyond the observation there (`expected_clsb_toys_at_limit` =
+(1 - cl) x CLb x toys < 1). This happens for counts well below the background (n = 0 at b >= 4 with 400 toys). Give
+more `--toys` (n = 0, b = 2 needs about 2000), or use `poisson_diagnostics.py cls-limit` for a known background.
 
 ## `statistical_toys.py`: narrow toy studies
 

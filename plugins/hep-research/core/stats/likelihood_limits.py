@@ -670,6 +670,11 @@ def profile_fc(n: int, b: float, sigma_b: float, cl: float, toys: int, seed: int
                      "segment signals toy noise, a coarse grid or more toys needed")}
 
 
+# profile-cls: fewest signal-plus-background toys expected beyond the observation at the CLs limit, (1 - cl) CLb toys,
+# for the toys to resolve the limit (T2 review r1 B1); below it the limit is undetermined (cls-undetermined)
+CLS_MIN_TOYS_AT_LIMIT = 1.0
+
+
 def _cls_at(n_obs, b0, sig, s, q_pool_b_uniforms, q_pool_gauss, uniforms, gauss,
             record: ToyRecord | None = None) -> tuple[float, float, float]:
     q_obs = _q1(n_obs, b0, sig, s)
@@ -758,16 +763,26 @@ def profile_cls(n: int, b: float, sigma_b: float, cl: float, toys: int, expected
                                             "with probability >= 0.95^2); None: not reached in the scan range")}
     if expected:
         out["expected_under_background_only"] = expected
-    # T2 (fault injection, extreme deficit): when no background-only toy is as extreme as the observation at the
-    # limit, CLb is 0 in these toys and CLs = CLs+b / CLb is 0/0; the floor of CLb at 1/toys would read it as 0 and
-    # exclude every s, so the limit is undetermined by these toys (incomplete, exit 3), never a limit near 0
+    # T2 (fault injection, deficits; review r1 B1): CLs = CLs+b / CLb crosses 1 - cl where CLs+b = (1 - cl) CLb. When
+    # the toys hold few signal-plus-background toys beyond the observation there, CLs+b is 0 in the toys over much of
+    # the scan, CLs reads 0 (or 0/0 when CLb is 0 too) and the bisection can walk to s ~ 0. The limit is then not
+    # determined by these toys (incomplete, exit 3), never an ok limit near 0. Two signs, either one suffices: the
+    # upper end of the run's own MC range is not reached in the scan (the pessimistic CLs never drops below 1 - cl),
+    # or fewer than CLS_MIN_TOYS_AT_LIMIT such toys are expected at the reported limit ((1 - cl) CLb toys).
     _, bo_obs, _ = _cls_at(n, b, sig, obs, u2, g2, u1, g1)
-    if bo_obs == 0.0:
+    expected_at_limit = (1.0 - cl) * bo_obs * toys
+    out["expected_clsb_toys_at_limit"] = expected_at_limit
+    if mc_range[1] is None or expected_at_limit < CLS_MIN_TOYS_AT_LIMIT:
         out["status"] = "incomplete"
         out["incomplete_reasons"] = ["cls-undetermined"]
-        out["cls_undetermined"] = ("no background-only toy is as extreme as the observed count at the limit: CLb is 0 "
-                                   "in these toys and CLs is undefined; increase --toys (CLb ~ P(n <= n_obs | b)) or "
-                                   "use poisson_diagnostics.py cls-limit for a known background")
+        out["cls_undetermined"] = (
+            "the toys cannot resolve CLs at the limit: "
+            + ("the upper end of observed_limit_mc_range is not reached in the scan" if mc_range[1] is None else "")
+            + ("; " if mc_range[1] is None and expected_at_limit < CLS_MIN_TOYS_AT_LIMIT else "")
+            + (f"(1 - cl) x CLb x toys = {expected_at_limit:.3g} < {CLS_MIN_TOYS_AT_LIMIT:g}"
+               if expected_at_limit < CLS_MIN_TOYS_AT_LIMIT else "")
+            + f" (CLb at the limit {bo_obs:.3g}, {toys} toys); CLs+b is 0 or a few counts in the toys, so the scan "
+            "cannot place the limit; increase --toys or use poisson_diagnostics.py cls-limit for a known background")
     out["note"] = ("both CLs+b and CLb come from toys of the one-sided profile statistic with the nuisance fixed at its "
                    "profiled value for the observed data (a profile construction, not a coverage guarantee); the observed "
                    "limit is a toy-noise-limited estimate from common random numbers and an 18-step scan; the expected "
