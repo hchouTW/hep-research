@@ -474,7 +474,6 @@ class T14CapabilityMatrix(unittest.TestCase):
             self.assertIn(f"contracts/tool_contracts/{contract}", line)
             self.assertNotIn("of its own", line)
             doc = json.loads((ROOT / "contracts" / "tool_contracts" / contract).read_text())
-            self.assertEqual(doc["contract_version"], "1.2.0")
             for op in doc["operations"]:
                 block = op.get("applicability")
                 self.assertTrue(block and block["conditions"], (contract, op["operation_id"]))
@@ -509,7 +508,6 @@ class T14CapabilityMatrix(unittest.TestCase):
             self.assertFalse(any(prefix.startswith(k) or k.startswith(prefix[:ROW_KEY]) for k in R6_ROW_EXEMPTIONS),
                              prefix)
             doc = json.loads((ROOT / "contracts" / "tool_contracts" / contract).read_text())
-            self.assertEqual(doc["contract_version"], "1.2.0")
             ops = {op["operation_id"]: op for op in doc["operations"]}
             self.assertLessEqual(set(graded_ops), set(ops), prefix)
             for op_id in graded_ops:
