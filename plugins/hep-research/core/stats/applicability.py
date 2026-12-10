@@ -386,17 +386,22 @@ class Context:
             item.update(result="pass", action="none")
         return self._record(item)
 
-    def ensemble(self, declared: str, aux=None, generation=None, conditional=None) -> dict | None:
-        """Whether the toys were generated as the declared ensemble kind (ensemble_kinds); a mismatch is fail."""
+    def ensemble(self, declared: str, aux=None, generation=None, conditional=None, *,
+                 undecidable: str | None = None) -> dict | None:
+        """Whether the toys were generated as the declared ensemble kind (ensemble_kinds); a mismatch is fail.
+        undecidable (text): the toys cannot show the signature (for example fewer than two toys): not checked, with
+        that text as the note."""
         s = self._shared("ensemble-consistency")
         if s is None:
             return None
         if declared not in ENSEMBLES:
             raise self.error(f"unknown ensemble kind {declared!r}; one of {', '.join(ENSEMBLES)}")
-        kinds = ensemble_kinds(aux, generation, conditional)
+        kinds = None if undecidable else ensemble_kinds(aux, generation, conditional)
         item = {"name": "ensemble-consistency", "source": "shared:ensemble-consistency",
                 "evidence": {"declared": declared, "signature": sorted(kinds) if kinds is not None else None}}
-        if kinds is None:
+        if undecidable:
+            item.update(result="not-checked", action="none", note=undecidable)
+        elif kinds is None:
             item.update(result="not-checked", action="none",
                         note="the generator did not report the auxiliary observables and generation points")
         elif declared in kinds:

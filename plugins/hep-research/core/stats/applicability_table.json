@@ -629,6 +629,61 @@
     ]
    }
   },
+  "core/stats/model_spec.py": {
+   "check": {
+    "method": "model-spec-binding",
+    "conditions": [
+     {
+      "id": "data-hash-declared",
+      "check": {
+       "computed": "data_hash_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the document does not pin its data with nll.data_sha256 (model-data/1): the NLL is evaluated on whatever data blocks were bound, and a later run on other data cannot be detected"
+     },
+     {
+      "id": "data-hash-matches",
+      "check": {
+       "computed": "data_hash_matches",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "evaluated when nll.data_sha256 is declared: it must equal the model-data/1 hash of the bound data blocks, else the model would be evaluated on other data than the document was written for (not checked when the implementation exposes no data blocks)"
+     },
+     {
+      "id": "nll-finite-at-init",
+      "check": {
+       "computed": "nll_finite_at_init",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "-ln L must be finite at the init column of the parameter table (inside its bounds): an infinite or failing NLL there means the parameter table and the data contradict (a zero expectation with events, a negative expected count), and no fit or toy can start from it"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: no parameter undefined under the null enters a p-value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "check generates no toys; the toy harness operation run-model of core/stats/toy_ensemble.py evaluates the ensemble condition on the toys it generates"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is reported: no one- or two-sided choice is made"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_model_spec_applicability.py",
+     "tests/core/test_model_spec.py",
+     "tests/core/test_toy_ensemble_model.py"
+    ],
+    "note": "FIX-R1B-R2-APPLICABILITY (user decision 2026-12-10): the model specification's own applicability operation; the model-spec ledger items (ModelSpec.ledger_items, source model-spec) follow the condition outcomes in the output"
+   }
+  },
   "core/stats/poisson_diagnostics.py": {
    "cls-limit": {
     "method": "cls-counting-limit",
@@ -1493,6 +1548,73 @@
      "tests/core/test_stats_statistical_toys.py",
      "tests/core/test_applicability_tools.py"
     ]
+   }
+  },
+  "core/stats/toy_ensemble.py": {
+   "run-model": {
+    "method": "model-spec-toy-ensemble",
+    "conditions": [
+     {
+      "id": "generator-provides-kind",
+      "check": {
+       "computed": "generator_provides_kind",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the model must provide a toy generator for the requested ensemble kind (an opaque model, generator.provides false or a kind outside generator.kinds has none): toys of another kind would answer another question"
+     },
+     {
+      "id": "declared-ensemble-matches",
+      "check": {
+       "computed": "declared_ensemble_matches",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a model that declares its ensemble is run only with that kind: results of different ensembles are not interchangeable and are never pooled"
+     },
+     {
+      "id": "generator-rng-matches",
+      "check": {
+       "computed": "generator_rng_matches",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "generator.rng, when declared, must name the stream the implementation draws from (python-random or numpy-pcg64): otherwise the toys are not the reproducible stream the document states"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "failed_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "failed toys are counted, never dropped or retried; above the threshold the coverage depends on how failures are counted (the failure policy), so the three coverages of coverage() differ"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the harness generates and evaluates toys; it computes no test statistic or global p-value over a scan itself"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit is reported by the harness: the evaluator's construction declares its own sidedness"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_model_spec_applicability.py",
+     "tests/core/test_toy_ensemble_model.py"
+    ],
+    "note": "FIX-R1B-R2-APPLICABILITY (user decision 2026-12-10): the toy harness's own applicability operation; run_model evaluates these conditions on every call (Python API and CLI); the ensemble check inspects the first 50 toys' Toy records (aux, theta_gen), detects a wrong generation scheme, not a wrong distribution within the right scheme"
    }
   },
   "skills/hep-statistics/scripts/bayes_diagnostics.py": {

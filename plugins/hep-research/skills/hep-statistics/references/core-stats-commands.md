@@ -11,11 +11,11 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 5. [`unfolding_diagnostics.py`: regularization, closure, folding](#unfolding_diagnosticspy-regularization-closure-folding)
 6. [`validate_covariance.py` and `validate_response.py`](#validate_covariancepy-and-validate_responsepy)
 7. [Validation tools outside `core/stats`](#validation-tools-outside-corestats)
-8. [Toy ensembles](#toy-ensembles)
+8. [`toy_ensemble.py`: toy ensembles](#toy_ensemblepy-toy-ensembles)
 9. [Broken power law](#broken-power-law)
 10. [Caps](#caps)
 11. [Not implemented](#not-implemented)
-12. [Model specification (`model_spec.py`)](#model-specification-model_specpy)
+12. [`model_spec.py`: model specification](#model_specpy-model-specification)
 13. [Applicability and the assumption ledger](#applicability-and-the-assumption-ledger)
 14. [Multiple testing](#multiple-testing)
 15. [Efficiencies and ratios (`efficiency.py`)](#efficiencies-and-ratios-efficiencypy)
@@ -363,9 +363,9 @@ without global_p; toys (construction, coverage, goodness of fit, significance) w
 `coverage.seed`; toy goodness of fit without `n_toys`; Bayesian: an improper prior whose propriety is not
 `{argument, ref}`, a parameter of interest without a prior, bulk or tail ESS below 100 per chain, no chain count.
 
-## Toy ensembles
+## `toy_ensemble.py`: toy ensembles
 
-`toy_ensemble.py` (helper, no CLI). A toy study states its ensemble explicitly (no default):
+`toy_ensemble.py` (a library, and the subcommand `run-model`). A toy study states its ensemble explicitly (no default):
 `conditional-fluctuated-aux` (nuisances at the conditional fit, auxiliary measurements redrawn: the profile
 construction), `conditional-fixed-aux`, `unconditional-prior` (nuisances drawn from their constraints: a
 prior-predictive average, not coverage at a true nuisance) or `plug-in` (nuisances at a given point, as in a
@@ -386,6 +386,17 @@ and requires equal across tasks. It refuses a model without a generator or the k
 same loop for a hand-written generator. Through the adapters the coverage of the coverage-grid benchmark, of
 shape-limit's q-tilde test and of the modulation-series closure is bit-identical to the tools' own runs at the same
 seed and `EnsembleSpec`.
+
+`run-model --model FILE [--dataset FILE] --ensemble KIND --seed N --toys N [--theta JSON] [--task-id I --n-tasks K]
+[--failure-policy P] [--allow-plugin] [--applicability FILE]` prints task I's toys of a model-spec document (one row
+each: index, outcome, `main`, `aux`, `theta_gen`) with the ensemble and model records; `--toys` 1 to 100000,
+`--theta` a JSON object by name (default: the init column). Its applicability conditions (contract
+`toy_ensemble.json`, [applicability](applicability.md)) are evaluated on every `run_model` call, Python or CLI:
+`generator-provides-kind`, `declared-ensemble-matches`, `generator-rng-matches` (reject: the refusals above),
+`toy-failure-rate` (warn above 0.01 failed, [Proposal]) and the shared `ensemble-consistency` on the first 50 toys'
+`Toy` records (wrong generation scheme: `failed`, exit 1; fewer than two toys, or `unconditional-prior` without a
+visible generation point or constrained nuisance: not checked). The result carries `assumption_ledger`; `merge`
+keeps each item's worst outcome across tasks.
 
 ## Broken power law
 
@@ -591,7 +602,7 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
 - **Poisson domain.** A negative or non-finite Poisson mean is outside every likelihood here (NLL = +inf); a mean of
   0 is allowed only for an empty bin. A shape template that interpolates below zero is therefore excluded by the fit
   instead of being read as an empty bin.
-- **Toy ensembles** (`toy_ensemble.py`, helper, no CLI): every toy study states its ensemble, counts every toy's outcome and never pools ensembles ([details](#toy-ensembles)).
+- **Toy ensembles** (`toy_ensemble.py`, library and `run-model`): every toy study states its ensemble, counts every toy's outcome and never pools ensembles ([details](#toy_ensemblepy-toy-ensembles)).
 - **Broken power law** (`broken_power_law.py`, helper, no CLI): one parametrization for `covariance_fit.py` and hep-measurement `cr_spectrum_powerlaw_fit.py` ([conventions](#broken-power-law)).
 - **Change points** (`change_point.py`, helper, no CLI): weighted trends, binary segmentation, CUSUM and toy-calibrated thresholds for a declared false-alarm rate; used by hep-detector `stability_monitor.py`.
 - **Simulation studies** (`distributions.py`, `batch_means.py`, `decisions.py`, helpers, no CLI): t and F quantiles; batch means over K blocks (exact intervals at low counts, quantiles, block-mode MPV); the equivalence gate and the detection limit. Only study-layer gates of Geant4 studies; verdicts belong to `contracts/design.py`.
@@ -669,9 +680,9 @@ background (not CLs, no nuisances); the frequentist counting constructions are `
   or 500 for `fc-interval`; more than 60 bins, more than 6 templates or 8 nuisances) without a validated
   approximation.
 
-## Model specification (`model_spec.py`)
+## `model_spec.py`: model specification
 
-`model_spec.py` (helper, no CLI; standard library) binds a model-spec/1 document, the next version of the model card
+`model_spec.py` (a library, and the subcommand `check`; standard library) binds a model-spec/1 document, the next version of the model card
 `contracts/schemas/statistical_model.json` (contracts 3.33.0), to an executable model: `from_document(doc, *,
 allow_plugin=False, base_dir=None, dataset=None)` or, for a model given only as a callable, `from_callable(nll,
 parameters, *, generator=None, kinds=(), properties=None, constants=None, dataset=None)` (opaque mode). Validate the document first with `contracts.validate` (`check_model_form`,
@@ -704,6 +715,11 @@ and an `nll` block, for chi2 fits to points, unbinned fits and user NLLs).
   (`adapters/pyhf-combine/assets/model_card.py`, needs pyhf) and `counting-on-off`
   (`examples/stats-benchmarks/coverage-grid/run.py`, the on/off counting model of its coverage benchmark). A user NLL (`kind: plugin`,
   `path:function`) runs only with `allow_plugin` (`--allow-plugin`).
+- `check --model FILE [--dataset FILE] [--allow-plugin] [--applicability FILE]` binds the document (validate it
+  first) and prints the parameter table, -ln L and its magnitude at the init column, the data hash, the generator
+  kinds and stream, and the ledger: the conditions of contract `model_spec.json` (`data-hash-declared`, warn when
+  `nll.data_sha256` is absent; `data-hash-matches`, reject; `nll-finite-at-init`, reject), then `ledger_items()`.
+  Python: `check_document(doc, dataset=None, allow_plugin=False, base_dir=None, options=None)`.
 - Agreement of five tool models with their builtin twins (Delta NLL, MLE, negative controls) is tested in
   `tests/core/test_model_spec_consistency.py`; toy CLs agreement is a separate batch study.
 - Generators added for coverage through `toy_ensemble.run_model`: `template-fit` (plug-in; with `mc_counts` the MC
@@ -954,7 +970,7 @@ results pending): [inference recipes](inference-recipes.md#bayesian-inference) a
 
 ## `intervals.py`: general intervals and tests
 
-Intervals, limits and tests on any `model-spec/1` model ([model specification](#model-specification-model_specpy));
+Intervals, limits and tests on any `model-spec/1` model ([model specification](#model_specpy-model-specification));
 hep-statistics INF-1. Common options: `--model FILE` (a model-spec document; the adapters of `model_adapters.py` are
 registered), `--dataset FILE` (data blocks overriding the model's), `--poi NAME` (default: the single poi row),
 `--cl`, `--allow-plugin` (a plugin NLL or user components), `--extension-registry FILE` (user test statistics and
@@ -1025,7 +1041,7 @@ failed toy fits, a missing declaration). Standard library only.
 ## Model comparison (`model_comparison.py`)
 
 `skills/hep-statistics/scripts/model_comparison.py` (hep-statistics INF-4; NumPy and SciPy) compares models given as
-model-spec/1 documents ([model specification](#model-specification-model_specpy)): builtin, adapter or plugin NLLs.
+model-spec/1 documents ([model specification](#model_specpy-model-specification)): builtin, adapter or plugin NLLs.
 Fits use L-BFGS-B within the parameter bounds; the verdict is `fit_diagnostics.newton_fit` on the coordinates off
 their bounds and `boundary_minimum` on the active ones. Subcommands (one JSON `--input`; `--allow-plugin`,
 `--allow-outside-validated-range` and `--applicability` as elsewhere):

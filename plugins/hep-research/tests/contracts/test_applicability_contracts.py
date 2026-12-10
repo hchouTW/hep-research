@@ -394,6 +394,29 @@ class T14CapabilityMatrix(unittest.TestCase):
         self.assertLessEqual(set(FIRST_TEN), resolved)
         self.assertEqual({_resolve(n, table) for n in R4_FIRST_TEN}, set(FIRST_TEN))
 
+    def test_model_spec_and_toy_harness_rows_name_their_contracts(self):
+        """FIX-R1B-R2-APPLICABILITY (gate-2 matrix condition C1, user decision 2026-12-10): the R1b (model-spec/1) and
+        R2 (toy harness) rows claim tested, so each names a tool contract whose every operation has an applicability
+        block (R6a-design.md section 7), and neither says it has no applicability operation of its own."""
+        text = (ROOT / "docs" / "capability-matrix.md").read_text()
+        rows = {"Shared model specification (model-spec/1)": "model_spec.json",
+                "Toy harness on the model specification": "toy_ensemble.json"}
+        table = self.table()
+        for prefix, contract in rows.items():
+            line = next(x for x in text.splitlines() if x.startswith(f"| {prefix}"))
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            self.assertIn("hep-statistics", cells[1])
+            self.assertTrue(cells[2].startswith("tested"), prefix)
+            self.assertIn(f"`{contract}`", cells[2])
+            self.assertIn(f"contracts/tool_contracts/{contract}", line)
+            self.assertNotIn("of its own", line)
+            doc = json.loads((ROOT / "contracts" / "tool_contracts" / contract).read_text())
+            self.assertEqual(doc["contract_version"], "1.2.0")
+            for op in doc["operations"]:
+                block = op.get("applicability")
+                self.assertTrue(block and block["conditions"], (contract, op["operation_id"]))
+                self.assertEqual(table[doc["entry"]][op["operation_id"]], block)
+
 
 if __name__ == "__main__":
     unittest.main()

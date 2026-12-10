@@ -32,9 +32,35 @@ Toy generators follow core/stats/toy_ensemble.py: toy_generator(kind, theta, aux
 which returns a Toy(main, aux, theta_gen): the main data, this toy's auxiliary observables and the full parameter
 point it was generated at.
 
-Standard library only (NumPy is not needed by any builtin). No CLI.
+Applicability (hep-statistics FIX-R1B-R2-APPLICABILITY): check_document() is the operation check of the tool
+contract contracts/tool_contracts/model_spec.json (read through core/stats/applicability_table.json). It binds a
+document and evaluates the conditions data-hash-declared (warn: the document does not pin its data with
+nll.data_sha256), data-hash-matches (reject: the declared hash differs from the model-data/1 hash of the bound blocks)
+and nll-finite-at-init (reject: -ln L is not finite at the init column, inside the parameter table's bounds); the
+outcomes, followed by ledger_items(), are the "assumption_ledger" of its output. from_document() itself is unchanged.
+
+CLI: python3 core/stats/model_spec.py check --model FILE [--dataset FILE] [--allow-plugin] [--applicability FILE]
+binds the document (the adapters of core/stats/model_adapters.py registered; validate it first with contracts.validate,
+which core does not import) and prints the parameter table, -ln L and its magnitude at the init column, the data hash,
+the generator kinds and stream and the assumption ledger, labeled [General method].
+Exit codes: 0 ok; 2 rejected input (a reject condition fired, or the document, the dataset or an argument is invalid);
+3 the applicability declaration is missing.
+Standard library only (NumPy is not needed by any builtin).
 """
 from __future__ import annotations
+if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
+    import sys as _sys
+    from pathlib import Path as _Path
+    _sys.dont_write_bytecode = True
+    _root = str(_Path(__file__).resolve().parents[2])
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    try:
+        from core.interpreter_guard import guard as _guard
+    except ImportError:  # copied outside the plugin
+        pass
+    else:
+        _guard()
 
 import hashlib
 import json
@@ -944,5 +970,109 @@ def from_callable(nll: Callable, parameters, *, generator=None, kinds=(), proper
         doc["nll"]["constants"] = constants
     if properties:
         doc["properties"] = dict(properties)
-    binding = Binding(lambda th, b: nll(th), blocks, shapes, None, generator, tuple(kinds))
+    # keywords: positionally the kinds would land in Binding.gradient (fixed in FIX-R1B-R2-APPLICABILITY: an opaque
+    # model with a generator had no kinds and a non-callable gradient)
+    binding = Binding(lambda th, b: nll(th), blocks, shapes, generator=generator, kinds=tuple(kinds))
     return ModelSpec(doc, params, binding, opaque=True)
+
+
+# ------------------------------------------------------------------------------------- check (applicability)
+ENTRY = "core/stats/model_spec.py"   # the key of check's declaration in the applicability table
+LABEL = "[General method]"
+
+
+def check_document(doc: dict, *, dataset=None, allow_plugin: bool = False, base_dir=None, options=None) -> dict:
+    """Bind a model-spec document and evaluate the applicability conditions of the operation check (module docstring).
+    A reject raises ModelSpecError; the result holds the bound model's summary and "assumption_ledger" (the conditions,
+    then ledger_items()). options: the parsed --applicability options (core.stats.applicability.read_options)."""
+    from core.stats import applicability
+    ctx = applicability.Context(applicability.load(ENTRY, "check"), options, error=ModelSpecError)
+    if not isinstance(doc, dict):
+        raise ModelSpecError("a model-spec document is a JSON object")
+    nll_block = doc.get("nll") if isinstance(doc.get("nll"), dict) else None
+    want = nll_block.get("data_sha256") if nll_block is not None else None
+    # bind without the declared hash, so that the comparison is the condition data-hash-matches (same verdict as
+    # from_document's own comparison: a mismatch is rejected)
+    unpinned = doc if want is None else dict(doc, nll={k: v for k, v in nll_block.items() if k != "data_sha256"})
+    model = from_document(unpinned, allow_plugin=allow_plugin, base_dir=base_dir, dataset=dataset)
+    model.doc = doc
+    have = model.data_sha256() if model.blocks else None
+    ctx.check("data-hash-declared", want is not None, evidence={"declared": want, "bound": have})
+    if want is not None:
+        ctx.check("data-hash-matches", None if have is None else have == want,
+                  evidence={"declared": want, "bound": have},
+                  message="nll.data_sha256 does not match the data blocks the model is bound to")
+    init = model.init()
+    try:
+        value, error = model.nll(init), None
+    except ModelEvaluationError as exc:
+        value, error = None, str(exc)
+    finite = value is not None and math.isfinite(value)
+    ctx.check("nll-finite-at-init", finite, evidence={"nll": value if finite else None, "error": error},
+              message=f"-ln L at the init column is {'not finite' if error is None else error}: the parameter table "
+                      "and the data contradict (an init outside the model's domain, a zero expectation with events)")
+    impl = (nll_block or {}).get("implementation") or {"kind": "builtin", "ref": "binned-poisson"}
+    out = {"label": LABEL, "status": "ok", "operation": "check", "schema": doc.get("schema", SCHEMA),
+           "form": "spec" if "schema" in doc else "card", "opaque": model.opaque,
+           "implementation": {"kind": impl.get("kind"), "ref": impl.get("ref")},
+           "parameters": [{"name": p.name, "role": p.role, "init": p.init, "lower": p.lower, "upper": p.upper}
+                          for p in model.parameters],
+           "nll_at_init": value, "magnitude_at_init": model.magnitude(init) if finite else None,
+           "data_sha256": have, "generator": {"kinds": list(model.generator_kinds), "rng": model.rng}}
+    out = ctx.finish(out)
+    out["assumption_ledger"] += [i for i in model.ledger_items() if i not in out["assumption_ledger"]]
+    return out
+
+
+def build_parser():
+    import argparse
+    from core.stats import applicability
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("check", help="bind a model-spec document, evaluate -ln L at the init column, ledger")
+    p.add_argument("--model", required=True, help="model-spec document (JSON)")
+    p.add_argument("--dataset", help="JSON object of data blocks overriding the model's")
+    p.add_argument("--allow-plugin", action="store_true", help="run a plugin NLL (your Python file)")
+    applicability.add_argument(p)
+    return parser
+
+
+def _read_json(path, what: str):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ModelSpecError(f"cannot read the {what} file: {exc}") from exc
+    except ValueError as exc:
+        raise ModelSpecError(f"the {what} file is not JSON: {exc}") from exc
+
+
+def main(argv=None) -> int:
+    from core import trace
+    from core.stats import applicability
+    from core.stats import model_adapters  # noqa: F401  (registers the core adapters)
+    from core.status import exit_code
+    args = build_parser().parse_args(argv)
+    try:
+        options = applicability.read_options(args.applicability, ModelSpecError)
+        doc = _read_json(args.model, "model")
+        blocks = _read_json(args.dataset, "dataset") if args.dataset else None
+        if blocks is not None and not isinstance(blocks, dict):
+            raise ModelSpecError("--dataset must be a JSON object of data blocks")
+        result = check_document(doc, dataset=blocks, allow_plugin=args.allow_plugin,
+                                base_dir=Path(args.model).resolve().parent, options=options)
+    except applicability.DeclarationMissing as exc:
+        print(json.dumps({"label": LABEL, "status": "incomplete", "error": str(exc)}, indent=2))
+        return 3
+    except (ModelSpecError, ModelEvaluationError) as exc:
+        print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))
+        return 2
+    print(json.dumps({**result, "trace": trace.provenance()}, indent=2,
+                     default=lambda x: None if isinstance(x, float) and not math.isfinite(x) else str(x)))
+    return exit_code(result["status"])
+
+
+if __name__ == "__main__":
+    import sys
+    from core.stats import model_spec as _ms   # the package module: the adapters register into its registry
+    sys.exit(_ms.main())
