@@ -70,7 +70,9 @@
   regenerated `core/stats/applicability_table.json` makes most of class 2. Lists `units-fork.list` (691: without the
   two new modules, absent at FORK, and without `tests.adapters.test_batch_privacy`, run alone as in INF-4) and
   `units-head.list` (693), ordered by `$HUB/.hepstats/T2/order.py` (estimated max chunk about 510 s). Nothing left
-  out otherwise.
+  out otherwise. Profile test modules under hyphenated profile folders registered in profiles/registry.json are
+  covered by the static campaigns' profile-tests:<id> checks at FORK and HEAD (user ruling 2026-12-07, TST-3 A4 #14):
+  that is their exclusion reason where they are not in the list.
 - Tests (login node, lrun, single-thread BLAS): `tests.core.test_nonparametric` and
   `tests.skills.hep_statistics.test_nonparametric_background` 39 OK together in 28.7 s;
   `tests.contracts.test_applicability_contracts` OK (106 s wall), `test_core_stats_guide` OK (after the dependency
@@ -91,9 +93,9 @@
   recovery, each at alpha 0.05) are deliberate (N7); whether recovery should instead be an approximation-rule case is
   a question for the user. Complete chronological disclosure in its `disclosure` field. Fast-tier test of the script:
   `tests.skills.hep_statistics.test_nonparametric_study` (run, merge, verdict, missing keys, prereg schema).
-- After r1 (login node, lrun): `tests.core.test_nonparametric` OK (22 s), `test_nonparametric_background` 41 OK
-  (50 s; new: failed and incomplete scans, exit-3 template precision, metamorphic 1e-6), `test_nonparametric_study`
-  OK (about 10 to 32 s). Module list rebuilt at 0b202ab9f: 695 (the study test added); units-head2 694, units-fork2
+- After r1 (login node, lrun): `tests.core.test_nonparametric` 21 OK (22 s), `test_nonparametric_background` 20 OK
+  (50 s; new: failed and incomplete scans, exit-3 template precision, metamorphic 1e-6), together 41;
+  `test_nonparametric_study` 3 OK (about 10 to 32 s). Module list rebuilt at 0b202ab9f: 695 (the study test added); units-head2 694, units-fork2
   691 (unchanged list).
 - Full checks: static-head2 and units-head2 campaigns at 0b202ab9f.
 
@@ -101,7 +103,8 @@
 
 ## Test timings and optional modules
 - `tests.core.test_nonparametric` 22 s, `tests.skills.hep_statistics.test_nonparametric_background` 50 s,
-  `tests.skills.hep_statistics.test_nonparametric_study` 10-32 s on the loaded login node. Both need NumPy and SciPy (skip without them); none needs
+  `tests.skills.hep_statistics.test_nonparametric_study` 10-32 s on the loaded login node. All three modules need
+  NumPy and SciPy (skip without them); none needs
   pyhf or ROOT. Not added to tools/module_timings.json or tools/optional_modules.json (brief).
 
 ## Deferred metamorphic tests
@@ -143,3 +146,26 @@
   from the template without a signal column.
 - Review r1 orchestrator decisions (reported to the user by the orchestrator): new prereg instead of editing, a
   fresh configuration, prereg before any request.
+- Review r2 (ACCEPT-CONDITIONAL) record conditions:
+  - C1, verdict precedence: the prereg's prose says "fail when any test fails", but `injection_recovery2.py` at the
+    prereg's code commit 981707138 returns "inconclusive" whenever any inconclusive reason exists, also over a fail.
+    Orchestrator ruling, written here before the verdict: the committed script decides the overall label; the
+    verdict report lists every row with its own outcome (coverage_pass, recovery_pass, power_condition), and any
+    failing coverage or bias row blocks the tested grade whatever the overall label.
+  - C2, correction: the knot step is NOT unchanged for dijet4p36 (prereg disclosure and the earlier record text are
+    wrong there): the old code (ceil) would use 15 intervals of 4.8 (1.92 widths, below the 2-width guard), the new
+    code (floor) 14 intervals of 5.14 (2.06 widths). dijet40 is unchanged (15 intervals of 4.0). No evidence impact:
+    dijet4p36 was never run under either code. The prereg's machine-readable content and code_commit are correct.
+  - C3, disclosure: at 10:45:35Z the arithmetic script that chose dijet4p36 also tried a least-squares log-quadratic
+    fit of the noiseless dijet4p36 b ("max log-quad resid", a check of how well the reference describes it); it
+    crashed on ModuleNotFoundError (numpy) before printing anything, so no information was gained.
+  - N-b: dijet4p36 is the gentler spectrum (falls by a factor 2.9 over its range, against 22 for dijet40; close to
+    log-quadratic), so it is not untuned evidence for the steep-falling regime where the design was tuned; a later
+    package may add a steep fresh configuration.
+  - N-c: unit-test runs (t1-t3, the r1/r2 reruns) and the fast-test run (seed 11, two toys, dijet40, verdict
+    inconclusive, nothing printed) used the dijet40 shape; they give software pass/fail only, no study outcomes.
+  - N-d: a scan refused for the threshold that also fails template-mc-precision makes the fit incomplete rather than
+    refused (deliberate).
+  - N-e: the prereg's "N >= 2166" should read 2167 (the integer above 2166.2); N = 2200 meets it.
+  - N7 stays recorded as deliberate: recovery uses the R1 agreement rule; changing it to the approximation rule would
+    need a new prereg.
