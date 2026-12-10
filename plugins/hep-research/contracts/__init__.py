@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.30.0"
+CONTRACTS_VERSION = "3.31.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -233,9 +233,8 @@ CONTRACTS_VERSION = "3.30.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
-# CV-RV2 (minor, unreleased; paper-quality task, hep-review RV2, decision D-01; planned as the next minor, the number is
-# set at the release, and CONTRACTS_VERSION stays 3.30.0 until then: a bump rewrites the current fixtures and the
-# shipped templates of other components, and no rule is gated by the version): hep_review_manifest.json material items
+# 3.31.0 (minor; paper-quality task, hep-review RV2, decision D-01, CV-RV2; no rule of it is gated by the version):
+# hep_review_manifest.json material items
 # gain the optional object `rendering` (method, method_version, view_ref to the derived view's bytes, line_map from
 # view lines to source file and line, included, missing_includes, unsupported, unexpanded, limitations), written by
 # the hep-review LaTeX reader. Additive: raw_ref stays the material of record, every manifest without `rendering`
