@@ -317,6 +317,15 @@ Commit 6725974d2; `_fom_vector`, `fold_ids`, `holdout_core` and the study files 
   heavy failing events dominate). N13 left.
 - Module: 39 tests OK in 19.0 s (login node, lrun).
 
+## Campaigns after the r3 fixes (2026-12-11)
+- static-head3-26 and units-head4-28 superseded by the C8 fix (not used). Changed-file set against FORK unchanged at
+  f6e341478 (the 701 list holds). Re-frozen at f6e341478: static-head4 SEL-4-static-head4-30 (full), units-head5
+  pilot SEL-4-units-head5-32 (list2.token, 31 chunks of 23, throttle 12, exclude list; argparse proof exact cover
+  701/701). Superseded plain: -29, -31.
+- units-fork2-redo2-24 approved and submitted (orchestrator).
+- units-fork2 c0001-c0020 (hpa-wn14, hpa-wn11): no event as of 06:22Z; the 2-h windows close at 07:07:25Z (recheck
+  before use).
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
