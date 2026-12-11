@@ -166,6 +166,23 @@
   no other edit). core/stats/poisson_bootstrap.py, the contract, the docs, the study script and the prereg are
   unchanged, so the tool and the study weights (hash f9e9770d...) are unchanged. check_naming: no new findings; both
   test modules OK.
+- Round 3 (focused, `$HUB/.hepstats/tmp/review-UNC-2-r3/review-r3.md`, 2026-12-11): ACCEPT on
+  `git diff 8560613a4..051554b8a` (47c0f3f90, d070652cb, 051554b8a). R2-1..R2-5 verified by probes; d070652cb a pure
+  rename; the study still valid (script and prereg unchanged since fae72c83e; the study weights hash f9e9770d... on
+  `git archive 5007395ce`, `git archive 051554b8a` and the worktree); grade `tested` justified; CHANGELOG and
+  VALIDATION append-only against FORK; 65 tests OK (28 + 30 + 7 test_check_naming). No blocking findings.
+  Bookkeeping conditions before DONE:
+  - C1 A9.6 evidence missing from VALIDATION and this record (config hash 7564499b3c7c..., bundle digest
+    f9030c9196e8..., Slurm job ids and partition edr1-al9_short_serial, batch NumPy and SciPy versions, prereg path);
+    the Batch runs row overlap-correlation2-30 still reads "requested". Open: to be appended as a VALIDATION
+    HEPSTATS-UNC2 addendum and filled in Batch runs in the final commit.
+  - C2 VALIDATION says the units-head4 comparison "is in the record"; units-head4 never fully ran (rejected chunking,
+    replaced by units-head5-46), and the static-head4 row still reads "requested". Open: the addendum names the
+    campaign actually used (units-head5) and its module-by-module result against units-fork.
+  - Non-blocking N1-N3 (pre-existing overflow or interpreter-limit tracebacks, ratio overflow message) left as open
+    issues, no code change per orchestrator; N4 (docs mention of the 4300-digit key limit and that event_hash and
+    key_bytes canonicalize) and N5 (achieved power T2 0.75, T3 0.68, T4 0.77 at the 0.02 tolerance) to be handled as
+    VALIDATION or record text only; N6 cosmetic.
 
 ## Test timings and optional modules
 - `tests.core.test_poisson_bootstrap` 3.6 s, `tests.core.test_poisson_bootstrap_cli` about 19 s,
