@@ -12,7 +12,8 @@
   INTEGRATION 42a3692ec of gate 2)
 - Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; reviews r1, r2 and r3
   handled; step-10 readers at the r3 fix commit bc561e101: readers-slow2/-slow3 full approved; -48
-  rejected and replaced by readers-final4 / readers-slow4 pilots -54, -56; -36, -38, -40, -48 withdrawn)
+  rejected and replaced by readers-final4 / readers-slow4 (pilots OK, fulls -58, -60 requested); -36, -38,
+  -40, -48 withdrawn)
 
 ## Current state check
 
@@ -534,10 +535,25 @@ readers-final4 and readers-slow4, after the -48 rejection (list in `$HUB/.hepsta
 
 | Request | Campaign | Commit | Kind | Chunks | Status |
 |---|---|---|---|---|---|
-| TST-5-readers-final4-54 | readers-final4 | bc561e101 | pilot (c0000 of 18) | c0000 | requested |
-| TST-5-readers-slow4-56 | readers-slow4 | bc561e101 | pilot (c0000 of 13, test_simcal_vmodel_infer) | c0000 | requested |
+| TST-5-readers-final4-54 | readers-final4 | bc561e101 | pilot (c0000 of 18) | c0000 | done: wn14, 288 s, max RSS 250 MB, 35/35 OK |
+| TST-5-readers-slow4-56 | readers-slow4 | bc561e101 | pilot (c0000 of 13, test_simcal_vmodel_infer) | c0000 | done: wn14, 29 s, 1/1 OK (19 tests, 2 skipped) |
+| TST-5-readers-final4-58 | readers-final4 | bc561e101 | full | c0001-c0017 | requested |
+| TST-5-readers-slow4-60 | readers-slow4 | bc561e101 | full | c0001-c0012 | requested |
 
-Both 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Withdrawn plain block 5 requests: -53, -55.
+All 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Each full request has the same config hash and
+bundle as its pilot: 58089395 / 841ca685 for readers-final4, d9076251 / 80a73e26 for readers-slow4. Withdrawn plain
+block 5 requests: -53, -55, -57, -59.
+
+Collected so far (scan at 05:55Z on 12-11):
+- readers-slow3 c0000-c0011: 12/12 modules OK.
+- readers-slow2 c0000-c0004: 5/5 OK.
+- The two pilots above: 36/36 OK.
+- Scan results: no NUL bytes, every output JSON parses, no font errors, no Traceback, and every log ends in OK.
+- 2-h ceph rule:
+  - Hosts: wn14, plus wn13 for slow3 c0002-c0011.
+  - wn13 was drained 02:26:13Z-03:33:34Z (ceph_write_problem) and returned to service. The slow3 chunks there started
+    after that and ended 04:26-04:31Z. sacctmgr shows no drain of wn13 or wn14 since.
+  - Some windows were still open at 05:55Z (the latest closes at 07:44Z). They are rechecked at final collection.
 
 ## Open issues
 
