@@ -176,7 +176,7 @@
       },
       "route_to": "paired",
       "assumption_overridable": true,
-      "reason": "most events of both samples are the same events (shared event keys, the smaller of the two shared fractions, samples of the same kind): treating paired data as two independent samples overestimates the variance of the difference when the pairs are positively correlated; the paired method is used. Data and simulation are never paired automatically; override with --applicability (holds true keeps the unpaired test, holds false forces the paired one) and a justification"
+      "reason": "most events of both samples are the same events (shared event keys, the smaller of the two shared fractions, samples of the same kind): treating paired data as two independent samples overestimates the variance of the difference when the pairs are positively correlated; the paired method is used. Data and simulation are never paired automatically; equal keys are taken as the same events, so two independent same-kind samples keyed by row index are paired: keep the unpaired test with an override; override with --applicability (holds true keeps the unpaired test, holds false forces the paired one) and a justification"
      },
      {
       "id": "samples-independent",
@@ -198,7 +198,7 @@
        "proposal": false,
        "overridable": false
       },
-      "reason": "some event keys occur in both tables but the samples are treated as independent (different kinds, or an overlap below the pairing threshold): colliding keys such as row indices are not pairs; if the events are really shared and positively correlated, the unpaired test is conservative"
+      "reason": "some event keys occur in both tables but the samples are treated as independent: samples of different kinds, or an overlap below the pairing threshold; if the events are really shared and positively correlated, the unpaired test is conservative. Keys cannot show whether equal keys are the same events: two independent samples of the same kind with mostly equal keys (row indices) are paired without this warning, and need the samples-unpaired override"
      },
      {
       "id": "effective-sample-size",

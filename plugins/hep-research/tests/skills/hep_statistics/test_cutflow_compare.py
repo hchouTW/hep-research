@@ -469,6 +469,21 @@ class Stepwise(Folder):
         self.assertAlmostEqual(item(out, "samples-unpaired")["evidence"]["value"]["paired_overlap_fraction"], 0.1)
         self.assertEqual(item(out, "event-keys-not-paired")["action"], "warned")
 
+    def test_same_kind_row_index_keys_are_paired_unless_overridden(self):
+        """Review r2 C-r2-1, as documented: keys cannot show whether equal keys are the same events."""
+        a = build_document(self.dir, CHAIN, [{"name": "a", "kind": "mc", "weights": "unit",
+                                              "events": chain_events(300, (0.8, 0.5, 0.3), 33)}], "ra")
+        b = build_document(self.dir, CHAIN, [{"name": "b", "kind": "mc", "weights": "unit",
+                                              "events": chain_events(300, (0.8, 0.5, 0.3), 34)}], "rb")
+        code, out = cli("stepwise", "--cutflow", str(a), "--other", str(b))
+        self.assertEqual(out["operation"], "paired")
+        bad = {"overrides": [{"condition": "samples-unpaired", "value": 1.5, "justification": "x"}]}
+        code, out = cli("stepwise", "--cutflow", str(a), "--other", str(b), appl=bad)
+        self.assertEqual(code, 2)                                     # review r2 N-r2-1: a fraction
+        keep = {"overrides": [{"condition": "samples-unpaired", "holds": True, "justification": "row-index keys"}]}
+        code, out = cli("stepwise", "--cutflow", str(a), "--other", str(b), appl=keep)
+        self.assertEqual(out["operation"], "stepwise")
+
     def test_the_pairing_route_is_overridable_with_a_justification(self):
         ev = chain_events(300, (0.8, 0.5, 0.3), 25)
         a = build_document(self.dir, CHAIN, [{"name": "a", "kind": "mc", "weights": "unit", "events": ev}], "oa")
@@ -539,6 +554,28 @@ class Paired(Folder):
         self.assertEqual(s2["at_risk"], sum(1 for _, _, f, _ in ev if f["s1"]))
         self.assertEqual(item(out, "events-matched")["result"], "pass")
         self.assertEqual(item(out, "event-counts-unweighted")["result"], "pass")
+
+    def test_nothing_at_risk_has_no_p_value_and_no_match_is_incomplete(self):
+        """Review r2 C-r2-2: a step with no event at risk is not a p = 1 test, and a run with no matched event is
+        incomplete."""
+        ev = chain_events(200, (0.8, 0.5, 0.3), 31)
+        dead = [(k, w, {**f, "s1": 0, "s2": 0, "s3": 0}, sw) for k, w, f, sw in ev]   # B: nothing passes s1
+        a = build_document(self.dir, CHAIN, [{"name": "a", "kind": "mc", "weights": "unit", "events": ev}], "za")
+        b = build_document(self.dir, CHAIN, [{"name": "b", "kind": "mc", "weights": "unit", "events": dead}], "zb")
+        code, out = cli("paired", "--cutflow", str(a), "--other", str(b))
+        rows = {r["step"]: r for r in out["steps"]}
+        self.assertEqual((code, out["status"]), (0, "ok"))
+        self.assertIsNotNone(rows["s1"]["p_value"])
+        for st in ("s2", "s3"):
+            self.assertEqual(rows[st]["at_risk"], 0)
+            self.assertIsNone(rows[st]["p_value"])
+            self.assertIn("undefined", rows[st]["reason"])
+        self.assertEqual(out["family"]["m"], 1)
+        other = build_document(self.dir, CHAIN, [{"name": "c", "kind": "mc", "weights": "unit",
+                                                  "events": chain_events(200, (0.8, 0.5, 0.3), 32, first_key=5000)}], "zc")
+        code, out = cli("paired", "--cutflow", str(a), "--other", str(other))
+        self.assertEqual((code, out["status"], out["matched_events"], out["family"]["m"]), (3, "incomplete", 0, 0))
+        self.assertTrue(any("nothing is paired" in r for r in out["incomplete_reasons"]))
 
     def test_without_event_tables_is_incomplete(self):
         a = build_document(self.dir, CHAIN, [

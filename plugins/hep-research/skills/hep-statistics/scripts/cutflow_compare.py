@@ -127,8 +127,9 @@ def _context(operation: str, options: dict):
 
 
 def _routed(options: dict, target: str) -> dict:
-    """The options for the target of a route: the overrides that name the origin's conditions (they decided the
-    route) are not passed on; the target's own overrides and every declaration are."""
+    """The options for the target of a route. The overrides were validated against the origin's conditions (an
+    unknown name is rejected there), so they belong to the origin and decided the route: they are passed on only for
+    conditions the target declares as well. Declarations are passed on unchanged."""
     if not options:
         return options
     names = {c["id"] for c in _applicability().load(ENTRY, target).get("conditions", [])}
@@ -569,7 +570,9 @@ def run_stepwise(a, opts):
     frac_a, frac_b, shared = _shared_fraction(sa, sb)
     # Pairing is inferred only between samples of the same kind (two frameworks, two data periods, two simulations)
     # and only when most events of BOTH tables are shared: data and simulation are never paired automatically, and a
-    # few colliding keys (row indices, overlapping run/event schemes) are not pairs.
+    # small overlap is not taken as pairs (warned as event-keys-not-paired). Keys cannot show whether equal keys are
+    # the same events: two independent same-kind samples keyed by row index ARE paired, silently; the user keeps the
+    # unpaired test with an override (holds true, justified).
     if frac_a is None:
         overlap, basis = None, "not checkable: an event table is missing on one side"
     elif sa.kind != sb.kind:
@@ -666,13 +669,21 @@ def run_paired(a, opts):
         b = sum(1 for k in at_risk if ea[k][0][st] and not eb[k][0][st])
         c = sum(1 for k in at_risk if eb[k][0][st] and not ea[k][0][st])
         n = len(at_risk)
-        rows.append({"step": st, "reference_step": ref, "at_risk": n, "pass_both": both, "pass_a_only": b,
-                     "pass_b_only": c, "eps_a": (both + b) / n if n else None, "eps_b": (both + c) / n if n else None,
-                     "test": "exact McNemar", "p_value": mcnemar_exact(b, c)})
+        row = {"step": st, "reference_step": ref, "at_risk": n, "pass_both": both, "pass_a_only": b,
+               "pass_b_only": c, "eps_a": (both + b) / n if n else None, "eps_b": (both + c) / n if n else None,
+               "test": "exact McNemar"}
+        if n:
+            row["p_value"] = mcnemar_exact(b, c)
+        else:   # nothing to compare: no p-value, and the step is not counted in the family's m
+            row.update(p_value=None, reason="undefined: no matched event passes the reference step in both")
+        rows.append(row)
     out = {"label": LABEL, "operation": "paired", "method": "paired-conditional-mcnemar",
            "compared": "conditional pass rates among the events that pass the reference step in both",
            "sides": _sides_info(sa, sb), "matched_events": len(matched), "unmatched_events": unmatched,
            "steps": rows, "family": _family(rows, a.level, a.correction)}
+    if not matched:
+        out["status"] = "incomplete"
+        out["incomplete_reasons"] = ["no event key occurs in both tables: nothing is paired"]
     return ctx.finish(out)
 
 
@@ -926,6 +937,10 @@ def main(argv=None) -> int:
     try:
         ap = _applicability()
         opts = ap.read_options(a.applicability, CompareError)
+        for o in opts["overrides"]:     # the pairing threshold is a fraction of events
+            if o.get("condition") == "samples-unpaired" and "value" in o and not (
+                    isinstance(o["value"], (int, float)) and 0 <= o["value"] <= 1):
+                raise CompareError("override of 'samples-unpaired': the threshold is a fraction and must lie in [0, 1]")
         out = RUNNERS[a.command](a, opts)
     except (CompareError, ValueError, KeyError, ZeroDivisionError, OverflowError, OSError) as exc:
         print(json.dumps({"status": "rejected", "error": str(exc)}))

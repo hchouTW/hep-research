@@ -2495,3 +2495,15 @@ had a drain event. The first static pair ran on hpa-wn12, which was drained for 
 - `tests.skills.hep_statistics.test_cutflow_compare`: 44 tests OK, 34.6 s. The pre-registered coverage output is
   byte-identical to the first run (E1, E2, C3, C4 unchanged). 15 reader modules and 12 tool checks pass, including
   check_naming (no new finding) and the contract checker.
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE-R2 (2026-12-11, login node E6): review r2 rework (task hep-statistics SEL-6)
+
+- C-r2-1: the code comment, `core-stats-commands.md` and the contract now say what is actually warned. Equal keys
+  are taken as the same events, so two independent samples of the same kind keyed by row index are paired, with
+  no warning. The unpaired test is kept with the `samples-unpaired` override (new test). A threshold override
+  outside [0, 1] is rejected.
+- C-r2-2: in `paired`, a step with no event at risk has a null p-value with a reason and is left out of Holm's m.
+  A run with no matched event is `incomplete`, exit 3 (new test).
+- `tests.skills.hep_statistics.test_cutflow_compare`: 46 tests OK, 35.7 s. The pre-registered coverage output is
+  byte-identical to the first run. 13 reader modules and 12 tool checks pass, including check_naming (no new
+  finding).

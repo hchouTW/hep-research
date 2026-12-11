@@ -1158,7 +1158,9 @@ hep-measurement's work.
   steps. A step after a zero count is null with `undefined: n_parent=0`; masked steps are listed and skipped.
   Conditions: `samples-unpaired` (samples of the same kind sharing at least half of BOTH tables' events,
   0.5 `[Proposal]`: route to `paired`; data and `mc` are never paired automatically; overridable with a
-  justification), `event-keys-not-paired` (keys found in both tables but not paired, e.g. row indices: warn),
+  justification; equal keys are taken as the same events, so two independent same-kind samples keyed by row
+  index are paired without a warning: keep the unpaired test with that override), `event-keys-not-paired` (keys
+  found in both tables but not paired: different kinds or an overlap below the threshold: warn),
   `samples-independent` (declared, warn, when pairing cannot be checked), `effective-sample-size` >= 10
   `[Proposal]` (warn).
 - `cumulative ...`: a stepwise comparison of cumulative yields double counts (Cov(E_j, E_k) = E_k (1 - E_j) / n_0

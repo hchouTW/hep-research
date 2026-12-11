@@ -11,8 +11,9 @@ Software checks establish contract consistency only, not physical validity.
   efficiencies, never cumulative yields; Fisher's exact test for unit or constant weights, otherwise a normal test with
   delta-method variances from `sumw2`, declared weight products or the event table; Holm or Bonferroni over the
   steps; routes to `paired` only for samples of the same kind sharing at least half of both tables' events, 0.5
-  `[Proposal]`, overridable with a justification; data and simulation are never paired automatically and colliding
-  keys are warned), `cumulative` (always routes to `stepwise`), `paired`
+  `[Proposal]`, overridable with a justification; data and simulation are never paired automatically, keys shared
+  without a route are warned, and same-kind samples with mostly equal keys are paired unless overridden),
+  `cumulative` (always routes to `stepwise`), `paired`
   (exact McNemar per step among the events passing the reference step in both), `sync` (two frameworks on the same
   events: discordant events b + c per step against a pre-registered tolerance, listed by key; exact McNemar printed as
   a secondary pass-rate check; routes to `sync-counts` without event tables), `sync-counts` (|n_A - n_B| against the

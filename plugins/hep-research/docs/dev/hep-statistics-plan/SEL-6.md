@@ -93,11 +93,17 @@ Declared rules:
   the run incomplete; a step absent from the published cutflow is listed, not incomplete. Allowance Bonferroni over
   the m compared steps.
 - Pairing (review r1 B1): the stepwise run routes to `paired` only for samples of the same kind whose shared keys are
-  at least half of BOTH tables (0.5 `[Proposal]`); data and simulation are never paired automatically; colliding
-  keys that are not pairs (row indices, overlapping run/event schemes) are warned; the route is overridable both
+  at least half of BOTH tables (0.5 `[Proposal]`); data and simulation are never paired automatically; keys shared
+  without a route (different kinds, or an overlap below the threshold) are warned. Keys cannot show whether equal
+  keys are the same events: two independent same-kind samples keyed by row index are paired without a warning
+  (review r2 C-r2-1), and the user keeps the unpaired test with the override. The harm of a false route is
+  misrouting and lost power for the intended comparison, not a size violation (review r2). The route is overridable both
   ways (`holds` true keeps the unpaired test, false forces the paired one) with a justification, and an override
   that decided a route is not passed to the route's target.
-- Statuses: a `published` run with no comparable step is incomplete with `agrees: null` (review r1 C3); masked
+- Statuses: a `published` run with no comparable step is incomplete with `agrees: null` (review r1 C3); a `paired`
+  step with no event at risk has a null p-value with a reason and is not counted in m, and a `paired` run with no
+  matched event is incomplete (review r2 C-r2-2); a threshold override of `samples-unpaired` outside [0, 1] is
+  rejected (review r2 N-r2-1); masked
   steps are listed and skipped (not incomplete); undefined conditional efficiencies (zero
   reference) are null with `undefined: n_parent=0` (not incomplete); missing numbers make the run incomplete (exit 3).
 
