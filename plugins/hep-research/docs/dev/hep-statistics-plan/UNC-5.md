@@ -418,14 +418,37 @@ None (P2; metamorphic tests added in the module).
   skill_scripts.json after 62ec61558. VALIDATION must also record the fisher-toys5 result, and a pass changes the
   capability-matrix grade. So the readers campaign is frozen at the final docs commit, after the study is evaluated
   and recorded.
+- Study result 2026-12-11: fisher-toys5 is complete (block 7 merged and closed it at 07:15:54Z; 4/4 chunks).
+  - c0001-c0003: jobs 8358046_0-2 on wn19, wn19 and wn20, COMPLETED, 17 s each, ended 07:15:52Z, ru_maxrss 32-33 MB.
+  - Scans clean. At 07:22Z `sinfo -R` and sacctmgr show no drain of wn14, wn19 or wn20; windows close at 07:38:04Z
+    and 09:15:52Z.
+  - `fisher_toys.py verdict` from the run worktree (62ec61558, clean) on the merged counts (copy and output in
+    `$HUB/.hepstats/UNC-5/study/`; merged sha256 2fb2ff5a): **pass**.
+    - 10,000 toys per setting, 0 failed fits.
+    - Tested rows (|delta| against bound ~0.118): h1 mu -0.022, h1 eff -0.003, h1 nb -0.009, h2 mu -0.002,
+      h2 nb -0.002; all hold.
+    - Negative controls: -0.288, -0.262, -0.427, -0.426, all rejected and all past the control requirement (~0.140);
+      the design is valid.
+  - Recorded in VALIDATION (study result entry, with the prereg history and the verbatim disclosure), the CHANGELOG
+    entry and the capability-matrix grade. The grade changes from demonstrated-on-synthetic-data to tested, as §8
+    allows: the four-part set passes, with the applicability declaration and ledger.
 - Checks after r3 (lrun, at the fix): the 37-module set has 608 tests, OK (37 skips); test_fisher_forecast has 38 OK
   in 41 s; naming pass, layering ok, wiring ok, routing ok, capability_map ok, applicability table not stale,
   skill_scripts and reference_inventory regenerated (ok), guard no problems, tool_contract pass; project_uncertainty
   green. CHANGELOG +29/-0 and VALIDATION +90/-0 against FORK.
 
 ## Open issues
-- When fisher-toys5 is evaluated, also state that items 0-2499 on the study seeds ran once before, in the closed
-  fisher-toys3 pilot under fisher_toys2.prereg.json (never merged or read), as fisher_toys3 discloses.
-- When the fisher-toys5 pilot ends, freeze its full request.
-- When fisher-toys5 is evaluated: record (A9.6) that it ran the 62ec61558 code under the 424eb3a26 prereg
-  fisher_toys3.prereg.json. Cite the smoke hash 17ed3386 and review r4's q2 (24,000 toys bit-identical).
+- Approver condition (UNC-5-fisher-toys5-46): carry the raw-sum disclosure verbatim into VALIDATION (done, study
+  result entry) and into the step-8 reviewer brief of the study evaluation (to do). The text, from Batch runs
+  (93ef990f0): "Disclosure: one inspection command printed the first ~300 bytes of the c0000 output. That showed the
+  raw moment sums of h1 eff (s1-s4) before I restricted reading to the count keys. No spread, ratio or verdict was
+  formed from them. Item 0-2499 counts are not merged or evaluated before the full run."
+- 2-h rule for fisher-toys5: the windows close at 07:38:04Z (c0000, wn14) and 09:15:52Z (c0001-c0003, wn19 and
+  wn20). Re-check `sinfo -R` and sacctmgr events after 09:16Z. A ceph_write_problem drain there would make that chunk
+  suspect and the study result provisional. c0000: window closed at 07:38:04Z, checked 07:38:13Z, wn14 not drained
+  (clean). New ceph_write_problem drains 07:30-07:37Z: wn01, wn12, wn13, wn21, wn23, wn24, wn30 (not study nodes).
+  c0001-c0003 still to recheck after 09:16Z.
+- Done (2026-12-11): the study evaluation states that it ran the 62ec61558 code under the 424eb3a26 prereg
+  (smoke 17ed3386, r4 q2), and that items 0-2499 ran once before in the closed fisher-toys3 pilot under
+  fisher_toys2.prereg.json (VALIDATION study entry). The full request was frozen and run.
+- N-r4.5: test_fisher_forecast took 63 s (unittest) on a loaded node; the orchestrator decides.

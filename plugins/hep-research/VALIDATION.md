@@ -2447,3 +2447,55 @@ Review r2 (2026-12-10), N1 and N2:
     - (N-r4.3) `_resolved` takes |-ln L| as the rounding scale. That holds within about 10% for the two families
       `--toys` accepts (builtin binned-poisson, gaussian-chi2). A family with "full" constants would need
       `model.magnitude()` (the sum of |terms|) instead.
+- Study result (2026-12-11, Slurm, campaign fisher-toys5): the preregistered toy-comparison study
+  `docs/dev/hep-statistics-plan/studies/UNC-5/fisher_toys` gives **pass**. This is the coverage part of the four-part
+  set. The verdict was computed by `fisher_toys.py verdict` from the run worktree at 62ec61558, on the merged counts
+  (sha256 2fb2ff5a of fisher-toys5.merged.json).
+  - Run:
+    - 4 chunks of 2,500 items, N = 10,000 toys per setting, no extra toys (more_toys: none).
+    - Jobs 8356139_0 (c0000, the pilot; hpa-wn14, ended 05:38:04Z) and 8358046_0-2 (c0001-c0003; hpa-wn19, wn19,
+      wn20; ended 07:15:52Z). All COMPLETED, exit 0, 15-19 s each, ru_maxrss 32-33 MB.
+    - Scans clean: no NUL bytes, valid JSON, no font message.
+    - 2-h rule: at 07:22Z neither `sinfo -R` nor sacctmgr events show wn14, wn19 or wn20 drained. The windows close
+      at 07:38:04Z (c0000) and 09:15:52Z (c0001-c0003); the result stands unless a later check finds a
+      ceph_write_problem drain there. At 07:38:13Z the c0000 window had closed with wn14 not drained (a new
+      ceph_write_problem wave 07:30-07:37Z drained wn01, wn12, wn13, wn21, wn23, wn24 and wn30, none of the study
+      nodes); the c0001-c0003 window (wn19, wn20) is still open.
+  - Fits: h1 and h2 have 10,000 toys each, 0 failed fits, and 10,000 converged estimates per free parameter.
+  - Rows, by the R1 approximation rule: m = 5, z = 2.576, tau = 0.1, delta = sigma_F / sd_toys - 1, pass if
+    |delta| <= tau + z sigma_comb.
+
+    | setting | parameter | role | sigma_F | sd_toys | delta | bound | verdict |
+    |---|---|---|---|---|---|---|---|
+    | h1 | mu | tested | 0.4533 | 0.4635 | -0.0219 | 0.1188 | holds |
+    | h1 | eff | tested | 1.0000 | 1.0027 | -0.0027 | 0.1178 | holds |
+    | h1 | nb | tested | 0.1191 | 0.1202 | -0.0091 | 0.1182 | holds |
+    | h2 | mu | tested | 0.4050 | 0.4060 | -0.0025 | 0.1183 | holds |
+    | h2 | nb | tested | 0.2073 | 0.2077 | -0.0016 | 0.1182 | holds |
+    | h1 | mu | negative control | 0.3300 | 0.4635 | -0.2880 | 0.1188 | rejected |
+    | h1 | nb | negative control | 0.0887 | 0.1202 | -0.2622 | 0.1182 | rejected |
+    | h2 | mu | negative control | 0.2327 | 0.4060 | -0.4269 | 0.1183 | rejected |
+    | h2 | nb | negative control | 0.1191 | 0.2077 | -0.4264 | 0.1182 | rejected |
+
+    The negative controls are rejected, and each reaches its control requirement tau + (z + 3.1) sigma_comb
+    (about 0.140), so the design is valid.
+  - Code and prereg: the study ran the 62ec61558 code under the 424eb3a26 prereg `fisher_toys3.prereg.json`. The later
+    fixes do not change any study toy:
+    - the smoke copy (yields x 1.7, seeds 11 and 12, items 0-30) is sha256 17ed3386 at both commits;
+    - review r4's q2 (24,000 toys on the study settings) is bit-identical at both commits.
+  - Prereg history:
+    - fisher_toys3.prereg.json (424eb3a26) supersedes fisher_toys2.prereg.json (8f3c0d0e0), which superseded
+      fisher_toys.prereg.json (a3d969eb1). All three are unedited.
+    - The earlier approved campaign fisher-toys3 (request UNC-5-fisher-toys3-24, at 02433f6c2) ran under
+      fisher_toys2.prereg.json. Its pilot c0000 ran items 0-2499 on the study seeds once (job 8343342_0, 2026-12-10).
+      That campaign was closed and never merged, and its counts were not read.
+    - fisher-toys5 reran every item, including 0-2499, with the same seeds. fisher_toys3 discloses that run
+      (`study_seed_runs`) and every smoke run.
+  - Disclosure (verbatim from the record, Batch runs, 93ef990f0): "Disclosure: one inspection command printed the
+    first ~300 bytes of the c0000 output. That showed the raw moment sums of h1 eff (s1-s4) before I restricted
+    reading to the count keys. No spread, ratio or verdict was formed from them. Item 0-2499 counts are not merged
+    or evaluated before the full run."
+    - The submission approver of UNC-5-fisher-toys5-46 judged it no breach of A9.6 or the prereg: the full request
+      was the preregistered remainder, with bundle, config (apart from resources), seeds and chunking unchanged.
+  - Grade: the capability-matrix row changes from demonstrated-on-synthetic-data to tested, as the HEPSTATS-UNC5
+    entry above conditioned.

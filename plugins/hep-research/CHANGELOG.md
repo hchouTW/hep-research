@@ -31,8 +31,10 @@ Software checks establish contract consistency only, not physical validity.
   unchanged output); `project_uncertainty.py` is unchanged. hep-detector's design evaluation reads the forecast
   through `result_artifact.py --label asimov` and `design_estimates.py precision-from-result` (one bullet in
   `system-design-workflow.md`). New tests `tests/skills/hep_statistics/test_fisher_forecast.py`; pre-registered study
-  `docs/dev/hep-statistics-plan/studies/UNC-5/fisher_toys.py` with `fisher_toys.prereg.json` (development record;
-  source repository only). References: `core-stats-commands.md` section "Fisher forecasts", lines in
+  `docs/dev/hep-statistics-plan/studies/UNC-5/fisher_toys.py`, preregistered in `fisher_toys3.prereg.json` (superseding
+  `fisher_toys.prereg.json` and `fisher_toys2.prereg.json`; development record, source repository only): pass, 10,000
+  toys per setting, all 5 tested rows hold and all 4 negative controls rejected (VALIDATION HEPSTATS-UNC5); grade
+  tested. References: `core-stats-commands.md` section "Fisher forecasts", lines in
   `skill-scripts.md`, `applicability.md` and the skill README.
 
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
