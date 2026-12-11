@@ -12,8 +12,8 @@
   INTEGRATION 42a3692ec of gate 2)
 - Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; reviews r1, r2 and r3
   handled; step-10 readers at the r3 fix commit bc561e101: readers-slow2/-slow3 full approved; -48
-  all collected except 12 readers-final4 chunks suspect after the 07:30Z ceph incident; redo4 full -64 and
-  redoslow4 pilot -66 requested; -36, -38, -40, -48 withdrawn)
+  all collected except 12 readers-final4 chunks suspect after the 07:30Z ceph incident; redo4 done OK;
+  redoslow4 pilot OK, full -68 requested; -36, -38, -40, -48 withdrawn)
 
 ## Current state check
 
@@ -583,10 +583,11 @@ Collection at 09:44Z on 12-11:
 | Request | Campaign | Commit | Kind | Chunks | Status |
 |---|---|---|---|---|---|
 | TST-5-readers-redo4-62 | readers-redo4 | bc561e101 | pilot (c0000 of 12 = final4 c0001) | c0000 | done: wn11, 11:04-11:09Z, 296 s, 35/35 OK, scan clean |
-| TST-5-readers-redo4-64 | readers-redo4 | bc561e101 | full | c0001-c0011 | requested (config b91eafad, bundle cf5db244, as -62) |
-| TST-5-readers-redoslow4-66 | readers-redoslow4 | bc561e101 | pilot (c0000 of 12 = slow4 c0001, test_unbinned_fit) | c0000 | requested |
+| TST-5-readers-redo4-64 | readers-redo4 | bc561e101 | full | c0001-c0011 | done: wn11 (c0011 wn14), 12:04-12:11Z, 419/420 OK with c0000 (test_page NO TESTS RAN, pre-existing) |
+| TST-5-readers-redoslow4-66 | readers-redoslow4 | bc561e101 | pilot (c0000 of 12 = slow4 c0001, test_unbinned_fit) | c0000 | done: wn11, 12:15-12:16Z, 1/1 OK |
+| TST-5-readers-redoslow4-68 | readers-redoslow4 | bc561e101 | full | c0001-c0011 | requested (config 5cb02f9f, bundle cc7e2ea7, as -66) |
 
-All 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Withdrawn plain block 5 requests: -61, -63, -65.
+All 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Withdrawn plain block 5 requests: -61, -63, -65, -67.
 
 Incident rule at 11:23Z on 12-11. A chunk is suspect if (a) its node was drained within 2 h after the chunk ended,
 (b) it overlapped 07:20-07:50Z, or (c) its content shows NULs, truncation or timeouts.
@@ -598,6 +599,16 @@ Incident rule at 11:23Z on 12-11. A chunk is suspect if (a) its node was drained
 - **The redo4 pilot is valid.** It ran on wn11, which has no drain events. Its window stays open until 13:09Z and is
   rechecked at collection.
 - **Proofs.** The argparse proof covers redo4 420/420 and redoslow4 12/12 modules once each.
+
+Collection at 13:18Z on 12-11:
+- **Scan.** readers-redo4 c0000-c0011 and readers-redoslow4 c0000 are clean: no NULs, JSON parses, OK lines present,
+  no timeouts, no font errors.
+- **Incident rule.**
+  - (b): no chunk overlapped 07:20-07:50Z.
+  - (a): wn11 and wn14 have no drain events (sinfo -R). Their windows run until 14:11Z (redo4) and 14:16Z
+    (redoslow4 c0000), and are rechecked at final collection.
+- **test_g4sim_digi_assess** (redo4 c0009, the suspect final4 c0015's modules): 29 tests OK. The earlier failure
+  (saving_core_minutes -0.024) was in the incident chunk, so it does not count.
 
 ## Open issues
 
