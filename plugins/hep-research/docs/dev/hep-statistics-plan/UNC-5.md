@@ -453,6 +453,25 @@ None (P2; metamorphic tests added in the module).
     (est 1477 s), readers-bp-head test_batch_privacy alone (600 s). Each a single-chunk pilot, no other module over
     300 s, limit 01:00:00. Requests UNC-5-readers-head-a-48, -readers-head-b-50, -readers-bp-head-52 (b5 requests 47,
     49, 51 superseded by the exclude-list ones). Argparse proof: lists equal the plan, unique, files exist.
+- Units and readers results (2026-12-11, collected 13:32Z):
+  - units-head5 (62ec61558): pilot 8358530_0 plus full UNC-5-units-head5-60 (job 8360173_0-27, 11:43-12:01Z); 29
+    chunks, 696 modules: 695 OK, 1 counted failed (skills.hep-computing.assets.event-display.test_page, "NO TESTS
+    RAN"), 0 timed out; 12,330 tests.
+  - units-fork2 (FORK 28999792d): pilot 8358546_0 plus full UNC-5-units-fork2-62 (job 8360177_0-27, 11:53-12:11Z);
+    29 chunks, 695 modules: 694 OK, the same event-display test_page "NO TESTS RAN", 0 timed out; 12,292 tests.
+  - FORK vs HEAD, module by module (tests run and final status, skips included): identical for all 695 common
+    modules. The one HEAD-only module is test_fisher_forecast (new in this package): 38 tests OK. The event-display
+    module runs no tests on both sides (pre-existing, not this package).
+  - Readers at d0475cd87 (step 10): readers2-head-a-54 (job 8360099_0) 17/17 OK; readers2-head-b-56 (8360133_0)
+    52/52 OK; readers2-bp-head-58 (8360083_0) test_batch_privacy 4 OK. Against FORK: every reader module that FORK
+    ran (units-fork2, batch-privacy-fork 4 OK) has the same tests and status. The two ams-02 profile readers
+    (test_docs_consistency 15 OK, test_evidence_ledger 42 OK) are not in the FORK lists.
+  - Incident rule: all 59 jobs COMPLETED 0:0 on hpa-wn11 (39) and hpa-wn14 (20). None overlapped 07:20-07:50Z
+    (earliest start 08:03:43Z). Content clean: no NUL, valid JSON, exit 0, no runner error or signal, no
+    TimeoutExpired or font message, one attempt per chunk. At 13:32Z neither wn11 nor wn14 is drained (drains: wn01,
+    12, 13, 16, 17, 21, 23, 24, 30, 32, wn22 hardware). The latest window closes 14:11:16Z (units-fork2 c0022 on
+    wn11); the head5 windows close by 14:01:46Z and readers by 13:26:37Z. Not suspect unless a drain of wn11 or wn14
+    appears by then.
 - Checks after r3 (lrun, at the fix): the 37-module set has 608 tests, OK (37 skips); test_fisher_forecast has 38 OK
   in 41 s; naming pass, layering ok, wiring ok, routing ok, capability_map ok, applicability table not stale,
   skill_scripts and reference_inventory regenerated (ok), guard no problems, tool_contract pass; project_uncertainty
