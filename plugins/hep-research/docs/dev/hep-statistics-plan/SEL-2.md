@@ -359,3 +359,29 @@ block-5 request of each campaign is superseded by the helper's request. Requests
   `SEL-2-units-head6-40` (c0001-c0029, 073f482c5, same config hash and bundle, RES as the pilot, throttle 12, 8-node
   exclude list). Plain request -39 superseded.
 - `units-fork3` pilot (-38) still queued.
+
+### Collection 2026-12-11 ~12:40Z; covariance toy study verdict
+- Incident rule: every chunk of units-head6 (30), covariance-toys2 (10) and the units-fork3 pilot ran on hpa-wn11 or
+  hpa-wn14 between 10:53Z and 12:22Z, after the stall; neither node has a drain event (checked 12:38Z, under 2 h
+  after the last chunk ended at 12:21:29Z, so this check is to be repeated after 14:22Z); every file NUL-free, no
+  font errors or timeouts, every JSON parses. covariance-toys2 c0001-c0004 each carry one `preempted-or-evicted`
+  restart record before their single done attempt (one output file each, 50000 toys per setting, 0 failed).
+- units-head6: 699 of 700 modules OK; the one failure is `skills.hep-computing.assets.event-display.test_page`
+  ("NO TESTS RAN"), which failed the same way at FORK in units-fork2 c0018; the FORK/HEAD comparison follows when
+  units-fork3 is collected.
+- units-fork3 pilot c0000 (11:59:45-12:08:28Z, wn11): 24 of 24 OK, clean. Full request `SEL-2-units-fork3-44`
+  (c0001-c0028, the latest request; same list `list4.token`, chunking, config hash and bundle as the pilot; RES
+  1 CPU / 2000 MB / 01:00:00; throttle 12; 8-node exclude list). Plain request -43 superseded.
+- covariance-toys2 merged by block 7 (`covariance-toys2.merged.json`: complete, 10 of 10 chunks, no problems, no
+  provenance warnings): 500000 toys per setting, 0 failed, as preregistered. Verdict by the preregistered rule with
+  the frozen script and prereg of the run worktree (dea44abe1): PASS, notes empty. Every tested entry passes with
+  power within tolerance (largest u200 Cov(E1, E3): (z + z_beta) sigma_comb = 0.0190 against 0.02, the N1 risk did not
+  materialize); the four negative controls are rejected and design-valid (delta 7.98, 2.98, 7.96, 2.88).
+  `verdict --merged` itself stopped at printing (numpy bool not JSON-serializable, after the verdict was computed);
+  the same `verdict()` of the frozen script was called in-process and serialized with a numpy-bool converter, no
+  other change: `$HUB/.hepstats/SEL-2/covariance-toys2.verdict.json` (sha256 bf3d3df268cfff14...), merged counts
+  `covariance-toys2.merged-counts.json` (1a85df28556a25b7...). The serialization bug is in the study script only
+  (development record); not fixed on the branch (the study is frozen).
+- Follow-up (not done, it changes shipped docs and would supersede the HEAD campaigns): VALIDATION append with the
+  study result and regrading the capability row from demonstrated-on-synthetic-data to tested. Left to the
+  orchestrator's decision.
