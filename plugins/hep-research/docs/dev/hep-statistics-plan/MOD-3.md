@@ -5,7 +5,7 @@
   Appendix B (extend §Envelopes and alternative models of `nuisance-modeling.md`), Appendix C (`background_functions.py`),
   Appendix D rows "Discrete profiling", "Spurious signal", "F-test", "Exponential and power-law", "Bernstein", "Dijet".
 - Branch / FORK: hepstats/mod-3 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration with R1b, INF-4, MOD-5)
-- Status: in progress (steps 1-6 written 2026-12-11; WAITING_JOBS: static and targeted-module campaigns at FORK and
+- Status: in progress (steps 1-6 written 2026-12-11; review r1 fixes at 6a31b6353; WAITING_JOBS: static and targeted-module campaigns at FORK and
   HEAD, and the pilot of the acceptance study)
 
 ## Current state check
@@ -168,6 +168,13 @@
     `_model`, the op functions, `settings_record`, `build_parser`, two new constants, none called by the study);
     `git diff cc5a15136 -- studies/ spurious_signal.py toy_ensemble.py nonparametric.py fit_diagnostics.py
     distributions.py tail_estimation.py` empty. The acceptance campaign stays frozen at cc5a15136.
+  - Login node after the fixes (lrun): the new and changed modules plus their readers (test_background_*, tail
+    extrapolation, stats benchmarks, core-stats guide, reconstruction recipes, applicability contracts and tools, CLI
+    robustness, reference and shipped links, doc consistency, routing tables, capability map, documented claims,
+    python compat, skill scripts, check_wiring, model spec): 263 tests OK, 5 skipped (324 s); check_wiring,
+    check_layering, check_instruction_text, the interpreter guard and tool_contract pass.
+  - Module list rebuilt at the fix commit 6a31b6353 (`$HUB/.hepstats/MOD-3/modlist2.tsv`, FORK..6a31b6353, old list
+    the units-head list): the same 732 modules, so units-head2 reuses `units-head.list` (731, ordering unchanged).
 
 ## Test timings and optional modules
 - `tests.core.test_background_families` 1.2 s, `tests.skills.hep_statistics.test_background_functions` 27 s,
@@ -190,6 +197,12 @@
 | MOD-3-units-head-10 | pilot | cc5a15136 | units-head (731 modules: the FORK list plus the 3 new modules; 34 chunks of 22, estimated max chunk 1240 s; throttle 12) | requested | | | | | |
 | MOD-3-batch-privacy-head-12 | pilot | cc5a15136 | batch-privacy-head (the same) | requested | | | | | |
 | MOD-3-acceptance-14 | pilot | cc5a15136 | acceptance (study, prereg aa906ba0a; 2200 items, 110 chunks of 20; 1 CPU / 2000 MB / 01:00:00; throttle 10; pilot = c0000) | requested | | | | | |
+| MOD-3-static-head2-16 | full | 6a31b6353 | static-head2 (check, static layout; the review r1 fix commit) | requested | | | | | |
+| MOD-3-units-head2-18 | pilot | 6a31b6353 | units-head2 (the units-head list, 731 modules, 34 chunks of 22; throttle 12) | requested | | | | | |
+| MOD-3-batch-privacy-head2-20 | pilot | 6a31b6353 | batch-privacy-head2 (tests.adapters.test_batch_privacy alone) | requested | | | | | |
+| MOD-3-static-head-4, -units-head-10, -batch-privacy-head-12 | | cc5a15136 | | superseded by the head2 requests (code changed in review r1); if already submitted, information only, to be closed | | | | | |
+| MOD-3-acceptance-14 | | cc5a15136 | | kept: the study path is identical at 6a31b6353 (AST proof, Independent review) | | | | | |
+| MOD-3-static-head2-15, -units-head2-17, -batch-privacy-head2-19 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-3-static-fork-1, -static-head-3, -units-fork-5, -batch-privacy-fork-7, -units-head-9, -batch-privacy-head-11, -acceptance-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
