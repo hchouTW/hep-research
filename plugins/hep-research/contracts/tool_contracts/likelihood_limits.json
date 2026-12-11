@@ -158,7 +158,7 @@
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a calibrate condition was not calibrated, its calibration failed with no toy value to replace it, or it did not decide (incomplete_reasons calibration-not-done, calibration-not-applied, calibration-undecided), or the applicability declaration is missing"
+     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a calibrate condition was not calibrated, its calibration failed with no toy value to replace it, or it did not decide (incomplete_reasons calibration-not-done, calibration-not-applied, calibration-undecided), profile-cls toys that cannot resolve CLs at the limit (incomplete_reasons cls-undetermined: the upper end of observed_limit_mc_range not reached, or (1 - cl) x CLb x toys < 1), or the applicability declaration is missing"
     }
    ],
    "required_capabilities": [],
@@ -676,6 +676,358 @@
      "tests/core/test_stats_likelihood_limits.py",
      "tests/core/test_applicability_tools.py",
      "tests/skills/hep_statistics/test_cap_override_s7.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "contour",
+   "summary": "profile-likelihood contours of two signal strengths (Wilks, 2 degrees of freedom) traced along rays from the best fit, with the Hessian covariance and every nuisance profiled",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--rays",
+      "input": "rays"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: bins [{n, b, s1, s2, mc_stat?}], nuisances (module --help)"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "comma-separated confidence levels of the contours, each in (0, 1)",
+     "default": "0.6827,0.95"
+    },
+    {
+     "name": "rays",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "rays from the best fit, integer in [8, 360]",
+     "default": 36
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "best_fit",
+     "kind": "signal-strength",
+     "unit": "1"
+    },
+    {
+     "name": "contours",
+     "kind": "signal-strength",
+     "unit": "1"
+    },
+    {
+     "name": "covariance_from_hessian",
+     "kind": "covariance",
+     "unit": "n/a"
+    },
+    {
+     "name": "fit_diagnostics",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fit failed (fit_diagnostics status failed: for example a flat direction, a non-positive-definite Hessian, an unstable global minimum)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a contour ray did not close, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "profile-two-poi-contour",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the Wilks 2-degree-of-freedom levels of the contours need large expected counts in every bin; below the threshold the coverage is not ensured (check it with toys at the true point)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a profile fit on the observed data failed (fit_diagnostics.status failed, for example a flat direction with a non-positive-definite Hessian): the result is not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a confidence region of two signal strengths, both defined under every hypothesis: no parameter undefined under a null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: asymptotic (Wilks) contour levels"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a likelihood-ratio region, two-sided by construction: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_stats_likelihood_limits.py",
+     "tests/core/test_fault_injection.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "shape-significance",
+   "summary": "multi-bin discovery q0 of a shape-limit model (profile likelihood, mu >= 0): the asymptotic half-chi2 p-value and, with toys, a toy p-value from background-only toys at the nuisances profiled at mu = 0 with the auxiliary measurements redrawn",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON shape model: bins [{n, b, s, mc_stat?}], nuisances (module --help)"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "background-only toys for the toy p-value (0: none)",
+     "default": 0
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "q0_observed",
+     "kind": "chi2",
+     "unit": "1"
+    },
+    {
+     "name": "asymptotic_p_value",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "toy_tail",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "fit_diagnostics",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fit on the observed data failed (fit_diagnostics), or the ensemble-consistency check found toys not generated as declared"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument is missing, malformed or out of range, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "toy fits failed (toy quantities are bounded, not estimated), a contour ray did not close, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "shape-discovery-q0",
+    "conditions": [
+     {
+      "id": "asymptotic-counts",
+      "check": {
+       "computed": "min_background_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the half-chi2 distribution of q0 (Cowan et al. 2011) needs large expected counts in every bin; below the threshold the asymptotic p-value is outside its domain (warned), and a toy p-value given with --toys replaces it (method-switched)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a profile fit on the observed data failed (fit_diagnostics.status failed, for example a flat direction with a non-positive-definite Hessian): the result is not a result"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "the signal shape is fixed: q0 tests mu = 0 at one shape, where every nuisance is defined; a scan over signal positions needs look_elsewhere.py"
+     },
+     "ensemble-consistency": {
+      "applies": true
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a one-sided discovery test by definition: no interval and no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_stats_likelihood_limits.py",
+     "tests/core/test_fault_injection.py",
+     "tests/core/test_step0_robust.py"
     ]
    }
   }

@@ -68,7 +68,14 @@ Usage (from the skill directory):
   python3 core/stats/unfolding_diagnostics.py compare-fold-priors --input u.json --priors log_curvature:0.1,entropy:0.01 --toys 100 --seed 1
   python3 core/stats/unfolding_diagnostics.py choose-penalty-poisson --input u.json --toys 40 --seed 1
   python3 core/stats/unfolding_diagnostics.py outer-coverage --input u.json --method tikhonov --values 1e-4,1e-3,1e-2 --criterion gcv --toys 500 --seed 1
-Exit codes: 0 ok; 2 rejected input. Standard library only.
+Applicability of closure (hep-statistics T2; contracts/tool_contracts/unfolding_diagnostics.json through
+core/stats/applicability_table.json; --applicability FILE): "assumption_ledger" and "warnings" with
+test-truth-differs (warn: test_truth equal to the model truth checks only the algebra, not the model dependence),
+closure-bias-negligible (warn: chi2 over bins of the noise-free closure bias above 1 is a systematic to assign),
+mean-pull-unbiased (warn: the largest mean pull beyond 3 standard errors flags a bias) and, with an analytic sigma,
+pull-width-covered (warn: a pull width more than 3 standard errors above 1 means the quoted errors are too small).
+Exit codes: 0 ok; 2 rejected input (also a bad --applicability file); 3 incomplete (closure: the applicability
+declaration is missing). Standard library only.
 Importable: regularized_scan, closure, fold_compare, response_stat, linear_matrix, choose_regularization,
 response_covariance, nonparam_fold, compare_fold_priors, choose_penalty_poisson, response_measured, outer_coverage.
 """
@@ -101,7 +108,7 @@ import sys
 from pathlib import Path
 
 from core import trace
-from core.stats import _caps
+from core.stats import _caps, applicability
 from core.stats._linalg import cholesky, jacobi_eigh, matmul, solve, transpose
 from core.stats.statistical_toys import (ToyError, _load_response, _num, _scan_then_golden, _seed, _std, _toys, _unfold,
                               poisson_draw)
@@ -1348,6 +1355,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--values", help="comma-separated settings (default: a built-in list)")
     common_c = sub.add_parser("closure", help="closure and pull test")
     common(common_c, 500)
+    applicability.add_argument(common_c)
     f = sub.add_parser("fold-compare", help="forward folding versus unfold-then-fit")
     common(f, 300)
     r = sub.add_parser("response-stat", help="effect of finite response statistics")
@@ -1398,10 +1406,36 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+ENTRY = "core/stats/unfolding_diagnostics.py"  # the key of this module's declarations in the applicability table
+
+
+def _closure_conditions(ctx: applicability.Context, result: dict) -> None:
+    """The declared conditions of closure (T2), from its result."""
+    toys = result["toys"]
+    ctx.check("test-truth-differs", result["test_truth_differs_from_model"])
+    ctx.check("closure-bias-negligible", result["closure_bias_significance_chi2_over_bins"])
+    ctx.check("mean-pull-unbiased", result["max_abs_mean_pull"] * math.sqrt(toys),
+              evidence={"max_abs_mean_pull": result["max_abs_mean_pull"],
+                        "standard_error": result["mean_pull_standard_error"]})
+    width = result.get("mean_pull_width")
+    if result["sigma_source"].startswith("analytic") and width is not None:
+        ctx.check("pull-width-covered", (width - 1.0) * math.sqrt(2.0 * toys), evidence={"mean_pull_width": width})
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     _caps.allow_outside(args.allow_outside_validated_range)
+    ctx = None
     try:
+        if args.command == "closure":
+            try:
+                ctx = applicability.Context(applicability.load(ENTRY, "closure"),
+                                            applicability.read_options(args.applicability, ToyError), error=ToyError)
+            except applicability.DeclarationMissing as exc:
+                print(json.dumps({"label": LABEL, "status": "incomplete",
+                                  "incomplete_reasons": ["applicability-declaration-missing"], "error": str(exc)},
+                                 indent=2))
+                return 3
         doc = _read(args.input)
         if args.command == "choose-regularization":
             try:
@@ -1443,6 +1477,7 @@ def main(argv: list[str] | None = None) -> int:
             result = regularized_scan(doc, args.method, values, args.toys, args.seed)
         elif args.command == "closure":
             result = closure(doc, args.method, args.param, args.toys, args.seed)
+            _closure_conditions(ctx, result)
         elif args.command == "fold-compare":
             result = fold_compare(doc, args.method, args.param, args.toys, args.seed)
         else:
@@ -1451,9 +1486,11 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"label": LABEL, "status": "rejected", "error": str(exc)}, indent=2))
         return 2
     result["status"] = "ok"
+    if ctx is not None:
+        result = ctx.finish(result)
     result.update(_caps.report())
     print(json.dumps({**result, "trace": trace.provenance()}, indent=2))
-    return 0
+    return {"ok": 0, "failed": 1, "refused": 1, "incomplete": 3}.get(result["status"], 0)
 
 
 if __name__ == "__main__":

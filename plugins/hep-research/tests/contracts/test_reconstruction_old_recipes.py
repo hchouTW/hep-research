@@ -39,6 +39,10 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow.json"}  # hep-statistics R10b (1.2
 LATER_CONTRACTS = LATER_CONTRACTS | {"uncertainty_breakdown.json"}  # hep-statistics UNC-3 (1.2.0, applicability)
 LATER_CONTRACTS = LATER_CONTRACTS | {"simcal_engine.json"}  # hep-statistics R3a (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"combine_likelihoods.json"}  # hep-statistics CMB-1 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {  # hep-statistics T2 (1.2.0, applicability declared: the Step 0 default tools)
+    "li_ma_significance.json", "look_elsewhere.json", "project_uncertainty.json", "tail_extrapolation.json",
+    "pdf_reweighting.json", "split_consistency.json", "result_artifact.json", "simcal_chain.json",
+    "unfolding_diagnostics.json", "modulation_series_fit.json"}
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

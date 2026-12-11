@@ -51,6 +51,12 @@ diagnostics](nuisance-modeling.md#post-fit-nuisance-diagnostics)).
 Both subcommands of `combine_likelihoods.py` (likelihood-level combination and the rho scan, hep-statistics CMB-1)
 are declared too; an undeclared correlation coefficient is a calibrate condition (`rho-declared`) met by an
 attached rho scan ([combinations](combinations.md#likelihood-level-combination)).
+Since hep-statistics T2 every Step 0 default tool is declared, among them `likelihood_limits.py contour` and
+`shape-significance`, `bayes_diagnostics.py diagnose`, `li_ma_significance.py`, `look_elsewhere.py` (`brute`,
+`gross-vitells`), `split_consistency.py` (Gaussian mode), `project_uncertainty.py`, `tail_extrapolation.py`,
+`pdf_reweighting.py`, `unfolding_diagnostics.py closure`, `modulation_series_fit.py c90-fit`, `simcal_chain.py`
+(`check`, `p4`) and `result_artifact.py`. Their conditions record the checks and warnings these tools already made,
+so their exit codes are unchanged; the list is the "Robust Step 0 default tools" table of `docs/capability-matrix.md`.
 
 ## What happens when a condition fails
 

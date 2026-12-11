@@ -15,6 +15,10 @@ Subcommands:
              not-converged otherwise;
              incomplete    fewer than 2 chains or fewer than 50 draws per chain: the diagnostics cannot be computed
                            reliably (4 or more chains are recommended; fewer is flagged).
+             Applicability (hep-statistics T2; operation diagnose of contracts/tool_contracts/bayes_diagnostics.json;
+             --applicability FILE): "assumption_ledger" with rhat-below-max and ess-sufficient (fail: the
+             not-converged verdict above, status and exit unchanged) and recommended-chains (warn below 4 chains,
+             RECOMMENDED_CHAINS); none is listed for an incomplete run (the diagnostics were not computed).
   reweight   importance-reweight posterior draws to another prior: JSON {"param": "mu", "draws": [...],
              "old_prior": PRIOR, "new_prior": PRIOR, "quantiles": [0.5, 0.95]} with PRIOR one of
              {"form": "uniform", "low", "high"}, {"form": "normal", "mean", "sd"}, {"form": "lognormal", "mu", "sigma"},
@@ -816,6 +820,8 @@ def main(argv=None) -> int:
     d.add_argument("--quantiles", default="0.05,0.5,0.95")
     d.add_argument("--rhat-max", type=float, default=1.01)
     d.add_argument("--min-ess-per-chain", type=float, default=100)
+    from core.stats import applicability
+    applicability.add_argument(d)
     r = sub.add_parser("reweight")
     r.add_argument("--input", required=True)
     r.add_argument("--min-ess-fraction", type=float, default=0.10)
@@ -828,7 +834,6 @@ def main(argv=None) -> int:
     s.add_argument("--cl", type=float, default=0.95)
     s.add_argument("--artifact")
     s.add_argument("--sampler", choices=("demo", "core-metropolis"), default="demo")
-    from core.stats import applicability
     for name in ("posterior", "evidence", "bayes-factor"):
         e = sub.add_parser(name)
         e.add_argument("--input", required=True)
@@ -874,8 +879,17 @@ def main(argv=None) -> int:
                     if len(lens) != 1:
                         raise ValueError(f"{k}: chains must be lists of equal length")
                     chains[k] = np.asarray(v, float)
+            try:
+                ctx = applicability.Context(applicability.load(ENTRY, "diagnose"),
+                                            applicability.read_options(args.applicability, BayesInputError),
+                                            error=BayesInputError)
+            except applicability.DeclarationMissing as exc:
+                print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                                  "error": str(exc)}))
+                return 3
             res = diagnose(chains, qs, args.rhat_max, args.min_ess_per_chain)
             code = {"converged": 0, "not-converged": 1, "incomplete": 3}[res["status"]]
+            res = _diagnose_conditions(ctx, res)
         elif args.cmd == "reweight":
             if not 0 < args.min_ess_fraction < 1:
                 raise ValueError("--min-ess-fraction must be in (0, 1)")
@@ -901,6 +915,25 @@ def main(argv=None) -> int:
         return 2
     print(json.dumps(res, indent=1))
     return code
+
+
+def _diagnose_conditions(ctx, res: dict) -> dict:
+    """The declared conditions of diagnose (T2) on a completed run; the verdict and exit code stay the tool's own."""
+    params = res["parameters"]
+    if res["status"] == "incomplete":
+        return ctx.finish(res, base="incomplete")
+    rhat = {k: v["rhat"] for k, v in params.items()}
+    need = {k: res["min_ess_per_chain"] * v["chains"] for k, v in params.items()}
+    ess = {k: min(v["ess_bulk"], v["ess_tail"]) for k, v in params.items()}
+    finite = lambda x: isinstance(x, (int, float)) and math.isfinite(x)  # noqa: E731
+    ctx.check("rhat-below-max", all(finite(r) and r < res["rhat_max"] for r in rhat.values()),
+              evidence={"rhat": rhat, "rhat_max": res["rhat_max"]})
+    ctx.check("ess-sufficient", all(finite(ess[k]) and ess[k] >= need[k] for k in params),
+              evidence={"min_bulk_tail_ess": ess, "required": need})
+    ctx.check("recommended-chains", min(v["chains"] for v in params.values()),
+              message=f"fewer than {ctx.threshold('recommended-chains'):g} chains: R-hat has little power to detect "
+                      "chains stuck in different modes; run 4 or more")
+    return ctx.finish(res, base=res["status"])
 
 
 def _engine_main(args) -> int:

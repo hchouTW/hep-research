@@ -37,8 +37,14 @@ Usage:
       [--assume-status ok|incomplete|failed]
   python3 result_artifact.py --paradigm bayesian --cli-output DIAGNOSE.json --poi mu --prior "mu=uniform(0, 10)" \
       --sampler SAMPLER.json --label synthetic --artifact-id my-posterior --out result.json
+Applicability (hep-statistics T2; contracts/tool_contracts/result_artifact.json through
+core/stats/applicability_table.json; --applicability FILE): the stdout of a written artifact lists this step's own
+"assumption_ledger" (not copied into the artifact): cli-status-reported and coverage-declared-consistently (reject, the
+two refusals above) and cli-ledger-present (warn: a CLI output without an assumption_ledger, from a tool not yet
+migrated, gives an artifact the publication gate holds unresolved, gate.ledger_missing).
 Exit codes: 0 written, the artifact validates and its CLI status was ok; 1 written but the CLI status was failed
-or incomplete (the artifact says so), or the artifact does not validate (not written); 2 rejected input.
+or incomplete (the artifact says so), or the artifact does not validate (not written); 2 rejected input (also a bad
+--applicability file); 3 the applicability declaration is missing (nothing written).
 Standard library only.
 """
 from __future__ import annotations
@@ -78,6 +84,7 @@ PARADIGMS = ("frequentist", "bayesian", "likelihood-only")
 DIAGNOSE_STATUS = {"converged": "ok", "not-converged": "failed", "incomplete": "incomplete"}  # bayes_diagnostics.py
 LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "optimization-biased",
           "component-unclosed")  # the last two are sticky (contracts 3.32.0): the gate needs evidence to clear them
+ENTRY = "skills/hep-statistics/scripts/result_artifact.py"  # key of the declaration in the applicability table
 PATH_RE = re.compile(r"^(?!/)(?!.*\.\./).+\.py$")  # the envelope schema's provenance.code_paths pattern
 
 
@@ -268,11 +275,26 @@ def main(argv=None) -> int:
     p.add_argument("--assume-status", choices=tuple(FIT_STATUS),
                    help="status of a CLI output that reports none (recorded as results.cli_status_assumed)")
     p.add_argument("--created", default=date.today().isoformat())
+    from core.stats import applicability
+    applicability.add_argument(p)
     a = p.parse_args(argv)
     try:
+        try:
+            ctx = applicability.Context(applicability.load(ENTRY, "write"), applicability.read_options(a.applicability,
+                                                                                                        ValueError))
+        except applicability.DeclarationMissing as exc:
+            print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                              "error": str(exc)}))
+            return 3
         cli = json.loads(Path(a.cli_output).read_text(encoding="utf-8"))
         model_bytes = Path(a.model).read_bytes() if a.model else None
         doc = build(cli, a, model_bytes)
+        # the two refusals above (build) passed; the ledger records them and the ledger of the CLI output
+        ctx.check("cli-status-reported", True, evidence={"assumed": "status" not in cli})
+        ctx.check("coverage-declared-consistently", True, evidence={"coverage_check": a.coverage_check})
+        ctx.check("cli-ledger-present", isinstance(cli.get("assumption_ledger"), list),
+                  message="the CLI output carries no assumption_ledger (a tool without applicability declarations): "
+                          "the publication gate holds this artifact unresolved (gate.ledger_missing)")
     except (OSError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": str(exc)}))
         return 2
@@ -287,7 +309,9 @@ def main(argv=None) -> int:
         print(json.dumps({"status": "rejected", "error": f"cannot write {a.out}: {exc}"}))
         return 2
     print(json.dumps({"status": "written", "out": a.out, "fit_status": doc["extension"]["fit_status"],
-                      "labels": doc["status"], "findings": rep.as_dict()["findings"]}, indent=1))
+                      "labels": doc["status"], "findings": rep.as_dict()["findings"],
+                      "assumption_ledger": ctx.ledger(), **({"warnings": ctx.warnings} if ctx.warnings else {})},
+                     indent=1))
     return 0 if effective_status(cli, a) == "ok" else 1
 
 

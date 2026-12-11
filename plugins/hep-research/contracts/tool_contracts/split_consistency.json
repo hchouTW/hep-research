@@ -1,0 +1,285 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "split-consistency",
+ "entry": "skills/hep-statistics/scripts/split_consistency.py",
+ "operations": [
+  {
+   "operation_id": "gaussian",
+   "summary": "consistency of one measurement made on split samples (Gaussian values with covariances): generalized chi2 against a common value with the declared shared blocks subtracted, every pair tested, the smallest pairwise p corrected (Sidak, optional Gaussian toys)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--alpha",
+      "input": "alpha"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--out",
+      "input": "out"
+     },
+     {
+      "flag": "--mode",
+      "input": "mode"
+     },
+     {
+      "flag": "--statistic",
+      "input": "statistic"
+     },
+     {
+      "flag": "--calibration",
+      "input": "calibration"
+     },
+     {
+      "flag": "--resamples",
+      "input": "resamples"
+     },
+     {
+      "flag": "--scale",
+      "input": "scale"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--status",
+      "input": "status"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: splits [{id, values, covariance}], cross_covariance? [{a, b, block}] (module --help)"
+    },
+    {
+     "name": "alpha",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "test size in (0, 1) for a verdict"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "Gaussian toys for toy p-values (0: none)",
+     "default": 0
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed, required with toys"
+    },
+    {
+     "name": "out",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "also write the JSON result to this path"
+    },
+    {
+     "name": "mode",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "gaussian (this operation) or unbinned (the two_sample.py k-sample tests)",
+     "default": "gaussian"
+    },
+    {
+     "name": "statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "unbinned mode only",
+     "default": "energy"
+    },
+    {
+     "name": "calibration",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "unbinned mode only",
+     "default": "permutation"
+    },
+    {
+     "name": "resamples",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "unbinned mode only",
+     "default": 999
+    },
+    {
+     "name": "scale",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "unbinned mode only",
+     "default": "pooled-std"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "unbinned mode only: run beyond the validated range of two_sample.py; output labeled outside-validated-range"
+    },
+    {
+     "name": "status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "artifact label of the output (core status labels)",
+     "default": "unvalidated"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "overall",
+     "kind": "chi2",
+     "unit": "n/a"
+    },
+    {
+     "name": "pairs",
+     "kind": "chi2",
+     "unit": "n/a"
+    },
+    {
+     "name": "pairwise_global",
+     "kind": "probability",
+     "unit": "n/a"
+    },
+    {
+     "name": "verdict",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "inconsistent at --alpha (status fail, a negative verdict)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "fewer than two splits, mismatched sizes, duplicate ids, a matrix that is not symmetric positive definite (also Cov(d) of a pair, for example a copy declared with rho = 1), or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "NumPy or SciPy missing (status missing-dependency), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": true,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "split-gls-consistency",
+    "conditions": [
+     {
+      "id": "joint-covariance-positive-definite",
+      "check": {
+       "computed": "joint_and_difference_covariances_positive_definite",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the joint covariance of the splits and Cov(d) of every pair must be symmetric positive definite; a split that copies another with rho = 1 makes Cov(d) singular (no silent repair)"
+     },
+     {
+      "id": "shared-blocks-declared",
+      "check": {
+       "computed": "every_pair_has_a_cross_covariance",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "without a declared cross_covariance the shared systematic uncertainties are taken as zero and not subtracted (conservative for a positive shared covariance)"
+     },
+     {
+      "id": "difference-covariance-conditioning",
+      "check": {
+       "computed": "max_condition_number",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10000000000.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "above this condition number of a pair's Cov(d) or of the joint covariance (judged on its correlation matrix) the chi2 depends on poorly determined directions (COND_WARN, as combine_measurements.py and covariance_fit.py)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the hypothesis of a common value: a chi2 test against the GLS common value"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "the optional toys are Gaussian at the GLS common value with the stated joint covariance, with no nuisance parameter or auxiliary measurement: the ensemble kinds coincide"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a consistency test reports p-values, no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_split_consistency.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

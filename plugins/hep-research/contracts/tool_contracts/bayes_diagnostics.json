@@ -733,6 +733,182 @@
     ],
     "note": "INF-3 thresholds R-hat <= 1.01 and bulk and tail ESS >= 400 are [Proposal] defaults (spec Part B 6.2 INF-3); diagnose keeps its own defaults (R-hat < 1.01, ESS >= 100 per chain). Evidence of record: core nested sampling, cross-checked by bridge sampling (user decision 2026-12-08)"
    }
+  },
+  {
+   "operation_id": "diagnose",
+   "summary": "convergence diagnostics of MCMC chains the user supplies: rank-normalized split-R-hat (bulk and folded), bulk and tail ESS and the Monte Carlo standard error of requested quantiles (Vehtari et al. 2021); converged, not-converged or incomplete",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--quantiles",
+      "input": "quantiles"
+     },
+     {
+      "flag": "--rhat-max",
+      "input": "rhat_max"
+     },
+     {
+      "flag": "--min-ess-per-chain",
+      "input": "min_ess_per_chain"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON {param: [[chain draws], ...]} or a .npy array (chains, draws[, params])"
+    },
+    {
+     "name": "quantiles",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "comma-separated quantiles in (0, 1)",
+     "default": "0.05,0.5,0.95"
+    },
+    {
+     "name": "rhat_max",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "R-hat below which a parameter can be converged",
+     "default": 1.01
+    },
+    {
+     "name": "min_ess_per_chain",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "bulk and tail ESS per chain required",
+     "default": 100
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "parameters",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "status",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "not converged (status not-converged: R-hat at or above --rhat-max, or a bulk or tail ESS below --min-ess-per-chain x chains)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed chains, quantiles outside (0, 1), NumPy missing, or a bad --applicability file; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "fewer than 2 chains or 50 draws per chain (the diagnostics cannot be computed reliably), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "mcmc-convergence-diagnostics",
+    "conditions": [
+     {
+      "id": "rhat-below-max",
+      "check": {
+       "computed": "every_rhat_below_rhat_max",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every parameter's rank-normalized split-R-hat (the larger of bulk and folded) must lie below --rhat-max (default 1.01): chains in different modes or not mixed give a larger R-hat"
+     },
+     {
+      "id": "ess-sufficient",
+      "check": {
+       "computed": "every_bulk_and_tail_ess_at_least_required",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every parameter's bulk and tail ESS must reach --min-ess-per-chain (default 100) x chains, so that the quantiles and their MCSE are reliable"
+     },
+     {
+      "id": "recommended-chains",
+      "check": {
+       "computed": "chains",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 4,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer than 4 chains (RECOMMENDED_CHAINS) give R-hat little power to detect chains stuck in different modes"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test: convergence diagnostics of the user's chains"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the chains are the user's"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: posterior quantiles as requested"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_bayes_diagnostics.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
   }
  ]
 }

@@ -114,6 +114,71 @@ Software checks establish contract consistency only, not physical validity.
   `applicability.md`, README (fifty-two helpers), capability matrix rows, capability map item CMB-1. New tool, no
   change of existing behaviour.
 
+- hep-statistics T2 (phase 3: every Step 0 default tool robust, Part B §7.2-§7.4 and §8):
+  - Step 0 list: the efficiency default is now `efficiency.py interval` (the user's decision of 2026-12-10, recorded in
+    the hep-statistics plan R4); `pcl_efficiency_ratio.py efficiency` stays experimental and is offered as such in
+    the hep-statistics SKILL.md routing table.
+  - Applicability declarations (tool contracts 1.2.0, regenerated `core/stats/applicability_table.json`) for 15
+    operations: new contracts `li_ma_significance.json` (significance), `look_elsewhere.json` (brute,
+    gross-vitells), `project_uncertainty.json` (projection), `tail_extrapolation.json` (extrapolate),
+    `pdf_reweighting.json` (reweight), `split_consistency.json` (gaussian), `result_artifact.json` (write),
+    `simcal_chain.json` (check, p4), `unfolding_diagnostics.json` (closure), `modulation_series_fit.json` (c90-fit);
+    new operations `diagnose` in `bayes_diagnostics.json` and `contour`, `shape-significance` in
+    `likelihood_limits.json`. Each of these takes `--applicability FILE` and prints an `assumption_ledger`
+    (additive output). The conditions record what the tools already checked, so exit codes are unchanged for valid runs. The only new exit path is exit 3 when the applicability declaration is missing, which the shipped contracts never cause. In addition, `li_ma_significance.py` exits 1 if its own ensemble-consistency check fails, and `unfolding_diagnostics.py closure` maps its status to 0/1/3 instead of always 0. Neither path is reached with the shipped declarations.
+  - New warnings (additive; the status is unchanged): `project_uncertainty.py` with `counting` when the scaled
+    background b x k is below 10; `pdf_reweighting.py` when the effective number of replicas is below 10 without
+    `--min-neff`; `split_consistency.py` when a difference covariance has a condition number above 1e10;
+    `unfolding_diagnostics.py closure` when the test truth equals the model truth or the closure bias, mean pull or
+    pull width is out of range; `likelihood_limits.py contour` and `shape-significance` below the asymptotic-counts
+    threshold (in `shape-significance` a toy p-value from `--toys` replaces the half-chi2 one: method-switched);
+    `bayes_diagnostics.py diagnose` below 4 chains; `result_artifact.py` when the CLI output has no ledger.
+    `look_elsewhere.py brute` and `gross-vitells` print `status` and `assumption_ledger` (additive).
+  - Fixed (found by fault injection): `likelihood_limits.py profile-cls` with a count below the background
+    returned `ok` with a limit far too low and no warning when its toys could not resolve CLs at the limit. Example:
+    n = 0, b = 6 to 10, sigma_b 0.1 or 1, 400 toys gave limits of 0 to 1.2; the known-background CLs limit is 3.0.
+    CLs+b was 0 in the toys, so CLs read 0, or 0/0, and the scan walked toward 0. Such runs are now `incomplete`
+    (exit 3, `incomplete_reasons: ["cls-undetermined"]`, a `cls_undetermined` note) when either:
+    - the upper end of `observed_limit_mc_range` is not reached in the scan, or
+    - (1 - cl) x CLb x toys < 1 at the limit. The new field `expected_clsb_toys_at_limit` reports this number.
+    In practice the MC-range clause binds: the upper end of the CLs range needs about CLb x toys >= 90 at cl 0.95.
+    Runs that were `ok` with a bounded MC range keep their result. Runs that were `ok` with an unbounded MC range
+    become `incomplete`, including some close to the known-background answer:
+    - default 1000 toys: n = 0 with b > 3 (at b = 3, 3 of 6 runs: those with sigma_b 0.1); n = 1, b = 5; n = 2, b = 6; n = 3, b = 8; n = 5, b = 10;
+    - `--toys 100` (the allowed minimum): also n = b = 1, 3, 10 and 30; below about 200-400 toys most runs do.
+    The remedy is more `--toys` (n = 0, b = 2 is ok at 1000 toys but incomplete at 400), or `poisson_diagnostics.py cls-limit` for a known
+    background.
+    `modulation_series_fit.py c90-fit` of a series without modulation (C = 0, t_half and Delta t undetermined)
+    crashed in stage 2 (joint stage 1) or returned converged with standard errors of 1e16 days (per-bin stage 1); it
+    is now not-converged (reasons `stage-1-not-converged` or `stage-1-covariance-not-positive-definite`).
+  - `modulation_series_fit.py c90-fit` gains the applicability condition `stage1-joint-form` (`warn`, additive): a
+    fit with `"stage1": "per-bin"` keeps its status and carries a warned ledger item. The per-bin form is outside the
+    validated domain because its synthetic closure failed (Delta t bias -0.745 sigma, VALIDATION-vol2). Fixing that
+    bias is left to a follow-up package. The joint form (the default) is unchanged.
+  - Tests: `tests/core/test_properties_step0.py` (Hypothesis), `tests/core/metamorphic_cases_t2.py` (registered in
+    `tests/core/metamorphic.py` with the new STEP0 transformations), `tests/core/test_fault_injection_step0.py`,
+    `tests/core/test_applicability_step0.py` and the robust registry `tests/core/test_step0_robust.py`;
+    `tests/core/test_four_part_step0.py` (the four-part set of section 7.1 for `simcal_chain.py` check and p4 and
+    `unfolding_diagnostics.py closure`). `docs/capability-matrix.md` gains:
+    - seven Capabilities rows graded tested-in-declared-environment, each naming its contract:
+      - simcal stage-graph checks and the unfolding closure diagnostic;
+      - from the four-part audit of committed evidence: `poisson_diagnostics.py fc-interval`,
+        `likelihood_limits.py contour`, `bayes_diagnostics.py diagnose`, `efficiency.py interval` and
+        `result_artifact.py`.
+      The 17 other audited tools stay `pending` as open gate-3 items in the T2 record. Among them is
+      `tail_extrapolation.py`, whose default-tier coverage test has only 60 toys.
+    - a preregistered rerun of the frozen T2-4 closure for `modulation_series_fit.py c90-fit`, joint form
+      (development record `docs/dev/hep-statistics-plan/studies/T2/c90_closure.prereg.json`). It FAILED its
+      preregistered rule: Delta t bias -0.134 sigma against |bias| <= 0.1, with 600 of 600 converged and KS p 0.106.
+      c90-fit stays `pending`;
+    - the section "Robust Step 0 default tools (hep-statistics T2)": 26 tools, 8 robust and 18 pending. The pending
+      tools are the 17 open audit items and `modulation_series_fit.py c90-fit`, whose closure study failed;
+    - 15 rows in "Applicability declarations".
+    - The committed provenance of `examples/analysis-to-paper/output` gains `core/stats/__init__.py` and
+      `core/stats/applicability.py` in `code_paths`, because `result_artifact.py` now imports the applicability
+      module. The record and numbers.tex hashes of signal_strength.json are updated; no number changed. The stale R6 row exemption of the uncertainty projection
+    was removed.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

@@ -1,0 +1,153 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "modulation-series-fit",
+ "entry": "skills/hep-statistics/scripts/modulation_series_fit.py",
+ "operations": [
+  {
+   "operation_id": "c90-fit",
+   "summary": "the C90 logistic fit of a per-rotation flux-ratio record across a charge-sign reversal: stage 1 R0, C, t_half per bin below the split with a common transition time, stage 2 the t_half(E) law by GLS, stage 3 the bins above the split; uncertainties propagated",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--out",
+      "input": "out"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "configuration JSON: status, measurement (a ratio record), t_rev?, start?, stage1? (module --help)"
+    },
+    {
+     "name": "out",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "also write the result JSON to this file"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "fit",
+     "kind": "estimate",
+     "unit": "n/a"
+    },
+    {
+     "name": "shared",
+     "kind": "covariance",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "not converged (status not-converged: a stage-1 parameter on a bound, an optimizer failure, EDM above EDM_TOL_BASE or a non-positive-definite Hessian in any stage)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "unreadable or malformed configuration or record, NumPy/SciPy missing, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "incomplete input, or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": true,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "c90-ratio-logistic-fit",
+    "conditions": [
+     {
+      "id": "stage1-interior",
+      "check": {
+       "computed": "stage1_parameters_off_bounds",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a stage-1 parameter stopped on a bound of its box: the Hessian errors and the stage-2 GLS do not hold there (the fit is reported not converged, chi2 still given)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "all_stages_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every stage's optimizer must succeed with EDM <= EDM_TOL_BASE and a positive-definite Hessian; otherwise the parameters and their propagated uncertainties are not a result"
+     },
+     {
+      "id": "stage1-joint-form",
+      "check": {
+       "computed": "stage1_form_is_joint",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "only the joint stage-1 form (one common Delta t) is inside the validated domain: the per-bin form (stage1: per-bin) failed its synthetic closure (Delta t bias -0.745 sigma, about -16 d; VALIDATION-vol2, R4 per-bin closure check), so a per-bin fit is reported with this warning (hep-statistics T2; the bias fix is a follow-up package)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null: a fit"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys in c90-fit (the closure toys are the separate c90-closure)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval with a sidedness choice: estimates with covariances"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_modulation_series_fit_t2.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

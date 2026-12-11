@@ -329,6 +329,7 @@ ROUTES = {
                                                                        "templates": {"bkg": [10, 10, 10, 10], "sig": [1, 3, 4, 1]}}),
     ("skills/hep-statistics/scripts/sensitivity_and_gof.py", "asimov-z"): (["--s", "5", "--b", "20"], None),
     ("skills/hep-statistics/scripts/pcl_efficiency_ratio.py", "efficiency"): (["--k", "3", "--n", "10"], None),
+    ("skills/hep-statistics/scripts/efficiency.py", "interval"): (["--k", "3", "--n", "10"], None),
     ("skills/hep-statistics/scripts/simcal_chain.py", "check"): (["--contract", "core/simcal/data/toy_detector.json"], None),
     ("skills/hep-statistics/scripts/simcal_chain.py", "p4"): (["--contract", "core/simcal/data/toy_detector.json"], None),
     # its input is a cr-flux-fits ratio-record configuration; c90_fit is covered by test_modulation_series_fit_t2.py

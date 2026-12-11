@@ -1,0 +1,344 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "result-artifact",
+ "entry": "skills/hep-statistics/scripts/result_artifact.py",
+ "operations": [
+  {
+   "operation_id": "write",
+   "summary": "write a statistical-result artifact from a CLI's JSON output, keeping its run status, fit diagnostics, identifiability verdict and assumption ledger; validated before it is written",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cli-output",
+      "input": "cli_output"
+     },
+     {
+      "flag": "--poi",
+      "input": "poi"
+     },
+     {
+      "flag": "--paradigm",
+      "input": "paradigm"
+     },
+     {
+      "flag": "--construction",
+      "input": "construction"
+     },
+     {
+      "flag": "--test-statistic",
+      "input": "test_statistic"
+     },
+     {
+      "flag": "--prior",
+      "input": "prior"
+     },
+     {
+      "flag": "--sampler",
+      "input": "sampler"
+     },
+     {
+      "flag": "--label",
+      "input": "label"
+     },
+     {
+      "flag": "--artifact-id",
+      "input": "artifact_id"
+     },
+     {
+      "flag": "--objective",
+      "input": "objective"
+     },
+     {
+      "flag": "--out",
+      "input": "out"
+     },
+     {
+      "flag": "--model",
+      "input": "model"
+     },
+     {
+      "flag": "--backend",
+      "input": "backend"
+     },
+     {
+      "flag": "--coverage-check",
+      "input": "coverage_check"
+     },
+     {
+      "flag": "--coverage-method",
+      "input": "coverage_method"
+     },
+     {
+      "flag": "--coverage-n-toys",
+      "input": "coverage_n_toys"
+     },
+     {
+      "flag": "--coverage-value",
+      "input": "coverage_value"
+     },
+     {
+      "flag": "--assume-status",
+      "input": "assume_status"
+     },
+     {
+      "flag": "--created",
+      "input": "created"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cli_output",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON output of a core/stats or hep-statistics CLI (an object with its status)"
+    },
+    {
+     "name": "poi",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "parameter of interest, repeatable"
+    },
+    {
+     "name": "paradigm",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "frequentist, bayesian or likelihood-only",
+     "default": "frequentist"
+    },
+    {
+     "name": "construction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "frequentist (required) or likelihood-only"
+    },
+    {
+     "name": "test_statistic",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "frequentist (required) or likelihood-only"
+    },
+    {
+     "name": "prior",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "bayesian: PARAM=FORM, one per parameter of interest"
+    },
+    {
+     "name": "sampler",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "bayesian: JSON object with name, chains, draws, ..."
+    },
+    {
+     "name": "label",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "artifact label, repeatable"
+    },
+    {
+     "name": "artifact_id",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "artifact id"
+    },
+    {
+     "name": "objective",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "objective text",
+     "default": "statistical result written from a core/stats CLI output"
+    },
+    {
+     "name": "out",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "path of the artifact written"
+    },
+    {
+     "name": "model",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "model file hashed into likelihood.model_sha256"
+    },
+    {
+     "name": "backend",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "likelihood backend name"
+    },
+    {
+     "name": "coverage_check",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "not-checked, toys, exact-construction or analytic",
+     "default": "not-checked"
+    },
+    {
+     "name": "coverage_method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "coverage method text",
+     "default": "not studied by this run"
+    },
+    {
+     "name": "coverage_n_toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "toy count of the coverage check"
+    },
+    {
+     "name": "coverage_value",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "coverage found by the check"
+    },
+    {
+     "name": "assume_status",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "status of a CLI output that reports none (recorded)"
+    },
+    {
+     "name": "created",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "ISO date (default today)"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "artifact",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "fit_status",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "written but the CLI status was failed or incomplete (the artifact says so), or the artifact does not validate (status invalid, not written)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "a CLI output without a status and no --assume-status, a JSON input that is not an object, a rejected CLI status, coverage numbers under not-checked, a missing frequentist construction or test statistic, Bayesian fields in another paradigm, an unwritable --out, or a bad --applicability file"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing (nothing written)"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": true,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "statistical-result-writer",
+    "conditions": [
+     {
+      "id": "cli-status-reported",
+      "check": {
+       "computed": "cli_output_reports_status_or_assumed",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "a CLI output without a status is not a converged fit: it is refused unless --assume-status states it (recorded in results.cli_status_assumed)"
+     },
+     {
+      "id": "coverage-declared-consistently",
+      "check": {
+       "computed": "coverage_numbers_match_the_declared_check",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "coverage is written only as declared: a coverage value or toy count under not-checked is refused"
+     },
+     {
+      "id": "cli-ledger-present",
+      "check": {
+       "computed": "cli_output_has_assumption_ledger",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a CLI output without an assumption_ledger (a tool without applicability declarations) gives an artifact the publication gate holds unresolved (gate.ledger_missing)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no inference: the artifact carries the CLI's result"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the artifact carries the CLI's result"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is formed here; the CLI's own ledger records its sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_result_artifact.py",
+     "tests/core/test_step0_robust.py"
+    ]
+   }
+  }
+ ]
+}

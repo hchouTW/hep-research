@@ -99,6 +99,13 @@ c90-closure, c90-predict --input CFG [--out FILE]; hysteresis --result RESULT --
 [--segment-by-epoch].
 Exit codes: 0 ok; 1 not-converged or refused (gate-f-closed, noise-treatment-not-default, lis-range, ...); 2 bad
 input or NumPy/SciPy missing (as the other marked hep-statistics scripts); 3 incomplete input. Output: one JSON object with a status key.
+c90-fit applicability (hep-statistics T2; contracts/tool_contracts/modulation_series_fit.json through
+core/stats/applicability_table.json; --applicability FILE): "assumption_ledger" with stage1-interior (fail: no stage-1
+parameter on a bound) and fit-converged (fail: every stage's optimizer succeeded with EDM <= EDM_TOL_BASE and a
+positive-definite Hessian); either failing keeps the status not-converged (exit 1). stage1-joint-form (warn): the
+per-bin stage-1 form is outside the validated domain (its synthetic closure failed), so it is reported with a warning,
+status unchanged. A missing declaration is
+incomplete (exit 3), a bad --applicability file rejected (exit 2).
 Run: python3 <plugin root>/skills/hep-statistics/scripts/modulation_series_fit.py fit --input series.json --out DIR
 """
 from __future__ import annotations
@@ -2318,7 +2325,11 @@ def c90_fit(table: RatioData, y=None, start: dict | None = None, stage1: str = "
     try:
         np.linalg.cholesky(H1)
         cov1 = np.linalg.inv(H1)
-        pd1 = True
+        # T2 (fault injection, degenerate direction): a Hessian that is singular to rounding (C_i = 0 leaves t_half_i
+        # undetermined) can pass the Cholesky test and give a covariance with non-positive variances
+        pd1 = bool(np.all(np.isfinite(cov1)) and np.all(np.diag(cov1) > 0)) and not _c90_undetermined(cov1, lb, ub)
+        if not pd1:
+            cov1 = None
     except np.linalg.LinAlgError:
         cov1, pd1 = None, False
     dt_hat, q1 = unpack1(s1.x)
@@ -2393,7 +2404,9 @@ def _c90_fit_per_bin(table: RatioData, y=None, start: dict | None = None) -> dic
         try:
             np.linalg.cholesky(H)
             ci = np.linalg.inv(H)
-            pd = True
+            pd = not _c90_undetermined(ci, lb, ub)   # T2: an undetermined parameter is not a minimum
+            if not pd:
+                ci = np.full((4, 4), np.nan)
         except np.linalg.LinAlgError:
             ci, pd = np.full((4, 4), np.nan), False
         at_b = bool(np.any(np.isclose(f.x, lb) | np.isclose(f.x, ub)))
@@ -2442,6 +2455,16 @@ def _c90_fit_per_bin(table: RatioData, y=None, start: dict | None = None) -> dic
     return res
 
 
+def _c90_undetermined(cov, lb, ub) -> bool:
+    """T2 (fault injection, degenerate direction): a parameter whose standard error exceeds the width of its finite
+    allowed range is not determined by the data (C_i = 0 leaves t_half_i and Delta t free), so the fit has no
+    minimum to report even when its Hessian passes the Cholesky test."""
+    width = np.asarray(ub, dtype=float) - np.asarray(lb, dtype=float)
+    fin = np.isfinite(width)
+    var = np.diag(cov)
+    return bool(np.any(~np.isfinite(var[fin])) or np.any(np.sqrt(np.maximum(var[fin], 0.0)) > width[fin]))
+
+
 def _c90_stages_2_3(table: RatioData, y, out: dict, bins: list, cov1, th_idx, th, dt_hat, dt_row) -> dict:
     """Stages 2 and 3 of C90's procedure after a converged stage 1 (joint or per-bin): cov1 is the stage-1
     covariance, th_idx the indices of the t_half_i in it, th their values, dt_hat the common Delta t and dt_row its
@@ -2455,7 +2478,13 @@ def _c90_stages_2_3(table: RatioData, y, out: dict, bins: list, cov1, th_idx, th
     hi_idx = np.where(~table.low)[0]
     nl = lo_idx.size
     S = cov1[np.ix_(th_idx, th_idx)]
-    Lc = np.linalg.cholesky(S)
+    try:
+        Lc = np.linalg.cholesky(S)
+    except np.linalg.LinAlgError:  # T2: the stage-1 covariance of the t_half_i is not positive definite
+        out["converged"] = False
+        out["reason"] = "stage-1-covariance-not-positive-definite"
+        out["chi2_total"] = out["stage1"]["chi2"] if "chi2" in out.get("stage1", {}) else None
+        return out
     E = table.energy[lo_idx]
 
     def res2(p):
@@ -2887,6 +2916,8 @@ def main(argv=None) -> int:
         q = sub.add_parser(name, help=hlp)
         q.add_argument("--input", required=True)
         q.add_argument("--out", help="write the result JSON to this file as well")
+        if name == "c90-fit":
+            _applicability().add_argument(q)
     h = sub.add_parser("hysteresis", help="T2-3: hysteresis diagnostic from a fit result (T1 output only)")
     h.add_argument("--result", required=True, help="result.json of modulation_series_fit.py fit or families")
     h.add_argument("--x", required=True, help="tool parameter of the x series (e.g. phi_gv)")
@@ -2914,6 +2945,20 @@ def main(argv=None) -> int:
         print(json.dumps({"status": "rejected", "error": f"{path}: the input must be a JSON object", "label": LABEL}))
         return 2
     base = path.resolve().parent
+    ctx = None
+    if args.command == "c90-fit":
+        ap_mod = _applicability()
+        try:
+            ctx = ap_mod.Context(ap_mod.load(C90_ENTRY, "c90-fit"),
+                                 ap_mod.read_options(args.applicability, pf_tool.FitInputError),
+                                 error=pf_tool.FitInputError)
+        except ap_mod.DeclarationMissing as exc:
+            print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                              "error": str(exc), "label": LABEL}))
+            return 3
+        except pf_tool.FitInputError as exc:
+            print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))
+            return 2
     runners = {"fit": run_fit, "closure": run_closure, "gate": run_gate, "families": run_families,
                "family-toys": run_family_toys, "c90-fit": run_c90_fit, "c90-closure": run_c90_closure,
                "c90-predict": run_c90_predict}
@@ -2928,6 +2973,13 @@ def main(argv=None) -> int:
                                     args.segment_by_epoch)
         else:
             result = runners[args.command](cfg, base)
+            if ctx is not None:
+                fit = result["fit"]
+                ctx.check("stage1-interior", not fit["stage1"]["at_bound"])
+                ctx.check("fit-converged", bool(fit["converged"]), evidence={"reason": fit.get("reason")})
+                form = _c90_stage1(cfg)
+                ctx.check("stage1-joint-form", form == "joint", evidence={"stage1": form})
+                result = ctx.finish(result)
     except pf_tool.FitInputError as exc:
         print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))
         return 2
@@ -2943,6 +2995,21 @@ def main(argv=None) -> int:
         return 1
     _emit(result, args.out, args.command == "fit")
     return 0 if result["status"] == "ok" else 1
+
+
+C90_ENTRY = "skills/hep-statistics/scripts/modulation_series_fit.py"  # key of the declaration in the applicability table
+
+
+def _applicability():
+    """core.stats.applicability, imported when first used (the plugin root is added only if the import needs it)."""
+    try:
+        from core.stats import applicability
+    except ImportError:
+        root = str(Path(__file__).resolve().parents[3])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from core.stats import applicability
+    return applicability
 
 
 # ------------------------------------------------------------------------------- model-spec/1 adapter (R2)

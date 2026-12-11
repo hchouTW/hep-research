@@ -388,7 +388,6 @@ _R6_ROW_EXEMPTION_PAIRS = [
     ("Covariance proposal from declared correlation models (none, ", GRADED_BEFORE_R6),
     ("Periodicity in an unevenly sampled series: weighted generali", GRADED_BEFORE_R6),
     ("Time structure: change points (binary segmentation or PELT, ", GRADED_BEFORE_R6),
-    ("Uncertainty projection to k times the exposure: statistical ", GRADED_BEFORE_R6),
     ("Validated-range caps and their override: `--allow-outside-va", GRADED_BEFORE_R6),
     ("Background tail extrapolation from a control region into a s", GRADED_BEFORE_R6),
     ("Saturated-model goodness of fit of a likelihood with nuisanc", GRADED_BEFORE_R6),

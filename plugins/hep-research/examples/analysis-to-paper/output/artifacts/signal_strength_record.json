@@ -33,6 +33,8 @@
    "core/protected/identity.py",
    "core/protected/revocation_log.py",
    "core/protected/trusted_input.py",
+   "core/stats/__init__.py",
+   "core/stats/applicability.py",
    "core/trace.py",
    "skills/hep-statistics/scripts/result_artifact.py"
   ],
@@ -49,7 +51,7 @@
  "inputs": [
   {
    "ref": "signal_strength.json",
-   "sha256": "b5a42b7026355d35d56cef1a4fbab8d77aa6e1514105582580aca034e819cc5a",
+   "sha256": "d662ee035a4e043f4e050bd001b10e90bef41218fc31bf0adf12c03e487c9c9f",
    "role": "statistical-result"
   }
  ],

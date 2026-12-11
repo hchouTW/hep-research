@@ -2544,3 +2544,127 @@ test fails by assertion (0 != 2); it passes at fae5f963f. Python 3.13.18, NumPy 
   - G-curve-sum (recorded negative control, sharing hidden): 0.5800 +- 0.0101 (expected 0.586), below 0.6527, so the
     study tells the curve sum from a correct combination.
   Verdict: pass (`combination_coverage.py verdict`, `$HUB/.hepstats/jobs/CMB-1/coverage2.verdict.json`).
+
+## HEPSTATS-T2 (2026-12-10, login node): robust Step 0 default tools (task hep-statistics T2)
+
+- Scope: the 26 tools of the frozen Step 0 list in R4.md. The efficiency default now points to `efficiency.py
+  interval`, by user decision of 2026-12-10. `pcl_efficiency_ratio.py efficiency` stays EXPERIMENTAL and is not
+  Step 0. Synthetic inputs only. No coverage study and no batch campaign has run yet. The FORK and HEAD static and
+  targeted-module campaigns are prepared.
+- Declarations: 15 operations now carry applicability blocks. 12 are in 10 new contracts and 3 are operations
+  added to existing contracts (bayes_diagnostics diagnose, likelihood_limits contour and shape-significance). Exit codes
+  are unchanged. The new warn conditions are additive, with ledger entries.
+- Escapes found by fault injection, both fixed (the new tests fail on the FORK code):
+  - E-T2-1, `likelihood_limits.py profile-cls`, n = 0, 400 toys, cl 0.95. The known-background CLs limit is
+    -ln 0.05 = 3.0 for any b.
+    - b = 10, sigma_b = 1: FORK returned ok with an upper limit of 5.0e-5.
+    - Step-8 review r1 sweep, b = 3 to 10, sigma_b 0.1 and 1, seeds 1-3: at HEAD 5c19c1b7b, with only the
+      CLb = 0 check, runs at b = 5.5 to 8 still returned ok with limits of 0 to 0.8 and no warning, depending on the
+      seed.
+    - Cause: the toys cannot resolve CLs at the limit when few signal-plus-background toys lie beyond the
+      observation there, (1 - cl) x CLb x toys of order 1 or less. CLs+b is then 0 in the toys, CLs reads 0 (or
+      0/0), and the scan walks toward 0.
+    - Fix: the run is `incomplete` (`cls-undetermined`, exit 3) when the upper end of `observed_limit_mc_range` is
+      not reached in the scan, or when (1 - cl) x CLb x toys < 1 at the limit (new field
+      `expected_clsb_toys_at_limit`).
+    - Same sweep after the fix: all 54 runs are `incomplete` (b = 3 to 10).
+    - Impact (step-8 review r2, 378-run sweep, FORK against HEAD): 209 runs go from ok to incomplete and 169 stay ok;
+      no ok run has a wrong limit. The binding clause is the MC range, which needs about CLb x toys >= 90 at cl
+      0.95, stricter than the count clause (incomplete runs had expected_clsb_toys_at_limit up to 4.4).
+      - Default 1000 toys: n = 0 with b > 3 (at b = 3, 3 of 6 runs: those with sigma_b 0.1); n = 1, b = 5; n = 2, b = 6; n = 3, b = 8; n = 5, b = 10 become
+        incomplete (n = 3, b = 6 in 1 of 6 runs). Some had FORK limits within 10% of the oracle, for example n = 0,
+        b = 3: 2.66, 2.34 and 3.05 against 3.00, but without an upper end of the MC range.
+      - `--toys 100`: n = b = 1, 3, 10 and 30 are incomplete in all 6 runs, and n = 5, b = 3 in 3 of 6. Below about
+        200-400 toys most runs are incomplete.
+      - Remedy: more `--toys`, or `poisson_diagnostics.py cls-limit` for a known background.
+    - Runs that keep `ok`, each with a bounded MC range:
+      - n = 0, b = 2, sigma_b 0.2, 2000 toys: 3.21 and 2.88 (seeds 1, 2)
+      - n = 0, b = 1, 400 toys: 3.24 and 2.97
+      - n = 3, b = 3, sigma_b 0.5: 5.50
+      - n = 10, b = 5, sigma_b 1: 12.2 and 12.1
+      - n = 20, b = 10: 19.5 and 20.1
+      - n = 50, b = 30: 34.0 and 34.5
+    - Runs that change from ok to `incomplete` at 400 toys:
+      - n = 0, b = 2: 2.94, MC range [2.13, None]
+      - n = 2, b = 4: MC range [3.2, None]
+      - n = 1, b = 3: MC range [2.6, None]
+    - Remedy: more toys (n = 0, b = 2 is ok at 1000 toys but incomplete at 400), or `cls-limit` for a known background.
+    - Sweep after the fix: $HUB/.hepstats/T2/dev/sweep_r2b.txt (login node, lrun).
+  - E-T2-2, `modulation_series_fit.py c90-fit`, synthetic 7-bin, 80-rotation series with C = 0 in every bin
+    (t_half and Delta t undetermined): on FORK the joint stage 1 crashed in stage 2 (LinAlgError), and the per-bin
+    stage 1 returned converged with standard errors of 1e16 days. It is now not converged. A parameter whose
+    standard error exceeds the width of its finite allowed range counts as undetermined, and a stage-2 Cholesky
+    failure is caught.
+- Four-part set (review r1 B2), tests/core/test_four_part_step0.py, 6 OK, 6 s:
+  - `simcal_chain.py` check and p4: oracle against hand-derived graphs; coverage not applicable (deterministic graph
+    verdicts); failed ledger items hold the result_artifact gate.
+  - `unfolding_diagnostics.py closure`: exact inverse of the 4-bin test response, 1500 Poisson toys, seed 20261210.
+    Per-bin mean pulls are within 3/sqrt(N) and pull widths within 3/sqrt(2N) of 1. Per-bin 68.27% coverage is at
+    least 0.6527 (CMB-2 rule, m = 4; the binomial-error clause, <= 0.01, holds for the 4-bin mean, error 0.006, not per
+    bin at 1500 toys). All tolerances were registered in the module before the run.
+  - A biased Tikhonov closure (relative strength 0.1, tilt 0.3, 200 toys) is warned.
+  - `modulation_series_fit.py c90-fit` stays `pending` (not robust): the per-bin stage-1 form failed its closure
+    (VALIDATION-vol2), and the joint-form closure (T2-4) predates the T2 code.
+- Tests (Python 3.13, lrun, load 5-8):
+  - new modules: test_properties_step0, test_applicability_step0, test_fault_injection_step0 and test_step0_robust,
+    plus test_metamorphic with the 25 T2 cases: 110 OK in 59 s
+  - targeted group of 482 tests (contracts, the touched tools, guides, trace, documented output claims): OK, 4
+    skipped, 365 s
+  - contract and reader group of 285 tests: 1 failure, the known Hypothesis flake
+    test_multiple_testing.test_adjusted_bounds_and_nesting (p = [0.25] at level 0.25, Sidak tie). The module is not
+    touched by T2.
+  - tail, simcal, cli_robustness, modulation (93 tests): OK, 548 s
+  - static: check_wiring --since FORK, capability_map --check, check_layering, check_instruction_text and
+    check_ownership: exit 0. skill_scripts.json is regenerated. The reference inventory is regenerated after the
+    commit. check_naming --base FORK: passes after the new test names were fixed.
+- Four-part audit and c90-fit (2026-12-10, after the orchestrator's decision on review r1 B2):
+  - Five Capabilities rows were added from committed default-tier evidence:
+    - `fc-interval`: exact belt coverage of the plain belt; the monotone default contains it (review r2 N4);
+    - `contour`: 2000-toy Wilks coverage at its own tolerance of 0.035 / 0.015;
+    - `bayes_diagnostics.py diagnose`: the always-run SciPy IndependentOracle (the ArviZ oracle is skipped in the
+      declared environment); coverage not applicable;
+    - `efficiency.py interval`: exact binomial coverage;
+    - `result_artifact.py`: writer; oracle and coverage not applicable.
+    Each row names its contract, and every operation of each contract has an applicability block. No R6 exemption
+    was added.
+  - After review r2, the robust section lists 8 tools as robust and 18 as `pending`:
+    - 17 open gate-3 items, listed in the T2 record's audit table by missing part. One is `tail_extrapolation.py`:
+      its 60-toy envelope test has a floor of 0.502, so the binomial error is 0.06, not <= 0.01.
+    - c90-fit.
+  - `modulation_series_fit.py c90-fit`: the new `stage1-joint-form` warn condition declares the per-bin form
+    outside the validated domain, and test_applicability_step0 C90Fit.test_per_bin_form_is_warned checks it. The
+    joint form is graded by the preregistered study `c90_closure` (T2-4 design and rule verbatim, seed base
+    202640001). It stays `pending`; the study failed (below).
+  - Tests: C90Fit, test_modulation_series_fit_t2, test_applicability_tools and test_applicability_contracts: 95 OK.
+    test_step0_robust, test_applicability_contracts, test_capability_map, doc_consistency, reference_links and
+    documented_output_claims: 64 OK. capability_map --check, build_applicability_table --check and
+    check_instruction_text pass.
+- Batch evidence (2026-12-10, Slurm, 1 CPU per chunk, 8-node exclude list):
+  - Static, FORK 42a3692ec (T2-static-fork-2, job 8336329) against HEAD ad17e67fe (T2-static-head4-22): identical.
+    Each has 30 checks pass, 2 skip (the claude and codex plugin validators, --no-cli) and 0 fail. stderr is empty.
+  - Units, 705 modules in 47 chunks of 15. Every chunk finished at attempt 1; no NUL bytes; every output parses.
+    - FORK (T2-units2-fork-12, -26): 699 ok, 6 failed. Five are the new T2 test modules, absent at FORK. The sixth
+      is skills/hep-computing/assets/event-display/test_page, which runs no tests on both sides.
+    - HEAD (T2-units4-head-24, -28): 703 ok, 2 failed: test_page (as at FORK) and tests.examples.test_analysis_to_paper.
+    - test_analysis_to_paper is a T2 regression, fixed after the campaign. `result_artifact.py` now imports
+      core.stats.applicability, so the regenerated provenance lists two more code paths than the committed example
+      output (21 against 19). The committed output now carries the two paths, the record's sha256 of
+      signal_strength.json and numbers.tex follow, and no number changed. It is checked by a readers campaign at the
+      fix commit (T2 record, Batch runs).
+  - Two-hour ceph rule: the last outputs were written on hpa-wn17 at 15:22Z, hpa-wn13 at 16:09Z and hpa-wn11 at
+    17:02Z. All three nodes were allocated, not drained, at 17:19Z. The c90 pilot c0000 node (hpa-wn13, 13:38Z)
+    passed its window.
+- c90_closure study (T2-c90-closure2-16 pilot and -30 full; code 33f792836; seed base 202640001; 600 toys in 24
+  chunks of 25): FAILED by the preregistered T2-4 rule.
+  - 600 of 600 converged, 0 failed. The pilot had 0 failures, so the failed-toy threshold is the 99.9% Poisson
+    quantile of 22.2, which is 38: judged.
+  - Delta t: mean 826.9 d against the truth 830 d, sd 23.2 d. Bias -0.134 sigma, so |bias| > 0.1: FAIL.
+  - Per-bin mean pulls of the 78 parameters: KS p = 0.106 > 0.01, pass. The largest |sqrt(n) m_k| is 2.95.
+  - Supplementary (not used in the verdict): Delta t pull mean -0.16, width 1.03; per-parameter pull widths
+    0.94-1.08.
+  - The original T2-4 run (seed 2611291, code of 61ca0523b) gave -0.075 sigma. This rerun at the T2 code, with a new
+    seed base, gives -0.134 sigma. The two differ by 0.06, about one standard error of the difference (each bias
+    has a standard error of about 0.041 over 600 toys). No extension or refit is preregistered: the fail is the
+    result.
+  - Consequence: `modulation_series_fit.py c90-fit` stays `pending`, an open gate-3 item. The robust section lists
+    8 robust and 18 pending, and A6.1 item 2 (every Step 0 default tool robust) is not met.

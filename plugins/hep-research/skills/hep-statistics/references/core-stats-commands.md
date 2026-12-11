@@ -160,7 +160,16 @@ Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the
 ([applicability](#applicability-and-the-assumption-ledger)). Below the asymptotic-counts threshold (an expected
 background under 10 [Proposal], in the smallest bin for `shape-limit`), an uncalibrated or undecided asymptotic result
 is `incomplete`, exit 3: `shape-limit` needs `--toys` (calibration at the limit) or `--cls-toys` (toy CLs limit);
-`profile-significance` needs enough `--toys` for its calibration gate to decide.
+`profile-significance` needs enough `--toys` for its calibration gate to decide. `contour` and `shape-significance`
+(hep-statistics T2) also take `--applicability FILE`: asymptotic-counts warns below the threshold (in `shape-significance`
+a toy p-value from `--toys` replaces the half-chi2 one, action method-switched) and fit-converged records the observed
+fit; status and exit codes are unchanged. `profile-cls` is `incomplete` (`cls-undetermined`, exit 3) when its toys
+cannot resolve CLs at the limit: the upper end of `observed_limit_mc_range` is not reached in the scan, or fewer than
+one signal-plus-background toy is expected beyond the observation there (`expected_clsb_toys_at_limit` =
+(1 - cl) x CLb x toys < 1). In practice the MC range needs about CLb x toys >= 90 at cl 0.95. At the default 1000
+toys, n = 0 with b > 3 (at b = 3, 3 of 6 runs: those with sigma_b 0.1), n = 1 at b = 5, n = 2 at b = 6, n = 3 at b = 8 and n = 5 at b = 10 are incomplete. With
+`--toys` below about 200-400 most runs are, even n = b. Give more `--toys` (n = 0, b = 2 is ok at 1000 toys but incomplete at 400), or use
+`poisson_diagnostics.py cls-limit` for a known background.
 
 ## `statistical_toys.py`: narrow toy studies
 
@@ -301,6 +310,10 @@ fitted, run `fold-compare` when a parameter is fitted from an unfolded spectrum,
 comes from a finite MC sample.
 
 Every subcommand also takes `--allow-outside-validated-range` (S7): it lifts the caps marked (o) in the [caps table](#caps), lists each cap exceeded and labels the output `outside-validated-range`.
+
+`closure` takes `--applicability FILE` and prints an `assumption_ledger` ([applicability](#applicability-and-the-assumption-ledger);
+hep-statistics T2): test-truth-differs, closure-bias-negligible, mean-pull-unbiased and pull-width-covered warn; the
+status and exit code are unchanged.
 
 ## `validate_covariance.py` and `validate_response.py`
 

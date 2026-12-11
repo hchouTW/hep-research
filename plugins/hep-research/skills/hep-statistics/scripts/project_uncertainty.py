@@ -33,7 +33,13 @@ Input JSON: {"quantity": TEXT, "stat": SIGMA,
 Output JSON: "status" (ok, rejected), "status_label" (--status, default unvalidated), "label" ("projection"),
 "inputs", "defaults_used", "assumptions", "projections" [{k, stat, systematics [{name, scaling, sigma}], total,
 asimov_z?}], "reach" (when asked), "note".
-Exit codes: 0 ok; 2 bad input (a missing or unknown scaling class, a negative or non-finite size, k <= 0).
+"assumption_ledger" (hep-statistics T2; contracts/tool_contracts/project_uncertainty.json through
+core/stats/applicability_table.json; --applicability FILE for overrides): scaling-classes-declared (every source
+declares its M5 class and whether its control sample grows; a missing one is rejected) and, with "counting",
+asymptotic-counts (the Asimov significance is a large-sample formula: a warning when the scaled background b x k is
+below 10 at a projected k).
+Exit codes: 0 ok; 2 bad input (a missing or unknown scaling class, a negative or non-finite size, k <= 0, a bad
+--applicability file); 3 incomplete (the applicability declaration is missing).
 Run: python3 <plugin root>/skills/hep-statistics/scripts/project_uncertainty.py budget.json --k 2,4,10
 Standard library only.
 """
@@ -61,6 +67,9 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # importing plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import add_status_argument, exit_code  # noqa: E402
+from core.stats import applicability  # noqa: E402
+
+ENTRY = "skills/hep-statistics/scripts/project_uncertainty.py"  # key of the declaration in the applicability table
 
 LABEL = "projection"
 CLASSES = ("statistical-like", "floor", "mixed")
@@ -213,14 +222,29 @@ def main(argv=None) -> int:
     ap.add_argument("input", help="JSON uncertainty budget (format above)")
     ap.add_argument("--k", required=True, help="comma-separated exposure factors, e.g. 2,4,10")
     add_status_argument(ap)
+    applicability.add_argument(ap)
     args = ap.parse_args(argv)
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
     defaults = [k for k in ("status",) if f"--{k}" not in given]
-    status, body = "ok", {}
+    status, body, ctx = "ok", {}, None
     try:
+        try:
+            ctx = applicability.Context(applicability.load(ENTRY, "projection"),
+                                        applicability.read_options(args.applicability, InputError), error=InputError)
+        except applicability.DeclarationMissing as exc:
+            print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                              "error": str(exc)}, indent=1))
+            return 3
         ks = parse_k(args.k)
         model = parse(json.loads(Path(args.input).read_text(encoding="utf-8")))
+        ctx.check("scaling-classes-declared", True, evidence={"sources": len(model["systematics"])})
+        if "counting" in model:
+            low = min(model["counting"]["b"] * k for k in ks)
+            ctx.check("asymptotic-counts", low,
+                      message=f"the scaled background b x k = {low:.3g} at the smallest projected k is below "
+                              f"{ctx.threshold('asymptotic-counts'):g}: the Asimov significance is a large-sample "
+                              "formula and is outside its domain there (use toys of the counting model)")
         body = {"quantity": model["quantity"], "projections": [project(model, k) for k in ks],
                 "assumptions": {"combination": "quadrature sum of independent sources",
                                 "statistical": "sigma_stat / sqrt(k)",
@@ -232,9 +256,12 @@ def main(argv=None) -> int:
         status, body = "rejected", {"error": f"cannot read {args.input}: {exc}"}
     except (InputError, ValueError, TypeError) as exc:
         status, body = "rejected", {"error": str(exc)}
-    print(json.dumps({"status": status, "status_label": args.status, "label": LABEL, "inputs": inputs,
-                      "defaults_used": defaults, **body}, indent=1))
-    return exit_code(status)
+    out = {"status": status, "status_label": args.status, "label": LABEL, "inputs": inputs, "defaults_used": defaults,
+           **body}
+    if ctx is not None and status == "ok":
+        out = ctx.finish(out)
+    print(json.dumps(out, indent=1))
+    return exit_code(out["status"])
 
 
 if __name__ == "__main__":

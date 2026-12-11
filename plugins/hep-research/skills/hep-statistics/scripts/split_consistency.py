@@ -25,6 +25,12 @@ Exit codes: 0 ok; 1 inconsistent at --alpha (a negative verdict); 2 bad input (f
 sizes, duplicate ids, a matrix that is not symmetric positive definite); 3 NumPy or SciPy missing.
 Run: python3 <plugin root>/skills/hep-statistics/scripts/split_consistency.py --input splits.json [--alpha 0.01]
      [--toys 10000 --seed 1]
+Applicability of the Gaussian mode (hep-statistics T2; operation gaussian of contracts/tool_contracts/
+split_consistency.json through core/stats/applicability_table.json; --applicability FILE): "assumption_ledger" lists
+joint-covariance-positive-definite (reject, as above), shared-blocks-declared (warn: the warning above) and
+difference-covariance-conditioning (warn when Cov(d) of a pair or the joint covariance is near-singular, condition
+number above 1e10 judged on its correlation matrix, as combine_measurements.py: for example a split that is a copy of
+another with rho close to 1; it is not regularized). Exit 3 also when the declaration is missing.
 
 Unbinned mode (--mode unbinned, hep-statistics TST-1): the splits are event lists, not Gaussian vectors, and the
 overall test is the k-sample test of two_sample.py (same directory) on them: --statistic energy (default), mmd, knn,
@@ -194,8 +200,23 @@ def analyse(splits, cross, toys=0, seed=None):
     missing = [f"{p['a']}-{p['b']}" for p in pairs if not p["shared_block_declared"]]
     if missing:
         warnings.append(NOT_SUBTRACTED.format(pairs=", ".join(missing)))
+    conds = [_condition_number(np, joint)]
+    for i in range(k):
+        for j in range(i + 1, k):
+            vi, vj = slice(i * n, (i + 1) * n), slice(j * n, (j + 1) * n)
+            conds.append(_condition_number(np, joint[vi, vi] + joint[vj, vj] - joint[vi, vj] - joint[vj, vi]))
     return {"overall": overall, "pairs": pairs, "pairwise_global": pg, "warnings": warnings,
-            "method_kind": "asymptotic" + (" and toys" if toys else ""), "label": LABEL}
+            "method_kind": "asymptotic" + (" and toys" if toys else ""), "label": LABEL,
+            "_applicability": {"missing_shared_blocks": missing, "condition_number": max(conds)}}
+
+
+def _condition_number(np, cov) -> float:
+    """Condition number of a positive-definite matrix judged on its correlation matrix (scale-free), with the smallest
+    eigenvalue floored at its double-precision resolution (as combine_measurements.py conditioning)."""
+    d = np.sqrt(np.diag(cov))
+    ev = np.linalg.eigvalsh(cov / np.outer(d, d))
+    floor = len(ev) * np.finfo(float).eps * float(ev[-1])
+    return float(ev[-1] / max(float(ev[0]), floor))
 
 
 def main(argv=None) -> int:
@@ -214,7 +235,8 @@ def main(argv=None) -> int:
     ap.add_argument("--scale", choices=("pooled-std", "none"), default="pooled-std",
                     help="unbinned: coordinate scaling (default pooled-std)")
     ap.add_argument("--applicability", default=None, metavar="FILE",
-                    help="unbinned: overrides and declarations for the two_sample.py conditions")
+                    help="overrides and declarations for the applicability conditions (gaussian: this script's, "
+                         "operation gaussian; unbinned: the two_sample.py conditions)")
     ap.add_argument("--allow-outside-validated-range", dest="allow_outside_validated_range", action="store_true",
                     help="unbinned: run beyond the validated range of two_sample.py (for example a centered bootstrap "
                          "below its smallest validated effective sample size); output labeled outside-validated-range")
@@ -225,12 +247,20 @@ def main(argv=None) -> int:
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
     defaults = [k for k in ("status", "toys", "alpha") if f"--{k}" not in given]
-    status, body = "ok", {}
+    status, body, ctx = "ok", {}, None
     try:
         if args.alpha is not None and not (0.0 < args.alpha < 1.0 and math.isfinite(args.alpha)):
             raise InputError("--alpha must lie in (0, 1)")
         if args.toys < 0 or (args.toys and args.seed is None):
             raise InputError("--toys must be >= 0 and needs --seed")
+        from core.stats import applicability
+        try:
+            ctx = applicability.Context(applicability.load(ENTRY, "gaussian"),
+                                        applicability.read_options(args.applicability, InputError), error=InputError)
+        except applicability.DeclarationMissing as exc:
+            print(json.dumps({"status": "incomplete", "incomplete_reasons": ["applicability-declaration-missing"],
+                              "error": str(exc)}, indent=1))
+            return 3
         try:
             import numpy  # noqa: F401
             import scipy  # noqa: F401
@@ -241,6 +271,17 @@ def main(argv=None) -> int:
             if not isinstance(doc, dict):
                 raise InputError("the input must be a JSON object")
             body = analyse(doc.get("splits"), doc.get("cross_covariance"), args.toys, args.seed)
+            facts = body.pop("_applicability")
+            ctx.check("joint-covariance-positive-definite", True)
+            ctx.check("shared-blocks-declared", not facts["missing_shared_blocks"],
+                      evidence={"pairs_without_cross_covariance": facts["missing_shared_blocks"]})
+            ctx.warnings = []  # its text is the NOT_SUBTRACTED warning of the run
+            ctx.check("difference-covariance-conditioning", facts["condition_number"],
+                      message=f"a pair's Cov(d) or the joint covariance is near-singular (condition number "
+                              f"{facts['condition_number']:.3g} > {ctx.threshold('difference-covariance-conditioning'):g}"
+                              " on its correlation matrix): the chi2 depends on poorly determined directions (for "
+                              "example a split that copies another with a correlation close to 1); it is not "
+                              "regularized, check the shared blocks")
             verdict = None
             if args.alpha is not None:
                 verdict = "inconsistent" if body["overall"]["p_asymptotic"] < args.alpha else "consistent"
@@ -251,11 +292,16 @@ def main(argv=None) -> int:
     except (InputError, ValueError, TypeError) as exc:
         status, body = "rejected", {"error": str(exc)}
     result = {"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults, **body}
+    if ctx is not None and status in ("ok", "fail"):
+        result = ctx.finish(result)
     text = json.dumps(result, indent=1)
     if args.out and status in ("ok", "fail"):
         Path(args.out).write_text(text + "\n", encoding="utf-8")
     print(text)
-    return exit_code(status)
+    return exit_code(result["status"])
+
+
+ENTRY = "skills/hep-statistics/scripts/split_consistency.py"  # key of the declarations in the applicability table
 
 
 def _two_sample():
