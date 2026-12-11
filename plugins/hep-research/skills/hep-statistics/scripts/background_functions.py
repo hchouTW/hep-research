@@ -3,9 +3,9 @@
 spurious signal carried, and discrete profiling of the function choice (hep-statistics MOD-3).
 
 Purpose: pick and justify the background function of a binned search (a falling spectrum with a local peak), and
-carry the uncertainty of that choice. The families are core/stats/background_families.py (shared with
-tail_extrapolation.py and discrete_profile.py): expo-poly, power-law, dijet (3-5 parameters), ua2 (UA2-type),
-bernstein (any order), exp-sum and landau; a function is {"family": F, "order": k}. The spurious-signal verdict and
+carry the uncertainty of that choice. The families are core/stats/background_families.py (part 3; the
+module also holds the forms of tail_extrapolation.py and discrete_profile.py): expo-poly, power-law, dijet (3-5
+parameters), ua2 (UA2-type), bernstein (orders 0 to 12), exp-sum and landau; a function is {"family": F, "order": k}. The spurious-signal verdict and
 systematic are core/stats/spurious_signal.py (shared with nonparametric_background.py, MOD-5).
 
 Subcommands (each is an operation of contracts/tool_contracts/background_functions.json):
@@ -107,7 +107,9 @@ MAX_MC_TOYS = 10_000          # spurious-signal template toys (partitioning)
 MAX_COVERAGE_TOYS = 5_000     # discrete-profile coverage toys per candidate (partitioning)
 DEFAULT_CL = 0.6827
 DEFAULT_ALLOWANCE_QUANTILE = 0.68  # [Proposal] (as nonparametric_background.py)
-BOUND_CL = 0.95               # one-sided bound of the coverage check (Bonferroni over the candidates)
+BOUND_CL = 0.95               # [Proposal] one-sided bound of the coverage check (Bonferroni over the candidates)
+MIN_COVERAGE_TOYS = 50        # [Proposal] smallest --coverage-toys accepted
+MAX_FAILED_FRACTION = 0.02    # [Proposal] template toys of the MC allowance that may fail
 SPECTRUM_KEYS = {"edges", "counts", "sqrt_s"}
 KEYS = {"order-select": SPECTRUM_KEYS | {"candidates", "alpha", "toys", "signal"},
         "order-toys": SPECTRUM_KEYS | {"candidates", "alpha", "toys", "signal"},
@@ -218,6 +220,10 @@ def _functions(doc, key: str = "candidates") -> list:
 
 def _model(spec: dict, sp: Spectrum):
     BF = _plugin_import("background_families")
+    k = BF.n_parameters(BF.parse_function(spec, BackgroundError))
+    if k > sp.n:
+        raise BackgroundError(f"{BF.label(spec)} has {k} parameters but the spectrum only {sp.n} bins: it is not "
+                              "identified")
     return BF.Model(spec, sp.edges, sp.sqrt_s, BackgroundError)
 
 
@@ -355,14 +361,15 @@ def op_order_select(run: Run, doc: dict) -> dict:
     if ctx.status() != "ok":
         return out
     pairs, routed = [], []
-    min_exp, worst_gof = math.inf, 1.0
+    min_exp, worst_gof, min_dof = math.inf, 1.0, math.inf
     for j, (a, b) in enumerate(zip(models, models[1:])):
         fa, fb = fits[j], fits[j + 1]
         kind = BF.nesting(a.spec, b.spec)
         da, db = BF.deviance(fa["means"], sp.y), BF.deviance(fb["means"], sp.y)
         rec = {"smaller": BF.label(a.spec), "larger": BF.label(b.spec), "nesting": kind,
                "deviance": [da, db], "n_parameters": [a.k, b.k]}
-        if kind != "none" and b.k > a.k:
+        if kind == "regular" and b.k > a.k:     # an asymptotic reference only for regular pairs (review r1 N4)
+            min_dof = min(min_dof, sp.n - b.k)
             res = BF.f_test(da, db, a.k, b.k, sp.n) if run.args.test == "f-test" else BF.wilks(da, db, a.k, b.k)
             rec.update(statistic=res["statistic"], p_value_asymptotic=res["p_value"],
                        reference=(f"F({res['dof'][0]}, {res['dof'][1]})" if run.args.test == "f-test"
@@ -372,6 +379,7 @@ def op_order_select(run: Run, doc: dict) -> dict:
             worst_gof = min(worst_gof, gp if gp is not None else 0.0)
         if kind != "regular":
             routed.append(j)
+            rec["asymptotic_reference"] = "none: the pair is not regularly nested (calibrated by toys)"
         pairs.append(rec)
     nested_ok = all(p["nesting"] != "none" for p in pairs)
     regular_ok = all(p["nesting"] == "regular" for p in pairs if p["nesting"] != "none")
@@ -386,7 +394,11 @@ def op_order_select(run: Run, doc: dict) -> dict:
     ctx.check("asymptotic-counts", min_exp if math.isfinite(min_exp) else None, evidence={"min_expected": min_exp},
               message=f"the smallest expected bin count is {min_exp:.3g}: the deviance difference is not yet "
                       "chi2 (or F) distributed; toy calibration")
-    if any(ctx.fired.get(c) == "route" for c in ("nested-pairs", "regular-nesting", "asymptotic-counts")):
+    if run.args.test == "f-test" and math.isfinite(min_dof):
+        ctx.check("f-test-dof", min_dof, evidence={"smallest_residual_dof": min_dof},
+                  message=f"the larger function of a pair leaves {min_dof} residual degrees of freedom: the F reference "
+                          "F(dk, n - k) needs at least one; toy calibration")
+    if any(ctx.fired.get(c) == "route" for c in ("nested-pairs", "regular-nesting", "asymptotic-counts", "f-test-dof")):
         out["pairs"] = pairs
         ctx.check("toys-for-route", toys is not None,
                   message="a pair needs toy calibration (order-toys): give toys {n, seed, ensemble: plug-in} in the "
@@ -402,7 +414,10 @@ def op_order_select(run: Run, doc: dict) -> dict:
                           "denominator then measures misfit, not noise")
     selected = None
     for j, p in enumerate(pairs):
-        p["rejects_smaller"] = p["p_value_asymptotic"] < alpha
+        pv = p.get("p_value_asymptotic")
+        if pv is None:                        # cannot happen after the routes above; never compared as a number
+            raise BackgroundError(f"no asymptotic p-value for {p['smaller']} / {p['larger']}")
+        p["rejects_smaller"] = pv < alpha
         if selected is None and not p["rejects_smaller"]:
             selected = j
     out["pairs"] = pairs
@@ -507,11 +522,11 @@ def op_order_toys(run: Run, doc: dict) -> dict:
     sp, specs, alpha = Spectrum(doc), _functions(doc), _alpha(doc)
     if len(specs) < 2:
         raise BackgroundError("order selection needs at least two candidates")
-    toys = _toys(doc, required=True)
-    if "signal" in doc:
+    if "signal" in doc:                       # the Davies refusal before the toy check (review r1 N3)
         ctx = run.context("order-toys")
         _check_no_peak(ctx, doc)
         return {"operation": "order-toys", "alpha": alpha}
+    toys = _toys(doc, required=True)
     models, fits = _background_fits(sp, specs)
     return _order_toys(run, doc, sp, models, fits, alpha, toys)
 
@@ -519,8 +534,8 @@ def op_order_toys(run: Run, doc: dict) -> dict:
 # ----------------------------------------------------------------------------- spurious signal
 def settings_record(spec: dict, sp: Spectrum, width: float) -> dict:
     """The settings a signal-fit or discrete-profile must share with the spurious-signal scan (sha256 compared)."""
-    return {"function": dict(spec), "fit_range": [sp.lo, sp.hi], "bins": sp.n, "signal_width": float(width),
-            "sqrt_s": sp.sqrt_s}
+    return {"function": dict(spec), "fit_range": [sp.lo, sp.hi], "bins": sp.n, "edges": list(sp.edges),
+            "signal_width": float(width), "sqrt_s": sp.sqrt_s}
 
 
 def _scaled_poisson(template, variance, rng):
@@ -572,7 +587,7 @@ def op_spurious(run: Run, doc: dict) -> dict:
     if args.mc_toys > MAX_MC_TOYS:
         _plugin_import("_caps").refuse("mc toys", args.mc_toys, MAX_MC_TOYS, BackgroundError,
                                        f"--mc-toys must be at most {MAX_MC_TOYS}", "partitioning")
-    cands, worst_precision, not_measured = {}, 0.0, []
+    cands, worst_precision, not_measured, worst_allowance = {}, 0.0, [], 0.0
     for s in specs:
         lab = BF.label(s)
         scan = BF.yield_scan(s, sp.edges, sp.y, masses, float(width), sp.sqrt_s, tv, BackgroundError)
@@ -586,7 +601,7 @@ def op_spurious(run: Run, doc: dict) -> dict:
             cands[lab] = rec
             continue
         first = SS.verdict(scan["rows"], thr, None, error=BackgroundError)
-        precision = SS.mc_precision(first)
+        precision = SS.mc_precision(first) if tv is not None else None     # unknown without a variance (r1 C2)
         allowance = None
         if args.mc_toys:
             rng = np.random.default_rng(args.seed)
@@ -598,7 +613,8 @@ def op_spurious(run: Run, doc: dict) -> dict:
                 if ts["failed_masses"]:
                     continue
                 maxima.append(max(abs(r["yield"] - base[r["mass"]]) for r in ts["rows"]))
-            if len(maxima) < max(1, int(0.98 * args.mc_toys)):
+            failed_toys = args.mc_toys - len(maxima)
+            if not maxima or failed_toys > MAX_FAILED_FRACTION * args.mc_toys:   # [Proposal] 2%
                 rec.update(verdict="not-measured", accepted=False, note="more than 2% of the template toys failed")
                 not_measured.append(lab)
                 cands[lab] = rec
@@ -607,8 +623,15 @@ def op_spurious(run: Run, doc: dict) -> dict:
             rec["mc_toys"] = {"n": args.mc_toys, "used": len(maxima), "seed": args.seed,
                               "quantile": args.allowance_quantile, "allowance": allowance,
                               "mean_max": float(np.mean(maxima))}
-        worst_precision = max(worst_precision, precision)
+        if precision is not None:
+            worst_precision = max(worst_precision, precision)
         rs = SS.verdict(scan["rows"], thr, allowance, error=BackgroundError)
+        if allowance is not None:              # the allowance against the threshold in events at the maximum (r1 C3)
+            thr_events = thr["value"] if thr["kind"] == "events" else thr["value"] * rs["error_data_at_max"]
+            worst_allowance = max(worst_allowance, allowance / thr_events)
+        if tv is None:                         # the template's MC error is unknown, not 0 (r1 C2)
+            rs = dict(rs, mc_error_at_max=None)
+            rec["rows"] = [dict(r, error_mc=None) for r in scan["rows"]]
         rec.update(spurious_signal=rs, verdict=rs["verdict"], accepted=rs["verdict"] == "below-threshold",
                    systematic=SS.systematic(rs), mc_precision=precision)
         cands[lab] = rec
@@ -617,7 +640,18 @@ def op_spurious(run: Run, doc: dict) -> dict:
                       "candidates are not accepted")
     cal = {"method": "template fluctuation toys", "n_toys": args.mc_toys, "quantile": args.allowance_quantile,
            "outcome": "holds"} if args.mc_toys else None
-    ctx.check("template-mc-precision", worst_precision, evidence={"mc_error_over_threshold": worst_precision},
+    if tv is None:
+        ctx.check("template-mc-error-negligible",
+                  message="no template_variance: the template's MC error of the spurious signal is unknown (reported "
+                          "null); give template_variance, or declare template-mc-error-negligible (an analytic, "
+                          "smoothed or Asimov template) with the reason")
+    if args.mc_toys:
+        ctx.check("allowance-below-threshold", worst_allowance, evidence={"allowance_over_threshold": worst_allowance},
+                  message=f"the MC allowance is {worst_allowance:.3g} of the threshold (events at the maximum): the "
+                          "template's statistics cannot decide the threshold comparison; a larger or smoothed "
+                          "template is needed")
+    ctx.check("template-mc-precision", worst_precision if tv is not None else None,
+              evidence={"mc_error_over_threshold": worst_precision if tv is not None else None},
               calibration=cal,
               message=f"the template's MC error at the scan maximum is {worst_precision:.3g} of the threshold: the "
                       "maximum is biased upward by template statistics; give --mc-toys N --seed S for the allowance")
@@ -831,15 +865,15 @@ def op_discrete_profile(run: Run, doc: dict) -> dict:
         if args.coverage_toys > MAX_COVERAGE_TOYS:
             _plugin_import("_caps").refuse("coverage toys", args.coverage_toys, MAX_COVERAGE_TOYS, BackgroundError,
                                            f"--coverage-toys must be at most {MAX_COVERAGE_TOYS}", "partitioning")
-        if args.coverage_toys < 50:
-            raise BackgroundError("--coverage-toys must be at least 50")
+        if args.coverage_toys < MIN_COVERAGE_TOYS:
+            raise BackgroundError(f"--coverage-toys must be at least {MIN_COVERAGE_TOYS}")
         te = _plugin_import("toy_ensemble")
         delta = min(0.03, 0.3 * (1 - cl))
         bonf = 1 - (1 - BOUND_CL) / len(models)
         cov, failed, total = {}, 0, 0
         for c_idx, (lab, m) in enumerate(models.items()):
             truth = BF.fit(m, sp.y, float(mu0), [env["fits"][lab]["theta"]])
-            if not truth["converged"] and truth["means"] is None:
+            if not truth["converged"]:          # only a converged truth fit generates toys (review r1 N8)
                 cov[lab] = {"truth_fit": "failed"}
                 failed += args.coverage_toys
                 total += args.coverage_toys
@@ -859,8 +893,16 @@ def op_discrete_profile(run: Run, doc: dict) -> dict:
                         "upper_bound": ub, "bound_cl": bonf, "seed": args.seed + c_idx,
                         "failure_policy": "count-as-noncovering"}
             failed, total = failed + f_n, total + n
+        z_m = NormalDist().inv_cdf(1 - 0.05 / len(models))
+        n_rule = math.ceil(z_m ** 2 * cl * (1 - cl) / delta ** 2)
         out["envelope"]["coverage"] = {"nominal": cl, "delta": delta, "per_truth": cov,
-                                       "generated_from": "each retained candidate's conditional fit at mu-hat"}
+                                       "generated_from": "each retained candidate's conditional fit at mu-hat",
+                                       "toys_required_section_7_1": n_rule,
+                                       "toys_rule": "N >= z^2_(1 - 0.05 / m) C (1 - C) / delta^2, m the candidates"}
+        ctx.check("coverage-toy-count", args.coverage_toys / n_rule,
+                  evidence={"toys": args.coverage_toys, "required": n_rule},
+                  message=f"{args.coverage_toys} coverage toys per candidate, below the {n_rule} the section 7.1 rule "
+                          "needs for this cl and delta: the check can miss an under-coverage of delta")
         ctx.check("toy-failures-max", failed / total if total else 1.0, evidence={"failed": failed, "toys": total},
                   message=f"{failed} of {total} coverage toys failed")
         low = [lab for lab, c in cov.items() if c.get("upper_bound", 0.0) < cl - delta]
@@ -923,7 +965,9 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "discrete-profile":
             g.add_argument("--coverage-toys", type=int, default=0, help="coverage toys per candidate")
         if name in ("spurious-signal", "discrete-profile"):
-            g.add_argument("--seed", type=int, default=None, help="seed of the toys (recorded)")
+            g.add_argument("--seed", type=int, default=None,
+                           help="seed of the toys (recorded); candidate or pair j uses seed + j (or seed + 2 j (+ 1)), "
+                                "so runs with adjacent seeds share toy streams")
         _plugin_import("_caps").add_argument(g)
         _plugin_import("applicability").add_argument(g)
     return p

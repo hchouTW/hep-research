@@ -34,7 +34,7 @@
   (`core/stats/spurious_signal.py`) and the Gaussian signal template (`nonparametric.gaussian_template`), both reused.
 
 ## Scope
-- In (as specified): `core/stats/background_families.py` (one implementation of the families; `tail_extrapolation.py`
+- In (as specified): `core/stats/background_families.py` (the families co-located in one module; `tail_extrapolation.py`
   and `discrete_profile.py` import theirs from it, same arithmetic) with dijet (3 to 5 parameters), UA2-type,
   Bernstein of any order (up to 12), Landau-type (scipy.stats.landau), exponential-polynomial, power-law and
   exponential-sum families; `skills/hep-statistics/scripts/background_functions.py` with order selection (F-test or
@@ -131,6 +131,43 @@
 - Full checks: static-head and units-head campaigns at HEAD (cc5a15136; later commits change only this record).
 
 ## Independent review
+- Round r1 (step 8, 2026-12-11, `$HUB/.hepstats/tmp/review-MOD-3-r1/review-r1.md`): ACCEPT-CONDITIONAL. Verified:
+  the refactor is byte-identical to FORK (tail_extrapolation CLI on 23 inputs, discrete_profile study, raw form
+  bytes); F, Wilks, the Davies refusal and the routes; the study's order, seeds, toy count arithmetic and the 250 to
+  500 change (judged legitimate, N1). Handling (fix commit, see Batch runs):
+  - B1 fixed: a function with more parameters than bins is rejected (exit 2, in the script's `_model`, not in the
+    study path); `f-test-dof` routes a pair with no residual degree of freedom to toys; no unguarded comparison of a
+    missing p-value. Negative benchmarks from the probes `os_dof0`, `os_dof0_ep`, `os_overparam` in
+    `test_background_functions`.
+  - C1 NOT changed (it is in `background_families.fit` and `yield_scan`, the study path): the signal yield is not
+    scaled in the internal coordinates, so newton_fit can class the mu direction as numerically singular and a
+    warm-started scan fit can fail on a smooth template (fail-safe: the candidate is not measured, never a wrong
+    number). Open issue and gate-3 item: scale mu by its Fisher error and retry a failed warm start from the
+    background-only fit; a later study needs a new prereg. Risk to the running study: a part A scan failure makes the
+    verdict inconclusive, toy failures count as non-covering.
+  - C2 fixed in `background_functions.py` only: without `template_variance` the MC error is reported null
+    (`error_mc`, `mc_error_at_max`, `mc_precision`) and the run is incomplete unless `template-mc-error-negligible`
+    is declared. C3 fixed: `allowance-below-threshold` fails when the allowance reaches the threshold in events at
+    the maximum (1.0, [Proposal]). Follow-up for MOD-5 (`nonparametric_background.py spurious-signal` and
+    `core/stats/spurious_signal.py`, merged; not edited here): the same two issues; coordinate a fix package.
+  - C4 fixed: the coverage output gives the section 7.1 toy count (N >= z^2_(1-0.05/m) C (1-C) / delta^2) and
+    `coverage-toy-count` warns below it; BOUND_CL 0.95, the minimum of 50 coverage toys and the 2% template-toy
+    failures are named constants marked [Proposal].
+  - C5 fixed: wording (co-located module, forms kept as they were; Bernstein orders 0 to 12) in the module
+    docstring, the two tools' comments, `core-stats-commands.md`, the capability-matrix row, the script docstring and
+    CHANGELOG; new test `test_part_3_agrees_with_parts_1_and_2` (expo-poly-1 against the tail exponential 1e-12,
+    bernstein-3 against `dp_bern3` integrated by quad 1e-11).
+  - N2 fixed (failed toys counted exactly, > 2% fails), N3 fixed (Davies refusal before the toy check), N4 fixed (no
+    asymptotic p for a pair not regularly nested; `asymptotic_reference: none`), N5 fixed (edges in the settings
+    hash), N6 documented in the `--seed` help, N7 fixed (wording), N8 fixed (coverage toys only from a converged
+    truth fit). N9 (A-recovery interpretation: the bias measured on the S = 0 Asimov template is compared under the
+    zero-tolerance agreement rule) recorded for the verdict.
+  - Study path unchanged, proven by `$HUB/.hepstats/tmp/MOD-3/ast_study_path.py` (pre-fix snapshot of cc5a15136 in
+    `$HUB/.hepstats/tmp/MOD-3/pre-r1/`): the AST of `core/stats/background_families.py` without docstrings is
+    identical (38 definitions); in `background_functions.py` `_envelope` and `_plugin_import` are identical (changed:
+    `_model`, the op functions, `settings_record`, `build_parser`, two new constants, none called by the study);
+    `git diff cc5a15136 -- studies/ spurious_signal.py toy_ensemble.py nonparametric.py fit_diagnostics.py
+    distributions.py tail_estimation.py` empty. The acceptance campaign stays frozen at cc5a15136.
 
 ## Test timings and optional modules
 - `tests.core.test_background_families` 1.2 s, `tests.skills.hep_statistics.test_background_functions` 27 s,
@@ -161,5 +198,7 @@
 - Merge notes: README script count line, `core/OWNERS.json`, the registries, capability matrix and map,
   `core-stats-commands.md` Contents (32) and `core/stats/applicability_table.json` (regenerate after merging
   siblings) may meet sibling edits.
+- C1 (review r1, open, gate-3 item): signal-yield scaling in the internal fit coordinates; see Independent review.
+- MOD-5 coordination (review r1 C2, C3): unknown MC error and allowance power in nonparametric_background.py.
 - Limitation: for an irregular (exp-sum) pair the larger function's minimum in toys comes from the embedding and four
   spread starts; a missed deeper minimum makes q smaller (recorded in the code and here).

@@ -1467,10 +1467,10 @@ Applicability (tool contract `contracts/tool_contracts/cutflow_factorization.jso
 ## Choice of background function (`background_functions.py`)
 
 `skills/hep-statistics/scripts/background_functions.py` (hep-statistics MOD-3; NumPy and SciPy) over the helper
-`background_families.py` (the parametric families, their bin integrals, nesting and Poisson fits; also the families
-of `tail_extrapolation.py` and `discrete_profile.py`, which import them) and `spurious_signal.py` (MOD-5's verdict and
+`background_families.py` (the parametric families, their bin integrals, nesting and Poisson fits; the module also
+holds the forms of `tail_extrapolation.py` and `discrete_profile.py`, kept as they were, which those tools import) and `spurious_signal.py` (MOD-5's verdict and
 systematic). A function is `{"family", "order"}`: `expo-poly` (exp of a polynomial in u), `power-law` (x^-(p1 + p2 ln
-x + ...)), `dijet` (3 to 5 parameters, z = x / sqrt_s), `ua2`, `bernstein` (any order), `exp-sum`, `landau`.
+x + ...)), `dijet` (3 to 5 parameters, z = x / sqrt_s), `ua2`, `bernstein` (orders 0 to 12), `exp-sum`, `landau`.
 Subcommands (one JSON `--input`; `--allow-outside-validated-range` and `--applicability` as elsewhere):
 
 - `order-select --test f-test|wilks`: Poisson fits of the candidates in the order given; each consecutive pair is

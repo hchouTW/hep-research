@@ -171,6 +171,21 @@
       "reason": "the deviance difference is chi2 (and the F ratio F) distributed only when every bin has enough expected counts; below the threshold the test is calibrated by toys"
      },
      {
+      "id": "f-test-dof",
+      "check": {
+       "computed": "smallest_residual_dof_of_larger",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "order-toys",
+      "reason": "the F reference F(dk, n - k_l) needs at least one residual degree of freedom of the larger function; with none (as many parameters as bins) the pair is calibrated by toys (review r1 B1)",
+      "threshold": {
+       "value": 1,
+       "proposal": false,
+       "overridable": false
+      }
+     },
+     {
       "id": "toys-for-route",
       "check": {
        "computed": "toys_given_for_route",
@@ -584,6 +599,29 @@
       },
       "on_fail": "warn",
       "reason": "a candidate whose signal-plus-background fit fails at a scanned mass has no spurious-signal measurement and is not accepted"
+     },
+     {
+      "id": "template-mc-error-negligible",
+      "check": {
+       "declared": "template-mc-error-negligible"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "without template_variance the MC statistical error of the spurious signal is unknown (reported null, spec MOD-3: it is reported); give template_variance or declare the template analytic, smoothed or Asimov (review r1 C2)"
+     },
+     {
+      "id": "allowance-below-threshold",
+      "check": {
+       "computed": "allowance_over_threshold_events",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "an MC allowance as large as the threshold (in events at the maximum) leaves the spurious-signal comparison without power: the template's statistics cannot decide it (review r1 C3)"
      },
      {
       "id": "template-mc-precision",
@@ -1080,13 +1118,27 @@
       "reason": "coverage toys whose envelope fails count as not covering; above this fraction the coverage check is not reliable"
      },
      {
+      "id": "coverage-toy-count",
+      "check": {
+       "computed": "coverage_toys_over_section_7_1_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the run-time coverage check has the power of the section 7.1 rule only with N >= z^2_(1 - 0.05 / m) C (1 - C) / delta^2 toys per candidate (m the candidates); fewer toys are reported with a warning (review r1 C4)"
+     },
+     {
       "id": "envelope-coverage",
       "check": {
        "computed": "coverage_not_clearly_below_nominal",
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "the coverage of discrete profiling must hold for toys generated from each candidate (spec MOD-3): a coverage whose one-sided 95% upper bound (Bonferroni over the candidates) is below nominal - delta, delta = min(0.03, 0.3 (1 - cl)) (section 7.1 [Proposal]), fails"
+      "reason": "the coverage of discrete profiling must hold for toys generated from each candidate (spec MOD-3): a coverage whose one-sided 95% [Proposal] upper bound (Bonferroni over the candidates) is below nominal - delta, delta = min(0.03, 0.3 (1 - cl)) (section 7.1 [Proposal]), fails"
      },
      {
       "id": "coverage-checked",

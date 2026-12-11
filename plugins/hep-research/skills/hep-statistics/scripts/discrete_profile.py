@@ -59,8 +59,8 @@ if np is not None:  # module data of the study (needs NumPy)
     SIG = S_TOTAL * SIG / SIG.sum()
 
 
-# The forms are core/stats/background_families.py's (hep-statistics MOD-3: one implementation shared with
-# tail_extrapolation.py and background_functions.py), evaluated at this study's bin centres.
+# The forms are core/stats/background_families.py's part 2 (hep-statistics MOD-3: co-located there with the
+# tail_extrapolation.py and background_functions.py families, kept as they were), evaluated at this study's bin centres.
 def _exp1(p):
     return _BF.dp_exp1(p, U)
 

@@ -5,10 +5,21 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics MOD-3 review r1: `background_functions.py order-select` routes a pair whose larger function leaves
+  no residual degree of freedom to toys (new condition `f-test-dof`) instead of failing, reports no asymptotic p-value
+  for a pair that is not regularly nested, and every operation rejects a function with more parameters than bins
+  (exit 2); `spurious-signal` reports the template's MC error as unknown (null) without `template_variance` and is
+  incomplete (exit 3) unless `template-mc-error-negligible` is declared, fails (exit 1) when the MC allowance reaches
+  the threshold (`allowance-below-threshold`), and counts more than 2% `[Proposal]` failed template toys exactly;
+  `discrete-profile` reports the toy count of the section 7.1 rule and warns below it (`coverage-toy-count`) and
+  generates coverage toys only from converged truth fits; `order-toys` refuses a peak comparison before checking the
+  toys; the spurious-signal settings hash includes the bin edges. Wording: `background_families.py` holds the
+  tail-extrapolation and discrete-profile forms (kept as they were) next to the general families (Bernstein orders 0
+  to 12); a test checks that they agree where they overlap.
 - hep-statistics MOD-3 (choice of background function): new skill script
   `skills/hep-statistics/scripts/background_functions.py` (`order-select`, `order-toys`, `spurious-signal`,
   `signal-fit`, `discrete-profile`), new helper `core/stats/background_families.py` (exponential-polynomial,
-  power-law, dijet with 3 to 5 parameters, UA2-type, Bernstein of any order, exponential-sum and Landau families with
+  power-law, dijet with 3 to 5 parameters, UA2-type, Bernstein of orders 0 to 12, exponential-sum and Landau families with
   Gauss-Legendre bin integrals, nesting rules and Poisson fits judged by `core/stats/fit_diagnostics.py`), tool contract
   `contracts/tool_contracts/background_functions.json` (1.2.0, five operations with applicability blocks;
   `core/stats/applicability_table.json` regenerated), guidance "Choice of background function" in

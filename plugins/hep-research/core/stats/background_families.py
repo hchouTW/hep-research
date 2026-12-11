@@ -1,6 +1,9 @@
-"""Parametric background families for binned spectra: one implementation that tail_extrapolation.py,
-discrete_profile.py and background_functions.py import (hep-statistics MOD-3). NumPy and SciPy, imported inside the
-functions (the module imports without them).
+"""Parametric background families for binned spectra, co-located in one module that tail_extrapolation.py (part 1),
+discrete_profile.py (part 2) and background_functions.py (part 3) import (hep-statistics MOD-3). Parts 1 and 2 are
+the forms of those tools kept as they were (bit-identical outputs); part 3 is a separate, general parametrization;
+tests/core/test_background_families.py checks numerically that they agree where they overlap (the exponential and
+the Bernstein polynomial of degree 3). NumPy and SciPy, imported inside the functions (the module imports without
+them).
 
 Part 1, the exact bin integrals of tail_extrapolation.py (moved here unchanged): exponential N lam exp(-lam (x - x0)),
 power law N (gamma - 1) / x0 (x / x0)^(-gamma), their sum (tail_family, tail_start).

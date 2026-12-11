@@ -91,6 +91,22 @@ class Families(unittest.TestCase):
         self.assertTrue(np.array_equal(dp._bern3(p4), c[0] * (1 - U) ** 3 + 3 * c[1] * U * (1 - U) ** 2
                                        + 3 * c[2] * U ** 2 * (1 - U) + c[3] * U ** 3))
 
+    def test_part_3_agrees_with_parts_1_and_2(self):
+        # review r1 C5: the general families reproduce the co-located tail and study forms where they overlap
+        BF = self.BF
+        from scipy.integrate import quad
+        n_tail, lam = 500.0, 0.03                       # N lam exp(-lam (x - 100)): exp(t0 + t1 u), u = (x - 100) / 80
+        m = BF.Model({"family": "expo-poly", "order": 1}, EDGES)
+        got = m.background([math.log(n_tail * lam), -lam * 80.0])
+        want = [BF.exp_integral(n_tail, lam, 100.0, a, b) for a, b in zip(EDGES, EDGES[1:])]
+        np.testing.assert_allclose(got, want, rtol=1e-12)
+        p = [math.log(40.0), math.log(25.0), math.log(10.0), math.log(6.0)]   # dp_bern3: coefficients exp(p)
+        bern = BF.Model({"family": "bernstein", "order": 3}, EDGES)
+        got = bern.background([math.exp(v) for v in p])
+        want = [quad(lambda x: float(BF.dp_bern3(p, (x - 100.0) / 80.0)), a, b, epsabs=0, epsrel=1e-13)[0]
+                for a, b in zip(EDGES, EDGES[1:])]
+        np.testing.assert_allclose(got, want, rtol=1e-11)
+
     def test_nesting_and_embedding(self):
         BF = self.BF
         f = lambda fam, k: {"family": fam, "order": k}  # noqa: E731

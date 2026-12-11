@@ -88,8 +88,9 @@ class JsonArgumentParser(argparse.ArgumentParser):
 
 
 # ------------------------------------------------------------------ model families (bin integrals)
-# The families are core/stats/background_families.py's (hep-statistics MOD-3: one implementation shared with
-# discrete_profile.py and background_functions.py); the names below are kept for existing callers.
+# The families are core/stats/background_families.py's part 1 (hep-statistics MOD-3: co-located there with the
+# discrete_profile.py forms and the background_functions.py families, kept as they were); the names below are kept
+# for existing callers.
 _exp_int = _BF.exp_integral
 _pow_int = _BF.pow_integral
 _family = _BF.tail_family

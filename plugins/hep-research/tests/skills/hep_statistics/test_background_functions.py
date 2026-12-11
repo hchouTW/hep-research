@@ -31,6 +31,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from statistics import NormalDist
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -52,7 +53,8 @@ SQRT_S = 1000.0
 SIGNAL = {"mass": 140.0, "width": 2.0}
 THRESHOLD = {"kind": "fraction-of-data-error", "value": 0.2}
 DECLARE = {"declarations": [{"name": "template-background-only", "justification": "synthetic Asimov template"},
-                            {"name": "template-normalized-to-data", "justification": "synthetic Asimov template"}]}
+                            {"name": "template-normalized-to-data", "justification": "synthetic Asimov template"},
+                            {"name": "template-mc-error-negligible", "justification": "synthetic Asimov template"}]}
 F = lambda fam, k: {"family": fam, "order": k}  # noqa: E731
 
 
@@ -190,6 +192,35 @@ class OrderSelection(unittest.TestCase):
         code, out = cli(self.bf, "order-toys", bad)
         self.assertEqual(code, 2)
 
+    def test_no_residual_dof_routes_and_overparametrized_rejected(self):
+        # review r1 B1 (probes os_dof0, os_dof0_ep, os_overparam): 4 bins
+        base = {"edges": [0.0, 1.0, 2.0, 3.0, 4.0], "counts": [400, 300, 250, 200], "alpha": 0.05}
+        for cands in ([F("bernstein", 2), F("bernstein", 3)], [F("expo-poly", 2), F("expo-poly", 3)]):
+            code, out = cli(self.bf, "order-select", dict(base, candidates=cands))
+            self.assertEqual((code, out["status"]), (3, "incomplete"), out)
+            self.assertEqual(items(out)["f-test-dof"]["action"], "method-switched")
+            self.assertNotIn("rejects_smaller", out["pairs"][0])
+        code, out = cli(self.bf, "order-select", dict(base, candidates=[F("expo-poly", 3), F("expo-poly", 4)]))
+        self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        self.assertIn("not identified", out["error"])
+        code, out = cli(self.bf, "order-select", dict(base, candidates=[F("bernstein", 2), F("bernstein", 3)]),
+                        "--test", "wilks")
+        self.assertIn(code, (0, 3), out)                     # Wilks needs no residual degrees of freedom
+
+    def test_irregular_pair_reports_no_asymptotic_p(self):
+        counts = poisson(expo_bkg(), 2)
+        code, out = cli(self.bf, "order-select", {"edges": EDGES, "counts": counts, "alpha": 0.05,
+                                                  "candidates": [F("exp-sum", 1), F("exp-sum", 2)]})
+        self.assertEqual(code, 3)
+        self.assertNotIn("p_value_asymptotic", out["pairs"][0])          # review r1 N4
+        self.assertIn("none", out["pairs"][0]["asymptotic_reference"])
+
+    def test_order_toys_refuses_a_peak_before_the_toy_check(self):
+        doc = {"edges": EDGES, "counts": poisson(expo_bkg(), 1), "candidates": [F("expo-poly", 1), F("expo-poly", 2)],
+               "alpha": 0.05, "signal": SIGNAL}
+        code, out = cli(self.bf, "order-toys", doc)                      # review r1 N3: no toys given
+        self.assertEqual((code, out["status"]), (1, "refused"))
+
     def test_rejected_inputs(self):
         base = {"edges": EDGES, "counts": poisson(expo_bkg(), 1), "candidates": [F("expo-poly", 1), F("expo-poly", 2)]}
         for doc in (base, dict(base, alpha=0.0), dict(base, alpha=0.05, candidates=[F("expo-poly", 1)]),
@@ -234,9 +265,43 @@ class SpuriousAndYield(unittest.TestCase):
         code, out = cli(self.bf, "spurious-signal", dict(self.scan_doc, masses=[101.0]), appl=DECLARE)
         self.assertEqual((code, out["status"]), (1, "refused"))
 
+    def test_unknown_mc_error_needs_a_declaration(self):
+        # review r1 C2: without template_variance the MC error is unknown (null), not 0
+        doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0])
+        decl = {"declarations": DECLARE["declarations"][:2]}
+        code, out = cli(self.bf, "spurious-signal", doc, appl=decl)
+        self.assertEqual((code, out["status"]), (3, "incomplete"))
+        self.assertEqual(items(out)["template-mc-error-negligible"]["result"], "fail")
+        rec = out["candidates"]["dijet-1"]
+        self.assertIsNone(rec["spurious_signal"]["mc_error_at_max"])
+        self.assertTrue(all(r["error_mc"] is None for r in rec["rows"]))
+        self.assertIsNone(rec["mc_precision"])
+        code, out = cli(self.bf, "spurious-signal", doc, appl=DECLARE)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(items(out)["template-mc-error-negligible"]["action"], "declared")
+
+    def test_allowance_above_the_threshold_fails(self):
+        # review r1 C3: a template whose own statistics swamp the threshold cannot decide the comparison
+        doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0],
+                   template_variance=[25.0 * v for v in self.template])
+        code, out = cli(self.bf, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
+        it = items(out)["allowance-below-threshold"]
+        self.assertGreater(it["evidence"]["value"]["allowance_over_threshold"], 1.0)
+        self.assertEqual((code, out["status"], it["result"]), (1, "failed", "fail"))
+
+    def test_scan_settings_include_the_edges(self):
+        # review r1 N5: same range and bin count, other binning -> rejected
+        doc = {"edges": EDGES, "counts": self.counts, "sqrt_s": SQRT_S, "function": F("dijet", 1), "signal": SIGNAL}
+        other = list(EDGES)
+        other[1] += 0.5
+        code, out = cli(self.bf, "signal-fit", dict(doc, edges=other), "--spurious-signal", "@spur.json",
+                        files={"spur.json": self.scan})
+        self.assertEqual(code, 2)
+        self.assertIn("settings_sha256", out["error"])
+
     def test_template_mc_precision_needs_toys(self):
         doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0],
-                   template_variance=[0.25 * v for v in self.template])
+                   template_variance=[0.0144 * v for v in self.template])
         code, out = cli(self.bf, "spurious-signal", doc, appl=DECLARE)
         self.assertEqual((code, out["status"]), (3, "incomplete"))
         self.assertEqual(items(out)["template-mc-precision"]["result"], "fail")
@@ -365,6 +430,10 @@ class DiscreteProfile(unittest.TestCase):
         cov = out["envelope"]["coverage"]["per_truth"]["expo-poly-1"]
         self.assertEqual(cov["toys"], 50)
         self.assertEqual(items(out)["coverage-checked"]["result"], "pass")
+        c = out["envelope"]["coverage"]
+        self.assertEqual(c["toys_required_section_7_1"],
+                         math.ceil(NormalDist().inv_cdf(1 - 0.05) ** 2 * 0.6827 * 0.3173 / 0.03 ** 2))
+        self.assertEqual(items(out)["coverage-toy-count"]["action"], "warned")   # review r1 C4: 50 < 1301
         self.assertEqual(items(out)["envelope-coverage"]["result"], "pass" if code == 0 else "fail")
 
 
