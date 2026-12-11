@@ -316,3 +316,16 @@ block-5 request of each campaign is superseded by the helper's request. Requests
 - r4-N1 (done): `above_one_normal_interval` lists only rows with an interval. r4-N2 (done): the long reference line
   wrapped (and the weight-change bullet rewrapped to 120 columns).
 - Study: unchanged inputs; `formula()` re-checked at the r4 commit (below in the refreeze note).
+
+### Review r4 refreeze (2026-12-11)
+- Commit 073f482c5 (r4 fixes). Login node before freezing: targeted tests 93 OK; the 55 class-1 readers 55 of 55
+  OK (1746 s, `$HUB/.hepstats/SEL-2/login-r4/`); every step-7 tool and the block-3 CHECKS pass.
+- Study: `covariance_toys.py`, its prereg and every plugin file it imports except `cutflow_stats.py` are unchanged
+  since dea44abe1; `formula()` gives float.hex-identical matrices for u200, u20, w1 and w2 with the dea44abe1 and
+  073f482c5 versions of `cutflow_stats.py` (sha256 of the dump 74020479b0603652...). `SEL-2-covariance-toys2-10`
+  stays valid.
+- Superseded (pin 1e127fba9): `SEL-2-static-head5-30`, `SEL-2-units-head5-32`; plain requests
+  `SEL-2-static-head6-33`, `SEL-2-units-head6-35`.
+- New: `SEL-2-static-head6-34` (static, full, 073f482c5); `SEL-2-units-head6-36` (pilot c0000, 073f482c5, same
+  700-module list and order `list3.token`, 30 chunks of 24, throttle 12, 8-node exclude list; argparse proof exact
+  cover 700/700, token identical, `argproof.units-head6.json`).
