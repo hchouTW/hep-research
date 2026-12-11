@@ -320,6 +320,12 @@ layout and config (only campaign_dir differs), 8-node exclude list, throttle 4; 
 (pilot c0000; plain request -36 superseded), full request for c0001-c0003 after the pilot. The earlier INF-5 chunks
 on wn13 ended by 16:33:35Z, more than 2 h before that drain, so they stay valid.
 
+readers-final3 pilot c0000 collected: job 8348191_0 on hpa-wn14, 23:35:30-23:42:50Z (440 s, max RSS 280 MB),
+24/24 modules OK; content scan clean (24 module logs complete, JSON parses, no NUL); no drain of wn14 (checked
+23:57Z); 2-h window ends 2026-12-11 01:42:50Z. Full request INF-5-readers-final3-39 for c0001-c0003 with the same
+configuration (config hash f3f1fbf16e003b27 as the pilot -37, throttle 4, 8-node exclude list, bundle unchanged);
+plain request -38 superseded.
+
 The module list (.hepstats/INF-5/units.list) is all test modules at HEAD; test_partial_pooling is absent at
 FORK, so its failure there is expected.
 
