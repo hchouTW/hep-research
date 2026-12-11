@@ -365,11 +365,39 @@ None (P2; metamorphic tests added in the module).
     code, and the later fix does not change any study toy: all bounds are 0, every fit is resolved, and the smoke
     copy is byte-identical (sha256 17ed3386).
   - Every config carries the 8-node exclude list. The plain b5 requests 33, 35, 37 and 39 are superseded.
+- Approver verdict on the r3 requests (2026-12-11):
+  - APPROVED and SUBMITTED by the orchestrator: UNC-5-static-head4-34, UNC-5-batch-privacy-head4-38 and
+    UNC-5-fisher-toys5-40 (pilot c0000).
+  - REJECTED (item 5, first rejection): UNC-5-units-head4-36. By each module's MAX over both approver tmax.json files
+    and all 20 .summ files, 29 listed modules run over 300 s, and several chunks of 28 held two or more of them.
+    The FORK campaign units-fork (25 x 28) fails the same rule. Its pilot c0000 ran but cannot be reused, because the
+    chunking differs.
+  - Re-planned with `$HUB/.hepstats/UNC-5/order2.py`, using the same module sets: 696 at HEAD, 695 at FORK (HEAD minus
+    test_fisher_forecast).
+    - 29 chunks of 24. The 29 modules over 300 s go one per chunk; the rest are balanced greedily. The estimated
+      largest chunk is about 1,470 s, under the 1 h limit.
+    - Lists: `units-head.v2.list`, `units-fork.v2.list`.
+  - Frozen as new pilots (c0000), with the 8-node exclude list and throttle 12:
+    - units-head5 at 62ec61558 (UNC-5-units-head5-42);
+    - units-fork2 at 28999792d (UNC-5-units-fork2-44).
+    - The plain b5 requests 41 and 43 are superseded.
+  - units-head4 and units-fork are closed in the ledger (05:29:59Z).
+  - Argparse proof (`argparse_proof.units-v2.jsonl`): each spec.json command, parsed by its run worktree's own
+    hepstats_job.py argparse (stopped at parse_args), gives mode modules and the planned list exactly. The modules are
+    unique and all exist as files. There are 29 chunks, and each holds at most one module over 300 s.
+  - The FORK/HEAD comparison is by module set, so the different chunk orders do not matter.
+- Study note: fisher-toys5 runs under fisher_toys3.prereg.json. The earlier approved fisher-toys3-24 ran under
+  fisher_toys2.prereg.json, and items 0-2499 on the study seeds already ran once in its closed pilot, never merged or
+  read. fisher_toys3 discloses both (`study_seed_runs`). The record and VALIDATION must say so when the study is
+  evaluated (open issue).
 - Checks after r3 (lrun, at the fix): the 37-module set has 608 tests, OK (37 skips); test_fisher_forecast has 38 OK
   in 41 s; naming pass, layering ok, wiring ok, routing ok, capability_map ok, applicability table not stale,
   skill_scripts and reference_inventory regenerated (ok), guard no problems, tool_contract pass; project_uncertainty
   green. CHANGELOG +29/-0 and VALIDATION +90/-0 against FORK.
 
 ## Open issues
+- When fisher-toys5 is evaluated, also state that items 0-2499 on the study seeds ran once before, in the closed
+  fisher-toys3 pilot under fisher_toys2.prereg.json (never merged or read), as fisher_toys3 discloses.
+- When the fisher-toys5 pilot ends, freeze its full request.
 - When fisher-toys5 is evaluated: record (A9.6) that it ran the 62ec61558 code under the 424eb3a26 prereg
   fisher_toys3.prereg.json. Cite the smoke hash 17ed3386 and review r4's q2 (24,000 toys bit-identical).
