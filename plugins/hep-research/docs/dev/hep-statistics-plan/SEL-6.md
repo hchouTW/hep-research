@@ -279,6 +279,32 @@ Withdrawn requests:
   units-head2-20, privacy-head2-22;
 - rejected (item 5, no pilot): units-fork-6, units-head-8.
 
+Step-10 readers at the final commit 4ea70007f. The only shipped change after ae2258b4d is the VALIDATION append; the
+record also changed.
+- Set: UNC-4's `valreaders.list`, plus the 17 path and name readers of VALIDATION.md, plus the brief's whole-tree
+  scanners and doc readers. That is 53 modules plus test_batch_privacy (`$HUB/.hepstats/SEL-6/valreaders.all`).
+- Excluded: the 616 class-2 modules of modlist2 for this diff. They only import a script that names VALIDATION.md as
+  a string (mostly `examples/bc-usine-reproduction/run.py`), so the appended text cannot reach them, and all of
+  them ran in this morning's units campaigns.
+- Login-node runs before the freeze (lrun), all OK:
+  - test_validation_volumes 12;
+  - test_scifix_ledger 23;
+  - test_doc_consistency 10;
+  - test_reference_links 6;
+  - test_documented_output_claims 5.
+- Chunking, by the MAX timing sources: 3 single-chunk campaigns of 18, 18 and 17 modules, at most one module over
+  300 s each, largest chunk 1354 s.
+
+| Request | Campaign | Mode | Commit | Chunks | Status |
+|---|---|---|---|---|---|
+| SEL-6-readers-final-a-46 | readers-final-a | modules (18) | 4ea70007f | 1, its own pilot | prepared |
+| SEL-6-readers-final-b-48 | readers-final-b | modules (18) | 4ea70007f | 1, its own pilot | prepared |
+| SEL-6-readers-final-c-50 | readers-final-c | modules (17) | 4ea70007f | 1, its own pilot | prepared |
+| SEL-6-privacy-final-52 | privacy-final | modules (test_batch_privacy) | 4ea70007f | 1 | prepared |
+| SEL-6-static-final-54 | static-final | check (static) | 4ea70007f | 1 | prepared |
+
+Withdrawn: the plain -45, -47, -49, -51, -53.
+
 ## Open issues
 Decisions for the user at gate 3 (A6.1 #1; review r1 C2, raised by the orchestrator), not agreed yet:
 - D1, adjusted acceptance: the "published cutflow" added to `examples/recasting/` is synthetic (invented numbers,
