@@ -2510,3 +2510,12 @@ interval (7d3704ab1) covered 0.945 and 0.941 there: these are the cost of keepin
 to rounding gave a zero-width effective-count interval (scale factor 0.9, all 12 events passing: n_eff 6.5e15); it
 now falls back to Kish's n_eff like an exact zero (`ReviewR2.test_variance_zero_to_rounding_uses_the_kish_count`).
 The covariance formula of the covariance toy study is unchanged (float.hex-identical matrices for u200, u20, w1, w2).
+
+Correction (step 8, review r4, 2026-12-11; follows the r3 correction): the r3 text replaced the trigger "few events
+fail" with "small n_eff (1 - eps)"; both apply. With scale factor 0.9, cut efficiency 0.998, Poisson(1000) events and
+a log-normal base weight (about 2 failing events, population n_eff (1 - eps) about 4500) the effective-count interval
+covers about 0.92 at 95% (reviewer toys, 2000). The row's own n_eff (1 - eps) is not a diagnostic: in the reviewer's
+toys it is anti-correlated with coverage (scale factors spread over [0.97, 1], about 100 events, cut efficiency
+0.995: rows above 100, all with no failing event, covered 0.000, rows below 10 covered 0.968); `efficiency-bootstrap` on the event table is the check. The r2 figure
+0.74 / 0.965 for scale factor 0.9, cut efficiency 0.998, about 1000 events (unit base weight) predates the r3 Kish
+fallback (C10): with it that setting covers about 0.75 to 0.77 / 0.998 to 0.999 (two seeds, 2000 toys each).

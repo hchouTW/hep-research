@@ -18,8 +18,9 @@ efficiency            for one sample: conditional efficiencies eps_k = W_k / W_p
                       passes; non-negative weights the same at the effective counts (eps n_eff, n_eff), or the normal
                       approximation for wald; signed weights or an efficiency above 1: the normal approximation, not
                       clipped to [0, 1] (warned); a weight change between the two steps keeps the effective counts
-                      inside [0, 1] (warned: both undercover when the effective number of failures n_eff (1 - eps)
-                      is small, which an upward scale factor causes even when many events fail). A zero plug-in
+                      inside [0, 1] (warned: both undercover when few events fail, or when the population's
+                      effective number of failures n_eff (1 - eps) is small, as with an upward scale factor; the
+                      row's own n_eff (1 - eps) is no diagnostic: check with the bootstrap). A zero plug-in
                       variance (at eps = 0 or 1, or to rounding) is flagged (zero_variance; the effective counts then
                       fall back to Kish's n_eff; no interval for normal-approximation rows).
                       A conditional efficiency whose parent count (or, signed weights, parent sum) is 0 is null with
@@ -807,7 +808,7 @@ def run_efficiency(a, opts, loaded=None):
                                   "one")
     if not m.unweighted:
         rows = [r for t in tables for r in t["conditional"] + t["cumulative"]]
-        above = sorted({r["step"] for r in rows if r.get("interval_not_binomial")})
+        above = sorted({r["step"] for r in rows if r.get("interval_not_binomial") and r.get("interval") is not None})
         changed = sorted({r["step"] for r in rows if r.get("weight_change_between") and r.get("interval") is not None})
         ctx.check("effective-count-interval", not (above or changed),
                   evidence={"above_one_normal_interval": above, "weight_change_effective_count": changed})

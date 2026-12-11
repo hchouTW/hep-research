@@ -307,3 +307,12 @@ block-5 request of each campaign is superseded by the helper's request. Requests
   700-module list and order `list3.token`, 30 chunks of 24, throttle 12, 8-node exclude list; argparse proof exact
   cover 700/700, token identical, `argproof.units-head5.json`).
 - `SEL-2-units-fork2-24` (FORK, submitted) and `SEL-2-covariance-toys2-10` (valid, see the r3 study note) unchanged.
+
+### Review r4 (ACCEPT-CONDITIONAL, 2026-12-11; `$HUB/.hepstats/tmp/review-SEL-2-r4/review-r4.md`)
+- C12 (documentation): both triggers stated ("few events fail, or a small population n_eff (1 - eps)"), the row's own
+  n_eff (1 - eps) declared no diagnostic, the stale r2 figure 0.74 / 0.965 replaced by about 0.76 / 0.998 (after C10)
+  plus the log-normal case 0.92; in the contract reason (applicability table regenerated), the reference, the
+  docstring and a VALIDATION append.
+- r4-N1 (done): `above_one_normal_interval` lists only rows with an interval. r4-N2 (done): the long reference line
+  wrapped (and the weight-change bullet rewrapped to 120 columns).
+- Study: unchanged inputs; `formula()` re-checked at the r4 commit (below in the refreeze note).
