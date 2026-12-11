@@ -217,7 +217,7 @@ entry may narrow it.
 
 ## Batch runs
 Prepared with block 5 and `add_exclude_wn10.sh` (8-node exclude list; THROTTLE=12 for the units campaigns); the
-orchestrator submits. Every plain block-5 request (-1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25, -27, -29, -31) is withdrawn. Resume
+orchestrator submits. Every plain block-5 request (-1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25, -27, -29, -31, -34, -36) is withdrawn. Resume
 file `$HUB/.hepstats/jobs/SEL-3/resume.json`.
 
 First round (2026-12-11, HEAD c0745bc91): the approver rejected units-fork-6 and units-head-8 on item 5, because
@@ -245,9 +245,11 @@ with a pessimistic largest chunk of 1402 s (1549 s with the approver's `tmax.jso
 | SEL-3-static-head3-22 | static-head3 | check | 6924c83af | 1 | 8 CPU, 16 GB, 2 h | done, hpa-wn11 (not drained) |
 | SEL-3-units-head3-24 | units-head3 | modules, pilot (c0000) | 6924c83af | 30, same list | 1 CPU, 2 GB, 1 h | c0000 done, hpa-wn14 (not drained) |
 | SEL-3-privacy-head3-26 | privacy-head3 | modules (test_batch_privacy) | 6924c83af | 1 | 1 CPU, 2 GB, 1 h | done but SUSPECT: hpa-wn16 ended 04:02:21Z, drained 05:03:10Z; redone as privacy-head4 |
-| SEL-3-units-fork2-30 | units-fork2 | modules, full c0001-c0029 | 36fc8afc6 (FORK) | 29 | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-3-units-head3-32 | units-head3 | modules, full c0001-c0029 | 6924c83af | 29 | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-3-privacy-head4-33 | privacy-head4 | modules (test_batch_privacy), pilot = the single chunk | 6924c83af | 1 | 1 CPU, 2 GB, 1 h | prepared (-28, a full-kind request for it, withdrawn) |
+| SEL-3-units-fork2-30 | units-fork2 | modules, full c0001-c0029 | 36fc8afc6 (FORK) | 29 | 1 CPU, 2 GB, 1 h | done; 25 chunks SUSPECT (wn12/wn13 drained 07:30-07:37Z within 2 h; NUL logs in c0001, c0024), redone as units-fork3 |
+| SEL-3-units-head3-32 | units-head3 | modules, full c0001-c0029 | 6924c83af | 29 | 1 CPU, 2 GB, 1 h | done; c0001-c0012 SUSPECT (ran across the 07:30-07:37Z ceph incident: subprocess timeouts in 6 modules, NUL logs), redone as units-head4; c0013-c0029 clean |
+| SEL-3-privacy-head4-33 | privacy-head4 | modules (test_batch_privacy), pilot = the single chunk | 6924c83af | 1 | 1 CPU, 2 GB, 1 h | done, hpa-wn14, OK (-28, a full-kind request for it, withdrawn) |
+| SEL-3-units-fork3-35 | units-fork3 | modules, pilot c0000 | 36fc8afc6 (FORK) | 25 x 24 (last 5): the suspect units-fork2 chunks | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-units-head4-37 | units-head4 | modules, pilot c0000 | 6924c83af | 12 x 24: units-head3 c0001-c0012 | 1 CPU, 2 GB, 1 h | prepared |
 
 ## Open issues
 1. Layout deviation (A6.1 #1): the operations live in a new script `cutflow_factorization.py`, not as subcommands of
