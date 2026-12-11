@@ -12,8 +12,8 @@
   INTEGRATION 42a3692ec of gate 2)
 - Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; reviews r1, r2 and r3
   handled; step-10 readers at the r3 fix commit bc561e101: readers-slow2/-slow3 full approved; -48
-  rejected and replaced by readers-final4 / readers-slow4 (pilots OK, fulls -58, -60 requested); -36, -38,
-  -40, -48 withdrawn)
+  all collected except 12 readers-final4 chunks suspect after the 07:30Z ceph incident; redo pilot -62
+  requested; -36, -38, -40, -48 withdrawn)
 
 ## Current state check
 
@@ -537,8 +537,8 @@ readers-final4 and readers-slow4, after the -48 rejection (list in `$HUB/.hepsta
 |---|---|---|---|---|---|
 | TST-5-readers-final4-54 | readers-final4 | bc561e101 | pilot (c0000 of 18) | c0000 | done: wn14, 288 s, max RSS 250 MB, 35/35 OK |
 | TST-5-readers-slow4-56 | readers-slow4 | bc561e101 | pilot (c0000 of 13, test_simcal_vmodel_infer) | c0000 | done: wn14, 29 s, 1/1 OK (19 tests, 2 skipped) |
-| TST-5-readers-final4-58 | readers-final4 | bc561e101 | full | c0001-c0017 | requested |
-| TST-5-readers-slow4-60 | readers-slow4 | bc561e101 | full | c0001-c0012 | requested |
+| TST-5-readers-final4-58 | readers-final4 | bc561e101 | full | c0001-c0017 | done; 12 chunks suspect (ceph incident 07:30Z), redo -62 |
+| TST-5-readers-slow4-60 | readers-slow4 | bc561e101 | full | c0001-c0012 | done: wn14, 12/12 OK |
 
 All 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Each full request has the same config hash and
 bundle as its pilot: 58089395 / 841ca685 for readers-final4, d9076251 / 80a73e26 for readers-slow4. Withdrawn plain
@@ -554,6 +554,37 @@ Collected so far (scan at 05:55Z on 12-11):
   - wn13 was drained 02:26:13Z-03:33:34Z (ceph_write_problem) and returned to service. The slow3 chunks there started
     after that and ended 04:26-04:31Z. sacctmgr shows no drain of wn13 or wn14 since.
   - Some windows were still open at 05:55Z (the latest closes at 07:44Z). They are rechecked at final collection.
+
+Collection at 09:44Z on 12-11:
+- **readers-slow4 c0001-c0012** (wn14): 12/12 OK.
+- **readers-final4 c0001-c0017**:
+  - c0008-c0012 ran on wn19: all OK.
+  - c0001-c0007 and c0013-c0017 ran on wn12 or wn13. They are job 8357494 array indices 0-6 and 12-16, as in
+    `$HUB/.hepstats/suspect-0744.txt`.
+- **Scan.** No NUL bytes and every JSON parses. The tail check flagged 7 logs that print text after their unittest
+  OK line; read one by one, all are OK.
+- **Failures in the scan:**
+  - `test_page` (c0002) reports NO TESTS RAN. This is pre-existing at FORK and HEAD (units campaigns).
+  - `test_g4sim_digi_assess` (c0015, wn12) failed one assertion: `saving_core_minutes` -0.024 is not > 0. This is a
+    timing-based projection, and that chunk is suspect, so the redo decides.
+- **2-h rule.**
+  - wn13 was drained at 07:32:58Z and wn12 at 07:33:19Z (ceph_write_problem, sinfo -R). Both drains came within 2 h
+    of the end of c0001-c0007 and c0013-c0017 (06:41-06:48Z), so those 12 chunks are suspect.
+  - Every other readers chunk is clean, and all windows had closed by 09:45Z:
+    - wn14 and wn19 have no drain events;
+    - the slow3 chunks on wn13 ended 04:26-04:31Z, before the 07:32Z drain window.
+- **Redo** (standing ruling): new campaign `readers-redo4` at bc561e101 with exactly the 420 modules of the 12 suspect
+  chunks, in the same per-chunk layout. Redo c0000-c0006 are final4 c0001-c0007; redo c0007-c0011 are final4
+  c0013-c0017 (`$HUB/.hepstats/TST-5/readers5/map.txt`).
+  - The largest module is 258 s by the per-module MAX, so no module is over 300 s; the largest chunk sum is 1504 s.
+  - The argparse proof covers 420/420 modules once, and each redo chunk equals its suspect chunk.
+  - The pilot c0000 is frozen alone; the full c0001-c0011 follows after the pilot ends.
+
+| Request | Campaign | Commit | Kind | Chunks | Status |
+|---|---|---|---|---|---|
+| TST-5-readers-redo4-62 | readers-redo4 | bc561e101 | pilot (c0000 of 12 = final4 c0001) | c0000 | requested |
+
+1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Withdrawn plain block 5 request: -61.
 
 ## Open issues
 
