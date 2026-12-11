@@ -161,7 +161,30 @@ weighted toys of about 2000 events take about 2 s); the whole module runs in abo
   check_naming --base BASE_COMMIT, check_routing_static, check_instruction_text: all rc 0.
 - After review r2 (HEAD 6924c83af): test_cutflow_factorization and test_metamorphic 62 OK; test_reference_inventory,
   test_doc_consistency, test_documented_output_claims 17 OK; the step-7 tool checks above all rc 0 again.
-- Full checks (step 7): pending, see Batch runs.
+- Full checks (step 7), FORK 36fc8afc6 against HEAD 6924c83af (the code and shipped docs at the branch head; later
+  commits change only this record), completed 2026-12-11:
+  - static-fork (hpa-wn14) and static-head3 (hpa-wn11): 30 pass, 2 skip, 0 fail each; no check differs.
+  - privacy-fork and privacy-head4 (both hpa-wn14): test_batch_privacy OK at both.
+  - Units, 701 modules, from the chunks that are valid under the incident rule (Batch runs). FORK: units-fork2 c0000,
+    c0012, c0013, c0018 and c0023, plus units-fork3. HEAD: units-head3 c0000, plus units-head4 and units-head5. Every
+    module has a result on both sides: 698 OK at FORK and 699 at HEAD. The comparison is in
+    `$HUB/.hepstats/SEL-3/units-final-compare.txt`; four modules differ:
+    - test_cutflow_factorization: import error at FORK (the module is new), 36 OK at HEAD.
+    - test_metamorphic: 25 tests at FORK, 26 at HEAD (the sel3 case), OK at both.
+    - test_multiple_testing: FAILED at FORK (units-fork3 c0019, and units-fork2 c0024 before it), OK at HEAD. A
+      Hypothesis property (`test_adjusted_bounds_and_nesting`) found the falsifying example ('bonferroni', 'sidak',
+      [0.25], 0.25). SEL-3 changes neither the test nor `core/stats/multiplicity.py`, so this is a pre-existing
+      property failure that the random search does not hit on every run. Reported to the orchestrator; not a SEL-3
+      regression.
+    - test_executor_b2: FAILED at HEAD (units-head5 c0012, hpa-wn14). `test_a_child_that_stops_short_of_its_
+      acknowledgements_is_bounded` got "acknowledged 0 of 2 within 2 s" (a 2-s timing bound); OK at FORK. SEL-3 changes
+      no hep-computing file, and the module has no edge to the SEL-3 diff. Rerun three times at HEAD on the login
+      node (lrun): 31 tests, OK (2 skipped), each time. Timing flake, not a regression.
+  - Scans: no NUL bytes, truncated logs, bad JSON, "Failed to find font" or TimeoutExpired in any chunk counted.
+    The chunks counted valid were rescanned for NUL bytes at 11:28Z. The redo chunks ran 11:04-12:29Z on hpa-wn11,
+    wn14 and wn18, none of them drained (drains unchanged since 07:37Z, plus wn23 at 13:12Z, which is excluded). The
+    latest 2-h window closes at 14:29:05Z (units-head4 c0001 ended at 12:29:05Z).
+  - No shipped document changed after 6924c83af, so no readers rerun is needed.
 
 ## Independent review
 Round r1 (fresh context, 2026-12-11, `$HUB/.hepstats/tmp/review-SEL-3/review-r1.md`): ACCEPT-CONDITIONAL; every
@@ -259,11 +282,11 @@ units-fork2 c0000, c0012, c0013, c0018, c0023, units-head3 c0000): no NUL bytes,
 | SEL-3-units-head3-32 | units-head3 | modules, full c0001-c0029 | 6924c83af | 29 | 1 CPU, 2 GB, 1 h | done; all of c0001-c0029 SUSPECT: c0001-c0012 under (b) and (c) (subprocess timeouts in 6 modules, NUL logs), redone as units-head4; c0013-c0029 under (b) (ran 07:40:29-07:50:20Z), redone as units-head5 |
 | SEL-3-privacy-head4-33 | privacy-head4 | modules (test_batch_privacy), pilot = the single chunk | 6924c83af | 1 | 1 CPU, 2 GB, 1 h | done, hpa-wn14, OK (-28, a full-kind request for it, withdrawn) |
 | SEL-3-units-fork3-35 | units-fork3 | modules, pilot c0000 | 36fc8afc6 (FORK) | 25 x 24 (last 5): the suspect units-fork2 chunks | 1 CPU, 2 GB, 1 h | c0000 done, hpa-wn11 11:04-11:11Z, scan clean |
-| SEL-3-units-head4-37 | units-head4 | modules, pilot c0000 | 6924c83af | 12 x 24: units-head3 c0001-c0012 | 1 CPU, 2 GB, 1 h | c0000 done, hpa-wn11 11:20-11:30Z, scan clean |
-| SEL-3-units-head4-45 | units-head4 | modules, full c0001-c0011 | 6924c83af | 11 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-units-head4-37 | units-head4 | modules, pilot c0000 | 6924c83af | 12 x 24: units-head3 c0001-c0012 | 1 CPU, 2 GB, 1 h | c0000 done, hpa-wn11 11:20-11:30Z, scan clean (window closed 13:30Z) |
+| SEL-3-units-head4-45 | units-head4 | modules, full c0001-c0011 | 6924c83af | 11 | 1 CPU, 2 GB, 1 h | done 12:20-12:29Z, hpa-wn14/wn18, scan clean |
 | SEL-3-units-head5-39 | units-head5 | modules, pilot c0000 | 6924c83af | 17 x 24 (last 5): units-head3 c0013-c0029 | 1 CPU, 2 GB, 1 h | c0000 done, hpa-wn11 11:04-11:09Z, scan clean |
-| SEL-3-units-fork3-41 | units-fork3 | modules, full c0001-c0024 | 36fc8afc6 (FORK) | 24 | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-3-units-head5-43 | units-head5 | modules, full c0001-c0016 | 6924c83af | 16 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-units-fork3-41 | units-fork3 | modules, full c0001-c0024 | 36fc8afc6 (FORK) | 24 | 1 CPU, 2 GB, 1 h | done 12:16-12:27Z, hpa-wn11/wn14, scan clean |
+| SEL-3-units-head5-43 | units-head5 | modules, full c0001-c0016 | 6924c83af | 16 | 1 CPU, 2 GB, 1 h | done 12:10-12:19Z, hpa-wn11/wn14, scan clean |
 
 ## Open issues
 1. Layout deviation (A6.1 #1): the operations live in a new script `cutflow_factorization.py`, not as subcommands of
