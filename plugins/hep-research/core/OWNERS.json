@@ -75,11 +75,13 @@
    "files": [
     "blinding",
     "residual",
-    "transforms"
+    "transforms",
+    "optimization"
    ],
    "consumers": [
     "skills/hep-computing/scripts/audit_blinded_outputs.py",
-    "skills/hep-measurement/scripts/mask_blinded_bins.py"
+    "skills/hep-measurement/scripts/mask_blinded_bins.py",
+    "skills/hep-statistics/scripts/cutflow_optimize.py"
    ],
    "source": "new in this plugin"
   },

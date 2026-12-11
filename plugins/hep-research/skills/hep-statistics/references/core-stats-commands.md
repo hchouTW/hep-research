@@ -28,6 +28,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 22. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
 23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
 24. [Cutflow format `cutflow/1` (`contracts/cutflow.py`)](#cutflow-format-cutflow1-contractscutflowpy)
+25. [Cut optimization (`cutflow_optimize.py`)](#cut-optimization-cutflow_optimizepy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1136,3 +1137,40 @@ sha256). Step names and definitions are hep-measurement's; producing the numbers
 - Applicability (tool contract `contracts/tool_contracts/cutflow.json`, method `cutflow-consistency`, all warn):
   `sum-rule-resolution` (relative tolerance above 1e-3), `weight-change-detectable` (a weighted sample without event
   table), `sumw2-swap-detectable` (the swap above would pass).
+
+## Cut optimization (`cutflow_optimize.py`)
+
+Statistics of a cut optimization on a `cutflow/1` document (hep-statistics SEL-4): figures of merit, the choice among
+candidate steps and the control of the optimization bias. The search over cut values may be run elsewhere
+(hep-computing, hep-ml); the candidates are steps of the cutflow, for a 1D scan a nested chain in scan order. The rules
+are those of hep-measurement's [selection optimization without
+bias](../../hep-measurement/references/analysis-design.md#selection-optimization-without-bias). Needs NumPy.
+
+- `scan --cutflow FILE --candidates S1,S2,... [--fom asimov-z|s-over-sqrt-s-plus-b|punzi|expected-limit]`: s (signal
+  samples, `process_role` signal by default) and b (background samples, plus `--data-sample` counts) at every
+  candidate with MC errors from `sumw2`; s/sqrt(b), s/sqrt(s+b), the Asimov significance (with `--sigma-b-rel` the
+  background-uncertainty form of `sensitivity_and_gof.py asimov-z`), the Punzi figure (`expected_bands.py`,
+  `--punzi-a`, default 5) and the median expected CLs limit on the signal strength (exact enumeration of
+  `expected_bands.py`, b <= 200). The best candidate (optionally after `--smooth W`), the plateau within `--plateau`
+  (default 0.95) of the best, and `--choose plateau` for its middle candidate. With two or more candidates the result
+  is evaluated on the sample it was chosen on and carries `optimization_label: optimization-biased`, which
+  `result_artifact.py` turns into the sticky artifact label (unresolved at the publication gate) until the `holdout`
+  or `calibrate` output, written as an artifact, is attached with `--applicability` evidence
+  `{"for": "optimization-bias", "ref", "sha256"}`.
+- `scan-s-over-sqrt-b`: the choice by s/sqrt(b), which is valid only for s << b and b >> 1 (b = 100, s = 100 gives 10
+  against Z_A = 8.8). When the smallest b over the candidates is below 10 or the largest s/b above 0.1 (both
+  `[Proposal]`), it routes to `scan` with the Asimov significance (`method-switched`).
+- `holdout ... [--folds K --single-split --split-seed N]`: needs the event tables. Events go to folds by
+  sha256 of the event key and the seed; each fold is evaluated at the choice made on the other folds (K-fold
+  cross-validation; `--single-split`: one held-out fold). No optimization bias; the same-sample value is printed beside.
+- `calibrate ... [--n-boot 2000 --seed N]`: full-procedure calibration (as `global_significance.py` repeats the choice
+  among selection variants inside every toy): a Poisson(1) bootstrap of the event tables with the optimization inside
+  every replicate; the bias E[F_r(c_r) - F(c_r)] of the figure, s and b is subtracted, and the distribution of the
+  chosen candidate gives the uncertainty of the location of the optimum.
+- Blinding: only simulated samples are read by default. `--data-sample` is checked, advisory only, by
+  `core/blinding/optimization.py` against the steps the cutflow masks as blinded and `--project`'s blinding block;
+  data in a blinded step is refused (exit 1); the samples read are in the ledger item `optimization-samples`.
+- Applicability (tool contract `contracts/tool_contracts/cutflow_optimize.json`): `fom-mc-precision`,
+  `background-mc-events`, `optimization-bias-calibrated`, `optimization-samples`, `fold-background-mc-events`,
+  `bootstrap-replicates`, `replicates-defined` (warn); `s-over-sqrt-b-background`, `s-over-sqrt-b-signal-fraction`
+  (route to `scan`). Exit 0 ok, 1 refused (blinded data), 2 rejected, 3 incomplete (missing yields or event tables).

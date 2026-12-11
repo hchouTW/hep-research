@@ -9,6 +9,7 @@ scanning are custodian services (protected-data-architecture.md §6.2, §8). Not
 | `blinding.py` | `mask_binned`, `mask_ratio`, `seal`, `scan_text`, `scan_file`, `scan_paths`, `check_figure`, `agent_view` |
 | `transforms.py` | One transform per mode (task P4.1): released data, sealed values, protected and retained lists; keys are inputs, never outputs |
 | `residual.py` | `residual_checks`: what a prepared release can still give away, as codes (task P4.3) |
+| `optimization.py` | `check_optimization_inputs`: whether a selection optimization read data in a blinded step (advisory; hep-statistics SEL-4, `cutflow_optimize.py`) |
 
 ## Modes and what they do not protect
 

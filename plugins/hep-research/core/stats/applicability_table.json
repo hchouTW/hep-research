@@ -2530,6 +2530,282 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/cutflow_optimize.py": {
+   "scan": {
+    "method": "cut-scan-same-sample",
+    "conditions": [
+     {
+      "id": "optimization-samples",
+      "check": {
+       "computed": "simulation_or_judged_control_only",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+     },
+     {
+      "id": "fom-mc-precision",
+      "check": {
+       "computed": "relative_fom_mc_error_at_choice",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the MC statistical error of the figure of merit at the chosen candidate is large: with small MC samples the optimum chases fluctuations; use calibrate (bootstrap location of the optimum), --smooth or --choose plateau"
+     },
+     {
+      "id": "background-mc-events",
+      "check": {
+       "computed": "background_effective_events_at_choice",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer effective background MC events (sumw^2/sumw2) at the chosen candidate than the threshold: b and its error are unreliable there and the choice favours downward fluctuations of b"
+     },
+     {
+      "id": "optimization-bias-calibrated",
+      "check": {
+       "computed": "bias_evidence_attached",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until the holdout or calibrate output is attached as evidence for optimization-bias"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a choice among a finite list of candidate selections evaluated on simulation; no p-value is computed (for the global significance of a data search over selection variants use global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a statistical model: nonparametric splitting or resampling of the given events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_optimize.py"
+    ]
+   },
+   "scan-s-over-sqrt-b": {
+    "method": "cut-scan-s-over-sqrt-b",
+    "conditions": [
+     {
+      "id": "s-over-sqrt-b-background",
+      "check": {
+       "computed": "min_background_over_candidates",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "scan",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "s/sqrt(b) is valid only for b >> 1: at small b it overstates the significance (b = 1, s = 10: 10 against Z_A = 5.7) and moves the optimum to tight cuts; the choice is made by the Asimov significance (scan, method switched)"
+     },
+     {
+      "id": "s-over-sqrt-b-signal-fraction",
+      "check": {
+       "computed": "max_signal_over_background",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "route_to": "scan",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "s/sqrt(b) is valid only for s << b (b = 100, s = 100: 10 against Z_A = 8.8); the choice is made by the Asimov significance (scan, method switched)"
+     },
+     {
+      "id": "optimization-samples",
+      "check": {
+       "computed": "simulation_or_judged_control_only",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+     },
+     {
+      "id": "fom-mc-precision",
+      "check": {
+       "computed": "relative_fom_mc_error_at_choice",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the MC statistical error of the figure of merit at the chosen candidate is large: with small MC samples the optimum chases fluctuations; use calibrate (bootstrap location of the optimum), --smooth or --choose plateau"
+     },
+     {
+      "id": "background-mc-events",
+      "check": {
+       "computed": "background_effective_events_at_choice",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "fewer effective background MC events (sumw^2/sumw2) at the chosen candidate than the threshold: b and its error are unreliable there and the choice favours downward fluctuations of b"
+     },
+     {
+      "id": "optimization-bias-calibrated",
+      "check": {
+       "computed": "bias_evidence_attached",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until the holdout or calibrate output is attached as evidence for optimization-bias"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a choice among a finite list of candidate selections evaluated on simulation; no p-value is computed (for the global significance of a data search over selection variants use global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a statistical model: nonparametric splitting or resampling of the given events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_optimize.py"
+    ]
+   },
+   "holdout": {
+    "method": "held-out-cut-evaluation",
+    "conditions": [
+     {
+      "id": "optimization-samples",
+      "check": {
+       "computed": "simulation_or_judged_control_only",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+     },
+     {
+      "id": "fold-background-mc-events",
+      "check": {
+       "computed": "min_fold_background_effective_events",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "an evaluation fold has fewer effective background MC events at its chosen candidate than the threshold: the held-out figure of merit is noisy (use fewer folds or more MC)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a choice among a finite list of candidate selections evaluated on simulation; no p-value is computed (for the global significance of a data search over selection variants use global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a statistical model: nonparametric splitting or resampling of the given events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_optimize.py"
+    ]
+   },
+   "calibrate": {
+    "method": "full-procedure-bootstrap-calibration",
+    "conditions": [
+     {
+      "id": "optimization-samples",
+      "check": {
+       "computed": "simulation_or_judged_control_only",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+     },
+     {
+      "id": "bootstrap-replicates",
+      "check": {
+       "computed": "n_boot",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the bias estimate and the location of the optimum from fewer replicates carry visible Monte Carlo noise"
+     },
+     {
+      "id": "replicates-defined",
+      "check": {
+       "computed": "undefined_replicate_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "replicates in which no candidate has a defined figure of merit (b = 0 everywhere) are counted and left out, which conditions the bias estimate"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a choice among a finite list of candidate selections evaluated on simulation; no p-value is computed (for the global significance of a data search over selection variants use global_significance.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toy ensemble of a statistical model: nonparametric splitting or resampling of the given events"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval is reported"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_optimize.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/efficiency.py": {
    "interval": {
     "method": "binomial-interval",

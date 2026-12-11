@@ -36,6 +36,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"intervals.json"}  # hep-statistics INF-1 (
 LATER_CONTRACTS = LATER_CONTRACTS | {"model_comparison.json"}  # hep-statistics INF-4 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"model_spec.json", "toy_ensemble.json"}  # FIX-R1B-R2-APPLICABILITY (1.2.0)
 LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow.json"}  # hep-statistics R10b (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_optimize.json"}  # hep-statistics SEL-4 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"uncertainty_breakdown.json"}  # hep-statistics UNC-3 (1.2.0, applicability)
 LATER_CONTRACTS = LATER_CONTRACTS | {"simcal_engine.json"}  # hep-statistics R3a (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS

@@ -5,6 +5,25 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics SEL-4 (statistics of cut optimization): new script `skills/hep-statistics/scripts/cutflow_optimize.py`
+  (needs NumPy) on `cutflow/1` documents read through `contracts/cutflow.py`: `scan` (s/sqrt(b), s/sqrt(s+b), the
+  Asimov significance with an optional relative background uncertainty, the Punzi figure and the median expected CLs
+  limit of every candidate step with MC errors; the best candidate, optional smoothing, the plateau; a same-sample
+  choice among two or more candidates prints `optimization_label: optimization-biased`), `scan-s-over-sqrt-b` (routed
+  in-process to `scan` with the Asimov significance when the smallest b over the candidates is below 10 or the largest
+  s/b above 0.1, both [Proposal]), `holdout` (K-fold cross-validation or one held-out fold, folds by sha256 of the
+  event keys) and `calibrate` (Poisson bootstrap of the event tables with the optimization inside every replicate: the
+  optimization bias and the location of the optimum). New tool contract `contracts/tool_contracts/cutflow_optimize.json`
+  (1.2.0, four operations with applicability declarations; `core/stats/applicability_table.json` regenerated). New
+  advisory blinding check `core/blinding/optimization.py` (`check_optimization_inputs`; hep-computing steward,
+  coordination pre-approved for SEL-4): data read in a step the cutflow masks as blinded or the project policy lists
+  is refused (exit 1). Visible output change (additive): `result_artifact.py` now turns a CLI's
+  `optimization_label: optimization-biased` into the artifact label (as `component_label`). New section "Cut
+  optimization" in `core-stats-commands.md`; entries in `skill-scripts.md`, `applicability.md`, the hep-statistics
+  README, `core/blinding/README.md`, `core/OWNERS.json`, a link from hep-measurement's `analysis-design.md`, the
+  capability matrix (one capability row, four applicability rows) and map. Tests:
+  `tests/skills/hep_statistics/test_cutflow_optimize.py`. Study `docs/dev/hep-statistics-plan/studies/SEL-4/`
+  (development records).
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,
