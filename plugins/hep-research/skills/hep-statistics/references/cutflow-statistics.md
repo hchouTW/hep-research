@@ -66,14 +66,21 @@ and must not be combined as if independent, for example when two signal-region e
   Clopper-Pearson interval at n_eff), with the SEL-1 weighted-ratio variance. Below n_eff = 10 `[Proposal]` the run
   routes to `efficiency-bootstrap`. The exact-coverage validation covers Wilson and Jeffreys at integer counts;
   Clopper-Pearson at a non-integer n_eff is not validated (SEL-1's `efficiency.py weighted` offers only the first two).
-- An efficiency above 1 (a weight change that raises the weight, such as a scale factor above 1 with no cut) or with
-  a declared weight change between numerator and denominator is not a binomial fraction: the interval is the normal
-  approximation, not clipped, and `effective-count-interval` warns (`interval_not_binomial` on the row).
+- An efficiency with a declared weight change between numerator and denominator (a scale factor applied at a step)
+  is not a binomial fraction, and `effective-count-interval` warns. Inside [0, 1] the interval stays the
+  effective-count one (`weight_change_between` on the row); above 1 (a scale factor above 1 with a loose cut or none)
+  it is the normal approximation est +- z sigma, not clipped (`interval_not_binomial`). Both undercover when few
+  events fail the cut. In toys (3000 each, step-8 review r2): the normal interval covered 0.31 / 0.39 (68% / 95%) for
+  scale factor 1.2, cut efficiency 0.99 and about 50 events, and 0.62 / 0.86 at about 1000 events and cut efficiency
+  0.998; the effective-count interval covered 0.74 / 0.965 for scale factor 0.9 at about 1000 events and cut
+  efficiency 0.998 (where the normal interval gave 0.64 / 0.87), but 0.30 / 0.38 for scale factors spread over
+  [0.97, 1] at about 100 events and cut efficiency 0.995. Away from the boundary both covered within 0.02. With few
+  failing events use `efficiency-bootstrap` on the event table.
 - Signed weights: a ratio of signed sums is not a binomial fraction; the interval is the normal approximation, not
   clipped to [0, 1], with a warning (`efficiency.py weighted` routes signed weights to its bootstrap instead; here
-  the bootstrap needs the event table, so it is the check, not the default). The Poisson bootstrap from the event table (`efficiency-bootstrap`) is the
-  check; a replicate with a non-positive denominator is dropped and counted, and an interval reaching outside
-  [0, 1] warns.
+  the bootstrap needs the event table, so it is the check, not the default). The Poisson bootstrap from the event
+  table (`efficiency-bootstrap`) is the check; a replicate with a non-positive denominator is dropped and counted,
+  and an interval reaching outside [0, 1] warns.
 - A declared weight change between two steps (a scale factor applied at a step) breaks C_ab = sumw2: give
   `weight_products` or the event table, or the covariance is incomplete.
 
@@ -89,9 +96,12 @@ the covariance conditional on all steps defined (`--n-toys`, default 20000; the 
 need children declared `partition` or `disjoint` at their lowest common ancestor, or the event table; otherwise the
 run is `incomplete` (`toy-cells-unavailable`, exit 3).
 
-At eps = 0 or 1 the plug-in variance is 0: the covariance entry is not an uncertainty. The output lists such steps
-in `zero_variance` and warns; use the interval or the one-sided bound there, and in toys a step with an empty cell
-has a zero-variance row and no correlation.
+At eps = 0 or 1 the plug-in variance is 0 (for weighted sums, to rounding: sigma below 1e-7 max(1, |eps|)): the
+covariance entry is not an uncertainty. The output lists such steps in `zero_variance` and warns; use the binomial
+interval or the one-sided bound there, and in toys a step with an empty cell has a zero-variance row and no
+correlation. A row with a normal-approximation interval (signed weights, `--method wald`, an efficiency above 1) has
+no one-sided bound and a zero-width interval there: it is listed in `no_interval_steps`, and only
+`efficiency-bootstrap` on the event table gives an interval.
 
 ## Yields, bins and missing entries
 

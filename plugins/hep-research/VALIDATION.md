@@ -2491,3 +2491,11 @@ ledger (`covariance-inputs-complete`); the propagation through `result_artifact.
 (`ArtifactPropagation`). The exact-coverage numbers above are unchanged (unit-weight intervals untouched). The
 covariance toy study has not run yet: until its verdict passes the capability is demonstrated on synthetic data, not
 tested.
+
+Correction (step 8, review r2, 2026-12-11; follows the r1 correction): the r1 normal interval for weighted
+efficiencies with a weight change between their steps undercovered near the boundary (reviewer toys, 3000 each: 0.31 /
+0.39 at 68% / 95% for scale factor 1.2, cut efficiency 0.99, about 50 events; 0.64 / 0.87 for scale factor 0.9, cut
+efficiency 0.998, about 1000 events). Inside [0, 1] the effective-count interval is restored (0.74 / 0.965 in the
+second case; `ReviewR2.test_downward_scale_factor_near_the_boundary_covers`, 400 toys, 0.9725 at 95% against 0.885
+with the r1 code); above 1 the normal interval stays, and the warning and the reference give these undercoverage
+numbers. Neither interval is coverage-validated near the boundary: use `efficiency-bootstrap` on the event table there.

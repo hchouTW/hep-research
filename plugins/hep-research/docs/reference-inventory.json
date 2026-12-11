@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 22,
-   "bytes": 361717,
+   "bytes": 362802,
    "uncited": 0
   },
   "hep-theory": {
@@ -5302,7 +5302,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "9ceff6d72 2026-12-10"
+   "last_commit": "7d3704ab1 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5345,8 +5345,8 @@
   {
    "path": "skills/hep-statistics/references/cutflow-statistics.md",
    "owner": "hep-statistics",
-   "bytes": 9783,
-   "lines": 131,
+   "bytes": 10868,
+   "lines": 141,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -5356,7 +5356,7 @@
     "skills/hep-statistics/scripts/cutflow_stats.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9ceff6d72 2026-12-10"
+   "last_commit": "7d3704ab1 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/extension-points.md",

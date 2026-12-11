@@ -32,6 +32,12 @@ Software checks establish contract consistency only, not physical validity.
   declaration at the lowest common ancestor; new condition `covariance-inputs-complete` names a missing covariance in
   the ledger; zero plug-in variances at eps = 0 or 1 are listed in `zero_variance` and warned. The capability row is
   graded demonstrated-on-synthetic-data until the covariance toy study passes.
+- hep-statistics SEL-2, review r2: inside [0, 1] a weighted efficiency with a weight change between its steps keeps
+  the effective-count interval (the r1 normal interval covered 0.87 instead of 0.95 near the boundary); only an
+  efficiency above 1 gets the normal interval, and the `effective-count-interval` warning and the reference state
+  that both undercover when few events fail. Toys blocked by a masked or missing step fail
+  `covariance-inputs-complete` with the reason; zero variances are detected to rounding, and rows with a
+  normal-approximation interval are listed as having no interval there (`no_interval_steps`).
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

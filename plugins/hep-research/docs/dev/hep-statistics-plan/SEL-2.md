@@ -247,3 +247,22 @@ block-5 request of each campaign is superseded by the helper's request. Requests
   formula matrices of all four settings (u200, u20, w1, w2) are byte-identical between the dea44abe1 and 7d3704ab1
   versions of `cutflow_stats.py` (JSON dump compared). The r1 changes touch intervals, nulls, ledger items and
   output keys, none of which the study reads.
+
+### Review r2 (ACCEPT-CONDITIONAL, 2026-12-11; `$HUB/.hepstats/tmp/review-SEL-2-r2/review-r2.md`)
+- B3: inside [0, 1] a weighted efficiency with a weight change between its steps keeps the effective-count interval of
+  the r1 head (row flag `weight_change_between`); the normal interval only for an efficiency above 1
+  (`interval_not_binomial`). `effective-count-interval` (warn) lists both groups in its evidence, and its reason and
+  the reference state the reviewer's undercoverage numbers. Negative test `ReviewR2.test_downward_scale_factor_near_
+  the_boundary_covers` (reviewer case down-const-1000, 400 toys, seed 20261211): 0.9725 at 95% now, 0.885 with the
+  7d3704ab1 code (fails the 0.93 bound). Option (b) (a route on the effective number of failing events) not taken: it
+  would need a new threshold, a pre-registration question (A4 #5); recorded as a possible follow-up.
+- C8: toys blocked by masked or missing steps fail `covariance-inputs-complete` (evidence `toy_cells_unavailable`
+  with the message). C9: zero variance detected with sigma <= 1e-7 max(1, |eps|); rows with a normal-approximation
+  interval listed in `no_interval_steps` with their own note and warning. N5: "(signed weights cancel)" only for
+  signed samples.
+- C7 / record correction: the r1 entry above says the LATER_CONTRACTS line "stays at the end of its series"; it did
+  not move and still sits directly after the `simcal_engine.json` line, which is the anchor other branches share.
+  The coordinator resolves add-only conflicts there under a standing rule; no change on this branch.
+- Campaigns: `SEL-2-static-head3-20` and `SEL-2-units-head3-22` (7d3704ab1) withdrawn; refrozen at the B3 fix commit
+  (ids in the next note). `SEL-2-covariance-toys2-10` stays valid (the reviewer confirmed: only `cutflow_stats.py`
+  differs and `formula()` is byte-identical; the r2 changes touch intervals, ledger and output keys only).

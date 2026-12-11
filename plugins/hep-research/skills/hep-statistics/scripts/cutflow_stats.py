@@ -16,9 +16,10 @@ efficiency            for one sample: conditional efficiencies eps_k = W_k / W_p
                       Jeffreys with the Brown-Cai-DasGupta boundary modification, Clopper-Pearson, or Wald (only on
                       request, with a warning), with a one-sided bound beside the interval when nothing or everything
                       passes; non-negative weights the same at the effective counts (eps n_eff, n_eff), or the normal
-                      approximation for wald; signed weights, an efficiency above 1 or a weight change between the
-                      two steps: the normal approximation, not clipped to [0, 1] (warned). A zero plug-in variance (at
-                      eps = 0 or 1) is flagged (zero_variance): use the interval or the one-sided bound there.
+                      approximation for wald; signed weights or an efficiency above 1: the normal approximation, not
+                      clipped to [0, 1] (warned); a weight change between the two steps keeps the effective counts
+                      inside [0, 1] (warned: both undercover when few events fail). A zero plug-in variance (at
+                      eps = 0 or 1, to rounding) is flagged (zero_variance; no interval for normal-approximation rows).
                       A conditional efficiency whose parent count (or, signed weights, parent sum) is 0 is null with
                       its reason ("undefined: n_parent=0").
                       When the probability that a reported conditional efficiency is undefined is not negligible
@@ -328,11 +329,16 @@ def _interval(m: SampleModel, k_step, d_step, est, var, cl, method, modified) ->
             out["one_sided"] = bound
         return out
     z = float(stats.norm.ppf(0.5 + cl / 2))
-    # an efficiency above 1 (a weight change that raises the weight) or with a weight change between the steps is not
-    # a binomial fraction: the effective-count binomial intervals do not apply (normal approximation, warned)
-    not_binomial = not (0.0 <= est <= 1.0) or m.change_between(d_step, k_step)
-    if not_binomial and m.weights != "signed":
-        out["interval_not_binomial"] = True
+    # an efficiency outside [0, 1] (a weight change that raises the weight) is not a binomial fraction: the
+    # effective-count intervals do not apply and the normal approximation is used (warned: it undercovers when few
+    # events fail). Inside [0, 1] a weight change between the steps keeps the effective-count interval (variance
+    # matched; warned as an approximation): the normal interval there covers worse near the boundary (review r2 B3).
+    not_binomial = not (0.0 <= est <= 1.0)
+    if m.weights != "signed":
+        if not_binomial:
+            out["interval_not_binomial"] = True
+        elif m.change_between(d_step, k_step):
+            out["weight_change_between"] = True
     if m.weights == "signed" or method == "wald" or var is None or not_binomial:
         if var is None:
             out["interval"] = None
@@ -410,7 +416,8 @@ def efficiency_table(m: SampleModel, cl: float = DEFAULT_CL, method: str = "wils
         elif m.n(p) == 0 or (m.n(p) is None and m.w(p) == 0):
             row.update(estimate=None, reason="undefined: n_parent=0")
         elif m.w(p) == 0:
-            row.update(estimate=None, reason="undefined: sumw_parent=0 (signed weights cancel)")
+            row.update(estimate=None, reason="undefined: sumw_parent=0" + (" (signed weights cancel)"
+                                                                           if m.weights == "signed" else ""))
         else:
             est = m.w(st) / m.w(p)
             var, why = _ratio_cov(m, st, p, st, p, prod)
@@ -444,17 +451,25 @@ def efficiency_table(m: SampleModel, cl: float = DEFAULT_CL, method: str = "wils
                                 "delta method with Poisson-fluctuating events: Cov(W_a, W_b) = C_ab, Cov(E_j, E_k) = "
                                 "[C_jk - E_k C_0j - E_j C_0k + E_j E_k C_00]/W_0^2")
     out["covariance_inputs"] = "event table" if m.events is not None else "aggregates"
-    zero = [r["step"] for r in cond + cum if r.get("estimate") is not None and r.get("sigma") == 0.0]
+    zero = [r for r in cond + cum if r.get("estimate") is not None and r.get("sigma") is not None
+            and r["sigma"] <= ZERO_VARIANCE_RTOL * max(1.0, abs(r["estimate"]))]
     if zero:
-        out["zero_variance"] = {"steps": list(dict.fromkeys(zero)), "note": ZERO_VARIANCE_NOTE}
+        normal = [r["step"] for r in zero if str(r.get("interval_method", "")).startswith("normal")]
+        out["zero_variance"] = {"steps": list(dict.fromkeys(r["step"] for r in zero)), "note": ZERO_VARIANCE_NOTE}
+        if normal:
+            out["zero_variance"].update(no_interval_steps=list(dict.fromkeys(normal)), no_interval_note=NO_INTERVAL_NOTE)
     out["missing_steps"] = missing
     out["covariance_complete"] = not any("null_reasons" in x for x in (cum_cov, cond_cov)) and all(
         r.get("sigma_null_reason") is None for r in cond + cum)
     return out
 
 
+ZERO_VARIANCE_RTOL = 1e-7   # sigma below this fraction of max(1, |eps|): zero up to rounding (weighted sums cancel)
 ZERO_VARIANCE_NOTE = ("plug-in variance 0 at the boundary (nothing or everything passes): the covariance entry is not an "
-                      "uncertainty; use the interval or the one-sided bound of that efficiency")
+                      "uncertainty; use the binomial interval or the one-sided bound of that efficiency")
+NO_INTERVAL_NOTE = ("these rows have a normal-approximation interval (signed weights, wald, or an efficiency above 1): at "
+                    "zero variance it has zero width and no one-sided bound exists, so no interval is available from "
+                    "the aggregates; use efficiency-bootstrap with the event table")
 
 
 def yield_covariance(m: SampleModel) -> dict:
@@ -719,18 +734,23 @@ def _finish(ctx, out, own_status, reasons):
     return res
 
 
-def _covariance_conditions(ctx, out, tables):
+def _covariance_conditions(ctx, out, tables, toy_cells: str | None = None):
     """covariance-inputs-complete (the incomplete covariance is named in the ledger, not only in the status) and the
     note on zero plug-in variances at the boundary."""
     nulls = sorted({k for t in tables for c in ("cumulative_covariance", "conditional_covariance")
                     for k in (t.get(c) or {}).get("null_reasons", {})} |
                    {r["step"] for t in tables for r in t["conditional"] + t["cumulative"] if r.get("sigma_null_reason")})
     missing = sorted({st for t in tables for st in t.get("missing_steps", [])})
-    ctx.check("covariance-inputs-complete", not (nulls or missing),
-              evidence={"null_entries": nulls, "missing_steps": missing})
+    evidence = {"null_entries": nulls, "missing_steps": missing}
+    if toy_cells:   # the conditional toys could not run: the covariance they give is missing (review r2 C8)
+        evidence["toy_cells_unavailable"] = toy_cells
+    ctx.check("covariance-inputs-complete", not (nulls or missing or toy_cells), evidence=evidence)
     zero = sorted({st for t in tables for st in (t.get("zero_variance") or {}).get("steps", [])})
     if zero:
         out.setdefault("warnings", []).append(f"zero plug-in variance for {zero}: {ZERO_VARIANCE_NOTE}")
+    none = sorted({st for t in tables for st in (t.get("zero_variance") or {}).get("no_interval_steps", [])})
+    if none:
+        out.setdefault("warnings", []).append(f"no interval at zero variance for {none}: {NO_INTERVAL_NOTE}")
 
 
 def _interval_conditions(ctx, a, m):
@@ -783,9 +803,11 @@ def run_efficiency(a, opts, loaded=None):
                                   "per-bin yields are independent only for a Poisson top count, multinomial for a fixed "
                                   "one")
     if not m.unweighted:
-        odd = sorted({r["step"] for t in tables for r in t["conditional"] + t["cumulative"]
-                      if r.get("interval_not_binomial")})
-        ctx.check("effective-count-interval", not odd, evidence={"steps": odd})
+        rows = [r for t in tables for r in t["conditional"] + t["cumulative"]]
+        above = sorted({r["step"] for r in rows if r.get("interval_not_binomial")})
+        changed = sorted({r["step"] for r in rows if r.get("weight_change_between")})
+        ctx.check("effective-count-interval", not (above or changed),
+                  evidence={"above_one_normal_interval": above, "weight_change_effective_count": changed})
     _covariance_conditions(ctx, out, tables)
     status, reasons = _status_from(out, report, tables)
     return _finish(ctx, out, status, reasons)
@@ -809,7 +831,7 @@ def run_toys(a, opts, loaded=None):
                                                      "to be empty; the conditional toys could not run")
         out.update(method=a.method, boundary_modification=not a.no_boundary_modification, **table,
                    error=f"the conditional toys need the multinomial cells: {exc}")
-        _covariance_conditions(ctx, out, [table])
+        _covariance_conditions(ctx, out, [table], toy_cells=str(exc))
         status, reasons = _status_from(out, report, [table])
         return _finish(ctx, out, "incomplete", list(dict.fromkeys(reasons + ["toy-cells-unavailable"])))
     ctx.check("accepted-toys", toys["accepted"])

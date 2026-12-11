@@ -594,7 +594,8 @@ class ReviewR1(Base):
             self.assertTrue(r["interval_not_binomial"])
             item = ledger(out)["effective-count-interval"]
             self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
-            self.assertEqual(item["evidence"], {"steps": ["b"]})
+            self.assertEqual(item["evidence"], {"above_one_normal_interval": ["b"], "weight_change_effective_count": []})
+            self.assertIn("undercover", item["note"])
 
     def test_output_is_strict_json(self):
         code, out, _ = subprocess_cli("efficiency", "--cutflow", EXAMPLE, "--sample", "ttbar_synthetic")
@@ -615,6 +616,16 @@ class ReviewR1(Base):
         t = self.cs.efficiency_table(self.cs.SampleModel(view, view.samples[0], None))
         c = {r["step"]: r for r in t["conditional"]}["c"]
         self.assertEqual((c["estimate"], c["reason"]), (None, "undefined: sumw_parent=0 (signed weights cancel)"))
+
+    def test_zero_parent_weight_of_non_negative_weights_has_no_signed_remark(self):
+        y = {"a": {"n": 4, "sumw": 4.0, "sumw2": 4.0}, "b": {"n": 2, "sumw": 0.0, "sumw2": 0.0},
+             "c": {"n": 1, "sumw": 0.0, "sumw2": 0.0}}
+        d = chain(["a", "b", "c"], [y["a"], y["b"], y["c"]], weights="non-negative", sample_kind="mc")
+        report, view = self.cf.read_cutflow(d)
+        self.assertIsNotNone(view, report)
+        t = self.cs.efficiency_table(self.cs.SampleModel(view, view.samples[0], None))
+        c = {r["step"]: r for r in t["conditional"]}["c"]
+        self.assertEqual((c["estimate"], c["reason"]), (None, "undefined: sumw_parent=0"))
 
     def test_small_counts_with_overlapping_children_are_incomplete(self):
         for decl in (None, "may-overlap"):
@@ -653,6 +664,65 @@ class ReviewR1(Base):
         self.assertEqual(out["zero_variance"]["steps"], ["b"])
         self.assertTrue(any("zero plug-in variance" in w for w in out["warnings"]))
         self.assertEqual(out["conditional"][0]["one_sided"]["kind"], "lower")
+
+
+class ReviewR2(Base):
+    """Step-8 review r2: B3 (weight change between the steps near the boundary), C8, C9."""
+
+    WEIGHT_CHANGE = {"kind": "scale-factor", "description": "per-event scale factor"}
+
+    def doc(self, n0, n1, sf):
+        """n0 unit-weight events, n1 of them pass b, where a constant scale factor sf applies from b on."""
+        y = {"a": {"n": n0, "sumw": float(n0), "sumw2": float(n0)},
+             "b": {"n": n1, "sumw": sf * n1, "sumw2": sf * sf * n1, "weight_change": self.WEIGHT_CHANGE}}
+        return chain(["a", "b"], [y["a"], y["b"]], weights="non-negative", sample_kind="mc",
+                     weight_products=[{"ancestor": "a", "descendant": "b", "value": sf * n1}])
+
+    def row(self, d, cl=0.95):
+        report, view = self.cf.read_cutflow(d)
+        self.assertIsNotNone(view, report)
+        return self.cs.efficiency_table(self.cs.SampleModel(view, view.samples[0], None), cl, "wilson")["conditional"][0]
+
+    def test_downward_scale_factor_keeps_the_effective_count_interval(self):
+        r = self.row(self.doc(1000, 998, 0.9))
+        self.assertEqual(r["interval_method"], "Wilson score at the effective counts (eps n_eff, n_eff)")
+        self.assertTrue(r["weight_change_between"])
+        self.assertNotIn("interval_not_binomial", r)
+        code, out, _ = cli("efficiency", "--cutflow", self.write("down.json", self.doc(1000, 998, 0.9)))
+        self.assertEqual(code, 0, out)
+        item = ledger(out)["effective-count-interval"]
+        self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
+        self.assertEqual(item["evidence"], {"above_one_normal_interval": [], "weight_change_effective_count": ["b"]})
+
+    def test_downward_scale_factor_near_the_boundary_covers(self):
+        """The reviewer's case (r2 q3b, down-const-1000): Poisson(1000) events, cut efficiency 0.998, scale factor 0.9.
+        The r1 normal interval covered 0.868 at 95%; the effective-count Wilson interval covers about 0.965."""
+        rng = np.random.default_rng(20261211)
+        truth, covered, n = 0.998 * 0.9, 0, 0
+        for _ in range(400):
+            n0 = int(rng.poisson(1000))
+            n1 = int(rng.binomial(n0, 0.998))
+            lo, hi = self.row(self.doc(n0, n1, 0.9))["interval"]
+            covered += lo <= truth <= hi
+            n += 1
+        self.assertGreaterEqual(covered / n, 0.93, (covered, n))
+
+    def test_upward_scale_factor_at_full_pass_has_no_interval(self):
+        d = self.doc(12, 12, 1.2)   # eps = 1.2: the variance cancels to rounding (sigma ~ 5e-9)
+        code, out, _ = cli("efficiency", "--cutflow", self.write("up12.json", d), "--cl", "0.6827")
+        self.assertEqual(code, 0, out)
+        zv = out["zero_variance"]
+        self.assertIn("b", zv["steps"])
+        self.assertIn("b", zv["no_interval_steps"])
+        self.assertTrue(any(w.startswith("no interval at zero variance") for w in out["warnings"]))
+
+    def test_masked_step_blocking_the_toys_fails_the_covariance_item(self):
+        code, out, _ = cli("efficiency-toys", "--cutflow", EXAMPLE, "--sample", "pseudo_data")
+        self.assertEqual(code, 3, out)
+        self.assertIn("toy-cells-unavailable", out["incomplete_reasons"])
+        item = ledger(out)["covariance-inputs-complete"]
+        self.assertEqual(item["result"], "fail")
+        self.assertIn("masked", item["evidence"]["toy_cells_unavailable"])
 
 
 class ArtifactPropagation(Base):
