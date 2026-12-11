@@ -7,7 +7,8 @@
 - Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
   FIX-PHASE2-ROWS)
 - Status: in progress (step-8 reviews r1 to r4 REJECT, r5 ACCEPT-CONDITIONAL and r6 ACCEPT addressed in rounds 2 to 6;
-  units-head6 found one regression, fixed in 6e8c5c85b; units-fork3 and the units-head7 pilot collected; units-head8 full pending)
+  units-head6 found one regression, fixed in 6e8c5c85b; FORK/HEAD units comparison complete; docs commit 23f9f2388;
+  step-10 readers run pending)
 
 ## Current state check
 
@@ -652,6 +653,77 @@ directories (no Slurm polling). `sinfo -R` at 01:08Z shows drains on hpa-wn13 (2
 - After the full run: compare FORK (units-fork2 without the six wn13 chunks, plus units-fork3) with HEAD (the
   units-head7 c0000 and units-head8 c0001 to c0024), module by module. Then the docs commit (N-r6-2, N-r6-3) and
   its readers run.
+
+Collected 2026-12-11 ~02:45Z: units-head8 (-54), chunks c0001 to c0024. Read from the campaign directories (no
+Slurm polling).
+- Nodes: hpa-wn14 (19 chunks), wn16 (c0016, c0017, c0024) and wn17 (c0022, c0023). Ended 02:03:54Z to 02:21:42Z.
+- Every chunk is done, 28/28 modules ok; c0024 is 23/24.
+- The c0024 failure is `skills/hep-computing/assets/event-display/test_page`: "NO TESTS RAN", which exits nonzero.
+  units-fork2 and units-head6 give the same result.
+- `scan_campaign.py`: no NUL. The TRUNC flag on that same log is the known false positive.
+- 2-h rule, `sinfo -R` at 03:12Z: drains only on wn12, wn13 (22:37:33Z), wn22 and wn29 (00:12:36Z). None on wn11,
+  wn14, wn16 or wn17.
+  - The windows of units-fork3 and the units-head7 pilot closed by 02:19:17Z, so those results are final.
+  - The units-head8 windows close by 04:21:42Z (c0023 on wn17); recheck then.
+
+FORK/HEAD comparison, final. FORK is units-fork2 without c0001, c0011, c0013, c0014, c0015, c0018, plus
+units-fork3. HEAD is units-head7 c0000 plus units-head8.
+- Both sides hold all 696 modules; each appears once on each side.
+- 695 modules give an identical test count and result.
+- The one difference is `tests.core.test_shapes`: 1 error at FORK (module absent), 56 tests OK (1 skipped) at HEAD.
+- `test_reconstruction_old_recipes` is OK at both (fixed in 6e8c5c85b).
+- Test totals: 12262 at FORK, 12317 at HEAD (+55).
+- HEAD non-OK: only test_page, the same at FORK.
+
+Docs commit 23f9f2388, which changes no code:
+- N-r6-2: the wording "more than EDM_TOL (1e-5) below/lower" in the shapes contract (generator
+  `$HUB/.hepstats/tmp/MOD-4/make_contract.py`) and in `core-stats-commands.md`. The contract was regenerated and
+  `applicability_table.json` rebuilt. `docs/reference-inventory.json/.md` were rebuilt too: the byte count of
+  core-stats-commands.md changed, so `reference_inventory --check` had failed.
+- N-r6-3: appended scope note, and the VALIDATION entry HEPSTATS-MOD-4-SHAPES-R7 with the campaign results.
+- Local checks at 23f9f2388:
+  - tool_contract.check: pass;
+  - check_instruction_text and check_wiring `--since FORK`: rc 0;
+  - build_applicability_table `--check` and reference_inventory `--check`: pass;
+  - test_reference_inventory, test_reference_soft_budget, test_applicability_contracts, test_applicability_tools,
+    test_reconstruction_old_recipes and test_core_stats_guide: all OK.
+
+Step-10 readers run at 23f9f2388. The changed files are VALIDATION.md, shapes.json, applicability_table.json,
+reference-inventory.json/.md and core-stats-commands.md.
+- List rule: the union of the following sources.
+  1. `modlist2.py` on the diff caca6cfd4..23f9f2388 (`$HUB/.hepstats/tmp/MOD-4/readers/modlist.tsv`, 693 modules):
+     - class 1: name readers of VALIDATION.md (17), shapes.json, applicability_table.json, reference-inventory.json
+       and core-stats-commands.md;
+     - class 2: import closures through the loaders of these files: contracts/design.py Registry (291),
+       recipe_semantics, tool_contract, applicability.py and the others, which covers rule (a);
+     - class 3: the fixed scanner list.
+  2. UNC-4's `valreaders.list`.
+  3. R3a's `readers-final2.txt`.
+  4. The brief-common Step-10 list.
+  5. The 696 units modules.
+- Result: the same 696 modules as the units campaigns, plus `tests.adapters.test_batch_privacy`.
+- Exclusions:
+  - `tests.core.test_simcal_engine` (in R3a's list) and `tests.skills.test_handoffs` / `tests.skills.test_shipped_links`
+    (Step-10 names) do not exist in this tree. Their counterparts `tests.integration.test_handoffs` and
+    `tests.tools.test_shipped_links` are in the list.
+  - The 4 units modules that modlist2 did not select (test_intervals_studies, test_handoff_text, test_dis_kinematics,
+    test_measure_entrypoints_budget) are kept anyway.
+- `test_batch_privacy` runs alone, as a single-chunk campaign (brief-common rule).
+- Layout: 24 chunks of 29 modules, with modules placed into chunks by their MAX-over-sources time
+  (`module_maxtime.json`). The 14 modules over 300 s go one to a chunk (c0000 to c0013), and the rest fill the
+  chunk with the smallest sum. Every chunk sums to 1366 s to 1371 s of max time, within the 1-h limit. The order is
+  in `$HUB/.hepstats/tmp/MOD-4/readers/readers.arg`.
+- Dry-run argparse proof: the `--list` value is one `+`-joined token (696 items, no spaces, 29058 characters).
+  - In the detached run worktree `run-MOD-4-readers-final` (at 23f9f2388, clean), `hepstats_job.py modules --list
+    <token> --index 696 --stop 697` parses and refuses with "range [696, 697) outside the 696 listed modules".
+  - The token in the campaign's spec.json equals `readers.arg`.
+  - Every listed module exists as a file.
+- Requests:
+  - MOD-4-readers-final-56: pilot c0000; config aba7d5fb, bundle c281c632; 1 CPU, 2 GB, 1 h; throttle 12;
+    8-node exclude list; at most 49 core-hours. The plain request -55 is superseded.
+  - MOD-4-batch-privacy-readers-58: single chunk, its own pilot; config b439f196, bundle aaf92cec. The plain request
+    -57 is superseded.
+  - The full request for readers-final c0001 to c0023 follows the pilot.
 
 ## Open issues
 
