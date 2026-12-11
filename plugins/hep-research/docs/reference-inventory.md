@@ -362,11 +362,11 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `applicability.md` | hep-statistics | 15.1 | no | 73 | - | 48f373f12 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 10 | - | b63e5dcbd 2026-12-10 |
-| `core-stats-commands.md` | hep-statistics | 149.5 | yes | 21 | hep-detector, hep-measurement | 48f373f12 2026-12-11 |
+| `core-stats-commands.md` | hep-statistics | 149.5 | yes | 21 | hep-detector, hep-measurement | ff2ae8415 2026-12-11 |
 | `core-stats-guide.md` | hep-statistics | 7.2 | yes | 25 | hep-detector, hep-measurement | 2e0948c4a 2026-12-11 |
 | `cutflow-statistics.md` | hep-statistics | 12.1 | no | 5 | - | 073f482c5 2026-12-11 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |
-| `inference-recipes.md` | hep-statistics | 37.8 | yes | 19 | hep-detector, hep-measurement, hep-ml | 5d42ee0c8 2026-12-10 |
+| `inference-recipes.md` | hep-statistics | 37.8 | yes | 19 | hep-detector, hep-measurement, hep-ml | ff2ae8415 2026-12-11 |
 | `likelihood-fitting.md` | hep-statistics | 10.2 | yes | 15 | hep-computing, hep-detector | db46825bb 2026-12-10 |
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `multiple-testing.md` | hep-statistics | 8.5 | no | 4 | - | 12c09eaef 2026-12-07 |
@@ -377,7 +377,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `resampling.md` | hep-statistics | 16.2 | no | 6 | - | 8560613a4 2026-12-10 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `simcal.md` | hep-statistics | 4.5 | yes | 3 | - | fbdc54397 2026-12-10 |
-| `skill-scripts.md` | hep-statistics | 8.6 | no | 6 | - | 48f373f12 2026-12-11 |
+| `skill-scripts.md` | hep-statistics | 8.6 | no | 6 | - | ff2ae8415 2026-12-11 |
 | `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 10 | hep-authoring, hep-citations, hep-computing, hep-theory | af1960b48 2026-12-07 |
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
 | `time-series-inference.md` | hep-statistics | 24.6 | yes | 15 | hep-detector, hep-measurement | 18c9d0b37 2026-11-27 |
