@@ -40,6 +40,10 @@ Software checks establish contract consistency only, not physical validity.
   candidate and no `weight_change` is declared on the path; `blinding_check` and the `optimization-samples` evidence
   report `policy_unmatched`, `regions_not_evaluated` and `not_checked`; an internal error prints its traceback to
   stderr.
+- hep-statistics SEL-4, third review: a holdout of a single candidate is never `optimization-bias` evidence, and no
+  evidence is accepted with `--optimized-elsewhere` (exit 2; the label stays); `holdout` and `calibrate` reject
+  `--smooth` and `--choose plateau` (they repeat the best choice without smoothing). The scans that always keep
+  `optimization-biased` are listed in `core-stats-commands.md` section 25.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

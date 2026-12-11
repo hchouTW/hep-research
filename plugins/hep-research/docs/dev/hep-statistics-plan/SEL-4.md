@@ -303,6 +303,20 @@ Commit 6725974d2; `_fom_vector`, `fold_ids`, `holdout_core` and the study files 
   SEL-4-static-head3-26 (full), units-head4 pilot SEL-4-units-head4-28 (31 chunks, throttle 12, exclude list,
   argparse proof exact cover). Withdrawn: SEL-4-static-head2-18, SEL-4-units-head3-20. Superseded plain: -25, -27.
 
+## Step-8 r3 fixes (verdict ACCEPT-CONDITIONAL, no B findings; review in $HUB/.hepstats/tmp/review-SEL-4-r3/review-r3.md)
+`_fom_vector`, `fold_ids`, `holdout_core` and the study files unchanged (the verdict stands).
+- C8: both guards. `_verify_bias_evidence` rejects a holdout with fewer than two candidates (it makes no choice), and
+  `run_scan` rejects any `optimization-bias` evidence when `--optimized-elsewhere` is set (exit 2; the label stays).
+  Test in `test_holdout_evidence_must_match_the_run` (single-candidate holdout attached to an `--optimized-elsewhere`
+  scan: exit 2; without evidence: labelled; direct call on the single-candidate evidence: "single candidate").
+  One sentence in `core-stats-commands.md` section 25.
+- N11: section 25 and the docstring list the scans that always keep `optimization-biased` (`--optimized-elsewhere`,
+  `--smooth`, `--choose plateau`, `--fom expected-limit`, unrouted `scan-s-over-sqrt-b`). `holdout` and `calibrate`
+  now reject `--smooth` and `--choose plateau` (exit 2), tested with subtests.
+- N12: one clause in section 25 and the docstring (the fixed-denominator form can understate the error when a few
+  heavy failing events dominate). N13 left.
+- Module: 39 tests OK in 19.0 s (login node, lrun).
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,

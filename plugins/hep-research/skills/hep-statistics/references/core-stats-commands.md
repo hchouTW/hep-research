@@ -1154,7 +1154,8 @@ bias](../../hep-measurement/references/analysis-design.md#selection-optimization
   `expected_bands.py`, b <= 200). The MC error of the signal efficiency and of the Punzi figure is binomial (passing
   and failing events of the denominator step) only where the denominator is the candidate or one of its ancestors
   and no signal sample declares a `weight_change` after it on the path; elsewhere the denominator is treated as fixed,
-  and `signal_efficiency_error_form` names the reason (`weight-change-on-path`, `denominator-not-ancestor`). The best candidate (optionally
+  and `signal_efficiency_error_form` names the reason (`weight-change-on-path`, `denominator-not-ancestor`); the
+  fixed-denominator form can understate the error when a few heavy failing events dominate. The best candidate (optionally
   after `--smooth W`), the plateau within `--plateau` (default 0.95) of the best, and `--choose plateau` for its middle
   candidate. With two or more candidates the result is evaluated on the sample it was chosen on and carries
   `optimization_label: optimization-biased`, which `result_artifact.py` turns into the sticky artifact label
@@ -1165,7 +1166,9 @@ bias](../../hep-measurement/references/analysis-design.md#selection-optimization
   "sha256"}` (ref relative to the `--applicability` file's folder). Any other evidence for `optimization-bias` (a
   `calibrate` output, another cutflow or candidate list, a file that is not an output, a hash mismatch) is rejected
   (exit 2). The check guards against mistakes, not against forgery: a hand-edited output with a recomputed hash is
-  not detected (user-declared evidence is not signed). The scan's `chosen_fom` stays the same-sample value; the
+  not detected (user-declared evidence is not signed). A holdout of a single candidate is never evidence (it makes no
+  choice), and no evidence is accepted with `--optimized-elsewhere`; so `--optimized-elsewhere`, `--smooth`, `--choose
+  plateau`, `--fom expected-limit` and an unrouted `scan-s-over-sqrt-b` always keep `optimization-biased`. The scan's `chosen_fom` stays the same-sample value; the
   held-out value is in the evidence.
 - `scan-s-over-sqrt-b`: the choice by s/sqrt(b), which is valid only for s << b and b >> 1 (b = 100, s = 100 gives 10
   against Z_A = 8.8). When the smallest b over the candidates is below 10 or the largest s/b above 0.1 (both
@@ -1175,7 +1178,8 @@ bias](../../hep-measurement/references/analysis-design.md#selection-optimization
   cross-validation; `--single-split`: one held-out fold). No optimization bias; the same-sample value is printed beside.
   The value estimates the performance of the procedure (a choice made on (K-1)/K of the events, or on half), not the
   value of the full-sample choice. Without `key_columns` the key is the row index and the folds follow the row order
-  (`fold_keys`).
+  (`fold_keys`). `holdout` and `calibrate` repeat the best-candidate choice without smoothing and reject `--smooth`
+  and `--choose plateau`.
 - `calibrate ... [--n-boot 2000 --seed N]`: full-procedure calibration (as `global_significance.py` repeats the choice
   among selection variants inside every toy): a Poisson(1) bootstrap of the event tables with the optimization inside
   every replicate; the bootstrap optimism E[F_r(c_r) - F(c_r)] of the figure, s and b is subtracted, and the

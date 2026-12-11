@@ -25,13 +25,18 @@ scan                figures of merit of every candidate from the weighted yields
                     optimization-bias (a calibrate output, another cutflow, other candidates, an unreadable file or a
                     hash mismatch) is rejected (exit 2). The scan's own chosen figure stays the same-sample number
                     (evaluation same-sample); the held-out value is in the evidence. --optimized-elsewhere marks a
-                    single candidate that was chosen on the same sample by another tool. The MC error of the signal
+                    single candidate that was chosen on the same sample by another tool; no evidence is accepted with
+                    it (a holdout here repeats no choice), and a holdout of a single candidate is never evidence. So
+                    these scans always keep optimization-biased: --optimized-elsewhere, --smooth, --choose plateau,
+                    --fom expected-limit (holdout does not support it), and scan-s-over-sqrt-b when it is not routed
+                    (holdout has no s/sqrt(b) figure). The MC error of the signal
                     efficiency and of the Punzi figure uses the binomial form (passing and failing events of the
                     denominator step, Var(eps) = [(1 - eps)^2 sumw2_pass + eps^2 sumw2_fail] / W^2, sumw2_fail taken
                     as sumw2(denominator) - sumw2(candidate)) where the denominator is an ancestor of the candidate and
                     no weight_change is declared on the path; otherwise, or when that difference is negative, the
                     denominator is treated as fixed (Var(eps) = sumw2_pass / W^2; signal_efficiency_error_form says
-                    which, and why).
+                    which, and why; it can understate the error when a few heavy failing events dominate the
+                    denominator's variance).
 scan-s-over-sqrt-b  the same choice by s/sqrt(b), valid only when s << b and b >> 1 (at b = 100, s = 100 it gives 10 where
                     Z_A is 8.8; at b = 1, s = 10 it gives 10 where Z_A is 5.7): when the smallest b over the candidates
                     is below 10 [Proposal] or the largest s/b above 0.1 [Proposal], the run is routed in-process to scan
@@ -717,6 +722,10 @@ def run_scan(a, fom: str | None = None, operation: str = "scan") -> dict:
     if optimized:
         refs = [i["evidence_ref"] for i in ctx.items if i["name"] == "optimization-bias" and i.get("evidence_ref")]
         for ref in refs:
+            if a.optimized_elsewhere:
+                raise OptimizeError("optimization-bias evidence cannot be attached with --optimized-elsewhere: the "
+                                    "choice was made by another tool, and a holdout here repeats no choice (the label "
+                                    "stays; evaluate that tool's procedure on held-out events)")
             _verify_bias_evidence(ref, a.applicability, pr, _procedure(a, pr, operation, fom))
         attached = bool(refs)
         ctx.check("optimization-bias-calibrated", attached)
@@ -764,6 +773,9 @@ def _verify_bias_evidence(ref: dict, applicability: str | None, pr: Problem, pro
     if e.get("cutflow_id") != pr.cutflow_id or e.get("candidates") != list(pr.candidates):
         raise OptimizeError(f"optimization-bias evidence {name!r} is a holdout of another cutflow or other candidates "
                             f"({e.get('cutflow_id')!r}, {e.get('candidates')})")
+    if len(e.get("candidates") or []) < 2:
+        raise OptimizeError(f"optimization-bias evidence {name!r} is a holdout of a single candidate: it makes no "
+                            "choice, so it removes no optimization bias")
     if e.get("cutflow_sha256") != pr.sha256:
         raise OptimizeError(f"optimization-bias evidence {name!r} is a holdout of another cutflow document (its sha256 "
                             "differs from this --cutflow's)")
@@ -802,6 +814,9 @@ def _resampling_setup(a, operation):
     if a.fom == "expected-limit":
         raise OptimizeError(f"{operation} supports asimov-z, s-over-sqrt-s-plus-b and punzi (the expected limit is a "
                             "step function of b; use scan)")
+    if a.smooth or a.choose != "best":
+        raise OptimizeError(f"{operation} repeats the best-candidate choice without smoothing: --smooth and --choose "
+                            "plateau are scan options (a scan using them keeps optimization-biased)")
     bl = pr.blinding()
     _samples_condition(ctx, pr, bl, operation, a, a.fom)
     out["blinding_check"] = _blinding_out(bl)

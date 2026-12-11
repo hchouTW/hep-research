@@ -671,6 +671,30 @@ class LabelAndLedgerPropagation(unittest.TestCase):
         code, out = attach(ho, "ho.json", "--choose", "plateau")     # holdout validates the best choice only
         self.assertEqual(code, 2, out)
         self.assertIn("choice", out["error"])
+        # review r3 C8: a single-candidate holdout makes no choice; --optimized-elsewhere accepts no evidence
+        code, one = cli("holdout", "--cutflow", self.cf, "--candidates", STEPS[4])
+        self.assertEqual(code, 0, one)
+        p = self.d / "one.json"
+        p.write_text(json.dumps(one, indent=1), encoding="utf-8")
+        appl.write_text(json.dumps({"evidence": [{"for": "optimization-bias", "ref": p.name, "sha256": sha(p)}]}))
+        code, out = cli("scan", "--cutflow", self.cf, "--candidates", STEPS[4], "--optimized-elsewhere",
+                        "--applicability", str(appl))
+        self.assertEqual(code, 2, out)
+        self.assertIn("--optimized-elsewhere", out["error"])
+        code, out = cli("scan", "--cutflow", self.cf, "--candidates", STEPS[4], "--optimized-elsewhere")
+        self.assertEqual(out["optimization_label"], "optimization-biased")
+        C = load_script("cutflow_optimize")
+        pr = C.Problem(self.cf, SimpleNamespace(candidates=STEPS[4], efficiency_denominator=None, signal=None,
+                                                background=None, data_sample=None, project=None))
+        with self.assertRaises(C.OptimizeError) as cm:
+            C._verify_bias_evidence({"ref": str(p), "sha256": sha(p)}, None, pr, {})
+        self.assertIn("single candidate", str(cm.exception))
+        # N11: holdout and calibrate repeat the best choice without smoothing and reject the scan-only choice options
+        for op in ("holdout", "calibrate"):
+            for extra in (["--smooth", "3"], ["--choose", "plateau"]):
+                with self.subTest(op=op, extra=extra):
+                    code, out = cli(op, "--cutflow", self.cf, "--candidates", CANDS, *extra)
+                    self.assertEqual(code, 2, out)
 
     def test_route_and_warnings_reach_the_gate_summary(self):
         from contracts.validate import publication_gate
