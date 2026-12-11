@@ -68,7 +68,7 @@ hep-statistics/
 | `SKILL.md` | entry point: invariants, Step 0 for a quick question and the task-to-tool table (default tool, fallback, or "no shipped tool"), workflow, context resolution |
 | `references/` | twenty-two references: PDF, nPDF and FF fit statistics (chi2 forms, t0, tolerances, reweighting, profiling), the `core/stats` decision guide and its command reference, combinations (BLUE, Peelle, likelihood-level), nuisance modeling, likelihood fitting (including sWeights and weighted unbinned fits), unfolding, inference recipes, statistical tools (pyhf, Combine), astroparticle statistics, binned time series (documented; its time-bin covariance recipe demonstrated on synthetic data by `test_time_series_covariance.py`), ML-assisted inference, RooFit and RooStats methods, inference reasoning, the simcal entry page, applicability declarations and the assumption ledger, multiple testing (FWER, FDR, look-elsewhere), resampling (bootstrap, block bootstrap, jackknife, permutation), the list of skill scripts with their NumPy and SciPy markers, extension points and closure requirements, two-sample and unbinned goodness-of-fit tests, the Python API and format readers |
 | `assets/` | `combine.example.json`: SYNTHETIC input for `combine_measurements.py` (two experiments, shared luminosity) |
-| `scripts/` | fifty-two helpers (listed below); the executable checks themselves (limits, template fits, unfolding diagnostics, Poisson diagnostics, toys, covariance and response validation) live in `core/stats/` |
+| `scripts/` | fifty-three helpers (listed below); the executable checks themselves (limits, template fits, unfolding diagnostics, Poisson diagnostics, toys, covariance and response validation) live in `core/stats/` |
 
 Scripts:
 
