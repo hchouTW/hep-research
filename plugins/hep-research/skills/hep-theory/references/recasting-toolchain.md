@@ -36,6 +36,9 @@ which beats a hand-tuned one.
 3. Only then scan the model; points outside the validated kinematic range are reported as extrapolations or refused.
 A template that has not passed 1 and 2 stays `documented`; one that has, in a declared environment, can be raised to
 `demonstrated-on-synthetic-data` or `tested-in-declared-environment` in `adapters/recasting/adapter.json`.
+For step 1, hep-statistics' `cutflow_compare.py published` compares a recast cutflow with the published one as
+`cutflow/1` documents: conditional efficiencies step by step, both sides' statistical errors, a relative tolerance
+fixed before the comparison ([cutflow comparison](../../hep-statistics/references/core-stats-commands.md#cutflow-comparison-and-synchronization-cutflow_comparepy)).
 
 ## Common pitfalls
 

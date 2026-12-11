@@ -48,6 +48,10 @@ Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-sta
 Both subcommands of `uncertainty_breakdown.py` (impacts and grouped breakdowns, hep-statistics UNC-3) are declared;
 `breakdown-closure` warns when the breakdown is not additive and never adjusts it ([post-fit nuisance
 diagnostics](nuisance-modeling.md#post-fit-nuisance-diagnostics)).
+The six subcommands of `cutflow_compare.py` (cutflow comparison and synchronization, hep-statistics SEL-6) are
+declared; `cumulative` always routes to `stepwise`, `stepwise` routes to `paired` when the samples share events, and
+`sync` routes to `sync-counts` without event tables ([command
+reference](core-stats-commands.md#cutflow-comparison-and-synchronization-cutflow_comparepy)).
 
 ## What happens when a condition fails
 

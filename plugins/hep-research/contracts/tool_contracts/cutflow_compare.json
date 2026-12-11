@@ -1,0 +1,1225 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "cutflow-compare",
+ "entry": "skills/hep-statistics/scripts/cutflow_compare.py",
+ "operations": [
+  {
+   "operation_id": "stepwise",
+   "summary": "stepwise comparison of two independent samples (data and simulation): conditional efficiencies per step, Fisher's exact test (unit or constant weights) or a normal test with delta-method variances, familywise correction over the steps",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--other",
+      "input": "other"
+     },
+     {
+      "flag": "--sample-a",
+      "input": "sample_a"
+     },
+     {
+      "flag": "--sample-b",
+      "input": "sample_b"
+     },
+     {
+      "flag": "--steps",
+      "input": "steps"
+     },
+     {
+      "flag": "--level",
+      "input": "level"
+     },
+     {
+      "flag": "--correction",
+      "input": "correction"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document, validated by contracts/cutflow.py (event tables relative to its folder)"
+    },
+    {
+     "name": "other",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a second cutflow/1 document holding side B (two-document mode); default: both sides from --cutflow"
+    },
+    {
+     "name": "sample_a",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the side-A sample (kind data or mc); needed unless the choice is unique"
+    },
+    {
+     "name": "sample_b",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the side-B sample (kind data or mc); needed unless the choice is unique"
+    },
+    {
+     "name": "steps",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated step names present in both trees (default: every shared step)"
+    },
+    {
+     "name": "level",
+     "kind": "probability",
+     "unit": "1",
+     "required": false,
+     "constraint": "familywise level in (0, 1)",
+     "default": 0.05
+    },
+    {
+     "name": "correction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "holm or bonferroni (familywise error rate under any dependence)",
+     "default": "holm"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "p_value",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "adjusted_p",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "rejected",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "difference",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or a document is missing, malformed or out of range (also a cutflow/1 document the validator rejects, a published sample given to an operation other than published, step trees that differ); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "numbers a compared step needs are missing (a missing entry, sumw2, a cross-step product after a weight change, an event table for paired), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "conditional-efficiency-comparison",
+    "conditions": [
+     {
+      "id": "samples-unpaired",
+      "check": {
+       "computed": "shared_event_fraction",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "route_to": "paired",
+      "reason": "the two samples share events (event keys found in both tables): treating paired data as two independent samples overestimates the variance of the difference when the pairs are positively correlated; the paired method is used"
+     },
+     {
+      "id": "samples-independent",
+      "check": {
+       "declared": "samples-independent"
+      },
+      "on_fail": "warn",
+      "reason": "the test treats the two samples as statistically independent (for example data and simulation); without event tables on both sides shared events cannot be detected: declare it in --applicability"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "min_effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the normal test of a weighted conditional efficiency (delta-method variance) is unreliable with few effective entries at the reference step (n_eff = W_r^2 / sumw2_r)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "exact tests and closed-form variances: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided tests of equality, fixed in advance; no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "cumulative",
+   "summary": "a stepwise comparison of cumulative yields: cumulative yields of successive steps are strongly correlated and stepwise significances would double count, so it routes to stepwise (conditional efficiencies)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--other",
+      "input": "other"
+     },
+     {
+      "flag": "--sample-a",
+      "input": "sample_a"
+     },
+     {
+      "flag": "--sample-b",
+      "input": "sample_b"
+     },
+     {
+      "flag": "--steps",
+      "input": "steps"
+     },
+     {
+      "flag": "--level",
+      "input": "level"
+     },
+     {
+      "flag": "--correction",
+      "input": "correction"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document, validated by contracts/cutflow.py (event tables relative to its folder)"
+    },
+    {
+     "name": "other",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a second cutflow/1 document holding side B (two-document mode); default: both sides from --cutflow"
+    },
+    {
+     "name": "sample_a",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the side-A sample (kind data or mc); needed unless the choice is unique"
+    },
+    {
+     "name": "sample_b",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the side-B sample (kind data or mc); needed unless the choice is unique"
+    },
+    {
+     "name": "steps",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated step names present in both trees (default: every shared step)"
+    },
+    {
+     "name": "level",
+     "kind": "probability",
+     "unit": "1",
+     "required": false,
+     "constraint": "familywise level in (0, 1)",
+     "default": 0.05
+    },
+    {
+     "name": "correction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "holm or bonferroni (familywise error rate under any dependence)",
+     "default": "holm"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "p_value",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "adjusted_p",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "rejected",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "difference",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or a document is missing, malformed or out of range (also a cutflow/1 document the validator rejects, a published sample given to an operation other than published, step trees that differ); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "numbers a compared step needs are missing (a missing entry, sumw2, a cross-step product after a weight change, an event table for paired), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cumulative-yield-comparison",
+    "conditions": [
+     {
+      "id": "cumulative-steps-correlated",
+      "check": {
+       "computed": "cumulative_comparison_requested",
+       "op": "false"
+      },
+      "on_fail": "route",
+      "route_to": "stepwise",
+      "reason": "cumulative yields are strongly correlated across steps (Cov(E_j, E_k) = E_k (1 - E_j) / n_0 for nested steps) and stepwise tests of them double count: the conditional efficiencies are compared instead"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "routes to stepwise: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided tests of equality, fixed in advance; no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "paired",
+   "summary": "paired comparison of two selections or frameworks on the same events (event tables matched by key): exact McNemar test per step among the events passing the reference step in both, familywise correction",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--other",
+      "input": "other"
+     },
+     {
+      "flag": "--sample-a",
+      "input": "sample_a"
+     },
+     {
+      "flag": "--sample-b",
+      "input": "sample_b"
+     },
+     {
+      "flag": "--steps",
+      "input": "steps"
+     },
+     {
+      "flag": "--level",
+      "input": "level"
+     },
+     {
+      "flag": "--correction",
+      "input": "correction"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document, validated by contracts/cutflow.py (event tables relative to its folder)"
+    },
+    {
+     "name": "other",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a second cutflow/1 document holding side B (two-document mode); default: both sides from --cutflow"
+    },
+    {
+     "name": "sample_a",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the side-A sample (kind data or mc); needed unless the choice is unique"
+    },
+    {
+     "name": "sample_b",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the side-B sample (kind data or mc); needed unless the choice is unique"
+    },
+    {
+     "name": "steps",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated step names present in both trees (default: every shared step)"
+    },
+    {
+     "name": "level",
+     "kind": "probability",
+     "unit": "1",
+     "required": false,
+     "constraint": "familywise level in (0, 1)",
+     "default": 0.05
+    },
+    {
+     "name": "correction",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "holm or bonferroni (familywise error rate under any dependence)",
+     "default": "holm"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "p_value",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "adjusted_p",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "rejected",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "pass_a_only",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or a document is missing, malformed or out of range (also a cutflow/1 document the validator rejects, a published sample given to an operation other than published, step trees that differ); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "numbers a compared step needs are missing (a missing entry, sumw2, a cross-step product after a weight change, an event table for paired), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "paired-conditional-mcnemar",
+    "conditions": [
+     {
+      "id": "events-matched",
+      "check": {
+       "computed": "unmatched_event_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "events present in only one table are not paired; the paired test uses the matched events only"
+     },
+     {
+      "id": "event-counts-unweighted",
+      "check": {
+       "computed": "weighted_sample",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "the paired test counts events; event weights are not used"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "exact tests and closed-form variances: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided tests of equality, fixed in advance; no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "sync",
+   "summary": "synchronization of two frameworks on the same events: discordant events b + c per step (listed by key) against a pre-registered tolerance; the exact McNemar p of b against c is secondary (a systematic pass-rate difference only)",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--other",
+      "input": "other"
+     },
+     {
+      "flag": "--sample-a",
+      "input": "sample_a"
+     },
+     {
+      "flag": "--sample-b",
+      "input": "sample_b"
+     },
+     {
+      "flag": "--steps",
+      "input": "steps"
+     },
+     {
+      "flag": "--tolerance-count",
+      "input": "tolerance_count"
+     },
+     {
+      "flag": "--tolerance-fraction",
+      "input": "tolerance_fraction"
+     },
+     {
+      "flag": "--max-listed",
+      "input": "max_listed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document, validated by contracts/cutflow.py (event tables relative to its folder)"
+    },
+    {
+     "name": "other",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a second cutflow/1 document holding side B (two-document mode); default: both sides from --cutflow"
+    },
+    {
+     "name": "sample_a",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the side-A sample (kind data or mc); needed unless the choice is unique"
+    },
+    {
+     "name": "sample_b",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the side-B sample (kind data or mc); needed unless the choice is unique"
+    },
+    {
+     "name": "steps",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated step names present in both trees (default: every shared step)"
+    },
+    {
+     "name": "tolerance_count",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "pre-registered tolerance on the per-step difference count, integer >= 0 (sync: b + c; sync-counts: |n_A - n_B|); this or tolerance_fraction is required"
+    },
+    {
+     "name": "tolerance_fraction",
+     "kind": "probability",
+     "unit": "1",
+     "required": false,
+     "constraint": "pre-registered tolerance on the per-step fraction in [0, 1] (sync: (b + c) / (a + b + c); sync-counts: |n_A - n_B| / max(n_A, n_B)); this or tolerance_count is required"
+    },
+    {
+     "name": "max_listed",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "discordant events listed per step, integer >= 0",
+     "default": 1000
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "discordant",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "discordant_events",
+     "kind": "list",
+     "unit": "n/a"
+    },
+    {
+     "name": "sync_passed",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "secondary_mcnemar_p",
+     "kind": "probability",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or a document is missing, malformed or out of range (also a cutflow/1 document the validator rejects, a published sample given to an operation other than published, step trees that differ); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "numbers a compared step needs are missing (a missing entry, sumw2, a cross-step product after a weight change, an event table for paired), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "framework-sync-discordance",
+    "conditions": [
+     {
+      "id": "event-keys-available",
+      "check": {
+       "computed": "event_tables_present",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "sync-counts",
+      "reason": "discordant events need event tables with key columns on both sides; with counts only the comparison falls back to the count differences"
+     },
+     {
+      "id": "same-input-events",
+      "check": {
+       "computed": "unmatched_event_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the two frameworks did not process the same events: events in only one table fail every step on the other side, count as discordant from the root step on and are listed"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "deterministic comparison of the same events: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the sync verdict compares counts with a tolerance; the secondary McNemar test is two-sided"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "sync-counts",
+   "summary": "synchronization from counts only: |n_A - n_B| per step against a pre-registered tolerance, without statistical errors; a lower bound on the discordant events",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--other",
+      "input": "other"
+     },
+     {
+      "flag": "--sample-a",
+      "input": "sample_a"
+     },
+     {
+      "flag": "--sample-b",
+      "input": "sample_b"
+     },
+     {
+      "flag": "--steps",
+      "input": "steps"
+     },
+     {
+      "flag": "--tolerance-count",
+      "input": "tolerance_count"
+     },
+     {
+      "flag": "--tolerance-fraction",
+      "input": "tolerance_fraction"
+     },
+     {
+      "flag": "--max-listed",
+      "input": "max_listed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document, validated by contracts/cutflow.py (event tables relative to its folder)"
+    },
+    {
+     "name": "other",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a second cutflow/1 document holding side B (two-document mode); default: both sides from --cutflow"
+    },
+    {
+     "name": "sample_a",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the side-A sample (kind data or mc); needed unless the choice is unique"
+    },
+    {
+     "name": "sample_b",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of the side-B sample (kind data or mc); needed unless the choice is unique"
+    },
+    {
+     "name": "steps",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated step names present in both trees (default: every shared step)"
+    },
+    {
+     "name": "tolerance_count",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "pre-registered tolerance on the per-step difference count, integer >= 0 (sync: b + c; sync-counts: |n_A - n_B|); this or tolerance_fraction is required"
+    },
+    {
+     "name": "tolerance_fraction",
+     "kind": "probability",
+     "unit": "1",
+     "required": false,
+     "constraint": "pre-registered tolerance on the per-step fraction in [0, 1] (sync: (b + c) / (a + b + c); sync-counts: |n_A - n_B| / max(n_A, n_B)); this or tolerance_count is required"
+    },
+    {
+     "name": "max_listed",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "discordant events listed per step, integer >= 0",
+     "default": 1000
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "count_difference",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
+     "name": "sync_passed",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or a document is missing, malformed or out of range (also a cutflow/1 document the validator rejects, a published sample given to an operation other than published, step trees that differ); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "numbers a compared step needs are missing (a missing entry, sumw2, a cross-step product after a weight change, an event table for paired), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "framework-sync-counts",
+    "conditions": [
+     {
+      "id": "event-level-agreement-unverified",
+      "check": {
+       "computed": "event_level_comparison",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with counts only, |n_A - n_B| is a lower bound on the discordant events b + c (events can migrate both ways): equal counts do not show a passed sync; give event tables with key columns"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "deterministic comparison: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no test and no interval: counts are compared with a tolerance"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "published",
+   "summary": "comparison of a recast (mc sample) with a published cutflow: deviation of the conditional efficiencies against the allowance tau eps_pub + z_{1-alpha/(2m)} sigma, tau pre-registered, sigma from both sides' statistical errors",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--other",
+      "input": "other"
+     },
+     {
+      "flag": "--recast",
+      "input": "recast"
+     },
+     {
+      "flag": "--published",
+      "input": "published"
+     },
+     {
+      "flag": "--steps",
+      "input": "steps"
+     },
+     {
+      "flag": "--tolerance-fraction",
+      "input": "tolerance_fraction"
+     },
+     {
+      "flag": "--alpha",
+      "input": "alpha"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "cutflow/1 JSON document, validated by contracts/cutflow.py (event tables relative to its folder)"
+    },
+    {
+     "name": "other",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "a second cutflow/1 document holding the published sample"
+    },
+    {
+     "name": "recast",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "the recast sample (kind mc); default: the only mc sample"
+    },
+    {
+     "name": "published",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "the published sample (kind published); default: the only one"
+    },
+    {
+     "name": "steps",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "comma-separated step names present in both trees (default: every shared step)"
+    },
+    {
+     "name": "tolerance_fraction",
+     "kind": "parameter",
+     "unit": "1",
+     "required": true,
+     "constraint": "pre-registered relative tolerance tau >= 0 on each conditional efficiency (for example 0.1 to 0.2 for a fast simulation)"
+    },
+    {
+     "name": "alpha",
+     "kind": "probability",
+     "unit": "1",
+     "required": false,
+     "constraint": "level of the statistical allowance in (0, 1); Bonferroni over the m steps compared",
+     "default": 0.05
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "deviation",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "allowance",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "agrees",
+     "kind": "verdict",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or a document is missing, malformed or out of range (also a cutflow/1 document the validator rejects, a published sample given to an operation other than published, step trees that differ); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "numbers a compared step needs are missing (a missing entry, sumw2, a cross-step product after a weight change, an event table for paired), or the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "published-cutflow-comparison",
+    "conditions": [
+     {
+      "id": "published-uncertainty-given",
+      "check": {
+       "computed": "published_uncertainty_given",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the published cutflow states no uncertainty for some compared steps or their references: only the recast's statistical error enters the allowance there"
+     },
+     {
+      "id": "published-uncertainty-statistical",
+      "check": {
+       "declared": "published-uncertainty-statistical"
+      },
+      "on_fail": "warn",
+      "reason": "the published uncertainties are used as statistical errors of nested yields (Cov(Y_r, Y_k) = s_k^2); systematic components or other conventions make the allowance wrong: declare it in --applicability"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "min_effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the normal test of a weighted conditional efficiency (delta-method variance) is unreliable with few effective entries at the reference step (n_eff = W_r^2 / sumw2_r)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closed-form variances: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a symmetric allowance fixed in advance; no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   }
+  }
+ ]
+}

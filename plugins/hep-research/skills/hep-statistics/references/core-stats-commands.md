@@ -28,6 +28,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 22. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
 23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
 24. [Cutflow format `cutflow/1` (`contracts/cutflow.py`)](#cutflow-format-cutflow1-contractscutflowpy)
+25. [Cutflow comparison and synchronization (`cutflow_compare.py`)](#cutflow-comparison-and-synchronization-cutflow_comparepy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1136,3 +1137,47 @@ sha256). Step names and definitions are hep-measurement's; producing the numbers
 - Applicability (tool contract `contracts/tool_contracts/cutflow.json`, method `cutflow-consistency`, all warn):
   `sum-rule-resolution` (relative tolerance above 1e-3), `weight-change-detectable` (a weighted sample without event
   table), `sumw2-swap-detectable` (the swap above would pass).
+
+## Cutflow comparison and synchronization (`cutflow_compare.py`)
+
+`skills/hep-statistics/scripts/cutflow_compare.py` (standard library only; hep-statistics SEL-6) compares two samples
+of one `cutflow/1` document (`--cutflow`, with `--sample-a`, `--sample-b` unless the choice is unique) or one sample
+of each of two documents (`--other`), step by step; documents are read through `contracts/cutflow.py` (a rejected
+document is rejected, exit 2), steps are matched by name and must have the same parent on both sides. The conditional
+efficiency of a step is taken relative to its nearest ancestor with counts on both sides. Every subcommand declares
+its applicability conditions (tool contract `cutflow_compare.json`), prints the `assumption_ledger` and takes
+`--applicability FILE`. Exit codes: 0 ok (a failed sync or a disagreeing comparison is a result, not an error);
+2 rejected input; 3 incomplete. Tracing the cause of a difference (definitions, code) is hep-computing's and
+hep-measurement's work.
+
+- `stepwise --cutflow FILE [--other FILE] [--level 0.05] [--correction holm|bonferroni] [--steps S1,S2]`: data versus
+  simulation, or any two independent samples. Compares conditional efficiencies, never cumulative yields; Fisher's
+  exact test per step for unit or constant weights on both sides, otherwise a normal test with the delta-method
+  variance [C_kk - 2 eps C_rk + eps^2 C_rr] / W_r^2 (C_rk from `sumw2`, the declared weight products or the event
+  table; a weight change without either leaves the step null and the run `incomplete`); Holm (default) over the
+  steps. A step after a zero count is null with `undefined: n_parent=0`; masked steps are listed and skipped.
+  Conditions: `samples-unpaired` (both event tables share keys: route to `paired`), `samples-independent`
+  (declared, warn, when pairing cannot be checked), `effective-sample-size` >= 10 `[Proposal]` (warn).
+- `cumulative ...`: a stepwise comparison of cumulative yields double counts (Cov(E_j, E_k) = E_k (1 - E_j) / n_0
+  for nested steps); it always routes to `stepwise` (`cumulative-steps-correlated`, not overridable).
+- `paired ...`: the same events under two selections (event tables, matched by key columns): among the events that
+  pass the reference step in both, b pass the step only in A and c only in B; exact McNemar (b against
+  Binomial(b + c, 1/2)) with Holm over the steps. Without event tables on both sides: `incomplete`. Treating such
+  pairs as independent samples overestimates the variance of the difference for positively correlated pairs.
+- `sync --tolerance-count N | --tolerance-fraction F [--max-listed 1000]`: two frameworks on the same events. The
+  outcome is deterministic, so a discordant event is a difference of definition or code, never a fluctuation: the
+  verdict compares b + c (and (b + c) / (a + b + c)) at every step with the pre-registered tolerance and lists the
+  discordant events by key; an event missing from one table fails every step there. The exact McNemar p is printed
+  as a secondary check of a systematic pass-rate difference only: b = c = 500 gives p = 1 while the sync has failed.
+  Without event tables on both sides it routes to `sync-counts`.
+- `sync-counts --tolerance-count N | --tolerance-fraction F`: |n_A - n_B| per step (fraction of max(n_A, n_B)),
+  no statistical errors; this is only a lower bound on b + c, warned (`event-level-agreement-unverified`).
+- `published --cutflow FILE [--recast NAME] [--published NAME] --tolerance-fraction TAU [--alpha 0.05]`: a recast
+  (`mc`) against a published cutflow (`published`): a step agrees when |eps_rec - eps_pub| <= TAU eps_pub +
+  z_{1-alpha/(2m)} sigma (m steps compared, Bonferroni), sigma from the recast's statistical error and the published
+  uncertainties read as nested statistical errors, Var = [s_k^2 (1 - 2 eps) + eps^2 s_r^2] / Y_r^2 (declared
+  condition `published-uncertainty-statistical`; without stated uncertainties only the recast's error enters,
+  warned). TAU is fixed before the comparison (the recasting validation of
+  [recasting toolchain](../../hep-theory/references/recasting-toolchain.md) quotes 10-20% per step for a fast
+  simulation). Ratios of cumulative efficiencies are printed for reading only. Example:
+  `examples/recasting/published_cutflow.json` (synthetic).
