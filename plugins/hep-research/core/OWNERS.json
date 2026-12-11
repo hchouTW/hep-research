@@ -50,7 +50,8 @@
     "robust",
     "nonparametric",
     "spurious_signal",
-    "shapes"
+    "shapes",
+    "fisher"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },

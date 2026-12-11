@@ -33,6 +33,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 27. [Robust fits and errors in variables (`robust_fit.py`)](#robust-fits-and-errors-in-variables-robust_fitpy)
 28. [Nonparametric backgrounds (`nonparametric_background.py`)](#nonparametric-backgrounds-nonparametric_backgroundpy)
 29. [`shapes.py`: signal and resolution shapes](#shapespy-signal-and-resolution-shapes)
+30. [Fisher forecasts (`fisher_forecast.py`)](#fisher-forecasts-fisher_forecastpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1340,3 +1341,56 @@ Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete (declaration or SciPy/NumPy 
 the goodness of fit beyond each join) stay with hep-detector's `calorimeter_resolution.py --shape-fit`
 ([resolution shape models](../../hep-detector/references/resolution-shape-models.md)); its Crystal Ball core and tails
 equal these on the whole line.
+
+## Fisher forecasts (`fisher_forecast.py`)
+
+Question: how precisely would a planned measurement constrain its parameters, which combinations would it leave
+unconstrained, and how do both change with the exposure or an external constraint? Answer with the Fisher information
+at a stated parameter point theta0 (the Cramer-Rao forecast Sigma = F^-1 of the expected, Asimov, information). Every
+output is labeled `projection`: a forecast, never a result (a statistical-result written from it fails the publication
+gate, `gate.projection`).
+
+- `python3 skills/hep-statistics/scripts/fisher_forecast.py forecast --spec SPEC [--poi NAME] [--k 2,4,10]
+  [--toys N --seed S] [--tau-approx T] [--applicability FILE]` (needs NumPy). Spec forms: `linear-gaussian`
+  (design matrix A and covariance C, exact), `jacobian-gaussian` and `jacobian-poisson` (a linearization the tool
+  cannot check), `model-spec` (the model-spec/1 builtins binned-poisson and gaussian-chi2/<family>, evaluated on their
+  Asimov data at theta0). Optional: `priors` (Gaussian widths added to F), `prior_ranges` (uniform-prior boxes:
+  information gain sigma / sigma_prior with sigma_prior = range / sqrt(12), the simcal identifiability measures, the
+  box of the degeneracy screen), `covariance_fixed` (Gaussian forms: the covariance part that does not shrink with
+  the exposure; required with `--k`, no default). One convention for every Gaussian form: the given covariance
+  (`covariance`, or `dataset.cov` of gaussian-chi2) is the total at the current exposure and `covariance_fixed` is
+  the part of it that stays, so at k the covariance is (C - C_fixed) / k + C_fixed and the k = 1 forecast does not
+  change.
+- Output: F (data and fixed parts), Sigma, marginal errors (others profiled) and conditional errors (others fixed:
+  always smaller; quoting them is the classic optimistic forecast), correlations, the eigen screen and degenerate
+  directions (the rule of `degeneracy.py`), `expected_relative_uncertainty` of `--poi`, and `projections` at k times
+  the exposure (data information times k; constraints, priors and `covariance_fixed` fixed: with statistical
+  information alone this is `project_uncertainty.py`'s statistical-like class, sigma / sqrt(k)).
+- Nonlinear models: the condition `asimov-quadratic` (threshold 0.1 relative, [Proposal]) compares the Asimov -ln L at
+  theta0 +- 1 sigma along each eigen-direction of Sigma with 0.5; above it the run is `incomplete` (exit 3) until
+  `--toys N --seed S` (model-spec form) compares every forecast error with the toy spread of the fitted estimates by
+  the R1 approximation rule (`--tau-approx`, default 0.1 [Proposal]; alpha 0.05 over the m compared parameters; too
+  few toys for power 0.8 is `undecided`, exit 3). When the toys disagree, `forecast_errors` are the toy spreads
+  (ledger `method-switched`). Toy fits run in u = x / sigma (Fisher conditional errors, not centred; a bound maps back to itself exactly;
+  once more in parameter units if that fails) and start one error inside a lower or upper bound that theta0 is on or within one
+  error of; a fit failing on a bound counts only when the refit on the bound is not higher and the KKT derivative,
+  in error units with the bound shifted to 0, is >= -1e-4 (so a minimum more than about 1e-4 sigma inside is refused
+  whatever the parameter's unit or the bound's distance; one refit from the inward point the derivative names);
+  A fit counts only when its minimum is resolved above the rounding of -ln L (position noise eps |-ln L| / step
+  at most 0.01 errors) and, for the parameter-unit refit, not above the point the failed fit reached; otherwise the
+  toy fails. More than 1% failed fits is `failed`. Limit: it follows the total -ln L over all bins (total counts),
+  not the counts per bin. With the estimate within a few errors of 0 (background dominated, signal near 0; or an
+  error much larger than 1 in the parameter's unit), some toys fail from about 1e7 total counts (1-2 in 60 at 1e7,
+  1-15 in 60 at 1e8), so `--toys` reports `failed`. Above about 4e9 in |-ln L| (about 2.5e8 total counts) most toys
+  fail. Accepted estimates can be up to about 0.014 errors off there (the 0.01 is a noise scale, not a bound). The
+  rounding scale is |-ln L| itself, right for the two families `--toys` accepts.
+  Toy estimates without spread (all equal) make the comparison `undecided`.
+- Shared algebra: `fisher.py` (helper, no CLI; needs NumPy) holds `fisher_gaussian`, `fisher_poisson`, `covariance`,
+  `eigen_screen` (called by `degeneracy.fisher_screen`), `correlation_measures` (called by
+  `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`).
+- Design evaluation (hep-detector): `result_artifact.py --paradigm likelihood-only --label asimov` keeps the
+  `projection` label; `design_estimates.py precision-from-result` reads `results.expected_relative_uncertainty` for
+  `evaluate_design.py run --figure-of-merit expected-precision --fidelity F3`.
+- Not covered: Fisher forecasts of other model-spec families (binned-poisson-bb, unbinned, plugins: give a jacobian
+  form), systematics the spec does not declare, and anything beyond the neighbourhood of theta0 (use toys or profile
+  scans, `degeneracy.py`).

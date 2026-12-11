@@ -25,6 +25,38 @@ Software checks establish contract consistency only, not physical validity.
   (coverage gate; fully Bayesian and unbinned unfolding evaluated, not included), `core-stats-commands.md` (section
   25), `skill-scripts.md`, `applicability.md`, `extension-points.md`; capability matrix and map (item CMB-2 on
   `unfolding`). Existing tools are unchanged.
+- hep-statistics UNC-5 (Fisher forecasts and experiment design): new skill script
+  `skills/hep-statistics/scripts/fisher_forecast.py` (`forecast --spec SPEC [--poi] [--k] [--toys --seed]
+  [--tau-approx] [--applicability]`, needs NumPy): the Fisher matrix at theta0 of a linear-Gaussian, Jacobian
+  (Gaussian or Poisson) or model-spec/1 (builtins binned-poisson and gaussian-chi2/<family>, on their Asimov data)
+  spec, Sigma = F^-1, marginal and conditional errors, correlations, degenerate directions, information gain against a
+  prior box, `expected_relative_uncertainty` of a parameter of interest and projections to k times the exposure (data
+  information times k; constraints, priors and a declared `covariance_fixed` stay; for every Gaussian form the given
+  covariance is the total at k = 1 and `covariance_fixed` the part of it that stays, so at k the covariance is
+  (C - C_fixed) / k + C_fixed). Every output is labeled
+  `projection` (result_artifact.py carries it; the publication gate fails it). Nonlinear models: the new condition
+  `asimov-quadratic` (Asimov -ln L at theta0 +- 1 sigma along the eigen-directions against 0.5, threshold 0.1
+  [Proposal], on_fail calibrate) leaves the run incomplete (exit 3) until `--toys` compares the forecast errors with
+  the toy spreads by the R1 approximation rule (tau 0.1 [Proposal]); where the toys disagree, the reported
+  `forecast_errors` are the toy spreads. Toy fits run in error units (u = x / sigma, not centred, bounds mapped back
+  exactly; refit in parameter units when that fails) and start one error inside a lower or upper bound that theta0 is on or
+  near; a fit failing on a bound counts only when the refit on the bound is not higher and the KKT derivative in
+  error units, the bound shifted to 0, holds. A toy fit counts only when its minimum is resolved above the rounding
+  of -ln L; from about 1e7 total counts over all bins with the estimate near 0, some toys fail and `--toys` reports
+  `failed`; above about 4e9 in |-ln L| (about 2.5e8 total counts) most toys fail. New tool contract `contracts/tool_contracts/fisher_forecast.json` (1.2.0,
+  method `fisher-forecast`; `core/stats/applicability_table.json` regenerated) and new helper `core/stats/fisher.py`
+  (needs NumPy), which now holds the Fisher screen of `degeneracy.py` (`degeneracy.fisher_screen` calls
+  `fisher.eigen_screen`, unchanged output, so `covariance_fit.py` and `propagation_fit.py` are unchanged) and the
+  identifiability measures of `core/simcal/identify.py` (`identify.measures` calls `fisher.correlation_measures`,
+  unchanged output); `project_uncertainty.py` is unchanged. hep-detector's design evaluation reads the forecast
+  through `result_artifact.py --label asimov` and `design_estimates.py precision-from-result` (one bullet in
+  `system-design-workflow.md`). New tests `tests/skills/hep_statistics/test_fisher_forecast.py`; pre-registered study
+  `docs/dev/hep-statistics-plan/studies/UNC-5/fisher_toys.py`, preregistered in `fisher_toys3.prereg.json` (superseding
+  `fisher_toys.prereg.json` and `fisher_toys2.prereg.json`; development record, source repository only): pass, 10,000
+  toys per setting, all 5 tested rows hold and all 4 negative controls rejected (VALIDATION HEPSTATS-UNC5); grade
+  tested. References: `core-stats-commands.md` section "Fisher forecasts", lines in
+  `skill-scripts.md`, `applicability.md` and the skill README.
+
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

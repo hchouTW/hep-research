@@ -3156,3 +3156,176 @@ Scope note to HEPSTATS-MOD-4-SHAPES-R6 (appended 2026-12-11). Same environment.
 - `test_batch_privacy`: ok at both commits.
 - Result: no change in any pre-existing module; the new module passes. Record:
   `docs/dev/hep-statistics-plan/MOD-4.md` (development record; source repository only).
+
+## HEPSTATS-UNC5 (2026-12-10, login node; Slurm pending): Fisher forecasts and experiment design (task hep-statistics UNC-5)
+
+- Synthetic inputs only. Linux EL9 x86_64, Python 3.13, NumPy, login node (lrun).
+- Acceptance, agreement with the analytic result for a linear Gaussian model (tests/skills/hep_statistics/
+  test_fisher_forecast.py, `Oracles`, tolerance 1e-10 relative): weighted straight line y = a + b x (5 points,
+  unequal sigma): sigma_a = sqrt(Sxx/D), sigma_b = sqrt(S/D), the correlation -Sx/sqrt(S Sxx) and the conditional
+  1/sqrt(Sxx) of the weighted least-squares formulas; correlated mean sqrt((1 + rho)/2); the model-spec gaussian-chi2/line form equals the linear form
+  within 1e-8 (finite differences). Poisson counting with a log-normal and a Poisson-constrained background, the
+  Jacobian-Poisson form against the model-spec form, the single-bin Asimov quadratic deviation against its closed
+  form, and the exposure projections against `project_uncertainty.py` agree.
+- Labels: every output carries `projection`; `result_artifact.py --label asimov` keeps it and the publication gate
+  fails it (gate.projection); `design_estimates.py precision-from-result` reads `expected_relative_uncertainty` back.
+- Nonlinear check: a low-count single bin (s = 3, b = 2) is incomplete without toys (asimov-quadratic deviation 0.456
+  > 0.1); with 500 toys (seed 7, development setting) the R1 approximation rule holds and the run is calibrated; a
+  model with theta0 on a bound switches the reported errors to the toy spread (method-switched).
+- Consolidation: `degeneracy.fisher_screen` and `core/simcal/identify.measures` give the same output as before (they
+  call `core/stats/fisher.py`); test_degeneracy, test_crprop_degeneracy, test_project_uncertainty and
+  test_applicability_tools: 103 tests OK; `project_uncertainty.py` unchanged.
+- Pre-registered study `fisher_toys` (2 binned-poisson settings, 10,000 toys each, seeds 202643001-202643002, tau 0.1,
+  m = 5): Slurm pending; results in the UNC-5 development record (source repository only).
+- Correction (2026-12-10, after review r1 of UNC-5): the line above "a model with theta0 on a bound switches the
+  reported errors to the toy spread (method-switched)" was wrong as written. Its test started at theta0 = 0.2 with
+  the bound at 0, near the bound but not on it. With theta0 on the bound, `--toys` stopped with a traceback, and a
+  bound-limited fit was accepted by a KKT test in raw units, which accepted minima inside the bound for wide-unit
+  parameters. Fixed: toy fits run in error units (Fisher conditional errors), start one error inside a lower bound,
+  and accept a boundary minimum only by the KKT test in error units; a Fisher-algebra refusal is JSON, exit 2. Checks
+  (one Poisson bin, mu >= 0, against the bounded MLE max(0, (n - b)/s)):
+  - theta0 = 0 with s, b = (5, 25), (1, 1e4), (0.01, 1e4), (0.001, 1e4), i.e. sigma_mu from 1 to 1e5, and theta0 =
+    0.5 and 5000 inside: 300 toys each (seed 4242), 0 failed fits, 0 estimates more than 0.01 sigma off (largest
+    6.3e-6 sigma), and the fraction at the bound equals the exact one;
+  - synthetic quadratic objectives with the minimum 0.001 to 2 errors inside the bound, -ln L offsets up to 1e7 and
+    sigma from 1e-3 to 1e5: 0 of 288 accepted; true bound minima 30 of 30 accepted, the other parameter refitted;
+  - the CLI on theta0 = 0 (sigma_mu 1, 1e4 and 1e5; 200 toys, seed 4242) returns JSON, and the toys disagree with
+    the Fisher forecast (the bound halves the spread), so the run is method-switched.
+- `covariance_fixed` (UNC-5 review r1): one convention for every Gaussian form. The given covariance (`covariance`,
+  or `dataset.cov` of gaussian-chi2) is the total at k = 1 and `covariance_fixed` the part that stays: at k the
+  covariance is (C - C_fixed) / k + C_fixed. The linear forms used to add `covariance_fixed` to `covariance`; they
+  now agree with the model-spec form (test `CovarianceFixedConvention`).
+- Scope of the pending study `fisher_toys`: it checks the Fisher marginal errors against toys in its two
+  binned-poisson settings only. Both pass asimov-quadratic (deviation about 0.05 to 0.06), so it tests the forecast
+  where the tool already trusts it, not the regime that switches to toys. The h1 efficiency row is dominated by its
+  constraint. Until its verdict, the capability grade is demonstrated-on-synthetic-data.
+- Second correction (2026-12-10, after review r2 of UNC-5): the first fix fitted toys in centred error units, and the
+  fits stalled at high statistics: 46 to 106 of 200 failed at 2.5e7 to 1e10 counts, against 0 before. Upper bounds
+  were not handled either: 160 of 200 failed with theta0 on an upper bound. Fixed:
+  - fits run in u = x / sigma (not centred); a failed fit that is not a valid boundary minimum is refitted in
+    parameter units, from the same start and then from the stalled point;
+  - the inward start and the boundary KKT test cover lower and upper bounds;
+  - the KKT derivative is taken with the bound shifted to 0, so its step stays 1e-4 sigma however far the bound is;
+  - when the derivative points inside, there is one refit from that point;
+  - toy estimates without spread make the comparison undecided (exit 3), no longer a rejection.
+  Reviewer probes rerun at seed 4242:
+  - one bin with 1e4 to 1e10 counts and theta0/sigma from 10 to 1e5: 0 failed fits in 7 x 200;
+  - one bin against the bounded MLE clip((n - b)/s, lo, hi): 19 cases x 200 toys, with sigma from 1e-6 to 1e7,
+    theta0 on or near the lower bound, on an upper bound, 0.5 sigma below an upper bound, and on the lower bound with
+    an upper bound 0.5 sigma above it. 0 failed fits and 0 estimates more than 0.01 sigma off (largest 4.2e-4 sigma);
+  - correlated 2-3 parameter cards with mu on or near its bound (6 x 150 toys, units 1e-4 to 1e4, 30 times the
+    statistics), against a bounded multi-start reference: 0 failed, 0 off;
+  - synthetic KKT with the bound 0 to 1e6 errors from 0 and the error unit off by 0.1 to 100: every accepted point is
+    within 0.01 true errors of the true minimum, and no true bound minimum is missed.
+- Third correction (2026-12-11, after review r3 of UNC-5). Review r3 found two defects in the second correction's code
+  (f6b7f7a8f):
+  - With a nonzero bound, (bound / sigma) * sigma lands one ulp outside the bound for about 5% of (bound, sigma)
+    pairs. The model is +inf there, so every toy whose MLE lies on such a bound failed (27/60 with lo = 1.313,
+    33/60 with hi = 0.753).
+  - The parameter-unit refit accepted points that are not the minimum. Where the stencil lies below the rounding of
+    -ln L, it reported estimates up to 2 sigma off with 0 failed fits (s = 1, b = 1e8, sigma = 1e4).
+  Fixed:
+  - Bounded coordinates map back exactly: u on a bound gives the bound itself, and a point inside never rounds
+    outside.
+  - A toy fit counts only when its minimum is resolved, that is eps |-ln L| / (stencil step in errors) <= 0.01.
+    A parameter-unit refit must also not be above the point the failed fit reached.
+  - Otherwise the toy fails. A failure is safe (`--toys` then reports `failed`); a wrong estimate is not.
+  The second correction's "0 failed" held only in the regimes it tested. The limit, measured with the reviewer's
+  probes at seed 777: with the estimate within a few errors of 0 (background dominated, or sigma >> 1 in the
+  parameter's unit), 1-2 of 60 toys fail at 1e7 counts and 1-15 of 60 at 1e8 counts. From 1e9 counts (1e10 for a
+  card with theta0 on its bound at 0) the toys fail: 28/60 for that card and 60/60 for the others, not estimates
+  off. Probe results after the fix:
+  - every bound case (1.313, 1.583, 0.753, 0.923, 0.013, 0.023): 0 failed;
+  - every one-bin probe (scan, bkg, bkg2, wide, upper; 1e2 to 1e10 counts): 0 estimates more than 0.01 sigma off;
+  - the synthetic KKT probe: 1920 cases, 0 false acceptances;
+  - the r2 probes q2, q3 (1e10 counts with theta0 >> sigma) and q4: 0 failed, 0 off.
+  Known limit (N-r3.1): with a nearly degenerate mu-eff direction at 1e4 times the statistics, a converged fit can
+  stop 2e-4 to 6e-4 in -ln L above the minimum, about 0.02-0.035 profile sigma (3 of 60 toys).
+  The study is unaffected:
+  - its bounds are all 0, which round-trip exactly, and its -ln L is small, so every fit is resolved;
+  - the study copy (yields x 1.7, seeds 11 and 12, items 0-30) gives the same bytes, sha256 17ed3386, before and
+    after this fix;
+  - fisher-toys4 is refrozen at the fix commit under fisher_toys3.prereg.json, unchanged.
+- Correction (2026-12-11, after review r4 of UNC-5):
+  - The third correction's last line is wrong. fisher-toys4 was withdrawn (never submitted). The frozen study is
+    fisher-toys5 (request UNC-5-fisher-toys5-40) at 62ec61558, under the unchanged fisher_toys3.prereg.json
+    (424eb3a26). When the study is evaluated, its record states that it ran the 62ec61558 code under the 424eb3a26
+    prereg, with evidence:
+    - the smoke copy is sha256 17ed3386 at both commits;
+    - review r4 probe q2: 24,000 toys on the study settings, bit-identical at both commits.
+  - Limit restated (N-r4.2): it follows the total -ln L over all bins, i.e. the total counts, not the counts per bin.
+    The third correction quoted counts per bin. With the estimate near 0, fits fail from |-ln L| above about
+    4.5e9 max(1, |u|), about 2.5e8 total counts. Examples:
+    - one bin of 4e8 counts: 75-95 of 100 toys fail;
+    - ten bins of 1e8 counts each: 60 of 60 fail, where one bin of 1e8 fails 0-15 of 60.
+  - Known limits, not changed (code frozen with the pinned campaigns):
+    - (N-r4.1) RESOLVED_SIGMA = 0.01 is a noise scale, not a bound. At 2e8-4e8 counts accepted estimates reach
+      0.0106-0.0135 errors (4 of about 2,800 toys), almost all with `hessian_ill_conditioned`. This is harmless for a
+      spread comparison at tau 0.1.
+    - (N-r4.3) `_resolved` takes |-ln L| as the rounding scale. That holds within about 10% for the two families
+      `--toys` accepts (builtin binned-poisson, gaussian-chi2). A family with "full" constants would need
+      `model.magnitude()` (the sum of |terms|) instead.
+- Study result (2026-12-11, Slurm, campaign fisher-toys5): the preregistered toy-comparison study
+  `docs/dev/hep-statistics-plan/studies/UNC-5/fisher_toys` gives **pass**. This is the coverage part of the four-part
+  set. The verdict was computed by `fisher_toys.py verdict` from the run worktree at 62ec61558, on the merged counts
+  (sha256 2fb2ff5a of fisher-toys5.merged.json).
+  - Run:
+    - 4 chunks of 2,500 items, N = 10,000 toys per setting, no extra toys (more_toys: none).
+    - Jobs 8356139_0 (c0000, the pilot; hpa-wn14, ended 05:38:04Z) and 8358046_0-2 (c0001-c0003; hpa-wn19, wn19,
+      wn20; ended 07:15:52Z). All COMPLETED, exit 0, 15-19 s each, ru_maxrss 32-33 MB.
+    - Scans clean: no NUL bytes, valid JSON, no font message.
+    - 2-h rule: at 07:22Z neither `sinfo -R` nor sacctmgr events show wn14, wn19 or wn20 drained. The windows close
+      at 07:38:04Z (c0000) and 09:15:52Z (c0001-c0003); the result stands unless a later check finds a
+      ceph_write_problem drain there. At 07:38:13Z the c0000 window had closed with wn14 not drained (a new
+      ceph_write_problem wave 07:30-07:37Z drained wn01, wn12, wn13, wn21, wn23, wn24 and wn30, none of the study
+      nodes); the c0001-c0003 window (wn19, wn20) is still open.
+  - Fits: h1 and h2 have 10,000 toys each, 0 failed fits, and 10,000 converged estimates per free parameter.
+  - Rows, by the R1 approximation rule: m = 5, z = 2.576, tau = 0.1, delta = sigma_F / sd_toys - 1, pass if
+    |delta| <= tau + z sigma_comb.
+
+    | setting | parameter | role | sigma_F | sd_toys | delta | bound | verdict |
+    |---|---|---|---|---|---|---|---|
+    | h1 | mu | tested | 0.4533 | 0.4635 | -0.0219 | 0.1188 | holds |
+    | h1 | eff | tested | 1.0000 | 1.0027 | -0.0027 | 0.1178 | holds |
+    | h1 | nb | tested | 0.1191 | 0.1202 | -0.0091 | 0.1182 | holds |
+    | h2 | mu | tested | 0.4050 | 0.4060 | -0.0025 | 0.1183 | holds |
+    | h2 | nb | tested | 0.2073 | 0.2077 | -0.0016 | 0.1182 | holds |
+    | h1 | mu | negative control | 0.3300 | 0.4635 | -0.2880 | 0.1188 | rejected |
+    | h1 | nb | negative control | 0.0887 | 0.1202 | -0.2622 | 0.1182 | rejected |
+    | h2 | mu | negative control | 0.2327 | 0.4060 | -0.4269 | 0.1183 | rejected |
+    | h2 | nb | negative control | 0.1191 | 0.2077 | -0.4264 | 0.1182 | rejected |
+
+    The negative controls are rejected, and each reaches its control requirement tau + (z + 3.1) sigma_comb
+    (about 0.140), so the design is valid.
+  - Code and prereg: the study ran the 62ec61558 code under the 424eb3a26 prereg `fisher_toys3.prereg.json`. The later
+    fixes do not change any study toy:
+    - the smoke copy (yields x 1.7, seeds 11 and 12, items 0-30) is sha256 17ed3386 at both commits;
+    - review r4's q2 (24,000 toys on the study settings) is bit-identical at both commits.
+  - Prereg history:
+    - fisher_toys3.prereg.json (424eb3a26) supersedes fisher_toys2.prereg.json (8f3c0d0e0), which superseded
+      fisher_toys.prereg.json (a3d969eb1). All three are unedited.
+    - The earlier approved campaign fisher-toys3 (request UNC-5-fisher-toys3-24, at 02433f6c2) ran under
+      fisher_toys2.prereg.json. Its pilot c0000 ran items 0-2499 on the study seeds once (job 8343342_0, 2026-12-10).
+      That campaign was closed and never merged, and its counts were not read.
+    - fisher-toys5 reran every item, including 0-2499, with the same seeds. fisher_toys3 discloses that run
+      (`study_seed_runs`) and every smoke run.
+  - Disclosure (verbatim from the record, Batch runs, 93ef990f0): "Disclosure: one inspection command printed the
+    first ~300 bytes of the c0000 output. That showed the raw moment sums of h1 eff (s1-s4) before I restricted
+    reading to the count keys. No spread, ratio or verdict was formed from them. Item 0-2499 counts are not merged
+    or evaluated before the full run."
+    - The submission approver of UNC-5-fisher-toys5-46 judged it no breach of A9.6 or the prereg: the full request
+      was the preregistered remainder, with bundle, config (apart from resources), seeds and chunking unchanged.
+  - Grade: the capability-matrix row changes from demonstrated-on-synthetic-data to tested, as the HEPSTATS-UNC5
+    entry above conditioned.
+  - 2-h rule closed (review r5 C1): at 09:16:30Z neither `sinfo -R` nor sacctmgr events show hpa-wn19 or hpa-wn20
+    drained (wn14 neither); all four chunks clean; the result is final.
+  - Evidence fields (A9.6, review r5 C2): partition edr1-al9_short_serial; configuration hash 64de562b790df351
+    (full request UNC-5-fisher-toys5-46; pilot UNC-5-fisher-toys5-40 078f1bc64b93f0e9) and bundle digest
+    fd9fcbb49ba05211 (pilot and full request); environment from `env.lock`: Python 3.13.18 (also in every chunk's
+    meta), NumPy 2.4.6, SciPy 1.17.1. Resources: pilot 2000 MB / 1 h, full 1000 MB / 10 min (A9.5); elapsed per
+    sacct 16 s for each of 8358046_0-2.
+  - Caveat on the disclosure (review r5 N2): the sums seen (s1, s2 and n for h1 eff in c0000) are enough to work out
+    the c0000 sd of h1 eff by hand (about 1.008). That no spread was formed from them cannot be checked. The review
+    judged that no lever remained: no decision followed except submitting the preregistered remainder unchanged,
+    and the final verdict is far from every boundary.
+  - Review r5 (focused step 8) accepted the evaluation: the verdict reproduces exactly from an independent re-merge.

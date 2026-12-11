@@ -1,0 +1,195 @@
+{
+ "package": "UNC-5",
+ "date": "2026-12-10",
+ "study": "UNC-5 fisher_toys3",
+ "supersedes": "fisher_toys2.prereg.json (committed 8f3c0d0e0), which superseded fisher_toys.prereg.json (a3d969eb1). Reason: step-8 review r2 B1-r2 changes fisher_forecast.run_toys again (the code the study runs) and asks for disclosure of every run so far. Both earlier files stay unchanged as the record.",
+ "changes_from_superseded": "Against fisher_toys2.prereg.json exactly these fields are new or rewritten: study, supersedes, changes_from_superseded, ensemble, code_change, smoke_runs (one entry appended), study_seed_runs (new), verdict_precedence (the no-spread case added). Every other field, including the criterion, rule, alpha, beta, m, z, tau, items, toys_per_setting, chunk size, settings, seeds, controls, failure policy, verdict rule, pilot, memory_measure and seed_disjointness, is byte-identical. Against fisher_toys2 the fisher_toys2 list itself omitted seed_disjointness, which it had also changed.",
+ "criterion_part_b_6_5_unc5_verbatim": "Correctness conditions: every forecast is labeled `projection`; for nonlinear models, compare with toys where feasible, by the R1 approximation rule (τ_approx pre-registered).",
+ "rule_verbatim_part_b_r2": "R1 approximation rule (Part B R2): |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, toy count with (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx (β = 0.2), and a negative control with |Δ_nc| ≥ τ_approx + (z + 3.1)·σ_comb that must be rejected.",
+ "quantity": "per free parameter of each setting, delta = sigma_F / sd_toys - 1, sigma_F the Fisher marginal error of fisher_forecast.py forecast at theta0 (every other parameter profiled), sd_toys the sample standard deviation (n - 1) of the converged toy estimates; sigma_comb = sqrt((m4/m2^2 - 1)/(4 n)) (relative error of a standard deviation; the Fisher error is exact)",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "m": 5,
+ "m_derivation": "5 tested comparisons: h1 (mu, eff, nb) and h2 (mu, nb); the 4 negative-control rows are not counted",
+ "z": 2.5758293035489,
+ "z_derivation": "z_(1 - alpha/(2m)) with alpha = 0.05, m = 5",
+ "tau_approx": 0.1,
+ "tau_basis": "[Proposal] 0.1 relative to the toy spread: the default of fisher_forecast.py --tau-approx; the spec gives no UNC-5 value",
+ "items": 10000,
+ "toys_per_setting": 10000,
+ "toy_count_derivation": "(z + z_0.8) sigma_comb <= tau: with a Gaussian-like spread (m4/m2^2 = 3) sigma_comb = sqrt(2/(4N)); N = 10000 gives 0.0071 and (z + z_0.8) sigma_comb = 0.0242 <= 0.1 (kurtosis up to 35 keeps the power)",
+ "control": "the conditional error 1/sqrt(F_jj) (every other parameter fixed at theta0) of mu and nb in each setting, which must be rejected; the settings are built so that it is wrong by more than the requirement",
+ "control_check": "Fisher-only design numbers (computed on the login node with fisher_forecast.forecast before this preregistration, no toy): h1 cond/marg - 1 = -0.272 (mu), -0.255 (nb); h2 -0.425 (mu, nb); requirement tau + (z + 3.1) sigma_comb = 0.140 at N = 10000; eff is no control (cond/marg - 1 = -0.039)",
+ "ensemble_kind": "conditional-fluctuated-aux",
+ "ensemble": "fisher_forecast.run_toys: the model's generator (core/stats/model_spec.py builtin binned-poisson) at theta0 = the card inits (mu 1, eff 0, nb 1), conditional-fluctuated-aux on the Asimov data at theta0; damped Newton fits in u = x / sigma (sigma the Fisher conditional error at theta0, not centred) started at theta0 (one error inside a bound theta0 is on or within one error of; none in these settings), a failed fit on a lower or upper bound accepted when the bound refit converges, is not higher and the KKT derivative in error units with the bound shifted to 0 is >= -1e-4 (when it points inside, one refit from the point it names); a failed fit that is not such a boundary minimum is refitted in parameter units from the same start and then from the stalled point",
+ "seed_rule": "toy i of setting s: generator stream model.rng (python-random) seeded toy_ensemble.toy_seed(seed_s, i)",
+ "seed_disjointness": "UNC-5 seed range 202643000-202643999: bases h1 202643001, h2 202643002 (no offsets). Disjoint from every number in the studies/**/*.prereg.json of hepstats/integration and all 49 other hepstats/* branches, scanned 2026-12-10: the nearest are MOD-6 robust_calibration 202642000-202642999 and 202649999, T2 c90_closure 202649999; no 202643xxx anywhere. The superseded fisher_toys.prereg.json of this package uses the same bases and was never run on them.",
+ "failure_policy": "a toy whose fit does not converge (and is no valid boundary minimum) is counted failed and left out of the spread; more than max_failed_fraction failed in a setting makes the verdict inconclusive",
+ "max_failed_fraction": 0.01,
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "chunk_size": 2500,
+ "pilot": "login-node timing pilot 2026-12-10 on a development model (4 bins, other yields and width; seed 5, not a study seed; 200 toys): 4.2 ms per toy, 0 failed fits. No study setting and no study seed has been run; no spread of a study setting has been compared. Disclosed smoke runs of the study script: see smoke_runs.",
+ "verdict_rule": "pass when every tested row holds (|delta| <= tau + z sigma_comb and (z + z_0.8) sigma_comb <= tau) and every control row fails (|delta| > tau + z sigma_comb) with |delta| >= tau + (z + 3.1) sigma_comb; fail when a tested row fails or a control is not rejected; inconclusive when a setting lacks toys, more than 1% failed, a tested row is underpowered or a control misses the design requirement",
+ "settings": [
+  {
+   "name": "h1",
+   "description": "3-bin signal region with signal mu (constrained log-normal efficiency, width 0.1) on a background with free normalization nb, constrained by a 60-count control region; Poisson counts 28-46 per bin",
+   "seed": 202643001,
+   "controls": [
+    "mu",
+    "nb"
+   ],
+   "model": {
+    "poi": "mu",
+    "ensemble": "conditional-fluctuated-aux",
+    "channels": [
+     {
+      "name": "sr",
+      "role": "signal-region",
+      "observed": [
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "name": "cr",
+      "role": "control-region",
+      "observed": [
+       0
+      ]
+     }
+    ],
+    "samples": [
+     {
+      "name": "sig",
+      "channel": "sr",
+      "yields": [
+       8.0,
+       16.0,
+       8.0
+      ],
+      "modifiers": [
+       {
+        "type": "poi",
+        "parameter": "mu"
+       },
+       {
+        "type": "constrained-normalization",
+        "parameter": "eff"
+       }
+      ]
+     },
+     {
+      "name": "bkg",
+      "channel": "sr",
+      "yields": [
+       40.0,
+       30.0,
+       20.0
+      ],
+      "modifiers": [
+       {
+        "type": "free-normalization",
+        "parameter": "nb"
+       }
+      ]
+     },
+     {
+      "name": "bkgcr",
+      "channel": "cr",
+      "yields": [
+       60.0
+      ],
+      "modifiers": [
+       {
+        "type": "free-normalization",
+        "parameter": "nb"
+       }
+      ]
+     }
+    ],
+    "constraints": [
+     {
+      "parameter": "eff",
+      "form": "lognormal",
+      "width": 0.1,
+      "aux_id": "aux_eff"
+     }
+    ]
+   }
+  },
+  {
+   "name": "h2",
+   "description": "5-bin shape fit, signal mu and a free background normalization nb, no constraint (correlation -0.82); 14-40 counts per bin",
+   "seed": 202643002,
+   "controls": [
+    "mu",
+    "nb"
+   ],
+   "model": {
+    "poi": "mu",
+    "ensemble": "conditional-fluctuated-aux",
+    "channels": [
+     {
+      "name": "sr",
+      "role": "signal-region",
+      "observed": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "samples": [
+     {
+      "name": "sig",
+      "channel": "sr",
+      "yields": [
+       4.0,
+       10.0,
+       20.0,
+       10.0,
+       4.0
+      ],
+      "modifiers": [
+       {
+        "type": "poi",
+        "parameter": "mu"
+       }
+      ]
+     },
+     {
+      "name": "bkg",
+      "channel": "sr",
+      "yields": [
+       30.0,
+       25.0,
+       20.0,
+       15.0,
+       10.0
+      ],
+      "modifiers": [
+       {
+        "type": "free-normalization",
+        "parameter": "nb"
+       }
+      ]
+     }
+    ],
+    "constraints": []
+   }
+  }
+ ],
+ "smoke_runs": [
+  "2026-12-10 15:26Z (before the superseded prereg commit at 15:44Z): a modified copy of the study prereg (every yield x 1.7, seeds 11 and 12, items 40) through run (two chunks of 20), an additive merge and verdict; the verdict was inconclusive (40 toys: underpowered rows and control design not met), as expected at that N; only the run, merge and verdict code paths were checked",
+  "2026-12-10 after 15:44Z: run only (no merge, no verdict) on the same modified copy, items 0-5 and 0-30, to check the alias rename and that the memory instrumentation leaves the counts byte-identical (sha256 equal before and after), and to measure the B1 code change (counts differ by at most 6e-6 relative, fit tolerance)",
+  "2026-12-10, three runs after review r2 (between 21:50Z and 22:18Z, before this file's commit): run only (no merge, no verdict) on the same modified copy (yields x 1.7, seeds 11 and 12), items 0-30, with the review r2 code at successive stages of its refit change (the last one the committed code), for the smoke check in code_change; identical counts (sha256 17ed3386) all three times"
+ ],
+ "code_change": "Relative to the code fisher_toys2 described (02433f6c2), in commit f6b7f7a8f: after review r2 B1-r2, run_toys fits in u = x / sigma (not centred) instead of (x - theta0) / sigma, refits in parameter units when that fails and is not a valid boundary minimum (the centred error-unit fits stalled at 2.5e7-1e10 counts), handles upper bounds like lower bounds (inward start, KKT acceptance), takes the KKT derivative with the bound shifted to 0, and retries once from the inward point the derivative names. No study parameter starts within one error of a bound and no study parameter has an upper bound. Smoke check on the modified copy (every yield x 1.7, seeds 11 and 12, items 0-30; not a study setting or seed): 0 failed fits; the counts differ from those of the 02433f6c2 code by at most 6.4e-6 relative and from the pre-B1 code (b4bcb55f5) by at most 2.8e-6 relative (fit tolerance). The fisher_toys.py docstring wording about the fits changed; the memory self-measure (ru_maxrss to stderr) is unchanged.",
+ "verdict_precedence": "inconclusive takes precedence over fail and pass: when any condition for inconclusive holds (a setting with fewer than toys_per_setting toys, more than max_failed_fraction failed fits, a parameter whose converged estimates have no spread (spread_from_sums refuses), an underpowered tested row, or a control row below tau + (z + 3.1) sigma_comb), the verdict is inconclusive even if a tested row fails or a control is not rejected; otherwise fail when any tested row fails or any control is not rejected; otherwise pass. Every row is still reported.",
+ "memory_measure": "each chunk prints 'ru_maxrss_kib self S children C' to stderr (job log), never into the counts",
+ "study_seed_runs": "One run on study seeds exists: the fisher-toys3 pilot (request UNC-5-fisher-toys3-24, frozen at 02433f6c2 under fisher_toys2.prereg.json), chunk c0000 = items 0-2499 of both settings, Slurm job 8343342_0 on hpa-wn16, COMPLETED, exit 0, 19 s, MaxRSS 56 MB (sacct), ru_maxrss self 33148 KiB (job log). It ran under the then-valid preregistration. Its counts were not read, merged or evaluated by the package; the campaign is closed in jobs/ledger.jsonl and its output is information only, never merged with this study. This study (fisher-toys4) reruns every item, including 0-2499, with the same seeds; the timing and memory of that pilot set the chunk resources."
+}
