@@ -3,7 +3,7 @@
 - Spec: Part B §6.4 MOD-5 (A5.2 row 3.1, depends on R1b, P2); rules: §4 R2 (R1 agreement rule), §3.5-§3.8
   (applicability, ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_APPROVAL for the step-10 readers run, full request readers-final2-46 (pilot -44 clean); the units FORK/HEAD comparison
+- Status: WAITING_APPROVAL for the readers redo readers-final2b-48 (pilot; 6 chunks of readers-final2 suspect after the 12-11 07:30Z ceph drains); the units FORK/HEAD comparison
   is complete and equal (VALIDATION HEPSTATS-MOD5-UNITS)
 
 ## Current state check
@@ -214,6 +214,9 @@
 | collection 6 (readers-final2 pilot) | | | | readers-final2-44 c0000: job 8351519_0 on hpa-wn14, 02:31:56-02:37:13Z, 320 s, 150 MB, 22 of 22 modules OK; scan clean; no wn14 drain (checked 05:27Z), so its 2-h window and the units-head3b one (01:35Z) closed clean. Drains of 2026-12-11 (wn13 02:26, wn29 03:36, wn32 03:59, wn17 04:38, wn16 05:03) are more than 2 h after every MOD-5 chunk on those nodes | | | | | |
 | MOD-5-readers-final2-46 | full | ff541b48b | readers-final2 c0001-c0031 (RES 1 CPU / 2000 MB / 01:00:00 from the pilot: the heaviest estimated chunk ran in 320 s; config hash 8565e578e883 and bundle a2d9ed7b770b as the pilot; 8-node exclude list; throttle 12) | requested | | | | | |
 | MOD-5-readers-final2-45 | | | (plain block-5 request) | superseded by the 8-node exclusion request -46 | | | | | |
+| collection 7 (readers-final2 full) | | | | readers-final2-46 job 8356961: c0001-c0031 COMPLETED 06:08-06:22Z (hpa-wn11, wn12, wn13, wn14); with the pilot 695 module logs: 694 OK and the event-display test_page "NO TESTS RAN" (as at FORK and in every earlier run); no NUL bytes in logs or outputs, valid JSON, no font error. Ceph incident 07:30-07:37Z drained wn12 (07:33:19Z) and wn13 (07:32:58Z): c0016, c0017, c0027, c0028 (wn12) and c0029, c0030 (wn13) ended within 2 h and are suspect, redone in readers-final2b. wn11 and wn14 not drained (windows closed 08:22Z) | | | | | |
+| MOD-5-readers-final2b-48 | pilot (c0000 alone) | ff541b48b | readers-final2b (redo: exactly the 132 modules of readers-final2 c0016, c0017, c0027, c0028, c0029, c0030 in the same per-chunk layout, new c0000-c0005; at most one module over 300 s per chunk by the per-module maxima; dry run 6/6 exit 0; 8-node exclude list; config hash 4687ea75a711, bundle 67cc2c56a491) | requested | | | | | |
+| MOD-5-readers-final2b-47 | | | (plain block-5 request) | superseded by the 8-node exclusion request -48 | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and
