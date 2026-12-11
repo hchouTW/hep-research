@@ -12,8 +12,8 @@
   INTEGRATION 42a3692ec of gate 2)
 - Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; reviews r1, r2 and r3
   handled; step-10 readers at the r3 fix commit bc561e101: readers-slow2/-slow3 full approved; -48
-  all collected except 12 readers-final4 chunks suspect after the 07:30Z ceph incident; redo4 done OK;
-  redoslow4 pilot OK, full -68 requested; -36, -38, -40, -48 withdrawn)
+  all collected except 12 readers-final4 chunks suspect after the 07:30Z ceph incident; readers done: 694/695
+  OK, test_page pre-existing (also at FORK); latest 2-h window ends 16:04:11Z)
 
 ## Current state check
 
@@ -585,7 +585,7 @@ Collection at 09:44Z on 12-11:
 | TST-5-readers-redo4-62 | readers-redo4 | bc561e101 | pilot (c0000 of 12 = final4 c0001) | c0000 | done: wn11, 11:04-11:09Z, 296 s, 35/35 OK, scan clean |
 | TST-5-readers-redo4-64 | readers-redo4 | bc561e101 | full | c0001-c0011 | done: wn11 (c0011 wn14), 12:04-12:11Z, 419/420 OK with c0000 (test_page NO TESTS RAN, pre-existing) |
 | TST-5-readers-redoslow4-66 | readers-redoslow4 | bc561e101 | pilot (c0000 of 12 = slow4 c0001, test_unbinned_fit) | c0000 | done: wn11, 12:15-12:16Z, 1/1 OK |
-| TST-5-readers-redoslow4-68 | readers-redoslow4 | bc561e101 | full | c0001-c0011 | requested (config 5cb02f9f, bundle cc7e2ea7, as -66) |
+| TST-5-readers-redoslow4-68 | readers-redoslow4 | bc561e101 | full | c0001-c0011 | done: wn14, wn18, 14:02-14:04Z, 11/11 OK |
 
 All 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Withdrawn plain block 5 requests: -61, -63, -65, -67.
 
@@ -609,6 +609,28 @@ Collection at 13:18Z on 12-11:
     (redoslow4 c0000), and are rechecked at final collection.
 - **test_g4sim_digi_assess** (redo4 c0009, the suspect final4 c0015's modules): 29 tests OK. The earlier failure
   (saving_core_minutes -0.024) was in the incident chunk, so it does not count.
+
+Final readers result at bc561e101 (collected 14:22Z on 12-11; per-chunk list in
+`$HUB/.hepstats/TST-5/readers5/final_scan.txt`):
+- **Valid chunks used** (49 chunks):
+  - readers-final3 c0000;
+  - readers-final4 c0000 and c0008-c0012;
+  - readers-slow4 c0000;
+  - readers-slow3 c0000-c0011 and readers-slow2 c0000-c0004;
+  - readers-redo4 c0000-c0011 and readers-redoslow4 c0000-c0011.
+- **Superseded as suspect:** readers-final4 c0001-c0007 and c0013-c0017, and readers-slow4 c0001-c0012.
+- **Coverage.** The valid chunks hold 695 module logs, all unique, equal to the 695-module list `readers3/keep.tsv`.
+- **Scan.** No NULs, every JSON parses, no timeouts, no font errors.
+- **Incident rule.**
+  - (b): no valid chunk overlapped 07:20-07:50Z.
+  - (a): hosts wn11, wn13, wn14, wn18 and wn19 had no drain within 2 h after their chunks. wn13's drain at 07:32Z
+    came after its 2-h window (its chunks ended by 04:31Z). wn23, drained at 14:19Z, is excluded and ran nothing.
+  - The latest window ends at 16:04:11Z (readers-slow4/redoslow4 chunk ending 14:04:11Z on wn14).
+- **Result against FORK.** 694 modules OK. The one non-OK module is
+  `skills.hep-computing.assets.event-display.test_page` (NO TESTS RAN). It fails identically at FORK (units-fork2)
+  and HEAD (units-head3), so it is pre-existing. No module fails at bc561e101 that passes at FORK. The
+  test_g4sim_digi_assess failure in a suspect chunk passed in the redo.
+- **Ledger.** All TST-5 campaigns, including the readers campaigns, are closed (block 7 close rows).
 
 ## Open issues
 
