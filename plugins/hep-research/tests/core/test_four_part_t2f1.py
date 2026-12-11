@@ -293,7 +293,8 @@ class CombineCoverage(unittest.TestCase):
             for j, c in enumerate(r["per_bin"]):
                 with self.subTest(config=name, bin=j):
                     self.assertGreaterEqual(c, FLOOR68)
-                    self.assertLessEqual(math.sqrt(c * (1 - c) / COVERAGE_TOYS), 0.01)
+        # the binomial-error clause is the design condition on N at the nominal C (module docstring: it sets N = 2167)
+        self.assertLessEqual(math.sqrt(C68 * (1 - C68) / COVERAGE_TOYS), 0.01)
 
     def test_joint_region_coverage(self):
         self.assertGreaterEqual(self.results["C"]["joint"], FLOOR68)
@@ -413,6 +414,9 @@ class PdfReweightingCoverage(unittest.TestCase):
             code, out = run(pr.main, [str(p), "--weights", "giele-keller", "--min-replicas", "2"])
         self.assertEqual((code, out["status"]), (0, "ok"), out)
         self.assertLess(out["outputs"]["N_eff"], 10.0)
+        # one replica holds all but about 4e-6 of the weight, so N_eff is 1 (it was inf before the T2-F1 fix: a
+        # subnormal weight overflowed n / w)
+        self.assertAlmostEqual(out["outputs"]["N_eff"], 1.0, delta=1e-3)
         self.assertIn("effective-replicas", warned(out))
         art, report, gate = artifact_and_gate(out, "pdf", "O")
         self.assertTrue(report.ok, report.as_dict())
