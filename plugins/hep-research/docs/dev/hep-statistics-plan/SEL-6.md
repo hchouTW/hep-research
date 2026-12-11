@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.6 SEL-6 (`cutflow_stats.py compare`); A5.2 row 3.2, P1, goals C; dependencies R10b, TST-2 (merged)
 - Branch / FORK: hepstats/sel-6 / 36fc8afc66af203268240c57014c9d06af26c0ae (hepstats/integration after R3a)
-- Status: review r1 rework done (code head caea571b4, prereg 4feab33a1); WAITING_JOBS for the re-frozen campaigns
+- Status: review r2 rework done (code head ae2258b4d, prereg 4feab33a1); WAITING_JOBS for the re-frozen campaigns
 
 ## Current state check
 - Search commands (worktree at FORK): `git grep -il 'mcnemar\|discordant\|sync exercise\|synchroni'`;
@@ -196,20 +196,25 @@ Proofs, all in `$HUB/.hepstats/SEL-6/`:
 
 Full requests for c0001-c0029 follow the pilots.
 
+After review r2 (code head ae2258b4d): the module list is recomputed and is identical (803 modules, same token as
+units-fork2), so the submitted FORK pilot units-fork2-18 stays valid. The HEAD side was approved at caea571b4 but
+is superseded by the r2 fixes: static-head2-16, units-head2-20 and privacy-head2-22 are withdrawn and re-frozen
+at ae2258b4d.
+
 | Request | Campaign | Mode | Commit | Chunks | Resources | Status |
 |---|---|---|---|---|---|---|
 | SEL-6-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 36fc8afc6 (FORK) | 1 | 8 CPU, 16 GB, 2 h | approved, submitted |
 | SEL-6-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | approved, submitted |
-| SEL-6-static-head2-16 | static-head2 | check | caea571b4 | 1 | 8 CPU, 16 GB, 2 h | prepared |
-| SEL-6-units-fork2-18 | units-fork2 | modules, pilot c0000 | 36fc8afc6 (FORK) | 30 x 27 (last 20), throttle 12 | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-6-units-head2-20 | units-head2 | modules, pilot c0000 | caea571b4 | 30, same list | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-6-privacy-head2-22 | privacy-head2 | modules (test_batch_privacy) | caea571b4 | 1 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-units-fork2-18 | units-fork2 | modules, pilot c0000 | 36fc8afc6 (FORK) | 30 x 27 (last 20), throttle 12 | 1 CPU, 2 GB, 1 h | approved, submitted |
+| SEL-6-static-head3-24 | static-head3 | check | ae2258b4d | 1 | 8 CPU, 16 GB, 2 h | prepared |
+| SEL-6-units-head3-26 | units-head3 | modules, pilot c0000 | ae2258b4d | 30, same list | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-privacy-head3-28 | privacy-head3 | modules (test_batch_privacy) | ae2258b4d | 1 | 1 CPU, 2 GB, 1 h | prepared |
 
 Withdrawn requests:
-- the plain block-5 requests -1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21;
-- static-head-4 and privacy-head-12 (superseded);
-- units-fork-6 and units-head-8 (rejected);
-- units-fork-14 (superseded).
+- the plain block-5 requests -1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25, -27;
+- superseded by later fix commits: static-head-4, privacy-head-12, units-fork-14, static-head2-16,
+  units-head2-20, privacy-head2-22;
+- rejected (item 5, no pilot): units-fork-6, units-head-8.
 
 ## Open issues
 Decisions for the user at gate 3 (A6.1 #1; review r1 C2, raised by the orchestrator), not agreed yet:
