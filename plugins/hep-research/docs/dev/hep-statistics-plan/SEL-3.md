@@ -184,6 +184,17 @@ judged number was reproduced independently. Findings and how they were handled:
   commits use the A3.2 subject format. N9: for the orchestrator's A7.3 report (Open issues 1). N10: the
   MISSING_FILE_ARGS line moved to the end of the dict.
 
+Round r2 (focused, 2026-12-11, `$HUB/.hepstats/tmp/review-SEL-3/review-r2.md`): ACCEPT-CONDITIONAL; B1, C1, C2
+fixed without regressions; C3 (step 7) open. Handled:
+- C4 (unweighted route with undefined C still reported a Fisher decision): fixed in `factorization_pairs`. A pair
+  without C gets `p_value` null with a reason on every route, so there is no decision, the interpretation is "no
+  test: the correction factor is not defined", and Holm runs over the defined pairs only. Tests: the unweighted twin
+  (cells 0/40/40/40) in `test_undefined_correction_factor_fails`, and `test_holm_runs_over_the_defined_pairs_only`.
+- N11 (`overlap` accepted a step without a flag column): refused (exit 2), tested in
+  `test_not_applicable_step_is_refused_as_a_cut`.
+- Merge anchor (SEL-2 review note): the CASE_MODULES line of `tests/core/metamorphic.py` moved to the start of the
+  tuple. SEL-2 appends after the r10b line, so the two hunks no longer touch.
+
 ## Step 0 default tools
 
 ## Test timings and optional modules

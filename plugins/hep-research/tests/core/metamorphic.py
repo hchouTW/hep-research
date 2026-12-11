@@ -46,10 +46,10 @@ TRANSFORMATIONS = {**SECTION_7_3, **DEFERRED}
 
 # One dotted module name per line; packages append their own line (keep the trailing comma).
 CASE_MODULES = (
+    "tests.core.metamorphic_cases_sel3",
     "tests.core.metamorphic_cases_t1",
     "tests.core.metamorphic_cases_tst3",
     "tests.core.metamorphic_cases_r10b",
-    "tests.core.metamorphic_cases_sel3",
 )
 
 

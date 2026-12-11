@@ -436,7 +436,11 @@ def factorization_pairs(cuts, pred, w, pairs, unweighted, cl, mode) -> list:
         if not unweighted:
             row["weight_sums"], row["weight_squares"] = cw, cs
             row["cell_n_eff_kish"] = {k: kish(cw[k], cs[k]) for k in CELLS}
-        if unweighted:
+        if cf["value"] is None:
+            row["test"] = {"method": ("two-sided Fisher exact test (conditional on the margins)" if unweighted else
+                                      "Wald test of log C = 0 (weighted events)"), "p_value": None,
+                           "reason": "undefined: the correction factor is not defined, so no decision is reported"}
+        elif unweighted:
             row["test"] = {"method": "two-sided Fisher exact test (conditional on the margins)",
                            "p_value": fisher_pvalue(cn["11"], cn["10"], cn["01"], cn["00"])}
         elif cf["value"] is not None and cf["sigma_log"] > 0:
@@ -690,6 +694,9 @@ def run_overlap(a, opts, loaded=None):
     for r in regions:
         if r not in sel.steps or r == sel.root:
             raise FactorizationError(f"region {r!r} is not a non-root step of the cutflow")
+        if r not in sel.flagged:
+            raise FactorizationError(f"region {r!r} has no flag column in the event table (not applicable): it "
+                                     "cannot be a region")
     if len(set(regions)) != len(regions) or len(regions) < 2:
         raise FactorizationError("give at least two different regions")
     res = overlap_covariance(sel, regions)

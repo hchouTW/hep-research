@@ -1164,7 +1164,8 @@ hep-measurement's [correction chain](../../hep-measurement/references/correction
   threshold (its size, given that the route did not fire, was 0.129 and 0.169 at nominal 0.05 for N = 200,
   pA = 0.2, pB = 0.3 and N = 1000, pA = pB = 0.1, measured in the SEL-3 review); with a smallest cell n_eff near 10,
   run `bootstrap` or raise the threshold through the applicability file. Steps without a flag column (not
-  applicable) cannot be cuts. Several pairs are corrected with `--correction` (Holm by default, [multiple testing](#multiple-testing))
+  applicable) cannot be cuts or overlap regions. A pair whose C is not defined (W11, WA or WB not positive) makes the
+  run fail and gets no test or decision, unweighted or weighted; the correction runs over the defined pairs. Several pairs are corrected with `--correction` (Holm by default, [multiple testing](#multiple-testing))
   at `--level` (0.05).
 - `bootstrap`: the same quantities from an event-level Poisson(1) bootstrap (percentile intervals; the test p-value is
   min(1, 2 (k + 1) / (B + 1)), k the replicates of log C on the smaller side of 0); the route target for weighted events.

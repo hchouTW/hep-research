@@ -22,9 +22,10 @@ Software checks establish contract consistency only, not physical validity.
   in a new section "Cut correlations and factorization" of `core-stats-commands.md`, with lines in `skill-scripts.md`,
   `applicability.md` and the hep-statistics README; hep-measurement `correction-chain.md` gains a paragraph linking it.
   The spec placed this as subcommand `factorization` of `cutflow_stats.py` (SEL-2); it is a script of its own because
-  both packages ran in parallel. A pair whose correction factor is not defined fails on every route, including the
-  bootstrap reached by weighted events, and reports no test; signed-weight N-1 estimates outside [0, 1] or outside their
-  interval are warned about; steps without a flag column cannot be cuts; `--n-boot` below 100 is always rejected. The
+  both packages ran in parallel. A pair whose correction factor is not defined fails on every route (unweighted,
+  weighted, and the bootstrap reached by weighted events) and reports no test or decision; the multiple-testing
+  correction runs over the defined pairs only; signed-weight N-1 estimates outside [0, 1] or outside their
+  interval are warned about; steps without a flag column cannot be cuts or overlap regions; `--n-boot` below 100 is always rejected. The
   capability map lists SEL-3 under measurement design.
 
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed

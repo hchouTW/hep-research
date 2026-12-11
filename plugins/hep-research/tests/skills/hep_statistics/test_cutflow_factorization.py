@@ -493,6 +493,32 @@ class LedgerAndRoutes(Base):
         self.assertEqual((code, out["status"]), (1, "failed"))
         self.assertEqual(ledger(out)["correction-factor-defined"]["result"], "fail")
         self.assertIsNone(out["pairs"][0]["correction_factor"]["value"])
+        # the unweighted twin of the weighted routes (review r2 C4): no Fisher decision without C
+        p = self.cutflow("n11zero40", CHAIN2, cell_events({"11": 0, "10": 40, "01": 40, "00": 40}))
+        code, out = self.run_tool("factorization", "--cutflow", p, "--cuts", "A,B")
+        self.assertEqual((code, out["status"], out["operation"]), (1, "failed", "factorization"))
+        pair = out["pairs"][0]
+        self.assertIsNone(pair["test"]["p_value"])
+        self.assertNotIn("rejects_factorization", pair["test"])
+        self.assertIsNone(pair["extra_systematic_indicated"])
+        self.assertEqual(pair["interpretation"], "no test: the correction factor is not defined")
+        self.assertEqual(out["family"]["pairs_tested"], 0)
+
+    def test_holm_runs_over_the_defined_pairs_only(self):
+        rng = np.random.default_rng(11)
+        events = []
+        for _ in range(300):
+            a, b = int(rng.random() < 0.5), int(rng.random() < 0.6)
+            events.append({"flags": {"A": a, "B": b, "C": 0 if a else int(rng.random() < 0.7)}})
+        p = self.cutflow("acdisjoint", [("all", None), ("A", "all"), ("B", "all"), ("C", "all")], events)
+        code, out = self.run_tool("factorization", "--cutflow", p, "--cuts", "A,B,C")
+        self.assertEqual((code, out["status"]), (1, "failed"))
+        rows = {tuple(r["pair"]): r for r in out["pairs"]}
+        self.assertIsNone(rows[("A", "C")]["test"]["p_value"])
+        self.assertEqual(out["family"]["pairs_tested"], 2)
+        self.assertEqual(out["family"]["correction"], "holm")
+        for key in (("A", "B"), ("B", "C")):
+            self.assertIn("adjusted_p_value", rows[key]["test"])
 
     def test_undefined_correction_factor_fails_on_both_weighted_routes(self):
         # non-negative weights, W11 = 0: the small Kish count routes to the bootstrap, which must still fail
@@ -545,6 +571,9 @@ class LedgerAndRoutes(Base):
         self.assertIn("no flag column", out["error"])
         code, out = self.run_tool("factorization", "--cutflow", p, "--step", "C")
         self.assertEqual((code, out["status"]), (2, "rejected"))
+        code, out = self.run_tool("overlap", "--cutflow", p, "--regions", "A,B")   # review r2 N11
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("no flag column", out["error"])
 
     def test_n_boot_below_100_is_rejected_without_a_route(self):
         p, _ = self.chain3("c3nb")
