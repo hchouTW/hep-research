@@ -326,6 +326,33 @@ Commit 6725974d2; `_fom_vector`, `fold_ids`, `holdout_core` and the study files 
 - units-fork2 c0001-c0020 (hpa-wn14, hpa-wn11): no event as of 06:22Z; the 2-h windows close at 07:07:25Z (recheck
   before use).
 
+## Step-8 r4 (verdict ACCEPT, no B or C findings; review in $HUB/.hepstats/tmp/review-SEL-4-r4/review-r4.md)
+Code review complete. Notes recorded, no code change:
+- N14 (informational): the "at least two" rule counts list entries, not effective choices. A two-candidate holdout
+  with one candidate dominated in every fold lifts the label of a scan without `--optimized-elsewhere`. That is
+  correct: the scan's own choice is equally degenerate. The external-choice route is closed by the
+  `--optimized-elsewhere` rule. The `<2` check is defence in depth, unreachable from the CLI, and unit-tested
+  directly.
+- N15 (cosmetic): `holdout`/`calibrate` still accept `--plateau` silently. It is harmless, because it matters only
+  with `--choose plateau`, which is now rejected.
+- N16 (cosmetic): one line of `core-stats-commands.md` section 25 is 163 characters. The file already has 67 lines
+  over 120, and no check enforces the width.
+
+## Campaigns after r4 (2026-12-11)
+- static-head4-30 and units-head5-32 were approved and queued. static-head4 c0000 (job 8357953_0, hpa-wn13, ended
+  07:05:02Z) is SUSPECT: hpa-wn13 was drained for ceph_write_problem at 07:32:58Z, within 2 h. It is not used. Per
+  the standing redo ruling, it is re-frozen as static-head5 at f6e341478 (full check, same command, exclude list): SEL-4-static-head5-36, plain -35 superseded.
+- units-head5: no attempt yet (queued), so no chunk is on hpa-wn01, wn13 or wn23. None of our jobs other than
+  8357953_0 is in `suspect-wn01-13-23-0733.txt`.
+- units-fork2-redo2 pilot c0000 (job 8357984_0, hpa-wn20, 07:05:25Z-07:10:15Z) was collected: 23/23 modules OK, no
+  timeouts. Content scan clean: valid JSON, no NUL bytes, no font error, 23 logs each with an OK line, and the
+  stdout/stderr logs are empty. sinfo -R and sacctmgr show no event for hpa-wn20 at 07:21Z; its 2-h window closes
+  at 09:10:15Z (recheck before use). Full request for c0001-c0009: SEL-4-units-fork2-redo2-34. It reuses the
+  pilot's bundle, list, chunking (23), config, throttle 10 and exclude list. Plain -33 is superseded.
+- units-fork2 c0001-c0020 (hpa-wn14, hpa-wn11): the windows closed at 07:07:25Z. At 07:21Z, sinfo -R lists neither
+  node and sacctmgr has no event for them since 00:00Z, so the chunks are usable. The orchestrator closed the old
+  units-fork2 campaign; its c0021-c0030 are redone by redo2.
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
