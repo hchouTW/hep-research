@@ -196,6 +196,8 @@ as it should; the default became 5000 draws).
 - 2-h ceph rule, per node (last chunk end; window end): hpa-wn13 16:33:35Z (18:33:35Z), wn14 17:32:39Z (19:32:39Z),
   wn11 17:35:54Z (19:35:54Z), wn17 17:37:12Z (19:37:12Z). No drain event of these nodes on 2026-12-10 at 17:59Z
   (`sacctmgr show event`, `sinfo -R`); the latest window closes at 19:37:12Z.
+- Post-verdict readers (18642835f, VALIDATION, matrix row, test wording): readers-final3, 95 modules in 4 chunks,
+  95 OK on hpa-wn14 (see Batch runs).
 - Content scan of every chunk of every campaign: no NUL bytes, every JSON parses, no truncated module log, no "Failed
   to find font".
 
@@ -325,6 +327,14 @@ readers-final3 pilot c0000 collected: job 8348191_0 on hpa-wn14, 23:35:30-23:42:
 23:57Z); 2-h window ends 2026-12-11 01:42:50Z. Full request INF-5-readers-final3-39 for c0001-c0003 with the same
 configuration (config hash f3f1fbf16e003b27 as the pilot -37, throttle 4, 8-node exclude list, bundle unchanged);
 plain request -38 superseded.
+
+readers-final3 collected from the records and state (2026-12-11): all four chunks on hpa-wn14, exit 0, one attempt
+each: c0000 job 8348191_0 ended 23:42:50Z (440 s), c0001-c0003 job 8349031_0-2 ended 00:24:51Z, 00:27:34Z,
+00:26:34Z (236, 399, 339 s; max RSS 120-346 MB). 95 of 95 modules OK (24/24/24/23), 95 complete module logs, no NUL,
+JSON parses, no "Failed to find font". 2-h rule: wn14 windows end 01:42:50Z (c0000) and 02:27:34Z (c0001-c0003); no
+wn14 drain at 00:44:49Z (`sacctmgr show event`, `sinfo -R`); the drains of wn13 (22:37:33Z) and wn29 (00:12:36Z) do
+not touch this campaign. readers-final3 closed in the ledger with that reason. The post-verdict docs/tests commit
+18642835f is verified: no reader failure.
 
 The module list (.hepstats/INF-5/units.list) is all test modules at HEAD; test_partial_pooling is absent at
 FORK, so its failure there is expected.
