@@ -140,6 +140,19 @@ class Oracles(unittest.TestCase):
         g = self.C.figures(10.0, 0.0, 100.0, 0.0, sigma_b_rel=0.1, with_limit=False)
         self.assertAlmostEqual(g["asimov_z"], S.z_asimov(10.0, 100.0, 10.0), places=12)
 
+    def test_efficiency_error_is_binomial(self):
+        # unit weights, N = 100 events at the denominator, 70 pass: Var(eps) = eps (1 - eps) / N
+        f = self.C.figures(70.0, 70.0, 100.0, 100.0, s_total=100.0, with_limit=False, var_total=100.0)
+        self.assertEqual(f["signal_efficiency_error_form"], "binomial")
+        self.assertAlmostEqual(f["signal_efficiency_mc_error"], math.sqrt(0.7 * 0.3 / 100), places=12)
+        # the Punzi error follows eps: dP/deps = 1/(a/2 + sqrt b), plus the b term
+        dp_de, dp_db = 1 / (2.5 + 10.0), -0.7 / (2.5 + 10.0) ** 2 / (2 * 10.0)
+        self.assertAlmostEqual(f["punzi_mc_error"], math.sqrt(dp_de ** 2 * 0.0021 + dp_db ** 2 * 100.0), places=7)
+        # weights changed between the steps (sumw2 of the passing events above the denominator's): fixed denominator
+        g = self.C.figures(70.0, 150.0, 100.0, 100.0, s_total=100.0, with_limit=False, var_total=100.0)
+        self.assertEqual(g["signal_efficiency_error_form"], "denominator-fixed")
+        self.assertAlmostEqual(g["signal_efficiency_mc_error"], math.sqrt(150.0) / 100.0, places=12)
+
     def test_s_over_sqrt_b_overstates_at_low_background(self):
         """Part B 6.6 SEL-4 acceptance: the overstatement of s/sqrt(b) at low background, written as a test."""
         f = self.C.figures(100.0, 0.0, 100.0, 0.0, with_limit=False)
@@ -308,7 +321,8 @@ class Operations(unittest.TestCase):
     def test_calibrate(self):
         code, out = cli("calibrate", "--cutflow", self.cf, "--candidates", CANDS, "--n-boot", "300", "--seed", "4")
         self.assertEqual(code, 0, out)
-        self.assertEqual(out["evaluation"], "bootstrap-calibrated")
+        self.assertEqual(out["evaluation"], "bootstrap-calibrated (approximate)")
+        self.assertIn("under-corrects", out["bias_estimator"])
         self.assertEqual(sum(out["choice_counts"]) + out["replicates_undefined"], 300)
         self.assertEqual(ledger(out)["bootstrap-replicates"]["action"], "warned")      # 300 < 1000
         self.assertEqual(len(out["choice_interval_68_candidates"]), 2)
@@ -375,16 +389,29 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(out["blinding_check"]["status"], "incomplete")
         self.assertEqual(ledger(out)["optimization-samples"]["action"], "warned")
-        # a project policy that blinds only a later step: data in the candidate steps are control-region data
+        # a project policy that names only another step, observable IDs and regions does not judge the candidate
+        # steps (review C1: it used to make them control-region data, a fail-open): still warned, never a pass
         proj = self.d / "hep-research.project.json"
-        proj.write_text(json.dumps({"blinding": {"blinded": [STEPS[8]], "allowed_outputs": []}}))
-        code, out = cli("scan", "--cutflow", cf, "--candidates", cands, "--data-sample", "pseudo_data",
-                        "--project", str(proj))
+        for block in ({"blinded": [STEPS[8]], "allowed_outputs": []},
+                      {"blinded": ["m_bb"], "regions": [{"variable": "x", "low": 2, "high": 10}]}):
+            with self.subTest(policy=block):
+                proj.write_text(json.dumps({"blinding": block}))
+                code, out = cli("scan", "--cutflow", cf, "--candidates", cands, "--data-sample", "pseudo_data",
+                                "--project", str(proj))
+                self.assertEqual(code, 0, out)
+                self.assertEqual(out["blinding_check"]["status"], "incomplete")
+                item = ledger(out)["optimization-samples"]
+                self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
+        # a step-level declaration in the cutflow (data masked as blinded at the later steps only): the candidate
+        # steps are judged control-region data
+        masked_late = {st: 4000 - 300 * i for i, st in enumerate(STEPS[:8])}
+        cf2 = str(make_cutflow(self.d, data=masked_late))
+        code, out = cli("scan", "--cutflow", cf2, "--candidates", cands, "--data-sample", "pseudo_data")
         self.assertEqual(code, 0, out)
         item = ledger(out)["optimization-samples"]
         self.assertEqual(item["result"], "pass")
         self.assertEqual(item["evidence"]["data"], [{"sample": "pseudo_data", "steps": STEPS[:3]}])
-        # the same policy blinding a candidate step: refused
+        # a policy naming a candidate step: refused
         proj.write_text(json.dumps({"blinding": {"blinded": [STEPS[1]], "allowed_outputs": []}}))
         code, out = cli("scan", "--cutflow", cf, "--candidates", cands, "--data-sample", "pseudo_data",
                         "--project", str(proj))
@@ -398,6 +425,47 @@ class NegativeBenchmarks(unittest.TestCase):
             self.assertTrue(out["incomplete_reasons"][0].startswith("event-table-missing"))
         code, out = cli("scan", "--cutflow", cf, "--candidates", CANDS)      # the aggregates suffice for scan
         self.assertEqual(code, 0)
+
+    def test_unreadable_event_table_is_incomplete(self):
+        cf = make_cutflow(self.d)
+        (self.d / "bkg.csv").unlink()           # the validator reports it unresolved and still returns a view
+        for op in ("holdout", "calibrate"):
+            with self.subTest(op=op):
+                code, out = cli(op, "--cutflow", str(cf), "--candidates", CANDS)
+                self.assertEqual(code, 3, out)
+                self.assertEqual(out["status"], "incomplete")
+                self.assertTrue(any(r.startswith("event-table-") for r in out["incomplete_reasons"]), out)
+
+    def test_punzi_without_signal_is_incomplete(self):
+        cf = make_cutflow(self.d)
+        doc = json.loads(cf.read_text())
+        sig = doc["samples"][0]
+        for st in sig["yields"]:
+            sig["yields"][st] = {"n": 0, "sumw": 0.0, "sumw2": 0.0}
+        p = self.d / "sig.csv"
+        p.write_text("event,w," + ",".join(f"f{i}" for i in range(len(CUTS))) + "\n", encoding="utf-8")
+        sig["events"]["sha256"] = sha(p)
+        cf.write_text(json.dumps(doc))
+        for op in ("holdout", "calibrate"):
+            with self.subTest(op=op):
+                code, out = cli(op, "--cutflow", str(cf), "--candidates", CANDS, "--fom", "punzi")
+                self.assertEqual(code, 3, out)
+                self.assertTrue(out["incomplete_reasons"][0].startswith("signal-efficiency-undefined"), out)
+
+    def test_internal_error_is_never_exit_1(self):
+        C = load_script("cutflow_optimize")
+        cf = str(make_cutflow(self.d))
+        saved = C.run_scan
+
+        def boom(*a, **k):
+            raise RuntimeError("synthetic")
+        C.run_scan = boom
+        try:
+            code, out = cli("scan", "--cutflow", cf, "--candidates", CANDS)
+        finally:
+            C.run_scan = saved
+        self.assertEqual(code, 3)
+        self.assertEqual(out["incomplete_reasons"], ["internal-error"])
 
     def test_missing_yield_is_incomplete(self):
         cf = make_cutflow(self.d, events=False)
@@ -491,11 +559,42 @@ class LabelAndLedgerPropagation(unittest.TestCase):
         art["inputs"] = [{"artifact_id": "sel4-scan", "sha256": "5" * 64, "status": labelled["status"]}]
         errs = {f.code for f in validate_artifact(art).findings if f.severity == "error"}
         self.assertNotIn("status.not_propagated", errs)
-        # a wrong hash fails the gate
+        # a wrong declared hash is rejected by the scan itself (exit 2)
         appl.write_text(json.dumps({"evidence": [{"for": "optimization-bias", "ref": p.name, "sha256": "6" * 64}]}))
-        code, out = cli("scan", "--cutflow", self.cf, "--candidates", CANDS, "--applicability", str(appl))
-        g = publication_gate(self.build(out, "sel4-bad-hash"), base_dir=self.d)
+        code, bad = cli("scan", "--cutflow", self.cf, "--candidates", CANDS, "--applicability", str(appl))
+        self.assertEqual(code, 2, bad)
+        self.assertIn("sha256", bad["error"])
+        # evidence changed after the scan: the publication gate fails the scan's artifact
+        p.write_text(json.dumps(ev, indent=2), encoding="utf-8")
+        g = publication_gate(art, base_dir=self.d)
         self.assertEqual(g["status"], "failed")
+
+    def test_only_a_matching_holdout_lifts_the_label(self):
+        """Review C0/N1: a calibrate output (approximate correction), a holdout of other candidates and a file that is
+        not an output are rejected as optimization-bias evidence (exit 2); the label is never dropped by them."""
+        appl = self.d / "evidence.json"
+
+        def attach(doc, name):
+            p = self.d / name
+            p.write_text(json.dumps(doc, indent=1), encoding="utf-8")
+            appl.write_text(json.dumps({"evidence": [{"for": "optimization-bias", "ref": p.name, "sha256": sha(p)}]}))
+            return cli("scan", "--cutflow", self.cf, "--candidates", CANDS, "--applicability", str(appl))
+        code, cal = cli("calibrate", "--cutflow", self.cf, "--candidates", CANDS, "--n-boot", "200")
+        self.assertEqual(code, 0, cal)
+        self.assertIn("approximate", cal["evaluation"])
+        code, ho3 = cli("holdout", "--cutflow", self.cf, "--candidates", ",".join(STEPS[:3]))
+        code, ho = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS)
+        for doc, name, why in ((self.build(cal, "sel4-cal"), "cal.artifact.json", "calibrate"),
+                               (cal, "cal.json", "calibrate"),
+                               (self.build(ho3, "sel4-ho3"), "ho3.artifact.json", "other candidates"),
+                               ({"note": "not an output"}, "junk.json", "not a cutflow_optimize.py output")):
+            with self.subTest(name=name):
+                code, out = attach(doc, name)
+                self.assertEqual(code, 2, out)
+                self.assertIn(why, out["error"])
+        code, out = attach(ho, "ho.json")            # the raw holdout output of these candidates is accepted
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("optimization_label", out)
 
     def test_route_and_warnings_reach_the_gate_summary(self):
         from contracts.validate import publication_gate
@@ -600,7 +699,11 @@ class BlindingCheck(unittest.TestCase):
         data = {"name": "d", "kind": "data", "steps": ["cr"]}
         self.assertEqual(self.check([mc, data])["status"], "incomplete")
         self.assertEqual(self.check([mc, data], ["sr"])["status"], "pass")
-        self.assertEqual(self.check([mc, data], policy={"blinded": ["sr"]})["status"], "pass")
+        # a policy judges only the steps it names (observable IDs and regions are not steps): "cr" stays unjudged
+        r = self.check([mc, data], policy={"blinded": ["sr"], "regions": [{"variable": "x", "low": 0, "high": 1}]})
+        self.assertEqual(r["status"], "incomplete")
+        self.assertEqual((r["policy_unmatched"], r["regions_not_evaluated"]), (["sr"], 1))
+        self.assertEqual(self.check([mc, data], ["sr"], policy={"blinded": ["sr"]})["status"], "pass")
         self.assertEqual(self.check([mc, data], policy={"blinded": ["cr"]})["status"], "fail")
         masked = dict(data, masked_steps=["cr"])
         r = self.check([masked])

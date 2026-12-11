@@ -17,9 +17,19 @@ scan                figures of merit of every candidate from the weighted yields
                     figure is within --plateau of it (--choose plateau takes its middle candidate). With two or more
                     candidates the choice is evaluated on the sample it was made on: biased upward (the figure and s
                     up, b down). The output then carries "optimization_label": "optimization-biased" (an artifact
-                    label, unresolved at the publication gate) unless the holdout or calibrate output is attached as
-                    --applicability evidence {"for": "optimization-bias", "ref", "sha256"}. --optimized-elsewhere marks
-                    a single candidate that was chosen on the same sample by another tool.
+                    label, unresolved at the publication gate) unless a holdout output of the same cutflow_id and the
+                    same candidates (raw JSON or the artifact result_artifact.py writes from it) is attached as
+                    --applicability evidence {"for": "optimization-bias", "ref", "sha256"} (ref relative to the
+                    --applicability file's folder, else to the working directory); other evidence for
+                    optimization-bias (a calibrate output, another cutflow, other candidates, an unreadable file or a
+                    hash mismatch) is rejected (exit 2). The scan's own chosen figure stays the same-sample number
+                    (evaluation same-sample); the held-out value is in the evidence. --optimized-elsewhere marks a
+                    single candidate that was chosen on the same sample by another tool. The MC error of the signal
+                    efficiency and of the Punzi figure uses the binomial form (passing and failing events of the
+                    denominator step, Var(eps) = [(1 - eps)^2 sumw2_pass + eps^2 sumw2_fail] / W^2, sumw2_fail taken
+                    as sumw2(denominator) - sumw2(candidate)); when that difference is negative (weights changed
+                    between the steps) the denominator is treated as fixed (Var(eps) = sumw2_pass / W^2, conservative;
+                    signal_efficiency_error_form says which).
 scan-s-over-sqrt-b  the same choice by s/sqrt(b), valid only when s << b and b >> 1 (at b = 100, s = 100 it gives 10 where
                     Z_A is 8.8; at b = 1, s = 10 it gives 10 where Z_A is 5.7): when the smallest b over the candidates
                     is below 10 [Proposal] or the largest s/b above 0.1 [Proposal], the run is routed in-process to scan
@@ -28,17 +38,27 @@ holdout             the optimization repeated with events split into --folds K f
                     --split-seed (needs the event tables): for each fold, the choice made on the other folds (yields
                     scaled by K/(K-1)) is evaluated on that fold (scaled by K). --single-split evaluates fold 0 only (a
                     classic held-out sample); otherwise K-fold cross-validation (the mean over folds). The held-out
-                    estimate has no optimization bias; the same-sample value is printed beside it.
+                    estimate has no optimization bias; the same-sample value is printed beside it. It estimates the
+                    performance of the procedure (a choice made on (K-1)/K of the events, or half of them), not the
+                    value of the full-sample choice. The event key is the event table's key_columns; without them it
+                    is the row index, and the folds then depend on the row order (fold_keys says which).
 calibrate           full-procedure calibration (the selection-variant mechanism of global_significance.py, with the
                     overlap of the candidates kept by resampling events): --n-boot Poisson(1) bootstrap replicates of
-                    every event table, the optimization repeated inside each; the optimization bias of the figure and
-                    of s and b, E[F_r(c_r) - F(c_r)], is subtracted from the same-sample value; the bootstrap
-                    distribution of the chosen candidate gives the uncertainty of the location of the optimum.
+                    every event table, the optimization repeated inside each; the bootstrap optimism of the figure and
+                    of s and b, E[F_r(c_r) - F(c_r)], is subtracted from the same-sample value. This plain bootstrap
+                    estimate is approximate and under-corrects (the replicates share the sample's noise: in the
+                    SEL-4 review probe it removed about 55-60% of the bias of s and b and left Z_A +0.8% of a +2.7%
+                    bias), and for Z_A it also contains the plug-in bias of the non-linear figure under resampling;
+                    so the calibrate output is not evidence that lifts optimization-biased (attach holdout). The
+                    bootstrap distribution of the chosen candidate gives the uncertainty of the location of the
+                    optimum.
 
 Blinding: by default only simulated samples (kind mc) are read. Data (--data-sample) are checked, advisory only, by
-core/blinding/optimization.py against the steps the cutflow masks as blinded and the "blinded" list of --project
-(the project config's blinding block): reading data in a blinded step is a policy violation and the run is refused
-(exit 1); data read without any policy information is warned. The samples read are recorded in the ledger
+core/blinding/optimization.py against the steps the cutflow masks as blinded (a step-level declaration: the other
+steps count as not blinded) and the "blinded" list of --project (the project config's blinding block; its observable
+IDs are matched against step names, and IDs that name no step and its regions are not evaluated): reading data in a
+blinded step is a policy violation and the run is refused (exit 1); data in a step that nothing judges is warned
+(incomplete check). The samples read are recorded in the ledger
 (optimization-samples). The policy itself is the collaboration's (hep-measurement gives design advice).
 
 Every operation checks its declared applicability conditions (contracts/tool_contracts/cutflow_optimize.json, through
@@ -53,7 +73,8 @@ Usage: cutflow_optimize.py scan --cutflow FILE --candidates S1,S2,... [--signal 
        cutflow_optimize.py holdout (the options of scan) [--folds 2 --single-split --split-seed 1]
        cutflow_optimize.py calibrate (the options of scan) [--n-boot 2000 --seed 1]
 Exit codes: 0 ok; 1 refused (data read in a blinded step); 2 bad input (also a rejected cutflow/1 document);
-3 incomplete (missing yields or event tables, or the applicability declaration missing). Output JSON labelled
+3 incomplete (missing yields, missing or unreadable event tables, an undefined signal efficiency for punzi, the
+applicability declaration missing, or an unexpected internal error: incomplete_reasons internal-error). Output JSON labelled
 [General method].
 Importable: figures, choose, smoothed, plateau, fold_ids, holdout_core, calibrate_core.
 """
@@ -98,6 +119,10 @@ MAX_BOOT = 100_000         # bootstrap-replicate cap (partitioning; not overrida
 MAX_FOLDS = 20
 BATCH = 200                # bootstrap replicates per vectorized batch (memory)
 MAX_LIMIT_B = 200.0        # the counting CLs backends accept b <= 200
+
+
+class EventsUnreadable(Exception):
+    """An event table that cannot be read or parsed (incomplete, exit 3; the cutflow validator calls it unresolved)."""
 
 
 class OptimizeError(ValueError):
@@ -167,14 +192,31 @@ def _fom_values(s, b, eps, sigma_b_rel, punzi_a):
                       if b >= 0 and eps is not None and math.isfinite(eps) else None)}
 
 
+def efficiency_variance(s: float, var_s: float, s_total: float, var_total: float | None) -> tuple[float, str]:
+    """MC variance of eps = s / s_total when the passing events are a subset of the denominator's: the binomial
+    (pass/fail) form [(1 - eps)^2 sumw2_pass + eps^2 sumw2_fail] / W^2 with sumw2_fail = var_total - var_s; when that is
+    negative or var_total is unknown (weights changed between the steps), the denominator is treated as fixed."""
+    eps = s / s_total
+    fail = None if var_total is None else var_total - var_s
+    if fail is None or fail < -1e-12 * max(abs(var_total), 1.0):
+        return max(var_s, 0.0) / s_total ** 2, "denominator-fixed"
+    return ((1 - eps) ** 2 * max(var_s, 0.0) + eps ** 2 * max(fail, 0.0)) / s_total ** 2, "binomial"
+
+
 def figures(s: float, var_s: float, b: float, var_b: float, s_total: float | None = None, sigma_b_rel: float = 0.0,
-            punzi_a: float = 5.0, cl: float = 0.95, with_limit: bool = True) -> dict:
+            punzi_a: float = 5.0, cl: float = 0.95, with_limit: bool = True, var_total: float | None = None) -> dict:
     """Every figure of merit of one candidate with its MC statistical error (delta method, central differences in s
-    and b, s and b independent); the expected limit has no MC error (it is a step function of b)."""
+    and b, s and b independent; the signal efficiency and the Punzi figure through efficiency_variance); the expected
+    limit has no MC error (it is a step function of b)."""
     eps = s / s_total if s_total else None
     vals = _fom_values(s, b, eps, sigma_b_rel, punzi_a)
     out: dict = {"s": s, "b": b, "s_mc_error": math.sqrt(max(var_s, 0.0)), "b_mc_error": math.sqrt(max(var_b, 0.0)),
                  "signal_efficiency": eps}
+    var_eps = 0.0
+    if eps is not None:
+        var_eps, form = efficiency_variance(s, var_s, s_total, var_total)
+        out["signal_efficiency_mc_error"] = math.sqrt(var_eps)
+        out["signal_efficiency_error_form"] = form
     hs, hb = 1e-6 * max(abs(s), 1e-9), 1e-6 * max(abs(b), 1e-9)
     up_s = _fom_values(s + hs, b, (s + hs) / s_total if s_total else None, sigma_b_rel, punzi_a)
     dn_s = _fom_values(s - hs, b, (s - hs) / s_total if s_total else None, sigma_b_rel, punzi_a)
@@ -187,6 +229,9 @@ def figures(s: float, var_s: float, b: float, var_b: float, s_total: float | Non
             out[f"{key}_mc_error"] = None
             continue
         ds, db = (parts[0] - parts[1]) / (2 * hs), (parts[2] - parts[3]) / (2 * hb)
+        if key == "punzi":   # a function of eps: d/d eps = s_total d/ds, with the binomial variance of eps
+            out[f"{key}_mc_error"] = math.sqrt((ds * s_total) ** 2 * var_eps + db * db * max(var_b, 0.0))
+            continue
         out[f"{key}_mc_error"] = math.sqrt(ds * ds * max(var_s, 0.0) + db * db * max(var_b, 0.0))
     if with_limit:
         lim, why = _expected_limit(b, sigma_b_rel * b, cl)
@@ -357,6 +402,12 @@ class Problem:
         ev = sample.get("events")
         if not isinstance(ev, dict):
             return None
+        try:
+            return self._events(sample, ev)
+        except (OSError, EOFError, UnicodeDecodeError, ValueError, KeyError, csv.Error) as exc:
+            raise EventsUnreadable(f"{sample['name']} ({type(exc).__name__}: {exc})") from None
+
+    def _events(self, sample, ev) -> dict:
         raw = (self.base_dir / ev["path"]).read_bytes()
         text = (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8")
         rows = list(csv.DictReader(io.StringIO(text, newline="")))
@@ -379,13 +430,14 @@ class Problem:
                 for i, r in enumerate(rows)]
         return {"pass": np.stack([surv[c] for c in self.candidates], axis=1),
                 "w": np.stack([wt[c] for c in self.candidates], axis=1), "keys": keys,
+                "keyed": bool(ev.get("key_columns")),
                 "total": float(np.sum(np.where(surv[self.denominator], wt[self.denominator], 0.0)))}
 
 
 # ------------------------------------------------------------------------------------------------ array cores
 def fold_ids(keys, k: int, split_seed: int) -> "np.ndarray":
-    """Fold of each event: the first 8 bytes of sha256(split_seed, key) modulo k (independent of the row order and of
-    the event's other columns)."""
+    """Fold of each event: the first 8 bytes of sha256(split_seed, key) modulo k (independent of the event's other
+    columns, and of the row order when the keys are the key_columns; a row-index key follows the row order)."""
     return np.array([int.from_bytes(hashlib.sha256(f"{split_seed}\x1f{key}".encode()).digest()[:8], "big") % k
                      for key in keys], dtype=np.int64)
 
@@ -525,10 +577,11 @@ def _context(operation: str, a):
     return ap.Context(ap.load(ENTRY, operation), ap.read_options(a.applicability, OptimizeError), error=OptimizeError)
 
 
-def _samples_condition(ctx, pr: Problem, bl: dict) -> None:
+def _samples_condition(ctx, pr: Problem, bl: dict, operation: str) -> None:
     """optimization-samples: which samples were read, and whether only simulation or judged control-region data."""
     ev = {"simulation": [s["name"] for s in pr.signal + pr.background],
-          "data": bl["data_used"], "blinding_check": bl["status"]}
+          "data": bl["data_used"], "blinding_check": bl["status"], "operation": operation,
+          "cutflow_id": pr.cutflow_id, "candidates": list(pr.candidates)}
     ctx.check("optimization-samples", bl["status"] == "pass", evidence=ev)
 
 
@@ -550,7 +603,7 @@ def _refused_blinding(out: dict, bl: dict, ctx) -> dict:
 
 
 def _table(a, pr: Problem, with_limit: bool) -> tuple[list, list]:
-    s_tot, _, why = pr.yields(pr.signal, pr.denominator)
+    s_tot, v_tot, why = pr.yields(pr.signal, pr.denominator)
     rows, reasons = [], []
     for c in pr.candidates:
         s, vs, r1 = pr.yields(pr.signal, c)
@@ -560,7 +613,7 @@ def _table(a, pr: Problem, with_limit: bool) -> tuple[list, list]:
             reasons.append(r1 or r2)
             continue
         row = {"candidate": c, **figures(s, vs, b, vb, s_tot if not why else None, a.sigma_b_rel, a.punzi_a, a.cl,
-                                         with_limit)}
+                                         with_limit, v_tot if not why else None)}
         row["background_effective_events"] = b * b / vb if vb > 0 else 0.0
         rows.append(row)
     if why:
@@ -574,7 +627,7 @@ def run_scan(a, fom: str | None = None, operation: str = "scan") -> dict:
     ctx = _context(operation, a)
     out = _base(a, pr, operation, fom)
     bl = pr.blinding()
-    _samples_condition(ctx, pr, bl)
+    _samples_condition(ctx, pr, bl, operation)
     out["blinding_check"] = {"status": bl["status"], "findings": bl["findings"]}
     if bl["status"] == "fail":
         return _refused_blinding(out, bl, ctx)
@@ -615,7 +668,10 @@ def run_scan(a, fom: str | None = None, operation: str = "scan") -> dict:
     ctx.check("background-mc-events", row.get("background_effective_events"))
     optimized = len(pr.candidates) > 1 or a.optimized_elsewhere
     if optimized:
-        attached = any(i["name"] == "optimization-bias" and i.get("evidence_ref") for i in ctx.items)
+        refs = [i["evidence_ref"] for i in ctx.items if i["name"] == "optimization-bias" and i.get("evidence_ref")]
+        for ref in refs:
+            _verify_bias_evidence(ref, a.applicability, pr)
+        attached = bool(refs)
         ctx.check("optimization-bias-calibrated", attached)
         if not attached:
             out["optimization_label"] = "optimization-biased"
@@ -625,15 +681,54 @@ def run_scan(a, fom: str | None = None, operation: str = "scan") -> dict:
     return ctx.finish(out)
 
 
-def _event_inputs(pr: Problem, samples) -> tuple[list, list]:
-    got, missing = [], []
+def _verify_bias_evidence(ref: dict, applicability: str | None, pr: Problem) -> None:
+    """The optimization-bias evidence must be a holdout output (raw JSON, or the artifact written from it) of this
+    cutflow_id and these candidates, with the declared sha256; anything else is the user's input error (exit 2)."""
+    name = ref["ref"]
+    where = [Path(applicability).parent / name] if applicability else []
+    where.append(Path(name))
+    path = next((p for p in where if p.is_file()), None)
+    if path is None:
+        raise OptimizeError(f"optimization-bias evidence {name!r} not found (relative to the --applicability file's "
+                            "folder or the working directory)")
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != ref["sha256"]:
+        raise OptimizeError(f"optimization-bias evidence {name!r}: sha256 does not match the declared one")
+    try:
+        doc = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        doc = None
+    ext = doc.get("extension") if isinstance(doc, dict) else None
+    ledger = (ext.get("assumption_ledger") if isinstance(ext, dict) else None) or (
+        doc.get("assumption_ledger") if isinstance(doc, dict) else None)
+    ids = [i.get("evidence") for i in ledger if isinstance(i, dict) and i.get("name") == "optimization-samples"
+           and isinstance(i.get("evidence"), dict)] if isinstance(ledger, list) else []
+    if not ids:
+        raise OptimizeError(f"optimization-bias evidence {name!r} is not a cutflow_optimize.py output or an artifact "
+                            "written from one")
+    e = ids[0]
+    if e.get("operation") != "holdout":
+        raise OptimizeError(f"optimization-bias evidence {name!r} is a {e.get('operation')} output: only holdout "
+                            "lifts optimization-biased (the calibrate bootstrap correction is approximate and "
+                            "under-corrects)")
+    if e.get("cutflow_id") != pr.cutflow_id or e.get("candidates") != list(pr.candidates):
+        raise OptimizeError(f"optimization-bias evidence {name!r} is a holdout of another cutflow or other candidates "
+                            f"({e.get('cutflow_id')!r}, {e.get('candidates')})")
+
+
+def _event_inputs(pr: Problem, samples) -> tuple[list, list, list]:
+    got, missing, unreadable = [], [], []
     for s in samples:
-        e = pr.events(s)
+        try:
+            e = pr.events(s)
+        except EventsUnreadable as exc:
+            unreadable.append(str(exc))
+            continue
         if e is None:
             missing.append(s["name"])
         else:
             got.append(e)
-    return got, missing
+    return got, missing, unreadable
 
 
 def _resampling_setup(a, operation):
@@ -644,15 +739,21 @@ def _resampling_setup(a, operation):
         raise OptimizeError(f"{operation} supports asimov-z, s-over-sqrt-s-plus-b and punzi (the expected limit is a "
                             "step function of b; use scan)")
     bl = pr.blinding()
-    _samples_condition(ctx, pr, bl)
+    _samples_condition(ctx, pr, bl, operation)
     out["blinding_check"] = {"status": bl["status"], "findings": bl["findings"]}
     if bl["status"] == "fail":
         return pr, ctx, _refused_blinding(out, bl, ctx), None, None
-    sig, ms = _event_inputs(pr, pr.signal)
-    bkg, mb = _event_inputs(pr, pr.background + pr.data)
-    if ms or mb:
-        out["incomplete_reasons"] = [f"event-table-missing: {', '.join(ms + mb)}"]
+    sig, ms, us = _event_inputs(pr, pr.signal)
+    bkg, mb, ub = _event_inputs(pr, pr.background + pr.data)
+    reasons = ([f"event-table-missing: {', '.join(ms + mb)}"] if ms or mb else []) + \
+        ([f"event-table-unreadable: {'; '.join(us + ub)}"] if us or ub else [])
+    if not reasons and a.fom == "punzi" and not sum(e["total"] for e in sig) > 0:
+        reasons = [f"signal-efficiency-undefined: the signal yield at {pr.denominator!r} is not positive (punzi "
+                   "needs it)"]
+    if reasons:
+        out["incomplete_reasons"] = reasons
         return pr, ctx, ctx.finish(out, base="incomplete"), None, None
+    out["fold_keys"] = "key_columns" if all(e["keyed"] for e in sig + bkg) else "row-index (folds follow the row order)"
     return pr, ctx, out, sig, bkg
 
 
@@ -694,7 +795,10 @@ def run_calibrate(a) -> dict:
     s_tot = sum(e["total"] for e in sig)
     res = calibrate_core(sig, bkg, a.fom, a.n_boot, a.seed, a.sigma_b_rel, a.punzi_a, s_tot)
     out.update(res)
-    out["evaluation"] = "bootstrap-calibrated"
+    out["evaluation"] = "bootstrap-calibrated (approximate)"
+    out["bias_estimator"] = ("plain bootstrap optimism E[F_r(c_r) - F(c_r)]: approximate, under-corrects the "
+                             "optimization bias; for Z_A it includes the plug-in bias under resampling; not evidence "
+                             "that lifts optimization-biased (use holdout)")
     if res["full_sample_choice"] is not None:
         out["full_sample_candidate"] = pr.candidates[res["full_sample_choice"]]
         out["corrected_fom"] = res["corrected"]["fom"]
@@ -787,6 +891,10 @@ def main(argv=None) -> int:
         return 2
     except _applicability().DeclarationMissing as exc:
         print(json.dumps({"status": "incomplete", "error": str(exc), "incomplete_reasons": ["declaration-missing"]}))
+        return 3
+    except Exception as exc:  # noqa: BLE001 - an internal error is never exit 1 (refused) or 0
+        print(json.dumps({"status": "incomplete", "error": f"internal error {type(exc).__name__}: {exc}",
+                          "incomplete_reasons": ["internal-error"]}))
         return 3
     print(json.dumps(out, indent=1))
     return exit_code(out["status"])

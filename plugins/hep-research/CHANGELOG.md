@@ -24,6 +24,15 @@ Software checks establish contract consistency only, not physical validity.
   capability matrix (one capability row, four applicability rows) and map. Tests:
   `tests/skills/hep_statistics/test_cutflow_optimize.py`. Study `docs/dev/hep-statistics-plan/studies/SEL-4/`
   (development records).
+- hep-statistics SEL-4, review fixes before release: `cutflow_optimize.py calibrate` is an approximate,
+  under-correcting bootstrap correction (the plain bootstrap optimism; for Z_A it includes the plug-in bias) and its
+  output is no longer accepted as `optimization-bias` evidence; only a `holdout` output of the same `cutflow_id` and
+  candidates lifts `optimization-biased`, and any other evidence for it is rejected (exit 2). The blinding check
+  (`core/blinding/optimization.py`) no longer treats a project policy as judging steps it does not name (observable
+  IDs and `regions` are not matched to steps): such data stay unjudged (warned) instead of passing. Unreadable event
+  tables and `punzi` with no signal at the denominator are incomplete (exit 3) instead of a traceback with exit 1, and
+  an internal error exits 3. The signal-efficiency and Punzi MC errors use the binomial form (new output fields
+  `signal_efficiency_mc_error`, `signal_efficiency_error_form`; `fold_keys`, `bias_estimator`).
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

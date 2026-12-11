@@ -121,7 +121,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "project config (hep-research.project.json) whose blinding block lists blinded steps"
+     "constraint": "project config (hep-research.project.json): the blinded IDs of its blinding block are matched against step names (IDs that name no step and regions are not evaluated)"
     },
     {
      "name": "fom",
@@ -206,7 +206,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: the holdout or calibrate output as an artifact, ref and sha256) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a holdout output of the same cutflow_id and candidates, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
     }
    ],
    "outputs": [
@@ -289,7 +289,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
      },
      {
       "id": "fom-mc-precision",
@@ -326,7 +326,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until the holdout or calibrate output is attached as evidence for optimization-bias"
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a holdout output of the same cutflow and candidates is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
      }
     ],
     "shared": {
@@ -463,7 +463,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "project config (hep-research.project.json) whose blinding block lists blinded steps"
+     "constraint": "project config (hep-research.project.json): the blinded IDs of its blinding block are matched against step names (IDs that name no step and regions are not evaluated)"
     },
     {
      "name": "sigma_b_rel",
@@ -540,7 +540,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: the holdout or calibrate output as an artifact, ref and sha256) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a holdout output of the same cutflow_id and candidates, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
     }
    ],
    "outputs": [
@@ -653,7 +653,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
      },
      {
       "id": "fom-mc-precision",
@@ -690,7 +690,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until the holdout or calibrate output is attached as evidence for optimization-bias"
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a holdout output of the same cutflow and candidates is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
      }
     ],
     "shared": {
@@ -843,7 +843,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "project config (hep-research.project.json) whose blinding block lists blinded steps"
+     "constraint": "project config (hep-research.project.json): the blinded IDs of its blinding block are matched against step names (IDs that name no step and regions are not evaluated)"
     },
     {
      "name": "fom",
@@ -928,7 +928,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: the holdout or calibrate output as an artifact, ref and sha256) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a holdout output of the same cutflow_id and candidates, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
     },
     {
      "name": "folds",
@@ -1034,7 +1034,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
      },
      {
       "id": "fold-background-mc-events",
@@ -1073,7 +1073,7 @@
   },
   {
    "operation_id": "calibrate",
-   "summary": "full-procedure calibration: Poisson(1) bootstrap of the event tables with the optimization repeated in every replicate; the optimization bias of the figure, s and b subtracted, and the bootstrap distribution of the chosen candidate (location of the optimum)",
+   "summary": "full-procedure calibration: Poisson(1) bootstrap of the event tables with the optimization repeated in every replicate; the bootstrap optimism of the figure, s and b subtracted (approximate: it under-corrects, and for Z_A includes the plug-in bias; not evidence that lifts optimization-biased), and the bootstrap distribution of the chosen candidate (location of the optimum)",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
@@ -1197,7 +1197,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "project config (hep-research.project.json) whose blinding block lists blinded steps"
+     "constraint": "project config (hep-research.project.json): the blinded IDs of its blinding block are matched against step names (IDs that name no step and regions are not evaluated)"
     },
     {
      "name": "fom",
@@ -1282,7 +1282,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: the holdout or calibrate output as an artifact, ref and sha256) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a holdout output of the same cutflow_id and candidates, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
     },
     {
      "name": "n_boot",
@@ -1376,7 +1376,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
      },
      {
       "id": "bootstrap-replicates",

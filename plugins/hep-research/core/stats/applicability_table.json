@@ -2541,7 +2541,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
      },
      {
       "id": "fom-mc-precision",
@@ -2578,7 +2578,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until the holdout or calibrate output is attached as evidence for optimization-bias"
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a holdout output of the same cutflow and candidates is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
      }
     ],
     "shared": {
@@ -2640,7 +2640,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
      },
      {
       "id": "fom-mc-precision",
@@ -2677,7 +2677,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until the holdout or calibrate output is attached as evidence for optimization-bias"
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a holdout output of the same cutflow and candidates is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
      }
     ],
     "shared": {
@@ -2709,7 +2709,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
      },
      {
       "id": "fold-background-mc-events",
@@ -2755,7 +2755,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the optimization read data whose blinding status could not be judged (no blinding policy and no blinded step in the cutflow); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
+      "reason": "the optimization read data whose blinding status could not be judged (no step-level blinding in the cutflow, and the policy does not name the step); optimize on simulation or control regions only, and give --project or the masked entries (the ledger item records which samples were read)"
      },
      {
       "id": "bootstrap-replicates",

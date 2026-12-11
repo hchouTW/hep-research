@@ -47,7 +47,7 @@ Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-sta
 ([expected sensitivity](inference-recipes.md#expected-sensitivity)).
 The four subcommands of `cutflow_optimize.py` (cut optimization, hep-statistics SEL-4) are declared;
 `scan-s-over-sqrt-b` routes in-process to `scan` (Asimov significance) outside the validity of s/sqrt(b), and a
-same-sample choice carries the label `optimization-biased` until held-out or bootstrap evidence is attached
+same-sample choice carries the label `optimization-biased` until a matching `holdout` output is attached
 ([command reference](core-stats-commands.md#cut-optimization-cutflow_optimizepy)).
 Both subcommands of `uncertainty_breakdown.py` (impacts and grouped breakdowns, hep-statistics UNC-3) are declared;
 `breakdown-closure` warns when the breakdown is not additive and never adjusts it ([post-fit nuisance

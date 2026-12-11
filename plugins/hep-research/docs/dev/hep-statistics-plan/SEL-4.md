@@ -186,6 +186,42 @@ superseded plain requests SEL-4-units-fork2-11 and SEL-4-units-head2-13. Argpars
 covered exactly once at FORK and HEAD. Orchestrator on the rule-basis question: applying Part B R2 unchanged is not a
 new rule (step 8 to confirm).
 
+Orchestrator 2026-12-11: optimization-bias-10 (study, f588dd214) and units-fork2-12 (FORK) SUBMITTED; static-fork-2
+submitted earlier. static-head-6 and units-head2-14 (pin f588dd214) withdrawn after the step-8 r1 fixes below; the
+HEAD side is re-frozen at the fix commit (static-head2, units-head3; ids in resume.json and the next record commit).
+
+## Step-8 r1 fixes (verdict ACCEPT-CONDITIONAL, no B findings; review in $HUB/.hepstats/tmp/review-SEL-4/review-r1.md)
+None of them touches `_fom_vector`, `fold_ids` or `holdout_core`, which the submitted study uses (the study script
+and prereg are unchanged).
+- C0 calibrate: option (b). The plain bootstrap optimism is kept and called approximate and under-correcting in the
+  docstring, command reference, README, skill-scripts, capability matrix, analysis-design link and CHANGELOG (new
+  entry); output `evaluation: bootstrap-calibrated (approximate)` and `bias_estimator`. Its output is no longer
+  accepted as evidence: `scan` now verifies an `optimization-bias` evidence ref (also N1): the file (relative to the
+  `--applicability` file's folder, else the working directory) must match the sha256 and be a `holdout` output (raw
+  or the artifact written from it, identified through its `optimization-samples` ledger evidence, which now carries
+  `operation`, `cutflow_id` and `candidates`) of the same cutflow_id and candidates; otherwise exit 2. Test
+  `test_only_a_matching_holdout_lifts_the_label` (calibrate artifact, raw calibrate, holdout of 3 candidates, junk:
+  rejected; raw matching holdout: accepted).
+- C1 blinding: `check_optimization_inputs` now judges a step only if it is in the step-level blinded list (from the
+  cutflow's masking; a non-empty list judges the other steps not blinded, as before), or the policy's `blinded` IDs
+  name it (then blinded). Policy IDs naming no step and `regions` judge nothing (`policy_unmatched`,
+  `regions_not_evaluated`, NOT_CHECKED entry), so the reviewer's `blind-obsproj` probe is now incomplete (warned), not
+  pass. Tests: `test_data_in_control_steps` (both policies warned; cutflow masking of later steps passes),
+  `BlindingCheck.test_statuses`.
+- C2: event-table read errors (OSError, decode, CSV, missing columns) are `event-table-unreadable` (incomplete, exit
+  3); `punzi` with no positive signal at the denominator is `signal-efficiency-undefined` (exit 3) before the cores
+  run; `main` maps any other exception to exit 3 (`incomplete_reasons: internal-error`). Tests
+  `test_unreadable_event_table_is_incomplete`, `test_punzi_without_signal_is_incomplete`,
+  `test_internal_error_is_never_exit_1`.
+- C3: `efficiency_variance`: binomial form [(1-eps)^2 sumw2_pass + eps^2 sumw2_fail]/W^2 with sumw2_fail =
+  sumw2(denominator) - sumw2(candidate); fixed-denominator fallback when that is negative (weights changed), named in
+  `signal_efficiency_error_form`. Punzi error through eps. Test `test_efficiency_error_is_binomial` (eps 0.7, N 100:
+  sqrt(0.21/100)).
+- C4: noted for the verdict: report the same-sample biases with their z and the realized "no bias" bounds
+  (z sigma_comb per test), not the 2% power tolerance; the prereg is not edited.
+- N2, N3, N4: documented (fold_keys output; procedure performance at (K-1)/K training size; Z_A plug-in bias in the
+  calibrate bias). N5: the LATER_CONTRACTS and MISSING_FILE_ARGS lines moved to the ends of their series. N6: left.
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
