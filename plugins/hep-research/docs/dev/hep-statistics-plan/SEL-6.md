@@ -305,6 +305,29 @@ record also changed.
 
 Withdrawn: the plain -45, -47, -49, -51, -53.
 
+Step-10 results (collected and scanned 16:14Z; incident rule applied):
+- All five runs were on hpa-wn11 (not drained, per `sinfo -R` at 16:14Z), outside 07:20-07:50Z. No NUL bytes,
+  timeouts or bad JSON (`$HUB/.hepstats/SEL-6/step10.scan.txt`).
+
+  | Request | Job | Ran (Z) | Result |
+  |---|---|---|---|
+  | readers-final-a-46 | 8361185_0 | 15:03-15:08 | 18 modules OK |
+  | readers-final-b-48 | 8361168_0 | 14:58-15:03 | 18 modules OK |
+  | readers-final-c-50 | 8361166_0 | 14:55-15:00 | 17 modules OK |
+  | privacy-final-52 | 8361191_0 | 15:08-15:12 | test_batch_privacy, 1 module (4 tests) OK |
+  | static-final-54 | 8361184_0 | 15:00-15:08 | 32 checks identical to static-fork (30 pass, 2 skip) |
+
+- static-final also covers `check_host_neutral.py`, which reads VALIDATION.md and has no unit test (r4 N5).
+- Latest end 15:11:58Z: the 2-h window ends at 17:11:58Z.
+- Ledger campaigns compared and ready to close:
+  - static-fork with static-final;
+  - units-fork3 with units-head4;
+  - privacy-fork3 with privacy-head3 and privacy-final;
+  - readers-final-a/b/c (all OK).
+- Superseded or voided campaigns, not in the comparison: units-fork, units-head, units-fork2, units-head2,
+  units-head3, static-head, static-head2, static-head3, static-head4, privacy-fork, privacy-fork2, privacy-head,
+  privacy-head2.
+
 ## Open issues
 Decisions for the user at gate 3 (A6.1 #1; review r1 C2, raised by the orchestrator), not agreed yet:
 - D1, adjusted acceptance: the "published cutflow" added to `examples/recasting/` is synthetic (invented numbers,
@@ -334,3 +357,15 @@ Decisions for the user at gate 3 (A6.1 #1; review r1 C2, raised by the orchestra
      step with nothing at risk has a null p (out of m) and that no matched event gives `incomplete`.
    - N-r3-4 (cosmetic): the [0, 1] range check of a `samples-unpaired` threshold override runs before the core's
      condition-name check, so `paired` with that override reports the range error (exit 2 either way).
+5. Review r4 (ACCEPT, no B or C). Its notes:
+   - N1: "test_batch_privacy 1 OK" counts the module; it has 4 tests, all OK at both commits.
+   - N2: the 23 class-2 modules reached through `check_instruction_text.py` and the 4 through
+     `reference_inventory.py` do read VALIDATION.md through those scripts. They never run the scan, and the scanners'
+     own tests (test_check_instruction_text, test_reference_inventory) are in the readers set. The 57 class-3 and
+     help-runner modules are whole-tree loaders or `--help` runners of skill scripts. Neither depends on VALIDATION
+     text, and all of them ran in this morning's units campaigns.
+   - N3: hpa-wn23 drained again at 14:32:42Z and 14:44:14Z. wn16, wn17 and wn32 drained at 03:59-05:03Z. SEL-6 used
+     none of them after the incident, and the step-10 runs got the NUL, window and drain scan.
+   - N4: the capability-matrix row still says "login node, 2026-12-11". The run of record is Slurm (job 8360709_0,
+     hpa-wn11). This is a docs change for integration or the gate.
+   - N5: `check_host_neutral.py` reads VALIDATION.md and has no unit test. static-final covers it, and it passes.
