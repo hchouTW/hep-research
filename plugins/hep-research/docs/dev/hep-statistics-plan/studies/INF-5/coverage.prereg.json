@@ -1,0 +1,136 @@
+{
+ "study": "INF-5 coverage",
+ "package": "INF-5",
+ "date": "2026-12-10",
+ "criterion_part_b_6_2_inf5_verbatim": "Correctness conditions: with too few groups (for example < 5), the estimate of τ is unreliable; the applicability condition `warn`s and recommends full Bayesian treatment. Plug-in τ̂ intervals undercover when τ̂ is uncertain or at 0; the REML route uses a declared correction or `route`s to full Bayes, and the boundary τ̂ = 0 is handled per §3.7. Acceptance: the limits τ = 0 and τ → ∞ reproduce complete pooling and no pooling respectively; coverage verified with toys.",
+ "rule_verbatim_section_7_1": "A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01",
+ "rule_instance": "the section 7.1 coverage rule (CMB-2 pattern) as stated; no other rule. The tested intervals are the ones the tool reports: reml mu (modified Hartung-Knapp-Sidik-Jonkman, the declared correction) and tau (Q-profile); bayes mu, tau and theta of the first group (equal-tailed credible intervals, judged by their prior-predictive coverage, which equals the level for a correct posterior)",
+ "family_alpha": 0.05,
+ "levels": [
+  0.68,
+  0.95
+ ],
+ "m": 30,
+ "m_derivation": "6 REML configurations x 2 quantities (mu, tau) x 2 levels + 1 Bayesian configuration x 3 quantities (mu, tau, theta_1) x 2 levels = 30",
+ "z": 2.9351994688666982,
+ "toy_count_derivation": "z = z_(1-0.05/30) = 2.9352; 68%: N >= z^2 0.68 0.32 / 0.03^2 = 2083, binomial error <= 0.01 needs N >= 0.68 0.32 / 0.01^2 = 2176; 95%: N >= z^2 0.95 0.05 / 0.015^2 = 1819; N = 2200 replicates per configuration (binomial error at 68%: 0.00995)",
+ "items": 2200,
+ "mu_true": 0.0,
+ "mu_true_basis": "the REML route is equivariant under a shift of every estimate (metamorphic test of test_partial_pooling.py), so mu_true = 0 loses no generality",
+ "reml_configurations": [
+  {
+   "name": "g5-tau0p0",
+   "groups_se": [
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0
+   ],
+   "tau": 0.0
+  },
+  {
+   "name": "g5-tau0p5",
+   "groups_se": [
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0
+   ],
+   "tau": 0.5
+  },
+  {
+   "name": "g5-tau2p0",
+   "groups_se": [
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0
+   ],
+   "tau": 2.0
+  },
+  {
+   "name": "g10-tau0p0",
+   "groups_se": [
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0,
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0
+   ],
+   "tau": 0.0
+  },
+  {
+   "name": "g10-tau0p5",
+   "groups_se": [
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0,
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0
+   ],
+   "tau": 0.5
+  },
+  {
+   "name": "g10-tau2p0",
+   "groups_se": [
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0,
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0
+   ],
+   "tau": 2.0
+  }
+ ],
+ "reml_configuration_basis": "G = 5 (the spec's example threshold) and G = 10 groups with unequal standard errors 0.5 to 2 (ratio 4); tau = 0 (the boundary: tau_hat = 0 in about half of the replicates), 0.5 (tau_hat uncertain) and 2 (tau above the errors)",
+ "bayes": {
+  "groups_se": [
+   0.5,
+   0.75,
+   1.0,
+   1.5,
+   2.0
+  ],
+  "prior_mu": [
+   -5.0,
+   5.0
+  ],
+  "prior_tau": [
+   0.0,
+   3.0
+  ],
+  "draws": 5000,
+  "chains": 4,
+  "sensitivity": "the alternatives equal the analysis priors (the R8 prior-sensitivity obligation is exercised, not studied)",
+  "truth": "mu and tau drawn from the analysis priors (uniform), then theta_g and y_g: prior-predictive coverage"
+ },
+ "seed": 202635001,
+ "tool_seed": 202635101,
+ "seed_rule": "replicate j of configuration c (c = 0..5 REML in the order above, c = 6 Bayesian): numpy.random.default_rng(toy_ensemble.toy_seed(seed + c, j)) draws the truth and the estimates; the bayes run of replicate j has seed toy_ensemble.toy_seed(tool_seed, j) (the tool derives its chain and theta_g streams from it by toy_seed again)",
+ "seed_disjointness": "INF-5 seed range 202635000-202635999: bases 202635001 to 202635007 (seed + c) and 202635101. Scanned 2026-12-10 on the integration branch and all 44 hepstats/* branches (every studies/** file, every 8- to 10-digit number starting 2026): the largest values in use are 202631000-202631999 and 202633000-202633999 (phase-3 packages) and INF-4's 202617000-202617999; INF-1 202614000-202615999, INF-3 202613001-202613114, TST-1 20263001 and below. No base plus offset of another study lies in 202635000-202635999, and the tool seeds are 63-bit toy_seed hashes",
+ "ensemble": "REML: the normal-normal model at fixed (mu_true, tau) per configuration (frequentist coverage); Bayesian: unconditional-prior (truth from the priors)",
+ "failure_policy": "a run whose status is not ok (REML: tau not identified or not a valid boundary maximum; Bayesian: a convergence condition failed or the prior-sensitivity obligation not fulfilled) counts as failed and as not covering (conservative); more than max_failed_fraction failed runs in a configuration makes the verdict inconclusive",
+ "max_failed_fraction": 0.02,
+ "chunk_size": 100,
+ "pilot": "login-node micro-benchmark 2026-12-10 (numpy seeds 1000-1059 and 5000-5199, not study seeds): REML 0.016 to 0.08 s per run, every run ok, coverage near the level and the plug-in Wald interval below it at 68% (0.62 to 0.74 at 200 replicates); Bayesian 5000 draws x 4 chains about 1.7 s per run, 60 of 60 converged; about 2 s per item, so a chunk of 100 items takes about 4 minutes on one CPU",
+ "verdict_rule": "pass when each of the 30 tested coverages is >= level - delta (delta 0.03 at 68%, 0.015 at 95%); fail otherwise; inconclusive when a configuration lacks replicates or more than 2% of its runs are not ok. The plug-in Wald coverage of mu is recorded, not tested",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered"
+}

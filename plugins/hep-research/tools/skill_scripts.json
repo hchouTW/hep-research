@@ -1329,6 +1329,13 @@
    ]
   },
   {
+   "path": "skills/hep-statistics/scripts/partial_pooling.py",
+   "depth": 3,
+   "skills": [
+    "hep-statistics"
+   ]
+  },
+  {
    "path": "skills/hep-statistics/scripts/pcl_efficiency_ratio.py",
    "depth": 3,
    "skills": [
@@ -2320,7 +2327,7 @@
   }
  ],
  "counts": {
-  "scripts": 245,
+  "scripts": 246,
   "unresolved": 81,
   "named_without_main": 38
  }

@@ -2668,3 +2668,66 @@ test fails by assertion (0 != 2); it passes at fae5f963f. Python 3.13.18, NumPy 
     result.
   - Consequence: `modulation_series_fit.py c90-fit` stays `pending`, an open gate-3 item. The robust section lists
     8 robust and 18 pending, and A6.1 item 2 (every Step 0 default tool robust) is not met.
+
+## HEPSTATS-INF-5-PARTIAL-POOLING (2026-12-10, login node and Slurm E6): hierarchical models and partial pooling (task hep-statistics INF-5)
+
+Branch `hepstats/inf-5` from integration 3bb3e9403; code commit fc8a5da7b, step-8 r1 fix commit 5d42ee0c8 (the commit
+of every HEAD campaign). New: `skills/hep-statistics/scripts/partial_pooling.py` (operations `reml`, `bayes`), contract
+`contracts/tool_contracts/partial_pooling.json`, tests `tests/skills/hep_statistics/test_partial_pooling.py`, study
+`docs/dev/hep-statistics-plan/studies/INF-5/` (`coverage.py`, `coverage2.prereg.json`; `coverage.prereg.json` is
+superseded and was never run). No new dependency (NumPy and SciPy, imported when used).
+
+- Tests (login node, lrun): at fc8a5da7b `test_partial_pooling` 21 OK and 18 reader modules 180 OK; at 5d42ee0c8
+  `test_partial_pooling` with 7 reader modules 119 OK; light static checks pass at both.
+- Static checks (Slurm, `run_all_checks --layout static`): FORK 3bb3e9403 (job 8337441) and HEAD 5d42ee0c8 (job
+  8337830) both 30 pass, 2 skip, 0 fail, the same status for each of the 32 checks.
+- Module runs (Slurm, 809 modules, 21 chunks of 40): FORK (jobs 8341601, 8342455) 807 OK, 2 failed:
+  test_partial_pooling (absent at FORK) and test_t04_evaluation_tasks TimedOutIsIncomplete (a known flake); HEAD
+  (jobs 8342155, 8342652) 809 OK. test_partial_pooling at HEAD: 21 tests, 11.5 s.
+- Preregistered study `coverage2` (section 7.1 coverage rule, CMB-2 pattern; m = 30, z = 2.9352; seeds
+  202635201 + c, tool seed 202635301; jobs 8340461, 8342290; 22 chunks of 100 items, merged counts): verdict
+  **pass**. Failed runs (counted as not covering): 0 in every REML configuration, 8 of 2200 Bayesian runs
+  (0.36%, below the 2% limit).
+
+| Configuration | Quantity | Level | Runs | Failed | Covered | Coverage | Line | Pass |
+|---|---|---|---|---|---|---|---|---|
+| g5-tau0p0 | mu | 0.68 | 2200 | 0 | 1775 | 0.8068 | 0.650 | yes |
+| g5-tau0p0 | mu | 0.95 | 2200 | 0 | 2192 | 0.9964 | 0.935 | yes |
+| g5-tau0p0 | tau | 0.68 | 2200 | 0 | 1870 | 0.8500 | 0.650 | yes |
+| g5-tau0p0 | tau | 0.95 | 2200 | 0 | 2152 | 0.9782 | 0.935 | yes |
+| g5-tau0p5 | mu | 0.68 | 2200 | 0 | 1593 | 0.7241 | 0.650 | yes |
+| g5-tau0p5 | mu | 0.95 | 2200 | 0 | 2155 | 0.9795 | 0.935 | yes |
+| g5-tau0p5 | tau | 0.68 | 2200 | 0 | 1496 | 0.6800 | 0.650 | yes |
+| g5-tau0p5 | tau | 0.95 | 2200 | 0 | 2080 | 0.9455 | 0.935 | yes |
+| g5-tau2p0 | mu | 0.68 | 2200 | 0 | 1471 | 0.6686 | 0.650 | yes |
+| g5-tau2p0 | mu | 0.95 | 2200 | 0 | 2074 | 0.9427 | 0.935 | yes |
+| g5-tau2p0 | tau | 0.68 | 2200 | 0 | 1443 | 0.6559 | 0.650 | yes |
+| g5-tau2p0 | tau | 0.95 | 2200 | 0 | 2074 | 0.9427 | 0.935 | yes |
+| g10-tau0p0 | mu | 0.68 | 2200 | 0 | 1656 | 0.7527 | 0.650 | yes |
+| g10-tau0p0 | mu | 0.95 | 2200 | 0 | 2169 | 0.9859 | 0.935 | yes |
+| g10-tau0p0 | tau | 0.68 | 2200 | 0 | 1831 | 0.8323 | 0.650 | yes |
+| g10-tau0p0 | tau | 0.95 | 2200 | 0 | 2150 | 0.9773 | 0.935 | yes |
+| g10-tau0p5 | mu | 0.68 | 2200 | 0 | 1566 | 0.7118 | 0.650 | yes |
+| g10-tau0p5 | mu | 0.95 | 2200 | 0 | 2131 | 0.9686 | 0.935 | yes |
+| g10-tau0p5 | tau | 0.68 | 2200 | 0 | 1479 | 0.6723 | 0.650 | yes |
+| g10-tau0p5 | tau | 0.95 | 2200 | 0 | 2085 | 0.9477 | 0.935 | yes |
+| g10-tau2p0 | mu | 0.68 | 2200 | 0 | 1462 | 0.6645 | 0.650 | yes |
+| g10-tau2p0 | mu | 0.95 | 2200 | 0 | 2085 | 0.9477 | 0.935 | yes |
+| g10-tau2p0 | tau | 0.68 | 2200 | 0 | 1505 | 0.6841 | 0.650 | yes |
+| g10-tau2p0 | tau | 0.95 | 2200 | 0 | 2094 | 0.9518 | 0.935 | yes |
+| bayes | mu | 0.68 | 2200 | 8 | 1497 | 0.6805 | 0.650 | yes |
+| bayes | mu | 0.95 | 2200 | 8 | 2081 | 0.9459 | 0.935 | yes |
+| bayes | tau | 0.68 | 2200 | 8 | 1486 | 0.6755 | 0.650 | yes |
+| bayes | tau | 0.95 | 2200 | 8 | 2089 | 0.9495 | 0.935 | yes |
+| bayes | theta1 | 0.68 | 2200 | 8 | 1480 | 0.6727 | 0.650 | yes |
+| bayes | theta1 | 0.95 | 2200 | 8 | 2080 | 0.9455 | 0.935 | yes |
+
+Plug-in Wald interval of mu (recorded, not tested; the "plug-in intervals undercover" statement): g5-tau0p0 0.68: 0.734;
+g5-tau0p0 0.95: 0.966; g5-tau0p5 0.68: 0.654; g5-tau0p5 0.95: 0.909; g5-tau2p0 0.68: 0.600; g5-tau2p0 0.95: 0.863;
+g10-tau0p0 0.68: 0.714; g10-tau0p0 0.95: 0.960; g10-tau0p5 0.68: 0.679; g10-tau0p5 0.95: 0.934; g10-tau2p0 0.68: 0.621;
+g10-tau2p0 0.95: 0.910.
+
+Every chunk passed the content scan (no NUL bytes, JSON parses, no truncated log). Nodes and last chunk ends: hpa-wn11
+17:35:54Z, wn13 16:33:35Z, wn14 17:32:39Z, wn17 17:37:12Z; no drain of these nodes on 2026-12-10 (`sacctmgr show event`,
+`sinfo -R`, checked at 17:59Z and again before the record was closed, see the INF-5 record).
+Passing checks show software consistency, not physical validity.

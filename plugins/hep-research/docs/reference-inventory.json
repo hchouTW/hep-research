@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 22,
-   "bytes": 365147,
+   "bytes": 367678,
    "uncited": 0
   },
   "hep-theory": {
@@ -5189,6 +5189,7 @@
     "contracts/tool_contracts/model_spec.json",
     "contracts/tool_contracts/modulation_series_fit.json",
     "contracts/tool_contracts/multiple_testing.json",
+    "contracts/tool_contracts/partial_pooling.json",
     "contracts/tool_contracts/pdf_reweighting.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
     "contracts/tool_contracts/project_uncertainty.json",
@@ -5224,6 +5225,7 @@
     "skills/hep-statistics/scripts/look_elsewhere.py",
     "skills/hep-statistics/scripts/model_comparison.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
+    "skills/hep-statistics/scripts/partial_pooling.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
     "skills/hep-statistics/scripts/two_sample.py",
     "skills/hep-statistics/scripts/uncertainty_breakdown.py",
@@ -5358,6 +5360,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/tool_contracts/bayes_diagnostics.json",
+    "contracts/tool_contracts/partial_pooling.json",
     "core/provider/extensions.py",
     "profiles/theory/cr-positron-phenomenology/models/positron-diffuse-source.md",
     "skills/hep-statistics/references/core-stats-commands.md",
@@ -5370,8 +5373,8 @@
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
    "owner": "hep-statistics",
-   "bytes": 33392,
-   "lines": 354,
+   "bytes": 35472,
+   "lines": 377,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5575,8 +5578,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 5934,
-   "lines": 34,
+   "bytes": 6385,
+   "lines": 35,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

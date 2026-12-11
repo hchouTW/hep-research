@@ -179,6 +179,21 @@ Software checks establish contract consistency only, not physical validity.
       module. The record and numbers.tex hashes of signal_strength.json are updated; no number changed. The stale R6 row exemption of the uncertainty projection
     was removed.
 
+- hep-statistics INF-5 (hierarchical models and partial pooling): new script
+  `skills/hep-statistics/scripts/partial_pooling.py` with tool contract
+  `contracts/tool_contracts/partial_pooling.json` (1.2.0; applicability declared for `reml` and `bayes`, added to
+  `core/stats/applicability_table.json`). The normal-normal model y_g ~ N(theta_g, s_g^2), theta_g ~ N(mu, tau^2)
+  of a parameter shared partially across groups, on group estimates or one model-spec model per group: `reml`
+  (REML tau with the KKT check of tau_hat = 0 and the `boundary-minimum` ledger item, the modified
+  Hartung-Knapp-Sidik-Jonkman interval of mu as the declared correction for the uncertainty of tau_hat, the
+  Q-profile interval of tau, Cochran Q and I^2, shrunken group estimates; `group_intervals` routes the group
+  intervals to `bayes`; `fixed_tau` gives the complete- and no-pooling limits) and `bayes` (R8 priors and sampler,
+  the INF-3 convergence conditions, exact draws of every group parameter, prior-sensitivity report). Fewer than 5
+  groups warn and recommend `bayes`. New section "Hierarchical models and partial pooling" in `inference-recipes.md`;
+  `skill-scripts.md` and README list the script; test `tests/skills/hep_statistics/test_partial_pooling.py`;
+  preregistered study `docs/dev/hep-statistics-plan/studies/INF-5/coverage2.prereg.json` with `coverage.py`
+  (development record; source repository only). `simcal_fit.py pool` is unchanged.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start
