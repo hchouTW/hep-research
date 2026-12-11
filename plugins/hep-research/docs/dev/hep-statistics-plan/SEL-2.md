@@ -193,3 +193,12 @@ block-5 request of each campaign is superseded by the helper's request. Requests
 - The capability-matrix row is graded tested on login-node evidence; the FORK/HEAD campaigns and the covariance toy
   study verdict are to be added before review.
 - `cutflow_stats.py` lines over 120 characters (7, as in `efficiency.py`); no check enforces the ruff length.
+- 2026-12-11, A9.5 approver (first rejection, item 5 timing) of units-fork-12 and units-head-14: `timing.max.summ`
+  understated 48 modules by more than 30 s (e.g. simcal_emulator 129 s against 571 s), 30 modules exceed 300 s and
+  7 chunks held two or more of them. Both requests withdrawn. Refrozen as units-fork2 (FORK, request
+  SEL-2-units-fork2-16) and units-head2 (dea44abe1, SEL-2-units-head2-18), pilot c0000, throttle 12, 8-node exclude
+  list: the same 700 modules, reordered by `$HUB/.hepstats/SEL-2/order2.py` with the per-module maximum of the
+  approver's `max.json` and `timing.max.summ`; 30 chunks of 24 (the last 4), exactly one module over 300 s per
+  chunk, pessimistic chunk maximum 1364 s. Argparse dry run (`argproof.units-fork2.json`, `argproof.units-head2.json`):
+  30 chunks, exact cover of the 700 modules, token identical at FORK and HEAD. The plain block-5 requests -15 and -17
+  are superseded by the helper's.
