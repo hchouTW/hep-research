@@ -412,6 +412,17 @@ wn24, wn30.
 - units-fork2, units-fork2-redo2, units-head5, static-fork and static-head5 are compared; they can be closed in the
   ledger.
 
+## Step-8 r5 (verdict ACCEPT-CONDITIONAL; review in $HUB/.hepstats/tmp/review-SEL-4-r5/review-r5.md)
+- C1: the VALIDATION section cited merged sha256 `3bf43924…`. That was the sha256 of the scratch copy
+  $HUB/.hepstats/tmp/SEL-4/ob_merged.json, not of the campaign's merged file. A correction is appended to VALIDATION
+  (the original line is kept): `optimization-bias.merged.json` `dbcafa7e…` (file), `output_hashes.merged`
+  `5ebe8b5e…` (run record), `chunks/c0000.json` `9d4c53f5…`.
+- N1: "fold_ids unchanged" in this record (study commit f588dd214 to HEAD) means unchanged in code: its docstring
+  changed in f6e341478 (row-order wording). The AST without docstrings of `_fom_vector`, `fold_ids`, `holdout_core`
+  and `_argbest` is identical, and the study script is byte-identical, so the study result stands for the final code.
+- N2 (no CHANGELOG line for the renames) and N3 (re-freeze after C1) noted. The requests -40 to -52 at 688b042db are
+  superseded (never submitted); re-frozen at the C1 head below.
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,

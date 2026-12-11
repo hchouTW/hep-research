@@ -2495,3 +2495,9 @@ same-sample choice, held-out and K-fold evaluation, and an approximate bootstrap
     No chunk node was drained within 2 h after the chunk ended, and no chunk overlapped the 07:20-07:50Z ceph stall.
 
 Passing checks show software consistency, not physical validity.
+
+Correction (2026-12-11, review r5 C1): the merged-file sha256 `3bf43924…` cited above for the `optimization_bias`
+study is wrong; it is the hash of a local working copy, not of the campaign's merged file. The correct values are:
+the merged file `optimization-bias.merged.json`, sha256 `dbcafa7e…`; the run record's `output_hashes.merged` (the
+sha256 of the serialized merged result), `5ebe8b5e…`; the chunk output `chunks/c0000.json`, `9d4c53f5…`. The bundle
+`459235a2…` and every number above are unchanged.
