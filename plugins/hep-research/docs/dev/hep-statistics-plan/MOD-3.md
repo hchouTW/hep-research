@@ -1,0 +1,147 @@
+# MOD-3 Choice of background function
+
+- Spec: Part B §6.4 MOD-3 (A5.2 row 3.2, depends on R1b, INF-4, MOD-5; P1; layers L1, L3; goal C); rules §3.5-§3.8
+  (applicability, ledger, guards, vocabularies), §5, §7.1-§7.4, §4 R2 (R1 agreement rule), A9.6 (study);
+  Appendix B (extend §Envelopes and alternative models of `nuisance-modeling.md`), Appendix C (`background_functions.py`),
+  Appendix D rows "Discrete profiling", "Spurious signal", "F-test", "Exponential and power-law", "Bernstein", "Dijet".
+- Branch / FORK: hepstats/mod-3 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration with R1b, INF-4, MOD-5)
+- Status: in progress (steps 1-6 written 2026-12-11; WAITING_JOBS: static and targeted-module campaigns at FORK and
+  HEAD, and the pilot of the acceptance study)
+
+## Current state check
+- Search commands (worktree `plugins/hep-research`): `grep -rn -i -E 'f.test|f_cdf|f_ppf|bernstein|dijet|ua2|landau|spurious|discrete.prof|envelope' --include=*.py core skills tools contracts adapters examples`;
+  `grep -rn 'tail_extrapolation\.\|discrete_profile' tests examples tools`; `sed -n` of the two tools; `grep -n '^## '
+  skills/hep-statistics/references/nuisance-modeling.md`; `docs/capability-map.json`, `docs/capability-matrix.md`.
+- Existing implementations found (at FORK):
+  - `skills/hep-statistics/scripts/tail_extrapolation.py`: exponential, power-law, exp+power and plugin families as
+    exact bin integrals (`_exp_int`, `_pow_int`, `_family`, `_start`), Poisson ML, validation region, envelope between
+    models, model-spec adapter `tail-extrapolation` (as the spec says).
+  - `skills/hep-statistics/scripts/discrete_profile.py` (EXPERIMENTAL): exp1, pow1, exp2, bern3 forms at fixed bin
+    centres of a 40-bin study, the envelope with PENALTY_PER_PARAMETER = 1, the study with toys per truth including
+    one outside the family; benchmark outputs under `examples/.../discrete-profile/output` read by
+    `tests/examples/test_stats_benchmarks.py` (as the spec says; it reports the mean fitted mu at mu = 0 per truth).
+  - `core/stats/distributions.py`: `f_cdf`, `f_ppf` (regularized incomplete beta), reused for the F-test.
+  - `core/stats/spurious_signal.py` (MOD-5): declared threshold, verdict, systematic, MC allowance; and
+    `skills/hep-statistics/scripts/nonparametric_background.py spurious-signal` for GP/spline smoothers. Reused.
+  - `skills/hep-statistics/scripts/model_comparison.py` (INF-4): nested LRT with chi-bar-square routes, non-nested
+    toys under each model, `toy_p_value` ((1 + k + f) / (n + 1)). Reused (its toy p rule, imported).
+  - `core/stats/fit_diagnostics.py newton_fit`: the convergence judge, used for every fit.
+  - `nuisance-modeling.md` §Envelopes and alternative models: discrete alternatives, spurious-signal criterion,
+    discrete profiling with a penalty and coverage toys (as the spec says).
+  - No F-test tool, no Bernstein of arbitrary order, no dijet/UA2 or Landau family anywhere (grep), no spurious-signal
+    test of parametric functions.
+- Differences from the spec's "Current state": none in substance. MOD-5 delivered the shared spurious-signal module
+  (`core/stats/spurious_signal.py`) and the Gaussian signal template (`nonparametric.gaussian_template`), both reused.
+
+## Scope
+- In (as specified): `core/stats/background_families.py` (one implementation of the families; `tail_extrapolation.py`
+  and `discrete_profile.py` import theirs from it, same arithmetic) with dijet (3 to 5 parameters), UA2-type,
+  Bernstein of any order (up to 12), Landau-type (scipy.stats.landau), exponential-polynomial, power-law and
+  exponential-sum families; `skills/hep-statistics/scripts/background_functions.py` with order selection (F-test or
+  Wilks for nested pairs, toys for non-nested and irregular ones, INF-4 toy p-values), the spurious-signal test with
+  a declared threshold as the selection criterion (shared `spurious_signal.py`), the signal yield with the spurious
+  signal carried, and discrete profiling; guidance appended to §Envelopes and alternative models of
+  `nuisance-modeling.md`; tool contract, tests, the acceptance study.
+- Narrowed: the uncertainty of the function choice is treated by discrete profiling; Bayesian model averaging (the
+  spec's alternative, "or") is not implemented (stated in the guidance). The signal shape is a Gaussian of declared
+  mass and width (MOD-4's shapes are not wired in). `discrete_profile.py` keeps its fixed study (it now imports the
+  forms); the general envelope is `background_functions.py discrete-profile`.
+- Out: global significance over masses (look_elsewhere.py, global_significance.py; DOM-8); unbinned fits.
+
+## Design
+- Files: `core/stats/background_families.py` (NumPy and SciPy inside functions), `skills/hep-statistics/scripts/
+  background_functions.py`, `contracts/tool_contracts/background_functions.json` (1.2.0, five operations, all with
+  applicability; `core/stats/applicability_table.json` regenerated), `tests/core/test_background_families.py`,
+  `tests/skills/hep_statistics/test_background_functions.py`, `tests/skills/hep_statistics/test_background_study.py`;
+  study `docs/dev/hep-statistics-plan/studies/MOD-3/acceptance.{prereg.json,py}`.
+- Families: a function is `{family, order}`; densities per unit x integrated over each bin by 8-node Gauss-Legendre
+  (exact for Bernstein); log-linear families (expo-poly, power-law, dijet, ua2) are exp(basis . theta); fits run in
+  orthonormalized internal coordinates (QR of the linear part at the bin centres, R upper triangular so the nesting is
+  kept), which removed the non-convergence of dijet-2 and ua2-2 seen in development; -ln L is half the Baker-Cousins
+  deviance (small near the minimum, so finite differences keep precision at large counts); the covariance is the
+  inverse of the observed information from central differences of the analytic gradient (agrees with the inverse
+  Fisher information at Asimov points to 1e-4, test).
+- Nesting: same family, consecutive orders; regular for the log-linear families (extra coefficient 0) and Bernstein
+  (degree elevation); irregular for exp-sum (extra amplitude on its boundary, extra slope unidentified: Chernoff and
+  Davies); `embed` gives the start of the larger fit at the smaller fit, so nested deviances never increase.
+- Applicability (contract; [Proposal] thresholds):
+  - order-select (`background-order-selection`): `no-peak-comparison` refuse (a `signal` in the input: Davies),
+    `fits-converged` fail, `nested-pairs` route, `regular-nesting` route, `asymptotic-counts` route (min expected
+    count >= 10), `toys-for-route` calibrate (incomplete without toys), `larger-model-adequate` warn (gof p >= 0.01,
+    F-test only). Routes go to order-toys in the same run when the input has toys; the ledger of order-select is kept.
+  - order-toys (`background-order-toys`): `no-peak-comparison`, `fits-converged`, `toy-failures-max` (0.02) fail;
+    shared ensemble-consistency (plug-in at the smaller fit). For an irregular pair the larger function's toy fit is
+    used for its minimum value (its extra terms are flat under the smaller one), with four further starts.
+  - spurious-signal (`background-function-spurious-signal`): `signal-window-inside-range` refuse (2 widths),
+    `template-background-only` and `template-normalized-to-data` declared (warn), `scan-fits-converged` warn,
+    `template-mc-precision` calibrate (0.5 of the threshold; `--mc-toys` with scaled-Poisson template fluctuations),
+    `candidate-below-threshold` refuse. Each candidate record carries `settings_sha256` (function, range, bins, signal
+    width, sqrt_s).
+  - signal-fit (`background-function-signal-fit`): window refuse, `fit-converged` fail, `asymptotic-counts` warn,
+    `goodness-of-fit` warn, `spurious-signal-measured` calibrate, `spurious-signal-below-threshold` refuse; the
+    spurious systematic is carried in `total_error` also below the threshold; the local significance is chi2_1 at the
+    declared mass, the global p-value named as another tool's.
+  - discrete-profile (`discrete-profiling`): window refuse, `spurious-signal-measured` calibrate,
+    `candidates-below-threshold` warn (left out), `candidate-retained` refuse, `envelope-fits-converged` fail,
+    `toy-failures-max` fail, `envelope-coverage` fail (one-sided 95% Clopper-Pearson upper bound, Bonferroni over the
+    candidates, below nominal - delta), `coverage-checked` calibrate (`--coverage-toys`).
+- Ledger items: the conditions above, `ensemble-consistency` (order-toys); `boundary-minimum` does not arise (no
+  bounded parameters).
+- Registries: `core/OWNERS.json` stats files, `test_core_stats_guide` HELPERS, `test_cli_input_fuzz` NO_CLI,
+  `test_cli_robustness` MISSING_FILE_ARGS, `test_reconstruction_old_recipes` LATER_CONTRACTS; capability-matrix row
+  (demonstrated) plus five applicability rows; capability-map item MOD-3 (fits-and-limits); README script count
+  (sixty) and list; `skill-scripts.md` line; `core-stats-commands.md` Contents 32, caps row and section; CHANGELOG.
+  All appended on new lines (no neighbouring line edited) except the README count line.
+- Acceptance study (A9.6 tier 3), `studies/MOD-3/acceptance.prereg.json` committed at aa906ba0a before any run on its
+  seeds (202651001-202651016): part A bias of the signal yield with the spurious signal carried (2 spectra, 2
+  functions each, injected 0 and 500; A-coverage m = 8, A-recovery m = 4 by the R1 agreement rule with the power
+  condition); part B coverage of discrete profiling (candidates expo-poly-2, power-law-2, bernstein-3, penalty 1;
+  toys from each candidate and from one truth outside the family, injected 0 and 150; B-envelope m = 6, B-total m = 2).
+  2200 items in 110 chunks of 20 (about 195 s per chunk on the login node, about 6 CPU-hours). Campaign
+  `acceptance` (MODE=study, ITEMS=2200, CHUNK=20, SEED=202651001), pilot c0000 first; throttle 10.
+- Timing micro-benchmark and smoke runs: disclosed in the prereg (seed 999000 and 998000, outside the stream).
+
+## Verification
+- Baseline: campaigns static-fork (check, static layout) and units-fork (targeted modules at FORK), see Batch runs.
+- Tests (login node, lrun): `tests.core.test_background_families` 9 OK (1.2 s); `tests.skills.hep_statistics.
+  test_background_functions` 20 OK (27 s); `tests.skills.hep_statistics.test_background_study` 3 OK (14 s);
+  `test_tail_extrapolation`, `test_stats_benchmarks.DiscreteProfile`, `test_model_spec`, `test_extension_points` 86 OK
+  (110 s); `test_core_stats_guide`, `test_reconstruction_old_recipes`, `test_reference_links`, `test_shipped_links`,
+  `test_doc_consistency`, `test_routing_tables`, `test_reference_soft_budget`, `test_capability_map`,
+  `test_skill_resources`, `test_documented_output_claims` 74 OK (47 s); `test_applicability_contracts` and
+  `test_cli_robustness` 31 OK (132 s).
+- Static checks on the login node: check_wiring --since FORK pass, check_layering ok, check_instruction_text pass,
+  insert_interpreter_guard --check ok, tool_contract.py on the new contract pass, build_applicability_table (written),
+  capability_map.py --write, reference_inventory.py, skill_scripts.py regenerated. check_naming is left to the static
+  campaigns.
+- Targeted modules: rule of the brief (class 1 readers of changed files, class 2 import closure incl. readers of
+  changed data files, class 3 whole-tree scanners and the fixed brief list), built by `$HUB/.hepstats/T2/modlist2.py`
+  (FORK..HEAD); the regenerated `core/stats/applicability_table.json` makes most of class 2. Lists and exclusions in
+  Batch runs.
+- Full checks: static-head and units-head campaigns at HEAD.
+
+## Independent review
+
+## Test timings and optional modules
+- `tests.core.test_background_families` 1.2 s, `tests.skills.hep_statistics.test_background_functions` 27 s,
+  `tests.skills.hep_statistics.test_background_study` 14 s (login node, lrun). All need NumPy and SciPy (skip
+  without them); none needs pyhf or ROOT. Not added to tools/module_timings.json or tools/optional_modules.json
+  (brief).
+
+## Deferred metamorphic tests
+- None deferred: translation of the variable (edges, signal and scan masses by +c) leaves the order statistic, the
+  yield, its error and the spurious signal unchanged for expo-poly and Bernstein (1e-6), in
+  `test_background_functions.Metamorphic`.
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+
+## Open issues
+- `[Proposal]` values: asymptotic-counts 10, larger-model-adequate 0.01, goodness-of-fit 0.01, template precision
+  0.5, allowance quantile 0.68, toy failures 0.02, coverage delta min(0.03, 0.3 (1 - cl)), the irregular-pair starts.
+- Merge notes: README script count line, `core/OWNERS.json`, the registries, capability matrix and map,
+  `core-stats-commands.md` Contents (32) and `core/stats/applicability_table.json` (regenerate after merging
+  siblings) may meet sibling edits.
+- Limitation: for an irregular (exp-sum) pair the larger function's minimum in toys comes from the embedding and four
+  spread starts; a missed deeper minimum makes q smaller (recorded in the code and here).
