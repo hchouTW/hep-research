@@ -230,3 +230,20 @@ block-5 request of each campaign is superseded by the helper's request. Requests
   chunk, pessimistic chunk maximum 1364 s. Argparse dry run (`argproof.units-fork2.json`, `argproof.units-head2.json`):
   30 chunks, exact cover of the 700 modules, token identical at FORK and HEAD. The plain block-5 requests -15 and -17
   are superseded by the helper's.
+
+### Review r1 refreeze (2026-12-11)
+- Code commit 7d3704ab1 (r1 fixes). Login node before freezing: `test_cutflow_stats` 41 tests OK; the 55 class-1
+  readers 55 of 55 OK (5281 s, logs `$HUB/.hepstats/SEL-2/login-r1/`); every step-7 tool and the block-3 CHECKS
+  pass (check_naming `--base FORK` pass).
+- Withdrawn (pin dea44abe1): `SEL-2-static-head2-8`, `SEL-2-units-head2-18`. Superseded plain requests
+  `SEL-2-static-head3-19`, `SEL-2-units-head3-21`.
+- New: `SEL-2-static-head3-20` (static, full, 7d3704ab1) and `SEL-2-units-head3-22` (same 700-module list, 30
+  chunks of 24, order from `$HUB/.hepstats/tmp/approver-SEL-2b/tmax.json` with order2.py: one module over 300 s per
+  chunk, maximum chunk 1472 s; pilot c0000, throttle 12, 8-node exclude list; argparse proof exact cover 700/700,
+  token identical, `argproof.units-head3.json`). `SEL-2-units-fork2-16` (FORK) is unchanged.
+- Kept: `SEL-2-covariance-toys2-10` (dea44abe1). The study's only use of the tool is `formula()` ->
+  `cutflow_stats.efficiency_table(...)["cumulative_covariance"]`; `covariance_toys.py`, both preregs,
+  `contracts/cutflow.py`, `core/stats/toy_ensemble.py` and `efficiency.py` are unchanged since dea44abe1, and the
+  formula matrices of all four settings (u200, u20, w1, w2) are byte-identical between the dea44abe1 and 7d3704ab1
+  versions of `cutflow_stats.py` (JSON dump compared). The r1 changes touch intervals, nulls, ledger items and
+  output keys, none of which the study reads.
