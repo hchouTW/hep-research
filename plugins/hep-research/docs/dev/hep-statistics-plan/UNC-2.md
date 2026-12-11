@@ -213,7 +213,14 @@
   after merging siblings), reference inventory and skill_scripts.json may meet sibling edits.
 - `[Proposal]` values: bootstrap-counts-sufficient 10 events, replicas-converged SE <= 0.03, default R 2000 (marked
   in the docstring and `core-stats-commands.md`, review r1 N5).
-- Capability-matrix grade: demonstrated-on-synthetic-data until the study verdict (review r1 B1); at resume write the
-  VALIDATION entry HEPSTATS-UNC2 (A9.6 evidence list) and set the grade from the verdict.
+- Capability-matrix grade: demonstrated-on-synthetic-data until the study verdict (review r1 B1). Done 2026-12-11:
+  verdict pass, VALIDATION HEPSTATS-UNC2 written and the row set to tested.
+- Study verdict (overlap-correlation2, 32/32 chunks, 256000 toys, 0 failed; `$HUB/.hepstats/jobs/UNC-2/overlap-correlation2.verdict.json`):
+  T1-T4 pass (Delta -0.00256, -0.00052, +0.00340, -0.00415 against bounds 0.00472, 0.00785, 0.00833, 0.00778), T5
+  rejects (Delta -0.50001). The power requirement held for T1 only: measured sigma_comb 0.0031-0.0033 for T2-T4
+  against the 0.0030 the toy count assumed, so they resolve 0.021-0.023 relative instead of 0.02. As the reviewer
+  expected (r1 N4), T3 carries the largest Delta; it is within its bound (1.02 sigma_comb).
+- units-fork: one module fails at FORK, `skills.hep-computing.assets.event-display.test_page` (a browser script with no
+  unittest case: "NO TESTS RAN", exit 5); expected to fail the same way at HEAD (not a regression).
 - MOD-1 and SEL-5: import `core.stats.poisson_bootstrap` (`normalize_scheme`, `event_weights`, `bootstrap_sums`,
   `summarize`); the CLI interface and output schema are in `core-stats-commands.md` section 24.

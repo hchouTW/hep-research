@@ -2295,3 +2295,37 @@ Review r2 (2026-12-10), N1 and N2:
   - test_doc_consistency, test_documented_output_claims, test_reference_inventory and test_reference_soft_budget: OK
   - check_naming --base 688c4ed1a, check_wiring --since 688c4ed1a and check_ownership: exit 0
   - test_fault_injection (not edited): 56 OK, 1 expected failure (E3b), 111 s
+
+## HEPSTATS-UNC2 (2026-12-10/11, Slurm batch nodes and login node E6): statistical correlation of overlapping data, the event-keyed Poisson bootstrap (task hep-statistics UNC-2)
+
+- Tool: `core/stats/poisson_bootstrap.py` (`weights`, `correlate`, `covariance`), tool contract `poisson_bootstrap.json`.
+  Record: docs/dev/hep-statistics-plan/UNC-2.md. SYNTHETIC inputs only.
+- Fast tier (login node, Python 3.13, NumPy 2.4.6, code d070652cb): tests.core.test_poisson_bootstrap 28 OK,
+  tests.core.test_poisson_bootstrap_cli 30 OK, tests.core.test_poisson_bootstrap_study 2 OK. Oracles: SplitMix64
+  reference outputs, Poisson(1) thresholds recomputed in Decimal, a golden key (run 1, event 42: hash
+  0x58786386C1DBF7D2), known-overlap correlations against the exact bootstrap covariance sum a b and the delta method,
+  two processes giving identical weights (integer and text keys alike), the bin-content bootstrap as the negative
+  benchmark.
+- Study `overlap_correlation` (preregistered in fae72c83e before any run on its seeds; seed bases 202641000-202641003,
+  verdict bootstrap 202641900): campaign overlap-correlation2 at 5007395ce, 32 chunks of 8000 toys on hpa-wn11,
+  hpa-wn13 and hpa-wn20 (Python 3.13.18; chunks scanned: no NUL bytes, valid JSON; no node drained within 2 h of a
+  chunk's end), 256000 toys, 0 failed. The study's weights are identical at 5007395ce and d070652cb (hash
+  f9e9770d0a2acebde08669e191c469fcf201a483330ae46ea025e4ee3c3a9f3d over the study's own keys). R = 500 replicas per
+  toy; rule: R1 agreement rule, alpha 0.05, m = 4, z = 2.4977, sigma_comb by a bootstrap over 64 batches of 1000 toys.
+  Delta = mean bootstrap correlation minus the empirical correlation over 64000 toys:
+  - T1 nested sums (rho = 0.7071): empirical 0.70921, bootstrap 0.70665, Delta -0.00256, bound 0.00472: pass; power
+    requirement met (achieved tolerance 0.0089 relative).
+  - T2 overlapping sums (rho = 0.5): 0.49999, 0.49947, Delta -0.00052, bound 0.00785: pass.
+  - T3 averages of Exp(1) values: 0.49345, 0.49685, Delta +0.00340, bound 0.00833: pass.
+  - T4 pass fractions (p = 0.6): 0.50228, 0.49813, Delta -0.00415, bound 0.00778: pass.
+  - T5 negative control, bin-content bootstrap on the overlapping sums: Delta -0.50001, bound 0.00783: rejected as
+    required (a check of the verdict machinery, not of the tool's power).
+  - Verdict: pass (study rule: T1-T4 pass and T5 rejects).
+- Power: the preregistered toy count assumed sigma_comb about (1 - rho^2)/sqrt(N) = 0.0030 at rho = 0.5; the measured
+  sigma_comb is 0.0031-0.0033 for T2-T4, so the power requirement (z + z_beta) sigma_comb <= 0.02 |r_emp| does not
+  hold there: those comparisons resolve a relative error of 0.021 (T2), 0.023 (T3) and 0.021 (T4) at power 0.8, not
+  0.02. No extension was preregistered (more_toys: none); the verdict stands as recorded.
+- Targeted modules: units-fork (691 modules) at 3bb3e9403: 690 OK, 1 failed, `skills.hep-computing.assets.event-display.test_page`, a
+  browser script named test_page.py that holds no unittest case ("NO TESTS RAN", exit 5), so it fails identically
+  wherever it is listed. static-fork and static-head4 (0198b55bc): 30 pass, 0 fail, 2 skip each. units-head4
+  (694 modules) at 0198b55bc and the reader campaigns of this section run after it; their comparison is in the record.
