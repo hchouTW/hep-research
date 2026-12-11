@@ -716,6 +716,17 @@ class ReviewR2(Base):
         self.assertIn("b", zv["no_interval_steps"])
         self.assertTrue(any(w.startswith("no interval at zero variance") for w in out["warnings"]))
 
+    def test_variance_zero_to_rounding_uses_the_kish_count(self):
+        """Review r3 C10: scale factor 0.9, all 12 events pass; sigma is 3.7e-9 by rounding (n = 50 gives exactly 0).
+        Both must give the Kish-count interval, not a zero-width one."""
+        for n in (12, 50):
+            r = self.row(self.doc(n, n, 0.9), cl=0.95)
+            self.assertAlmostEqual(r["estimate"], 0.9, places=12)
+            self.assertEqual(r["n_eff"], float(n))
+            lo, hi = r["interval"]
+            self.assertGreater(hi - lo, 0.05, r)
+            self.assertLess(lo, 0.9)
+
     def test_masked_step_blocking_the_toys_fails_the_covariance_item(self):
         code, out, _ = cli("efficiency-toys", "--cutflow", EXAMPLE, "--sample", "pseudo_data")
         self.assertEqual(code, 3, out)

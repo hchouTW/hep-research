@@ -283,3 +283,15 @@ block-5 request of each campaign is superseded by the helper's request. Requests
   ceph_write_problem event). Full request `SEL-2-units-fork2-24` for c0001-c0029 at FORK, RES 1 CPU, 2000 MB,
   01:00:00 (the pilot's; longest predicted chunk 1364 s of the list2 order); config hash and bundle equal the pilot's.
 - `SEL-2-covariance-toys2-10` unchanged and approved (reviewer r2 confirmed it valid).
+
+### Review r3 (ACCEPT-CONDITIONAL, 2026-12-11; `$HUB/.hepstats/tmp/review-SEL-2-r3/review-r3.md`)
+- C10: `_n_eff` treats var <= (ZERO_VARIANCE_RTOL max(1, |eps|))^2 as zero and falls back to Kish's n_eff (the
+  existing rounding constant of the zero_variance flag; no new threshold). Test
+  `ReviewR2.test_variance_zero_to_rounding_uses_the_kish_count` (scale factor 0.9, n = 12 and 50, all pass).
+- C11: the trigger is worded as the effective number of failures n_eff (1 - eps) in the contract reason
+  (applicability table regenerated), the reference, the docstring, CHANGELOG and a VALIDATION append, with the N9
+  (0.917) and N6 (0.78) coverages and the statement that both are regressions against 7d3704ab1 accepted for option (a).
+- N7 (optional, done): `weight_change_effective_count` lists only rows that have an interval.
+- Study: `covariance_toys.py`, its prereg and every plugin file it imports except `cutflow_stats.py` are unchanged
+  since dea44abe1; `formula()` gives float.hex-identical matrices (sha256 of the dump 74020479b0603652...) for u200,
+  u20, w1 and w2 with the dea44abe1 and the r3 versions of `cutflow_stats.py`. `SEL-2-covariance-toys2-10` stays valid.

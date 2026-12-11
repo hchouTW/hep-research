@@ -69,13 +69,19 @@ and must not be combined as if independent, for example when two signal-region e
 - An efficiency with a declared weight change between numerator and denominator (a scale factor applied at a step)
   is not a binomial fraction, and `effective-count-interval` warns. Inside [0, 1] the interval stays the
   effective-count one (`weight_change_between` on the row); above 1 (a scale factor above 1 with a loose cut or none)
-  it is the normal approximation est +- z sigma, not clipped (`interval_not_binomial`). Both undercover when few
-  events fail the cut. In toys (3000 each, step-8 review r2): the normal interval covered 0.31 / 0.39 (68% / 95%) for
-  scale factor 1.2, cut efficiency 0.99 and about 50 events, and 0.62 / 0.86 at about 1000 events and cut efficiency
-  0.998; the effective-count interval covered 0.74 / 0.965 for scale factor 0.9 at about 1000 events and cut
-  efficiency 0.998 (where the normal interval gave 0.64 / 0.87), but 0.30 / 0.38 for scale factors spread over
-  [0.97, 1] at about 100 events and cut efficiency 0.995. Away from the boundary both covered within 0.02. With few
-  failing events use `efficiency-bootstrap` on the event table.
+  it is the normal approximation est +- z sigma, not clipped (`interval_not_binomial`). Both undercover when the
+  effective number of failures n_eff (1 - eps) is small. An upward scale factor makes it small even when many events
+  fail, and an estimate near 1 switches between the two interval types from sample to sample. In toys (3000 each,
+  step-8 review r2; 2000 each, r3): the normal interval covered 0.31 / 0.39 (68% / 95%) for scale factor 1.2, cut
+  efficiency 0.99 and about 50 events, and 0.62 / 0.86 at about 1000 events and cut efficiency 0.998; the
+  effective-count interval covered 0.74 / 0.965 for scale factor 0.9 at about 1000 events and cut efficiency 0.998
+  (where the normal interval gave 0.64 / 0.87), but 0.30 / 0.38 for scale factors spread over [0.97, 1] at about 100
+  events and cut efficiency 0.995, 0.79 / 0.917 for scale factor 1.1, cut efficiency 0.9 and about 5000 events
+  (about 500 failing events, n_eff (1 - eps) about 4.5), and 0.54 / 0.78 for scale factor 1.05, cut efficiency 0.95
+  and about 300 events (truth 0.9975, estimates on both sides of 1). The last two covered 0.945 and 0.941 with the
+  normal interval of the r1 fix (7d3704ab1): keeping the effective-count interval inside [0, 1] trades them for the
+  larger gains of downward scale factors and efficiencies near 0. Away from the boundary both covered within 0.02.
+  With few effective failures use `efficiency-bootstrap` on the event table.
 - Signed weights: a ratio of signed sums is not a binomial fraction; the interval is the normal approximation, not
   clipped to [0, 1], with a warning (`efficiency.py weighted` routes signed weights to its bootstrap instead; here
   the bootstrap needs the event table, so it is the check, not the default). The Poisson bootstrap from the event
@@ -96,8 +102,9 @@ the covariance conditional on all steps defined (`--n-toys`, default 20000; the 
 need children declared `partition` or `disjoint` at their lowest common ancestor, or the event table; otherwise the
 run is `incomplete` (`toy-cells-unavailable`, exit 3).
 
-At eps = 0 or 1 the plug-in variance is 0 (for weighted sums, to rounding: sigma below 1e-7 max(1, |eps|)): the
-covariance entry is not an uncertainty. The output lists such steps in `zero_variance` and warns; use the binomial
+At eps = 0 or 1 the plug-in variance is 0 (for weighted sums, to rounding: sigma below 1e-7 max(1, |eps|), as when
+a constant scale factor follows a cut that everything passes): the covariance entry is not an uncertainty, and the
+effective-count intervals use Kish's n_eff of the denominator instead of the variance-matched one. The output lists such steps in `zero_variance` and warns; use the binomial
 interval or the one-sided bound there, and in toys a step with an empty cell has a zero-variance row and no
 correlation. A row with a normal-approximation interval (signed weights, `--method wald`, an efficiency above 1) has
 no one-sided bound and a zero-width interval there: it is listed in `no_interval_steps`, and only

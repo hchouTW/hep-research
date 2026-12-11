@@ -38,6 +38,12 @@ Software checks establish contract consistency only, not physical validity.
   that both undercover when few events fail. Toys blocked by a masked or missing step fail
   `covariance-inputs-complete` with the reason; zero variances are detected to rounding, and rows with a
   normal-approximation interval are listed as having no interval there (`no_interval_steps`).
+- hep-statistics SEL-2, review r3: an effective-count interval whose variance is zero only to rounding (a constant
+  scale factor after a cut everything passes) uses Kish's n_eff instead of a zero-width interval. The
+  `effective-count-interval` warning and the reference name the driver of undercoverage as the effective number of
+  failures n_eff (1 - eps), which an upward scale factor makes small even when many events fail, with the toy
+  coverages 0.917 at 95% (scale factor 1.1, cut efficiency 0.9, about 5000 events) and 0.78 (truth 0.9975, estimates
+  on both sides of 1); both covered about 0.94 with the r1 fix's normal interval.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

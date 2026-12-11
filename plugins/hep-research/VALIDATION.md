@@ -2499,3 +2499,14 @@ efficiency 0.998, about 1000 events). Inside [0, 1] the effective-count interval
 second case; `ReviewR2.test_downward_scale_factor_near_the_boundary_covers`, 400 toys, 0.9725 at 95% against 0.885
 with the r1 code); above 1 the normal interval stays, and the warning and the reference give these undercoverage
 numbers. Neither interval is coverage-validated near the boundary: use `efficiency-bootstrap` on the event table there.
+
+Correction (step 8, review r3, 2026-12-11; follows the r2 correction): the r2 text says the weight-change intervals
+undercover "when few events fail". The driver is the effective number of failures n_eff (1 - eps): with scale factor
+1.1, cut efficiency 0.9 and Poisson(5000) events (about 500 failing, n_eff (1 - eps) about 4.5) the effective-count
+interval covered 0.79 / 0.917 at 68% / 95% (reviewer toys, 2000, seed 20261212), and with scale factor 1.05, cut
+efficiency 0.95 and Poisson(300) events (truth 0.9975, estimates on both sides of 1) 0.54 / 0.78. The r1 fix's normal
+interval (7d3704ab1) covered 0.945 and 0.941 there: these are the cost of keeping the effective-count interval inside
+[0, 1], against larger gains for downward scale factors and efficiencies near 0. Also: a variance that is zero only
+to rounding gave a zero-width effective-count interval (scale factor 0.9, all 12 events passing: n_eff 6.5e15); it
+now falls back to Kish's n_eff like an exact zero (`ReviewR2.test_variance_zero_to_rounding_uses_the_kish_count`).
+The covariance formula of the covariance toy study is unchanged (float.hex-identical matrices for u200, u20, w1, w2).

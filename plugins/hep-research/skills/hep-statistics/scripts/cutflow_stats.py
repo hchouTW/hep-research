@@ -18,8 +18,10 @@ efficiency            for one sample: conditional efficiencies eps_k = W_k / W_p
                       passes; non-negative weights the same at the effective counts (eps n_eff, n_eff), or the normal
                       approximation for wald; signed weights or an efficiency above 1: the normal approximation, not
                       clipped to [0, 1] (warned); a weight change between the two steps keeps the effective counts
-                      inside [0, 1] (warned: both undercover when few events fail). A zero plug-in variance (at
-                      eps = 0 or 1, to rounding) is flagged (zero_variance; no interval for normal-approximation rows).
+                      inside [0, 1] (warned: both undercover when the effective number of failures n_eff (1 - eps)
+                      is small, which an upward scale factor causes even when many events fail). A zero plug-in
+                      variance (at eps = 0 or 1, or to rounding) is flagged (zero_variance; the effective counts then
+                      fall back to Kish's n_eff; no interval for normal-approximation rows).
                       A conditional efficiency whose parent count (or, signed weights, parent sum) is 0 is null with
                       its reason ("undefined: n_parent=0").
                       When the probability that a reported conditional efficiency is undefined is not negligible
@@ -369,8 +371,9 @@ def _interval(m: SampleModel, k_step, d_step, est, var, cl, method, modified) ->
 
 
 def _n_eff(m: SampleModel, d_step, est, var) -> float:
-    """Variance-matching eps (1 - eps)/Var, or Kish W^2/sumw2 of the denominator when eps is 0 or 1."""
-    if 0 < est < 1 and var is not None and var > 0:
+    """Variance-matching eps (1 - eps)/Var, or Kish W^2/sumw2 of the denominator when eps is 0 or 1 or the variance
+    is zero to rounding (the ZERO_VARIANCE_RTOL of the zero_variance flag; review r3 C10)."""
+    if 0 < est < 1 and var is not None and var > (ZERO_VARIANCE_RTOL * max(1.0, abs(est))) ** 2:
         return est * (1 - est) / var
     s = m.s(d_step)
     return (m.w(d_step) ** 2 / s) if s else float("inf")
@@ -805,7 +808,7 @@ def run_efficiency(a, opts, loaded=None):
     if not m.unweighted:
         rows = [r for t in tables for r in t["conditional"] + t["cumulative"]]
         above = sorted({r["step"] for r in rows if r.get("interval_not_binomial")})
-        changed = sorted({r["step"] for r in rows if r.get("weight_change_between")})
+        changed = sorted({r["step"] for r in rows if r.get("weight_change_between") and r.get("interval") is not None})
         ctx.check("effective-count-interval", not (above or changed),
                   evidence={"above_one_normal_interval": above, "weight_change_effective_count": changed})
     _covariance_conditions(ctx, out, tables)
