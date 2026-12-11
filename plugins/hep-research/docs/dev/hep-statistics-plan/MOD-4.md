@@ -889,6 +889,16 @@ wn01 07:30:33Z, wn13 and wn23 07:32:58Z, wn30 07:33:15Z, wn12 07:33:19Z, wn24 07
   - wn12, wn13, wn01, wn21, wn23 and wn24 are drained and take no jobs; wn21, wn23 and wn24 are also in the exclude
     list. The tool caps the list at 8 nodes, so the drained nodes are not added.
 
+readers-redo approver verdict (`$HUB/.hepstats/jobs/MOD-4/approvals/`, evidence
+`$HUB/.hepstats/tmp/approver-MOD-4-redo/`):
+- -66 (pilot) APPROVED. Block 6 still refused it, because the later requests -67 and -68 exist in the same campaign.
+- -68 (full) REJECTED as premature: the full must be sized from a completed pilot. This is the first rejection of this
+  campaign.
+- The pilot is re-issued as the latest readers-redo request: MOD-4-readers-redo-70, c0000. It has the same list,
+  config 4f2f0d78 and bundle 66ddaf80; 1 CPU, 2000 MB, 1 h; 8-node exclude list. The plain request -69 is
+  superseded, and -66, -67 and -68 are withdrawn.
+- No full request is frozen yet. It will be frozen from the pilot's elapsed_s and max_rss_mb.
+
 ## Open issues
 
 1. Spec deviation (A6.1 #1, needs the user's agreement): `shapes.py` does not factor out hep-detector's Crystal Ball
