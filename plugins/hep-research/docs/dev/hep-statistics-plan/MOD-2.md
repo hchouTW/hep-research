@@ -1,0 +1,157 @@
+# MOD-2 Handling of systematic templates
+
+- Spec: Part B §6.4 MOD-2 (A5.2 row 3.2, P1; depends on R1b, R6b, CMB-1); rules §3.5-§3.8 (applicability, ledger,
+  numerical guards: expected-yield positivity), §5, §7.1-§7.3
+- Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
+- Status: in progress (WAITING_JOBS): code, tests, docs and the preregistration committed; FORK and HEAD check, units
+  and study campaigns prepared (see Batch runs)
+
+## Current state check
+- Search commands (plugin root, `docs/dev` excluded): `rg -n -i 'smooth|symmetri|prun|decorrelat|morph'` (files
+  only, then per hit); `rg -n -i 'histosys|normsys'`; `rg -n 'era_correlation'`; `rg -n -i 'morph' profiles/`;
+  `grep -n 'def \|interp' core/stats/likelihood_limits.py`; `core/stats/model_adapters.py`, `core/stats/model_spec.py`;
+  `skills/hep-statistics/scripts/eft_scan.py --help` text; the CMB-1 record and `combine_likelihoods.py`.
+- Existing implementations found:
+  - `core/stats/likelihood_limits.py:804-836` `_code4_coefficients`, `_interp_norm` (normsys code0/1/4),
+    `_interp_shape` (histosys code0/code4p); `_load_shape:841` (shape-limit input; shape nuisances default code0,
+    hi/lo default code4); `_ShapeModel.nll:1027` returns INVALID (+inf) for a negative or zero mean with events, so
+    the minimizer steps around a non-positive yield (no clipping, but no declared bound and no report);
+    `tests/core/test_stats_interpolation.py` matches pyhf 0.7.6 on a grid. As the spec says.
+  - `skills/hep-statistics/references/nuisance-modeling.md`: sections "Interpolation between variations",
+    "Two-point and one-sided systematics", "Smoothing, symmetrization and pruning", "Correlation scheme" (guidance
+    only). As the spec says.
+  - `contracts/schemas/ext_measurement_spec.json:126` `systematics[].era_correlation` (correlated | uncorrelated |
+    partial; "partial needs its scheme in correlation_evidence or notes"), accepted by `contracts/validate.py:1979`,
+    reviewed by hep-measurement's `review_measurement_spec.py` (era rules). As the spec says.
+  - Morphing: guidance only in `profiles/experiments/ams-02/modules/methods/efficiency-acceptance-backgrounds.md:106`
+    and `.../species/antimatter-and-leptons.md:64`; no tool. `eft_scan.py` scans nu = b + c I + c^2 Q from given
+    b, I, Q (no morphing basis). As the spec says.
+  - CMB-1 `combine_likelihoods.py rho-scan` (correlation scans of a likelihood-level combination of published
+    inputs); `core/stats/model_adapters.py shape_spec` binds a shape-limit input as model-spec/1.
+  - No smoothing, symmetrization, pruning, decorrelation or morphing code anywhere (`template_fit.py:752` "shape
+    nuisances morph the per-bin weight" is vertical interpolation inside wbb-fit, not a morphing tool).
+- Differences from the spec's "Current state": none of substance. Smoothing/symmetrization/pruning/decorrelation are
+  "partial" only as guidance; the expected-yield guard of §3.7 is not implemented in `shape-limit` (INVALID region,
+  silent to the user).
+
+## Scope
+(a) as specified, with these narrowings (all within MOD-2, no contract or vocabulary change, no cross-owner edit):
+- One new skill script `skills/hep-statistics/scripts/syst_templates.py` (standard library; reuses
+  `likelihood_limits._load_shape`, `_ShapeModel`, `_interp_shape`, `_interp_norm`, `intervals._bounded_fit` and
+  `_hessian`, `statistical_toys.chi2_sf`) and its tool contract `contracts/tool_contracts/syst_templates.json` (1.2.0,
+  applicability on all seven operations). The template-set format is the existing shape-limit input (F6: outputs feed
+  `shape-limit` and `model_adapters.shape_spec`), so no new format.
+- `likelihood_limits.py` is NOT changed: the shape-limit default path stays bitwise identical (orchestrator note).
+  The §3.7 positivity guard runs in the new tool's fits and in its `positivity` operation, which checks any
+  shape-limit input; adding the guard to `shape-limit` itself would change its default behaviour (A4 #8) and is left
+  as a follow-up candidate (Open issues).
+- Decorrelation reuses `systematics[].era_correlation` for eras only; channels and experiments are refused (a
+  contract change, A4 #3, is not requested here; Open issues). Correlation scans: the tool's own rho scan of the
+  template likelihood; CMB-1's `combine_likelihoods.py rho-scan` remains the tool for combinations of published inputs
+  (cross-referenced in the docs).
+- EFT morphing: the quadratic basis (one or two coefficients) is solved from template points and printed as
+  `eft_scan.py` input; `eft_scan.py` is unchanged (DOM-11 owns the shared interface).
+- Smoothing methods: weighted polynomial and Gaussian kernel of the relative variation (no ROOT TH1::Smooth
+  emulation).
+- T2 follow-ups touch Step 0 tools; MOD-2 adds no Step 0 row and edits no Step 0 tool (no overlap).
+
+## Design
+Files: `skills/hep-statistics/scripts/syst_templates.py`; `contracts/tool_contracts/syst_templates.json`; generated
+`core/stats/applicability_table.json`; `tests/skills/hep_statistics/test_syst_templates.py` (40 tests),
+`tests/skills/hep_statistics/test_syst_templates_study.py` (4), `tests/core/metamorphic_cases_mod2.py` (2 cases);
+study `docs/dev/hep-statistics-plan/studies/MOD-2/template_coverage.{py,prereg.json}`; docs and registries below.
+
+Operations (each with a with-versus-without comparison of mu_hat and the Hessian sigma_mu, on the Asimov data at
+`--asimov-mu` (default) or the observed counts):
+- `fit`: one template set; the guard.
+- `positivity`: exact minimum content per sample and bin over |theta_k| <= A (shape shifts are additive and
+  separable: the joint minimum is the sum of per-nuisance minima; code4p minima by a 2001-point grid refined by
+  golden section; normalization factors by grid), per nuisance and jointly, and the largest safe symmetric box
+  (bisection).
+- `smooth`: relative variation smoothed by a weighted polynomial (degree 0-5) or a Gaussian kernel (bandwidth in
+  bins), weights from `up_err`/`down_err`; chi2 of raw vs smoothed with n - trace(S) dof; p < 0.01 [Proposal] keeps
+  the raw templates (route).
+- `symmetrize`: average / mirror-up / mirror-down / larger-side (whole template) / one-sided; two-point rule; the
+  same-direction fraction (share of |shift| in bins where up and down move the same way) > 0.5 [Proposal] refuses
+  average; negative mirror fails.
+- `prune`: refit impacts on the Asimov data (theta_k fixed at +-1, others refitted), candidates below
+  `--impact-threshold` (0.05 of sigma_mu); full and pruned sets refitted on the analysis data; change
+  max(|d mu_hat|, |d sigma_mu|)/sigma_mu > 0.1 [Proposal] routes to the full set.
+- `decorrelate`: eras concatenated; correlated = one nuisance, uncorrelated = one per era, partial = one per era with
+  constraint correlation rho (shape-limit `correlation`); alternatives all-correlated/all-uncorrelated and a rho scan
+  (0, 0.25, 0.5, 0.75, 1; rho 0 and 1 use the uncorrelated and correlated forms).
+- `morph`: vertical; horizontal (piecewise-linear CDFs, quantile functions interpolated, morphed CDF by bisection);
+  moment (two neighbours shifted and scaled to the linearly interpolated mean and width); quadratic (least squares on
+  the monomials 1, c, c^2 or 1, c1, c2, c1^2, c1 c2, c2^2, eft_scan b/I/Q); leave-one-out closure of every interior
+  point (chi2 with template errors, morph errors by linear propagation, Bonferroni-adjusted min p >= 0.01 [Proposal]),
+  nearest template beside it.
+
+Applicability conditions (contract; on_fail): `interpolation-declared` reject; `nuisance-bound-declared` (declared
+`nuisance-bound`) reject; `expected-yield-positive` fail; `fit-converged` fail; `smoothing-keeps-shape` route to `fit`;
+`poi-shift-small` warn (0.1); `variation-two-sided` refuse (0.5); `symmetric-effect` (declared) warn;
+`template-nonnegative` fail; `pruning-frozen-before-unblinding` (declared) reject; `pruning-poi-change` route to `fit`
+(0.1); `era-correlation-declared` reject; `scheme-sensitivity` warn (0.1); `target-inside-range` reject;
+`closure-point-available` calibrate (input); `morphing-closure` fail (0.01). Shared: davies, ensemble-consistency,
+flip-flopping do not apply (reasons in the contract). Validated range: shape-limit asymptotic caps (100 bins, 1e6
+total n, 8 nuisances; overridable), `decorrelate eras` 8, `morph bins` 1000, `morph template points` 50.
+Ledger: every condition through `applicability.Context`; the declared bound is a `declared` item.
+
+Registries: `tests/core/metamorphic.py` CASE_MODULES (+1 line), `test_reconstruction_old_recipes` LATER_CONTRACTS
+(+1), `test_cli_robustness` MISSING_FILE_ARGS (+1); no core/stats module (no HELPERS/OWNERS entry), no SKILL.md or
+core-stats-guide edit (the script is listed in `references/skill-scripts.md` and the README). Docs: core-stats-commands
+section 32 (Contents +1), nuisance-modeling (four appended paragraphs; the file is now 25,953 bytes, above the 24 KB
+soft budget: a warning of `reference_inventory.py`, not a failure; splitting morphing out would need a new reference
+reachable from SKILL.md's Resources table), skill-scripts line, README count (fifty-nine -> sixty) and line,
+capability-matrix row and seven applicability rows, capability-map item `MOD-2` in `fits-and-limits`, CHANGELOG.
+
+## Verification
+- Baseline: FORK-side campaigns static-fork and units-fork prepared together with the HEAD side (brief "Parallelism");
+  results pending.
+- Tests (login node, lrun): `test_syst_templates` 40 OK, `test_syst_templates_study` 4 OK, `test_metamorphic` (incl.
+  2 MOD-2 cases) OK; with `test_reconstruction_old_recipes`, `test_capability_map`, `test_reference_links`,
+  `test_shipped_links`, `test_documented_output_claims`: 135 tests OK in 24 s.
+  - Oracles: code4p nominal 1, up 15, down 0.5: minimum -1/9 at theta = -1/3 (spec: -0.11 at about -0.33); single
+    histosys threshold: with down 0.05, up 11 stays positive and up 12 does not (the threshold tends to 11.2 as
+    down -> 0 and is 13.4 at down 0.5, so the spec's "up >~ 11x nominal" is the down -> 0 limit); additive sum of two
+    shifts -0.2 at the corner while each alone stays positive; normsys code0 1 - 5 x 0.3 and safe box 1/0.3;
+    degree-1 smoothing of a linear variation unchanged; averaging and mirroring by formula; correlated decorrelation
+    equals the hand-built input; rho-scan ends equal the alternatives and sigma_mu rises with rho; vertical morphing at
+    a template point is the template; moment and horizontal morphing of Gaussian peaks with linear mean and width
+    within 2% of the exact template; quadratic basis exact (one and two coefficients).
+  - Negative benchmarks: every reject, refuse, fail, route and calibrate condition fires on its input.
+  - With versus without (acceptance): smoothing, symmetrization, pruning, decorrelation, morphing.
+  - Ledger: through `result_artifact.build`, `validate_artifact` and the publication gate summary; contract equals
+    the table and passes `tool_contract.check`; the output `shape_input` runs in `shape_limit`.
+- Static checks (login node): check_layering ok; check_wiring --since FORK pass (after the CHANGELOG entry);
+  check_instruction_text pass; build_applicability_table --check, capability_map --check, skill_scripts --check,
+  reference_inventory --check (soft-budget warning for nuisance-modeling.md, see Design), measure_entrypoints,
+  check_routing_static, insert_interpreter_guard --check ok; check_naming --base BASE_COMMIT pass after renames
+  (data, new, ST, TC); check_packaging: size-statement drift (README 62.3 MB vs 70.1 MB), compared at FORK by the
+  static-fork campaign.
+- Full checks: pending (campaigns below).
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+- New modules (login node, lrun): `tests.skills.hep_statistics.test_syst_templates` 1.3 s,
+  `tests.skills.hep_statistics.test_syst_templates_study` about 1 s; `tests.core.test_metamorphic` unchanged order
+  (about 4 s). None needs pyhf or ROOT.
+
+## Deferred metamorphic tests
+- none (T1 is integrated; MOD-2 adds `tests/core/metamorphic_cases_mod2.py`: bin reordering of the template-set fit
+  and positivity scan; era-order permutation of decorrelate).
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+
+## Open issues
+- Follow-up candidate (not MOD-2): the §3.7 expected-yield guard in `likelihood_limits.py shape-limit` itself (today
+  the INVALID region silently steers the fit). Adding it changes a default output (A4 #8); recommendation: an opt-in
+  flag or an additive guard report field with a CHANGELOG entry, in a separate package.
+- Channels and experiments in decorrelation need a contract change of the measurement spec (A4 #3); not requested.
+- `docs/capability-map.json`: appending `MOD-2` to the `fits-and-limits` items list adds a comma to the `UNC-5` line
+  (the same pattern as MOD-6 on `INF-5`); MOD-3/MOD-7 appending there may conflict (standing rule 4 does not cover an
+  edited line).

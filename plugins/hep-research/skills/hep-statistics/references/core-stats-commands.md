@@ -35,6 +35,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 29. [`shapes.py`: signal and resolution shapes](#shapespy-signal-and-resolution-shapes)
 30. [Fisher forecasts (`fisher_forecast.py`)](#fisher-forecasts-fisher_forecastpy)
 31. [Cut correlations and factorization (`cutflow_factorization.py`)](#cut-correlations-and-factorization-cutflow_factorizationpy)
+32. [Systematic templates (`syst_templates.py`)](#systematic-templates-syst_templatespy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1461,3 +1462,68 @@ Applicability (tool contract `contracts/tool_contracts/cutflow_factorization.jso
 `estimates-inside-intervals` warn, `correction-factor-defined` fail when pairs are present);
 `overlap` (`region-overlap-covariance`: `count-model-declared` warn for a simulated sample without `initial_count`,
 `variances-positive` warn). Exit codes: 0 ok, 1 failed, 2 bad input or a rejected cutflow/1 document, 3 incomplete.
+
+## Systematic templates (`syst_templates.py`)
+
+`<plugin root>/skills/hep-statistics/scripts/syst_templates.py` turns raw systematic variations into the templates of a
+binned likelihood and shows what each treatment does to the result (hep-statistics MOD-2; standard library only). The
+template set is a `likelihood_limits.py shape-limit` input (bins `n`, `b`, `s`, optional `mc_stat`; nuisances
+`background_norm`, `signal_norm`, `background_shape`, `signal_shape`; optional `correlation`). Every shape nuisance
+and every `hi`/`lo` normalization must name its `interpolation` (shapes `code0` or `code4p`, `hi`/`lo` `code0`, `code1`
+or `code4`); an undeclared code is rejected. Operations that change the set print it as `shape_input`, which
+`shape-limit` and `model_adapters.shape_spec` (the model-spec/1 binding) read unchanged. The fits are those of
+`shape-limit`'s model (mu >= `--poi-lower`, default 0), on the Asimov data set at `--asimov-mu` (default 1) or on the
+observed counts (`--compare-on observed`); each comparison reports mu_hat and the Hessian sigma_mu with and without the
+treatment, and the change in units of sigma_mu.
+
+- `fit`: mu_hat and sigma_mu of one set.
+- `positivity`: the minimum expected content of each sample in each bin over the box |theta| <= A (A the declared
+  bound, else `--range`, default 5), per nuisance and jointly. The shape shifts are additive and separable, so the
+  joint minimum is exact. It also gives `safe_symmetric_bound`, the largest box in which every content stays
+  positive. Example (from the spec): nominal 1, up 15, down 0.5 with `code4p` reaches -0.111 at theta = -1/3; with
+  down 0.05 a single shape stays positive up to about 11 times the nominal.
+- `smooth --nuisance N --method poly|kernel`: smooths the relative variation (up - nominal) / nominal and the down
+  side with a weighted polynomial (`--degree`, 0 to 5) or a Gaussian kernel in the bin index (`--bandwidth`, in bins).
+  The weights come from `up_err`/`down_err`, the MC errors of the variation, which are required. The run records the
+  method and its parameters. When the raw variation departs from the smoothed one beyond those errors (chi2 with
+  n - trace(S) degrees of freedom, p below 0.01 `[Proposal]`), the smoothing removed a real shape: that nuisance keeps
+  its raw templates.
+- `symmetrize --nuisance N --method average|mirror-up|mirror-down|larger-side|one-sided`: `average` gives
+  nominal +- (up - down) / 2. It is refused when up and down move the same way in more than half of the total shift,
+  because averaging would cancel the effect. `larger-side` mirrors the side with the larger total |shift|, chosen for
+  the whole template and never bin by bin. The mirror methods warn unless `symmetric-effect` is declared. A two-point
+  variation (`"two_point": true`) takes only `mirror-up` or `one-sided` (down = nominal). A mirrored content below 0
+  fails and is never clipped.
+- `prune`: decides with impacts by refit on the Asimov data set: each nuisance is fixed at +-1 with the others
+  refitted, and the POI shift is divided by sigma_mu. Nuisances below `--impact-threshold` (0.05) are candidates. The
+  decision uses the impact on the result, never the template size. The pruned and the full set are then fitted on the
+  analysis data. If mu_hat or sigma_mu moves by more than 0.1 sigma_mu `[Proposal]`, the pruning is not adopted and
+  the full set is the result. Decisions on observed data (`--decision-data observed`) need the declaration
+  `pruning-frozen-before-unblinding`.
+- `decorrelate`: builds one set from eras (`{"eras": {...}, "systematics": [...]}`). Each systematic has an
+  `era_correlation` in the vocabulary of `systematics[].era_correlation` of the measurement spec. The value comes from
+  the input or, by name, from `--measurement-spec`. `correlated` gives one nuisance over all eras, `uncorrelated` one
+  per era, and `partial` one per era with constraint correlation `rho`. The output gives the result under the declared
+  scheme, under all-correlated and all-uncorrelated, and a `--rho-scan` for partial systematics. Channels and
+  experiments are not handled here: that needs a contract change of the measurement spec. For correlated
+  measurements combined at the likelihood level, the rho scan of `combine_likelihoods.py` applies.
+- `morph --target T --method vertical|horizontal|moment|quadratic`: interpolates between template points (`edges`, and
+  `templates` with `value`, `counts`, `errors` or `unweighted: true`) and never extrapolates. `vertical` interpolates
+  bin contents linearly. `horizontal` interpolates the quantile functions (Read 1999). `moment` interpolates the mean
+  and width and shifts and scales each neighbour (Baak et al. 2015). `quadratic` is EFT morphing in one or two
+  coefficients: it solves b, I and Q per bin and prints them as `eft_scan_input` for `eft_scan.py`. Closure: every
+  interior point is left out and morphed from the others. The chi2 with the template errors gives a p-value per point
+  (Bonferroni over the points; fail below 0.01 `[Proposal]`), and the nearest template without morphing is reported
+  beside it. Without a closure point the run is incomplete (exit 3). A moving peak does not close under `vertical`;
+  use `horizontal` or `moment`.
+
+Guard and bound: at every parameter point a fit evaluates, every sample must keep a content > 0 in each bin where its
+nominal is > 0. A failing point gives `failed` (exit 1) and is never clipped. `--nuisance-bound A` declares the
+parameter-space restriction |theta| <= A and needs the declaration `nuisance-bound`; the ledger records it as
+`declared`. Applicability (tool contract `contracts/tool_contracts/syst_templates.json`): `interpolation-declared`,
+`nuisance-bound-declared`, `pruning-frozen-before-unblinding`, `era-correlation-declared` and `target-inside-range`
+reject; `expected-yield-positive`, `fit-converged`, `template-nonnegative` and `morphing-closure` fail;
+`variation-two-sided` refuses; `smoothing-keeps-shape` and `pruning-poi-change` route to `fit`; `poi-shift-small` and
+`scheme-sensitivity` warn above 0.1 sigma_mu `[Proposal]`; `symmetric-effect` warns; `closure-point-available`
+calibrates. Exit codes: 0 ok, 1 failed or refused, 2 rejected input, 3 incomplete. Guidance:
+[nuisance modeling](nuisance-modeling.md#smoothing-symmetrization-and-pruning).

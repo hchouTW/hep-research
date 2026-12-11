@@ -6754,6 +6754,686 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/syst_templates.py": {
+   "fit": {
+    "method": "template-set-fit",
+    "conditions": [
+     {
+      "id": "interpolation-declared",
+      "check": {
+       "computed": "interpolation_codes_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the interpolation code is declared per nuisance (spec 6.4 MOD-2): every shape nuisance names code0 or code4p and every hi/lo normalization code0, code1 or code4; a default chosen silently changes the likelihood away from theta = -1, 0, +1"
+     },
+     {
+      "id": "nuisance-bound-declared",
+      "check": {
+       "declared": "nuisance-bound"
+      },
+      "on_fail": "reject",
+      "reason": "--nuisance-bound restricts the parameter space (spec 3.7: a declared bound that excludes points where an expected yield is <= 0); it needs the declaration nuisance-bound with its justification, and the ledger records it"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "expected_yields_positive",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every fit of the run converged (fit_diagnostics verdict, boundary stops through boundary_kkt) and its Hessian is positive definite; otherwise the comparison has no valid sigma_mu"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null and no extremum over a scan: fits of a fixed template model and template operations"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated: the fits run on the observed counts or the Asimov data set"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval of the POI is chosen between one- and two-sided: mu_hat and its Hessian sigma are reported for comparisons"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "shape-limit asymptotic bins",
+      "limit": 100,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the template set (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit asymptotic total n",
+      "limit": 1000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "total observed counts (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit nuisances",
+      "limit": 8,
+      "unit": "1",
+      "overridable": true,
+      "note": "nuisances of one template set (each is profiled in every fit)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_syst_templates.py"
+    ]
+   },
+   "positivity": {
+    "method": "expected-yield-positivity",
+    "conditions": [
+     {
+      "id": "interpolation-declared",
+      "check": {
+       "computed": "interpolation_codes_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the interpolation code is declared per nuisance (spec 6.4 MOD-2): every shape nuisance names code0 or code4p and every hi/lo normalization code0, code1 or code4; a default chosen silently changes the likelihood away from theta = -1, 0, +1"
+     },
+     {
+      "id": "nuisance-bound-declared",
+      "check": {
+       "declared": "nuisance-bound"
+      },
+      "on_fail": "reject",
+      "reason": "--nuisance-bound restricts the parameter space (spec 3.7: a declared bound that excludes points where an expected yield is <= 0); it needs the declaration nuisance-bound with its justification, and the ledger records it"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "expected_yields_positive",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null and no extremum over a scan: fits of a fixed template model and template operations"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated: the fits run on the observed counts or the Asimov data set"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval of the POI is chosen between one- and two-sided: mu_hat and its Hessian sigma are reported for comparisons"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "shape-limit asymptotic bins",
+      "limit": 100,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the template set (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit asymptotic total n",
+      "limit": 1000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "total observed counts (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit nuisances",
+      "limit": 8,
+      "unit": "1",
+      "overridable": true,
+      "note": "nuisances of one template set (each is profiled in every fit)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_syst_templates.py"
+    ]
+   },
+   "smooth": {
+    "method": "template-smoothing",
+    "conditions": [
+     {
+      "id": "interpolation-declared",
+      "check": {
+       "computed": "interpolation_codes_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the interpolation code is declared per nuisance (spec 6.4 MOD-2): every shape nuisance names code0 or code4p and every hi/lo normalization code0, code1 or code4; a default chosen silently changes the likelihood away from theta = -1, 0, +1"
+     },
+     {
+      "id": "nuisance-bound-declared",
+      "check": {
+       "declared": "nuisance-bound"
+      },
+      "on_fail": "reject",
+      "reason": "--nuisance-bound restricts the parameter space (spec 3.7: a declared bound that excludes points where an expected yield is <= 0); it needs the declaration nuisance-bound with its justification, and the ledger records it"
+     },
+     {
+      "id": "smoothing-keeps-shape",
+      "check": {
+       "computed": "min_smoothing_p_value",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "route_to": "fit",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "smoothing must not remove real shape effects (spec 6.4 MOD-2): when the raw relative variation departs from the smoothed one beyond its MC errors (chi2 with n - trace(S) degrees of freedom, p below the threshold) the nuisance keeps its raw templates and the template set is fitted as it is"
+     },
+     {
+      "id": "poi-shift-small",
+      "check": {
+       "computed": "poi_change_over_sigma",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the treatment moves mu_hat or sigma_mu by more than the threshold in units of sigma_mu (with versus without): it is a modeling choice to report with both results"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "expected_yields_positive",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every fit of the run converged (fit_diagnostics verdict, boundary stops through boundary_kkt) and its Hessian is positive definite; otherwise the comparison has no valid sigma_mu"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null and no extremum over a scan: fits of a fixed template model and template operations"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated: the fits run on the observed counts or the Asimov data set"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval of the POI is chosen between one- and two-sided: mu_hat and its Hessian sigma are reported for comparisons"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "shape-limit asymptotic bins",
+      "limit": 100,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the template set (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit asymptotic total n",
+      "limit": 1000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "total observed counts (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit nuisances",
+      "limit": 8,
+      "unit": "1",
+      "overridable": true,
+      "note": "nuisances of one template set (each is profiled in every fit)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_syst_templates.py"
+    ]
+   },
+   "symmetrize": {
+    "method": "template-symmetrization",
+    "conditions": [
+     {
+      "id": "interpolation-declared",
+      "check": {
+       "computed": "interpolation_codes_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the interpolation code is declared per nuisance (spec 6.4 MOD-2): every shape nuisance names code0 or code4p and every hi/lo normalization code0, code1 or code4; a default chosen silently changes the likelihood away from theta = -1, 0, +1"
+     },
+     {
+      "id": "nuisance-bound-declared",
+      "check": {
+       "declared": "nuisance-bound"
+      },
+      "on_fail": "reject",
+      "reason": "--nuisance-bound restricts the parameter space (spec 3.7: a declared bound that excludes points where an expected yield is <= 0); it needs the declaration nuisance-bound with its justification, and the ledger records it"
+     },
+     {
+      "id": "variation-two-sided",
+      "check": {
+       "computed": "same_direction_fraction",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "averaging a variation whose up and down shifts move the same way in most of the shift cancels the effect (it is not a +-1 sigma pair): refused for method average; a source-level explanation comes from hep-measurement, or use larger-side or one-sided with the declaration symmetric-effect"
+     },
+     {
+      "id": "symmetric-effect",
+      "check": {
+       "declared": "symmetric-effect"
+      },
+      "on_fail": "warn",
+      "reason": "mirroring (mirror-up, mirror-down, larger-side) asserts a symmetric effect that nobody measured: declare symmetric-effect with its justification"
+     },
+     {
+      "id": "template-nonnegative",
+      "check": {
+       "computed": "symmetrized_template_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a mirrored template 2 nominal - shift below 0 in a bin is not a template; never clipped"
+     },
+     {
+      "id": "poi-shift-small",
+      "check": {
+       "computed": "poi_change_over_sigma",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the treatment moves mu_hat or sigma_mu by more than the threshold in units of sigma_mu (with versus without): it is a modeling choice to report with both results"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "expected_yields_positive",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every fit of the run converged (fit_diagnostics verdict, boundary stops through boundary_kkt) and its Hessian is positive definite; otherwise the comparison has no valid sigma_mu"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null and no extremum over a scan: fits of a fixed template model and template operations"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated: the fits run on the observed counts or the Asimov data set"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval of the POI is chosen between one- and two-sided: mu_hat and its Hessian sigma are reported for comparisons"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "shape-limit asymptotic bins",
+      "limit": 100,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the template set (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit asymptotic total n",
+      "limit": 1000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "total observed counts (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit nuisances",
+      "limit": 8,
+      "unit": "1",
+      "overridable": true,
+      "note": "nuisances of one template set (each is profiled in every fit)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_syst_templates.py"
+    ]
+   },
+   "prune": {
+    "method": "nuisance-pruning",
+    "conditions": [
+     {
+      "id": "interpolation-declared",
+      "check": {
+       "computed": "interpolation_codes_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the interpolation code is declared per nuisance (spec 6.4 MOD-2): every shape nuisance names code0 or code4p and every hi/lo normalization code0, code1 or code4; a default chosen silently changes the likelihood away from theta = -1, 0, +1"
+     },
+     {
+      "id": "nuisance-bound-declared",
+      "check": {
+       "declared": "nuisance-bound"
+      },
+      "on_fail": "reject",
+      "reason": "--nuisance-bound restricts the parameter space (spec 3.7: a declared bound that excludes points where an expected yield is <= 0); it needs the declaration nuisance-bound with its justification, and the ledger records it"
+     },
+     {
+      "id": "pruning-frozen-before-unblinding",
+      "check": {
+       "declared": "pruning-frozen-before-unblinding"
+      },
+      "on_fail": "reject",
+      "reason": "pruning decisions use expected (Asimov) impacts or are frozen before unblinding (spec 6.4 MOD-2): decisions on the observed data need this declaration"
+     },
+     {
+      "id": "pruning-poi-change",
+      "check": {
+       "computed": "pruning_poi_change_over_sigma",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "route_to": "fit",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "after pruning, the full nuisance set is refitted on the analysis data; when mu_hat or sigma_mu moves by more than the declared threshold (in units of sigma_mu of the full set) the pruning is not adopted and the full set is the result (spec 6.4 MOD-2)"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "expected_yields_positive",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every fit of the run converged (fit_diagnostics verdict, boundary stops through boundary_kkt) and its Hessian is positive definite; otherwise the comparison has no valid sigma_mu"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null and no extremum over a scan: fits of a fixed template model and template operations"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated: the fits run on the observed counts or the Asimov data set"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval of the POI is chosen between one- and two-sided: mu_hat and its Hessian sigma are reported for comparisons"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "shape-limit asymptotic bins",
+      "limit": 100,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the template set (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit asymptotic total n",
+      "limit": 1000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "total observed counts (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit nuisances",
+      "limit": 8,
+      "unit": "1",
+      "overridable": true,
+      "note": "nuisances of one template set (each is profiled in every fit)"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_syst_templates.py"
+    ]
+   },
+   "decorrelate": {
+    "method": "era-decorrelation",
+    "conditions": [
+     {
+      "id": "era-correlation-declared",
+      "check": {
+       "computed": "era_correlation_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "each systematic declares how it is correlated across eras with systematics[].era_correlation of ext_measurement_spec.json (correlated, uncorrelated, partial with rho), in the input or in the measurement spec; no parallel field and no default"
+     },
+     {
+      "id": "interpolation-declared",
+      "check": {
+       "computed": "interpolation_codes_declared",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the interpolation code is declared per nuisance (spec 6.4 MOD-2): every shape nuisance names code0 or code4p and every hi/lo normalization code0, code1 or code4; a default chosen silently changes the likelihood away from theta = -1, 0, +1"
+     },
+     {
+      "id": "nuisance-bound-declared",
+      "check": {
+       "declared": "nuisance-bound"
+      },
+      "on_fail": "reject",
+      "reason": "--nuisance-bound restricts the parameter space (spec 3.7: a declared bound that excludes points where an expected yield is <= 0); it needs the declaration nuisance-bound with its justification, and the ledger records it"
+     },
+     {
+      "id": "scheme-sensitivity",
+      "check": {
+       "computed": "scheme_change_over_sigma",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.1,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the POI result moves by more than the threshold (units of sigma_mu) between the declared correlation scheme and its alternatives (all correlated, all uncorrelated, rho scan): report them beside the result"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "expected_yields_positive",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every fit of the run converged (fit_diagnostics verdict, boundary stops through boundary_kkt) and its Hessian is positive definite; otherwise the comparison has no valid sigma_mu"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null and no extremum over a scan: fits of a fixed template model and template operations"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated: the fits run on the observed counts or the Asimov data set"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval of the POI is chosen between one- and two-sided: mu_hat and its Hessian sigma are reported for comparisons"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "shape-limit asymptotic bins",
+      "limit": 100,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the template set (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit asymptotic total n",
+      "limit": 1000000,
+      "unit": "1",
+      "overridable": true,
+      "note": "total observed counts (shape-limit asymptotic path)"
+     },
+     {
+      "cap": "shape-limit nuisances",
+      "limit": 8,
+      "unit": "1",
+      "overridable": true,
+      "note": "nuisances of one template set (each is profiled in every fit)"
+     },
+     {
+      "cap": "decorrelate eras",
+      "limit": 8,
+      "unit": "1",
+      "overridable": true,
+      "note": "eras of one decorrelation"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_syst_templates.py"
+    ]
+   },
+   "morph": {
+    "method": "template-morphing",
+    "conditions": [
+     {
+      "id": "target-inside-range",
+      "check": {
+       "computed": "target_inside_template_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "morphing interpolates between template points and never extrapolates beyond them"
+     },
+     {
+      "id": "closure-point-available",
+      "check": {
+       "computed": "closure_points",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "morphing requires closure with a template point that is not used in the interpolation (spec 6.4 MOD-2): at least three points (quadratic: more points than terms); otherwise the morphing is not validated (incomplete)"
+     },
+     {
+      "id": "morphing-closure",
+      "check": {
+       "computed": "closure_min_p_bonferroni",
+       "op": ">="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "every interior template point left out is reproduced by morphing from the others within the template errors (chi2 over the bins; the minimum p-value Bonferroni-adjusted over the closure points)"
+     },
+     {
+      "id": "expected-yield-positive",
+      "check": {
+       "computed": "expected_yields_positive",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null and no extremum over a scan: fits of a fixed template model and template operations"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are generated: the fits run on the observed counts or the Asimov data set"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval of the POI is chosen between one- and two-sided: mu_hat and its Hessian sigma are reported for comparisons"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "morph bins",
+      "limit": 1000,
+      "unit": "1",
+      "overridable": true,
+      "note": "bins of the morphed templates"
+     },
+     {
+      "cap": "morph template points",
+      "limit": 50,
+      "unit": "1",
+      "overridable": true,
+      "note": "template points of one morphing"
+     }
+    ],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_syst_templates.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/tail_extrapolation.py": {
    "extrapolate": {
     "method": "tail-extrapolation",

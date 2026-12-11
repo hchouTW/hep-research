@@ -68,6 +68,7 @@ CASE_MODULES = (
     "tests.core.metamorphic_cases_tst3",
     "tests.core.metamorphic_cases_r10b",
     "tests.core.metamorphic_cases_t2",
+    "tests.core.metamorphic_cases_mod2",
 )
 
 
