@@ -30,6 +30,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 24. [Cutflow format `cutflow/1` (`contracts/cutflow.py`)](#cutflow-format-cutflow1-contractscutflowpy)
 25. [Likelihood-level combination (`combine_likelihoods.py`)](#likelihood-level-combination-combine_likelihoodspy)
 26. [Unfolding coverage gate (`unfolding_coverage_gate.py`)](#unfolding-coverage-gate-unfolding_coverage_gatepy)
+27. [Robust fits and errors in variables (`robust_fit.py`)](#robust-fits-and-errors-in-variables-robust_fitpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1215,3 +1216,36 @@ toy's own counts. Truth t uses seeds `toy_seed(seed + t, i)`; all procedures of 
   and `verdict`, for batch studies; `coverage_report(out)` gives the calibration record of the R8 `coverage-report`
   obligation. What it does not do: D'Agostini iterations and forward folding (their covariance is not linear in the
   counts), and systematics other than the response statistics and the efficiency scale factors.
+
+## Robust fits and errors in variables (`robust_fit.py`)
+
+`skills/hep-statistics/scripts/robust_fit.py` (hep-statistics MOD-6; NumPy and SciPy) over the library `robust.py` (`core/stats/robust.py`)
+fits a curve y = f(x; theta) to points with known errors `sigma` (families `polynomial` in (x - x0), `gaussian-peak`
+with area, mean, width and a polynomial background, `exponential`, `power-law`; analytic Jacobians, the minimizer
+rescaled to the start so that tiny or huge parameters and narrow peaks fit). Subcommands (one JSON `--input`;
+`--allow-outside-validated-range` and `--applicability` as elsewhere):
+
+- `fit --loss gauss | huber | student-t`: `gauss` is the chi2 fit (Hessian interval; `gaussian-residuals` warns when
+  a standardized residual is beyond the Bonferroni level 0.05). `huber` (`--huber-k`, default 1.345, efficiency 0.95
+  at the Gaussian) is an M-estimator with the sandwich covariance A^-1 B A^-1, never the Hessian alone. `student-t`
+  (`--nu`, default 4, fixed) is the t likelihood with scale `sigma`; its Fisher covariance is ((nu + 1) / (nu + 3)
+  J'J)^-1 and the sandwich is reported beside it; the loss is not convex, so the fit also starts from the
+  least-squares and Huber solutions and from least-squares fits of the points below and above the median residual
+  (`unique-minimum` warns on a second minimum within 0.5 in -ln L). Robust intervals come from `--toys N --seed S`
+  generated at the fit from the declared `contamination` (gaussian, student-t, or a mixture of a fraction of points
+  from N(shift, width^2) in units of sigma): the studentized bootstrap interval, the toy bias and spread. Without toys
+  the run is incomplete (exit 3, `interval-toy-calibrated`); toys without a declared contamination are rejected.
+- `eiv`: x errors `sigma_x` and y errors `sigma_y`; the true x of each point is a nuisance profiled jointly with theta
+  (chi2 with n - p degrees of freedom; York's straight-line solution for a line). No shared error scale is fitted
+  (`fit_scale` is rejected: Neyman-Scott); `goodness-of-fit` warns below p = 0.001. The interval is the toy-calibrated
+  one (`--toys`, Wilks not assumed) and `eiv-bias-small` warns when the toy bias exceeds 0.2 toy standard deviations
+  (the order sigma_x^2 bias of a nonlinear model). Interval coverage is tested for a straight line only (study
+  `robust_calibration`, configuration E); nonlinear calibration is demonstrated, not coverage-tested. The errors are
+  the Gauss-Newton (expected-information) approximation of the profile curvature (York's covariance for a line).
+- `outliers`: the fit (`--loss`, default gauss), then per point the standardized residual r / sqrt(1 - h), the
+  leverage h, the leave-one-out residual with its p-value and the Bonferroni p (flagged below `--alpha`, default
+  0.05) and the parameter shifts in standard errors. Points are never removed.
+
+Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete. Caps: 5000 points (`fit`), 500 (`eiv`), 1000 (`outliers`),
+10000 toys (partition beyond). Conditions: the tool contract `contracts/tool_contracts/robust_fit.json`; when to use
+which: [likelihood fitting](likelihood-fitting.md#robust-likelihoods-and-errors-in-variables).

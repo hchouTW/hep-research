@@ -214,6 +214,19 @@ Software checks establish contract consistency only, not physical validity.
   preregistered study `docs/dev/hep-statistics-plan/studies/INF-5/coverage2.prereg.json` with `coverage.py`
   (development record; source repository only). `simcal_fit.py pool` is unchanged.
 
+- hep-statistics MOD-6 (robust likelihoods and errors in variables): new `skills/hep-statistics/scripts/robust_fit.py`
+  (`fit`, `eiv`, `outliers`) over the new `core/stats/robust.py`, with the tool contract
+  `contracts/tool_contracts/robust_fit.json` (1.2.0; applicability on every operation, regenerated into
+  `core/stats/applicability_table.json`). `fit` fits a curve to points with known errors under the chi2, Huber
+  (sandwich covariance) or fixed-nu Student-t loss; robust intervals come only from toys generated with a declared
+  contamination model (without them the run is incomplete, exit 3). `eiv` profiles the true x of every point (York's
+  solution for a line), refuses a fitted shared error scale (Neyman-Scott) and calibrates the interval and the bias
+  with toys. `outliers` reports standardized and leave-one-out residuals with Bonferroni p-values and never removes a
+  point. Guidance: `references/likelihood-fitting.md` section "Robust likelihoods and errors in variables"; commands:
+  `references/core-stats-commands.md` section 24. Tests: `tests/core/test_robust.py`,
+  `tests/skills/hep_statistics/test_robust_fit.py`. Study (development record, source repository only):
+  `docs/dev/hep-statistics-plan/studies/MOD-6/`. New files only; no existing tool changes behaviour.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

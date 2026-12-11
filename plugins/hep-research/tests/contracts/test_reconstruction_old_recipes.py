@@ -35,6 +35,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"bayes_diagnostics.json"}  # hep-statistics
 LATER_CONTRACTS = LATER_CONTRACTS | {"intervals.json"}  # hep-statistics INF-1 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"model_comparison.json"}  # hep-statistics INF-4 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"partial_pooling.json"}  # hep-statistics INF-5 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"robust_fit.json"}  # hep-statistics MOD-6 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"model_spec.json", "toy_ensemble.json"}  # FIX-R1B-R2-APPLICABILITY (1.2.0)
 LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow.json"}  # hep-statistics R10b (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"uncertainty_breakdown.json"}  # hep-statistics UNC-3 (1.2.0, applicability)

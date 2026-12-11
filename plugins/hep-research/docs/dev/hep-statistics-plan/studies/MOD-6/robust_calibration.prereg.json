@@ -1,0 +1,181 @@
+{
+ "study": "MOD-6 robust_calibration",
+ "package": "MOD-6",
+ "date": "2026-12-10",
+ "code_commit": "12d0fb9a0",
+ "script": "robust_calibration.py",
+ "criterion_part_b_6_4_mod6_verbatim": {
+  "acceptance": "Acceptance: agreement with the Gaussian case without outliers; smaller bias with injected outliers.",
+  "correctness_condition": "Correctness condition: intervals from robust likelihoods must be calibrated with toys; Gaussian intervals must not be applied directly. Huber is an M-estimator and uses the sandwich covariance or a bootstrap, not the Hessian; toy calibration generates from a declared contamination model; with x profiled per point (errors-in-variables), the MLE of a shared error scale is inconsistent (Neyman–Scott) and nonlinear-model parameters are biased O(σ_x²), so bias is checked with toys and Wilks is not assumed."
+ },
+ "rule_verbatim_section_7_1": "A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01",
+ "rule_verbatim_r1_agreement": "This R1 agreement rule (|Δ| ≤ z_{1−α/(2m)}·σ_comb) is for two implementations of the same quantity. [...] Where the agreement rule is used outside coverage and CLs and the use states no tolerance of its own, the power tolerance is 0.02 relative `[Proposal]` (task spec R2 acceptance; toy count so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ tolerance, β = 0.2)",
+ "rule_verbatim_r1_approximation": "When an approximation (an asymptotic formula, the Euler-characteristic expansion, a linear-Gaussian prediction) is compared with toys, use the R1 approximation rule instead: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison [...] The toy count is then chosen so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx [...] every acceptance-test use of the approximation rule [...] is paired with a pre-registered negative control: a known-wrong approximation whose error is known to satisfy |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb [...] run at the same τ_approx and toy count, must be rejected.",
+ "rule_instances": "Three families, each an instance of an existing preregistered rule of the task spec, no new decision rule: (1) coverage of the toy-calibrated intervals: the section 7.1 CMB-2 pattern; (2) agreement of each robust estimate with the chi2 (gauss) estimate on clean Gaussian data, paired per toy: the R1 agreement rule (two estimators of the same quantity; Delta = mean paired difference) with the 0.02-relative power tolerance; (3) the bias of the robust estimates under one-sided outliers: the R1 approximation rule with the approximation 'the estimate is unbiased' (reference = the true value), tau_approx 0.3 [Proposal], and its negative control the chi2 estimate, whose error under this contamination is known exactly (fraction x shift = 0.8, the least-squares intercept at x0 with symmetric design). 'Smaller bias with injected outliers' is shown when the robust estimators pass within tau_approx while the control at the same tau and toy count is rejected.",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "coverage_level": 0.6827,
+ "coverage_delta": 0.03,
+ "binomial_error_max": 0.01,
+ "power_tolerance_relative": 0.02,
+ "max_failed_fraction": 0.01,
+ "bias_tau_approx": 0.3,
+ "bias_tau_basis": "absolute, in units of the point error sigma = 1 [Proposal]. Asymptotic location biases under this contamination computed by quadrature on the population before this preregistration (no toy, no study code; disclosed): Huber k = 1.345 0.182, Student-t nu = 4 0.085, chi2 0.8 (exact). tau = 0.3 lies above the robust values and far below the chi2 value: the comparison tests that the robust estimators keep the bias within 0.3 sigma where the chi2 estimate has 0.8 sigma.",
+ "m_coverage": 6,
+ "m_agreement": 4,
+ "m_bias": 2,
+ "m_derivation": "coverage: 6 tests (huber and student-t slope in G and M, errors-in-variables slope and intercept in E), z_(1 - 0.05/6) = 2.394; agreement: 4 tests (huber and student-t, intercept and slope, in G), z_(1 - 0.05/8) = 2.498; bias: 2 robust tests (huber and student-t intercept in A), z_(1 - 0.05/4) = 2.241, plus the control at the same z.",
+ "toy_count_derivation": "section 7.1: N >= z^2_(1-0.05/6) C (1 - C) / delta^2 = 2.394^2 x 0.6827 x 0.3173 / 0.03^2 = 1379.4; binomial error <= 0.01 at C: N >= C (1 - C) / 0.01^2 = 2166.2; N = 2200 (44 chunks of 50). Agreement power: sd(d) is about 0.14 (huber) to 0.2 (student-t) on the slope (asymptotic efficiencies 0.95 and 0.93), sigma_comb <= 0.005, (2.498 + 0.842) x 0.005 = 0.017 <= 0.02 x 1 (intercept) and 0.02 x 2 (slope). Bias power: sd of the robust intercept about 0.2, sigma_comb about 0.005, (2.241 + 0.842) x 0.005 = 0.015 <= 0.3. Control requirement: chi2 intercept sd = sqrt((1 + 0.1 x 0.9 x 64) / 30) = 0.475, sigma_comb = 0.0101, 0.3 + (2.241 + 3.1) x 0.0101 = 0.354 <= 0.8. The verdict recomputes the power and control conditions from the merged moments.",
+ "items": 2200,
+ "chunk_size": 50,
+ "chunks": 44,
+ "seed": 202642001,
+ "seed_rule": "data of toy j: numpy.random.default_rng(toy_seed(202642001, j)), drawing G, M, A then E in that order; calibration toys of toy j: seed toy_seed(202642002, j) + offset (G huber 10, G student-t 11, M huber 20, M student-t 21, E 2)",
+ "seed_disjointness": "MOD-6 range 202642000-202642999; bases 202642001 and 202642002 only (toy_seed hashes the base with the index, so streams of different bases are disjoint). Scanned 2026-12-10 on all hepstats/* branches (every studies/**/*.prereg.json, every 2026xxxxx number in the studies folders): bases in use 20263001, 202631000, 202633001, 202633101, 202635001, 202635201, 202636001, 202636201, 202638001, 202638101, 202640001 (T2; its prereg mentions 202640000, 202640999, 202649999 only as a range statement), 202641000 (UNC-2, configuration offsets 0-3); nothing in 202642000-202642999.",
+ "calibration_toys": 200,
+ "calibration_toys_basis": "the tool's enough-toys threshold (200, [Proposal]): the study validates the tool at its minimum recommended setting",
+ "huber_k": 1.345,
+ "nu": 4.0,
+ "line": {
+  "n": 30,
+  "x_lo": 0.0,
+  "x_hi": 1.0,
+  "x0": 0.5,
+  "sigma": 1.0,
+  "truth": [
+   1.0,
+   2.0
+  ],
+  "model": "polynomial order 1 in (x - x0): c0 + c1 (x - x0)"
+ },
+ "eiv": {
+  "n": 20,
+  "x_lo": 0.0,
+  "x_hi": 2.0,
+  "x0": 1.0,
+  "sigma_x": 0.1,
+  "sigma_y": 0.2,
+  "truth": [
+   1.0,
+   2.0
+  ],
+  "model": "polynomial order 1 in (x - x0), true x equally spaced on [x_lo, x_hi]"
+ },
+ "configurations": {
+  "G": {
+   "contamination": {
+    "kind": "gaussian"
+   },
+   "use": "coverage (declared contamination = the generating one), agreement"
+  },
+  "M": {
+   "contamination": {
+    "kind": "mixture",
+    "fraction": 0.1,
+    "width": 10.0,
+    "shift": 0.0
+   },
+   "use": "coverage under symmetric outliers (declared contamination = the generating one)"
+  },
+  "A": {
+   "contamination": {
+    "kind": "mixture",
+    "fraction": 0.1,
+    "width": 1.0,
+    "shift": 8.0
+   },
+   "use": "bias under one-sided outliers"
+  },
+  "E": {
+   "contamination": {
+    "kind": "gaussian"
+   },
+   "use": "errors-in-variables coverage (Gaussian x and y errors)"
+  }
+ },
+ "coverage_tests": [
+  {
+   "name": "cov_G_huber_c1",
+   "configuration": "G",
+   "loss": "huber",
+   "parameter": 1
+  },
+  {
+   "name": "cov_G_t_c1",
+   "configuration": "G",
+   "loss": "student-t",
+   "parameter": 1
+  },
+  {
+   "name": "cov_M_huber_c1",
+   "configuration": "M",
+   "loss": "huber",
+   "parameter": 1
+  },
+  {
+   "name": "cov_M_t_c1",
+   "configuration": "M",
+   "loss": "student-t",
+   "parameter": 1
+  },
+  {
+   "name": "cov_E_c1",
+   "configuration": "E",
+   "loss": "eiv",
+   "parameter": 1
+  },
+  {
+   "name": "cov_E_c0",
+   "configuration": "E",
+   "loss": "eiv",
+   "parameter": 0
+  }
+ ],
+ "agreement_tests": [
+  {
+   "name": "agree_huber_c0",
+   "loss": "huber",
+   "parameter": 0
+  },
+  {
+   "name": "agree_huber_c1",
+   "loss": "huber",
+   "parameter": 1
+  },
+  {
+   "name": "agree_t_c0",
+   "loss": "student-t",
+   "parameter": 0
+  },
+  {
+   "name": "agree_t_c1",
+   "loss": "student-t",
+   "parameter": 1
+  }
+ ],
+ "bias_tests": [
+  {
+   "name": "bias_huber_c0",
+   "loss": "huber",
+   "parameter": 0
+  },
+  {
+   "name": "bias_t_c0",
+   "loss": "student-t",
+   "parameter": 0
+  }
+ ],
+ "bias_control": {
+  "name": "bias_gauss_c0",
+  "loss": "gauss",
+  "parameter": 0
+ },
+ "fit": "core.stats.robust.fit with the default start policy (data-driven start; for robust losses also the least-squares and Huber solutions and the residual-split starts), converged = EDM <= 1e-5 and positive-definite curvature; calibrate / eiv_calibrate: studentized parametric bootstrap at the fit with the configuration's declared contamination, interval at coverage_level; exactly what robust_fit.py fit --toys 200 and eiv --toys 200 report",
+ "coverage_test": "covered when the true parameter lies in the calibrated interval [lo, hi]",
+ "failure_policy": "coverage: a toy whose fit does not converge or whose calibration gives no interval counts as not covering (count-as-noncovering) and as failed; agreement and bias: toys with a non-converged fit are left out of the moments and counted as failed; more than max_failed_fraction failed in any test makes the verdict inconclusive",
+ "verdict_rule": "pass when every coverage test has coverage >= 0.6527, every agreement test |mean d| <= z sigma_comb, every robust bias test |mean e| <= 0.3 + z sigma_comb, and the chi2 control is rejected (|mean e| > 0.3 + z sigma_comb); inconclusive when a power, control-requirement, run-count or failure condition fails; fail otherwise. A fail is a result: no more toys unless preregistered here (none are).",
+ "more_toys": "none",
+ "pilot": "The first campaign request is a pilot of one chunk (c0000, items 0-49) at the S6 pilot resources (1 CPU, 2000 MB, 1 h); the full request (remaining 43 chunks, throttle 10) follows only after the pilot and its own approval. Pilot chunks are part of the study (same seeds, merged with the rest).",
+ "timing": "Login-node micro-benchmark (A9.6 tier decision), 2026-12-10 11:45:42Z, code 3b37ea069 (12d0fb9a0 renames only: no behaviour change) with the study script as committed here except the variable rename data -> toy_y (no behaviour change): the run subcommand on a copy of this preregistration with seed 999 (outside the study stream), items 0-3 and calibration_toys 200, output written to /dev/null and never read: wall 19.2 s, CPU 18.9 s, max RSS 62 MB, exit 0, i.e. about 4.8 CPU-s per item. 2200 items: about 2.9 CPU-hours; a chunk of 50 about 4 minutes (well over the 15 s MaxRSS sampling). A first attempt at 11:42:47Z failed to start (/usr/bin/time missing) and ran nothing.",
+ "disclosure": "Complete, in order (2026-12-10). (1) Before this preregistration no outcome of this study was computed: no coverage, agreement or bias count, on any seed. (2) Development exploration on the login node used other seeds and other settings: core tests and explorations of the engine (Pearson-York, Huber and Student-t efficiencies at n = 20000, a narrow peak, timing of single fits, a symmetric two-cluster case, an exponential errors-in-variables fit with 100 to 300 toys showing a bias of order sigma_x^2 at sigma_x 0.25 to 0.5, and a single robust fit of a 30-point line with one +12 sigma outlier with 300 calibration toys at contamination fraction 0.05, width 10, whose calibrated intervals were printed); none used this study's seeds, x designs or configuration set together, and none computed a coverage fraction. The committed CLI test tests/skills/hep_statistics/test_robust_fit.py fits single 30-point lines on [0, 1] (x0 0.5) with one +12 sigma outlier and the contamination of configuration M declared (fraction 0.1, width 10), 200 calibration toys at seed 4 and 3, and checks only that the interval brackets the estimate and that the robust intercept lies within 0.5 of the truth. (3) The asymptotic location biases under configuration A (Huber 0.182, Student-t 0.085, chi2 0.8) were computed by quadrature of the population estimating equations before choosing bias_tau_approx = 0.3 (bias_tau_basis). (4) The timing micro-benchmark in timing (seed 999, output discarded) is the only execution of the study script before this preregistration; the fast-tier test tests/skills/hep_statistics/test_robust_study.py runs it at seed 999 with 20 calibration toys and checks keys and partition independence only."
+}
