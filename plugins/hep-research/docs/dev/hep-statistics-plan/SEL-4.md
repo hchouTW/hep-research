@@ -162,6 +162,17 @@ slow modules test_cli_robustness, test_tool_contract, test_no_bytecode, test_cr_
 test_batch_privacy one per chunk (chunks 0-5); `--list` one `+`-joined token (`$HUB/.hepstats/SEL-4/list.token`),
 dry-run argparse proof per chunk range (`argproof.py`).
 
+Campaigns prepared 2026-12-11 (block 5, then `add_exclude_wn10.sh`: the 8-node exclude list; the plain block-5
+requests are superseded): `static-fork` (FORK, check, request SEL-4-static-fork-2), `static-head` (f588dd214, check,
+SEL-4-static-head-6), `units-fork` (FORK, 701 modules in 21 chunks of 35, 1 CPU, 2000 MB, 01:00:00, throttle 12,
+pilot SEL-4-units-fork-4), `units-head` (f588dd214, same list token and resources, pilot SEL-4-units-head-8),
+`optimization-bias` (f588dd214, study, 4000 toys in one chunk at the S6 pilot resources 1 CPU, 2000 MB, 01:00:00,
+seed 202647000; its own pilot, SEL-4-optimization-bias-10). Superseded: SEL-4-static-fork-1, SEL-4-units-fork-3,
+SEL-4-static-head-5, SEL-4-units-head-7, SEL-4-optimization-bias-9. Argparse dry-run proofs: 21 chunks, 701 modules
+covered exactly once at FORK and HEAD, module timeout 1800 s (`$HUB/.hepstats/SEL-4/argproof.units-*.json`). Seed base
+202647000 is used by no other prereg on the integration or any package branch (checked by `git grep` over the
+branches' `*.prereg.json`).
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
