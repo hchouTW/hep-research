@@ -422,6 +422,12 @@ wn24, wn30.
   and `_argbest` is identical, and the study script is byte-identical, so the study result stands for the final code.
 - N2 (no CHANGELOG line for the renames) and N3 (re-freeze after C1) noted. The requests -40 to -52 at 688b042db are
   superseded (never submitted); re-frozen at the C1 head below.
+- Re-frozen at 21d32ed0e (C1 head) under new names, with the same lists, layout and exclude list:
+  - static-head7: SEL-4-static-head7-54;
+  - readers7-a to -e: SEL-4-readers7-a-56, -b-58, -c-60, -d-62, -e-64 (lists readers6-a..e.token; argparse proof
+    exact cover);
+  - batch-privacy7: SEL-4-batch-privacy7-66.
+  Plain requests -53 to -65 (odd numbers) are superseded.
 
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
