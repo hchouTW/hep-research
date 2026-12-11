@@ -224,9 +224,13 @@ Files:
   - CLI: cli_upper exit 0 (0 failed, method-switched); cli_far exit 0 (0 failed; undecided at 100 toys); cli_novary
     exit 3 (undecided, no spread).
 - Study after r2:
-  - fisher-toys3's pilot ran before the r2 verdict: c0000 (items 0-2499, study seeds) as job 8343342_0 on hpa-wn16,
-    COMPLETED, 19 s, MaxRSS 56 MB, ru_maxrss 33148 KiB. Its counts were not read; the campaign is closed in
-    `jobs/ledger.jsonl` and kept as information only.
+  - fisher-toys3's pilot: the r2 review file was last written at 18:24:35Z. The approved pilot was submitted at
+    18:39:08Z (sacct and ledger), after that file existed but before the review reached this package and was acted
+    on. c0000 (items 0-2499, study seeds) ran as job 8343342_0 on hpa-wn16: COMPLETED, 19 s, MaxRSS 56 MB,
+    ru_maxrss 33148 KiB. Block 7 collected the output into `fisher-toys3/chunks/c0000.json` at 18:41Z. It was
+    never merged, and its counts were not read. The campaign was closed in `jobs/ledger.jsonl` at 21:50:13Z and is
+    kept as information only. (Corrected after review r3 N-r3.2; the earlier wording "ran before the r2 verdict"
+    did not give this sequence.)
   - The superseding prereg `fisher_toys3.prereg.json` discloses that run (field `study_seed_runs`), the r2 code change
     with the smoke check (the modified copy, seeds 11 and 12, items 0-30: 0 failed, counts within 6.4e-6 relative of
     the 02433f6c2 code and 2.8e-6 of pre-B1), the extra smoke runs, the no-spread case of the verdict precedence and
@@ -236,6 +240,49 @@ Files:
   project_uncertainty is green. naming pass, layering ok, wiring ok, routing ok, capability_map ok, applicability
   table not stale, skill_scripts and reference_inventory regenerated (ok), interpreter guard no problems,
   tool_contract ok. CHANGELOG +28/-0 and VALIDATION +61/-0 against FORK.
+- r3 (fresh context, `$HUB/.hepstats/tmp/review-UNC-5/review-r3.md`, probes p1-p6 in `review-UNC-5-r3/probes/`):
+  REJECT. Verified: r2's high-statistics rows, upper bounds at exact round-trips, 1920 synthetic KKT cases, N7-N10,
+  the nit, C2, the prereg fisher_toys3 (8 fields; the no-spread case was already in the study script at a3d969eb1,
+  so it is not a new rule) and the fisher-toys4 freeze. Blockers, both introduced in f6b7f7a8f:
+  - B1-r3.1: (bound / sigma) * sigma is one ulp outside about 5% of (bound, sigma) pairs. The model is +inf there,
+    so every on-bound toy failed (lo = 1.313: 27/60; hi = 0.753: 33/60).
+  - B1-r3.2: the parameter-unit refit accepted non-minima where its stencil is below the -ln L rounding (s = 1,
+    b = 1e8, sigma 1e4: 18/60 up to 2 sigma off, 0 failed).
+  Condition C3-r3: document the limit at 1e7-1e8 counts. Notes: N-r3.1 (the degenerate mu-eff stop, a known limit),
+  N-r3.2 (the pilot sequence, corrected above), N-r3.3 (the contract's exit 3), N-r3.4 (the CLI bound test).
+- Fixes after r3:
+  - B1-r3.1: `_to_params` maps u to x with bounded coordinates exact. u on a bound gives the bound; a point inside
+    never rounds outside; a point outside stays outside. It is used in `fu`, so it also covers `_boundary_minimum`
+    and the shifted KKT, and for the reported estimate.
+  - B1-r3.2: `_resolved`. A fit counts only if eps |f| / (smallest stencil step in errors) <= 0.01 (RESOLVED_SIGMA).
+    This applies to the error-unit fit (step 1e-4 max(1, |u|)), the boundary point (KKT step 1e-4) and the
+    parameter-unit refit (step 1e-4 max(1, |x|) / sigma).
+    - That alone was not enough: one probe toy (s = 1, b = 1e8, lo = 0) had a resolved refit that stopped on its EDM
+      test 0.035 sigma off. That point was higher than the failed error-unit fit's point. So a refit must also be
+      no higher than that point (4 eps |f| slack).
+    - Otherwise the toy fails.
+  - C3-r3: the limit is stated in core-stats-commands, CHANGELOG and VALIDATION (third correction, appended).
+  - N-r3.3: the exit-3 failure state of the contract lists toy estimates without spread.
+  - N-r3.4: the CLI bound test again runs s = 5 and s = 0.001 and asserts the `fails` verdict and
+    `forecast_errors_from == "toys"`.
+  - Tests:
+    - `test_bounds_whose_error_unit_round_trip_is_inexact`: lo 1.313 and hi 0.753, 20 toys each, 0 failed, 0 off.
+    - `test_unresolved_minima_fail_and_are_never_accepted_off`: the p6 card and the bkg2 card, 8 toys each, 0 off;
+      failures are allowed. On the f6b7f7a8f code the same toys give 2 and 1 off, so the test catches B1-r3.2.
+- Probe reruns after r3 (`$HUB/.hepstats/UNC-5/probes-r3/`, reviewer scripts unchanged, seed 777; the r2 q-probes at
+  4242):
+  - p3: 0 failed for all 8 bounds, including 1.313, 1.583, 0.753 and 0.923.
+  - p6: 15/60 failed, 0 off (was 0 failed, 18 off).
+  - p1 scan, bkg, bkg2, wide, upper: 0 estimates more than 0.01 sigma off in every row. Failures where unresolved:
+    1-2/60 at 1e7, 1-15/60 at 1e8, 60/60 at 1e9-1e10 with x ~ sigma, and 28/60 for theta0 on lo = 0 at 1e10.
+  - p2: 1920 cases, 0 false acceptances, 0 missed.
+  - p4: x1 0 failed, 0 wrong; x1e4 as in r3 (N-r3.1).
+  - q2, q3 (including 1e10 counts with theta0 >> sigma) and q4: 0 failed, 0 off.
+- Study rule after r3: both fixes are byte-identical on the study settings. Every study bound is 0, which round-trips
+  exactly, and the study's -ln L is small, so every fit is resolved. The smoke copy (yields x 1.7, seeds 11/12, items
+  0-30) gives sha256 17ed3386 at the r3 code, as at 424eb3a26. Smoke runs at 00:27-00:55Z and 01:28-01:31Z on
+  2026-12-11, run only. So fisher-toys4 (never submitted) is withdrawn only because it pins 424eb3a26, and the study
+  is refrozen at the fix commit under the same fisher_toys3.prereg.json. No new prereg.
 
 ## Step 0 default tools
 None changed (fisher_forecast.py is new and not a Step 0 default; degeneracy.py's output is unchanged).
@@ -248,6 +295,7 @@ None changed (fisher_forecast.py is new and not a Step 0 default; degeneracy.py'
   and 20 through the CLI, and the 1e8-count case takes about 4 s. In units-head3 the module is at position 343 (chunk
   12). With the r1 timing (about 115 s) that chunk was estimated at about 592 s; with the r2 timing it is about
   60 s less.
+  After review r3: 38 tests in 41 s under lrun (the two new per-toy tests take about 15 s).
 
 ## Deferred metamorphic tests
 None (P2; metamorphic tests added in the module).
@@ -293,5 +341,19 @@ None (P2; metamorphic tests added in the module).
   - Study fisher-toys4 (UNC-5-fisher-toys4-32) at 424eb3a26 with `--prereg=.../fisher_toys3.prereg.json`: pilot, 4
     chunks of 2,500 (throttle 4 <= 10), every item rerun, including 0-2499; ru_maxrss goes to the job log.
   - Every config carries the 8-node exclude list. The plain b5 requests 25, 27, 29 and 31 are superseded.
+- After review r3 (REJECT; the fix 62ec61558 is byte-identical on the study settings):
+  - Withdrawn (never submitted, closed in the ledger at 2026-12-11T00:33:33Z), because they pin 424eb3a26:
+    static-head3-26, units-head3-28, batch-privacy-head3-30, fisher-toys4-32.
+  - HEAD refrozen at 62ec61558: static-head4 (UNC-5-static-head4-34), units-head4 (UNC-5-units-head4-36, pilot,
+    throttle 12, the same 696-module list) and batch-privacy-head4 (UNC-5-batch-privacy-head4-38).
+  - Study fisher-toys5 (UNC-5-fisher-toys5-40) at 62ec61558, under the unchanged `fisher_toys3.prereg.json`: pilot, 4
+    chunks of 2,500, throttle 4. The study will run the 62ec61558 code. The prereg text describes the 424eb3a26
+    code, and the later fix does not change any study toy: all bounds are 0, every fit is resolved, and the smoke
+    copy is byte-identical (sha256 17ed3386).
+  - Every config carries the 8-node exclude list. The plain b5 requests 33, 35, 37 and 39 are superseded.
+- Checks after r3 (lrun, at the fix): the 37-module set has 608 tests, OK (37 skips); test_fisher_forecast has 38 OK
+  in 41 s; naming pass, layering ok, wiring ok, routing ok, capability_map ok, applicability table not stale,
+  skill_scripts and reference_inventory regenerated (ok), guard no problems, tool_contract pass; project_uncertainty
+  green. CHANGELOG +29/-0 and VALIDATION +90/-0 against FORK.
 
 ## Open issues
