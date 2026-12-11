@@ -11,8 +11,8 @@
 - Branch / FORK: hepstats/tst-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration after FIX-PHASE2-ROWS, on
   INTEGRATION 42a3692ec of gate 2)
 - Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; reviews r1, r2 and r3
-  handled; step-10 readers at the r3 fix commit bc561e101: pilots -42, -44 and -46 done (all OK), full
-  requests -48, -50 and -52 pending; -36, -38 and -40 withdrawn)
+  handled; step-10 readers at the r3 fix commit bc561e101: readers-slow2/-slow3 full approved; -48
+  rejected and replaced by readers-final4 / readers-slow4 pilots -54, -56; -36, -38, -40, -48 withdrawn)
 
 ## Current state check
 
@@ -502,9 +502,9 @@ readers-final3 (after the -40 rejection), at the same commit bc561e101. List dir
 | TST-5-readers-final3-44 | readers-final3 | bc561e101 | pilot (c0000 of 20) | c0000 | done: wn14, 282 s, max RSS 283 MB, 35/35 modules OK |
 | TST-5-readers-slow3-46 | readers-slow3 | bc561e101 | pilot (c0000 of 12, test_propagation_fit_m1) | c0000 | done: wn14, 227 s, 1/1 OK |
 | TST-5-readers-slow2-42 | readers-slow2 | bc561e101 | pilot (c0000 of 5, test_tool_contract) | c0000 | done: wn14, 92 s, 1/1 OK |
-| TST-5-readers-final3-48 | readers-final3 | bc561e101 | full | c0001-c0019 | requested |
-| TST-5-readers-slow3-50 | readers-slow3 | bc561e101 | full | c0001-c0011 | requested |
-| TST-5-readers-slow2-52 | readers-slow2 | bc561e101 | full | c0001-c0004 | requested |
+| TST-5-readers-final3-48 | readers-final3 | bc561e101 | full | c0001-c0019 | rejected (approver item 5: chunks with two modules over 300 s by the SEL-4 maxima); withdrawn, replaced by readers-final4 and readers-slow4 |
+| TST-5-readers-slow3-50 | readers-slow3 | bc561e101 | full | c0001-c0011 | approved, submitted |
+| TST-5-readers-slow2-52 | readers-slow2 | bc561e101 | full | c0001-c0004 | approved, submitted |
 
 All 1 CPU, 2000 MB, 01:00:00, 8-node exclusion; throttle 12 (readers-slow2: 5). Withdrawn plain block 5 requests:
 -43, -45, -47, -49, -51.
@@ -516,6 +516,28 @@ Pilot checks:
 - The full requests keep the pilot resources: the pilot peak RSS was 283 MB, and the pessimistic maximum chunk is
   1357 s (847 s for the single-module slow3 chunks).
 - The argparse proof on the full specs gives 678/678, 12/12 and 5/5 modules, each covered once.
+
+readers-final4 and readers-slow4, after the -48 rejection (list in `$HUB/.hepstats/TST-5/readers4/`):
+- **Timing source.** Each module counts at its MAX over approver-SEL-3c/tmax.json, approver-SEL-2b/tmax.json, the
+  pilot walls (approver-TST-5-full/pilot_walls.json) and every `.summ` under `.hepstats` outside tmp (19 files,
+  including SEL-4/timing.max.summ and readers3/pess.summ). The result is `tmax.summ`. pess.summ had missed
+  SEL-4/timing.max.summ.
+- **Split.** readers-final3 c0000 (35 modules) is done and OK. Of the remaining 643 modules:
+  - 13 are over 300 s and go to `readers-slow4`, one per chunk. The largest are test_simcal_vmodel_infer and
+    test_unbinned_fit at 601 s; both are 600 s gate-2 timeouts, so their true time is above that.
+  - The other 630 go to `readers-final4`: 18 chunks of 35, ordered by order.py on tmax.summ. The largest module is
+    260 s, so no chunk has a module over 300 s; the largest chunk sum is 1504 s.
+- **Coverage** (`readers4/coverage.out`): readers-final3 c0000 (35) + readers-final4 (630) + readers-slow4 (13) = 678,
+  unique, equal to the readers-final3 list. The argparse proof (`readers4/argproof.out`) covers 630/630 and 13/13
+  modules once each.
+- Both are new lists, so each starts with a pilot.
+
+| Request | Campaign | Commit | Kind | Chunks | Status |
+|---|---|---|---|---|---|
+| TST-5-readers-final4-54 | readers-final4 | bc561e101 | pilot (c0000 of 18) | c0000 | requested |
+| TST-5-readers-slow4-56 | readers-slow4 | bc561e101 | pilot (c0000 of 13, test_simcal_vmodel_infer) | c0000 | requested |
+
+Both 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Withdrawn plain block 5 requests: -53, -55.
 
 ## Open issues
 
