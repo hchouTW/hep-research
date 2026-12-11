@@ -3,7 +3,7 @@
 - Spec: Part B §6.4 MOD-5 (A5.2 row 3.1, depends on R1b, P2); rules: §4 R2 (R1 agreement rule), §3.5-§3.8
   (applicability, ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_APPROVAL for the step-10 readers run (readers-final-42, pilot c0000); the units FORK/HEAD comparison
+- Status: WAITING_APPROVAL for the step-10 readers run (readers-final2-44, pilot c0000; readers-final-42 rejected on timing); the units FORK/HEAD comparison
   is complete and equal (VALIDATION HEPSTATS-MOD5-UNITS)
 
 ## Current state check
@@ -207,8 +207,10 @@
 | MOD-5-units-head3b-40 | full | 2076edb83 | units-head3b c0015, c0017, c0021 (config hash 5f629d480ff3, bundle 84cd0ab813d0, the same as the pilot -38) | requested | | | | | |
 | MOD-5-units-head3b-37, -39 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests -38, -40 | | | | | |
 | collection 5 (units-head3b) | | | | units-head3b-40 job 8348141 on hpa-wn14: c0015, c0017, c0021 COMPLETED (283-375 s), 84 of 84 modules OK; scan clean. units-head3 and units-head3b closed in the ledger after the comparison | | | | | |
-| MOD-5-readers-final-42 | pilot (c0000) | ff541b48b | readers-final (step-10 readers for the docs commits after 2076edb83; 695 modules, 20 chunks of 35 (last 30), 8-node exclude list, throttle 12, 1 CPU / 2000 MB / 01:00:00; config hash 56e6ece8f20a, bundle 8e82e78dacee) | requested | | | | | |
+| MOD-5-readers-final-42 | pilot (c0000) | ff541b48b | readers-final (step-10 readers for the docs commits after 2076edb83; 695 modules, 20 chunks of 35 (last 30), 8-node exclude list, throttle 12, 1 CPU / 2000 MB / 01:00:00; config hash 56e6ece8f20a, bundle 8e82e78dacee) | REJECTED by the approver on item 5 (timing): with each module at its maximum over all timing sources, 9 chunks held two or more modules over 300 s; withdrawn | | | | | |
 | MOD-5-readers-final-41 | | | (plain block-5 request) | superseded by the 8-node exclusion request -42 | | | | | |
+| MOD-5-readers-final2-44 | pilot (c0000) | ff541b48b | readers-final2 (the same 695 modules, re-ordered by the approver's per-module maximum table `$HUB/.hepstats/tmp/approver-SEL-2b/tmax.json`, max with the HEAD-measured times; 32 chunks of 22 (last 13), at most one module over 300 s per chunk (30 such modules), about 1350 s per chunk at those maxima; 8-node exclude list, throttle 12, 1 CPU / 2000 MB / 01:00:00; config hash 8565e578e883, bundle a2d9ed7b770b) | requested | | | | | |
+| MOD-5-readers-final2-43 | | | (plain block-5 request) | superseded by the 8-node exclusion request -44 | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and
@@ -283,4 +285,9 @@
   spec and manifest and passed through hepstats_job.main() with its real argparse and worktree checks, the module
   runner replaced by a recorder): 20 of 20 chunks exit 0, 695 modules covered once each
   (`$HUB/.hepstats/MOD-5/readers/readers-final.dryrun.txt`). Pilot c0000 first, then a full request for c0001-c0019.
+- readers-final-42 rejection (item 5, timing): its chunking used only the HEAD-measured per-module times, so with the
+  maxima over all sources 9 chunks held two or more modules over 300 s. readers-final2 uses the same 695-module list
+  ordered by max(approver tmax.json, HEAD times) (`$HUB/.hepstats/MOD-5/readers/timing.max.summ`, `readers2.list`):
+  32 chunks of 22, each of the 30 slow modules alone in its chunk, about 1350 s per chunk. Dry run
+  (`readers/readers-final2.dryrun.txt`): 32 of 32 chunks exit 0, 695 modules covered once.
 
