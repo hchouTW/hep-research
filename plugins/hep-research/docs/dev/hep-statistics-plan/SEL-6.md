@@ -224,6 +224,37 @@ approver-SEL-2b and approver-SEL-3d `tmax.json` and the 20 `.summ` files outside
 no chunk holds more than one, largest chunk 1842 s with the 43 unmeasured modules at 120 s
 (`$HUB/.hepstats/SEL-6/timing.r3.json`). The pilot's chunking stands.
 
+Ceph incident 07:20-07:50Z (orchestrator rule: a chunk is suspect if (a) its node drained within 2 h after it ended,
+(b) it overlapped 07:20-07:50Z, or (c) its scan shows NUL bytes, truncation, TimeoutExpired or abnormal wall time).
+Start and end times come from the elapsed time in the campaign state and the output mtimes (`$HUB/.hepstats/SEL-6/windows.txt`).
+- Valid (scan clean, normal wall time, node not drained):
+  - static-fork-2 (wn14, 02:25-02:33Z): 30 checks pass, 2 skip;
+  - units-fork2 c0000 (wn14, 04:40-04:46Z) and units-head3 c0000 (wn11, 07:57-08:03Z): 27 OK each;
+  - privacy-head3-28 (wn11, 06:16-06:20Z): 1 OK.
+- Suspect:
+  - privacy-fork2-32 (wn12, ended 06:47:54Z) and static-head3-24 (wn12, ended 07:09:34Z): rule (a), wn12 was
+    drained in the incident. Both scans are clean, but the chunks are suspect by rule;
+  - units-fork2-30, all of c0001-c0029 (submitted 07:18:50Z, ran 07:19-07:54Z; c0007, c0010, c0012 FAILED on
+    wn13): rule (b).
+- Timing check over the MAX of every approver `tmax*.json` and `max.json` (25 files) and the 20 `.summ` files outside
+  `tmp`. 32 modules are over 300 s, and the 30 x 27 chunking put two of them in each of chunks 4, 21 and 28.
+  Examples: test_unbinned_fit 601 s with test_simcal_phase5_gates 600 s; test_tool_contract 365 s with
+  test_acts_track_outputs 600 s.
+- New chunking (order2.py, chunk size reduced until every slow module has its own chunk): the same 803 modules in
+  33 chunks of 25 (the last has 3), at most one slow module per chunk, pessimistic largest chunk 1553 s
+  (`timing.r4.json`, `units.list`; the old list is `units.r2.list`). FORK and HEAD keep identical chunking, so both
+  sides get new pilot campaigns, and units-head3 is not continued. Its valid pilot is kept on record only.
+
+| Request | Campaign | Mode | Commit | Chunks | Resources | Status |
+|---|---|---|---|---|---|---|
+| SEL-6-units-fork3-34 | units-fork3 | modules, pilot c0000 | 36fc8afc6 (FORK) | 33 x 25 (last 3), throttle 12 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-units-head4-36 | units-head4 | modules, pilot c0000 | ae2258b4d | 33, same list | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-privacy-fork3-38 | privacy-fork3 | modules (test_batch_privacy), redo | 36fc8afc6 (FORK) | 1 (its own pilot) | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-static-head4-40 | static-head4 | check, redo | ae2258b4d | 1 (its own pilot) | 8 CPU, 16 GB, 2 h | prepared |
+
+Proofs: units-fork3 and units-head4 `argproof.json` (exact cover of 803, 33 chunks, module_timeout 1800); dry runs
+(FORK: only test_cutflow_compare absent, as expected). Withdrawn: the plain -33, -35, -37, -39.
+
 Withdrawn requests:
 - the plain block-5 requests -1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25, -27, -29, -31;
 - superseded by later fix commits: static-head-4, privacy-head-12, units-fork-14, static-head2-16,
