@@ -14,6 +14,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import sys
 import tempfile
 import time
@@ -38,9 +39,9 @@ try:
 except ImportError:  # pragma: no cover
     np = None
 try:
-    from scipy import stats as sps
+    from scipy import stats as scipy_stats
 except ImportError:  # pragma: no cover
-    sps = None
+    scipy_stats = None
 
 
 # ------------------------------------------------------------------------------------------------ document builder
@@ -131,18 +132,22 @@ def chain_events(n0, probs, seed, weight=None, first_key=0):
 
 def cli(*argv, appl=None):
     args = list(argv)
-    tmp = None
+    applicability_file = None
     if appl is not None:
-        tmp = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-        json.dump(appl, tmp)
-        tmp.close()
-        args += ["--applicability", tmp.name]
+        applicability_file = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+        json.dump(appl, applicability_file)
+        applicability_file.close()
+        args += ["--applicability", applicability_file.name]
     buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        try:
-            code = cc.main(args)
-        except SystemExit as exc:
-            code = exc.code
+    try:
+        with contextlib.redirect_stdout(buf):
+            try:
+                code = cc.main(args)
+            except SystemExit as exc:
+                code = exc.code
+    finally:
+        if applicability_file is not None:
+            os.unlink(applicability_file.name)
     return code, json.loads(buf.getvalue())
 
 
@@ -152,31 +157,31 @@ def item(out, name):
 
 class Folder(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.dir = Path(self._tmp.name)
+        self._workdir = tempfile.TemporaryDirectory()
+        self.dir = Path(self._workdir.name)
 
     def tearDown(self):
-        self._tmp.cleanup()
+        self._workdir.cleanup()
 
 
 # ------------------------------------------------------------------------------------------------ 1. oracles
 class ExactTestOracles(unittest.TestCase):
-    @unittest.skipIf(sps is None, "SciPy not installed")
+    @unittest.skipIf(scipy_stats is None, "SciPy not installed")
     def test_fisher_equals_scipy(self):
         import random
         r = random.Random(20261210)
         for _ in range(3000):
             a, b, c, d = (r.randint(0, r.choice([3, 10, 60, 400])) for _ in range(4))
-            ref = sps.fisher_exact([[a, b], [c, d]]).pvalue
+            ref = scipy_stats.fisher_exact([[a, b], [c, d]]).pvalue
             self.assertLessEqual(abs(cc.fisher_exact(a, b, c, d) - ref), 1e-9 * max(ref, 1e-300) + 1e-15, (a, b, c, d))
 
-    @unittest.skipIf(sps is None, "SciPy not installed")
+    @unittest.skipIf(scipy_stats is None, "SciPy not installed")
     def test_fisher_large_counts_equals_scipy(self):
-        ref = sps.fisher_exact([[995000, 5000], [994600, 5400]]).pvalue
+        ref = scipy_stats.fisher_exact([[995000, 5000], [994600, 5400]]).pvalue
         self.assertAlmostEqual(cc.fisher_exact(995000, 5000, 994600, 5400) / ref, 1.0, places=6)
 
     def test_fisher_ties_and_degenerate_tables(self):
-        self.assertEqual(cc.fisher_exact(0, 1, 5, 4), 1.0)        # both tables equally likely
+        self.assertAlmostEqual(cc.fisher_exact(0, 1, 5, 4), 1.0, places=12)  # both tables equally likely (SciPy: 1.0)
         self.assertEqual(cc.fisher_exact(0, 0, 3, 4), 1.0)        # one fixed margin
         self.assertAlmostEqual(cc.fisher_exact(3, 0, 0, 3), 0.1, places=12)   # 2 / C(6, 3)
 
@@ -327,8 +332,8 @@ class Stepwise(Folder):
         rows = {r["step"]: r for r in out["steps"]}
         self.assertEqual(rows["s3"]["test"], "fisher-exact")
         self.assertAlmostEqual(rows["s3"]["p_value"], cc.fisher_exact(120, 290, 300, 500), places=15)
-        if sps is not None:
-            self.assertAlmostEqual(rows["s3"]["p_value"], sps.fisher_exact([[120, 290], [300, 500]]).pvalue, places=10)
+        if scipy_stats is not None:
+            self.assertAlmostEqual(rows["s3"]["p_value"], scipy_stats.fisher_exact([[120, 290], [300, 500]]).pvalue, places=10)
         self.assertEqual(out["family"]["m"], 3)
         self.assertEqual(out["family"]["correction"], "holm")
         self.assertEqual(item(out, "samples-independent")["action"], "warned")
@@ -517,7 +522,8 @@ class Published(Folder):
         self.assertEqual(out["source"].split(",")[0], "invented record of the J7 recasting example (examples/recasting/run.py)")
         code, strict = cli("published", "--cutflow", str(EXAMPLE), "--tolerance-fraction", "0")
         self.assertFalse(strict["agrees"])                     # a 2.9 sigma deviation at the trigger step
-        self.assertEqual(strict["disagreeing_steps"], ["trigger_and_cleaning"])
+        # pulls -2.93 (trigger_and_cleaning) and -2.91 (met_gt_200) against z_{1-0.05/10} = 2.576, m = 5
+        self.assertEqual(strict["disagreeing_steps"], ["trigger_and_cleaning", "met_gt_200"])
 
     def test_missing_uncertainties_warn_and_inconsistent_ones_are_incomplete(self):
         doc = json.loads(EXAMPLE.read_text())

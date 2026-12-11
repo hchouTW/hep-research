@@ -2451,3 +2451,34 @@ had a drain event. The first static pair ran on hpa-wn12, which was drained for 
   - rejection 1.000 without the component and 0.000 with it.
   The component is conservative. It is not a calibrated covariance: the test bounds the rejection by the nominal
   level from above, and the capability text now says so.
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE (2026-12-11, login node E6): cutflow comparison and synchronization, cutflow_compare.py (task hep-statistics SEL-6)
+
+- Synthetic inputs only. Linux EL9 x86_64, Python 3.13.18, login node (lrun, OMP_NUM_THREADS=1). Stdlib tool; SciPy
+  only in the development comparisons below, not in the tool or the test.
+- `tests.skills.hep_statistics.test_cutflow_compare`: 41 tests, 26.1 s, peak RSS 106 MiB (fast tier, one process).
+- Oracles (development runs, before the test was frozen): `fisher_exact` against `scipy.stats.fisher_exact` on 20,000
+  random 2 x 2 tables, largest relative difference 1.7e-12; a table with 2 x 10^6 events gives 8.738887401812767e-05
+  against SciPy's 8.738887405876261e-05. `mcnemar_exact` against `scipy.stats.binomtest`: largest relative
+  difference 6.9e-13. Committed test: 3000 random tables and the 2 x 10^6-event table against SciPy (skipped when
+  SciPy is absent), McNemar against the binomial closed form, the delta-method variance against the per-event sum,
+  the unit-weight reduction, the nested published-variance formula.
+- Pre-registered coverage (`docs/dev/hep-statistics-plan/studies/SEL-6/coverage.prereg.json`, committed 4feab33a1
+  before the first run on the study seeds), measured:
+  - E1 Fisher exact size, 70 grid points (exact sums): largest size/alpha 0.805 (criterion <= 1).
+  - E2 McNemar exact size, 18 points: largest size/alpha 0.803 (criterion <= 1).
+  - C3 weighted stepwise test, N = 2000 toys per setting, m = 9, per-step non-rejection fractions (criterion >= 0.935):
+    W1 lognormal weights 0.947, 0.9415, 0.947; W2 10% negative weights 0.948, 0.953, 0.944; W3 weight change at step 2
+    0.944, 0.9555, 0.951. Holm family-wise rejection (recorded, no criterion): 0.0465, 0.0435, 0.044. Power at a
+    shift p1 = 0.80 -> 0.75 (W1): 0.9975.
+  - C4 published comparison at tau = 0, N = 2000 toys, every-step agreement fraction (criterion >= 0.935): P1 constant
+    weights 0.952, P2 lognormal weights with sqrt(sumw2) stated uncertainties 0.955.
+- Example `examples/recasting/published_cutflow.json` (synthetic published-style cutflow of the J7 benchmark point and
+  a recast sample): `contracts/cutflow.py validate` ok, exit 0. `published --tolerance-fraction 0.2`: status ok,
+  agrees on all 5 steps, z = 2.5758 (m = 5). At tau = 0 it disagrees at `trigger_and_cleaning` (pull -2.93) and
+  `met_gt_200` (pull -2.91).
+- Sync: identical inputs give b = c = 0 at every step; 7 injected discordant events are listed by key at their
+  step; a balanced 500/500 discordance has McNemar p = 1 and the sync still fails the tolerance.
+- Ledger: a cumulative request routes to the stepwise operation (method-switched, not overridable); the result
+  passes `result_artifact.build`, `validate_artifact` (no error) and `publication_gate`; an incomplete run is not
+  passed by the gate.

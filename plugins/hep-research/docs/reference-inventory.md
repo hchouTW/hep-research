@@ -360,10 +360,10 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `storage-continuity-and-export.md` | hep-review | 2.9 | yes | 2 | - | dbebc92ce 2026-10-29 |
 | `support-matrix.md` | hep-review | 3.2 | yes | 4 | - | 92975d122 2026-10-29 |
 | `workflow-and-tiers.md` | hep-review | 6.1 | yes | 3 | - | 53f6129bb 2026-12-05 |
-| `applicability.md` | hep-statistics | 12.9 | no | 44 | - | a09d5d56e 2026-12-10 |
+| `applicability.md` | hep-statistics | 12.9 | no | 44 | - | b04cd99f6 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 6.0 | yes | 7 | - | 6a70f37eb 2026-10-29 |
-| `core-stats-commands.md` | hep-statistics | 113.0 | yes | 17 | hep-detector, hep-measurement, hep-theory | fe6ae4a58 2026-12-10 |
+| `core-stats-commands.md` | hep-statistics | 113.0 | yes | 17 | hep-detector, hep-measurement, hep-theory | b04cd99f6 2026-12-11 |
 | `core-stats-guide.md` | hep-statistics | 6.7 | yes | 24 | hep-detector, hep-measurement | 297f9b3ac 2026-12-10 |
 | `extension-points.md` | hep-statistics | 14.9 | no | 6 | - | 28fa74495 2026-12-09 |
 | `inference-recipes.md` | hep-statistics | 33.4 | yes | 19 | hep-detector, hep-measurement, hep-ml | 297f9b3ac 2026-12-10 |
@@ -375,7 +375,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `resampling.md` | hep-statistics | 11.6 | no | 6 | - | 0c4f77258 2026-12-07 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `simcal.md` | hep-statistics | 4.5 | yes | 3 | - | fbdc54397 2026-12-10 |
-| `skill-scripts.md` | hep-statistics | 6.0 | no | 6 | - | a09d5d56e 2026-12-10 |
+| `skill-scripts.md` | hep-statistics | 6.0 | no | 6 | - | b04cd99f6 2026-12-11 |
 | `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 10 | hep-authoring, hep-citations, hep-computing, hep-theory | af1960b48 2026-12-07 |
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
 | `time-series-inference.md` | hep-statistics | 24.6 | yes | 15 | hep-detector, hep-measurement | 18c9d0b37 2026-11-27 |
@@ -405,7 +405,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `particle-physics-essentials.md` | hep-theory | 4.4 | yes | 4 | - | c0b6b6d89 2026-10-17 |
 | `pdfs-and-lhapdf.md` | hep-theory | 6.5 | yes | 8 | - | f046cc692 2026-10-23 |
 | `polarized-dis.md` | hep-theory | 7.6 | no | 2 | - | 9648218d4 2026-10-23 |
-| `recasting-toolchain.md` | hep-theory | 3.7 | yes | 4 | hep-statistics | 9257d7b5d 2026-10-15 |
+| `recasting-toolchain.md` | hep-theory | 3.7 | yes | 4 | hep-statistics | b04cd99f6 2026-12-11 |
 | `regularization-and-schemes.md` | hep-theory | 8.8 | yes | 6 | hep-computing | 16214af17 2026-10-26 |
 | `selection-rules.md` | hep-theory | 7.7 | yes | 3 | - | 195e4d1e1 2026-10-13 |
 | `sidis-and-tmd.md` | hep-theory | 9.2 | no | 7 | - | bd9d753e9 2026-10-23 |

@@ -97,26 +97,26 @@ class _Parser(argparse.ArgumentParser):
         sys.exit(2)
 
 
-def _root() -> None:
+def _add_plugin_root() -> None:
     root = str(Path(__file__).resolve().parents[3])
     if root not in sys.path:
         sys.path.insert(0, root)
 
 
 def _applicability():
-    _root()
+    _add_plugin_root()
     from core.stats import applicability
     return applicability
 
 
 def _multiplicity():
-    _root()
+    _add_plugin_root()
     from core.stats import multiplicity
     return multiplicity
 
 
 def _cutflow_module():
-    _root()
+    _add_plugin_root()
     from contracts import cutflow
     return cutflow
 
