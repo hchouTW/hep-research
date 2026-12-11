@@ -1,0 +1,54 @@
+{
+ "schema": "cutflow/1",
+ "cutflow_id": "recast_vs_published_cutflow_j7_v1",
+ "description": "SYNTHETIC and ILLUSTRATIVE published-style cutflow for the recasting example J7 (hep-statistics SEL-6): the 'published' sample is an invented benchmark-point cutflow with its stated Monte Carlo statistical uncertainties, as an analysis paper's auxiliary material would give it; the 'recast' sample is the reproduction of the same selection on a fast-simulation sample of 20000 generated events, normalized to the same integrated luminosity. Numbers are invented and describe no experiment, search or physical model. Compared with skills/hep-statistics/scripts/cutflow_compare.py published.",
+ "producer": {
+  "tool": "hand-written synthetic example (hep-statistics SEL-6)",
+  "version": "1"
+ },
+ "required_extensions": [],
+ "steps": [
+  {"name": "all_generated", "kind": "initial", "parent": null, "definition": "all generated events of the benchmark point m_X = 300 GeV"},
+  {"name": "trigger_and_cleaning", "kind": "selection", "parent": "all_generated", "definition": "trigger and event cleaning"},
+  {"name": "lepton_veto", "kind": "selection", "parent": "trigger_and_cleaning", "definition": "no isolated electron or muon with pT > 10 GeV"},
+  {"name": "two_jets_pt_gt_50", "kind": "selection", "parent": "lepton_veto", "definition": "at least two jets with pT > 50 GeV"},
+  {"name": "met_gt_200", "kind": "selection", "parent": "two_jets_pt_gt_50", "definition": "missing transverse momentum > 200 GeV"},
+  {"name": "sr_mass_150_1000", "kind": "region", "parent": "met_gt_200", "definition": "signal region: 150 <= m_X candidate < 1000 GeV"}
+ ],
+ "samples": [
+  {
+   "name": "recast_fast_simulation",
+   "kind": "mc",
+   "status_label": "synthetic",
+   "weights": "constant",
+   "weight_value": 0.002,
+   "generator": "toy model of the J7 example, fast simulation of the parametrized response",
+   "normalization": {"applied": true, "kind": "integrated-luminosity", "description": "L x sigma = 40 events over 20000 generated events"},
+   "initial_count": "fixed",
+   "process_role": "signal",
+   "yields": {
+    "all_generated": {"n": 20000},
+    "trigger_and_cleaning": {"n": 17020},
+    "lepton_veto": {"n": 15890},
+    "two_jets_pt_gt_50": {"n": 11480},
+    "met_gt_200": {"n": 5210},
+    "sr_mass_150_1000": {"n": 4385}
+   }
+  },
+  {
+   "name": "published_benchmark",
+   "kind": "published",
+   "status_label": "synthetic",
+   "weights": "non-negative",
+   "source": "invented record of the J7 recasting example (examples/recasting/run.py), auxiliary cutflow table for m_X = 300 GeV",
+   "yields": {
+    "all_generated": {"sumw": 40.0, "uncertainty": 0.20},
+    "trigger_and_cleaning": {"sumw": 34.4, "uncertainty": 0.185},
+    "lepton_veto": {"sumw": 32.3, "uncertainty": 0.18},
+    "two_jets_pt_gt_50": {"sumw": 23.6, "uncertainty": 0.154},
+    "met_gt_200": {"sumw": 11.1, "uncertainty": 0.105},
+    "sr_mass_150_1000": {"sumw": 9.35, "uncertainty": 0.097}
+   }
+  }
+ ]
+}

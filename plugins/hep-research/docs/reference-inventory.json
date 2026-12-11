@@ -40,12 +40,12 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 451766,
+   "bytes": 457418,
    "uncited": 0
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 249818,
+   "bytes": 250209,
    "uncited": 0
   }
  },
@@ -5188,8 +5188,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 15547,
-   "lines": 198,
+   "bytes": 15931,
+   "lines": 202,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5198,6 +5198,7 @@
     "contracts/tool_contracts/combine_measurements.json",
     "contracts/tool_contracts/covariance_fit.json",
     "contracts/tool_contracts/cutflow.json",
+    "contracts/tool_contracts/cutflow_compare.json",
     "contracts/tool_contracts/cutflow_factorization.json",
     "contracts/tool_contracts/cutflow_optimize.json",
     "contracts/tool_contracts/cutflow_stats.json",
@@ -5251,6 +5252,7 @@
     "skills/hep-statistics/scripts/combine_likelihoods.py",
     "skills/hep-statistics/scripts/combine_measurements.py",
     "skills/hep-statistics/scripts/covariance_fit.py",
+    "skills/hep-statistics/scripts/cutflow_compare.py",
     "skills/hep-statistics/scripts/efficiency.py",
     "skills/hep-statistics/scripts/expected_bands.py",
     "skills/hep-statistics/scripts/fisher_forecast.py",
@@ -5322,8 +5324,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 155960,
-   "lines": 1626,
+   "bytes": 160901,
+   "lines": 1677,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5345,13 +5347,15 @@
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/unfolding.md",
     "skills/hep-statistics/scripts/cutflow_factorization.py",
+    "skills/hep-theory/references/recasting-toolchain.md",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-detector",
-    "hep-measurement"
+    "hep-measurement",
+    "hep-theory"
    ],
    "last_commit": "64f9c47a4 2026-12-11"
   },
@@ -5653,8 +5657,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 8898,
-   "lines": 43,
+   "bytes": 9225,
+   "lines": 44,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
@@ -6259,14 +6263,17 @@
   {
    "path": "skills/hep-theory/references/recasting-toolchain.md",
    "owner": "hep-theory",
-   "bytes": 3273,
-   "lines": 47,
+   "bytes": 3664,
+   "lines": 50,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-theory/SKILL.md",
     "tests/adapters/test_recasting_templates.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-statistics"
+   ],
    "last_commit": "9257d7b5d 2026-10-15"
   },
   {

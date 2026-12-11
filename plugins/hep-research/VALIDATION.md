@@ -3670,3 +3670,78 @@ study is wrong; it is the hash of a local working copy, not of the campaign's me
 the merged file `optimization-bias.merged.json`, sha256 `dbcafa7e…`; the run record's `output_hashes.merged` (the
 sha256 of the serialized merged result), `5ebe8b5e…`; the chunk output `chunks/c0000.json`, `9d4c53f5…`. The bundle
 `459235a2…` and every number above are unchanged.
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE (2026-12-11, login node E6): cutflow comparison and synchronization, cutflow_compare.py (task hep-statistics SEL-6)
+
+- Synthetic inputs only. Linux EL9 x86_64, Python 3.13.18, login node (lrun, OMP_NUM_THREADS=1). Stdlib tool; SciPy
+  only in the development comparisons below, not in the tool or the test.
+- `tests.skills.hep_statistics.test_cutflow_compare`: 41 tests, 26.1 s, peak RSS 106 MiB (fast tier, one process).
+- Oracles (development runs, before the test was frozen): `fisher_exact` against `scipy.stats.fisher_exact` on 20,000
+  random 2 x 2 tables, largest relative difference 1.7e-12; a table with 2 x 10^6 events gives 8.738887401812767e-05
+  against SciPy's 8.738887405876261e-05. `mcnemar_exact` against `scipy.stats.binomtest`: largest relative
+  difference 6.9e-13. Committed test: 3000 random tables and the 2 x 10^6-event table against SciPy (skipped when
+  SciPy is absent), McNemar against the binomial closed form, the delta-method variance against the per-event sum,
+  the unit-weight reduction, the nested published-variance formula.
+- Pre-registered coverage (`docs/dev/hep-statistics-plan/studies/SEL-6/coverage.prereg.json`, committed 4feab33a1
+  before the first run on the study seeds), measured:
+  - E1 Fisher exact size, 70 grid points (exact sums): largest size/alpha 0.805 (criterion <= 1).
+  - E2 McNemar exact size, 18 points: largest size/alpha 0.803 (criterion <= 1).
+  - C3 weighted stepwise test, N = 2000 toys per setting, m = 9, per-step non-rejection fractions (criterion >= 0.935):
+    W1 lognormal weights 0.947, 0.9415, 0.947; W2 10% negative weights 0.948, 0.953, 0.944; W3 weight change at step 2
+    0.944, 0.9555, 0.951. Holm family-wise rejection (recorded, no criterion): 0.0465, 0.0435, 0.044. Power at a
+    shift p1 = 0.80 -> 0.75 (W1): 0.9975.
+  - C4 published comparison at tau = 0, N = 2000 toys, every-step agreement fraction (criterion >= 0.935): P1 constant
+    weights 0.952, P2 lognormal weights with sqrt(sumw2) stated uncertainties 0.955.
+- Example `examples/recasting/published_cutflow.json` (synthetic published-style cutflow of the J7 benchmark point and
+  a recast sample): `contracts/cutflow.py validate` ok, exit 0. `published --tolerance-fraction 0.2`: status ok,
+  agrees on all 5 steps, z = 2.5758 (m = 5). At tau = 0 it disagrees at `trigger_and_cleaning` (pull -2.93) and
+  `met_gt_200` (pull -2.91).
+- Sync: identical inputs give b = c = 0 at every step; 7 injected discordant events are listed by key at their
+  step; a balanced 500/500 discordance has McNemar p = 1 and the sync still fails the tolerance.
+- Ledger: a cumulative request routes to the stepwise operation (method-switched, not overridable); the result
+  passes `result_artifact.build`, `validate_artifact` (no error) and `publication_gate`; an incomplete run is not
+  passed by the gate.
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE-R1 (2026-12-11, login node E6): review r1 rework (task hep-statistics SEL-6)
+
+- B1: `stepwise` routes to `paired` only for samples of the same kind whose shared event keys are at least half of
+  both tables (0.5 `[Proposal]`); data and simulation are never paired automatically. Keys that collide without
+  being pairs are warned (`event-keys-not-paired`). The route can be overridden both ways with a justification.
+  The reviewer's case of independent data and simulation keyed (1, 0..299), which had given McNemar on chance
+  matches, now gives the unpaired Fisher test with the warning (new negative test). 30 colliding keys out of 300
+  between two simulations give a paired overlap of 0.1: no route, warned.
+- C3: `published` with no comparable step is `incomplete` (exit 3, `agrees: null`), no longer `ok` with m = 0.
+- `tests.skills.hep_statistics.test_cutflow_compare`: 44 tests OK, 34.6 s. The pre-registered coverage output is
+  byte-identical to the first run (E1, E2, C3, C4 unchanged). 15 reader modules and 12 tool checks pass, including
+  check_naming (no new finding) and the contract checker.
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE-R2 (2026-12-11, login node E6): review r2 rework (task hep-statistics SEL-6)
+
+- C-r2-1: the code comment, `core-stats-commands.md` and the contract now say what is actually warned. Equal keys
+  are taken as the same events, so two independent samples of the same kind keyed by row index are paired, with
+  no warning. The unpaired test is kept with the `samples-unpaired` override (new test). A threshold override
+  outside [0, 1] is rejected.
+- C-r2-2: in `paired`, a step with no event at risk has a null p-value with a reason and is left out of Holm's m.
+  A run with no matched event is `incomplete`, exit 3 (new test).
+- `tests.skills.hep_statistics.test_cutflow_compare`: 46 tests OK, 35.7 s. The pre-registered coverage output is
+  byte-identical to the first run. 13 reader modules and 12 tool checks pass, including check_naming (no new
+  finding).
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE-CAMPAIGNS (2026-12-11, Slurm, E6): FORK/HEAD comparison and run of record (task hep-statistics SEL-6)
+
+Campaigns at FORK 36fc8afc6 and HEAD ae2258b4d, with the 8-node exclude list. The ceph incident of 07:20-07:50Z
+voided the first units, static-head and privacy-fork runs, which were redone. The runs below used nodes hpa-wn11,
+wn14 and wn18. None of them was drained, none overlapped the incident window, and every record is free of NUL bytes,
+timeouts and truncation.
+- Run of record for the pre-registered coverage (review r1 C1): job 8360709_0 (units-head4 chunk c0001, hpa-wn11),
+  `tests.skills.hep_statistics.test_cutflow_compare` 46 OK in 12.2 s. Its coverage output is byte-identical to the
+  login-node runs: E1 0.805 and E2 0.803 times alpha; C3 non-rejection 0.9415-0.9555; C4 agreement 0.952 and 0.955.
+  Grade unchanged: tested (fast tier, full pre-registered N).
+- Targeted test modules: 803 at both commits (the same list and order), 33 chunks each. 802 have the same test count
+  and status at both commits. The only difference is `test_cutflow_compare`: an import error at FORK (the module is
+  new), 46 OK at HEAD. Two modules are not OK at both commits, in the same way:
+  `profiles.theory.cr-secondary-antiprotons.tests.test_published_sets` (No module named 'test_artifacts') and the
+  event-display `test_page` (no tests ran). Both are outside SEL-6.
+- Static check (`run_all_checks --part static`): 32 checks with the same outcome at both commits. 30 pass; 2 skip
+  at both.
+- `test_batch_privacy`: 1 OK at both commits.

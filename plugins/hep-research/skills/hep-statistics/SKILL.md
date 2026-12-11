@@ -44,7 +44,7 @@ A handed-over artifact, even for one number: first `contracts/validate.py <file>
 | **Combination** | `sc/combine_measurements.py` | asymmetric errors: `sc/combine_asymmetric.py` |
 | **Inverse problem**: D'Agostini iterations | `cs/statistical_toys.py unfold-scan`, then `cs/unfolding_diagnostics.py closure` | unfold data with covariance: `dagostini-unfold` |
 | **Prediction, design**: reach at k times the exposure | `sc/project_uncertainty.py budget.json --k 2,4` (label `projection`) | Asimov Z: `sc/sensitivity_and_gof.py asimov-z` |
-| **Selection, cutflow**: efficiency, k of n pass | `sc/efficiency.py interval` | experimental: `sc/pcl_efficiency_ratio.py efficiency`; tag-and-probe: hep-detector |
+| **Selection, cutflow**: efficiency, k of n pass; data/MC, sync or published cutflow comparison | `sc/efficiency.py interval`; `cutflow_compare.py` | experimental: `sc/pcl_efficiency_ratio.py efficiency`; tag-and-probe: hep-detector |
 | Cutflow design, yields, step efficiencies | no tool here yet: hep-measurement (`weights-normalization.md` Cutflows, `make_yield_table.py`) | counts from files: hep-computing |
 | **Any type**: write the result (also unfolded) | `sc/result_artifact.py` | then `contracts/validate.py --gate publication` |
 

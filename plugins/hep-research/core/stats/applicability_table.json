@@ -3466,6 +3466,295 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/cutflow_compare.py": {
+   "stepwise": {
+    "method": "conditional-efficiency-comparison",
+    "conditions": [
+     {
+      "id": "samples-unpaired",
+      "check": {
+       "computed": "paired_overlap_fraction",
+       "op": "<"
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "paired",
+      "assumption_overridable": true,
+      "reason": "most events of both samples are the same events (shared event keys, the smaller of the two shared fractions, samples of the same kind): treating paired data as two independent samples overestimates the variance of the difference when the pairs are positively correlated; the paired method is used. Data and simulation are never paired automatically; equal keys are taken as the same events, so two independent same-kind samples keyed by row index are paired: keep the unpaired test with an override; override with --applicability (holds true keeps the unpaired test, holds false forces the paired one) and a justification"
+     },
+     {
+      "id": "samples-independent",
+      "check": {
+       "declared": "samples-independent"
+      },
+      "on_fail": "warn",
+      "reason": "the test treats the two samples as statistically independent (for example data and simulation); without event tables on both sides shared events cannot be detected: declare it in --applicability"
+     },
+     {
+      "id": "event-keys-not-paired",
+      "check": {
+       "computed": "shared_event_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "some event keys occur in both tables but the samples are treated as independent: samples of different kinds, or an overlap below the pairing threshold; if the events are really shared and positively correlated, the unpaired test is conservative. Keys cannot show whether equal keys are the same events: two independent samples of the same kind with mostly equal keys (row indices) are paired without this warning, and need the samples-unpaired override"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "min_effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the normal test of a weighted conditional efficiency (delta-method variance) is unreliable with few effective entries at the reference step (n_eff = W_r^2 / sumw2_r)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "exact tests and closed-form variances: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided tests of equality, fixed in advance; no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   },
+   "cumulative": {
+    "method": "cumulative-yield-comparison",
+    "conditions": [
+     {
+      "id": "cumulative-steps-correlated",
+      "check": {
+       "computed": "cumulative_comparison_requested",
+       "op": "false"
+      },
+      "on_fail": "route",
+      "route_to": "stepwise",
+      "reason": "cumulative yields are strongly correlated across steps (Cov(E_j, E_k) = E_k (1 - E_j) / n_0 for nested steps) and stepwise tests of them double count: the conditional efficiencies are compared instead"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "routes to stepwise: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided tests of equality, fixed in advance; no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   },
+   "paired": {
+    "method": "paired-conditional-mcnemar",
+    "conditions": [
+     {
+      "id": "events-matched",
+      "check": {
+       "computed": "unmatched_event_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "events present in only one table are not paired; the paired test uses the matched events only"
+     },
+     {
+      "id": "event-counts-unweighted",
+      "check": {
+       "computed": "weighted_sample",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "the paired test counts events; event weights are not used"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "exact tests and closed-form variances: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided tests of equality, fixed in advance; no interval with a sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   },
+   "sync": {
+    "method": "framework-sync-discordance",
+    "conditions": [
+     {
+      "id": "event-keys-available",
+      "check": {
+       "computed": "event_tables_present",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "sync-counts",
+      "reason": "discordant events need event tables with key columns on both sides; with counts only the comparison falls back to the count differences"
+     },
+     {
+      "id": "same-input-events",
+      "check": {
+       "computed": "unmatched_event_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the two frameworks did not process the same events: events in only one table fail every step on the other side, count as discordant from the root step on and are listed"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "deterministic comparison of the same events: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "the sync verdict compares counts with a tolerance; the secondary McNemar test is two-sided"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   },
+   "sync-counts": {
+    "method": "framework-sync-counts",
+    "conditions": [
+     {
+      "id": "event-level-agreement-unverified",
+      "check": {
+       "computed": "event_level_comparison",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with counts only, |n_A - n_B| is a lower bound on the discordant events b + c (events can migrate both ways): equal counts do not show a passed sync; give event tables with key columns"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "deterministic comparison: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no test and no interval: counts are compared with a tolerance"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   },
+   "published": {
+    "method": "published-cutflow-comparison",
+    "conditions": [
+     {
+      "id": "published-uncertainty-given",
+      "check": {
+       "computed": "published_uncertainty_given",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the published cutflow states no uncertainty for some compared steps or their references: only the recast's statistical error enters the allowance there"
+     },
+     {
+      "id": "published-uncertainty-statistical",
+      "check": {
+       "declared": "published-uncertainty-statistical"
+      },
+      "on_fail": "warn",
+      "reason": "the published uncertainties are used as statistical errors of nested yields (Cov(Y_r, Y_k) = s_k^2); systematic components or other conventions make the allowance wrong: declare it in --applicability"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "min_effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the normal test of a weighted conditional efficiency (delta-method variance) is unreliable with few effective entries at the reference step (n_eff = W_r^2 / sumw2_r)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closed-form variances: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a symmetric allowance fixed in advance; no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_compare.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/cutflow_factorization.py": {
    "n-minus-one": {
     "method": "n-minus-one-efficiency",

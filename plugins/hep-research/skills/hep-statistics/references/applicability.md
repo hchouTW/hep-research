@@ -76,6 +76,10 @@ the output gives the replica count needed ([overlapping samples](resampling.md#o
 The three subcommands of `cutflow_stats.py` (cutflow efficiencies and their covariance, hep-statistics SEL-2) are
 declared; `efficiency` routes in-process to `efficiency-toys` when a step may be undefined and to
 `efficiency-bootstrap` when the effective sample size is small ([cutflow statistics](cutflow-statistics.md)).
+The six subcommands of `cutflow_compare.py` (cutflow comparison and synchronization, hep-statistics SEL-6) are
+declared; `cumulative` always routes to `stepwise`, `stepwise` routes to `paired` when the samples share events, and
+`sync` routes to `sync-counts` without event tables ([command
+reference](core-stats-commands.md#cutflow-comparison-and-synchronization-cutflow_comparepy)).
 
 ## What happens when a condition fails
 

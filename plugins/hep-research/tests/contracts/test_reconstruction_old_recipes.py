@@ -42,6 +42,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"look_elsewhere_2d.json"}  # hep-statistics
 LATER_CONTRACTS = LATER_CONTRACTS | {"model_spec.json", "toy_ensemble.json"}  # FIX-R1B-R2-APPLICABILITY (1.2.0)
 LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow.json"}  # hep-statistics R10b (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"uncertainty_breakdown.json"}  # hep-statistics UNC-3 (1.2.0, applicability)
+LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_compare.json"}  # hep-statistics SEL-6 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"simcal_engine.json"}  # hep-statistics R3a (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"combine_likelihoods.json"}  # hep-statistics CMB-1 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {  # hep-statistics T2 (1.2.0, applicability declared: the Step 0 default tools)
