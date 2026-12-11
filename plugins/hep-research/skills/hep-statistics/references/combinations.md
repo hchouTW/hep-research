@@ -53,6 +53,21 @@ non-Gaussian uncertainties, physical boundaries or low counts. Shared nuisances 
 term (the model card rule in `contracts/validate.py`); correlated but different nuisances need a stated correlation
 model. pyhf and Combine workspaces are combined through the adapters (`<plugin root>/adapters/pyhf-combine/`).
 
+`<plugin root>/skills/hep-statistics/scripts/combine_likelihoods.py` does this for measurements of one parameter
+(CMB-1): Gaussian, asymmetric (Barlow) or tabulated likelihoods, each shared systematic an exposed nuisance profiled
+once with its constraint added once, and a declared correlation model for correlated but different nuisances
+(`nu_i = sqrt(rho) theta + sqrt(1 - rho) eta_i`). Two rules follow from profiling once:
+
+- **Profile curves add only for independent inputs.** A curve in the POI alone has its systematics profiled already.
+  Summing such curves profiles a shared nuisance separately in each input: two inputs with statistical error s_s
+  and a fully shared systematic s_t give a combined variance (s_s^2 + s_t^2)/2 instead of s_s^2/2 + s_t^2. The tool
+  refuses a curve sum when a correlation is declared; give the published likelihoods, or curves in (POI, theta_shared)
+  with the constraint term of each shared nuisance removed from all inputs (it is added once).
+- **An uncertain correlation is scanned.** When rho is not known, `combine` with `declared: false` reports the result
+  at the nominal rho only with an attached rho scan (otherwise incomplete); `rho-scan` gives the combined value and
+  interval at each rho and their spread. For Gaussian covariance models, `build_covariance.py scan` scans the
+  correlation of an AR(1) model or a length instead.
+
 ## Ratios of two results
 
 A ratio inherits every shared factor of its operands. Before trusting a ratio's uncertainty, answer three questions;

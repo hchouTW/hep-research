@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 22,
-   "bytes": 358258,
+   "bytes": 363098,
    "uncited": 0
   },
   "hep-theory": {
@@ -5169,12 +5169,13 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 12528,
-   "lines": 170,
+   "bytes": 12833,
+   "lines": 173,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
     "contracts/tool_contracts/bayes_diagnostics.json",
+    "contracts/tool_contracts/combine_likelihoods.json",
     "contracts/tool_contracts/combine_measurements.json",
     "contracts/tool_contracts/covariance_fit.json",
     "contracts/tool_contracts/cutflow.json",
@@ -5205,6 +5206,7 @@
     "skills/hep-statistics/references/multiple-testing.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/two-sample.md",
+    "skills/hep-statistics/scripts/combine_likelihoods.py",
     "skills/hep-statistics/scripts/combine_measurements.py",
     "skills/hep-statistics/scripts/covariance_fit.py",
     "skills/hep-statistics/scripts/efficiency.py",
@@ -5250,14 +5252,17 @@
   {
    "path": "skills/hep-statistics/references/combinations.md",
    "owner": "hep-statistics",
-   "bytes": 6050,
-   "lines": 74,
+   "bytes": 7436,
+   "lines": 89,
    "linked_from_skill_md": true,
    "cited_by": [
     "README.md",
+    "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
+    "skills/hep-statistics/references/applicability.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/resampling.md",
+    "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/time-series-inference.md",
     "tests/skills/test_review_question_tables.py",
     "tools/skill_scripts.json"
@@ -5268,8 +5273,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 108607,
-   "lines": 1139,
+   "bytes": 111499,
+   "lines": 1170,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5559,8 +5564,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 5677,
-   "lines": 33,
+   "bytes": 5934,
+   "lines": 34,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

@@ -48,6 +48,9 @@ Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-sta
 Both subcommands of `uncertainty_breakdown.py` (impacts and grouped breakdowns, hep-statistics UNC-3) are declared;
 `breakdown-closure` warns when the breakdown is not additive and never adjusts it ([post-fit nuisance
 diagnostics](nuisance-modeling.md#post-fit-nuisance-diagnostics)).
+Both subcommands of `combine_likelihoods.py` (likelihood-level combination and the rho scan, hep-statistics CMB-1)
+are declared too; an undeclared correlation coefficient is a calibrate condition (`rho-declared`) met by an
+attached rho scan ([combinations](combinations.md#likelihood-level-combination)).
 
 ## What happens when a condition fails
 

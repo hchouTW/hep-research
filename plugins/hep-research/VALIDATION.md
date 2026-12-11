@@ -2499,3 +2499,48 @@ test fails by assertion (0 != 2); it passes at fae5f963f. Python 3.13.18, NumPy 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
 | `tests/skills/hep_statistics/test_build_covariance.py::RecordDriven::test_asymmetric_pair_is_never_two_independent_sources` (BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT) | behavioral | fail (assertion: 0 != 2, status ok, both sides in C) | pass at fae5f963f | no | E6 |
+
+## HEPSTATS-CMB-1-COMBINATION (2026-12-10, login node E6; Slurm E6 pending): likelihood-level combination and rho scans (task hep-statistics CMB-1)
+
+- Tool: `skills/hep-statistics/scripts/combine_likelihoods.py` (`combine`, `rho-scan`), contract
+  `contracts/tool_contracts/combine_likelihoods.json`. Synthetic inputs only. Linux EL9 x86_64, Python 3.13, NumPy
+  2.4.6, SciPy 1.17.1, login node under `lrun`, OMP threads 1.
+- `tests/skills/hep_statistics/test_combine_likelihoods.py`: 27 tests OK (46 s, load about 10). Measured:
+  - Gaussian inputs (three inputs, two systematics) equal GLS with the correlation-model covariance at rho 0, 0.3, 0.7
+    and 1 to 1e-6 sigma (value and both errors); two inputs, rho 0.6: 1.38251366123 +- 1.05094285 against GLS
+    1.38251366120 +- 1.05094285017.
+  - Tabulated Poisson inputs (s = 30, 20; b = 20, 30; normalization 10% and 15% per unit nuisance; table grids 169
+    POI x 41 nuisance points) equal the exact pooled likelihood, profiled directly from the Poisson probabilities, to
+    0.01 sigma on the value and both ends, at counts (50, 50) with rho = 1 and (44, 61) with rho = 0.5.
+  - Curve sum with a fully shared systematic (s_s = s_t = 1): variance 1.000 from the summed curves against 1.500 from
+    the exposed nuisance (formula (s_s^2 + s_t^2)/2 against s_s^2/2 + s_t^2); refused (`curve-sum-independent`, exit
+    1) when the correlation is declared.
+  - Negative BLUE weight (sigma 0.5 and 2, shifts 1.5 and 2.0, rho 1): weight of the second input -0.11, combined
+    value 0.889 below both inputs (1 and 2), equal to GLS; warns.
+- Coverage study `combination_coverage` (preregistration
+  `docs/dev/hep-statistics-plan/studies/CMB-1/combination_coverage.prereg.json`, development record): 3 tested
+  configurations x 2400 toys plus a recorded negative control; results pending (Slurm).
+- Micro-benchmark (20 toys per configuration, study seeds): 0.089 s (G-rho1), 0.21 s (P-rho1), 0.36 s (P-rho05),
+  0.002 s (G-curve-sum) per toy; about 27 CPU-minutes for the 9600 items.
+- Review r1 fixes (2026-12-10, login node): `combine` rejects `rho_scan` values outside [0, 1] (exit 2); every row of
+  the attached rho scan gets `fit-converged`, `interval-inside-range`, `table-range` and the BLUE warning, the
+  calibration outcome is fails when a row fails, and the spread counts open-interval rows (sigma 1 and 1.5, shifts 1
+  and 1, range [0.25, 2.6], scan rho 0 and 1: failed, 1 open row at rho = 1; sigma 0.5 and 2, shifts 1.5 and 2, scan
+  rho 0 and 1: BLUE weight -0.11 at rho = 1 warns); a Delta(-ln L) = 1/2 bracket without a sign change is a
+  convergence failure. Poisson oracle deviations measured 7e-9 to 6.2e-6 sigma (value and both ends, four
+  comparisons); tolerance tightened from 0.01 to 1e-4 sigma. A correlated asymmetric pair (rho 0.6) equals a direct
+  Nelder-Mead profile to 1e-6 sigma. `test_combine_likelihoods`: 30 tests OK (44 s). Study toys unchanged: 20 toys per
+  configuration give identical counts at b63e5dcbd and at the fix commit.
+- Coverage study `combination_coverage` (Slurm, 2026-12-10): preregistration
+  `docs/dev/hep-statistics-plan/studies/CMB-1/combination_coverage.prereg.json`, committed in b63e5dcbd and unchanged
+  since; run commit da4c63f3a (campaign `coverage2`, configuration hash 0bed73bdad07 for the full requests, bundle
+  d27bd3fdd609); partition edr1-al9_short_serial; jobs 8337579 (c0000, hpa-wn11), 8342376 (c0016, hpa-wn13) and
+  8342493 (c0001-c0015, c0017-c0031, hpa-wn11); 32 of 32 chunks merged, no failed toy; peak 76 MB, longest chunk 68 s.
+  68.27% profile-likelihood intervals (C - delta = 0.6527, m = 3, 2400 toys each), coverage +- binomial error, mean
+  pull and pull width:
+  - G-rho1 (Gaussian inputs, fully shared systematic): 0.6796 +- 0.0095; pull 0.011, width 0.994. Pass.
+  - P-rho1 (tabulated Poisson inputs, shared normalization, rho = 1): 0.6746 +- 0.0096; pull -0.020, width 1.019. Pass.
+  - P-rho05 (the same, rho = 0.5): 0.6929 +- 0.0094; pull 0.037, width 0.981. Pass.
+  - G-curve-sum (recorded negative control, sharing hidden): 0.5800 +- 0.0101 (expected 0.586), below 0.6527, so the
+    study tells the curve sum from a correct combination.
+  Verdict: pass (`combination_coverage.py verdict`, `$HUB/.hepstats/jobs/CMB-1/coverage2.verdict.json`).

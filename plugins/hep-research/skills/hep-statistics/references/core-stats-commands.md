@@ -28,6 +28,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 22. [`intervals.py`: general intervals and tests](#intervalspy-general-intervals-and-tests)
 23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
 24. [Cutflow format `cutflow/1` (`contracts/cutflow.py`)](#cutflow-format-cutflow1-contractscutflowpy)
+25. [Likelihood-level combination (`combine_likelihoods.py`)](#likelihood-level-combination-combine_likelihoodspy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1136,3 +1137,33 @@ sha256). Step names and definitions are hep-measurement's; producing the numbers
 - Applicability (tool contract `contracts/tool_contracts/cutflow.json`, method `cutflow-consistency`, all warn):
   `sum-rule-resolution` (relative tolerance above 1e-3), `weight-change-detectable` (a weighted sample without event
   table), `sumw2-swap-detectable` (the swap above would pass).
+
+## Likelihood-level combination (`combine_likelihoods.py`)
+
+`skills/hep-statistics/scripts/combine_likelihoods.py` (hep-statistics CMB-1; NumPy and SciPy) combines measurements
+of one POI at the likelihood level, with every shared systematic an exposed nuisance profiled once, jointly
+([likelihood-level combination](combinations.md#likelihood-level-combination)). The combination plan
+(`plan_combination`) runs first; a dataset with a likelihood counts as covariance present. Subcommands (one JSON
+`--input`; `--applicability` as elsewhere):
+
+- `combine`: the maximum of the joint profile likelihood and the interval where -ln L rises by 1/2, the profile curve,
+  the nuisances at the maximum and, for parametric inputs, the Gaussian-approximation BLUE weights (information only).
+- `rho-scan --nuisance NAME --rho 0,0.25,...`: the same combination at each correlation coefficient of one shared
+  nuisance, with the range of the central value and of the interval width over the scan.
+
+Inputs per dataset id (`likelihoods`): `gaussian` {value, sigma, shifts}, `asymmetric` {value, plus, minus, method,
+shifts} (Barlow's likelihoods of `combine_asymmetric.py`), or `table`: a profile curve {poi, nll}, or a curve in
+(POI, theta) {poi, nuisance, nuisance_values, nll, constraint_removed} with theta in units of its unit Gaussian
+(cubic splines, no extrapolation). `shifts` are the linear shifts of the measured value per unit nuisance. Correlation
+model (`nuisances {name: {rho, declared}}`): `nu_ik = sqrt(rho_k) theta_k + sqrt(1 - rho_k) eta_ik` with unit-Gaussian
+constraints on theta_k and every eta_ik, each added once (0 <= rho <= 1; rho = 1 is one shared nuisance).
+
+Refused (exit 1): the plan refuses; a declared correlation whose source is not an exposed nuisance of both inputs
+(`curve-sum-independent`: summing curves profiles a shared nuisance separately in each input; two inputs with
+statistical error s_s and a fully shared systematic s_t give (s_s^2 + s_t^2)/2 instead of s_s^2/2 + s_t^2); a shared
+nuisance with rho > 0 and no matching declared correlation, or with a declared independence; a constraint counted
+twice (a table with `constraint_removed` false; `check_model_card`, `stats.duplicate_auxiliary`); the same likelihood
+under two ids. Failed (exit 1): an unconverged fit, an interval cut by the POI range, a nuisance at its table edge.
+A rho with `declared` false is incomplete (exit 3) unless `rho_scan {name: [values]}` is attached (`rho-declared`,
+calibrate; values in [0, 1], else rejected). In `combine` the nominal fit and every scan row get the failure checks and
+the BLUE warning, as in `rho-scan`; the spread counts the rows whose interval is open. Negative BLUE weights warn. Conditions: `contracts/tool_contracts/combine_likelihoods.json`.

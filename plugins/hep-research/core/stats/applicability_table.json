@@ -2174,6 +2174,238 @@
     "note": "INF-3 thresholds R-hat <= 1.01 and bulk and tail ESS >= 400 are [Proposal] defaults (spec Part B 6.2 INF-3); diagnose keeps its own defaults (R-hat < 1.01, ESS >= 100 per chain). Evidence of record: core nested sampling, cross-checked by bridge sampling (user decision 2026-12-08)"
    }
   },
+  "skills/hep-statistics/scripts/combine_likelihoods.py": {
+   "combine": {
+    "method": "likelihood-combination",
+    "conditions": [
+     {
+      "id": "combination-plan",
+      "check": {
+       "computed": "plan_combinable",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the contracts combination plan (same observable after the comparison gate, every cross-dataset correlation declared with evidence or a scoped assumption, shared auxiliary measurements declared) must allow the combination"
+     },
+     {
+      "id": "curve-sum-independent",
+      "check": {
+       "computed": "declared_correlations_exposed",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "likelihoods or profile curves are added only for independent inputs: every declared correlation between two inputs must be an exposed nuisance of both, profiled once; summing curves profiles a shared nuisance separately in each input and underestimates the combined error (two inputs with statistical error sigma_s and a fully shared systematic sigma_t give (sigma_s^2 + sigma_t^2)/2 instead of sigma_s^2/2 + sigma_t^2); use the joint likelihood (published likelihoods, or curves in (POI, theta_shared))"
+     },
+     {
+      "id": "correlation-declared-consistent",
+      "check": {
+       "computed": "correlation_model_consistent",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a nuisance exposed by two inputs with rho > 0 needs a declared correlation of those inputs with that source; a declared independence contradicts it"
+     },
+     {
+      "id": "constraint-counted-once",
+      "check": {
+       "computed": "no_duplicate_auxiliary",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the constraint term of each exposed nuisance enters once (contracts/validate.py check_model_card, stats.duplicate_auxiliary): an input that still contains it (a table with constraint_removed false) would count it twice"
+     },
+     {
+      "id": "duplicate-input",
+      "check": {
+       "computed": "no_identical_likelihoods",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the same likelihood under two dataset ids is a fully correlated copy (rho = 1) that would be counted twice"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every profile fit and the joint minimum must converge (optimizer success or a gradient norm below 1e-5)"
+     },
+     {
+      "id": "interval-inside-range",
+      "check": {
+       "computed": "interval_inside_poi_range",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "-ln L must rise by 1/2 inside the declared POI range on both sides of the maximum; otherwise the interval is cut by the range"
+     },
+     {
+      "id": "table-range",
+      "check": {
+       "computed": "nuisances_inside_tables",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a profiled nuisance at the edge of its table grid (at the maximum or an interval end) means the table does not cover the fit; the cubic spline is not extrapolated"
+     },
+     {
+      "id": "rho-declared",
+      "check": {
+       "computed": "rho_declared",
+       "op": "true"
+      },
+      "on_fail": "calibrate",
+      "calibration_input": "input",
+      "reason": "a correlation coefficient that is not declared (nuisances.<name>.declared false) needs the rho scan attached (input rho_scan {name: [values in [0, 1]]}); the result at the nominal rho is then reported beside the scan, otherwise the run is incomplete; every scan row gets the failure checks of the nominal fit, so a failed row fails the run and the calibration outcome is fails"
+     },
+     {
+      "id": "blue-weights-positive",
+      "check": {
+       "computed": "blue_weights_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "Gaussian-approximation BLUE weights of parametric inputs: with sigma_1 < sigma_2 and rho > sigma_1/sigma_2 the less precise input gets a negative weight, the combined value can lie outside the inputs and depends strongly on the assumed correlation (Valassi and Chierici, arXiv:1307.4003); show the rho scan; not checked when an input is a table"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the interval is the asymptotic profile-likelihood interval of the combined likelihood"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "always the two-sided interval at Delta(-ln L) = 1/2: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_likelihoods.py"
+    ]
+   },
+   "rho-scan": {
+    "method": "likelihood-combination-rho-scan",
+    "conditions": [
+     {
+      "id": "rho-in-unit-interval",
+      "check": {
+       "static": {
+        "input": "rho",
+        "min": 0,
+        "max": 1
+       }
+      },
+      "on_fail": "reject",
+      "reason": "the shared-fraction correlation model nu_i = sqrt(rho) theta + sqrt(1 - rho) eta_i covers 0 <= rho <= 1 only"
+     },
+     {
+      "id": "combination-plan",
+      "check": {
+       "computed": "plan_combinable",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the contracts combination plan (same observable after the comparison gate, every cross-dataset correlation declared with evidence or a scoped assumption, shared auxiliary measurements declared) must allow the combination"
+     },
+     {
+      "id": "curve-sum-independent",
+      "check": {
+       "computed": "declared_correlations_exposed",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "likelihoods or profile curves are added only for independent inputs: every declared correlation between two inputs must be an exposed nuisance of both, profiled once; summing curves profiles a shared nuisance separately in each input and underestimates the combined error (two inputs with statistical error sigma_s and a fully shared systematic sigma_t give (sigma_s^2 + sigma_t^2)/2 instead of sigma_s^2/2 + sigma_t^2); use the joint likelihood (published likelihoods, or curves in (POI, theta_shared))"
+     },
+     {
+      "id": "correlation-declared-consistent",
+      "check": {
+       "computed": "correlation_model_consistent",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "a nuisance exposed by two inputs with rho > 0 needs a declared correlation of those inputs with that source; a declared independence contradicts it"
+     },
+     {
+      "id": "constraint-counted-once",
+      "check": {
+       "computed": "no_duplicate_auxiliary",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the constraint term of each exposed nuisance enters once (contracts/validate.py check_model_card, stats.duplicate_auxiliary): an input that still contains it (a table with constraint_removed false) would count it twice"
+     },
+     {
+      "id": "duplicate-input",
+      "check": {
+       "computed": "no_identical_likelihoods",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "the same likelihood under two dataset ids is a fully correlated copy (rho = 1) that would be counted twice"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fits_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "every profile fit and the joint minimum must converge (optimizer success or a gradient norm below 1e-5)"
+     },
+     {
+      "id": "interval-inside-range",
+      "check": {
+       "computed": "interval_inside_poi_range",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "-ln L must rise by 1/2 inside the declared POI range on both sides of the maximum; otherwise the interval is cut by the range"
+     },
+     {
+      "id": "table-range",
+      "check": {
+       "computed": "nuisances_inside_tables",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a profiled nuisance at the edge of its table grid (at the maximum or an interval end) means the table does not cover the fit; the cubic spline is not extrapolated"
+     },
+     {
+      "id": "blue-weights-positive",
+      "check": {
+       "computed": "blue_weights_nonnegative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "Gaussian-approximation BLUE weights of parametric inputs: with sigma_1 < sigma_2 and rho > sigma_1/sigma_2 the less precise input gets a negative weight, the combined value can lie outside the inputs and depends strongly on the assumed correlation (Valassi and Chierici, arXiv:1307.4003); show the rho scan; not checked when an input is a table"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test over a parameter undefined under the null"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys: the interval is the asymptotic profile-likelihood interval of the combined likelihood"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "always the two-sided interval at Delta(-ln L) = 1/2: no sidedness choice"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_combine_likelihoods.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/combine_measurements.py": {
    "combine": {
     "method": "gls-combination",
