@@ -121,6 +121,45 @@ Software checks establish contract consistency only, not physical validity.
   on both sides of 1); both covered about 0.94 with the r1 fix's normal interval.
 - hep-statistics SEL-2: the preregistered covariance toy study of `cutflow_stats.py` passed (500000 toys per
   setting, unit and weighted chains; VALIDATION HEPSTATS-SEL2-COVARIANCE-TOYS); the capability row is graded tested.
+- hep-statistics SEL-4 (statistics of cut optimization): new script `skills/hep-statistics/scripts/cutflow_optimize.py`
+  (needs NumPy) on `cutflow/1` documents read through `contracts/cutflow.py`: `scan` (s/sqrt(b), s/sqrt(s+b), the
+  Asimov significance with an optional relative background uncertainty, the Punzi figure and the median expected CLs
+  limit of every candidate step with MC errors; the best candidate, optional smoothing, the plateau; a same-sample
+  choice among two or more candidates prints `optimization_label: optimization-biased`), `scan-s-over-sqrt-b` (routed
+  in-process to `scan` with the Asimov significance when the smallest b over the candidates is below 10 or the largest
+  s/b above 0.1, both [Proposal]), `holdout` (K-fold cross-validation or one held-out fold, folds by sha256 of the
+  event keys) and `calibrate` (Poisson bootstrap of the event tables with the optimization inside every replicate: the
+  optimization bias and the location of the optimum). New tool contract `contracts/tool_contracts/cutflow_optimize.json`
+  (1.2.0, four operations with applicability declarations; `core/stats/applicability_table.json` regenerated). New
+  advisory blinding check `core/blinding/optimization.py` (`check_optimization_inputs`; hep-computing steward,
+  coordination pre-approved for SEL-4): data read in a step the cutflow masks as blinded or the project policy lists
+  is refused (exit 1). Visible output change (additive): `result_artifact.py` now turns a CLI's
+  `optimization_label: optimization-biased` into the artifact label (as `component_label`). New section "Cut
+  optimization" in `core-stats-commands.md`; entries in `skill-scripts.md`, `applicability.md`, the hep-statistics
+  README, `core/blinding/README.md`, `core/OWNERS.json`, a link from hep-measurement's `analysis-design.md`, the
+  capability matrix (one capability row, four applicability rows) and map. Tests:
+  `tests/skills/hep_statistics/test_cutflow_optimize.py`. Study `docs/dev/hep-statistics-plan/studies/SEL-4/`
+  (development records).
+- hep-statistics SEL-4, review fixes before release: `cutflow_optimize.py calibrate` is an approximate,
+  under-correcting bootstrap correction (the plain bootstrap optimism; for Z_A it includes the plug-in bias) and its
+  output is no longer accepted as `optimization-bias` evidence; only a `holdout` output of the same `cutflow_id` and
+  candidates lifts `optimization-biased`, and any other evidence for it is rejected (exit 2). The blinding check
+  (`core/blinding/optimization.py`) no longer treats a project policy as judging steps it does not name (observable
+  IDs and `regions` are not matched to steps): such data stay unjudged (warned) instead of passing. Unreadable event
+  tables and `punzi` with no signal at the denominator are incomplete (exit 3) instead of a traceback with exit 1, and
+  an internal error exits 3. The signal-efficiency and Punzi MC errors use the binomial form (new output fields
+  `signal_efficiency_mc_error`, `signal_efficiency_error_form`; `fold_keys`, `bias_estimator`).
+- hep-statistics SEL-4, second review: `optimization-bias` evidence must be a completed holdout (status ok, a
+  held-out figure) of the same cutflow document (sha256), candidates and choice procedure (figure of merit,
+  `--sigma-b-rel`, `--punzi-a`, best choice without smoothing, denominator, samples), else exit 2 (a guard against
+  mistakes, not forgery); the binomial efficiency error is used only where the denominator is an ancestor of the
+  candidate and no `weight_change` is declared on the path; `blinding_check` and the `optimization-samples` evidence
+  report `policy_unmatched`, `regions_not_evaluated` and `not_checked`; an internal error prints its traceback to
+  stderr.
+- hep-statistics SEL-4, third review: a holdout of a single candidate is never `optimization-bias` evidence, and no
+  evidence is accepted with `--optimized-elsewhere` (exit 2; the label stays); `holdout` and `calibrate` reject
+  `--smooth` and `--choose plateau` (they repeat the best choice without smoothing). The scans that always keep
+  `optimization-biased` are listed in `core-stats-commands.md` section 25.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

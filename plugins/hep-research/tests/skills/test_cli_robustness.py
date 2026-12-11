@@ -317,6 +317,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py": ["reconstruct", "--input", M, "--out", OUT],
     "skills/hep-detector/scripts/cherenkov_time_imaging.py": ["reconstruct", "--input", M, "--out", OUT],
     "skills/hep-statistics/scripts/cutflow_factorization.py": ["factorization", "--cutflow", M, "--cuts", "a,b"],
+    "skills/hep-statistics/scripts/cutflow_optimize.py": ["scan", "--cutflow", M, "--candidates", "a"],
 }
 NO_INPUT_FILE = {  # script: why the missing-file check does not apply
     "adapters/geant4/assets/g4sim_physics_check.py": "a library of g4sim_run.py; only --help",

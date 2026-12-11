@@ -53,6 +53,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {"shapes.json"}  # hep-statistics MOD-4 (sha
 LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_factorization.json"}  # hep-statistics SEL-3 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"poisson_bootstrap.json"}  # hep-statistics UNC-2 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_stats.json"}  # hep-statistics SEL-2 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_optimize.json"}  # hep-statistics SEL-4 (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

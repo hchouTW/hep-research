@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 129057,
+   "bytes": 129422,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 444661,
+   "bytes": 451766,
    "uncited": 0
   },
   "hep-theory": {
@@ -3802,8 +3802,8 @@
   {
    "path": "skills/hep-measurement/references/analysis-design.md",
    "owner": "hep-measurement",
-   "bytes": 16357,
-   "lines": 182,
+   "bytes": 16722,
+   "lines": 186,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/naming/surfaces.json",
@@ -3822,6 +3822,7 @@
     "skills/hep-measurement/references/histograms-efficiencies.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-measurement/references/review-and-artifacts.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/cutflow-statistics.md",
     "tests/skills/hep_measurement/test_method_references.py",
     "tests/skills/hep_measurement/test_review_eras_m3.py",
@@ -5187,8 +5188,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 15146,
-   "lines": 194,
+   "bytes": 15547,
+   "lines": 198,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5198,6 +5199,7 @@
     "contracts/tool_contracts/covariance_fit.json",
     "contracts/tool_contracts/cutflow.json",
     "contracts/tool_contracts/cutflow_factorization.json",
+    "contracts/tool_contracts/cutflow_optimize.json",
     "contracts/tool_contracts/cutflow_stats.json",
     "contracts/tool_contracts/efficiency.json",
     "contracts/tool_contracts/expected_bands.json",
@@ -5320,14 +5322,15 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 149548,
-   "lines": 1564,
+   "bytes": 155960,
+   "lines": 1626,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
     "skills/hep-detector/references/resolution-shape-models.md",
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-detector/references/system-design-workflow.md",
+    "skills/hep-measurement/references/analysis-design.md",
     "skills/hep-measurement/references/correction-chain.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -5650,8 +5653,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 8606,
-   "lines": 42,
+   "bytes": 8898,
+   "lines": 43,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",
