@@ -2668,3 +2668,48 @@ test fails by assertion (0 != 2); it passes at fae5f963f. Python 3.13.18, NumPy 
     result.
   - Consequence: `modulation_series_fit.py c90-fit` stays `pending`, an open gate-3 item. The robust section lists
     8 robust and 18 pending, and A6.1 item 2 (every Step 0 default tool robust) is not met.
+
+## HEPSTATS-T2-F1 (2026-12-11, login node E6): four-part tests of six Step 0 default tools (task hep-statistics T2-F1)
+
+- Scope: `poisson_diagnostics.py cls-limit`, `combine_measurements.py`, `pdf_reweighting.py`, `statistical_toys.py
+  ratio-cov` and `unfold-scan`, and `project_uncertainty.py`, open gate-3 items of HEPSTATS-T2. User decisions of
+  2026-12-10: D1 (a default-tier test is evidence), D2 (ratio-cov needs coverage; project_uncertainty and unfold-scan
+  have no interval, so coverage is not applicable, but the projection's bias and the scan's oracle are checked), D3
+  (cls-limit coverage with sigma_b > 0 is measured; a shortfall would add a warn condition), D4 (pdf_reweighting graded
+  on the Giele-Keller form, the NNPDF form recorded without a verdict). Synthetic inputs only; default tier, no Slurm
+  study. Environment E6: Linux login node, Python 3.13, NumPy 2.4.6, SciPy 1.17.1.
+- Pre-registration: every threshold, toy count, m and seed is in the docstrings of `tests/core/test_four_part_t2f1.py`
+  and `tests/core/test_four_part_t2f1_toys.py`, committed (f8426bb7b) before the first run. Seeds 202650001-202650043.
+- cls-limit, exact sums (no toys): known background, the 28 points of the coverage-grid benchmark (s 0-8, b 0-5,
+  95% CL) cover at least 0.9502. With sigma_b > 0, coverage over an auxiliary b_hat ~ Normal(b, sigma_b) truncated at
+  0, the tool run with b = b_hat (40 prior nodes), exact in n and in b_hat: on b in {0.5, 3, 10} x sigma_b/b in
+  {0.1, 0.3} x s in {0.5, 1, 2, 3, 5, 8, 12} the minimum is 0.963 (b = 3, sigma_b = 0.3, s = 12), above the
+  registered 0.935, so no D3 condition was added.
+- combine_measurements.py, Gaussian toys through its GLS solver, 2167 per configuration, m = 10: per-bin 68.27%
+  coverage 0.702 (A: two independent inputs), 0.692 (B: rho 0.6, sigma ratio 0.5), 0.678-0.690 (C: 3 datasets x 4
+  bins, shared 2% normalization); joint 4-dof region 0.689 (C); chi2 size at 0.05: 0.053, 0.060, 0.044 (tolerance
+  0.0121). All pass (coverage floor 0.6527).
+- pdf_reweighting.py, linear-Gaussian closure (2 parameters, 1000 prior replicas per toy, 2167 toys per n_data):
+  Giele-Keller coverage 0.675, 0.677, 0.689 at n_data 1, 5, 20 (pass); NNPDF form 0.675, 0.718, 0.689 (recorded, no
+  verdict); median N_eff about 770-780.
+- ratio-cov, counts 1e2 and 1e4, 4 bins, two correlated systematics, the tool run once per level with 2000 inner toys,
+  2167 independent outer realizations, m = 12: per-bin coverage 0.681-0.704 (1e2) and 0.670-0.691 (1e4), joint 4-dof
+  0.684 and 0.682, weighted mean 0.677 and 0.674 (pass). Mean pulls 0.09-0.10 at 1e2 (the ratio's small-count bias),
+  -0.03 to 0.01 at 1e4; pull widths 0.98-1.04 (reported, not gated).
+- project_uncertainty.py, bias at k = 4 (R1 agreement rule, 15000 toys per class, m = 3): statistical-like -0.69%,
+  floor +0.30%, mixed +0.19%, tolerances 1.35-1.42%. Z_A at s = 30, b = 10: 7.135, the median toy Z 7.135 (R1
+  approximation rule, tau 0.10); the s/sqrt(b) control (9.487, +33%) is rejected.
+- unfold-scan: an independent NumPy D'Agostini recursion equals the tool's on noise-free counts at 8 iterations
+  (1e-10) and reproduces its 1000-toy scan (1e-9). Adye linearized spread against the toy spread (4 bins with
+  migrations, counts 800-1500, R1 approximation rule, tau 0.10, m = 8): -1.6% to +1.4% (tolerances 0.131-0.136); the
+  bin-by-bin control is rejected at iteration 8 (-29.6%).
+- Fixes found by the tests:
+  - `pdf_reweighting.py`: N_eff was computed with log(N / w); a subnormal weight (2.9e-314 in the n_data = 20, v0 =
+    1e-6 negative benchmark) overflowed N / w to inf, so N_eff was inf instead of 1.00005 and the effective-replicas
+    warning passed for a set dominated by one replica (one of 1000 replicas held all but 4e-6 of the weight). Now
+    log(N) - log(w). Results without subnormal weights are unchanged.
+  - `result_artifact.py` refused the status "combined" of `combine_measurements.py` (exit 2), so a combination's
+    ledger could not reach the publication gate. It now reads "combined" as ok; "refused" still gives no artifact.
+- Grades: the six tools have Capabilities rows graded tested-in-declared-environment and are `robust`; 14 of the 26
+  Step 0 tools are robust and 12 pending.
+- Login-node run: both modules, 24 tests OK, 68 s.

@@ -5,6 +5,16 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics T2-F1 (four-part tests of six Step 0 default tools; user decisions D1-D4 of 2026-12-10): new test
+  modules `tests/core/test_four_part_t2f1.py` and `tests/core/test_four_part_t2f1_toys.py` (thresholds registered before
+  the first run) give `poisson_diagnostics.py cls-limit` (exact coverage, also with `--sigma-b`: minimum 0.963 on the
+  registered grid), `combine_measurements.py`, `pdf_reweighting.py` (Giele-Keller form), `statistical_toys.py
+  ratio-cov` and `unfold-scan` (independent recursion oracle, Adye spread) and `project_uncertainty.py` (bias of the
+  projection) Capabilities rows graded tested-in-declared-environment; the capability matrix lists 14 of the 26 Step 0
+  tools as robust. Fixes: `pdf_reweighting.py` reported N_eff = inf instead of about 1 when a weight was subnormal
+  (for example one replica holding all but 4e-6 of the weight), so the effective-replicas warning did not fire; and
+  `result_artifact.py` now accepts the status "combined" of `combine_measurements.py` as ok (it refused it with exit 2;
+  "refused" still writes nothing). VALIDATION HEPSTATS-T2-F1.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

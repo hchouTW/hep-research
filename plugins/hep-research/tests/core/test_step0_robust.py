@@ -173,6 +173,13 @@ TESTED_ROWS = {
     S + "bayes_diagnostics.py diagnose": "MCMC convergence diagnostics:",
     S + "efficiency.py interval": "Binomial efficiency intervals:",
     S + "result_artifact.py": "Statistical-result artifact writer:",
+    # rows added by T2-F1 (user decisions D1-D4, 2026-12-10): tests/core/test_four_part_t2f1.py and _toys.py
+    "core/stats/poisson_diagnostics.py cls-limit": "CLs upper limit for a Poisson count:",
+    S + "combine_measurements.py": "GLS combination of binned measurements:",
+    S + "pdf_reweighting.py": "Bayesian reweighting of a PDF replica set:",
+    "core/stats/statistical_toys.py ratio-cov": "Per-bin ratio uncertainties with correlated systematics:",
+    S + "project_uncertainty.py": "Uncertainty and Asimov-significance projection to k times the exposure:",
+    "core/stats/statistical_toys.py unfold-scan": "Iterative unfolding bias and spread scan:",
 }
 # pending until the preregistered c90_closure study grades the joint form; the per-bin form is warned
 PENDING_STUDY = {S + "modulation_series_fit.py c90-fit": "graded by studies/T2/c90_closure (T2-4 rerun); the per-bin "
