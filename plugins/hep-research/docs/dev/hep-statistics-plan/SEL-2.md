@@ -344,3 +344,18 @@ block-5 request of each campaign is superseded by the helper's request. Requests
   request `SEL-2-units-fork3-38` (c0000); the plain request -37 is superseded.
 - units-head6-36 has not run yet (no submission); covariance-toys2-10 c0000 was submitted at 09:39Z, after the stall,
   and has no output yet: nothing of it is suspect.
+
+### Pilots collected, full requests (2026-12-11 ~11:35Z)
+- Incident rule applied: all three pilots ran on hpa-wn11 after the 07:20-07:50Z stall; wn11 has no drain event
+  (checked 11:35Z); content scan clean (no NUL bytes, no font errors, no timeouts, every JSON parses).
+- `covariance-toys2` c0000 (10:53:16-10:53:32Z): exit 0, 19 s, max RSS 21 MB. Read only what the prereg allows
+  before the full run: 50000 toys per setting (u200, u20, w1, w2) in 100 groups each, 0 failed; no moment or
+  covariance value was read. Full request `SEL-2-covariance-toys2-42` (c0001-c0009, the latest request): same
+  config hash and bundle as the pilot, plan and seeds unchanged (base 202645000), RES 1 CPU / 2000 MB / 01:00:00
+  (the pilot's), throttle 10, 8-node exclude list. Plain request -41 superseded.
+- `static-head6` c0000 (10:56-11:04Z): exit 0, 489 s, max RSS 2.3 GB; clean. Comparison with static-fork follows
+  at collection.
+- `units-head6` c0000 (11:20-11:30Z): 24 of 24 modules OK, 594 s, max RSS 254 MB. Full request
+  `SEL-2-units-head6-40` (c0001-c0029, 073f482c5, same config hash and bundle, RES as the pilot, throttle 12, 8-node
+  exclude list). Plain request -39 superseded.
+- `units-fork3` pilot (-38) still queued.
