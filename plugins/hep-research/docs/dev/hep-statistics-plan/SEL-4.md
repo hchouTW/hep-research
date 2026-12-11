@@ -222,6 +222,33 @@ and prereg are unchanged).
 - N2, N3, N4: documented (fold_keys output; procedure performance at (K-1)/K training size; Z_A plug-in bias in the
   calibrate bias). N5: the LATER_CONTRACTS and MISSING_FILE_ARGS lines moved to the ends of their series. N6: left.
 
+## Study optimization_bias: result (collected 2026-12-11 03:40Z)
+Campaign optimization-bias, request SEL-4-optimization-bias-10 at f588dd214 (study files unchanged since 49e69e4b7),
+one chunk c0000 = all 4000 toys, the whole pre-registered study (no further chunks). Ran on hpa-wn14 02:34:51Z to
+02:35:21Z (30 s), exit 0. Content scan: no NUL bytes, valid JSON, no font error. 2-h ceph rule: `sacctmgr show event`
+has no event for hpa-wn14 since 2026-12-11T00:00 as of 03:40Z (window closes 04:35:21Z; recheck before using it in
+VALIDATION). Verdict (`optimization_bias.py verdict`, merged = the chunk's result): **pass**, z_{1-0.05/8} = 2.4977;
+power condition holds for all four tests.
+
+| test (agreement, m = 4) | mean r | sigma_comb | bound z sigma_comb | pass |
+|---|---|---|---|---|
+| held_out:eff | -0.00016 | 0.00101 | 0.00251 | yes |
+| held_out:b | +0.00222 | 0.00171 | 0.00428 | yes |
+| kfold:eff | -0.00040 | 0.00050 | 0.00126 | yes |
+| kfold:b | +0.00001 | 0.00122 | 0.00305 | yes |
+
+Reported (review r1 C4: the measured same-sample bias with its z, beside the realized held-out bounds):
+same_sample eff +0.881% (sigma 0.047%, z 18.7), b -1.917% (0.117%, z -16.4), Z_A +2.028% (0.076%, z 26.7);
+held_out Z_A +0.287% (0.129%, z 2.2); kfold Z_A +1.066% (0.083%, z 12.8); fixed_cut eff -0.086% (z -0.9), b +0.119%
+(z 0.7), Z_A +0.249% (z 2.0). Same-sample choices: indices 8-13 (44, 1062, 1986, 835, 72, 1); the true optimum is 10.
+No undefined Z_A. What the claim is: in this model, the held-out (K = 2) and K-fold (K = 5) signal efficiency and
+background yield have no bias detectable at the realized bounds (0.25% and 0.43% for held-out eff and b, 0.13% and
+0.31% for K-fold), while the same-sample values are biased by +0.88% (eff) and -1.92% (b) at 16-19 sigma. The claim is
+not "no bias up to 2%" (the power tolerance only sized the toy count). The held-out and K-fold Z_A values are biased
+upward by the plug-in bias of the non-linear figure (the fixed-cut value at the true optimum shows +0.25% for a half
+fold; K-fold evaluates on a fifth, about 33 background MC events at c = 2.5, so 3/8 Var(b)/b^2 is about 1.1%,
+matching +1.07%); Z_A was reported, not tested, as pre-registered.
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
