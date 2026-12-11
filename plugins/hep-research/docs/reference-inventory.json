@@ -5332,7 +5332,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "297f9b3ac 2026-12-10"
+   "last_commit": "4809ef62f 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/extension-points.md",
@@ -5506,7 +5506,7 @@
     "skills/hep-statistics/scripts/hep_statistics/__init__.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "fae5f963f 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/resampling.md",
