@@ -173,6 +173,19 @@ covered exactly once at FORK and HEAD, module timeout 1800 s (`$HUB/.hepstats/SE
 202647000 is used by no other prereg on the integration or any package branch (checked by `git grep` over the
 branches' `*.prereg.json`).
 
+Approver result (A9.5, 2026-12-11): static-fork-2, static-head-6 and optimization-bias-10 approved; units-fork-4 and
+units-head-8 rejected on item 5 (timing: SEL-2's timing summary understated modules, so chunks c0000, c0001, c0003,
+c0004 (model_comparison 600 s, unbinned_fit 600 s, simcal_pooling 541 s: 3180 s), c0013, c0017, c0018, c0019 held
+more than one module over 300 s). Both withdrawn. Re-frozen with the same 701-module list: every module counted at its
+maximum over all sources (the approver's `max.json`; the two modules absent from it at 30 s (test_cutflow_optimize,
+measured 5 s) and 120 s (test_measure_entrypoints_budget)), 30 modules over 300 s placed one per chunk first, the rest
+greedily (`$HUB/.hepstats/SEL-4/order3.py`, token `list2.token`): 31 chunks of 23, at most one module over 300 s per
+chunk, estimated maximum chunk 1316 s. `units-fork2` (FORK, pilot SEL-4-units-fork2-12) and `units-head2` (f588dd214,
+pilot SEL-4-units-head2-14), pilot chunk c0000, 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclude list;
+superseded plain requests SEL-4-units-fork2-11 and SEL-4-units-head2-13. Argparse proofs: 31 chunks, 701 modules
+covered exactly once at FORK and HEAD. Orchestrator on the rule-basis question: applying Part B R2 unchanged is not a
+new rule (step 8 to confirm).
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
