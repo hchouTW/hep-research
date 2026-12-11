@@ -3,7 +3,7 @@
 - Spec: Part B §6.4 MOD-5 (A5.2 row 3.1, depends on R1b, P2); rules: §4 R2 (R1 agreement rule), §3.5-§3.8
   (applicability, ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_APPROVAL for the readers redo readers-final2b-48 (pilot; 6 chunks of readers-final2 suspect after the 12-11 07:30Z ceph drains); the units FORK/HEAD comparison
+- Status: WAITING_APPROVAL for the readers redo readers-final2b-50 (full c0001-c0005; pilot -48 clean; 6 chunks of readers-final2 suspect after the 12-11 07:30Z ceph drains); the units FORK/HEAD comparison
   is complete and equal (VALIDATION HEPSTATS-MOD5-UNITS)
 
 ## Current state check
@@ -217,6 +217,9 @@
 | collection 7 (readers-final2 full) | | | | readers-final2-46 job 8356961: c0001-c0031 COMPLETED 06:08-06:22Z (hpa-wn11, wn12, wn13, wn14); with the pilot 695 module logs: 694 OK and the event-display test_page "NO TESTS RAN" (as at FORK and in every earlier run); no NUL bytes in logs or outputs, valid JSON, no font error. Ceph incident 07:30-07:37Z drained wn12 (07:33:19Z) and wn13 (07:32:58Z): c0016, c0017, c0027, c0028 (wn12) and c0029, c0030 (wn13) ended within 2 h and are suspect, redone in readers-final2b. wn11 and wn14 not drained (windows closed 08:22Z) | | | | | |
 | MOD-5-readers-final2b-48 | pilot (c0000 alone) | ff541b48b | readers-final2b (redo: exactly the 132 modules of readers-final2 c0016, c0017, c0027, c0028, c0029, c0030 in the same per-chunk layout, new c0000-c0005; at most one module over 300 s per chunk by the per-module maxima; dry run 6/6 exit 0; 8-node exclude list; config hash 4687ea75a711, bundle 67cc2c56a491) | requested | | | | | |
 | MOD-5-readers-final2b-47 | | | (plain block-5 request) | superseded by the 8-node exclusion request -48 | | | | | |
+| collection 8 (readers-final2b pilot) | | | | readers-final2b-48 c0000 (old readers-final2 c0016): job 8360032_0 on hpa-wn11, 11:04:27-11:08:49Z, 270 s, 130 MB, 22 of 22 OK; no NUL, no truncation, no timeout, no overlap with 07:20-07:50Z; wn11 not drained (2-h window to 13:09Z). Re-scan at 11:20Z of the 26 valid readers-final2 chunks (wn11, wn14; 563 module logs, outputs and Slurm logs): no NUL bytes, every log OK except test_page "NO TESTS RAN", no timeout, none overlapping 07:20-07:50Z | | | | | |
+| MOD-5-readers-final2b-50 | full | ff541b48b | readers-final2b c0001-c0005 (old c0017, c0027, c0028, c0029, c0030; RES 1 CPU / 2000 MB / 01:00:00 from the pilot; config hash 4687ea75a711 and bundle 67cc2c56a491 as the pilot; 8-node exclude list) | requested | | | | | |
+| MOD-5-readers-final2b-49 | | | (plain block-5 request) | superseded by the 8-node exclusion request -50 | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and
