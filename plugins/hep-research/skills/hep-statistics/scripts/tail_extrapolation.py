@@ -68,6 +68,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # importing plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import add_status_argument, exit_code  # noqa: E402
+from core.stats import background_families as _BF  # noqa: E402
 
 LABEL = "[General method]"
 _PLUGIN_USED: dict = {}  # resolved paths of the plugin files used in this run, cleared by main() (extension_components, R8)
@@ -87,44 +88,12 @@ class JsonArgumentParser(argparse.ArgumentParser):
 
 
 # ------------------------------------------------------------------ model families (bin integrals)
-
-def _exp_int(n, lam, x0, lo, hi):
-    return n * (math.exp(-lam * (lo - x0)) - math.exp(-lam * (hi - x0)))
-
-
-def _pow_int(n, g, x0, lo, hi):
-    if abs(g - 1.0) < 1e-9:
-        return 0.0  # the normalized form has no mass on a finite range at gamma = 1 (the fit stays away from it)
-    return n * ((lo / x0) ** (1.0 - g) - (hi / x0) ** (1.0 - g))
-
-
-def _family(name: str, x0: float, plugin=None):
-    """(bin_integral(theta, lo, hi), number of parameters, start from the CR counts)."""
-    if name == "exponential":
-        return (lambda t, lo, hi: _exp_int(t[0], t[1], x0, lo, hi)), 2
-    if name == "power-law":
-        return (lambda t, lo, hi: _pow_int(t[0], t[1], x0, lo, hi)), 2
-    if name == "exp+power":
-        return (lambda t, lo, hi: _exp_int(t[0], t[1], x0, lo, hi) + _pow_int(t[2], t[3], x0, lo, hi)), 4
-    return (lambda t, lo, hi: float(plugin.bin_integral(list(t), lo, hi))), len(plugin.START)
-
-
-def _start(name, counts, centers, x0, plugin=None):
-    import numpy as np
-    total = float(sum(counts)) or 1.0
-    c = np.asarray(counts, float) + 0.5
-    xs = np.asarray(centers, float)
-    slope = -np.polyfit(xs, np.log(c), 1)[0]
-    lam = max(abs(slope), 1e-6)
-    lslope = -np.polyfit(np.log(xs / x0), np.log(c), 1)[0]
-    gamma = max(lslope + 1.0, 1.05)
-    if name == "exponential":
-        return [total, lam]
-    if name == "power-law":
-        return [total, gamma]
-    if name == "exp+power":
-        return [total / 2, lam, total / 2, gamma]
-    return [float(v) for v in plugin.START]
+# The families are core/stats/background_families.py's (hep-statistics MOD-3: one implementation shared with
+# discrete_profile.py and background_functions.py); the names below are kept for existing callers.
+_exp_int = _BF.exp_integral
+_pow_int = _BF.pow_integral
+_family = _BF.tail_family
+_start = _BF.tail_start
 
 
 # ------------------------------------------------------------------ input

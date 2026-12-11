@@ -35,6 +35,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 29. [`shapes.py`: signal and resolution shapes](#shapespy-signal-and-resolution-shapes)
 30. [Fisher forecasts (`fisher_forecast.py`)](#fisher-forecasts-fisher_forecastpy)
 31. [Cut correlations and factorization (`cutflow_factorization.py`)](#cut-correlations-and-factorization-cutflow_factorizationpy)
+32. [Choice of background function (`background_functions.py`)](#choice-of-background-function-background_functionspy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -656,6 +657,7 @@ Each module refuses inputs beyond its own range (exit 2); the ranges differ by s
 | `resample.py` (`MAX_RESAMPLES`, `MAX_DRAWS`) | resamples 100 to 100000, resamples x sample size <= 5e7 (o) | partition the resamples and merge; more draws only with the override |
 | `model_comparison.py` (skill script; `MIN_TOYS`, `MAX_TOYS`, `MAX_SCAN`, `MAX_BOUNDARY`) | toys 99 to 1000000, scan grid <= 10000 points, boundary parameters <= 10 for the chi-bar-square weights | partition the toys and merge; above 10 boundary parameters the run routes to `lrt-toys` |
 | `nonparametric_background.py` (skill script; `MAX_BINS`, `MAX_MASSES`, `MAX_EVENTS`, `MAX_RESAMPLES`, `MAX_MC_TOYS`) | bins <= 400 (o), scan masses <= 200 (o), kde events <= 200000 (o), kde resamples 49 to 5000, template toys <= 10000 | larger inputs only with the override; partition resamples and toys |
+| `background_functions.py` (skill script; `MAX_BINS`, `MAX_MASSES`, `MAX_CANDIDATES`, `MAX_TOYS`, `MAX_MC_TOYS`, `MAX_COVERAGE_TOYS`) | bins <= 400 (o), scan masses <= 200 (o), candidate functions <= 12 (o), order toys 99 to 100000, template toys <= 10000, coverage toys 50 to 5000 per candidate | larger inputs only with the override; partition the toys |
 | `two_sample.py` (skill script; `MAX_RESAMPLES`, `MAX_PAIRWISE`, `MAX_POOLED`) | resamples 99 to 100000, pooled events <= 5000 for energy, mmd, knn (o), <= 100000 for ad, ks and goodness of fit (o); centered bootstrap smallest effective sample size >= 100 (o) | partition the resamples and merge; larger samples only with the override |
 | `intervals.py` (`MAX_TOYS`, `MAX_GRID`, `MAX_TOY_FITS`, `EXACT_MAX_MEAN`) | toys <= 100000 per hypothesis and grid value, grid values <= 2001, toy evaluations <= 4e6, exact single-count total mean <= 500 | partition the toys and merge; toys beyond the exact range |
 
@@ -1461,3 +1463,37 @@ Applicability (tool contract `contracts/tool_contracts/cutflow_factorization.jso
 `estimates-inside-intervals` warn, `correction-factor-defined` fail when pairs are present);
 `overlap` (`region-overlap-covariance`: `count-model-declared` warn for a simulated sample without `initial_count`,
 `variances-positive` warn). Exit codes: 0 ok, 1 failed, 2 bad input or a rejected cutflow/1 document, 3 incomplete.
+
+## Choice of background function (`background_functions.py`)
+
+`skills/hep-statistics/scripts/background_functions.py` (hep-statistics MOD-3; NumPy and SciPy) over the helper
+`background_families.py` (the parametric families, their bin integrals, nesting and Poisson fits; also the families
+of `tail_extrapolation.py` and `discrete_profile.py`, which import them) and `spurious_signal.py` (MOD-5's verdict and
+systematic). A function is `{"family", "order"}`: `expo-poly` (exp of a polynomial in u), `power-law` (x^-(p1 + p2 ln
+x + ...)), `dijet` (3 to 5 parameters, z = x / sqrt_s), `ua2`, `bernstein` (any order), `exp-sum`, `landau`.
+Subcommands (one JSON `--input`; `--allow-outside-validated-range` and `--applicability` as elsewhere):
+
+- `order-select --test f-test|wilks`: Poisson fits of the candidates in the order given; each consecutive pair is
+  tested (F from the Poisson deviances, or Wilks); the first function whose test against the next does not reject
+  at the declared `alpha` is selected. Non-nested pairs (different families), irregular pairs (`exp-sum`: the extra
+  amplitude on its boundary, the extra slope not identified) and expected counts below 10 `[Proposal]` route to
+  `order-toys` (run when the input has `toys`, else exit 3). An input with a `signal` is refused: a with/without-peak
+  comparison is a Davies problem, not an order selection.
+- `order-toys`: the same sequence with toys at the smaller function's fit (plug-in): nested pairs by P(q >= q_obs),
+  non-nested pairs by toys under each function, both tails reported (as `model_comparison.py non-nested`); toy
+  p-values (1 + k + f) / (n + 1).
+- `spurious-signal`: each candidate fitted as signal plus background to a background-only template at the declared
+  masses, against the declared threshold (no default); candidates above it are rejected, the accepted ones carry
+  max |S_spur| as `systematic`; `--mc-toys N --seed S` for the template-statistics allowance (scaled-Poisson
+  fluctuations of the template); refused when no candidate passes.
+- `signal-fit --spurious-signal FILE`: yield, Hessian error, local significance at the declared mass (chi2_1; the
+  global p-value is `look_elsewhere.py` or `global_significance.py`), `spurious_systematic` and `total_error`; without
+  the file exit 3; a function above its threshold is refused.
+- `discrete-profile --spurious-signal FILE --coverage-toys N --seed S`: envelope over the accepted candidates with
+  the declared `penalty_per_parameter` (no default), its interval at `cl` and `total_interval` with the largest
+  spurious signal of the candidates; coverage toys from each candidate at mu-hat; without the scan or the toys exit 3;
+  a coverage clearly below nominal - delta fails (exit 1).
+
+Exit codes 0 ok, 1 refused or failed, 2 rejected, 3 incomplete. Conditions: the tool contract
+`contracts/tool_contracts/background_functions.json`; method and rules:
+[choice of background function](nuisance-modeling.md#choice-of-background-function).

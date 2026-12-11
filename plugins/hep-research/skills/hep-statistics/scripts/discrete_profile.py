@@ -59,21 +59,22 @@ if np is not None:  # module data of the study (needs NumPy)
     SIG = S_TOTAL * SIG / SIG.sum()
 
 
+# The forms are core/stats/background_families.py's (hep-statistics MOD-3: one implementation shared with
+# tail_extrapolation.py and background_functions.py), evaluated at this study's bin centres.
 def _exp1(p):
-    return np.exp(p[0] - p[1] * U)
+    return _BF.dp_exp1(p, U)
 
 
 def _pow1(p):
-    return np.exp(p[0]) * (X / 100.0) ** (-abs(p[1]))
+    return _BF.dp_pow1(p, X)
 
 
 def _exp2(p):
-    return np.exp(p[0] - p[1] * U) + np.exp(p[2] - p[3] * U)
+    return _BF.dp_exp2(p, U)
 
 
 def _bern3(p):
-    c = np.exp(p)                       # positive coefficients: a positive background
-    return (c[0] * (1 - U) ** 3 + 3 * c[1] * U * (1 - U) ** 2 + 3 * c[2] * U ** 2 * (1 - U) + c[3] * U ** 3)
+    return _BF.dp_bern3(p, U)
 
 
 CANDIDATES = {"exp1": (_exp1, [4.0, 2.0]), "pow1": (_pow1, [4.0, 4.0]), "exp2": (_exp2, [4.0, 3.0, 2.0, 0.5]),
@@ -245,6 +246,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 if True:  # the plugin root is on sys.path: the exact binomial interval of core/stats
     import importlib
     sys.modules.setdefault("core_tail", importlib.import_module("core.stats.tail_estimation"))
+    _BF = importlib.import_module("core.stats.background_families")  # the background forms (MOD-3)
 
 if __name__ == "__main__":
     sys.exit(main())
