@@ -5230,7 +5230,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "cedee47d7 2026-12-11"
+   "last_commit": "1ca7a0d30 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5309,7 +5309,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "cedee47d7 2026-12-11"
+   "last_commit": "1ca7a0d30 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
