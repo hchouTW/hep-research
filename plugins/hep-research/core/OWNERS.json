@@ -41,6 +41,7 @@
     "multiplicity",
     "distribution_tests",
     "resample",
+    "poisson_bootstrap",
     "sample_covariance",
     "extension_points",
     "mcmc",

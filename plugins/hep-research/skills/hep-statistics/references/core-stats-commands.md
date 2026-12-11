@@ -35,6 +35,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 29. [`shapes.py`: signal and resolution shapes](#shapespy-signal-and-resolution-shapes)
 30. [Fisher forecasts (`fisher_forecast.py`)](#fisher-forecasts-fisher_forecastpy)
 31. [Cut correlations and factorization (`cutflow_factorization.py`)](#cut-correlations-and-factorization-cutflow_factorizationpy)
+32. [`poisson_bootstrap.py`: correlation of overlapping data](#poisson_bootstrappy-correlation-of-overlapping-data)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1461,3 +1462,45 @@ Applicability (tool contract `contracts/tool_contracts/cutflow_factorization.jso
 `estimates-inside-intervals` warn, `correction-factor-defined` fail when pairs are present);
 `overlap` (`region-overlap-covariance`: `count-model-declared` warn for a simulated sample without `initial_count`,
 `variances-positive` warn). Exit codes: 0 ok, 1 failed, 2 bad input or a rejected cutflow/1 document, 3 incomplete.
+
+## `poisson_bootstrap.py`: correlation of overlapping data
+
+The statistical covariance of measurements that share events, by the Poisson bootstrap with weights fixed by each
+event's key (hep-statistics UNC-2). Replica r gives event e the weight w_er ~ Poisson(1), computed from the event key,
+the namespace and r alone (scheme `blake2b64-splitmix64-poisson1/1`, specified in the module docstring), so two
+analyses that declare the same scheme give the same event the same weights. `weights` needs only the standard library;
+`correlate` and `covariance` need NumPy (exit 3, `missing-dependency`, without it). Method, scope and limits:
+[resampling](resampling.md#overlapping-samples-the-poisson-bootstrap).
+
+- `weights --input FILE [--replicas 10 --first-replica 0]`: input `{"scheme", "events": [{"key": {...}}]}`; prints each
+  event's weights for replicas [first, first + R), its hash and the `scheme_digest` (at most 1e6 numbers).
+- `correlate --input FILE [--replicas 2000 (`[Proposal]` default) --first-replica 0 --emit-replicas]`: input `{"scheme", "events": [{"key",
+  "channels": {name: contribution}, "values": {name: number}}], "measurements": [...]}`; a measurement is a `sum` of a
+  channel, a weighted `mean` of a value over a channel, or a `ratio` of two channels. Every replica refills every
+  measurement from the weighted events, so an event in several channels is resampled once. Output: `nominal`,
+  `standard_errors`, `covariance`, `correlation`, `correlation_standard_errors` ((1 - rho^2)/sqrt(R)),
+  `replicas_needed`, `effective_events`, and `exact_bootstrap_covariance` (sum_e a_e b_e, the R -> infinity limit,
+  for pairs of sums). `--emit-replicas` adds `replica_values` in the form `covariance` reads.
+- `covariance --input FILE`: input `{"measurements": [{"name", "analysis", "scheme", "first_replica", "replicas",
+  "nominal"?, "events"?, "effective_events"?}], "chain"?}`, replica values that each analysis computed by rerunning its
+  whole chain (fits, data-driven backgrounds, data-derived corrections) once per replica with these weights; `null`
+  marks a replica in which the measurement is undefined. Replicas are paired by index.
+- Scheme (`"scheme"`): `scope` `cross-analysis` (keys: data `run` and `event`, `block` where the experiment has one,
+  and `stream_policy` `physical-event` or `per-stream`; simulation `sample` and `event`; `fields` maps each role to
+  the field name) or `single-analysis` (an integer `seed` and the event index: one analysis only); `namespace`
+  separates independent bootstrap campaigns. Key values are integers or strings, made canonical: a canonical decimal
+  string ("42", "-3") is that integer, so integer and text readings of one event agree; other integer-like strings
+  ("007", "+5", "-0", " 5") and control characters are rejected, and so is a role holding integers for some events
+  and other strings for others (`event-keys-declared`). In `covariance`, `bootstrap-counts-sufficient` is checked on
+  the measurements that give `events` or `effective_events`; the others are listed in the ledger as without counts.
+- Conditions (contract `contracts/tool_contracts/poisson_bootstrap.json`): `event-keys-declared` and
+  `event-keys-unique` (reject), `bootstrap-counts-sufficient` (warn below 10 `[Proposal]` effective events),
+  `replicas-defined` (fail), `covariance-positive-definite` (refuse; never repaired), `replicas-converged` (incomplete
+  above the tolerance 0.03 `[Proposal]` on every coefficient's standard error; `replicas_needed` gives R),
+  `same-weight-scheme` and `scheme-scope` (reject), `weights-through-chain` (declared; warns when undeclared).
+  Thresholds can be overridden with `--applicability FILE`.
+- Importable: `normalize_scheme`, `scheme_digest`, `event_hash`, `poisson_weight` (standard library), `event_weights`
+  (NumPy array), `replica_statistics`, `replica_covariance`, `correlation_standard_errors`, `replicas_needed`.
+
+Exit codes 0 ok, 1 refused or failed, 2 rejected, 3 incomplete (more replicas needed, NumPy missing, or a missing
+declaration).

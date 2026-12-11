@@ -50,6 +50,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {  # hep-statistics T2 (1.2.0, applicability
 LATER_CONTRACTS = LATER_CONTRACTS | {"unfolding_coverage_gate.json"}  # hep-statistics CMB-2 (1.2.0, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"shapes.json"}  # hep-statistics MOD-4 (shape library, applicability declared)
 LATER_CONTRACTS = LATER_CONTRACTS | {"cutflow_factorization.json"}  # hep-statistics SEL-3 (1.2.0, applicability declared)
+LATER_CONTRACTS = LATER_CONTRACTS | {"poisson_bootstrap.json"}  # hep-statistics UNC-2 (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

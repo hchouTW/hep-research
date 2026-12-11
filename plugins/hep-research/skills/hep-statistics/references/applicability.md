@@ -66,6 +66,9 @@ forecasts](core-stats-commands.md#fisher-forecasts-fisher_forecastpy)).
 The four operations of `cutflow_factorization.py` (`n-minus-one`, `factorization`, `bootstrap`, `overlap`; cut
 correlations, hep-statistics SEL-3) are declared; weighted runs with signed weights or few effective events route
 in-process to `bootstrap` ([command reference](core-stats-commands.md#cut-correlations-and-factorization-cutflow_factorizationpy)).
+The three operations of `core/stats/poisson_bootstrap.py` (`weights`, `correlate`, `covariance`; hep-statistics
+UNC-2) are declared too. `replicas-converged` is a calibrate condition: too few replicas leave the run incomplete, and
+the output gives the replica count needed ([overlapping samples](resampling.md#overlapping-samples-the-poisson-bootstrap)).
 
 ## What happens when a condition fails
 
