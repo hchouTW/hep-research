@@ -5256,7 +5256,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "13a29f774 2026-12-11"
+   "last_commit": "2e0948c4a 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5339,7 +5339,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "13a29f774 2026-12-11"
+   "last_commit": "2e0948c4a 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5378,7 +5378,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "9553fe111 2026-12-11"
+   "last_commit": "2e0948c4a 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/extension-points.md",
@@ -5587,7 +5587,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0c4f77258 2026-12-07"
+   "last_commit": "8560613a4 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/roofit-and-roostats-methods.md",
