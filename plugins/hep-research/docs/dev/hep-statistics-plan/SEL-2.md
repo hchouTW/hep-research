@@ -413,3 +413,37 @@ block-5 request of each campaign is superseded by the helper's request. Requests
 - Requests: `SEL-2-static-final-46` (check, full), `SEL-2-readers-final-a-48`, `-b-50`, `-c-52`, `-d-54`, `-bp-56`
   (pilots); the plain requests 45, 47, 49, 51, 53, 55 are superseded. `SEL-2-units-fork3-44` unchanged (with the
   orchestrator for approval).
+
+### Final collection and comparison (2026-12-11 ~14:26Z)
+- Collected: units-fork3 (29 chunks, 11:59-13:51Z, wn11, wn14, wn18), static-final (13:46-13:53Z, wn18),
+  readers-final-a (wn18), -b (wn14), -c (wn18), -d (wn11), -bp (wn11), all 13:46-14:03Z. Every chunk done with a
+  single attempt, exit 0; no NUL bytes, no font errors, no timeouts, every JSON parses; none overlapped the
+  07:20-07:50Z stall. Drains: sinfo and sacctmgr events (14:26Z) show none for wn11, wn14 or wn18 since 10:00Z
+  (wn23 went to ceph_mount_problem at 14:24Z; excluded, not used). The 2-h windows of covariance-toys2 (14:07:25Z)
+  and units-head6 (14:21:29Z) are closed clean; the study result is final. Latest window end: 16:02:59Z
+  (readers-final-bp ended 14:02:59Z), open at this commit.
+- FORK (units-fork2 c0000 + units-fork3, 700 modules) against HEAD (units-head6 at 073f482c5, 700 modules), by the
+  unittest summary line of each log (`$HUB/.hepstats/SEL-2/units-compare.json`): the same 700 modules; the only
+  difference is `tests.skills.hep_statistics.test_cutflow_stats` (FORK: ModuleNotFoundError, the module is new; HEAD:
+  OK). Non-OK in both, identically: `skills.hep-computing.assets.event-display.test_page` (NO TESTS RAN). No new
+  failure.
+- static-final (58de5d042) against static-fork (FORK): 30 pass, 2 skip, 0 fail in both, and the 32 check ids have
+  the same status (skips claude-plugin-validate and codex-plugin-load, as at FORK); static-head6 the same.
+- Readers (70 modules at 58de5d042): all OK. Against FORK: the 68 that are in the FORK units list are OK there too;
+  the two ams-02 profile tests (test_docs_consistency, test_evidence_ledger) are not in the units list (profile
+  tests are covered by the static profile-tests checks, ruling 2026-12-07) and are OK. No new failure.
+- Ledger: every SEL-2 campaign (static-fork, units-fork2, covariance-toys2, static-head6, units-head6, units-fork3,
+  static-final, readers-final-a..bp) already has its closed row in `jobs/ledger.jsonl` (block 7); nothing left open.
+- Review r6 (ACCEPT, `$HUB/.hepstats/tmp/review-SEL-2-r6/review-r6.md`), notes for the record:
+  - N1: the VALIDATION disclosure is a paraphrase, not the verbatim package sentence ("`covariance_toys.py verdict`
+    stopped at the final json.dumps ... called in-process from the frozen script ... a numpy-bool converter"); restore
+    it at the next VALIDATION edit (no rerun; not worth superseding the 58de5d042 campaigns).
+  - N2: the in-process wrapper of the recorded verdict was not kept; the reviewer's `inproc.py` in the r6 folder
+    reproduces the verdict file exactly and is the reference.
+  - N3: the 2-h window is closed clean (above); the drain check time in VALIDATION (12:44Z) and the record (12:38Z)
+    differ: both checks were made, at those times.
+  - N4: "seeds from base 202645000" in VALIDATION is the campaign manifest seed; the toys use the prereg setting seeds
+    202645001-202645004 through `toy_seed(seed_s, i)`. "Var(E2)" there names the tested w1 E2,E2 entry, not a
+    control. Cosmetic; fix with N1.
+- Open for the orchestrator: N4 of r1 (`SKILL.md:48`, the Pending adjacent-cut-swap entries); C7 (the
+  LATER_CONTRACTS add-only conflict); the readers-final-bp 2-h window until 16:02:59Z.
