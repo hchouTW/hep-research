@@ -1167,12 +1167,17 @@ gate, `gate.projection`).
   `--toys N --seed S` (model-spec form) compares every forecast error with the toy spread of the fitted estimates by
   the R1 approximation rule (`--tau-approx`, default 0.1 [Proposal]; alpha 0.05 over the m compared parameters; too
   few toys for power 0.8 is `undecided`, exit 3). When the toys disagree, `forecast_errors` are the toy spreads
-  (ledger `method-switched`). Toy fits run in u = x / sigma (Fisher conditional errors, not centred; once more in parameter units if that
-  stalls at very high statistics) and start one error inside a lower or upper bound that theta0 is on or within one
+  (ledger `method-switched`). Toy fits run in u = x / sigma (Fisher conditional errors, not centred; a bound maps back to itself exactly;
+  once more in parameter units if that fails) and start one error inside a lower or upper bound that theta0 is on or within one
   error of; a fit failing on a bound counts only when the refit on the bound is not higher and the KKT derivative,
   in error units with the bound shifted to 0, is >= -1e-4 (so a minimum more than about 1e-4 sigma inside is refused
   whatever the parameter's unit or the bound's distance; one refit from the inward point the derivative names);
-  more than 1% failed fits is `failed`. Toy estimates without spread (all equal) make the comparison `undecided`.
+  A fit counts only when its minimum is resolved above the rounding of -ln L (position noise eps |-ln L| / step
+  at most 0.01 errors) and, for the parameter-unit refit, not above the point the failed fit reached; otherwise the
+  toy fails. More than 1% failed fits is `failed`. Limit: with the estimate within a few errors of 0 (background
+  dominated, signal near 0; or an error much larger than 1 in the parameter's unit), 1-2 toys in 60 fail at 1e7
+  counts and 1-15 in 60 at 1e8, so `--toys` reports `failed`; at 1e9 counts and above almost every toy fails.
+  Toy estimates without spread (all equal) make the comparison `undecided`.
 - Shared algebra: `fisher.py` (helper, no CLI; needs NumPy) holds `fisher_gaussian`, `fisher_poisson`, `covariance`,
   `eigen_screen` (called by `degeneracy.fisher_screen`), `correlation_measures` (called by
   `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`).

@@ -315,6 +315,42 @@ class BoundaryToys(unittest.TestCase):
         self.toy_estimates_against_closed_form(5.0, 25.0, 0.5, 4250, upper=1.0)    # upper bound 0.5 sigma above
         self.toy_estimates_against_closed_form(5.0, 25.0, 0.0, 4251, upper=0.5)    # on lower, upper 0.5 sigma above
 
+    def per_toy_against_closed_form(self, s, b, init, seed, n_toys, lower=0.0, upper=None):
+        """Toy by toy (run_toys with one toy at index i): the failures, and the estimates more than 0.01 sigma from
+        the bounded MLE clip((n - b) / s, lower, upper)."""
+        from core.stats.toy_ensemble import rng_factory_for, toy_seed
+        ff = load_script("fisher_forecast")
+        prob, _ = ff.build({"form": "model-spec", "model": bounded_counting_doc(s, b, init, upper, lower)})
+        sigma = math.sqrt(max(init * s + b, 1e-300)) / s
+        gen = prob.model.toy_generator(ff.TOY_KIND[prob.family], prob.toy[2])
+        make = rng_factory_for(prob.model.rng)
+        fails, off = 0, []
+        for i in range(n_toys):
+            est, nf, *_ = ff.run_toys(prob, 1, seed, [None], start=i)
+            fails += nf
+            if est:
+                toy = gen(make(toy_seed(seed, i)), i)
+                n = (toy.main["observed"] if isinstance(toy.main, dict) else list(toy.main))[0]
+                want = (n - b) / s
+                want = want if lower is None else max(want, lower)
+                want = want if upper is None else min(want, upper)
+                if abs(est[0][0] - want) / sigma > 0.01:
+                    off.append((i, est[0][0], want))
+        return fails, off
+
+    def test_bounds_whose_error_unit_round_trip_is_inexact(self):
+        # (1.313 / sigma) * sigma and (0.753 / sigma) * sigma are one ulp outside the bound (review r3 B1-r3.1)
+        for lo, hi, init in ((1.313, None, 1.313), (None, 0.753, 0.753)):
+            fails, off = self.per_toy_against_closed_form(5.0, 25.0, init, 4252, 20, lower=lo, upper=hi)
+            self.assertEqual((fails, off), (0, []), (lo, hi))
+
+    def test_unresolved_minima_fail_and_are_never_accepted_off(self):
+        # sigma_mu = 1e4 at 1e8 background counts, and 1e10 counts with theta0 on the bound: the stencil is below the
+        # rounding of -ln L near theta0 (review r3 B1-r3.2); failures are allowed, wrong estimates are not
+        for s, b, lo in ((1.0, 1.0e8, None), (1.0e8, 1.0e10, 0.0)):
+            fails, off = self.per_toy_against_closed_form(s, b, 0.0, 4253, 8, lower=lo)
+            self.assertEqual(off, [], (s, b))
+
     def test_kkt_in_error_units_refuses_an_interior_minimum(self):
         ff = load_script("fisher_forecast")
         fit = SimpleNamespace(ok=False)
@@ -339,11 +375,14 @@ class BoundaryToys(unittest.TestCase):
                     self.assertAlmostEqual(got[1], 1.0, delta=1e-4)
 
     def test_cli_theta0_on_bound_returns_json(self):
-        code, out = cli({"form": "model-spec", "model": bounded_counting_doc(0.001, 1.0e4, 0.0)},
-                        "--toys", "20", "--seed", "4246", "--poi", "mu")
-        self.assertIn(code, (0, 1, 3), out)
-        comp = out["toy_comparison"]
-        self.assertEqual(comp["failed_fits"], 0, comp)
+        for s in (5.0, 0.001):
+            code, out = cli({"form": "model-spec", "model": bounded_counting_doc(s, 1.0e4 if s < 1 else 25.0, 0.0)},
+                            "--toys", "40", "--seed", "4246", "--poi", "mu")
+            self.assertIn(code, (0, 1, 3), out)
+            comp = out["toy_comparison"]
+            self.assertEqual(comp["failed_fits"], 0, comp)
+            self.assertEqual(comp["verdict"], "fails")            # the bound halves the spread
+            self.assertEqual(out["forecast_errors_from"], "toys")
 
     def test_no_toy_spread_is_undecided_not_rejected(self):
         code, out = cli({"form": "model-spec", "model": bounded_counting_doc(1.0, 0.001, 0.0)},

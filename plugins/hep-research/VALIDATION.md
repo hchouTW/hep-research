@@ -2399,3 +2399,32 @@ Review r2 (2026-12-10), N1 and N2:
     statistics), against a bounded multi-start reference: 0 failed, 0 off;
   - synthetic KKT with the bound 0 to 1e6 errors from 0 and the error unit off by 0.1 to 100: every accepted point is
     within 0.01 true errors of the true minimum, and no true bound minimum is missed.
+- Third correction (2026-12-11, after review r3 of UNC-5). Review r3 found two defects in the second correction's code
+  (f6b7f7a8f):
+  - With a nonzero bound, (bound / sigma) * sigma lands one ulp outside the bound for about 5% of (bound, sigma)
+    pairs. The model is +inf there, so every toy whose MLE lies on such a bound failed (27/60 with lo = 1.313,
+    33/60 with hi = 0.753).
+  - The parameter-unit refit accepted points that are not the minimum. Where the stencil lies below the rounding of
+    -ln L, it reported estimates up to 2 sigma off with 0 failed fits (s = 1, b = 1e8, sigma = 1e4).
+  Fixed:
+  - Bounded coordinates map back exactly: u on a bound gives the bound itself, and a point inside never rounds
+    outside.
+  - A toy fit counts only when its minimum is resolved, that is eps |-ln L| / (stencil step in errors) <= 0.01.
+    A parameter-unit refit must also not be above the point the failed fit reached.
+  - Otherwise the toy fails. A failure is safe (`--toys` then reports `failed`); a wrong estimate is not.
+  The second correction's "0 failed" held only in the regimes it tested. The limit, measured with the reviewer's
+  probes at seed 777: with the estimate within a few errors of 0 (background dominated, or sigma >> 1 in the
+  parameter's unit), 1-2 of 60 toys fail at 1e7 counts and 1-15 of 60 at 1e8 counts. From 1e9 counts (1e10 for a
+  card with theta0 on its bound at 0) the toys fail: 28/60 for that card and 60/60 for the others, not estimates
+  off. Probe results after the fix:
+  - every bound case (1.313, 1.583, 0.753, 0.923, 0.013, 0.023): 0 failed;
+  - every one-bin probe (scan, bkg, bkg2, wide, upper; 1e2 to 1e10 counts): 0 estimates more than 0.01 sigma off;
+  - the synthetic KKT probe: 1920 cases, 0 false acceptances;
+  - the r2 probes q2, q3 (1e10 counts with theta0 >> sigma) and q4: 0 failed, 0 off.
+  Known limit (N-r3.1): with a nearly degenerate mu-eff direction at 1e4 times the statistics, a converged fit can
+  stop 2e-4 to 6e-4 in -ln L above the minimum, about 0.02-0.035 profile sigma (3 of 60 toys).
+  The study is unaffected:
+  - its bounds are all 0, which round-trip exactly, and its -ln L is small, so every fit is resolved;
+  - the study copy (yields x 1.7, seeds 11 and 12, items 0-30) gives the same bytes, sha256 17ed3386, before and
+    after this fix;
+  - fisher-toys4 is refrozen at the fix commit under fisher_toys3.prereg.json, unchanged.

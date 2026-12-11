@@ -176,7 +176,7 @@
     {
      "exit_code": 3,
      "status": "incomplete",
-     "meaning": "asimov-quadratic failed and no toy comparison was given, or the comparison could not decide (too few toys for power 0.8 at tau_approx); or the applicability declaration of the operation is missing (a programming error)"
+     "meaning": "asimov-quadratic failed and no toy comparison was given, or the comparison could not decide (too few toys for power 0.8 at tau_approx, or toy estimates without spread: every converged estimate equal); or the applicability declaration of the operation is missing (a programming error)"
     }
    ],
    "required_capabilities": [],

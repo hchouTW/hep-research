@@ -42,7 +42,8 @@ is the asimov-quadratic condition (threshold 0.1 [Proposal], on_fail calibrate).
 (model-spec form) generates N toys at theta0 with the model's generator (binned-poisson: conditional-fluctuated-aux on
 the Asimov data, so constraints fluctuate; gaussian-chi2: plug-in; priors fluctuate around theta0), fits each (damped
 Newton, core/stats/fit_diagnostics.py, in u = x / sigma with sigma the Fisher conditional error at theta0, not centred,
-and once more in parameter units when that stalls at very high statistics; with theta0 on or within one error of a
+a bound mapping back to itself exactly, and once more in parameter units when that fails; a fit counts only when its
+minimum is resolved above the rounding of -ln L, otherwise the toy fails; with theta0 on or within one error of a
 lower or upper bound the fits start one error inside; a fit that fails on a bound counts when the refit on the bound is
 not higher and the KKT derivative, taken in error units with the bound shifted to 0, is >= -1e-4 (a valid boundary
 minimum); when that derivative points inside, one refit from the point it names) and compares each forecast error with the toy standard deviation by the R1
@@ -493,6 +494,38 @@ def _inward_start(t: float, lo, hi) -> float:
     return t
 
 
+NEWTON_STEP = 1e-4          # newton_fit's derivative stencil h = 1e-4 max(1, |x|) (fit_diagnostics._derivatives)
+RESOLVED_SIGMA = 1e-2       # largest accepted rounding-limited position noise of a toy minimum, in errors
+
+
+def _resolved(fval: float, steps_sigma) -> bool:
+    """Whether a fit's minimum is resolved above the rounding of -ln L. A stencil step of h errors carries a gradient
+    noise of about eps |f| / h (per error), so the position of the minimum is uncertain by about eps |f| / h errors
+    (unit curvature in error units). The fit counts only when that is at most RESOLVED_SIGMA for its smallest step;
+    otherwise its convergence tests pass or fail on rounding noise, and the toy counts as failed (review r3 B1-r3.2)."""
+    return sys.float_info.epsilon * max(1.0, abs(fval)) / min(steps_sigma) <= RESOLVED_SIGMA
+
+
+def _to_params(u, scales, lower, upper, bounds):
+    """x = u * sigma with every bounded coordinate mapped exactly: u on a bound gives the bound itself, and a point
+    inside the bound in u never rounds to outside it in x (for about 5% of (bound, sigma) pairs (lo / s) * s is one ulp
+    outside, where the model is +inf; review r3 B1-r3.1). Points outside the bound in u stay outside."""
+    x = []
+    for v, s, lo, hi, (lb, ub) in zip(u, scales, lower, upper, bounds):
+        if lb is not None and v == lb:
+            x.append(lo)
+        elif ub is not None and v == ub:
+            x.append(hi)
+        else:
+            w = v * s
+            if lb is not None and v > lb and w < lo:
+                w = lo
+            if ub is not None and v < ub and w > hi:
+                w = hi
+            x.append(w)
+    return x
+
+
 def run_toys(prob: Problem, n_toys: int, seed: int, prior_widths, start: int = 0):
     """Fit n_toys toys generated at theta0 (indices start .. start + n_toys - 1, seeds toy_seed(seed, i)). Returns the
     free-parameter estimates of the converged fits, the failure count and the generation records."""
@@ -526,24 +559,37 @@ def run_toys(prob: Problem, n_toys: int, seed: int, prior_widths, start: int = 0
             return v + 0.5 * sum(((x[a] - c) / w) ** 2 for a, (c, w) in enumerate(zip(centres, prior_widths)) if w)
 
         def fu(u, f=f):
-            return f([v * s for v, s in zip(u, scales)])
+            return f(_to_params(u, scales, lower, upper, bounds))
+        x = None
         r = newton_fit(fu, u_start)
-        u = [float(v) for v in r.x] if r.ok else _boundary_minimum(fu, r, bounds)
-        if u is None:
-            # the convergence tests are in the fit's coordinates: at very high statistics the rounding of -ln L can
-            # stall them in error units while the same minimum passes in parameter units, so refit there, from the
-            # same start and from the stalled point; a boundary minimum is decided first, in error units, because
-            # the parameter-unit tests could pass a point next to a bound that is not the minimum
+        if r.ok and _resolved(r.fval, [NEWTON_STEP * max(1.0, abs(v)) for v in r.x]):
+            x = _to_params([float(v) for v in r.x], scales, lower, upper, bounds)
+        elif not r.ok:
+            u = _boundary_minimum(fu, r, bounds)
+            # the KKT step on a bound is NEWTON_STEP errors; the other coordinates are Newton-refitted in u
+            if u is not None and _resolved(fu(u), [NEWTON_STEP if v in (lb, ub) else NEWTON_STEP * max(1.0, abs(v))
+                                                   for v, (lb, ub) in zip(u, bounds)]):
+                x = _to_params(u, scales, lower, upper, bounds)
+        if x is None:
+            # the convergence tests are in the fit's coordinates: at very high statistics with theta0 >> sigma the
+            # rounding of -ln L can stall them in error units while the minimum is resolved in parameter units, so
+            # refit there, from the same start and from the stalled point; a boundary minimum is decided first, in
+            # error units. A refit counts only if its minimum is resolved (stencil 1e-4 max(1, |x|) in errors) and
+            # it is not above the point the failed fit reached (a refit that stops early on its EDM test higher up
+            # is not the minimum: review r3 B1-r3.2)
+            ceiling = (r.fval + 4.0 * sys.float_info.epsilon * max(1.0, abs(r.fval)) if math.isfinite(r.fval)
+                       else math.inf)
             for u0 in (u_start, r.x):
                 if not all(math.isfinite(v) for v in u0):
                     continue
-                r_raw = newton_fit(f, [v * s for v, s in zip(u0, scales)])
-                if r_raw.ok and all((lb is None or v / s >= lb) and (ub is None or v / s <= ub)
-                                    for v, s, (lb, ub) in zip(r_raw.x, scales, bounds)):
-                    u = [float(v) / s for v, s in zip(r_raw.x, scales)]
+                r_raw = newton_fit(f, _to_params(u0, scales, lower, upper, bounds))
+                if (r_raw.ok and r_raw.fval <= ceiling and all((lo is None or v >= lo) and (hi is None or v <= hi)
+                                     for v, lo, hi in zip(r_raw.x, lower, upper))
+                        and _resolved(r_raw.fval, [NEWTON_STEP * max(1.0, abs(v)) / s
+                                                   for v, s in zip(r_raw.x, scales)])):
+                    x = [float(v) for v in r_raw.x]
                     break
-        if u is not None:
-            x = [v * s for v, s in zip(u, scales)]
+        if x is not None:
             x = [max(v, lo) if lo is not None else v for v, lo in zip(x, lower)]   # the bound exactly, not lo +- ulp
             x = [min(v, hi) if hi is not None else v for v, hi in zip(x, upper)]
             est.append(x)
