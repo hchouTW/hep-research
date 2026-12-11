@@ -2451,3 +2451,47 @@ had a drain event. The first static pair ran on hpa-wn12, which was drained for 
   - rejection 1.000 without the component and 0.000 with it.
   The component is conservative. It is not a calibrated covariance: the test bounds the rejection by the nominal
   level from above, and the capability text now says so.
+
+## HEPSTATS-SEL4-CUT-OPTIMIZATION (2026-12-11, Slurm E6): statistics of cut optimization (task hep-statistics SEL-4)
+
+`skills/hep-statistics/scripts/cutflow_optimize.py` (hep-statistics SEL-4, Part B section 6.6): figures of merit of
+candidate cuts on `cutflow/1` with MC errors, the choice (smoothing, plateau), the `optimization-biased` label for a
+same-sample choice, held-out and K-fold evaluation, and an approximate bootstrap calibration. Synthetic inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13): `tests/skills/hep_statistics/test_cutflow_optimize.py`
+  39 OK. It covers figure oracles, the binomial and fixed-denominator efficiency errors, the label and the evidence
+  that lifts it (a completed holdout of the same cutflow document, at least two candidates and the same choice
+  procedure; none with `--optimized-elsewhere`), blinding of data samples, and incomplete states (exit 3).
+- Acceptance study `optimization_bias`: preregistration
+  `docs/dev/hep-statistics-plan/studies/SEL-4/optimization_bias.prereg.json`, committed in 49e69e4b7 before any
+  request. Run commit f588dd214 (study files unchanged since 49e69e4b7), campaign `optimization-bias`, request
+  SEL-4-optimization-bias-10, one chunk with all 4000 toys, so it is the study result. Slurm job 8351539, node
+  hpa-wn14, 02:34:51Z to 02:35:21Z; Python 3.13.18. Bundle `459235a2…`; merged file sha256 `3bf43924…`.
+  - Tests (agreement, m = 4, z = 2.4977): the mean relative difference of the held-out (K = 2) and K-fold (K = 5)
+    signal efficiency and background yield from the truth at the chosen cut is within z sigma_comb.
+
+| Test | Mean relative difference | sigma_comb | Bound | Result |
+|---|---|---|---|---|
+| held_out:eff | -0.00016 | 0.00101 | 0.00251 | pass |
+| held_out:b | +0.00222 | 0.00171 | 0.00428 | pass |
+| kfold:eff | -0.00040 | 0.00050 | 0.00126 | pass |
+| kfold:b | +0.00001 | 0.00122 | 0.00305 | pass |
+
+  - Verdict: pass; the power condition holds for all four tests. Reported, not tested: the same-sample values are
+    biased by +0.881% (efficiency, z 18.7), -1.917% (background, z -16.4) and +2.028% (Asimov Z, z 26.7). The claim
+    is "no bias detectable at the realized bounds" in this model, not "no bias up to 2%". The held-out and K-fold
+    Asimov Z values (+0.29% and +1.07%) carry the plug-in bias of the non-linear figure.
+- FORK (36fc8afc6) against HEAD (f6e341478), batch nodes hpa-wn11, hpa-wn14 and hpa-wn20:
+  - 701 targeted modules in 31 chunks of 23: units-fork2 (jobs 8350785 and 8355139, c0000-c0020) with
+    units-fork2-redo2 (jobs 8357984 and 8359034, c0021-c0030 redone after hpa-wn16 failed them) against units-head5
+    (jobs 8358514 and 8360170). HEAD has 700 OK; FORK has 698 OK. Differences: `test_cutflow_optimize` (new, absent
+    at FORK) and `test_multiple_testing` (a known flake at FORK). `skills.hep-computing.assets.event-display.test_page`
+    reports NO TESTS RAN on both sides. Every other module has the same status on both sides.
+  - Static checks (static-fork job 8350279, static-head5 job 8360080): FORK 30 pass, 2 skip, 0 fail. HEAD failed the
+    naming gate with 12 new findings, all identifiers in SEL-4 files. They were renamed in 5a412349a (identifiers only;
+    output keys and behaviour unchanged), and `tools/check_naming.py` then passes. The skips are
+    `claude-plugin-validate` and `codex-plugin-load`.
+  - Content scans clean: no NUL bytes, no truncated log, valid JSON, no subprocess timeout, no "Failed to find font".
+    No chunk node was drained within 2 h after the chunk ended, and no chunk overlapped the 07:20-07:50Z ceph stall.
+
+Passing checks show software consistency, not physical validity.

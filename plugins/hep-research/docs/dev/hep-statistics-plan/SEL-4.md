@@ -370,6 +370,39 @@ wn24, wn30.
   Timing recheck: at most one module over 300 s in every chunk, maximum estimated chunk 1316 s. Request
   SEL-4-units-head5-38 (plain -37 superseded).
 
+## Step 10: FORK/HEAD comparison, naming fix, VALIDATION (2026-12-11 13:35Z)
+- Collected: units-head5 (31 chunks, jobs 8358514 and 8360170, all on hpa-wn11, last end 11:47:29Z), units-fork2-redo2
+  (10 chunks, jobs 8357984 and 8359034, hpa-wn20 and hpa-wn11, last end 10:54:38Z), static-head5 (job 8360080,
+  hpa-wn11, 11:11:39Z-11:20:17Z). Incident rule: (a) no sinfo -R entry and no sacctmgr event for hpa-wn11, hpa-wn14
+  or hpa-wn20 since 00:00Z as of 13:34Z; (b) no chunk overlaps 07:20-07:50Z (units-head5 c0000 started 07:50:18Z);
+  (c) no NUL bytes, bad JSON, missing unittest status line or subprocess timeout. Latest window end: 13:47:29Z
+  (units-head5, ended 11:47:29Z).
+- Units, FORK (units-fork2 c0000-c0020 plus redo2 c0000-c0009) against HEAD f6e341478 (units-head5), 701 modules:
+  HEAD 700 OK, FORK 698 OK. FORK-only failures: test_cutflow_optimize (absent at FORK) and test_multiple_testing (known
+  flake). event-display test_page is NO TESTS RAN on both sides (unittest exit 5: the chunk counts it as failed, as
+  in units-fork2 c0003 and units-head5 c0003). No regression.
+- Static: static-fork 30 pass, 2 skip, 0 fail. static-head5 29 pass, 2 skip, 1 fail: the naming gate, 12 new findings,
+  all in SEL-4 files (`_root` declared twice; `data`, `tmp` forbidden; `cf`, `ra` not in a vocabulary). The local
+  step-7 checks did not include `tools/check_naming.py`. Fixed in 5a412349a by renaming identifiers only
+  (`_plugin_root`, `Problem.data_samples`; tests `data_counts`, `scratch`, `cutflow`, `result_artifact`,
+  `data_entry`). check_naming passes; test_cutflow_optimize, test_cli_robustness and test_reconstruction_old_recipes
+  53 OK (lrun); the AST of the study functions is unchanged. The changed-file set against FORK is unchanged.
+- VALIDATION section HEPSTATS-SEL4-CUT-OPTIMIZATION appended; capability-matrix grade unverified -> tested
+  (acceptance study pass, VALIDATION reference). These are shipped docs, so a readers run and a static check at the
+  final head are frozen (single-chunk campaigns, below).
+- Readers set (78 modules plus test_batch_privacy). The rule is the union of:
+  - UNC-4 valreaders.list (51; VALIDATION path readers and whole-tree scanners);
+  - readers of docs/capability-matrix.md (12, by grep);
+  - modules naming VALIDATION (grep over tests, docs/dev, profiles);
+  - modules naming hep-statistics-plan (the record's folder);
+  - readers of cutflow_optimize.py (test_cutflow_optimize, plus test_cli_robustness and
+    test_reconstruction_old_recipes, which run it);
+  - scanners for changed test files (test_handoffs, test_subprocess_timeouts, test_constant_literals,
+    test_no_bytecode, test_python_compat, test_pyproject, test_check_naming).
+  Not in the import closure: result_artifact.py and core/blinding/optimization.py only mention cutflow_optimize in
+  text and do not import it. Ordered with order3.py (MAX times) into 5 single-chunk campaigns of at most 16 modules,
+  max estimate 1214 s, at most one module over 300 s each; test_batch_privacy (about 600 s) runs alone.
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
