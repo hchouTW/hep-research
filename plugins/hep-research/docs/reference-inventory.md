@@ -360,10 +360,10 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `storage-continuity-and-export.md` | hep-review | 2.9 | yes | 2 | - | dbebc92ce 2026-10-29 |
 | `support-matrix.md` | hep-review | 3.2 | yes | 4 | - | 92975d122 2026-10-29 |
 | `workflow-and-tiers.md` | hep-review | 6.1 | yes | 3 | - | 53f6129bb 2026-12-05 |
-| `applicability.md` | hep-statistics | 12.8 | no | 44 | - | a09d5d56e 2026-12-10 |
+| `applicability.md` | hep-statistics | 12.8 | no | 44 | - | cedee47d7 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
-| `combinations.md` | hep-statistics | 7.4 | yes | 10 | - | 6a70f37eb 2026-10-29 |
-| `core-stats-commands.md` | hep-statistics | 111.5 | yes | 16 | hep-detector, hep-measurement | fe6ae4a58 2026-12-10 |
+| `combinations.md` | hep-statistics | 7.4 | yes | 10 | - | b63e5dcbd 2026-12-10 |
+| `core-stats-commands.md` | hep-statistics | 111.5 | yes | 16 | hep-detector, hep-measurement | cedee47d7 2026-12-11 |
 | `core-stats-guide.md` | hep-statistics | 6.9 | yes | 25 | hep-detector, hep-measurement | 4809ef62f 2026-12-10 |
 | `extension-points.md` | hep-statistics | 14.9 | no | 6 | - | 28fa74495 2026-12-09 |
 | `inference-recipes.md` | hep-statistics | 33.4 | yes | 19 | hep-detector, hep-measurement, hep-ml | 297f9b3ac 2026-12-10 |
@@ -376,7 +376,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `resampling.md` | hep-statistics | 11.6 | no | 6 | - | 0c4f77258 2026-12-07 |
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `simcal.md` | hep-statistics | 4.5 | yes | 3 | - | fbdc54397 2026-12-10 |
-| `skill-scripts.md` | hep-statistics | 5.9 | no | 6 | - | a09d5d56e 2026-12-10 |
+| `skill-scripts.md` | hep-statistics | 5.9 | no | 6 | - | cedee47d7 2026-12-11 |
 | `statistical-inference-for-physics.md` | hep-statistics | 13.4 | yes | 10 | hep-authoring, hep-citations, hep-computing, hep-theory | af1960b48 2026-12-07 |
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
 | `time-series-inference.md` | hep-statistics | 24.6 | yes | 15 | hep-detector, hep-measurement | 18c9d0b37 2026-11-27 |
