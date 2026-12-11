@@ -3,8 +3,9 @@
 - Spec: Part B §6.4 MOD-5 (A5.2 row 3.1, depends on R1b, P2); rules: §4 R2 (R1 agreement rule), §3.5-§3.8
   (applicability, ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_APPROVAL for the readers redo readers-final2b-50 (full c0001-c0005; pilot -48 clean; 6 chunks of readers-final2 suspect after the 12-11 07:30Z ceph drains); the units FORK/HEAD comparison
-  is complete and equal (VALIDATION HEPSTATS-MOD5-UNITS)
+- Status: DONE_READY (step 7 complete): study verdict pass, FORK/HEAD static, privacy and units equal, step-10 readers
+  695/695 as at the HEAD code commit; open gate-3 condition: kde graded demonstrated (no coverage study). Latest 2-h
+  drain window of the evidence ends 2026-12-11T14:11:05Z (readers-final2b on hpa-wn11)
 
 ## Current state check
 - Search commands: `rg -n -i 'gaussian process|kriging|kde|kernel density|p-spline|spurious'` over the plugin
@@ -220,6 +221,7 @@
 | collection 8 (readers-final2b pilot) | | | | readers-final2b-48 c0000 (old readers-final2 c0016): job 8360032_0 on hpa-wn11, 11:04:27-11:08:49Z, 270 s, 130 MB, 22 of 22 OK; no NUL, no truncation, no timeout, no overlap with 07:20-07:50Z; wn11 not drained (2-h window to 13:09Z). Re-scan at 11:20Z of the 26 valid readers-final2 chunks (wn11, wn14; 563 module logs, outputs and Slurm logs): no NUL bytes, every log OK except test_page "NO TESTS RAN", no timeout, none overlapping 07:20-07:50Z | | | | | |
 | MOD-5-readers-final2b-50 | full | ff541b48b | readers-final2b c0001-c0005 (old c0017, c0027, c0028, c0029, c0030; RES 1 CPU / 2000 MB / 01:00:00 from the pilot; config hash 4687ea75a711 and bundle 67cc2c56a491 as the pilot; 8-node exclude list) | requested | | | | | |
 | MOD-5-readers-final2b-49 | | | (plain block-5 request) | superseded by the 8-node exclusion request -50 | | | | | |
+| collection 9 (readers-final2b full) | | | | readers-final2b-50 job 8360232: c0001-c0005 COMPLETED on hpa-wn11, 12:04:01-12:11:05Z, 229-427 s, at most 373 MB, 110 of 110 OK; no NUL (records, outputs, Slurm logs), no truncation, no timeout, no overlap with 07:20-07:50Z; wn11 not drained (checked 13:15Z; latest 2-h window ends 14:11:05Z). readers-final2 and readers-final2b closed in the ledger | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and
@@ -299,4 +301,10 @@
   ordered by max(approver tmax.json, HEAD times) (`$HUB/.hepstats/MOD-5/readers/timing.max.summ`, `readers2.list`):
   32 chunks of 22, each of the 30 slow modules alone in its chunk, about 1350 s per chunk. Dry run
   (`readers/readers-final2.dryrun.txt`): 32 of 32 chunks exit 0, 695 modules covered once.
+- Step-10 readers result (readers-final2 valid chunks on hpa-wn11 and hpa-wn14, 26 chunks, 563 modules, plus readers-final2b,
+  6 chunks, 132 modules, replacing the six chunks on hpa-wn12 and hpa-wn13 drained at about 07:33Z on 2026-12-11): all
+  695 modules ran at ff541b48b; 694 OK and `skills.hep-computing.assets.event-display.test_page` "NO TESTS RAN". Status,
+  test count and skip text equal the HEAD code runs at 2076edb83 (units-head3, units-head3b, batch-privacy-head3) for
+  every module, so the post-verdict docs changed no reader's result. Scans (NUL in records, outputs and Slurm logs,
+  truncation, timeouts, overlap with the 07:20-07:50Z incident) clean, last re-scan 13:15Z.
 
