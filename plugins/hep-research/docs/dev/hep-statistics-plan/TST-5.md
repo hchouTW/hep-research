@@ -11,7 +11,8 @@
 - Branch / FORK: hepstats/tst-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration after FIX-PHASE2-ROWS, on
   INTEGRATION 42a3692ec of gate 2)
 - Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; reviews r1, r2 and r3
-  handled; step-10 readers at the r3 fix commit bc561e101 requested as pilots -40 and -42; -36 and -38 withdrawn)
+  handled; step-10 readers at the r3 fix commit bc561e101: pilots -44 and -46 (readers-final3, readers-slow3)
+  requested, -42 approved; -36, -38 and -40 withdrawn)
 
 ## Current state check
 
@@ -446,9 +447,12 @@ The list is `$HUB/.hepstats/TST-5/readers2/` (`keep.tsv` with a reason for each 
 - the readers-final (v1) list `readers/keep.tsv` (156), which already holds R3a's readers-final2 and
   test_skill_scripts, test_cosmic_ray_flux and test_input_inspector.
 
-Excluded with a reason (105 modules): those whose only edge is class 2 through `examples/bc-usine-reproduction/run.py`
-or `skills/hep-statistics/scripts/propagation_fit.py` (the same reason as for readers-final). The registered-profile
-tests stay out under the 2026-12-07 ruling (static campaigns' profile-tests check), as modlist2.py marks them.
+Excluded (105 modules), stated as "only edge class 2 through `examples/bc-usine-reproduction/run.py` or
+`skills/hep-statistics/scripts/propagation_fit.py`". **That reason was false** (approver TST-5-r2, item 3): modlist2.py
+keeps only the first `via` label per module, so "only" was never checked. At least 41 of the 105 also reach
+core/stats/applicability.py statically (for example propagation_fit.py -> toy_ensemble.py -> applicability.py;
+contracts/validate.py -> tail_estimation -> poisson_diagnostics -> applicability.py). readers-final2 is replaced by
+readers-final3 below. The registered-profile tests stay out under the 2026-12-07 ruling, as modlist2.py marks them.
 
 Checks before freezing:
 - The local targeted tests at bc561e101 (94 tests, the changed and directly affected modules, `lrun`, 139 s) and the
@@ -460,10 +464,45 @@ Checks before freezing:
 
 | Request | Campaign | Commit | Kind | Chunks | Status |
 |---|---|---|---|---|---|
-| TST-5-readers-final2-40 | readers-final2 | bc561e101 | pilot (c0000 of 17) | c0000 | requested |
-| TST-5-readers-slow2-42 | readers-slow2 | bc561e101 | pilot (c0000 of 5, test_tool_contract) | c0000 | requested |
+| TST-5-readers-final2-40 | readers-final2 | bc561e101 | pilot (c0000 of 17) | c0000 | rejected (approver TST-5-r2 item 3: coverage, false exclusion reason); withdrawn, replaced by -44 |
+| TST-5-readers-slow2-42 | readers-slow2 | bc561e101 | pilot (c0000 of 5, test_tool_contract) | c0000 | approved, submitted |
 
 Withdrawn plain block 5 requests: -39, -41.
+
+readers-final3 (after the -40 rejection), at the same commit bc561e101. List directory
+`$HUB/.hepstats/TST-5/readers3/`:
+- **Every edge is checked, not the first label.** `modlist3.py` is modlist2.py with one change: the three text-only
+  files (run.py, propagation_fit.py, extract_names.py) no longer count as readers of VALIDATION.md or CHANGELOG.md.
+  Every import and path edge is still followed through the graph, including what those three import.
+- **modlist3 result: 695 modules, nothing excluded.** All 105 former exclusions reach a target: 41 reach
+  applicability.py by static import (closure3 below), and the other 64 reach contracts/design.py (a reader of the
+  changed contract JSON) in modlist3's graph.
+- **Static import closure as a cross-check.** `closure3.py` uses the approver's resolver and runs over all 883 test
+  modules (`closure.json`). It finds 312 that reach a changed .py file, applicability.py or a class 1 reader of a
+  changed file. Every one is in the list; the 41 former exclusions among them are tagged with their path in
+  `keep.tsv`.
+- The list is modlist3 (695), a superset of the readers-final (v1) list (R3a's readers-final2, test_skill_scripts,
+  test_cosmic_ray_flux, test_input_inspector) and of the closure hits.
+- **Registered-profile tests stay out under the 2026-12-07 ruling.** Three ams-02 profile modules (test_datasets,
+  test_h1_value_records, test_n1_voyager_records) reach applicability.py. The ams-02 profile suite ran locally at
+  bc561e101 the way the profile-tests check runs it: 238 tests OK (`readers3/profile-ams02.out`).
+- **Timing is pessimistic.** Each module counts at its maximum over timing.summ and the approver's measured.json,
+  which holds per-module maxima from earlier campaigns (`pess.summ`). Every module over 300 s gets its own chunk, so no
+  chunk holds two:
+  - `readers-slow2` (approved, -42): the 5 known slow modules;
+  - `readers-slow3`: 12 more, slowest test_propagation_fit_m1 at 847 s;
+  - `readers-final3`: the other 678 modules (each at most 299 s) in 20 chunks of up to 35, ordered by order.py on
+    `pess.summ`. Pessimistic maximum chunk is 1357 s against the 01:00:00 limit.
+- The union of readers-final3, readers-slow3 and readers-slow2 is 678 + 12 + 5 = 695.
+- **Dry-run argparse proof** (`readers3/argproof.out`): each campaign's list is one `+` token. The chunks cover 678/678
+  and 12/12 modules exactly once, and every file exists.
+
+| Request | Campaign | Commit | Kind | Chunks | Status |
+|---|---|---|---|---|---|
+| TST-5-readers-final3-44 | readers-final3 | bc561e101 | pilot (c0000 of 20) | c0000 | requested |
+| TST-5-readers-slow3-46 | readers-slow3 | bc561e101 | pilot (c0000 of 12, test_propagation_fit_m1) | c0000 | requested |
+
+Both 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Withdrawn plain block 5 requests: -43, -45.
 
 ## Open issues
 
