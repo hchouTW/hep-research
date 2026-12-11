@@ -3,8 +3,8 @@
 - Spec: Part B §6.4 MOD-2 (A5.2 row 3.2, P1; depends on R1b, R6b, CMB-1); rules §3.5-§3.8 (applicability, ledger,
   numerical guards: expected-yield positivity), §5, §7.1-§7.3
 - Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
-- Status: in progress (WAITING_JOBS): code, tests, docs and the preregistration committed; FORK and HEAD check, units
-  and study campaigns prepared (see Batch runs)
+- Status: in progress (WAITING_JOBS): code, tests, docs and the preregistration committed at 03be35fd9; FORK and HEAD
+  check, units and batch-privacy campaigns and the study prepared together (see Batch runs); no request submitted
 
 ## Current state check
 - Search commands (plugin root, `docs/dev` excluded): `rg -n -i 'smooth|symmetri|prun|decorrelat|morph'` (files
@@ -105,8 +105,14 @@ reachable from SKILL.md's Resources table), skill-scripts line, README count (fi
 capability-matrix row and seven applicability rows, capability-map item `MOD-2` in `fits-and-limits`, CHANGELOG.
 
 ## Verification
-- Baseline: FORK-side campaigns static-fork and units-fork prepared together with the HEAD side (brief "Parallelism");
-  results pending.
+- Baseline: FORK-side campaigns static-fork, units-fork2 and batch-privacy-fork prepared together with the HEAD side
+  (brief "Parallelism"); results pending.
+- Study `template_coverage` (prereg committed in 03be35fd9 with the code): coverage of mu_hat +- sigma_mu at 68.27% CL
+  in four tests (declared two-era scheme built by decorrelate; the set adopted by prune; model B smoothed by smooth;
+  model B raw) by the section 7.1 CMB-2 pattern, m = 4, delta 0.03, 2400 toys (binomial-error rule), seeds 202652001
+  and 202652002 (disjointness scan of all 58 hepstats branches in the prereg), ensemble conditional-fluctuated-aux at
+  mu = 1, theta = 0; mu bounded below at -3 (interior). Timing pilot at seeds 7/8 (disclosed in the prereg): 0.13 s per
+  toy; one chunk of 2400 at the S6 pilot resources is its own pilot.
 - Tests (login node, lrun): `test_syst_templates` 40 OK, `test_syst_templates_study` 4 OK, `test_metamorphic` (incl.
   2 MOD-2 cases) OK; with `test_reconstruction_old_recipes`, `test_capability_map`, `test_reference_links`,
   `test_shipped_links`, `test_documented_output_claims`: 135 tests OK in 24 s.
@@ -128,6 +134,27 @@ capability-matrix row and seven applicability rows, capability-map item `MOD-2` 
   check_routing_static, insert_interpreter_guard --check ok; check_naming --base BASE_COMMIT pass after renames
   (data, new, ST, TC); check_packaging: size-statement drift (README 62.3 MB vs 70.1 MB), compared at FORK by the
   static-fork campaign.
+- Login-node readers (lrun, once before freezing; 657 s, above the 300 s login budget because the brief asks for one
+  local run of every reader module): test_cli_input_fuzz, test_cli_robustness, test_core_stats_guide,
+  test_applicability_contracts, test_applicability_tools, test_intervals_studies, test_check_wiring,
+  test_reference_soft_budget, test_doc_consistency, test_routing_static, test_python_compat: 141 tests OK, 1 skip.
+  `tests.core.test_intervals_studies` is also in the frozen units lists (class 2 through applicability.py).
+- Targeted modules (brief rule, `$HUB/.hepstats/T2/modlist2.py` copied to `$HUB/.hepstats/MOD-2/`, FORK..03be35fd9):
+  730 modules (`$HUB/.hepstats/MOD-2/modlist2.tsv`: class1 37, class2 646, class3 fixed 4, glob 33, iterates-skills 2,
+  help-runner 9); `tests.adapters.test_batch_privacy` runs alone (batch-privacy campaigns). FORK list 728 (without the
+  two new test modules), HEAD list 730; ordered by `$HUB/.hepstats/T2/order.py` with the maximum per module over every
+  `timing.summ` of the task and `tools/module_timings.json` (`$HUB/.hepstats/MOD-2/timing.max.summ`): 26 and 27 chunks
+  of 28, at most one module over 300 s per chunk, estimated max chunk 1285 s (fork) and 1270 s (head). A first freeze
+  ordered by one timing source (SEL-4) put two modules over 300 s in one chunk (fork c0006, head c0010): withdrawn
+  before submission (units-fork, units-head), replaced by units-fork2 and units-head2.
+- Excluded modules (`modlist2.excluded.tsv`, 174): 66 tests of registered profiles (covered by the static campaigns'
+  profile-tests checks, ruling 2026-12-07) and 108 "no edge". The 108 were grepped for sys.path.insert,
+  import_module, spec_from_file_location, run_path and for the names of every changed file
+  (`$HUB/.hepstats/MOD-2/noedge_hits.txt`, 60 hits): the hits are sys.path insertions of their own skill or asset
+  folders importing named modules that are unchanged (eft_scan, sweighted_fit, pcl_efficiency_ratio,
+  ratio_estimation, calo fixture tools, t08_scenarios), "applicability" only in a docstring (test_robust), "capability"
+  as a CLI argument (test_agile_development) and other skills' README files (test_summary_uproot_c4). None reaches a
+  changed file; adding a new script to skills/hep-statistics/scripts changes no import of these modules.
 - Full checks: pending (campaigns below).
 
 ## Independent review
@@ -146,6 +173,15 @@ capability-matrix row and seven applicability rows, capability-map item `MOD-2` 
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| MOD-2-static-fork-2 | full | 4fb4f67f7 | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle ab3906d31921) | requested | | | | | |
+| MOD-2-static-head-4 | full | 03be35fd9 | static-head (same; config 2d01268f8932, bundle dea0715161ba) | requested | | | | | |
+| MOD-2-units-fork2-16 | pilot (c0000 of 26) | 4fb4f67f7 | units-fork2 (728 modules, 26 chunks of 28, 1 CPU, 2000 MB, 1 h, throttle 12, 8-node exclusion; config 25334f8a2550, bundle db3b5b7b8f9f) | requested | | | | | |
+| MOD-2-units-head2-18 | pilot (c0000 of 27) | 03be35fd9 | units-head2 (730 modules, 27 chunks of 28, same resources; config 5689d8e88930, bundle 1c68bd4dd5d8) | requested | | | | | |
+| MOD-2-batch-privacy-fork-8 | pilot (single chunk, own pilot) | 4fb4f67f7 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources; config af5d9cc016f4) | requested | | | | | |
+| MOD-2-batch-privacy-head-12 | pilot (single chunk, own pilot) | 03be35fd9 | batch-privacy-head (same; config 521da2316ab0) | requested | | | | | |
+| MOD-2-template-coverage-14 | pilot (single chunk, own pilot) | 03be35fd9 | template-coverage (study, 2400 toys in one chunk, S6 pilot resources 1 CPU, 2000 MB, 1 h; throttle 1; 8-node exclusion; config f1120d873223, bundle afa123f6ffcf) | requested | | | | | |
+| MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
 
 ## Open issues
 - Follow-up candidate (not MOD-2): the §3.7 expected-yield guard in `likelihood_limits.py shape-limit` itself (today
