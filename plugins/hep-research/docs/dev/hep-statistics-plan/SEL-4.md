@@ -249,6 +249,22 @@ upward by the plug-in bias of the non-linear figure (the fixed-cut value at the 
 fold; K-fold evaluates on a fifth, about 33 background MC events at c = 2.5, so 3/8 Var(b)/b^2 is about 1.1%,
 matching +1.07%); Z_A was reported, not tested, as pre-registered.
 
+## Campaigns after the r1 fixes (2026-12-11)
+- units-fork2 pilot c0000 (SEL-4-units-fork2-12, submitted by the orchestrator) collected: hpa-wn14, 02:04:58Z to
+  02:10:46Z, 23 modules ok, 0 failed, 0 timed out; content scan clean (no NUL, valid JSON, every log ends OK/FAILED,
+  no font error); no drain event for hpa-wn14 as of 03:40Z (window closes 04:10:46Z). Full request for c0001-c0030 at
+  the pilot resources (1 CPU, 2000 MB, 01:00:00), throttle 12, exclude list: SEL-4-units-fork2-16 (plain
+  SEL-4-units-fork2-15 superseded).
+- optimization-bias: the single chunk is the whole study; no full request is needed.
+- HEAD side re-frozen at 5ba313269 (the files changed against FORK are the same set as at f588dd214, so the 701-module
+  list is unchanged): static-head2 SEL-4-static-head2-18 (full) and units-head3 pilot SEL-4-units-head3-20 (31 chunks
+  of 23, pilot c0000, throttle 12, exclude list; argparse proof exact cover). Superseded plain requests -17 and -19;
+  withdrawn SEL-4-static-head-6 and SEL-4-units-head2-14.
+- Local reader rerun after the fixes (the same 21 modules as before plus test_cutflow_optimize) was still queued for
+  a site lrun slot when the campaigns were frozen; the new module itself passed locally (37 tests OK in 10.4 s), and
+  units-head3 runs all 701 modules.
+- VALIDATION.md and the capability-matrix grade are left for step 10, so that the HEAD module list stays valid.
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
