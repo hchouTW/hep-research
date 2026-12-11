@@ -77,10 +77,10 @@ def _mc_sample(name, role, xs, w, folder: Path, with_events=True):
     return s
 
 
-def make_cutflow(folder: Path, n_sig=400, n_bkg=4000, w_sig=0.05, w_bkg=0.05, seed=11, data=None, events=True,
+def make_cutflow(folder: Path, n_sig=400, n_bkg=4000, w_sig=0.05, w_bkg=0.05, seed=11, data_counts=None, events=True,
                  sig_mean=3.0) -> Path:
     """A synthetic cutflow/1 document: signal x ~ N(sig_mean, 1), background x ~ Exp(1), candidates x > c.
-    data: None, or a dict {step: count or "masked"} for a unit-weight data sample."""
+    data_counts: None, or a dict {step: count or "masked"} for a unit-weight data sample."""
     rng = random.Random(seed)
     xs = [rng.gauss(sig_mean, 1.0) for _ in range(n_sig)]
     xb = [rng.expovariate(1.0) for _ in range(n_bkg)]
@@ -90,10 +90,10 @@ def make_cutflow(folder: Path, n_sig=400, n_bkg=4000, w_sig=0.05, w_bkg=0.05, se
                       "definition": f"x > {c}"})
     samples = [_mc_sample("sig", "signal", xs, w_sig, folder, events), _mc_sample("bkg", "background", xb, w_bkg,
                                                                                     folder, events)]
-    if data is not None:
+    if data_counts is not None:
         y = {"all": {"missing": "not-applicable"}}
         for st in STEPS:
-            v = data.get(st, "masked")
+            v = data_counts.get(st, "masked")
             y[st] = {"masked": {"reason": "blinded", "policy_ref": "synthetic"}} if v == "masked" else {"n": v}
         samples.append({"name": "pseudo_data", "kind": "data", "status_label": "synthetic", "weights": "unit",
                         "initial_count": "poisson", "yields": y})
@@ -156,8 +156,8 @@ class Oracles(unittest.TestCase):
     def test_efficiency_error_form_follows_the_cutflow(self):
         """Review r2 C6: the binomial form only where the denominator is an ancestor of the candidate and no weight
         change is declared on the path (a scale factor above 1 there makes it anti-conservative)."""
-        with tempfile.TemporaryDirectory() as tmp:
-            cf = make_cutflow(Path(tmp), events=False)
+        with tempfile.TemporaryDirectory() as scratch:
+            cf = make_cutflow(Path(scratch), events=False)
             doc = json.loads(cf.read_text())
             doc["samples"][0]["yields"][STEPS[3]]["weight_change"] = {"kind": "scale-factor", "description": "sf"}
             cf.write_text(json.dumps(doc))
@@ -253,15 +253,15 @@ class Oracles(unittest.TestCase):
 @unittest.skipUnless(HAVE_NUMPY, "needs NumPy")
 class Operations(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.d = Path(self.tmp.name)
-        self.cf = str(make_cutflow(self.d))
+        self.scratch = tempfile.TemporaryDirectory()
+        self.d = Path(self.scratch.name)
+        self.cutflow = str(make_cutflow(self.d))
 
     def tearDown(self):
-        self.tmp.cleanup()
+        self.scratch.cleanup()
 
     def test_scan_same_sample_is_labelled(self):
-        code, out = cli("scan", "--cutflow", self.cf, "--candidates", CANDS, "--status", "synthetic")
+        code, out = cli("scan", "--cutflow", self.cutflow, "--candidates", CANDS, "--status", "synthetic")
         self.assertEqual(code, 0, out)
         self.assertEqual(out["status"], "ok")
         self.assertEqual(out["optimization_label"], "optimization-biased")
@@ -278,16 +278,16 @@ class Operations(unittest.TestCase):
         self.assertEqual(out["signal_samples"], ["sig"])
 
     def test_single_candidate_is_an_evaluation(self):
-        code, out = cli("scan", "--cutflow", self.cf, "--candidates", STEPS[4])
+        code, out = cli("scan", "--cutflow", self.cutflow, "--candidates", STEPS[4])
         self.assertEqual(code, 0)
         self.assertNotIn("optimization_label", out)
         self.assertNotIn("optimization-bias-calibrated", ledger(out))
-        code, out = cli("scan", "--cutflow", self.cf, "--candidates", STEPS[4], "--optimized-elsewhere")
+        code, out = cli("scan", "--cutflow", self.cutflow, "--candidates", STEPS[4], "--optimized-elsewhere")
         self.assertEqual(out["optimization_label"], "optimization-biased")
 
     def test_every_fom_and_the_plateau_choice(self):
         for fom in ("s-over-sqrt-s-plus-b", "punzi", "expected-limit"):
-            code, out = cli("scan", "--cutflow", self.cf, "--candidates", ",".join(STEPS[4:]), "--fom", fom)
+            code, out = cli("scan", "--cutflow", self.cutflow, "--candidates", ",".join(STEPS[4:]), "--fom", fom)
             self.assertEqual(code, 0, (fom, out))
             key = {"s-over-sqrt-s-plus-b": "s_over_sqrt_s_plus_b", "punzi": "punzi",
                    "expected-limit": "expected_mu_limit"}[fom]
@@ -296,14 +296,14 @@ class Operations(unittest.TestCase):
             want = min(range(len(vals)), key=lambda i: vals[i]) if fom == "expected-limit" else \
                 max(range(len(vals)), key=lambda i: vals[i])
             self.assertEqual(out["best"], want, fom)
-        code, out = cli("scan", "--cutflow", self.cf, "--candidates", CANDS, "--smooth", "3", "--choose", "plateau",
-                        "--plateau", "0.8")
+        code, out = cli("scan", "--cutflow", self.cutflow, "--candidates", CANDS, "--smooth", "3",
+                        "--choose", "plateau", "--plateau", "0.8")
         self.assertEqual(code, 0)
         self.assertEqual(out["choice"], (out["plateau"][0] + out["plateau"][1]) // 2)
         self.assertEqual(len(out["smoothed_fom"]), len(STEPS))
 
     def test_s_over_sqrt_b_routes_at_low_background(self):
-        code, out = cli("scan-s-over-sqrt-b", "--cutflow", self.cf, "--candidates", CANDS)
+        code, out = cli("scan-s-over-sqrt-b", "--cutflow", self.cutflow, "--candidates", CANDS)
         self.assertEqual(code, 0, out)
         self.assertEqual(out["fom"], "asimov-z")
         self.assertEqual(out["routed_from"]["operation"], "scan-s-over-sqrt-b")
@@ -324,12 +324,12 @@ class Operations(unittest.TestCase):
         self.assertEqual(led["s-over-sqrt-b-signal-fraction"]["result"], "pass")
 
     def test_holdout_and_kfold(self):
-        code, out = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS, "--folds", "2", "--single-split")
+        code, out = cli("holdout", "--cutflow", self.cutflow, "--candidates", CANDS, "--folds", "2", "--single-split")
         self.assertEqual(code, 0, out)
         self.assertEqual(out["evaluation"], "held-out")
         self.assertEqual(out["folds_evaluated"], 1)
         self.assertNotIn("optimization_label", out)
-        code, out = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS, "--folds", "4")
+        code, out = cli("holdout", "--cutflow", self.cutflow, "--candidates", CANDS, "--folds", "4")
         self.assertEqual(code, 0, out)
         self.assertEqual(out["evaluation"], "k-fold")
         self.assertEqual(out["folds_evaluated"], 4)
@@ -337,7 +337,7 @@ class Operations(unittest.TestCase):
         self.assertIn("fold-background-mc-events", ledger(out))
 
     def test_calibrate(self):
-        code, out = cli("calibrate", "--cutflow", self.cf, "--candidates", CANDS, "--n-boot", "300", "--seed", "4")
+        code, out = cli("calibrate", "--cutflow", self.cutflow, "--candidates", CANDS, "--n-boot", "300", "--seed", "4")
         self.assertEqual(code, 0, out)
         self.assertEqual(out["evaluation"], "bootstrap-calibrated (approximate)")
         self.assertIn("under-corrects", out["bias_estimator"])
@@ -350,11 +350,11 @@ class Operations(unittest.TestCase):
 @unittest.skipUnless(HAVE_NUMPY, "needs NumPy")
 class NegativeBenchmarks(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.d = Path(self.tmp.name)
+        self.scratch = tempfile.TemporaryDirectory()
+        self.d = Path(self.scratch.name)
 
     def tearDown(self):
-        self.tmp.cleanup()
+        self.scratch.cleanup()
 
     def test_rejected_inputs(self):
         cf = str(make_cutflow(self.d))
@@ -387,7 +387,7 @@ class NegativeBenchmarks(unittest.TestCase):
         self.assertIn("rejected by contracts/cutflow.py", out["error"])
 
     def test_data_in_a_blinded_step_is_refused(self):
-        cf = str(make_cutflow(self.d, data={STEPS[0]: 3000, STEPS[1]: 2000}))
+        cf = str(make_cutflow(self.d, data_counts={STEPS[0]: 3000, STEPS[1]: 2000}))
         code, out = cli("scan", "--cutflow", cf, "--candidates", CANDS, "--data-sample", "pseudo_data")
         self.assertEqual(code, 1, out)
         self.assertEqual(out["status"], "refused")
@@ -400,7 +400,7 @@ class NegativeBenchmarks(unittest.TestCase):
 
     def test_data_in_control_steps(self):
         counts = {st: 4000 - 300 * i for i, st in enumerate(STEPS)}
-        cf = str(make_cutflow(self.d, data=counts))
+        cf = str(make_cutflow(self.d, data_counts=counts))
         cands = ",".join(STEPS[:3])
         # no policy and nothing masked: the check cannot judge -> warned, the samples recorded
         code, out = cli("scan", "--cutflow", cf, "--candidates", cands, "--data-sample", "pseudo_data")
@@ -423,7 +423,7 @@ class NegativeBenchmarks(unittest.TestCase):
         # a step-level declaration in the cutflow (data masked as blinded at the later steps only): the candidate
         # steps are judged control-region data
         masked_late = {st: 4000 - 300 * i for i, st in enumerate(STEPS[:8])}
-        cf2 = str(make_cutflow(self.d, data=masked_late))
+        cf2 = str(make_cutflow(self.d, data_counts=masked_late))
         code, out = cli("scan", "--cutflow", cf2, "--candidates", cands, "--data-sample", "pseudo_data")
         self.assertEqual(code, 0, out)
         item = ledger(out)["optimization-samples"]
@@ -524,13 +524,13 @@ class LabelAndLedgerPropagation(unittest.TestCase):
     """Part 4 of the section 7.1 set: the label and the ledger reach the artifact and the publication gate."""
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.d = Path(self.tmp.name)
-        self.cf = str(make_cutflow(self.d))
-        self.ra = load_script("result_artifact")
+        self.scratch = tempfile.TemporaryDirectory()
+        self.d = Path(self.scratch.name)
+        self.cutflow = str(make_cutflow(self.d))
+        self.result_artifact = load_script("result_artifact")
 
     def tearDown(self):
-        self.tmp.cleanup()
+        self.scratch.cleanup()
 
     def build(self, out, artifact_id):
         a = SimpleNamespace(paradigm="likelihood-only", construction=None, test_statistic=None,
@@ -538,11 +538,11 @@ class LabelAndLedgerPropagation(unittest.TestCase):
                             coverage_n_toys=None, label=["synthetic"], backend=None, poi=["chosen_fom"], model=None,
                             prior=None, sampler=None, assume_status=None, artifact_id=artifact_id, objective="SEL-4",
                             created="2026-12-10")
-        return self.ra.build(out, a, None)
+        return self.result_artifact.build(out, a, None)
 
     def test_same_sample_label_holds_the_gate(self):
         from contracts.validate import publication_gate, validate_artifact
-        code, out = cli("scan", "--cutflow", self.cf, "--candidates", CANDS)
+        code, out = cli("scan", "--cutflow", self.cutflow, "--candidates", CANDS)
         art = self.build(out, "sel4-scan")
         self.assertIn("optimization-biased", art["status"])
         self.assertEqual(art["extension"]["assumption_ledger"], out["assumption_ledger"])
@@ -560,7 +560,7 @@ class LabelAndLedgerPropagation(unittest.TestCase):
 
     def test_attached_held_out_evidence_lifts_the_label(self):
         from contracts.validate import publication_gate, validate_artifact
-        code, ho = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS, "--folds", "4")
+        code, ho = cli("holdout", "--cutflow", self.cutflow, "--candidates", CANDS, "--folds", "4")
         self.assertEqual(code, 0)
         ev = self.build(ho, "sel4-holdout")
         self.assertNotIn("optimization-biased", ev["status"])
@@ -569,7 +569,7 @@ class LabelAndLedgerPropagation(unittest.TestCase):
         p.write_text(json.dumps(ev, indent=1), encoding="utf-8")
         appl = self.d / "evidence.json"
         appl.write_text(json.dumps({"evidence": [{"for": "optimization-bias", "ref": p.name, "sha256": sha(p)}]}))
-        code, out = cli("scan", "--cutflow", self.cf, "--candidates", CANDS, "--applicability", str(appl))
+        code, out = cli("scan", "--cutflow", self.cutflow, "--candidates", CANDS, "--applicability", str(appl))
         self.assertEqual(code, 0, out)
         self.assertNotIn("optimization_label", out)
         led = ledger(out)
@@ -582,14 +582,14 @@ class LabelAndLedgerPropagation(unittest.TestCase):
         self.assertNotIn("gate.optimization_biased", codes)
         self.assertFalse({c for c in codes if c.startswith("gate.ledger_evidence")}, g["reasons"])
         # a consumer of the labelled scan may drop the label only with this evidence item in its own ledger
-        code, biased = cli("scan", "--cutflow", self.cf, "--candidates", CANDS)
+        code, biased = cli("scan", "--cutflow", self.cutflow, "--candidates", CANDS)
         labelled = self.build(biased, "sel4-scan")
         art["inputs"] = [{"artifact_id": "sel4-scan", "sha256": "5" * 64, "status": labelled["status"]}]
         errs = {f.code for f in validate_artifact(art).findings if f.severity == "error"}
         self.assertNotIn("status.not_propagated", errs)
         # a wrong declared hash is rejected by the scan itself (exit 2)
         appl.write_text(json.dumps({"evidence": [{"for": "optimization-bias", "ref": p.name, "sha256": "6" * 64}]}))
-        code, bad = cli("scan", "--cutflow", self.cf, "--candidates", CANDS, "--applicability", str(appl))
+        code, bad = cli("scan", "--cutflow", self.cutflow, "--candidates", CANDS, "--applicability", str(appl))
         self.assertEqual(code, 2, bad)
         self.assertIn("sha256", bad["error"])
         # evidence changed after the scan: the publication gate fails the scan's artifact
@@ -606,12 +606,12 @@ class LabelAndLedgerPropagation(unittest.TestCase):
             p = self.d / name
             p.write_text(json.dumps(doc, indent=1), encoding="utf-8")
             appl.write_text(json.dumps({"evidence": [{"for": "optimization-bias", "ref": p.name, "sha256": sha(p)}]}))
-            return cli("scan", "--cutflow", self.cf, "--candidates", CANDS, "--applicability", str(appl))
-        code, cal = cli("calibrate", "--cutflow", self.cf, "--candidates", CANDS, "--n-boot", "200")
+            return cli("scan", "--cutflow", self.cutflow, "--candidates", CANDS, "--applicability", str(appl))
+        code, cal = cli("calibrate", "--cutflow", self.cutflow, "--candidates", CANDS, "--n-boot", "200")
         self.assertEqual(code, 0, cal)
         self.assertIn("approximate", cal["evaluation"])
-        code, ho3 = cli("holdout", "--cutflow", self.cf, "--candidates", ",".join(STEPS[:3]))
-        code, ho = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS)
+        code, ho3 = cli("holdout", "--cutflow", self.cutflow, "--candidates", ",".join(STEPS[:3]))
+        code, ho = cli("holdout", "--cutflow", self.cutflow, "--candidates", CANDS)
         for doc, name, why in ((self.build(cal, "sel4-cal"), "cal.artifact.json", "calibrate"),
                                (cal, "cal.json", "calibrate"),
                                (self.build(ho3, "sel4-ho3"), "ho3.artifact.json", "other candidates"),
@@ -637,7 +637,7 @@ class LabelAndLedgerPropagation(unittest.TestCase):
             p = self.d / name
             p.write_text(json.dumps(doc, indent=1), encoding="utf-8")
             appl.write_text(json.dumps({"evidence": [{"for": "optimization-bias", "ref": p.name, "sha256": sha(p)}]}))
-            return cli("scan", "--cutflow", self.cf, "--candidates", CANDS, "--applicability", str(appl), *extra)
+            return cli("scan", "--cutflow", self.cutflow, "--candidates", CANDS, "--applicability", str(appl), *extra)
         # the same document without the background event table: the holdout is incomplete (exit 3)
         broken = self.d / "broken"
         broken.mkdir()
@@ -648,15 +648,15 @@ class LabelAndLedgerPropagation(unittest.TestCase):
         # a document with blinded data, holdout reading them: refused (exit 1)
         blind = self.d / "blind"
         blind.mkdir()
-        cfb = make_cutflow(blind, data={STEPS[0]: 3000})
+        cfb = make_cutflow(blind, data_counts={STEPS[0]: 3000})
         code, ref = cli("holdout", "--cutflow", str(cfb), "--candidates", CANDS, "--data-sample", "pseudo_data")
         self.assertEqual(code, 1, ref)
         other = self.d / "other"
         other.mkdir()
         code, oth = cli("holdout", "--cutflow", str(make_cutflow(other, seed=12)), "--candidates", CANDS)
         self.assertEqual(oth["cutflow_id"], "sel4_synthetic")
-        code, punzi = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS, "--fom", "punzi")
-        code, sigb = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS, "--sigma-b-rel", "0.1")
+        code, punzi = cli("holdout", "--cutflow", self.cutflow, "--candidates", CANDS, "--fom", "punzi")
+        code, sigb = cli("holdout", "--cutflow", self.cutflow, "--candidates", CANDS, "--sigma-b-rel", "0.1")
         for doc, name, why in ((inc, "inc.json", "did not complete"),
                                (self.build(inc, "sel4-inc"), "inc.artifact.json", "did not complete"),
                                (ref, "ref.json", ""),
@@ -667,24 +667,24 @@ class LabelAndLedgerPropagation(unittest.TestCase):
                 code, out = attach(doc, name)
                 self.assertEqual(code, 2, out)
                 self.assertIn(why, out["error"])
-        code, ho = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS)
+        code, ho = cli("holdout", "--cutflow", self.cutflow, "--candidates", CANDS)
         code, out = attach(ho, "ho.json", "--choose", "plateau")     # holdout validates the best choice only
         self.assertEqual(code, 2, out)
         self.assertIn("choice", out["error"])
         # review r3 C8: a single-candidate holdout makes no choice; --optimized-elsewhere accepts no evidence
-        code, one = cli("holdout", "--cutflow", self.cf, "--candidates", STEPS[4])
+        code, one = cli("holdout", "--cutflow", self.cutflow, "--candidates", STEPS[4])
         self.assertEqual(code, 0, one)
         p = self.d / "one.json"
         p.write_text(json.dumps(one, indent=1), encoding="utf-8")
         appl.write_text(json.dumps({"evidence": [{"for": "optimization-bias", "ref": p.name, "sha256": sha(p)}]}))
-        code, out = cli("scan", "--cutflow", self.cf, "--candidates", STEPS[4], "--optimized-elsewhere",
+        code, out = cli("scan", "--cutflow", self.cutflow, "--candidates", STEPS[4], "--optimized-elsewhere",
                         "--applicability", str(appl))
         self.assertEqual(code, 2, out)
         self.assertIn("--optimized-elsewhere", out["error"])
-        code, out = cli("scan", "--cutflow", self.cf, "--candidates", STEPS[4], "--optimized-elsewhere")
+        code, out = cli("scan", "--cutflow", self.cutflow, "--candidates", STEPS[4], "--optimized-elsewhere")
         self.assertEqual(out["optimization_label"], "optimization-biased")
         C = load_script("cutflow_optimize")
-        pr = C.Problem(self.cf, SimpleNamespace(candidates=STEPS[4], efficiency_denominator=None, signal=None,
+        pr = C.Problem(self.cutflow, SimpleNamespace(candidates=STEPS[4], efficiency_denominator=None, signal=None,
                                                 background=None, data_sample=None, project=None))
         with self.assertRaises(C.OptimizeError) as cm:
             C._verify_bias_evidence({"ref": str(p), "sha256": sha(p)}, None, pr, {})
@@ -693,12 +693,12 @@ class LabelAndLedgerPropagation(unittest.TestCase):
         for op in ("holdout", "calibrate"):
             for extra in (["--smooth", "3"], ["--choose", "plateau"]):
                 with self.subTest(op=op, extra=extra):
-                    code, out = cli(op, "--cutflow", self.cf, "--candidates", CANDS, *extra)
+                    code, out = cli(op, "--cutflow", self.cutflow, "--candidates", CANDS, *extra)
                     self.assertEqual(code, 2, out)
 
     def test_route_and_warnings_reach_the_gate_summary(self):
         from contracts.validate import publication_gate
-        code, out = cli("scan-s-over-sqrt-b", "--cutflow", self.cf, "--candidates", CANDS)
+        code, out = cli("scan-s-over-sqrt-b", "--cutflow", self.cutflow, "--candidates", CANDS)
         art = self.build(out, "sel4-route")
         names = {i["name"] for i in publication_gate(art)["ledger_summary"]}
         self.assertIn("s-over-sqrt-b-background", names)
@@ -796,16 +796,17 @@ class BlindingCheck(unittest.TestCase):
     def test_statuses(self):
         mc = {"name": "s", "kind": "mc", "steps": ["a", "b"]}
         self.assertEqual(self.check([mc])["status"], "pass")
-        data = {"name": "d", "kind": "data", "steps": ["cr"]}
-        self.assertEqual(self.check([mc, data])["status"], "incomplete")
-        self.assertEqual(self.check([mc, data], ["sr"])["status"], "pass")
+        data_entry = {"name": "d", "kind": "data", "steps": ["cr"]}
+        self.assertEqual(self.check([mc, data_entry])["status"], "incomplete")
+        self.assertEqual(self.check([mc, data_entry], ["sr"])["status"], "pass")
         # a policy judges only the steps it names (observable IDs and regions are not steps): "cr" stays unjudged
-        r = self.check([mc, data], policy={"blinded": ["sr"], "regions": [{"variable": "x", "low": 0, "high": 1}]})
+        r = self.check([mc, data_entry],
+                       policy={"blinded": ["sr"], "regions": [{"variable": "x", "low": 0, "high": 1}]})
         self.assertEqual(r["status"], "incomplete")
         self.assertEqual((r["policy_unmatched"], r["regions_not_evaluated"]), (["sr"], 1))
-        self.assertEqual(self.check([mc, data], ["sr"], policy={"blinded": ["sr"]})["status"], "pass")
-        self.assertEqual(self.check([mc, data], policy={"blinded": ["cr"]})["status"], "fail")
-        masked = dict(data, masked_steps=["cr"])
+        self.assertEqual(self.check([mc, data_entry], ["sr"], policy={"blinded": ["sr"]})["status"], "pass")
+        self.assertEqual(self.check([mc, data_entry], policy={"blinded": ["cr"]})["status"], "fail")
+        masked = dict(data_entry, masked_steps=["cr"])
         r = self.check([masked])
         self.assertEqual(r["status"], "fail")
         self.assertTrue(r["advisory"])

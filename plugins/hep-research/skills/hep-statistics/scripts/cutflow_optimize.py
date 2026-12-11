@@ -142,7 +142,7 @@ class _Parser(argparse.ArgumentParser):
         sys.exit(2)
 
 
-def _root() -> str:
+def _plugin_root() -> str:
     root = str(Path(__file__).resolve().parents[3])
     if root not in sys.path:
         sys.path.insert(0, root)
@@ -154,7 +154,7 @@ def _sibling(stem: str):
     name = f"hep_statistics_{stem}"
     mod = sys.modules.get(name)
     if mod is None:
-        _root()
+        _plugin_root()
         spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{stem}.py"))
         mod = importlib.util.module_from_spec(spec)
         sys.modules[name] = mod
@@ -163,7 +163,7 @@ def _sibling(stem: str):
 
 
 def _applicability():
-    _root()
+    _plugin_root()
     from core.stats import applicability
     return applicability
 
@@ -181,7 +181,7 @@ def _expected_limit(b: float, sigma_b: float, cl: float) -> tuple[float | None, 
         return None, f"b = {b:g} outside (0, {MAX_LIMIT_B:g}] of the counting CLs backends"
     try:
         if sigma_b > 0:
-            _root()
+            _plugin_root()
             from core.stats import poisson_diagnostics as pd
             return pd.cls_limit(int(round(b)), b, cl, sigma_b)["expected_under_background_only"]["median"], None
         return _sibling("expected_bands").exact_band(b, cl)["bands"]["median"], None
@@ -319,7 +319,7 @@ class Problem:
     """The candidates, the samples and their roles, read from a validated cutflow/1 document."""
 
     def __init__(self, path: str, a):
-        _root()
+        _plugin_root()
         from contracts import cutflow as cf
         p = Path(path)
         try:
@@ -366,11 +366,11 @@ class Problem:
                                 "--background)")
         if {s["name"] for s in self.signal} & {s["name"] for s in self.background}:
             raise OptimizeError("a sample cannot be both signal and background")
-        self.data = []
+        self.data_samples = []
         for n in a.data_sample or []:
             if n not in by or by[n]["kind"] != "data":
                 raise OptimizeError(f"--data-sample {n!r} is not a data sample of the document")
-            self.data.append(by[n])
+            self.data_samples.append(by[n])
         self.policy = None
         if a.project:
             from core.blinding.blinding import load_project_blinding
@@ -417,7 +417,7 @@ class Problem:
         from core.blinding.optimization import check_optimization_inputs
         read = [{"name": s["name"], "kind": s["kind"], "steps": list(self.candidates)}
                 for s in self.signal + self.background]
-        for s in self.data:
+        for s in self.data_samples:
             masked = [c for c in self.candidates if self.view.entry(s, c)[0] == "masked"]
             read.append({"name": s["name"], "kind": "data", "steps": list(self.candidates), "masked_steps": masked})
         return check_optimization_inputs(read, sorted(_blinded_steps(self.view)), self.policy)
@@ -612,7 +612,7 @@ def _procedure(a, pr: Problem, operation: str, fom: str) -> dict:
             "choice": (f"{a.choose}, smooth {a.smooth or 0}, plateau {a.plateau}"
                        if scan and (a.choose != "best" or a.smooth) else "best"),
             "efficiency_denominator": pr.denominator, "signal": [s["name"] for s in pr.signal],
-            "background": [s["name"] for s in pr.background], "data": [s["name"] for s in pr.data]}
+            "background": [s["name"] for s in pr.background], "data": [s["name"] for s in pr.data_samples]}
 
 
 def _blinding_out(bl: dict) -> dict:
@@ -639,7 +639,7 @@ def _base(a, pr: Problem, operation: str, fom: str) -> dict:
             "cutflow_id": pr.cutflow_id, "cutflow_validator_status": pr.validator_status,
             "candidates": pr.candidates, "signal_samples": [s["name"] for s in pr.signal],
             "background_samples": [s["name"] for s in pr.background],
-            "data_samples": [s["name"] for s in pr.data], "efficiency_denominator": pr.denominator}
+            "data_samples": [s["name"] for s in pr.data_samples], "efficiency_denominator": pr.denominator}
 
 
 def _refused_blinding(out: dict, bl: dict, ctx) -> dict:
@@ -656,7 +656,7 @@ def _table(a, pr: Problem, with_limit: bool) -> tuple[list, list]:
     rows, reasons = [], []
     for c in pr.candidates:
         s, vs, r1 = pr.yields(pr.signal, c)
-        b, vb, r2 = pr.yields(pr.background + pr.data, c)
+        b, vb, r2 = pr.yields(pr.background + pr.data_samples, c)
         if r1 or r2:
             rows.append({"candidate": c, "s": s, "b": b, "undefined": r1 or r2})
             reasons.append(r1 or r2)
@@ -823,7 +823,7 @@ def _resampling_setup(a, operation):
     if bl["status"] == "fail":
         return pr, ctx, _refused_blinding(out, bl, ctx), None, None
     sig, ms, us = _event_inputs(pr, pr.signal)
-    bkg, mb, ub = _event_inputs(pr, pr.background + pr.data)
+    bkg, mb, ub = _event_inputs(pr, pr.background + pr.data_samples)
     reasons = ([f"event-table-missing: {', '.join(ms + mb)}"] if ms or mb else []) + \
         ([f"event-table-unreadable: {'; '.join(us + ub)}"] if us or ub else [])
     if not reasons and a.fom == "punzi" and not sum(e["total"] for e in sig) > 0:
@@ -916,7 +916,7 @@ def build_parser() -> argparse.ArgumentParser:
         q.add_argument("--plateau", type=float, default=0.95, help="plateau: within this fraction of the best (0.95)")
         q.add_argument("--choose", choices=("best", "plateau"), default="best", help="best, or the plateau's middle")
         q.add_argument("--optimized-elsewhere", action="store_true", help="a single candidate chosen on this sample")
-        _root()
+        _plugin_root()
         from core.status import add_status_argument
         add_status_argument(q)
         _applicability().add_argument(q)
@@ -949,7 +949,7 @@ def _check(a) -> None:
 
 def main(argv=None) -> int:
     a = build_parser().parse_args(argv)
-    _root()
+    _plugin_root()
     from core.status import exit_code
     if np is None:
         print(json.dumps({"status": "incomplete", "error": "cutflow_optimize.py needs NumPy"}))
