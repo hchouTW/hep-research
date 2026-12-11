@@ -6,8 +6,8 @@
   Argus; resolution convolution; decay-time acceptance)
 - Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
   FIX-PHASE2-ROWS)
-- Status: in progress (DONE_READY a48e4eda6 void: the 2026-12-11 07:3xZ ceph drains of wn12 and wn13 make 14
-  readers-final2 chunks suspect; redo campaign readers-redo pending)
+- Status: done-ready-for-review (step-8 reviews r1 to r6 addressed, r6 ACCEPT; FORK/HEAD units and step-10 readers
+  campaigns complete, incident-checked and equal apart from the new test_shapes; code head 23f9f2388 plus record commits)
 
 ## Current state check
 
@@ -915,6 +915,30 @@ readers-redo pilot collected 2026-12-11 ~11:20Z (MOD-4-readers-redo-70, job 8359
   (`redo.arg`), chunking, config 4f2f0d78 and bundle 66ddaf80, with the 8-node exclude list and throttle 12.
   Resources stay at 1 CPU, 2000 MB, 1 h: the pilot used 155 s and 143 MB, and each chunk sums to at most 1468 s of
   MAX time. The plain request -71 is superseded.
+
+readers-redo full collected 2026-12-11 ~13:15Z (MOD-4-readers-redo-72, job 8360222, c0001 to c0013). Read from the
+campaign directories (no Slurm polling).
+- Nodes: hpa-wn14 for all chunks except c0012, which ran on hpa-wn11 after one preempted attempt; only the done run's
+  record exists. Ended 12:06:25Z to 12:11:56Z. Elapsed 278 s to 402 s, max RSS up to 353 MB.
+- Every chunk is done: 24/24 modules ok, except c0004 at 23/24. The c0004 miss is
+  `skills/hep-computing/assets/event-display/test_page`, "NO TESTS RAN", which is old readers-final2 c0013 and the
+  same at FORK and HEAD.
+- Scan: 0 NUL bytes, every log has an OK or NO TESTS RAN line, no timeouts, the JSON parses, no "Failed to find
+  font".
+- Incident rule: (a) wn11 and wn14 are not drained (`sinfo -R` at 13:13Z; the drained nodes are wn01, wn12, wn13,
+  wn16, wn17, wn21, wn22, wn23, wn24, wn30 and wn32); (b) no chunk overlapped 07:20-07:50Z; (c) the content is clean.
+- 2-h windows: the latest closes at 14:11:56Z (c0013 on wn14). c0012 on wn11 closes at 14:10:22Z. All other MOD-4
+  windows have closed.
+
+Final step-10 readers comparison at 23f9f2388. The combined set is the 15 valid readers-final2 chunks (360 modules)
+plus readers-redo (336 modules), 696 modules in all:
+- against units-HEAD: 696 of 696 identical in test count and result;
+- against FORK: 695 identical, and the one difference is the new `tests.core.test_shapes` (absent at FORK; 56 tests
+  OK, 1 skipped, at HEAD). 12317 tests.
+- The only non-OK module is test_page (NO TESTS RAN), the same at FORK and HEAD.
+- `test_batch_privacy` (batch-privacy-readers2) is OK.
+
+Ledger: every MOD-4 campaign is closed (`$HUB/.hepstats/jobs/ledger.jsonl`, no open row).
 
 ## Open issues
 
