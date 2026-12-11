@@ -118,7 +118,17 @@
   changed data files, class 3 whole-tree scanners and the fixed brief list), built by `$HUB/.hepstats/T2/modlist2.py`
   (FORK..HEAD); the regenerated `core/stats/applicability_table.json` makes most of class 2. Lists and exclusions in
   Batch runs.
-- Full checks: static-head and units-head campaigns at HEAD.
+- Module list (`$HUB/.hepstats/MOD-3/modlist.tsv`, FORK..cc5a15136): 732 modules (class1 57, class2 642, class3 and
+  fixed 33); `units-fork.list` 728 (without the three new modules, absent at FORK, and test_batch_privacy, run alone),
+  `units-head.list` 731. Includes tests.core.test_intervals_studies (applicability.py closure). Ordered by
+  `$HUB/.hepstats/T2/order.py` with per-module maxima (`$HUB/.hepstats/MOD-3/timing.max.summ`: the approver table
+  `tmp/approver-SEL-2b/tmax.json`, SEL-4's maxima, the module logs of MOD-4, MOD-5, MOD-6, UNC-5, CMB-1, SEL-3, T2, R9,
+  SEL-6 campaigns; three modules without any timing assumed 300 to 600 s). Nothing left out otherwise; profile test
+  modules under hyphenated registered profile folders are covered by the static campaigns' profile-tests checks.
+- Class-1 modules run on the login node before freezing (lrun, cc5a15136): all 57 except test_cli_input_fuzz,
+  test_cli_input_fuzz_simcal_a/b (about 730 s, in the campaigns) and test_batch_privacy (its own campaign): 652 tests
+  OK, 45 skipped, plus the modules listed under Tests above.
+- Full checks: static-head and units-head campaigns at HEAD (cc5a15136; later commits change only this record).
 
 ## Independent review
 
@@ -136,6 +146,14 @@
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| MOD-3-static-fork-2 | full | 4fb4f67f7 | static-fork (check, static layout; 8 CPU / 16000 MB / 02:00:00) | requested | | | | | |
+| MOD-3-static-head-4 | full | cc5a15136 | static-head (check, static layout) | requested | | | | | |
+| MOD-3-units-fork-6 | pilot | 4fb4f67f7 | units-fork (728 modules: the list without the 3 new modules and test_batch_privacy; 34 chunks of 22, at most one module over 300 s per chunk, estimated max chunk 1249 s; 1 CPU / 2000 MB / 01:00:00; throttle 12) | requested | | | | | |
+| MOD-3-batch-privacy-fork-8 | pilot | 4fb4f67f7 | batch-privacy-fork (tests.adapters.test_batch_privacy alone) | requested | | | | | |
+| MOD-3-units-head-10 | pilot | cc5a15136 | units-head (731 modules: the FORK list plus the 3 new modules; 34 chunks of 22, estimated max chunk 1240 s; throttle 12) | requested | | | | | |
+| MOD-3-batch-privacy-head-12 | pilot | cc5a15136 | batch-privacy-head (the same) | requested | | | | | |
+| MOD-3-acceptance-14 | pilot | cc5a15136 | acceptance (study, prereg aa906ba0a; 2200 items, 110 chunks of 20; 1 CPU / 2000 MB / 01:00:00; throttle 10; pilot = c0000) | requested | | | | | |
+| MOD-3-static-fork-1, -static-head-3, -units-fork-5, -batch-privacy-fork-7, -units-head-9, -batch-privacy-head-11, -acceptance-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
 - `[Proposal]` values: asymptotic-counts 10, larger-model-adequate 0.01, goodness-of-fit 0.01, template precision
