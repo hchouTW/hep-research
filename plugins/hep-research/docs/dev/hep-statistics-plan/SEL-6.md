@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.6 SEL-6 (`cutflow_stats.py compare`); A5.2 row 3.2, P1, goals C; dependencies R10b, TST-2 (merged)
 - Branch / FORK: hepstats/sel-6 / 36fc8afc66af203268240c57014c9d06af26c0ae (hepstats/integration after R3a)
-- Status: in progress (steps 2-7)
+- Status: WAITING_JOBS (steps 2-7 done; code head e05be3861, prereg 4feab33a1)
 
 ## Current state check
 - Search commands (worktree at FORK): `git grep -il 'mcnemar\|discordant\|sync exercise\|synchroni'`;
@@ -109,9 +109,34 @@ false-alarm at tau = 0 (2 settings, m = 2, N = 2000, seeds 202648011-202648012).
 `PreregisteredCoverage`); timing smoke on development seeds 11-15 (time only, disclosed in the prereg).
 
 ## Verification
-- Baseline: (pending: static and targeted-modules campaigns at FORK)
-- Tests: (pending)
-- Full checks: (pending)
+- Baseline: static and targeted-modules campaigns at FORK prepared (Batch runs); results pending.
+- Tests (login node, lrun, Python 3.13.18, OMP_NUM_THREADS=1): `tests.skills.hep_statistics.test_cutflow_compare`
+  41 OK, 25.2 s, peak RSS 105 MiB. First run (prereg committed): 2 failures, both test expectations, fixed without
+  touching the tool or any threshold: (1) the published example at tau = 0 disagrees at `met_gt_200` too (pull -2.91
+  against z = 2.576; the expectation listed only `trigger_and_cleaning`, pull -2.93); (2) the Fisher tie value of
+  [[0,1],[5,4]] is 0.9999999999999999 (SciPy 1.0): compared to 12 places.
+- Pre-registered coverage (fast tier), all criteria met: E1 Fisher size/alpha at most 0.805 (70 points); E2 McNemar
+  at most 0.803 (18 points); C3 non-rejection per step W1 0.947/0.9415/0.947, W2 0.948/0.953/0.944, W3
+  0.944/0.9555/0.951 (>= 0.935), Holm FWER 0.0465/0.0435/0.044 (recorded), power 0.9975 (recorded); C4 agreement P1
+  0.952, P2 0.955 (>= 0.935). VALIDATION HEPSTATS-SEL6-CUTFLOW-COMPARE.
+- Reader modules on the login node at e05be3861, 17 OK, 0 failed: test_cutflow_compare, test_cli_robustness (10, 167 s),
+  test_reconstruction_old_recipes, test_applicability_contracts, test_reference_links, tools.test_shipped_links,
+  test_doc_consistency, test_capability_map, test_skill_scripts, test_python_compat, test_documented_output_claims,
+  test_reference_soft_budget (134 s), test_reference_inventory (144 s), test_tool_contract (183 s),
+  test_recasting_templates, test_detector_resolution_and_recasting, hep_statistics.test_core_stats_guide (78 s).
+- Step-7 tool checks at e05be3861, all pass: build_applicability_table --check, skill_scripts --check,
+  reference_inventory --check, capability_map --check, insert_interpreter_guard --check, measure_entrypoints --no-cli
+  (ok), check_layering, check_instruction_text, check_wiring --since FORK (no new gap), check_routing_static,
+  contracts/tool_contract.py on cutflow_compare.json, check_naming --base FORK (pass, no new finding, after renaming
+  `_root` -> `_add_plugin_root`, `sps` -> `scipy_stats`, `tmp`/`_tmp`). CHANGELOG +19/-0 and VALIDATION +31/-0
+  (append-only); deletions only in generated files and the README count line; sci-fixes untouched.
+- Module selection: `modlist2.py` (copy of SEL-2's, FOLDER on cutflow_compare.json) gave 701 modules (unchanged between
+  b04cd99f6 and e05be3861); per the orchestrator (2026-12-11) a second closure over ALL import edges
+  (approver-SEL-2 `closure.py`, string-literal edges included) from the 53 changed .py files and readers added 100
+  (37 tests, e.g. test_stats_covariance, test_build_covariance, test_calo_scenarios; 63 profile tests); plus
+  test_intervals_studies (already in). 800 modules; test_batch_privacy in its own campaigns. Files in
+  `$HUB/.hepstats/SEL-6/`.
+- Full checks (step 7): pending, see Batch runs.
 
 ## Independent review
 
@@ -119,11 +144,42 @@ false-alarm at tau = 0 (2 settings, m = 2, N = 2000, seeds 202648011-202648012).
 Not applicable (R4 only).
 
 ## Test timings and optional modules
-(pending)
+- New module `tests.skills.hep_statistics.test_cutflow_compare`: 25-38 s test time, 105 MiB (fast tier, under 60 s).
+  The SciPy comparisons skip without SciPy; no module needs pyhf or ROOT.
+- Chunking (order2.py): per-module MAX over approver-SEL-2 `max.json` and every package `timing*.summ`; 65 modules
+  without a measurement counted at 120 s; 29 modules over 300 s (largest test_propagation_fit_m1 847 s,
+  test_cli_input_fuzz 716 s, test_momentum_scale_fit 609 s, several at 601 s that are probably earlier 600 s
+  timeouts) dealt one per chunk; 30 chunks of 27, pessimistic largest chunk 1595 s (below 2800 s even if every 601 s
+  entry ran to the 1800 s module timeout).
 
 ## Deferred metamorphic tests
 None: `test_cutflow_compare.py` has its own metamorphic tests (side swap, event-row permutation).
 
 ## Batch runs
+Prepared 2026-12-11 with block 5 and `add_exclude_wn10.sh` (8-node exclude list incl. hpa-wn10; THROTTLE=12 for the
+units campaigns); not submitted (the orchestrator submits). Plain block-5 requests -1, -3, -5, -7, -9, -11 are
+withdrawn. Dry-run proofs `units-*.dryrun.txt`, `units-*.argproof.json` (exact cover of 800, module_timeout 1800; the
+FORK dry run reports test_cutflow_compare absent at FORK, as expected for a new module). Resume file
+`$HUB/.hepstats/jobs/SEL-6/resume.json`.
+
+| Request | Campaign | Mode | Commit | Chunks | Resources | Status |
+|---|---|---|---|---|---|---|
+| SEL-6-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 36fc8afc6 (FORK) | 1 | 8 CPU, 16 GB, 2 h | prepared |
+| SEL-6-static-head-4 | static-head | check | e05be3861 | 1 | 8 CPU, 16 GB, 2 h | prepared |
+| SEL-6-units-fork-6 | units-fork | modules, full c0000-c0029 | 36fc8afc6 (FORK) | 30 x 27 (last 17), throttle 12 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-units-head-8 | units-head | modules, full c0000-c0029 | e05be3861 | 30, same list | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-privacy-head-12 | privacy-head | modules (test_batch_privacy) | e05be3861 | 1 | 1 CPU, 2 GB, 1 h | prepared |
 
 ## Open issues
+1. Layout deviation (A6.1 #1): own script `cutflow_compare.py`, not `cutflow_stats.py compare`, because SEL-2 creates
+   that file in parallel. Follow-up after integration: a `compare` dispatch in `cutflow_stats.py`, a link from
+   `cutflow-statistics.md`, and one shared event-table reader.
+2. Shared lines with SEL-2 (and SEL-3) for block 3: the README script count ("fifty-three" here; the final count
+   after SEL-2, SEL-3 and SEL-6 must be set by hand) and Contents item 25 of `core-stats-commands.md` (renumber).
+   Shared files appended to: CHANGELOG.md, VALIDATION.md, docs/capability-matrix.md, docs/capability-map.json,
+   tests/skills/test_cli_robustness.py (MISSING_FILE_ARGS), tests/contracts/test_reconstruction_old_recipes.py
+   (LATER_CONTRACTS), references/skill-scripts.md, references/applicability.md, hep-theory recasting-toolchain.md;
+   regenerated applicability_table.json, skill_scripts.json, reference-inventory.*, capability-map.md.
+3. The published cutflow in `examples/recasting/` is synthetic, like the J7 example it belongs to; a real
+   publication's cutflow needs a download (A4 #10). Option for a later package.
