@@ -353,6 +353,23 @@ Code review complete. Notes recorded, no code change:
   node and sacctmgr has no event for them since 00:00Z, so the chunks are usable. The orchestrator closed the old
   units-fork2 campaign; its c0021-c0030 are redone by redo2.
 
+## Ceph incident check (2026-12-11 10:24Z)
+Rule: a chunk is suspect if (a) its node was drained within 2 h of its end, (b) it overlapped the 07:20-07:50Z
+stall, or (c) its content shows NULs, truncation or subprocess timeouts. Drains: wn01, wn12, wn13, wn21, wn23,
+wn24, wn30.
+- units-fork2-redo2 pilot c0000 (hpa-wn20, 07:05:34Z-07:10:15Z): (a) no sinfo -R entry or sacctmgr event for wn20,
+  and the window closed 09:10:15Z; (b) ended before 07:20Z; (c) 23/23 OK, 23 logs with an OK line, no NUL, no
+  timeout or font error. Clean.
+- units-head5 pilot c0000 (job 8358514_0, hpa-wn11, 07:50:18Z-07:56:51Z, 397 s, max RSS 492 MB): (a) no event for
+  wn11, and the window closed 09:56:51Z; (b) started 18 s after the nominal 07:50Z stall end (borderline: no overlap
+  by the stated times); (c) 23/23 OK, 23 logs with an OK line, no NUL, no timeout or font error; stdout and stderr
+  logs empty. Valid.
+- No other SEL-4 chunk has ended (redo2 c0001-c0009 queued; static-head5 not started). No redo campaign needed.
+- units-head5 full request (c0001-c0030) frozen with the pilot's bundle, list2.token, 31 chunks of 23, config,
+  throttle 12, resources 1 cpu / 2000 MB / 1 h (pilot: 397 s for an estimated 1316 s, 492 MB), and the exclude list.
+  Timing recheck: at most one module over 300 s in every chunk, maximum estimated chunk 1316 s. Request
+  SEL-4-units-head5-38 (plain -37 superseded).
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
