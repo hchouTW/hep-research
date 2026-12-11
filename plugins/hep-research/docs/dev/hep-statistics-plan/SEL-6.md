@@ -158,6 +158,13 @@ once it has run); the login-node runs are the development and reproduction runs.
 - Full checks (step 7): pending, see Batch runs.
 
 ## Independent review
+- r1 (orchestrator step 8, `$HUB/.hepstats/tmp/review-SEL-6/review-r1.md`): ACCEPT-CONDITIONAL. B1 (automatic pairing
+  of independent samples), C1 (tier reading), C2 (gate-3 decisions), C3 (published with nothing compared); fixed in
+  caea571b4.
+- r2 (`review-SEL-6-r2/review-r2.md`): ACCEPT-CONDITIONAL. C-r2-1 (docs on what is warned), C-r2-2 (paired with
+  nothing at risk), notes N-r2-1/2; fixed in ae2258b4d.
+- r3 (`review-SEL-6-r3/review-r3.md`): ACCEPT, no B or C findings. Four N items are recorded under Open issues and are
+  not changed now: the head3 campaigns at ae2258b4d are with an approver.
 
 ## Step 0 default tools
 Not applicable (R4 only).
@@ -204,14 +211,21 @@ at ae2258b4d.
 | Request | Campaign | Mode | Commit | Chunks | Resources | Status |
 |---|---|---|---|---|---|---|
 | SEL-6-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 36fc8afc6 (FORK) | 1 | 8 CPU, 16 GB, 2 h | approved, submitted |
-| SEL-6-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | approved, submitted |
-| SEL-6-units-fork2-18 | units-fork2 | modules, pilot c0000 | 36fc8afc6 (FORK) | 30 x 27 (last 20), throttle 12 | 1 CPU, 2 GB, 1 h | approved, submitted |
+| SEL-6-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | ran (job 8351584, hpa-wn17, ended 02:42:48Z); suspect: wn17 drained 04:38:50Z, within 2 h; redone |
+| SEL-6-privacy-fork2-32 | privacy-fork2 | modules (test_batch_privacy), redo | 36fc8afc6 (FORK) | 1 (its own pilot) | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-units-fork2-18 | units-fork2 | modules, pilot c0000 | 36fc8afc6 (FORK) | 30 x 27 (last 20), throttle 12 | 1 CPU, 2 GB, 1 h | done: job 8354756_0, hpa-wn14 (no drain today), 361 s, 134 MB; 27 OK, 0 failed, 0 timed out; records scan clean (no NUL, no font error) |
+| SEL-6-units-fork2-30 | units-fork2 | modules, full c0001-c0029 | 36fc8afc6 (FORK) | 29, same plan, config and bundle as the pilot | 1 CPU, 2 GB, 1 h | prepared |
 | SEL-6-static-head3-24 | static-head3 | check | ae2258b4d | 1 | 8 CPU, 16 GB, 2 h | prepared |
 | SEL-6-units-head3-26 | units-head3 | modules, pilot c0000 | ae2258b4d | 30, same list | 1 CPU, 2 GB, 1 h | prepared |
 | SEL-6-privacy-head3-28 | privacy-head3 | modules (test_batch_privacy) | ae2258b4d | 1 | 1 CPU, 2 GB, 1 h | prepared |
 
+Timing check before the units-fork2 full request (per the orchestrator): per-module MAX over approver-SEL-3c,
+approver-SEL-2b and approver-SEL-3d `tmax.json` and the 20 `.summ` files outside `tmp`: 29 modules over 300 s,
+no chunk holds more than one, largest chunk 1842 s with the 43 unmeasured modules at 120 s
+(`$HUB/.hepstats/SEL-6/timing.r3.json`). The pilot's chunking stands.
+
 Withdrawn requests:
-- the plain block-5 requests -1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25, -27;
+- the plain block-5 requests -1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25, -27, -29, -31;
 - superseded by later fix commits: static-head-4, privacy-head-12, units-fork-14, static-head2-16,
   units-head2-20, privacy-head2-22;
 - rejected (item 5, no pilot): units-fork-6, units-head-8.
@@ -236,3 +250,12 @@ Decisions for the user at gate 3 (A6.1 #1; review r1 C2, raised by the orchestra
    regenerated applicability_table.json, skill_scripts.json, reference-inventory.*, capability-map.md.
 3. The published cutflow in `examples/recasting/` is synthetic, like the J7 example it belongs to; a real
    publication's cutflow needs a download (A4 #10). Option for a later package.
+4. Review r3 notes, not blocking, deferred so that the ae2258b4d campaigns stay valid (a later package or follow-up):
+   - N-r3-1: the module docstring (`cutflow_compare.py:16`) still says samples sharing events route to `paired`; the
+     route needs the same kind and an overlap of at least 0.5 of both tables.
+   - N-r3-2: a `paired` or `stepwise` run whose matched events give no defined step reports `ok` with m = 0 (each row
+     carries its reason); a family-level note or warning at m = 0 would stop "n_rejected 0" being read as agreement.
+   - N-r3-3: the `paired` entry of `core-stats-commands.md` and the CHANGELOG `paired` clause do not yet say that a
+     step with nothing at risk has a null p (out of m) and that no matched event gives `incomplete`.
+   - N-r3-4 (cosmetic): the [0, 1] range check of a `samples-unpaired` threshold override runs before the core's
+     condition-name check, so `paired` with that override reports the range error (exit 2 either way).
