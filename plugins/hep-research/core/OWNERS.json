@@ -49,7 +49,8 @@
     "intervals",
     "robust",
     "nonparametric",
-    "spurious_signal"
+    "spurious_signal",
+    "shapes"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },

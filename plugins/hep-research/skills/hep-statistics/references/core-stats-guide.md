@@ -23,6 +23,7 @@ The scripts are **diagnostics, not frameworks**: small counting, template and un
 | `intervals.py` | ok | refused/failed (exit 3 incomplete: route or toys not run) | rejected input |
 | `model_spec.py` | ok | — | rejected input (exit 3: declaration missing) |
 | `toy_ensemble.py` | ok | `failed`: toys not of the requested ensemble's scheme | rejected input |
+| `shapes.py` | ok | `failed`: normalization not verified or fit not converged | rejected input (exit 3: declaration or SciPy/NumPy missing) |
 | `validate_covariance.py` | pass (or warnings without `--strict`) | errors (or warnings with `--strict`) | unreadable or not JSON |
 | `validate_response.py` | pass (or warnings without `--strict`) | errors | unreadable or not JSON |
 

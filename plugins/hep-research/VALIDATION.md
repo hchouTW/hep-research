@@ -2982,3 +2982,177 @@ Completes the FORK/HEAD comparison of section HEPSTATS-MOD5.
   rechecked before the package is reported ready.
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-MOD-4-SHAPES (2026-12-10, login node E6; Slurm E6 pending): library of signal and resolution shapes (task hep-statistics MOD-4)
+
+Branch `hepstats/mod-4` from integration 3bb3e9403. New: `core/stats/shapes.py` (operations `evaluate`, `convolve`,
+`fit`; model-spec/1 adapter `shapes-unbinned`), tool contract `contracts/tool_contracts/shapes.json`,
+`tests/core/test_shapes.py`. Environment: Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, mpmath 1.3.0,
+Hypothesis 6.155.7; PyROOT not installed.
+
+- Normalization: all 11 families on 25 range and option cases (bounded and unbounded, Crystal Ball n = 0.5 and n = 1
+  on bounded ranges, running-width Breit-Wigner, decay with power and histogram acceptances) integrate to 1 against
+  mpmath quadrature at 30 digits within 1e-8 relative, and the run-time check (`normalization-verified`) agrees.
+- Pointwise: SciPy `crystalball`, `johnsonsu`, `voigt_profile`, `cauchy`, `norm`, `exponnorm` within 1e-10 of the
+  peak density, `argus` (p = 0.5) within 1e-9; RooNovosibirsk, RooCrystalBall, RooArgusBG (p = 1.7) and the
+  running-width Breit-Wigner, transcribed in the test and normalized by mpmath, within 1e-10. The comparison with
+  RooFit itself (`RooFitPointwise`) skipped: PyROOT not installed.
+- Moments: unbounded Crystal Ball, Johnson SU and decay means and variances equal SciPy's to 1e-10; double-sided
+  Crystal Ball and bounded n = 0.8 against mpmath to 1e-8.
+- Limits and joins: alpha = 40, Novosibirsk tail 0, Voigtian width 0 give the Gaussian to 1e-13; Voigtian sigma 1e-5
+  gives the Breit-Wigner to 1e-8; Johnson SU with lambda = delta = 1e4 the unit Gaussian to 1e-6; decay sigma_t 1e-7
+  the exponential to 1e-6; value and slope continuous at both double-sided Crystal Ball joins; the bounded tail
+  integral continuous across n = 1 (n = 1 +- 1e-9). Integrals and densities equal hep-detector's
+  `calorimeter_resolution.py` Crystal Ball functions to 1e-13 relative.
+- Convolution: the closed forms (decay with Gaussian, Breit-Wigner with Gaussian) equal direct mpmath convolution
+  integrals to 1e-10; FFT (16384 points, extension 10 widths) equals the closed forms within 1e-6 of the peak for
+  Gaussian and Breit-Wigner and 2e-3 for the decay (step at t = 0); without extension the edge error exceeds 1e-2.
+- Fits: the exponential lifetime MLE equals the sample mean (1e-5 relative) and its error tau/sqrt(N) (1e-3); the
+  Gaussian MLE equals the mean and population width (1e-6); location equivariance under a shift of 7.25 (1e-6).
+  Lifetime coverage: 300 toys (tau 1.5, sigma_t 0.1, 300 events on [-1, 12], seeds 202637001000 + i): pull mean,
+  width and Hessian 68.3% coverage inside the registered bounds (|mean| < 0.18, width in [0.86, 1.14], coverage within
+  3 binomial standard deviations).
+- Negative benchmarks: every reject condition (exit 2) and both fail conditions (exit 1) fire; FFT warnings and their
+  override are recorded; the ledger reaches `result_artifact.py` and the publication-gate summary.
+- Result: 35 tests, 34 pass, 1 skipped (PyROOT), 26 s. Static and targeted-module campaigns at FORK and HEAD pending
+  (record `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R2 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 1 (task hep-statistics MOD-4)
+
+Supersedes the run-time check and fit statements of HEPSTATS-MOD-4-SHAPES where they differ. Same environment.
+
+- The normalization check now covers every result: FFT convolutions (exact interpolant integral, checked interval by
+  interval on the grid; novosibirsk x gauss relative difference 1.9e-16, ledger `normalization-verified` pass) and
+  Argus for every p > -1 (series normalization, checked by the endpoint-substituted quadrature; p = -0.99 to 2.3,
+  c = 0 equal to m0^2 / (2 (p + 1)) within 1e-13, c != 0 equal to 1F1 and incomplete-gamma forms within 1e-12).
+- Decay-time acceptance applies to the true decay time by default (then the Gaussian resolution), the spec's lifetime
+  model; histogram and power acceptances agree with direct mpmath convolution integrals within 1e-11; the
+  measured-time form is kept as an option.
+- Unbinned fits work at narrow peaks: Gaussian fits of 400 events at 5.28 +- 0.002, 3.097 +- 0.0005 and 5279 +- 10
+  give the sample mean (1e-9 sigma) and population width (1e-6 sigma), Hessian errors within 1e-3 of sd/sqrt(N) and
+  sd/sqrt(2N); a lifetime of 1.52e-12 s gives the sample mean (1e-6) and tau/sqrt(N) (1e-3). A fit with a flat
+  direction fails `fit-converged`; a yield at its bound warns `parameter-at-bound`.
+- Moments: a tail on the bounded side of a half line has finite moments (against mpmath 1e-9 / 1e-8); half-line
+  Johnson SU moments in closed form (1e-9 / 1e-8); relativistic Breit-Wigner unbounded above: mean, no variance.
+- Independent oracles: the Ikeda parametrization of the Novosibirsk function and its FWHM 2 sqrt(2 ln 2) width, the
+  von Hippel-Quigg running width, each to 1e-10.
+- Result: `tests.core.test_shapes` 47 tests, 46 pass, 1 skipped (PyROOT), about 75 s. Static and targeted-module
+  campaigns at FORK and HEAD pending (record `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source
+  repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R3 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 2 (task hep-statistics MOD-4)
+
+Corrects HEPSTATS-MOD-4-SHAPES-R2: its "Argus for every p > -1" held only for ranges ending at or beyond m0 and for
+[0, m0]; on ranges far below m0 with strongly negative c the round-2 series cancelled (relative error up to 6e5, some
+integrals negative). Same environment.
+
+- Argus with c < 0 is now normalized through incomplete gamma functions without cancellation: 14 cases (ranges [1, 2],
+  [3, 4], [4.5, 5], [3, 3.001] with c from -20 to -200, p from -0.999 to 2.3; [0, m0] with c = -800 and -2000)
+  agree with a 40-digit split quadrature within 1e-11 and pass the normalization check; a density that overflows in
+  floating point (c = +800) is rejected with that reason.
+- Relativistic Breit-Wigner unbounded above: the variance exists only for a running width with l = 2 and radius 0;
+  l = 1 with radius 0 (density ~ m^-3) has a mean and no variance (rejected under moments-exist).
+- FFT convolution: new warning `fft-discretization` when the discretization estimate exceeds 1e-8 (default grid
+  7.6e-10; 256 points 2.2e-6, warned).
+- Fits: a minimum on a parameter bound is accepted by the KKT conditions (signal yield 0 in background-only data:
+  status ok, background yield = N with error sqrt(N) within 1e-3, parameter-at-bound warned).
+- Result: `tests.core.test_shapes` 49 tests, 48 pass, 1 skipped (PyROOT), 53 s. Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R4 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 3 (task hep-statistics MOD-4)
+
+Corrects HEPSTATS-MOD-4-SHAPES-R3: its bound acceptance ("a minimum on a parameter bound is accepted by the KKT
+conditions") could accept a non-minimum (a signal yield started at 1e-12 with a 4-error signal: 3 of 122 fits ok at
+ns = 0, from a one-ulp "rise"), and it failed a start exactly on the bound and every upper-bound minimum near a lower
+bound. Same environment.
+
+- Fits: a minimum on a lower or upper bound is now judged by `fit_diagnostics.boundary_minimum` (first- and
+  second-order KKT conditions) in units of each parameter's error measured one-sided from the bound, after the other
+  parameters are refitted, and only if the value does not exceed the search's end value; a start on the bound with the
+  minimum inside restarts one error inside. Probes: 400 flat + 40 peak events with ns started at 1e-14 to 1e-8 and at
+  0: 122 of 122 fits ok at ns = 42.161 (the exact profile MLE); synthetic correlated quadratics (offsets 1e3 to 1e5,
+  end point 0 to 1e-10 errors from a lower or upper bound): 1080 minima 0.3 to 3 errors inside, none accepted; 810
+  minima 0.05 to 2 errors outside, all accepted; nb started on its bound with its minimum there, ns capped at 30 with
+  its MLE near 80, and mu capped at 0.2 with the sample mean near 0.5: ok on the bound. Limitation: several near-bound
+  parameters of which only some are active stay `failed`.
+- Argus on ranges narrower than 1e-4 u_b in u: quadrature over Delta u = (b - a)(b + a) / m0^2, checked by the
+  quadrature in m (p = -0.5, c = 0 on [1, 1 + 1e-8]: 1e-16 against 50 digits; was 1.5e-7 with the check reporting 0).
+- Result: `tests.core.test_shapes` 54 tests, 53 pass, 1 skipped (PyROOT), 52 s. Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R5 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 4 (task hep-statistics MOD-4)
+
+Correction to HEPSTATS-MOD-4-SHAPES-R4 (appended 2026-12-10): its bound-acceptance figures held for the 440-event
+sample only, which R4 did not say. At a bound the one-sided error unit could collapse in the rounding of -ln L (to
+4e-4 for an error of 30 at |-ln L| = 1e7; 2.5e-5 for a yield error of 50 with 20 200 events). As a result 4 of 96
+location fits started on their bound (Gaussian of width 1e4 or 1e5, 50 or 400 events, mean 0.5 to 2 errors inside)
+were ok at the bound, and 3 of 4 starts at ns = 0 with 20 200 events failed. Same environment.
+
+- The one-sided step now grows while the second difference is within the rounding floor 1e3 eps |f|. The bound test
+  also rejects a result that needs a profile scan, a first-order step that does not move the parameter, and an error
+  at the bound below 0.1 of the error one error inside. A restarted minimum above the first end value is not taken.
+- Probes:
+  - 96 location fits (width 1e3 to 1e5, n = 50 and 400, mean 0.5 to 4 errors inside, started on 0): 96 ok at the
+    interior MLE.
+  - 20 000 flat + 200 peak events, 4 seeds, ns started at 0 and 1e-9: 8 of 8 ok at the profile MLE (within 6e-4).
+  - The error unit at the bound equals the true error for errors 1 to 1000 at |-ln L| 1e3 to 1e7.
+  - Synthetic minima inside a bound: accepted only for a depth of 1e-3 errors at |-ln L| = 1e7 (an NLL drop of 5e-7,
+    within EDM_TOL).
+- Result: `tests.core.test_shapes` 55 tests, 54 pass, 1 skipped (PyROOT). Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R6 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 5 (task hep-statistics MOD-4)
+
+Scope note to HEPSTATS-MOD-4-SHAPES-R5 (appended 2026-12-10): the start-on-bound result holds for yields and
+Gaussian-type locations. Same environment.
+
+- Bound test: the "one error inside" comparison point is capped at half the parameter's range (a bound minimum in a
+  range narrower than the error was rejected in R5: gap data with ns in [0, U], U = 1 to 20). Also rejected: a lower
+  -ln L at that point than on the bound (a shallow bound minimum on a plateau).
+- Results:
+  - Gap data, ns in [0, U] for U = 1, 3, 8, 20 and 500, started at 0 and U/2 (also with a free slope): all ok at
+    ns = 0, nb = 346.
+  - Synthetic quadratics with a range [0, U] narrower than the error: 48 of 48 correct.
+- Ordinary fits (216: 12 templates — Gaussian, Gaussian + flat, Crystal Ball, double Crystal Ball, Novosibirsk,
+  Johnson SU, Argus, Voigtian, Breit-Wigner + flat, relativistic Breit-Wigner, exponential, exponential + Gaussian —
+  6 samples of 200 to 1000 events each, fitted from an interior start, with the first parameter on its lower bound,
+  and with a random parameter on a random bound):
+  - Interior starts: 72 of 72 ok.
+  - Starts on a bound: 32 of 72 (first parameter on its lower bound) and 24 of 72 (random bound) stay `failed`.
+    These are mostly locations of heavy-tailed or concave shapes started far from the data (Johnson SU, Voigtian,
+    Breit-Wigner, relativistic Breit-Wigner). Start these inside the range.
+  - Against the round-4 code on the same data: 150 ok in both, 10 failed to ok, 15 ok to failed (all bound starts),
+    41 failed in both.
+  - No ok fit lies above the lowest NLL found for its sample.
+- Result: `tests.core.test_shapes` 56 tests, 55 pass, 1 skipped (PyROOT). Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R7 (2026-12-11, login node and Slurm E6): shapes library campaigns and scope notes (task hep-statistics MOD-4)
+
+Scope note to HEPSTATS-MOD-4-SHAPES-R6 (appended 2026-12-11). Same environment.
+
+- "Synthetic quadratics with a range [0, U] narrower than the error: 48 of 48 correct" covers two kinds of case:
+  - 36 cases have a range narrower than the error;
+  - 12 cases have a range of U = 2 errors.
+
+  All 48 are correct.
+- The bound test rejects an inside point whose -ln L is more than EDM_TOL (1e-5) below the value on the bound. A
+  smaller difference counts as equal. The tool contract and `core-stats-commands.md` now say so.
+- Campaigns, compared module by module:
+  - FORK (3bb3e9403) against HEAD (6e8c5c85b, the code reviewed in round 6 plus one line classifying
+    `shapes.json` in `test_reconstruction_old_recipes`).
+  - 696 targeted modules, 25 chunks of 28, 1 CPU, 2 GB, 1 h each.
+- Unit-module results:
+  - 695 of 696 modules give the same test count and result at FORK and HEAD.
+  - The exception is `tests.core.test_shapes`: absent at FORK, and at HEAD 56 tests, 55 pass, 1 skipped (PyROOT).
+  - Test totals: 12262 at FORK, 12317 at HEAD.
+  - `skills/hep-computing/assets/event-display/test_page` runs no tests at either commit.
+- The first HEAD run at e3727de93 failed `test_reconstruction_old_recipes` (3 of 4 tests): the new tool contract
+  was not classified. HEAD 6e8c5c85b fixes this; nothing was re-recorded.
+- Six FORK chunks ended on a node drained for a ceph write problem within 2 h. They were rerun on other nodes, and
+  their first records are not used.
+- Static checks (`--layout static`): 30 pass, 0 fail, 2 skip at both FORK and HEAD (e3727de93; later commits change
+  only a test line and documentation).
+- `test_batch_privacy`: ok at both commits.
+- Result: no change in any pre-existing module; the new module passes. Record:
+  `docs/dev/hep-statistics-plan/MOD-4.md` (development record; source repository only).

@@ -246,6 +246,36 @@ Software checks establish contract consistency only, not physical validity.
   incomplete (exit 3) instead of carrying its numbers; the P-spline knot step actually used (the range in equal
   intervals no shorter than the declared spacing) is the one checked against the signal width; the KDE bandwidth
   refusal applies only with `--signal-width`.
+- hep-statistics MOD-4 (library of signal and resolution shapes): new `core/stats/shapes.py` (helper library and the
+  subcommands `evaluate`, `convolve`, `fit`, each with `--input` and `--applicability`) with normalized shapes on a
+  declared range: Gaussian, Crystal Ball (one-sided, either side), double-sided Crystal Ball, Voigtian (SciPy),
+  Breit-Wigner, relativistic Breit-Wigner (constant or running width with Blatt-Weisskopf factors), Novosibirsk,
+  Johnson SU, Argus (general power), exponential and a decay-time shape (exponential times an acceptance of the true
+  decay time, convolved with a Gaussian resolution; acceptance of the measured time on request). Normalization is
+  analytic where a closed form exists (a series for Argus, the exact interpolant integral for FFT results), otherwise
+  adaptive Gauss-Kronrod quadrature, and is checked against an independent integral (relative 1e-8, else `failed`;
+  `not-checked` only when that integral does not converge). A Crystal Ball tail with n <= 1 on an unbounded side is
+  rejected; on a bounded side any n > 0 is allowed (n = 1 the logarithmic case); a tail on an unbounded side needs
+  n > 2 for the mean and n > 3 for the variance. `convolve` uses closed forms (Gaussian with
+  Gaussian, Breit-Wigner with Gaussian, decay with Gaussian) or FFT (NumPy) on an extended or mirrored range, recording
+  the method, boundary, extension, grid step and a discretization estimate (`fft-discretization` warns above 1e-8).
+  `fit` is an unbinned (extended or not) maximum-likelihood fit through
+  the new model-spec/1 adapter `shapes-unbinned` (registered when `core/stats/shapes.py` is imported; parameters
+  measured in units of their estimated errors, so narrow peaks at GeV scale fit; a minimum on a lower or upper
+  parameter bound, such as a signal yield at 0, is accepted by the first- and second-order KKT conditions of
+  `fit_diagnostics.boundary_minimum`, from a start inside the range, or on the bound for yields (tested with 440 and
+  20 200 events) and Gaussian locations (errors up to 1.4e4 in their own units); a location of a heavy-tailed or
+  concave shape (Johnson SU, Voigtian, Breit-Wigner, relativistic Breit-Wigner, Crystal Ball) is safer started
+  inside the range), with a `parameter-at-bound`
+  warning; several near-bound parameters of which only some are active stay `failed`), with a plug-in
+  toy generator for `toy_ensemble.run_model`; lifetime fits use the decay shape. New tool contract
+  `contracts/tool_contracts/shapes.json` (operations `evaluate`, `convolve`, `fit`, each with an applicability block;
+  `core/stats/applicability_table.json` regenerated), new test module `tests/core/test_shapes.py`, a section in
+  `core-stats-commands.md`, an Exit-codes row in `core-stats-guide.md`, a pointer appended to hep-detector's
+  `resolution-shape-models.md` (Tool hooks). Detector-response shape fits stay with `calorimeter_resolution.py
+  --shape-fit`, whose Crystal Ball integrals the new library reproduces (tested). No schema or contract-version change;
+  no existing output changes.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

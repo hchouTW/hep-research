@@ -1667,6 +1667,252 @@
     ]
    }
   },
+  "core/stats/shapes.py": {
+   "evaluate": {
+    "method": "shape-normalization",
+    "conditions": [
+     {
+      "id": "parameters-in-domain",
+      "check": {
+       "computed": "parameters_in_domain",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every parameter of the family lies in its domain (widths and sigma > 0, Crystal Ball alpha > 0 and n > 0, Johnson SU lambda and delta > 0, Argus p > -1, decay tau > 0 and sigma_t >= 0, a valid acceptance); otherwise the density is undefined"
+     },
+     {
+      "id": "normalizable-on-range",
+      "check": {
+       "computed": "normalizable_on_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the density must be integrable over the declared range with a positive integral: a Crystal Ball tail with n <= 1 on an unbounded side diverges (on a bounded side any n > 0 is allowed, n = 1 is the logarithmic case); an exponential needs its slope to fall towards an unbounded end; Argus needs the range to start at >= 0 below m0; a running-width Breit-Wigner needs the range above the threshold m_a + m_b; a range outside the support has integral 0"
+     },
+     {
+      "id": "moments-exist",
+      "check": {
+       "computed": "requested_moments_exist",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "evaluated when moments are requested: the mean of a Crystal Ball tail on an unbounded side of the range needs n > 2 and the variance n > 3 (a tail on a bounded side is cut off); a Voigtian with width > 0 and a Breit-Wigner have no mean on an unbounded range; a relativistic Breit-Wigner unbounded above has a mean but no variance (density ~ m^-3), except a running width with l = 2 and radius 0 (density ~ m^-7); on a bounded range every moment exists; not-checked (values null) when the moment quadrature does not converge"
+     },
+     {
+      "id": "normalization-verified",
+      "check": {
+       "computed": "normalization_relative_difference",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1e-08,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result (for an FFT result this checks the arithmetic of the piecewise-linear normalization, not the accuracy of the convolution: see fft-discretization); not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: no p-value is computed, so no parameter undefined under the null enters one (a peak search significance belongs to look_elsewhere.py or model_comparison.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "generates no toys; toys of a fitted model go through the model-spec generator of the shapes-unbinned adapter and toy_ensemble.run_model, which evaluates the ensemble condition"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit with a one- or two-sided choice is reported (Hessian errors are symmetric estimates, not a construction)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_shapes.py"
+    ]
+   },
+   "convolve": {
+    "method": "resolution-convolution",
+    "conditions": [
+     {
+      "id": "parameters-in-domain",
+      "check": {
+       "computed": "parameters_in_domain",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every parameter of the family lies in its domain (widths and sigma > 0, Crystal Ball alpha > 0 and n > 0, Johnson SU lambda and delta > 0, Argus p > -1, decay tau > 0 and sigma_t >= 0, a valid acceptance); otherwise the density is undefined"
+     },
+     {
+      "id": "normalizable-on-range",
+      "check": {
+       "computed": "normalizable_on_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the density must be integrable over the declared range with a positive integral: a Crystal Ball tail with n <= 1 on an unbounded side diverges (on a bounded side any n > 0 is allowed, n = 1 is the logarithmic case); an exponential needs its slope to fall towards an unbounded end; Argus needs the range to start at >= 0 below m0; a running-width Breit-Wigner needs the range above the threshold m_a + m_b; a range outside the support has integral 0"
+     },
+     {
+      "id": "fft-extension",
+      "check": {
+       "computed": "extension_in_resolution_widths",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 8.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "FFT convolution with boundary extend: the range is extended on both sides by at least this many resolution widths (standard deviations of the kernel) so that the shape beyond the range is folded in and the zero padding does not cut the kernel; boundary mirror reflects the shape at the ends instead (not checked then; the method is recorded)"
+     },
+     {
+      "id": "fft-grid-step",
+      "check": {
+       "computed": "resolution_width_over_grid_step",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "FFT convolution: the grid resolves the kernel, at least this many grid steps per resolution width; a coarser grid biases the convolved shape"
+     },
+     {
+      "id": "fft-discretization",
+      "check": {
+       "computed": "normalization_grid_estimate",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1e-08,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "FFT convolution: the discretization error of the tabulated result, estimated as one third of the difference between its trapezoid integrals on the grid and on every second grid point, is at most this relative value; it is a Richardson estimate of the error of the interpolant's integral, not a pointwise accuracy of the convolution (about 1e-6 of the peak for smooth kernels); normalization-verified re-integrates the same piecewise-linear interpolant (it checks the normalization arithmetic, not the accuracy of the convolution); a kernel with a step (kernel_max_step in the record) limits the accuracy to about 1e-4 of the peak beyond what this estimate sees"
+     },
+     {
+      "id": "normalization-verified",
+      "check": {
+       "computed": "normalization_relative_difference",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1e-08,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result (for an FFT result this checks the arithmetic of the piecewise-linear normalization, not the accuracy of the convolution: see fft-discretization); not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: no p-value is computed, so no parameter undefined under the null enters one (a peak search significance belongs to look_elsewhere.py or model_comparison.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "generates no toys; toys of a fitted model go through the model-spec generator of the shapes-unbinned adapter and toy_ensemble.run_model, which evaluates the ensemble condition"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit with a one- or two-sided choice is reported (Hessian errors are symmetric estimates, not a construction)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_shapes.py"
+    ]
+   },
+   "fit": {
+    "method": "unbinned-shape-fit",
+    "conditions": [
+     {
+      "id": "parameters-in-domain",
+      "check": {
+       "computed": "parameters_in_domain",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every parameter of the family lies in its domain (widths and sigma > 0, Crystal Ball alpha > 0 and n > 0, Johnson SU lambda and delta > 0, Argus p > -1, decay tau > 0 and sigma_t >= 0, a valid acceptance); otherwise the density is undefined"
+     },
+     {
+      "id": "normalizable-on-range",
+      "check": {
+       "computed": "normalizable_on_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the density must be integrable over the declared range with a positive integral: a Crystal Ball tail with n <= 1 on an unbounded side diverges (on a bounded side any n > 0 is allowed, n = 1 is the logarithmic case); an exponential needs its slope to fall towards an unbounded end; Argus needs the range to start at >= 0 below m0; a running-width Breit-Wigner needs the range above the threshold m_a + m_b; a range outside the support has integral 0"
+     },
+     {
+      "id": "events-inside-range",
+      "check": {
+       "computed": "events_inside_range",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "every event lies inside the declared fit range: the densities are normalized over that range and are 0 outside it, so an event outside would make -ln L infinite"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the unbinned fit converged by the fit_diagnostics verdict (finite -ln L, positive-definite Hessian of the free parameters, EDM <= 1e-5) without a flat direction (singular Hessian), or its minimum lies on a lower or upper bound of the parameter table and satisfies the first- and second-order KKT conditions of fit_diagnostics.boundary_minimum there (the parameters within three errors of their nearer bound fixed on it, the other free parameters converged, the value not above the search's end value, the derivative into the range not below -1e-4 per error measured one-sided from the bound; not when boundary_minimum needs a profile scan, the first-order step does not move the parameter, or the error at the bound has collapsed below 0.1 of the error one error inside (at most half the range inside), or -ln L at that inside point is more than EDM_TOL (1e-5) below its value on the bound; a start on a bound with the minimum inside restarts one error inside, tested for yields with 440 and 20 200 events and for Gaussian locations; for the location of a heavy-tailed or concave shape (Johnson SU, Voigtian, Breit-Wigner, relativistic Breit-Wigner, Crystal Ball) a start inside the range is safer); several near-bound parameters of which only some are active are not split and stay failed; otherwise the estimates are not a minimum"
+     },
+     {
+      "id": "parameter-at-bound",
+      "check": {
+       "computed": "no_parameter_at_bound",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "no free parameter ended at a bound of the parameter table: for one that did (accepted by the KKT conditions), no Hessian error is given and the covariance is that of the other parameters with it fixed (report a profile scan instead)"
+     },
+     {
+      "id": "normalization-verified",
+      "check": {
+       "computed": "normalization_relative_difference",
+       "op": "<="
+      },
+      "on_fail": "fail",
+      "threshold": {
+       "value": 1e-08,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "the normalization in use (closed form; Argus series; the exact integral of a tabulated FFT result; or adaptive Gauss-Kronrod quadrature) agrees with an independent integral over the declared range to a relative 1e-8 (MOD-4 correctness condition): direct adaptive quadrature of the density, after the endpoint substitution for Argus, interval by interval on the grid of an FFT result (for an FFT result this checks the arithmetic of the piecewise-linear normalization, not the accuracy of the convolution: see fft-discretization); not-checked only when the check integral does not converge (very heavy power tails on an unbounded range, e.g. a Crystal Ball tail with n close to 1)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no hypothesis test and no extremum over a scan: no p-value is computed, so no parameter undefined under the null enters one (a peak search significance belongs to look_elsewhere.py or model_comparison.py)"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "generates no toys; toys of a fitted model go through the model-spec generator of the shapes-unbinned adapter and toy_ensemble.run_model, which evaluates the ensemble condition"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or limit with a one- or two-sided choice is reported (Hessian errors are symmetric estimates, not a construction)"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/core/test_shapes.py"
+    ],
+    "note": "the model-spec ledger items of the bound model (ModelSpec.ledger_items, source model-spec) follow the condition outcomes in the output"
+   }
+  },
   "core/stats/statistical_toys.py": {
    "unfold-scan": {
     "method": "iterative-unfolding-scan",

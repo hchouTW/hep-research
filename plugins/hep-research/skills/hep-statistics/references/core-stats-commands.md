@@ -32,6 +32,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 26. [Unfolding coverage gate (`unfolding_coverage_gate.py`)](#unfolding-coverage-gate-unfolding_coverage_gatepy)
 27. [Robust fits and errors in variables (`robust_fit.py`)](#robust-fits-and-errors-in-variables-robust_fitpy)
 28. [Nonparametric backgrounds (`nonparametric_background.py`)](#nonparametric-backgrounds-nonparametric_backgroundpy)
+29. [`shapes.py`: signal and resolution shapes](#shapespy-signal-and-resolution-shapes)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1272,3 +1273,70 @@ the choice of background function). Subcommands (one JSON `--input`; `--allow-ou
 Exit codes 0 ok, 1 refused or failed, 2 rejected, 3 incomplete. Conditions: the tool contract
 `contracts/tool_contracts/nonparametric_background.json`; method and rules:
 [nonparametric backgrounds](nonparametric-background.md).
+
+## `shapes.py`: signal and resolution shapes
+
+`shapes.py` (a library, and the subcommands `evaluate`, `convolve` and `fit`, each with `--input FILE` and
+`--applicability FILE`; standard library, SciPy for `voigtian`, NumPy for FFT convolution) holds normalized shapes for
+signal peaks and resolutions: `make(family, params, lo, hi, options)` returns a shape whose `pdf` is normalized over the
+declared range `[lo, hi]` (an end may be unbounded where the family is normalizable there; in JSON `null`, `"-inf"` or
+`"inf"`) and zero outside it.
+
+- Families: `gauss`; `crystal-ball` (one tail, option `side` low or high); `double-crystal-ball`; `voigtian` (width =
+  Breit-Wigner FWHM); `breit-wigner`; `relativistic-bw` (constant or running width with Blatt-Weisskopf factors, the
+  Breit-Wigner of hep-theory's [amplitudes and widths](../../hep-theory/references/amplitudes-and-widths.md), BW not pole
+  parameters); `novosibirsk`; `johnson-su`; `argus` (general power p); `exponential`; `decay` (lifetime: exponential
+  times an acceptance `none`, `power` or `histogram` of the true decay time, convolved with a Gaussian resolution
+  `sigma_t`; `"time": "measured"` in the acceptance applies it to the measured time instead). The parameter
+  conventions follow the corresponding RooFit PDFs.
+- Normalization: closed form where one exists (Gaussian, Crystal Ball including the logarithmic tail at n = 1,
+  Johnson SU, Breit-Wigner, exponential, decay without acceptance or with a histogram acceptance, Voigtian on the
+  whole line), a series or incomplete gamma functions for Argus (any range below m0, strongly negative c included;
+  quadrature over Delta u = (b - a)(b + a) / m0^2 on ranges narrower than 1e-4 u_b, checked in m), the exact integral of the interpolant for an FFT result, otherwise adaptive
+  Gauss-Kronrod quadrature; the output names the method. `normalization-verified` compares it with an independent
+  integral (relative 1e-8, else `failed`, exit 1); it is `not-checked` only when that integral does not converge (very
+  heavy power tails on an unbounded range, such as a Crystal Ball tail with n just above 1).
+- Conditions on the range: a Crystal Ball tail with n <= 1 is not normalizable on an unbounded side (rejected); on a
+  bounded side any n > 0 is allowed. Moments (`evaluate` with `"moments": 1` or `2`): a tail on an unbounded side
+  needs n > 2 for the mean and n > 3 for the variance (a tail on a bounded side is cut off); a Voigtian with width > 0
+  and a Breit-Wigner have no mean on an unbounded range, a relativistic Breit-Wigner unbounded above a mean but no
+  variance (density ~ m^-3; only a running width with l = 2 and radius 0 falls fast enough to have one); on
+  a bounded range every moment exists (quadrature). A moment quadrature that does not converge gives null values and
+  `moments-exist` `not-checked`, never a rejection.
+- `convolve`: closed form for Gaussian with Gaussian, Breit-Wigner with Gaussian (a Voigtian) and decay with Gaussian;
+  otherwise FFT on the range extended by `extend` (default 10 resolution widths; `boundary: "extend"`) or with the shape
+  mirrored at the ends (`"mirror"`), zero padded (no wrap-around), cut back and renormalized on the range. The output
+  records the method, boundary, extension and grid step; `fft-extension` (below 8 widths) and `fft-grid-step` (fewer
+  than 10 grid steps per width) warn. The resolution is `{"sigma", "mean"}` or a shape with a finite kernel `range`.
+  The FFT result agrees with direct convolution to about 1e-6 of the peak for smooth kernels; a kernel with a step (a
+  one-sided resolution; `kernel_max_step` above about 0.2 in the record) limits it to about 1e-4. For an FFT result
+  `normalization-verified` only re-integrates the tabulated interpolant; `normalization_grid_estimate` (trapezoid on
+  the grid against every second point) estimates the error of the interpolant's integral (not the pointwise accuracy
+  above), and `fft-discretization` warns above 1e-8 (use more `points`).
+- `fit`: unbinned maximum likelihood of one shape (not extended) or of components with yields (extended); component
+  parameters are numbers (fixed) or names in the `parameters` table. The NLL is the model-spec/1 adapter
+  `shapes-unbinned` (see [model specification](#model_specpy-model-specification); `model_document()` writes the
+  document; extended: the parameter-free ln n! is dropped and declared), minimized by `fit_diagnostics.newton_fit` with
+  each free parameter measured in units of its estimated error (so narrow peaks such as 5.28 +- 0.002 fit as well as
+  wide ones), errors from the inverse Hessian (`errors_note` says why errors are missing); `fit-converged` fails a fit
+  without the verdict or with a flat direction. A minimum on a lower or upper bound of the parameter table (a signal
+  yield at 0, also when started exactly at 0) is accepted by the first- and second-order KKT conditions of
+  `fit_diagnostics.boundary_minimum`: the parameters within three errors of their nearer bound are fixed there, the
+  others must converge, the value must not exceed the search's end value, and the derivative into the range, in units
+  of the error measured one-sided from the bound, must not be below -1e-4 (evidence `kkt_at_bound`); a result that
+  needs a profile scan, a step that does not move the parameter, a collapsed error at the bound, or a -ln L more than
+  EDM_TOL (1e-5) lower one error (at most half the range) inside is not accepted. A
+  start on a bound whose minimum lies inside restarts one error inside and converges there for yields (tested with
+  440 and 20 200 events) and Gaussian locations (errors up to 1.4e4 in their own units); for the location of a
+  heavy-tailed or concave shape (Johnson SU, Voigtian, Breit-Wigner, relativistic Breit-Wigner, Crystal Ball) started
+  on a bound far from the data the fit can stay `failed`: start inside the range. The accepted point is a local
+  minimum on the bound; a weakly active bound with a flat direction stays `failed` (use a profile scan). Accepted: status ok, `parameter-at-bound`
+  warns, no Hessian error for that parameter (report a profile scan). Several near-bound parameters are tested
+  together; if only some of them are active the fit stays `failed` (a limitation). Events outside the range are rejected. The
+  adapter's generator draws plug-in toys for `toy_ensemble.run_model`. A lifetime fit is a fit of `decay`.
+
+Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete (declaration or SciPy/NumPy missing). Conditions: the tool contract
+`contracts/tool_contracts/shapes.json`. Detector-response line shapes (resolution, residuals, effective sigmas and
+the goodness of fit beyond each join) stay with hep-detector's `calorimeter_resolution.py --shape-fit`
+([resolution shape models](../../hep-detector/references/resolution-shape-models.md)); its Crystal Ball core and tails
+equal these on the whole line.

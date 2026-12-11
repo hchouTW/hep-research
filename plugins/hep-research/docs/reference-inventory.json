@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1420034,
+   "bytes": 1420464,
    "uncited": 0
   },
   "hep-measurement": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 23,
-   "bytes": 394881,
+   "bytes": 402021,
    "uncited": 0
   },
   "hep-theory": {
@@ -3184,8 +3184,8 @@
   {
    "path": "skills/hep-detector/references/resolution-shape-models.md",
    "owner": "hep-detector",
-   "bytes": 24603,
-   "lines": 251,
+   "bytes": 25033,
+   "lines": 256,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/tool_contracts/calorimeter_resolution.json",
@@ -3197,10 +3197,13 @@
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
     "skills/hep-detector/references/timing-detectors.md",
     "skills/hep-detector/scripts/calorimeter_resolution.py",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "tests/skills/hep_detector/test_t_resfit_shape_fit.py",
     "tests/skills/hep_detector/test_t_resfit_shape_toys.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-statistics"
+   ],
    "last_commit": "ef0881a68 2026-11-29"
   },
   {
@@ -5198,6 +5201,7 @@
     "contracts/tool_contracts/result_artifact.json",
     "contracts/tool_contracts/robust_fit.json",
     "contracts/tool_contracts/sensitivity_and_gof.json",
+    "contracts/tool_contracts/shapes.json",
     "contracts/tool_contracts/simcal_chain.json",
     "contracts/tool_contracts/simcal_engine.json",
     "contracts/tool_contracts/split_consistency.json",
@@ -5293,11 +5297,12 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 121524,
-   "lines": 1275,
+   "bytes": 128521,
+   "lines": 1343,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
+    "skills/hep-detector/references/resolution-shape-models.md",
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -5323,8 +5328,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 6947,
-   "lines": 59,
+   "bytes": 7090,
+   "lines": 60,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/methods/inference-and-unfolding.md",
@@ -5759,11 +5764,15 @@
    "lines": 99,
    "linked_from_skill_md": true,
    "cited_by": [
+    "core/stats/shapes.py",
+    "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-theory/SKILL.md",
     "skills/hep-theory/references/drell-yan.md",
     "skills/hep-theory/references/particle-physics-essentials.md"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-statistics"
+   ],
    "last_commit": "83ae4f6b3 2026-10-13"
   },
   {
