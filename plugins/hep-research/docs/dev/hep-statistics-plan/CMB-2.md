@@ -218,19 +218,31 @@ each plain block-5 request is superseded by the next one.
 | Request | Kind | Campaign (mode) | Commit | Resources | Max core-h | Config hash | Bundle | State |
 |---|---|---|---|---|---|---|---|---|
 | CMB-2-static-fork-1 | full | static-fork (check) | 28999792d | 8 CPU, 16000 MB, 02:00:00 | 48 | 1ce67ed61cea | f686f36c6c76 | superseded (plain block-5 request) |
-| CMB-2-static-fork-2 | full | static-fork (check) | 28999792d | 8 CPU, 16000 MB, 02:00:00 | 48 | cce849fcad50 | f686f36c6c76 | requested (8 excluded) |
+| CMB-2-static-fork-2 | full | static-fork (check) | 28999792d | 8 CPU, 16000 MB, 02:00:00 | 48 | cce849fcad50 | f686f36c6c76 | requested (8 excluded); collected (8342820 wn11), closed |
 | CMB-2-static-head-3 | full | static-head (check) | 37f884249 | 8 CPU, 16000 MB, 02:00:00 | 48 | e59964e1bb46 | 9e20ab9085f2 | superseded (plain block-5 request) |
-| CMB-2-static-head-4 | full | static-head (check) | 37f884249 | 8 CPU, 16000 MB, 02:00:00 | 48 | 2d01268f8932 | 9e20ab9085f2 | requested (8 excluded) |
+| CMB-2-static-head-4 | full | static-head (check) | 37f884249 | 8 CPU, 16000 MB, 02:00:00 | 48 | 2d01268f8932 | 9e20ab9085f2 | requested (8 excluded); collected (8342592 wn13), closed |
 | CMB-2-units-fork-5 | pilot | units-fork (modules) | 28999792d | 1 CPU, 2000 MB, 01:00:00 | 51 | b67f9bbc0bb7 | 6d11ecd8a748 | superseded (plain block-5 request) |
-| CMB-2-units-fork-6 | pilot | units-fork (modules) | 28999792d | 1 CPU, 2000 MB, 01:00:00 | 51 | e6efc8bc7ca7 | 6d11ecd8a748 | requested (8 excluded) |
+| CMB-2-units-fork-6 | pilot | units-fork (modules) | 28999792d | 1 CPU, 2000 MB, 01:00:00 | 51 | e6efc8bc7ca7 | 6d11ecd8a748 | requested (8 excluded); collected (pilot 8343251 wn13), closed with the full run |
 | CMB-2-batch-privacy-fork-7 | pilot | batch-privacy-fork (modules) | 28999792d | 1 CPU, 2000 MB, 01:00:00 | 3 | f7d920f8d923 | 238cf45ba43c | superseded (plain block-5 request) |
-| CMB-2-batch-privacy-fork-8 | pilot | batch-privacy-fork (modules) | 28999792d | 1 CPU, 2000 MB, 01:00:00 | 3 | af5d9cc016f4 | 238cf45ba43c | requested (8 excluded) |
+| CMB-2-batch-privacy-fork-8 | pilot | batch-privacy-fork (modules) | 28999792d | 1 CPU, 2000 MB, 01:00:00 | 3 | af5d9cc016f4 | 238cf45ba43c | requested (8 excluded); collected (8343119 wn13), closed |
 | CMB-2-units-head-9 | pilot | units-head (modules) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 51 | d2caec98e389 | 7156b65a9f5b | superseded (plain block-5 request) |
-| CMB-2-units-head-10 | pilot | units-head (modules) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 51 | 5fb058370305 | 7156b65a9f5b | requested (8 excluded) |
+| CMB-2-units-head-10 | pilot | units-head (modules) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 51 | 5fb058370305 | 7156b65a9f5b | requested (8 excluded); collected (pilot 8343104 wn17), closed with the full run |
 | CMB-2-batch-privacy-head-11 | pilot | batch-privacy-head (modules) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 3 | 403c18da0529 | c73f88bb56f7 | superseded (plain block-5 request) |
-| CMB-2-batch-privacy-head-12 | pilot | batch-privacy-head (modules) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 3 | 521da2316ab0 | c73f88bb56f7 | requested (8 excluded) |
+| CMB-2-batch-privacy-head-12 | pilot | batch-privacy-head (modules) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 3 | 521da2316ab0 | c73f88bb56f7 | requested (8 excluded); collected (8342853 wn11), closed |
 | CMB-2-gate-family-13 | pilot | gate-family (study) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 3 | 0f64829e10c4 | 4ef3fcafb09f | superseded (plain block-5 request) |
-| CMB-2-gate-family-14 | pilot | gate-family (study) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 3 | f147001200cb | 4ef3fcafb09f | requested (8 excluded) |
+| CMB-2-gate-family-14 | pilot | gate-family (study) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 3 | f147001200cb | 4ef3fcafb09f | requested (8 excluded); collected (8342563 wn13), verdict pass, closed |
+| CMB-2-readers-final-15 | pilot | readers-final (modules) | 6686eb265 | 1 CPU, 2000 MB, 01:00:00 | 9 | 5f5f10ed1e3b | b420c547c849 | superseded (plain block-5 request) |
+| CMB-2-readers-final-16 | pilot | readers-final (modules) | 6686eb265 | 1 CPU, 2000 MB, 01:00:00 | 9 | 736911c20fd5 | b420c547c849 | rejected (broken `--list` token; two readers missing); closed |
+| CMB-2-readers-final2-17 | pilot | readers-final2 (modules) | 6686eb265 | 1 CPU, 2000 MB, 01:00:00 | 11 | b465e19b9d7d | 09fcf55ebdbf | superseded (plain block-5 request) |
+| CMB-2-readers-final2-18 | pilot | readers-final2 (modules) | 6686eb265 | 1 CPU, 2000 MB, 01:00:00 | 11 | 57189d428b2b | 09fcf55ebdbf | approved, stopped by the orchestrator before submission; closed |
+| CMB-2-readers-final3-19 | pilot | readers-final3 (modules) | 325a333c9 | 1 CPU, 2000 MB, 01:00:00 | 11 | 4aecad15fc24 | cdf20de7cb01 | superseded (plain block-5 request) |
+| CMB-2-readers-final3-20 | pilot | readers-final3 (modules) | 325a333c9 | 1 CPU, 2000 MB, 01:00:00 | 11 | b06ed16b0aaa | cdf20de7cb01 | requested (8 excluded); collected (pilot 8343140 wn13) |
+| CMB-2-units-fork-21 | full | units-fork (modules) | 28999792d | 1 CPU, 2000 MB, 01:00:00 | 51 | b67f9bbc0bb7 | 6d11ecd8a748 | superseded (plain block-5 request) |
+| CMB-2-units-fork-22 | full | units-fork (modules) | 28999792d | 1 CPU, 2000 MB, 01:00:00 | 51 | e6efc8bc7ca7 | 6d11ecd8a748 | requested (8 excluded); collected (c0001-c0024, array 8349065), closed |
+| CMB-2-units-head-23 | full | units-head (modules) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 51 | d2caec98e389 | 7156b65a9f5b | superseded (plain block-5 request) |
+| CMB-2-units-head-24 | full | units-head (modules) | 37f884249 | 1 CPU, 2000 MB, 01:00:00 | 51 | 5fb058370305 | 7156b65a9f5b | requested (8 excluded); collected (c0001-c0024, array 8349676), closed |
+| CMB-2-readers-final3-25 | full | readers-final3 (modules) | 325a333c9 | 1 CPU, 2000 MB, 01:00:00 | 11 | 4aecad15fc24 | cdf20de7cb01 | superseded (plain block-5 request) |
+| CMB-2-readers-final3-26 | full | readers-final3 (modules) | 325a333c9 | 1 CPU, 2000 MB, 01:00:00 | 11 | b06ed16b0aaa | cdf20de7cb01 | requested (8 excluded); collected (c0001-c0004, array 8349854), closed |
 
 Post-review readers (step-10 style, the post-review commits 6686eb265 and the verdict commit change only docs, records
 and the test module): CMB-2-readers-final-16 REJECTED by the approver (the `--list` value held one module per line, so
@@ -249,14 +261,45 @@ test_outputs_keep_their_version (copies only contracts, core, .claude-plugin, pr
 (sci-fixes.json unchanged); test_input_inspector (JSON under profiles and examples only); test_cli_robustness and
 test_cli_contract (no script changed after 37f884249); test_run_all_checks* (checks mocked).
 
+
+Results (collected 2026-12-11; every campaign merged by block 7, status complete; all 55 attempts COMPLETED with exit 0,
+no exit-120 failure; content scan of every output and log: no NUL byte, no "Failed to find font", every JSON parses,
+every log ends with its unittest summary):
+- 2-h ceph rule against the drains of 12-10/12-11 (wn13 22:37:33Z and 02:26:13Z, wn29 03:36:22Z, wn32 03:59:55Z,
+  wn17 04:38:50Z, wn16 05:03:10Z, wn22 hardware, wn12): no suspect chunk. Hosts: units-fork wn14 x22, wn16 x2 (ended
+  00:38-00:39Z), wn13 x1 (pilot, 18:41Z on 12-10); units-head wn14 x22, wn11 x2 (wn11 not drained), wn17 x1 (pilot,
+  18:24Z on 12-10); readers-final3 wn14 x2, wn16 x2 (ended 01:19-01:21Z), wn13 x1 (pilot, 18:28Z on 12-10). Latest
+  chunk end 2026-12-11T01:20:43Z. No redo campaign.
+- static (32 checks): FORK and HEAD identical, 30 pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail.
+- batch-privacy: OK at FORK and HEAD.
+- units (696 modules per side): 694 OK each side; per-module differences FORK vs HEAD are exactly two:
+  `test_unfolding_coverage_gate` FAILED at FORK (module absent there, expected) and OK at HEAD;
+  `test_multiple_testing` OK at FORK and FAILED at HEAD, the known Hypothesis Sidak tie flake
+  (`test_adjusted_bounds_and_nesting`, falsifying example `('bonferroni', 'sidak', [0.25], 0.25)`, the same example
+  recorded in INF-1 and R10b); CMB-2 changes no file that module imports or reads. `event-display.test_page` runs no
+  tests on both sides (same status).
+- readers-final3 (180 modules at the verdict commit): 179 OK; `test_g4sim_digi_assess` FAILED in
+  `test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes` (`saving_core_minutes` -0.028, expected > 0),
+  the timing-projection assertion recorded as load-dependent in MOD-6 and TST-1, not a text reader; the same module is OK
+  at FORK and at 37f884249 (units c0005 on both sides), and 37f884249..325a333c9 changes only docs, records and the CMB-2
+  test module. Chunk c0002 (8349854_1, wn16, ended 01:19:12Z) is not suspect under the 2-h rule.
+- Ledger: every CMB-2 campaign is closed (static-fork, static-head, batch-privacy-fork, batch-privacy-head,
+  gate-family, readers-final, readers-final2, units-fork, units-head, readers-final3).
+
+Full checks: units FORK vs HEAD differ only by the new module and one known flake; readers of the final commit 179/180
+OK with one known timing flake; study gate_family pass. This results paragraph is a record-only commit after the
+verdict commit 325a333c9; it changes only this record, which no readers-final3 module asserts on beyond the
+hep-statistics-plan readers already run.
 ## Open issues
-- Study verdict reading of the negative control (inconclusive when Tikhonov 0.1 does not fail): ruled by the
-  orchestrator (2026-12-10) an instance of the CMB-1 precedent, not a new A4 #5 rule; reported to the user at gate 3.
+- USER ITEM FOR GATE 3 (not settled by this package): the study verdict reading of the negative control (the run is
+  inconclusive when Tikhonov 0.1 does not fail). The orchestrator ruled on 2026-12-10 that it is an instance of the
+  CMB-1 precedent, not a new A4 #5 rule; the user has not confirmed that ruling. It must be put to the user at gate 3.
+  In this run the control did fail (33 of 55 tests), so the inconclusive branch was not reached.
+- Known flakes seen in the full runs (not CMB-2 regressions): `test_multiple_testing` (Hypothesis Sidak tie) at HEAD,
+  `test_g4sim_digi_assess` (timing projection) in readers-final3.
 
 ## Resume
-- Waiting for jobs: CMB-2-static-fork-2, CMB-2-static-head-4, CMB-2-units-fork-6 (pilot c0000),
-  CMB-2-units-head-10 (pilot c0000), CMB-2-batch-privacy-fork-8, CMB-2-batch-privacy-head-12, CMB-2-gate-family-14.
-- Next: after the units pilots, full requests for c0001-c0024 on both sides (throttle 12); collect (2-h rule, content
-  scan); compare FORK and HEAD static, units and batch-privacy; merge the gate-family chunk and run
-  `gate_family.py verdict`; on pass: grade tested in the capability matrix and VALIDATION; then DONE_READY.
+- No CMB-2 job pending; every campaign collected and closed in the ledger. No redo needed (no suspect chunk, no
+  exit-120 failure).
+- Next: DONE_READY at the record commit; the gate-3 user item above stays open for the user.
 - State file: `$HUB/.hepstats/jobs/CMB-2/resume.json`.
