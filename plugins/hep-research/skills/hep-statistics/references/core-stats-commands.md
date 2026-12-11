@@ -1174,9 +1174,12 @@ gate, `gate.projection`).
   whatever the parameter's unit or the bound's distance; one refit from the inward point the derivative names);
   A fit counts only when its minimum is resolved above the rounding of -ln L (position noise eps |-ln L| / step
   at most 0.01 errors) and, for the parameter-unit refit, not above the point the failed fit reached; otherwise the
-  toy fails. More than 1% failed fits is `failed`. Limit: with the estimate within a few errors of 0 (background
-  dominated, signal near 0; or an error much larger than 1 in the parameter's unit), 1-2 toys in 60 fail at 1e7
-  counts and 1-15 in 60 at 1e8, so `--toys` reports `failed`; at 1e9 counts and above almost every toy fails.
+  toy fails. More than 1% failed fits is `failed`. Limit: it follows the total -ln L over all bins (total counts),
+  not the counts per bin. With the estimate within a few errors of 0 (background dominated, signal near 0; or an
+  error much larger than 1 in the parameter's unit), some toys fail from about 1e7 total counts (1-2 in 60 at 1e7,
+  1-15 in 60 at 1e8), so `--toys` reports `failed`. Above about 4e9 in |-ln L| (about 2.5e8 total counts) most toys
+  fail. Accepted estimates can be up to about 0.014 errors off there (the 0.01 is a noise scale, not a bound). The
+  rounding scale is |-ln L| itself, right for the two families `--toys` accepts.
   Toy estimates without spread (all equal) make the comparison `undecided`.
 - Shared algebra: `fisher.py` (helper, no CLI; needs NumPy) holds `fisher_gaussian`, `fisher_poisson`, `covariance`,
   `eigen_screen` (called by `degeneracy.fisher_screen`), `correlation_measures` (called by

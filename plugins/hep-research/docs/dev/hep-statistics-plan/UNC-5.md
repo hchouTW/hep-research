@@ -283,6 +283,17 @@ Files:
   0-30) gives sha256 17ed3386 at the r3 code, as at 424eb3a26. Smoke runs at 00:27-00:55Z and 01:28-01:31Z on
   2026-12-11, run only. So fisher-toys4 (never submitted) is withdrawn only because it pins 424eb3a26, and the study
   is refrozen at the fix commit under the same fisher_toys3.prereg.json. No new prereg.
+- r4 (fresh context, `$HUB/.hepstats/tmp/review-UNC-5-r4/review-r4.md`): ACCEPT-CONDITIONAL, no B findings.
+  - B1-r3.1 and B1-r3.2 are fixed. The reviewer could not make the guard accept a materially wrong estimate (worst
+    0.0135 sigma).
+  - Study invariance confirmed: q2, 24,000 toys bit-identical at 424eb3a26 and 62ec61558; smoke 17ed3386 at both.
+  - C1-r4 (VALIDATION named fisher-toys4) is corrected by an appended dated line naming fisher-toys5.
+  - N-r4.2 (the limit is in total -ln L, about 4e9, not per-bin counts) is restated in core-stats-commands, CHANGELOG
+    and VALIDATION.
+  - N-r4.1 (RESOLVED_SIGMA is a noise scale, estimates up to 0.0135 sigma) and N-r4.3 (|f| as the rounding scale)
+    are documented as known limits. The code is not changed, so the campaigns pinned at 62ec61558 stay valid.
+  - N-r4.4 (absolute 1e-9 slack in `_boundary_minimum`, pre-existing, fail-safe): left as it is.
+  - N-r4.5: re-timing below.
 
 ## Step 0 default tools
 None changed (fisher_forecast.py is new and not a Step 0 default; degeneracy.py's output is unchanged).
@@ -357,3 +368,5 @@ None (P2; metamorphic tests added in the module).
   green. CHANGELOG +29/-0 and VALIDATION +90/-0 against FORK.
 
 ## Open issues
+- When fisher-toys5 is evaluated: record (A9.6) that it ran the 62ec61558 code under the 424eb3a26 prereg
+  fisher_toys3.prereg.json. Cite the smoke hash 17ed3386 and review r4's q2 (24,000 toys bit-identical).

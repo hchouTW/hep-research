@@ -22,7 +22,8 @@ Software checks establish contract consistency only, not physical validity.
   exactly; refit in parameter units when that fails) and start one error inside a lower or upper bound that theta0 is on or
   near; a fit failing on a bound counts only when the refit on the bound is not higher and the KKT derivative in
   error units, the bound shifted to 0, holds. A toy fit counts only when its minimum is resolved above the rounding
-  of -ln L; at 1e7 counts and above with the estimate near 0, some toys fail and `--toys` reports `failed`. New tool contract `contracts/tool_contracts/fisher_forecast.json` (1.2.0,
+  of -ln L; from about 1e7 total counts over all bins with the estimate near 0, some toys fail and `--toys` reports
+  `failed`; above about 4e9 in |-ln L| (about 2.5e8 total counts) most toys fail. New tool contract `contracts/tool_contracts/fisher_forecast.json` (1.2.0,
   method `fisher-forecast`; `core/stats/applicability_table.json` regenerated) and new helper `core/stats/fisher.py`
   (needs NumPy), which now holds the Fisher screen of `degeneracy.py` (`degeneracy.fisher_screen` calls
   `fisher.eigen_screen`, unchanged output, so `covariance_fit.py` and `propagation_fit.py` are unchanged) and the

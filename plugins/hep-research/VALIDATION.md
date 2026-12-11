@@ -2428,3 +2428,22 @@ Review r2 (2026-12-10), N1 and N2:
   - the study copy (yields x 1.7, seeds 11 and 12, items 0-30) gives the same bytes, sha256 17ed3386, before and
     after this fix;
   - fisher-toys4 is refrozen at the fix commit under fisher_toys3.prereg.json, unchanged.
+- Correction (2026-12-11, after review r4 of UNC-5):
+  - The third correction's last line is wrong. fisher-toys4 was withdrawn (never submitted). The frozen study is
+    fisher-toys5 (request UNC-5-fisher-toys5-40) at 62ec61558, under the unchanged fisher_toys3.prereg.json
+    (424eb3a26). When the study is evaluated, its record states that it ran the 62ec61558 code under the 424eb3a26
+    prereg, with evidence:
+    - the smoke copy is sha256 17ed3386 at both commits;
+    - review r4 probe q2: 24,000 toys on the study settings, bit-identical at both commits.
+  - Limit restated (N-r4.2): it follows the total -ln L over all bins, i.e. the total counts, not the counts per bin.
+    The third correction quoted counts per bin. With the estimate near 0, fits fail from |-ln L| above about
+    4.5e9 max(1, |u|), about 2.5e8 total counts. Examples:
+    - one bin of 4e8 counts: 75-95 of 100 toys fail;
+    - ten bins of 1e8 counts each: 60 of 60 fail, where one bin of 1e8 fails 0-15 of 60.
+  - Known limits, not changed (code frozen with the pinned campaigns):
+    - (N-r4.1) RESOLVED_SIGMA = 0.01 is a noise scale, not a bound. At 2e8-4e8 counts accepted estimates reach
+      0.0106-0.0135 errors (4 of about 2,800 toys), almost all with `hessian_ill_conditioned`. This is harmless for a
+      spread comparison at tau 0.1.
+    - (N-r4.3) `_resolved` takes |-ln L| as the rounding scale. That holds within about 10% for the two families
+      `--toys` accepts (builtin binned-poisson, gaussian-chi2). A family with "full" constants would need
+      `model.magnitude()` (the sum of |terms|) instead.

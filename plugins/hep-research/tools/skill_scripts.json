@@ -2116,7 +2116,7 @@
   {
    "skill": "hep-statistics",
    "name": "design_estimates.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1185",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1188",
    "matches": []
   },
   {
@@ -2134,7 +2134,7 @@
   {
    "skill": "hep-statistics",
    "name": "evaluate_design.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1186",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1189",
    "matches": []
   },
   {
