@@ -195,7 +195,13 @@ fixed without regressions; C3 (step 7) open. Handled:
 - N11 (`overlap` accepted a step without a flag column): refused (exit 2), tested in
   `test_not_applicable_step_is_refused_as_a_cut`.
 - Merge anchor (SEL-2 review note): the CASE_MODULES line of `tests/core/metamorphic.py` moved to the start of the
-  tuple. SEL-2 appends after the r10b line, so the two hunks no longer touch.
+  tuple. hepstats/sel-2 inserts its line after the t1 line, so one unchanged line separates the two hunks (the r3
+  trial merge was clean; wording corrected after review r3 N12).
+
+Round r3 (focused, `$HUB/.hepstats/tmp/review-SEL-3-r3/review-r3.md`): ACCEPT, no B or C findings. N12 (anchor
+wording) is corrected above. N13 (long lines in core-stats-commands.md and CHANGELOG) and N14 (a redundant `elif`, and
+the Holm test checks that adjusted p-values exist but not their values) are left as they are: the code and the
+shipped docs stay at 6924c83af, which the step-7 campaigns run.
 
 ## Step 0 default tools
 
@@ -211,7 +217,7 @@ entry may narrow it.
 
 ## Batch runs
 Prepared with block 5 and `add_exclude_wn10.sh` (8-node exclude list; THROTTLE=12 for the units campaigns); the
-orchestrator submits. Every plain block-5 request (-1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25) is withdrawn. Resume
+orchestrator submits. Every plain block-5 request (-1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25, -27, -29, -31) is withdrawn. Resume
 file `$HUB/.hepstats/jobs/SEL-3/resume.json`.
 
 First round (2026-12-11, HEAD c0745bc91): the approver rejected units-fork-6 and units-head-8 on item 5, because
@@ -226,19 +232,22 @@ with a pessimistic largest chunk of 1402 s (1549 s with the approver's `tmax.jso
 
 | Request | Campaign | Mode | Commit | Chunks | Resources | Status |
 |---|---|---|---|---|---|---|
-| SEL-3-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 36fc8afc6 (FORK) | 1 | 8 CPU, 16 GB, 2 h | approved, submitted |
-| SEL-3-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | approved, submitted |
+| SEL-3-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 36fc8afc6 (FORK) | 1 | 8 CPU, 16 GB, 2 h | done, hpa-wn14 (not drained) |
+| SEL-3-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | done, hpa-wn14 (not drained) |
 | SEL-3-units-fork-6 | units-fork | modules, pilot | 36fc8afc6 | 24 x 30 | 1 CPU, 2 GB, 1 h | rejected (timing), withdrawn |
 | SEL-3-static-head-4 | static-head | check | c0745bc91 | 1 | 8 CPU, 16 GB, 2 h | approved, superseded, withdrawn |
 | SEL-3-units-head-8 | units-head | modules, pilot | c0745bc91 | 24 x 30 | 1 CPU, 2 GB, 1 h | rejected (timing), withdrawn |
 | SEL-3-privacy-head-12 | privacy-head | modules | c0745bc91 | 1 | 1 CPU, 2 GB, 1 h | approved, superseded, withdrawn |
-| SEL-3-units-fork2-14 | units-fork2 | modules, pilot (c0000) | 36fc8afc6 (FORK) | 30 x 24 (last 5), throttle 12 | 1 CPU, 2 GB, 1 h | approved, submitted |
+| SEL-3-units-fork2-14 | units-fork2 | modules, pilot (c0000) | 36fc8afc6 (FORK) | 30 x 24 (last 5), throttle 12 | 1 CPU, 2 GB, 1 h | c0000 done, hpa-wn17, ended 02:37:42Z (wn17 drained 04:38:50Z, 2 h 01 min later: outside the window) |
 | SEL-3-static-head2-16 | static-head2 | check | c3a0dede7 | 1 | 8 CPU, 16 GB, 2 h | approved, superseded by the r2 fixes, withdrawn |
 | SEL-3-units-head2-18 | units-head2 | modules, pilot (c0000) | c3a0dede7 | 30, same list | 1 CPU, 2 GB, 1 h | approved, superseded by the r2 fixes, withdrawn |
 | SEL-3-privacy-head2-20 | privacy-head2 | modules (test_batch_privacy) | c3a0dede7 | 1 | 1 CPU, 2 GB, 1 h | approved, superseded by the r2 fixes, withdrawn |
-| SEL-3-static-head3-22 | static-head3 | check | 6924c83af | 1 | 8 CPU, 16 GB, 2 h | prepared |
-| SEL-3-units-head3-24 | units-head3 | modules, pilot (c0000) | 6924c83af | 30, same list | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-3-privacy-head3-26 | privacy-head3 | modules (test_batch_privacy) | 6924c83af | 1 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-static-head3-22 | static-head3 | check | 6924c83af | 1 | 8 CPU, 16 GB, 2 h | done, hpa-wn11 (not drained) |
+| SEL-3-units-head3-24 | units-head3 | modules, pilot (c0000) | 6924c83af | 30, same list | 1 CPU, 2 GB, 1 h | c0000 done, hpa-wn14 (not drained) |
+| SEL-3-privacy-head3-26 | privacy-head3 | modules (test_batch_privacy) | 6924c83af | 1 | 1 CPU, 2 GB, 1 h | done but SUSPECT: hpa-wn16 ended 04:02:21Z, drained 05:03:10Z; redone as privacy-head4 |
+| SEL-3-units-fork2-30 | units-fork2 | modules, full c0001-c0029 | 36fc8afc6 (FORK) | 29 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-units-head3-32 | units-head3 | modules, full c0001-c0029 | 6924c83af | 29 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-privacy-head4-33 | privacy-head4 | modules (test_batch_privacy), pilot = the single chunk | 6924c83af | 1 | 1 CPU, 2 GB, 1 h | prepared (-28, a full-kind request for it, withdrawn) |
 
 ## Open issues
 1. Layout deviation (A6.1 #1): the operations live in a new script `cutflow_factorization.py`, not as subcommands of
