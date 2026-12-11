@@ -2,7 +2,7 @@
 
 - Spec: Part B §6.6 SEL-6 (`cutflow_stats.py compare`); A5.2 row 3.2, P1, goals C; dependencies R10b, TST-2 (merged)
 - Branch / FORK: hepstats/sel-6 / 36fc8afc66af203268240c57014c9d06af26c0ae (hepstats/integration after R3a)
-- Status: WAITING_JOBS (steps 2-7 done; code head e05be3861, prereg 4feab33a1)
+- Status: review r1 rework done (code head caea571b4, prereg 4feab33a1); WAITING_JOBS for the re-frozen campaigns
 
 ## Current state check
 - Search commands (worktree at FORK): `git grep -il 'mcnemar\|discordant\|sync exercise\|synchroni'`;
@@ -169,20 +169,41 @@ Not applicable (R4 only).
 None: `test_cutflow_compare.py` has its own metamorphic tests (side swap, event-row permutation).
 
 ## Batch runs
-Prepared 2026-12-11 with block 5 and `add_exclude_wn10.sh` (8-node exclude list incl. hpa-wn10; THROTTLE=12 for the
-units campaigns); not submitted (the orchestrator submits). Plain block-5 requests -1, -3, -5, -7, -9, -11 are
-withdrawn. Dry-run proofs `units-*.dryrun.txt`, `units-*.argproof.json` (exact cover of 800, module_timeout 1800; the
-FORK dry run reports test_cutflow_compare absent at FORK, as expected for a new module). Resume file
-`$HUB/.hepstats/jobs/SEL-6/resume.json`.
+All requests are prepared with block 5 and `add_exclude_wn10.sh` (8-node exclude list including hpa-wn10;
+THROTTLE=12 for the units campaigns). The orchestrator submits; the plain block-5 requests are withdrawn.
+
+First freeze (code head e05be3861):
+- Approved: static-fork-2 and privacy-fork-10 (submitted by the orchestrator).
+- Superseded by the r1 fix commit: static-head-4 and privacy-head-12.
+- Rejected on approval item 5 (frozen full, with no pilot): units-fork-6 and units-head-8.
+- units-fork-14 (a FORK pilot of the 800-module list) is superseded, because the r1 head adds three modules.
+
+Module list after r1 (caea571b4), 803 modules. modlist2 plus the all-edge closure add three readers of
+`skills/hep-statistics/SKILL.md`: `test_handoff_text`, `test_dis_kinematics` and `test_measure_entrypoints_budget`.
+- Chunking (order2.py): 30 chunks of 27 (the last has 20).
+- 29 modules are over 300 s; each chunk holds at most one of them.
+- The pessimistic largest chunk is 1598 s.
+
+Proofs, all in `$HUB/.hepstats/SEL-6/`:
+- `units-fork2.argproof.json` and `units-head2.argproof.json`: exact cover of 803, module_timeout 1800.
+- `*.dryrun.txt`: at FORK, only `test_cutflow_compare` is absent (a new module).
+
+Full requests for c0001-c0029 follow the pilots.
 
 | Request | Campaign | Mode | Commit | Chunks | Resources | Status |
 |---|---|---|---|---|---|---|
-| SEL-6-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 36fc8afc6 (FORK) | 1 | 8 CPU, 16 GB, 2 h | prepared |
-| SEL-6-static-head-4 | static-head | check | e05be3861 | 1 | 8 CPU, 16 GB, 2 h | prepared |
-| SEL-6-units-fork-6 | units-fork | modules, full c0000-c0029 | 36fc8afc6 (FORK) | 30 x 27 (last 17), throttle 12 | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-6-units-head-8 | units-head | modules, full c0000-c0029 | e05be3861 | 30, same list | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-6-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-6-privacy-head-12 | privacy-head | modules (test_batch_privacy) | e05be3861 | 1 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 36fc8afc6 (FORK) | 1 | 8 CPU, 16 GB, 2 h | approved, submitted |
+| SEL-6-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | approved, submitted |
+| SEL-6-static-head2-16 | static-head2 | check | caea571b4 | 1 | 8 CPU, 16 GB, 2 h | prepared |
+| SEL-6-units-fork2-18 | units-fork2 | modules, pilot c0000 | 36fc8afc6 (FORK) | 30 x 27 (last 20), throttle 12 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-units-head2-20 | units-head2 | modules, pilot c0000 | caea571b4 | 30, same list | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-6-privacy-head2-22 | privacy-head2 | modules (test_batch_privacy) | caea571b4 | 1 | 1 CPU, 2 GB, 1 h | prepared |
+
+Withdrawn requests:
+- the plain block-5 requests -1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21;
+- static-head-4 and privacy-head-12 (superseded);
+- units-fork-6 and units-head-8 (rejected);
+- units-fork-14 (superseded).
 
 ## Open issues
 Decisions for the user at gate 3 (A6.1 #1; review r1 C2, raised by the orchestrator), not agreed yet:
