@@ -772,6 +772,46 @@ Readers run, round 2 (2026-12-11 ~05:00Z), after the approver verdict r8
   nodes take no jobs. Which two nodes to swap out is the orchestrator's or user's decision: question to the
   orchestrator.
 
+Collected 2026-12-11 ~06:10Z: the readers-final2 pilot (-60) and batch-privacy-readers2 (-62). Read from the
+campaign directories (no Slurm polling).
+
+| Campaign | Request | Job | Node | Ended (UTC) | Elapsed | Max RSS | 2-h window ends | Result |
+|---|---|---|---|---|---|---|---|---|
+| readers-final2 pilot c0000 | MOD-4-readers-final2-60 | 8356459_0 | hpa-wn14 | 05:58:08 | 485 s | 250 MB | 07:58:08Z | 24/24 modules ok |
+| batch-privacy-readers2 | MOD-4-batch-privacy-readers2-62 | 8356107_0 | hpa-wn14 | 05:35:34 | 205 s | 363 MB | 07:35:34Z | 1/1 ok (test_batch_privacy) |
+
+- Scans:
+  - `scan_campaign.py`: no NUL, no truncation;
+  - every outputs/*.json and state.json parses;
+  - no "Failed to find font";
+  - every log has an OK line, none FAILED.
+- 2-h rule. Drains today: wn16 05:03:10Z, wn17 04:38:50Z, wn32 03:59:55Z, wn29 03:36:22Z (ceph_mount), wn22
+  (hardware) and wn13 02:26:13Z; `sinfo -R` at 06:09Z. wn14 has no drain. Both windows are still open: they close at
+  07:35:34Z (batch-privacy-readers2) and 07:58:08Z (readers-final2 c0000); recheck then.
+- Earlier campaigns on now-drained nodes:
+  - units-head8 c0016, c0017 and c0024 ran on wn16 (ended 02:10:58Z to 02:12:09Z). That is more than 2 h before the
+    05:03:10Z drain, so they stay valid.
+  - The wn17 chunks are covered above.
+- Ledger row closed:
+
+  | Request | Campaign | Job | Result | Closed |
+  |---|---|---|---|---|
+  | MOD-4-batch-privacy-readers-58 | batch-privacy-readers | 8354651 | FAILED on hpa-wn17 04:38:09Z (signal 7; log all NUL); node drained 04:38:50Z | closed 2026-12-11: node fault, not used; redone as MOD-4-batch-privacy-readers2-62 (ok) |
+
+- Full request MOD-4-readers-final2-64: chunks c0001 to c0028. It keeps the pilot's list (`readers2.arg`), chunking
+  (29 × 24), `--module-timeout 1800`, config 87c2eed6 and bundle fd62e917, all unchanged from -60. Throttle 12,
+  8-node exclude list, at most 59 core-hours. The plain request -63 is superseded.
+  - Resources: 1 CPU, 2000 MB, 1 h, kept from the pilot. The pilot chunk c0000 has the largest max-time sum,
+    1477 s, and took 485 s with 250 MB RSS.
+- Layout re-confirmed (`$HUB/.hepstats/tmp/MOD-4/readers/recheck_layout.py`, output `recheck_layout.txt`). It takes
+  the per-module MAX over:
+  - approver-SEL-3c, -SEL-2b, -SEL-3d and -UNC-2-final `tmax.json`;
+  - approver-multi-0611 `tmax_corrected.json`;
+  - all 20 `.summ` files outside tmp/.
+
+  Every listed module has a value, and 29 exceed 300 s. Each of the 29 chunks holds exactly one; none holds more.
+  The largest chunk sum is 1477 s.
+
 ## Open issues
 
 1. Spec deviation (A6.1 #1, needs the user's agreement): `shapes.py` does not factor out hep-detector's Crystal Ball
