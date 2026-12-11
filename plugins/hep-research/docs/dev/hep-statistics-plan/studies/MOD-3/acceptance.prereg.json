@@ -1,0 +1,351 @@
+{
+ "study": "MOD-3 acceptance",
+ "package": "MOD-3",
+ "date": "2026-12-11",
+ "code_commit": "1852d04c8",
+ "script": "acceptance.py",
+ "criterion_part_b_6_4_mod3_verbatim": "Acceptance: bias tests with injected signals; coverage of discrete profiling verified with toys.",
+ "correctness_condition_verbatim": "Discrete profiling includes a declared penalty for the number of parameters of each function (for example +1 per parameter in -2 ln L, Dauncey et al. 2015), and its coverage is checked with toys generated from each candidate function.",
+ "rule_verbatim_section_7_1": "A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is >= nominal - delta (delta = min(0.03, 0.3*(1 - C)) [Proposal], so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N >= z^2_{1-alpha/m}*C(1-C)/delta^2 (alpha = 0.05) and the binomial error <= 0.01",
+ "rule_verbatim_r1_agreement": "This R1 agreement rule (|Delta| <= z_{1-alpha/(2m)}*sigma_comb) [...] Where the agreement rule is used outside coverage and CLs and the use states no tolerance of its own, the power tolerance is 0.02 relative [Proposal] (task spec R2 acceptance; toy count so that (z_{1-alpha/(2m)} + z_{1-beta})*sigma_comb <= tolerance, beta = 0.2)",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "coverage_level": 0.6827,
+ "coverage_delta": 0.03,
+ "binomial_error_max": 0.01,
+ "power_tolerance_relative": 0.02,
+ "max_failed_fraction": 0.02,
+ "families": {
+  "A-coverage": "the 8 part A configurations: |mu-hat - S| <= total_error = sqrt(error^2 + max|S_spur|^2)",
+  "A-recovery": "the 4 part A configurations with S > 0: d = mu-hat - (S + S_spur(signal mass)), the R1 agreement rule with the power condition",
+  "B-envelope": "the 6 part B configurations whose truth is a candidate: the envelope interval (all candidates, no spurious-signal exclusion)",
+  "B-total": "the 2 part B configurations with the outside-family truth: the tool's procedure (candidates above the spurious-signal threshold left out, total interval with the largest spurious signal of the retained candidates)"
+ },
+ "toy_count_derivation": "N >= z^2 C (1 - C) / delta^2 with z = z_(1-0.05/8) = 2.4977 (the largest family, m = 8): 1502; binomial error <= 0.01 at C needs N >= 2167; N = 2200 (binomial error 0.0099). Recovery: tolerance 0.02 x 500 = 10 events needs sd(d) / sqrt(N) <= 10 / (z_(1-0.05/8) + z_0.8) = 10 / 3.339, i.e. sd(d) <= 140 events at N = 2200; the yield error is expected near 50 events and below 100 (arithmetic of the background near 140: about 1250 counts within +-1.5 widths; more flexible functions inflate it). S = 500 (about 10 expected errors) was chosen for the power of the recovery test, not 250",
+ "items": 2200,
+ "chunk_size": 20,
+ "chunks": 110,
+ "seed": 202651001,
+ "seed_rule": "toy j of configuration c (part A then part B in this file's order, c = 0..15): numpy.random.default_rng(toy_ensemble.toy_seed(seed + c, j)), one Poisson draw per bin of b + S s",
+ "spurious_threshold": {
+  "kind": "fraction-of-data-error",
+  "value": 0.5
+ },
+ "spurious_threshold_basis": "0.5 of the data yield error, declared here (the tool has no default; 0.5 is looser than the common 0.2 so that the designed configurations are expected to be accepted; a part A function not accepted in every chunk, or a part B outside-family configuration with no retained candidate, makes the verdict inconclusive)",
+ "spectra": {
+  "dijet4": {
+   "lo": 100.0,
+   "bin_width": 2.0,
+   "bins": 40,
+   "sqrt_s": 1000.0,
+   "truth": {
+    "kind": "function",
+    "function": {
+     "family": "dijet",
+     "order": 2
+    },
+    "theta": [
+     -2.491327217590923,
+     10.0,
+     5.0,
+     0.2
+    ]
+   },
+   "signal": {
+    "mass": 140.0,
+    "width": 2.5
+   },
+   "spurious_scan": {
+    "start": 120.0,
+    "stop": 160.0,
+    "step": 5.0
+   },
+   "description": "4-parameter dijet 0.0828 (1 - z)^10 z^-(5 + 0.2 ln z) per unit x, z = x / 1000, 40 bins of 2 on [100, 180] (about 2000 counts per bin at 100 falling to about 67 at 180, by arithmetic)"
+  },
+  "modexp": {
+   "lo": 100.0,
+   "bin_width": 2.0,
+   "bins": 40,
+   "truth": {
+    "kind": "modexp",
+    "norm": 1000.0,
+    "slope": 3.5,
+    "amp": 0.05,
+    "freq": 3.0
+   },
+   "signal": {
+    "mass": 140.0,
+    "width": 2.5
+   },
+   "spurious_scan": {
+    "start": 120.0,
+    "stop": 160.0,
+    "step": 5.0
+   },
+   "description": "1000 exp(-3.5 u) (1 + 0.05 sin(3 u)) per unit x, u = (x - 100) / 80: outside every family of background_families.py"
+  },
+  "dp": {
+   "lo": 100.0,
+   "bin_width": 2.0,
+   "bins": 40,
+   "signal": {
+    "mass": 140.0,
+    "width": 2.5
+   },
+   "spurious_scan": {
+    "start": 120.0,
+    "stop": 160.0,
+    "step": 5.0
+   },
+   "description": "part B spectrum; truths per configuration (about 600 counts per bin at 100 falling to about 40 at 180, by arithmetic)"
+  }
+ },
+ "part_a": {
+  "configurations": [
+   {
+    "name": "a_dijet4_dijet2_s0",
+    "spectrum": "dijet4",
+    "function": {
+     "family": "dijet",
+     "order": 2
+    },
+    "injected": 0
+   },
+   {
+    "name": "a_dijet4_dijet2_s500",
+    "spectrum": "dijet4",
+    "function": {
+     "family": "dijet",
+     "order": 2
+    },
+    "injected": 500
+   },
+   {
+    "name": "a_dijet4_bernstein5_s0",
+    "spectrum": "dijet4",
+    "function": {
+     "family": "bernstein",
+     "order": 5
+    },
+    "injected": 0
+   },
+   {
+    "name": "a_dijet4_bernstein5_s500",
+    "spectrum": "dijet4",
+    "function": {
+     "family": "bernstein",
+     "order": 5
+    },
+    "injected": 500
+   },
+   {
+    "name": "a_modexp_expo-poly3_s0",
+    "spectrum": "modexp",
+    "function": {
+     "family": "expo-poly",
+     "order": 3
+    },
+    "injected": 0
+   },
+   {
+    "name": "a_modexp_expo-poly3_s500",
+    "spectrum": "modexp",
+    "function": {
+     "family": "expo-poly",
+     "order": 3
+    },
+    "injected": 500
+   },
+   {
+    "name": "a_modexp_bernstein5_s0",
+    "spectrum": "modexp",
+    "function": {
+     "family": "bernstein",
+     "order": 5
+    },
+    "injected": 0
+   },
+   {
+    "name": "a_modexp_bernstein5_s500",
+    "spectrum": "modexp",
+    "function": {
+     "family": "bernstein",
+     "order": 5
+    },
+    "injected": 500
+   }
+  ],
+  "procedure": "background-only fit, then the signal-plus-background fit started from it (background_families.fit; as background_functions.py signal-fit); a run fails when either fit does not converge; the spurious-signal scan of the configuration's function on the background-only Asimov template b is computed once per chunk"
+ },
+ "part_b": {
+  "candidates": [
+   {
+    "family": "expo-poly",
+    "order": 2
+   },
+   {
+    "family": "power-law",
+    "order": 2
+   },
+   {
+    "family": "bernstein",
+    "order": 3
+   }
+  ],
+  "penalty_per_parameter": 1.0,
+  "configurations": [
+   {
+    "name": "b_expo-poly2_s0",
+    "spectrum": "dp",
+    "truth": {
+     "kind": "function",
+     "function": {
+      "family": "expo-poly",
+      "order": 2
+     },
+     "theta": [
+      5.703782474656201,
+      -3.0,
+      0.4
+     ]
+    },
+    "truth_outside_family": false,
+    "injected": 0
+   },
+   {
+    "name": "b_expo-poly2_s150",
+    "spectrum": "dp",
+    "truth": {
+     "kind": "function",
+     "function": {
+      "family": "expo-poly",
+      "order": 2
+     },
+     "theta": [
+      5.703782474656201,
+      -3.0,
+      0.4
+     ]
+    },
+    "truth_outside_family": false,
+    "injected": 150
+   },
+   {
+    "name": "b_power-law2_s0",
+    "spectrum": "dp",
+    "truth": {
+     "kind": "function",
+     "function": {
+      "family": "power-law",
+      "order": 2
+     },
+     "theta": [
+      5.703782474656201,
+      4.0,
+      2.0
+     ]
+    },
+    "truth_outside_family": false,
+    "injected": 0
+   },
+   {
+    "name": "b_power-law2_s150",
+    "spectrum": "dp",
+    "truth": {
+     "kind": "function",
+     "function": {
+      "family": "power-law",
+      "order": 2
+     },
+     "theta": [
+      5.703782474656201,
+      4.0,
+      2.0
+     ]
+    },
+    "truth_outside_family": false,
+    "injected": 150
+   },
+   {
+    "name": "b_bernstein3_s0",
+    "spectrum": "dp",
+    "truth": {
+     "kind": "function",
+     "function": {
+      "family": "bernstein",
+      "order": 3
+     },
+     "theta": [
+      300.0,
+      120.0,
+      50.0,
+      22.0
+     ]
+    },
+    "truth_outside_family": false,
+    "injected": 0
+   },
+   {
+    "name": "b_bernstein3_s150",
+    "spectrum": "dp",
+    "truth": {
+     "kind": "function",
+     "function": {
+      "family": "bernstein",
+      "order": 3
+     },
+     "theta": [
+      300.0,
+      120.0,
+      50.0,
+      22.0
+     ]
+    },
+    "truth_outside_family": false,
+    "injected": 150
+   },
+   {
+    "name": "b_modexp_s0",
+    "spectrum": "dp",
+    "truth": {
+     "kind": "modexp",
+     "norm": 300.0,
+     "slope": 3.0,
+     "amp": 0.05,
+     "freq": 3.0
+    },
+    "truth_outside_family": true,
+    "injected": 0
+   },
+   {
+    "name": "b_modexp_s150",
+    "spectrum": "dp",
+    "truth": {
+     "kind": "modexp",
+     "norm": 300.0,
+     "slope": 3.0,
+     "amp": 0.05,
+     "freq": 3.0
+    },
+    "truth_outside_family": true,
+    "injected": 150
+   }
+  ],
+  "procedure": "background_functions.py _envelope (the tool's code) on each toy; level z^2 at coverage_level; a run fails when the envelope cannot be built (FamilyError)"
+ },
+ "failure_policy": "failed runs count as not covering and are left out of the recovery mean; more than max_failed_fraction failed runs, a missing run, a part A function not accepted by its spurious-signal scan in every chunk, a part B outside-family configuration with no retained candidate, a binomial error above binomial_error_max at the nominal level or a failed power condition makes the verdict inconclusive",
+ "verdict_rule": "pass when every test of the four families passes and nothing is inconclusive; fail when any test fails and nothing is inconclusive; inconclusive otherwise (the script's precedence: inconclusive over fail). Every configuration is reported with its own outcome; any failing coverage or recovery row blocks the tested grade whatever the overall label (as ruled for MOD-5)",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "pilot": "one Slurm chunk (items 0-19) first, at the default job resources, for timing and failure counts (A9.6); its counts are part of the study, not read for outcomes before the full run",
+ "ensemble": "plug-in at the preregistered truth (no auxiliary measurement)",
+ "seed_disjointness": "MOD-3 range 202651000-202651999 (suggested by the orchestrator); bases 202651001-202651016 (seed + c, c = 0..15, no other offsets; toy_seed hashes the base with the index, so streams of different bases are disjoint). Scanned 2026-12-11 15:58Z on all 59 local branches (hepstats/* and main), every file under docs/dev/hep-statistics-plan/ (studies/**/*.prereg.json and records): the 9-digit numbers from 202645000 to 202659999 are 202645000-202649999 (UNC-5, MOD-6, SEL-3, others; ranges up to 202649999), 202650000-202650043 (T2-F1), 202652000-202652999 (MOD-2) and 202659999 (a range end); none in 202651000-202651999, and no study offsets a base below 202651000 by 1000 or more",
+ "disclosure": [
+  "All times UTC, 2026-12-11; login node, lrun. 'Read' means the output was displayed to the agent.",
+  "Before this preregistration, during development of the tool (code commit 1852d04c8 and its drafts), smoke runs on OTHER synthetic inputs (never these spectra, truths, candidate sets, signal width 2.5 or these seeds) displayed: order-select selections and p-values on exponential and dijet-like spectra; spurious-signal verdicts on a dijet-like template (z = x / 1000, signal width 2; expo-poly-1 rejected, expo-poly-2, dijet-1, power-law-2 accepted at threshold 0.2 of the data error); about 15:3x discrete-profile coverage toys on that dijet-like spectrum with candidates expo-poly-2, dijet-1, power-law-2 (50 toys per truth, seed 9): coverages 0.70, 0.72, 0.70 at nominal 0.6827, envelope-coverage pass; the unit tests (tests/skills/hep_statistics/test_background_functions.py) compute a 50-toy coverage check on an exponential spectrum with one candidate (seed 7) and assert only that the check ran.",
+  "15:56:46-15:57:05 timing micro-benchmark (A9.6): acceptance.py run on items [0, 1) with a copy of this design at seed 999000 (outside the study stream; otherwise identical); read: 16.7 s, 88 keys, the 16 *_failed counts (all 0), maximum RSS 62 MB. No covered, recovery, spurious-signal or retained-candidate value was displayed.",
+  "15:57:13-15:57:58 the same on items [0, 4) at seed 999000; read: 44.9 s, the total of the failed counts (0), maximum RSS 62 MB. Nothing else displayed.",
+  "The configurations, truth parameters, functions and threshold were chosen by arithmetic (expected counts and an expected yield error from the background near the mass) before these benchmarks and were not changed after them, except: the part A injected yield was raised from 250 (the benchmarked design) to 500 at about 15:59, by arithmetic only, so that the recovery test's power condition holds for yield errors up to about 140 events (toy_count_derivation); no outcome had been seen. The chunk size of 20 items was chosen from the timing (about 9.4 s per item plus about 7 s setup per chunk on the login node).",
+  "15:59:47-16:00:31 the fast-tier test tests/skills/hep_statistics/test_background_study.py ran on a reduced copy (seed 998000, 4 items, the first 2 part A and the first part B configuration, injected 0 and 500); read: the unittest result only (3 tests OK), no count displayed."
+ ],
+ "timing": "login node: about 9.4 s per item (16 configurations; part B dominates) plus about 7 s of per-chunk setup (spurious-signal scans); a chunk of 20 items about 195 s; 2200 items about 6 CPU-hours (extrapolated); peak RSS about 62 MB"
+}
