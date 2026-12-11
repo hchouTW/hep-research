@@ -9,6 +9,7 @@ development record), negative benchmarks (rejected and incomplete inputs, routes
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import io
 import json
@@ -647,19 +648,27 @@ def _binom_pmf(n, p):
     return [math.exp(cc._log_comb(n, k) + k * lp + (n - k) * lq) for k in range(n + 1)]
 
 
+@functools.lru_cache(maxsize=None)
+def _fisher_table(na, nb):
+    """fisher_exact p-values of every table (k_a, k_b), computed once per (n_a, n_b)."""
+    return tuple(tuple(cc.fisher_exact(ka, na - ka, kb, nb - kb) for kb in range(nb + 1)) for ka in range(na + 1))
+
+
 def fisher_size(na, nb, p, alpha):
-    pa, pb = _binom_pmf(na, p), _binom_pmf(nb, p)
-    return math.fsum(pa[ka] * pb[kb] for ka in range(na + 1) for kb in range(nb + 1)
-                     if cc.fisher_exact(ka, na - ka, kb, nb - kb) <= alpha)
+    pa, pb, pv = _binom_pmf(na, p), _binom_pmf(nb, p), _fisher_table(na, nb)
+    return math.fsum(pa[ka] * pb[kb] for ka in range(na + 1) for kb in range(nb + 1) if pv[ka][kb] <= alpha)
+
+
+@functools.lru_cache(maxsize=None)
+def _mcnemar_rejection(d, alpha):
+    """P(mcnemar_exact(b, d - b) <= alpha) for b ~ Bin(d, 1/2), computed once per (d, alpha)."""
+    ph = _binom_pmf(d, 0.5)
+    return math.fsum(ph[b] for b in range(d + 1) if cc.mcnemar_exact(b, d - b) <= alpha)
 
 
 def mcnemar_size(n, q, alpha):
     pd = _binom_pmf(n, q)
-    total = []
-    for d in range(n + 1):
-        ph = _binom_pmf(d, 0.5)
-        total.append(pd[d] * math.fsum(ph[b] for b in range(d + 1) if cc.mcnemar_exact(b, d - b) <= alpha))
-    return math.fsum(total)
+    return math.fsum(pd[d] * _mcnemar_rejection(d, alpha) for d in range(n + 1))
 
 
 def _toy_seed(base, i):
