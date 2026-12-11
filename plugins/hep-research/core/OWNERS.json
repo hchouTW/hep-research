@@ -52,7 +52,8 @@
     "nonparametric",
     "spurious_signal",
     "shapes",
-    "fisher"
+    "fisher",
+    "euler_characteristic"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },

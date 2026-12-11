@@ -3528,3 +3528,95 @@ fallback (C10): with it that setting covers about 0.75 to 0.77 / 0.998 to 0.999 
 - Grade: with the four parts of the test set passing (oracles, exact coverage, negative and routing tests with the
   propagation to the result artifact, and this study) and the applicability declared, the capability-matrix row
   changes from demonstrated-on-synthetic-data to tested.
+
+## HEPSTATS-TST5 (2026-12-10, login node and Slurm E6): 2D look-elsewhere effect by the Euler-characteristic expansion (task hep-statistics TST-5)
+
+`skills/hep-statistics/scripts/look_elsewhere_2d.py` over `core/stats/euler_characteristic.py` (hep-statistics TST-5,
+Part B section 6.3), tool contract `look_elsewhere_2d.json` 1.2.0, and the 2D cross-check block of
+`global_significance.py`. Contract change: `trials_method` gains `euler-characteristic` (contracts 3.35.0). Synthetic
+inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13): `tests/core/test_stats_euler_characteristic.py` 18 OK,
+  `tests/skills/hep_statistics/test_look_elsewhere_2d.py` 13 OK, `tests/contracts/test_trials_method_euler.py` 5 OK,
+  `tests/skills/hep_statistics/test_global_significance.py` 10 OK.
+  - Oracles: the lattice Euler characteristic of hand-built sets; chi2 tails equal SciPy's; N1 and N2 recovered
+    exactly from synthetic Euler characteristics; a stationary Gaussian field with analytic N1 and N2 (lattice
+    Lipschitz-Killing curvatures) recovered within 15%; the s = 1 form on a chi2_2 field underestimates (negative).
+  - Routes and refusals for every applicability condition; the ledger; `toy_check` at the observed statistic when 10
+    or more toys reach it; the 2D toys of `global_significance.py` equal an independent vectorized scan (150 toys).
+- Study `ec_2d` (A9.6 tier 3): preregistration `docs/dev/hep-statistics-plan/studies/TST-5/ec_2d2.prereg.json`,
+  committed in ef0cc938b before any request. It supersedes `ec_2d.prereg.json`, which was never submitted (review r1
+  B1/B2: items 0-299 of its stream were evaluated before its commit; full disclosure in the new file). Seed base
+  202636201, of which no toy had been run before the campaign.
+  - Run commit ef0cc938b, campaign `ec2d2`: pilot TST-5-ec2d2-20 (c0000, Slurm job 8340579, hpa-wn14) and full
+    TST-5-ec2d2-34 (c0001-c0019, job 8342252, hpa-wn13), 1 CPU, 2000 MB, partition `edr1-al9_short_serial`; about
+    41 s per chunk of 25,000 toys; Python 3.13.18, NumPy 2.4.6 (`env.lock`). Config hash `4e3ec70b…`, bundle
+    `cbd572b4…`; merged file sha256 `b792b524…`; merge complete, 20 of 20 chunks, no problems.
+  - Design: unit-variance Gaussian fields, kernel width 3 grid units; chi2_1 = X1², chi2_2 = X1² + X2² and
+    q0 = max(X1, 0)² on a 50 x 50 rectangle (boundary included); N1, N2 fitted at levels (1, 2) from the same toys;
+    5 levels per field at expansion p = 1e-3, 3e-3, 1e-2, 3e-2, 0.1; m = 15, z = 2.935; tau_approx 0.20, 0.20, 0.20,
+    0.176, 0.15. Negative control: the s = 1 form on a chi2_2 field on a 96 x 96 torus (N1 = 0, N2 about 80) at the
+    p = 1e-2 level, which must be rejected. 500,000 toys.
+
+| Field | p (expansion) | Exceedances | p_toy | Relative difference | Bound (tau + z sigma) | Result |
+|---|---|---|---|---|---|---|
+| chi2_1 | 1e-3 | 443 | 0.000886 | +0.113 | 0.355 | pass |
+| chi2_1 | 3e-3 | 1343 | 0.00269 | +0.102 | 0.288 | pass |
+| chi2_1 | 1e-2 | 4585 | 0.00917 | +0.076 | 0.247 | pass |
+| chi2_1 | 3e-2 | 13717 | 0.0274 | +0.080 | 0.203 | pass |
+| chi2_1 | 0.1 | 45063 | 0.0901 | +0.096 | 0.165 | pass |
+| chi2_2 | 1e-3 | 416 | 0.000832 | +0.213 | 0.375 | pass |
+| chi2_2 | 3e-3 | 1340 | 0.00268 | +0.130 | 0.291 | pass |
+| chi2_2 | 1e-2 | 4595 | 0.00919 | +0.098 | 0.247 | pass |
+| chi2_2 | 3e-2 | 13801 | 0.0276 | +0.097 | 0.203 | pass |
+| chi2_2 | 0.1 | 45260 | 0.0905 | +0.115 | 0.165 | pass |
+| q0 | 1e-3 | 444 | 0.000888 | +0.112 | 0.355 | pass |
+| q0 | 3e-3 | 1423 | 0.00285 | +0.042 | 0.281 | pass |
+| q0 | 1e-2 | 4679 | 0.00936 | +0.057 | 0.245 | pass |
+| q0 | 3e-2 | 13983 | 0.0280 | +0.061 | 0.202 | pass |
+| q0 | 0.1 | 45868 | 0.0917 | +0.079 | 0.164 | pass |
+| control (s = 1 form, torus chi2_2) | 1e-2 | 4421 | 0.00884 | -0.544 | 0.220 (must exceed) | rejected (pass) |
+
+  - Verdict: pass. Fitted coefficients (merged): chi2_1 N1 7.72, N2 16.57; chi2_2 N1 9.25, N2 21.25 (analytic 9.15,
+    20.9); q0 N1 3.86, N2 8.28. The expansion overestimates throughout (+4% to +21%), as expected near these levels.
+  - Bias at p = 0.1, recorded as the spec asks: chi2_1 +9.6%, chi2_2 +11.5%, q0 +7.9%. The chi2_2 value is above the
+    spec's "about 10%" at which tau_approx at p = 0.1 is to be raised. The preregistration fixed tau before the run and
+    the comparison passes at the stricter 0.15, so the verdict stands; raising tau would only widen the tolerance.
+- FORK (3bb3e9403) against HEAD (baeaabe55), batch nodes hpa-wn11, hpa-wn13, hpa-wn14 and hpa-wn17:
+  - Static checks (static-fork-2 job 8337032, static-head3 job 8342578): 30 pass, 2 skip, 0 fail on both sides, every
+    check with the same status. The skips are `claude-plugin-validate` and `codex-plugin-load`. (An earlier HEAD,
+    ef0cc938b, failed `reference_inventory` with a stale inventory; regenerated in baeaabe55.)
+  - Privacy (privacy-fork-6 job 8338581, privacy-head3 job 8342836): `tests.adapters.test_batch_privacy` OK on both.
+  - 714 targeted modules in 25 chunks: units-fork2 (jobs 8342136 c0000, 8342387 c0001-c0024) against units-head3
+    (job 8343065). HEAD has 713 OK; FORK has 710 OK. The differences are the three new modules, which do not exist at
+    FORK, and `test_global_significance` (7 tests at FORK, 10 at HEAD, the new 2D class). The one failure on both sides
+    is `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN": a page helper without test cases).
+    Every other module has the same status and test count on both sides.
+  - Content scans clean on every chunk: no NUL bytes, no truncated log, valid JSON, no "Failed to find font". No node
+    was drained within 2 h after its last chunk ended (last ends: hpa-wn14 12:42Z, hpa-wn11 17:36Z, hpa-wn17 18:20Z,
+    hpa-wn13 18:22Z; `sacctmgr show event` shows no event on these nodes).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST5-R3 (2026-12-10, login node E6): corrections after review r3 (task hep-statistics TST-5)
+
+Corrections to HEPSTATS-TST5 above, which is left as written.
+- Bias: the sentence "The expansion overestimates throughout (+4% to +21%), as expected near these levels" overstates
+  what is expected. The spec expects an overestimate near p = 0.1 only, about +6% (1D) and +7-8% (2D chi2_1). The
+  measured overestimate is +4% to +21% over p in [1e-3, 0.1] and +8% to +12% at p = 0.1, in the study geometry
+  (kernel width 3 grid units, 50 x 50 grid). At p <= 1e-2 it is significant, for example chi2_2 +0.213 +- 0.060 at
+  1e-3 and chi2_1 +0.076 +- 0.016 at 1e-2. The correct s = 2 expansion on the control torus field (no boundary) is
+  also +12.6% at u = 24.338 (review r3). The overestimate is in the conservative direction and its cause is not
+  established.
+- Configuration hashes: the pilot TST-5-ec2d2-20 (chunk c0000) ran with config hash `4163a350…`, and the full run
+  TST-5-ec2d2-34 with `4e3ec70b…`. Both used the same bundle `cbd572b4…` and prereg.
+- Post-run power: at chi2_2 p = 1e-3, (z + z_0.8) sigma_comb = 0.225, above tau = 0.20 (chi2_1 0.200, q0 0.199). The
+  toy p came out 17% below the target, and the relative sigma scales with p_euler / p_toy. The prereg's statement
+  "room for a toy p up to about 30% below the target" does not hold: 30% would give 0.288. The pass is not affected.
+- Covariance in the run-time check: the contract and docstring said that the check's sigma is conservative because
+  the fit and the toy count are positively correlated. Review r2 measured the effect on sigma at 1% or less, and its
+  sign is slightly negative for chi2_2. The text now says that the covariance is ignored and changes sigma by about 1%
+  either way. The study's verdict uses the exact covariance and is unaffected.
+- Downstream propagation (spec 7.1 part 4): `tests/skills/hep_statistics/test_look_elsewhere_2d.py`
+  `DownstreamPropagation` builds the artifact with `result_artifact.py` and runs `publication_gate`. The ledger
+  arrives unchanged, and the gate summary lists only `toys-under-null` (declared, or warned when undeclared).

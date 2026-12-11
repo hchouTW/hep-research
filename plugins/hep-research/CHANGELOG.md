@@ -391,6 +391,24 @@ Software checks establish contract consistency only, not physical validity.
   `docs/dev/hep-statistics-plan/studies/UNC-2/` (development
   record; source repository only).
 
+- hep-statistics TST-5 (2D look-elsewhere effect; spec Part B 6.3 TST-5): new skill script
+  `skills/hep-statistics/scripts/look_elsewhere_2d.py` (`euler`: the Vitells-Gross Euler-characteristic expansion of
+  the global p of a 2D scan from background-only toy fields, N1 and N2 fitted at low levels with their covariance, for
+  chi2 fields with s free parameters and the one-sided q0 field, routes to `brute` outside its domain; `brute`: the toy
+  fraction), new helper `core/stats/euler_characteristic.py`, new tool contract
+  `contracts/tool_contracts/look_elsewhere_2d.json` (applicability declared; `core/stats/applicability_table.json`
+  regenerated), new tests `tests/core/test_stats_euler_characteristic.py`,
+  `tests/skills/hep_statistics/test_look_elsewhere_2d.py`, `tests/contracts/test_trials_method_euler.py`, and the
+  preregistered study `docs/dev/hep-statistics-plan/studies/TST-5/ec_2d.py` with `ec_2d2.prereg.json`, which
+  supersedes `ec_2d.prereg.json` (development record, source repository only; verdict pass on 500,000 toys,
+  VALIDATION HEPSTATS-TST5). Contracts 3.35.0: `significance.trials_method` gains `euler-characteristic`
+  (`gross-vitells` keeps its 1D meaning); fixtures, templates and profile constants moved with the version (version
+  strings only). `global_significance.py`: a 2D scan with one selection variant is labelled
+  "[General method] 2D scan with one selection variant (validated, hep-statistics TST-5)" instead of EXPERIMENTAL and
+  its output gains the additive block `euler_characteristic` (the expansion for its q0 field beside the toys, never
+  replacing them); 1D scans and choices among variants keep the EXPERIMENTAL label and their output. SKILL.md Step 0
+  row "Scan look-elsewhere" names `look_elsewhere_2d.py euler` for 2D scans.
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

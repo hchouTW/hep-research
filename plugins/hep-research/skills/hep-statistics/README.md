@@ -68,12 +68,13 @@ hep-statistics/
 | `SKILL.md` | entry point: invariants, Step 0 for a quick question and the task-to-tool table (default tool, fallback, or "no shipped tool"), workflow, context resolution |
 | `references/` | twenty-four references: PDF, nPDF and FF fit statistics (chi2 forms, t0, tolerances, reweighting, profiling), the `core/stats` decision guide and its command reference, combinations (BLUE, Peelle, likelihood-level), nuisance modeling, likelihood fitting (including sWeights and weighted unbinned fits), unfolding, inference recipes, statistical tools (pyhf, Combine), astroparticle statistics, binned time series (documented; its time-bin covariance recipe demonstrated on synthetic data by `test_time_series_covariance.py`), ML-assisted inference, RooFit and RooStats methods, inference reasoning, the simcal entry page, applicability declarations and the assumption ledger, multiple testing (FWER, FDR, look-elsewhere), resampling (bootstrap, block bootstrap, jackknife, permutation), the list of skill scripts with their NumPy and SciPy markers, extension points and closure requirements, two-sample and unbinned goodness-of-fit tests, the Python API and format readers, nonparametric smooth backgrounds and the spurious-signal test, cutflow statistics (step efficiencies and their covariance) |
 | `assets/` | `combine.example.json`: SYNTHETIC input for `combine_measurements.py` (two experiments, shared luminosity) |
-| `scripts/` | sixty helpers (listed below); the executable checks themselves (limits, template fits, unfolding diagnostics, Poisson diagnostics, toys, covariance and response validation) live in `core/stats/` |
+| `scripts/` | sixty-one helpers (listed below); the executable checks themselves (limits, template fits, unfolding diagnostics, Poisson diagnostics, toys, covariance and response validation) live in `core/stats/` |
 
 Scripts:
 
 - `li_ma_significance.py`: ON/OFF significance, exact conditional p-values at low counts.
 - `look_elsewhere.py`: global significance of a 1D scan; `global_significance.py`: toy-calibrated global significance for a recorded scan.
+- `look_elsewhere_2d.py`: global significance of a 2D scan, the Vitells-Gross Euler-characteristic expansion from background-only toy fields with brute-force toys as its check and fallback; [2D look-elsewhere](references/inference-recipes.md#look-elsewhere-in-two-dimensions).
 - `sensitivity_and_gof.py`: Asimov discovery sensitivity, toy-calibrated goodness of fit.
 - `expected_bands.py`: expected-limit bands (Asimov, toys, their comparison), expected-significance bands, power curves and the sensitivity definitions (median expected limit, Feldman-Cousins average upper limit, discovery potential, Punzi figure).
 - `multiple_testing.py`: Bonferroni, Holm, Sidak (FWER) and Benjamini-Hochberg, Benjamini-Yekutieli (FDR) over a family of p-values, with the declared dependence; [multiple testing](references/multiple-testing.md).
