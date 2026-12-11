@@ -899,6 +899,23 @@ readers-redo approver verdict (`$HUB/.hepstats/jobs/MOD-4/approvals/`, evidence
   superseded, and -66, -67 and -68 are withdrawn.
 - No full request is frozen yet. It will be frozen from the pilot's elapsed_s and max_rss_mb.
 
+readers-redo pilot collected 2026-12-11 ~11:20Z (MOD-4-readers-redo-70, job 8359610_0):
+- It ran on hpa-wn11 from 10:53:35Z to 10:56:08Z: 155 s, max RSS 143 MB, 24/24 modules ok.
+- Scan: 0 NUL bytes, every log has an OK line, no timeouts, and the JSON parses.
+- Incident rule:
+  - (a) wn11 is not drained (`sinfo -R` at 11:19Z); its window closes at 12:56:08Z.
+  - (b) It did not overlap 07:20-07:50Z.
+  - (c) The content is clean.
+  The pilot is valid.
+- The valid readers-final2 chunks were re-scanned at 11:19Z, because ceph NUL-padded some logs after their chunks
+  ended. The chunks are c0000 to c0008 (wn14 and wn19), c0020 (wn14), and c0022, c0023 and c0026 to c0028 (wn20).
+  Result: 0 NUL bytes, all logs have an OK line, and all chunks ended by 07:05:48Z, before 07:20Z. wn14, wn19 and
+  wn20 are not drained, and their windows closed at 08:58:23Z to 09:05:48Z. These chunks stay valid.
+- Full request MOD-4-readers-redo-72, c0001 to c0013, the latest readers-redo request. It keeps the pilot's list
+  (`redo.arg`), chunking, config 4f2f0d78 and bundle 66ddaf80, with the 8-node exclude list and throttle 12.
+  Resources stay at 1 CPU, 2000 MB, 1 h: the pilot used 155 s and 143 MB, and each chunk sums to at most 1468 s of
+  MAX time. The plain request -71 is superseded.
+
 ## Open issues
 
 1. Spec deviation (A6.1 #1, needs the user's agreement): `shapes.py` does not factor out hep-detector's Crystal Ball
