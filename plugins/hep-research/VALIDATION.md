@@ -2451,3 +2451,51 @@ had a drain event. The first static pair ran on hpa-wn12, which was drained for 
   - rejection 1.000 without the component and 0.000 with it.
   The component is conservative. It is not a calibrated covariance: the test bounds the rejection by the nominal
   level from above, and the capability text now says so.
+
+## HEPSTATS-R9-API (2026-12-10, login node E6): Python API and format readers (task hep-statistics R9)
+
+- Environment: Linux EL9 x86_64, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; PyROOT, uproot, PyYAML and astropy not
+  installed. `HEP_RESEARCH_REPRODUCIBLE` unset, except in the one test that sets it for both runs.
+- API against CLI (`tests/skills/hep_statistics/test_python_api.py`): 30 entry points (the 26 frozen Step 0 default
+  tools, `efficiency.py interval`, `bayes_diagnostics.py posterior`, `model_comparison.py lrt`, and
+  `roofit_fit_check.py result`). For each, the API result and a subprocess run of the CLI command it names have the
+  same exit code and the same stdout bytes, on the inputs of the routing test (`ROUTES` of
+  `test_core_stats_guide.py`; the c90 fit on the positron-to-electron ratio record of the AMS-02 profile, synthetic
+  status). Also identical, stderr included: a refused input (exit 2), an argparse usage error (exit 2) and the
+  RooFitResult reader on an absent file. `result_artifact` from the output of a `cls_limit` call writes the same
+  artifact bytes. The provenance block lists the tool's modules and no `hep_statistics` module.
+- Readers (`tests/skills/hep_statistics/test_format_readers.py`):
+  - dataset-record: the 19 committed example records and the AMS-02 profile records with binned values read and
+    written back to the same `extension.data`.
+  - HEPData: a committed record with an added `(+)`/`(-)` pair, through `hepdata_export.py` (plain engine) and
+    `hepdata_record.py`: same values, edges, unit, components and pair.
+  - CSV: the same record as a CSV table through `import_published_table.py`: same values and pair.
+  - Published text matrices: the three committed third-party covariance matrices, written back as text and read by
+    `build_covariance.py import-matrix`: same matrix, labels and units.
+  - Skipped: YAML (no PyYAML), FITS (no astropy), and the ROOT-file round trip of TGraphAsymmErrors and TMatrixDSym
+    (no PyROOT). The ROOT readers are checked on stand-in objects only, so their capability row is `unverified`.
+- Asymmetric errors: no reader merges the two sides. Every committed example record carries a one-sided component
+  ("statistical (+) replica spread, coverage 0.90", written by `adapters/geant4/assets/geant4_run.py` as the
+  half-sum of its two sides). `read_dataset_record` lists it under `one_sided`, and `require_symmetric` refuses it.
+  This finding goes to the Geant4 adapter's owner (R9 record, Q-R9-2).
+- Result: 31 tests of the two modules pass, 3 skipped (YAML, FITS, ROOT file). With the touched-file readers
+  (`test_core_stats_guide`, `test_cap_override_s7`, `test_documented_output_claims`, `test_routing_tables`,
+  `test_reference_links`, `test_shipped_links`, `test_skill_resources`, `test_doc_consistency`,
+  `test_reference_soft_budget`, `test_reference_inventory`, `test_skill_scripts`, `test_applicability_contracts`,
+  `test_python_compat`, `test_step0_decision_tree`, `test_capability_map`, `test_check_ownership`): 170 tests pass,
+  5 skipped (319 s). `check_layering.py`: no violations.
+
+## HEPSTATS-R9-F3 (2026-12-10, E6): sci-fix entry of hep-statistics R9
+
+Ledger entry BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT (S2, C1, D2; `docs/evidence/sci-fixes.json`):
+`build_covariance.py dataset` and `series` refuse a "<name> (+)" / "<name> (-)" pair of uncertainty columns (and a
+lone side marked `gaussian: false`) in C instead of entering the sides as two independent symmetric sources. Fix
+effa083d9, follow-up fae5f963f. Parent record: the evidence test file at fae5f963f copied into a full checkout
+(temporary index and checkout-index) of the parent f2639cd04, the method with no adaptation; there the synthetic
+record with the pair "energy (+)", "energy (-)" builds with exit 0, status ok and both sides `in_matrix` true, so the
+test fails by assertion (0 != 2); it passes at fae5f963f. Python 3.13.18, NumPy 2.4.6. Advisory SFA-2026-079
+(affected from 0.77.0); not signed off (no `review`). C1 is below the S2 minimum (C2): the evidence is behavioral.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_statistics/test_build_covariance.py::RecordDriven::test_asymmetric_pair_is_never_two_independent_sources` (BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT) | behavioral | fail (assertion: 0 != 2, status ok, both sides in C) | pass at fae5f963f | no | E6 |

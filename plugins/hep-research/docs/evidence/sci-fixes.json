@@ -13390,6 +13390,56 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT",
+   "title": "build_covariance.py dataset and series entered the two sides of an asymmetric uncertainty (a \"<name> (+)\" / \"<name> (-)\" pair of dataset-record components, the convention the HEPData adapter and import_published_table.py write) as two independent symmetric sources of C and returned status ok; they now refuse (exit 2, rejected) such a pair, and a lone side marked gaussian false, unless dataset excludes both sides (hep-statistics R9 F3, user decision 2026-12-10)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics R9 F3"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_build_covariance.py::RecordDriven::test_asymmetric_pair_is_never_two_independent_sources"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1 (S2 needs C2): behavioral assertions only (refusal, exit code, status and message; the excluded build checked by its component tags)",
+    "the fix commits are on the hepstats/r9 branch; their hashes hold only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics R9 F3 (found while unifying the readers; the user approved the fix on 2026-12-10 as Q-R9-2). Fix effa083d9; follow-up fae5f963f (review r1 N4/N5: excluding one side refused, per-subcommand remedy). Parent record: the evidence test file at fae5f963f copied into a full checkout of the parent f2639cd04 (temporary index, export-ignore not applied); it fails there by assertion (exit 0, status ok, both sides in C with in_matrix true) and passes on the fix. Records without '(+)'/'(-)' columns build the same matrix as before. VALIDATION HEPSTATS-R9-F3. Advisory SFA-2026-079 (affected from 0.77.0, where the dataset and series builds were introduced).",
+   "independence": [],
+   "commits": {
+    "parent": "f2639cd04b9851022ab18696f9c7b77673119989",
+    "fix": "effa083d9bf447adbe6a1de470ea6275a6146cf4",
+    "follow_up": [
+     "fae5f963f3efe8248dc5809422c67b595595b75f"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_build_covariance.py::RecordDriven::test_asymmetric_pair_is_never_two_independent_sources",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-R9-F3",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [

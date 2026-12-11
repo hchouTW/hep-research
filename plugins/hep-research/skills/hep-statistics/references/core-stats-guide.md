@@ -47,6 +47,7 @@ The scripts are **diagnostics, not frameworks**: small counting, template and un
 | Unfolding: Tikhonov or truncated SVD | `unfolding_diagnostics.py regularized-scan` (`tikhonov`, `tsvd`; it refuses `dagostini`), `closure` | `choose-regularization`, `response-stat`, `response-covariance`, `fold-compare`, `nonparam-fold` |
 | Ratio or fraction with correlated systematics | `statistical_toys.py ratio-measured` (measured covariance) | `ratio-cov` (declared structures), `ratio-cov-analytic` (the same at counts >= 1e4, full covariance), `ratio-toys` (counts with systematic nuisances) |
 | Is this covariance or response matrix well formed? | `validate_covariance.py`, `validate_response.py` | — |
+| Any Step 0 tool from Python (output identical to the CLI); reading HEPData, published matrices, TGraphAsymmErrors or TMatrixDSym | [Python API](python-api.md) (`hep_statistics` package) | the CLI for a one-off answer |
 
 ## Skill scripts
 

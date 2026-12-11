@@ -65,6 +65,37 @@ Software checks establish contract consistency only, not physical validity.
   now also tables entries under `core/simcal/`, and `core/stats/applicability_table.json` is regenerated.
   `core/OWNERS.json` lists the engine (pre-approved Q2). Tests: `tests/core/test_simcal_engine.py`.
 
+- hep-statistics R9 (Python API and format interoperability): new package
+  `skills/hep-statistics/scripts/hep_statistics/` (`__init__.py`, `api.py`, `formats.py`, `root_objects.py`) and
+  reference `skills/hep-statistics/references/python-api.md` (a row appended to the "Choosing a tool" table of
+  `core-stats-guide.md`; README references count twenty-two). `hep_statistics.api` has one entry point per Step 0
+  default tool (the 26 of the frozen R4 list, plus the Default-column tools added since: `efficiency.py interval`,
+  T2's re-pointed efficiency default, `bayes_diagnostics.py posterior`, `model_comparison.py lrt`) and `roofit_result`; each runs the tool's CLI entry in the calling process (fresh plugin modules, caller's restored) and
+  returns the exit code and the exact stdout bytes, so API and CLI outputs are bit-identical (checked for every entry
+  point, refusals, usage errors and missing dependencies included). `hep_statistics.formats` is one front end to the
+  existing readers (dataset-record, which the HEPData adapter and `import_published_table.py` write;
+  `build_covariance.py import-matrix` in process) with a registry of every format reader of the plugin and its owner;
+  `hep_statistics.root_objects` adds the missing TGraphAsymmErrors and TMatrixDSym readers (PyROOT, else uproot;
+  low and high errors and the axis titles kept; the packed upper triangle a TMatrixDSym file stores is expanded, any
+  other element count is refused, and an in-memory matrix whose triangles differ is refused). Asymmetric errors are
+  never symmetrized: a `(+)`/`(-)` pair is listed in `asymmetric`, a lone side in `one_sided`, and
+  `require_symmetric` refuses both. No other existing tool's output changes (except `build_covariance.py`, F3, the
+  next entry). Tests: `tests/skills/hep_statistics/test_python_api.py`,
+  `tests/skills/hep_statistics/test_format_readers.py` (round trips on committed records and published matrices;
+  YAML, FITS and ROOT files skipped without PyYAML, astropy, PyROOT or uproot, with stand-in objects for the ROOT
+  readers).
+
+- hep-statistics R9 F3 (user decision 2026-12-10): `build_covariance.py dataset` and `series` refuse (exit 2,
+  `rejected`) an asymmetric uncertainty in C instead of entering it as independent symmetric sources: a
+  "<name> (+)" / "<name> (-)" pair of components, or one side alone marked `"gaussian": false`. Before, each side
+  entered C as its own source (the lengths file had to name both sides, but nothing refused it). In `dataset`,
+  `--exclude` naming both sides leaves them out of C as before, so the fit can carry the asymmetric error (excluding
+  one side only is refused); `series` has no `--exclude`, so such a record needs those columns removed. Inputs
+  without such components build the same matrix as before. Test: `tests/skills/hep_statistics/test_build_covariance.py`
+  (`RecordDriven.test_asymmetric_pair_is_never_two_independent_sources`). Sci-fix BUILD-COVARIANCE-ASYMMETRIC-PAIR-INDEPENDENT, advisory
+  `docs/evidence/advisories/SFA-2026-079.json` (affected from 0.77.0, where the dataset and series builds were
+  introduced).
+
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start
