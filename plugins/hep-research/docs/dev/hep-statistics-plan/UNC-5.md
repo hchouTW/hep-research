@@ -169,6 +169,9 @@ Files:
   error was a mistyped module name, tests.core.test_project_uncertainty; the module ran OK above).
   Append-only: CHANGELOG +23/-0, VALIDATION +21/-0. sci-fixes.json unchanged (no wrong behaviour fixed). No path
   join into a left-out folder in shipped Python. Slurm static-head and units-head: see Batch runs.
+- Study evidence (A9.6): the preregistered toy-comparison study fisher-toys5 (pass, 2026-12-11) is in VALIDATION
+  HEPSTATS-UNC5, "Study result (2026-12-11, Slurm, campaign fisher-toys5)": jobs, nodes, partition, config hash,
+  bundle digest, environment, merged counts, verdict and failures by outcome; details under Batch runs.
 
 ## Independent review
 - r1 (fresh context, $HUB/.hepstats/tmp/review-UNC-5/review-r1.md, probes in probes/): REJECT with B1 (toys with
@@ -470,3 +473,21 @@ None (P2; metamorphic tests added in the module).
   (smoke 17ed3386, r4 q2), and that items 0-2499 ran once before in the closed fisher-toys3 pilot under
   fisher_toys2.prereg.json (VALIDATION study entry). The full request was frozen and run.
 - N-r4.5: test_fisher_forecast took 63 s (unittest) on a loaded node; the orchestrator decides.
+- Review r5 (focused step 8, ACCEPT-CONDITIONAL, no B; `$HUB/.hepstats/tmp/review-UNC-5-r5/review-r5.md`):
+  - C1 done: 2-h rule closed. At 09:16:30Z (reviewer) and 09:17:21Z (mine) neither `sinfo -R` nor sacctmgr events
+    show hpa-wn19 or hpa-wn20 drained; all four fisher-toys5 chunks clean; the result is final.
+  - C2 done: VALIDATION study entry gets the A9.6 fields (partition edr1-al9_short_serial, config hash 64de562b
+    full / 078f1bc6 pilot, bundle fd9fcbb4, Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 from `env.lock`); the
+    Verification section has a "Study evidence" pointer line.
+  - N1: the coordinator brief's "verbatim" disclosure was a paraphrase; VALIDATION quotes the 93ef990f0 record text
+    exactly.
+  - N2: the seen sums determine the c0000 sd of h1 eff (about 1.008); caveat added next to the disclosure in
+    VALIDATION.
+  - N3: `fisher-toys5.run.json` and `state.json` still show c0001-c0003 RUNNING; sacct says COMPLETED 0:0.
+    Orchestrator tooling, not the package.
+  - N4: correction to the Batch runs line above: sacct elapsed for 8358046_0-2 is 16 s each, not 17 s.
+  - N5 (optional) not done: the matrix environment string is left as is.
+  - N6: ignored `contracts/__pycache__` and `core/__pycache__` (2026-12-10 17:11Z) exist in this worktree; untracked
+    and left untouched; remove before any packaging run from this tree.
+  - Readers re-frozen at the r5 docs commit (same lists and layout); requests -48, -50, -52 at ee8ec3350 superseded,
+    never approved.

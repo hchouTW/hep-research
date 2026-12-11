@@ -2499,3 +2499,15 @@ Review r2 (2026-12-10), N1 and N2:
       was the preregistered remainder, with bundle, config (apart from resources), seeds and chunking unchanged.
   - Grade: the capability-matrix row changes from demonstrated-on-synthetic-data to tested, as the HEPSTATS-UNC5
     entry above conditioned.
+  - 2-h rule closed (review r5 C1): at 09:16:30Z neither `sinfo -R` nor sacctmgr events show hpa-wn19 or hpa-wn20
+    drained (wn14 neither); all four chunks clean; the result is final.
+  - Evidence fields (A9.6, review r5 C2): partition edr1-al9_short_serial; configuration hash 64de562b790df351
+    (full request UNC-5-fisher-toys5-46; pilot UNC-5-fisher-toys5-40 078f1bc64b93f0e9) and bundle digest
+    fd9fcbb49ba05211 (pilot and full request); environment from `env.lock`: Python 3.13.18 (also in every chunk's
+    meta), NumPy 2.4.6, SciPy 1.17.1. Resources: pilot 2000 MB / 1 h, full 1000 MB / 10 min (A9.5); elapsed per
+    sacct 16 s for each of 8358046_0-2.
+  - Caveat on the disclosure (review r5 N2): the sums seen (s1, s2 and n for h1 eff in c0000) are enough to work out
+    the c0000 sd of h1 eff by hand (about 1.008). That no spread was formed from them cannot be checked. The review
+    judged that no lever remained: no decision followed except submitting the preregistered remainder unchanged,
+    and the final verdict is far from every boundary.
+  - Review r5 (focused step 8) accepted the evaluation: the verdict reproduces exactly from an independent re-merge.
