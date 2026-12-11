@@ -115,7 +115,19 @@ tested). Campaign: MODE=study, ITEMS=4000, CHUNK=4000, SEED=202647000, S6 pilot 
 - Baseline: (static campaign at FORK, see Batch runs)
 - Tests: `tests/skills/hep_statistics/test_cutflow_optimize.py` (login node, lrun): Oracles, Operations,
   NegativeBenchmarks, LabelAndLedgerPropagation, MetamorphicAndProperties, BlindingCheck: 30 tests OK in 7.0 s.
-- Full checks: (pending)
+- Local reader runs before freezing (login node, lrun, 2026-12-11): the full new module, 32 tests OK in 4.95 s
+  (including SmallToyCheck, seeds 1001 and 2002, outside the study stream); test_reconstruction_old_recipes,
+  test_applicability_contracts, test_applicability_tools, test_gate_adversarial, test_trace, the five blinding
+  modules, test_routing_tables, test_capability_map, test_reference_inventory, test_reference_links: 221 tests OK in
+  185.5 s; test_result_artifact, test_cli_contract, test_intervals_studies, test_skill_scripts, test_cosmic_ray_flux,
+  test_input_inspector, test_documented_output_claims, test_doc_consistency, test_cli_robustness: 286 tests OK
+  (1 skipped) in 429.9 s.
+- Step-7 tool checks (login node, at the HEAD working tree): check_routing_static ok; reference_inventory --check
+  pass (size warnings only, unchanged in kind); capability_map --check no errors, not stale; skill_scripts --check up
+  to date; check_wiring --since FORK no new gaps; insert_interpreter_guard --check 245 scripts, 0 changed;
+  check_naming no baseline growth. CHANGELOG numstat 19 added, 0 deleted; VALIDATION.md not changed yet (the study
+  result is appended after the campaign); no sci-fix ledger change.
+- Full checks: static-fork / static-head and units-fork / units-head campaigns (Batch runs).
 
 ## Independent review
 
@@ -128,6 +140,27 @@ tested). Campaign: MODE=study, ITEMS=4000, CHUNK=4000, SEED=202647000, S6 pilot 
 None (added in the package's own test module).
 
 ## Batch runs
+Targeted-modules list (approver item 7; same list at FORK and HEAD): `$HUB/.hepstats/SEL-4/modlist.final.tsv`, 701
+modules, produced by `$HUB/.hepstats/SEL-4/modlist2.py` (SEL-2's v2 rule script with the folder-loader target
+`contracts/tool_contracts/cutflow_optimize.json`) over `git diff --name-only FORK HEAD`:
+- class 1 (54): path, file-name, stem, dotted and joined-path readers of a changed file (e.g. test_result_artifact,
+  test_cli_robustness, test_cli_contract, test_no_bytecode, test_reconstruction_old_recipes, test_capability_map);
+- class 2 (594): static import closure (AST imports, string `.py` and dotted literals, sys.path-added packages,
+  package `__init__` files) reaching a changed .py or a reader of a changed data file; regenerating
+  `applicability_table.json` makes every closure through `core/stats/applicability.py` class 1/2 (rule (a) of
+  2026-12-08), and `tool_contracts` folder loaders (`contracts/design.py Registry()`, `recipe_semantics`) are readers;
+- class 3 (51): whole-tree scanners and globs (36), skill-folder iterators (2), `--help` runners (9), the fixed
+  brief-common list (4 not otherwise selected), the earlier list (`tests.core.test_intervals_studies`);
+- added by hand: `tests.tools.test_measure_entrypoints_budget` (measures skill entry points; no static edge found).
+Excluded (185, `$HUB/.hepstats/SEL-4/modlist2.excluded.tsv`): 66 test modules of registered profiles in hyphenated
+folders (covered by the static campaigns' profile-tests checks at FORK and HEAD, ruling 2026-12-07) and 119 with no
+edge. Every excluded module containing `sys.path.insert` or `import_module(` was read: their inserted paths (ROOT,
+fixture folders, single skills' scripts folders) are resolved by the closure analysis, and none reaches a changed
+file. `tests.skills.hep_statistics.test_cutflow_optimize` is new: it fails to import at FORK by construction.
+Chunks: 35 modules (21 chunks; pessimistic per-module-max sum at most 1513 s per chunk from SEL-2's timing summary),
+slow modules test_cli_robustness, test_tool_contract, test_no_bytecode, test_cr_propagation, test_model_comparison,
+test_batch_privacy one per chunk (chunks 0-5); `--list` one `+`-joined token (`$HUB/.hepstats/SEL-4/list.token`),
+dry-run argparse proof per chunk range (`argproof.py`).
 
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
