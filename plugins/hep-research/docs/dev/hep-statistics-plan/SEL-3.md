@@ -153,6 +153,12 @@ weighted toys of about 2000 events take about 2 s); the whole module runs in abo
   `tests.adapters.test_calo_scenarios` (word "multiplicity" in a calorimeter scenario, not `core/stats/multiplicity.py`:
   no edge) and `test_intervals_studies` (added). Registered profile tests are covered by the static check (ruling
   2026-12-07). `test_batch_privacy` runs as its own single-chunk campaigns. Files in `$HUB/.hepstats/SEL-3/`.
+- After review r1 (login node, lrun, HEAD c3a0dede7): test_cutflow_factorization 35 OK (9.9 s); 10 reader modules
+  (test_applicability_contracts, test_applicability_tools, test_reconstruction_old_recipes, test_capability_map,
+  test_metamorphic, test_doc_consistency, test_reference_inventory, test_documented_output_claims, test_reference_links,
+  test_tool_contract) 162 OK; tool_contract.py, build_applicability_table --check, skill_scripts --check,
+  reference_inventory --check, capability_map --check, insert_interpreter_guard --check, check_wiring --since FORK,
+  check_naming --base BASE_COMMIT, check_routing_static, check_instruction_text: all rc 0.
 - Full checks (step 7): pending, see Batch runs.
 
 ## Independent review
@@ -191,20 +197,32 @@ None. The statistical part of the adjacent-cut swap that R10b deferred to SEL-2/
 entry may narrow it.
 
 ## Batch runs
-Prepared 2026-12-11 with block 5 and `add_exclude_wn10.sh` (8-node exclude list; THROTTLE=12 for the units
-campaigns); not submitted (the orchestrator submits). The plain block-5 requests -1, -3, -5, -7, -9, -11 are withdrawn.
-Module list `$HUB/.hepstats/SEL-3/units.list` (one `+`-joined token, 701 modules, order.py, estimated max chunk
-1285 s; slow modules in different chunks); dry-run argparse proofs `units.dryrun.txt` (24 ranges, 0 failed) and
-`privacy.dryrun.txt`. Resume file `$HUB/.hepstats/jobs/SEL-3/resume.json`.
+Prepared with block 5 and `add_exclude_wn10.sh` (8-node exclude list; THROTTLE=12 for the units campaigns); the
+orchestrator submits. Every plain block-5 request (-1, -3, -5, -7, -9, -11, -13, -15, -17, -19) is withdrawn. Resume
+file `$HUB/.hepstats/jobs/SEL-3/resume.json`.
+
+First round (2026-12-11, HEAD c0745bc91): the approver rejected units-fork-6 and units-head-8 on item 5, because
+`timing.summ` was not a slowest-run figure and several chunks held two modules over 300 s. static-head-4 and
+privacy-head-12 were approved but superseded by the review r1 fixes and are withdrawn.
+
+Second round: module list `$HUB/.hepstats/SEL-3/units2.list` (one `+`-joined token, 701 modules; rebuilt with
+modlist2 at c3a0dede7, same set as before). Ordered by `order2.py` on `pess.summ`: each module's MAX over
+`tools/module_timings.json`, `timing.summ`, the `slow_modules` and timeouts of 145 gate and campaign check-run records,
+and the modules-mode logs. The order puts at most one module over 300 s in a chunk (29 such modules, 30 chunks of 24),
+with a pessimistic largest chunk of 1402 s. Dry-run argparse proof `units2.dryrun.txt` (30 ranges, 0 failed).
 
 | Request | Campaign | Mode | Commit | Chunks | Resources | Status |
 |---|---|---|---|---|---|---|
-| SEL-3-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 36fc8afc6 (FORK) | 1 | 8 CPU, 16 GB, 2 h | prepared |
-| SEL-3-static-head-4 | static-head | check | c0745bc91 | 1 | 8 CPU, 16 GB, 2 h | prepared |
-| SEL-3-units-fork-6 | units-fork | modules, pilot (c0000) | 36fc8afc6 (FORK) | 24 x 30 (last 11), throttle 12 | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-3-units-head-8 | units-head | modules, pilot (c0000) | c0745bc91 | 24, same list | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-3-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-3-privacy-head-12 | privacy-head | modules (test_batch_privacy) | c0745bc91 | 1 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 36fc8afc6 (FORK) | 1 | 8 CPU, 16 GB, 2 h | approved, submitted |
+| SEL-3-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | approved, submitted |
+| SEL-3-units-fork-6 | units-fork | modules, pilot | 36fc8afc6 | 24 x 30 | 1 CPU, 2 GB, 1 h | rejected (timing), withdrawn |
+| SEL-3-static-head-4 | static-head | check | c0745bc91 | 1 | 8 CPU, 16 GB, 2 h | approved, superseded, withdrawn |
+| SEL-3-units-head-8 | units-head | modules, pilot | c0745bc91 | 24 x 30 | 1 CPU, 2 GB, 1 h | rejected (timing), withdrawn |
+| SEL-3-privacy-head-12 | privacy-head | modules | c0745bc91 | 1 | 1 CPU, 2 GB, 1 h | approved, superseded, withdrawn |
+| SEL-3-units-fork2-14 | units-fork2 | modules, pilot (c0000) | 36fc8afc6 (FORK) | 30 x 24 (last 5), throttle 12 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-static-head2-16 | static-head2 | check | c3a0dede7 | 1 | 8 CPU, 16 GB, 2 h | prepared |
+| SEL-3-units-head2-18 | units-head2 | modules, pilot (c0000) | c3a0dede7 | 30, same list | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-privacy-head2-20 | privacy-head2 | modules (test_batch_privacy) | c3a0dede7 | 1 | 1 CPU, 2 GB, 1 h | prepared |
 
 ## Open issues
 1. Layout deviation (A6.1 #1): the operations live in a new script `cutflow_factorization.py`, not as subcommands of
