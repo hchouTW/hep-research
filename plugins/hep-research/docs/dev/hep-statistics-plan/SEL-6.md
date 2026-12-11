@@ -67,7 +67,7 @@ Operations (route targets are operations of the same contract):
 
 | Operation | Method id | Test or metric | Conditions (on_fail) |
 |---|---|---|---|
-| stepwise | conditional-efficiency-comparison | per step eps_A vs eps_B; Fisher exact (unit/constant both sides) or normal with delta-method variances; Holm/Bonferroni | `samples-unpaired` shared-key fraction <= 0 (route -> paired), `samples-independent` (declared, warn; only when pairing cannot be checked), `effective-sample-size` >= 10 [Proposal] (warn) |
+| stepwise | conditional-efficiency-comparison | per step eps_A vs eps_B; Fisher exact (unit/constant both sides) or normal with delta-method variances; Holm/Bonferroni | `samples-unpaired` paired overlap (the smaller of the two shared fractions, same-kind samples only) < 0.5 [Proposal], overridable with a justification (route -> paired); `samples-independent` (declared, warn; only when pairing cannot be checked); `event-keys-not-paired` shared fraction <= 0 (warn); `effective-sample-size` >= 10 [Proposal] (warn) |
 | cumulative | cumulative-yield-comparison | none: routes | `cumulative-steps-correlated` (route -> stepwise; fires always, not overridable) |
 | paired | paired-conditional-mcnemar | per step, among events passing the reference in both: exact McNemar b vs c; Holm/Bonferroni | `events-matched` unmatched fraction <= 0 (warn), `event-counts-unweighted` (warn) |
 | sync | framework-sync-discordance | b + c and (b + c)/(a + b + c) per step against the tolerance; discordant keys listed; McNemar secondary | `event-keys-available` (route -> sync-counts), `same-input-events` unmatched fraction <= 0 (warn) |
@@ -92,7 +92,13 @@ Declared rules:
   Var = [s_k^2 (1 - 2 eps) + eps^2 s_r^2]/Y_r^2; a negative value (s_k much larger than s_r) leaves the step null and
   the run incomplete; a step absent from the published cutflow is listed, not incomplete. Allowance Bonferroni over
   the m compared steps.
-- Statuses: masked steps are listed and skipped (not incomplete); undefined conditional efficiencies (zero
+- Pairing (review r1 B1): the stepwise run routes to `paired` only for samples of the same kind whose shared keys are
+  at least half of BOTH tables (0.5 `[Proposal]`); data and simulation are never paired automatically; colliding
+  keys that are not pairs (row indices, overlapping run/event schemes) are warned; the route is overridable both
+  ways (`holds` true keeps the unpaired test, false forces the paired one) with a justification, and an override
+  that decided a route is not passed to the route's target.
+- Statuses: a `published` run with no comparable step is incomplete with `agrees: null` (review r1 C3); masked
+  steps are listed and skipped (not incomplete); undefined conditional efficiencies (zero
   reference) are null with `undefined: n_parent=0` (not incomplete); missing numbers make the run incomplete (exit 3).
 
 Test plan (§7.1): oracles (Fisher vs SciPy on 3000 random tables and a 10^6-count table; McNemar vs the binomial
@@ -107,6 +113,13 @@ E1 exact Fisher size (70 points), E2 exact McNemar size (18 points), C3 toy size
 settings x 3 steps, m = 9, N = 2000, seeds 202648001-202648003; power recorded with seed 202648004), C4 published
 false-alarm at tau = 0 (2 settings, m = 2, N = 2000, seeds 202648011-202648012). Fast tier (committed test class
 `PreregisteredCoverage`); timing smoke on development seeds 11-15 (time only, disclosed in the prereg).
+
+Tier reading (A9.6, as TST-2; review r1 C1): the prereg fixes `tier: fast`, and the judged §7.1 part 2 numbers come
+from the committed fast-tier class `PreregisteredCoverage` at the full pre-registered N (2000 toys per setting; N
+required 1362 for m = 9 and 812 for m = 2; exact sums for E1, E2). Nothing is reduced for speed, the module runs in
+about 25 s, and the results are seeded and deterministic, so the fast-tier run is the acceptance run itself, not a
+smoke version of it. The run of record is the module's run in the units-head Slurm campaign (job id cited in VALIDATION
+once it has run); the login-node runs are the development and reproduction runs. The tier is not changed (A9.6).
 
 ## Verification
 - Baseline: static and targeted-modules campaigns at FORK prepared (Batch runs); results pending.
@@ -172,6 +185,14 @@ FORK dry run reports test_cutflow_compare absent at FORK, as expected for a new 
 | SEL-6-privacy-head-12 | privacy-head | modules (test_batch_privacy) | e05be3861 | 1 | 1 CPU, 2 GB, 1 h | prepared |
 
 ## Open issues
+Decisions for the user at gate 3 (A6.1 #1; review r1 C2, raised by the orchestrator), not agreed yet:
+- D1, adjusted acceptance: the "published cutflow" added to `examples/recasting/` is synthetic (invented numbers,
+  labelled `synthetic` and "invented record of the J7 recasting example"), because J7 itself is invented and a real
+  publication's cutflow would need a download (A4 #10). Alternative: a later package adds a real record.
+- D2, layout: the package ships its own `cutflow_compare.py` (tool contract `cutflow_compare.json`) instead of the
+  spec's `cutflow_stats.py compare`, to avoid an add/add conflict with SEL-2. Planned follow-up after integration: a
+  `compare` dispatch in `cutflow_stats.py`, a link from `cutflow-statistics.md` and one shared event-table reader.
+
 1. Layout deviation (A6.1 #1): own script `cutflow_compare.py`, not `cutflow_stats.py compare`, because SEL-2 creates
    that file in parallel. Follow-up after integration: a `compare` dispatch in `cutflow_stats.py`, a link from
    `cutflow-statistics.md`, and one shared event-table reader.

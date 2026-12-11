@@ -440,8 +440,50 @@ class Stepwise(Folder):
         b = build_document(self.dir, CHAIN, [{"name": "y", "kind": "mc", "weights": "unit",
                                               "events": chain_events(200, (0.8, 0.5, 0.3), 11, first_key=10000)}], "db")
         code, out = cli("stepwise", "--cutflow", str(a), "--other", str(b))
-        self.assertEqual((out["operation"], item(out, "samples-unpaired")["result"]), ("stepwise", "pass"))
+        self.assertEqual((out["operation"], item(out, "samples-unpaired")["result"]), ("stepwise", "not-checked"))
+        self.assertIn("never paired automatically", item(out, "samples-unpaired")["evidence"]["value"]["basis"])
+        self.assertEqual(item(out, "event-keys-not-paired")["result"], "pass")
         self.assertNotIn("samples-independent", [i["name"] for i in out["assumption_ledger"]])
+
+    def test_colliding_keys_of_independent_samples_are_not_pairs(self):
+        """Review r1 B1: data and simulation keyed by row index (1, 0..299) share every key by accident."""
+        da = build_document(self.dir, CHAIN, [{"name": "x", "kind": "data", "weights": "unit",
+                                               "events": chain_events(300, (0.8, 0.5, 0.3), 21)}], "ka")
+        mb = build_document(self.dir, CHAIN, [{"name": "y", "kind": "mc", "weights": "unit",
+                                               "events": chain_events(300, (0.8, 0.5, 0.3), 22)}], "kb")
+        code, out = cli("stepwise", "--cutflow", str(da), "--other", str(mb))
+        self.assertEqual((code, out["operation"], out["status"]), (0, "stepwise", "ok"))
+        self.assertEqual(item(out, "samples-unpaired")["result"], "not-checked")
+        keys = item(out, "event-keys-not-paired")
+        self.assertEqual((keys["result"], keys["action"]), ("fail", "warned"))
+        self.assertEqual(keys["evidence"]["value"]["shared_events"], 300)
+        self.assertTrue(any(w.startswith("event-keys-not-paired") for w in out["warnings"]))
+        self.assertEqual({r["test"] for r in out["steps"]}, {"fisher-exact"})        # unpaired, not McNemar
+        # same kind, a few colliding keys (30 of 300 in both tables): below the 0.5 [Proposal] threshold, not pairs
+        mc_a = build_document(self.dir, CHAIN, [{"name": "p", "kind": "mc", "weights": "unit",
+                                                 "events": chain_events(300, (0.8, 0.5, 0.3), 23)}], "kc")
+        mc_b = build_document(self.dir, CHAIN, [{"name": "q", "kind": "mc", "weights": "unit",
+                                                 "events": chain_events(300, (0.8, 0.5, 0.3), 24, first_key=270)}], "kd")
+        code, out = cli("stepwise", "--cutflow", str(mc_a), "--other", str(mc_b))
+        self.assertEqual((out["operation"], item(out, "samples-unpaired")["result"]), ("stepwise", "pass"))
+        self.assertAlmostEqual(item(out, "samples-unpaired")["evidence"]["value"]["paired_overlap_fraction"], 0.1)
+        self.assertEqual(item(out, "event-keys-not-paired")["action"], "warned")
+
+    def test_the_pairing_route_is_overridable_with_a_justification(self):
+        ev = chain_events(300, (0.8, 0.5, 0.3), 25)
+        a = build_document(self.dir, CHAIN, [{"name": "a", "kind": "mc", "weights": "unit", "events": ev}], "oa")
+        b = build_document(self.dir, CHAIN, [{"name": "b", "kind": "mc", "weights": "unit", "events": ev}], "ob")
+        keep = {"overrides": [{"condition": "samples-unpaired", "holds": True,
+                               "justification": "independent productions whose keys repeat"}]}
+        code, out = cli("stepwise", "--cutflow", str(a), "--other", str(b), appl=keep)
+        self.assertEqual((code, out["operation"]), (0, "stepwise"))
+        it = item(out, "samples-unpaired")
+        self.assertEqual((it["result"], it["action"], it["override"]["holds"]), ("fail", "none", True))
+        d = build_document(self.dir, CHAIN, [{"name": "d", "kind": "data", "weights": "unit", "events": ev}], "od")
+        force = {"overrides": [{"condition": "samples-unpaired", "holds": False,
+                                "justification": "the simulation was run on the data events (embedding)"}]}
+        code, out = cli("stepwise", "--cutflow", str(d), "--other", str(b), appl=force)
+        self.assertEqual(out["operation"], "paired")
 
     def test_bad_inputs_are_rejected(self):
         a = build_document(self.dir, CHAIN, [
@@ -549,6 +591,17 @@ class Published(Folder):
         self.assertEqual((code, out["m"]), (0, 4))
         self.assertIn("not in the published cutflow", rows["lepton_veto"]["reason"])
         self.assertEqual(rows["two_jets_pt_gt_50"]["reference_step"], "trigger_and_cleaning")
+
+    def test_nothing_comparable_is_incomplete_not_a_disagreement(self):
+        """Review r1 C3: a published cutflow with the root step only."""
+        doc = json.loads(EXAMPLE.read_text())
+        root = next(iter(doc["samples"][1]["yields"]))
+        doc["samples"][1]["yields"] = {root: doc["samples"][1]["yields"][root]}
+        p2 = self.dir / "rootonly.json"
+        p2.write_text(json.dumps(doc))
+        code, out = cli("published", "--cutflow", str(p2), "--tolerance-fraction", "0.2")
+        self.assertEqual((code, out["status"], out["m"], out["agrees"]), (3, "incomplete", 0, None))
+        self.assertTrue(any("no step could be compared" in r for r in out["incomplete_reasons"]))
 
     def test_tolerance_required_and_roles_checked(self):
         code, out = cli("published", "--cutflow", str(EXAMPLE))

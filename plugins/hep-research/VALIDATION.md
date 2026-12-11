@@ -2482,3 +2482,16 @@ had a drain event. The first static pair ran on hpa-wn12, which was drained for 
 - Ledger: a cumulative request routes to the stepwise operation (method-switched, not overridable); the result
   passes `result_artifact.build`, `validate_artifact` (no error) and `publication_gate`; an incomplete run is not
   passed by the gate.
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE-R1 (2026-12-11, login node E6): review r1 rework (task hep-statistics SEL-6)
+
+- B1: `stepwise` routes to `paired` only for samples of the same kind whose shared event keys are at least half of
+  both tables (0.5 `[Proposal]`); data and simulation are never paired automatically. Keys that collide without
+  being pairs are warned (`event-keys-not-paired`). The route can be overridden both ways with a justification.
+  The reviewer's case of independent data and simulation keyed (1, 0..299), which had given McNemar on chance
+  matches, now gives the unpaired Fisher test with the warning (new negative test). 30 colliding keys out of 300
+  between two simulations give a paired overlap of 0.1: no route, warned.
+- C3: `published` with no comparable step is `incomplete` (exit 3, `agrees: null`), no longer `ok` with m = 0.
+- `tests.skills.hep_statistics.test_cutflow_compare`: 44 tests OK, 34.6 s. The pre-registered coverage output is
+  byte-identical to the first run (E1, E2, C3, C4 unchanged). 15 reader modules and 12 tool checks pass, including
+  check_naming (no new finding) and the contract checker.

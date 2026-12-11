@@ -126,6 +126,15 @@ def _context(operation: str, options: dict):
     return ap.Context(ap.load(ENTRY, operation), options, error=CompareError)
 
 
+def _routed(options: dict, target: str) -> dict:
+    """The options for the target of a route: the overrides that name the origin's conditions (they decided the
+    route) are not passed on; the target's own overrides and every declaration are."""
+    if not options:
+        return options
+    names = {c["id"] for c in _applicability().load(ENTRY, target).get("conditions", [])}
+    return {**options, "overrides": [o for o in options.get("overrides", []) if o["condition"] in names]}
+
+
 # ------------------------------------------------------------------------------------------------ exact tests
 def _log_comb(n: int, k: int) -> float:
     return math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1)
@@ -542,28 +551,41 @@ def _family(rows: list, level: float, correction: str) -> dict:
 
 
 def _shared_fraction(sa: Side, sb: Side):
-    """Fraction of A's events whose key is also in B's table; None without both checked tables."""
+    """Shared event keys of two checked tables: (fraction of A's events, fraction of B's events, count); Nones
+    without both tables."""
     ea, eb = sa.events(), sb.events()
     if ea is None or eb is None:
-        return None, None
+        return None, None, None
     if len(sa.key_columns()) != len(sb.key_columns()):
         raise CompareError("the two event tables have different numbers of key columns")
     shared = len(set(ea) & set(eb))
-    return (shared / len(ea) if ea else 0.0), shared
+    return (shared / len(ea) if ea else 0.0), (shared / len(eb) if eb else 0.0), shared
 
 
 def run_stepwise(a, opts):
     ctx = _context("stepwise", opts)
     sa, sb = load_sides(a, ("data", "mc"), ("data", "mc"))
     steps = common_steps(sa, sb, a.steps)
-    frac, shared = _shared_fraction(sa, sb)
-    ctx.check("samples-unpaired", frac, evidence={"shared_event_fraction": frac, "shared_events": shared,
-                                                  "basis": "event keys" if frac is not None else
-                                                  "not checkable: an event table is missing on one side"})
+    frac_a, frac_b, shared = _shared_fraction(sa, sb)
+    # Pairing is inferred only between samples of the same kind (two frameworks, two data periods, two simulations)
+    # and only when most events of BOTH tables are shared: data and simulation are never paired automatically, and a
+    # few colliding keys (row indices, overlapping run/event schemes) are not pairs.
+    if frac_a is None:
+        overlap, basis = None, "not checkable: an event table is missing on one side"
+    elif sa.kind != sb.kind:
+        overlap, basis = None, f"not evaluated: {sa.kind} and {sb.kind} samples are never paired automatically"
+    else:
+        overlap, basis = min(frac_a, frac_b), "event keys: the smaller of the two shared fractions"
+    ctx.check("samples-unpaired", overlap, evidence={"paired_overlap_fraction": overlap, "shared_events": shared,
+                                                     "shared_fraction_a": frac_a, "shared_fraction_b": frac_b,
+                                                     "basis": basis})
     if ctx.fired.get("samples-unpaired") == "route":
-        return _merge(ctx, run_paired(a, opts))
-    if frac is None:
+        return _merge(ctx, run_paired(a, _routed(opts, "paired")))
+    if frac_a is None:
         ctx.check("samples-independent")
+    else:
+        ctx.check("event-keys-not-paired", max(frac_a, frac_b),
+                  evidence={"shared_events": shared, "shared_fraction_a": frac_a, "shared_fraction_b": frac_b})
     rows, incomplete, ess = [], [], []
     for st in steps:
         row = {"step": st}
@@ -613,7 +635,7 @@ def run_stepwise(a, opts):
 def run_cumulative(a, opts):
     ctx = _context("cumulative", opts)
     ctx.check("cumulative-steps-correlated", True)
-    return _merge(ctx, run_stepwise(a, opts))
+    return _merge(ctx, run_stepwise(a, _routed(opts, "stepwise")))
 
 
 def run_paired(a, opts):
@@ -685,7 +707,7 @@ def run_sync(a, opts):
     ctx.check("event-keys-available", ea is not None and eb is not None,
               evidence={"event_tables": {sa.name: ea is not None, sb.name: eb is not None}})
     if ctx.fired.get("event-keys-available") == "route":
-        return _merge(ctx, run_sync_counts(a, opts))
+        return _merge(ctx, run_sync_counts(a, _routed(opts, "sync-counts")))
     cols = sa.key_columns()
     if len(cols) != len(sb.key_columns()):
         raise CompareError("the two event tables have different numbers of key columns")
@@ -824,13 +846,17 @@ def run_published(a, opts):
            "compared": "conditional efficiencies; allowance tau eps_pub + z_{1-alpha/(2m)} sigma",
            "tolerance_fraction": tau, "alpha": a.alpha, "m": m, "z": z, "sides": _sides_info(rec, pub, ("recast", "published")),
            "source": pub.sample.get("source"), "steps": rows,
-           "agrees": bool(usable) and all(r["agrees"] for r in usable),
+           "agrees": all(r["agrees"] for r in usable) if usable else None,
            "disagreeing_steps": [r["step"] for r in usable if not r["agrees"]],
            "cumulative_for_reading": {"note": "not tested: cumulative efficiencies are correlated across steps",
                                       "rows": cumul}}
-    if incomplete:
+    reasons = [f"step {st!r} could not be compared" for st in incomplete]
+    if not usable:   # nothing was compared: no verdict, never read as a disagreement
+        reasons.append("no step could be compared (no step below the root with counts and uncertainties in both "
+                       "cutflows): no agreement verdict")
+    if reasons:
         out["status"] = "incomplete"
-        out["incomplete_reasons"] = [f"step {st!r} could not be compared" for st in incomplete]
+        out["incomplete_reasons"] = reasons
     return ctx.finish(out)
 
 

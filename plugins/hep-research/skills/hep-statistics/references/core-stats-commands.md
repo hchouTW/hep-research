@@ -1156,8 +1156,11 @@ hep-measurement's work.
   variance [C_kk - 2 eps C_rk + eps^2 C_rr] / W_r^2 (C_rk from `sumw2`, the declared weight products or the event
   table; a weight change without either leaves the step null and the run `incomplete`); Holm (default) over the
   steps. A step after a zero count is null with `undefined: n_parent=0`; masked steps are listed and skipped.
-  Conditions: `samples-unpaired` (both event tables share keys: route to `paired`), `samples-independent`
-  (declared, warn, when pairing cannot be checked), `effective-sample-size` >= 10 `[Proposal]` (warn).
+  Conditions: `samples-unpaired` (samples of the same kind sharing at least half of BOTH tables' events,
+  0.5 `[Proposal]`: route to `paired`; data and `mc` are never paired automatically; overridable with a
+  justification), `event-keys-not-paired` (keys found in both tables but not paired, e.g. row indices: warn),
+  `samples-independent` (declared, warn, when pairing cannot be checked), `effective-sample-size` >= 10
+  `[Proposal]` (warn).
 - `cumulative ...`: a stepwise comparison of cumulative yields double counts (Cov(E_j, E_k) = E_k (1 - E_j) / n_0
   for nested steps); it always routes to `stepwise` (`cumulative-steps-correlated`, not overridable).
 - `paired ...`: the same events under two selections (event tables, matched by key columns): among the events that
@@ -1179,5 +1182,6 @@ hep-measurement's work.
   condition `published-uncertainty-statistical`; without stated uncertainties only the recast's error enters,
   warned). TAU is fixed before the comparison (the recasting validation of
   [recasting toolchain](../../hep-theory/references/recasting-toolchain.md) quotes 10-20% per step for a fast
-  simulation). Ratios of cumulative efficiencies are printed for reading only. Example:
+  simulation). Ratios of cumulative efficiencies are printed for reading only. With no comparable step the run is
+  `incomplete` (`agrees: null`). Example:
   `examples/recasting/published_cutflow.json` (synthetic).

@@ -165,17 +165,18 @@
      {
       "id": "samples-unpaired",
       "check": {
-       "computed": "shared_event_fraction",
-       "op": "<="
+       "computed": "paired_overlap_fraction",
+       "op": "<"
       },
       "on_fail": "route",
       "threshold": {
-       "value": 0.0,
-       "proposal": false,
-       "overridable": false
+       "value": 0.5,
+       "proposal": true,
+       "overridable": true
       },
       "route_to": "paired",
-      "reason": "the two samples share events (event keys found in both tables): treating paired data as two independent samples overestimates the variance of the difference when the pairs are positively correlated; the paired method is used"
+      "assumption_overridable": true,
+      "reason": "most events of both samples are the same events (shared event keys, the smaller of the two shared fractions, samples of the same kind): treating paired data as two independent samples overestimates the variance of the difference when the pairs are positively correlated; the paired method is used. Data and simulation are never paired automatically; override with --applicability (holds true keeps the unpaired test, holds false forces the paired one) and a justification"
      },
      {
       "id": "samples-independent",
@@ -184,6 +185,20 @@
       },
       "on_fail": "warn",
       "reason": "the test treats the two samples as statistically independent (for example data and simulation); without event tables on both sides shared events cannot be detected: declare it in --applicability"
+     },
+     {
+      "id": "event-keys-not-paired",
+      "check": {
+       "computed": "shared_event_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "some event keys occur in both tables but the samples are treated as independent (different kinds, or an overlap below the pairing threshold): colliding keys such as row indices are not pairs; if the events are really shared and positively correlated, the unpaired test is conservative"
      },
      {
       "id": "effective-sample-size",

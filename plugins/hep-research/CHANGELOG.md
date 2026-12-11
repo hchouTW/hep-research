@@ -10,13 +10,16 @@ Software checks establish contract consistency only, not physical validity.
   `contracts/cutflow.py`, one or two documents, steps matched by name: `stepwise` (data versus simulation: conditional
   efficiencies, never cumulative yields; Fisher's exact test for unit or constant weights, otherwise a normal test with
   delta-method variances from `sumw2`, declared weight products or the event table; Holm or Bonferroni over the
-  steps; routes to `paired` when both event tables share keys), `cumulative` (always routes to `stepwise`), `paired`
+  steps; routes to `paired` only for samples of the same kind sharing at least half of both tables' events, 0.5
+  `[Proposal]`, overridable with a justification; data and simulation are never paired automatically and colliding
+  keys are warned), `cumulative` (always routes to `stepwise`), `paired`
   (exact McNemar per step among the events passing the reference step in both), `sync` (two frameworks on the same
   events: discordant events b + c per step against a pre-registered tolerance, listed by key; exact McNemar printed as
   a secondary pass-rate check; routes to `sync-counts` without event tables), `sync-counts` (|n_A - n_B| against the
   tolerance, no statistical errors, warned as a lower bound) and `published` (a recast against a published cutflow:
   |eps_rec - eps_pub| <= tau eps_pub + z_{1-alpha/(2m)} sigma with a pre-registered tau). Exit 0 also for a failed
-  sync or a disagreeing comparison (the verdict is in the output); 2 rejected input; 3 incomplete. New tool contract
+  sync or a disagreeing comparison (the verdict is in the output); 2 rejected input; 3 incomplete (also a
+  `published` run with no comparable step). New tool contract
   `contracts/tool_contracts/cutflow_compare.json` (1.2.0, six operations with applicability declarations;
   `core/stats/applicability_table.json` regenerated). New example `examples/recasting/published_cutflow.json`
   (synthetic published-style cutflow and its recast, compared at tau = 0.2). New section in `core-stats-commands.md`;
