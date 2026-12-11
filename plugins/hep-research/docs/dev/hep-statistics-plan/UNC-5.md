@@ -293,7 +293,10 @@ Files:
   - N-r4.1 (RESOLVED_SIGMA is a noise scale, estimates up to 0.0135 sigma) and N-r4.3 (|f| as the rounding scale)
     are documented as known limits. The code is not changed, so the campaigns pinned at 62ec61558 stay valid.
   - N-r4.4 (absolute 1e-9 slack in `_boundary_minimum`, pre-existing, fail-safe): left as it is.
-  - N-r4.5: re-timing below.
+  - N-r4.5, re-timed 2026-12-11 05:25Z under lrun (1 CPU) with OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1.
+    Result: 38 OK, unittest 63.3 s, real 70.9 s, but user 27.2 s and sys 2.7 s. The load average was 5.4-9.8
+    (15.6 over 15 min). The wall time is above the 60 s fast tier while the CPU time is about half of it.
+    Reported to the orchestrator; no test was moved (instruction).
 
 ## Step 0 default tools
 None changed (fisher_forecast.py is new and not a Step 0 default; degeneracy.py's output is unchanged).
