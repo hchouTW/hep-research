@@ -3,10 +3,8 @@
 - Spec: Part B §6.4 MOD-5 (A5.2 row 3.1, depends on R1b, P2); rules: §4 R2 (R1 agreement rule), §3.5-§3.8
   (applicability, ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: WAITING_APPROVAL for the redo campaign units-head3b (-40 full: c0015, c0017, c0021, failed on
-  the drained hpa-wn13); units-head3-36 otherwise complete; the injection-recovery
-  study passed (verdict below); static and privacy FORK/HEAD comparisons equal; a readers run for the post-verdict
-  docs follows once units-head3 is collected
+- Status: WAITING_APPROVAL for the step-10 readers run (readers-final, pilot c0000); the units FORK/HEAD comparison
+  is complete and equal (VALIDATION HEPSTATS-MOD5-UNITS)
 
 ## Current state check
 - Search commands: `rg -n -i 'gaussian process|kriging|kde|kernel density|p-spline|spurious'` over the plugin
@@ -130,7 +128,13 @@
   rule: chunks ran on hpa-wn11, wn13, wn14, wn17; `sacctmgr show event` since 2026-12-09 shows no ceph_write_problem
   drain of these nodes after 2026-12-10T02:32Z, and the last chunk ended 18:31:17Z (checked 21:47Z), so no chunk is
   suspect.
-- Post-verdict docs (this commit): capability-matrix row graded tested (E6) for gp-fit, spline-fit and
+- Units FORK/HEAD (after collection 5): units-fork2 (691) against units-head3 (non-failed chunks) plus units-head3b
+  (the wn13 redo), module by module (status, test count, skip text from each log): the 691 common modules are
+  identical; the three new MOD-5 modules are OK at HEAD (21, 20, 3 tests); the only non-OK module on both sides is
+  the event-display test_page "NO TESTS RAN". Comparison output `$HUB/.hepstats/MOD-5/units-compare.txt`. 2-h rule:
+  wn16, wn17, wn20 windows closed without a drain (checked 00:48Z); wn14 (units-head3b) closes 01:35Z, rechecked
+  before DONE_READY. VALIDATION section HEPSTATS-MOD5-UNITS appended.
+- Post-verdict docs (22745d60d): capability-matrix row graded tested (E6) for gp-fit, spline-fit and
   spurious-signal, kde stays demonstrated; VALIDATION section HEPSTATS-MOD5 appended.
   `tests.contracts.test_applicability_contracts` on the login node (lrun) after the grade change: 21 OK.
 
@@ -202,6 +206,7 @@
 | MOD-5-units-head3b-38 | pilot | 2076edb83 | units-head3b (redo of the wn13 failures; same list, manifest and resources as units-head3, only the campaign folder differs; 8-node exclude list; throttle 12; the pilot runs c0000) | withdrawn: orchestrator ruling 2026-12-10 ~23:30Z, the units-head3 pilot c0000 (same list, config content and resources) covers the redo under the 2026-12-09 ruling, as for CMB-1 | | | | | |
 | MOD-5-units-head3b-40 | full | 2076edb83 | units-head3b c0015, c0017, c0021 (config hash 5f629d480ff3, bundle 84cd0ab813d0, the same as the pilot -38) | requested | | | | | |
 | MOD-5-units-head3b-37, -39 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests -38, -40 | | | | | |
+| collection 5 (units-head3b) | | | | units-head3b-40 job 8348141 on hpa-wn14: c0015, c0017, c0021 COMPLETED (283-375 s), 84 of 84 modules OK; scan clean. units-head3 and units-head3b closed in the ledger after the comparison | | | | | |
 
 ## Open issues
 - Merge notes: `core/OWNERS.json` stats files, `core-stats-commands.md` Contents (appends 24), README script and

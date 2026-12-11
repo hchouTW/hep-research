@@ -2368,3 +2368,33 @@ Synthetic inputs only.
     (drain events checked with `sacctmgr show event`; only hpa-wn12 and hpa-wn22 are drained).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-MOD5-UNITS (2026-12-11, Slurm E6): targeted modules FORK against HEAD (task hep-statistics MOD-5)
+
+Completes the FORK/HEAD comparison of section HEPSTATS-MOD5.
+
+- List: 694 modules at HEAD (class 1 readers of changed files, class 2 import closure incl. readers of changed data
+  files, class 3 whole-tree scanners and the fixed brief list; the regenerated `core/stats/applicability_table.json`
+  makes most of class 2), 691 at FORK (the three new MOD-5 test modules do not exist there);
+  `tests.adapters.test_batch_privacy` ran alone (section HEPSTATS-MOD5). 25 chunks of 28 (the last 19 or 22), 1 CPU,
+  2000 MB, 01:00:00, partition `edr1-al9_short_serial`, 8-node exclude list.
+- FORK 3bb3e9403, campaign units-fork2: jobs 8342240 (c0000) and 8342597 (c0001-c0024), nodes hpa-wn11, hpa-wn13 and
+  hpa-wn14; merged 25 of 25 chunks, 690 OK and `skills.hep-computing.assets.event-display.test_page` "NO TESTS RAN"
+  (a page helper without test cases, counted failed).
+- HEAD 2076edb83, campaign units-head3: jobs 8342871 (c0000, hpa-wn13) and 8346312 (c0001-c0024; hpa-wn16, hpa-wn17,
+  hpa-wn20). c0015, c0017 and c0021 failed with exit 120 on hpa-wn13 shortly before that node was drained
+  (ceph_write_problem, 22:37:33Z; empty Slurm logs, NUL bytes in module logs). They were redone unchanged in campaign
+  units-head3b (job 8348141, hpa-wn14): 84 of 84 modules OK. Together: 693 OK and the same `test_page` "NO TESTS RAN".
+- Comparison module by module (status, test count and skip count from each module log): the 691 modules present on
+  both sides have identical results. The only differences are the three new modules, absent at FORK and OK at HEAD:
+  `tests.core.test_nonparametric` (21 tests), `tests.skills.hep_statistics.test_nonparametric_background` (20),
+  `tests.skills.hep_statistics.test_nonparametric_study` (3).
+- Content scans: no NUL bytes, no truncated log, valid JSON and no "Failed to find font" in every chunk used. Only the
+  three failed hpa-wn13 chunks had NUL or truncated logs, and they were replaced. 2-h rule: no chunk used ended within
+  2 h before a ceph_write_problem drain of its node. The units-head3 c0000 chunk on hpa-wn13 ended at 17:55:55Z, 4.7 h
+  before that node's drain.
+  The units-head3 chunks on hpa-wn16, hpa-wn17 and hpa-wn20 (last end 22:47:59Z) had no drain within 2 h
+  (checked 00:48Z). The window of the units-head3b chunks on hpa-wn14 (ended 23:33-23:35Z) closes at 01:35Z and is
+  rechecked before the package is reported ready.
+
+Passing checks show software consistency, not physical validity.
