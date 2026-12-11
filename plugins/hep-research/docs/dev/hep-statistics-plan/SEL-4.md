@@ -265,6 +265,44 @@ matching +1.07%); Z_A was reported, not tested, as pre-registered.
   units-head3 runs all 701 modules.
 - VALIDATION.md and the capability-matrix grade are left for step 10, so that the HEAD module list stays valid.
 
+## Step-8 r2 fixes (verdict ACCEPT-CONDITIONAL, no B findings; review in $HUB/.hepstats/tmp/review-SEL-4-r2/review-r2.md)
+Commit 6725974d2; `_fom_vector`, `fold_ids`, `holdout_core` and the study files unchanged (the verdict stands).
+- C5: `_verify_bias_evidence` now also requires status ok and a numeric `held_out_fom` (raw output, or the artifact's
+  `extension.results`), the same cutflow document (`cutflow_sha256` in the `optimization-samples` evidence, from the
+  bytes of `--cutflow`) and the same choice procedure (`procedure`: fom, sigma_b_rel, punzi_a, choice rule (holdout:
+  best without smoothing; a scan with `--smooth` or `--choose plateau` therefore does not match), efficiency
+  denominator, signal, background and data sample names). Test `test_holdout_evidence_must_match_the_run`
+  (incomplete raw and artifact, refused, other document with the same cutflow_id, other fom, other sigma_b_rel, a
+  plateau scan: exit 2), and the accepted artifact case in `test_only_a_matching_holdout_lifts_the_label`.
+- C6: `Problem.binomial_ok`: binomial form only where the denominator is on the candidate's path and no signal
+  sample declares `weight_change` after it; otherwise fixed denominator, `signal_efficiency_error_form`
+  `denominator-fixed (weight-change-on-path | denominator-not-ancestor)`. Test
+  `test_efficiency_error_form_follows_the_cutflow`.
+- C7: `blinding_check` and the `optimization-samples` evidence carry `policy_unmatched`, `regions_not_evaluated` and
+  `not_checked`; test in `test_data_in_control_steps` (step-level masking plus a policy with `m_bb` and one region:
+  pass, `["m_bb"]`, 1).
+- N7 traceback to stderr; N8 documented (guards against mistakes, not forgery); N9 label and operation in the
+  internal-error JSON. N10 left.
+- Module: 39 tests OK in 21.9 s (login node, lrun).
+- 2-h window of the study chunk (hpa-wn14, ended 02:35:21Z) rechecked at 05:09Z: no event for hpa-wn14 since
+  2026-12-11T00:00, window closed; the chunk is not suspect.
+
+## Campaigns after the r2 fixes (2026-12-11)
+- units-fork2-16 (FORK full): c0001-c0020 completed (c0001 on hpa-wn14, c0002-c0020 on hpa-wn11, ended 05:00:29Z to
+  05:07:25Z); c0021-c0030 failed within seconds on hpa-wn16 (drained ceph_write_problem 05:03:10Z), no outputs.
+  Content scan of c0000-c0020 clean (no NUL, valid JSON, no font error; five logs end with test stdout after "OK" or
+  "NO TESTS RAN", read, not truncated). Module failures at FORK: test_cutflow_optimize (absent at FORK, by
+  construction) and test_multiple_testing (known flake). No event for hpa-wn11 or hpa-wn14 as of 05:12Z; their 2-h
+  windows close by 07:07:25Z (recheck before use).
+- Redo of c0021-c0030 as a new campaign at FORK: `units-fork2-redo2`, the same 218 modules (list2.token [483, 701),
+  token `list2.redo21-30.token`), chunks of 23 (10 chunks; same config except campaign_dir), pilot c0000, throttle
+  10, exclude list: pilot SEL-4-units-fork2-redo2-24 (plain -23 superseded). A first redo, units-fork2-redo (-21/-22),
+  was frozen for c0020-c0029 from the orchestrator's numbering; c0020 had in fact completed and c0030 failed, so it
+  is withdrawn.
+- HEAD side re-frozen at 6725974d2 (changed-file set against FORK unchanged, so the 701 list holds): static-head3
+  SEL-4-static-head3-26 (full), units-head4 pilot SEL-4-units-head4-28 (31 chunks, throttle 12, exclude list,
+  argparse proof exact cover). Withdrawn: SEL-4-static-head2-18, SEL-4-units-head3-20. Superseded plain: -25, -27.
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
