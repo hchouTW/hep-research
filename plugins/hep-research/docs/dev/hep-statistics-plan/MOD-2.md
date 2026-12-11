@@ -159,7 +159,10 @@ capability-matrix row and seven applicability rows, capability-map item `MOD-2` 
 
 ## Independent review
 r1 (orchestrator, `$HUB/.hepstats/tmp/review-MOD-2-r1/review-r1.md`): ACCEPT-CONDITIONAL; shape-limit byte-identical,
-study clean. Handling (fix commit after 060b067f2; each fix has a regression test in `test_syst_templates.py`):
+study clean. Handling (fix commit e7841d78e; each fix has a regression test in `test_syst_templates.py`, now 47
+tests; with test_syst_templates_study, test_metamorphic, test_reconstruction_old_recipes, test_capability_map,
+test_reference_links, test_shipped_links, test_documented_output_claims, test_applicability_contracts: 163 tests OK on
+the login node):
 - B1 fixed: `Guard.bad_bins(th, mu)` flags the total mu s + b <= 0 per bin (< 0 where the nominal background is 0) and
   every normalization factor <= 0, besides the per-sample rule (kept as a deliberate strengthening of spec 3.7, N5,
   documented in the docstring, the contract reason and core-stats-commands section 32). Tests
@@ -202,13 +205,19 @@ study clean. Handling (fix commit after 060b067f2; each fix has a regression tes
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| MOD-2-static-fork-2 | full | 4fb4f67f7 | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle ab3906d31921) | requested | | | | | |
+| MOD-2-static-fork-2 | full | 4fb4f67f7 | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle ab3906d31921; FORK unchanged: reused after r1) | requested | | | | | |
 | MOD-2-static-head-4 | full | 03be35fd9 | static-head (same; config 2d01268f8932, bundle dea0715161ba) | requested | | | | | |
 | MOD-2-units-fork2-16 | pilot (c0000 of 26) | 4fb4f67f7 | units-fork2 (728 modules, 26 chunks of 28, 1 CPU, 2000 MB, 1 h, throttle 12, 8-node exclusion; config 25334f8a2550, bundle db3b5b7b8f9f) | requested | | | | | |
 | MOD-2-units-head2-18 | pilot (c0000 of 27) | 03be35fd9 | units-head2 (730 modules, 27 chunks of 28, same resources; config 5689d8e88930, bundle 1c68bd4dd5d8) | requested | | | | | |
 | MOD-2-batch-privacy-fork-8 | pilot (single chunk, own pilot) | 4fb4f67f7 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources; config af5d9cc016f4) | requested | | | | | |
 | MOD-2-batch-privacy-head-12 | pilot (single chunk, own pilot) | 03be35fd9 | batch-privacy-head (same; config 521da2316ab0) | requested | | | | | |
 | MOD-2-template-coverage-14 | pilot (single chunk, own pilot) | 03be35fd9 | template-coverage (study, 2400 toys in one chunk, S6 pilot resources 1 CPU, 2000 MB, 1 h; throttle 1; 8-node exclusion; config f1120d873223, bundle afa123f6ffcf) | requested | | | | | |
+| MOD-2-static-head2-20 | full | e7841d78e | static-head2 (r1 fixes; check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config afb8b298f469, bundle fb7736fa2193) | requested | | | | | |
+| MOD-2-units-head3-22 | pilot (c0000 of 27) | e7841d78e | units-head3 (the same 730-module list as units-head2: the fix changes no file set; config d72b2de1eb34, bundle 898f29e0afdc; throttle 12) | requested | | | | | |
+| MOD-2-batch-privacy-head2-24 | pilot (single chunk, own pilot) | e7841d78e | batch-privacy-head2 (config 66c1f8b99240, bundle f0df2146e5b8) | requested | | | | | |
+| MOD-2-template-coverage2-26 | pilot (single chunk, own pilot) | e7841d78e | template-coverage2 (study script and prereg unchanged since 03be35fd9; 2400 toys, one chunk, S6 pilot resources; config 786f94e0f022, bundle 2e4e133a90e8) | requested | | | | | |
+| MOD-2-static-head-4, -units-head2-18, -batch-privacy-head-12, -template-coverage-14 | | 03be35fd9 | (pre-review HEAD side) | superseded by the r1 fix commit, never submitted; run worktrees removed | | | | | not run |
+| MOD-2-static-head2-19, -units-head3-21, -batch-privacy-head2-23, -template-coverage2-25 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
 
