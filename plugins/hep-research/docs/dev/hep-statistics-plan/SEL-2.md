@@ -329,3 +329,18 @@ block-5 request of each campaign is superseded by the helper's request. Requests
 - New: `SEL-2-static-head6-34` (static, full, 073f482c5); `SEL-2-units-head6-36` (pilot c0000, 073f482c5, same
   700-module list and order `list3.token`, 30 chunks of 24, throttle 12, 8-node exclude list; argparse proof exact
   cover 700/700, token identical, `argproof.units-head6.json`).
+
+### units-fork2 collection and redo (2026-12-11, ceph incident)
+- `SEL-2-units-fork2-24` (c0001-c0029, submitted 07:12:33Z, hpa-wn19/wn20) ended with 28 chunks done and 2 lost
+  (c0022, c0028: no result file). Chunk-by-chunk rule (drain within 2 h, overlap with the 07:20-07:50Z stall,
+  content): wn19 and wn20 show no drain event; c0001, c0002, c0013, c0014, c0016, c0017, c0019-c0029 overlapped
+  the stall; the record logs of c0002-c0028 contain NUL bytes (each corrupted log is 29360128 bytes, about 100 bytes
+  of text followed by NUL padding written after the chunk ended, e.g. c0003 at 07:18:52Z), so they are suspect even
+  where they ended before 07:20Z. c0029 (no NUL) overlapped the stall. All 29 chunks are suspect; none is used.
+  The pilot c0000 (01:53-01:59Z, wn11) is clean and stays valid.
+- Redo `units-fork3` at FORK 36fc8afc6: the same modules in the same per-chunk layout (`list4.token` = `list2.token`
+  without its first 24 modules; new chunk c000k = old c00(k+1); 676 modules, 29 chunks of 24, last 4; throttle 12,
+  8-node exclude list; argparse proof exact cover 676/676, token identical, `argproof.units-fork3.json`). Pilot
+  request `SEL-2-units-fork3-38` (c0000); the plain request -37 is superseded.
+- units-head6-36 has not run yet (no submission); covariance-toys2-10 c0000 was submitted at 09:39Z, after the stall,
+  and has no output yet: nothing of it is suspect.
