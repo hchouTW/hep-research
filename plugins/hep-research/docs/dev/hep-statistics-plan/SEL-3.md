@@ -217,7 +217,7 @@ entry may narrow it.
 
 ## Batch runs
 Prepared with block 5 and `add_exclude_wn10.sh` (8-node exclude list; THROTTLE=12 for the units campaigns); the
-orchestrator submits. Every plain block-5 request (-1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25, -27, -29, -31, -34, -36, -38) is withdrawn. Resume
+orchestrator submits. Every plain block-5 request (-1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25, -27, -29, -31, -34, -36, -38, -40, -42) is withdrawn. Resume
 file `$HUB/.hepstats/jobs/SEL-3/resume.json`.
 
 First round (2026-12-11, HEAD c0745bc91): the approver rejected units-fork-6 and units-head-8 on item 5, because
@@ -237,7 +237,8 @@ chunk is suspect if (a) its node was drained within 2 h after the chunk ended, (
 before 07:20Z on undrained nodes with clean scans stay valid. Suspect chunks are rerun as new campaigns with exactly
 their modules in the same per-chunk layout (map in resume.json `chunk_map`). The timing check uses the per-module MAX
 sources, with test_cutflow_factorization counted at its HEAD runtime (about 36 s): at most one module over 300 s per
-chunk.
+chunk. Re-scan at 11:28Z of the chunks counted valid (static-fork, static-head3, privacy-fork, privacy-head4,
+units-fork2 c0000, c0012, c0013, c0018, c0023, units-head3 c0000): no NUL bytes, every JSON parses.
 
 | Request | Campaign | Mode | Commit | Chunks | Resources | Status |
 |---|---|---|---|---|---|---|
@@ -257,9 +258,11 @@ chunk.
 | SEL-3-units-fork2-30 | units-fork2 | modules, full c0001-c0029 | 36fc8afc6 (FORK) | 29 | 1 CPU, 2 GB, 1 h | done; 25 chunks SUSPECT (wn12/wn13 drained 07:30-07:37Z within 2 h; NUL logs in c0001, c0024), redone as units-fork3 |
 | SEL-3-units-head3-32 | units-head3 | modules, full c0001-c0029 | 6924c83af | 29 | 1 CPU, 2 GB, 1 h | done; all of c0001-c0029 SUSPECT: c0001-c0012 under (b) and (c) (subprocess timeouts in 6 modules, NUL logs), redone as units-head4; c0013-c0029 under (b) (ran 07:40:29-07:50:20Z), redone as units-head5 |
 | SEL-3-privacy-head4-33 | privacy-head4 | modules (test_batch_privacy), pilot = the single chunk | 6924c83af | 1 | 1 CPU, 2 GB, 1 h | done, hpa-wn14, OK (-28, a full-kind request for it, withdrawn) |
-| SEL-3-units-fork3-35 | units-fork3 | modules, pilot c0000 | 36fc8afc6 (FORK) | 25 x 24 (last 5): the suspect units-fork2 chunks | 1 CPU, 2 GB, 1 h | approved, submitted |
+| SEL-3-units-fork3-35 | units-fork3 | modules, pilot c0000 | 36fc8afc6 (FORK) | 25 x 24 (last 5): the suspect units-fork2 chunks | 1 CPU, 2 GB, 1 h | c0000 done, hpa-wn11 11:04-11:11Z, scan clean |
 | SEL-3-units-head4-37 | units-head4 | modules, pilot c0000 | 6924c83af | 12 x 24: units-head3 c0001-c0012 | 1 CPU, 2 GB, 1 h | approved, submitted |
-| SEL-3-units-head5-39 | units-head5 | modules, pilot c0000 | 6924c83af | 17 x 24 (last 5): units-head3 c0013-c0029 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-units-head5-39 | units-head5 | modules, pilot c0000 | 6924c83af | 17 x 24 (last 5): units-head3 c0013-c0029 | 1 CPU, 2 GB, 1 h | c0000 done, hpa-wn11 11:04-11:09Z, scan clean |
+| SEL-3-units-fork3-41 | units-fork3 | modules, full c0001-c0024 | 36fc8afc6 (FORK) | 24 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-units-head5-43 | units-head5 | modules, full c0001-c0016 | 6924c83af | 16 | 1 CPU, 2 GB, 1 h | prepared |
 
 ## Open issues
 1. Layout deviation (A6.1 #1): the operations live in a new script `cutflow_factorization.py`, not as subcommands of
