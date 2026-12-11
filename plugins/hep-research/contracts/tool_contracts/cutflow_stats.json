@@ -1,0 +1,734 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "cutflow_stats",
+ "entry": "skills/hep-statistics/scripts/cutflow_stats.py",
+ "operations": [
+  {
+   "operation_id": "efficiency",
+   "summary": "conditional and cumulative efficiencies of one sample of a cutflow/1 document with intervals (Wilson, Jeffreys, Clopper-Pearson, Wald on request; effective counts or the normal approximation for weights), the covariance of the cumulative efficiencies, of the conditional efficiencies and of the yields from the cross-step products C_ab (multinomial for unit or constant weights, delta method for weights), per bin for binned cutflows, and the telescoping consistency check",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--sample",
+      "input": "sample"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--method",
+      "input": "method"
+     },
+     {
+      "flag": "--no-boundary-modification",
+      "input": "no_boundary_modification"
+     },
+     {
+      "flag": "--n-toys",
+      "input": "n_toys"
+     },
+     {
+      "flag": "--n-boot",
+      "input": "n_boot"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "a cutflow/1 JSON document (contracts/schemas/cutflow.json), validated by contracts/cutflow.py; event tables are read relative to its folder"
+    },
+    {
+     "name": "sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of a data or mc sample of the document; required when it has more than one"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "wilson, jeffreys, clopper-pearson or wald",
+     "default": "wilson"
+    },
+    {
+     "name": "no_boundary_modification",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: drop the Brown-Cai-DasGupta boundary modification of Wilson and Jeffreys"
+    },
+    {
+     "name": "n_toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys of efficiency-toys, integer in [100, 1000000] (used when routed there)",
+     "default": 20000
+    },
+    {
+     "name": "n_boot",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "bootstrap replicates, integer in [100, 100000] (used when routed to efficiency-bootstrap)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the toys or the bootstrap, echoed",
+     "default": 1
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "conditional",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "cumulative",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "cumulative_covariance",
+     "kind": "covariance",
+     "unit": "1"
+    },
+    {
+     "name": "conditional_covariance",
+     "kind": "covariance",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    },
+    {
+     "name": "yield_covariance",
+     "kind": "covariance",
+     "unit": "1"
+    },
+    {
+     "name": "consistency",
+     "kind": "check",
+     "unit": "1"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the output would hold a non-finite number (an internal error, never a result): stdout carries {\"status\": \"failed\", ...}"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow/1 file is missing, malformed or out of range, the document is rejected by contracts/cutflow.py, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "counts, cross-step products (C_ab) or the event table needed for a result are missing (incomplete_reasons names which), or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cutflow-efficiency",
+    "conditions": [
+     {
+      "id": "wald-requested",
+      "check": {
+       "computed": "wald_requested",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "the Wald interval's coverage is erratic even when n eps (1 - eps) reaches 5 or 10 (Brown, Cai, DasGupta 2001) and its width is 0 when nothing or everything passes: it is given only on explicit request, never by a threshold"
+     },
+     {
+      "id": "boundary-modification",
+      "check": {
+       "computed": "boundary_modification_kept",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "without the Brown-Cai-DasGupta boundary modification the pointwise coverage of Wilson and Jeffreys dips further near eps = 0 and 1 (Wilson at 95%: about 0.84, about 0.92 with it); unit or constant weights only"
+     },
+     {
+      "id": "steps-defined-probable",
+      "check": {
+       "computed": "probability_some_conditional_undefined",
+       "op": "<="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 0.001,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "efficiency-toys",
+      "reason": "conditioning on every conditional efficiency being defined (no empty parent step) correlates them, strongly at small counts (3 steps, n_top = 5, p = 0.4: corr(eps_1, eps_2) about -0.6); the delta-method zero correlation holds only when an empty step is improbable; unit or constant weights only"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "min_effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "efficiency-bootstrap",
+      "reason": "with weights and a small effective sample size the sum-of-squared-weights (delta-method) approximations are unreliable; weighted samples only"
+     },
+     {
+      "id": "signed-weight-intervals",
+      "check": {
+       "computed": "weights_non_negative",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with signed weights an efficiency can leave [0, 1]: the interval is the normal approximation est +- z sigma, not clipped, and is not a probability interval there (efficiency-bootstrap gives percentile intervals from the event table); weighted samples only"
+     },
+     {
+      "id": "effective-count-interval",
+      "check": {
+       "computed": "estimates_in_unit_and_no_weight_change",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a weighted efficiency with a declared weight change between numerator and denominator is not a binomial fraction. Inside [0, 1] the interval stays the effective-count one (variance-matched n_eff); above 1 (a weight change that raises the weight) it is the normal approximation est +- z sigma, not clipped. Both undercover when few events fail the cut, or when the population's effective number of failures n_eff (1 - eps) is small (an upward scale factor makes it small even when many events fail); an estimate near 1 switches between the two interval types from sample to sample. The row's own n_eff (1 - eps) is not a diagnostic (in toys it is anti-correlated with coverage). Coverage at 68% / 95% in toys: normal interval, scale factor 1.2, cut efficiency 0.99, about 50 events: 0.31 / 0.39, and about 1000 events at cut efficiency 0.998: 0.62 / 0.86; effective-count interval, scale factor 0.9, about 1000 events, cut efficiency 0.998: about 0.76 / 0.998 (unit base weight), 0.92 at 95% with a log-normal base weight (about 2 failing events, population n_eff (1 - eps) about 4500), scale factors spread over [0.97, 1] at about 100 events, cut efficiency 0.995: 0.30 / 0.38, scale factor 1.1, cut efficiency 0.9, about 5000 events (about 500 failing, population n_eff (1 - eps) about 4.5): 0.79 / 0.917, and scale factor 1.05, cut efficiency 0.95, about 300 events (truth 0.9975, estimates on both sides of 1): 0.54 / 0.78. efficiency-bootstrap with the event table is the check; weighted samples only"
+     },
+     {
+      "id": "covariance-inputs-complete",
+      "check": {
+       "computed": "covariance_complete",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a covariance entry needs a cross-step product C_ab (weight change without weight_products, children that may overlap) or a count that is missing: the entry is null with its reason and the run is incomplete (exit 3, incomplete_reasons covariance-inputs-insufficient or counts-missing); nothing is filled by assumption"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closed-form (multinomial or delta-method) covariance: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided intervals; a one-sided bound at zero or full passing is reported beside the interval, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_stats.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "efficiency-toys",
+   "summary": "efficiency, with the covariance of the conditional efficiencies from parametric multinomial toys at the plug-in cell fractions (fixed top count), conditional on every reported conditional efficiency being defined; unit or constant weights",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--sample",
+      "input": "sample"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--method",
+      "input": "method"
+     },
+     {
+      "flag": "--no-boundary-modification",
+      "input": "no_boundary_modification"
+     },
+     {
+      "flag": "--n-toys",
+      "input": "n_toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "a cutflow/1 JSON document (contracts/schemas/cutflow.json), validated by contracts/cutflow.py; event tables are read relative to its folder"
+    },
+    {
+     "name": "sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of a data or mc sample of the document; required when it has more than one"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "method",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "wilson, jeffreys, clopper-pearson or wald",
+     "default": "wilson"
+    },
+    {
+     "name": "no_boundary_modification",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: drop the Brown-Cai-DasGupta boundary modification of Wilson and Jeffreys"
+    },
+    {
+     "name": "n_toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys of efficiency-toys, integer in [100, 1000000] (used when routed there)",
+     "default": 20000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the toys or the bootstrap, echoed",
+     "default": 1
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "conditional",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "cumulative",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "cumulative_covariance",
+     "kind": "covariance",
+     "unit": "1"
+    },
+    {
+     "name": "conditional_covariance",
+     "kind": "covariance",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the output would hold a non-finite number (an internal error, never a result): stdout carries {\"status\": \"failed\", ...}"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow/1 file is missing, malformed or out of range, the document is rejected by contracts/cutflow.py, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "counts, cross-step products (C_ab) or the event table needed for a result are missing (incomplete_reasons names which), or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cutflow-conditional-toys",
+    "conditions": [
+     {
+      "id": "wald-requested",
+      "check": {
+       "computed": "wald_requested",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "the Wald interval's coverage is erratic even when n eps (1 - eps) reaches 5 or 10 (Brown, Cai, DasGupta 2001) and its width is 0 when nothing or everything passes: it is given only on explicit request, never by a threshold"
+     },
+     {
+      "id": "boundary-modification",
+      "check": {
+       "computed": "boundary_modification_kept",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "without the Brown-Cai-DasGupta boundary modification the pointwise coverage of Wilson and Jeffreys dips further near eps = 0 and 1 (Wilson at 95%: about 0.84, about 0.92 with it); unit or constant weights only"
+     },
+     {
+      "id": "toy-count",
+      "check": {
+       "computed": "n_toys",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with fewer toys the Monte Carlo error of the toy correlations (about 1/sqrt(accepted toys)) is visible"
+     },
+     {
+      "id": "accepted-toys",
+      "check": {
+       "computed": "accepted_toys",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "few toys have every conditional efficiency defined: the conditional covariance rests on few toys"
+     },
+     {
+      "id": "covariance-inputs-complete",
+      "check": {
+       "computed": "covariance_complete",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a covariance entry needs a cross-step product C_ab (weight change without weight_products, children that may overlap) or a count that is missing: the entry is null with its reason and the run is incomplete (exit 3, incomplete_reasons covariance-inputs-insufficient or counts-missing); nothing is filled by assumption"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "parametric toys at the plug-in cell fractions with the top count fixed (ensemble plug-in), generated in the tool itself; no auxiliary measurement to fluctuate"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided intervals; a one-sided bound at zero or full passing is reported beside the interval, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_stats.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "efficiency-bootstrap",
+   "summary": "conditional and cumulative efficiencies of one sample from an event-level Poisson(1) bootstrap of its event table: percentile intervals (not clipped) and bootstrap covariances; without an event table the run is incomplete",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--cutflow",
+      "input": "cutflow"
+     },
+     {
+      "flag": "--sample",
+      "input": "sample"
+     },
+     {
+      "flag": "--cl",
+      "input": "cl"
+     },
+     {
+      "flag": "--n-boot",
+      "input": "n_boot"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "cutflow",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "a cutflow/1 JSON document (contracts/schemas/cutflow.json), validated by contracts/cutflow.py; event tables are read relative to its folder"
+    },
+    {
+     "name": "sample",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "name of a data or mc sample of the document; required when it has more than one"
+    },
+    {
+     "name": "cl",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "confidence level in (0, 1)",
+     "default": 0.6827
+    },
+    {
+     "name": "n_boot",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "bootstrap replicates, integer in [100, 100000] (used when routed to efficiency-bootstrap)",
+     "default": 2000
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the toys or the bootstrap, echoed",
+     "default": 1
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "conditional",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "cumulative",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "cumulative_covariance",
+     "kind": "covariance",
+     "unit": "1"
+    },
+    {
+     "name": "conditional_covariance",
+     "kind": "covariance",
+     "unit": "1"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the output would hold a non-finite number (an internal error, never a result): stdout carries {\"status\": \"failed\", ...}"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the cutflow/1 file is missing, malformed or out of range, the document is rejected by contracts/cutflow.py, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "counts, cross-step products (C_ab) or the event table needed for a result are missing (incomplete_reasons names which), or the applicability declaration of the operation is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "cutflow-poisson-bootstrap",
+    "conditions": [
+     {
+      "id": "bootstrap-replicates",
+      "check": {
+       "computed": "n_boot",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a percentile interval from fewer replicates has visible Monte Carlo noise in its endpoints"
+     },
+     {
+      "id": "bootstrap-denominator-positive",
+      "check": {
+       "computed": "nonpositive_denominator_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.0,
+       "proposal": false,
+       "overridable": true
+      },
+      "reason": "replicates with a non-positive denominator (possible with signed weights or few events) have no efficiency; they are counted and left out, which conditions the intervals"
+     },
+     {
+      "id": "interval-inside-unit",
+      "check": {
+       "computed": "intervals_inside_unit",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with signed weights an interval can leave [0, 1]; it is not clipped, and is not a probability interval there"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "nonparametric resampling of the observed events: no toy ensemble of a model"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided intervals; a one-sided bound at zero or full passing is reported beside the interval, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_stats.py"
+    ]
+   }
+  }
+ ]
+}

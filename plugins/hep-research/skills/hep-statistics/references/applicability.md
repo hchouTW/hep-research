@@ -69,6 +69,9 @@ in-process to `bootstrap` ([command reference](core-stats-commands.md#cut-correl
 The three operations of `core/stats/poisson_bootstrap.py` (`weights`, `correlate`, `covariance`; hep-statistics
 UNC-2) are declared too. `replicas-converged` is a calibrate condition: too few replicas leave the run incomplete, and
 the output gives the replica count needed ([overlapping samples](resampling.md#overlapping-samples-the-poisson-bootstrap)).
+The three subcommands of `cutflow_stats.py` (cutflow efficiencies and their covariance, hep-statistics SEL-2) are
+declared; `efficiency` routes in-process to `efficiency-toys` when a step may be undefined and to
+`efficiency-bootstrap` when the effective sample size is small ([cutflow statistics](cutflow-statistics.md)).
 
 ## What happens when a condition fails
 

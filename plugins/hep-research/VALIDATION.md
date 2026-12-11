@@ -3427,3 +3427,104 @@ Passing checks show software consistency, not physical validity.
   and `event_hash` and `key_bytes` canonicalize their values themselves (a canonical decimal string hashes as its
   integer), so callers importing them get the CLI's weights; the module docstring states this. The reference pages
   `core-stats-commands.md` section 24 and `resampling.md` describe canonical keys but do not repeat the digit limit.
+
+## HEPSTATS-SEL2-CUTFLOW (2026-12-10, login node E6): cutflow efficiencies and their covariance (task hep-statistics SEL-2)
+
+`skills/hep-statistics/scripts/cutflow_stats.py`, `tests/skills/hep_statistics/test_cutflow_stats.py` (30 tests, about
+42 s on the login node; Python 3.13, NumPy 2.4.6, SciPy 1.17.1; SYNTHETIC inputs). Exact coverage of the tool's
+intervals by summation over the binomial distribution, pre-registered in
+`docs/dev/hep-statistics-plan/studies/SEL-2/exact_coverage.prereg.json` (development record; source repository only):
+SEL-1's grid of 115 efficiencies, n = 2 ... 1000 (SEL-1's set) for one step, and the second step of a chain
+(n0 = 5, 20, 100; first-step efficiency 0.3, 0.7) conditional on a positive parent count; criterion mean coverage
+>= cl - 0.02 `[Proposal]`, Clopper-Pearson pointwise.
+
+| Method | One step: smallest mean / minimum (68.27%; 95%) | Chain, conditional: smallest mean / minimum (68.27%; 95%) | Criterion |
+|---|---|---|---|
+| Wilson, modified | 0.6869 / 0.3681; 0.9532 / 0.9164 | 0.7179 / 0.5408; 0.9562 / 0.9439 | met |
+| Jeffreys, modified | 0.7044 / 0.5298; 0.9534 / 0.8996 | 0.7300 / 0.6341; 0.9567 / 0.9384 | met |
+| Clopper-Pearson | 0.7310 / 0.6829; 0.9591 / 0.9508 | 0.7846 / 0.7294; 0.9701 / 0.9595 | met; pointwise >= cl |
+| Wald (negative control, n = 10, 20) | 0.5031 / 0.0; 0.6703 / 0.0010 | not run | fails, as pre-registered |
+
+The one-step intervals equal `efficiency.py`'s to 1e-12 (the one-step numbers are SEL-1's, after its step-8
+correction). The covariance oracles hold: the unit-weight cumulative covariance equals E_k (1 - E_j)/n_0 to 1e-15,
+conditional efficiencies of a chain have zero covariance, the relative variances telescope to 1/n_k - 1/n_0; for the
+weighted example cutflow the delta-method covariance equals the formula of the reference with the declared C_ab to
+1e-9, the same from the event table and from the aggregates with weight products; conditional toys at n_top = 5,
+p = 0.4 per step give corr(eps_1, eps_2) = -0.60 within 0.03 (60000 toys) and eps_3 uncorrelated. Negative tests: the
+quadrature of the relative errors of n_k and n_0 overstates sigma(E) by sqrt((1 + E)/(1 - E)) (2.0 at E = 0.6); a
+weight change without C_ab or event table, a missing entry and a bootstrap without event table give `incomplete`;
+every applicability condition of the three operations fires in a test. The covariance toy study
+(`studies/SEL-2/covariance_toys.prereg.json`) runs as a Slurm campaign; its result is added by the package record.
+
+Passing checks show software consistency, not physical validity.
+
+Correction (step 8, review r1, 2026-12-11; follows HEPSTATS-SEL2-CUTFLOW): a non-negative-weight efficiency above 1
+(an upward weight change with `weight_products`, eps = 1.188) gave an inverted Wilson interval and NaN Jeffreys and
+Clopper-Pearson lower bounds with exit 0. Such efficiencies, and those with a weight change between their two steps,
+now get the normal interval with the warning `effective-count-interval`, and the output is strict JSON. Toys whose
+cells cannot be formed from the aggregates now give `incomplete` (exit 3), and a missing covariance is named in the
+ledger (`covariance-inputs-complete`); the propagation through `result_artifact.py` to the publication gate is tested
+(`ArtifactPropagation`). The exact-coverage numbers above are unchanged (unit-weight intervals untouched). The
+covariance toy study has not run yet: until its verdict passes the capability is demonstrated on synthetic data, not
+tested.
+
+Correction (step 8, review r2, 2026-12-11; follows the r1 correction): the r1 normal interval for weighted
+efficiencies with a weight change between their steps undercovered near the boundary (reviewer toys, 3000 each: 0.31 /
+0.39 at 68% / 95% for scale factor 1.2, cut efficiency 0.99, about 50 events; 0.64 / 0.87 for scale factor 0.9, cut
+efficiency 0.998, about 1000 events). Inside [0, 1] the effective-count interval is restored (0.74 / 0.965 in the
+second case; `ReviewR2.test_downward_scale_factor_near_the_boundary_covers`, 400 toys, 0.9725 at 95% against 0.885
+with the r1 code); above 1 the normal interval stays, and the warning and the reference give these undercoverage
+numbers. Neither interval is coverage-validated near the boundary: use `efficiency-bootstrap` on the event table there.
+
+Correction (step 8, review r3, 2026-12-11; follows the r2 correction): the r2 text says the weight-change intervals
+undercover "when few events fail". The driver is the effective number of failures n_eff (1 - eps): with scale factor
+1.1, cut efficiency 0.9 and Poisson(5000) events (about 500 failing, n_eff (1 - eps) about 4.5) the effective-count
+interval covered 0.79 / 0.917 at 68% / 95% (reviewer toys, 2000, seed 20261212), and with scale factor 1.05, cut
+efficiency 0.95 and Poisson(300) events (truth 0.9975, estimates on both sides of 1) 0.54 / 0.78. The r1 fix's normal
+interval (7d3704ab1) covered 0.945 and 0.941 there: these are the cost of keeping the effective-count interval inside
+[0, 1], against larger gains for downward scale factors and efficiencies near 0. Also: a variance that is zero only
+to rounding gave a zero-width effective-count interval (scale factor 0.9, all 12 events passing: n_eff 6.5e15); it
+now falls back to Kish's n_eff like an exact zero (`ReviewR2.test_variance_zero_to_rounding_uses_the_kish_count`).
+The covariance formula of the covariance toy study is unchanged (float.hex-identical matrices for u200, u20, w1, w2).
+
+Correction (step 8, review r4, 2026-12-11; follows the r3 correction): the r3 text replaced the trigger "few events
+fail" with "small n_eff (1 - eps)"; both apply. With scale factor 0.9, cut efficiency 0.998, Poisson(1000) events and
+a log-normal base weight (about 2 failing events, population n_eff (1 - eps) about 4500) the effective-count interval
+covers about 0.92 at 95% (reviewer toys, 2000). The row's own n_eff (1 - eps) is not a diagnostic: in the reviewer's
+toys it is anti-correlated with coverage (scale factors spread over [0.97, 1], about 100 events, cut efficiency
+0.995: rows above 100, all with no failing event, covered 0.000, rows below 10 covered 0.968); `efficiency-bootstrap` on the event table is the check. The r2 figure
+0.74 / 0.965 for scale factor 0.9, cut efficiency 0.998, about 1000 events (unit base weight) predates the r3 Kish
+fallback (C10): with it that setting covers about 0.75 to 0.77 / 0.998 to 0.999 (two seeds, 2000 toys each).
+
+## HEPSTATS-SEL2-COVARIANCE-TOYS (2026-12-11, Slurm): covariance of the cutflow efficiencies in toys (task hep-statistics SEL-2)
+
+- Pre-registered study `covariance_toys` (`docs/dev/hep-statistics-plan/studies/SEL-2/covariance_toys.prereg.json`,
+  committed in ade6b14cb; script `covariance_toys.py` beside it; development record, source repository only), run at
+  dea44abe1. The tool's covariance formula is unchanged since then: `formula()` gives float.hex-identical matrices
+  for every setting with the dea44abe1 and the current `cutflow_stats.py`. SYNTHETIC inputs.
+- Settings: u200 and u20 (unit weights, fixed top count, the multinomial formula, R1 agreement rule, power
+  tolerance 0.02); w1 and w2 (Poisson number of events, log-normal weights; w2 signed with a per-event scale factor
+  from one step on and its `weight_products`; the delta-method formula, R1 approximation rule, tau 0.05; negative
+  control: Var(E_k) with W_k and W_0 treated as independent). 500000 toys per setting (seeds from base 202645000),
+  100 groups for the bootstrap of sigma_comb; m = 24 tested entries, family alpha 0.05, beta 0.2.
+- Result: PASS, no notes. 500000 toys per setting, 0 failed. All 24 tested covariance entries hold; the largest
+  |delta| is 0.0064 (u200 Cov(E2, E3), bound 0.0091) for unit weights and 0.0056 (w1 Var(E2), bound 0.0562) for
+  weights; every row is powered, the tightest u200 Cov(E1, E3) at (z + z_beta) sigma_comb = 0.0190 against 0.02.
+  The four negative controls are rejected and design-valid (delta 7.98, 2.98 for w1; 7.96, 2.88 for w2).
+- Evidence (A9.6): campaign covariance-toys2, pilot request SEL-2-covariance-toys2-10 (c0000, job 8359582_0) and full
+  request SEL-2-covariance-toys2-42 (c0001-c0009, jobs 8360267_0-8); configuration hash 968529339f4edd46 and bundle
+  digest a30123a087f0d14d (both requests); partition edr1-al9_short_serial, 1 CPU, 2000 MB, 01:00:00 (elapsed 15-25 s
+  per chunk); nodes hpa-wn11 and hpa-wn14; environment from `env.lock`: Python 3.13.18 (also in every chunk's meta),
+  NumPy 2.4.6, SciPy 1.17.1. Merge complete, 10 of 10 chunks, no problems (sha256 of the merge file a03be65a7a90df1d,
+  of the merged counts 1a85df28556a25b7, of the verdict file bf3d3df268cfff14).
+- Chunk validity (ceph incident of 2026-12-11): every chunk ran after the 07:20-07:50Z stall (10:53-12:08Z); its
+  content is clean (no NUL bytes, every JSON parses); neither node showed a drain event at 12:44Z (the 2-h window of
+  the last chunk closes at 14:08Z; the recheck is in the SEL-2 development record). Chunks c0001-c0004 each carry one
+  `preempted-or-evicted` restart record before their single done attempt; each has one output with the full counts
+  (50000 toys per setting, 0 failed).
+- Disclosure: the frozen script's verdict command stopped at json.dumps on a numpy bool; the same verdict() was
+  called in-process and serialized with a converter, with no other change; the bug is in the study script and is
+  left unfixed because the study is frozen.
+- Grade: with the four parts of the test set passing (oracles, exact coverage, negative and routing tests with the
+  propagation to the result artifact, and this study) and the applicability declared, the capability-matrix row
+  changes from demonstrated-on-synthetic-data to tested.

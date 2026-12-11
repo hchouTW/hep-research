@@ -65,6 +65,7 @@ TRANSFORMATIONS = {**SECTION_7_3, **DEFERRED, **STEP0}
 CASE_MODULES = (
     "tests.core.metamorphic_cases_sel3",
     "tests.core.metamorphic_cases_t1",
+    "tests.core.metamorphic_cases_sel2",
     "tests.core.metamorphic_cases_tst3",
     "tests.core.metamorphic_cases_r10b",
     "tests.core.metamorphic_cases_t2",

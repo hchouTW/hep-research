@@ -36,6 +36,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 30. [Fisher forecasts (`fisher_forecast.py`)](#fisher-forecasts-fisher_forecastpy)
 31. [Cut correlations and factorization (`cutflow_factorization.py`)](#cut-correlations-and-factorization-cutflow_factorizationpy)
 32. [`poisson_bootstrap.py`: correlation of overlapping data](#poisson_bootstrappy-correlation-of-overlapping-data)
+33. [Cutflow efficiencies (`cutflow_stats.py`)](#cutflow-efficiencies-cutflow_statspy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1504,3 +1505,28 @@ analyses that declare the same scheme give the same event the same weights. `wei
 
 Exit codes 0 ok, 1 refused or failed, 2 rejected, 3 incomplete (more replicas needed, NumPy missing, or a missing
 declaration).
+
+## Cutflow efficiencies (`cutflow_stats.py`)
+
+`skills/hep-statistics/scripts/cutflow_stats.py` (needs NumPy and SciPy; hep-statistics SEL-2) reads a `cutflow/1`
+document through `contracts/cutflow.py` (a rejected document is rejected, exit 2) and prints, for one sample
+(`--sample`, needed when the document holds more than one data or mc sample), the conditional and cumulative
+efficiency of every step with its interval, and their covariance matrices. The statistics, the formulas and the
+common error of adding cumulative errors as if independent: [cutflow statistics](cutflow-statistics.md). Every
+subcommand declares its applicability conditions (tool contract `cutflow_stats.json`), prints the
+`assumption_ledger` and takes `--applicability FILE`. The default level is 0.6827.
+
+- `efficiency --cutflow FILE [--sample S] [--cl CL] [--method wilson|jeffreys|clopper-pearson|wald]
+  [--no-boundary-modification]`: intervals as `efficiency.py interval` for unit weights, at the effective counts for
+  non-negative weights, normal (with a warning) for signed weights; `cumulative_covariance`,
+  `conditional_covariance` and `yield_covariance` by the delta method (null entries with their reasons when C_ab
+  cannot be derived: status `incomplete`, exit 3), `consistency` (the telescoping check). Routes in-process to
+  `efficiency-toys` (unit or constant weights, a step may be undefined) or `efficiency-bootstrap` (weighted, small
+  effective sample size).
+- `efficiency-toys --cutflow FILE [--n-toys N] [--seed S]`: multinomial toys over the cells of the tree, kept when
+  every step is defined; covariance and correlation conditional on that. Unit or constant weights only.
+- `efficiency-bootstrap --cutflow FILE [--n-boot B] [--seed S]`: Poisson(1) bootstrap of the event table
+  (percentile intervals, not clipped); without an event table the run is `incomplete` (exit 3).
+
+Caps: `--n-toys` and `--n-boot` from 100 to 10^6 and 10^5. Exit codes: 0 ok; 1 failed (non-finite output); 2 rejected
+input; 3 incomplete (also toys whose cells cannot be formed without the event table).

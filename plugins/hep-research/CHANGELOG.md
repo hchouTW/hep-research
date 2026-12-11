@@ -80,6 +80,47 @@ Software checks establish contract consistency only, not physical validity.
   interval are warned about; steps without a flag column cannot be cuts or overlap regions; `--n-boot` below 100 is always rejected. The
   capability map lists SEL-3 under measurement design.
 
+- hep-statistics SEL-2 (cutflow efficiencies and their uncertainties): new script
+  `skills/hep-statistics/scripts/cutflow_stats.py` (needs NumPy and SciPy) on `cutflow/1` documents read through
+  `contracts/cutflow.py`: `efficiency` (conditional and cumulative efficiencies of every step with the SEL-1 intervals,
+  effective counts for non-negative weights, normal intervals with a warning for signed weights; covariance of the
+  cumulative and conditional efficiencies by the delta method from the event table, `sumw2` of nested steps or the
+  declared weight products, multinomial for unit weights; yield covariance for a fixed or Poisson initial count; the
+  telescoping consistency check; per-bin tables; null with a reason after a zero count and for masked or missing
+  entries; covariance entries that cannot be derived are null and the run is `incomplete`, exit 3),
+  `efficiency-toys` (multinomial toys conditional on every step defined; `efficiency` routes there when a step may be
+  undefined) and `efficiency-bootstrap` (Poisson bootstrap of the event table; routed to at a small effective sample
+  size). New tool contract `contracts/tool_contracts/cutflow_stats.json` (1.2.0, three operations with applicability
+  declarations; `core/stats/applicability_table.json` regenerated). New reference
+  `skills/hep-statistics/references/cutflow-statistics.md` (with the counterexample of cumulative errors added in
+  quadrature as if independent); new section in `core-stats-commands.md`, entries in `skill-scripts.md`,
+  `applicability.md`, the hep-statistics README, the capability matrix (one capability row, three applicability
+  rows) and map. Tests: `tests/skills/hep_statistics/test_cutflow_stats.py`, `tests/core/metamorphic_cases_sel2.py`
+  (statistical part of the adjacent-cut swap), the efficiency half of `CutflowProperties` in
+  `tests/core/test_properties.py` (replacing its placeholder). Study preregistrations
+  `docs/dev/hep-statistics-plan/studies/SEL-2/` (development records).
+- hep-statistics SEL-2, review r1: `cutflow_stats.py` gives the normal interval (warned, new condition
+  `effective-count-interval`) where a weighted efficiency is above 1 or a weight change lies between its two steps
+  (before: inverted or NaN binomial intervals with exit 0); prints strict JSON only (a non-finite number is exit 1,
+  failed); a signed parent sum of 0 is null with a reason; toys whose cells cannot be formed without the event table
+  make the run incomplete (exit 3, `toy-cells-unavailable`; before: exit 2), and the cells read the disjointness
+  declaration at the lowest common ancestor; new condition `covariance-inputs-complete` names a missing covariance in
+  the ledger; zero plug-in variances at eps = 0 or 1 are listed in `zero_variance` and warned. The capability row is
+  graded demonstrated-on-synthetic-data until the covariance toy study passes.
+- hep-statistics SEL-2, review r2: inside [0, 1] a weighted efficiency with a weight change between its steps keeps
+  the effective-count interval (the r1 normal interval covered 0.87 instead of 0.95 near the boundary); only an
+  efficiency above 1 gets the normal interval, and the `effective-count-interval` warning and the reference state
+  that both undercover when few events fail. Toys blocked by a masked or missing step fail
+  `covariance-inputs-complete` with the reason; zero variances are detected to rounding, and rows with a
+  normal-approximation interval are listed as having no interval there (`no_interval_steps`).
+- hep-statistics SEL-2, review r3: an effective-count interval whose variance is zero only to rounding (a constant
+  scale factor after a cut everything passes) uses Kish's n_eff instead of a zero-width interval. The
+  `effective-count-interval` warning and the reference name the driver of undercoverage as the effective number of
+  failures n_eff (1 - eps), which an upward scale factor makes small even when many events fail, with the toy
+  coverages 0.917 at 95% (scale factor 1.1, cut efficiency 0.9, about 5000 events) and 0.78 (truth 0.9975, estimates
+  on both sides of 1); both covered about 0.94 with the r1 fix's normal interval.
+- hep-statistics SEL-2: the preregistered covariance toy study of `cutflow_stats.py` passed (500000 toys per
+  setting, unit and weighted chains; VALIDATION HEPSTATS-SEL2-COVARIANCE-TOYS); the capability row is graded tested.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,
