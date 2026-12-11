@@ -52,6 +52,8 @@ HELPERS = (
     "evidence",
     "sampler_formats",
     "robust",             # MOD-6
+    "nonparametric",      # MOD-5
+    "spurious_signal",    # MOD-5
 )
 
 

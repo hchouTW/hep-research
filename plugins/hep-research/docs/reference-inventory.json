@@ -39,8 +39,8 @@
    "uncited": 0
   },
   "hep-statistics": {
-   "references": 22,
-   "bytes": 382298,
+   "references": 23,
+   "bytes": 394881,
    "uncited": 0
   },
   "hep-theory": {
@@ -5189,6 +5189,7 @@
     "contracts/tool_contracts/model_spec.json",
     "contracts/tool_contracts/modulation_series_fit.json",
     "contracts/tool_contracts/multiple_testing.json",
+    "contracts/tool_contracts/nonparametric_background.json",
     "contracts/tool_contracts/partial_pooling.json",
     "contracts/tool_contracts/pdf_reweighting.json",
     "contracts/tool_contracts/poisson_diagnostics.json",
@@ -5217,6 +5218,7 @@
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/references/extension-points.md",
     "skills/hep-statistics/references/multiple-testing.md",
+    "skills/hep-statistics/references/nonparametric-background.md",
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/two-sample.md",
     "skills/hep-statistics/scripts/combine_likelihoods.py",
@@ -5227,6 +5229,7 @@
     "skills/hep-statistics/scripts/look_elsewhere.py",
     "skills/hep-statistics/scripts/model_comparison.py",
     "skills/hep-statistics/scripts/multiple_testing.py",
+    "skills/hep-statistics/scripts/nonparametric_background.py",
     "skills/hep-statistics/scripts/partial_pooling.py",
     "skills/hep-statistics/scripts/robust_fit.py",
     "skills/hep-statistics/scripts/sensitivity_and_gof.py",
@@ -5290,8 +5293,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 119497,
-   "lines": 1252,
+   "bytes": 121524,
+   "lines": 1275,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5474,6 +5477,20 @@
    "last_commit": "12c09eaef 2026-12-07"
   },
   {
+   "path": "skills/hep-statistics/references/nonparametric-background.md",
+   "owner": "hep-statistics",
+   "bytes": 10215,
+   "lines": 137,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-statistics/README.md",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/references/skill-scripts.md"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
+  },
+  {
    "path": "skills/hep-statistics/references/nuisance-modeling.md",
    "owner": "hep-statistics",
    "bytes": 23719,
@@ -5585,8 +5602,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 7121,
-   "lines": 37,
+   "bytes": 7462,
+   "lines": 38,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

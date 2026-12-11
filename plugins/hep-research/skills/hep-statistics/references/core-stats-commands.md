@@ -31,6 +31,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 25. [Likelihood-level combination (`combine_likelihoods.py`)](#likelihood-level-combination-combine_likelihoodspy)
 26. [Unfolding coverage gate (`unfolding_coverage_gate.py`)](#unfolding-coverage-gate-unfolding_coverage_gatepy)
 27. [Robust fits and errors in variables (`robust_fit.py`)](#robust-fits-and-errors-in-variables-robust_fitpy)
+28. [Nonparametric backgrounds (`nonparametric_background.py`)](#nonparametric-backgrounds-nonparametric_backgroundpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -651,6 +652,7 @@ Each module refuses inputs beyond its own range (exit 2); the ranges differ by s
 | `template_fit.py` (`MAX_TEMPLATES`, `MAX_BINS`) | templates <= 6 (o), bins <= 60 (o), nuisances <= 8 (o) | the pyhf adapter |
 | `resample.py` (`MAX_RESAMPLES`, `MAX_DRAWS`) | resamples 100 to 100000, resamples x sample size <= 5e7 (o) | partition the resamples and merge; more draws only with the override |
 | `model_comparison.py` (skill script; `MIN_TOYS`, `MAX_TOYS`, `MAX_SCAN`, `MAX_BOUNDARY`) | toys 99 to 1000000, scan grid <= 10000 points, boundary parameters <= 10 for the chi-bar-square weights | partition the toys and merge; above 10 boundary parameters the run routes to `lrt-toys` |
+| `nonparametric_background.py` (skill script; `MAX_BINS`, `MAX_MASSES`, `MAX_EVENTS`, `MAX_RESAMPLES`, `MAX_MC_TOYS`) | bins <= 400 (o), scan masses <= 200 (o), kde events <= 200000 (o), kde resamples 49 to 5000, template toys <= 10000 | larger inputs only with the override; partition resamples and toys |
 | `two_sample.py` (skill script; `MAX_RESAMPLES`, `MAX_PAIRWISE`, `MAX_POOLED`) | resamples 99 to 100000, pooled events <= 5000 for energy, mmd, knn (o), <= 100000 for ad, ks and goodness of fit (o); centered bootstrap smallest effective sample size >= 100 (o) | partition the resamples and merge; larger samples only with the override |
 | `intervals.py` (`MAX_TOYS`, `MAX_GRID`, `MAX_TOY_FITS`, `EXACT_MAX_MEAN`) | toys <= 100000 per hypothesis and grid value, grid values <= 2001, toy evaluations <= 4e6, exact single-count total mean <= 500 | partition the toys and merge; toys beyond the exact range |
 
@@ -1249,3 +1251,24 @@ rescaled to the start so that tiny or huge parameters and narrow peaks fit). Sub
 Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete. Caps: 5000 points (`fit`), 500 (`eiv`), 1000 (`outliers`),
 10000 toys (partition beyond). Conditions: the tool contract `contracts/tool_contracts/robust_fit.json`; when to use
 which: [likelihood fitting](likelihood-fitting.md#robust-likelihoods-and-errors-in-variables).
+
+## Nonparametric backgrounds (`nonparametric_background.py`)
+
+`skills/hep-statistics/scripts/nonparametric_background.py` (hep-statistics MOD-5; NumPy and SciPy) over the helpers
+`nonparametric.py` (GP, P-spline and KDE engines; the GP hyperparameter posterior is `core/simcal/vmodel_infer.py`'s)
+and `spurious_signal.py` (threshold, verdict and systematic of a spurious-signal scan, standard library; shared with
+the choice of background function). Subcommands (one JSON `--input`; `--allow-outside-validated-range` and
+`--applicability` as elsewhere):
+
+- `gp-fit`, `spline-fit`: background = r (polynomial trend + smooth deviation) with r a fixed log-quadratic reference
+  (or none), plus an optional Gaussian signal of declared mass and width; the hyperparameters are integrated over a
+  posterior grid (outputs are mixtures; `yield_at_mode` for comparison only). A signal yield needs
+  `--spurious-signal FILE` (else exit 3) and then carries `spurious_systematic` and `total_error`.
+- `spurious-signal --method gp|spline`: yields on a background-only template over the declared masses, against the
+  declared threshold (`fraction-of-data-error` or `events`; no default); refused above it; `--mc-toys N --seed S`
+  for the template-statistics allowance.
+- `kde`: Gaussian KDE with reflection, Silverman, Scott or fixed bandwidth, bias estimate, bootstrap covariance.
+
+Exit codes 0 ok, 1 refused or failed, 2 rejected, 3 incomplete. Conditions: the tool contract
+`contracts/tool_contracts/nonparametric_background.json`; method and rules:
+[nonparametric backgrounds](nonparametric-background.md).

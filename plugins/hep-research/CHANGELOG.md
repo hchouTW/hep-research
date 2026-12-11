@@ -227,6 +227,25 @@ Software checks establish contract consistency only, not physical validity.
   `tests/skills/hep_statistics/test_robust_fit.py`. Study (development record, source repository only):
   `docs/dev/hep-statistics-plan/studies/MOD-6/`. New files only; no existing tool changes behaviour.
 
+- hep-statistics MOD-5 (nonparametric smooth backgrounds): new skill script
+  `skills/hep-statistics/scripts/nonparametric_background.py` (`gp-fit`, `spline-fit`, `spurious-signal`, `kde`), new
+  helpers `core/stats/nonparametric.py` (Gaussian-process and P-spline backgrounds relative to a log-quadratic
+  reference, with the hyperparameter uncertainty propagated by a mixture over the posterior grid; the GP posterior is
+  `core/simcal/vmodel_infer.py`'s; Gaussian KDE with boundary reflection, bias estimate and bootstrap covariance) and
+  `core/stats/spurious_signal.py` (declared threshold, verdict, systematic; shared with the choice of background
+  function), tool contract `contracts/tool_contracts/nonparametric_background.json` (1.2.0, four operations with
+  applicability blocks; `core/stats/applicability_table.json` regenerated), reference
+  `skills/hep-statistics/references/nonparametric-background.md`, tests `tests/core/test_nonparametric.py` and
+  `tests/skills/hep_statistics/test_nonparametric_background.py`. A signal yield on a nonparametric background is
+  incomplete (exit 3) without the spurious-signal test of the same smoother and settings; with it, the measured
+  maximum |S_spur| is carried as a systematic (`total_error`); a spurious signal above the declared threshold, a GP
+  length bound below 3 signal widths or a knot spacing below 2 ([Proposal] defaults) are refused (exit 1). No
+  existing tool changes behaviour.
+- hep-statistics MOD-5 review r1: `nonparametric_background.py gp-fit`/`spline-fit` reading a spurious-signal file
+  whose status is not ok (failed, incomplete, rejected, or refused for a condition other than the threshold) are
+  incomplete (exit 3) instead of carrying its numbers; the P-spline knot step actually used (the range in equal
+  intervals no shorter than the declared spacing) is the one checked against the signal width; the KDE bandwidth
+  refusal applies only with `--signal-width`.
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,
   plugin) whose free parameters ALL have finite `bounds` (datasets form) from max(2d, 16) starts, the user start

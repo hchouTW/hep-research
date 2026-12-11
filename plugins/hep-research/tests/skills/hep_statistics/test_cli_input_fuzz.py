@@ -46,6 +46,8 @@ NO_CLI = {
     "evidence.py",
     "sampler_formats.py",
     "robust.py",           # MOD-6
+    "nonparametric.py",    # MOD-5
+    "spurious_signal.py",  # MOD-5
 }
 # Values used for required options that are not under test.
 FILL = {"--seed": "1", "--toys": "100", "--method": None, "--param": "2", "--cl": "0.95", "--n": "3", "--b": "2",

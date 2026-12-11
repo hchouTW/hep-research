@@ -47,7 +47,9 @@
     "evidence",
     "sampler_formats",
     "intervals",
-    "robust"
+    "robust",
+    "nonparametric",
+    "spurious_signal"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },
