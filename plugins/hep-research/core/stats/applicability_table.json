@@ -3236,6 +3236,273 @@
     ]
    }
   },
+  "skills/hep-statistics/scripts/cutflow_factorization.py": {
+   "n-minus-one": {
+    "method": "n-minus-one-efficiency",
+    "conditions": [
+     {
+      "id": "wald-requested",
+      "check": {
+       "computed": "wald_requested",
+       "op": "false"
+      },
+      "on_fail": "warn",
+      "reason": "the Wald interval has erratic coverage and zero width at 0 or all passing; given only on request"
+     },
+     {
+      "id": "weights-at-base",
+      "check": {
+       "computed": "no_weight_change_at_cuts",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the efficiencies use the event weights at the base step; a weight change declared at one of the cuts (a scale factor of that selection) is not applied"
+     },
+     {
+      "id": "event-weights-positive",
+      "check": {
+       "computed": "all_weights_positive",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bootstrap",
+      "reason": "the effective-sample-size and sum-of-squared-weights approximations need positive weights; with signed or zero weights the efficiencies and cell sums can leave their ranges"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "bootstrap",
+      "reason": "with a small effective sample size (the smallest over the cuts' denominators) the sum-of-squared-weights approximations are unreliable"
+     },
+     {
+      "id": "denominators-nonempty",
+      "check": {
+       "computed": "every_denominator_nonempty",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a cut whose other cuts pass no event has no N-1 efficiency; it is reported as null with the reason"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closed-form counting from the event table: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided intervals; a one-sided bound at 0 or all passing is reported beside the interval, labelled, never in its place"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
+    ]
+   },
+   "factorization": {
+    "method": "cut-factorization-2x2",
+    "conditions": [
+     {
+      "id": "weights-at-base",
+      "check": {
+       "computed": "no_weight_change_at_cuts",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the efficiencies use the event weights at the base step; a weight change declared at one of the cuts (a scale factor of that selection) is not applied"
+     },
+     {
+      "id": "event-weights-positive",
+      "check": {
+       "computed": "all_weights_positive",
+       "op": "true"
+      },
+      "on_fail": "route",
+      "route_to": "bootstrap",
+      "reason": "the effective-sample-size and sum-of-squared-weights approximations need positive weights; with signed or zero weights the efficiencies and cell sums can leave their ranges"
+     },
+     {
+      "id": "effective-sample-size",
+      "check": {
+       "computed": "effective_sample_size",
+       "op": ">="
+      },
+      "on_fail": "route",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "route_to": "bootstrap",
+      "reason": "with a small effective sample size (the smallest Kish effective count over the cells of the tested tables) the sum-of-squared-weights approximations are unreliable"
+     },
+     {
+      "id": "delta-interval-counts",
+      "check": {
+       "computed": "smallest_cell_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "the log-scale delta interval of the correction factor is approximate when a cell holds few events (the Fisher test and the exact odds-ratio interval stay exact); its exact coverage at small N is recorded in VALIDATION.md"
+     },
+     {
+      "id": "correction-factor-defined",
+      "check": {
+       "computed": "every_correction_factor_defined",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the correction factor needs events passing both cuts and each cut (W11, WA, WB positive); without it the factorized product cannot be corrected"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "exact conditional test or closed-form delta method from the event table: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "a two-sided test of factorization and two-sided intervals"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
+    ]
+   },
+   "bootstrap": {
+    "method": "cut-factorization-bootstrap",
+    "conditions": [
+     {
+      "id": "bootstrap-replicates",
+      "check": {
+       "computed": "n_boot",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 1000.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "percentile intervals at 68-95% CL need about a thousand replicates for their ends to be stable"
+     },
+     {
+      "id": "bootstrap-defined-fraction",
+      "check": {
+       "computed": "undefined_replicate_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "replicates in which a correction factor is not defined (a cell or margin empty) are left out, which biases the percentile interval when they are not rare"
+     },
+     {
+      "id": "estimates-inside-intervals",
+      "check": {
+       "computed": "every_n_minus_one_estimate_in_unit_range_and_interval",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with signed weights an N-1 estimate can leave [0, 1] or fall outside its percentile interval (a denominator near or below zero); such a result is not a usable efficiency"
+     },
+     {
+      "id": "correction-factor-defined",
+      "check": {
+       "computed": "every_correction_factor_defined",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the correction factor needs positive W11, WA and WB; without it the factorized product cannot be corrected and no test of factorization is reported (checked when pairs are present)"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "nonparametric event-level bootstrap of the observed events, not a toy ensemble of a model"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "two-sided intervals and test"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
+    ]
+   },
+   "overlap": {
+    "method": "region-overlap-covariance",
+    "conditions": [
+     {
+      "id": "count-model-declared",
+      "check": {
+       "computed": "count_model_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "the covariance of the yields depends on whether the number of initial events is Poisson or fixed; a simulated sample without initial_count is treated as Poisson"
+     },
+     {
+      "id": "variances-positive",
+      "check": {
+       "computed": "variances_positive",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a region without events (or with zero variance) has no correlation with the others; its entries are null"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "no parameter undefined under the null and no scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "closed-form moments of the event-level yields: no toy ensemble"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "no interval or test"
+     }
+    },
+    "validated_range": [],
+    "validated_by": [
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
+    ]
+   }
+  },
   "skills/hep-statistics/scripts/efficiency.py": {
    "interval": {
     "method": "binomial-interval",

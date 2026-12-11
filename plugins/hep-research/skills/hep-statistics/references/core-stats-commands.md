@@ -34,6 +34,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 28. [Nonparametric backgrounds (`nonparametric_background.py`)](#nonparametric-backgrounds-nonparametric_backgroundpy)
 29. [`shapes.py`: signal and resolution shapes](#shapespy-signal-and-resolution-shapes)
 30. [Fisher forecasts (`fisher_forecast.py`)](#fisher-forecasts-fisher_forecastpy)
+31. [Cut correlations and factorization (`cutflow_factorization.py`)](#cut-correlations-and-factorization-cutflow_factorizationpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1394,3 +1395,69 @@ gate, `gate.projection`).
 - Not covered: Fisher forecasts of other model-spec families (binned-poisson-bb, unbinned, plugins: give a jacobian
   form), systematics the spec does not declare, and anything beyond the neighbourhood of theta0 (use toys or profile
   scans, `degeneracy.py`).
+
+## Cut correlations and factorization (`cutflow_factorization.py`)
+
+`skills/hep-statistics/scripts/cutflow_factorization.py` (needs NumPy and SciPy; hep-statistics SEL-3) answers how the
+cuts of one analysis depend on each other, from the event table of a [cutflow/1](#cutflow-format-cutflow1-contractscutflowpy)
+sample. The cuts are steps (`--cuts A,B,...`, or `--step S` for every step from the base to S); the base population is
+the events passing `--base` (default the root). Every step between the base and a cut must be a cut of the set, and
+the event table must give each cut's predicate on every event of the base population (`flag_semantics: predicate`,
+no empty flag there); otherwise the run is incomplete (exit 3). Efficiencies use the event weights at the base step
+(a weight change declared at a cut warns). The topic text, with the chained factors and the factorization bias, is
+hep-measurement's [correction chain](../../hep-measurement/references/correction-chain.md#factorized-efficiency).
+
+- `n-minus-one`: eps_k = W(all cuts) / W(all cuts but k), the efficiency of each cut after all the others, with a
+  [SEL-1 interval](#efficiencies-and-ratios-efficiencypy) (Wilson by default, Jeffreys, Clopper-Pearson, Wald only on
+  request; a labelled one-sided bound when nothing or everything passes). Weighted events use the effective-sample-size
+  method; signed weights or n_eff below 10 `[Proposal]` route to `bootstrap`. A cut whose other cuts pass no event has
+  no N-1 efficiency (null, with the reason).
+- `factorization`: for each pair (all pairs, or `--pairs A:B,...`) the 2x2 table in the base population, or with
+  `--population others` in the events passing every other cut. It reports eps_A, eps_B, eps_AB, the correction factor
+  C = eps_AB / (eps_A eps_B) = W11 W / (WA WB) with its uncertainty (delta method on log C over the four cells,
+  Var(log C) = sum_c g_c^2 S_c with S_c the cell sum of squared weights; for unit weights 1/n11 - 1/nA - 1/nB +
+  2 n11/(nA nB) - 1/N), the odds ratio (unweighted: conditional maximum likelihood with its exact interval, and the
+  sample odds ratio W11 W00 / (W10 W01)), and a test: the two-sided Fisher exact test (unweighted) or a Wald test of
+  log C = 0 (weighted). The weighted Wald test is anti-conservative just above the n_eff >= 10 `[Proposal]` route
+  threshold (its size, given that the route did not fire, was 0.129 and 0.169 at nominal 0.05 for N = 200,
+  pA = 0.2, pB = 0.3 and N = 1000, pA = pB = 0.1, measured in the SEL-3 review); with a smallest cell n_eff near 10,
+  run `bootstrap` or raise the threshold through the applicability file. Steps without a flag column (not
+  applicable) cannot be cuts or overlap regions. A pair whose C is not defined (W11, WA or WB not positive) makes the
+  run fail and gets no test or decision, unweighted or weighted; the correction runs over the defined pairs. Several pairs are corrected with `--correction` (Holm by default, [multiple testing](#multiple-testing))
+  at `--level` (0.05).
+- `bootstrap`: the same quantities from an event-level Poisson(1) bootstrap (percentile intervals; the test p-value is
+  min(1, 2 (k + 1) / (B + 1)), k the replicates of log C on the smaller side of 0); the route target for weighted events.
+  When the correction factor of the observed events is not defined the run fails and no test is reported; an N-1
+  estimate outside [0, 1] or outside its interval (signed weights) is warned about. `--n-boot` must be at least 100 on
+  every run.
+- `overlap`: the covariance and correlation matrix of the yields of several regions (`--regions`, default the region
+  steps) from the event flags: Cov(W_r, W_s) = sum over events in both of w_r w_s for Poisson event counts (data, or
+  `initial_count: poisson`), minus W_r W_s / N for a fixed number N of initial events. Inputs for combinations of
+  regions that share events (CMB-1, MOD-7). Without event flags, or across analyses, use the Poisson bootstrap of the
+  yields (UNC-2); this tool needs the flags.
+
+How to read the result. Whenever an analysis writes a total efficiency as the product eps_A eps_B (trigger times
+selection, for example), include C with its uncertainty: eps_AB = C eps_A eps_B. The test only decides whether an
+extra systematic uncertainty for the non-factorization is indicated (`extra_systematic_indicated`); a test that does
+not reject does not show that the cuts are independent (low power at small counts, while at large counts even tiny
+deviations are rejected). Never take the uncertainty of C by adding the relative errors of eps_AB, eps_A and eps_B in
+quadrature as if independent: they share events, and at independence the correct Var(log C) = (1 - pA)(1 - pB) /
+(N pA pB) is far smaller (for N = 1000, pA = 0.5, pB = 0.6 the naive sum is more than three times larger; negative
+test in `tests/skills/hep_statistics/test_cutflow_factorization.py`).
+
+Measured properties (SYNTHETIC, exact summation unless stated): the Fisher p-values are super-uniform, P(p <= alpha)
+<= alpha at N = 4 to 50 and alpha = 0.01 to 0.3173 (largest ratio 0.82 alpha); the Holm-corrected family of the three
+pairs of three independent cuts stays at or below 0.45 alpha at N = 6 and 12, while the uncorrected family reaches
+1.51 alpha. The unweighted log-scale interval of C at 68.27% CL covers 0.656 to 0.698 at N = 20 and 0.682 to 0.683 at
+N = 200 (two cell configurations); the weighted interval covers 0.682 and 0.684 in 2200 toys of about 2000 events
+with Gamma-distributed weights (VALIDATION HEPSTATS-SEL3-FACTORIZATION).
+
+Applicability (tool contract `contracts/tool_contracts/cutflow_factorization.json`): `n-minus-one` (method
+`n-minus-one-efficiency`: `wald-requested` warn, `weights-at-base` warn, `event-weights-positive` and
+`effective-sample-size` route to `bootstrap`, `denominators-nonempty` warn); `factorization` (`cut-factorization-2x2`:
+`weights-at-base` warn, the two weight routes, `delta-interval-counts` warn below 5 events in a cell `[Proposal]`,
+`correction-factor-defined` fail when W11, WA or WB is not positive); `bootstrap` (`cut-factorization-bootstrap`:
+`bootstrap-replicates` warn below 1000 `[Proposal]`, `bootstrap-defined-fraction` warn above 0.01 `[Proposal]`,
+`estimates-inside-intervals` warn, `correction-factor-defined` fail when pairs are present);
+`overlap` (`region-overlap-covariance`: `count-model-declared` warn for a simulated sample without `initial_count`,
+`variances-positive` warn). Exit codes: 0 ok, 1 failed, 2 bad input or a rejected cutflow/1 document, 3 incomplete.

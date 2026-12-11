@@ -1,0 +1,219 @@
+{
+ "study": "SEL-3 acceptance of cutflow_factorization.py: exact super-uniformity of the factorization test, exact recovery on constructed events, fast-tier weighted coverage of the correction factor",
+ "package": "SEL-3",
+ "date": "2026-12-10",
+ "section": "Part B §6.6 SEL-3, Acceptance (and §7.1 parts 1 and 2)",
+ "criterion_verbatim": "Acceptance: odds ratios and correction factors recovered correctly on synthetic events with known correlations; under independence, p-values are super-uniform (exact tests are discrete: P(p ≤ α) ≤ α).",
+ "correctness_conditions_verbatim": "whenever factorization is used, the correction factor and its uncertainty are always estimated and included; the test only decides whether an extra systematic uncertainty is needed, and \"not rejected\" does not mean independent (low power at low statistics, while at high statistics even tiny deviations are rejected). Testing several pairs of cuts at once requires a multiple-testing correction.",
+ "no_new_decision_rule": "Parts A and B judge only the spec's own rules (exact recovery; P(p <= alpha) <= alpha, applied to each test and to the Holm-corrected family); part C uses the section 7.1 CMB-2 coverage pattern unchanged. The grids, configurations and seeds below are design choices fixed here before any of these quantities is computed; no threshold is new.",
+ "tier": "fast (committed test tests/skills/hep_statistics/test_cutflow_factorization.py, classes ExactSuperUniformity, ExactRecovery, WeightedCoverage); exact summation needs no toys or seed; part C is a fast-tier toy check (section 7.1, not a Slurm study), well under 60 s",
+ "implementation": "skills/hep-statistics/scripts/cutflow_factorization.py: fisher_pvalues (two-sided Fisher exact test from the hypergeometric pmf, tables whose pmf <= pmf(observed) (1 + 1e-7), the relative tolerance of scipy.stats.fisher_exact), table_estimates (odds ratio, correction factor C = W11 W / (WA WB) with Var(log C) = sum over the four cells of g_c^2 S_c, S_c the cell sum of squared weights), n_minus_one, overlap_covariance; core/stats/multiplicity.py holm for the family",
+ "part_A_super_uniformity": {
+  "statistic": "two-sided Fisher exact test of factorization on the 2x2 table of cuts A and B in the base population",
+  "computation": "exact summation over every 2x2 table (n11, n10, n01, n00) with total N under the multinomial with cell probabilities (pA pB, pA (1 - pB), (1 - pA) pB, (1 - pA)(1 - pB)) (independence; N fixed); P(p <= alpha) = sum of the probabilities of the tables whose p-value is <= alpha",
+  "N": [
+   4,
+   8,
+   15,
+   30,
+   50
+  ],
+  "pA": [
+   0.1,
+   0.3,
+   0.5,
+   0.7,
+   0.95
+  ],
+  "pB": [
+   0.1,
+   0.3,
+   0.5,
+   0.7,
+   0.95
+  ],
+  "alpha": [
+   0.01,
+   0.05,
+   0.1,
+   0.3173
+  ],
+  "points": 500,
+  "criterion": "P(p <= alpha) <= alpha + 1e-12 at every (N, pA, pB, alpha); the 1e-12 is floating-point slack of the summation only",
+  "family": {
+   "statistic": "the three pairwise Fisher tests of three cuts A, B, C, mutually independent, Holm-corrected (core/stats/multiplicity.py reject, method holm)",
+   "computation": "exact summation over every 2x2x2 table with total N under the product-of-marginals multinomial; a table counts as a familywise error when Holm rejects at least one of the three pairs at level alpha",
+   "N": [
+    6,
+    12
+   ],
+   "p_triples": [
+    [
+     0.5,
+     0.5,
+     0.5
+    ],
+    [
+     0.2,
+     0.5,
+     0.8
+    ],
+    [
+     0.1,
+     0.3,
+     0.9
+    ]
+   ],
+   "alpha": [
+    0.05,
+    0.1,
+    0.3173
+   ],
+   "points": 18,
+   "criterion": "familywise error rate <= alpha + 1e-12 at every point",
+   "recorded_not_judged": "the uncorrected familywise rate P(min of the three raw p <= alpha), to show what the correction prevents"
+  }
+ },
+ "part_B_exact_recovery": {
+  "construction": "event tables laid out with exact cell counts, so every estimator has a defined true value (the population value of the constructed events)",
+  "configurations": [
+   {
+    "name": "two-cuts-correlated",
+    "cells_AB": {
+     "11": 300,
+     "10": 100,
+     "01": 200,
+     "00": 400
+    },
+    "weights": "unit",
+    "truth": {
+     "odds_ratio": 6.0,
+     "correction_factor": 1.5,
+     "n_minus_one": {
+      "A": 0.6,
+      "B": 0.75
+     }
+    }
+   },
+   {
+    "name": "two-cuts-correlated-constant-weight-2",
+    "cells_AB": {
+     "11": 300,
+     "10": 100,
+     "01": 200,
+     "00": 400
+    },
+    "weights": "constant 2.0",
+    "truth": {
+     "odds_ratio": 6.0,
+     "correction_factor": 1.5,
+     "n_minus_one": {
+      "A": 0.6,
+      "B": 0.75
+     }
+    }
+   },
+   {
+    "name": "two-cuts-independent",
+    "cells_AB": {
+     "11": 120,
+     "10": 80,
+     "01": 480,
+     "00": 320
+    },
+    "weights": "unit",
+    "truth": {
+     "odds_ratio": 1.0,
+     "correction_factor": 1.0,
+     "n_minus_one": {
+      "A": 0.2,
+      "B": 0.6
+     }
+    }
+   },
+   {
+    "name": "two-cuts-weighted-cells",
+    "cells_AB": {
+     "11": 100,
+     "10": 100,
+     "01": 100,
+     "00": 100
+    },
+    "weights": "cell 11: 3.0, cell 10: 1.0, cell 01: 1.0, cell 00: 1.0",
+    "truth": {
+     "odds_ratio": 3.0,
+     "correction_factor": 1.125,
+     "n_minus_one": {
+      "A": 0.75,
+      "B": 0.75
+     }
+    }
+   },
+   {
+    "name": "overlap-three-regions",
+    "regions": "R1, R2, R3 below one parent; counts n_R1 = 400, n_R2 = 300, n_R3 = 200, overlaps n_R1R2 = 100, n_R1R3 = 0, n_R2R3 = 50, root N = 2000, unit weights",
+    "truth": {
+     "poisson_covariance": "Cov(n_r, n_s) = n_rs (n_rr = n_r)",
+     "fixed_covariance": "n_rs - n_r n_s / N"
+    }
+   }
+  ],
+  "criterion": "every estimate equals its truth within relative difference 1e-12 (absolute 1e-12 for a true value 0)"
+ },
+ "part_C_weighted_coverage_fast_tier": {
+  "statement": "section 7.1 part 2 (coverage) for the weighted correction factor; not the acceptance claim; the CMB-2 pattern of section 7.1 unchanged",
+  "interval": "C exp(+- z sigma_log), sigma_log from the cell sums of squared weights (delta method, independent Poisson cells), cl = 0.6827",
+  "C_nominal": 0.6827,
+  "delta": 0.03,
+  "m": 2,
+  "z": 1.959963984540054,
+  "toy_count_rule": "N >= z^2_{1-0.05/m} C (1 - C) / delta^2 = 925, and the binomial error sqrt(C (1 - C) / N) <= 0.01 needs N >= 2167",
+  "toys_per_configuration": 2200,
+  "toy": "number of events Poisson(2000); each event's weight Gamma(shape 4, scale 0.25), independent of its flags; flags (A, B) drawn from the cell probabilities",
+  "configurations": [
+   {
+    "name": "independent",
+    "cells": {
+     "11": 0.42,
+     "10": 0.18,
+     "01": 0.28,
+     "00": 0.12
+    },
+    "true_correction_factor": 1.0,
+    "seed": 202646001
+   },
+   {
+    "name": "correlated",
+    "cells": {
+     "11": 0.5,
+     "10": 0.1,
+     "01": 0.15,
+     "00": 0.25
+    },
+    "true_correction_factor": 1.2820512820512822,
+    "seed": 202646002
+   }
+  ],
+  "seed_rule": "numpy.random.default_rng(seed) per configuration; draws in the order count, flags, weights per toy",
+  "criterion": "coverage >= 0.6827 - 0.03 for each configuration",
+  "recorded_not_judged": "the coverage values and the mean pull of log C"
+ },
+ "recorded_not_judged_exact": {
+  "statement": "exact coverage (summation over the multinomial, no toys) of the unweighted log-scale delta interval of C at cl = 0.6827, recorded for the reference text only",
+  "N": [
+   20,
+   50,
+   100,
+   200
+  ],
+  "configurations": "the cell probabilities of part C (independent, correlated)",
+  "tables_without_estimate": "tables with n11 = 0, nA = 0 or nB = 0 have no C (the tool fails such a run, condition correction-factor-defined): counted separately, not as covered"
+ },
+ "negative_controls": [
+  "treating the three pairs without correction is recorded (part A family) to show its familywise rate",
+  "the cumulative-yield quadrature error of C (ignoring the shared events of the cells) is a negative unit test, not part of this file"
+ ],
+ "seed_disjointness": "SEL-3 range 202646000-202646999 (orchestrator assignment); bases 202646001 and 202646002 with no offsets and no toy_seed hashing (numpy default_rng(seed) directly). Scanned 2026-12-10 with git grep over studies/ on hepstats/integration 36fc8afc6 and every hepstats/* branch: numbers 20264xxxx occur only in other packages' ranges (CMB-2 202642001-202644999, MOD-6 202640000-202642999, SEL-2 202645000-202645999, T2 202640000-202640999, UNC-2 202641000-202641999, UNC-5 202642000-202643999, plus range-end text 202649999); none in 202646000-202646999.",
+ "failure_policy": "a failed criterion is a result, recorded as such; grids, configurations, toy counts, seeds and tolerances are never changed after this file is committed; a change is a new file with the reason in the record",
+ "disclosure": "Before this file was committed nothing of parts A, B or C was computed: no p-value distribution, no estimate on the constructed tables and no coverage. On the login node only scipy.stats.fisher_exact and scipy.stats.contingency.odds_ratio were timed on five hand-made tables (to choose a vectorized Fisher implementation), unrelated to the grids above."
+}

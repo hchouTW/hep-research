@@ -57,6 +57,29 @@ Software checks establish contract consistency only, not physical validity.
   tested. References: `core-stats-commands.md` section "Fisher forecasts", lines in
   `skill-scripts.md`, `applicability.md` and the skill README.
 
+- hep-statistics SEL-3 (correlations between cuts and factorization): new script
+  `skills/hep-statistics/scripts/cutflow_factorization.py` (needs NumPy and SciPy) on the event table of a `cutflow/1`
+  sample, with four subcommands: `n-minus-one` (the efficiency of each cut after all the others, with the SEL-1
+  intervals of `efficiency.py`), `factorization` (for pairs of cuts: the correction factor C = eps_AB / (eps_A eps_B)
+  with its delta-method uncertainty, always reported; odds ratio with the exact conditional interval; two-sided Fisher
+  exact test, or a Wald test for weighted events; Holm correction over several pairs by default, through
+  `core/stats/multiplicity.py`), `bootstrap` (event-level Poisson bootstrap; signed weights and small effective
+  samples route to it) and `overlap` (covariance and correlation of overlapping-region yields from the event flags, for
+  a Poisson or fixed initial count). New tool contract `contracts/tool_contracts/cutflow_factorization.json` (1.2.0;
+  no contracts version change) with an applicability block per operation (regenerated
+  `core/stats/applicability_table.json`; a capability row and four rows in the Applicability declarations table of
+  `docs/capability-matrix.md`). Tests `tests/skills/hep_statistics/test_cutflow_factorization.py` and the metamorphic
+  case module `tests/core/metamorphic_cases_sel3.py` (registered in `tests/core/metamorphic.py`); pre-registration
+  `docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json` (development record). Documented
+  in a new section "Cut correlations and factorization" of `core-stats-commands.md`, with lines in `skill-scripts.md`,
+  `applicability.md` and the hep-statistics README; hep-measurement `correction-chain.md` gains a paragraph linking it.
+  The spec placed this as subcommand `factorization` of `cutflow_stats.py` (SEL-2); it is a script of its own because
+  both packages ran in parallel. A pair whose correction factor is not defined fails on every route (unweighted,
+  weighted, and the bootstrap reached by weighted events) and reports no test or decision; the multiple-testing
+  correction runs over the defined pairs only; signed-weight N-1 estimates outside [0, 1] or outside their
+  interval are warned about; steps without a flag column cannot be cuts or overlap regions; `--n-boot` below 100 is always rejected. The
+  capability map lists SEL-3 under measurement design.
+
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

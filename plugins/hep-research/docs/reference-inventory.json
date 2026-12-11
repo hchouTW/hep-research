@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 128295,
+   "bytes": 129057,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 23,
-   "bytes": 407960,
+   "bytes": 415255,
    "uncited": 0
   },
   "hep-theory": {
@@ -3894,8 +3894,8 @@
   {
    "path": "skills/hep-measurement/references/correction-chain.md",
    "owner": "hep-measurement",
-   "bytes": 16323,
-   "lines": 191,
+   "bytes": 17085,
+   "lines": 199,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
@@ -3909,6 +3909,8 @@
     "skills/hep-measurement/scripts/acceptance_from_generation.py",
     "skills/hep-measurement/scripts/collection_time.py",
     "skills/hep-measurement/scripts/isotope_fraction.py",
+    "skills/hep-statistics/references/core-stats-commands.md",
+    "skills/hep-statistics/scripts/cutflow_factorization.py",
     "skills/hep-theory/references/nuclear-cross-sections.md",
     "tests/skills/hep_detector/test_survival_feeddown.py",
     "tests/skills/hep_measurement/test_coupled_backgrounds_m4.py",
@@ -3917,6 +3919,7 @@
    ],
    "cited_by_other_skills": [
     "hep-detector",
+    "hep-statistics",
     "hep-theory"
    ],
    "last_commit": "460339833 2026-12-10"
@@ -5176,8 +5179,8 @@
   {
    "path": "skills/hep-statistics/references/applicability.md",
    "owner": "hep-statistics",
-   "bytes": 14112,
-   "lines": 185,
+   "bytes": 14469,
+   "lines": 188,
    "linked_from_skill_md": false,
    "cited_by": [
     "contracts/schemas/ext_statistical_result_v3_32.json",
@@ -5186,6 +5189,7 @@
     "contracts/tool_contracts/combine_measurements.json",
     "contracts/tool_contracts/covariance_fit.json",
     "contracts/tool_contracts/cutflow.json",
+    "contracts/tool_contracts/cutflow_factorization.json",
     "contracts/tool_contracts/efficiency.json",
     "contracts/tool_contracts/expected_bands.json",
     "contracts/tool_contracts/fisher_forecast.json",
@@ -5303,14 +5307,15 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 133859,
-   "lines": 1397,
+   "bytes": 140527,
+   "lines": 1464,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
     "skills/hep-detector/references/resolution-shape-models.md",
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-detector/references/system-design-workflow.md",
+    "skills/hep-measurement/references/correction-chain.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/histograms-efficiencies.md",
     "skills/hep-statistics/README.md",
@@ -5322,6 +5327,7 @@
     "skills/hep-statistics/references/resampling.md",
     "skills/hep-statistics/references/skill-scripts.md",
     "skills/hep-statistics/references/unfolding.md",
+    "skills/hep-statistics/scripts/cutflow_factorization.py",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
     "tools/skill_scripts.json"
@@ -5614,8 +5620,8 @@
   {
    "path": "skills/hep-statistics/references/skill-scripts.md",
    "owner": "hep-statistics",
-   "bytes": 7773,
-   "lines": 39,
+   "bytes": 8043,
+   "lines": 40,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-statistics/README.md",

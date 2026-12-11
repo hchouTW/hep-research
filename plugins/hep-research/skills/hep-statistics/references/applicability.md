@@ -63,6 +63,9 @@ nominal - delta is a fail condition (`coverage-per-bin`, `coverage-joint`), too 
 `fisher_forecast.py forecast` (Fisher forecasts, hep-statistics UNC-5) declares `asimov-quadratic` with on_fail
 `calibrate`: a nonlinear model stays `incomplete` until `--toys` compares the forecast with toys ([Fisher
 forecasts](core-stats-commands.md#fisher-forecasts-fisher_forecastpy)).
+The four operations of `cutflow_factorization.py` (`n-minus-one`, `factorization`, `bootstrap`, `overlap`; cut
+correlations, hep-statistics SEL-3) are declared; weighted runs with signed weights or few effective events route
+in-process to `bootstrap` ([command reference](core-stats-commands.md#cut-correlations-and-factorization-cutflow_factorizationpy)).
 
 ## What happens when a condition fails
 
