@@ -266,3 +266,20 @@ block-5 request of each campaign is superseded by the helper's request. Requests
 - Campaigns: `SEL-2-static-head3-20` and `SEL-2-units-head3-22` (7d3704ab1) withdrawn; refrozen at the B3 fix commit
   (ids in the next note). `SEL-2-covariance-toys2-10` stays valid (the reviewer confirmed: only `cutflow_stats.py`
   differs and `formula()` is byte-identical; the r2 changes touch intervals, ledger and output keys only).
+
+### Review r2 refreeze (2026-12-11)
+- Code commit a9fc9c372 (r2 fixes). Login node before freezing: `test_cutflow_stats` with metamorphic, properties and
+  applicability contracts 92 tests OK; the 55 class-1 readers 55 of 55 OK (5043 s, `$HUB/.hepstats/SEL-2/login-r2/`);
+  every step-7 tool and the block-3 CHECKS pass (check_naming first flagged the test constant `WC`, renamed
+  `WEIGHT_CHANGE` before the commit).
+- Withdrawn (pin 7d3704ab1): `SEL-2-static-head3-20`, `SEL-2-units-head3-22`. Superseded plain requests
+  `SEL-2-static-head4-25`, `SEL-2-units-head4-27`, `SEL-2-units-fork2-23`.
+- New: `SEL-2-static-head4-26` (static, full, a9fc9c372); `SEL-2-units-head4-28` (pilot c0000, a9fc9c372, same
+  700-module list and tmax.json order `list3.token`, 30 chunks of 24, throttle 12, 8-node exclude list; argparse
+  proof exact cover 700/700, token identical, `argproof.units-head4.json`).
+- `SEL-2-units-fork2-16` pilot collected: c0000 done on hpa-wn11 in 333 s (max RSS 236 MB, exit 0); 23 of 24 modules
+  OK, the one failure is `test_cutflow_stats` (ModuleNotFoundError: the module does not exist at FORK, expected);
+  content scan clean (no NUL bytes, no "Failed to find font", 24 non-empty logs); wn11 not drained (no
+  ceph_write_problem event). Full request `SEL-2-units-fork2-24` for c0001-c0029 at FORK, RES 1 CPU, 2000 MB,
+  01:00:00 (the pilot's; longest predicted chunk 1364 s of the list2 order); config hash and bundle equal the pilot's.
+- `SEL-2-covariance-toys2-10` unchanged and approved (reviewer r2 confirmed it valid).
