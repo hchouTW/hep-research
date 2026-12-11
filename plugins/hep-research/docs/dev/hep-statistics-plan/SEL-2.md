@@ -295,3 +295,15 @@ block-5 request of each campaign is superseded by the helper's request. Requests
 - Study: `covariance_toys.py`, its prereg and every plugin file it imports except `cutflow_stats.py` are unchanged
   since dea44abe1; `formula()` gives float.hex-identical matrices (sha256 of the dump 74020479b0603652...) for u200,
   u20, w1 and w2 with the dea44abe1 and the r3 versions of `cutflow_stats.py`. `SEL-2-covariance-toys2-10` stays valid.
+
+### Review r3 refreeze (2026-12-11)
+- Code commit 1e127fba9 (r3 fixes). Login node before freezing: targeted tests 93 OK; the 55 class-1 readers 55 of
+  55 OK (`$HUB/.hepstats/SEL-2/login-r3/`; `test_no_bytecode` first hit its 180 s subprocess timeout in the
+  pyhf-combine adapter's backend script under login load 12, then passed on rerun in 445 s, rerun log beside it);
+  every step-7 tool and the block-3 CHECKS pass.
+- Superseded (pin a9fc9c372, approved, never submitted): `SEL-2-static-head4-26`, `SEL-2-units-head4-28`; plain
+  requests `SEL-2-static-head5-29`, `SEL-2-units-head5-31`.
+- New: `SEL-2-static-head5-30` (static, full, 1e127fba9); `SEL-2-units-head5-32` (pilot c0000, 1e127fba9, same
+  700-module list and order `list3.token`, 30 chunks of 24, throttle 12, 8-node exclude list; argparse proof exact
+  cover 700/700, token identical, `argproof.units-head5.json`).
+- `SEL-2-units-fork2-24` (FORK, submitted) and `SEL-2-covariance-toys2-10` (valid, see the r3 study note) unchanged.
