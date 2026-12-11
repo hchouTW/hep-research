@@ -725,6 +725,53 @@ reference-inventory.json/.md and core-stats-commands.md.
     -57 is superseded.
   - The full request for readers-final c0001 to c0023 follows the pilot.
 
+Readers run, round 2 (2026-12-11 ~05:00Z), after the approver verdict r8
+(`$HUB/.hepstats/jobs/MOD-4/approvals/`, evidence `$HUB/.hepstats/tmp/approver-MOD-4-r8/`):
+- MOD-4-readers-final-56 was REJECTED on item 5, timing; this is the first rejection of readers-final.
+  - `module_maxtime.json` had missed the .summ files and the 600 s check-run timeouts.
+  - Taking the MAX over all sources, 29 listed modules exceed 300 s, so 24 chunks cannot hold one each. Six chunks
+    had more than one: c0001, c0003, c0005, c0007, c0008 and c0015.
+  - -56 is withdrawn and was never submitted. Everything else was accepted: bundle, config, worktree, exclude list,
+    S7, and coverage of the 696 modules plus the separate privacy campaign.
+- MOD-4-batch-privacy-readers-58 was approved and submitted as job 8354651. It FAILED on hpa-wn17 at 04:38:09Z: state
+  failed, signal 7, 298 s, max RSS 65 MB.
+  - wn17 was drained for ceph_write_problem at 04:38:50Z, so this is a node failure.
+  - Its only log, `tests.adapters.test_batch_privacy.log`, is 29 360 128 bytes, of which 29 360 125 are NUL. Nothing
+    from it is used.
+  - Under the redo ruling it is redone as a new campaign, without asking.
+- wn17 also ran units-head8 c0022 (ended 02:14:03Z) and c0023 (ended 02:21:42Z). Both ended more than 2 h before
+  the 04:38:50Z drain, so they stay valid. No other units-head8 node is drained. `sinfo -R` at 04:53Z: wn17
+  (04:38:50Z), wn32 (03:59:55Z), and wn22 (hardware_issue).
+- Timing, rebuilt: `$HUB/.hepstats/tmp/MOD-4/readers/tmax_all.py`, output `tmax_all.json` (861 modules). It takes
+  the MAX over:
+  - approver-SEL-3c/tmax.json and approver-SEL-2b/tmax.json;
+  - all 20 `*.summ` files under `$HUB/.hepstats` outside tmp/ (SEL-4/timing.max.summ, TST-5/timing.summ,
+    TST-5/readers4/tmax.summ, ...);
+  - every `tools/module_timings.json`;
+  - the "timed out after S s" entries of the check-run records, i.e. the 600 s timeouts;
+  - and, from every record of every campaign (2189 runs): "Ran ... in X s", the wall time from the chunk start or the
+    previous log, and modules timed out in modules mode (none found).
+  - All 696 modules have a value. 29 exceed 300 s, from 924 s (test_propagation_fit_m1) down to 301 s.
+- MOD-4-readers-final2-60: a new campaign at 23f9f2388 with the same 696 modules as readers-final.
+  - Layout `readers2.arg`: 29 chunks of 24, one module over 300 s per chunk (c0000 to c0028, in descending order),
+    and the rest filled into the chunk with the smallest sum. Each chunk sums to 1464 s to 1477 s of max time;
+    `readers2.layout.json` has the details.
+  - Module timeout: `--module-timeout 1800`, given explicitly (it is also the modules-mode default). The 600 s
+    timeout modules (recorded at 601 s) get three times their recorded maximum. The chunk limit of 1 h covers any
+    chunk even if its slow module runs to 1800 s.
+  - Pilot c0000; 1 CPU, 2 GB, 1 h; throttle 12; at most 59 core-hours; config 87c2eed6, bundle fd62e917. The plain
+    request -59 is superseded.
+  - Argparse proof: in the detached run worktree `run-MOD-4-readers-final2` (at 23f9f2388, clean), the one `+`-joined
+    token (696 items, no spaces) with `--module-timeout 1800 --index 696 --stop 697` refuses with "range [696, 697)
+    outside the 696 listed modules". The spec token equals `readers2.arg`, and the module set equals readers-final's.
+- MOD-4-batch-privacy-readers2-62: the same module (`tests.adapters.test_batch_privacy`), seed and config as -58; only
+  `campaign_dir` differs. A single chunk, its own pilot; config cd16a938, bundle 7021f0d6. The plain request -61 is
+  superseded.
+- Exclude list: both requests carry the standard 8-node list. hpa-wn17 and hpa-wn32 could not be added:
+  `batch_config.py` allows at most 8 nodes (MAX_EXCLUDE), so a 10-node list fails check-config. While drained, both
+  nodes take no jobs. Which two nodes to swap out is the orchestrator's or user's decision: question to the
+  orchestrator.
+
 ## Open issues
 
 1. Spec deviation (A6.1 #1, needs the user's agreement): `shapes.py` does not factor out hep-detector's Crystal Ball
