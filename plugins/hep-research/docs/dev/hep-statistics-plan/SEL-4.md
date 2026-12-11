@@ -402,6 +402,15 @@ wn24, wn30.
   Not in the import closure: result_artifact.py and core/blinding/optimization.py only mention cutflow_optimize in
   text and do not import it. Ordered with order3.py (MAX times) into 5 single-chunk campaigns of at most 16 modules,
   max estimate 1214 s, at most one module over 300 s each; test_batch_privacy (about 600 s) runs alone.
+- Frozen at 688b042db (the final head; changed-file set against FORK = changed.head3.txt plus VALIDATION.md), with
+  the exclude list:
+  - static-head6: SEL-4-static-head6-40 (full check);
+  - readers6-a to -e: SEL-4-readers6-a-42, -b-44, -c-46, -d-48, -e-50 (one chunk each, 1 cpu, 2000 MB, 1 h;
+    argparse proof exact cover);
+  - batch-privacy6: SEL-4-batch-privacy6-52.
+  Plain requests -39, -41, -43, -45, -47, -49 and -51 are superseded.
+- units-fork2, units-fork2-redo2, units-head5, static-fork and static-head5 are compared; they can be closed in the
+  ledger.
 
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
