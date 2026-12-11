@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 355515,
+   "bytes": 356302,
    "uncited": 0
   },
   "hep-theory": {
@@ -3916,7 +3916,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "460339833 2026-12-10"
+   "last_commit": "c0745bc91 2026-12-10"
   },
   {
    "path": "skills/hep-measurement/references/cosmic-ray-measurements.md",
@@ -5222,7 +5222,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a09d5d56e 2026-12-10"
+   "last_commit": "c0745bc91 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5273,8 +5273,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 114291,
-   "lines": 1197,
+   "bytes": 115078,
+   "lines": 1205,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5300,7 +5300,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "fe6ae4a58 2026-12-10"
+   "last_commit": "c0745bc91 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5563,7 +5563,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a09d5d56e 2026-12-10"
+   "last_commit": "c0745bc91 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",

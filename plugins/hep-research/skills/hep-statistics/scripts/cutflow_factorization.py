@@ -246,6 +246,7 @@ class Selection:
         if not rows:
             raise Incomplete("event-table-empty", "the event table holds no events")
         flags, sw_cols = ev["flag_columns"], ev.get("step_weight_columns", {})
+        self.flagged = set(flags)
         code = {"1": 1, "0": 0, "": -1}
         self.flag = {st: np.array([code[(r.get(flags[st]) or "").strip()] for r in rows], dtype=np.int8)
                      if st in flags else np.ones(len(rows), dtype=np.int8) for st in self.steps[1:]}
@@ -295,6 +296,10 @@ class Selection:
             if missing:
                 raise FactorizationError(f"cut {c!r} lies below {', '.join(missing)}, which must be cuts too (every "
                                          "step between the base and a cut is a cut of the set)")
+        unflagged = [c for c in cuts if c not in self.flagged]
+        if unflagged:
+            raise FactorizationError(f"step(s) {', '.join(unflagged)} have no flag column in the event table (not "
+                                     "applicable): they cannot be cuts")
         if len(cuts) < minimum:
             raise FactorizationError(f"this operation needs at least {minimum} cut(s), got {len(cuts)}")
         return base, cuts
@@ -470,8 +475,7 @@ def apply_family(rows: list, correction: str, level: float) -> dict:
 
 
 def bootstrap(cuts, pred, w, pairs, cl, mode, n_boot: int, seed: int) -> dict:
-    if isinstance(n_boot, bool) or not isinstance(n_boot, int) or n_boot < 100:
-        raise FactorizationError(f"--n-boot must be an integer >= 100, got {n_boot}")
+    _check_n_boot(n_boot)
     rng = np.random.default_rng(seed)
     allp = pred.all(axis=0)
     others = [np.delete(pred, k, axis=0).all(axis=0) if len(cuts) > 1 else np.ones(pred.shape[1], dtype=bool)
@@ -579,7 +583,13 @@ def _weight_conditions(ctx, sel, cuts, w, n_eff_min):
     return ctx.fired.get("event-weights-positive") == "route" or ctx.fired.get("effective-sample-size") == "route"
 
 
+def _check_n_boot(n_boot) -> None:
+    if isinstance(n_boot, bool) or not isinstance(n_boot, int) or n_boot < 100:
+        raise FactorizationError(f"--n-boot must be an integer >= 100, got {n_boot}")
+
+
 def run_n_minus_one(a, opts, loaded=None):
+    _check_n_boot(a.n_boot)
     ctx = _context("n-minus-one", opts)
     doc, view, sample, sel, _ = loaded or load(a.cutflow, a.sample)
     base, cuts = sel.resolve(a.cuts, a.step, a.base, 1)
@@ -601,6 +611,7 @@ def run_n_minus_one(a, opts, loaded=None):
 
 
 def run_factorization(a, opts, loaded=None):
+    _check_n_boot(a.n_boot)
     ctx = _context("factorization", opts)
     doc, view, sample, sel, _ = loaded or load(a.cutflow, a.sample)
     base, cuts = sel.resolve(a.cuts, a.step, a.base, 2)
@@ -637,19 +648,39 @@ def run_bootstrap(a, opts, loaded=None):
         others = np.delete(pred, k, axis=0).all(axis=0) if len(cuts) > 1 else np.ones(pred.shape[1], dtype=bool)
         den = float(w[others].sum())
         row["estimate"] = float(w[others & allp].sum()) / den if den != 0 else None
+    outside = [row["cut"] for row in res["n_minus_one"] if not _inside(row["estimate"], row["interval"])]
+    undefined = []
     for j, (pa_, pb_) in enumerate(pairs):
         pop = population(cuts, pred, pa_, pb_, mode)
         cw, cs, cn = table_of(pred[cuts.index(pa_)][pop], pred[cuts.index(pb_)][pop], w[pop])
-        res["pairs"][j]["correction_factor"] = correction_factor(cw, cs, a.cl)["value"]
-        res["pairs"][j]["counts"] = cn
+        prow = res["pairs"][j]
+        prow["correction_factor"] = correction_factor(cw, cs, a.cl)["value"]
+        prow["counts"] = cn
+        if prow["correction_factor"] is None:
+            undefined.append([pa_, pb_])
+            prow["test"] = {"method": prow["test"]["method"], "p_value": None,
+                            "reason": "undefined: the correction factor of the observed events is not defined"}
     if pairs:
         family = apply_family(res["pairs"], getattr(a, "correction", "holm"), getattr(a, "level", 0.05))
         res["family"] = family
     ctx.check("bootstrap-replicates", a.n_boot)
     ctx.check("bootstrap-defined-fraction", res["bootstrap"]["undefined_fraction"])
+    ctx.check("estimates-inside-intervals", not outside, evidence={"cuts": outside},
+              message=(f"the N-1 estimate of {', '.join(outside)} lies outside [0, 1] or outside its percentile "
+                       "interval (signed weights): not a usable efficiency" if outside else None))
     out = _base_out("bootstrap", doc, sample, sel, base, cuts)
     out.update(cl=a.cl, **res)
+    if pairs:
+        ctx.check("correction-factor-defined", not undefined, evidence={"undefined_pairs": undefined})
     return ctx.finish(out)
+
+
+def _inside(estimate, interval) -> bool:
+    """An N-1 estimate is usable when it is in [0, 1] and inside its percentile interval."""
+    if estimate is None:
+        return True  # reported as null; no value to judge
+    lo, hi = interval
+    return 0.0 <= estimate <= 1.0 and (lo is None or lo <= estimate <= hi)
 
 
 def run_overlap(a, opts, loaded=None):

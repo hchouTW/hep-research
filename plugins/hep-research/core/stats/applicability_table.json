@@ -2603,8 +2603,7 @@
     },
     "validated_range": [],
     "validated_by": [
-     "tests/skills/hep_statistics/test_cutflow_factorization.py",
-     "docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json"
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
     ]
    },
    "factorization": {
@@ -2684,8 +2683,7 @@
     },
     "validated_range": [],
     "validated_by": [
-     "tests/skills/hep_statistics/test_cutflow_factorization.py",
-     "docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json"
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
     ]
    },
    "bootstrap": {
@@ -2718,6 +2716,24 @@
        "overridable": true
       },
       "reason": "replicates in which a correction factor is not defined (a cell or margin empty) are left out, which biases the percentile interval when they are not rare"
+     },
+     {
+      "id": "estimates-inside-intervals",
+      "check": {
+       "computed": "every_n_minus_one_estimate_in_unit_range_and_interval",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with signed weights an N-1 estimate can leave [0, 1] or fall outside its percentile interval (a denominator near or below zero); such a result is not a usable efficiency"
+     },
+     {
+      "id": "correction-factor-defined",
+      "check": {
+       "computed": "every_correction_factor_defined",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the correction factor needs positive W11, WA and WB; without it the factorized product cannot be corrected and no test of factorization is reported (checked when pairs are present)"
      }
     ],
     "shared": {
@@ -2736,8 +2752,7 @@
     },
     "validated_range": [],
     "validated_by": [
-     "tests/skills/hep_statistics/test_cutflow_factorization.py",
-     "docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json"
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
     ]
    },
    "overlap": {
@@ -2778,8 +2793,7 @@
     },
     "validated_range": [],
     "validated_by": [
-     "tests/skills/hep_statistics/test_cutflow_factorization.py",
-     "docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json"
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
     ]
    }
   },

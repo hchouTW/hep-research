@@ -11,6 +11,7 @@ import io
 import itertools
 import json
 import math
+import os
 import subprocess
 import sys
 import tempfile
@@ -34,6 +35,12 @@ def load(path, name):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def record(name, value):
+    """Print a measured number that the record and VALIDATION.md quote (set SEL3_PRINT_RECORDED=1 to see them)."""
+    if os.environ.get("SEL3_PRINT_RECORDED") == "1":
+        print(f"RECORDED {name}: {json.dumps(value)}", file=sys.stderr)
 
 
 def ledger(out):
@@ -287,6 +294,7 @@ class ExactSuperUniformity(Base):
     def test_fisher_pvalues_are_super_uniform(self):
         a = self.prereg["part_A_super_uniformity"]
         worst = -1.0
+        ratios = {}
         for n in a["N"]:
             tables = [(x, y, z, n - x - y - z) for x in range(n + 1) for y in range(n + 1 - x) for z in range(n + 1 - x - y)]
             cache = {}
@@ -308,8 +316,10 @@ class ExactSuperUniformity(Base):
                     for alpha in a["alpha"]:
                         rate = float(prob[pv <= alpha].sum())
                         worst = max(worst, rate - alpha)
+                        ratios[n] = max(ratios.get(n, 0.0), rate / alpha)
                         self.assertLessEqual(rate, alpha + 1e-12, (n, pa, pb, alpha, rate))
         self.assertLessEqual(worst, 1e-12)
+        record("largest P(p <= alpha) / alpha by N", {n: round(v, 3) for n, v in ratios.items()})
 
     def test_holm_family_of_three_pairs_controls_the_familywise_rate(self):
         fam = self.prereg["part_A_super_uniformity"]["family"]
@@ -331,6 +341,7 @@ class ExactSuperUniformity(Base):
                 cache[t] = self.f.fisher_pvalue(*t)
             return cache[t]
 
+        holm_max = raw_max = 0.0
         for n in fam["N"]:
             comps = list(compositions(n, 8))
             pairs = []
@@ -351,6 +362,38 @@ class ExactSuperUniformity(Base):
                     err = np.array([any(mult.reject(ps, "holm", alpha)) for ps in pairs])
                     rate = float(prob[err].sum())
                     self.assertLessEqual(rate, alpha + 1e-12, (n, trip, alpha, rate))
+                    raw = float(prob[np.array([min(ps) <= alpha for ps in pairs])].sum())   # uncorrected, recorded
+                    holm_max, raw_max = max(holm_max, rate / alpha), max(raw_max, raw / alpha)
+        self.assertGreater(raw_max, 1.0)   # the uncorrected family exceeds alpha: the correction is needed
+        record("largest family rate / alpha, Holm and uncorrected", [round(holm_max, 3), round(raw_max, 3)])
+
+    def test_exact_coverage_of_the_unweighted_delta_interval_is_as_recorded(self):
+        """Recorded, not judged (pre-registration recorded_not_judged_exact): exact multinomial summation."""
+        c = self.prereg["part_C_weighted_coverage_fast_tier"]
+        quoted = {"independent": [0.698, 0.686, 0.684, 0.683], "correlated": [0.656, 0.681, 0.681, 0.682]}
+        z = stats.norm.ppf(0.5 + c["C_nominal"] / 2)
+        got = {}
+        for cfg in c["configurations"]:
+            probs = np.array([cfg["cells"][k] for k in self.f.CELLS])
+            row = []
+            for n in self.prereg["recorded_not_judged_exact"]["N"]:
+                t = np.array([(x, y, w, n - x - y - w) for x in range(n + 1) for y in range(n + 1 - x)
+                              for w in range(n + 1 - x - y)], dtype=float)
+                prob = np.exp(special.gammaln(n + 1) - special.gammaln(t + 1).sum(axis=1) + (t * np.log(probs)).sum(axis=1))
+                n11, na, nb = t[:, 0], t[:, 0] + t[:, 1], t[:, 0] + t[:, 2]
+                ok = (n11 > 0) & (na > 0) & (nb > 0)
+                with np.errstate(all="ignore"):
+                    cf = n11 * n / (na * nb)
+                    sig = np.sqrt(np.maximum(1 / n11 - 1 / na - 1 / nb + 2 * n11 / (na * nb) - 1 / n, 0.0))
+                    covered = ok & (cf * np.exp(-z * sig) <= cfg["true_correction_factor"]) & (
+                        cfg["true_correction_factor"] <= cf * np.exp(z * sig))
+                row.append(round(float(prob[covered].sum()), 3))
+                self.assertLess(float(prob[~ok].sum()), 1e-4)
+            got[cfg["name"]] = row
+        record("exact delta coverage by N", got)
+        for name, want in quoted.items():
+            for g, w in zip(got[name], want):
+                self.assertAlmostEqual(g, w, delta=0.0015, msg=name)
 
 
 class WeightedCoverage(Base):
@@ -373,6 +416,7 @@ class WeightedCoverage(Base):
                 lo, hi = out["interval"]
                 hit += lo <= cfg["true_correction_factor"] <= hi
             self.assertGreaterEqual(hit / toys, cl - delta, cfg["name"])
+            record(f"weighted coverage of C, {cfg['name']}", round(hit / toys, 4))
 
 
 class LedgerAndRoutes(Base):
@@ -449,6 +493,64 @@ class LedgerAndRoutes(Base):
         self.assertEqual((code, out["status"]), (1, "failed"))
         self.assertEqual(ledger(out)["correction-factor-defined"]["result"], "fail")
         self.assertIsNone(out["pairs"][0]["correction_factor"]["value"])
+
+    def test_undefined_correction_factor_fails_on_both_weighted_routes(self):
+        # non-negative weights, W11 = 0: the small Kish count routes to the bootstrap, which must still fail
+        events = cell_events({"11": 0, "10": 40, "01": 40, "00": 40}, {"11": 1.0, "10": 1.0, "01": 1.0, "00": 1.0})
+        p = self.cutflow("w11zero", CHAIN2, events, weights="non-negative")
+        code, out = self.run_tool("factorization", "--cutflow", p, "--cuts", "A,B", "--n-boot", 1000)
+        self.assertEqual((code, out["status"], out["operation"]), (1, "failed", "bootstrap"))
+        self.assertEqual(ledger(out)["correction-factor-defined"]["result"], "fail")
+        pair = out["pairs"][0]
+        self.assertIsNone(pair["correction_factor"])
+        self.assertIsNone(pair["test"]["p_value"])
+        self.assertNotIn("rejects_factorization", pair["test"])
+        self.assertEqual(pair["interpretation"], "no test: the correction factor is not defined")
+        # signed weights with a negative W11: routed by event-weights-positive; no test decision may be reported
+        events = cell_events({"11": 3, "10": 2, "01": 3, "00": 30})
+        events = [dict(e, w=(-2.0 if e["flags"]["B"] == 1 and i % 2 == 0 else 1.0)) for i, e in enumerate(events)]
+        p = self.cutflow("signedneg", CHAIN2, events, weights="signed")
+        code, out = self.run_tool("factorization", "--cutflow", p, "--cuts", "A,B", "--n-boot", 1000)
+        self.assertEqual((code, out["status"], out["operation"]), (1, "failed", "bootstrap"))
+        self.assertEqual(ledger(out)["event-weights-positive"]["action"], "method-switched")
+        pair = out["pairs"][0]
+        self.assertIsNone(pair["correction_factor"])
+        self.assertIsNone(pair["test"]["p_value"])
+        self.assertIsNone(pair["extra_systematic_indicated"])
+        # the same signed sample through n-minus-one: estimates outside their intervals are warned about
+        code, out = self.run_tool("n-minus-one", "--cutflow", p, "--cuts", "A,B", "--n-boot", 1000)
+        self.assertEqual(out["operation"], "bootstrap")
+        item = ledger(out)["estimates-inside-intervals"]
+        self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
+        self.assertTrue(any("not a usable efficiency" in w for w in out["warnings"]))
+        self.assertNotIn("correction-factor-defined", ledger(out))
+
+    def test_positive_weight_bootstrap_estimates_pass_the_interval_check(self):
+        p, _ = self.chain3("c3boot")
+        code, out = self.run_tool("bootstrap", "--cutflow", p, "--step", "C", "--n-boot", 1000)
+        self.assertEqual(code, 0)
+        self.assertEqual(ledger(out)["estimates-inside-intervals"]["result"], "pass")
+        self.assertEqual(ledger(out)["correction-factor-defined"]["result"], "pass")
+
+    def test_not_applicable_step_is_refused_as_a_cut(self):
+        events = [dict(e, flags=dict(e["flags"], B=1, C=e["flags"]["B"])) for e in
+                  cell_events({"11": 30, "10": 20, "01": 25, "00": 25})]
+        p = self.cutflow("na", CHAIN3, events)
+        doc = json.loads(p.read_text())
+        doc["samples"][0]["yields"]["B"] = {"missing": "not-applicable"}
+        del doc["samples"][0]["events"]["flag_columns"]["B"]
+        p.write_text(json.dumps(doc))
+        code, out = self.run_tool("factorization", "--cutflow", p, "--cuts", "A,B")
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("no flag column", out["error"])
+        code, out = self.run_tool("factorization", "--cutflow", p, "--step", "C")
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+
+    def test_n_boot_below_100_is_rejected_without_a_route(self):
+        p, _ = self.chain3("c3nb")
+        for cmd in ("n-minus-one", "factorization", "bootstrap"):
+            code, out = self.run_tool(cmd, "--cutflow", p, "--step", "C", "--n-boot", 50)
+            self.assertEqual((code, out["status"]), (2, "rejected"), cmd)
 
     def test_small_cells_warn_about_the_delta_interval(self):
         p = self.cutflow("smallcells", CHAIN2, cell_events({"11": 3, "10": 10, "01": 12, "00": 20}))

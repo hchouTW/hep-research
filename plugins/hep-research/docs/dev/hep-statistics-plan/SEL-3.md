@@ -71,7 +71,7 @@ sample needs an event table that the validator read):
 |---|---|---|---|
 | n-minus-one | n-minus-one-efficiency | wald-requested (warn), weights-at-base (warn), event-weights-positive (route -> bootstrap), effective-sample-size >= 10 [Proposal] (route -> bootstrap), denominators-nonempty (warn) | none apply (reasons in the contract) |
 | factorization | cut-factorization-2x2 | weights-at-base (warn), event-weights-positive (route), effective-sample-size (smallest Kish cell n_eff) >= 10 [Proposal] (route), delta-interval-counts (smallest cell count) >= 5 [Proposal] (warn, unweighted), correction-factor-defined (fail) | none |
-| bootstrap | cut-factorization-bootstrap | bootstrap-replicates >= 1000 [Proposal] (warn), bootstrap-defined-fraction <= 0.01 [Proposal] (warn) | none |
+| bootstrap | cut-factorization-bootstrap | bootstrap-replicates >= 1000 [Proposal] (warn), bootstrap-defined-fraction <= 0.01 [Proposal] (warn), estimates-inside-intervals (warn; review r1 C1), correction-factor-defined (fail, when pairs are present; review r1 B1) | none |
 | overlap | region-overlap-covariance | count-model-declared (warn), variances-positive (warn) | none |
 
 Declared rules (decisions of this package):
@@ -115,6 +115,14 @@ weighted toys of about 2000 events take about 2 s); the whole module runs in abo
 ## Verification
 - Preregistration `studies/SEL-3/factorization-acceptance.prereg.json` committed in 1f63a0802 before any computation;
   never edited. All judged items are fast tier (committed tests in `test_cutflow_factorization`), so no study campaign.
+  Why no study (review r1 N1): parts A and B are exact enumerations and closed-form recoveries, with no toys, so
+  there is no toy count to place. Part C (the section 7.1 coverage, 2 x 2200 weighted toys) takes about 2 s, far
+  below A9.3's 2 CPU-minutes for a job and A9.6's 60 s fast tier. SEL-3 is not on A9.6's list of likely studies.
+  The A9.6 rule that fast-tier tests never claim the criterion is about criteria whose toy count does not fit the
+  fast tier; here the pre-registered count fits.
+  `SEL3_PRINT_RECORDED=1 python3 -m unittest tests.skills.hep_statistics.test_cutflow_factorization` prints every
+  quoted number (review r1 N2). The uncorrected family rate and the exact delta coverage are now computed in
+  committed tests; the delta coverage is also compared with the quoted values to within 0.0015.
 - Acceptance (login node, lrun, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, 2026-12-10), all met:
   - Fisher super-uniformity (exact enumeration, 5 N x 25 margins x 4 levels): largest P(p <= alpha)/alpha 0.20, 0.33,
     0.82, 0.78, 0.81 at N = 4, 8, 15, 30, 50 (criterion <= 1 + 1e-12 relative to alpha).
@@ -148,6 +156,27 @@ weighted toys of about 2000 events take about 2 s); the whole module runs in abo
 - Full checks (step 7): pending, see Batch runs.
 
 ## Independent review
+Round r1 (fresh context, 2026-12-11, `$HUB/.hepstats/tmp/review-SEL-3/review-r1.md`): ACCEPT-CONDITIONAL; every
+judged number was reproduced independently. Findings and how they were handled:
+- B1 (weighted routes lost `correction-factor-defined`): fixed. `run_bootstrap` now checks the condition whenever
+  pairs are present, and it is declared in the bootstrap operation of the contract (table regenerated). A pair whose
+  observed C is undefined gets `p_value` null with a reason, so the family reports no decision and
+  `extra_systematic_indicated` is null. New negative test `test_undefined_correction_factor_fails_on_both_weighted_routes`
+  covers non-negative weights with W11 = 0 (Kish route) and signed weights with W11 < 0 (positivity route): both
+  exit 1, failed.
+- C1 (signed-weight N-1 estimates outside their intervals): new warn condition `estimates-inside-intervals` in
+  the bootstrap operation (an estimate outside [0, 1] or outside its percentile interval), tested in the same test;
+  `test_positive_weight_bootstrap_estimates_pass_the_interval_check` covers the passing case.
+- C2: SEL-3 added to the `measurement-design` items of `docs/capability-map.json`; `capability_map.py --write` run.
+- C3: step 7 campaigns re-prepared at the new HEAD (Batch runs).
+- N1, N2: see Verification. N3: VALIDATION now says tables without an estimate are negligible (P(n11 = 0) = 1.9e-5 at
+  N = 20). N4: core-stats-commands.md documents that the weighted Wald test is anti-conservative just above the
+  n_eff route threshold (0.129 and 0.169 at nominal 0.05, values from the review's probe6, not re-run here) and
+  recommends `bootstrap` there. N5: steps without a flag column are refused as cuts (exit 2;
+  `test_not_applicable_step_is_refused_as_a_cut`). N6: `--n-boot` below 100 is rejected on every operation
+  (`test_n_boot_below_100_is_rejected_without_a_route`). N7: `validated_by` names only the test module. N8: later
+  commits use the A3.2 subject format. N9: for the orchestrator's A7.3 report (Open issues 1). N10: the
+  MISSING_FILE_ARGS line moved to the end of the dict.
 
 ## Step 0 default tools
 

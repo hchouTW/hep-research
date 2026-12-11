@@ -2469,7 +2469,7 @@ repository only), committed before any of its quantities was computed.
 
 Recorded, not judged: the exact coverage of the unweighted log-scale interval of C at 68.27% CL is 0.698 and 0.656
 (independent and correlated cells) at N = 20, 0.686 and 0.681 at N = 50, 0.684 and 0.681 at N = 100, 0.683 and
-0.682 at N = 200 (no table without an estimate at these N). Oracles: Fisher p-values equal `scipy.stats.fisher_exact`
+0.682 at N = 200 (tables without an estimate are negligible: P(n11 = 0) = 1.9e-5 for the independent cells at N = 20). Oracles: Fisher p-values equal `scipy.stats.fisher_exact`
 and a direct hypergeometric sum; the variance of log C equals the multinomial closed form; the conditional odds-ratio
 interval equals an independent inversion of the noncentral hypergeometric tails; the N-1 intervals equal the SEL-1
 Wilson interval. Negative benchmarks: no event table, cumulative flags and predicates not evaluated are incomplete

@@ -105,7 +105,7 @@
      "kind": "count",
      "unit": "1",
      "required": false,
-     "constraint": "bootstrap replicates, integer >= 100 (used when a weighted run routes to bootstrap)",
+     "constraint": "bootstrap replicates, integer >= 100, checked on every run (used when a weighted run routes to bootstrap)",
      "default": 2000
     },
     {
@@ -252,8 +252,7 @@
     },
     "validated_range": [],
     "validated_by": [
-     "tests/skills/hep_statistics/test_cutflow_factorization.py",
-     "docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json"
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
     ]
    }
   },
@@ -367,7 +366,7 @@
      "kind": "count",
      "unit": "1",
      "required": false,
-     "constraint": "bootstrap replicates, integer >= 100 (used when a weighted run routes to bootstrap)",
+     "constraint": "bootstrap replicates, integer >= 100, checked on every run (used when a weighted run routes to bootstrap)",
      "default": 2000
     },
     {
@@ -443,7 +442,7 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "a fail condition fired (the correction factor of a pair is not defined); stdout carries the result with status failed and the ledger"
+     "meaning": "a fail condition fired (the correction factor of a pair is not defined, also on the bootstrap route); stdout carries the result with status failed and the ledger"
     },
     {
      "exit_code": 2,
@@ -544,8 +543,7 @@
     },
     "validated_range": [],
     "validated_by": [
-     "tests/skills/hep_statistics/test_cutflow_factorization.py",
-     "docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json"
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
     ]
    }
   },
@@ -659,7 +657,7 @@
      "kind": "count",
      "unit": "1",
      "required": false,
-     "constraint": "bootstrap replicates, integer >= 100 (used when a weighted run routes to bootstrap)",
+     "constraint": "bootstrap replicates, integer >= 100, checked on every run (used when a weighted run routes to bootstrap)",
      "default": 2000
     },
     {
@@ -733,6 +731,11 @@
    ],
    "failure_states": [
     {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "a fail condition fired (the correction factor of a pair is not defined, also on the bootstrap route); stdout carries the result with status failed and the ledger"
+    },
+    {
      "exit_code": 2,
      "status": "invalid-input",
      "meaning": "an argument or the cutflow file is missing, malformed or out of range, the cutflow/1 document is rejected, or a reject condition fired; stdout carries {\"status\": \"rejected\", ...}"
@@ -784,6 +787,24 @@
        "overridable": true
       },
       "reason": "replicates in which a correction factor is not defined (a cell or margin empty) are left out, which biases the percentile interval when they are not rare"
+     },
+     {
+      "id": "estimates-inside-intervals",
+      "check": {
+       "computed": "every_n_minus_one_estimate_in_unit_range_and_interval",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "with signed weights an N-1 estimate can leave [0, 1] or fall outside its percentile interval (a denominator near or below zero); such a result is not a usable efficiency"
+     },
+     {
+      "id": "correction-factor-defined",
+      "check": {
+       "computed": "every_correction_factor_defined",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "the correction factor needs positive W11, WA and WB; without it the factorized product cannot be corrected and no test of factorization is reported (checked when pairs are present)"
      }
     ],
     "shared": {
@@ -802,8 +823,7 @@
     },
     "validated_range": [],
     "validated_by": [
-     "tests/skills/hep_statistics/test_cutflow_factorization.py",
-     "docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json"
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
     ]
    }
   },
@@ -945,8 +965,7 @@
     },
     "validated_range": [],
     "validated_by": [
-     "tests/skills/hep_statistics/test_cutflow_factorization.py",
-     "docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json"
+     "tests/skills/hep_statistics/test_cutflow_factorization.py"
     ]
    }
   }

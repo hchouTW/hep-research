@@ -1160,10 +1160,17 @@ hep-measurement's [correction chain](../../hep-measurement/references/correction
   Var(log C) = sum_c g_c^2 S_c with S_c the cell sum of squared weights; for unit weights 1/n11 - 1/nA - 1/nB +
   2 n11/(nA nB) - 1/N), the odds ratio (unweighted: conditional maximum likelihood with its exact interval, and the
   sample odds ratio W11 W00 / (W10 W01)), and a test: the two-sided Fisher exact test (unweighted) or a Wald test of
-  log C = 0 (weighted). Several pairs are corrected with `--correction` (Holm by default, [multiple testing](#multiple-testing))
+  log C = 0 (weighted). The weighted Wald test is anti-conservative just above the n_eff >= 10 `[Proposal]` route
+  threshold (its size, given that the route did not fire, was 0.129 and 0.169 at nominal 0.05 for N = 200,
+  pA = 0.2, pB = 0.3 and N = 1000, pA = pB = 0.1, measured in the SEL-3 review); with a smallest cell n_eff near 10,
+  run `bootstrap` or raise the threshold through the applicability file. Steps without a flag column (not
+  applicable) cannot be cuts. Several pairs are corrected with `--correction` (Holm by default, [multiple testing](#multiple-testing))
   at `--level` (0.05).
 - `bootstrap`: the same quantities from an event-level Poisson(1) bootstrap (percentile intervals; the test p-value is
   min(1, 2 (k + 1) / (B + 1)), k the replicates of log C on the smaller side of 0); the route target for weighted events.
+  When the correction factor of the observed events is not defined the run fails and no test is reported; an N-1
+  estimate outside [0, 1] or outside its interval (signed weights) is warned about. `--n-boot` must be at least 100 on
+  every run.
 - `overlap`: the covariance and correlation matrix of the yields of several regions (`--regions`, default the region
   steps) from the event flags: Cov(W_r, W_s) = sum over events in both of w_r w_s for Poisson event counts (data, or
   `initial_count: poisson`), minus W_r W_s / N for a fixed number N of initial events. Inputs for combinations of
@@ -1191,6 +1198,7 @@ Applicability (tool contract `contracts/tool_contracts/cutflow_factorization.jso
 `effective-sample-size` route to `bootstrap`, `denominators-nonempty` warn); `factorization` (`cut-factorization-2x2`:
 `weights-at-base` warn, the two weight routes, `delta-interval-counts` warn below 5 events in a cell `[Proposal]`,
 `correction-factor-defined` fail when W11, WA or WB is not positive); `bootstrap` (`cut-factorization-bootstrap`:
-`bootstrap-replicates` warn below 1000 `[Proposal]`, `bootstrap-defined-fraction` warn above 0.01 `[Proposal]`);
+`bootstrap-replicates` warn below 1000 `[Proposal]`, `bootstrap-defined-fraction` warn above 0.01 `[Proposal]`,
+`estimates-inside-intervals` warn, `correction-factor-defined` fail when pairs are present);
 `overlap` (`region-overlap-covariance`: `count-model-declared` warn for a simulated sample without `initial_count`,
 `variances-positive` warn). Exit codes: 0 ok, 1 failed, 2 bad input or a rejected cutflow/1 document, 3 incomplete.
