@@ -6,9 +6,8 @@
   Argus; resolution convolution; decay-time acceptance)
 - Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
   FIX-PHASE2-ROWS)
-- Status: in progress (step-8 reviews r1 to r4 REJECT, r5 ACCEPT-CONDITIONAL and r6 ACCEPT addressed in rounds 2 to 6;
-  units-head6 found one regression, fixed in 6e8c5c85b; FORK/HEAD units comparison complete; docs commit 23f9f2388;
-  step-10 readers run pending)
+- Status: done-ready-for-review (step-8 reviews r1 to r6 addressed, r6 ACCEPT; FORK/HEAD units and step-10 readers
+  campaigns complete and equal apart from the new test_shapes; head 23f9f2388 plus record commits)
 
 ## Current state check
 
@@ -811,6 +810,53 @@ campaign directories (no Slurm polling).
 
   Every listed module has a value, and 29 exceed 300 s. Each of the 29 chunks holds exactly one; none holds more.
   The largest chunk sum is 1477 s.
+
+Collected 2026-12-11 ~07:17Z: readers-final2 full (-64), chunks c0001 to c0028, at 23f9f2388. Read from the
+campaign directories (no Slurm polling).
+- All 28 chunks are done, with no FAILED and no TIMEOUT. Elapsed 119 s to 421 s; largest max RSS 1036 MB (c0022).
+- Nodes:
+  - wn19: c0001 to c0008;
+  - wn13: c0009 to c0014, c0019, c0021;
+  - wn12: c0015 to c0018, c0024, c0025;
+  - wn14: c0020;
+  - wn20: c0022, c0023, c0026 to c0028.
+  They ended 06:54:15Z to 07:05:48Z.
+- Scans:
+  - `scan_campaign.py`: no NUL; the 696 logs hold 0 NUL bytes in total;
+  - every outputs/*.json and state.json parses;
+  - no "Failed to find font".
+  - 695 of the 696 logs have an OK line. The other is `skills/hep-computing/assets/event-display/test_page` (c0013):
+    "Ran 0 tests ... NO TESTS RAN", the same as in every units campaign at FORK and HEAD. It is also the scan's TRUNC
+    flag.
+- wn12 and wn13 are back in service; `sacctmgr show event` lists wn12 at 12-10 11:41:36Z and wn13 at 12-11
+  02:26:13Z. Their 14 chunks (336 modules) got extra scrutiny: 0 NUL bytes, and every module gives the same test
+  count and result as in the units-HEAD runs (units-head7 c0000 plus units-head8).
+- 2-h rule, `sinfo -R` at 07:17Z: drains on wn16, wn17, wn32 and wn22 only; none on wn12, wn13, wn14, wn19 or wn20.
+  Windows still open, by node (latest chunk end + 2 h):
+
+  | Node | Last end (UTC) | Window closes |
+  |---|---|---|
+  | wn19 | 06:58:23 | 08:58:23Z |
+  | wn14 | 07:02:37 (pilot 05:58:08, batch-privacy-readers2 05:35:34) | 09:02:37Z |
+  | wn13 | 07:03:29 | 09:03:29Z |
+  | wn12 | 07:03:51 | 09:03:51Z |
+  | wn20 | 07:05:48 | 09:05:48Z |
+
+  The latest window over all MOD-4 chunks closes at 09:05:48Z (readers-final2 c0023 on wn20). All earlier campaigns'
+  windows have closed with no drain affecting them, apart from the six wn13 units-fork2 chunks, which were redone.
+- Comparison of readers-final2, 696 modules at 23f9f2388:
+  - with units-HEAD (6e8c5c85b, code-identical): 696 of 696 identical in test count and result;
+  - with FORK (units-fork2 without the six suspect chunks, plus units-fork3): 695 identical. The one difference is
+    `tests.core.test_shapes` (absent at FORK; 56 tests OK, 1 skipped, at HEAD). 12317 tests at HEAD.
+  - `tests.adapters.test_batch_privacy` (batch-privacy-readers2): OK, like batch-privacy-fork and
+    batch-privacy-head6.
+  - The docs commit 23f9f2388 changes no result.
+- Ledger (`$HUB/.hepstats/jobs/ledger.jsonl`):
+  - Already closed: static-fork, batch-privacy-fork, units-fork2, static-head6, batch-privacy-head6, units-head6,
+    batch-privacy-readers2 and readers-final2.
+  - Still open, all with their evidence compared and ready to close: units-fork3, units-head7, units-head8, and
+    batch-privacy-readers (failed node fault, row closed in this record).
+  - Closing them is block 7, which belongs to the orchestrator.
 
 ## Open issues
 
