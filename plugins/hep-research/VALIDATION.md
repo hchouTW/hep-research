@@ -2481,3 +2481,13 @@ every applicability condition of the three operations fires in a test. The covar
 (`studies/SEL-2/covariance_toys.prereg.json`) runs as a Slurm campaign; its result is added by the package record.
 
 Passing checks show software consistency, not physical validity.
+
+Correction (step 8, review r1, 2026-12-11; follows HEPSTATS-SEL2-CUTFLOW): a non-negative-weight efficiency above 1
+(an upward weight change with `weight_products`, eps = 1.188) gave an inverted Wilson interval and NaN Jeffreys and
+Clopper-Pearson lower bounds with exit 0. Such efficiencies, and those with a weight change between their two steps,
+now get the normal interval with the warning `effective-count-interval`, and the output is strict JSON. Toys whose
+cells cannot be formed from the aggregates now give `incomplete` (exit 3), and a missing covariance is named in the
+ledger (`covariance-inputs-complete`); the propagation through `result_artifact.py` to the publication gate is tested
+(`ArtifactPropagation`). The exact-coverage numbers above are unchanged (unit-weight intervals untouched). The
+covariance toy study has not run yet: until its verdict passes the capability is demonstrated on synthetic data, not
+tested.

@@ -5,7 +5,8 @@ Purpose: the statistics of a cutflow held as `cutflow/1` (format and validator: 
 intervals and their full covariance. Tool: `skills/hep-statistics/scripts/cutflow_stats.py` (skill script; needs NumPy
 and SciPy). The step names, definitions and order are hep-measurement's
 ([naming of selections, cutflows and regions](../../hep-measurement/references/analysis-design.md#naming-selections-cutflows-and-regions-n8)); producing the numbers is
-hep-computing's. Later sections of this page are added by the packages that extend the cutflow tools.
+hep-computing's. Other cutflow statistics (factorization, optimization, comparison with published cutflows) are
+separate scripts with their own pages.
 
 ## Contents
 
@@ -63,9 +64,14 @@ and must not be combined as if independent, for example when two signal-region e
 
 - Non-negative weights: intervals from the effective counts (n_eff = eps (1 - eps)/Var(eps), the Wilson, Jeffreys or
   Clopper-Pearson interval at n_eff), with the SEL-1 weighted-ratio variance. Below n_eff = 10 `[Proposal]` the run
-  routes to `efficiency-bootstrap`.
+  routes to `efficiency-bootstrap`. The exact-coverage validation covers Wilson and Jeffreys at integer counts;
+  Clopper-Pearson at a non-integer n_eff is not validated (SEL-1's `efficiency.py weighted` offers only the first two).
+- An efficiency above 1 (a weight change that raises the weight, such as a scale factor above 1 with no cut) or with
+  a declared weight change between numerator and denominator is not a binomial fraction: the interval is the normal
+  approximation, not clipped, and `effective-count-interval` warns (`interval_not_binomial` on the row).
 - Signed weights: a ratio of signed sums is not a binomial fraction; the interval is the normal approximation, not
-  clipped to [0, 1], with a warning. The Poisson bootstrap from the event table (`efficiency-bootstrap`) is the
+  clipped to [0, 1], with a warning (`efficiency.py weighted` routes signed weights to its bootstrap instead; here
+  the bootstrap needs the event table, so it is the check, not the default). The Poisson bootstrap from the event table (`efficiency-bootstrap`) is the
   check; a replicate with a non-positive denominator is dropped and counted, and an interval reaching outside
   [0, 1] warns.
 - A declared weight change between two steps (a scale factor applied at a step) breaks C_ab = sumw2: give
@@ -74,19 +80,27 @@ and must not be combined as if independent, for example when two signal-region e
 ## Small counts and undefined steps
 
 A conditional efficiency is undefined when its parent count is zero: the tool prints null with
-`undefined: n_parent=0`, never NaN. At small counts this matters before it happens: requiring every step defined
+`undefined: n_parent=0`, never NaN (signed weights: also when the parent sum is 0, `undefined: sumw_parent=0`). At small counts this matters before it happens: requiring every step defined
 conditions the multinomial, and the conditional efficiencies become correlated (three steps, n_0 = 5, pass
 probability 0.4 each: corr(eps_1, eps_2) about -0.6, eps_3 uncorrelated). When the plug-in probability that some step
 is undefined exceeds 0.001 `[Proposal]` (`steps-defined-probable`), `efficiency` routes to `efficiency-toys`:
 multinomial toys over the cells of the tree at the observed fractions, kept when every parent is positive, giving
-the covariance conditional on all steps defined (`--n-toys`, default 20000; the accepted count is printed).
+the covariance conditional on all steps defined (`--n-toys`, default 20000; the accepted count is printed). The cells
+need children declared `partition` or `disjoint` at their lowest common ancestor, or the event table; otherwise the
+run is `incomplete` (`toy-cells-unavailable`, exit 3).
+
+At eps = 0 or 1 the plug-in variance is 0: the covariance entry is not an uncertainty. The output lists such steps
+in `zero_variance` and warns; use the interval or the one-sided bound there, and in toys a step with an empty cell
+has a zero-variance row and no correlation.
 
 ## Yields, bins and missing entries
 
 - `yield_covariance`: `initial_count: poisson` gives Cov(W_a, W_b) = C_ab (independent Poisson cells); `fixed` gives
   the multinomial C_ab - W_a W_b / n_0. Without a declared model the matrix is null with the reason.
 - Binned cutflows: one table per bin (`bins`); bins hold disjoint events, so efficiencies of different bins are
-  independent (stated in `bin_correlation`).
+  independent (stated in `bin_correlation`). Limits: no numeric between-bin yield covariance is printed (for a fixed
+  total it is -W_a^(b) W_b^(c) / n_0), an entry holding only `bins` without its own totals counts as missing, and
+  `efficiency-bootstrap` ignores the bins.
 - `masked` entries (blinded) and `missing` entries give null efficiencies with the reason; a missing entry makes the
   run `incomplete`. A `published` sample (a table from a paper) is refused: its covariance cannot be derived.
 
@@ -96,12 +110,16 @@ Tool contract `contracts/tool_contracts/cutflow_stats.json` ([applicability](app
 
 | Operation | Method | Conditions |
 |---|---|---|
-| `efficiency` | `cutflow-efficiency` | `wald-requested` (warn), `boundary-modification` (warn), `steps-defined-probable` (route to `efficiency-toys`), `effective-sample-size` (route to `efficiency-bootstrap`), `signed-weight-intervals` (warn) |
-| `efficiency-toys` | `cutflow-conditional-toys` | `wald-requested`, `boundary-modification`, `toy-count` (>= 10000), `accepted-toys` (>= 1000), all warn |
+| `efficiency` | `cutflow-efficiency` | `wald-requested` (warn), `boundary-modification` (warn), `steps-defined-probable` (route to `efficiency-toys`), `effective-sample-size` (route to `efficiency-bootstrap`), `signed-weight-intervals` (warn), `effective-count-interval` (warn), `covariance-inputs-complete` (warn) |
+| `efficiency-toys` | `cutflow-conditional-toys` | `wald-requested`, `boundary-modification`, `toy-count` (>= 10000), `accepted-toys` (>= 1000), `covariance-inputs-complete`, all warn |
 | `efficiency-bootstrap` | `cutflow-poisson-bootstrap` | `bootstrap-replicates` (>= 1000), `bootstrap-denominator-positive`, `interval-inside-unit`, all warn |
 
-Exit codes: 0 ok; 1 refused or failed; 2 rejected input (including a document `contracts/cutflow.py` rejects);
-3 incomplete.
+`covariance-inputs-complete` names the null covariance entries and missing steps of an incomplete run in the ledger,
+so a missing covariance is visible downstream (the result artifact gets fit_status converged-with-warnings, and the
+publication gate holds it unresolved).
+
+Exit codes: 0 ok; 1 failed (a non-finite number in the output, an internal error); 2 rejected input (including a
+document `contracts/cutflow.py` rejects); 3 incomplete.
 
 ## Validation
 

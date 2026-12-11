@@ -1160,5 +1160,5 @@ subcommand declares its applicability conditions (tool contract `cutflow_stats.j
 - `efficiency-bootstrap --cutflow FILE [--n-boot B] [--seed S]`: Poisson(1) bootstrap of the event table
   (percentile intervals, not clipped); without an event table the run is `incomplete` (exit 3).
 
-Caps: `--n-toys` and `--n-boot` from 100 to 10^6 and 10^5. Exit codes: 0 ok; 1 refused or failed; 2 rejected input;
-3 incomplete.
+Caps: `--n-toys` and `--n-boot` from 100 to 10^6 and 10^5. Exit codes: 0 ok; 1 failed (non-finite output); 2 rejected
+input; 3 incomplete (also toys whose cells cannot be formed without the event table).

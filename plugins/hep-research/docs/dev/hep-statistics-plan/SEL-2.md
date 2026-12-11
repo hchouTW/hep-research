@@ -100,6 +100,16 @@ Studies (A9.6; `docs/dev/hep-statistics-plan/studies/SEL-2/`, preregistrations c
   tau 0.05 `[Proposal]`, spec negative control); 4 settings x 500000 toys, m = 24, seeds 202645001-202645004, verdict
   bootstrap seed 202645900; timing pilot on development seeds 11-14 only (434 us per item for all four settings).
   Batch campaign `covariance-toys` (10 chunks of 50000 items); the verdict is computed after collection.
+- A9.6 tier decision (review r1 C6): the covariance check runs as a study, not as a slow-tier test, although its
+  pre-registered toy count (500000 items, about 217 s at the login-node timing) would fit the slow tier. Reasons: the
+  verdict needs the bootstrap of 100 toy groups and the power check of every row, which the prereg defines as a
+  `run`/`verdict` pair over additive counts; a study keeps the chunk outputs and the merged counts as evidence with job
+  ids (A9.6 Evidence), and the prereg fixes the seeds per setting, which a slow test would re-run at every invocation
+  with no record. The evidence is equivalent: the same script and prereg either way. No slow-tier test is added.
+- Power margin (review r1 N1): at N = 5e5 the reviewer's projection of (z + z_0.8) sigma_comb for u200 Cov(E1, E3) is
+  0.0190 against the tolerance 0.02 (the prereg's Gaussian estimate was 0.0178). A modest upward fluctuation of the
+  bootstrap sigma makes that row underpowered and the verdict inconclusive; no extension is preregistered and the
+  prereg is not edited. Recorded as a known risk.
 
 ## Verification
 - Baseline (FORK 36fc8afc6): Slurm campaigns `static-fork` (check, static layout) and `units-fork` (the targeted
@@ -187,6 +197,24 @@ block-5 request of each campaign is superseded by the helper's request. Requests
 - After collection: NUL/truncation/font scans of every chunk, `sinfo -R` and the 2-h drain rule (hpa-wn12 drained).
 
 ## Open issues
+- Review r1 (ACCEPT-CONDITIONAL, `$HUB/.hepstats/tmp/review-SEL-2/review-r1.md`) fixed in the r1 commit:
+  B1 weighted efficiency above 1 or with a weight change between its steps: normal interval with the warn condition
+  `effective-count-interval` (contract), strict JSON output (non-finite: exit 1, failed), tests
+  `ReviewR1.test_upward_weight_change_gives_a_normal_interval_with_a_warning`, `test_output_is_strict_json`.
+  B2 capability row regraded demonstrated-on-synthetic-data until the study passes; propagation test
+  `ArtifactPropagation` (routed run and incomplete covariance through `result_artifact.build`, `validate_artifact`,
+  `publication_gate`). C1 toys without cells: incomplete (exit 3, `toy-cells-unavailable`); signed parent sum 0:
+  null with reason; `main()` catches only `CutflowStatsError` (a `ValueError` subclass) as bad input. C2 `_cells` uses
+  `product()` (lowest common ancestor). C3 new warn condition `covariance-inputs-complete` names null covariance
+  entries and missing steps in the ledger; with fit_status converged-with-warnings the gate holds the result
+  unresolved (`gate.fit_warnings`; tested). C4 the CASE_MODULES line moved after `metamorphic_cases_t1` (SEL-3
+  appends after `metamorphic_cases_r10b`); the LATER_CONTRACTS line stays at the end of its series (coordinator).
+  C5 `zero_variance` list and warning. C6, N1 above (Design). N2 docstring and reference say the other cutflow tools
+  are separate scripts; failure state exit 1 (failed) added to the contract; the signed-weight difference to
+  `efficiency.py weighted` and the unvalidated Clopper-Pearson at non-integer n_eff documented. N3 binned limits
+  documented in the reference.
+- N4: `skills/hep-statistics/SKILL.md:48` and the Pending `adjacent-cut-swap` entries are left to the orchestrator
+  (progress Notes; a `ROUTES` entry in `test_core_stats_guide.py` when the SKILL.md row changes).
 - SKILL.md Step 0 row (`skills/hep-statistics/SKILL.md:48`, "Cutflow design, yields, step efficiencies | no tool here
   yet") still says no tool: re-pointing it to `cutflow_stats.py efficiency` edits an existing SKILL.md line, outside
   this package (orchestrator / T2 follow-up, like the SEL-1 efficiency default).

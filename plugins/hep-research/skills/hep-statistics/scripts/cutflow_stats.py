@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Statistics on cutflows read from cutflow/1 documents (hep-statistics SEL-2; SEL-3 to SEL-6 add subcommands).
+"""Efficiencies of cutflows read from cutflow/1 documents (hep-statistics SEL-2; other cutflow tools are separate scripts).
 Needs NumPy and SciPy. Reads the document through contracts/cutflow.py (rules CF-01 to CF-15) and builds on
 efficiency.py (the SEL-1 intervals); the reference is skills/hep-statistics/references/cutflow-statistics.md.
 
@@ -16,8 +16,11 @@ efficiency            for one sample: conditional efficiencies eps_k = W_k / W_p
                       Jeffreys with the Brown-Cai-DasGupta boundary modification, Clopper-Pearson, or Wald (only on
                       request, with a warning), with a one-sided bound beside the interval when nothing or everything
                       passes; non-negative weights the same at the effective counts (eps n_eff, n_eff), or the normal
-                      approximation for wald; signed weights the normal approximation, not clipped to [0, 1] (warned).
-                      A conditional efficiency whose parent count is 0 is null with the reason "undefined: n_parent=0".
+                      approximation for wald; signed weights, an efficiency above 1 or a weight change between the
+                      two steps: the normal approximation, not clipped to [0, 1] (warned). A zero plug-in variance (at
+                      eps = 0 or 1) is flagged (zero_variance): use the interval or the one-sided bound there.
+                      A conditional efficiency whose parent count (or, signed weights, parent sum) is 0 is null with
+                      its reason ("undefined: n_parent=0").
                       When the probability that a reported conditional efficiency is undefined is not negligible
                       (more than 0.001 [Proposal]), conditioning on all of them being defined correlates them: routes to
                       efficiency-toys. Weighted samples with an effective sample size below 10 [Proposal] route to
@@ -29,7 +32,7 @@ efficiency            for one sample: conditional efficiencies eps_k = W_k / W_p
 efficiency-toys       efficiency, with the covariance of the conditional efficiencies from parametric toys (multinomial
                       at the plug-in cell fractions, fixed n_top), conditional on every reported conditional efficiency
                       being defined; unit or constant weights; cells from children declared partition or disjoint, or
-                      from the event table.
+                      from the event table (otherwise the run is incomplete: toy-cells-unavailable).
 efficiency-bootstrap  efficiency from an event-level Poisson(1) bootstrap of the event table (percentile intervals,
                       bootstrap covariances); weighted or signed samples; without an event table the run is incomplete.
 
@@ -136,6 +139,10 @@ def _no_constant(name):
 
 
 # ------------------------------------------------------------------------------------------------ the sample model
+class CellsUnavailable(CutflowStatsError):
+    """The multinomial cells of the toys cannot be formed from the aggregates (the run is incomplete, not rejected)."""
+
+
 class SampleModel:
     """One sample of a validated cutflow/1 document: its usable steps (counts entries), their nearest usable parents,
     the top step (denominator of the cumulative efficiencies) and the inputs of the cross-step products."""
@@ -215,8 +222,11 @@ class SampleModel:
     def is_ancestor(self, a, b) -> bool:
         return a in self.path(b)
 
-    def _change_between(self, a, b) -> bool:
+    def change_between(self, a, b) -> bool:
+        """A declared weight change on a counts step below a, down to and including b (a an ancestor of b)."""
         p = self.path(b)
+        if a not in p:
+            return False
         return any(self.forms[x] == "counts" and "weight_change" in self.sample["yields"][x] for x in p[p.index(a) + 1:])
 
     def product(self, a, b) -> tuple:
@@ -229,7 +239,7 @@ class SampleModel:
         if self.is_ancestor(b, a):
             a, b = b, a
         if self.is_ancestor(a, b):
-            if not self._change_between(a, b):
+            if not self.change_between(a, b):
                 v = self.s(b)
                 return (v, f"nested: sumw2 of {b!r}") if v is not None else (None, f"sumw2 of {b!r} missing")
             if self.bin_index is None:
@@ -318,7 +328,12 @@ def _interval(m: SampleModel, k_step, d_step, est, var, cl, method, modified) ->
             out["one_sided"] = bound
         return out
     z = float(stats.norm.ppf(0.5 + cl / 2))
-    if m.weights == "signed" or method == "wald" or var is None:
+    # an efficiency above 1 (a weight change that raises the weight) or with a weight change between the steps is not
+    # a binomial fraction: the effective-count binomial intervals do not apply (normal approximation, warned)
+    not_binomial = not (0.0 <= est <= 1.0) or m.change_between(d_step, k_step)
+    if not_binomial and m.weights != "signed":
+        out["interval_not_binomial"] = True
+    if m.weights == "signed" or method == "wald" or var is None or not_binomial:
         if var is None:
             out["interval"] = None
             out["interval_method"] = "not available: the variance needs a missing C_ab"
@@ -392,8 +407,10 @@ def efficiency_table(m: SampleModel, cl: float = DEFAULT_CL, method: str = "wils
             row.update(estimate=None, reason=f"parent {p!r} {m.blocked[p]}")
         elif m.w(p) is None or m.w(st) is None:
             row.update(estimate=None, reason="sumw missing")
-        elif (m.n(p) == 0) if m.n(p) is not None else (m.w(p) == 0):
+        elif m.n(p) == 0 or (m.n(p) is None and m.w(p) == 0):
             row.update(estimate=None, reason="undefined: n_parent=0")
+        elif m.w(p) == 0:
+            row.update(estimate=None, reason="undefined: sumw_parent=0 (signed weights cancel)")
         else:
             est = m.w(st) / m.w(p)
             var, why = _ratio_cov(m, st, p, st, p, prod)
@@ -427,10 +444,17 @@ def efficiency_table(m: SampleModel, cl: float = DEFAULT_CL, method: str = "wils
                                 "delta method with Poisson-fluctuating events: Cov(W_a, W_b) = C_ab, Cov(E_j, E_k) = "
                                 "[C_jk - E_k C_0j - E_j C_0k + E_j E_k C_00]/W_0^2")
     out["covariance_inputs"] = "event table" if m.events is not None else "aggregates"
+    zero = [r["step"] for r in cond + cum if r.get("estimate") is not None and r.get("sigma") == 0.0]
+    if zero:
+        out["zero_variance"] = {"steps": list(dict.fromkeys(zero)), "note": ZERO_VARIANCE_NOTE}
     out["missing_steps"] = missing
     out["covariance_complete"] = not any("null_reasons" in x for x in (cum_cov, cond_cov)) and all(
         r.get("sigma_null_reason") is None for r in cond + cum)
     return out
+
+
+ZERO_VARIANCE_NOTE = ("plug-in variance 0 at the boundary (nothing or everything passes): the covariance entry is not an "
+                      "uncertainty; use the interval or the one-sided bound of that efficiency")
 
 
 def yield_covariance(m: SampleModel) -> dict:
@@ -492,16 +516,20 @@ def _cells(m: SampleModel) -> tuple:
         uniq, counts = np.unique(pats, axis=0, return_counts=True)
         return counts.astype(np.int64), uniq.astype(np.int64), steps, "event table"
     if m.blocked:
-        raise CutflowStatsError("toys need every step's count: masked or missing steps "
-                                f"{sorted(m.blocked)} (give the event table)")
+        raise CellsUnavailable("toys need every step's count: masked or missing steps "
+                               f"{sorted(m.blocked)} (give the event table)")
     kids = {st: [c for c in steps if m.parent[c] == st] for st in steps}
     for st, ch in kids.items():
-        if len(ch) > 1 and m.view.step(st).get("children") not in ("partition", "disjoint"):
-            # the children may hang off st through not-applicable steps; their own declaration is what counts
-            raise CutflowStatsError(f"the children {ch} of {st!r} may overlap: toys need the event table")
+        for i, x in enumerate(ch):   # disjointness is declared at the lowest common ancestor, as in product()
+            for y in ch[i + 1:]:
+                c, why = m.product(x, y)
+                if c != 0.0:
+                    raise CellsUnavailable(f"{why}: the toys need the event table")
     counts, inc = [], []
     for st in steps:
         c = m.n(st) - sum(m.n(x) for x in kids[st])
+        if c < 0:
+            raise CellsUnavailable(f"the children of {st!r} hold more events than {st!r}: no multinomial cells")
         counts.append(c)
         inc.append([1 if m.is_ancestor(x, st) else 0 for x in steps])
     return np.array(counts, dtype=np.int64), np.array(inc, dtype=np.int64), steps, "declared disjoint children"
@@ -691,6 +719,20 @@ def _finish(ctx, out, own_status, reasons):
     return res
 
 
+def _covariance_conditions(ctx, out, tables):
+    """covariance-inputs-complete (the incomplete covariance is named in the ledger, not only in the status) and the
+    note on zero plug-in variances at the boundary."""
+    nulls = sorted({k for t in tables for c in ("cumulative_covariance", "conditional_covariance")
+                    for k in (t.get(c) or {}).get("null_reasons", {})} |
+                   {r["step"] for t in tables for r in t["conditional"] + t["cumulative"] if r.get("sigma_null_reason")})
+    missing = sorted({st for t in tables for st in t.get("missing_steps", [])})
+    ctx.check("covariance-inputs-complete", not (nulls or missing),
+              evidence={"null_entries": nulls, "missing_steps": missing})
+    zero = sorted({st for t in tables for st in (t.get("zero_variance") or {}).get("steps", [])})
+    if zero:
+        out.setdefault("warnings", []).append(f"zero plug-in variance for {zero}: {ZERO_VARIANCE_NOTE}")
+
+
 def _interval_conditions(ctx, a, m):
     ctx.check("wald-requested", a.method == "wald")
     if m.unweighted:
@@ -721,9 +763,9 @@ def run_efficiency(a, opts, loaded=None):
             return _merge(ctx, run_bootstrap(a, opts, (report, view, sample, base)))
         ctx.check("signed-weight-intervals", sample["weights"] != "signed")
     out = _base(a, report, sample, "efficiency")
+    tables = [table]
     out.update(method=a.method, boundary_modification=(not a.no_boundary_modification) if m.unweighted else None,
                **table)
-    tables = [table]
     if view.document.get("binning"):
         nb = len(view.document["binning"]["edges"]) - 1
         bins = []
@@ -740,6 +782,11 @@ def run_efficiency(a, opts, loaded=None):
         out["bin_correlation"] = ("efficiencies of different bins are independent (no event lies in two bins); the "
                                   "per-bin yields are independent only for a Poisson top count, multinomial for a fixed "
                                   "one")
+    if not m.unweighted:
+        odd = sorted({r["step"] for t in tables for r in t["conditional"] + t["cumulative"]
+                      if r.get("interval_not_binomial")})
+        ctx.check("effective-count-interval", not odd, evidence={"steps": odd})
+    _covariance_conditions(ctx, out, tables)
     status, reasons = _status_from(out, report, tables)
     return _finish(ctx, out, status, reasons)
 
@@ -753,8 +800,18 @@ def run_toys(a, opts, loaded=None):
     table = efficiency_table(m, a.cl, a.method, not a.no_boundary_modification)
     _interval_conditions(ctx, a, m)
     defined = table["conditional_covariance"]["steps"]
-    toys = conditional_toys(m, defined, a.n_toys, a.seed)
     ctx.check("toy-count", a.n_toys)
+    try:
+        toys = conditional_toys(m, defined, a.n_toys, a.seed)
+    except CellsUnavailable as exc:   # small counts and no event table: incomplete, never a silent delta method
+        out = _base(a, report, sample, "efficiency-toys")
+        table["conditional_covariance"]["method"] = ("delta method only (first order): not valid when a step is likely "
+                                                     "to be empty; the conditional toys could not run")
+        out.update(method=a.method, boundary_modification=not a.no_boundary_modification, **table,
+                   error=f"the conditional toys need the multinomial cells: {exc}")
+        _covariance_conditions(ctx, out, [table])
+        status, reasons = _status_from(out, report, [table])
+        return _finish(ctx, out, "incomplete", list(dict.fromkeys(reasons + ["toy-cells-unavailable"])))
     ctx.check("accepted-toys", toys["accepted"])
     table["conditional_covariance"] = {
         **toys, "method": "parametric toys: multinomial at the plug-in cell fractions with n_top fixed, conditional on "
@@ -762,6 +819,7 @@ def run_toys(a, opts, loaded=None):
         "delta_method": table["conditional_covariance"]["matrix"]}
     out = _base(a, report, sample, "efficiency-toys")
     out.update(method=a.method, boundary_modification=not a.no_boundary_modification, **table)
+    _covariance_conditions(ctx, out, [table])
     status, reasons = _status_from(out, report, [table])
     return _finish(ctx, out, status, reasons)
 
@@ -822,7 +880,7 @@ def main(argv=None) -> int:
     except ImportError as exc:  # pragma: no cover
         print(json.dumps({"status": "rejected", "error": f"cannot import a plugin module: {exc}"}))
         return 2
-    except (CutflowStatsError, ValueError, KeyError, ZeroDivisionError, OverflowError) as exc:
+    except CutflowStatsError as exc:   # bad input only; an internal error is not reported as the user's
         doc = {"status": "rejected", "error": str(exc)}
         if getattr(exc, "report", None) is not None:
             doc["validator"] = exc.report
@@ -833,7 +891,12 @@ def main(argv=None) -> int:
                           "error": str(exc)}))
         return 3
     out.setdefault("status", "ok")
-    print(json.dumps(out, indent=1))
+    try:
+        text = json.dumps(out, indent=1, allow_nan=False)
+    except ValueError as exc:   # a NaN or infinity would be invalid JSON and is never a result
+        print(json.dumps({"status": "failed", "error": f"non-finite number in the output ({exc}): internal error"}))
+        return 1
+    print(text)
     return EXIT.get(out["status"], 1)
 
 

@@ -24,6 +24,14 @@ Software checks establish contract consistency only, not physical validity.
   (statistical part of the adjacent-cut swap), the efficiency half of `CutflowProperties` in
   `tests/core/test_properties.py` (replacing its placeholder). Study preregistrations
   `docs/dev/hep-statistics-plan/studies/SEL-2/` (development records).
+- hep-statistics SEL-2, review r1: `cutflow_stats.py` gives the normal interval (warned, new condition
+  `effective-count-interval`) where a weighted efficiency is above 1 or a weight change lies between its two steps
+  (before: inverted or NaN binomial intervals with exit 0); prints strict JSON only (a non-finite number is exit 1,
+  failed); a signed parent sum of 0 is null with a reason; toys whose cells cannot be formed without the event table
+  make the run incomplete (exit 3, `toy-cells-unavailable`; before: exit 2), and the cells read the disjointness
+  declaration at the lowest common ancestor; new condition `covariance-inputs-complete` names a missing covariance in
+  the ledger; zero plug-in variances at eps = 0 or 1 are listed in `zero_variance` and warned. The capability row is
+  graded demonstrated-on-synthetic-data until the covariance toy study passes.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

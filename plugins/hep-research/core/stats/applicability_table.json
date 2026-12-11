@@ -2590,6 +2590,24 @@
       },
       "on_fail": "warn",
       "reason": "with signed weights an efficiency can leave [0, 1]: the interval is the normal approximation est +- z sigma, not clipped, and is not a probability interval there (efficiency-bootstrap gives percentile intervals from the event table); weighted samples only"
+     },
+     {
+      "id": "effective-count-interval",
+      "check": {
+       "computed": "estimates_in_unit_and_no_weight_change",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "an efficiency of non-negative weights above 1 (a weight change that raises the weight) or with a weight change between numerator and denominator is not a binomial fraction: its interval is the normal approximation est +- z sigma, not clipped (efficiency-bootstrap gives percentile intervals from the event table); weighted samples only"
+     },
+     {
+      "id": "covariance-inputs-complete",
+      "check": {
+       "computed": "covariance_complete",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a covariance entry needs a cross-step product C_ab (weight change without weight_products, children that may overlap) or a count that is missing: the entry is null with its reason and the run is incomplete (exit 3, incomplete_reasons covariance-inputs-insufficient or counts-missing); nothing is filled by assumption"
      }
     ],
     "shared": {
@@ -2659,6 +2677,15 @@
        "overridable": true
       },
       "reason": "few toys have every conditional efficiency defined: the conditional covariance rests on few toys"
+     },
+     {
+      "id": "covariance-inputs-complete",
+      "check": {
+       "computed": "covariance_complete",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a covariance entry needs a cross-step product C_ab (weight change without weight_products, children that may overlap) or a count that is missing: the entry is null with its reason and the run is incomplete (exit 3, incomplete_reasons covariance-inputs-insufficient or counts-missing); nothing is filled by assumption"
      }
     ],
     "shared": {

@@ -575,5 +575,125 @@ class Metamorphic(Base):
             self.assertAlmostEqual(r1["estimate"], r2["estimate"], places=14)
 
 
+class ReviewR1(Base):
+    """Step-8 review r1 findings B1, C1, C2, C5 (negative and edge cases)."""
+
+    def test_upward_weight_change_gives_a_normal_interval_with_a_warning(self):
+        y = {"a": {"n": 1000, "sumw": 1000.0, "sumw2": 1000.0},
+             "b": {"n": 990, "sumw": 1188.0, "sumw2": 1425.6,
+                   "weight_change": {"kind": "scale-factor", "description": "x1.2"}}}
+        d = chain(["a", "b"], [y["a"], y["b"]], weights="non-negative", sample_kind="mc",
+                  weight_products=[{"ancestor": "a", "descendant": "b", "value": 1188.0}])
+        for method in ("wilson", "jeffreys", "clopper-pearson"):
+            code, out, _ = cli("efficiency", "--cutflow", self.write("up.json", d), "--method", method)
+            self.assertEqual(code, 0, out)
+            r = out["conditional"][0]
+            lo, hi = r["interval"]
+            self.assertTrue(math.isfinite(lo) and math.isfinite(hi) and lo < r["estimate"] < hi, r)
+            self.assertIn("normal approximation", r["interval_method"])
+            self.assertTrue(r["interval_not_binomial"])
+            item = ledger(out)["effective-count-interval"]
+            self.assertEqual((item["result"], item["action"]), ("fail", "warned"))
+            self.assertEqual(item["evidence"], {"steps": ["b"]})
+
+    def test_output_is_strict_json(self):
+        code, out, _ = subprocess_cli("efficiency", "--cutflow", EXAMPLE, "--sample", "ttbar_synthetic")
+        self.assertEqual(code, 0)
+        json.dumps(out, allow_nan=False)
+        cp = subprocess.run([sys.executable, str(SCRIPT), "efficiency", "--cutflow", str(EXAMPLE), "--sample",
+                             "ttbar_synthetic"], capture_output=True, text=True, cwd=str(PLUGIN), timeout=300)
+        json.loads(cp.stdout, parse_constant=lambda c: self.fail(f"non-finite token {c}"))
+
+    def test_zero_parent_weight_is_null_not_an_error(self):
+        y = {"a": {"n": 4, "sumw": 2.0, "sumw2": 4.0}, "b": {"n": 2, "sumw": 0.0, "sumw2": 2.0},
+             "c": {"n": 1, "sumw": 1.0, "sumw2": 1.0}}
+        d = chain(["a", "b", "c"], [y["a"], y["b"], y["c"]], weights="signed", sample_kind="mc")
+        code, out, _ = cli("efficiency", "--cutflow", self.write("w0.json", d), "--n-boot", "200")
+        self.assertIn(code, (0, 3), out)
+        self.assertNotEqual(out["status"], "rejected")   # before r1: ZeroDivisionError reported as bad input
+        report, view = self.cf.read_cutflow(d)
+        t = self.cs.efficiency_table(self.cs.SampleModel(view, view.samples[0], None))
+        c = {r["step"]: r for r in t["conditional"]}["c"]
+        self.assertEqual((c["estimate"], c["reason"]), (None, "undefined: sumw_parent=0 (signed weights cancel)"))
+
+    def test_small_counts_with_overlapping_children_are_incomplete(self):
+        for decl in (None, "may-overlap"):
+            d = tree(decl, [6, 3, 2, 2]) if decl else tree("partition", [6, 3, 2, 2])
+            if decl is None:
+                del d["steps"][1]["children"]
+            code, out, _ = cli("efficiency", "--cutflow", self.write("ov.json", d))
+            self.assertEqual(code, 3, out)
+            self.assertEqual(out["status"], "incomplete")
+            self.assertIn("toy-cells-unavailable", out["incomplete_reasons"])
+            self.assertEqual(ledger(out)["steps-defined-probable"]["action"], "method-switched")
+            self.assertEqual(ledger(out)["covariance-inputs-complete"]["result"], "fail")
+
+    def test_cells_use_the_lowest_common_ancestor(self):
+        d = chain(["root", "sel"], [200, 100])
+        d["steps"][1]["children"] = "partition"
+        d["steps"] += [{"name": "X", "kind": "selection", "parent": "sel", "definition": "X"},
+                       {"name": "Y", "kind": "region", "parent": "sel", "definition": "Y"},
+                       {"name": "A", "kind": "region", "parent": "X", "definition": "A"},
+                       {"name": "B", "kind": "region", "parent": "X", "definition": "B"}]
+        d["samples"][0]["yields"].update(X={"missing": "not-applicable"}, Y={"n": 40}, A={"n": 30}, B={"n": 20})
+        report, view = self.cf.read_cutflow(d)
+        self.assertIsNotNone(view, report)
+        m = self.cs.SampleModel(view, view.samples[0], None)
+        self.assertIsNone(m.product("A", "B")[0])   # A and B may overlap: X declares nothing
+        with self.assertRaises(self.cs.CellsUnavailable):
+            self.cs._cells(m)                       # before r1: treated as disjoint through sel's declaration
+        d["steps"][2]["children"] = "disjoint"      # declared at X, the lowest common ancestor of A and B
+        report, view = self.cf.read_cutflow(d)
+        counts, inc, steps, how = self.cs._cells(self.cs.SampleModel(view, view.samples[0], None))
+        self.assertEqual(dict(zip(steps, counts.tolist())), {"root": 100, "sel": 10, "Y": 40, "A": 30, "B": 20})
+
+    def test_zero_variance_at_the_boundary_is_flagged(self):
+        code, out, _ = cli("efficiency", "--cutflow", self.write("allpass.json", chain(["a", "b"], [5000, 5000])))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["zero_variance"]["steps"], ["b"])
+        self.assertTrue(any("zero plug-in variance" in w for w in out["warnings"]))
+        self.assertEqual(out["conditional"][0]["one_sided"]["kind"], "lower")
+
+
+class ArtifactPropagation(Base):
+    """Part 4 of section 7.1: the ledger and the status reach result_artifact.py and the publication gate."""
+
+    def build(self, out):
+        from types import SimpleNamespace
+        ra = load(PLUGIN / "skills" / "hep-statistics" / "scripts" / "result_artifact.py", "result_artifact_sel2")
+        a = SimpleNamespace(paradigm="likelihood-only", construction=None, test_statistic=None,
+                            coverage_check="not-checked", coverage_method="not studied", coverage_value=None,
+                            coverage_n_toys=None, label=["synthetic"], backend=None, poi=["efficiency"], model=None,
+                            prior=None, sampler=None, assume_status=None, artifact_id="sel2", objective="SEL-2",
+                            created="2026-12-11")
+        art = ra.build(out, a, None)
+        from contracts.validate import publication_gate, validate_artifact
+        rep = validate_artifact(art)
+        self.assertFalse([f for f in rep.findings if f.severity == "error"], [f.message for f in rep.findings])
+        return art, publication_gate(art)
+
+    def test_routed_run_reaches_the_gate(self):
+        code, out, _ = cli("efficiency", "--cutflow", self.write("pr.json", chain(["a", "b", "c", "d"], [5, 2, 1, 1])))
+        self.assertEqual(code, 0, out)
+        art, gate = self.build(out)
+        self.assertEqual(json.dumps(art["extension"]["assumption_ledger"], sort_keys=True),
+                         json.dumps(out["assumption_ledger"], sort_keys=True))
+        summary = {(i["name"], i["result"], i["action"]) for i in gate["ledger_summary"]}
+        self.assertIn(("steps-defined-probable", "fail", "method-switched"), summary)
+        self.assertEqual(art["extension"]["fit_status"], "converged")
+
+    def test_incomplete_covariance_is_visible_downstream(self):
+        y = {"a": {"n": 10, "sumw": 10.0, "sumw2": 10.0},
+             "b": {"n": 5, "sumw": 4.0, "sumw2": 3.2, "weight_change": {"kind": "scale-factor", "description": "x"}}}
+        d = chain(["a", "b"], [y["a"], y["b"]], weights="non-negative", sample_kind="mc")
+        code, out, _ = cli("efficiency", "--cutflow", self.write("pi.json", d), "--n-boot", "200")
+        self.assertEqual(code, 3, out)
+        art, gate = self.build(out)
+        self.assertEqual(art["extension"]["fit_status"], "converged-with-warnings")
+        summary = {i["name"]: i for i in gate["ledger_summary"]}
+        self.assertIn(summary.get("covariance-inputs-complete", {}).get("result"), ("fail",), gate["ledger_summary"])
+        self.assertIn("gate.fit_warnings", json.dumps(gate))
+
+
 if __name__ == "__main__":
     unittest.main()
