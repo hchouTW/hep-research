@@ -429,6 +429,23 @@ wn24, wn30.
   - batch-privacy7: SEL-4-batch-privacy7-66.
   Plain requests -53 to -65 (odd numbers) are superseded.
 
+## Final-head campaigns collected (2026-12-11 16:12Z)
+At 21d32ed0e, all on hpa-wn11, 14:28:27Z to 14:55:17Z:
+- static-head7 (job 8361119): 30 pass, 2 skip, 0 fail; every check has the same status as static-fork. The naming
+  gate passes. The skips are `claude-plugin-validate` and `codex-plugin-load`.
+- readers7-a to -e (jobs 8361123, 8361132, 8361152, 8361154, 8361160) and batch-privacy7 (job 8361164): 79 of 79
+  modules OK, 0 failed, 0 timed out; one log per module.
+- Incident rule: (a) no sinfo -R entry and no sacctmgr event for hpa-wn11 since 00:00Z as of 16:12Z; (b) all of these
+  ran after 14:28Z, and none overlaps 07:20-07:50Z; (c) no NUL bytes, valid JSON, a status line in every log, no
+  timeout or font error. Latest 2-h window end: 16:55:17Z (batch-privacy7, ended 14:55:17Z).
+- Every SEL-4 campaign is compared and can be closed in the ledger (closing is a block 6/7 action, left to the
+  orchestrator):
+  - static-fork, static-head5, static-head7;
+  - units-fork2, units-fork2-redo2, units-head5;
+  - readers7-a to -e, batch-privacy7;
+  - optimization-bias.
+  Never submitted (superseded): static-head6, readers6-a to -e, batch-privacy6, and the earlier withdrawn campaigns.
+
 ## Open issues
 - Shared files appended to (parallel SEL-2, SEL-3, SEL-6 from the same FORK): `CHANGELOG.md`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `docs/capability-map.json` (items of `fits-and-limits`), `docs/capability-map.md`,
