@@ -391,3 +391,25 @@ block-5 request of each campaign is superseded by the helper's request. Requests
   disclosure verbatim), capability row regraded to tested (§8: four-part set passes, applicability declared),
   CHANGELOG append. No code change: the diff from 073f482c5 is docs and record only (units-head6 stays valid).
 - Pending: recheck the 2-h drain window of the covariance-toys2 and units-head6 chunks after 14:22Z.
+
+### Step-10 readers and static-final (at the final docs commit 58de5d042)
+- Changed since the campaign code 073f482c5: CHANGELOG.md, VALIDATION.md, docs/capability-matrix.md and this record
+  (docs and record only; `git diff --name-only 073f482c5 58de5d042`).
+- Readers (files in `$HUB/.hepstats/SEL-2/readers/`, tools copied from UNC-5's step-10 set): text search
+  (`find_readers.py`: 117 .py files name a changed file or scan .md files), kept when the name or the .md glob is in
+  code (`refine.py`: 51), less the 12 that UNC-5 dropped for the same reason (blinding, naming extract, review_lib,
+  check_diagram_sources, extract_names, propagation_fit, bc-usine run.py, 4 cr_propagation fixtures: input-dir or
+  text-only use) = 39 targets; tool tracing (`closure.py` strict import closure, `workflow_check.py` runners, tests
+  naming a reader tool, whole-tree scanners) = 57 test modules; union with UNC-5's 70-module reader set (a superset
+  of changed files: it adds the whole-tree scanners test_handoffs, test_check_packaging_rules,
+  test_g4sim_digi_packaging_scan, test_shipped_links, test_reconcile_check_runs and test_batch_privacy, among
+  others) = 70 modules (`modules_union.txt`).
+- Layout (`layout.py`, per-module MAX over every `tmp/approver-*/tmax*.json`, every .summ outside tmp and the SEL-2
+  login summaries, which include lrun queueing and so over-estimate; none unknown): single-chunk campaigns, each its
+  own pilot, at most one module over 300 s, estimate <= 1459 s, limit 01:00:00, throttle 1, 8-node exclude list:
+  readers-final-a (2 modules: test_acts_tracking 1338 s est), -b (5: test_ci_plan 819 s), -c (6: test_check_ownership
+  657 s), -d (56), -bp (test_batch_privacy alone, 600 s). Argparse proofs: one chunk each, exact cover, token
+  identical (`readers/argproof.readers-final-*.json`).
+- Requests: `SEL-2-static-final-46` (check, full), `SEL-2-readers-final-a-48`, `-b-50`, `-c-52`, `-d-54`, `-bp-56`
+  (pilots); the plain requests 45, 47, 49, 51, 53, 55 are superseded. `SEL-2-units-fork3-44` unchanged (with the
+  orchestrator for approval).
