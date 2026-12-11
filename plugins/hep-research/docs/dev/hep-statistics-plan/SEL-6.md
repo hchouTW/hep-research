@@ -252,6 +252,20 @@ Start and end times come from the elapsed time in the campaign state and the out
 | SEL-6-privacy-fork3-38 | privacy-fork3 | modules (test_batch_privacy), redo | 36fc8afc6 (FORK) | 1 (its own pilot) | 1 CPU, 2 GB, 1 h | prepared |
 | SEL-6-static-head4-40 | static-head4 | check, redo | ae2258b4d | 1 (its own pilot) | 8 CPU, 16 GB, 2 h | prepared |
 
+Pilots and redos after the incident (collected and scanned 11:46Z; no NUL bytes, timeouts or bad JSON):
+- units-fork3 c0000: job 8360147_0, wn11, 11:20-11:30Z, 577 s, 132 MB, 25 OK.
+- units-head4 c0000: job 8360156_0, wn11, 11:20-11:30Z, 594 s, 133 MB, 25 OK.
+- privacy-fork3: job 8360075_0, wn11, 11:04-11:08Z, 1 OK.
+- static-head4: still queued (job 8360143).
+- Re-scan of static-fork-2 and privacy-head3-28: still no NUL bytes.
+- wn11 and wn14 are not drained (sinfo -R, 11:46Z). The 2-h window of the pilots is open until 13:30Z.
+
+Full requests, each keeping its pilot's list, chunking, config and bundle (1 CPU, 2 GB, 1 h; exclude list,
+throttle 12):
+- SEL-6-units-fork3-42: c0001-c0032 at FORK.
+- SEL-6-units-head4-44: c0001-c0032 at ae2258b4d.
+- Withdrawn: the plain -41 and -43.
+
 Proofs: units-fork3 and units-head4 `argproof.json` (exact cover of 803, 33 chunks, module_timeout 1800); dry runs
 (FORK: only test_cutflow_compare absent, as expected). Withdrawn: the plain -33, -35, -37, -39.
 
