@@ -12,8 +12,8 @@
   INTEGRATION 42a3692ec of gate 2)
 - Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; reviews r1, r2 and r3
   handled; step-10 readers at the r3 fix commit bc561e101: readers-slow2/-slow3 full approved; -48
-  all collected except 12 readers-final4 chunks suspect after the 07:30Z ceph incident; redo pilot -62
-  requested; -36, -38, -40, -48 withdrawn)
+  all collected except 12 readers-final4 chunks suspect after the 07:30Z ceph incident; redo4 full -64 and
+  redoslow4 pilot -66 requested; -36, -38, -40, -48 withdrawn)
 
 ## Current state check
 
@@ -582,9 +582,22 @@ Collection at 09:44Z on 12-11:
 
 | Request | Campaign | Commit | Kind | Chunks | Status |
 |---|---|---|---|---|---|
-| TST-5-readers-redo4-62 | readers-redo4 | bc561e101 | pilot (c0000 of 12 = final4 c0001) | c0000 | requested |
+| TST-5-readers-redo4-62 | readers-redo4 | bc561e101 | pilot (c0000 of 12 = final4 c0001) | c0000 | done: wn11, 11:04-11:09Z, 296 s, 35/35 OK, scan clean |
+| TST-5-readers-redo4-64 | readers-redo4 | bc561e101 | full | c0001-c0011 | requested (config b91eafad, bundle cf5db244, as -62) |
+| TST-5-readers-redoslow4-66 | readers-redoslow4 | bc561e101 | pilot (c0000 of 12 = slow4 c0001, test_unbinned_fit) | c0000 | requested |
 
-1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Withdrawn plain block 5 request: -61.
+All 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Withdrawn plain block 5 requests: -61, -63, -65.
+
+Incident rule at 11:23Z on 12-11. A chunk is suspect if (a) its node was drained within 2 h after the chunk ended,
+(b) it overlapped 07:20-07:50Z, or (c) its content shows NULs, truncation or timeouts.
+- **Rescan** of every valid readers chunk for NULs, JSON, OK lines and timeouts: readers-final3 c0000, readers-final4
+  c0000 and c0008-c0012, readers-slow4, readers-slow3, readers-slow2. All clean.
+- **readers-slow4 c0001-c0012 are suspect under (b).** They ran 07:42-07:44Z on wn14. Their 12 modules form the new
+  campaign `readers-redoslow4`, one per chunk, in the same order (`$HUB/.hepstats/TST-5/readers5/redoslow.map`). The
+  largest MAX is 601 s (test_unbinned_fit). The pilot c0000 is frozen alone.
+- **The redo4 pilot is valid.** It ran on wn11, which has no drain events. Its window stays open until 13:09Z and is
+  rechecked at collection.
+- **Proofs.** The argparse proof covers redo4 420/420 and redoslow4 12/12 modules once each.
 
 ## Open issues
 
