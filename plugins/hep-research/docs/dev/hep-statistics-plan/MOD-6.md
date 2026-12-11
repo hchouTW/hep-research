@@ -3,8 +3,8 @@
 - Spec: Part B §6.4 MOD-6 (A5.2 row); rules: §4 R1 agreement and approximation rules, §3.5-§3.8 (applicability,
   ledger), §7.1-§7.4
 - Branch / FORK: hepstats/mod-6 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: study verdict pass (VALIDATION HEPSTATS-MOD6); WAITING_APPROVAL for the units-fork redo (units-fork3, 8
-  suspect chunks) and the readers run of the post-verdict docs commit
+- Status: DONE_READY: study verdict pass, FORK/HEAD comparison complete (redo units-fork3), readers 79/79 OK;
+  last 2-h window closes 2026-12-11T02:13:17Z (VALIDATION HEPSTATS-MOD6 and HEPSTATS-MOD6-CAMPAIGNS)
 
 ## Current state check
 - Search commands: `rg -n -i 'huber|student|robust|errors.in.variables|deming|york|odr|orthogonal distance|outlier'`
@@ -143,6 +143,18 @@
 - Approver coverage note (units-fork3 review): units-head2 at db46825bb covers the readers of the 995e80b0c..db46825bb
   changes (test_skill_scripts, test_cosmic_ray_flux, test_core_stats_guide, test_cap_override_s7,
   test_weighted_unbinned_fit, test_sweighted_fit, test_input_inspector, test_reference_inventory, test_robust).
+- Collection 2026-12-11 ~00:24Z: units-fork3 (8 redo chunks) and readers-final c0001-c0002, all on hpa-wn14 (no drain
+  event; drains with a ceph reason: wn12, wn13 22:37:33Z, wn22, wn29 00:12:36Z). Windows: units-fork3 23:41:53Z to
+  23:48:25Z ends, closing by 01:48:25Z; readers c0000 01:29:16Z, c0001 02:09:24Z, c0002 02:13:17Z. Scans clean.
+- FORK/HEAD complete (units-fork with units-fork3 in place of the suspect chunks against units-head2): FORK 693, 691 OK;
+  HEAD 696, 694 OK; same status and test count on every common module; differences only the three new modules (OK);
+  test_page and the Sidak flake fail alike on both sides (`$HUB/.hepstats/tmp/MOD-6/compare_units_final.txt`).
+- Readers of f2dd47380: 79/79 OK (readers-final). VALIDATION HEPSTATS-MOD6-CAMPAIGNS appended in the final commit
+  (append-only). Its readers on the login node (lrun, UNC-4 `valreaders.list` without test_batch_privacy and the
+  hyphenated module, plus test_validation_volumes, test_doc_consistency, test_shipped_links; 1130 tests, 1815 s):
+  all OK except `test_g4sim_digi_assess.WithBinary.test_recommends_g4sim_digi_and_apply_writes_a_plan_digi_jobs_passes`
+  (a measured saving of -0.52 core-minutes on the loaded login node: a timing assertion, not a text reader; the same
+  module is OK in readers-final, units-head2 and units-fork on batch nodes). wn14 rechecked at 01:00Z: no drain event.
 - Grade: capability-matrix row raised to tested (fast tier plus the study), with the straight-line EIV scope.
 - Full checks: static-head2, units-head2 and batch-privacy-head2 campaigns at db46825bb (the r1 docs commit; the
   study stays at 995e80b0c, its pinned files byte-identical).
@@ -178,10 +190,10 @@
 | MOD-6-robust-calibration-14 | pilot | 995e80b0c | robust-calibration (study, 44 chunks of 50, throttle 10; pilot one chunk) | s001 (c0000) | 8342809 | COMPLETED (109 s, max RSS 64 MB, sampled: elapsed far above 15 s) | 0.03 (hpa-wn13) | 1/44 | 46 count keys, 50 runs per test, 0 failed in every test (outcome counts not read) |
 | MOD-6-robust-calibration-26 | full | 995e80b0c | robust-calibration c0001-c0043 (preregistered S6 resources: 1 CPU, 2000 MB, 1 h; throttle 10, 8-node exclusion) | submitted | 8347313 | all COMPLETED (max 129 s, max RSS 71 MB) | 1.31 incl. pilot (hpa-wn20; c0000 on hpa-wn13 ended 17:27Z) | complete (44/44), closed by block 7 22:53Z; merged sha256 1aa7cf5984ec | pass (VALIDATION HEPSTATS-MOD6) |
 | MOD-6-units-fork3-28 | pilot (redo) | 3bb3e9403 | units-fork3 pilot | REJECTED by the approver on the mechanism only (block 6 runs `submit --pilot`, which takes c0000, not a suspect chunk); withdrawn | | | | | not run |
-| MOD-6-units-fork3-31 | full (redo) | 3bb3e9403 | units-fork3 c0001-c0004, c0014, c0016, c0020, c0022: redo of the 8 suspect units-fork chunks (same list and config, hash 7bd88ae4…, bundle 831ec0dc…; 1 CPU, 2000 MB, 1 h; throttle 12, 8-node exclusion). Orchestrator ruling (as for CMB-1 and MOD-5): the original units-fork pilot c0000 (same list, config content and resources) covers the redo under the 2026-12-09 ruling | requested | | | | | |
+| MOD-6-units-fork3-31 | full (redo) | 3bb3e9403 | units-fork3 c0001-c0004, c0014, c0016, c0020, c0022: redo of the 8 suspect units-fork chunks (same list and config, hash 7bd88ae4…, bundle 831ec0dc…; 1 CPU, 2000 MB, 1 h; throttle 12, 8-node exclusion). Orchestrator ruling (as for CMB-1 and MOD-5): the original units-fork pilot c0000 (same list, config content and resources) covers the redo under the 2026-12-09 ruling | submitted | 8348207 | all 8 COMPLETED (max 611 s, max RSS 339 MB) | 0.75 (hpa-wn14) | 8/8 redo chunks; closed in the ledger 00:25:18Z (the other 17 planned chunks covered by units-fork) | 223 modules OK, test_page "NO TESTS RAN" (as at HEAD) |
 | MOD-6-units-fork3-27 | | | (plain block-5 request) | superseded by the 8-node exclusion request -28 | | | | | |
-| MOD-6-readers-final-30 | pilot (c0000 of 3) | f2dd47380 | readers-final: readers of the post-verdict docs commit (79 modules, 3 chunks of at most 27, slow modules spread by order.py, estimated max chunk 494 s; whole-tree scanners incl. test_batch_privacy, test_handoffs, test_no_bytecode, test_pyproject, test_subprocess_timeouts, test_check_packaging_size, test_reference_inventory, test_validation_volumes, test_capability_map, test_check_naming; UNC-4 VALIDATION readers; every test module naming VALIDATION, the capability matrix or hep-statistics-plan; test_applicability_contracts, test_tool_contract, the three MOD-6 modules; list `$HUB/.hepstats/MOD-6/readers.list`, one `+`-joined token; dry run plan_digest b65dbd480626; 1 CPU, 2000 MB, 1 h, throttle 3, 8-node exclusion) | submitted | 8348136 (c0000) | COMPLETED (347 s, max RSS 176 MB) | 0.10 (hpa-wn14) | 1/3 | 27 modules ok; scan clean (no NUL, no truncated log, no font error); wn14 not drained (2-h window closes 01:29Z) |
-| MOD-6-readers-final-32 | full | f2dd47380 | readers-final c0001-c0002 (same config c0d6829e…, bundle f436e5ed…; 1 CPU, 2000 MB, 1 h kept: pilot 347 s, 176 MB; throttle 3, 8-node exclusion) | requested | | | | | |
+| MOD-6-readers-final-30 | pilot (c0000 of 3) | f2dd47380 | readers-final: readers of the post-verdict docs commit (79 modules, 3 chunks of at most 27, slow modules spread by order.py, estimated max chunk 494 s; whole-tree scanners incl. test_batch_privacy, test_handoffs, test_no_bytecode, test_pyproject, test_subprocess_timeouts, test_check_packaging_size, test_reference_inventory, test_validation_volumes, test_capability_map, test_check_naming; UNC-4 VALIDATION readers; every test module naming VALIDATION, the capability matrix or hep-statistics-plan; test_applicability_contracts, test_tool_contract, the three MOD-6 modules; list `$HUB/.hepstats/MOD-6/readers.list`, one `+`-joined token; dry run plan_digest b65dbd480626; 1 CPU, 2000 MB, 1 h, throttle 3, 8-node exclusion) | submitted | 8348136 (c0000) | COMPLETED (347 s, max RSS 176 MB) | 0.10 (hpa-wn14) | 1/3 | 27 modules ok; scan clean (no NUL, no truncated log, no font error); wn14 not drained (2-h window closed 01:29:16Z) |
+| MOD-6-readers-final-32 | full | f2dd47380 | readers-final c0001-c0002 (same config c0d6829e…, bundle f436e5ed…; 1 CPU, 2000 MB, 1 h kept: pilot 347 s, 176 MB; throttle 3, 8-node exclusion) | submitted | 8348906 | COMPLETED (257 s and 490 s, max RSS 360 MB) | 0.21 (hpa-wn14) | complete (3/3), closed by block 7 00:21:13Z | 52 modules ok; with c0000 79/79 OK |
 | MOD-6-readers-final-29 | | | (plain block-5 request) | superseded by the 8-node exclusion request -30 | | | | | |
 | MOD-6-robust-calibration-25 | | | (plain block-5 request) | superseded by the 8-node exclusion request -26 | | | | | |
 | MOD-6-static-head2-16 | full | db46825bb | static-head2 (check, static layout; after r1) | s001 | 8342202 | COMPLETED (447 s, max RSS 1832 MB) | 0.99 (hpa-wn13) | complete (1/1) | 30 pass, 0 fail, 2 skip; check by check equal to static-fork |

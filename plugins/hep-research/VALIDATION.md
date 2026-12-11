@@ -2369,3 +2369,28 @@ outlier diagnostics. Synthetic inputs only.
     comparison of the remaining 224 modules follows the redo (record MOD-6).
 
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-MOD6-CAMPAIGNS (2026-12-11, Slurm E6): FORK/HEAD comparison completed and readers run (task hep-statistics MOD-6)
+
+- Adds to section HEPSTATS-MOD6 above, which stays as written; it completes the targeted-modules comparison there left
+  pending. Synthetic inputs only.
+- Redo: the 8 units-fork chunks that ended on hpa-wn13 before its drain (22:37:33Z) were rerun as campaign units-fork3
+  (request MOD-6-units-fork3-31, job 8348207, same list, config hash `7bd88ae4…` and bundle `831ec0dc…`), all on
+  hpa-wn14, ended 23:41:53Z to 23:48:25Z. Their first records were not used.
+- Targeted modules, FORK (3bb3e9403: units-fork with units-fork3 in place of the suspect chunks) against HEAD
+  (db46825bb: units-head2): FORK 693 modules, 691 OK; HEAD 696 modules, 694 OK. Every module present on both sides has
+  the same status and the same test count. The only differences are the three new modules (`tests.core.test_robust` 23,
+  `test_robust_fit` 14, `test_robust_study` 4 tests, all OK), absent at FORK. Not OK on both sides alike:
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN", a hyphenated folder) and
+  `test_multiple_testing.Properties.test_adjusted_bounds_and_nesting` (the known Sidak tie, Hypothesis example
+  p = [0.25], level 0.25, at both).
+- Readers of the post-verdict docs commit f2dd47380 (VALIDATION section HEPSTATS-MOD6, the capability-matrix grade, the
+  record): campaign readers-final (requests MOD-6-readers-final-30 and -32, jobs 8348136 and 8348906, hpa-wn14):
+  79 of 79 modules OK, among them the whole-tree scanners (test_batch_privacy, test_handoffs, test_pyproject,
+  test_subprocess_timeouts, test_check_packaging_size, test_reference_inventory, test_validation_volumes,
+  test_capability_map, test_check_naming) and test_applicability_contracts.
+- Content scans clean (no NUL byte, no truncated log, valid JSON, no "Failed to find font"). 2-h rule: hpa-wn14 has no
+  drain event (drains with a ceph reason: wn12, wn13 22:37:33Z, wn22, wn29 00:12:36Z); the last window closes at
+  2026-12-11T02:13:17Z (readers c0002).
+
+Passing checks show software consistency, not physical validity.
