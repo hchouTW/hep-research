@@ -191,6 +191,23 @@ the login node):
 - Study impact: the study script and prereg are unchanged. B1 makes the guard inside `fit_set` stricter (totals and
   factors); the prereg's failure policy ("the positivity guard fired") covers it, so the prereg still matches.
 
+r2 (`$HUB/.hepstats/tmp/review-MOD-2-r2/review-r2.md`): ACCEPT, no B or C blocking. Notes, recorded for the next
+docs edit and the evidence write-up:
+- C1-r2: `variation-not-one-sided` is global; a variation one-sided per bin (up only in some bins, down only in others,
+  smaller-side share 0.28 in probe Q2c) is still averaged. To do at the next docs edit: state in section 32 and
+  `nuisance-modeling.md` that the check is global and per-bin one-sided variations need `one-sided` or the raw
+  templates.
+- N1-r2: the `expected-yield-positive` message names only theta remedies; for a total that goes <= 0 through mu < 0 the
+  remedy is a `--poi-lower` above -min_i b_i / s_i (next code edit, with section 32).
+- N2-r2: specificity tests to add (a negative-mu fit that stays ok; an asymmetric two-sided variation just above the
+  0.05 share that still averages).
+- N3-r2: a zero total in a bin with b = 0 (mu = 0) stays allowed (recorded relaxation).
+- N4-r2: some edited CHANGELOG and section 32 lines exceed the wrap width (cosmetic).
+- N6-r2: the guard counts line-search excursions; a converged fit can be scored failed (about 1 in 1200 at a non-study
+  seed). The study script counts guard-fired and non-converged fits together (`<test>_failed`); when the verdict is
+  recorded, the failed toys are split by reason in a post-verdict diagnostic rerun of those toy indices only, and the
+  record states the prereg commit 03be35fd9 and the run commit e7841d78e.
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
@@ -205,7 +222,7 @@ the login node):
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| MOD-2-static-fork-2 | full | 4fb4f67f7 | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle ab3906d31921; FORK unchanged: reused after r1) | requested | | | | | |
+| MOD-2-static-fork-2 | full (APPROVED, submitted) | 4fb4f67f7 | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle ab3906d31921; FORK unchanged: reused after r1) | requested | | | | | |
 | MOD-2-static-head-4 | full | 03be35fd9 | static-head (same; config 2d01268f8932, bundle dea0715161ba) | requested | | | | | |
 | MOD-2-units-fork2-16 | pilot (c0000 of 26) | 4fb4f67f7 | units-fork2 (728 modules, 26 chunks of 28, 1 CPU, 2000 MB, 1 h, throttle 12, 8-node exclusion; config 25334f8a2550, bundle db3b5b7b8f9f) | requested | | | | | |
 | MOD-2-units-head2-18 | pilot (c0000 of 27) | 03be35fd9 | units-head2 (730 modules, 27 chunks of 28, same resources; config 5689d8e88930, bundle 1c68bd4dd5d8) | requested | | | | | |
@@ -218,6 +235,10 @@ the login node):
 | MOD-2-template-coverage2-26 | pilot (single chunk, own pilot) | e7841d78e | template-coverage2 (study script and prereg unchanged since 03be35fd9; 2400 toys, one chunk, S6 pilot resources; config 786f94e0f022, bundle 2e4e133a90e8) | requested | | | | | |
 | MOD-2-static-head-4, -units-head2-18, -batch-privacy-head-12, -template-coverage-14 | | 03be35fd9 | (pre-review HEAD side) | superseded by the r1 fix commit, never submitted; run worktrees removed | | | | | not run |
 | MOD-2-static-head2-19, -units-head3-21, -batch-privacy-head2-23, -template-coverage2-25 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-2-units-fork2-16, MOD-2-units-head3-22 | pilot | | units-fork2, units-head3 | REJECTED by the approver (first rejection each): chunks built from too few timing sources (6 fork and 6 head chunks with two modules over 300 s against the approver's per-module MAX); lists confirmed; never submitted; run worktrees removed | | | | | not run |
+| MOD-2-units-fork3-28 | pilot (c0000 of 32) | 4fb4f67f7 | units-fork3 (same 728 modules, re-chunked 32 x 23 with the per-module MAX over the six approver tmax tables, every .summ under .hepstats outside tmp incl. MOD-3/timing.max.summ, and module_timings.json: `$HUB/.hepstats/MOD-2/tmax.json`, `order_max.py`; at most one module over 300 s per chunk, worst chunk 1418 s; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion; config 4809f3b1b37b, bundle aef51bb022e6; argparse proof `$HUB/.hepstats/MOD-2/argparse_proof.txt`) | requested | | | | | |
+| MOD-2-units-head4-30 | pilot (c0000 of 32) | e7841d78e | units-head4 (same 730 modules, same method, worst chunk 1419 s; config 3b1fa175b65b, bundle 73886b7daf56) | requested | | | | | |
+| MOD-2-units-fork3-27, MOD-2-units-head4-29 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
 
