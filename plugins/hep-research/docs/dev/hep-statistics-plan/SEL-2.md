@@ -385,3 +385,9 @@ block-5 request of each campaign is superseded by the helper's request. Requests
 - Follow-up (not done, it changes shipped docs and would supersede the HEAD campaigns): VALIDATION append with the
   study result and regrading the capability row from demonstrated-on-synthetic-data to tested. Left to the
   orchestrator's decision.
+
+### Final docs commit (2026-12-11, orchestrator decision)
+- VALIDATION HEPSTATS-SEL2-COVARIANCE-TOYS (study PASS, A9.6 evidence, chunk validity, the restart records, the
+  disclosure verbatim), capability row regraded to tested (§8: four-part set passes, applicability declared),
+  CHANGELOG append. No code change: the diff from 073f482c5 is docs and record only (units-head6 stays valid).
+- Pending: recheck the 2-h drain window of the covariance-toys2 and units-head6 chunks after 14:22Z.

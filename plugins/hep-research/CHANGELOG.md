@@ -44,6 +44,8 @@ Software checks establish contract consistency only, not physical validity.
   failures n_eff (1 - eps), which an upward scale factor makes small even when many events fail, with the toy
   coverages 0.917 at 95% (scale factor 1.1, cut efficiency 0.9, about 5000 events) and 0.78 (truth 0.9975, estimates
   on both sides of 1); both covered about 0.94 with the r1 fix's normal interval.
+- hep-statistics SEL-2: the preregistered covariance toy study of `cutflow_stats.py` passed (500000 toys per
+  setting, unit and weighted chains; VALIDATION HEPSTATS-SEL2-COVARIANCE-TOYS); the capability row is graded tested.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

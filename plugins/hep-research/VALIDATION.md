@@ -2519,3 +2519,36 @@ toys it is anti-correlated with coverage (scale factors spread over [0.97, 1], a
 0.995: rows above 100, all with no failing event, covered 0.000, rows below 10 covered 0.968); `efficiency-bootstrap` on the event table is the check. The r2 figure
 0.74 / 0.965 for scale factor 0.9, cut efficiency 0.998, about 1000 events (unit base weight) predates the r3 Kish
 fallback (C10): with it that setting covers about 0.75 to 0.77 / 0.998 to 0.999 (two seeds, 2000 toys each).
+
+## HEPSTATS-SEL2-COVARIANCE-TOYS (2026-12-11, Slurm): covariance of the cutflow efficiencies in toys (task hep-statistics SEL-2)
+
+- Pre-registered study `covariance_toys` (`docs/dev/hep-statistics-plan/studies/SEL-2/covariance_toys.prereg.json`,
+  committed in ade6b14cb; script `covariance_toys.py` beside it; development record, source repository only), run at
+  dea44abe1. The tool's covariance formula is unchanged since then: `formula()` gives float.hex-identical matrices
+  for every setting with the dea44abe1 and the current `cutflow_stats.py`. SYNTHETIC inputs.
+- Settings: u200 and u20 (unit weights, fixed top count, the multinomial formula, R1 agreement rule, power
+  tolerance 0.02); w1 and w2 (Poisson number of events, log-normal weights; w2 signed with a per-event scale factor
+  from one step on and its `weight_products`; the delta-method formula, R1 approximation rule, tau 0.05; negative
+  control: Var(E_k) with W_k and W_0 treated as independent). 500000 toys per setting (seeds from base 202645000),
+  100 groups for the bootstrap of sigma_comb; m = 24 tested entries, family alpha 0.05, beta 0.2.
+- Result: PASS, no notes. 500000 toys per setting, 0 failed. All 24 tested covariance entries hold; the largest
+  |delta| is 0.0064 (u200 Cov(E2, E3), bound 0.0091) for unit weights and 0.0056 (w1 Var(E2), bound 0.0562) for
+  weights; every row is powered, the tightest u200 Cov(E1, E3) at (z + z_beta) sigma_comb = 0.0190 against 0.02.
+  The four negative controls are rejected and design-valid (delta 7.98, 2.98 for w1; 7.96, 2.88 for w2).
+- Evidence (A9.6): campaign covariance-toys2, pilot request SEL-2-covariance-toys2-10 (c0000, job 8359582_0) and full
+  request SEL-2-covariance-toys2-42 (c0001-c0009, jobs 8360267_0-8); configuration hash 968529339f4edd46 and bundle
+  digest a30123a087f0d14d (both requests); partition edr1-al9_short_serial, 1 CPU, 2000 MB, 01:00:00 (elapsed 15-25 s
+  per chunk); nodes hpa-wn11 and hpa-wn14; environment from `env.lock`: Python 3.13.18 (also in every chunk's meta),
+  NumPy 2.4.6, SciPy 1.17.1. Merge complete, 10 of 10 chunks, no problems (sha256 of the merge file a03be65a7a90df1d,
+  of the merged counts 1a85df28556a25b7, of the verdict file bf3d3df268cfff14).
+- Chunk validity (ceph incident of 2026-12-11): every chunk ran after the 07:20-07:50Z stall (10:53-12:08Z); its
+  content is clean (no NUL bytes, every JSON parses); neither node showed a drain event at 12:44Z (the 2-h window of
+  the last chunk closes at 14:08Z; the recheck is in the SEL-2 development record). Chunks c0001-c0004 each carry one
+  `preempted-or-evicted` restart record before their single done attempt; each has one output with the full counts
+  (50000 toys per setting, 0 failed).
+- Disclosure: the frozen script's verdict command stopped at json.dumps on a numpy bool; the same verdict() was
+  called in-process and serialized with a converter, with no other change; the bug is in the study script and is
+  left unfixed because the study is frozen.
+- Grade: with the four parts of the test set passing (oracles, exact coverage, negative and routing tests with the
+  propagation to the result artifact, and this study) and the applicability declared, the capability-matrix row
+  changes from demonstrated-on-synthetic-data to tested.
