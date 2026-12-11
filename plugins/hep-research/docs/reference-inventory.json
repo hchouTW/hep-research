@@ -5402,7 +5402,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "297f9b3ac 2026-12-10"
+   "last_commit": "5d42ee0c8 2026-12-10"
   },
   {
    "path": "skills/hep-statistics/references/likelihood-fitting.md",
@@ -5590,7 +5590,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "cedee47d7 2026-12-11"
+   "last_commit": "942711573 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
