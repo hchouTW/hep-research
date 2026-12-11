@@ -2329,3 +2329,38 @@ Review r2 (2026-12-10), N1 and N2:
   browser script named test_page.py that holds no unittest case ("NO TESTS RAN", exit 5), so it fails identically
   wherever it is listed. static-fork and static-head4 (0198b55bc): 30 pass, 0 fail, 2 skip each. units-head4
   (694 modules) at 0198b55bc and the reader campaigns of this section run after it; their comparison is in the record.
+
+### HEPSTATS-UNC2 addendum (2026-12-11, step-8 review r3 conditions C1 and C2)
+
+- Study evidence (A9.6, review r3 C1):
+  - preregistration `docs/dev/hep-statistics-plan/studies/UNC-2/overlap_correlation.prereg.json` (committed in
+    fae72c83e);
+  - campaign overlap-correlation2 at 5007395ce, config hash
+    7564499b3c7c741e2a0604886f5dde112dec35e52302a1500d0b8fafa295b80f, bundle digest
+    f9030c9196e8b896af924864ea84e22e59129aa781f4f44e64cbd1428ea7e1be;
+  - Slurm partition edr1-al9_short_serial, job 8342484 (pilot c0000) and array job 8347380_0-30 (c0001-c0031), all 32
+    COMPLETED (hpa-wn11 28, hpa-wn20 3, hpa-wn13 1; 0.53 core-hours, MaxRSS at most 49 MB);
+  - batch environment `/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313`: Python 3.13.18 (recorded per chunk),
+    NumPy 2.4.6 and SciPy 1.17.1 (read from the installed environment on 2026-12-11; the chunk records carry only the
+    Python version).
+- Achieved power (review r3 N5): at the preregistered 0.02 relative tolerance the power is 1.00 (T1), 0.75 (T2), 0.68
+  (T3) and 0.77 (T4), against the 0.8 the toy count was sized for; the corresponding resolvable relative errors at
+  power 0.8 are those given above.
+- Targeted-module comparison (review r3 C2; this replaces the units-head4 sentence above, which named a campaign that
+  never fully ran: its 25 x 28 chunking was rejected, and units-head5 was closed because its pilot node hpa-wn12 was
+  drained within 2 h of the pilot's end): units-head6 (694 modules, 32 chunks of 22, at 0198b55bc, whose code equals
+  the final HEAD's) against units-fork (691 modules, 25 chunks of 28, at 3bb3e9403).
+  - units-head6: Slurm partition edr1-al9_short_serial, jobs 8360138 (pilot c0000) and 8360666_0-30, all 32 COMPLETED
+    on hpa-wn11, hpa-wn14 and hpa-wn18 between 11:20:22Z and 12:37:34Z (2.46 core-hours, MaxRSS at most 379 MB);
+    693 OK, 1 failed, 0 timed out; scan: no NUL bytes, valid JSON, no truncated log, no chunk overlaps the
+    07:20-07:50Z ceph stall.
+  - units-fork: jobs 8342885 and 8347891, 25 COMPLETED; 690 OK, 1 failed (re-scanned 2026-12-11 11:52Z: clean).
+  - Module by module: the 691 shared modules have the same outcome and the same number of tests at both commits
+    (12220 tests, 574 skipped); the only failure is `skills.hep-computing.assets.event-display.test_page` ("NO TESTS
+    RAN") at both. The 3 new modules pass: tests.core.test_poisson_bootstrap 28, test_poisson_bootstrap_cli 30,
+    test_poisson_bootstrap_study 2 (60 tests).
+  - static-head4 (0198b55bc, job 8348306, hpa-wn14): 30 pass, 0 fail, 2 skip, the same as static-fork (job 8342188).
+- Documentation note (review r3 N4): event keys, strings and integers alike, are limited to 4300 decimal digits,
+  and `event_hash` and `key_bytes` canonicalize their values themselves (a canonical decimal string hashes as its
+  integer), so callers importing them get the CLI's weights; the module docstring states this. The reference pages
+  `core-stats-commands.md` section 24 and `resampling.md` describe canonical keys but do not repeat the digit limit.

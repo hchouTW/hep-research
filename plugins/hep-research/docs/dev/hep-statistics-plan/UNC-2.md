@@ -4,8 +4,8 @@
   analysis with event flags, UNC-2 every other case); rules: §4 R2 (R1 agreement rule), §3.5-§3.8 (applicability,
   ledger), §7.1-§7.4
 - Branch / FORK: hepstats/unc-2 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: in progress (waiting for jobs: static and targeted-module campaigns at FORK and HEAD, the single-chunk
-  test_batch_privacy pair, pilot of the study overlap_correlation; see Batch runs)
+- Status: in progress (step 8 r3 ACCEPT; study and targeted-module comparison done; waiting for the static and
+  reader campaigns at the final docs commit; see Batch runs)
 
 ## Current state check
 - Search commands: `rg -n -i 'poisson bootstrap|poisson\(1\)|bootstrap.*overlap|overlapping (samples|events)|event key|event id'`
@@ -174,11 +174,11 @@
   Bookkeeping conditions before DONE:
   - C1 A9.6 evidence missing from VALIDATION and this record (config hash 7564499b3c7c..., bundle digest
     f9030c9196e8..., Slurm job ids and partition edr1-al9_short_serial, batch NumPy and SciPy versions, prereg path);
-    the Batch runs row overlap-correlation2-30 still reads "requested". Open: to be appended as a VALIDATION
-    HEPSTATS-UNC2 addendum and filled in Batch runs in the final commit.
+    the Batch runs row overlap-correlation2-30 still reads "requested". Done in the final docs commit: VALIDATION
+    HEPSTATS-UNC2 addendum and the Batch runs rows.
   - C2 VALIDATION says the units-head4 comparison "is in the record"; units-head4 never fully ran (rejected chunking,
-    replaced by units-head5-46), and the static-head4 row still reads "requested". Open: the addendum names the
-    campaign actually used (units-head5) and its module-by-module result against units-fork.
+    replaced in the end by units-head6), and the static-head4 row still reads "requested". Done in the final docs
+    commit: the addendum names units-head6 and gives its module-by-module result against units-fork; rows filled.
   - Non-blocking N1-N3 (pre-existing overflow or interpreter-limit tracebacks, ratio overflow message) left as open
     issues, no code change per orchestrator; N4 (docs mention of the 4300-digit key limit and that event_hash and
     key_bytes canonicalize) and N5 (achieved power T2 0.75, T3 0.68, T4 0.77 at the 0.02 tolerance) to be handled as
@@ -214,11 +214,17 @@
 | UNC-2-units-head3-26 | pilot | 20c8fa44e | units-head3 (same 694-module list, 25 chunks of 28, throttle 12) | submitted | 8343182 | c0000 COMPLETED hpa-wn13 (184 s, 132 MB), scan clean | | | c0000 28/28 OK; closed, superseded by units-head4 (code change d070652cb) |
 | UNC-2-batch-privacy-head3-28 | pilot | 20c8fa44e | batch-privacy-head3 (1 chunk) | submitted | 8342867 | COMPLETED hpa-wn13 (233 s), scan clean | | | 1/1 OK; superseded by batch-privacy-head4 |
 | UNC-2-static-head3-23, -units-head3-25, -batch-privacy-head3-27 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
-| UNC-2-overlap-correlation2-30 | full | 5007395ce | overlap-correlation2 c0001-c0031 (pilot resources 1 CPU, 2000 MB, 1 h: pilot 51 s, 46 MB sampled; throttle 10) | requested | | | | | |
-| UNC-2-units-fork-32 | full | 3bb3e9403 | units-fork c0001-c0024 (throttle 12) | requested | | | | | |
-| UNC-2-static-head4-34 | full | 0198b55bc | static-head4 (check, static layout) | requested | | | | | |
-| UNC-2-units-head4-36 | pilot | 0198b55bc | units-head4 (same 694-module list, 25 chunks of 28, throttle 12) | requested | | | | | |
-| UNC-2-batch-privacy-head4-38 | pilot | 0198b55bc | batch-privacy-head4 (1 chunk) | requested | | | | | |
+| UNC-2-overlap-correlation2-30 | full | 5007395ce | overlap-correlation2 c0001-c0031 (pilot resources 1 CPU, 2000 MB, 1 h: pilot 51 s, 46 MB sampled; throttle 10; config 7564499b3c7c..., bundle f9030c9196e8...) | submitted | 8347380_0-30 (edr1-al9_short_serial) | 31 COMPLETED (hpa-wn11 28, hpa-wn20 3), scan clean, 2-h windows clear | 0.53 (with the pilot) | complete, 32/32 | study verdict pass (T1-T4 pass, T5 rejects); power met for T1 only |
+| UNC-2-units-fork-32 | full | 3bb3e9403 | units-fork c0001-c0024 (throttle 12) | submitted | 8347891_0-23 | 24 COMPLETED (hpa-wn19 18, hpa-wn20 6), scan clean (re-scanned 2026-12-11 11:52Z), 2-h windows clear | 2.54 (with the pilot) | complete, 25/25 | 690 OK, 1 failed (event-display test_page, NO TESTS RAN); baseline |
+| UNC-2-static-head4-34 | full | 0198b55bc | static-head4 (check, static layout) | submitted | 8348306 | COMPLETED hpa-wn14, scan clean, 2-h window clear | 0.13 | complete | 30 pass, 0 fail, 2 skip = static-fork |
+| UNC-2-units-head4-36 | pilot | 0198b55bc | units-head4 (same 694-module list, 25 chunks of 28, throttle 12) | submitted | 8348768 | c0000 COMPLETED hpa-wn14 (169 s, 149 MB) | 0.05 | | c0000 28/28 OK; full request -40 rejected (chunking: more than one module over 300 s per chunk); closed, superseded by units-head5 |
+| UNC-2-batch-privacy-head4-38 | pilot | 0198b55bc | batch-privacy-head4 (1 chunk) | submitted | 8348949 | COMPLETED hpa-wn14, scan clean | 0.06 | complete | 1/1 OK = batch-privacy-fork |
+| UNC-2-units-head4-40, -static-final-42, -valreaders-final-44 | full / full / pilot | 0198b55bc / 051554b8a / 051554b8a | units-head4 c0001-c0024; static-final; valreaders-final (71 modules, 1 chunk) | -42 approved but held; -40 and -44 rejected (slow-module packing) | | | | | superseded: -40 by units-head5, -44 by valreaders-final1..4 and -bp; -42 and those by the refreeze at the final docs commit |
+| UNC-2-units-head5-46 | pilot | 0198b55bc | units-head5 (694 modules, 32 chunks of 22 ordered by plan_chunks.py: at most one module over 300 s per chunk; throttle 12) | submitted | 8357967 | c0000 COMPLETED hpa-wn12 (377 s, 242 MB), scan clean, but hpa-wn12 drained (ceph_write_problem) 07:33:19Z, within 2 h of the end 07:05:34Z: suspect | 0.10 | | 22/22 OK, not used; full -58 rejected; closed (A4 #14), redone as units-head6 |
+| UNC-2-valreaders-final1-48, -2-50, -3-52, -4-54, -bp-56 | pilot | 051554b8a | single-chunk reader campaigns (17, 17, 18, 18 modules; test_batch_privacy alone) | not submitted | | | | | superseded by the refreeze at the final docs commit |
+| UNC-2-units-head6-60 | pilot | 0198b55bc | units-head6 (same list, order and 32 x 22 chunking as units-head5; config 1bef2edf21d5..., bundle 15d0e425a6bf...) | submitted | 8360138 | c0000 COMPLETED hpa-wn11 (510 s, 252 MB), 11:20:22Z-11:28:49Z, scan clean | (below) | | 22/22 OK |
+| UNC-2-units-head6-62 | full | 0198b55bc | units-head6 c0001-c0031 (throttle 12) | submitted | 8360666_0-30 | 31 COMPLETED (hpa-wn18 19, hpa-wn11 8, hpa-wn14 4), 12:23:30Z-12:37:34Z, scan clean, no overlap with 07:20-07:50Z | 2.46 (with the pilot) | complete, 32/32 | 693 OK, 1 failed (event-display test_page, as at FORK); module by module equal to units-fork |
+| UNC-2-units-head4-39, -static-final-41, -valreaders-final-43, -units-head5-45, -57, -valreaders-final1-47, -2-49, -3-51, -4-53, -bp-55, -units-head6-59, -61 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | UNC-2-overlap-correlation2-29, -units-fork-31, -static-head4-33, -units-head4-35, -batch-privacy-head4-37 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | UNC-2-static-head2-16, -units-head2-18, -batch-privacy-head2-20 | | | | not submitted; superseded after review r2 (code change 47c0f3f90) by the head3 requests | | | | | |
 | UNC-2-static-head-8, -units-head-10, -batch-privacy-head-12, -overlap-correlation-14 | | | | superseded after review r1 (code change 8560613a4) | | | | | |
@@ -238,6 +244,10 @@
   against the 0.0030 the toy count assumed, so they resolve 0.021-0.023 relative instead of 0.02. As the reviewer
   expected (r1 N4), T3 carries the largest Delta; it is within its bound (1.02 sigma_comb).
 - units-fork: one module fails at FORK, `skills.hep-computing.assets.event-display.test_page` (a browser script with no
-  unittest case: "NO TESTS RAN", exit 5); expected to fail the same way at HEAD (not a regression).
+  unittest case: "NO TESTS RAN", exit 5). units-head6 at 0198b55bc (code equal to the final HEAD): the same module
+  fails the same way; the 691 shared modules have identical outcomes and test counts (12220 tests, 574 skipped) and
+  the 3 new modules pass (28 + 30 + 2). Not a regression.
+- Review r3 N1-N3 (pre-existing overflow or interpreter-limit tracebacks in `covariance` and `weights`, the ratio
+  overflow reported as a zero denominator) are left for a later package; no code change after r3.
 - MOD-1 and SEL-5: import `core.stats.poisson_bootstrap` (`normalize_scheme`, `event_weights`, `bootstrap_sums`,
   `summarize`); the CLI interface and output schema are in `core-stats-commands.md` section 24.
