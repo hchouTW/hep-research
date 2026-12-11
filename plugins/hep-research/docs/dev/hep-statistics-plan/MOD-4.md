@@ -7,7 +7,7 @@
 - Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
   FIX-PHASE2-ROWS)
 - Status: in progress (step-8 reviews r1 to r4 REJECT, r5 ACCEPT-CONDITIONAL and r6 ACCEPT addressed in rounds 2 to 6;
-  units-head6 found one regression, fixed in 6e8c5c85b; units-fork3 redo and units-head7 pending)
+  units-head6 found one regression, fixed in 6e8c5c85b; units-fork3 and the units-head7 pilot collected; units-head8 full pending)
 
 ## Current state check
 
@@ -409,6 +409,19 @@ the probes in `review-MOD-4*/`. The fixes are detailed under Verification (one b
   - N-r6-4: the inside-point guard steps a single coordinate without re-profiling the others. It is conservative: it
     can miss a lower point reachable only along a correlated direction, but it never rejects a convex bound minimum.
     Covered by the "local minimum" wording; no change.
+- Post-r6 change 6e8c5c85b needs a focused re-review (not a full re-review). Review r6 covered the code at
+  e3727de93; this commit came after it.
+  - What changed: one appended line in `tests/contracts/test_reconstruction_old_recipes.py`,
+    `LATER_CONTRACTS = LATER_CONTRACTS | {"shapes.json"}`, with a comment naming MOD-4. Nothing else changed: no
+    product code, no contract, no recorded digest (`old_recipe_results.json` untouched).
+  - Why: units-head6 c0017 failed 3 of 4 tests of this module at HEAD. They passed at FORK.
+  - Same pattern as TST-2, SEL-1, INF-1 to INF-4, UNC-4 and FIX-R1B-R2-APPLICABILITY: a new tool contract is
+    classified by name, never re-recorded.
+  - Check: the module, `test_applicability_contracts` and `test_applicability_tools` give 61 OK locally. The
+    units-head7 pilot c0000 is OK; the full run is pending.
+  - Focused re-review question: does the appended line exempt anything except `shapes.json` from the
+    old-recipe comparison? It does not: the set has a single literal member, and the 16 old contracts still have
+    to match their recorded digests.
 
 ## Step 0 default tools
 
@@ -593,6 +606,52 @@ wn12, wn22); `sacctmgr show event` returned no rows for wn11, wn13, wn16, wn17, 
   2. Compare FORK (units-fork2 without the six suspect chunks, plus units-fork3) with units-head7.
   3. Make ONE docs commit: N-r6-2 and N-r6-3, plus the VALIDATION campaign results.
   4. Freeze its readers run.
+
+Collected 2026-12-11 ~00:50Z: units-fork3 (-50) and the units-head7 pilot c0000 (-52). Read from the campaign
+directories (no Slurm polling). `sinfo -R` at 01:08Z shows drains on hpa-wn13 (22:37:33Z), hpa-wn29 (12-11
+00:12:36Z), wn12 and wn22. No drain on wn11 or wn14.
+
+| Campaign | Chunk | Node | Ended (UTC) | 2-h window ends | Result |
+|---|---|---|---|---|---|
+| units-fork3 | c0001 | hpa-wn14 | 23:55:59 | 01:55:59 | 28/28 ok |
+| units-fork3 | c0011 | hpa-wn14 | 23:55:54 | 01:55:54 | 28/28 ok |
+| units-fork3 | c0013 | hpa-wn14 | 23:56:17 | 01:56:17 | 28/28 ok |
+| units-fork3 | c0014 | hpa-wn14 | 23:56:01 | 01:56:01 | 28/28 ok |
+| units-fork3 | c0015 | hpa-wn14 | 23:56:19 | 01:56:19 | 28/28 ok |
+| units-fork3 | c0018 | hpa-wn11 | 23:58:10 | 01:58:10 | 28/28 ok |
+| units-head7 pilot | c0000 | hpa-wn14 | 00:19:17 | 02:19:17 | 28/28 ok (495 s) |
+
+- `scan_campaign.py`: no NUL and no truncation in either campaign.
+- None of these chunks ran on wn13 or wn29. The 2-h windows were still open at 01:08Z. Check `sinfo -R` again
+  after 02:19:17Z, before these results are used.
+- Timing for the full request. For each of the 696 modules, take the MAX over every timing source
+  (`$HUB/.hepstats/tmp/MOD-4/module_maxtime.py`, output `module_maxtime.json`):
+  - `tools/module_timings.json`;
+  - the "Ran ... in X s" figure of every record of every package's campaigns under `$HUB/.hepstats/jobs`;
+  - the wall time between consecutive log mtimes in each record.
+
+  Every module has at least one source. 13 modules exceed 300 s. With the units list order, two chunks hold two
+  such modules:
+  - c0000: test_simcal_toy_ppf 354 s and test_momentum_scale_fit 607 s. This chunk is the units-head7 pilot,
+    already done at 6e8c5c85b in 495 s.
+  - c0013: test_cli_input_fuzz_simcal_b 369 s and test_design_search 328 s. Both maxima come from R8/units5-fork
+    wall times; in units-head6 the whole c0013 took 284 s.
+
+  The units-head7 plan is fixed by its pilot, so units-head7 cannot get a different layout.
+- MOD-4-units-head8-54 is a new campaign at the same commit, 6e8c5c85b. It uses the same 696 modules, chunk size
+  28, seed, resources, throttle 12 and 8-node exclude list. The batch config differs from units-head7 only in
+  `campaign_dir`; config 7a4f2476, bundle 9812c2c5, at most 51 core-hours.
+  - The list changes in one swap: `tests.skills.hep_detector.test_design_search` (index 365, c0013) and
+    `test_f_s12_pid_nonpositive_response` (index 395, c0014, max 2.9 s) trade places. Every other chunk holds the
+    same modules as units-head7. The new list is in `$HUB/.hepstats/MOD-4/units8.arg`.
+  - After the swap, every chunk c0001 to c0024 holds at most one module over 300 s. Their max-sum ranges from
+    823 s to 1948 s, within the 1-h limit.
+  - KIND=full, chunks c0001 to c0024. c0000 is the units-head7 pilot, which has the same 28 modules and commit, so
+    it covers both the pilot and that chunk.
+  - The plain request -53 is superseded. No units-head7 full request was frozen.
+- After the full run: compare FORK (units-fork2 without the six wn13 chunks, plus units-fork3) with HEAD (the
+  units-head7 c0000 and units-head8 c0001 to c0024), module by module. Then the docs commit (N-r6-2, N-r6-3) and
+  its readers run.
 
 ## Open issues
 
