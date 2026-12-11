@@ -2578,7 +2578,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a holdout output of the same cutflow and candidates is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a completed holdout output of the same cutflow document, candidates and choice procedure is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
      }
     ],
     "shared": {
@@ -2677,7 +2677,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a holdout output of the same cutflow and candidates is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a completed holdout output of the same cutflow document, candidates and choice procedure is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
      }
     ],
     "shared": {

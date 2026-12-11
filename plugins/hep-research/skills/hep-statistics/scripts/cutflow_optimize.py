@@ -17,8 +17,9 @@ scan                figures of merit of every candidate from the weighted yields
                     figure is within --plateau of it (--choose plateau takes its middle candidate). With two or more
                     candidates the choice is evaluated on the sample it was made on: biased upward (the figure and s
                     up, b down). The output then carries "optimization_label": "optimization-biased" (an artifact
-                    label, unresolved at the publication gate) unless a holdout output of the same cutflow_id and the
-                    same candidates (raw JSON or the artifact result_artifact.py writes from it) is attached as
+                    label, unresolved at the publication gate) unless a completed holdout output of the same cutflow
+                    document, candidates and choice procedure (raw JSON or the artifact result_artifact.py writes from
+                    it; _verify_bias_evidence; a guard against mistakes, not forgery) is attached as
                     --applicability evidence {"for": "optimization-bias", "ref", "sha256"} (ref relative to the
                     --applicability file's folder, else to the working directory); other evidence for
                     optimization-bias (a calibrate output, another cutflow, other candidates, an unreadable file or a
@@ -27,9 +28,10 @@ scan                figures of merit of every candidate from the weighted yields
                     single candidate that was chosen on the same sample by another tool. The MC error of the signal
                     efficiency and of the Punzi figure uses the binomial form (passing and failing events of the
                     denominator step, Var(eps) = [(1 - eps)^2 sumw2_pass + eps^2 sumw2_fail] / W^2, sumw2_fail taken
-                    as sumw2(denominator) - sumw2(candidate)); when that difference is negative (weights changed
-                    between the steps) the denominator is treated as fixed (Var(eps) = sumw2_pass / W^2, conservative;
-                    signal_efficiency_error_form says which).
+                    as sumw2(denominator) - sumw2(candidate)) where the denominator is an ancestor of the candidate and
+                    no weight_change is declared on the path; otherwise, or when that difference is negative, the
+                    denominator is treated as fixed (Var(eps) = sumw2_pass / W^2; signal_efficiency_error_form says
+                    which, and why).
 scan-s-over-sqrt-b  the same choice by s/sqrt(b), valid only when s << b and b >> 1 (at b = 100, s = 100 it gives 10 where
                     Z_A is 8.8; at b = 1, s = 10 it gives 10 where Z_A is 5.7): when the smallest b over the candidates
                     is below 10 [Proposal] or the largest s/b above 0.1 [Proposal], the run is routed in-process to scan
@@ -195,7 +197,8 @@ def _fom_values(s, b, eps, sigma_b_rel, punzi_a):
 def efficiency_variance(s: float, var_s: float, s_total: float, var_total: float | None) -> tuple[float, str]:
     """MC variance of eps = s / s_total when the passing events are a subset of the denominator's: the binomial
     (pass/fail) form [(1 - eps)^2 sumw2_pass + eps^2 sumw2_fail] / W^2 with sumw2_fail = var_total - var_s; when that is
-    negative or var_total is unknown (weights changed between the steps), the denominator is treated as fixed."""
+    negative or var_total is None (the caller passes None when the denominator is not an ancestor of the candidate or a
+    weight_change is declared on the path: Problem.binomial_ok), the denominator is treated as fixed."""
     eps = s / s_total
     fail = None if var_total is None else var_total - var_s
     if fail is None or fail < -1e-12 * max(abs(var_total), 1.0):
@@ -315,9 +318,11 @@ class Problem:
         from contracts import cutflow as cf
         p = Path(path)
         try:
-            doc = json.loads(p.read_text(encoding="utf-8"))
+            raw = p.read_bytes()
+            doc = json.loads(raw.decode("utf-8"))
         except (OSError, ValueError) as exc:
             raise OptimizeError(f"cannot read the cutflow {path}: {exc}") from None
+        self.sha256 = hashlib.sha256(raw).hexdigest()
         report, view = cf.read_cutflow(doc, p.parent)
         if view is None:
             codes = sorted({f["code"] for f in report["findings"] if f.get("severity") == "error"})
@@ -368,6 +373,23 @@ class Problem:
                 self.policy = load_project_blinding(a.project)
             except (OSError, ValueError) as exc:
                 raise OptimizeError(f"cannot read the blinding block of {a.project}: {exc}") from None
+
+    def binomial_ok(self, step: str) -> tuple[bool, str]:
+        """Whether the binomial (pass/fail) efficiency error applies at a candidate: the denominator is the candidate
+        or one of its ancestors, and no signal sample declares a weight_change after the denominator on the path (a
+        scale factor above 1 there makes the pass/fail split anti-conservative)."""
+        path, st = [], step
+        while st is not None:
+            path.append(st)
+            st = self.view.parent[st]
+        path.reverse()
+        if self.denominator not in path:
+            return False, "denominator-not-ancestor"
+        after = path[path.index(self.denominator) + 1:]
+        for s in self.signal:
+            if any(isinstance(s["yields"].get(x), dict) and "weight_change" in s["yields"][x] for x in after):
+                return False, "weight-change-on-path"
+        return True, "binomial"
 
     # -- yields from the aggregates
     def yields(self, samples, step) -> tuple[float | None, float | None, str | None]:
@@ -577,11 +599,33 @@ def _context(operation: str, a):
     return ap.Context(ap.load(ENTRY, operation), ap.read_options(a.applicability, OptimizeError), error=OptimizeError)
 
 
-def _samples_condition(ctx, pr: Problem, bl: dict, operation: str) -> None:
-    """optimization-samples: which samples were read, and whether only simulation or judged control-region data."""
+def _procedure(a, pr: Problem, operation: str, fom: str) -> dict:
+    """The choice procedure a run applies (compared when a holdout output is attached as optimization-bias evidence;
+    holdout and calibrate choose the best candidate without smoothing)."""
+    scan = operation in ("scan", "scan-s-over-sqrt-b")
+    return {"fom": fom, "sigma_b_rel": a.sigma_b_rel, "punzi_a": a.punzi_a,
+            "choice": (f"{a.choose}, smooth {a.smooth or 0}, plateau {a.plateau}"
+                       if scan and (a.choose != "best" or a.smooth) else "best"),
+            "efficiency_denominator": pr.denominator, "signal": [s["name"] for s in pr.signal],
+            "background": [s["name"] for s in pr.background], "data": [s["name"] for s in pr.data]}
+
+
+def _blinding_out(bl: dict) -> dict:
+    return {k: bl[k] for k in ("status", "findings", "policy_unmatched", "regions_not_evaluated", "not_checked")
+            if k in bl}
+
+
+def _samples_condition(ctx, pr: Problem, bl: dict, operation: str, a=None, fom: str | None = None) -> None:
+    """optimization-samples: which samples were read, and whether only simulation or judged control-region data;
+    the evidence also identifies the run (operation, cutflow, candidates, procedure)."""
     ev = {"simulation": [s["name"] for s in pr.signal + pr.background],
-          "data": bl["data_used"], "blinding_check": bl["status"], "operation": operation,
-          "cutflow_id": pr.cutflow_id, "candidates": list(pr.candidates)}
+          "data": bl["data_used"], "blinding_check": bl["status"],
+          "policy_unmatched": bl.get("policy_unmatched", []),
+          "regions_not_evaluated": bl.get("regions_not_evaluated", 0),
+          "not_checked": bl.get("not_checked", []), "operation": operation,
+          "cutflow_id": pr.cutflow_id, "cutflow_sha256": pr.sha256, "candidates": list(pr.candidates)}
+    if a is not None:
+        ev["procedure"] = _procedure(a, pr, operation, fom)
     ctx.check("optimization-samples", bl["status"] == "pass", evidence=ev)
 
 
@@ -612,8 +656,11 @@ def _table(a, pr: Problem, with_limit: bool) -> tuple[list, list]:
             rows.append({"candidate": c, "s": s, "b": b, "undefined": r1 or r2})
             reasons.append(r1 or r2)
             continue
+        ok, form = pr.binomial_ok(c)
         row = {"candidate": c, **figures(s, vs, b, vb, s_tot if not why else None, a.sigma_b_rel, a.punzi_a, a.cl,
-                                         with_limit, v_tot if not why else None)}
+                                         with_limit, v_tot if not why and ok else None)}
+        if not ok and "signal_efficiency_error_form" in row:
+            row["signal_efficiency_error_form"] = f"denominator-fixed ({form})"
         row["background_effective_events"] = b * b / vb if vb > 0 else 0.0
         rows.append(row)
     if why:
@@ -627,8 +674,8 @@ def run_scan(a, fom: str | None = None, operation: str = "scan") -> dict:
     ctx = _context(operation, a)
     out = _base(a, pr, operation, fom)
     bl = pr.blinding()
-    _samples_condition(ctx, pr, bl, operation)
-    out["blinding_check"] = {"status": bl["status"], "findings": bl["findings"]}
+    _samples_condition(ctx, pr, bl, operation, a, fom)
+    out["blinding_check"] = _blinding_out(bl)
     if bl["status"] == "fail":
         return _refused_blinding(out, bl, ctx)
     rows, reasons = _table(a, pr, with_limit=True)
@@ -670,7 +717,7 @@ def run_scan(a, fom: str | None = None, operation: str = "scan") -> dict:
     if optimized:
         refs = [i["evidence_ref"] for i in ctx.items if i["name"] == "optimization-bias" and i.get("evidence_ref")]
         for ref in refs:
-            _verify_bias_evidence(ref, a.applicability, pr)
+            _verify_bias_evidence(ref, a.applicability, pr, _procedure(a, pr, operation, fom))
         attached = bool(refs)
         ctx.check("optimization-bias-calibrated", attached)
         if not attached:
@@ -681,9 +728,12 @@ def run_scan(a, fom: str | None = None, operation: str = "scan") -> dict:
     return ctx.finish(out)
 
 
-def _verify_bias_evidence(ref: dict, applicability: str | None, pr: Problem) -> None:
-    """The optimization-bias evidence must be a holdout output (raw JSON, or the artifact written from it) of this
-    cutflow_id and these candidates, with the declared sha256; anything else is the user's input error (exit 2)."""
+def _verify_bias_evidence(ref: dict, applicability: str | None, pr: Problem, procedure: dict) -> None:
+    """The optimization-bias evidence must be a completed holdout output (raw JSON, or the artifact written from it:
+    status ok and a held-out figure of merit) of the same cutflow document (sha256), the same candidates and the same
+    choice procedure (figure of merit and its options, choice rule, efficiency denominator, samples), with the declared
+    sha256; anything else is the user's input error (exit 2). This guards against mistakes, not against a hand-edited
+    output (user-declared evidence is not signed)."""
     name = ref["ref"]
     where = [Path(applicability).parent / name] if applicability else []
     where.append(Path(name))
@@ -714,6 +764,20 @@ def _verify_bias_evidence(ref: dict, applicability: str | None, pr: Problem) -> 
     if e.get("cutflow_id") != pr.cutflow_id or e.get("candidates") != list(pr.candidates):
         raise OptimizeError(f"optimization-bias evidence {name!r} is a holdout of another cutflow or other candidates "
                             f"({e.get('cutflow_id')!r}, {e.get('candidates')})")
+    if e.get("cutflow_sha256") != pr.sha256:
+        raise OptimizeError(f"optimization-bias evidence {name!r} is a holdout of another cutflow document (its sha256 "
+                            "differs from this --cutflow's)")
+    results = ext.get("results") if isinstance(ext, dict) else None
+    status = results.get("cli_status") if isinstance(results, dict) else doc.get("status")
+    held = (results if isinstance(results, dict) else doc).get("held_out_fom")
+    if status != "ok" or not isinstance(held, (int, float)) or isinstance(held, bool):
+        raise OptimizeError(f"optimization-bias evidence {name!r} is a holdout that did not complete (status "
+                            f"{status!r}, held_out_fom {held!r}): it attaches no held-out evaluation")
+    theirs = e.get("procedure")
+    if theirs != procedure:
+        diff = sorted(k for k in set(procedure) | set(theirs or {}) if (theirs or {}).get(k) != procedure.get(k))
+        raise OptimizeError(f"optimization-bias evidence {name!r} is a holdout of another choice procedure (differs "
+                            f"in {', '.join(diff)}): it does not evaluate this scan's choice")
 
 
 def _event_inputs(pr: Problem, samples) -> tuple[list, list, list]:
@@ -739,8 +803,8 @@ def _resampling_setup(a, operation):
         raise OptimizeError(f"{operation} supports asimov-z, s-over-sqrt-s-plus-b and punzi (the expected limit is a "
                             "step function of b; use scan)")
     bl = pr.blinding()
-    _samples_condition(ctx, pr, bl, operation)
-    out["blinding_check"] = {"status": bl["status"], "findings": bl["findings"]}
+    _samples_condition(ctx, pr, bl, operation, a, a.fom)
+    out["blinding_check"] = _blinding_out(bl)
     if bl["status"] == "fail":
         return pr, ctx, _refused_blinding(out, bl, ctx), None, None
     sig, ms, us = _event_inputs(pr, pr.signal)
@@ -893,7 +957,10 @@ def main(argv=None) -> int:
         print(json.dumps({"status": "incomplete", "error": str(exc), "incomplete_reasons": ["declaration-missing"]}))
         return 3
     except Exception as exc:  # noqa: BLE001 - an internal error is never exit 1 (refused) or 0
-        print(json.dumps({"status": "incomplete", "error": f"internal error {type(exc).__name__}: {exc}",
+        import traceback
+        traceback.print_exc(file=sys.stderr)
+        print(json.dumps({"label": LABEL, "status": "incomplete", "operation": a.cmd,
+                          "error": f"internal error {type(exc).__name__}: {exc}",
                           "incomplete_reasons": ["internal-error"]}))
         return 3
     print(json.dumps(out, indent=1))

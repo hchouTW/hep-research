@@ -1152,16 +1152,21 @@ bias](../../hep-measurement/references/analysis-design.md#selection-optimization
   background-uncertainty form of `sensitivity_and_gof.py asimov-z`), the Punzi figure (`expected_bands.py`,
   `--punzi-a`, default 5) and the median expected CLs limit on the signal strength (exact enumeration of
   `expected_bands.py`, b <= 200). The MC error of the signal efficiency and of the Punzi figure is binomial (passing
-  and failing events of the denominator step; `signal_efficiency_error_form` says `denominator-fixed` when weights
-  changed between the steps and the conservative fixed-denominator form is used). The best candidate (optionally
+  and failing events of the denominator step) only where the denominator is the candidate or one of its ancestors
+  and no signal sample declares a `weight_change` after it on the path; elsewhere the denominator is treated as fixed,
+  and `signal_efficiency_error_form` names the reason (`weight-change-on-path`, `denominator-not-ancestor`). The best candidate (optionally
   after `--smooth W`), the plateau within `--plateau` (default 0.95) of the best, and `--choose plateau` for its middle
   candidate. With two or more candidates the result is evaluated on the sample it was chosen on and carries
   `optimization_label: optimization-biased`, which `result_artifact.py` turns into the sticky artifact label
-  (unresolved at the publication gate) until a `holdout` output of the same `cutflow_id` and the same candidates (raw,
-  or the artifact written from it) is attached with `--applicability` evidence `{"for": "optimization-bias", "ref",
+  (unresolved at the publication gate) until a completed `holdout` output (status ok, a held-out figure) of the same
+  cutflow document (sha256), the same candidates and the same choice procedure (figure of merit, `--sigma-b-rel`,
+  `--punzi-a`, best choice without smoothing, efficiency denominator, samples), raw or the artifact written from it,
+  is attached with `--applicability` evidence `{"for": "optimization-bias", "ref",
   "sha256"}` (ref relative to the `--applicability` file's folder). Any other evidence for `optimization-bias` (a
   `calibrate` output, another cutflow or candidate list, a file that is not an output, a hash mismatch) is rejected
-  (exit 2). The scan's `chosen_fom` stays the same-sample value; the held-out value is in the evidence.
+  (exit 2). The check guards against mistakes, not against forgery: a hand-edited output with a recomputed hash is
+  not detected (user-declared evidence is not signed). The scan's `chosen_fom` stays the same-sample value; the
+  held-out value is in the evidence.
 - `scan-s-over-sqrt-b`: the choice by s/sqrt(b), which is valid only for s << b and b >> 1 (b = 100, s = 100 gives 10
   against Z_A = 8.8). When the smallest b over the candidates is below 10 or the largest s/b above 0.1 (both
   `[Proposal]`), it routes to `scan` with the Asimov significance (`method-switched`).
@@ -1181,8 +1186,9 @@ bias](../../hep-measurement/references/analysis-design.md#selection-optimization
 - Blinding: only simulated samples are read by default. `--data-sample` is checked, advisory only, by
   `core/blinding/optimization.py` against the steps the cutflow masks as blinded (a step-level declaration: the other
   steps count as not blinded) and `--project`'s blinding block (its `blinded` observable IDs are matched against step
-  names; IDs that name no step and `regions` are not evaluated and judge no step); data in a blinded step is refused
-  (exit 1), data in a step nothing judges is warned; the samples read are in the ledger item `optimization-samples`.
+  names; IDs that name no step and `regions` are not evaluated and judge no step, and are reported in
+  `blinding_check` and the ledger evidence as `policy_unmatched` and `regions_not_evaluated`, with `not_checked`);
+  data in a blinded step is refused (exit 1), data in a step nothing judges is warned; the samples read are in the ledger item `optimization-samples`.
 - Applicability (tool contract `contracts/tool_contracts/cutflow_optimize.json`): `fom-mc-precision`,
   `background-mc-events`, `optimization-bias-calibrated`, `optimization-samples`, `fold-background-mc-events`,
   `bootstrap-replicates`, `replicates-defined` (warn); `s-over-sqrt-b-background`, `s-over-sqrt-b-signal-fraction`

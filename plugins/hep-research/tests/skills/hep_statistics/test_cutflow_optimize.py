@@ -153,6 +153,24 @@ class Oracles(unittest.TestCase):
         self.assertEqual(g["signal_efficiency_error_form"], "denominator-fixed")
         self.assertAlmostEqual(g["signal_efficiency_mc_error"], math.sqrt(150.0) / 100.0, places=12)
 
+    def test_efficiency_error_form_follows_the_cutflow(self):
+        """Review r2 C6: the binomial form only where the denominator is an ancestor of the candidate and no weight
+        change is declared on the path (a scale factor above 1 there makes it anti-conservative)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            cf = make_cutflow(Path(tmp), events=False)
+            doc = json.loads(cf.read_text())
+            doc["samples"][0]["yields"][STEPS[3]]["weight_change"] = {"kind": "scale-factor", "description": "sf"}
+            cf.write_text(json.dumps(doc))
+            code, out = cli("scan", "--cutflow", str(cf), "--candidates", CANDS)
+            self.assertEqual(code, 0, out)
+            forms = [r["signal_efficiency_error_form"] for r in out["table"]]
+            self.assertEqual(forms[:3], ["binomial"] * 3)
+            self.assertEqual(set(forms[3:]), {"denominator-fixed (weight-change-on-path)"})
+            code, out = cli("scan", "--cutflow", str(cf), "--candidates", CANDS, "--efficiency-denominator", STEPS[5])
+            forms = [r["signal_efficiency_error_form"] for r in out["table"]]
+            self.assertEqual(set(forms[:5]), {"denominator-fixed (denominator-not-ancestor)"})
+            self.assertEqual(set(forms[5:]), {"binomial"})
+
     def test_s_over_sqrt_b_overstates_at_low_background(self):
         """Part B 6.6 SEL-4 acceptance: the overstatement of s/sqrt(b) at low background, written as a test."""
         f = self.C.figures(100.0, 0.0, 100.0, 0.0, with_limit=False)
@@ -411,6 +429,15 @@ class NegativeBenchmarks(unittest.TestCase):
         item = ledger(out)["optimization-samples"]
         self.assertEqual(item["result"], "pass")
         self.assertEqual(item["evidence"]["data"], [{"sample": "pseudo_data", "steps": STEPS[:3]}])
+        # review r2 C7: with a project policy whose IDs and regions judge no step, the pass says so
+        proj.write_text(json.dumps({"blinding": {"blinded": ["m_bb"], "regions": [{"variable": "x", "low": 2,
+                                                                                      "high": 10}]}}))
+        code, out = cli("scan", "--cutflow", cf2, "--candidates", cands, "--data-sample", "pseudo_data",
+                        "--project", str(proj))
+        self.assertEqual(code, 0, out)
+        for where in (out["blinding_check"], ledger(out)["optimization-samples"]["evidence"]):
+            self.assertEqual((where["policy_unmatched"], where["regions_not_evaluated"]), (["m_bb"], 1))
+            self.assertTrue(where["not_checked"])
         # a policy naming a candidate step: refused
         proj.write_text(json.dumps({"blinding": {"blinded": [STEPS[1]], "allowed_outputs": []}}))
         code, out = cli("scan", "--cutflow", cf, "--candidates", cands, "--data-sample", "pseudo_data",
@@ -466,6 +493,7 @@ class NegativeBenchmarks(unittest.TestCase):
             C.run_scan = saved
         self.assertEqual(code, 3)
         self.assertEqual(out["incomplete_reasons"], ["internal-error"])
+        self.assertEqual((out["label"], out["operation"]), ("[General method]", "scan"))
 
     def test_missing_yield_is_incomplete(self):
         cf = make_cutflow(self.d, events=False)
@@ -595,6 +623,54 @@ class LabelAndLedgerPropagation(unittest.TestCase):
         code, out = attach(ho, "ho.json")            # the raw holdout output of these candidates is accepted
         self.assertEqual(code, 0, out)
         self.assertNotIn("optimization_label", out)
+        code, out = attach(self.build(ho, "sel4-ho"), "ho.artifact.json")     # and the artifact written from it
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("optimization_label", out)
+
+    def test_holdout_evidence_must_match_the_run(self):
+        """Review r2 C5: an incomplete or refused holdout, a holdout of another choice procedure (figure of merit,
+        background uncertainty) or of another document with the same cutflow_id does not lift the label (exit 2)."""
+        import shutil
+        appl = self.d / "evidence.json"
+
+        def attach(doc, name, *extra):
+            p = self.d / name
+            p.write_text(json.dumps(doc, indent=1), encoding="utf-8")
+            appl.write_text(json.dumps({"evidence": [{"for": "optimization-bias", "ref": p.name, "sha256": sha(p)}]}))
+            return cli("scan", "--cutflow", self.cf, "--candidates", CANDS, "--applicability", str(appl), *extra)
+        # the same document without the background event table: the holdout is incomplete (exit 3)
+        broken = self.d / "broken"
+        broken.mkdir()
+        for f in ("cutflow.json", "sig.csv"):
+            shutil.copy(self.d / f, broken / f)
+        code, inc = cli("holdout", "--cutflow", str(broken / "cutflow.json"), "--candidates", CANDS)
+        self.assertEqual(code, 3, inc)
+        # a document with blinded data, holdout reading them: refused (exit 1)
+        blind = self.d / "blind"
+        blind.mkdir()
+        cfb = make_cutflow(blind, data={STEPS[0]: 3000})
+        code, ref = cli("holdout", "--cutflow", str(cfb), "--candidates", CANDS, "--data-sample", "pseudo_data")
+        self.assertEqual(code, 1, ref)
+        other = self.d / "other"
+        other.mkdir()
+        code, oth = cli("holdout", "--cutflow", str(make_cutflow(other, seed=12)), "--candidates", CANDS)
+        self.assertEqual(oth["cutflow_id"], "sel4_synthetic")
+        code, punzi = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS, "--fom", "punzi")
+        code, sigb = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS, "--sigma-b-rel", "0.1")
+        for doc, name, why in ((inc, "inc.json", "did not complete"),
+                               (self.build(inc, "sel4-inc"), "inc.artifact.json", "did not complete"),
+                               (ref, "ref.json", ""),
+                               (oth, "oth.json", "another cutflow document"),
+                               (punzi, "punzi.json", "fom"),
+                               (sigb, "sigb.json", "sigma_b_rel")):
+            with self.subTest(name=name):
+                code, out = attach(doc, name)
+                self.assertEqual(code, 2, out)
+                self.assertIn(why, out["error"])
+        code, ho = cli("holdout", "--cutflow", self.cf, "--candidates", CANDS)
+        code, out = attach(ho, "ho.json", "--choose", "plateau")     # holdout validates the best choice only
+        self.assertEqual(code, 2, out)
+        self.assertIn("choice", out["error"])
 
     def test_route_and_warnings_reach_the_gate_summary(self):
         from contracts.validate import publication_gate

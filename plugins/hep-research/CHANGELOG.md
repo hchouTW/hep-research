@@ -33,6 +33,13 @@ Software checks establish contract consistency only, not physical validity.
   tables and `punzi` with no signal at the denominator are incomplete (exit 3) instead of a traceback with exit 1, and
   an internal error exits 3. The signal-efficiency and Punzi MC errors use the binomial form (new output fields
   `signal_efficiency_mc_error`, `signal_efficiency_error_form`; `fold_keys`, `bias_estimator`).
+- hep-statistics SEL-4, second review: `optimization-bias` evidence must be a completed holdout (status ok, a
+  held-out figure) of the same cutflow document (sha256), candidates and choice procedure (figure of merit,
+  `--sigma-b-rel`, `--punzi-a`, best choice without smoothing, denominator, samples), else exit 2 (a guard against
+  mistakes, not forgery); the binomial efficiency error is used only where the denominator is an ancestor of the
+  candidate and no `weight_change` is declared on the path; `blinding_check` and the `optimization-samples` evidence
+  report `policy_unmatched`, `regions_not_evaluated` and `not_checked`; an internal error prints its traceback to
+  stderr.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

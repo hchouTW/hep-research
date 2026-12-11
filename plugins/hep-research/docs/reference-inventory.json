@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 21,
-   "bytes": 355164,
+   "bytes": 355799,
    "uncited": 0
   },
   "hep-theory": {
@@ -3825,7 +3825,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "49e69e4b7 2026-12-11"
+   "last_commit": "e129325cb 2026-12-11"
   },
   {
    "path": "skills/hep-measurement/references/analysis-validation.md",
@@ -5220,7 +5220,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "49e69e4b7 2026-12-11"
+   "last_commit": "e129325cb 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5271,8 +5271,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 113874,
-   "lines": 1191,
+   "bytes": 114509,
+   "lines": 1197,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5297,7 +5297,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "49e69e4b7 2026-12-11"
+   "last_commit": "e129325cb 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5560,7 +5560,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "49e69e4b7 2026-12-11"
+   "last_commit": "e129325cb 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",

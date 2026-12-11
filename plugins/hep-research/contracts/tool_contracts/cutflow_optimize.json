@@ -206,7 +206,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a holdout output of the same cutflow_id and candidates, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a completed holdout output of the same cutflow document, candidates and choice procedure, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
     }
    ],
    "outputs": [
@@ -326,7 +326,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a holdout output of the same cutflow and candidates is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a completed holdout output of the same cutflow document, candidates and choice procedure is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
      }
     ],
     "shared": {
@@ -540,7 +540,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a holdout output of the same cutflow_id and candidates, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a completed holdout output of the same cutflow document, candidates and choice procedure, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
     }
    ],
    "outputs": [
@@ -690,7 +690,7 @@
        "op": "true"
       },
       "on_fail": "warn",
-      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a holdout output of the same cutflow and candidates is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
+      "reason": "the choice was evaluated on the sample it was made on: its figure of merit and s are biased upward and b downward; the output carries optimization-biased until a completed holdout output of the same cutflow document, candidates and choice procedure is attached as evidence for optimization-bias (a calibrate output is not accepted: its correction is approximate)"
      }
     ],
     "shared": {
@@ -928,7 +928,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a holdout output of the same cutflow_id and candidates, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a completed holdout output of the same cutflow document, candidates and choice procedure, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
     },
     {
      "name": "folds",
@@ -1282,7 +1282,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": false,
-     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a holdout output of the same cutflow_id and candidates, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence (for optimization-bias: a completed holdout output of the same cutflow document, candidates and choice procedure, raw or as an artifact, ref and sha256; other evidence for it is rejected) for the applicability conditions (skills/hep-statistics/references/applicability.md)"
     },
     {
      "name": "n_boot",
