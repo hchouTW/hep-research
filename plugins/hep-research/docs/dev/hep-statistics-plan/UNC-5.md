@@ -390,6 +390,34 @@ None (P2; metamorphic tests added in the module).
   fisher_toys2.prereg.json, and items 0-2499 on the study seeds already ran once in its closed pilot, never merged or
   read. fisher_toys3 discloses both (`study_seed_runs`). The record and VALIDATION must say so when the study is
   evaluated (open issue).
+- Collected and scanned 2026-12-11 ~06:53Z (collection by the orchestrator; NUL bytes, JSON, "Failed to find
+  font", empty or truncated logs):
+  - static-head4 c0000: job 8356552_0 on hpa-wn11, COMPLETED, 451 s, ended 06:02:14Z. Merged complete: 30 checks
+    pass, 2 skip (claude-plugin-validate, codex-plugin-load), 0 fail.
+  - batch-privacy-head4 c0000: job 8357327_0 on hpa-wn14, COMPLETED, 232 s, ended 06:30:54Z. test_batch_privacy:
+    4 tests OK; 1 module ok.
+  - fisher-toys5 c0000 (pilot): job 8356139_0 on hpa-wn14, COMPLETED, 15 s in the runner (19 s sacct), ended
+    05:38:04Z. ru_maxrss self 32052 KiB.
+  - All clean: no NUL, valid JSON, no font message. The empty files are the jobs' empty stdout and stderr logs
+    (normal), and the record and run logs end normally.
+  - 2-h rule: wn11 and wn14 are not among the drained nodes (wn16 05:03:10Z, wn17 04:38:50Z, wn32 03:59:55Z, wn29,
+    wn22, wn13 02:26:13Z). The windows close at 07:38:04Z (fisher-toys5), 08:02:14Z (static-head4) and 08:30:54Z
+    (batch-privacy-head4). Re-check the drain list after then.
+- fisher-toys5 pilot, evaluated only as far as a pilot allows. The prereg has no interim analysis, so I read the toy
+  counts, failed fits, timing and memory only:
+  - h1 and h2: 2,500 toys each, 0 failed fits; every free parameter has 2,500 converged estimates. No spread, rule or
+    verdict was computed.
+  - Disclosure: one inspection command printed the first ~300 bytes of the c0000 output. That showed the raw moment
+    sums of h1 eff (s1-s4) before I restricted reading to the count keys. No spread, ratio or verdict was formed
+    from them. Item 0-2499 counts are not merged or evaluated before the full run.
+  - Full request UNC-5-fisher-toys5-46 (chunks c0001-c0003; the plain b5 request 45 is superseded): the same bundle
+    (fd9fcbb49ba05211) and configuration as the pilot. Seeds come from the prereg. The pilot's job 8356139_0 is
+    c0000 of this campaign. Resources from the pilot: 1 CPU, 1000 MB, 00:10:00 (the pilot took 19 s and 32 MB).
+    Throttle 4; the 8-node exclude list.
+- Readers (step 10): d4e8971f9 changed CHANGELOG, VALIDATION, core-stats-commands.md, the reference inventory and
+  skill_scripts.json after 62ec61558. VALIDATION must also record the fisher-toys5 result, and a pass changes the
+  capability-matrix grade. So the readers campaign is frozen at the final docs commit, after the study is evaluated
+  and recorded.
 - Checks after r3 (lrun, at the fix): the 37-module set has 608 tests, OK (37 skips); test_fisher_forecast has 38 OK
   in 41 s; naming pass, layering ok, wiring ok, routing ok, capability_map ok, applicability table not stale,
   skill_scripts and reference_inventory regenerated (ok), guard no problems, tool_contract pass; project_uncertainty
