@@ -4,8 +4,8 @@
   analysis with event flags, UNC-2 every other case); rules: §4 R2 (R1 agreement rule), §3.5-§3.8 (applicability,
   ledger), §7.1-§7.4
 - Branch / FORK: hepstats/unc-2 / 3bb3e9403c071abc9083961d746c1cfc97897401 (hepstats/integration)
-- Status: in progress (step 8 r3 ACCEPT; study and targeted-module comparison done; waiting for the static and
-  reader campaigns at the final docs commit; see Batch runs)
+- Status: done, ready for integration (step 8 r3 ACCEPT, C1 and C2 done in 85d298930; study verdict pass; targeted
+  modules, static checks and readers at the final docs commit 85d298930 equal to FORK; see Batch runs)
 
 ## Current state check
 - Search commands: `rg -n -i 'poisson bootstrap|poisson\(1\)|bootstrap.*overlap|overlapping (samples|events)|event key|event id'`
@@ -224,6 +224,10 @@
 | UNC-2-valreaders-final1-48, -2-50, -3-52, -4-54, -bp-56 | pilot | 051554b8a | single-chunk reader campaigns (17, 17, 18, 18 modules; test_batch_privacy alone) | not submitted | | | | | superseded by the refreeze at the final docs commit |
 | UNC-2-units-head6-60 | pilot | 0198b55bc | units-head6 (same list, order and 32 x 22 chunking as units-head5; config 1bef2edf21d5..., bundle 15d0e425a6bf...) | submitted | 8360138 | c0000 COMPLETED hpa-wn11 (510 s, 252 MB), 11:20:22Z-11:28:49Z, scan clean | (below) | | 22/22 OK |
 | UNC-2-units-head6-62 | full | 0198b55bc | units-head6 c0001-c0031 (throttle 12) | submitted | 8360666_0-30 | 31 COMPLETED (hpa-wn18 19, hpa-wn11 8, hpa-wn14 4), 12:23:30Z-12:37:34Z, scan clean, no overlap with 07:20-07:50Z | 2.46 (with the pilot) | complete, 32/32 | 693 OK, 1 failed (event-display test_page, as at FORK); module by module equal to units-fork |
+| UNC-2-static-final2-64 | full | 85d298930 | static-final2 (check, static layout, 8 CPU, 16000 MB, 2 h) | submitted | 8360850 | COMPLETED hpa-wn14 13:20:38Z-13:28:12Z (457 s, 2.2 GB), scan clean, no 07:20-07:50Z overlap | 0.13 (wall) | complete | 30 pass, 0 fail, 2 skip (claude-plugin-validate, codex-plugin-load); check by check equal to static-fork |
+| UNC-2-valreaders-fin2-1-66, -2-68, -3-70, -4-72 | pilot (single chunk) | 85d298930 | valreaders-fin2-1..4 (17, 17, 18, 18 reader modules of VALIDATION.md, capability-matrix.md and the plan) | submitted | 8360856, 8360858, 8360866, 8360870 | 4 COMPLETED hpa-wn11 13:25:33Z-13:35:55Z, scan clean | 0.27 | complete | 17/17, 17/17, 18/18, 18/18 OK |
+| UNC-2-valreaders-fin2-bp-74 | pilot (single chunk) | 85d298930 | valreaders-fin2-bp (tests.adapters.test_batch_privacy alone) | submitted | 8360924 | COMPLETED hpa-wn11 13:35:33Z-13:39:07Z (217 s), scan clean | 0.06 | complete | 1/1 OK; the 71 reader modules (1447 tests) match units-fork and batch-privacy-fork module by module in outcome and test count; the one module new since FORK, test_poisson_bootstrap_study, passes (2) |
+| UNC-2-static-final2-63, -valreaders-fin2-1-65, -2-67, -3-69, -4-71, -bp-73 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | UNC-2-units-head4-39, -static-final-41, -valreaders-final-43, -units-head5-45, -57, -valreaders-final1-47, -2-49, -3-51, -4-53, -bp-55, -units-head6-59, -61 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | UNC-2-overlap-correlation2-29, -units-fork-31, -static-head4-33, -units-head4-35, -batch-privacy-head4-37 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | UNC-2-static-head2-16, -units-head2-18, -batch-privacy-head2-20 | | | | not submitted; superseded after review r2 (code change 47c0f3f90) by the head3 requests | | | | | |
