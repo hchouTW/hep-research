@@ -171,7 +171,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point (mu, theta) inside the declared bounds the total expected yield mu s + b of every bin is > 0 (>= 0 in a bin whose nominal background is 0), every normalization factor is > 0, and, stricter than spec 3.7, every sample keeps a content > 0 where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
      },
      {
       "id": "fit-converged",
@@ -274,7 +274,7 @@
      "kind": "parameter",
      "unit": "1",
      "required": false,
-     "constraint": "half-width of the theta box scanned without a declared bound, > 0",
+     "constraint": "half-width of the theta box scanned without a declared bound, > 0 ([Proposal] default)",
      "default": 5.0
     },
     {
@@ -369,7 +369,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point (mu, theta) inside the declared bounds the total expected yield mu s + b of every bin is > 0 (>= 0 in a bin whose nominal background is 0), every normalization factor is > 0, and, stricter than spec 3.7, every sample keeps a content > 0 where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
      }
     ],
     "shared": {
@@ -582,7 +582,7 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "failed or refused: a fit did not converge or an expected yield <= 0 at an evaluated point (fit-converged, expected-yield-positive)"
+     "meaning": "failed or refused: a smoothed template <= 0 (template-nonnegative), a fit that did not converge or an expected yield <= 0 at an evaluated point (fit-converged, expected-yield-positive)"
     },
     {
      "exit_code": 2,
@@ -642,6 +642,15 @@
       "reason": "smoothing must not remove real shape effects (spec 6.4 MOD-2): when the raw relative variation departs from the smoothed one beyond its MC errors (chi2 with n - trace(S) degrees of freedom, p below the threshold) the nuisance keeps its raw templates and the template set is fitted as it is"
      },
      {
+      "id": "template-nonnegative",
+      "check": {
+       "computed": "treated_template_positive",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "a symmetrized (mirrored) or smoothed template with a content <= 0 where the nominal is > 0 (< 0 where it is 0) is not a template; never clipped"
+     },
+     {
       "id": "poi-shift-small",
       "check": {
        "computed": "poi_change_over_sigma",
@@ -662,7 +671,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point (mu, theta) inside the declared bounds the total expected yield mu s + b of every bin is > 0 (>= 0 in a bin whose nominal background is 0), every normalization factor is > 0, and, stricter than spec 3.7, every sample keeps a content > 0 where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
      },
      {
       "id": "fit-converged",
@@ -860,7 +869,7 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "failed or refused: average of a one-sided variation (variation-two-sided, refused), a mirrored template below 0 (template-nonnegative), a fit failure or a non-positive yield"
+     "meaning": "failed or refused: average of a one-sided or same-direction variation (variation-not-one-sided, variation-two-sided, refused), a mirrored template below 0 (template-nonnegative), a fit failure or a non-positive yield"
     },
     {
      "exit_code": 2,
@@ -919,6 +928,20 @@
       "reason": "averaging a variation whose up and down shifts move the same way in most of the shift cancels the effect (it is not a +-1 sigma pair): refused for method average; a source-level explanation comes from hep-measurement, or use larger-side or one-sided with the declaration symmetric-effect"
      },
      {
+      "id": "variation-not-one-sided",
+      "check": {
+       "computed": "smaller_side_share",
+       "op": ">="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.05,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "averaging a one-sided variation (one side carries less than the threshold of the total |shift|, for example down = nominal) halves its effect: refused for method average; use one-sided, or mirror-up / mirror-down with the declaration symmetric-effect"
+     },
+     {
       "id": "symmetric-effect",
       "check": {
        "declared": "symmetric-effect"
@@ -929,11 +952,11 @@
      {
       "id": "template-nonnegative",
       "check": {
-       "computed": "symmetrized_template_nonnegative",
+       "computed": "treated_template_positive",
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "a mirrored template 2 nominal - shift below 0 in a bin is not a template; never clipped"
+      "reason": "a symmetrized (mirrored) or smoothed template with a content <= 0 where the nominal is > 0 (< 0 where it is 0) is not a template; never clipped"
      },
      {
       "id": "poi-shift-small",
@@ -956,7 +979,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point (mu, theta) inside the declared bounds the total expected yield mu s + b of every bin is > 0 (>= 0 in a bin whose nominal background is 0), every normalization factor is > 0, and, stricter than spec 3.7, every sample keeps a content > 0 where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
      },
      {
       "id": "fit-converged",
@@ -1099,7 +1122,7 @@
      "kind": "parameter",
      "unit": "1",
      "required": false,
-     "constraint": "pruning candidates: Asimov impact over sigma_mu below this, in (0, 1)",
+     "constraint": "pruning candidates: Asimov impact over sigma_mu below this, in (0, 1) ([Proposal] default)",
      "default": 0.05
     },
     {
@@ -1235,7 +1258,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point (mu, theta) inside the declared bounds the total expected yield mu s + b of every bin is > 0 (>= 0 in a bin whose nominal background is 0), every normalization factor is > 0, and, stricter than spec 3.7, every sample keeps a content > 0 where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
      },
      {
       "id": "fit-converged",
@@ -1513,7 +1536,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point (mu, theta) inside the declared bounds the total expected yield mu s + b of every bin is > 0 (>= 0 in a bin whose nominal background is 0), every normalization factor is > 0, and, stricter than spec 3.7, every sample keeps a content > 0 where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
      },
      {
       "id": "fit-converged",
@@ -1705,7 +1728,7 @@
        "op": "true"
       },
       "on_fail": "reject",
-      "reason": "morphing interpolates between template points and never extrapolates beyond them"
+      "reason": "morphing interpolates between template points and never extrapolates beyond them (one parameter: their range; two EFT coefficients: their convex hull)"
      },
      {
       "id": "closure-point-available",
@@ -1738,7 +1761,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point inside the declared bound every sample keeps an expected content > 0 in each bin where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
+      "reason": "spec 3.7 and 6.4 MOD-2: at every evaluated parameter point (mu, theta) inside the declared bounds the total expected yield mu s + b of every bin is > 0 (>= 0 in a bin whose nominal background is 0), every normalization factor is > 0, and, stricter than spec 3.7, every sample keeps a content > 0 where its nominal is > 0 (>= 0 where it is 0); a non-positive yield from extrapolation (histosys code0 or code4p, normsys code0 at |theta| > 1), from the additive sum of several shape shifts or from code4p undershoot is a failure, never clipped"
      }
     ],
     "shared": {

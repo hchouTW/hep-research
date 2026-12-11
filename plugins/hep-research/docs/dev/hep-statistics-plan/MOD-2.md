@@ -3,8 +3,8 @@
 - Spec: Part B §6.4 MOD-2 (A5.2 row 3.2, P1; depends on R1b, R6b, CMB-1); rules §3.5-§3.8 (applicability, ledger,
   numerical guards: expected-yield positivity), §5, §7.1-§7.3
 - Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
-- Status: in progress (WAITING_JOBS): code, tests, docs and the preregistration committed at 03be35fd9; FORK and HEAD
-  check, units and batch-privacy campaigns and the study prepared together (see Batch runs); no request submitted
+- Status: in progress (READY_FOR_FOCUSED_REVIEW after the r1 fixes; WAITING_JOBS): campaigns re-frozen at the fix
+  commit (see Batch runs); the 03be35fd9 requests are superseded
 
 ## Current state check
 - Search commands (plugin root, `docs/dev` excluded): `rg -n -i 'smooth|symmetri|prun|decorrelat|morph'` (files
@@ -158,6 +158,35 @@ capability-matrix row and seven applicability rows, capability-map item `MOD-2` 
 - Full checks: pending (campaigns below).
 
 ## Independent review
+r1 (orchestrator, `$HUB/.hepstats/tmp/review-MOD-2-r1/review-r1.md`): ACCEPT-CONDITIONAL; shape-limit byte-identical,
+study clean. Handling (fix commit after 060b067f2; each fix has a regression test in `test_syst_templates.py`):
+- B1 fixed: `Guard.bad_bins(th, mu)` flags the total mu s + b <= 0 per bin (< 0 where the nominal background is 0) and
+  every normalization factor <= 0, besides the per-sample rule (kept as a deliberate strengthening of spec 3.7, N5,
+  documented in the docstring, the contract reason and core-stats-commands section 32). Tests
+  `test_guard_flags_a_non_positive_total_below_zero_mu` (probe P1 model, --poi-lower -5: failed, guard reports the
+  total) and `test_guard_flags_a_non_positive_normalization_factor` (probe P11).
+- B2 fixed: new condition `variation-not-one-sided` (refuse, smaller-side share of the total |shift| >= 0.05
+  [Proposal]) for `average`; test `test_one_sided_variation_is_refused_for_average` now uses down = nominal; the old
+  same-direction case is `test_same_direction_variation_is_refused_for_average`.
+- C1 fixed: one `smoothing-keeps-shape` item per run on the smallest p, evidence with every nuisance's p and the
+  nuisances kept raw; test with both argument orders.
+- C2 fixed: `template-nonnegative` (fail) added to `smooth` (content <= 0 where the nominal is > 0), checked before the
+  changed set is built: failed, ledgered, no fit; test `test_non_positive_smoothed_template_fails`.
+- N1: `--impact-threshold` 0.05 and SCAN_RANGE 5 marked [Proposal] (help, contract input constraints, section 32).
+- N2: correction to the prereg's `seed_disjointness` (the prereg is immutable): T2-F1 uses 202650001-202650043 in its
+  record and `tests/core/test_four_part_t2f1.py`, outside the scanned `studies/` folders; no collision with the MOD-2
+  bases 202652001 and 202652002.
+- N3: `template_coverage.py:15` "b >= 5 s in every bin" is wrong for model B (bin 3: 60/16 = 3.75, bin 4: 44/10 = 4.4);
+  at mu = -3, theta = 0 the totals stay positive (12 and 14). Docstring error only; the study script is left
+  unchanged (it is pinned by the preregistration).
+- N4 fixed: `template-nonnegative` in symmetrize uses <= 0 where the nominal is > 0; test `test_zero_mirror_fails`.
+- N5: see B1 (documented strengthening).
+- N6 fixed: two-coefficient targets are checked against the convex hull of the template points
+  (`in_convex_hull`); test `test_two_coefficient_target_outside_the_hull_is_rejected`.
+- N7: recorded: the study has no negative control (not required by the CMB-2 pattern); the `pruned` test is nearly
+  trivial (only `tiny` is pruned). Not changed: the prereg is committed and immutable.
+- Study impact: the study script and prereg are unchanged. B1 makes the guard inside `fit_set` stricter (totals and
+  factors); the prereg's failure policy ("the positivity guard fired") covers it, so the prereg still matches.
 
 ## Step 0 default tools
 

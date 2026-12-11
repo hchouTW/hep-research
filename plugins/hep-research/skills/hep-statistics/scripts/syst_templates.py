@@ -70,9 +70,9 @@ Usage (from the skill directory):
   python3 scripts/syst_templates.py smooth --input shapes.json --nuisance jes --method poly --degree 2
   python3 scripts/syst_templates.py prune --input shapes.json --impact-threshold 0.05
   python3 scripts/syst_templates.py morph --input masses.json --target 125 --method moment
-Exit codes: 0 ok; 1 failed (a fit did not converge, an expected yield <= 0 at an evaluated point, a mirrored template
-below 0, a morphing closure failure) or refused (average of a one-sided variation); 2 rejected input; 3 incomplete
-(no closure point for a morphing, or the applicability declaration missing).
+Exit codes: 0 ok; 1 failed (a fit did not converge, an expected yield <= 0 at an evaluated point, a mirrored or
+smoothed template <= 0, a morphing closure failure) or refused (average of a one-sided or same-direction variation);
+2 rejected input; 3 incomplete (no closure point for a morphing, or the applicability declaration missing).
 Standard library only. Importable: load_set, fit_set, positivity, smooth, symmetrize, prune, decorrelate, morph.
 """
 from __future__ import annotations
@@ -113,7 +113,7 @@ LABEL = "[General method]"
 OPERATIONS = ("fit", "positivity", "smooth", "symmetrize", "prune", "decorrelate", "morph")
 SHAPE_CODES = ("code0", "code4p")
 NORM_CODES = ("code0", "code1", "code4")
-SCAN_RANGE = 5.0           # positivity: default half-width of the theta box scanned when no bound is declared
+SCAN_RANGE = 5.0           # positivity: default half-width of the theta box scanned without a declared bound ([Proposal])
 SCAN_POINTS = 2001         # positivity: grid points per nuisance on [-range, range] (plus the exact code4p minima)
 MAX_DEGREE = 5             # smooth poly degree
 MAX_MORPH_POINTS = 50      # morph template points (o)
@@ -222,10 +222,12 @@ def load_set(doc: dict, ctx=None) -> TemplateSet:
 
 # --------------------------------------------------------------------------------------------- guard and fits
 class Guard:
-    """The expected-yield positivity guard (spec 3.7): at every parameter point evaluated inside the declared bound,
-    every sample (signal and background) keeps an expected content > 0 in each bin where its nominal is > 0, and >= 0
-    where its nominal is 0; with mu >= 0 the total mu s + b is then > 0 wherever its nominal is. Points outside the
-    declared bound are excluded by the declaration and not counted."""
+    """The expected-yield positivity guard (spec 3.7). At every parameter point (mu, theta) evaluated inside the
+    declared bounds it flags, per bin: a total expected yield mu s + b <= 0 (< 0 in a bin whose nominal background is 0,
+    where mu = 0 gives an empty bin that the likelihood allows without events); every normalization factor <= 0 (the
+    domain of the likelihood); and, deliberately stricter than spec 3.7, each sample (signal, background) with a content
+    <= 0 where its nominal is > 0 (< 0 where it is 0), so that a template never turns negative even where mu s + b
+    stays positive. Points outside the declared bounds are excluded by the declaration and not counted."""
 
     def __init__(self, ts: TemplateSet, bound: float | None) -> None:
         self.ts, self.bound = ts, bound
@@ -233,20 +235,30 @@ class Guard:
         self.non_positive = 0
         self.first: dict | None = None
 
-    def bad_bins(self, th) -> list:
-        ss, bs = self.ts.model._parts(th)
+    def bad_bins(self, th, mu: float | None = None) -> list:
+        model = self.ts.model
         bad = []
+        for d, t in zip(self.ts.nuis, th):
+            if d["kind"].endswith("_norm"):
+                f = model._factor(d, t)
+                if not (math.isfinite(f) and f > 0.0):
+                    bad.append({"bin": "all", "factor": d["name"], "value": f})
+        ss, bs = model._parts(th)
         for i, (sv, bv, x) in enumerate(zip(ss, bs, self.ts.bins)):
             for name, val, nom in (("background", bv, x["b"]), ("signal", sv, x["s"])):
                 if (nom > 0 and not val > 0.0) or (nom == 0 and val < 0.0) or not math.isfinite(val):
                     bad.append({"bin": i, "sample": name, "value": val})
+            if mu is not None:
+                total = mu * sv + bv
+                if not math.isfinite(total) or total < 0.0 or (total == 0.0 and x["b"] > 0):
+                    bad.append({"bin": i, "sample": "total", "mu": mu, "value": total})
         return bad
 
-    def __call__(self, th) -> None:
+    def __call__(self, th, mu: float | None = None) -> None:
         if self.bound is not None and any(abs(t) > self.bound * (1 + 1e-9) for t in th):
             return
         self.evaluated += 1
-        bad = self.bad_bins(th)
+        bad = self.bad_bins(th, mu)
         if bad:
             self.non_positive += 1
             if self.first is None:
@@ -272,7 +284,7 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
     def f(x):
         th = list(x[1:])
         if x[0] >= poi_lower - 1e-12:
-            guard(th)
+            guard(th, x[0])
         return model.nll(x[0], th, counts, aux)
     k = ts.k
     bound = guard.bound
@@ -528,7 +540,6 @@ def smooth(run: Run, doc: dict, names: list, method: str, degree: int, bandwidth
                                 "bin of the sample")
         entry = {"name": name, "method": method, "parameters": {"degree": degree} if method == "poly" else
                  {"bandwidth_bins": bandwidth}, "sides": {}}
-        keep_raw = False
         smoothed_sides = {}
         for side in ("up", "down"):
             err = _vector(d.get(f"{side}_err"), ts.nb, f"{name} {side}_err")
@@ -540,25 +551,40 @@ def smooth(run: Run, doc: dict, names: list, method: str, degree: int, bandwidth
             entry["sides"][side] = {"chi2": res["chi2"], "ndf": res["ndf"], "p_value": res["p_value"],
                                     "effective_parameters": res["effective_parameters"]}
             smoothed_sides[side] = [nm * (1.0 + v) for nm, v in zip(nominal, res["smoothed"])]
-            keep_raw = keep_raw or res["p_value"] < alpha
-        p_min = min(entry["sides"][s]["p_value"] for s in ("up", "down"))
-        item = run.ctx.check("smoothing-keeps-shape", p_min,
-                             evidence={"nuisance": name, "min_p": p_min},
-                             message=f"{name}: the smoothed variation departs from the raw one beyond the MC errors "
-                                     f"(min p {p_min:.3g}): the smoothing removed a real shape effect; the raw "
-                                     "templates are kept for this nuisance")
-        if keep_raw and item.get("result") == "fail" and item.get("action") == "method-switched":
-            entry["adopted"] = "raw"
-        else:
-            entry["adopted"] = "smoothed"
-            for side in ("up", "down"):
-                changed["nuisances"][j][side] = smoothed_sides[side]
-            entry["smoothed"] = smoothed_sides
+        entry["min_p"] = min(entry["sides"][s]["p_value"] for s in ("up", "down"))
+        entry["_j"], entry["_smoothed"], entry["_nominal"] = j, smoothed_sides, nominal
         report.append(entry)
+    # one ledger item for the run (the ledger keeps one item per condition): the smallest p over the nuisances, with
+    # every nuisance's p and the nuisances that keep their raw templates in the evidence
+    p_all = min(e["min_p"] for e in report)
+    below = [e["name"] for e in report if e["min_p"] < alpha]
+    item = run.ctx.check("smoothing-keeps-shape", p_all,
+                         evidence={"min_p": {e["name"]: e["min_p"] for e in report}, "kept_raw": below},
+                         message=f"{', '.join(below)}: the smoothed variation departs from the raw one beyond the MC "
+                                 "errors: the smoothing removed a real shape effect; the raw templates are kept for "
+                                 "these nuisances")
+    routed = set(below) if item.get("action") == "method-switched" else set()
+    negative = []
+    for e in report:
+        j, sm, nominal = e.pop("_j"), e.pop("_smoothed"), e.pop("_nominal")
+        if e["name"] in routed:
+            e["adopted"] = "raw"
+            continue
+        e["adopted"] = "smoothed"
+        e["smoothed"] = sm
+        for side in ("up", "down"):
+            changed["nuisances"][j][side] = sm[side]
+            negative += [{"nuisance": e["name"], "side": side, "bin": i, "value": v}
+                         for i, (v, nm) in enumerate(zip(sm[side], nominal)) if not v > 0.0]
+    run.ctx.check("template-nonnegative", not negative, evidence={"bins": negative[:20]} if negative else None,
+                  message="a smoothed template has a content <= 0 where its nominal is > 0; never clipped: keep the raw "
+                          "templates or choose another smoothing")
     for side_key in ("up_err", "down_err"):   # the smoothed templates no longer carry the raw MC errors
         for d in changed.get("nuisances") or []:
-            if d.get("name") in names and any(e["name"] == d.get("name") and e["adopted"] == "smoothed" for e in report):
+            if any(e["name"] == d.get("name") and e["adopted"] == "smoothed" for e in report):
                 d.pop(side_key, None)
+    if negative:
+        return {"operation": "smooth", "settings": _settings(run), "nuisances": report, "shape_input": changed}
     raw_fit = run.fit(ts)
     changed_ts = TemplateSet(changed)
     changed_fit = run.fit(changed_ts)
@@ -588,6 +614,14 @@ def same_direction_fraction(nominal: list, up: list, down: list) -> float:
     return same / tot if tot > 0 else 0.0
 
 
+def smaller_side_share(nominal: list, up: list, down: list) -> float:
+    """Total |shift| of the smaller side over the total |shift| of both sides (0 for a one-sided variation, 0.5 for a
+    symmetric one; 0.5 when nothing moves)."""
+    su = sum(abs(u - nm) for nm, u in zip(nominal, up))
+    sd = sum(abs(d - nm) for nm, d in zip(nominal, down))
+    return min(su, sd) / (su + sd) if su + sd > 0 else 0.5
+
+
 def symmetrize(run: Run, doc: dict, name: str, method: str) -> dict:
     ts = load_set(doc, run.ctx)
     j, d = ts.nuisance(name)
@@ -601,8 +635,16 @@ def symmetrize(run: Run, doc: dict, name: str, method: str) -> dict:
         raise TemplateError(f"{name}: a two-point variation (one alternative, no down) takes mirror-up or one-sided, "
                             f"not {method}")
     frac = same_direction_fraction(nominal, up, down)
-    info = {"name": name, "method": method, "two_point": two_point, "same_direction_fraction": frac}
+    small = smaller_side_share(nominal, up, down)
+    info = {"name": name, "method": method, "two_point": two_point, "same_direction_fraction": frac,
+            "smaller_side_share": small}
     if method == "average":
+        run.ctx.check("variation-not-one-sided", small, evidence={"nuisance": name, "smaller_side_share": small},
+                      message=f"{name}: one side carries {small:.1%} of the total shift: a one-sided variation; "
+                              "averaging would halve its effect; use one-sided or mirror-up / mirror-down (with the "
+                              "declaration symmetric-effect)")
+        if "variation-not-one-sided" in run.ctx.fired:
+            return {"operation": "symmetrize", "settings": _settings(run), "nuisance": info}
         run.ctx.check("variation-two-sided", frac, evidence={"nuisance": name, "same_direction_fraction": frac},
                       message=f"{name}: up and down move the same way in {frac:.0%} of the total shift: averaging "
                               "would cancel the effect and this is not a +-1 sigma pair; get a source-level "
@@ -629,9 +671,11 @@ def symmetrize(run: Run, doc: dict, name: str, method: str) -> dict:
             src = up if side == "up" else down
             mirrored = [2.0 * nm - v for nm, v in zip(nominal, src)]
             new_up, new_dn = (src, mirrored) if side == "up" else (mirrored, src)
-    negative = [i for i, (a, b) in enumerate(zip(new_up, new_dn)) if a < 0 or b < 0]
+    negative = [i for i, (a, b, nm) in enumerate(zip(new_up, new_dn, nominal))
+                if (nm > 0 and not (a > 0 and b > 0)) or a < 0 or b < 0]
     run.ctx.check("template-nonnegative", not negative, evidence={"bins": negative[:20]} if negative else None,
-                  message=f"{name}: the symmetrized template is below 0 in bins {negative[:20]}; never clipped: the "
+                  message=f"{name}: the symmetrized template is <= 0 (where the nominal is > 0) or < 0 in bins "
+                          f"{negative[:20]}; never clipped: the "
                           "variation is too large to mirror; keep the raw templates or model it otherwise")
     changed = copy.deepcopy(doc)
     changed["nuisances"][j]["up"], changed["nuisances"][j]["down"] = new_up, new_dn
@@ -984,6 +1028,30 @@ def _interp_1d(points: list, target: float, method: str, edges: list) -> tuple[l
     raise TemplateError(f"target {target:g} is outside the template points")
 
 
+def in_convex_hull(points: list, target: list, tol: float = 1e-12) -> bool:
+    """Whether target lies in the convex hull of 2D points (boundary included; monotone-chain hull)."""
+    pts = sorted({(float(p[0]), float(p[1])) for p in points})
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    if len(pts) < 3:
+        return False
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    hull = lower[:-1] + upper[:-1]
+    if len(hull) < 3:
+        return False
+    t = (float(target[0]), float(target[1]))
+    return all(cross(hull[i], hull[(i + 1) % len(hull)], t) >= -tol for i in range(len(hull)))
+
+
 def _monomials(c) -> list:
     c = [float(c)] if not isinstance(c, list) else c
     if len(c) == 1:
@@ -1081,11 +1149,14 @@ def morph(run: Run, doc: dict, target, method: str, alpha_note: bool = True) -> 
         n_terms = len(_monomials(tgt))
         if len(pts) < n_terms:
             raise TemplateError(f"quadratic morphing in {dim} coefficient(s) needs at least {n_terms} template points")
-        for a in range(dim):
-            vals = [p["value"] if dim == 1 else p["value"][a] for p in pts]
-            inside = min(vals) <= tgt[a] <= max(vals)
-            run.ctx.check("target-inside-range", inside, evidence={"target": tgt, "coefficient": a},
-                          message=f"target {tgt} is outside the template points: no extrapolation")
+        if dim == 1:
+            vals = [p["value"] for p in pts]
+            inside = min(vals) <= tgt[0] <= max(vals)
+        else:
+            inside = in_convex_hull([p["value"] for p in pts], tgt)
+        run.ctx.check("target-inside-range", inside, evidence={"target": tgt},
+                      message=f"target {tgt} is outside the template points (their range, or for two coefficients "
+                              "their convex hull): no extrapolation")
         coef = quadratic_basis(pts)
         morphed = _quadratic_eval(coef, tgt)
         out["morphed"] = morphed
@@ -1175,7 +1246,7 @@ def build_parser() -> argparse.ArgumentParser:
                            help="declared bound |theta| <= A on every nuisance (needs the declaration nuisance-bound)")
         if name == "positivity":
             g.add_argument("--range", type=float, default=SCAN_RANGE, dest="scan_range",
-                           help=f"half-width of the theta box scanned without a declared bound (default {SCAN_RANGE:g})")
+                           help=f"half-width of the theta box scanned without a declared bound (default {SCAN_RANGE:g}, [Proposal])")
         if name == "smooth":
             g.add_argument("--nuisance", required=True, help="comma-separated shape nuisances to smooth")
             g.add_argument("--method", choices=("poly", "kernel"), required=True, help="smoothing method")
@@ -1186,7 +1257,7 @@ def build_parser() -> argparse.ArgumentParser:
             g.add_argument("--method", choices=SYMMETRIZE_METHODS, required=True, help="symmetrization method")
         if name == "prune":
             g.add_argument("--impact-threshold", type=float, default=0.05,
-                           help="prune a nuisance whose Asimov impact is below this fraction of sigma_mu (default 0.05)")
+                           help="prune a nuisance whose Asimov impact is below this fraction of sigma_mu (default 0.05, [Proposal])")
             g.add_argument("--decision-data", choices=("asimov", "observed"), default="asimov",
                            help="data of the pruning decision (observed needs pruning-frozen-before-unblinding)")
         if name == "decorrelate":

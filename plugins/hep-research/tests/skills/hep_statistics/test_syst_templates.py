@@ -196,6 +196,30 @@ class Positivity(unittest.TestCase):
         self.assertEqual(out["guard"]["non_positive"], 0)
         self.assertEqual(names(out)["expected-yield-positive"]["result"], "pass")
 
+    def test_guard_flags_a_non_positive_total_below_zero_mu(self):
+        """r1 B1: with --poi-lower < 0 only the total mu s + b goes <= 0; the guard must report it."""
+        doc = {"bins": [{"n": 0, "b": 1.0, "s": 10.0}, {"n": 0, "b": 1.0, "s": 10.0}],
+               "nuisances": [{"name": "x", "kind": "background_shape", "interpolation": "code0",
+                              "up": [1.1, 1.1], "down": [0.9, 0.9]}]}
+        code, out = cli("fit", doc, "--compare-on", "observed", "--poi-lower", "-5")
+        self.assertEqual(code, 1)
+        self.assertGreater(out["guard"]["non_positive"], 0)
+        self.assertEqual(names(out)["expected-yield-positive"]["result"], "fail")
+        self.assertIn("total", [b.get("sample") for b in out["guard"]["first"]["bins"]])
+        # mu >= 0 (the default bound) keeps the total positive here
+        code, out = cli("fit", doc, "--compare-on", "observed")
+        self.assertEqual(out["guard"]["non_positive"], 0)
+
+    def test_guard_flags_a_non_positive_normalization_factor(self):
+        """r1 B1 (P11): a sigma normalization factor <= 0 times a negative shifted content is positive; flagged."""
+        doc = {"bins": [{"n": 1, "b": 1.0, "s": 1.0}],
+               "nuisances": [{"name": "n", "kind": "background_norm", "sigma": 0.5},
+                             {"name": "x", "kind": "background_shape", "interpolation": "code0", "up": [2.0],
+                              "down": [0.0]}]}
+        ts = TOOL.TemplateSet(doc)
+        bad = TOOL.Guard(ts, None).bad_bins([-2.0, -3.0], 0.0)
+        self.assertIn({"bin": "all", "factor": "n", "value": 0.0}, bad)
+
     def test_undeclared_interpolation_is_rejected(self):
         doc = one_bin(1.2, 0.8)
         del doc["nuisances"][0]["interpolation"]
@@ -232,6 +256,34 @@ class Smoothing(unittest.TestCase):
         self.assertEqual((item["result"], item["action"], item["method_switched_to"]), ("fail", "method-switched", "fit"))
         self.assertEqual(out["shape_input"]["nuisances"][1]["up"], up)
 
+    def test_several_nuisances_record_one_item_with_the_worst_outcome(self):
+        """r1 C1: the ledger keeps one item per condition; a route must not depend on the order of --nuisance."""
+        step_up = [b * (1.10 if k >= 3 else 1.0) for k, b in enumerate(B)]
+        step_dn = [b * (0.90 if k >= 3 else 1.0) for k, b in enumerate(B)]
+        res = {"name": "res", "kind": "background_shape", "interpolation": "code0", "up": step_up, "down": step_dn,
+               "up_err": [0.002 * b for b in B], "down_err": [0.002 * b for b in B]}
+        for order in ("jes,res", "res,jes"):
+            code, out = cli("smooth", template_set(extra=[res]), "--nuisance", order, "--method", "poly",
+                            "--degree", "1")
+            item = names(out)["smoothing-keeps-shape"]
+            self.assertEqual((item["result"], item["action"]), ("fail", "method-switched"), order)
+            self.assertEqual(item["evidence"]["value"]["kept_raw"], ["res"])
+            adopted = {e["name"]: e["adopted"] for e in out["nuisances"]}
+            self.assertEqual(adopted, {"jes": "smoothed", "res": "raw"})
+
+    def test_non_positive_smoothed_template_fails(self):
+        """r1 C2: a smoothed content <= 0 is a tool outcome (failed, ledgered), not a rejected input."""
+        rel = [0.0, -0.3, -0.6, -0.9, -0.95, -0.98]
+        down = [b * (1 + r) for b, r in zip(B, rel)]
+        up = [b * (1 - r) for b, r in zip(B, rel)]
+        doc = template_set(up, down)
+        doc["nuisances"][1]["up_err"] = doc["nuisances"][1]["down_err"] = [0.5 * b for b in B]
+        code, out = cli("smooth", doc, "--nuisance", "jes", "--method", "poly", "--degree", "1")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual(names(out)["template-nonnegative"]["result"], "fail")
+        self.assertNotIn("comparison", out)
+
     def test_errors_are_required(self):
         doc = template_set()
         del doc["nuisances"][1]["up_err"]
@@ -265,13 +317,35 @@ class Symmetrization(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(names(out)["symmetric-effect"]["action"], "warned")
 
-    def test_one_sided_variation_is_refused_for_average(self):
+    def test_same_direction_variation_is_refused_for_average(self):
         up = [b * 1.05 for b in B]
         down = [b * 1.03 for b in B]
         code, out = cli("symmetrize", template_set(up, down), "--nuisance", "jes", "--method", "average")
         self.assertEqual(code, 1)
         self.assertEqual(out["status"], "refused")
+        self.assertEqual(names(out)["variation-two-sided"]["result"], "fail")
         self.assertNotIn("shape_input", out)
+
+    def test_one_sided_variation_is_refused_for_average(self):
+        """r1 B2: down = nominal (a truly one-sided variation) would be halved by averaging."""
+        up = [b * 1.10 for b in B]
+        code, out = cli("symmetrize", template_set(up, list(B)), "--nuisance", "jes", "--method", "average")
+        self.assertEqual(code, 1)
+        self.assertEqual(out["status"], "refused")
+        self.assertEqual(out["nuisance"]["smaller_side_share"], 0.0)
+        self.assertEqual(names(out)["variation-not-one-sided"]["result"], "fail")
+        self.assertNotIn("shape_input", out)
+        code, out = cli("symmetrize", template_set(up, list(B)), "--nuisance", "jes", "--method", "one-sided")
+        self.assertEqual(code, 0, out)
+
+    def test_zero_mirror_fails(self):
+        """r1 N4: a mirrored content of exactly 0 where the nominal is > 0 is not a template."""
+        up = [b * (2.0 if k == 2 else 1.01) for k, b in enumerate(B)]
+        down = [b * 0.99 for b in B]
+        code, out = cli("symmetrize", template_set(up, down), "--nuisance", "jes", "--method", "mirror-up",
+                        appl=declare("symmetric-effect"))
+        self.assertEqual(code, 1)
+        self.assertEqual(names(out)["template-nonnegative"]["evidence"], {"bins": [2]})
 
     def test_negative_mirror_fails_and_is_never_clipped(self):
         up = [b * (3.5 if k == 5 else 1.01) for k, b in enumerate(B)]
@@ -405,6 +479,14 @@ class Morphing(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertAlmostEqual(out["morphed"][0], nu(0.5, 0.5)[0], places=9)
         self.assertAlmostEqual(out["eft_scan_input"]["Q"][0][1][0], 0.15, places=9)
+
+    def test_two_coefficient_target_outside_the_hull_is_rejected(self):
+        """r1 N6: (1, -1) is inside the bounding box of the points but outside their convex hull."""
+        pts = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1)]
+        doc = {"edges": [0.0, 1.0], "templates": [{"value": [a, b], "counts": [10.0 + a + b], "unweighted": True}
+                                                  for a, b in pts]}
+        self.assertEqual(cli("morph", doc, "--target", "1,-1", "--method", "quadratic")[0], 2)
+        self.assertEqual(cli("morph", doc, "--target", "0.5,0.5", "--method", "quadratic")[0], 0)
 
     def test_negative_benchmarks(self):
         self.assertEqual(cli("morph", morph_doc(), "--target", "150", "--method", "moment")[0], 2)
