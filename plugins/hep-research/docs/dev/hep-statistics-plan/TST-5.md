@@ -11,8 +11,8 @@
 - Branch / FORK: hepstats/tst-5 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration after FIX-PHASE2-ROWS, on
   INTEGRATION 42a3692ec of gate 2)
 - Status: done, ready for review (campaigns collected and compared; ec_2d verdict pass; reviews r1, r2 and r3
-  handled; step-10 readers at the r3 fix commit bc561e101: pilots -44 and -46 (readers-final3, readers-slow3)
-  requested, -42 approved; -36, -38 and -40 withdrawn)
+  handled; step-10 readers at the r3 fix commit bc561e101: pilots -42, -44 and -46 done (all OK), full
+  requests -48, -50 and -52 pending; -36, -38 and -40 withdrawn)
 
 ## Current state check
 
@@ -499,10 +499,23 @@ readers-final3 (after the -40 rejection), at the same commit bc561e101. List dir
 
 | Request | Campaign | Commit | Kind | Chunks | Status |
 |---|---|---|---|---|---|
-| TST-5-readers-final3-44 | readers-final3 | bc561e101 | pilot (c0000 of 20) | c0000 | requested |
-| TST-5-readers-slow3-46 | readers-slow3 | bc561e101 | pilot (c0000 of 12, test_propagation_fit_m1) | c0000 | requested |
+| TST-5-readers-final3-44 | readers-final3 | bc561e101 | pilot (c0000 of 20) | c0000 | done: wn14, 282 s, max RSS 283 MB, 35/35 modules OK |
+| TST-5-readers-slow3-46 | readers-slow3 | bc561e101 | pilot (c0000 of 12, test_propagation_fit_m1) | c0000 | done: wn14, 227 s, 1/1 OK |
+| TST-5-readers-slow2-42 | readers-slow2 | bc561e101 | pilot (c0000 of 5, test_tool_contract) | c0000 | done: wn14, 92 s, 1/1 OK |
+| TST-5-readers-final3-48 | readers-final3 | bc561e101 | full | c0001-c0019 | requested |
+| TST-5-readers-slow3-50 | readers-slow3 | bc561e101 | full | c0001-c0011 | requested |
+| TST-5-readers-slow2-52 | readers-slow2 | bc561e101 | full | c0001-c0004 | requested |
 
-Both 1 CPU, 2000 MB, 01:00:00, throttle 12, 8-node exclusion. Withdrawn plain block 5 requests: -43, -45.
+All 1 CPU, 2000 MB, 01:00:00, 8-node exclusion; throttle 12 (readers-slow2: 5). Withdrawn plain block 5 requests:
+-43, -45, -47, -49, -51.
+
+Pilot checks:
+- Every pilot log ends in OK, with no Traceback.
+- All three pilots ran on hpa-wn14, which is not among the drained nodes (wn12, wn13, wn22, wn29). Their 2-h windows
+  had all closed at 03:25Z on 12-11; the last one closed at 03:08Z.
+- The full requests keep the pilot resources: the pilot peak RSS was 283 MB, and the pessimistic maximum chunk is
+  1357 s (847 s for the single-module slow3 chunks).
+- The argparse proof on the full specs gives 678/678, 12/12 and 5/5 modules, each covered once.
 
 ## Open issues
 
