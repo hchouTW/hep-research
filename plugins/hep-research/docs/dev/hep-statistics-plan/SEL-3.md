@@ -113,15 +113,80 @@ Tiers (A9.6, from the login-node run of the committed tests): every judged item 
 weighted toys of about 2000 events take about 2 s); the whole module runs in about 9 s of test time. No Slurm study.
 
 ## Verification
+- Preregistration `studies/SEL-3/factorization-acceptance.prereg.json` committed in 1f63a0802 before any computation;
+  never edited. All judged items are fast tier (committed tests in `test_cutflow_factorization`), so no study campaign.
+- Acceptance (login node, lrun, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, 2026-12-10), all met:
+  - Fisher super-uniformity (exact enumeration, 5 N x 25 margins x 4 levels): largest P(p <= alpha)/alpha 0.20, 0.33,
+    0.82, 0.78, 0.81 at N = 4, 8, 15, 30, 50 (criterion <= 1 + 1e-12 relative to alpha).
+  - Holm family over three pairs (exact): largest FWER 0.45 alpha; the uncorrected family (recorded, not judged)
+    reaches 1.51 alpha (N = 12, all p = 0.5, alpha 0.3173 -> 0.478).
+  - Exact recovery (C, sample odds ratio, N-1 efficiencies, overlap covariance, Poisson and fixed): all within 1e-12.
+  - Weighted coverage of C (2200 toys each, seeds 202646001/202646002): 0.682 and 0.684 (threshold 0.6527, binomial
+    error 0.0099); pull means 0.007 and -0.039, widths 1.006 and 1.007.
+  - Recorded only: exact coverage of the unweighted delta interval, independent/correlated, 0.698/0.656 (N = 20),
+    0.686/0.681 (50), 0.684/0.681 (100), 0.683/0.682 (200).
+- Tests (login node, lrun): test_cutflow_factorization 30 OK; test_metamorphic 26 OK (case
+  `sel3-adjacent-cut-swap-statistical` ran); 23 reader modules (test_cutflow_factorization,
+  test_reconstruction_old_recipes, test_applicability_contracts, test_applicability_tools, test_tool_contract,
+  test_core_stats_guide, test_skill_scripts, test_python_compat, test_reference_inventory, test_reference_links,
+  test_doc_consistency, test_shipped_links, test_capability_map, test_documented_output_claims, test_routing_tables,
+  test_check_layering, test_reference_soft_budget, skills.test_cli_contract, test_intervals_studies, test_metamorphic,
+  test_skill_resources, test_check_instruction_text, test_cli_robustness): 292 OK, 1 skipped, 774 s.
+- Step-7 tool checks at HEAD c0745bc91, all pass: `build_applicability_table.py --check`, `skill_scripts.py --check`,
+  `reference_inventory.py --check`, `capability_map.py --check`, `insert_interpreter_guard.py --check`,
+  `check_layering.py`, `check_instruction_text.py`, `check_wiring.py --since FORK`, `measure_entrypoints.py --no-cli`,
+  `check_routing_static.py`, `contracts/tool_contract.py` on the new contract (with the help check),
+  `check_naming.py --base BASE_COMMIT` (after renaming `_root` to `_plugin_root`); CHANGELOG and VALIDATION diffs are
+  append-only; `sci-fixes.json` untouched.
+- Module selection for the units campaigns: `modlist2.py` (FORK..HEAD) gave 701 modules including test_batch_privacy
+  (class 1/2/3, readers, help runners; 117 are selected first through `core/stats/applicability.py`); added by hand
+  `tests.core.test_intervals_studies` (importlib gap, loads INF-1 study scripts). Excluded modules were grepped for
+  `sys.path.insert`/`import_module`/`run_path`/`spec_from_file_location`; the only hits naming a changed area are
+  `tests.adapters.test_calo_scenarios` (word "multiplicity" in a calorimeter scenario, not `core/stats/multiplicity.py`:
+  no edge) and `test_intervals_studies` (added). Registered profile tests are covered by the static check (ruling
+  2026-12-07). `test_batch_privacy` runs as its own single-chunk campaigns. Files in `$HUB/.hepstats/SEL-3/`.
+- Full checks (step 7): pending, see Batch runs.
 
 ## Independent review
 
 ## Step 0 default tools
 
 ## Test timings and optional modules
+- New module `tests.skills.hep_statistics.test_cutflow_factorization`: about 9 s test time, about 36 s wall (login
+  node, lrun). `tests.core.metamorphic_cases_sel3` is a case module run by test_metamorphic (about 1 s). No module needs
+  pyhf or ROOT.
 
 ## Deferred metamorphic tests
+None. The statistical part of the adjacent-cut swap that R10b deferred to SEL-2/SEL-3 is now
+`sel3-adjacent-cut-swap-statistical` (registered in `tests/core/metamorphic.py`); the owners of the R10b/T1 Pending
+entry may narrow it.
 
 ## Batch runs
+Prepared 2026-12-11 with block 5 and `add_exclude_wn10.sh` (8-node exclude list; THROTTLE=12 for the units
+campaigns); not submitted (the orchestrator submits). The plain block-5 requests -1, -3, -5, -7, -9, -11 are withdrawn.
+Module list `$HUB/.hepstats/SEL-3/units.list` (one `+`-joined token, 701 modules, order.py, estimated max chunk
+1285 s; slow modules in different chunks); dry-run argparse proofs `units.dryrun.txt` (24 ranges, 0 failed) and
+`privacy.dryrun.txt`. Resume file `$HUB/.hepstats/jobs/SEL-3/resume.json`.
+
+| Request | Campaign | Mode | Commit | Chunks | Resources | Status |
+|---|---|---|---|---|---|---|
+| SEL-3-static-fork-2 | static-fork | check (static, 1 shard, 2 jobs) | 36fc8afc6 (FORK) | 1 | 8 CPU, 16 GB, 2 h | prepared |
+| SEL-3-static-head-4 | static-head | check | c0745bc91 | 1 | 8 CPU, 16 GB, 2 h | prepared |
+| SEL-3-units-fork-6 | units-fork | modules, pilot (c0000) | 36fc8afc6 (FORK) | 24 x 30 (last 11), throttle 12 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-units-head-8 | units-head | modules, pilot (c0000) | c0745bc91 | 24, same list | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-privacy-fork-10 | privacy-fork | modules (test_batch_privacy) | 36fc8afc6 (FORK) | 1 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-privacy-head-12 | privacy-head | modules (test_batch_privacy) | c0745bc91 | 1 | 1 CPU, 2 GB, 1 h | prepared |
 
 ## Open issues
+1. Layout deviation (A6.1 #1): the operations live in a new script `cutflow_factorization.py`, not as subcommands of
+   `cutflow_stats.py`, because SEL-2 creates that file in parallel from the same FORK. Merging them later is a
+   follow-up for whoever owns both.
+2. Shared lines with SEL-2: the script count line of `skills/hep-statistics/README.md` ("fifty-three") and Contents
+   item 25 of `references/core-stats-commands.md`; the orchestrator resolves them at block 3. Shared files appended to:
+   CHANGELOG.md, VALIDATION.md, docs/capability-matrix.md, tests/core/metamorphic.py (CASE_MODULES),
+   tests/skills/test_cli_robustness.py (MISSING_FILE_ARGS), tests/contracts/test_reconstruction_old_recipes.py
+   (LATER_CONTRACTS), references/skill-scripts.md, references/applicability.md, hep-measurement
+   references/correction-chain.md; regenerated applicability_table.json, skill_scripts.json, reference-inventory.*.
+3. The odds-ratio exact recovery is judged on the sample odds ratio (the population value of a constructed
+   population); the conditional MLE that is also reported differs from it by design and is checked against an
+   independent noncentral-hypergeometric oracle instead.
