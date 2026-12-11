@@ -57,6 +57,9 @@ Since hep-statistics T2 every Step 0 default tool is declared, among them `likel
 `pdf_reweighting.py`, `unfolding_diagnostics.py closure`, `modulation_series_fit.py c90-fit`, `simcal_chain.py`
 (`check`, `p4`) and `result_artifact.py`. Their conditions record the checks and warnings these tools already made,
 so their exit codes are unchanged; the list is the "Robust Step 0 default tools" table of `docs/capability-matrix.md`.
+Every subcommand of `unfolding_coverage_gate.py` (hep-statistics CMB-2) is declared too; a coverage test below
+nominal - delta is a fail condition (`coverage-per-bin`, `coverage-joint`), too few toys a calibrate condition
+(`toy-count-sufficient`) ([unfolding](unfolding.md#coverage-gate-over-a-family-of-truths)).
 
 ## What happens when a condition fails
 

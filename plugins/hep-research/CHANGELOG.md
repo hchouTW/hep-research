@@ -5,6 +5,26 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
+  full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
+  control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION
+  HEPSTATS-CMB-2-GATE). `unfolding.md` (review r1): fully Bayesian and unbinned unfolding need the same gate rule with
+  their own outer toys; `unfolding_coverage_gate.py` does not support them.
+- hep-statistics CMB-2 (unfolding coverage gate): new skill script `skills/hep-statistics/scripts/unfolding_coverage_gate.py` (standard library) with tool contract `contracts/tool_contracts/unfolding_coverage_gate.json`
+  (1.2.0; applicability on every operation; `core/stats/applicability_table.json` regenerated). `plan` gives the toy
+  count of the gate (m = (bins + 1) x truths tests; N >= z^2_{1-alpha/m} C (1 - C) / delta^2 and N >= C (1 - C) /
+  0.01^2); `gate` runs the outer-toy coverage of `unfolding_diagnostics.py outer-coverage` at every truth of a family
+  declared in advance (at least 3 `[Proposal]`) and fails the run (status `failed`, exit 1) when a per-bin or joint
+  coverage point estimate is below nominal - delta (delta = min(0.03, 0.3 (1 - C)) `[Proposal]`); every test passing
+  with fewer toys than required is `incomplete` (exit 3); one-sided Clopper-Pearson upper bounds are reported as
+  information. Procedure options: Tikhonov or TSVD, strength chosen per toy (GCV, LOO-CV, L-curve corner) or fixed,
+  undersmoothing, and iterated bias-corrected intervals; the joint Delta chi^2 test has a declared inverse or
+  pseudo-inverse (declared rank) rule. `choose` picks the strongest setting that passes and verifies it on independent
+  toys. The output's `coverage_report` fulfils the `coverage-report` obligation of the R8 `regularization` extension
+  point. New test module `tests/skills/hep_statistics/test_unfolding_coverage_gate.py`; references `unfolding.md`
+  (coverage gate; fully Bayesian and unbinned unfolding evaluated, not included), `core-stats-commands.md` (section
+  25), `skill-scripts.md`, `applicability.md`, `extension-points.md`; capability matrix and map (item CMB-2 on
+  `unfolding`). Existing tools are unchanged.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

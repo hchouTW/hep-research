@@ -44,6 +44,7 @@ LATER_CONTRACTS = LATER_CONTRACTS | {  # hep-statistics T2 (1.2.0, applicability
     "li_ma_significance.json", "look_elsewhere.json", "project_uncertainty.json", "tail_extrapolation.json",
     "pdf_reweighting.json", "split_consistency.json", "result_artifact.json", "simcal_chain.json",
     "unfolding_diagnostics.json", "modulation_series_fit.json"}
+LATER_CONTRACTS = LATER_CONTRACTS | {"unfolding_coverage_gate.json"}  # hep-statistics CMB-2 (1.2.0, applicability declared)
 NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 

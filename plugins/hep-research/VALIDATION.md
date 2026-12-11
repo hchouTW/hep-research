@@ -2731,3 +2731,52 @@ Every chunk passed the content scan (no NUL bytes, JSON parses, no truncated log
 17:35:54Z, wn13 16:33:35Z, wn14 17:32:39Z, wn17 17:37:12Z; no drain of these nodes on 2026-12-10 (`sacctmgr show event`,
 `sinfo -R`, checked at 17:59Z and again before the record was closed, see the INF-5 record).
 Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-CMB-2-GATE (2026-12-10, login node E6; Slurm study pending): unfolding coverage gate (task hep-statistics CMB-2)
+
+- Tool: `skills/hep-statistics/scripts/unfolding_coverage_gate.py` (`plan`, `gate`, `choose`), contract
+  `contracts/tool_contracts/unfolding_coverage_gate.json`. Synthetic inputs only. Linux EL9 x86_64, Python 3.13.18,
+  standard library, login node under `lrun`.
+- `tests/skills/hep_statistics/test_unfolding_coverage_gate.py`: 24 tests OK (20 s). Measured:
+  - toy count: m = 60 tests at C = 0.683, delta 0.03, alpha 0.05: 2,378 (2,380 at C = 0.6827; the spec's "about
+    2,400"); binomial floor 2,167 at C = 0.6827; 10 bins and 5 truths (m = 55): 2,341.
+  - at a single truth the gate's per-bin and joint coverages equal those of `unfolding_diagnostics.py
+    outer-coverage` exactly (6-bin problem, 60 toys, seed 11: fixed Tikhonov 1e-3, GCV over 1e-5..1e-1, and fixed
+    Tikhonov with redrawn response (4000 MC events per truth bin) and efficiency uncertainty 0.03, exponential
+    correlation length 2); the bias agrees to 1e-9 relative.
+  - 6-bin problem (Gaussian smearing 0.6 bin widths, efficiency 0.9; truths exp(-s x), s = 0.4, 0.2, 0.7; total
+    6000): full-rank TSVD covers within 4 binomial errors of 0.6827 in every bin and jointly (400 toys, seed 21);
+    Tikhonov at relative strength 1.0 fails (200 toys, seed 31, exit 1); an efficiency uncertainty of 0.1 left out
+    of the covariance fails at delta 0.1 (200 toys, seed 32); TSVD 4 of 6 under the inverse rule fails every toy
+    (near-singular covariance), and with the declared pseudo-inverse rank 4 none fails.
+- Coverage study `gate_family` (preregistration
+  `docs/dev/hep-statistics-plan/studies/CMB-2/gate_family.prereg.json`, development record): the
+  examples/unfolding-coverage problem (10 bins), 5 truths fixed in advance, m = 55 tests per arm, 2,400 toys per
+  truth (seeds 202644000-202644004); tested arm: full-rank inversion; negative control: Tikhonov 0.1; recorded:
+  fixed Tikhonov 1e-2, 1e-3, 1e-4 and GCV with and without undersmoothing and bias correction. Results pending
+  (Slurm).
+- Micro-benchmark (seed 1, not the study stream): 30 to 40 ms per item (9 arms), 6 to 8 CPU-minutes for the 12,000
+  items.
+- Review r1 (2026-12-10, N2): the single-truth equality with `outer-coverage` holds when no toy's covariance is near
+  singular. The gate's rcond eigenvalue test (1e-12) can fail a toy that `outer-coverage`'s solve accepts. Reviewer
+  rerun, 80 toys: equal for full-rank TSVD, Tikhonov LOO-CV, L-curve and GCV with an efficiency uncertainty; one toy
+  differs for TSVD {8, 6, 4} chosen by GCV with a redrawn response. The study arms are all full rank.
+- Coverage study `gate_family` result (2026-12-10, Slurm E6): preregistration
+  `docs/dev/hep-statistics-plan/studies/CMB-2/gate_family.prereg.json` committed in 37f884249 and unchanged since; run
+  at 37f884249, campaign gate-family (request CMB-2-gate-family-14, config hash f147001200cb, bundle 4ef3fcafb09f), one
+  chunk of 12,000 items, Slurm job 8342563 on hpa-wn13, 185 s, exit 0, ended about 17:02:42Z; toys from the prereg
+  seed 202644000 (bases 202644000-202644004); output scan clean (no NUL bytes, empty logs). Threshold C - delta =
+  0.6527 (0.6827 - 0.03), 2,341 toys required, 2,400 per truth run. Per arm (55 tests each: 10 bins and the joint test
+  at 5 truths):
+  - inversion (tested): pass, 0 of 55 tests below 0.6527; smallest per-bin coverage 0.661, joint 0.667 to 0.688; failed toys 0%
+  - tik_1e-1 (negative-control): fail, 33 of 55 tests below 0.6527; smallest per-bin coverage 0.001, joint 0.000 to 0.010; failed toys 0%
+  - tik_1e-2 (recorded): fail, 13 of 55 tests below 0.6527; smallest per-bin coverage 0.380, joint 0.312 to 0.664; failed toys 0%
+  - tik_1e-3 (recorded): pass, 0 of 55 tests below 0.6527; smallest per-bin coverage 0.655, joint 0.659 to 0.692; failed toys 0%
+  - tik_1e-4 (recorded): pass, 0 of 55 tests below 0.6527; smallest per-bin coverage 0.661, joint 0.667 to 0.690; failed toys 0%
+  - gcv (recorded): fail, 22 of 55 tests below 0.6527; smallest per-bin coverage 0.463, joint 0.343 to 0.451; failed toys 0%
+  - gcv_bc (recorded): fail, 11 of 55 tests below 0.6527; smallest per-bin coverage 0.575, joint 0.370 to 0.566; failed toys 0%
+  - gcv_us1 (recorded): fail, 3 of 55 tests below 0.6527; smallest per-bin coverage 0.676, joint 0.612 to 0.670; failed toys 0%
+  - gcv_us1_bc (recorded): pass, 0 of 55 tests below 0.6527; smallest per-bin coverage 0.684, joint 0.662 to 0.680; failed toys 0%
+- Verdict (preregistered rule): pass. The tested arm passes the gate and the negative control fails it. The recorded
+  arms show what the gate is for: GCV-chosen Tikhonov undercovers at every truth (joint 0.34 to 0.45), bias correction
+  alone does not repair it, one undersmoothing step alone fails 3 tests, and both together pass.

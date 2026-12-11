@@ -29,6 +29,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
 24. [Cutflow format `cutflow/1` (`contracts/cutflow.py`)](#cutflow-format-cutflow1-contractscutflowpy)
 25. [Likelihood-level combination (`combine_likelihoods.py`)](#likelihood-level-combination-combine_likelihoodspy)
+26. [Unfolding coverage gate (`unfolding_coverage_gate.py`)](#unfolding-coverage-gate-unfolding_coverage_gatepy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1180,3 +1181,37 @@ under two ids. Failed (exit 1): an unconverged fit, an interval cut by the POI r
 A rho with `declared` false is incomplete (exit 3) unless `rho_scan {name: [values]}` is attached (`rho-declared`,
 calibrate; values in [0, 1], else rejected). In `combine` the nominal fit and every scan row get the failure checks and
 the BLUE warning, as in `rho-scan`; the spread counts the rows whose interval is open. Negative BLUE weights warn. Conditions: `contracts/tool_contracts/combine_likelihoods.json`.
+
+## Unfolding coverage gate (`unfolding_coverage_gate.py`)
+
+`skills/hep-statistics/scripts/unfolding_coverage_gate.py` (hep-statistics CMB-2; standard library) gates a
+regularized unfolding procedure on its coverage over a family of truths declared in advance. The toys are those of
+`unfolding_diagnostics.py outer-coverage`: Poisson data at the truth through the true response (with the MC response
+and the efficiency redrawn when declared), the regularization chosen inside the toy, the covariance built from the
+toy's own counts. Truth t uses seeds `toy_seed(seed + t, i)`; all procedures of one run share the toys.
+
+- `plan --bins B --truths T [--nominal C] [--alpha A] [--delta D]`: m = (B + 1) T tests and the required toys,
+  max(ceil(z^2_{1-A/m} C (1 - C) / D^2), ceil(C (1 - C) / 0.01^2)); no toys.
+- `gate --input F --toys N --seed S`: per bin and joint coverage at every truth, bias with its standard error, the
+  one-sided Clopper-Pearson upper bound at 1 - A/m (information only), the failing tests, the smallest margin and the
+  verdict. Input: `response`, `truth` (the analyst's model truth, weights of the linear methods), `truths` (at least 3
+  `{name, values}`), `procedure` (`method` tikhonov or tsvd, `values`, `criterion` gcv, loo_cv, l_curve_corner or
+  fixed, `undersmooth_steps`, `interval` standard or bias-corrected, `bias_correction_iterations`), optional `joint`
+  (`{"rule": "inverse"}` or `{"rule": "pseudo-inverse", "rank": r}`), `rcond` (1e-12), `nominal` (0.6827), `alpha`
+  (0.05), `delta` (min(0.03, 0.3 (1 - C)) `[Proposal]`), `mc_events_per_truth_bin`, `efficiency_uncertainty`,
+  `covariance_omits` (as `outer-coverage`).
+- `choose --input F --toys N --seed S`: the gate of each fixed setting of `procedure.values` on the same toys, the
+  strongest setting that does not fail, and its gate again on independent toys (seed + 1000 + t), which decides.
+- Status and exit: 0 pass; 1 `failed` (a coverage below C - delta, or no setting passes, or the verification fails);
+  2 rejected input; 3 `incomplete` (every test passes with fewer toys than required: calibrate with more toys).
+  Failed toys (a near-singular covariance under the inverse rule, a declared rank not available, an empty redrawn
+  response column, no L-curve corner) count as not covering.
+- Applicability (tool contract `contracts/tool_contracts/unfolding_coverage_gate.json`; methods
+  `unfolding-coverage-toy-count`, `unfolding-coverage-gate`, `unfolding-coverage-choice`): `response-probabilities`,
+  `truth-efficiency`, `truth-family-size` (>= 3 `[Proposal]`) reject; `coverage-per-bin`, `coverage-joint`,
+  `setting-passes`, `verification-passes` fail; `toy-count-sufficient` calibrate (input `toys`); `delta-default` and
+  `toy-failure-rate` warn.
+- Library: `toys_required`, `Problem`, `Procedure`, `run_family` (additive counts of an index range; `merge_counts`)
+  and `verdict`, for batch studies; `coverage_report(out)` gives the calibration record of the R8 `coverage-report`
+  obligation. What it does not do: D'Agostini iterations and forward folding (their covariance is not linear in the
+  counts), and systematics other than the response statistics and the efficiency scale factors.
