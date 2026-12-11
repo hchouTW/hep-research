@@ -2507,3 +2507,22 @@ had a drain event. The first static pair ran on hpa-wn12, which was drained for 
 - `tests.skills.hep_statistics.test_cutflow_compare`: 46 tests OK, 35.7 s. The pre-registered coverage output is
   byte-identical to the first run. 13 reader modules and 12 tool checks pass, including check_naming (no new
   finding).
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE-CAMPAIGNS (2026-12-11, Slurm, E6): FORK/HEAD comparison and run of record (task hep-statistics SEL-6)
+
+Campaigns at FORK 36fc8afc6 and HEAD ae2258b4d, with the 8-node exclude list. The ceph incident of 07:20-07:50Z
+voided the first units, static-head and privacy-fork runs, which were redone. The runs below used nodes hpa-wn11,
+wn14 and wn18. None of them was drained, none overlapped the incident window, and every record is free of NUL bytes,
+timeouts and truncation.
+- Run of record for the pre-registered coverage (review r1 C1): job 8360709_0 (units-head4 chunk c0001, hpa-wn11),
+  `tests.skills.hep_statistics.test_cutflow_compare` 46 OK in 12.2 s. Its coverage output is byte-identical to the
+  login-node runs: E1 0.805 and E2 0.803 times alpha; C3 non-rejection 0.9415-0.9555; C4 agreement 0.952 and 0.955.
+  Grade unchanged: tested (fast tier, full pre-registered N).
+- Targeted test modules: 803 at both commits (the same list and order), 33 chunks each. 802 have the same test count
+  and status at both commits. The only difference is `test_cutflow_compare`: an import error at FORK (the module is
+  new), 46 OK at HEAD. Two modules are not OK at both commits, in the same way:
+  `profiles.theory.cr-secondary-antiprotons.tests.test_published_sets` (No module named 'test_artifacts') and the
+  event-display `test_page` (no tests ran). Both are outside SEL-6.
+- Static check (`run_all_checks --part static`): 32 checks with the same outcome at both commits. 30 pass; 2 skip
+  at both.
+- `test_batch_privacy`: 1 OK at both commits.

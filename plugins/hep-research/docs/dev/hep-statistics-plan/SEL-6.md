@@ -155,7 +155,11 @@ once it has run); the login-node runs are the development and reproduction runs.
   (37 tests, e.g. test_stats_covariance, test_build_covariance, test_calo_scenarios; 63 profile tests); plus
   test_intervals_studies (already in). 800 modules; test_batch_privacy in its own campaigns. Files in
   `$HUB/.hepstats/SEL-6/`.
-- Full checks (step 7): pending, see Batch runs.
+- Full checks (step 7), closed 2026-12-11: units FORK/HEAD 803 modules each, 802 identical, the one difference
+  being test_cutflow_compare (new: import error at FORK, 46 OK at HEAD); test_published_sets and the event-display
+  test_page are not OK at both, identically; static checks 32/32 identical (30 pass, 2 skip); test_batch_privacy
+  1 OK at both. Run of record: job 8360709_0 (units-head4 c0001). Comparison files: `$HUB/.hepstats/SEL-6/units-compare.txt`,
+  `final.scan.txt`. Latest chunk end 12:43:23Z (2-h window to 14:43:23Z). VALIDATION HEPSTATS-SEL6-CUTFLOW-COMPARE-CAMPAIGNS.
 
 ## Independent review
 - r1 (orchestrator step 8, `$HUB/.hepstats/tmp/review-SEL-6/review-r1.md`): ACCEPT-CONDITIONAL. B1 (automatic pairing
