@@ -271,7 +271,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `readout-digitization-and-overlay.md` | hep-detector | 9.6 | no | 4 | - | e2957da10 2026-10-25 |
 | `reconstruction-method-contract.md` | hep-detector | 11.2 | no | 1 | - | e49501f26 2026-11-19 |
 | `reconstruction-performance-and-truth-matching.md` | hep-detector | 11.6 | yes | 15 | hep-computing | 5e3b104ef 2026-10-29 |
-| `resolution-shape-models.md` | hep-detector | 25.0 | no | 12 | hep-statistics | ef0881a68 2026-11-29 |
+| `resolution-shape-models.md` | hep-detector | 25.0 | no | 12 | hep-statistics | d8de43c53 2026-12-10 |
 | `response-and-forward-folding.md` | hep-detector | 16.0 | yes | 18 | hep-computing, hep-measurement, hep-statistics | fb46f698c 2026-12-05 |
 | `sensor-and-gas-transport-tools.md` | hep-detector | 25.4 | no | 4 | hep-computing | 2295bf8b4 2026-12-05 |
 | `signal-formation-and-readout.md` | hep-detector | 21.5 | no | 15 | hep-citations | a11144ef5 2026-11-29 |
@@ -363,8 +363,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `applicability.md` | hep-statistics | 13.8 | no | 65 | - | d4a2a5a5b 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 10 | - | b63e5dcbd 2026-12-10 |
-| `core-stats-commands.md` | hep-statistics | 128.5 | yes | 17 | hep-detector, hep-measurement | 5dfa09d31 2026-12-11 |
-| `core-stats-guide.md` | hep-statistics | 7.1 | yes | 25 | hep-detector, hep-measurement | 4809ef62f 2026-12-10 |
+| `core-stats-commands.md` | hep-statistics | 128.5 | yes | 17 | hep-detector, hep-measurement | 9553fe111 2026-12-11 |
+| `core-stats-guide.md` | hep-statistics | 7.1 | yes | 25 | hep-detector, hep-measurement | 9553fe111 2026-12-11 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |
 | `inference-recipes.md` | hep-statistics | 35.5 | yes | 19 | hep-detector, hep-measurement, hep-ml | 5d42ee0c8 2026-12-10 |
 | `likelihood-fitting.md` | hep-statistics | 10.2 | yes | 15 | hep-computing, hep-detector | db46825bb 2026-12-10 |

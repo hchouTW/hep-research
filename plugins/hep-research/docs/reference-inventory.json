@@ -3204,7 +3204,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "d8de43c53 2026-12-10"
   },
   {
    "path": "skills/hep-detector/references/response-and-forward-folding.md",
@@ -5323,7 +5323,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "5dfa09d31 2026-12-11"
+   "last_commit": "9553fe111 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5362,7 +5362,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "4809ef62f 2026-12-10"
+   "last_commit": "9553fe111 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/extension-points.md",
