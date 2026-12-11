@@ -1150,8 +1150,8 @@ declared range `[lo, hi]` (an end may be unbounded where the family is normaliza
   `fit_diagnostics.boundary_minimum`: the parameters within three errors of their nearer bound are fixed there, the
   others must converge, the value must not exceed the search's end value, and the derivative into the range, in units
   of the error measured one-sided from the bound, must not be below -1e-4 (evidence `kkt_at_bound`); a result that
-  needs a profile scan, a step that does not move the parameter, a collapsed error at the bound, or a lower -ln L one
-  error (at most half the range) inside is not accepted. A
+  needs a profile scan, a step that does not move the parameter, a collapsed error at the bound, or a -ln L more than
+  EDM_TOL (1e-5) lower one error (at most half the range) inside is not accepted. A
   start on a bound whose minimum lies inside restarts one error inside and converges there for yields (tested with
   440 and 20 200 events) and Gaussian locations (errors up to 1.4e4 in their own units); for the location of a
   heavy-tailed or concave shape (Johnson SU, Voigtian, Breit-Wigner, relativistic Breit-Wigner, Crystal Ball) started

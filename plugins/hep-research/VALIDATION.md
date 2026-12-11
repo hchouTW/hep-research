@@ -2439,3 +2439,33 @@ Gaussian-type locations. Same environment.
   - No ok fit lies above the lowest NLL found for its sample.
 - Result: `tests.core.test_shapes` 56 tests, 55 pass, 1 skipped (PyROOT). Campaigns pending (record
   `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R7 (2026-12-11, login node and Slurm E6): shapes library campaigns and scope notes (task hep-statistics MOD-4)
+
+Scope note to HEPSTATS-MOD-4-SHAPES-R6 (appended 2026-12-11). Same environment.
+
+- "Synthetic quadratics with a range [0, U] narrower than the error: 48 of 48 correct" covers two kinds of case:
+  - 36 cases have a range narrower than the error;
+  - 12 cases have a range of U = 2 errors.
+
+  All 48 are correct.
+- The bound test rejects an inside point whose -ln L is more than EDM_TOL (1e-5) below the value on the bound. A
+  smaller difference counts as equal. The tool contract and `core-stats-commands.md` now say so.
+- Campaigns, compared module by module:
+  - FORK (3bb3e9403) against HEAD (6e8c5c85b, the code reviewed in round 6 plus one line classifying
+    `shapes.json` in `test_reconstruction_old_recipes`).
+  - 696 targeted modules, 25 chunks of 28, 1 CPU, 2 GB, 1 h each.
+- Unit-module results:
+  - 695 of 696 modules give the same test count and result at FORK and HEAD.
+  - The exception is `tests.core.test_shapes`: absent at FORK, and at HEAD 56 tests, 55 pass, 1 skipped (PyROOT).
+  - Test totals: 12262 at FORK, 12317 at HEAD.
+  - `skills/hep-computing/assets/event-display/test_page` runs no tests at either commit.
+- The first HEAD run at e3727de93 failed `test_reconstruction_old_recipes` (3 of 4 tests): the new tool contract
+  was not classified. HEAD 6e8c5c85b fixes this; nothing was re-recorded.
+- Six FORK chunks ended on a node drained for a ceph write problem within 2 h. They were rerun on other nodes, and
+  their first records are not used.
+- Static checks (`--layout static`): 30 pass, 0 fail, 2 skip at both FORK and HEAD (e3727de93; later commits change
+  only a test line and documentation).
+- `test_batch_privacy`: ok at both commits.
+- Result: no change in any pre-existing module; the new module passes. Record:
+  `docs/dev/hep-statistics-plan/MOD-4.md` (development record; source repository only).
