@@ -6,8 +6,8 @@
   Argus; resolution convolution; decay-time acceptance)
 - Branch / FORK: hepstats/mod-4 / 3bb3e9403c071abc9083961d746c1cfc97897401 (integration 42a3692ec plus
   FIX-PHASE2-ROWS)
-- Status: done-ready-for-review (step-8 reviews r1 to r6 addressed, r6 ACCEPT; FORK/HEAD units and step-10 readers
-  campaigns complete and equal apart from the new test_shapes; head 23f9f2388 plus record commits)
+- Status: in progress (DONE_READY a48e4eda6 void: the 2026-12-11 07:3xZ ceph drains of wn12 and wn13 make 14
+  readers-final2 chunks suspect; redo campaign readers-redo pending)
 
 ## Current state check
 
@@ -857,6 +857,37 @@ campaign directories (no Slurm polling).
   - Still open, all with their evidence compared and ready to close: units-fork3, units-head7, units-head8, and
     batch-privacy-readers (failed node fault, row closed in this record).
   - Closing them is block 7, which belongs to the orchestrator.
+
+DONE_READY a48e4eda6 is void (2026-12-11 ~07:40Z). `sinfo -R` at 07:39Z shows new ceph_write_problem drains:
+wn01 07:30:33Z, wn13 and wn23 07:32:58Z, wn30 07:33:15Z, wn12 07:33:19Z, wn24 07:36:55Z and wn21 07:37:20Z.
+- 14 readers-final2-64 chunks ended within 2 h before these drains and are suspect; their records are not used.
+  - On wn13: c0009 to c0014, c0019, c0021 (job 8357930 array indices 8 to 13, 18, 20; ended 06:55:53Z to 07:03:29Z).
+  - On wn12: c0015 to c0018, c0024, c0025 (indices 14 to 17, 23, 24; ended 07:00:39Z to 07:03:51Z). wn12 is not in
+    the orchestrator's message or the suspect-file header, but `sinfo -R` shows its drain at 07:33:19Z.
+- The other readers-final2 chunks stay valid only if their nodes stay clean through their windows:
+  - c0001 to c0008 on wn19: window closes 08:58:23Z;
+  - c0020 and the pilot c0000 on wn14: 09:02:37Z;
+  - c0022, c0023, c0026 to c0028 on wn20: 09:05:48Z.
+- Redo, a new campaign readers-redo at 23f9f2388 (redo ruling):
+  - It holds exactly the 336 modules of the 14 suspect chunks, keeping their per-chunk layout. Each new chunk is one
+    old chunk in ascending order: c0000 to c0013 = old c0009, c0010, c0011, c0012, c0013, c0014, c0015, c0016,
+    c0017, c0018, c0019, c0021, c0024, c0025 (`$HUB/.hepstats/tmp/MOD-4/readers/redo.map`, list `redo.arg`).
+  - Re-checked with `recheck_layout.py` (MAX over approver-SEL-3c, -SEL-2b, -SEL-3d and -UNC-2-final tmax.json,
+    approver-multi-0611 tmax_corrected.json, and every .summ outside tmp; output `recheck_redo.txt`). Every chunk
+    holds exactly one module over 300 s, and chunk sums are 1464 s to 1468 s.
+  - Same as readers-final2: `--module-timeout 1800`, resources 1 CPU, 2000 MB, 1 h, throttle 12 and the 8-node
+    exclude list. The batch config differs only in `campaign_dir` and the limits that scale with the chunk count
+    (max_total_jobs and max_core_hours, 29).
+  - Bundle 66ddaf80, config 4f2f0d78.
+  - MOD-4-readers-redo-66: the pilot, c0000. MOD-4-readers-redo-68: the full request, c0001 to c0013. Both are frozen
+    for one approval round, and the full request runs after the pilot. The plain requests -65 and -67 are
+    superseded.
+  - I used one 14-chunk campaign instead of 14 single-chunk campaigns, to keep the count of open campaigns down.
+  - Argparse proof: in the clean detached run worktree `run-MOD-4-readers-redo` at 23f9f2388, the one `+`-joined
+    token (336 items, no spaces) with `--module-timeout 1800 --index 336 --stop 337` refuses with "range [336, 337)
+    outside the 336 listed modules". The spec token equals `redo.arg`.
+  - wn12, wn13, wn01, wn21, wn23 and wn24 are drained and take no jobs; wn21, wn23 and wn24 are also in the exclude
+    list. The tool caps the list at 8 nodes, so the drained nodes are not added.
 
 ## Open issues
 
