@@ -5270,7 +5270,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "64f9c47a4 2026-12-11"
+   "last_commit": "90cd2c3a5 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5357,7 +5357,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "64f9c47a4 2026-12-11"
+   "last_commit": "90cd2c3a5 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5669,7 +5669,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "64f9c47a4 2026-12-11"
+   "last_commit": "90cd2c3a5 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
@@ -6269,12 +6269,13 @@
    "cited_by": [
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-theory/SKILL.md",
-    "tests/adapters/test_recasting_templates.py"
+    "tests/adapters/test_recasting_templates.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "b04cd99f6 2026-12-11"
   },
   {
    "path": "skills/hep-theory/references/regularization-and-schemes.md",
