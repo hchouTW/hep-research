@@ -431,7 +431,25 @@ None (P2; metamorphic tests added in the module).
       the design is valid.
   - Recorded in VALIDATION (study result entry, with the prereg history and the verbatim disclosure), the CHANGELOG
     entry and the capability-matrix grade. The grade changes from demonstrated-on-synthetic-data to tested, as §8
-    allows: the four-part set passes, with the applicability declaration and ledger.
+    allows: the four-part set passes, with the applicability declaration and ledger. Docs commit ee8ec3350
+    (verified: skill_scripts, capability_map and applicability-table checks ok; inventory regenerated; lrun 10
+    doc-reading modules, 105 tests OK).
+- Step-10 readers (2026-12-11, at ee8ec3350): files changed since the campaign code 62ec61558 are CHANGELOG.md,
+  VALIDATION.md, docs/capability-matrix.md, docs/dev/hep-statistics-plan/UNC-5.md, docs/reference-inventory.json and
+  .md, skills/hep-statistics/references/core-stats-commands.md and tools/skill_scripts.json.
+  - Readers by text search: .py files that name a changed file (basename, path, distinctive stem; quoted names for
+    CHANGELOG/VALIDATION) or scan .md files (126 hits). Kept as runtime readers when the name or the .md glob sits
+    in code, not in a docstring or comment (58), less 12 whose .md handling applies to a given input directory or
+    whose name is text only (blinding, naming extract, review_lib, check_diagram_sources, extract_names,
+    propagation_fit, bc-usine run.py, 4 cr_propagation fixtures); 46 remain.
+  - Tool tracing: tests that are readers or reach one by strict import closure (closure.py), that run
+    workflow_check.py by path, or that name a reader tool; plus whole-tree scanners (check_packaging and its tests,
+    test_handoffs). 70 modules. Files in `$HUB/.hepstats/UNC-5/readers/`.
+  - Layout (per-module MAX over approver SEL-3c, SEL-2b, SEL-3d, UNC-2-final tmax.json, multi-0611
+    tmax_corrected.json and 20 .summ files; none unknown): readers-head-a 17 modules (est 1475 s), readers-head-b 52
+    (est 1477 s), readers-bp-head test_batch_privacy alone (600 s). Each a single-chunk pilot, no other module over
+    300 s, limit 01:00:00. Requests UNC-5-readers-head-a-48, -readers-head-b-50, -readers-bp-head-52 (b5 requests 47,
+    49, 51 superseded by the exclude-list ones). Argparse proof: lists equal the plan, unique, files exist.
 - Checks after r3 (lrun, at the fix): the 37-module set has 608 tests, OK (37 skips); test_fisher_forecast has 38 OK
   in 41 s; naming pass, layering ok, wiring ok, routing ok, capability_map ok, applicability table not stale,
   skill_scripts and reference_inventory regenerated (ok), guard no problems, tool_contract pass; project_uncertainty
