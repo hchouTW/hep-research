@@ -3618,12 +3618,13 @@
     "skills/hep-detector/references/detector-design-principles.md",
     "skills/hep-detector/scripts/design_estimates.py",
     "skills/hep-detector/scripts/evaluate_design.py",
-    "skills/hep-statistics/scripts/fisher_forecast.py"
+    "skills/hep-statistics/scripts/fisher_forecast.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "bbeb133f9 2026-10-25"
+   "last_commit": "cf1f9a625 2026-12-10"
   },
   {
    "path": "skills/hep-detector/references/threshold-and-quantum-sensor-reconstruction.md",
@@ -5248,7 +5249,7 @@
     "tests/contracts/test_applicability_contracts.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d4a2a5a5b 2026-12-11"
+   "last_commit": "eb733b4e6 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -5329,7 +5330,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "9553fe111 2026-12-11"
+   "last_commit": "eb733b4e6 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5625,7 +5626,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "5dfa09d31 2026-12-11"
+   "last_commit": "eb733b4e6 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
