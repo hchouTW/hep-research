@@ -159,6 +159,8 @@ weighted toys of about 2000 events take about 2 s); the whole module runs in abo
   test_tool_contract) 162 OK; tool_contract.py, build_applicability_table --check, skill_scripts --check,
   reference_inventory --check, capability_map --check, insert_interpreter_guard --check, check_wiring --since FORK,
   check_naming --base BASE_COMMIT, check_routing_static, check_instruction_text: all rc 0.
+- After review r2 (HEAD 6924c83af): test_cutflow_factorization and test_metamorphic 62 OK; test_reference_inventory,
+  test_doc_consistency, test_documented_output_claims 17 OK; the step-7 tool checks above all rc 0 again.
 - Full checks (step 7): pending, see Batch runs.
 
 ## Independent review
@@ -209,7 +211,7 @@ entry may narrow it.
 
 ## Batch runs
 Prepared with block 5 and `add_exclude_wn10.sh` (8-node exclude list; THROTTLE=12 for the units campaigns); the
-orchestrator submits. Every plain block-5 request (-1, -3, -5, -7, -9, -11, -13, -15, -17, -19) is withdrawn. Resume
+orchestrator submits. Every plain block-5 request (-1, -3, -5, -7, -9, -11, -13, -15, -17, -19, -21, -23, -25) is withdrawn. Resume
 file `$HUB/.hepstats/jobs/SEL-3/resume.json`.
 
 First round (2026-12-11, HEAD c0745bc91): the approver rejected units-fork-6 and units-head-8 on item 5, because
@@ -220,7 +222,7 @@ Second round: module list `$HUB/.hepstats/SEL-3/units2.list` (one `+`-joined tok
 modlist2 at c3a0dede7, same set as before). Ordered by `order2.py` on `pess.summ`: each module's MAX over
 `tools/module_timings.json`, `timing.summ`, the `slow_modules` and timeouts of 145 gate and campaign check-run records,
 and the modules-mode logs. The order puts at most one module over 300 s in a chunk (29 such modules, 30 chunks of 24),
-with a pessimistic largest chunk of 1402 s. Dry-run argparse proof `units2.dryrun.txt` (30 ranges, 0 failed).
+with a pessimistic largest chunk of 1402 s (1549 s with the approver's `tmax.json`, still one heavy module per chunk). Dry-run argparse proof `units2.dryrun.txt` (30 ranges, 0 failed).
 
 | Request | Campaign | Mode | Commit | Chunks | Resources | Status |
 |---|---|---|---|---|---|---|
@@ -230,10 +232,13 @@ with a pessimistic largest chunk of 1402 s. Dry-run argparse proof `units2.dryru
 | SEL-3-static-head-4 | static-head | check | c0745bc91 | 1 | 8 CPU, 16 GB, 2 h | approved, superseded, withdrawn |
 | SEL-3-units-head-8 | units-head | modules, pilot | c0745bc91 | 24 x 30 | 1 CPU, 2 GB, 1 h | rejected (timing), withdrawn |
 | SEL-3-privacy-head-12 | privacy-head | modules | c0745bc91 | 1 | 1 CPU, 2 GB, 1 h | approved, superseded, withdrawn |
-| SEL-3-units-fork2-14 | units-fork2 | modules, pilot (c0000) | 36fc8afc6 (FORK) | 30 x 24 (last 5), throttle 12 | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-3-static-head2-16 | static-head2 | check | c3a0dede7 | 1 | 8 CPU, 16 GB, 2 h | prepared |
-| SEL-3-units-head2-18 | units-head2 | modules, pilot (c0000) | c3a0dede7 | 30, same list | 1 CPU, 2 GB, 1 h | prepared |
-| SEL-3-privacy-head2-20 | privacy-head2 | modules (test_batch_privacy) | c3a0dede7 | 1 | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-units-fork2-14 | units-fork2 | modules, pilot (c0000) | 36fc8afc6 (FORK) | 30 x 24 (last 5), throttle 12 | 1 CPU, 2 GB, 1 h | approved, submitted |
+| SEL-3-static-head2-16 | static-head2 | check | c3a0dede7 | 1 | 8 CPU, 16 GB, 2 h | approved, superseded by the r2 fixes, withdrawn |
+| SEL-3-units-head2-18 | units-head2 | modules, pilot (c0000) | c3a0dede7 | 30, same list | 1 CPU, 2 GB, 1 h | approved, superseded by the r2 fixes, withdrawn |
+| SEL-3-privacy-head2-20 | privacy-head2 | modules (test_batch_privacy) | c3a0dede7 | 1 | 1 CPU, 2 GB, 1 h | approved, superseded by the r2 fixes, withdrawn |
+| SEL-3-static-head3-22 | static-head3 | check | 6924c83af | 1 | 8 CPU, 16 GB, 2 h | prepared |
+| SEL-3-units-head3-24 | units-head3 | modules, pilot (c0000) | 6924c83af | 30, same list | 1 CPU, 2 GB, 1 h | prepared |
+| SEL-3-privacy-head3-26 | privacy-head3 | modules (test_batch_privacy) | 6924c83af | 1 | 1 CPU, 2 GB, 1 h | prepared |
 
 ## Open issues
 1. Layout deviation (A6.1 #1): the operations live in a new script `cutflow_factorization.py`, not as subcommands of
