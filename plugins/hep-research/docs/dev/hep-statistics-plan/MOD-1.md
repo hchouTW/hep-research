@@ -3,8 +3,7 @@
 - Spec: Part B §6.4 MOD-1 (A5.2 row 3.2); rules: §4 R2 acceptance (R1 approximation rule, MOD-1 negative control),
   §3.5-§3.8 (applicability, ledger, guards), §5, §7.1-§7.4
 - Branch / FORK: hepstats/mod-1 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration)
-- Status: in progress (WAITING_JOBS MOD-1-static-fork-2, -batch-privacy-fork-15, -units-fork-17, -mc-statistics-19
-  (study, frozen at 48ce258f0: study path unchanged), -static-head3-27, -batch-privacy-head3-29, -units-head3-31)
+- Status: DONE_READY (step-10 checks complete at 411e33b1c; study verdict fail, recorded)
 
 ## Current state check
 - Search commands: `rg -n -il 'weighted_unbinned|weighted unbinned|effective.likelihood|arg[uü]elles|L_?eff|wbb'`,
@@ -233,7 +232,28 @@ As specified, narrowed in three recorded ways:
   collection). Content scan clean (no NUL, JSON parses, no font error, no timeout; the static `stdout.log` is the
   complete JSON summary, the same form at FORK, not a unittest log). static-final equals static-fork check by check;
   batch-privacy-final equals batch-privacy-fork.
-- Full checks: static-head, units-head and batch-privacy-head at 48ce258f0 (Batch runs); pending. Study verdict
+- Step-10 readers result (readers-final3 pilot c0000 and full c0001-c0005; `$HUB/.hepstats/MOD-1/readers3_compare.txt`):
+  148 modules, 145 OK. Content scan clean (no NUL, JSON parses, no font error, no timeout, every unittest log has its
+  final line). Drain rule: no event on hpa-wn15 since 12:00Z and it is not in `sinfo -R`; the pilot's window closed
+  at 14:32:30Z clean; the full chunks' windows close by 15:49:46Z (no event at the 15:1xZ check; the orchestrator's
+  next block-7 check covers the remainder). Module by module against units-head3 (503ba9397): every reader is also in
+  units-head3; the only difference is `tests.contracts.test_reconstruction_old_recipes`, FAILED at 503ba9397 and OK
+  at 411e33b1c (the LATER_CONTRACTS fix). The three failures are identical at units-head3 and units-fork (FORK):
+  `test_python_api` (step 0 default column, look_elsewhere_2d euler), `test_check_packaging_size` (README size
+  drift) and `test_run_all_checks` (timing coverage). No new failure.
+- Generated files at 411e33b1c (in the run worktree `run-MOD-1-static-final`): `tools/skill_scripts.py --check` ok
+  (up to date), `tools/reference_inventory.py --check` pass (304 references); the worktree stays clean.
+- Status: DONE_READY at the record head (no change outside this record since 411e33b1c).
+- Merge notes for block 3 (FORK aa2455991, integration now 43a575292 with MOD-3; MOD-7 merges next): files changed
+  on both sides: CHANGELOG.md, VALIDATION.md, core/stats/applicability_table.json (regenerate),
+  docs/capability-map.json and .md (MOD-1 appended after SEL-4 in fits-and-limits items; regenerate the .md),
+  docs/capability-matrix.md (two capability rows after the SEL-6 row; three applicability rows and one note at the
+  end), docs/reference-inventory.json and .md and tools/skill_scripts.json (regenerate),
+  skills/hep-statistics/references/core-stats-commands.md (Contents: MOD-1 added item 37, which MOD-3 now holds and
+  MOD-7 takes 38: renumber MOD-1's to 39; the template_fit section bullets and the appended section at the end),
+  nuisance-modeling.md (MC statistics bullets), tests/contracts/test_reconstruction_old_recipes.py (one
+  LATER_CONTRACTS line after the SEL-4 line). README: no count change from MOD-1 (no new reference, helper or skill
+  script)., units-head and batch-privacy-head at 48ce258f0 (Batch runs); pending. Study verdict
   pending (run `mc_statistics.py verdict` on the merged file after the full campaign).
 
 ## Independent review
@@ -334,7 +354,7 @@ As specified, narrowed in three recorded ways:
 | MOD-1-units-fork-32, -units-head3-34, -mc-statistics-36 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-1-static-final-39 | full | 411e33b1c | static-final (step 10; check, static layout; config 11353f6242ed, bundle de37cce1944d; 8-node exclusion) | s001 | 8365374 | COMPLETED (455 s, 2426 MB, hpa-wn15, ended 12:10:53Z) | 0.13 | complete (1/1) | equal to static-fork check by check (29 pass, 2 skip, packaging_scan fail: the known size drift) |
 | MOD-1-batch-privacy-final-41 | pilot (single chunk, own pilot) | 411e33b1c | batch-privacy-final (config 612b4bcf177d, bundle bfcfc4f9675e) | s001 | 8365375 | COMPLETED (233 s, 373 MB, hpa-wn15, ended 12:10:06Z) | 0.06 | complete (1/1) | equal to batch-privacy-fork (the same planted-account packaging failure, 4 tests) |
-| MOD-1-readers-final3-49 | full | 411e33b1c | readers-final3 c0001-c0005 (same list, chunking, config 38c5b179b30c, bundle b9db3531f8e9; pilot resources kept: pilot 354 s, 159 MB, worst chunk estimated 1562 s; throttle 6, 8-node exclusion) | requested | | | | | |
+| MOD-1-readers-final3-49 | full | 411e33b1c | readers-final3 c0001-c0005 (same list, chunking, config 38c5b179b30c, bundle b9db3531f8e9; pilot resources kept: pilot 354 s, 159 MB, worst chunk estimated 1562 s; throttle 6, 8-node exclusion) | submitted | 8365475 | all 5 COMPLETED (209-327 s, hpa-wn15, ended 13:47:48-13:49:46Z) | about 0.4 incl. pilot | complete (6/6) | 145 of 148 OK; the 3 failures identical in units-head3 and units-fork (known) |
 | MOD-1-readers-final3-48 | | | (plain block-5 request) | superseded by the 8-node exclusion request -49 | | | | | |
 | MOD-1-readers-final3-47 (ran: job 8365381 c0000, COMPLETED 354 s, 159 MB, hpa-wn15, ended 12:32:30Z; 24 of 25 OK, test_python_api fails test_default_column_of_the_step0_table (look_elsewhere_2d euler), the known FORK failure, identical at FORK in units-fork) | pilot (c0000 of 6) | 411e33b1c | readers-final3: readers-final2's 147 plus test_extract_names (148 modules, `$HUB/.hepstats/MOD-1/readers3.mods`, 6 chunks of 25 (last 23), estimated 1536-1562 s each, exactly one module over 300 s in each, checked chunk by chunk; same MAX table `tmax2.json` (test_extract_names 155 s); throttle 6, 8-node exclusion; config 38c5b179b30c, bundle b9db3531f8e9; argparse proof: token equals readers3.list, set equals readers3.mods) | requested | | | | | |
 | MOD-1-readers-final3-46 | | | (plain block-5 request) | superseded by the 8-node exclusion request -47 | | | | | |
