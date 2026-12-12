@@ -344,6 +344,28 @@ class CombineLedger(unittest.TestCase):
             artifact_and_gate(out, "combine-refused", "combined_value")
 
 
+class CombineAsymmetricStatus(unittest.TestCase):
+    """The "combined" alias of result_artifact.py (CLI_STATUS_ALIASES, T2-F1) is global: combine_asymmetric.py reports the
+    same success status, so its output is written as an ok result too (refused with ValueError before T2-F1, step-8 r1
+    C2). It writes no assumption_ledger, so the publication gate holds the result unresolved (gate.ledger_missing)."""
+
+    def test_asymmetric_combination_is_ok_and_held_by_the_gate(self):
+        ca = load_script("combine_asymmetric")
+        doc = {"quantity": "x", "method": "linear_variance",
+               "measurements": [{"name": "A", "value": 2.0, "plus": 0.7, "minus": 0.4},
+                                {"name": "B", "value": 2.5, "plus": 0.5, "minus": 0.5}]}
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "a.json"
+            p.write_text(json.dumps(doc))
+            code, out = run(ca.main, ["measurements", "--input", str(p)])
+        self.assertEqual((code, out["status"]), (0, "combined"), out)
+        self.assertNotIn("assumption_ledger", out)
+        art, report, gate = artifact_and_gate(out, "combine-asymmetric", "x")
+        self.assertEqual(art["extension"]["results"]["cli_status"], "ok")
+        self.assertNotIn("assumption_ledger", art["extension"])
+        self.assertIn("gate.ledger_missing", json.dumps(gate))
+
+
 # ------------------------------------------------------------------------------------------------ pdf_reweighting
 PDF_THETA0 = (1.0, 0.5)
 PDF_SIGMA0 = ((0.04, 0.006), (0.006, 0.01))
@@ -422,6 +444,47 @@ class PdfReweightingCoverage(unittest.TestCase):
         self.assertTrue(report.ok, report.as_dict())
         self.assertEqual(art["extension"]["assumption_ledger"], out["assumption_ledger"])
         self.assertIn("effective-replicas", {i["name"] for i in gate["ledger_summary"]})
+
+
+def peaked_weights(rng, n: int, spread: float):
+    """Giele-Keller-like weights normalized to sum n: w_k = n exp(-chi2_k / 2) / sum_j exp(-chi2_j / 2) with chi2_k
+    uniform on [0, spread], by log-sum-exp; a wide spread makes some weights subnormal or zero."""
+    import numpy as np
+    lw = -0.5 * rng.uniform(0.0, spread, size=n)
+    lw -= lw.max()
+    return n * np.exp(lw - np.log(np.exp(lw).sum()))
+
+
+@NEEDS_SCIPY
+class PdfNeffEntropyOracle(unittest.TestCase):
+    """Sci-fix PDF-REWEIGHTING-NEFF-OVERFLOW (registered with this test before its first run; tolerance and seed fixed
+    here). Oracle (independent implementation, third-party definition): N_eff = exp(H), H the Shannon entropy of the
+    normalized weights p = w / N, computed by scipy.stats.entropy (scipy.special.entr, finite for subnormal p).
+    pdf_reweighting.neff must agree within a relative 1e-12 (rounding of N log terms, measured differences about 4e-15)
+    on: 300 Dirichlet weight vectors (N = 10, 100, 1000, concentration 0.05 to 5), 300 Giele-Keller-like vectors with a
+    chi2 spread of 1400 to 1600 (subnormal weights) and the hand cases one replica holding all but 3e-310, 3e-320 and
+    4e-6 of the weight. Seed 202650051. Before the fix, log(N / w) overflowed for subnormal w and N_eff was inf."""
+    TOL = 1e-12
+
+    def test_neff_equals_the_exponential_of_scipy_entropy(self):
+        import numpy as np
+        from scipy.stats import entropy
+        pr = load_script("pdf_reweighting")
+        rng = np.random.default_rng(202650051)
+        cases = []
+        for n in (10, 100, 1000):
+            for _ in range(100):
+                cases.append(rng.dirichlet(np.full(n, rng.uniform(0.05, 5.0))) * n)
+                cases.append(peaked_weights(rng, n, rng.uniform(1400.0, 1600.0)))
+        for eps in (1e-310, 1e-320):
+            cases.append(np.array([4.0 - 3 * eps, eps, eps, eps]))
+        cases.append(np.array([20.0 - 4e-6] + [4e-6 / 19] * 19))
+        for i, w in enumerate(cases):
+            expected = math.exp(entropy(w / w.sum()))
+            got = pr.neff(w)
+            with self.subTest(case=i, n=len(w)):
+                self.assertTrue(math.isfinite(got), got)
+                self.assertLessEqual(abs(got - expected), self.TOL * expected, (got, expected))
 
 
 # ---------------------------------------------------------------------------------------------- project_uncertainty

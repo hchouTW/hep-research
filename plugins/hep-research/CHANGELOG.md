@@ -193,6 +193,18 @@ Software checks establish contract consistency only, not physical validity.
   (for example one replica holding all but 4e-6 of the weight), so the effective-replicas warning did not fire; and
   `result_artifact.py` now accepts the status "combined" of `combine_measurements.py` as ok (it refused it with exit 2;
   "refused" still writes nothing). VALIDATION HEPSTATS-T2-F1.
+- hep-statistics T2-F1 (review rework): the `pdf_reweighting.py` N_eff fix is registered as sci-fix
+  PDF-REWEIGHTING-NEFF-OVERFLOW (S2, C2, D2) with advisory `docs/evidence/advisories/SFA-2026-080.json` (affected from
+  0.36.0): a weight below N / 1.8e308 made N_eff inf, so the effective-replicas warning did not fire and the
+  reweighting reported ok. Oracle test `PdfNeffEntropyOracle` in `tests/core/test_four_part_t2f1.py` (N_eff = exp of
+  scipy.stats.entropy of the normalized weights, 603 weight vectors, seed 202650051; before the fix 179 of them gave
+  inf). The "combined" status that `result_artifact.py` now reads as ok is also the success status of
+  `combine_asymmetric.py`, whose outputs are therefore written as ok results too (they were refused); such an artifact
+  has no assumption ledger, so the publication gate holds it unresolved (gate.ledger_missing); test
+  `CombineAsymmetricStatus`. One registered assertion of the combination coverage test was corrected after the first
+  run without changing a threshold, toy count or seed: the binomial-error clause is now checked at the nominal
+  C = 0.6827, as the registered derivation of N = 2167 states, not at the measured coverage. VALIDATION
+  HEPSTATS-T2-F1-SCIFIX.
 - hep-statistics R10b (shared cutflow format `cutflow/1`; contracts 3.34.0, minor; design R10a, confirmed
   2026-12-07): new schema `contracts/schemas/cutflow.json` and reader/validator `contracts/cutflow.py`
   (`validate FILE [--tol-factor K] [--applicability FILE]`, rules CF-01 to CF-15: a step whose unweighted count rises,

@@ -3790,3 +3790,29 @@ timeouts and truncation.
 - Grades: the six tools have Capabilities rows graded tested-in-declared-environment and are `robust`; 14 of the 26
   Step 0 tools are robust and 12 pending.
 - Login-node run: both modules, 24 tests OK, 68 s.
+
+## HEPSTATS-T2-F1-SCIFIX (2026-12-12, login node E6): sci-fix entry and review rework of hep-statistics T2-F1
+
+Ledger entry PDF-REWEIGHTING-NEFF-OVERFLOW (S2, C2, D2; `docs/evidence/sci-fixes.json`): `pdf_reweighting.py` computed
+N_eff with log(N / w), so a weight below N / 1.8e308 overflowed N / w and N_eff to inf and the effective-replicas
+warning passed (status ok for a set dominated by one replica). Fix 00ed5539c (log(N) - log(w)). Oracle (independent
+implementation, basis third-party): N_eff = exp(H), H = scipy.stats.entropy(w / N), within a relative 1e-12, on 603
+weight vectors (300 Dirichlet vectors and 300 Giele-Keller-like vectors with a chi2 spread of 1400 to 1600 at N = 10,
+100 and 1000, seed 202650051, plus three hand cases). Parent records: the evidence test file of the rework copied into
+full checkouts (temporary index and checkout-index) of the parent f8426bb7b and of the fix 00ed5539c, no adaptation.
+At the parent the oracle fails by assertion in 179 of the 603 cases (N_eff inf: 177 of the Giele-Keller-like vectors,
+10 at N = 10, 79 at N = 100, 88 at N = 1000, and the two subnormal hand cases) and the negative benchmark fails by
+assertion (N_eff inf, not below 10); both pass at the fix and at the rework. Python 3.13.18, NumPy 2.4.6, SciPy
+1.17.1. Advisory SFA-2026-080 (affected from 0.36.0); not signed off (no `review`).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/core/test_four_part_t2f1.py::PdfNeffEntropyOracle::test_neff_equals_the_exponential_of_scipy_entropy` (PDF-REWEIGHTING-NEFF-OVERFLOW) | independent implementation (scipy.stats.entropy) | fail (assertion: N_eff inf in 179 of 603 cases) | pass at 00ed5539c | no | E6 |
+| `tests/core/test_four_part_t2f1.py::PdfReweightingCoverage::test_low_effective_sample_is_warned_and_reaches_the_gate` (PDF-REWEIGHTING-NEFF-OVERFLOW) | behavioral (negative benchmark) | fail (assertion: inf not less than 10.0) | pass at 00ed5539c | no | E6 |
+
+- `result_artifact.py`: the "combined" alias is global, so a `combine_asymmetric.py` output (status "combined") is
+  also written as an ok result (refused with ValueError at FORK); it carries no assumption ledger and the publication
+  gate reports gate.ledger_missing. Test `tests/core/test_four_part_t2f1.py::CombineAsymmetricStatus` (Barlow
+  linear-variance combination of two measurements): pass. Every other CLI status gives the same artifact or refusal
+  as at FORK (step-8 r1 probe).
+- Login-node run of the two new tests at the rework: OK (2 tests, 1.5 s).

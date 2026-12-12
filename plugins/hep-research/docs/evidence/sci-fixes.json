@@ -13440,6 +13440,90 @@
     }
    ],
    "mutants": []
+  },
+  {
+   "id": "PDF-REWEIGHTING-NEFF-OVERFLOW",
+   "title": "pdf_reweighting.py computed N_eff = exp((1/N) sum w log(N / w)) with N / w evaluated directly, so a weight below N / 1.8e308 (subnormal or close to it, for example a Giele-Keller weight exp(-chi2/2) about 700 or more units of chi2/2 below the largest) overflowed N / w to inf and N_eff (and alternative_method.N_eff) was reported as inf: the effective-replicas check (N_eff below the declared default 10, or below --min-neff) then passed, so a replica set dominated by one replica was reweighted with status ok and no warning (in the n_data = 20, v0 = 1e-6 negative benchmark one of 1000 replicas holds all but 4e-6 of the weight: N_eff inf instead of 1.00005); it now sums log(N) - log(w), finite for every positive weight; inputs without subnormal weights change only by rounding (at most 4e-15 relative) (hep-statistics T2-F1)",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "hep-statistics T2-F1"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_four_part_t2f1.py::PdfNeffEntropyOracle::test_neff_equals_the_exponential_of_scipy_entropy",
+    "tests/core/test_four_part_t2f1.py::PdfReweightingCoverage::test_low_effective_sample_is_warned_and_reaches_the_gate"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "one independent kind only (scipy.stats.entropy as the definition of the Shannon entropy, N_eff = exp(H)): S2 minimum met (C2), no invariant or second oracle kind",
+    "the oracle's weight vectors are synthetic (Dirichlet and Giele-Keller-like weights with a chi2 spread of 1400 to 1600, seed 202650051, plus three hand cases); no published replica set",
+    "no mutant records (D2, not D3)",
+    "the fix commit is on the hepstats/t2-f1 branch; its hash holds only if the branch is merged with a merge commit",
+    "no maintainer sign-off (review)"
+   ],
+   "note": "hep-statistics T2-F1 (found by its registered negative benchmark at f8426bb7b, run1.txt: N_eff = inf; step-8 review r1 C1 asked for this entry). Fix 00ed5539c. The oracle test was added after the fix (T2-F1 review rework); parent records: the evidence test file of the rework copied into full checkouts (temporary index and checkout-index, export-ignore not applied) of the parent f8426bb7b and of the fix 00ed5539c, the method with no adaptation. At the parent the oracle fails by assertion in 179 of its 603 cases (N_eff inf: 177 of the 300 Giele-Keller-like vectors, 10 at N = 10, 79 at N = 100, 88 at N = 1000, and the two subnormal hand cases) and the negative benchmark fails by assertion (inf not less than 10); both pass at the fix. Step-8 probe (review r1, neff_probe.txt): 142 of 2250 Giele-Keller-like vectors with a wide chi2 spread gave inf at the parent. Severity S2: the reported N_eff was visibly infinite, the harm is the missing warning (a wrong ok). VALIDATION HEPSTATS-T2-F1-SCIFIX. Advisory SFA-2026-080 (affected from 0.36.0, where pdf_reweighting.py was introduced).",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_four_part_t2f1.py::PdfNeffEntropyOracle::test_neff_equals_the_exponential_of_scipy_entropy",
+     "basis": "third-party",
+     "detail": "N_eff = exp(H) with H the Shannon entropy of p = w / N computed by scipy.stats.entropy (scipy.special.entr, its own definition, finite for subnormal p); pdf_reweighting.neff must agree within a relative 1e-12 on 603 weight vectors (seed 202650051)",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "f8426bb7b6c23f015cc7c4b486811f7365c8a6f8",
+    "fix": "00ed5539cfb6de3f6aacb44a12698d14d537a06e",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_four_part_t2f1.py::PdfNeffEntropyOracle::test_neff_equals_the_exponential_of_scipy_entropy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T2-F1-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_four_part_t2f1.py::PdfReweightingCoverage::test_low_effective_sample_is_warned_and_reaches_the_gate",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-T2-F1-SCIFIX",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   }
  ],
  "documentation_fixes": [
