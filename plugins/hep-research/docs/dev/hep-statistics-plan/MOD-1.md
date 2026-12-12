@@ -1,0 +1,147 @@
+# MOD-1 Finite MC statistics and weighted data
+
+- Spec: Part B §6.4 MOD-1 (A5.2 row 3.2); rules: §4 R2 acceptance (R1 approximation rule, MOD-1 negative control),
+  §3.5-§3.8 (applicability, ledger, guards), §5, §7.1-§7.4
+- Branch / FORK: hepstats/mod-1 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration)
+- Status: in progress (WAITING_JOBS: baseline/after campaigns and the study pilot; see Batch runs)
+
+## Current state check
+- Search commands: `rg -n -il 'weighted_unbinned|weighted unbinned|effective.likelihood|arg[uü]elles|L_?eff|wbb'`,
+  `rg -n 'mc_stat|bb-lite|BB-lite|template-bb'`, `rg -n 'sweight'`, `rg -n 'weighted_events'`, over the plugin
+  (docs/dev/hep-statistics-plan and release-manifests excluded); `core/OWNERS.json`; `contracts/tool_contracts/`.
+- Existing implementations found (all as the spec says):
+  - BB-lite: `core/stats/likelihood_limits.py` `mc_stat` (multibin-limit, shape-limit, contour, shape-significance;
+    Gaussian factor profiled in closed form); `statistical_toys.py template-bb`; tests `test_stats_mc_statistics.py`,
+    `test_stats_weighted_mc.py` (signed weights with BB-lite).
+  - Full BB and effective-count BB: `core/stats/template_fit.py` `bb-fit`, `bb-toys`, `wbb-fit`, `wbb-toys` (scaled
+    Poisson toys; signed weights refused in `_load_w`).
+  - sWeights: `skills/hep-statistics/scripts/sweighted_fit.py` (fixed model: Gaussian/flat discriminant, exponential
+    lifetime; naive, SumW2, sandwich, asymptotic, bootstrap) and its walkthrough
+    `tests/skills/hep_statistics/test_weighted_unbinned_fit.py`.
+  - Unweighted unbinned fitter `adapters/unbinned-fit/assets/unbinned_fit.py` (fit, coverage, model-spec adapter
+    `unbinned-gauss-exp`), no tool contract.
+  - Negative weights elsewhere: hep-ml `hep_metrics.py` (`signed_weight_out_of_range`, `cell_resample`), hep-theory
+    `event_weights.py`, hep-measurement `weights-normalization.md` "Negative weights".
+  - UNC-2 `core/stats/poisson_bootstrap.py`: `normalize_scheme`, `event_hash`, `poisson_weight` (standard library).
+  - Model spec: `PROPERTY_NAMES` has `weighted_events`; no adapter reads a weight block.
+- Differences from the spec's "Current state": none material. Two facts the spec does not state: `template_fit.py` has
+  no tool contract (no applicability declarations) and `tools/build_applicability_table.py` only reads contracts whose
+  entry is under core/stats, core/simcal, skills/hep-statistics/scripts or contracts/cutflow.py (not adapters/).
+
+## Scope
+As specified, narrowed in three recorded ways:
+- The effective likelihood is added to `template_fit.py` as the new operations `eff-fit` and `eff-toys` (an option of
+  the MC-statistics term "alongside wbb-fit"); `bb-fit`, `bb-toys`, `wbb-fit`, `wbb-toys` are unchanged.
+- BB-lite (spec: "those bins `route` to full BB or the effective likelihood"): implemented as the warn condition
+  `bb-lite-mc-statistics` on `shape-limit`, `contour` and `shape-significance` whose text names the route targets.
+  Reason: the route targets are another model (template yields with per-template MC, `template_fit.py`), not an
+  operation of `likelihood_limits.py`, and an automatic switch inside `likelihood_limits.py` (for example a Poisson
+  `shapesys`-type constraint in those bins) would change the numbers of existing inputs (A4 #8, beyond Q6, which
+  pre-approves additive output only); the same choice T2 made for contour and shape-significance (T2.md N3).
+  Spec deviation, listed under Open issues for the user's decision. `multibin-limit` has no applicability block (not
+  migrated) and is not changed.
+- Weighted unbinned fits: the existing adapter's one model (Gaussian peak plus exponential, extended) gains the
+  subcommand `weighted-fit`; the sWeights covariance is implemented in general form (`sweights_covariance`, any
+  parameter vector with per-event scores), used by `weighted-fit` and checked against `sweighted_fit.py`. Other
+  model families and signed per-event densities are out of scope.
+- Out: COWs, binned sWeights, event-level negative-weight resampling (hep-ml `cell_resample` is linked, not wrapped),
+  `multibin-limit` BB-lite conditions.
+
+## Design
+- Effective likelihood (Argüelles, Schneider and Yuan, JHEP 06 (2019) 030, arXiv:1901.04645, eq. 3.15):
+  `ln L = ln Gamma(k + alpha) - ln Gamma(alpha) - alpha log1p(1/beta) - k log1p(beta)` (k! dropped), alpha =
+  mu^2/var + 1, beta = mu/var, mu = sum_j a_j sumw_ij (+ shape shifts), var = sum_j a_j^2 sumw2_ij, a_j = Y_j/T_j.
+  The ln Gamma difference uses the Stirling series from alpha 10 (`EFF_STIRLING_MIN`, numerical, not a threshold), so
+  nearly exact MC (alpha 1e12) loses no digits; var = 0 is the Poisson limit. Fit: the wbb Nelder-Mead/BFGS path and
+  numerical Hessian (`_fit_eff_full`), naive comparison from the wbb naive likelihood.
+- Rules (`mc_rules`, defaults in brackets, every choice in `mc_handling` and the ledger): `net_weight` [reject] | merge
+  (merge with the right neighbour, the left one for the last bin, until no template bin has net sum w <= 0; data and
+  nuisance templates merged alike; never truncated); `mixed_sign` [reject] | moment-match (mu = sum w, var = sum w^2,
+  a declared method); `empty_bin` [mean-weight] | merge (alpha = 1, beta = 1/wbar, wbar = sum_j a_j^2 S2_j /
+  sum_j a_j S1_j, the effective mean weight of the scaled MC; L(k) = wbar^k/(1 + wbar)^(k+1), finite). Mixed-sign
+  detection: `sumw_neg` > 0 when given, otherwise a declared `"weights": "signed"` template or sum w^2 > (sum w)^2.
+- Poisson bootstrap (UNC-2 tool): event-level templates `{"events": {"bin", "w"}}`; scheme single-analysis with the
+  given seed, key = running event index over the templates; replica r weights `poisson_weight(h, r)`; `eff-fit
+  --mc-bootstrap R --seed S` refits the naive yields per replica at fixed data (spread = MC-statistical error, added in
+  quadrature to the naive data error); `eff-toys --mc-fluctuation bootstrap` uses replica t as toy t's MC.
+- Weighted unbinned fit: -log L_w = (n_sig + n_bkg) - sum w_i log(dens_i). known: V = H^-1 (sum w^2 s s^T) H^-1;
+  sweights: sPlot from per-event discriminant densities F (Newton yields), V from the stacked equations [yields,
+  W upper triangle, theta] with A numerical for the first stage and the weight derivatives, theta block = -H,
+  B = U^T U (Poisson process). `errors_naive` = inverse weighted Hessian, reported only. No profile interval.
+  Model-spec adapter: optional block `w` (weighted -log L), `magnitude` weighted.
+- Contracts (tool contract 1.2.0): new `template_fit.json` (eff-fit, eff-toys) and `unbinned_fit.json`
+  (weighted-fit); `likelihood_limits.json` gains `bb-lite-mc-statistics` on shape-limit, contour,
+  shape-significance. `tools/build_applicability_table.py` PREFIXES gains `adapters/unbinned-fit/`. Table regenerated.
+- Applicability conditions and ledger items:
+  - eff-fit / eff-toys: `net-weight-positive` (reject), `positive-weights-per-bin` (reject), `mixed-sign-moment-match`
+    (warn), `empty-mc-bins` (warn), `effective-mc-entries` (warn, 10 [Proposal], overridable), `fit-converged`
+    (fail; eff-fit), `toy-failure-rate` (warn; eff-toys). Shared: davies, ensemble-consistency, flip-flopping do not
+    apply (reasons in the contract).
+  - weighted-fit: `weights-declared` (reject), `sweights-factorization` (declared; warn otherwise), `effective-events`
+    (warn, 10 [Proposal], overridable), `fit-converged` (fail).
+  - shape-limit, contour, shape-significance: `bb-lite-mc-statistics` (warn, 10 equivalent MC events (b/mc_stat)^2,
+    [Proposal], overridable), evaluated only when a bin gives mc_stat (no ledger item otherwise, so existing outputs
+    without mc_stat are unchanged).
+- New [Proposal] thresholds (all overridable contract thresholds, none a fixed code constant used for a verdict):
+  effective-mc-entries 10, effective-events 10, bb-lite-mc-statistics 10; study tau_approx 0.15.
+  Caps (code constants, validated-range style): MAX_MC_EVENTS 200000, MAX_MC_BOOTSTRAP 5000 (20 minimum).
+- Exit codes: template_fit.py adds exit 3 (missing eff-* declaration); unbinned_fit.py weighted-fit exit 3 for a
+  missing declaration. Existing subcommands unchanged.
+- Test plan (§7.1): see Verification. Study `mc_statistics` (A9.6 tier 3): preregistered, seed 202654001,
+  4000 items in 8 chunks of 500.
+
+## Verification
+- Baseline: static and targeted-module campaigns at FORK prepared with the HEAD-side campaigns (Batch runs); results
+  pending.
+- Tests (login node, lrun):
+  - `tests/core/test_effective_likelihood.py` (27 tests, about 3 s): oracles (negative binomial closed form for equal
+    weights to 1e-9, Poisson limit, no cancellation at alpha 1e12 and across alpha 10, zero-event prescription closed
+    form; nearly exact MC equals the naive fit to 1e-3 in yield and 1e-2 in error; errors within 10% and yields within
+    0.25 sigma of bb-fit for unit weights; error inflation in (1.5, 2.0) at k about 0.45); metamorphic (bin
+    permutation, weight-scale invariance of one template with its generated total); rules (net weight <= 0 rejected
+    with the never-truncated text; merge then mixed sign rejected; merge with moment match, ledger evidence and
+    warning; sum w^2 > (sum w)^2 detected as mixed; empty bin mean-weight and merge; unknown rule rejected; few
+    effective entries warned and overridable); bootstrap (combined error within 25% of the effective-likelihood
+    error; deterministic; events and seed required; event level equals sums); eff-toys both fluctuations; BB-lite
+    condition (few events warned with the route text, enough events pass, no mc_stat no item); ledger through
+    `result_artifact.py` to the gate summary; declarations equal the contract. Thresholds fixed before the first run;
+    all passed at the first run except two test-construction errors (a test declared signed weights where it meant
+    to test detection, and used contour with the shape-limit input form), fixed in the tests only.
+  - `tests/adapters/test_unbinned_weighted.py` (10 tests, about 23 s with multithreaded BLAS on the login node):
+    sWeights covariance equals sweighted_fit.py to 1e-6 (observed 2.5e-10 relative in development); unit weights equal
+    the unweighted fit; model-spec weight block; efficiency-weight toys (200; sandwich pull width in [0.85, 1.15], mean
+    pull within 0.25, naive width above 1.2, thresholds from the population value E_gen[1/eff] = 2.0 computed before
+    the run); sWeights toys (150; asymptotic pull width in [0.85, 1.15]); CLI ledger, rejections, declaration.
+  - `tests/core/test_mc_statistics_study.py` (2 tests, about 2 s): prereg keys, partial runs add up (seed 999, 4 items).
+- Full checks: pending (Batch runs).
+
+## Independent review
+
+## Step 0 default tools
+
+## Test timings and optional modules
+- New modules (login node, lrun): `tests.core.test_effective_likelihood` about 3 s, `tests.adapters.test_unbinned_weighted`
+  about 23 s (multithreaded BLAS; single-thread time measured in the pilot), `tests.core.test_mc_statistics_study`
+  about 2 s. The second needs NumPy and SciPy (skips without them); none needs pyhf or ROOT.
+
+## Deferred metamorphic tests
+- None deferred: bin permutation and weight-scale invariance are in `test_effective_likelihood.py`.
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+
+## Open issues
+- Spec deviation for the user (A4 #8 option, not blocking): BB-lite bins with few equivalent MC events are warned
+  (`bb-lite-mc-statistics`), not routed automatically. Options: (a) keep the warning (additive, Q6; recommended for
+  now); (b) route inside `likelihood_limits.py` by switching those bins to a Poisson (gamma) MC constraint, which
+  changes the numbers of existing inputs with small mc_stat counts (A4 #8, needs the user's approval and a FORK/HEAD
+  verdict list); (c) refuse such inputs (A4 #8; stronger than the spec).
+- Citation check: the effective-likelihood reference (Argüelles, Schneider, Yuan, JHEP 06 (2019) 030,
+  arXiv:1901.04645, eq. 3.15) and the Langenbruch 2022 reference were written from the existing references and the
+  formula itself; the form is verified by the negative-binomial oracle. A hep-citations check of the DOI is
+  recommended at review.
+- Merge notes: `core/stats/applicability_table.json` (regenerate after merging siblings), `docs/capability-matrix.md`
+  (two capability rows after the SEL-6 row; three applicability rows and one note at the end), capability-map
+  fits-and-limits items (MOD-1 appended after SEL-4), `core-stats-commands.md` Contents 37, CHANGELOG Unreleased,
+  `tools/build_applicability_table.py` PREFIXES, `adapters/unbinned-fit/adapter.json` tests.
