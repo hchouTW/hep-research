@@ -3,8 +3,8 @@
 - Spec: Part B §6.4 MOD-2 (A5.2 row 3.2, P1; depends on R1b, R6b, CMB-1); rules §3.5-§3.8 (applicability, ledger,
   numerical guards: expected-yield positivity), §5, §7.1-§7.3
 - Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
-- Status: in progress (READY_FOR_FOCUSED_REVIEW after the r1 fixes; WAITING_JOBS): campaigns re-frozen at the fix
-  commit (see Batch runs); the 03be35fd9 requests are superseded
+- Status: in progress (WAITING_APPROVAL units-fork3-32, units-head4-34): r2 ACCEPT; study PASS; static and
+  batch-privacy FORK/HEAD equal; units pilots OK
 
 ## Current state check
 - Search commands (plugin root, `docs/dev` excluded): `rg -n -i 'smooth|symmetri|prun|decorrelat|morph'` (files
@@ -155,7 +155,23 @@ capability-matrix row and seven applicability rows, capability-map item `MOD-2` 
   ratio_estimation, calo fixture tools, t08_scenarios), "applicability" only in a docstring (test_robust), "capability"
   as a CLI argument (test_agile_development) and other skills' README files (test_summary_uproot_c4). None reaches a
   changed file; adding a new script to skills/hep-statistics/scripts changes no import of these modules.
-- Full checks: pending (campaigns below).
+- Collection 2026-12-12 ~04:45Z: static-fork, static-head2, batch-privacy-fork, batch-privacy-head2,
+  template-coverage2 and the pilots c0000 of units-fork3 and units-head4. All ran on hpa-wn20 (jobs 8361510-8361526,
+  ended 2026-12-11T23:52Z to 2026-12-12T00:19:51Z). Content scan (`scan_campaign.py`): no NUL, no truncated log, no
+  timeout. `sacctmgr show event` for hpa-wn20 since 2026-12-11T20:00Z: none; `sinfo -R` at 04:42Z lists wn01, wn12,
+  wn13, wn16, wn17, wn21, wn22, wn24, wn30, wn32 (earlier drains) and wn23 (re-drained 04:39Z, excluded): no chunk is
+  suspect, every 2-h window closed by 02:20Z.
+- Static: static-head2 equals static-fork check by check (29 pass, 2 skip, packaging_scan fails on both sides with
+  the README size drift). batch-privacy: the same single failure on both sides (the packaging drift); equal.
+- Units: pilots 23/23 OK on both sides; full runs requested (units-fork3-32, units-head4-34).
+- Study verdict (`template_coverage.py verdict` of the run worktree at e7841d78e on `template-coverage2.merged.json`,
+  status complete; output `$HUB/.hepstats/MOD-2/template_coverage.verdict.json`): PASS. Prereg commit 03be35fd9, run
+  commit e7841d78e (script and prereg unchanged between them), config 786f94e0f022, bundle 2e4e133a90e8, job 8361517
+  on hpa-wn20 (edr1-al9_short_serial), Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1 (env.lock). Merged counts: 2400 toys,
+  setup mismatches 0; declared 1632 covered (0.6800, binomial error 0.0095), pruned 1636 (0.6817), smoothed 1580
+  (0.6583, 0.0097), raw 1579 (0.6579); threshold 0.6527. Failures by outcome: 0 in every test, so 0 guard-fired and 0
+  not converged (N6-r2: no diagnostic rerun needed). VALIDATION HEPSTATS-MOD2; the capability-matrix row now cites it.
+- Full checks: units full runs pending.
 
 ## Independent review
 r1 (orchestrator, `$HUB/.hepstats/tmp/review-MOD-2-r1/review-r1.md`): ACCEPT-CONDITIONAL; shape-limit byte-identical,
@@ -222,22 +238,25 @@ docs edit and the evidence write-up:
 ## Batch runs
 | request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| MOD-2-static-fork-2 | full (APPROVED, submitted) | 4fb4f67f7 | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle ab3906d31921; FORK unchanged: reused after r1) | requested | | | | | |
+| MOD-2-static-fork-2 | full | 4fb4f67f7 | static-fork (check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config cce849fcad50, bundle ab3906d31921; FORK unchanged: reused after r1) | approved, submitted | 8361510 | COMPLETED (434 s, max RSS 1941 MB) | 0.96 (hpa-wn20) | complete (1/1) | 29 pass, 1 fail (packaging_scan: README size drift), 2 skip; equal to static-head2 |
 | MOD-2-static-head-4 | full | 03be35fd9 | static-head (same; config 2d01268f8932, bundle dea0715161ba) | requested | | | | | |
 | MOD-2-units-fork2-16 | pilot (c0000 of 26) | 4fb4f67f7 | units-fork2 (728 modules, 26 chunks of 28, 1 CPU, 2000 MB, 1 h, throttle 12, 8-node exclusion; config 25334f8a2550, bundle db3b5b7b8f9f) | requested | | | | | |
 | MOD-2-units-head2-18 | pilot (c0000 of 27) | 03be35fd9 | units-head2 (730 modules, 27 chunks of 28, same resources; config 5689d8e88930, bundle 1c68bd4dd5d8) | requested | | | | | |
-| MOD-2-batch-privacy-fork-8 | pilot (single chunk, own pilot) | 4fb4f67f7 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources; config af5d9cc016f4) | requested | | | | | |
+| MOD-2-batch-privacy-fork-8 | pilot (single chunk, own pilot) | 4fb4f67f7 | batch-privacy-fork (tests.adapters.test_batch_privacy alone; S6 pilot resources; config af5d9cc016f4) | approved, submitted | 8361513 | COMPLETED (157 s, 364 MB) | 0.04 (hpa-wn20) | complete (1/1) | 1 failure: test_planted_account_fails_the_packaging_check (README size drift 62.3 vs 69.9 MB); same at HEAD |
 | MOD-2-batch-privacy-head-12 | pilot (single chunk, own pilot) | 03be35fd9 | batch-privacy-head (same; config 521da2316ab0) | requested | | | | | |
 | MOD-2-template-coverage-14 | pilot (single chunk, own pilot) | 03be35fd9 | template-coverage (study, 2400 toys in one chunk, S6 pilot resources 1 CPU, 2000 MB, 1 h; throttle 1; 8-node exclusion; config f1120d873223, bundle afa123f6ffcf) | requested | | | | | |
-| MOD-2-static-head2-20 | full | e7841d78e | static-head2 (r1 fixes; check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config afb8b298f469, bundle fb7736fa2193) | requested | | | | | |
+| MOD-2-static-head2-20 | full | e7841d78e | static-head2 (r1 fixes; check, static layout, 8 CPU, 16000 MB, 2 h; 8-node exclusion; config afb8b298f469, bundle fb7736fa2193) | approved, submitted | 8361511 | COMPLETED (404 s, max RSS 1745 MB) | 0.90 (hpa-wn20) | complete (1/1) | equal to static-fork check by check |
 | MOD-2-units-head3-22 | pilot (c0000 of 27) | e7841d78e | units-head3 (the same 730-module list as units-head2: the fix changes no file set; config d72b2de1eb34, bundle 898f29e0afdc; throttle 12) | requested | | | | | |
-| MOD-2-batch-privacy-head2-24 | pilot (single chunk, own pilot) | e7841d78e | batch-privacy-head2 (config 66c1f8b99240, bundle f0df2146e5b8) | requested | | | | | |
-| MOD-2-template-coverage2-26 | pilot (single chunk, own pilot) | e7841d78e | template-coverage2 (study script and prereg unchanged since 03be35fd9; 2400 toys, one chunk, S6 pilot resources; config 786f94e0f022, bundle 2e4e133a90e8) | requested | | | | | |
+| MOD-2-batch-privacy-head2-24 | pilot (single chunk, own pilot) | e7841d78e | batch-privacy-head2 (config 66c1f8b99240, bundle f0df2146e5b8) | approved, submitted | 8361514 | COMPLETED (165 s, 365 MB) | 0.05 (hpa-wn20) | complete (1/1) | same single failure as FORK (drift 70.1 MB): equal |
+| MOD-2-template-coverage2-26 | pilot (single chunk, own pilot) | e7841d78e | template-coverage2 (study script and prereg unchanged since 03be35fd9; 2400 toys, one chunk, S6 pilot resources; config 786f94e0f022, bundle 2e4e133a90e8) | approved, submitted | 8361517 | COMPLETED (187 s, 39 MB) | 0.05 (hpa-wn20) | complete (1/1) | PASS: declared 0.6800, pruned 0.6817, smoothed 0.6583, raw 0.6579 (threshold 0.6527); 0 failures |
 | MOD-2-static-head-4, -units-head2-18, -batch-privacy-head-12, -template-coverage-14 | | 03be35fd9 | (pre-review HEAD side) | superseded by the r1 fix commit, never submitted; run worktrees removed | | | | | not run |
 | MOD-2-static-head2-19, -units-head3-21, -batch-privacy-head2-23, -template-coverage2-25 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork2-16, MOD-2-units-head3-22 | pilot | | units-fork2, units-head3 | REJECTED by the approver (first rejection each): chunks built from too few timing sources (6 fork and 6 head chunks with two modules over 300 s against the approver's per-module MAX); lists confirmed; never submitted; run worktrees removed | | | | | not run |
-| MOD-2-units-fork3-28 | pilot (c0000 of 32) | 4fb4f67f7 | units-fork3 (same 728 modules, re-chunked 32 x 23 with the per-module MAX over the six approver tmax tables, every .summ under .hepstats outside tmp incl. MOD-3/timing.max.summ, and module_timings.json: `$HUB/.hepstats/MOD-2/tmax.json`, `order_max.py`; at most one module over 300 s per chunk, worst chunk 1418 s; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion; config 4809f3b1b37b, bundle aef51bb022e6; argparse proof `$HUB/.hepstats/MOD-2/argparse_proof.txt`) | requested | | | | | |
-| MOD-2-units-head4-30 | pilot (c0000 of 32) | e7841d78e | units-head4 (same 730 modules, same method, worst chunk 1419 s; config 3b1fa175b65b, bundle 73886b7daf56) | requested | | | | | |
+| MOD-2-units-fork3-28 | pilot (c0000 of 32; approved, submitted, job 8361523, hpa-wn20, COMPLETED 317 s, 146 MB, 23/23 OK) | 4fb4f67f7 | units-fork3 (same 728 modules, re-chunked 32 x 23 with the per-module MAX over the six approver tmax tables, every .summ under .hepstats outside tmp incl. MOD-3/timing.max.summ, and module_timings.json: `$HUB/.hepstats/MOD-2/tmax.json`, `order_max.py`; at most one module over 300 s per chunk, worst chunk 1418 s; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion; config 4809f3b1b37b, bundle aef51bb022e6; argparse proof `$HUB/.hepstats/MOD-2/argparse_proof.txt`) | requested | | | | | |
+| MOD-2-units-head4-30 | pilot (c0000 of 32; approved, submitted, job 8361526, hpa-wn20, COMPLETED 294 s, 157 MB, 23/23 OK) | e7841d78e | units-head4 (same 730 modules, same method, worst chunk 1419 s; config 3b1fa175b65b, bundle 73886b7daf56) | requested | | | | | |
+| MOD-2-units-fork3-32 | full (c0001-c0031) | 4fb4f67f7 | units-fork3 full: the pilot's list, chunking, config 4809f3b1b37b and bundle aef51bb022e6 (resources kept: 1 CPU, 2000 MB, 1 h; pilot 317 s, 146 MB against an estimate of 1418 s); throttle 12; 8-node exclusion | requested | | | | | |
+| MOD-2-units-head4-34 | full (c0001-c0031) | e7841d78e | units-head4 full: config 3b1fa175b65b, bundle 73886b7daf56 (as the pilot; pilot 294 s, 157 MB) | requested | | | | | |
+| MOD-2-units-fork3-31, MOD-2-units-head4-33 | | | (plain block-5 full requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork3-27, MOD-2-units-head4-29 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
