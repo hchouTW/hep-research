@@ -1,0 +1,202 @@
+# SEL-5 Systematic uncertainties from cut variations
+
+- Spec: Part B §6.6 SEL-5 (`cutflow_stats.py variation`); A5.2 row 3.2, P1, goals C; dependencies R10b, TST-2, UNC-2
+  (merged); coordination hep-measurement (`systematics.md`)
+- Branch / FORK: hepstats/sel-5 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration)
+- Status: in progress, WAITING_JOBS (campaigns frozen at code head 1b6e98a0f; see Batch runs)
+
+## Current state check
+- Search commands (worktree at FORK): `git grep -n -i 'barlow\|subset test\|sigma_sub\|cut variation'` (minus
+  release manifests and records); `grep -n 'Barlow\|subset\|sigma_diff' skills/hep-measurement/references/systematics.md`;
+  read `skills/hep-measurement/scripts/check_systematic_variations.py`, `skills/hep-statistics/scripts/cutflow_stats.py`
+  (SEL-2), `contracts/tool_contracts/cutflow_stats.json`, `core/stats/poisson_bootstrap.py` (UNC-2),
+  `docs/dev/hep-statistics-plan/R10a-design.md` §7 (SEL-5 row) and the SEL-2, SEL-6, UNC-2 records.
+- Existing implementations found:
+  - `skills/hep-measurement/references/systematics.md:37-51` "Is a variation's shift significant?": Barlow's
+    subset/superset approximation written `sigma_diff^2 ~ |sigma_var^2 - sigma_nom^2|` (with the absolute value), the
+    paired bootstrap for the simulation, Barlow's rule that a shift within statistics is not added, Var = N_removed for
+    raw nested yields. As the spec says.
+  - `check_systematic_variations.py`: per-histogram normalization pull and shape chi2 of Up/Down variations with
+    given difference variances (`up_diff_sumw2`) or `--independent`; no subset structure, no preconditions, no scan
+    trend. As the spec says.
+  - `cutflow_stats.py` (SEL-2): `efficiency`, `efficiency-toys`, `efficiency-bootstrap` only; `SampleModel.product`
+    gives the cross-step products C_ab (nested: sumw2 of the later step; event table; declared disjoint children).
+  - `core/stats/poisson_bootstrap.py` (UNC-2): importable `normalize_scheme`, `event_hash`, `bootstrap_sums`,
+    `scheme_digest`; the exact bootstrap covariance of sums is sum_e a_e b_e.
+  - `likelihood_limits.py`, `datacard_card.py`: Barlow-Beeston (MC statistics), unrelated.
+- Differences from the spec's "Current state": none.
+
+## Scope
+As specified, as two subcommands of `cutflow_stats.py`:
+- `variation`: Barlow's subset test (data part, and the simulation part when the correction changes with the cut),
+  ordinary difference error for disjoint selections, the UNC-2 correlation for overlaps, one trend test over a scan,
+  the listing decision with reasons in the ledger, the preconditions with their route.
+- `variation-bootstrap`: the route target, from Poisson-bootstrap replicas (given, UNC-2 weights) or computed from the
+  `cutflow/1` event tables with the UNC-2 weights.
+- Two input forms: a results document (any estimator's results with errors; the general case) and a `cutflow/1`
+  document (efficiency-corrected yields W_k / E_k of a data sample with an mc sample's cumulative efficiency; the
+  R10a §7 consumer row "nested variants (subset relation), per-variant yields; partial overlaps need events"). Raw
+  yields of nested selections are not one quantity: `--cutflow` without `--mc-sample` is rejected.
+- hep-measurement handoff: `systematics.md` gets an appended link paragraph (pre-approved Q4). Changing its existing
+  formula line (absolute value) is not an append: asked under Open issues (A4 #2), not done.
+- Not in scope: which sources enter the budget and the variation ranges (hep-measurement); binned per-bin variations
+  from `cutflow/1` (rejected; give per-bin results as a results document).
+
+## Design
+Files: `skills/hep-statistics/scripts/cutflow_stats.py` (new section "cut variations (SEL-5)", two runners and
+parsers; `_check` tolerates parsers without `--cl`; docstring paragraphs appended; the first docstring paragraph, the
+existing parsers and runners unchanged); `contracts/tool_contracts/cutflow_stats.json` (two operations appended; no
+schema, vocabulary or version change); `core/stats/applicability_table.json` (regenerated, 220 lines added, none
+removed); `tests/skills/hep_statistics/test_cutflow_variation.py` (new); study
+`docs/dev/hep-statistics-plan/studies/SEL-5/variation_null.{prereg.json,py}` (new). Appends: CHANGELOG,
+`cutflow-statistics.md` (Contents item 9, section "Cut variations"), `core-stats-commands.md` (Contents 37, section at
+the end), `docs/capability-matrix.md` (one row after SEL-6's, two applicability rows at the end),
+`docs/capability-map.json` (`SEL-5` after `SEL-3` in `measurement-design`; fits-and-limits is where MOD-* append),
+hep-measurement `systematics.md` (one paragraph, Q4). Generated: `docs/capability-map.md`, `docs/reference-inventory.*`,
+`tools/skill_scripts.json`. No new script (README counts and test registries unchanged; `test_cli_robustness`
+already covers `cutflow_stats.py`), no SKILL.md or guide change (no ROUTES entry needed).
+
+Interfaces:
+- Results document: `estimator {kind: maximum-likelihood|least-squares|counting|other, efficient}`, `mc_correction`
+  (`none`, `fixed`, `changes-with-cut`; required, no default), `complement_independent` (required), optional `nested`
+  with `tighter` (`higher`|`lower`) for a one-sided cut scan (relations from the cut values; a contradicting declared
+  relation is rejected), `nominal`, `variations [{name, cut, value, sigma, mc_sigma, events, relation, correlation,
+  mc_correlation, physics_reason}]`, optional `bootstrap {scheme, first_replica, replicas, mc_replicas, chain}`.
+- `cutflow/1`: `--cutflow --sample DATA --mc-sample MC --nominal STEP --varied S1,S2 [--cut-value STEP=V]`; x_k =
+  W_k / E_k, sigma = sqrt(sumw2_k) / E_k, mc_sigma = x_k sd(E_k) / E_k (SEL-2's delta method); relations from the
+  tree (descendant: subset), overlaps from C_ab (rho = C_ab / sqrt(S_a S_b), the UNC-2 limit for sums) and the
+  cumulative-efficiency covariance.
+
+Declared rules:
+- Difference tests: nested sigma_diff^2 = (sigma_sub^2 - sigma_full^2) + (mc_sub^2 - mc_full^2 when the correction
+  changes with the cut); disjoint sigma_1^2 + sigma_2^2; overlap sigma_1^2 + sigma_2^2 - 2 rho sigma_1 sigma_2; z,
+  two-sided normal p. A non-positive part leaves the test null with its reason (never an absolute value).
+- Trend (three or more results with distinct cut values and all pairwise covariances): GLS x = a + b (c - c_nom), V
+  from the subset structure (nested: the looser selection's variance; disjoint 0; overlap rho sigma sigma), data plus
+  simulation part; z = b / sigma_b; chi2 and ndf reported. Not positive definite: unavailable with the reason.
+- Decision: decisive test = trend (scan), difference test (one variation), Bonferroni over the differences otherwise
+  (`trend-available` warns: conservative). Listed as systematic: decisive test below the level, or a
+  `physics_reason`; reasons in `decision` and in the `systematic-listing` ledger evidence.
+- Bootstrap: Var(x_v - x_nom) and V from paired replicas (data replicas plus simulation replicas when the correction
+  changes with the cut); replicas with an undefined result are dropped from every result (warned). Cutflow event
+  tables: UNC-2 single-analysis scheme with `--seed`, namespaces `cutflow-variation-data` and
+  `cutflow-variation-simulation` (independent weights for the two samples).
+
+Applicability conditions (contract `cutflow_stats.json`):
+
+| Operation | Method | Conditions (on_fail; threshold) |
+|---|---|---|
+| variation | barlow-subset-variation | `estimator-efficient` (route), `complement-independent` (route), `subset-error-larger` (route; > 0, not a proposal, not overridable), `overlap-correlation-given` (route), `large-sample` (warn; >= 10 [Proposal], overridable; min over subset and complement event counts, not checked when not given), `simulation-correction-treated` (warn when `fixed`), `trend-available` (warn), `shift-consistent-with-statistics` (warn; decisive p >= 0.05 [Proposal], overridable: the significance level), `systematic-listing` (warn, record of the listing reasons) |
+| variation-bootstrap | poisson-bootstrap-variation | `bootstrap-replicates` (warn; >= 1000 [Proposal]), `replicas-defined` (warn; undefined fraction <= 0), `large-sample`, `trend-available`, `shift-consistent-with-statistics`, `systematic-listing` |
+
+Shared conditions: davies, ensemble-consistency, flip-flopping not applicable (reasons in the contract). Every new
+numeric threshold is a contract threshold marked proposal (orchestrator note); `MAX_POINTS` = 200 is an input-size cap
+(like SEL-2's `MAX_TOYS`), not a statistical threshold.
+
+Test plan (§7.1): oracles (subset formula, superset orientation, exact variance of a Gaussian mean, disjoint and
+overlap forms, the simulation part, GLS against a direct matrix computation, cutflow efficiency-corrected yields and
+the multinomial efficiency variance, bootstrap against the subset formula within 12%, overlap rho from the event
+table); coverage (the study below); negatives (each precondition routes; the subset rule cannot be overridden; 11
+rejected documents; weighted cutflow routes; overlap without event tables incomplete; replica-input checks); ledger
+(result artifact, `validate_artifact`, `publication_gate` see the warned significance and the method switch);
+metamorphic (scale and translation of values and cuts, reordering of variations, swapping nominal and variation).
+
+Study (A9.6 tier decision at step 5: study, one chunk; a toy study is job class): `variation_null.prereg.json`
+(committed 1b6e98a0f before any run on its stream; code path frozen at 9bfeabec4): U1 Barlow half-subset, U2 scan
+trend, U3 efficiency-corrected counting with the simulation part; uniformity at q = 0.01, 0.05, 0.10, 0.50 by the R1
+approximation rule (tau 0.10 relative [Proposal], m = 12, alpha 0.05, beta 0.2; 140000 toys from N >= 136036);
+negative control sqrt(sigma_1^2 + sigma_2^2) (predicted P(p <= 0.05) = 0.00069, requirement met with margin 0.049 vs
+0.0085); injected biases P1 (trend) and P2 (Barlow), detection rate >= 0.80 [Proposal] (predicted 0.99, 0.95). Seed
+202655001, one stream, scanned disjoint from every prereg on all 60 hepstats/* branches
+(`$HUB/.hepstats/SEL-5/seedcheck.py`). Timing micro-benchmark seed 999 only (disclosed). The third acceptance clause
+(sigma_sub < sigma_full switched with `action: method-switched`) is the committed test
+`Preconditions.test_subset_error_smaller_switches_to_the_poisson_bootstrap`.
+
+Study code path (must not change after 1b6e98a0f): `variation_set_from_document`, `_point`, `_number`,
+`_relation_pairs`, `VariationSet` (covariance, part_cov, nested_excess, pair), `_test_pairs`, `difference_tests`,
+`_trend`, `trend_fit`.
+
+## Verification
+- Baseline: login node at FORK (lrun): test_cutflow_stats, test_metamorphic, test_reconstruction_old_recipes,
+  test_applicability_contracts, test_poisson_bootstrap: 149 OK (`$HUB/.hepstats/SEL-5/baseline/units-local.txt`).
+  Static and targeted-modules campaigns at FORK prepared with the HEAD side (Batch runs); results pending.
+- Tests (login node, lrun, Python 3.13, OMP_NUM_THREADS=1) at 1b6e98a0f: `tests.skills.hep_statistics.test_cutflow_variation`
+  25 OK, 7.0 s test time (21 s wall with imports and lrun). First run: all passed, no test or threshold edited.
+- Related modules at 9bfeabec4's tree: test_cutflow_stats, test_applicability_contracts (after adding the
+  capability-matrix applicability rows: the first run before them failed T14 `test_the_first_ten_declarations_are_listed`
+  as expected), test_reconstruction_old_recipes, test_metamorphic, test_core_stats_guide, test_properties: OK.
+- Existing subcommands unchanged: the FORK `cutflow_stats.py` (temporary copy beside the script, deleted) and HEAD give
+  byte-identical stdout and exit codes for `efficiency` (wilson, jeffreys), `efficiency-bootstrap --n-boot 300` on
+  `skills/hep-measurement/assets/cutflow.synthetic.json` and for a missing file; `--help` differs only in the program
+  name.
+- Step-7 tool checks at 9bfeabec4/00ff6af5b: `contracts/tool_contract.py` on cutflow_stats.json pass;
+  build_applicability_table, skill_scripts, capability_map, reference_inventory `--check` pass;
+  insert_interpreter_guard `--check`, check_layering, check_instruction_text, measure_entrypoints `--no-cli`,
+  check_routing_static, check_wiring `--since FORK` pass; `check_naming --base FORK` pass (no new finding; test file
+  and CLI flags included). CHANGELOG +19/-0 (append-only); sci-fixes untouched.
+- Targeted modules (brief rule): `$HUB/.hepstats/T2/modlist2.py` (copied to `$HUB/.hepstats/SEL-5/`), FORK..1b6e98a0f,
+  fixed list `$HUB/.hepstats/T2/fixed.list`: 737 modules (`modlist2.tsv`; class 2 includes the closures of
+  `contracts/design.py` (Registry loads every tool contract) and of `core/stats/applicability.py` (table regenerated),
+  `tests.core.test_intervals_studies` and the poisson_bootstrap modules), plus the all-edge closure
+  (`$HUB/.hepstats/SEL-6/closure_all.py`, targets: the changed .py and the 50 reader .py of `modlist2.readers.tsv`)
+  which adds 98 (35 tests, e.g. test_stats_covariance, test_build_covariance, test_status; 63 registered-profile
+  tests). Union 835; `tests.adapters.test_batch_privacy` runs alone (privacy campaigns): units list 834
+  (`units.mods`). Excluded 78 (`excl.final`): registered-profile tests (static campaigns' profile-tests check, ruling
+  2026-12-07) and "no edge"; every excluded module grepped for the changed names and stems (no hit) and for
+  sys.path.insert / import_module / run_path / spec_from_file_location / run_module (37 hits, all plain
+  `sys.path.insert` of the plugin root or a script folder, no literal dynamic import; traced in `excl_dyn_trace.txt`;
+  the three hep-statistics script-folder users, test_eft_scan, test_periodicity_scan, test_sweighted_fit, import no
+  changed module).
+- Full checks: pending (campaigns).
+
+## Independent review
+
+## Step 0 default tools
+Not applicable (R4 only).
+
+## Test timings and optional modules
+- New module `tests.skills.hep_statistics.test_cutflow_variation`: 7 s test time, 21 s wall (fast tier). SciPy and
+  NumPy needed (skips without); no pyhf or ROOT.
+- Chunking: per-module MAX table `$HUB/.hepstats/SEL-5/tmax.json` (`tmax_build.py`: approver-SEL-3c, -SEL-2b,
+  -SEL-3d, -UNC-2-final tmax.json, approver-multi-0611/tmax_corrected.json, approver-SEL-4-e/tmax.json, every
+  tmax*.json of the approver-MOD-* folders except tmax.withkilled.json, every .summ under `$HUB/.hepstats` outside tmp,
+  module_timings.json; NUL-checked; the three killed:600 s placeholders test_calibration_solver,
+  test_acts_track_outputs, test_simcal_phase5_gates take tmax_corrected.json's 86, 234, 24 s): 868 modules, 39
+  sources. 47 listed modules unmeasured (mostly profile tests): 60 s each. `order_max.py` (MOD-1's, default 60 s):
+  834 modules, 33 chunks of 26, at most one of the 31 modules over 300 s per chunk, largest chunk 1525 s (2723 s if
+  its slow module ran to the 1800 s module timeout).
+
+## Deferred metamorphic tests
+None: `test_cutflow_variation.py` has its own metamorphic tests.
+
+## Batch runs
+All prepared with block 5 and `add_exclude_wn10.sh` (8-node exclude list wn06-09, wn21, wn23, wn24, wn10;
+check-config and re-freeze); the plain block-5 requests SEL-5-static-fork-1, -static-head-3, -privacy-fork-5,
+-privacy-head-7, -units-fork-9, -units-head-11, -variation-null-13 are superseded. The orchestrator submits. FORK and
+HEAD sides frozen together (code head 1b6e98a0f). Total at most 239 core-hours (S7 share 2000). Argparse dry-run
+proofs (`$HUB/.hepstats/SEL-5/units-{fork,head}.argproof.json`): 33 chunks, 834 modules covered exactly once, module
+timeout 1800 s, the same list token at FORK and HEAD (at FORK `test_cutflow_variation` is absent: an import error in
+its chunk is expected).
+
+| Request | Kind | Commit | Campaign | Submission | Slurm job ids | States | Core-hours | Merged | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| SEL-5-static-fork-2 | full (check) | aa2455991 (FORK) | static-fork (static, 1 shard, 2 jobs; 8 CPU, 16000 MB, 2 h; config cce849fcad50, bundle 92ec48acc49b) | requested | | | max 48 | | |
+| SEL-5-static-head-4 | full (check) | 1b6e98a0f | static-head (same; config 2d01268f8932, bundle 4533534fad4b) | requested | | | max 48 | | |
+| SEL-5-privacy-fork-6 | pilot (single chunk, own pilot) | aa2455991 | privacy-fork (tests.adapters.test_batch_privacy alone; 1 CPU, 2000 MB, 1 h, throttle 1; config 5b339d930b87, bundle f0abcde5c2d6) | requested | | | max 3 | | |
+| SEL-5-privacy-head-8 | pilot (single chunk, own pilot) | 1b6e98a0f | privacy-head (same; config cbf613023e68, bundle 7f3a6ac28c56) | requested | | | max 3 | | |
+| SEL-5-units-fork-10 | pilot (c0000 of 33) | aa2455991 | units-fork (834 modules, 33 chunks of 26, throttle 12; 1 CPU, 2000 MB, 1 h; config 8ee22c9a75df, bundle 0fa80b93bd68) | requested | | | max 67 | | |
+| SEL-5-units-head-12 | pilot (c0000 of 33) | 1b6e98a0f | units-head (same list; config 68a3c5ed0307, bundle 646fdf393a2d) | requested | | | max 67 | | |
+| SEL-5-variation-null-14 | pilot (single chunk, own pilot) | 1b6e98a0f | variation-null (study, 140000 toys in one chunk, seed 202655001; 1 CPU, 2000 MB, 1 h; config 922a50825477, bundle e04b7be6c0aa) | requested | | | max 3 | | |
+
+The full requests for units c0001-c0032 (FORK and HEAD) follow the pilots, with their own approval.
+
+## Open issues
+- A4 #2 (hep-measurement-owned line, not pre-approved: Q4 covers appends only). The spec's handoff asks hep-measurement
+  to change `systematics.md` line 40-41 from `sigma_diff^2 ~ |sigma_var^2 - sigma_nom^2|` to the version with
+  preconditions and without the absolute value. Draft replacement of the sentence: "For the data, Barlow's subset form
+  `sigma_diff^2 = sigma_sub^2 - sigma_full^2` (sub: the tighter, subset selection) holds for efficient estimators,
+  large samples and a complement independent of the subset; when sigma_sub is not larger than sigma_full the estimator
+  is not efficient or the errors fluctuate, and the paired (Poisson) bootstrap is used instead, never an absolute
+  value." Options: (a) approve this one-line edit in SEL-5 (recommended: it is the consistency the spec asks for, and
+  the appended paragraph already points to the tool); (b) leave it to a hep-measurement follow-up; (c) keep the line.
+  Not done; the rest of the package does not depend on it.
