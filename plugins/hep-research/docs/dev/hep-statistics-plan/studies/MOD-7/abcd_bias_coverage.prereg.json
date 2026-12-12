@@ -1,0 +1,157 @@
+{
+ "study": "MOD-7 abcd_bias_coverage",
+ "package": "MOD-7",
+ "date": "2026-12-12",
+ "code_commit": "01486eed2",
+ "script": "abcd_bias_coverage.py",
+ "criterion_part_b_6_4_mod7_verbatim": {
+  "acceptance": "Acceptance: no bias in toys; with signal contamination, the joint fit has a smaller bias than region-by-region subtraction.",
+  "correctness_conditions": [
+   "ABCD always estimates the non-independence correction factor and its uncertainty (in MC or validation regions) and includes it in the model. The signal region A is not visible in a blinded analysis, so independence can only be assessed in MC, validation regions or sidebands, never in the blinded region A.",
+   "Independence tests (SEL-3, TST-1) only decide whether an extra systematic uncertainty is needed; \"the test did not reject\" does not mean independent (low power at low statistics).",
+   "Negative estimates must not be truncated to 0 and then treated as normal results."
+  ]
+ },
+ "rule_verbatim_section_7_1": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01",
+ "rule_verbatim_r1_approximation": "When an approximation (an asymptotic formula, the Euler-characteristic expansion, a linear-Gaussian prediction) is compared with toys, use the R1 approximation rule instead: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison [...] The toy count is then chosen so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx, which gives power 1 − β against an error |Δ| ≥ 2τ_approx. So that τ_approx does not make the test toothless, every acceptance-test use of the approximation rule (not run-time calibration such as §3.6) is paired with a pre-registered negative control: a known-wrong approximation whose error is known to satisfy |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb (power about 0.999, so that a correct implementation does not fail acceptance through the control), run at the same τ_approx and toy count, must be rejected.",
+ "rule_instances": "Two families, each an instance of an existing preregistered rule of the task spec, no new decision rule: (1) coverage of the profile-likelihood intervals of the six estimates (mu of the joint ABCD fit without and with contamination, the blinded prediction b_A, s of on-off, the fakes of the matrix-method and fake-factor likelihoods): the section 7.1 CMB-2 pattern; (2) 'no bias in toys' for the joint ABCD fit (A0, A1): the R1 approximation rule with the approximation 'the estimate is unbiased' (reference = the true mu), tau_approx below, and as its negative control the region-by-region subtraction mu = (n_A - kappa n_B n_C / n_D) / s_A at A1, which ignores the contamination and whose error is known (computed analytically, below). 'With signal contamination, the joint fit has a smaller bias than region-by-region subtraction' is shown when the joint A1 row passes within tau while the control at the same tau and toy count is rejected; the verdict also reports whether |mean e| of the joint A1 fit is below that of the control.",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "cl": 0.6827,
+ "coverage_level": 0.6827,
+ "coverage_delta": 0.03,
+ "binomial_error_max": 0.01,
+ "max_failed_fraction": 0.01,
+ "bias_tau_approx": 0.1,
+ "bias_tau_basis": "absolute, in units of mu (10% of the injected mu = 1; about 0.16 of the expected toy standard deviation 0.628 of the joint estimate) [Proposal]. Known first-order biases of the joint fit, computed analytically before this preregistration (no toy, no study code; disclosed): the log-normal kappa constraint, E[kappa_hat] = kappa exp(R^2 / 2), +0.50% of b_A = -0.017 in mu; the 1/n_D term of b_A = kappa b_B b_C / b_D, about +b_A / b_D = +0.25 events = -0.008 in mu; together about -0.025 at A0 (the A1 values are of the same size). tau = 0.1 lies above these and below the control's known error.",
+ "m_coverage": 6,
+ "m_bias": 2,
+ "m_derivation": "coverage: 6 tests, z_(1 - 0.05/6) = 2.394; bias: 2 joint-fit tests (A0, A1), z_(1 - 0.05/4) = 2.241, plus the control at the same z.",
+ "toy_count_derivation": "section 7.1: N >= z^2_(1-0.05/6) C (1 - C) / delta^2 = 1379.4; binomial error <= 0.01 at C: N >= C (1 - C) / 0.01^2 = 2166.2; bias power: expected sd of the joint mu 0.628 (first order: n_A = 130, b_A = 100 with Poisson B, C, D and R = 0.1), sigma_comb = 0.0099 at N = 4000, (z + z_(1-beta)) sigma_comb = 0.0306 <= tau = 0.1; control requirement: expected sd of the subtraction 0.662, sigma_comb 0.0105, tau + (z + 3.1) sigma_comb = 0.1559, against its expected error -0.351 (b_A(A1) from E[n_B] E[n_C] / E[n_D] = 210 x 210 / 402 = 109.70 instead of 100, times E[kappa_hat] and the 1/n_D factor). N = 4000 (8 chunks of 500) meets all three. The verdict recomputes the power and control conditions from the merged moments.",
+ "items": 4000,
+ "chunk_size": 500,
+ "chunks": 8,
+ "seed": 202653001,
+ "seed_rule": "item j: numpy.random.default_rng(toy_seed(202653001, j)) draws A0, A1, O, M, F in that order (draw() of the script); no other seed, no in-study offset",
+ "seed_disjointness": "MOD-7 range 202653000-202653999 (assigned by the orchestrator); base 202653001 only, no in-study offsets (toy_seed hashes (base, j), so only an equal base could collide). Scanned 2026-12-12 ~01:00Z on all 58 hepstats/* branches (every .json and .py under docs/dev/hep-statistics-plan/studies, integration included): the 9-digit numbers from 202650000 to 202659999 are 202650000-202650043 (T2-F1), 202651000-202651999 (MOD-3: bases 202651001-202651016, seed + c, c = 0..15), 202652000-202652999 (MOD-2: bases 202652001, 202652002, no offsets) and 202659999 (a range end in the MOD-2 and MOD-3 statements); none in 202653000-202653999. The in-study offset rules found earlier (INF-1 seed + 100 c + offset below 202616000; MOD-6 offsets added to toy_seed outputs, not to bases) cannot reach 202653001. Reserved neighbours not yet on a branch: 202654xxx (MOD-1), 202655xxx (SEL-5). The Metamorphic class of tests/skills/hep_statistics/test_data_driven_background.py uses random.Random(202653901) for synthetic inputs of a unit test only (no toy_seed stream, never this study's).",
+ "configurations": {
+  "A0": {
+   "mu": 1.0,
+   "signal": [
+    30.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "background": [
+    100.0,
+    200.0,
+    200.0,
+    400.0
+   ],
+   "kappa": 1.0,
+   "kappa_rel_unc": 0.1,
+   "use": "joint fit without contamination (declaration no-signal-contamination); mu coverage and bias; blinded b_A coverage from B, C, D"
+  },
+  "A1": {
+   "mu": 1.0,
+   "signal": [
+    30.0,
+    10.0,
+    10.0,
+    2.0
+   ],
+   "background": [
+    100.0,
+    200.0,
+    200.0,
+    400.0
+   ],
+   "kappa": 1.0,
+   "kappa_rel_unc": 0.1,
+   "use": "joint fit with contamination of B, C, D in the model; mu coverage and bias; the region-by-region subtraction as negative control"
+  },
+  "O": {
+   "s": 20.0,
+   "b": 100.0,
+   "alpha": 0.2,
+   "alpha_rel_unc": 0.1,
+   "use": "on-off: s coverage"
+  },
+  "M": {
+   "r": 0.9,
+   "f": 0.2,
+   "m_r": 500,
+   "m_f": 500,
+   "nu_r": 200.0,
+   "nu_f": 300.0,
+   "use": "matrix-method likelihood with --real-counts and --fake-counts: coverage of the fakes in the tight sample (true f nu_f = 60)"
+  },
+  "F": {
+   "fake_factor": 0.25,
+   "a": 400.0,
+   "nu": 100.0,
+   "prompt": 20.0,
+   "prompt_rel_unc": 0.2,
+   "use": "fake-factor likelihood with --fake-counts: coverage of the fakes in the tight region (true F nu = 25)"
+  }
+ },
+ "coverage_tests": [
+  {
+   "name": "cov_A0_mu",
+   "configuration": "A0",
+   "target": "mu"
+  },
+  {
+   "name": "cov_A1_mu",
+   "configuration": "A1",
+   "target": "mu"
+  },
+  {
+   "name": "cov_A0_bA_blinded",
+   "configuration": "A0",
+   "target": "b_A_blinded"
+  },
+  {
+   "name": "cov_O_s",
+   "configuration": "O",
+   "target": "s"
+  },
+  {
+   "name": "cov_M_fakes",
+   "configuration": "M",
+   "target": "fakes"
+  },
+  {
+   "name": "cov_F_fakes",
+   "configuration": "F",
+   "target": "fakes"
+  }
+ ],
+ "bias_tests": [
+  {
+   "name": "bias_A0_joint",
+   "configuration": "A0",
+   "estimator": "joint"
+  },
+  {
+   "name": "bias_A1_joint",
+   "configuration": "A1",
+   "estimator": "joint"
+  }
+ ],
+ "bias_control": {
+  "name": "bias_A1_subtraction",
+  "configuration": "A1",
+  "estimator": "subtraction"
+ },
+ "fit": "data_driven_background.py as the command line runs it (the runners abcd, on-off, matrix-method, fake-factor on an argparse namespace): profile-likelihood intervals at cl 0.6827 (-2 Delta ln L = z^2), every nuisance profiled with core.stats.fit_diagnostics.newton_fit; status ok requires every nuisance fit at the estimate and at both endpoints converged (fit-converged); warnings (asymptotic-counts, estimate-nonnegative) leave the status ok",
+ "coverage_test": "covered when the true value lies in [lower, upper] (an unbounded end counts as infinite; a lower end on the bound 0 is a value)",
+ "failure_policy": "coverage: a run that raises, ends with a status other than ok, or gives no estimate counts as not covering (count-as-noncovering) and as failed; bias: such runs are left out of the moments and counted as failed; more than max_failed_fraction failed in any test makes the verdict inconclusive",
+ "ensemble": "conditional-fluctuated-aux: every auxiliary measurement (kappa_hat, alpha_hat, the efficiency and fake-factor counts, p_hat) is drawn around its true value with the main counts in each toy; nuisances at their true values",
+ "verdict_rule": "pass when every coverage test has coverage >= 0.6527, every joint-fit bias test |mean e| <= 0.1 + z sigma_comb, and the control is rejected (|mean e| > 0.1 + z sigma_comb); inconclusive when a power, control-requirement, run-count or failure condition fails (inconclusive takes precedence over a failing row; the report lists each row's own outcome, and a failing coverage or bias row blocks the tested grade whatever the overall label); fail otherwise. A fail is a result: no more toys unless preregistered here (none are).",
+ "more_toys": "none",
+ "pilot": "The first campaign request is a pilot of one chunk (c0000, items 0-499) at the S6 pilot resources (1 CPU, 2000 MB, 1 h); the full request (the remaining 7 chunks, throttle 7) follows only after the pilot and its own approval. Pilot chunks are part of the study (same seeds, merged with the rest).",
+ "timing": "Login-node micro-benchmark (A9.6 tier decision), 2026-12-12 00:59:29Z, code 01486eed2 (this preregistration's code commit) with the study script as committed there: the run subcommand on a copy of this preregistration with seed 999 (outside the study stream), items 0-99, output written to /dev/null and never read: wall 11.6 s, CPU 11.5 s, exit 0, i.e. about 0.12 CPU-s per item. Two earlier timing runs on the uncommitted code (2026-12-12 00:43:19Z, items 0-9, output /dev/null: wall 1.35 s; 00:43:31Z, items 0-49 at seed 999, of whose output only the run and failed counts were printed: every test 50 runs, 0 failed; the file was deleted unread otherwise) differ from 01486eed2 only by renames (no behaviour change). 4000 items: about 0.13 CPU-hours; a chunk of 500 about 1 minute. Tier: study (above the 2 CPU-minute login-node limit).",
+ "disclosure": "Complete, in order (2026-12-12). (1) Before this preregistration no outcome of this study was computed: no coverage or bias count on any seed. (2) Development on the login node used single synthetic inputs (the committed unit tests, tests/skills/hep_statistics/test_data_driven_background.py, and smoke runs of each operation: abcd at counts 130,200,200,400 and 130,210,210,402 with the A0/A1 signal yields, blinded 200,200,400; on-off 15,5,0.5; matrix-method 240,260 with counts 450/500, 100/500; fake-factor 120 with counts 100,400 and prompt 20 +- 20%; transfer examples), which printed single estimates and intervals; none is a toy ensemble and none computed a coverage fraction or bias. The first-order toy standard deviations, the joint-fit biases from E[kappa_hat] and the 1/n_D term, and the control's error (bias_tau_basis, toy_count_derivation) were computed analytically before choosing tau_approx = 0.1. (3) The timing runs in timing (seed 999; output discarded except the run and failed counts of one 50-item run, all zero failures) are the only executions of the study script before this preregistration; the fast-tier test tests/skills/hep_statistics/test_data_driven_background_study.py runs it at seed 999 on 2 items and checks keys and partition independence only, and checks verdict() on synthetic counts."
+}
