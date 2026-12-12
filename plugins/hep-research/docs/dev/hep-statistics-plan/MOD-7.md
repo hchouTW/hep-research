@@ -4,8 +4,9 @@
   (applicability, ledger, guards, vocabularies), §4 R2 (R1 approximation rule), §7.1-§7.3
 - Branch / FORK: hepstats/mod-7 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration; the branch was
   created at 4fb4f67f7 and fast-forwarded to aa2455991 before any commit, FORK file updated)
-- Status: in progress (step 7: WAITING_JOBS, requests MOD-7-static-fork-2, -static-head-4, -batch-privacy-fork-6,
-  -batch-privacy-head-8, -units-fork-10, -units-head-12, -bias-coverage-14)
+- Status: in progress (step 7 after review r1: WAITING_JOBS, requests MOD-7-static-fork-2, -batch-privacy-fork-6,
+  -units-fork-10 (FORK, unchanged) and -static-head2-16, -batch-privacy-head2-18, -units-head2-20 (HEAD dcd562867);
+  the study waits for the user's A4 #5 answer)
 
 ## Current state check
 - Search commands (worktree at FORK): `rg -n -i -l 'abcd|fake.factor|matrix.method|sideband.subtract|transfer.factor|non-?closure|kappa'`
@@ -194,6 +195,12 @@ at both endpoints are reported and decide `fit-converged`):
 | MOD-7-units-fork-10 | pilot (c0000 of 32) | aa2455991 | units-fork (735 modules, 32 chunks of 23, throttle 12; config ff0bc7ba2e7e, bundle e64d32d79834) | requested | | | | | |
 | MOD-7-units-head-12 | pilot (c0000 of 33) | 3f4d314a9 | units-head (737 modules, 33 chunks of 23, throttle 12; config 68a3c5ed0307, bundle 9558deb5d3f0) | requested | | | | | |
 | MOD-7-bias-coverage-14 | pilot (c0000 of 8) | 3f4d314a9 | bias-coverage (study abcd_bias_coverage, 4000 items, 8 chunks of 500, seed 202653001, throttle 7; config 1e61441ef643, bundle 3c1ed5f0ea90) | requested | | | | | |
+| MOD-7-static-head2-16 | full | dcd562867 | static-head2 (after review r1; same layout and resources; config afb8b298f469, bundle 0eed99db530a) | requested | | | | | |
+| MOD-7-batch-privacy-head2-18 | pilot (single chunk, own pilot) | dcd562867 | batch-privacy-head2 (config 66c1f8b99240, bundle 744faeffdb41) | requested | | | | | |
+| MOD-7-units-head2-20 | pilot (c0000 of 33) | dcd562867 | units-head2 (the same 737-module list and chunking: FORK..dcd562867 changes the same file set as FORK..3f4d314a9; config bd729da55678, bundle 1029d28507d8; throttle 12) | requested | | | | | |
+| MOD-7-static-head-4, -batch-privacy-head-8, -units-head-12 | | 3f4d314a9 | | superseded after review r1 (code fixed in dcd562867); never submitted | | | | | |
+| MOD-7-bias-coverage-14 | | 3f4d314a9 | | withdrawn: its prereg names the unfixed code 01486eed2; new prereg waits for the user (A4 #5, Open issues); never submitted | | | | | |
+| MOD-7-static-head2-15, -batch-privacy-head2-17, -units-head2-19 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-7-static-fork-1, -static-head-3, -batch-privacy-fork-5, -batch-privacy-head-7, -units-fork-9, -units-head-11, -bias-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
