@@ -2113,6 +2113,7 @@ def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dic
         ctx.flip_flopping()
     elif args.command == "shape-significance":
         _shape_significance_counts(ctx, min(x["b"] for x in doc["bins"]), result)
+        _bb_lite_counts(ctx, doc)
         ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
         if rec.generation:
             ctx.ensemble("conditional-fluctuated-aux", **rec.sample(), conditional=_shape_conditional(doc, 0.0))
@@ -2121,11 +2122,13 @@ def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dic
                   message="a bin has an expected background below the asymptotic-counts threshold: the Wilks "
                           "2-degree-of-freedom contour levels are outside their domain (check the coverage with toys "
                           "at the true point)")
+        _bb_lite_counts(ctx, doc)
         ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
     else:  # shape-limit
         ctx.check("asymptotic-counts", min(x["b"] for x in doc["bins"]), calibration=_shape_calibration(result),
                   message="a bin has an expected background below the asymptotic-counts threshold: the asymptotic "
                           "limit (q-tilde ~ half-chi2) is outside its domain")
+        _bb_lite_counts(ctx, doc)
         ctx.check("fit-converged", result["fit_diagnostics"]["status"] != "failed")
         # a valid boundary minimum of the observed fit at mu = 0 (KKT first and second order): ledger item, listed in
         # the summary (hep-statistics R7b; plan section 3.7)
@@ -2137,6 +2140,24 @@ def _post_applicability(args, ctx: applicability.Context, result: dict, doc: dic
         if rec.generation:
             ctx.ensemble("conditional-fluctuated-aux", **rec.sample(), conditional=_shape_conditional(doc, rec.point[0]))
         ctx.flip_flopping()
+
+
+def _bb_lite_counts(ctx: applicability.Context, doc: dict | None) -> None:
+    """bb-lite-mc-statistics (hep-statistics MOD-1): the Gaussian MC-statistics term (Barlow-Beeston-lite) of the bins
+    that give mc_stat; the equivalent MC events of a bin are (b / mc_stat)^2. Checked only when some bin gives mc_stat
+    (otherwise the condition does not apply and no ledger item is written)."""
+    bins = (doc or {}).get("bins") or []
+    neq = [(x["b"] / x["mc_stat"]) ** 2 for x in bins if isinstance(x, dict)
+           and isinstance(x.get("mc_stat"), (int, float)) and x["mc_stat"] > 0 and isinstance(x.get("b"), (int, float))
+           and x["b"] > 0]
+    if not neq:
+        return
+    few = min(neq)
+    ctx.check("bb-lite-mc-statistics", few,
+              message=(f"a bin has {few:.3g} equivalent MC events (b / mc_stat)^2, below the threshold: the Gaussian "
+                       "MC-statistics term (Barlow-Beeston-lite) underestimates the uncertainty there; fit those "
+                       "templates with the full Barlow-Beeston likelihood (template_fit.py bb-fit, wbb-fit) or the "
+                       "effective likelihood (template_fit.py eff-fit)"))
 
 
 def _shape_significance_counts(ctx: applicability.Context, smallest: float, result: dict) -> None:

@@ -1,0 +1,472 @@
+{
+ "contract_version": "1.2.0",
+ "tool_id": "template-fit",
+ "entry": "core/stats/template_fit.py",
+ "operations": [
+  {
+   "operation_id": "eff-fit",
+   "summary": "Weighted-MC template fit with the Argueelles-Schneider-Yuan effective likelihood as the MC-statistics term (gamma-marginalized Poisson per bin), against the naive fit; declared rules for bins with net weight <= 0, mixed signs and no MC; optional Poisson-bootstrap MC-statistical error of the naive yields",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--mc-bootstrap",
+      "input": "mc_bootstrap"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: data (2 to 60 bin counts), templates (1 to 6: counts, {sumw, sumw2, weights positive | signed, sumw_neg} or event level {events: {bin, w}}), mc_events, nuisances (shape or norm, at most 8), mc_rules {net_weight reject | merge, mixed_sign reject | moment-match, empty_bin mean-weight | merge}, true_yields (eff-toys)"
+    },
+    {
+     "name": "mc_bootstrap",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "Poisson-bootstrap replicas of event-level templates, 0 or 20 to 5000",
+     "default": 0
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "integer seed of the bootstrap weight scheme; required with mc_bootstrap"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "effective_likelihood",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "naive",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "mc_handling",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "mc_bootstrap",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "failed",
+     "meaning": "the effective-likelihood fit did not converge or is infeasible (fit-converged)"
+    },
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, or a reject condition fired (net-weight-positive, positive-weights-per-bin); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "fixed-execution",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "effective-likelihood-template-fit",
+    "conditions": [
+     {
+      "id": "net-weight-positive",
+      "check": {
+       "computed": "no_bin_with_net_weight_le_0",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the effective likelihood needs sum w > 0 in every template bin; a bin with net weight <= 0 is rejected or, with mc_rules net_weight merge, merged with its neighbour; it is never truncated to 0 (spec 6.4 MOD-1)"
+     },
+     {
+      "id": "positive-weights-per-bin",
+      "check": {
+       "computed": "no_mixed_sign_bin_without_declared_method",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the effective likelihood assumes positive weights in each bin; a bin with mixed-sign weights is rejected unless mc_rules mixed_sign declares the moment match (or the bins are merged or rebinned)"
+     },
+     {
+      "id": "mixed-sign-moment-match",
+      "check": {
+       "computed": "no_moment_matched_bin",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a declared moment match (mu = sum w, sigma^2 = sum w^2) for mixed-sign bins is outside the positive-weight derivation and the coverage validation of the effective likelihood"
+     },
+     {
+      "id": "empty-mc-bins",
+      "check": {
+       "computed": "no_bin_without_mc",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "in a bin with no MC in any template (sum w = sum w^2 = 0) alpha and beta are undefined (mu = 0 with sigma^2 = wbar^2 gives beta = 0 and L = 0); the declared prescription alpha = 1, beta = 1 / wbar (zero events of the effective mean weight) keeps the likelihood finite, or mc_rules empty_bin merge merges the bin; the choice is in the ledger"
+     },
+     {
+      "id": "effective-mc-entries",
+      "check": {
+       "computed": "min_kish_effective_entries",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a template with few Kish effective entries (sum w)^2 / sum w^2: the Hessian errors are unreliable (check with eff-toys or more simulated events)"
+     },
+     {
+      "id": "fit-converged",
+      "check": {
+       "computed": "fit_converged",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "an effective-likelihood fit that did not converge or is infeasible has no valid yields or errors"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a fit of template yields, every yield defined under every hypothesis: no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "no toys are drawn by eff-fit (the Poisson-bootstrap replicas resample the MC at fixed data, no ensemble kind is chosen)"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric Hessian errors of the yields: no interval sidedness choice"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "template_fit bins",
+      "limit": 60,
+      "unit": "1",
+      "overridable": true
+     },
+     {
+      "cap": "template_fit templates",
+      "limit": 6,
+      "unit": "1",
+      "overridable": true
+     },
+     {
+      "cap": "template_fit nuisances",
+      "limit": 8,
+      "unit": "1",
+      "overridable": true
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_effective_likelihood.py",
+     "tests/core/test_stats_template_fit.py"
+    ]
+   }
+  },
+  {
+   "operation_id": "eff-toys",
+   "summary": "Seeded toys of the effective-likelihood template fit against the naive fit: MC templates redrawn as scaled Poisson counts or Poisson-bootstrap replicas of event-level templates, data drawn at the true yields; bias, pull width and 1-sigma coverage per yield",
+   "invocation": {
+    "kind": "cli",
+    "output": "json-stdout",
+    "options": [
+     {
+      "flag": "--input",
+      "input": "input"
+     },
+     {
+      "flag": "--toys",
+      "input": "toys"
+     },
+     {
+      "flag": "--seed",
+      "input": "seed"
+     },
+     {
+      "flag": "--mc-fluctuation",
+      "input": "mc_fluctuation"
+     },
+     {
+      "flag": "--allow-outside-validated-range",
+      "input": "allow_outside_validated_range"
+     },
+     {
+      "flag": "--applicability",
+      "input": "applicability"
+     }
+    ]
+   },
+   "inputs": [
+    {
+     "name": "input",
+     "kind": "path",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "JSON: data (2 to 60 bin counts), templates (1 to 6: counts, {sumw, sumw2, weights positive | signed, sumw_neg} or event level {events: {bin, w}}), mc_events, nuisances (shape or norm, at most 8), mc_rules {net_weight reject | merge, mixed_sign reject | moment-match, empty_bin mean-weight | merge}, true_yields (eff-toys)"
+    },
+    {
+     "name": "toys",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "toys, 20 or more within the core/stats toy cap",
+     "default": 100
+    },
+    {
+     "name": "seed",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": true,
+     "constraint": "integer seed, echoed"
+    },
+    {
+     "name": "mc_fluctuation",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "scaled-poisson or bootstrap (event-level templates)",
+     "default": "scaled-poisson"
+    },
+    {
+     "name": "allow_outside_validated_range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: run beyond the validated-range caps marked (o); outputs labeled outside-validated-range"
+    },
+    {
+     "name": "applicability",
+     "kind": "path",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "JSON file: overrides (with justification), declarations, decision_records, evidence for the applicability conditions (skills/hep-statistics/references/applicability.md)"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "fits",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "mc_handling",
+     "kind": "value",
+     "unit": "n/a"
+    },
+    {
+     "name": "assumption_ledger",
+     "kind": "ledger",
+     "unit": "n/a"
+    },
+    {
+     "name": "warnings",
+     "kind": "text",
+     "unit": "n/a"
+    }
+   ],
+   "failure_states": [
+    {
+     "exit_code": 2,
+     "status": "invalid-input",
+     "meaning": "an argument or the input file is missing, malformed or out of range, too few usable toys, or a reject condition fired (net-weight-positive, positive-weights-per-bin); stdout carries {\"status\": \"rejected\", ...}"
+    },
+    {
+     "exit_code": 3,
+     "status": "incomplete",
+     "meaning": "the applicability declaration is missing"
+    }
+   ],
+   "required_capabilities": [],
+   "purposes": [
+    "exploration",
+    "validation"
+   ],
+   "side_effects": {
+    "writes_files": false,
+    "network": false,
+    "subprocess": false
+   },
+   "applicability": {
+    "method": "effective-likelihood-template-toys",
+    "conditions": [
+     {
+      "id": "net-weight-positive",
+      "check": {
+       "computed": "no_bin_with_net_weight_le_0",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the effective likelihood needs sum w > 0 in every template bin; a bin with net weight <= 0 is rejected or, with mc_rules net_weight merge, merged with its neighbour; it is never truncated to 0 (spec 6.4 MOD-1)"
+     },
+     {
+      "id": "positive-weights-per-bin",
+      "check": {
+       "computed": "no_mixed_sign_bin_without_declared_method",
+       "op": "true"
+      },
+      "on_fail": "reject",
+      "reason": "the effective likelihood assumes positive weights in each bin; a bin with mixed-sign weights is rejected unless mc_rules mixed_sign declares the moment match (or the bins are merged or rebinned)"
+     },
+     {
+      "id": "mixed-sign-moment-match",
+      "check": {
+       "computed": "no_moment_matched_bin",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a declared moment match (mu = sum w, sigma^2 = sum w^2) for mixed-sign bins is outside the positive-weight derivation and the coverage validation of the effective likelihood"
+     },
+     {
+      "id": "empty-mc-bins",
+      "check": {
+       "computed": "no_bin_without_mc",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "in a bin with no MC in any template (sum w = sum w^2 = 0) alpha and beta are undefined (mu = 0 with sigma^2 = wbar^2 gives beta = 0 and L = 0); the declared prescription alpha = 1, beta = 1 / wbar (zero events of the effective mean weight) keeps the likelihood finite, or mc_rules empty_bin merge merges the bin; the choice is in the ledger"
+     },
+     {
+      "id": "effective-mc-entries",
+      "check": {
+       "computed": "min_kish_effective_entries",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "a template with few Kish effective entries (sum w)^2 / sum w^2: the Hessian errors are unreliable (check with eff-toys or more simulated events)"
+     },
+     {
+      "id": "toy-failure-rate",
+      "check": {
+       "computed": "lost_toys_within_binomial_error",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "failed plus skipped toys above the binomial standard error of a 1-sigma coverage on the toys used: the pulls and coverages describe only the toys that succeeded"
+     },
+     {
+      "id": "boundary-fits",
+      "check": {
+       "computed": "boundary_fraction_within_binomial_error",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a yield on its bound has no Hessian error and is left out of the pulls and the coverage (counted in boundary_fits); when a template's boundary fraction exceeds the binomial standard error of a 1-sigma coverage on the toys used, the pulls and coverage describe only the toys off the boundary"
+     }
+    ],
+    "shared": {
+     "davies": {
+      "applies": false,
+      "reason": "a fit of template yields, every yield defined under every hypothesis: no test with a parameter undefined under the null and no extremum over a scan"
+     },
+     "ensemble-consistency": {
+      "applies": false,
+      "reason": "a plug-in study of the method at the supplied true yields and templates (echoed), not an inference: no ensemble kind is chosen"
+     },
+     "flip-flopping": {
+      "applies": false,
+      "reason": "symmetric Hessian errors of the yields: no interval sidedness choice"
+     }
+    },
+    "validated_range": [
+     {
+      "cap": "template_fit bins",
+      "limit": 60,
+      "unit": "1",
+      "overridable": true
+     },
+     {
+      "cap": "template_fit templates",
+      "limit": 6,
+      "unit": "1",
+      "overridable": true
+     },
+     {
+      "cap": "template_fit nuisances",
+      "limit": 8,
+      "unit": "1",
+      "overridable": true
+     }
+    ],
+    "validated_by": [
+     "tests/core/test_effective_likelihood.py",
+     "tests/core/test_stats_template_fit.py"
+    ]
+   }
+  }
+ ]
+}

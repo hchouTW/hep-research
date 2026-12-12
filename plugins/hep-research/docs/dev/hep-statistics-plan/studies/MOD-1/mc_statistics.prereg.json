@@ -1,0 +1,130 @@
+{
+ "study": "MOD-1 mc_statistics",
+ "package": "MOD-1",
+ "date": "2026-12-12",
+ "code_commit": "4d07e5985 (core/stats/template_fit.py as run; the prereg commit changes no code)",
+ "script": "mc_statistics.py",
+ "criterion_part_b_6_4_mod1_verbatim": {
+  "acceptance": "- Acceptance: correct toy coverage and pull widths with finite MC samples (coverage and pull toys fluctuate the MC templates as well as the data, by scaled Poisson or bootstrap); agreement with full BB at moderate MC statistics (declared MC/data equivalent-count ratio k ≤ 0.5), compared on the POI variance or squared pull width by the R1 approximation rule (τ_approx pre-registered; control as in the R2 acceptance), and in the large-MC limit as an extra check.",
+  "correctness_conditions": "- Correctness conditions: the applicability declaration of BB-lite states that it underestimates the uncertainty in bins with few MC events, and those bins `route` to full BB or the effective likelihood; bins with net weight ≤ 0 must not be silently truncated to 0. The effective likelihood requires Σw > 0 and positive weights in each bin; bins with mixed-sign weights follow the net-weight rule or a declared method; bins in which the total MC is empty (Σw = Σw² = 0) leave α and β of the effective likelihood undefined; setting only σ² = w̄² with μ = 0 gives β = 0 and L_Eff = 0, so use a declared prescription that keeps the bin likelihood finite (for example α = 1, β = 1/w̄: zero events of the sample's mean weight w̄) or merge the bin, and record the choice in the ledger."
+ },
+ "rule_verbatim_section_7_1": "2. **Coverage**: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01; comparisons between two estimates of the same coverage use the R1 agreement rule Where the toy count needs more than the fast or slow test tier, the criterion is judged by a pre-registered study run as Slurm jobs (Part A, A9.6), and its result is recorded as evidence, not as a committed test.",
+ "rule_verbatim_r1_approximation": [
+  "- When an approximation (an asymptotic formula, the Euler-characteristic expansion, a linear-Gaussian prediction) is compared with toys, use the **R1 approximation rule** instead: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison (for TST-5, for example, 20% relative at p ≤ 1e-2 and 15% at p = 0.1, interpolated log-linearly in p between them); otherwise a correct approximation fails as soon as the toy count is large.",
+  "- The toy count is then chosen so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx, which gives power 1 − β against an error |Δ| ≥ 2τ_approx.",
+  "- So that τ_approx does not make the test toothless, every acceptance-test use of the approximation rule (not run-time calibration such as §3.6) is paired with a pre-registered negative control: a known-wrong approximation whose error is known to satisfy |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb (power about 0.999, so that a correct implementation does not fail acceptance through the control), run at the same τ_approx and toy count, must be rejected."
+ ],
+ "rule_verbatim_mod1_control": "- MOD-1: ignoring MC statistical errors, at moderate MC statistics (all templates at MC/data equivalent-count ratio k ≤ 0.5, μ_true = 1, at least 20 equivalent MC events per bin), compared on the POI variance or squared pull width against the toy variance (error about −1/(1 + k); per bin −A/(B + A) with A = (μ²t_s + t_b)/k and B = μt_s + t_b, which gives the uniform −1/(1 + k) only for μ_true = 1 and the same k for every template); valid for τ_approx ≤ 0.25 (m ≥ 10; 0.23 at m = 1); in the large-MC limit all methods agree, so that limit is only an extra check without a control.",
+ "rule_instances": "Three families, each an instance of an existing rule of the task spec, no new decision rule: (1) coverage of the 1-sigma Hessian interval of the signal yield from the effective likelihood in U and W, with finite MC templates redrawn every toy: the section 7.1 CMB-2 pattern (m 2, delta 0.03); (2) the POI variance: Delta = mean reported variance / toy variance of the estimate - 1 (equivalently the squared pull width), the R1 approximation rule with tau_approx 0.15 [Proposal] (m 4: effective likelihood and full Barlow-Beeston in U, effective likelihood and effective-count Barlow-Beeston in W; 'agreement with full BB at moderate MC statistics' = both pass against the same toy reference), and the R2 MOD-1 negative control, the naive fit (MC statistical errors ignored) in U and W at the same tau and toy count, which must be rejected (expected error -1/(1 + k) = -0.667 at k = 0.5, mu_true = 1, the same k for both templates, at least 20 equivalent MC events per bin); (3) the large-MC limit (k = 20) as the extra check without a control: effective likelihood, Barlow-Beeston and naive at the same tau (m 3).",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "coverage_level": 0.6827,
+ "coverage_delta": 0.03,
+ "binomial_error_max": 0.01,
+ "tau_approx": 0.15,
+ "tau_basis": "relative to the toy variance [Proposal], below the 0.25 validity limit of the MOD-1 control (m >= 10; 0.23 at m = 1); control requirement at m 4: tau (1 + (z + 3.1)/(z + 0.84)) = 0.15 x 2.676 = 0.401 <= 0.667. No study quantity was computed before choosing it: the effective likelihood and Barlow-Beeston Hessian variances are expected to be within a few per cent of the toy variance with >= 20 equivalent MC events per bin, a statement from the literature and the design, not a measured value.",
+ "max_failed_fraction": 0.01,
+ "control_margin_z": 3.1,
+ "m_coverage": 2,
+ "m_approximation": 4,
+ "m_large_mc": 3,
+ "m_derivation": "coverage z_(1-0.05/2) = 1.9600; approximation z_(1-0.05/8) = 2.4977; large MC z_(1-0.05/6) = 2.3940; z_beta = 0.8416",
+ "toy_count_derivation": "coverage: N >= z^2 C (1 - C) / delta^2 = 1.9600^2 x 0.6827 x 0.3173 / 0.03^2 = 924.6; binomial error <= 0.01: N >= 2166.2. Approximation power: sigma_comb of Delta is about (1 + Delta) sqrt(2 / N) for a normal estimate (plus the small term of the reported-variance spread), so (z + z_beta) sigma_comb <= tau needs N >= 2 ((z + z_beta) / tau)^2 = 991; N = 4000 gives 0.0747 <= 0.15 with margin for heavier tails; the verdict recomputes the power and the control conditions from the merged moments (delta method on the additive sums of d, d^2, d^3, d^4, v, v^2, v d, v d^2; a bootstrap would need per-toy values, which the additive counts do not keep).",
+ "items": 4000,
+ "chunk_size": 500,
+ "chunks": 8,
+ "seed": 202654001,
+ "seed_rule": "item j: random.Random(toy_ensemble.toy_seed(202654001, j)) draws U, W then L in that order (draw() of the script); no other seed, no in-study offset",
+ "seed_disjointness": "MOD-1 base 202654001 only (prefix 202654 assigned by the orchestrator). Scanned 2026-12-12 on every hepstats/* branch including hepstats/integration (every file under studies/, every 2026xxxxx number): the largest 202653xxx is 202653999 (MOD-7 range end), 202659999 is a range end in the MOD-2 and MOD-3 statements; no number in 202654000-202654999. toy_seed hashes the base with the index, so only an equal base could collide; SEL-5 has 202655.",
+ "bins": 8,
+ "true_yields": {
+  "sig": 1500,
+  "bkg": 1500
+ },
+ "templates": "signal p_i = (i + 1) / 36, background p_i = (8 - i) / 36, i = 0 ... 7",
+ "configurations": {
+  "U": {
+   "weights": "unit",
+   "mc_events": 750,
+   "k": 0.5,
+   "min_equivalent_mc_per_bin": 20.83
+  },
+  "W": {
+   "weights": "uniform",
+   "w_lo": 0.25,
+   "w_hi": 1.75,
+   "mc_events": 891,
+   "k": 0.5002,
+   "min_equivalent_mc_per_bin": 20.84,
+   "note": "E[w] = 1, E[w^2] = 1.1875: N_eff = 891 / 1.1875 = 750.3 per template"
+  },
+  "L": {
+   "weights": "unit",
+   "mc_events": 30000,
+   "k": 20.0
+  }
+ },
+ "methods": {
+  "eff": "template_fit.eff_fit, block effective_likelihood",
+  "bb": "template_fit.bb_fit, block barlow_beeston",
+  "wbb": "template_fit.wbb_fit, block barlow_beeston",
+  "naive": "the naive block of bb_fit (U, L) or wbb_fit (W)"
+ },
+ "coverage_tests": [
+  {
+   "configuration": "U",
+   "method": "eff"
+  },
+  {
+   "configuration": "W",
+   "method": "eff"
+  }
+ ],
+ "approximation_tests": [
+  {
+   "configuration": "U",
+   "method": "eff"
+  },
+  {
+   "configuration": "U",
+   "method": "bb"
+  },
+  {
+   "configuration": "W",
+   "method": "eff"
+  },
+  {
+   "configuration": "W",
+   "method": "wbb"
+  }
+ ],
+ "negative_controls": [
+  {
+   "configuration": "U",
+   "method": "naive"
+  },
+  {
+   "configuration": "W",
+   "method": "naive"
+  }
+ ],
+ "large_mc_tests": [
+  {
+   "configuration": "L",
+   "method": "eff"
+  },
+  {
+   "configuration": "L",
+   "method": "bb"
+  },
+  {
+   "configuration": "L",
+   "method": "naive"
+  }
+ ],
+ "ensemble": "plug-in study at the true yields and template shapes: every toy a fresh MC sample (multinomial, fixed generated size) and Poisson data; no auxiliary measurements",
+ "failure_policy": "count-as-noncovering for coverage; the variance moments use the converged fits with an error; a failed fraction above 0.01 of the items for any configuration and method makes the verdict inconclusive",
+ "verdict_rule": "pass when every coverage and approximation test passes, both controls are rejected and every inconclusive condition (run counts, failed fraction, binomial error, power, control requirement) is clear; fail when any coverage or approximation test fails or a control is not rejected while no inconclusive reason exists; otherwise inconclusive. A failing row blocks the tested grade whatever the overall label. More toys are never added after the run.",
+ "resources": "S6 pilot resources (1 CPU, 2000 MB, 1 h): 8 chunks of 500 items; login-node timing 0.135 s per item (40 items in 5.4 s), about 70 s per chunk",
+ "disclosure": "Before this preregistration: (1) development runs of template_fit.py eff-fit and the tests in tests/core/test_effective_likelihood.py on their own synthetic inputs (seeds 4, 5, 11 and others in the tests), including an error-inflation value (about 1.7 for k about 0.5) and agreement with bb-fit on one unit-weight input; (2) the study script was run with seed 999 (outside the study stream) for timing: 5 items (all fits refused because the first version drew the MC size from a Poisson and mc_events fell below the drawn sum: fixed to a fixed generated size), one item of each configuration printed (signal yields and errors of the three fits, seed 999: U eff 1601.5 +- 110.0, bb 1612.7 +- 111.7, naive 1612.7 +- 63.7; W eff 1537.0 +- 102.7, wbb 1545.6 +- 104.0, naive 1544.7 +- 59.4; L eff 1437.3 +- 61.2, bb 1437.5 +- 61.2, naive 1437.5 +- 59.8), then 40 items for timing with only the failure counts read (all 0). No coverage, variance ratio or verdict was computed on any seed. The seed-999 outputs are discarded and are not evidence."
+}
