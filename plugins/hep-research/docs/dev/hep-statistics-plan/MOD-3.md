@@ -203,6 +203,17 @@
   - Module list rebuilt at the fix commit 6a31b6353 (`$HUB/.hepstats/MOD-3/modlist2.tsv`, FORK..6a31b6353, old list
     the units-head list): the same 732 modules, so units-head2 reuses `units-head.list` (731, ordering unchanged).
 
+- Round r4 (step 8, 2026-12-12): ACCEPT. C7: the `obj` rename in `background_families.fit` (the A4 #5 question of
+  collection 1) was decided by the orchestrator as option (a), under the user's "auto continue with your
+  recommendation" (2026-12-12), with the MOD-5 precedent (2026-12-10 renames after the study freeze, hash-identical
+  c0000 rerun); carried out in 478b50c5b (AST equal after mapping the name back, c0000 result hash identical).
+  N21: tests.tools.test_run_all_checks fails at FORK and at HEAD on timing coverage (more than a tenth of the modules
+  lack a timing in tools/module_timings.json, which packages do not edit); identical on both sides, the orchestrator's
+  end-of-phase timing update. N22: the units comparison ran at 32d6da102 (units-head3); the step-10 commit's readers
+  run in readers-final2. Merged results: units-fork `jobs/MOD-3/units-fork.merged.json` (sha256 a0bcd6aa195b0bd2,
+  34/34 chunks, 728 modules: 725 OK, 3 failed, 0 timed out); units-head3 `units-head3.merged.json` (sha256
+  27a02d5c72de5a8f, 34/34 chunks, 731 modules: 728 OK, 3 failed, 0 timed out); the 3 failed on each side are the
+  same modules (test_page NO TESTS RAN counted failed, test_check_packaging_size, test_run_all_checks).
 - Round r3 (step 8, 2026-12-12, `$HUB/.hepstats/tmp/review-MOD-3-r3/review-r3.md`): ACCEPT; notes N16-N20 for
   the step-10 docs commit (Open issues).
 - Round r2 (step 8, 2026-12-11, `$HUB/.hepstats/tmp/review-MOD-3-r2/review-r2.md`): ACCEPT-CONDITIONAL, no B
@@ -264,6 +275,12 @@
 | MOD-3-units-head3-30 | full | 32d6da102 | units-head3 c0001-c0033 (config hash dc5ca0aeb172 and bundle 15f70c07bce3 as the pilot -24; RES from the pilot, 381 s, 133 MB; throttle 12) | requested | | | | | |
 | MOD-3-acceptance-32 | full | cc5a15136 | acceptance c0001-c0109 (config hash fb44ac63995d and bundle 8321bd1f125b as the pilot -14; RES from the pilot, 69 s, 69 MB; throttle 10) | requested | | | | | |
 | MOD-3-units-fork-27, -units-head3-29, -acceptance-31 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-3-static-final-34 | full | 478b50c5b | static-final (check, static layout; the step-10 commit) | approved, submitted | | | | | |
+| MOD-3-importers-final-36 | pilot | 478b50c5b | importers-final (the 18 modules that import background_families or the script, 2 chunks of 9; throttle 2) | approved, submitted | | | | | |
+| MOD-3-batch-privacy-final-40 | pilot | 478b50c5b | batch-privacy-final (tests.adapters.test_batch_privacy alone) | approved, submitted | | | | | |
+| MOD-3-readers-final-38 | pilot | 478b50c5b | readers-final (731 modules ordered by timing.max3.summ) | REJECTED (first rejection of the campaign, item 5 timing): the table dropped the values 601 s (test_unfolding_coverage_gate), 301 s (test_nuisance_interpolation) and 601 s (test_partial_pooling), so c0004, c0011 and c0027 held two modules over 300 s; withdrawn | | | | | |
+| MOD-3-readers-final2-42 | pilot (c0000) | 478b50c5b | readers-final2 (new campaign, the approver's recommendation: the same 731 modules in the units-head3 chunk order `$HUB/.hepstats/MOD-3/units-head3.list`, 34 chunks of 22; with the approver table `tmp/approver-MOD-3-final/tmax.json`: exact cover, no untimed module, at most one module over 300 s per chunk, worst chunk c0000 1478 s; argparse proof `$HUB/.hepstats/MOD-3/readers-final2.argparse.txt`: the job entry parses mode modules, 731 modules equal to the list, c0000 index 0 to 22; 8-node exclude list; throttle 12; 1 CPU / 2000 MB / 01:00:00; config hash bdbb65df5349, bundle edbd38c40dc5) | requested | | | | | |
+| MOD-3-static-final-33, -importers-final-35, -readers-final-37, -batch-privacy-final-39, -readers-final2-41 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-3-static-fork-1, -static-head-3, -units-fork-5, -batch-privacy-fork-7, -units-head-9, -batch-privacy-head-11, -acceptance-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
