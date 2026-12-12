@@ -5,7 +5,7 @@
   Appendix B (extend §Envelopes and alternative models of `nuisance-modeling.md`), Appendix C (`background_functions.py`),
   Appendix D rows "Discrete profiling", "Spurious signal", "F-test", "Exponential and power-law", "Bernstein", "Dijet".
 - Branch / FORK: hepstats/mod-3 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration with R1b, INF-4, MOD-5)
-- Status: in progress (steps 1-6 written 2026-12-11; review r1 fixes at 6a31b6353; WAITING_JOBS: static and targeted-module campaigns at FORK and
+- Status: in progress (steps 1-6 written 2026-12-11; review r1 fixes at 6a31b6353, r2 fixes at 32d6da102; WAITING_JOBS: static and targeted-module campaigns at FORK and
   HEAD, and the pilot of the acceptance study)
 
 ## Current state check
@@ -189,7 +189,10 @@
     dp_exp1 and dp_exp2. N14: BOUND_CL and MIN_COVERAGE_TOYS are documented as fixed tool constants (label
     removed); the failed-toy fraction became the overridable threshold. N15 fixed.
   - Study path re-verified at the C6 fix commit with `ast_study_path.py` and the reviewer's
-    `probes/study_path_closure.py` (see Batch runs).
+    `probes/study_path_closure.py` (see Batch runs). Login node after the fixes: readers of the changed files 207
+    tests OK (371 s); check_wiring, check_layering, check_instruction_text, interpreter guard, tool_contract pass.
+  - N10 note: `BF.fit` in process still reports converged for an unidentified fit with k + 1 > bins; the CLI rejects
+    such inputs now; recorded.
 
 ## Test timings and optional modules
 - `tests.core.test_background_families` 1.2 s, `tests.skills.hep_statistics.test_background_functions` 27 s,
@@ -218,6 +221,12 @@
 | MOD-3-static-head-4, -units-head-10, -batch-privacy-head-12 | | cc5a15136 | | superseded by the head2 requests (code changed in review r1); if already submitted, information only, to be closed | | | | | |
 | MOD-3-acceptance-14 | | cc5a15136 | | kept: the study path is identical at 6a31b6353 (AST proof, Independent review) | | | | | |
 | MOD-3-static-head2-15, -units-head2-17, -batch-privacy-head2-19 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-3-static-head3-22 | full | 32d6da102 | static-head3 (check, static layout; the review r2 fix commit) | requested | | | | | |
+| MOD-3-units-head3-24 | pilot | 32d6da102 | units-head3 (the same 731 modules, re-ordered with the full per-module maxima `$HUB/.hepstats/MOD-3/timing.max2.summ`: approver SEL-3c, SEL-2b, SEL-3d, UNC-2-final, multi-0611 (corrected), SEL-4-e tables and every .summ outside tmp incl. MOD-2 and MOD-3; 32 modules over 300 s, at most one per chunk; 34 chunks of 22, estimated max chunk 1367 s; throttle 12) | requested | | | | | |
+| MOD-3-batch-privacy-head3-26 | pilot | 32d6da102 | batch-privacy-head3 | requested | | | | | |
+| MOD-3-static-head2-16, -units-head2-18, -batch-privacy-head2-20 | | 6a31b6353 | | superseded by the head3 requests (review r2 fixes); if submitted, information only, to be closed | | | | | |
+| study-path check at 32d6da102 | | | | `ast_study_path.py`: background_families.py AST identical, `_envelope`/`_plugin_import` identical; reviewer `probes/study_path_closure.py cc5a15136 32d6da102`: VERDICT study path identical (only new import-time statement `MIN_COVERAGE_TOYS = 50`); acceptance-14 stays at cc5a15136 | | | | | |
+| MOD-3-static-head3-21, -units-head3-23, -batch-privacy-head3-25 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-3-static-fork-1, -static-head-3, -units-fork-5, -batch-privacy-fork-7, -units-head-9, -batch-privacy-head-11, -acceptance-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests above | | | | | |
 
 ## Open issues
