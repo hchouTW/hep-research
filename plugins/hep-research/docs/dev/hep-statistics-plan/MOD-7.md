@@ -172,7 +172,25 @@ at both endpoints are reported and decide `fit-converged`):
   no inconclusive reason. Coverage 0.6857, 0.6807, 0.6860, 0.6805, 0.6757, 0.6827 (main), 0.6865, 0.6693 (low count)
   against 0.6527; bias A0 -0.0285 (bound 0.1226), A1 -0.1042 (bound 0.1350), control -0.3598 rejected (requirement
   0.157); 0 failed in every test. Details: VALIDATION HEPSTATS-MOD7. Grade raised to tested.
-- Full checks: step-10 static, readers and batch-privacy campaigns (below).
+- Full checks: step-10 campaigns at the docs commit 3b24c1779 (changed since ca8c0b57f: CHANGELOG, VALIDATION,
+  capability-matrix, reference-inventory, backgrounds.md, core-stats-commands.md and this record; no code):
+  static-final (check, static layout), batch-privacy-final (test_batch_privacy alone) and readers-final.
+  - Readers rule (real readers only, core-hour budget): modlist2 FORK=ca8c0b57f..3b24c1779 class 1 (36 modules that
+    name a changed file), the step-10 fixed set (handoffs, packaging size, reference inventory and soft budget,
+    pyproject, subprocess timeouts, documented claims, shipped links, doc consistency, reference links, the VALIDATION
+    readers acts_tracking, calo_records, photon_likelihood_records and docs.dev.cr-propagation.test_workflow_check,
+    validation volumes, skill resources, capability map, routing tables, hep-measurement reference links, no-bytecode,
+    the two MOD-7 modules) and UNC-4's `valreaders.list`: 71 modules (`$HUB/.hepstats/MOD-7/readers.list`).
+    Left out with reasons: modlist2's class 2 (638: closures through modules that only mention a changed file name in a
+    docstring or constant, for example bc-usine `run.py` and `extract_names.py`; none reads it), the class-3 globs
+    over `spec_from_file_location`, `run_path` and `tool_contracts` (no script or contract changed) and the help
+    runners (no script changed).
+  - Timing: per-module MAX over every `tmax*.json` under `$HUB/.hepstats/tmp` (44 files, the newest approver-SEL-5-fulls
+    and approver-MOD-3-final2 included), every `.summ` outside tmp and module_timings.json, with the three killed:600 s
+    placeholders dropped (test_acts_track_outputs, test_simcal_phase5_gates, test_calibration_solver):
+    `$HUB/.hepstats/MOD-7/tmax.final.json` (866 modules, `tmax_all.py`); the two MOD-7 modules absent, estimated at 30 s.
+    Chunks of 18 (4 chunks): 1298, 1293, 1293 and 1287 s estimated, at most one module over 300 s per chunk
+    (test_cr_propagation 602, test_no_bytecode 358, test_modulation_series_fit_t2 328 s), each under 1 h.
 
 ## Independent review
 - r1 (2026-12-12, `$HUB/.hepstats/tmp/review-MOD-7-r1/review-r1.md`): REJECT, two B findings in the profile engine.
@@ -233,6 +251,10 @@ at both endpoints are reported and decide `fit-converged`):
 | MOD-7-units-fork-38 | full | aa2455991 | units-fork c0001-c0031 (same list, config ff0bc7ba2e7e, bundle e64d32d79834; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion) | submitted | 8365021 | all COMPLETED (max 745 s, 933 MB) | hpa-wn14, wn15 | complete (32/32) | compared with HEAD, closed |
 | MOD-7-units-head4-40 | full | ca8c0b57f | units-head4 c0001-c0032 (config 4ee5fd1242a4, bundle 7e187da9a58e; same resources, throttle 12) | submitted | 8365034 | all COMPLETED (max 619 s, 704 MB) | hpa-wn11, 14, 15, 18, 20 | complete (33/33) | 731 of 737 OK, as FORK plus two known flakes |
 | MOD-7-bias-coverage3-42 | full | ca8c0b57f | bias-coverage3 c0001-c0007 (config f06bd18a0184, bundle 1c43496aca81; 1 CPU, 2000 MB, 1 h; throttle 7) | submitted | 8365056 | all COMPLETED (max 201 s, 45 MB) | hpa-wn18, wn20 | complete (8/8), merged sha256 9550eea8ac96 | pass (VALIDATION HEPSTATS-MOD7) |
+| MOD-7-static-final-44 | full | 3b24c1779 | static-final (check, static layout; config 11353f6242ed, bundle d93fdc580d80) | requested | | | | | |
+| MOD-7-batch-privacy-final-46 | pilot (single chunk, own pilot) | 3b24c1779 | batch-privacy-final (config 612b4bcf177d, bundle 43f35c025270) | requested | | | | | |
+| MOD-7-readers-final-48 | pilot (c0000 of 4) | 3b24c1779 | readers-final (71 modules, 4 chunks of 18, throttle 4, 8-node exclusion; config 736911c20fd5, bundle 9e0f82b1d4ed) | requested | | | | | |
+| MOD-7-static-final-43, -batch-privacy-final-45, -readers-final-47 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-7-units-fork-37, -units-head4-39, -bias-coverage3-41 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-7-static-head3-22, -batch-privacy-head3-24, -units-head3-26 | | aa6800df5 | | superseded after review r2 (code fixed in c970a3e94); never submitted | | | | | |
 | MOD-7-bias-coverage2-28 | | aa6800df5 | | withdrawn: abcd_bias_coverage2 superseded unrun after review r2; never submitted | | | | | |
