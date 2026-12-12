@@ -189,6 +189,22 @@ As specified, narrowed in three recorded ways:
   U eff +0.360, U bb +0.337, W eff +0.363, W wbb +0.339 against bounds about 0.225 (fail); controls U naive -0.550, W
   naive -0.548 rejected (requirements about 0.206 met); large MC L eff +0.044, bb +0.044, naive -0.006 (pass).
   Details and the diagnosis after the result: VALIDATION HEPSTATS-MOD1. Grade not raised.
+- Step-10 readers (411e33b1c against 503ba9397, the last full-check commit; `template_fit.py` kept at 503ba9397 for
+  this reason): the list rule (`modlist2.py`, empty earlier list) gives 732 modules, 604 of them only through the
+  closures of `examples/bc-usine-reproduction/run.py` and `skills/hep-statistics/scripts/propagation_fit.py`, which
+  name VALIDATION.md in comments and docstrings only (no file read): excluded (`readers.excluded`). Readers set
+  (`readers.mods`, 145): the other list entries (class1 name readers of VALIDATION, CHANGELOG, capability-matrix,
+  core-stats-commands, nuisance-modeling, reference-inventory, skill_scripts; class3 whole-tree scanners and help
+  runners; the tool-reader closures of check_instruction_text, reference_inventory, extract_names), UNC-4's
+  `valreaders.list`, the brief's step-10 scanners (test_handoffs, test_check_packaging_size, test_reference_inventory,
+  test_reference_soft_budget, test_pyproject, test_subprocess_timeouts, test_no_bytecode, test_documented_output_claims,
+  test_shipped_links, test_doc_consistency, test_reference_links, the VALIDATION path readers, test_validation_volumes,
+  test_check_naming, test_capability_map), test_reconstruction_old_recipes, test_applicability_contracts and
+  test_effective_likelihood; test_batch_privacy alone. Timing: per-module MAX over all 42 approver tmax*.json under
+  `.hepstats/tmp` (approver-MOD-3-final2 included), the 25 .summ files outside tmp and module_timings.json, with the
+  three killed:600 s placeholders dropped (`tmax_build2.py`, `tmax2.json`, 880 modules); 6 chunks of 25, each
+  1456-1502 s estimated, exactly one module over 300 s in each (checked chunk by chunk); the frozen token equals
+  `readers.list`.
 - Full checks: static-head, units-head and batch-privacy-head at 48ce258f0 (Batch runs); pending. Study verdict
   pending (run `mc_statistics.py verdict` on the merged file after the full campaign).
 
@@ -279,6 +295,10 @@ As specified, narrowed in three recorded ways:
 | MOD-1-units-head3-35 | full | 503ba9397 | units-head3 c0001-c0032 (config 475e1c8f5750, bundle f75a5529eb2a; pilot 330 s, 141 MB; throttle 12, 8-node exclusion) | requested | | | | | |
 | MOD-1-mc-statistics-37 | full | 48ce258f0 | mc-statistics c0001-c0007 (config 8b395706c156, bundle 325852396667; pilot 50 s, 37 MB; throttle 8, 8-node exclusion) | requested | | | | | |
 | MOD-1-units-fork-32, -units-head3-34, -mc-statistics-36 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-1-static-final-39 | full | 411e33b1c | static-final (step 10; check, static layout; config 11353f6242ed, bundle de37cce1944d; 8-node exclusion) | requested | | | | | |
+| MOD-1-batch-privacy-final-41 | pilot (single chunk, own pilot) | 411e33b1c | batch-privacy-final (config 612b4bcf177d, bundle bfcfc4f9675e) | requested | | | | | |
+| MOD-1-readers-final-43 | pilot (c0000 of 6) | 411e33b1c | readers-final: readers of 503ba9397..411e33b1c (145 modules, `$HUB/.hepstats/MOD-1/readers.mods`, 6 chunks of 25, throttle 6; config 1f424cf51805, bundle 4beeafaab20d; max 13 core-hours) | requested | | | | | |
+| MOD-1-static-final-38, -batch-privacy-final-40, -readers-final-42 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-1-units-fork-33 (ran) | full | aa2455991 | units-fork c0001-c0032 | submitted | 8364653 | all COMPLETED | see VALIDATION | complete (33/33) | 735 OK of 739; compared with HEAD3 |
 | MOD-1-units-head3-35 (ran) | full | 503ba9397 | units-head3 c0001-c0032 | submitted | 8364679 | all COMPLETED | see VALIDATION | complete (33/33) | 736 OK of 742; two differences (above) |
 | MOD-1-mc-statistics-37 (ran) | full | 48ce258f0 | mc-statistics c0001-c0007 | submitted | 8364743 | all COMPLETED (about 77 s each, hpa-wn19) | about 0.15 | complete (8/8), sha256 fd7adddc939c | fail (VALIDATION HEPSTATS-MOD1) |
