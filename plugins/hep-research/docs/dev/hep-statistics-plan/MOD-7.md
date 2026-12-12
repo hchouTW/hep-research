@@ -204,6 +204,11 @@ at both endpoints are reported and decide `fit-converged`):
     1392, 1387, 1386 and 1381 s estimated, at most one module over 300 s per chunk; argparse proof
     `$HUB/.hepstats/MOD-7/argparse_proof_final3.txt` (75 unique modules equal to the list, test_extract_names
     included, nothing unparsed).
+  - Collection 2026-12-12 13:21Z: static-final2 (8365379), batch-privacy-final2 (8365380) and the readers-final3 pilot
+    (8365413) COMPLETED on hpa-wn15, ended 12:24:31, 12:27:09 and 12:49:41Z. Scan: no NUL, truncation or timeout. No
+    drain event on wn15 since 12-12 00:00Z (windows close by 14:49:41Z; recheck at the next collection). static-final2
+    equals static-fork check by check; batch-privacy-final2 fails exactly as at FORK (README size drift); readers pilot
+    19 of 19 OK.
   - Timing: per-module MAX over every `tmax*.json` under `$HUB/.hepstats/tmp` (44 files, the newest approver-SEL-5-fulls
     and approver-MOD-3-final2 included), every `.summ` outside tmp and module_timings.json, with the three killed:600 s
     placeholders dropped, also their copies in derived tables (review r4 N1, `tmax_all.py` fixed): test_acts_track_outputs
@@ -271,10 +276,12 @@ at both endpoints are reported and decide `fit-converged`):
 | MOD-7-units-fork-38 | full | aa2455991 | units-fork c0001-c0031 (same list, config ff0bc7ba2e7e, bundle e64d32d79834; 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion) | submitted | 8365021 | all COMPLETED (max 745 s, 933 MB) | hpa-wn14, wn15 | complete (32/32) | compared with HEAD, closed |
 | MOD-7-units-head4-40 | full | ca8c0b57f | units-head4 c0001-c0032 (config 4ee5fd1242a4, bundle 7e187da9a58e; same resources, throttle 12) | submitted | 8365034 | all COMPLETED (max 619 s, 704 MB) | hpa-wn11, 14, 15, 18, 20 | complete (33/33) | 731 of 737 OK, as FORK plus two known flakes |
 | MOD-7-bias-coverage3-42 | full | ca8c0b57f | bias-coverage3 c0001-c0007 (config f06bd18a0184, bundle 1c43496aca81; 1 CPU, 2000 MB, 1 h; throttle 7) | submitted | 8365056 | all COMPLETED (max 201 s, 45 MB) | hpa-wn18, wn20 | complete (8/8), merged sha256 9550eea8ac96 | pass (VALIDATION HEPSTATS-MOD7) |
-| MOD-7-static-final2-50 | full | 6a01f6fff | static-final2 (check, static layout; config a4f82019d7e3, bundle 961aa07d0f62) | approved and submitted | | | | | |
-| MOD-7-batch-privacy-final2-52 | pilot (single chunk, own pilot) | 6a01f6fff | batch-privacy-final2 (config bfa469cb4f71, bundle c0c312098b2e) | approved and submitted | | | | | |
+| MOD-7-static-final2-50 | full | 6a01f6fff | static-final2 (check, static layout; config a4f82019d7e3, bundle 961aa07d0f62) | submitted | 8365379 | COMPLETED (463 s, 2324 MB) | 1.03 (hpa-wn15) | complete (1/1) | equal to static-fork check by check (29 pass, 2 skip, packaging_scan README drift) |
+| MOD-7-batch-privacy-final2-52 | pilot (single chunk, own pilot) | 6a01f6fff | batch-privacy-final2 (config bfa469cb4f71, bundle c0c312098b2e) | submitted | 8365380 | COMPLETED (225 s, 368 MB) | 0.06 (hpa-wn15) | complete (1/1) | the same failure as at FORK (README size drift), closed |
 | MOD-7-readers-final2-54 | pilot (c0000 of 4) | 6a01f6fff | readers-final2 (74 modules, 4 chunks of 19, throttle 4, 8-node exclusion; config c3979e20d196, bundle 03f12d3bbd69; argparse proof: the parsed --list token holds 74 unique modules equal to readers.list, `$HUB/.hepstats/MOD-7/argparse_proof_final2.txt`) | REJECTED by the approver (missed reader test_extract_names); closed in the ledger, never submitted | | | | | |
-| MOD-7-readers-final3-56 | pilot (c0000 of 4) | 6a01f6fff | readers-final3 (75 modules: readers-final2 plus test_extract_names; 4 chunks of 19, throttle 4, 8-node exclusion; config f3f1fbf16e00, bundle 4681f10217a8) | requested | | | | | |
+| MOD-7-readers-final3-56 | pilot (c0000 of 4) | 6a01f6fff | readers-final3 (75 modules: readers-final2 plus test_extract_names; 4 chunks of 19, throttle 4, 8-node exclusion; config f3f1fbf16e00, bundle 4681f10217a8) | submitted (c0000) | 8365413 | COMPLETED (313 s, 197 MB) | 0.09 (hpa-wn15) | 1/4 | 19 modules ok |
+| MOD-7-readers-final3-58 | full | 6a01f6fff | readers-final3 c0001-c0003 (same list, config f3f1fbf16e00, bundle 4681f10217a8; 1 CPU, 2000 MB, 1 h kept: pilot 313 s, 197 MB; throttle 4, 8-node exclusion) | requested | | | | | |
+| MOD-7-readers-final3-57 | | | (plain block-5 request) | superseded by the 8-node exclusion request -58 | | | | | |
 | MOD-7-readers-final3-55 | | | (plain block-5 request) | superseded by the 8-node exclusion request -56 | | | | | |
 | MOD-7-static-final-44, -batch-privacy-final-46, -readers-final-48 | | 3b24c1779 | | superseded after review r4 (docs fixed in 6a01f6fff, readers extended); never submitted | | | | | |
 | MOD-7-static-final2-49, -batch-privacy-final2-51, -readers-final2-53 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
