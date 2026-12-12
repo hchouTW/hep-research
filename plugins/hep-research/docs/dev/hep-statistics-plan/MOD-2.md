@@ -3,8 +3,8 @@
 - Spec: Part B §6.4 MOD-2 (A5.2 row 3.2, P1; depends on R1b, R6b, CMB-1); rules §3.5-§3.8 (applicability, ledger,
   numerical guards: expected-yield positivity), §5, §7.1-§7.3
 - Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
-- Status: in progress (step 10: final docs commit e6caa2773; static-final2-46 and privacy-final2-48 submitted;
-  readers-final4-54 WAITING_APPROVAL): r3 ACCEPT-CONDITIONAL handled; study PASS; static, batch-privacy and units FORK/HEAD compared, no
+- Status: in progress (step 10: final docs commit e6caa2773; readers-final4 found a stale generated file, fixed in
+  d57f096e4; static-final3-58, privacy-final3-60, readers-final5-62 WAITING_APPROVAL): r3 ACCEPT-CONDITIONAL handled; study PASS; static, batch-privacy and units FORK/HEAD compared, no
   new failure
 
 ## Current state check
@@ -287,6 +287,17 @@ would change the final docs commit e6caa2773 (cosmetic). N3-r4: noted above (new
 class2 count of the masked modules is 42 (masked.tsv); "43" in the r3 prose is superseded, and the 43 in "554 / 43 / 16"
 is the propagation_fit.py total of modlist2.tsv, not this count.
 
+Step-10 readers result (readers-final4 at e6caa2773, collected 2026-12-12 ~14:30Z): 25 chunks (jobs 8365294, 8365421;
+hpa-wn14 1, hpa-wn15 24), content scan clean; wn14 windows of static-final2 (12:49:37Z) and the pilot (13:07:31Z)
+closed with no event; the full run's last chunk ended 13:03:18Z on wn15 (window to 15:03:18Z, no event at 14:32Z).
+Module by module against units-head4 (`$HUB/.hepstats/MOD-2/readers_compare.txt`): 341 OK; failing on both
+test_check_packaging_size and test_run_all_checks; test_executor_b2 BoundedChildren fails here and passed in
+units-head4 (a known flake of the brief); test_multiple_testing passes here (the Sidak flake of units-head4). NEW:
+`tests.tools.test_skill_scripts` test_committed_list_is_up_to_date: the step-10 edits of nuisance-modeling.md
+shifted four line numbers recorded in the generated `tools/skill_scripts.json`, which was not regenerated (my
+omission). Fixed in d57f096e4 (generated file only); its readers, static and privacy campaigns are frozen there
+(Batch runs). Not DONE_READY until they pass.
+
 ## Step 0 default tools
 
 ## Test timings and optional modules
@@ -344,6 +355,11 @@ is the propagation_fit.py total of modlist2.tsv, not this count.
 | MOD-2-readers-final4-54 (result) | pilot c0000 | e6caa2773 | readers-final4 | approved, submitted | 8365294 | COMPLETED (324 s, 138 MB) | 0.09 (hpa-wn14) | 1/25 | 14/14 OK |
 | MOD-2-readers-final4-56 | full (c0001-c0024) | e6caa2773 | readers-final4 full: the pilot's list, chunking, config 3ba20534432f and bundle d622d2f7c812 (1 CPU, 2000 MB, 1 h kept: pilot 324 s against an estimate of 1112 s for the worst chunk; expected use about 2.5 core-hours, limit 51); throttle 12; 8-node exclusion | requested | | | | | |
 | MOD-2-readers-final4-55 | | | (plain block-5 full request) | superseded by the 8-node exclusion request | | | | | |
+| MOD-2-readers-final4-56 (result) | full | e6caa2773 | readers-final4 c0001-c0024 | approved, submitted | 8365421 | all COMPLETED (hpa-wn15 24) | | complete (25/25) | 341 OK, 4 failed: test_check_packaging_size and test_run_all_checks (as in units-head4 and FORK), test_executor_b2 BoundedChildren (known flake), test_skill_scripts test_committed_list_is_up_to_date (NEW: stale generated tools/skill_scripts.json, fixed in d57f096e4) |
+| MOD-2-static-final3-58 | full | d57f096e4 | static-final3 (after the skill_scripts.json regeneration; config a44500b112fe, bundle 4986118bdb03) | requested | | | | | |
+| MOD-2-privacy-final3-60 | single chunk, own pilot | d57f096e4 | privacy-final3 (test_batch_privacy alone; config 601918149884, bundle 160bda8dccc6) | requested | | | | | |
+| MOD-2-readers-final5-62 | pilot (c0000 of 22) | d57f096e4 | readers-final5: readers of tools/skill_scripts.json (modlist2 over e6caa2773..d57f096e4: 313 modules; kept 286 = class1 test_skill_scripts and test_python_compat, 32 fixed and 253 glob scanners, minus test_batch_privacy run alone; 26 help-runners excluded, no script changed); 22 chunks of 13 by tmax2.json (worst 1138 s, at most one module over 300 s); 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion; config 7d1800b63a9b, bundle d077134e0e56; argparse proof `$HUB/.hepstats/MOD-2/readers5/argparse_proof5.txt` | requested | | | | | |
+| MOD-2-static-final3-57, -privacy-final3-59, -readers-final5-61 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
 
