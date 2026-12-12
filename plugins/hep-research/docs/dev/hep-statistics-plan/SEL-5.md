@@ -364,6 +364,17 @@ docs commit:
 - The step-10 requests -38, -40 and -42 were never submitted; they are superseded by the re-freeze at the new docs
   commit (below).
 
+Re-freeze after review r5 at the docs commit eaa4fda35: the same 728-module readers list and chunking (same token),
+8-node exclude list, argparse proof `readers-final2.argproof.json` (exact cover, timeout 1800 s). -38, -40, -42 were
+never submitted and are superseded, as are the plain block-5 requests -43, -45, -47. N4 (r5): the campaigns run the
+docs commit; the record commits after it change only this file.
+
+| Request | Kind | Commit | Campaign | Submission | Slurm job ids | States | Core-hours | Merged | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| SEL-5-static-final2-44 | full (check) | eaa4fda35 | static-final2 (config a4f82019d7e3, bundle 41898f33a22c) | requested | | | max 48 | | |
+| SEL-5-privacy-final2-46 | pilot (single chunk, own pilot) | eaa4fda35 | privacy-final2 (config 978933ec57dd, bundle 90795a5a6fc9) | requested | | | max 3 | | |
+| SEL-5-readers-final2-48 | pilot (c0000 of 31) | eaa4fda35 | readers-final2 (728 modules, throttle 12; config 2132ca369d6f, bundle fa7f412eafa9) | requested | | | max 63 | | |
+
 ## Open issues
 - A4 #2 (hep-measurement-owned line, not pre-approved: Q4 covers appends only). The spec's handoff asks hep-measurement
   to change `systematics.md` line 40-41 from `sigma_diff^2 ~ |sigma_var^2 - sigma_nom^2|` to the version with
