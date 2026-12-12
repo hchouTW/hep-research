@@ -53,7 +53,8 @@ sum w, sigma^2 = sum w^2); a bin with no MC in any template (sum w = sum w^2 = 0
 and mu = 0 with sigma^2 = wbar^2 would give L = 0) uses alpha = 1, beta = 1 / wbar (zero events of the effective mean
 weight wbar = sum a^2 w^2 / sum a w of the scaled MC) or is merged. Applicability (contracts/tool_contracts/
 template_fit.json, --applicability FILE): net-weight-positive and positive-weights-per-bin (reject), mixed-sign-moment-
-match, empty-mc-bins and effective-mc-entries (10 [Proposal]) (warn), fit-converged (fail), toy-failure-rate (warn);
+match, empty-mc-bins and effective-mc-entries (10 [Proposal]) (warn), fit-converged (fail), toy-failure-rate and
+boundary-fits (warn; eff-toys: boundary fits are left out of the pulls and coverage);
 every outcome and rule is written to assumption_ledger.
 
 Usage (from the skill directory):
@@ -408,7 +409,8 @@ def _mad_width(v):
     return 1.4826 * statistics.median([abs(x - med) for x in v])
 
 
-def _toy_failure_warning(toys: int, used: int, failed: int, skipped: int, fit: str = "Barlow-Beeston") -> list:
+def _toy_failure_warning(toys: int, used: int, failed: int, skipped: int, fit: str = "Barlow-Beeston",
+                         skipped_as: str = "empty") -> list:
     """The high-toy-failure-rate guard (R7b): a warning when failed plus skipped toys exceed the binomial standard
     error of a 1-sigma coverage on the toys used ([Proposal] threshold; the spec gives none)."""
     lost = failed + skipped
@@ -416,7 +418,7 @@ def _toy_failure_warning(toys: int, used: int, failed: int, skipped: int, fit: s
     if not lost or lost / toys <= limit:
         return []
     return [f"{lost} of {toys} toys ({lost / toys:.1%}) failed the {fit} fit ({failed}) or were skipped as "
-            f"empty ({skipped}), more than the binomial standard error of a 1-sigma coverage ({limit:.1%}): the "
+            f"{skipped_as} ({skipped}), more than the binomial standard error of a 1-sigma coverage ({limit:.1%}): the "
             "pulls and coverages describe only the toys that succeeded, and the failures could move them by more "
             "than their statistical error"]
 
@@ -1374,18 +1376,23 @@ def eff_toys_loaded(inp: dict, true, toys: int, seed: int, fluctuation: str = "s
                                 "pull_width": _std(r["pulls"]) if len(r["pulls"]) > 1 else None,
                                 "pull_width_robust_mad": _mad_width(r["pulls"]),
                                 "coverage_1sigma": (sum(abs(x) <= 1.0 for x in r["pulls"]) / len(r["pulls"])) if r["pulls"] else None,
-                                "boundary_fits": r["boundary"]}
+                                "boundary_fits": r["boundary"], "pulls_used": len(r["pulls"])}
                      for j, r in enumerate(rows)}
-    warn = _toy_failure_warning(toys, used, failed["effective_likelihood"], skipped, "effective-likelihood")
+    warn = _toy_failure_warning(toys, used, failed["effective_likelihood"], skipped, "effective-likelihood",
+                                "empty or with a bin of net weight <= 0")
+    nb = {names[j]: r["boundary"] for j, r in enumerate(res["effective_likelihood"])}
+    boundary = {"fits": nb, "fraction_max": max(nb.values()) / used,
+                "limit": math.sqrt(COVERAGE_REF * (1.0 - COVERAGE_REF) / used)}
     return {**head, "true_yields": dict(zip(names, y_true)), "toys_used": used, "toys_skipped": skipped,
             "toys_failed_fit": failed["effective_likelihood"], "toys_failed_fit_naive": failed["naive"], "seed": seed,
-            "fits": out, **({"warnings": warn} if warn else {}),
+            "fits": out, "boundary_fits_effective_likelihood": boundary, **({"warnings": warn} if warn else {}),
             "note": ("scaled-Poisson toys keep each bin's weight scale sum w^2 / sum w at nominal (weight fluctuations "
                      "inside a bin are not simulated); bootstrap toys reweight the supplied MC events with Poisson(1) "
                      "weights, so they are conditional on the simulated sample; data are drawn at the true yields "
                      "from the supplied templates with every nuisance at zero; toys with a bin of net weight <= 0 "
                      "after redrawing are skipped and counted; a yield on its bound (boundary_fits) has no Hessian "
-                     "error and is left out of the pulls and the coverage, but counted")}
+                     "error and is left out of the pulls and the coverage (pulls_used counts the rest), so they are "
+                     "conditional on not being at the boundary; boundary-fits warns when that is frequent")}
 
 
 # --------------------------------------------------------------------------------- CLI
@@ -1476,8 +1483,17 @@ def _run_eff(args, doc) -> dict:
     else:
         result = eff_toys_loaded(inp, doc.get("true_yields"), args.toys, args.seed, args.mc_fluctuation)
         lost = result["toys_failed_fit"] + result["toys_skipped"]
-        ctx.check("toy-failure-rate", not result.get("warnings"), evidence={"lost": lost, "toys": args.toys},
+        bd = result["boundary_fits_effective_likelihood"]
+        ctx.check("toy-failure-rate", not result.get("warnings"),
+                  evidence={"lost": lost, "toys": args.toys, "boundary_fits": bd["fits"]},
                   message=(result.get("warnings") or [None])[0])
+        ctx.check("boundary-fits", bd["fraction_max"] <= bd["limit"],
+                  evidence={"boundary_fits": bd["fits"], "toys_used": result["toys_used"],
+                            "fraction_max": bd["fraction_max"], "limit": bd["limit"]},
+                  message=(f"a template's effective-likelihood yield sits on its bound in {bd['fraction_max']:.1%} of "
+                           f"the used toys, more than the binomial standard error of a 1-sigma coverage "
+                           f"({bd['limit']:.1%}): those fits have no Hessian error, so the pulls and the coverage "
+                           "describe only the toys off the boundary (see boundary_fits and pulls_used)"))
         result.pop("warnings", None)   # the condition's warning replaces the module's own text
     result.setdefault("status", "ok")
     return ctx.finish(result)

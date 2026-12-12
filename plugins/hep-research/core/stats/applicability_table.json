@@ -2540,6 +2540,15 @@
       },
       "on_fail": "warn",
       "reason": "failed plus skipped toys above the binomial standard error of a 1-sigma coverage on the toys used: the pulls and coverages describe only the toys that succeeded"
+     },
+     {
+      "id": "boundary-fits",
+      "check": {
+       "computed": "boundary_fraction_within_binomial_error",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a yield on its bound has no Hessian error and is left out of the pulls and the coverage (counted in boundary_fits); when a template's boundary fraction exceeds the binomial standard error of a 1-sigma coverage on the toys used, the pulls and coverage describe only the toys off the boundary"
      }
     ],
     "shared": {

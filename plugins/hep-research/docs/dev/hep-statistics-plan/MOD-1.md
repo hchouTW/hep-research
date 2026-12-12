@@ -77,7 +77,7 @@ As specified, narrowed in three recorded ways:
 - Applicability conditions and ledger items:
   - eff-fit / eff-toys: `net-weight-positive` (reject), `positive-weights-per-bin` (reject), `mixed-sign-moment-match`
     (warn), `empty-mc-bins` (warn), `effective-mc-entries` (warn, 10 [Proposal], overridable), `fit-converged`
-    (fail; eff-fit), `toy-failure-rate` (warn; eff-toys). Shared: davies, ensemble-consistency, flip-flopping do not
+    (fail; eff-fit), `toy-failure-rate` and `boundary-fits` (warn; eff-toys). Shared: davies, ensemble-consistency, flip-flopping do not
     apply (reasons in the contract).
   - weighted-fit: `weights-declared` (reject), `sweights-factorization` (declared; warn otherwise), `effective-events`
     (warn, 10 [Proposal], overridable), `fit-converged` (fail).
@@ -183,6 +183,27 @@ As specified, narrowed in three recorded ways:
     `eff_toys_loaded`; the name closure of the study's imports (eff_fit, bb_fit, wbb_fit, FAILED_OUTCOMES, ToyError;
     54 nodes) contains neither. statistical_toys.py, toy_ensemble.py, the study script and the prereg are unchanged.
     So MOD-1-mc-statistics-19 stays frozen at 48ce258f0.
+- r2 (2026-12-12, `$HUB/.hepstats/tmp/review-MOD-1-r2/review-r2.md`): ACCEPT-CONDITIONAL, no B findings; C1, C2, N1, N7
+  verified fixed, the study path independently confirmed unchanged. Handled in the commit after b312d57e2:
+  - C1-r2: boundary fits were "used" and invisible to the ledger. eff-toys now reports `pulls_used` per template and
+    fit and `boundary_fits_effective_likelihood` (counts, largest fraction, limit); `toy-failure-rate` evidence gains
+    `boundary_fits`; new warn condition `boundary-fits` (contract eff-toys, table regenerated) fires when a template's
+    boundary fraction of the used toys exceeds the binomial standard error of a 1-sigma coverage (the same rule as
+    toy-failure-rate, no new number). Documented in core-stats-commands.md (template_fit section and section 37):
+    pulls and coverage leave out boundary fits and are conditional on being off the boundary. Tests: the real case
+    (bkg 0.5, seed 9) now warns `boundary-fits` and `pulls_used + boundary_fits = toys_used`;
+    `test_forced_boundary_fits_are_warned` forces 40% of the fits onto the bound (20 of 50): warned, pulls_used 30;
+    unforced: pass.
+  - N3: the sentence now reads "For equal weights it equals the flat-prior marginal ...; for exact MC it equals the
+    Poisson likelihood."
+  - N: the eff-toys warning says "skipped as empty or with a bin of net weight <= 0" (parameter of
+    `_toy_failure_warning`; the bb-toys and wbb-toys text is unchanged, tested).
+  - Pre-existing defect, not fixed here (for a later package): FORK `wbb-toys` with nuisances raises OverflowError in
+    the Barlow-Beeston bin solver (`template_fit.py` `_bb_bin_w`, about line 588), identically at FORK and HEAD
+    (reviewer probe N3-r2). See Open issues.
+  - Study path again (`$HUB/.hepstats/MOD-1/study_path_ast_r2.txt`): the nodes differing from 48ce258f0 are the
+    module docstring, `_run_eff`, `_toy_failure_warning` and `eff_toys_loaded`; none is in the 54-node closure of the
+    study's imports; statistical_toys.py, toy_ensemble.py and the study files are unchanged. mc-statistics-19 kept.
 
 ## Step 0 default tools
 
@@ -216,6 +237,8 @@ As specified, narrowed in three recorded ways:
 - Decision 2026-12-12 (coordinator, under the user's auto-continue; review r1 C3): option (a) below, keep the
   warning and do not route; recorded spec deviation (T2 precedent); the condition is not claimed in any capability
   grade; multibin-limit gets no condition. Still open for the user's final decision.
+- Pre-existing defect (review r2): `template_fit.py wbb-toys` with nuisances raises OverflowError in `_bb_bin_w`
+  (about line 588) at FORK and HEAD alike; outside MOD-1's change, left for a later fix package.
 - Spec deviation for the user (A4 #8 option, not blocking): BB-lite bins with few equivalent MC events are warned
   (`bb-lite-mc-statistics`), not routed automatically. Options: (a) keep the warning (additive, Q6; recommended for
   now); (b) route inside `likelihood_limits.py` by switching those bins to a Poisson (gamma) MC constraint, which

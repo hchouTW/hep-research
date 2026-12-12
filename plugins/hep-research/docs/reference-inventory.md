@@ -362,7 +362,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `applicability.md` | hep-statistics | 15.9 | no | 79 | - | 90cd2c3a5 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 12.4 | yes | 14 | hep-detector, hep-measurement | e03c03967 2026-10-22 |
 | `combinations.md` | hep-statistics | 7.4 | yes | 10 | - | b63e5dcbd 2026-12-10 |
-| `core-stats-commands.md` | hep-statistics | 163.6 | yes | 24 | hep-detector, hep-measurement, hep-theory | 4d07e5985 2026-12-12 |
+| `core-stats-commands.md` | hep-statistics | 164.0 | yes | 24 | hep-detector, hep-measurement, hep-theory | 4d07e5985 2026-12-12 |
 | `core-stats-guide.md` | hep-statistics | 7.2 | yes | 25 | hep-detector, hep-measurement | 2e0948c4a 2026-12-11 |
 | `cutflow-statistics.md` | hep-statistics | 12.1 | no | 5 | - | 073f482c5 2026-12-11 |
 | `extension-points.md` | hep-statistics | 15.4 | no | 8 | - | 37f884249 2026-12-10 |
@@ -371,7 +371,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ml-assisted-inference.md` | hep-statistics | 6.2 | yes | 7 | hep-ml | 9257d7b5d 2026-10-15 |
 | `multiple-testing.md` | hep-statistics | 8.5 | no | 4 | - | 12c09eaef 2026-12-07 |
 | `nonparametric-background.md` | hep-statistics | 10.2 | no | 3 | - | 2076edb83 2026-12-10 |
-| `nuisance-modeling.md` | hep-statistics | 26.0 | yes | 14 | hep-computing, hep-measurement | 800a04390 2026-12-12 |
+| `nuisance-modeling.md` | hep-statistics | 26.1 | yes | 14 | hep-computing, hep-measurement | 800a04390 2026-12-12 |
 | `pdf-fit-statistics.md` | hep-statistics | 7.7 | yes | 6 | hep-theory | 6c7b8ea31 2026-10-23 |
 | `python-api.md` | hep-statistics | 8.8 | no | 3 | - | fae5f963f 2026-12-10 |
 | `resampling.md` | hep-statistics | 16.2 | no | 6 | - | 8560613a4 2026-12-10 |

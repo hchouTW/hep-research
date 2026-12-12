@@ -277,11 +277,46 @@ class Toys(unittest.TestCase):
         self.assertGreater(got["boundary_fits"], 0)
         self.assertLess(got["pull_width"], 20.0)
         self.assertLess(abs(got["mean_pull"]), 20.0)
+        self.assertEqual(got["pulls_used"] + got["boundary_fits"], out["toys_used"])
+        # review r2 C1-r2: frequent boundary fits are flagged, not hidden
+        code, cli = run("eff-toys", "--toys", "60", "--seed", "9", doc=doc)
+        item = ledger(cli)["boundary-fits"]
+        self.assertEqual((code, item["result"], item["action"]), (0, "fail", "warned"))
+        self.assertEqual(ledger(cli)["toy-failure-rate"]["evidence"]["boundary_fits"]["bkg"], got["boundary_fits"])
+
+    def test_forced_boundary_fits_are_warned(self):
+        # review r2 C1-r2: 40% of the effective-likelihood fits forced onto the bound must not pass silently
+        orig, calls = tf._fit_eff_full, {"n": 0}
+
+        def forced(*a, **k):
+            y, th, cov, llv, dg = orig(*a, **k)
+            calls["n"] += 1
+            if calls["n"] % 5 in (1, 2):
+                y = [y[0], 1e-9]
+                dg = dict(dg, outcome="converged-at-boundary", boundary_yields=[1])
+            return y, th, cov, llv, dg
+        doc = weighted_doc()
+        doc["true_yields"] = {"sig": 1500.0, "bkg": 1500.0}   # no truth fit: every call of the fit is a toy fit
+        tf._fit_eff_full = forced
+        try:
+            code, out = run("eff-toys", "--toys", "50", "--seed", "3", doc=doc)
+        finally:
+            tf._fit_eff_full = orig
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["fits"]["effective_likelihood"]["bkg"]["boundary_fits"], 20)
+        self.assertEqual(out["fits"]["effective_likelihood"]["bkg"]["pulls_used"], 30)
+        self.assertEqual(ledger(out)["boundary-fits"]["action"], "warned")
+        self.assertTrue(any(w.startswith("boundary-fits") for w in out["warnings"]))
+        code, out = run("eff-toys", "--toys", "50", "--seed", "3", doc=doc)
+        self.assertEqual(ledger(out)["boundary-fits"]["result"], "pass")
 
     def test_failure_warning_names_the_fit(self):
         # review r1 C2: the eff-toys warning names the effective-likelihood fit; the bb/wbb text is unchanged
         self.assertIn("failed the effective-likelihood fit", tf._toy_failure_warning(100, 50, 40, 10, "effective-likelihood")[0])
         self.assertIn("failed the Barlow-Beeston fit", tf._toy_failure_warning(100, 50, 40, 10)[0])
+        self.assertIn("skipped as empty (10)", tf._toy_failure_warning(100, 50, 40, 10)[0])
+        self.assertIn("skipped as empty or with a bin", tf._toy_failure_warning(100, 50, 40, 10, "x",
+                                                                                "empty or with a bin of net weight")[0])
 
     def test_bootstrap_toys_need_events(self):
         self.assertEqual(run("eff-toys", "--toys", "30", "--seed", "3", "--mc-fluctuation", "bootstrap",

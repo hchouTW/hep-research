@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 24,
-   "bytes": 463922,
+   "bytes": 464376,
    "uncited": 0
   },
   "hep-theory": {
@@ -5329,8 +5329,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 163563,
-   "lines": 1704,
+   "bytes": 164009,
+   "lines": 1707,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5554,7 +5554,7 @@
   {
    "path": "skills/hep-statistics/references/nuisance-modeling.md",
    "owner": "hep-statistics",
-   "bytes": 26047,
+   "bytes": 26055,
    "lines": 313,
    "linked_from_skill_md": true,
    "cited_by": [

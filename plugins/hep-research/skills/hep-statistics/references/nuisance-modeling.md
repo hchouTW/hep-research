@@ -178,8 +178,8 @@ confined to `0 < |theta| < 1`, vanishes at `theta = 0` and for `|theta| >= 1`, a
   Barlow-Beeston likelihood (`template_fit.py bb-fit`, `wbb-fit`) or with the effective likelihood.
 - **Effective likelihood for weighted MC** (Argüelles, Schneider and Yuan, [JHEP 06 (2019) 030](https://doi.org/10.1007/JHEP06(2019)030)): `template_fit.py
   eff-fit` integrates each bin's Poisson mean over a gamma distribution matched to the scaled MC `sum w` and `sum w^2`
-  (`alpha = mu^2 / sigma^2 + 1`, `beta = mu / sigma^2`), so no per-bin nuisance is profiled; for equal weights it is the
-  flat-prior marginal of the Barlow-Beeston model (a negative binomial; full Barlow-Beeston profiles that mean instead) and to the Poisson likelihood for exact MC.
+  (`alpha = mu^2 / sigma^2 + 1`, `beta = mu / sigma^2`), so no per-bin nuisance is profiled. For equal weights it equals the
+  flat-prior marginal of the Barlow-Beeston model (a negative binomial; full Barlow-Beeston profiles that mean instead); for exact MC it equals the Poisson likelihood.
   It needs `sum w > 0` and positive weights in each bin. Declared rules (`mc_rules`, all in the ledger): a template bin
   with net weight <= 0 is rejected (default) or merged with its neighbour, never truncated to 0; a bin with
   mixed-sign weights and positive net is rejected (default) or moment-matched (a declared method, warned: outside
