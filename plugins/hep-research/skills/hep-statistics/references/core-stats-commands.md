@@ -29,6 +29,17 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 23. [Model comparison (`model_comparison.py`)](#model-comparison-model_comparisonpy)
 24. [Cutflow format `cutflow/1` (`contracts/cutflow.py`)](#cutflow-format-cutflow1-contractscutflowpy)
 25. [Likelihood-level combination (`combine_likelihoods.py`)](#likelihood-level-combination-combine_likelihoodspy)
+26. [Unfolding coverage gate (`unfolding_coverage_gate.py`)](#unfolding-coverage-gate-unfolding_coverage_gatepy)
+27. [Robust fits and errors in variables (`robust_fit.py`)](#robust-fits-and-errors-in-variables-robust_fitpy)
+28. [Nonparametric backgrounds (`nonparametric_background.py`)](#nonparametric-backgrounds-nonparametric_backgroundpy)
+29. [`shapes.py`: signal and resolution shapes](#shapespy-signal-and-resolution-shapes)
+30. [Fisher forecasts (`fisher_forecast.py`)](#fisher-forecasts-fisher_forecastpy)
+31. [Cut correlations and factorization (`cutflow_factorization.py`)](#cut-correlations-and-factorization-cutflow_factorizationpy)
+32. [`poisson_bootstrap.py`: correlation of overlapping data](#poisson_bootstrappy-correlation-of-overlapping-data)
+33. [Cutflow efficiencies (`cutflow_stats.py`)](#cutflow-efficiencies-cutflow_statspy)
+34. [2D look-elsewhere (`look_elsewhere_2d.py`, `euler_characteristic.py`)](#2d-look-elsewhere-look_elsewhere_2dpy-euler_characteristicpy)
+35. [Cut optimization (`cutflow_optimize.py`)](#cut-optimization-cutflow_optimizepy)
+36. [Cutflow comparison and synchronization (`cutflow_compare.py`)](#cutflow-comparison-and-synchronization-cutflow_comparepy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -649,6 +660,7 @@ Each module refuses inputs beyond its own range (exit 2); the ranges differ by s
 | `template_fit.py` (`MAX_TEMPLATES`, `MAX_BINS`) | templates <= 6 (o), bins <= 60 (o), nuisances <= 8 (o) | the pyhf adapter |
 | `resample.py` (`MAX_RESAMPLES`, `MAX_DRAWS`) | resamples 100 to 100000, resamples x sample size <= 5e7 (o) | partition the resamples and merge; more draws only with the override |
 | `model_comparison.py` (skill script; `MIN_TOYS`, `MAX_TOYS`, `MAX_SCAN`, `MAX_BOUNDARY`) | toys 99 to 1000000, scan grid <= 10000 points, boundary parameters <= 10 for the chi-bar-square weights | partition the toys and merge; above 10 boundary parameters the run routes to `lrt-toys` |
+| `nonparametric_background.py` (skill script; `MAX_BINS`, `MAX_MASSES`, `MAX_EVENTS`, `MAX_RESAMPLES`, `MAX_MC_TOYS`) | bins <= 400 (o), scan masses <= 200 (o), kde events <= 200000 (o), kde resamples 49 to 5000, template toys <= 10000 | larger inputs only with the override; partition resamples and toys |
 | `two_sample.py` (skill script; `MAX_RESAMPLES`, `MAX_PAIRWISE`, `MAX_POOLED`) | resamples 99 to 100000, pooled events <= 5000 for energy, mmd, knn (o), <= 100000 for ad, ks and goodness of fit (o); centered bootstrap smallest effective sample size >= 100 (o) | partition the resamples and merge; larger samples only with the override |
 | `intervals.py` (`MAX_TOYS`, `MAX_GRID`, `MAX_TOY_FITS`, `EXACT_MAX_MEAN`) | toys <= 100000 per hypothesis and grid value, grid values <= 2001, toy evaluations <= 4e6, exact single-count total mean <= 500 | partition the toys and merge; toys beyond the exact range |
 
@@ -1180,3 +1192,485 @@ under two ids. Failed (exit 1): an unconverged fit, an interval cut by the POI r
 A rho with `declared` false is incomplete (exit 3) unless `rho_scan {name: [values]}` is attached (`rho-declared`,
 calibrate; values in [0, 1], else rejected). In `combine` the nominal fit and every scan row get the failure checks and
 the BLUE warning, as in `rho-scan`; the spread counts the rows whose interval is open. Negative BLUE weights warn. Conditions: `contracts/tool_contracts/combine_likelihoods.json`.
+
+## Unfolding coverage gate (`unfolding_coverage_gate.py`)
+
+`skills/hep-statistics/scripts/unfolding_coverage_gate.py` (hep-statistics CMB-2; standard library) gates a
+regularized unfolding procedure on its coverage over a family of truths declared in advance. The toys are those of
+`unfolding_diagnostics.py outer-coverage`: Poisson data at the truth through the true response (with the MC response
+and the efficiency redrawn when declared), the regularization chosen inside the toy, the covariance built from the
+toy's own counts. Truth t uses seeds `toy_seed(seed + t, i)`; all procedures of one run share the toys.
+
+- `plan --bins B --truths T [--nominal C] [--alpha A] [--delta D]`: m = (B + 1) T tests and the required toys,
+  max(ceil(z^2_{1-A/m} C (1 - C) / D^2), ceil(C (1 - C) / 0.01^2)); no toys.
+- `gate --input F --toys N --seed S`: per bin and joint coverage at every truth, bias with its standard error, the
+  one-sided Clopper-Pearson upper bound at 1 - A/m (information only), the failing tests, the smallest margin and the
+  verdict. Input: `response`, `truth` (the analyst's model truth, weights of the linear methods), `truths` (at least 3
+  `{name, values}`), `procedure` (`method` tikhonov or tsvd, `values`, `criterion` gcv, loo_cv, l_curve_corner or
+  fixed, `undersmooth_steps`, `interval` standard or bias-corrected, `bias_correction_iterations`), optional `joint`
+  (`{"rule": "inverse"}` or `{"rule": "pseudo-inverse", "rank": r}`), `rcond` (1e-12), `nominal` (0.6827), `alpha`
+  (0.05), `delta` (min(0.03, 0.3 (1 - C)) `[Proposal]`), `mc_events_per_truth_bin`, `efficiency_uncertainty`,
+  `covariance_omits` (as `outer-coverage`).
+- `choose --input F --toys N --seed S`: the gate of each fixed setting of `procedure.values` on the same toys, the
+  strongest setting that does not fail, and its gate again on independent toys (seed + 1000 + t), which decides.
+- Status and exit: 0 pass; 1 `failed` (a coverage below C - delta, or no setting passes, or the verification fails);
+  2 rejected input; 3 `incomplete` (every test passes with fewer toys than required: calibrate with more toys).
+  Failed toys (a near-singular covariance under the inverse rule, a declared rank not available, an empty redrawn
+  response column, no L-curve corner) count as not covering.
+- Applicability (tool contract `contracts/tool_contracts/unfolding_coverage_gate.json`; methods
+  `unfolding-coverage-toy-count`, `unfolding-coverage-gate`, `unfolding-coverage-choice`): `response-probabilities`,
+  `truth-efficiency`, `truth-family-size` (>= 3 `[Proposal]`) reject; `coverage-per-bin`, `coverage-joint`,
+  `setting-passes`, `verification-passes` fail; `toy-count-sufficient` calibrate (input `toys`); `delta-default` and
+  `toy-failure-rate` warn.
+- Library: `toys_required`, `Problem`, `Procedure`, `run_family` (additive counts of an index range; `merge_counts`)
+  and `verdict`, for batch studies; `coverage_report(out)` gives the calibration record of the R8 `coverage-report`
+  obligation. What it does not do: D'Agostini iterations and forward folding (their covariance is not linear in the
+  counts), and systematics other than the response statistics and the efficiency scale factors.
+
+## Robust fits and errors in variables (`robust_fit.py`)
+
+`skills/hep-statistics/scripts/robust_fit.py` (hep-statistics MOD-6; NumPy and SciPy) over the library `robust.py` (`core/stats/robust.py`)
+fits a curve y = f(x; theta) to points with known errors `sigma` (families `polynomial` in (x - x0), `gaussian-peak`
+with area, mean, width and a polynomial background, `exponential`, `power-law`; analytic Jacobians, the minimizer
+rescaled to the start so that tiny or huge parameters and narrow peaks fit). Subcommands (one JSON `--input`;
+`--allow-outside-validated-range` and `--applicability` as elsewhere):
+
+- `fit --loss gauss | huber | student-t`: `gauss` is the chi2 fit (Hessian interval; `gaussian-residuals` warns when
+  a standardized residual is beyond the Bonferroni level 0.05). `huber` (`--huber-k`, default 1.345, efficiency 0.95
+  at the Gaussian) is an M-estimator with the sandwich covariance A^-1 B A^-1, never the Hessian alone. `student-t`
+  (`--nu`, default 4, fixed) is the t likelihood with scale `sigma`; its Fisher covariance is ((nu + 1) / (nu + 3)
+  J'J)^-1 and the sandwich is reported beside it; the loss is not convex, so the fit also starts from the
+  least-squares and Huber solutions and from least-squares fits of the points below and above the median residual
+  (`unique-minimum` warns on a second minimum within 0.5 in -ln L). Robust intervals come from `--toys N --seed S`
+  generated at the fit from the declared `contamination` (gaussian, student-t, or a mixture of a fraction of points
+  from N(shift, width^2) in units of sigma): the studentized bootstrap interval, the toy bias and spread. Without toys
+  the run is incomplete (exit 3, `interval-toy-calibrated`); toys without a declared contamination are rejected.
+- `eiv`: x errors `sigma_x` and y errors `sigma_y`; the true x of each point is a nuisance profiled jointly with theta
+  (chi2 with n - p degrees of freedom; York's straight-line solution for a line). No shared error scale is fitted
+  (`fit_scale` is rejected: Neyman-Scott); `goodness-of-fit` warns below p = 0.001. The interval is the toy-calibrated
+  one (`--toys`, Wilks not assumed) and `eiv-bias-small` warns when the toy bias exceeds 0.2 toy standard deviations
+  (the order sigma_x^2 bias of a nonlinear model). Interval coverage is tested for a straight line only (study
+  `robust_calibration`, configuration E); nonlinear calibration is demonstrated, not coverage-tested. The errors are
+  the Gauss-Newton (expected-information) approximation of the profile curvature (York's covariance for a line).
+- `outliers`: the fit (`--loss`, default gauss), then per point the standardized residual r / sqrt(1 - h), the
+  leverage h, the leave-one-out residual with its p-value and the Bonferroni p (flagged below `--alpha`, default
+  0.05) and the parameter shifts in standard errors. Points are never removed.
+
+Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete. Caps: 5000 points (`fit`), 500 (`eiv`), 1000 (`outliers`),
+10000 toys (partition beyond). Conditions: the tool contract `contracts/tool_contracts/robust_fit.json`; when to use
+which: [likelihood fitting](likelihood-fitting.md#robust-likelihoods-and-errors-in-variables).
+
+## Nonparametric backgrounds (`nonparametric_background.py`)
+
+`skills/hep-statistics/scripts/nonparametric_background.py` (hep-statistics MOD-5; NumPy and SciPy) over the helpers
+`nonparametric.py` (GP, P-spline and KDE engines; the GP hyperparameter posterior is `core/simcal/vmodel_infer.py`'s)
+and `spurious_signal.py` (threshold, verdict and systematic of a spurious-signal scan, standard library; shared with
+the choice of background function). Subcommands (one JSON `--input`; `--allow-outside-validated-range` and
+`--applicability` as elsewhere):
+
+- `gp-fit`, `spline-fit`: background = r (polynomial trend + smooth deviation) with r a fixed log-quadratic reference
+  (or none), plus an optional Gaussian signal of declared mass and width; the hyperparameters are integrated over a
+  posterior grid (outputs are mixtures; `yield_at_mode` for comparison only). A signal yield needs
+  `--spurious-signal FILE` (else exit 3) and then carries `spurious_systematic` and `total_error`.
+- `spurious-signal --method gp|spline`: yields on a background-only template over the declared masses, against the
+  declared threshold (`fraction-of-data-error` or `events`; no default); refused above it; `--mc-toys N --seed S`
+  for the template-statistics allowance.
+- `kde`: Gaussian KDE with reflection, Silverman, Scott or fixed bandwidth, bias estimate, bootstrap covariance.
+
+Exit codes 0 ok, 1 refused or failed, 2 rejected, 3 incomplete. Conditions: the tool contract
+`contracts/tool_contracts/nonparametric_background.json`; method and rules:
+[nonparametric backgrounds](nonparametric-background.md).
+
+## `shapes.py`: signal and resolution shapes
+
+`shapes.py` (a library, and the subcommands `evaluate`, `convolve` and `fit`, each with `--input FILE` and
+`--applicability FILE`; standard library, SciPy for `voigtian`, NumPy for FFT convolution) holds normalized shapes for
+signal peaks and resolutions: `make(family, params, lo, hi, options)` returns a shape whose `pdf` is normalized over the
+declared range `[lo, hi]` (an end may be unbounded where the family is normalizable there; in JSON `null`, `"-inf"` or
+`"inf"`) and zero outside it.
+
+- Families: `gauss`; `crystal-ball` (one tail, option `side` low or high); `double-crystal-ball`; `voigtian` (width =
+  Breit-Wigner FWHM); `breit-wigner`; `relativistic-bw` (constant or running width with Blatt-Weisskopf factors, the
+  Breit-Wigner of hep-theory's [amplitudes and widths](../../hep-theory/references/amplitudes-and-widths.md), BW not pole
+  parameters); `novosibirsk`; `johnson-su`; `argus` (general power p); `exponential`; `decay` (lifetime: exponential
+  times an acceptance `none`, `power` or `histogram` of the true decay time, convolved with a Gaussian resolution
+  `sigma_t`; `"time": "measured"` in the acceptance applies it to the measured time instead). The parameter
+  conventions follow the corresponding RooFit PDFs.
+- Normalization: closed form where one exists (Gaussian, Crystal Ball including the logarithmic tail at n = 1,
+  Johnson SU, Breit-Wigner, exponential, decay without acceptance or with a histogram acceptance, Voigtian on the
+  whole line), a series or incomplete gamma functions for Argus (any range below m0, strongly negative c included;
+  quadrature over Delta u = (b - a)(b + a) / m0^2 on ranges narrower than 1e-4 u_b, checked in m), the exact integral of the interpolant for an FFT result, otherwise adaptive
+  Gauss-Kronrod quadrature; the output names the method. `normalization-verified` compares it with an independent
+  integral (relative 1e-8, else `failed`, exit 1); it is `not-checked` only when that integral does not converge (very
+  heavy power tails on an unbounded range, such as a Crystal Ball tail with n just above 1).
+- Conditions on the range: a Crystal Ball tail with n <= 1 is not normalizable on an unbounded side (rejected); on a
+  bounded side any n > 0 is allowed. Moments (`evaluate` with `"moments": 1` or `2`): a tail on an unbounded side
+  needs n > 2 for the mean and n > 3 for the variance (a tail on a bounded side is cut off); a Voigtian with width > 0
+  and a Breit-Wigner have no mean on an unbounded range, a relativistic Breit-Wigner unbounded above a mean but no
+  variance (density ~ m^-3; only a running width with l = 2 and radius 0 falls fast enough to have one); on
+  a bounded range every moment exists (quadrature). A moment quadrature that does not converge gives null values and
+  `moments-exist` `not-checked`, never a rejection.
+- `convolve`: closed form for Gaussian with Gaussian, Breit-Wigner with Gaussian (a Voigtian) and decay with Gaussian;
+  otherwise FFT on the range extended by `extend` (default 10 resolution widths; `boundary: "extend"`) or with the shape
+  mirrored at the ends (`"mirror"`), zero padded (no wrap-around), cut back and renormalized on the range. The output
+  records the method, boundary, extension and grid step; `fft-extension` (below 8 widths) and `fft-grid-step` (fewer
+  than 10 grid steps per width) warn. The resolution is `{"sigma", "mean"}` or a shape with a finite kernel `range`.
+  The FFT result agrees with direct convolution to about 1e-6 of the peak for smooth kernels; a kernel with a step (a
+  one-sided resolution; `kernel_max_step` above about 0.2 in the record) limits it to about 1e-4. For an FFT result
+  `normalization-verified` only re-integrates the tabulated interpolant; `normalization_grid_estimate` (trapezoid on
+  the grid against every second point) estimates the error of the interpolant's integral (not the pointwise accuracy
+  above), and `fft-discretization` warns above 1e-8 (use more `points`).
+- `fit`: unbinned maximum likelihood of one shape (not extended) or of components with yields (extended); component
+  parameters are numbers (fixed) or names in the `parameters` table. The NLL is the model-spec/1 adapter
+  `shapes-unbinned` (see [model specification](#model_specpy-model-specification); `model_document()` writes the
+  document; extended: the parameter-free ln n! is dropped and declared), minimized by `fit_diagnostics.newton_fit` with
+  each free parameter measured in units of its estimated error (so narrow peaks such as 5.28 +- 0.002 fit as well as
+  wide ones), errors from the inverse Hessian (`errors_note` says why errors are missing); `fit-converged` fails a fit
+  without the verdict or with a flat direction. A minimum on a lower or upper bound of the parameter table (a signal
+  yield at 0, also when started exactly at 0) is accepted by the first- and second-order KKT conditions of
+  `fit_diagnostics.boundary_minimum`: the parameters within three errors of their nearer bound are fixed there, the
+  others must converge, the value must not exceed the search's end value, and the derivative into the range, in units
+  of the error measured one-sided from the bound, must not be below -1e-4 (evidence `kkt_at_bound`); a result that
+  needs a profile scan, a step that does not move the parameter, a collapsed error at the bound, or a -ln L more than
+  EDM_TOL (1e-5) lower one error (at most half the range) inside is not accepted. A
+  start on a bound whose minimum lies inside restarts one error inside and converges there for yields (tested with
+  440 and 20 200 events) and Gaussian locations (errors up to 1.4e4 in their own units); for the location of a
+  heavy-tailed or concave shape (Johnson SU, Voigtian, Breit-Wigner, relativistic Breit-Wigner, Crystal Ball) started
+  on a bound far from the data the fit can stay `failed`: start inside the range. The accepted point is a local
+  minimum on the bound; a weakly active bound with a flat direction stays `failed` (use a profile scan). Accepted: status ok, `parameter-at-bound`
+  warns, no Hessian error for that parameter (report a profile scan). Several near-bound parameters are tested
+  together; if only some of them are active the fit stays `failed` (a limitation). Events outside the range are rejected. The
+  adapter's generator draws plug-in toys for `toy_ensemble.run_model`. A lifetime fit is a fit of `decay`.
+
+Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete (declaration or SciPy/NumPy missing). Conditions: the tool contract
+`contracts/tool_contracts/shapes.json`. Detector-response line shapes (resolution, residuals, effective sigmas and
+the goodness of fit beyond each join) stay with hep-detector's `calorimeter_resolution.py --shape-fit`
+([resolution shape models](../../hep-detector/references/resolution-shape-models.md)); its Crystal Ball core and tails
+equal these on the whole line.
+
+## Fisher forecasts (`fisher_forecast.py`)
+
+Question: how precisely would a planned measurement constrain its parameters, which combinations would it leave
+unconstrained, and how do both change with the exposure or an external constraint? Answer with the Fisher information
+at a stated parameter point theta0 (the Cramer-Rao forecast Sigma = F^-1 of the expected, Asimov, information). Every
+output is labeled `projection`: a forecast, never a result (a statistical-result written from it fails the publication
+gate, `gate.projection`).
+
+- `python3 skills/hep-statistics/scripts/fisher_forecast.py forecast --spec SPEC [--poi NAME] [--k 2,4,10]
+  [--toys N --seed S] [--tau-approx T] [--applicability FILE]` (needs NumPy). Spec forms: `linear-gaussian`
+  (design matrix A and covariance C, exact), `jacobian-gaussian` and `jacobian-poisson` (a linearization the tool
+  cannot check), `model-spec` (the model-spec/1 builtins binned-poisson and gaussian-chi2/<family>, evaluated on their
+  Asimov data at theta0). Optional: `priors` (Gaussian widths added to F), `prior_ranges` (uniform-prior boxes:
+  information gain sigma / sigma_prior with sigma_prior = range / sqrt(12), the simcal identifiability measures, the
+  box of the degeneracy screen), `covariance_fixed` (Gaussian forms: the covariance part that does not shrink with
+  the exposure; required with `--k`, no default). One convention for every Gaussian form: the given covariance
+  (`covariance`, or `dataset.cov` of gaussian-chi2) is the total at the current exposure and `covariance_fixed` is
+  the part of it that stays, so at k the covariance is (C - C_fixed) / k + C_fixed and the k = 1 forecast does not
+  change.
+- Output: F (data and fixed parts), Sigma, marginal errors (others profiled) and conditional errors (others fixed:
+  always smaller; quoting them is the classic optimistic forecast), correlations, the eigen screen and degenerate
+  directions (the rule of `degeneracy.py`), `expected_relative_uncertainty` of `--poi`, and `projections` at k times
+  the exposure (data information times k; constraints, priors and `covariance_fixed` fixed: with statistical
+  information alone this is `project_uncertainty.py`'s statistical-like class, sigma / sqrt(k)).
+- Nonlinear models: the condition `asimov-quadratic` (threshold 0.1 relative, [Proposal]) compares the Asimov -ln L at
+  theta0 +- 1 sigma along each eigen-direction of Sigma with 0.5; above it the run is `incomplete` (exit 3) until
+  `--toys N --seed S` (model-spec form) compares every forecast error with the toy spread of the fitted estimates by
+  the R1 approximation rule (`--tau-approx`, default 0.1 [Proposal]; alpha 0.05 over the m compared parameters; too
+  few toys for power 0.8 is `undecided`, exit 3). When the toys disagree, `forecast_errors` are the toy spreads
+  (ledger `method-switched`). Toy fits run in u = x / sigma (Fisher conditional errors, not centred; a bound maps back to itself exactly;
+  once more in parameter units if that fails) and start one error inside a lower or upper bound that theta0 is on or within one
+  error of; a fit failing on a bound counts only when the refit on the bound is not higher and the KKT derivative,
+  in error units with the bound shifted to 0, is >= -1e-4 (so a minimum more than about 1e-4 sigma inside is refused
+  whatever the parameter's unit or the bound's distance; one refit from the inward point the derivative names);
+  A fit counts only when its minimum is resolved above the rounding of -ln L (position noise eps |-ln L| / step
+  at most 0.01 errors) and, for the parameter-unit refit, not above the point the failed fit reached; otherwise the
+  toy fails. More than 1% failed fits is `failed`. Limit: it follows the total -ln L over all bins (total counts),
+  not the counts per bin. With the estimate within a few errors of 0 (background dominated, signal near 0; or an
+  error much larger than 1 in the parameter's unit), some toys fail from about 1e7 total counts (1-2 in 60 at 1e7,
+  1-15 in 60 at 1e8), so `--toys` reports `failed`. Above about 4e9 in |-ln L| (about 2.5e8 total counts) most toys
+  fail. Accepted estimates can be up to about 0.014 errors off there (the 0.01 is a noise scale, not a bound). The
+  rounding scale is |-ln L| itself, right for the two families `--toys` accepts.
+  Toy estimates without spread (all equal) make the comparison `undecided`.
+- Shared algebra: `fisher.py` (helper, no CLI; needs NumPy) holds `fisher_gaussian`, `fisher_poisson`, `covariance`,
+  `eigen_screen` (called by `degeneracy.fisher_screen`), `correlation_measures` (called by
+  `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`).
+- Design evaluation (hep-detector): `result_artifact.py --paradigm likelihood-only --label asimov` keeps the
+  `projection` label; `design_estimates.py precision-from-result` reads `results.expected_relative_uncertainty` for
+  `evaluate_design.py run --figure-of-merit expected-precision --fidelity F3`.
+- Not covered: Fisher forecasts of other model-spec families (binned-poisson-bb, unbinned, plugins: give a jacobian
+  form), systematics the spec does not declare, and anything beyond the neighbourhood of theta0 (use toys or profile
+  scans, `degeneracy.py`).
+
+## Cut correlations and factorization (`cutflow_factorization.py`)
+
+`skills/hep-statistics/scripts/cutflow_factorization.py` (needs NumPy and SciPy; hep-statistics SEL-3) answers how the
+cuts of one analysis depend on each other, from the event table of a [cutflow/1](#cutflow-format-cutflow1-contractscutflowpy)
+sample. The cuts are steps (`--cuts A,B,...`, or `--step S` for every step from the base to S); the base population is
+the events passing `--base` (default the root). Every step between the base and a cut must be a cut of the set, and
+the event table must give each cut's predicate on every event of the base population (`flag_semantics: predicate`,
+no empty flag there); otherwise the run is incomplete (exit 3). Efficiencies use the event weights at the base step
+(a weight change declared at a cut warns). The topic text, with the chained factors and the factorization bias, is
+hep-measurement's [correction chain](../../hep-measurement/references/correction-chain.md#factorized-efficiency).
+
+- `n-minus-one`: eps_k = W(all cuts) / W(all cuts but k), the efficiency of each cut after all the others, with a
+  [SEL-1 interval](#efficiencies-and-ratios-efficiencypy) (Wilson by default, Jeffreys, Clopper-Pearson, Wald only on
+  request; a labelled one-sided bound when nothing or everything passes). Weighted events use the effective-sample-size
+  method; signed weights or n_eff below 10 `[Proposal]` route to `bootstrap`. A cut whose other cuts pass no event has
+  no N-1 efficiency (null, with the reason).
+- `factorization`: for each pair (all pairs, or `--pairs A:B,...`) the 2x2 table in the base population, or with
+  `--population others` in the events passing every other cut. It reports eps_A, eps_B, eps_AB, the correction factor
+  C = eps_AB / (eps_A eps_B) = W11 W / (WA WB) with its uncertainty (delta method on log C over the four cells,
+  Var(log C) = sum_c g_c^2 S_c with S_c the cell sum of squared weights; for unit weights 1/n11 - 1/nA - 1/nB +
+  2 n11/(nA nB) - 1/N), the odds ratio (unweighted: conditional maximum likelihood with its exact interval, and the
+  sample odds ratio W11 W00 / (W10 W01)), and a test: the two-sided Fisher exact test (unweighted) or a Wald test of
+  log C = 0 (weighted). The weighted Wald test is anti-conservative just above the n_eff >= 10 `[Proposal]` route
+  threshold (its size, given that the route did not fire, was 0.129 and 0.169 at nominal 0.05 for N = 200,
+  pA = 0.2, pB = 0.3 and N = 1000, pA = pB = 0.1, measured in the SEL-3 review); with a smallest cell n_eff near 10,
+  run `bootstrap` or raise the threshold through the applicability file. Steps without a flag column (not
+  applicable) cannot be cuts or overlap regions. A pair whose C is not defined (W11, WA or WB not positive) makes the
+  run fail and gets no test or decision, unweighted or weighted; the correction runs over the defined pairs. Several pairs are corrected with `--correction` (Holm by default, [multiple testing](#multiple-testing))
+  at `--level` (0.05).
+- `bootstrap`: the same quantities from an event-level Poisson(1) bootstrap (percentile intervals; the test p-value is
+  min(1, 2 (k + 1) / (B + 1)), k the replicates of log C on the smaller side of 0); the route target for weighted events.
+  When the correction factor of the observed events is not defined the run fails and no test is reported; an N-1
+  estimate outside [0, 1] or outside its interval (signed weights) is warned about. `--n-boot` must be at least 100 on
+  every run.
+- `overlap`: the covariance and correlation matrix of the yields of several regions (`--regions`, default the region
+  steps) from the event flags: Cov(W_r, W_s) = sum over events in both of w_r w_s for Poisson event counts (data, or
+  `initial_count: poisson`), minus W_r W_s / N for a fixed number N of initial events. Inputs for combinations of
+  regions that share events (CMB-1, MOD-7). Without event flags, or across analyses, use the Poisson bootstrap of the
+  yields (UNC-2); this tool needs the flags.
+
+How to read the result. Whenever an analysis writes a total efficiency as the product eps_A eps_B (trigger times
+selection, for example), include C with its uncertainty: eps_AB = C eps_A eps_B. The test only decides whether an
+extra systematic uncertainty for the non-factorization is indicated (`extra_systematic_indicated`); a test that does
+not reject does not show that the cuts are independent (low power at small counts, while at large counts even tiny
+deviations are rejected). Never take the uncertainty of C by adding the relative errors of eps_AB, eps_A and eps_B in
+quadrature as if independent: they share events, and at independence the correct Var(log C) = (1 - pA)(1 - pB) /
+(N pA pB) is far smaller (for N = 1000, pA = 0.5, pB = 0.6 the naive sum is more than three times larger; negative
+test in `tests/skills/hep_statistics/test_cutflow_factorization.py`).
+
+Measured properties (SYNTHETIC, exact summation unless stated): the Fisher p-values are super-uniform, P(p <= alpha)
+<= alpha at N = 4 to 50 and alpha = 0.01 to 0.3173 (largest ratio 0.82 alpha); the Holm-corrected family of the three
+pairs of three independent cuts stays at or below 0.45 alpha at N = 6 and 12, while the uncorrected family reaches
+1.51 alpha. The unweighted log-scale interval of C at 68.27% CL covers 0.656 to 0.698 at N = 20 and 0.682 to 0.683 at
+N = 200 (two cell configurations); the weighted interval covers 0.682 and 0.684 in 2200 toys of about 2000 events
+with Gamma-distributed weights (VALIDATION HEPSTATS-SEL3-FACTORIZATION).
+
+Applicability (tool contract `contracts/tool_contracts/cutflow_factorization.json`): `n-minus-one` (method
+`n-minus-one-efficiency`: `wald-requested` warn, `weights-at-base` warn, `event-weights-positive` and
+`effective-sample-size` route to `bootstrap`, `denominators-nonempty` warn); `factorization` (`cut-factorization-2x2`:
+`weights-at-base` warn, the two weight routes, `delta-interval-counts` warn below 5 events in a cell `[Proposal]`,
+`correction-factor-defined` fail when W11, WA or WB is not positive); `bootstrap` (`cut-factorization-bootstrap`:
+`bootstrap-replicates` warn below 1000 `[Proposal]`, `bootstrap-defined-fraction` warn above 0.01 `[Proposal]`,
+`estimates-inside-intervals` warn, `correction-factor-defined` fail when pairs are present);
+`overlap` (`region-overlap-covariance`: `count-model-declared` warn for a simulated sample without `initial_count`,
+`variances-positive` warn). Exit codes: 0 ok, 1 failed, 2 bad input or a rejected cutflow/1 document, 3 incomplete.
+
+## `poisson_bootstrap.py`: correlation of overlapping data
+
+The statistical covariance of measurements that share events, by the Poisson bootstrap with weights fixed by each
+event's key (hep-statistics UNC-2). Replica r gives event e the weight w_er ~ Poisson(1), computed from the event key,
+the namespace and r alone (scheme `blake2b64-splitmix64-poisson1/1`, specified in the module docstring), so two
+analyses that declare the same scheme give the same event the same weights. `weights` needs only the standard library;
+`correlate` and `covariance` need NumPy (exit 3, `missing-dependency`, without it). Method, scope and limits:
+[resampling](resampling.md#overlapping-samples-the-poisson-bootstrap).
+
+- `weights --input FILE [--replicas 10 --first-replica 0]`: input `{"scheme", "events": [{"key": {...}}]}`; prints each
+  event's weights for replicas [first, first + R), its hash and the `scheme_digest` (at most 1e6 numbers).
+- `correlate --input FILE [--replicas 2000 (`[Proposal]` default) --first-replica 0 --emit-replicas]`: input `{"scheme", "events": [{"key",
+  "channels": {name: contribution}, "values": {name: number}}], "measurements": [...]}`; a measurement is a `sum` of a
+  channel, a weighted `mean` of a value over a channel, or a `ratio` of two channels. Every replica refills every
+  measurement from the weighted events, so an event in several channels is resampled once. Output: `nominal`,
+  `standard_errors`, `covariance`, `correlation`, `correlation_standard_errors` ((1 - rho^2)/sqrt(R)),
+  `replicas_needed`, `effective_events`, and `exact_bootstrap_covariance` (sum_e a_e b_e, the R -> infinity limit,
+  for pairs of sums). `--emit-replicas` adds `replica_values` in the form `covariance` reads.
+- `covariance --input FILE`: input `{"measurements": [{"name", "analysis", "scheme", "first_replica", "replicas",
+  "nominal"?, "events"?, "effective_events"?}], "chain"?}`, replica values that each analysis computed by rerunning its
+  whole chain (fits, data-driven backgrounds, data-derived corrections) once per replica with these weights; `null`
+  marks a replica in which the measurement is undefined. Replicas are paired by index.
+- Scheme (`"scheme"`): `scope` `cross-analysis` (keys: data `run` and `event`, `block` where the experiment has one,
+  and `stream_policy` `physical-event` or `per-stream`; simulation `sample` and `event`; `fields` maps each role to
+  the field name) or `single-analysis` (an integer `seed` and the event index: one analysis only); `namespace`
+  separates independent bootstrap campaigns. Key values are integers or strings, made canonical: a canonical decimal
+  string ("42", "-3") is that integer, so integer and text readings of one event agree; other integer-like strings
+  ("007", "+5", "-0", " 5") and control characters are rejected, and so is a role holding integers for some events
+  and other strings for others (`event-keys-declared`). In `covariance`, `bootstrap-counts-sufficient` is checked on
+  the measurements that give `events` or `effective_events`; the others are listed in the ledger as without counts.
+- Conditions (contract `contracts/tool_contracts/poisson_bootstrap.json`): `event-keys-declared` and
+  `event-keys-unique` (reject), `bootstrap-counts-sufficient` (warn below 10 `[Proposal]` effective events),
+  `replicas-defined` (fail), `covariance-positive-definite` (refuse; never repaired), `replicas-converged` (incomplete
+  above the tolerance 0.03 `[Proposal]` on every coefficient's standard error; `replicas_needed` gives R),
+  `same-weight-scheme` and `scheme-scope` (reject), `weights-through-chain` (declared; warns when undeclared).
+  Thresholds can be overridden with `--applicability FILE`.
+- Importable: `normalize_scheme`, `scheme_digest`, `event_hash`, `poisson_weight` (standard library), `event_weights`
+  (NumPy array), `replica_statistics`, `replica_covariance`, `correlation_standard_errors`, `replicas_needed`.
+
+Exit codes 0 ok, 1 refused or failed, 2 rejected, 3 incomplete (more replicas needed, NumPy missing, or a missing
+declaration).
+
+## Cutflow efficiencies (`cutflow_stats.py`)
+
+`skills/hep-statistics/scripts/cutflow_stats.py` (needs NumPy and SciPy; hep-statistics SEL-2) reads a `cutflow/1`
+document through `contracts/cutflow.py` (a rejected document is rejected, exit 2) and prints, for one sample
+(`--sample`, needed when the document holds more than one data or mc sample), the conditional and cumulative
+efficiency of every step with its interval, and their covariance matrices. The statistics, the formulas and the
+common error of adding cumulative errors as if independent: [cutflow statistics](cutflow-statistics.md). Every
+subcommand declares its applicability conditions (tool contract `cutflow_stats.json`), prints the
+`assumption_ledger` and takes `--applicability FILE`. The default level is 0.6827.
+
+- `efficiency --cutflow FILE [--sample S] [--cl CL] [--method wilson|jeffreys|clopper-pearson|wald]
+  [--no-boundary-modification]`: intervals as `efficiency.py interval` for unit weights, at the effective counts for
+  non-negative weights, normal (with a warning) for signed weights; `cumulative_covariance`,
+  `conditional_covariance` and `yield_covariance` by the delta method (null entries with their reasons when C_ab
+  cannot be derived: status `incomplete`, exit 3), `consistency` (the telescoping check). Routes in-process to
+  `efficiency-toys` (unit or constant weights, a step may be undefined) or `efficiency-bootstrap` (weighted, small
+  effective sample size).
+- `efficiency-toys --cutflow FILE [--n-toys N] [--seed S]`: multinomial toys over the cells of the tree, kept when
+  every step is defined; covariance and correlation conditional on that. Unit or constant weights only.
+- `efficiency-bootstrap --cutflow FILE [--n-boot B] [--seed S]`: Poisson(1) bootstrap of the event table
+  (percentile intervals, not clipped); without an event table the run is `incomplete` (exit 3).
+
+Caps: `--n-toys` and `--n-boot` from 100 to 10^6 and 10^5. Exit codes: 0 ok; 1 failed (non-finite output); 2 rejected
+input; 3 incomplete (also toys whose cells cannot be formed without the event table).
+
+## 2D look-elsewhere (`look_elsewhere_2d.py`, `euler_characteristic.py`)
+
+`skills/hep-statistics/scripts/look_elsewhere_2d.py` (hep-statistics TST-5; NumPy) gives the global p of the maximum
+of a 2D scan from background-only toy fields of the same scan (`toy_fields` in the JSON input, or a `.npy` array
+`toy_fields_npy`, shape toys x n1 x n2) and the observed maximum or field. `--applicability` as elsewhere; declare
+`toys-under-null` when the toy fields repeat the whole scan under the background-only hypothesis.
+
+- `euler`: the Vitells-Gross Euler-characteristic expansion for the declared `local_null` (`chi2` with `dof` s, or
+  `q0`), N1 and N2 fitted at `thresholds` (default `[1, 2]`; two solved, more by generalized least squares) with
+  their covariance, the global p, its error from that covariance, the trials factor and `trials_method`
+  `euler-characteristic`. Routes to `brute`: `local-null-covered` (one-sided fields with s >= 2), `grid-resolution`
+  (lag-1 correlation of the statistic at least 0.8 along each axis, [Proposal]), `local-null-marginal` (fraction of
+  points above each fitting level within 10% of the null tail, [Proposal]; low counts), `global-p-range` (above 0.1),
+  `expansion-toy-check` (calibrate: the expansion against the toys at the observed maximum when 10 or more toys reach
+  it, else at the highest level with 10 exceedances, by the R1 approximation rule; sigma ignores the covariance of the
+  fit and the toy count, about 1% either way; tau 0.20 at p <= 1e-2 to 0.15 at p = 0.1; fewer than 100 toys leave it
+  undecided, exit 3).
+  `coefficients-identified` (a non-positive N2 or singular design) fails the run (exit 1).
+- `brute`: k/n of the toy maxima with the exact interval (`tail_estimation.toy_tail`); no exceedance gives the 95%
+  bound and a warning (`observed-within-toy-reach`).
+
+Exit codes 0 ok, 1 failed, 2 rejected, 3 incomplete. Conditions: the tool contract
+`contracts/tool_contracts/look_elsewhere_2d.json`.
+
+`euler_characteristic.py` (helper, no CLI; hep-statistics TST-5; NumPy imported when used) holds the one
+implementation: the Euler characteristic V - E + F of a thresholded grid (the full rectangle, boundary included), the
+chi2 and q0 Euler-characteristic densities, the fit of N1 and N2 and its covariance, the expansion with its error, the
+grid and marginal checks and the run-time toy check. `global_significance.py` uses it for the `euler_characteristic`
+block of its 2D scans with one selection variant (q0 field, levels 1 and 2), a cross-check beside its toys.
+
+## Cut optimization (`cutflow_optimize.py`)
+
+Statistics of a cut optimization on a `cutflow/1` document (hep-statistics SEL-4): figures of merit, the choice among
+candidate steps and the control of the optimization bias. The search over cut values may be run elsewhere
+(hep-computing, hep-ml); the candidates are steps of the cutflow, for a 1D scan a nested chain in scan order. The rules
+are those of hep-measurement's [selection optimization without
+bias](../../hep-measurement/references/analysis-design.md#selection-optimization-without-bias). Needs NumPy.
+
+- `scan --cutflow FILE --candidates S1,S2,... [--fom asimov-z|s-over-sqrt-s-plus-b|punzi|expected-limit]`: s (signal
+  samples, `process_role` signal by default) and b (background samples, plus `--data-sample` counts) at every
+  candidate with MC errors from `sumw2`; s/sqrt(b), s/sqrt(s+b), the Asimov significance (with `--sigma-b-rel` the
+  background-uncertainty form of `sensitivity_and_gof.py asimov-z`), the Punzi figure (`expected_bands.py`,
+  `--punzi-a`, default 5) and the median expected CLs limit on the signal strength (exact enumeration of
+  `expected_bands.py`, b <= 200). The MC error of the signal efficiency and of the Punzi figure is binomial (passing
+  and failing events of the denominator step) only where the denominator is the candidate or one of its ancestors
+  and no signal sample declares a `weight_change` after it on the path; elsewhere the denominator is treated as fixed,
+  and `signal_efficiency_error_form` names the reason (`weight-change-on-path`, `denominator-not-ancestor`); the
+  fixed-denominator form can understate the error when a few heavy failing events dominate. The best candidate (optionally
+  after `--smooth W`), the plateau within `--plateau` (default 0.95) of the best, and `--choose plateau` for its middle
+  candidate. With two or more candidates the result is evaluated on the sample it was chosen on and carries
+  `optimization_label: optimization-biased`, which `result_artifact.py` turns into the sticky artifact label
+  (unresolved at the publication gate) until a completed `holdout` output (status ok, a held-out figure) of the same
+  cutflow document (sha256), the same candidates and the same choice procedure (figure of merit, `--sigma-b-rel`,
+  `--punzi-a`, best choice without smoothing, efficiency denominator, samples), raw or the artifact written from it,
+  is attached with `--applicability` evidence `{"for": "optimization-bias", "ref",
+  "sha256"}` (ref relative to the `--applicability` file's folder). Any other evidence for `optimization-bias` (a
+  `calibrate` output, another cutflow or candidate list, a file that is not an output, a hash mismatch) is rejected
+  (exit 2). The check guards against mistakes, not against forgery: a hand-edited output with a recomputed hash is
+  not detected (user-declared evidence is not signed). A holdout of a single candidate is never evidence (it makes no
+  choice), and no evidence is accepted with `--optimized-elsewhere`; so `--optimized-elsewhere`, `--smooth`, `--choose
+  plateau`, `--fom expected-limit` and an unrouted `scan-s-over-sqrt-b` always keep `optimization-biased`. The scan's `chosen_fom` stays the same-sample value; the
+  held-out value is in the evidence.
+- `scan-s-over-sqrt-b`: the choice by s/sqrt(b), which is valid only for s << b and b >> 1 (b = 100, s = 100 gives 10
+  against Z_A = 8.8). When the smallest b over the candidates is below 10 or the largest s/b above 0.1 (both
+  `[Proposal]`), it routes to `scan` with the Asimov significance (`method-switched`).
+- `holdout ... [--folds K --single-split --split-seed N]`: needs the event tables. Events go to folds by
+  sha256 of the event key and the seed; each fold is evaluated at the choice made on the other folds (K-fold
+  cross-validation; `--single-split`: one held-out fold). No optimization bias; the same-sample value is printed beside.
+  The value estimates the performance of the procedure (a choice made on (K-1)/K of the events, or on half), not the
+  value of the full-sample choice. Without `key_columns` the key is the row index and the folds follow the row order
+  (`fold_keys`). `holdout` and `calibrate` repeat the best-candidate choice without smoothing and reject `--smooth`
+  and `--choose plateau`.
+- `calibrate ... [--n-boot 2000 --seed N]`: full-procedure calibration (as `global_significance.py` repeats the choice
+  among selection variants inside every toy): a Poisson(1) bootstrap of the event tables with the optimization inside
+  every replicate; the bootstrap optimism E[F_r(c_r) - F(c_r)] of the figure, s and b is subtracted, and the
+  distribution of the chosen candidate gives the uncertainty of the location of the optimum. The correction is
+  approximate and under-corrects: the replicates share the sample's noise (in the SEL-4 review probe it removed about
+  55-60% of the bias of s and b; Z_A +2.7% became +0.8%), and for Z_A it also contains the plug-in bias of the
+  non-linear figure under resampling. It is therefore not evidence that lifts `optimization-biased`; use `holdout`.
+- Blinding: only simulated samples are read by default. `--data-sample` is checked, advisory only, by
+  `core/blinding/optimization.py` against the steps the cutflow masks as blinded (a step-level declaration: the other
+  steps count as not blinded) and `--project`'s blinding block (its `blinded` observable IDs are matched against step
+  names; IDs that name no step and `regions` are not evaluated and judge no step, and are reported in
+  `blinding_check` and the ledger evidence as `policy_unmatched` and `regions_not_evaluated`, with `not_checked`);
+  data in a blinded step is refused (exit 1), data in a step nothing judges is warned; the samples read are in the ledger item `optimization-samples`.
+- Applicability (tool contract `contracts/tool_contracts/cutflow_optimize.json`): `fom-mc-precision`,
+  `background-mc-events`, `optimization-bias-calibrated`, `optimization-samples`, `fold-background-mc-events`,
+  `bootstrap-replicates`, `replicates-defined` (warn); `s-over-sqrt-b-background`, `s-over-sqrt-b-signal-fraction`
+  (route to `scan`). Exit 0 ok, 1 refused (blinded data), 2 rejected, 3 incomplete (missing yields, missing or
+  unreadable event tables, a zero signal yield at the denominator with `punzi`, an internal error).
+
+## Cutflow comparison and synchronization (`cutflow_compare.py`)
+
+`skills/hep-statistics/scripts/cutflow_compare.py` (standard library only; hep-statistics SEL-6) compares two samples
+of one `cutflow/1` document (`--cutflow`, with `--sample-a`, `--sample-b` unless the choice is unique) or one sample
+of each of two documents (`--other`), step by step; documents are read through `contracts/cutflow.py` (a rejected
+document is rejected, exit 2), steps are matched by name and must have the same parent on both sides. The conditional
+efficiency of a step is taken relative to its nearest ancestor with counts on both sides. Every subcommand declares
+its applicability conditions (tool contract `cutflow_compare.json`), prints the `assumption_ledger` and takes
+`--applicability FILE`. Exit codes: 0 ok (a failed sync or a disagreeing comparison is a result, not an error);
+2 rejected input; 3 incomplete. Tracing the cause of a difference (definitions, code) is hep-computing's and
+hep-measurement's work.
+
+- `stepwise --cutflow FILE [--other FILE] [--level 0.05] [--correction holm|bonferroni] [--steps S1,S2]`: data versus
+  simulation, or any two independent samples. Compares conditional efficiencies, never cumulative yields; Fisher's
+  exact test per step for unit or constant weights on both sides, otherwise a normal test with the delta-method
+  variance [C_kk - 2 eps C_rk + eps^2 C_rr] / W_r^2 (C_rk from `sumw2`, the declared weight products or the event
+  table; a weight change without either leaves the step null and the run `incomplete`); Holm (default) over the
+  steps. A step after a zero count is null with `undefined: n_parent=0`; masked steps are listed and skipped.
+  Conditions: `samples-unpaired` (samples of the same kind sharing at least half of BOTH tables' events,
+  0.5 `[Proposal]`: route to `paired`; data and `mc` are never paired automatically; overridable with a
+  justification; equal keys are taken as the same events, so two independent same-kind samples keyed by row
+  index are paired without a warning: keep the unpaired test with that override), `event-keys-not-paired` (keys
+  found in both tables but not paired: different kinds or an overlap below the threshold: warn),
+  `samples-independent` (declared, warn, when pairing cannot be checked), `effective-sample-size` >= 10
+  `[Proposal]` (warn).
+- `cumulative ...`: a stepwise comparison of cumulative yields double counts (Cov(E_j, E_k) = E_k (1 - E_j) / n_0
+  for nested steps); it always routes to `stepwise` (`cumulative-steps-correlated`, not overridable).
+- `paired ...`: the same events under two selections (event tables, matched by key columns): among the events that
+  pass the reference step in both, b pass the step only in A and c only in B; exact McNemar (b against
+  Binomial(b + c, 1/2)) with Holm over the steps. Without event tables on both sides: `incomplete`. Treating such
+  pairs as independent samples overestimates the variance of the difference for positively correlated pairs.
+- `sync --tolerance-count N | --tolerance-fraction F [--max-listed 1000]`: two frameworks on the same events. The
+  outcome is deterministic, so a discordant event is a difference of definition or code, never a fluctuation: the
+  verdict compares b + c (and (b + c) / (a + b + c)) at every step with the pre-registered tolerance and lists the
+  discordant events by key; an event missing from one table fails every step there. The exact McNemar p is printed
+  as a secondary check of a systematic pass-rate difference only: b = c = 500 gives p = 1 while the sync has failed.
+  Without event tables on both sides it routes to `sync-counts`.
+- `sync-counts --tolerance-count N | --tolerance-fraction F`: |n_A - n_B| per step (fraction of max(n_A, n_B)),
+  no statistical errors; this is only a lower bound on b + c, warned (`event-level-agreement-unverified`).
+- `published --cutflow FILE [--recast NAME] [--published NAME] --tolerance-fraction TAU [--alpha 0.05]`: a recast
+  (`mc`) against a published cutflow (`published`): a step agrees when |eps_rec - eps_pub| <= TAU eps_pub +
+  z_{1-alpha/(2m)} sigma (m steps compared, Bonferroni), sigma from the recast's statistical error and the published
+  uncertainties read as nested statistical errors, Var = [s_k^2 (1 - 2 eps) + eps^2 s_r^2] / Y_r^2 (declared
+  condition `published-uncertainty-statistical`; without stated uncertainties only the recast's error enters,
+  warned). TAU is fixed before the comparison (the recasting validation of
+  [recasting toolchain](../../hep-theory/references/recasting-toolchain.md) quotes 10-20% per step for a fast
+  simulation). Ratios of cumulative efficiencies are printed for reading only. With no comparable step the run is
+  `incomplete` (`agrees: null`). Example:
+  `examples/recasting/published_cutflow.json` (synthetic).

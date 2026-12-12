@@ -1,0 +1,214 @@
+{
+ "package": "TST-5",
+ "date": "2026-12-10",
+ "study": "TST-5 ec_2d (second preregistration)",
+ "supersedes": "ec_2d.prereg.json (2026-12-10, seed base 202636001): never submitted (request TST-5-ec2d-10 withdrawn). Review r1 B1/B2: before its commit, items 0-299 of its own seed stream were run with ec_2d.py run and their per-row verdict (exceedances and relative differences) printed and read, and its negative_control text was edited afterwards (09:21:41Z, commit 09:22:04Z); its pilot runs were disclosed incompletely and its record misdescribed the smoke run. This file keeps the design unchanged (m = 15, fields, geometry, levels, tau_approx, negative control, toy count, chunking, verdict rule) and changes only the seed base, to one none of whose toys has been run, and adds the full disclosure. See the TST-5 record",
+ "criterion_part_b_6_3_tst5_verbatim": "Acceptance: the global p agrees with brute-force toys over [1e-3, 0.1] by the R1 approximation rule (τ_approx pre-registered, for example 20% relative at p ≤ 1e-2 and 15% at p = 0.1, interpolated log-linearly in p, which also allows the expansion's known overestimate near p = 0.1, about +6% in a 1D χ²₁ check and about +7–8% for a 2D χ²₁ field; the negative control is the s = 1 form, fitted at low thresholds (≤ (1, 2)), on a 2D χ²₂ field with N₁ = 0 and N₂ ≥ 50 (or N₂ ≥ 5 with thresholds ≤ (0.5, 1), or N₂ ≥ 10 at (1, 2) with m ≥ 10; fitting thresholds above (1, 2) are not allowed, since at (2, 3) the error is only −0.41 to −0.50) at p = 1e-2, whose relative error (about −0.5 to −0.7) exceeds the required control error of about 0.52; the bias of the expansion at p = 0.1 for the s = 2 and q₀ fields is measured and recorded in the TST-5 record, and τ_approx at p = 0.1 is raised if it exceeds about 10%; plus z_{1−α/(2m)} of the combined error, including the error of N₁ and N₂; toy count pre-registered so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ the tolerance; for example a 20% relative tolerance at p = 1e-3 with m = 20 needs at least about 4×10⁵ scans, counting the brute-force error only; more when the error of N₁ and N₂ is not negligible).",
+ "appendix_c_verbatim": "A new tool for the Vitells–Gross 2D Euler characteristic; global_significance.py (toy-based) upgraded from EXPERIMENTAL after validation against an independent brute-force oracle (a simple stationary Gaussian field with analytically known N₁ and N₂)",
+ "rule_verbatim_part_b_r2": "R1 approximation rule: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison; the toy count is chosen so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx; every acceptance-test use is paired with a pre-registered negative control whose error satisfies |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb, run at the same τ_approx and toy count, which must be rejected; default control TST-5: the s = 1 Euler-characteristic form on an s = 2 field, in the setting given in TST-5. Relative tolerances are relative to the toy value.",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "m": 15,
+ "m_derivation": "3 tested fields (chi2_1, chi2_2, q0 on the rectangle) x 5 levels; the negative control is evaluated with the same z",
+ "z": 2.9351994688666982,
+ "z_derivation": "z_(1 - alpha/(2m)) = 2.9352 with alpha = 0.05, m = 15; z_(1 - beta) = 0.8416",
+ "tau_basis": "the spec's TST-5 example: 0.20 relative at p <= 1e-2 and 0.15 at p = 0.1, log-linear in p between (0.176 at 3e-2); fixed per comparison from the level's target p (the expansion's value from the placement run), not from the measured toy p",
+ "bias_at_p_0_1": "the relative difference at the p = 0.1 level of chi2_2 and q0 (and chi2_1) is recorded in the TST-5 record (verdict output bias_at_p_0_1); this preregistration does not change tau after the run: if the spec's 'raised if it exceeds about 10%' applies, a new preregistration file with the reason in the record is needed (A9.6), and this verdict stands as computed",
+ "items": 500000,
+ "toys_per_field": 500000,
+ "toy_count_derivation": "brute force alone at p = 1e-3: sigma_rel = sqrt((1 - p)/(N p)) = 0.0447, (z + z_beta) sigma_rel = 0.169 <= 0.20, with room for the error of N1 and N2 (small: about 1e-3 relative at this N) and for a toy p up to about 30% below the target; the control at p = 1e-2: sigma_rel about 0.0141, required |error| >= 0.20 + (z + 3.1) sigma_rel = 0.285",
+ "negative_control": "the s = 1 form P(chi2_1 > u) + e^(-u/2) (N1 + N2 sqrt(u)) fitted at levels (1, 2) to the periodic Euler characteristic of a chi2_2 field on a 96 x 96 torus (no boundary: N1 = 0; N2 = 82.6 >= 50 in the placement run, analytic 80.4), compared with the toy p at the level where the torus field's own expansion N2 e^(-u/2) (u - 1) gives p = 1e-2; expected relative error about -0.59 (analytic curve), required about 0.29 at this toy count (and 0.52 at the spec's maximal sigma); it must be rejected",
+ "geometry": {
+  "size": 50,
+  "pad": 16,
+  "width": 3.0,
+  "torus": 96
+ },
+ "geometry_note": "white noise smoothed by exp(-r^2 / (2 width^2)) (FFT), unit variance, correlation exp(-r^2 / (4 width^2)); rectangle cropped from a padded grid (not periodic, boundary included), torus kept periodic; lattice second spectral moment lam = 2 (1 - exp(-1/36)) = 0.0548; analytic chi2_2 rectangle N1 = 2 * 49 * sqrt(lam) / sqrt(2 pi) = 9.15, N2 = 49^2 lam / (2 pi) = 20.9 (fitted in the placement run: 9.22, 21.05)",
+ "fitting_thresholds": [
+  1.0,
+  2.0
+ ],
+ "levels": {
+  "chi2_1": [
+   {
+    "label": "expansion p = 0.001",
+    "u": 22.773,
+    "form": {
+     "kind": "chi2",
+     "dof": 1
+    },
+    "role": "tested",
+    "tau_approx": 0.2
+   },
+   {
+    "label": "expansion p = 0.003",
+    "u": 20.479,
+    "form": {
+     "kind": "chi2",
+     "dof": 1
+    },
+    "role": "tested",
+    "tau_approx": 0.2
+   },
+   {
+    "label": "expansion p = 0.01",
+    "u": 17.952,
+    "form": {
+     "kind": "chi2",
+     "dof": 1
+    },
+    "role": "tested",
+    "tau_approx": 0.2
+   },
+   {
+    "label": "expansion p = 0.03",
+    "u": 15.63,
+    "form": {
+     "kind": "chi2",
+     "dof": 1
+    },
+    "role": "tested",
+    "tau_approx": 0.1761
+   },
+   {
+    "label": "expansion p = 0.1",
+    "u": 13.062,
+    "form": {
+     "kind": "chi2",
+     "dof": 1
+    },
+    "role": "tested",
+    "tau_approx": 0.15
+   }
+  ],
+  "chi2_2": [
+   {
+    "label": "expansion p = 0.001",
+    "u": 26.564,
+    "form": {
+     "kind": "chi2",
+     "dof": 2
+    },
+    "role": "tested",
+    "tau_approx": 0.2
+   },
+   {
+    "label": "expansion p = 0.003",
+    "u": 24.18,
+    "form": {
+     "kind": "chi2",
+     "dof": 2
+    },
+    "role": "tested",
+    "tau_approx": 0.2
+   },
+   {
+    "label": "expansion p = 0.01",
+    "u": 21.542,
+    "form": {
+     "kind": "chi2",
+     "dof": 2
+    },
+    "role": "tested",
+    "tau_approx": 0.2
+   },
+   {
+    "label": "expansion p = 0.03",
+    "u": 19.105,
+    "form": {
+     "kind": "chi2",
+     "dof": 2
+    },
+    "role": "tested",
+    "tau_approx": 0.1761
+   },
+   {
+    "label": "expansion p = 0.1",
+    "u": 16.39,
+    "form": {
+     "kind": "chi2",
+     "dof": 2
+    },
+    "role": "tested",
+    "tau_approx": 0.15
+   }
+  ],
+  "q0": [
+   {
+    "label": "expansion p = 0.001",
+    "u": 21.325,
+    "form": {
+     "kind": "q0",
+     "dof": 1
+    },
+    "role": "tested",
+    "tau_approx": 0.2
+   },
+   {
+    "label": "expansion p = 0.003",
+    "u": 19.024,
+    "form": {
+     "kind": "q0",
+     "dof": 1
+    },
+    "role": "tested",
+    "tau_approx": 0.2
+   },
+   {
+    "label": "expansion p = 0.01",
+    "u": 16.486,
+    "form": {
+     "kind": "q0",
+     "dof": 1
+    },
+    "role": "tested",
+    "tau_approx": 0.2
+   },
+   {
+    "label": "expansion p = 0.03",
+    "u": 14.152,
+    "form": {
+     "kind": "q0",
+     "dof": 1
+    },
+    "role": "tested",
+    "tau_approx": 0.1761
+   },
+   {
+    "label": "expansion p = 0.1",
+    "u": 11.565,
+    "form": {
+     "kind": "q0",
+     "dof": 1
+    },
+    "role": "tested",
+    "tau_approx": 0.15
+   }
+  ],
+  "nc": [
+   {
+    "label": "torus chi2_2 p = 0.01 (s = 1 form)",
+    "u": 24.338,
+    "form": {
+     "kind": "chi2",
+     "dof": 1
+    },
+    "role": "negative-control",
+    "tau_approx": 0.2
+   }
+  ]
+ },
+ "level_placement": "Levels and tau_approx are unchanged from the superseded file (r1 N6: kept, the preferred option). They were placed from toy-fitted N1, N2, not from the analytic values: levels.py (TMPDIR, login node, 2026-12-10) ran this script's run() for toy_seed(1, i), i = 0..3999 (seed 1, not a study seed), fitted N1, N2 at (1, 2) per tested field from the mean Euler characteristics, and solved the fitted expansion = target p by bisection (3 decimals); the control level solves N2_torus e^(-u/2) (u - 1) = 1e-2 with N2_torus fitted by least squares at (1, 2) to the periodic Euler characteristic (82.6; analytic 80.4). Fitted vs analytic coefficients: chi2_2 rectangle N1 9.22 vs 9.15, N2 21.05 vs 20.9. The fitting levels (1, 2) are far below every tested level, and the exceedance counts that run() also accumulates at the tested levels were neither printed nor read in these runs. The analytic N1, N2 reproduce the target p of the chi2_2 levels within about 0.6% (review r1, recomputed: 0.000995, 0.00298, 0.00994, 0.0298, 0.0994), so analytic placement would change no level at 3 decimals by more than this; the levels were fixed (08:41:12Z) before any run on a study seed",
+ "seed": 202636201,
+ "seed_rule": "toy i: numpy default_rng(toy_ensemble.toy_seed(seed, i)); draws in order X1, X2 (padded rectangle), Y1, Y2 (torus)",
+ "seed_disjointness": "TST-5 range 202636000-202636999. New base 202636201 without offsets; no toy of toy_seed(202636201, i) has been run: the superseded file used base 202636001 (items 0-299 evaluated, see disclosure), the login-node runs used seed 1 (toy_seed(1, i), i < 4000, and numpy default_rng(1)) and numpy default_rng(5) (one field for the neighbour correlation), the unit tests use default_rng(20261210) and small fixed seeds. Scanned 2026-12-10 on main and all 46 hepstats/* branches (every number 2026xxxxx in studies/** and the plan records; every file of plugins/ for 2026362xx): numbers at or above 202618000 in use are 202618000, 202630000, 202631000-202631999, 202633000-202633999, 202635000-202635999, 202636000, 202636001, 202636999, 202637000-202637999, 202638000-202638999 and 202639999; nothing in 202636002-202636998, and 202636201 appears nowhere. toy_seed hashes (base, i), so only an equal base could collide",
+ "chunk_size": 25000,
+ "ensemble": "unconditional: independent Gaussian random fields (the oracle); no fit, no failed toy",
+ "failure_policy": "no toy can fail (closed-form fields); a chunk missing from the merge leaves toys != items: verdict inconclusive",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "verdict_rule": "pass when every tested comparison has exceedances > 0 and |p_euler / p_toy - 1| <= tau_approx + z sigma_rel, and the negative control has |p_s1 / p_toy - 1| > tau_approx + z sigma_rel; fail otherwise; inconclusive when the merged toys differ from items. sigma_rel by the delta method from the merged sums (the fitted expansion and the brute fraction are means over the same toys: their covariance is included); p_euler uses N1, N2 fitted from the same merged sums at (1, 2)",
+ "sigma_comb": "var(p_euler) = g' C g / N (g = (c1(u), c2(u)) L, L the inverse 2 x 2 design at (1, 2), C the per-toy covariance of the Euler characteristics), var(p_toy) = p (1 - p) / (N - 1), cov = g' c_x / N (c_x the per-toy covariance of the Euler characteristics with the exceedance indicator); var(r) = var_e / p_t^2 + p_e^2 var_t / p_t^4 - 2 p_e cov / p_t^3",
+ "pilot": "Timing for chunk sizing only: about 2.2 ms per toy (all four fields) from levels.py run 1 (4000 toys); a chunk of 25000 toys therefore takes about 1 minute on one CPU; no toy can fail. The runs that gave this number also computed other quantities; every run is listed in full under disclosure. No smoke run was made for this file: ec_2d.py is unchanged since the superseded file (same content), and the campaign pilot (chunk c0000) is the first run at this seed base",
+ "disclosure": "Everything run before this file was committed, all on the login node on 2026-12-10. All runs predate the orchestrator rule of 2026-12-10 after TST-5 r1 (never run a study script on the study's own seed stream before the prereg commit); runs (1)-(3) computed quantities beyond timing and failure counts, and runs (4)-(5) computed test outcomes, so they break the earlier 2026-12-10 login-node pilot rule (after UNC-3 r1 B2 and INF-5 r1 B1: timing and failure counts only, never coverage or test outcomes before the prereg commit). (1) bench.py, 08:14Z (lrun): numpy default_rng(1), 2000 normalization fields then 2 x 2000 fields 50 x 50 (pad 16, width 3; the same geometry); computed field variance, lag-1 correlation, N1, N2 fitted at (1, 2) for chi2_1, chi2_2 and q0 with the analytic values, and the toy-maximum exceedance fraction and the expansion's global p at u = 8, 10, 12, 14 for each field (test outcomes, toy vs expansion). Its output was never read before the commit of the superseded file (every read before 08:25Z was empty; a kill at 08:25Z failed and the run ended at 08:41Z unread); it is still unread by the package agent except for two points quoted in review r1, read on receipt of the review: q0 u = 14 toy 0.0295 vs expansion 0.0308, chi2_1 u = 14 toy 0.055 vs 0.062. (2) levels.py run 1, 08:26-08:31Z (lrun): run() for toy_seed(1, i), i < 4000; read: time per toy (2.16 ms), the fitted N1, N2 and levels of the three tested fields (the values now preregistered), the non-periodic torus mean Euler characteristic at (1, 2) (11.76, 39.36), N2_torus from u = 2 alone 107.0 and the resulting control level 24.904 with the s = 1 form p 0.00338 and its expected relative error -0.662 (analytic-curve quantities, no toy exceedance). The non-periodic Euler characteristic on the torus gave N1 != 0, so the torus was switched to the periodic Euler characteristic (a construction fix, not outcome-driven). (3) levels.py run 2, 08:32-08:41Z (lrun): the same toys; read: the same rectangle levels, periodic torus mean Euler characteristic (0.394, 30.38), N2_torus 82.58 by least squares at (1, 2), analytic 80.37, control level 24.338, s = 1 form p 0.00404, expected relative error -0.596 (the values now preregistered). (4) Smoke run on the superseded file's study stream, 08:41:20Z (no lrun): ec_2d.py run --prereg ec_2d.prereg.json over items 0-300, 0-120 and 120-300 of toy_seed(202636001, i); merge check (69 keys, equal); then ec_2d.py verdict on the 300 toys, every row printed and read (field, level, exceedances, relative difference): chi2_1 p=1e-3 0 -, 3e-3 0 -, 1e-2 2 +0.561, 3e-2 8 +0.169, 0.1 23 +0.353; chi2_2 1e-3 1 -0.689, 3e-3 2 -0.534, 1e-2 3 +0.036, 3e-2 8 +0.165, 0.1 20 +0.553; q0 1e-3 0 -, 3e-3 1 -0.031, 1e-2 5 -0.355, 3e-2 7 +0.379, 0.1 23 +0.394; nc control 2 -0.396; verdict inconclusive (300 toys). (5) Rerun of items 0-300 of the same stream, 09:10:47Z, compared byte for byte with (4) (same); output not printed. (6) 09:21:41Z: the superseded file's negative_control text was edited (N2 'about 80' to '82.6 ... analytic 80.4', the run (3) value) after (4) had been read; no number used by the verdict changed. None of these runs used base 202636201. Nothing in this file was changed in response to (1)-(5): every design value is copied from the superseded file, which was fixed at 08:41:12Z before (4)"
+}

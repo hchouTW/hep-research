@@ -37,14 +37,14 @@ A handed-over artifact, even for one number: first `contracts/validate.py <file>
 | MCMC posterior (Bayesian) | `sc/bayes_diagnostics.py posterior` (evidence, bayes-factor), or a user's sampler then `diagnose`, then `result_artifact.py --paradigm bayesian` | SBC: `sc/bayes_calibration.py sbc` |
 | Simulator parameters (simcal) | [simcal](references/simcal.md): `sc/simcal_chain.py check`, `p4` | detector types: hep-detector |
 | **Test, significance**: discovery | `cs/likelihood_limits.py profile-significance`; bins: `shape-significance`; ON/OFF: `sc/li_ma_significance.py` | a scan: next row |
-| Scan look-elsewhere | `sc/look_elsewhere.py brute`, `gross-vitells` | `sc/global_significance.py run` |
+| Scan look-elsewhere | `sc/look_elsewhere.py brute`, `gross-vitells`; 2D: `sc/look_elsewhere_2d.py euler` | `sc/global_significance.py run` |
 | **Consistency, GoF**: counts vs fitted templates (toys) | `sc/sensitivity_and_gof.py gof` | with nuisances: `cs/likelihood_limits.py shape-gof` |
 | Do split samples agree (eras, halves) | `sc/split_consistency.py --input` (shared blocks subtracted) | toy p-values: `--toys N --seed S` |
 | **Model comparison** | `sc/model_comparison.py lrt` (Wilks, boundary mixture or chi-bar-square; routes to toys) ([recipes](references/inference-recipes.md#model-comparison)) | non-nested: `non-nested` (toys per model); AIC/BIC, cross-validation; break: `sc/covariance_fit.py break-scan` |
 | **Combination** | `sc/combine_measurements.py` | asymmetric errors: `sc/combine_asymmetric.py` |
 | **Inverse problem**: D'Agostini iterations | `cs/statistical_toys.py unfold-scan`, then `cs/unfolding_diagnostics.py closure` | unfold data with covariance: `dagostini-unfold` |
 | **Prediction, design**: reach at k times the exposure | `sc/project_uncertainty.py budget.json --k 2,4` (label `projection`) | Asimov Z: `sc/sensitivity_and_gof.py asimov-z` |
-| **Selection, cutflow**: efficiency, k of n pass | `sc/efficiency.py interval` | experimental: `sc/pcl_efficiency_ratio.py efficiency`; tag-and-probe: hep-detector |
+| **Selection, cutflow**: efficiency, k of n pass; data/MC, sync or published cutflow comparison | `sc/efficiency.py interval`; `cutflow_compare.py` | experimental: `sc/pcl_efficiency_ratio.py efficiency`; tag-and-probe: hep-detector |
 | Cutflow design, yields, step efficiencies | no tool here yet: hep-measurement (`weights-normalization.md` Cutflows, `make_yield_table.py`) | counts from files: hep-computing |
 | **Any type**: write the result (also unfolded) | `sc/result_artifact.py` | then `contracts/validate.py --gate publication` |
 

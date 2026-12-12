@@ -1,0 +1,120 @@
+{
+ "study": "UNC-2 overlap_correlation",
+ "package": "UNC-2",
+ "date": "2026-12-10",
+ "criterion_part_b_6_5_unc2_verbatim": "Acceptance: correlation coefficients recovered correctly on synthetic data with known overlap fractions; two independently run analyses produce identical weights for the same event IDs.",
+ "criterion_scope": "this study judges the first clause at the population level (section 7.1 part 2: the bootstrap correlation, averaged over independent experiments, against the empirical correlation of the measurements over those experiments); the exact conditional oracles (the bootstrap limit sum a b for sums, the linearized correlation for means and ratios) and the second clause are fast-tier tests (tests/core/test_poisson_bootstrap.py, tests/core/test_poisson_bootstrap_cli.py), which never claim this criterion",
+ "rule": "R1 agreement rule (Part B section 4 R2): two estimates of the same quantity agree when |Delta| <= z_(1-alpha/(2m)) sigma_comb; the use states no tolerance of its own, so the power tolerance is the section's default 0.02 relative to the toy value (here the empirical correlation) [Proposal], and sigma_comb is estimated by bootstrap because the compared quantity is a ratio (a correlation)",
+ "implementation": "core/stats/poisson_bootstrap.py: normalize_scheme, event_hash, bootstrap_sums (event_weights), the scheme blake2b64-splitmix64-poisson1/1, as the correlate subcommand computes them",
+ "process": "per toy: independent Poisson counts of the three classes (A only, shared, B only) with the configuration's means; event keys (run = toy index j, event = position 0 ... n - 1), scope cross-analysis, kind data, stream_policy physical-event, namespace '<namespace>/<k>'; replicas 0 ... replicas_per_toy - 1",
+ "compared_quantity": "Delta = (mean over toys of the toy's Poisson-bootstrap correlation of the two measurements) - (Pearson correlation of the two measurements' nominal values over the toys)",
+ "known_small_effects": "the sample correlation of R = 500 replicas is biased by about -rho (1 - rho^2) / (2 R) (-0.0004 at rho = 0.5, 4% of the tolerance 0.01); for averages and ratios the bootstrap is a plug-in estimate, correct to O(1/lambda) (lambda = 400 events per measurement); neither is corrected",
+ "replicas_per_toy": 500,
+ "namespace": "unc2-overlap-correlation-study",
+ "configurations": [
+  {
+   "name": "nested_sums",
+   "measurement": "sum",
+   "means": {
+    "a_only": 200,
+    "shared": 200,
+    "b_only": 0
+   },
+   "toys": 64000,
+   "analytic_correlation": 0.7071067811865476,
+   "description": "B (mean 200 events) nested in A (mean 400); counts; rho = sqrt(lambda_B / lambda_A)"
+  },
+  {
+   "name": "overlap_sums",
+   "measurement": "sum",
+   "means": {
+    "a_only": 200,
+    "shared": 200,
+    "b_only": 200
+   },
+   "toys": 64000,
+   "bin_control": true,
+   "analytic_correlation": 0.5,
+   "description": "A and B (mean 400 each) share mean 200 events; counts; rho = lambda_AB / sqrt(lambda_A lambda_B)"
+  },
+  {
+   "name": "overlap_averages",
+   "measurement": "mean",
+   "means": {
+    "a_only": 200,
+    "shared": 200,
+    "b_only": 200
+   },
+   "toys": 64000,
+   "analytic_correlation": 0.5,
+   "description": "same samples; the average of a per-event value x ~ Exp(1) over A and over B; rho about lambda_AB / sqrt(lambda_A lambda_B) to leading order (informational)"
+  },
+  {
+   "name": "overlap_ratios",
+   "measurement": "ratio",
+   "means": {
+    "a_only": 200,
+    "shared": 200,
+    "b_only": 200
+   },
+   "toys": 64000,
+   "pass_probability": 0.6,
+   "analytic_correlation": 0.5,
+   "description": "same samples; the fraction of A and of B passing a cut (pass probability 0.6, independent of the class); rho about lambda_AB / sqrt(lambda_A lambda_B) to leading order (informational)"
+  }
+ ],
+ "tests": [
+  {
+   "id": "T1",
+   "config": "nested_sums",
+   "kind": "agreement",
+   "rule": "|Delta| <= z sigma_comb"
+  },
+  {
+   "id": "T2",
+   "config": "overlap_sums",
+   "kind": "agreement",
+   "rule": "|Delta| <= z sigma_comb"
+  },
+  {
+   "id": "T3",
+   "config": "overlap_averages",
+   "kind": "agreement",
+   "rule": "|Delta| <= z sigma_comb"
+  },
+  {
+   "id": "T4",
+   "config": "overlap_ratios",
+   "kind": "agreement",
+   "rule": "|Delta| <= z sigma_comb"
+  },
+  {
+   "id": "T5",
+   "config": "overlap_sums",
+   "kind": "negative",
+   "rule": "the bin-content bootstrap (each count resampled independently as Poisson(T_A), Poisson(T_B), replicas_per_toy draws from the toy's generator after the toy) must be rejected: |Delta_bin| > z sigma_bin (its expected Delta is about -0.5)"
+  }
+ ],
+ "study_rule": "pass when T1-T4 pass and T5 rejects the bin-content method; inconclusive when a configuration's toys (done plus failed) differ from the preregistered count",
+ "alpha": 0.05,
+ "m": 4,
+ "beta": 0.2,
+ "z_1_minus_alpha_over_2m": 2.4977054744123737,
+ "z_1_minus_beta": 0.8416212335729144,
+ "power_tolerance_relative": 0.02,
+ "toy_count": "(z + z_beta) sigma_comb <= 0.02 rho with sigma_comb about (1 - rho^2) / sqrt(N) (the sampling error of the empirical correlation of N bivariate-normal pairs; the mean bootstrap correlation adds about (1 - rho^2) / sqrt(R N), negligible): rho = 0.5 needs sigma <= 0.002995, N >= 62725; rho = 0.7071 needs sigma <= 0.004235, N >= 13939; 64000 toys per configuration (the verdict reports whether the measured sigma_comb met the requirement)",
+ "batch_size": 1000,
+ "sigma_method": "bootstrap over the 64 batches of 1000 toys of a configuration (batches resampled with replacement, Delta recomputed from the pooled moment sums), verdict_bootstrap_resamples resamples, random.Random(verdict_bootstrap_seed)",
+ "verdict_bootstrap_resamples": 2000,
+ "verdict_bootstrap_seed": 202641900,
+ "ensemble": "not applicable: a nonparametric bootstrap of simulated Poisson-process events; each toy is a fresh experiment from the declared process",
+ "failure_policy": "a toy whose measurement or any replica is undefined (zero denominator) is counted as failed and left out of the moments; the counts are reported; a configuration whose done plus failed toys differ from its preregistered count makes the verdict inconclusive (expected failures: none; P(zero events in a class of mean 200) is below 1e-80)",
+ "seed": 202641000,
+ "seed_rule": "configuration k (0 ... 3, order of configurations), toy j: numpy.random.default_rng(toy_ensemble.toy_seed(seed + k, j)) draws the counts, then the per-event values (averages) or pass flags (ratios), then (bin_control) the bin-content replicas; the bootstrap weights come from the event keys, not from the generator. Bases 202641000-202641003 (and 202641900 for the verdict's batch bootstrap); a scan of every studies/**/*.json and *.py on main and all hepstats/* branches (2026-12-10) found no seed or base in 202641000-202641999",
+ "items": 256000,
+ "item_map": "items in configuration order: nested_sums [0, 64000), overlap_sums [64000, 128000), overlap_averages [128000, 192000), overlap_ratios [192000, 256000)",
+ "chunk_size": 8000,
+ "chunking_note": "8000 toys per chunk (32 chunks, 8 per configuration, each a whole number of batches); about 80 s per chunk from the micro-benchmark",
+ "more_toys": "none: a failed verdict is a result; no extension is preregistered",
+ "pilot_disclosure": "before this file was committed, one login-node micro-benchmark (A9.6) ran the study's toy function on 40 toys per configuration with seed 1 and namespace 'benchmark' (outside the study stream: different seed bases and namespace), printing only seconds per toy (0.0078, 0.0112, 0.0103, 0.0101 for the four configurations in order, one thread) and failure counts (0 in each); no correlation, Delta or test outcome was computed or read. The study script was not run on the study seeds. The fast-tier unit tests of the tool (fixed keys and namespaces of their own, no toys of this process) ran during development."
+}

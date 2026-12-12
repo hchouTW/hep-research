@@ -99,3 +99,42 @@ response first with `<plugin root>/core/stats/validate_response.py`, declaring `
 rank deficiency and empty truth bins stay errors. These are diagnostics with independent Poisson data
 and no systematics, not an unfolding framework; label results `[General method]` and keep the input status
 (`synthetic`, `asimov`, `observed`) on every output.
+
+## Coverage gate over a family of truths
+
+A coverage check passed at one Monte Carlo truth is not general, because the coverage of a regularized unfolding
+depends on the unknown truth. `scripts/unfolding_coverage_gate.py` (hep-statistics CMB-2) turns the outer-toy
+coverage of `outer-coverage` into a gate over a family of truths declared in advance (at least three: the model truth
+and two alternatives):
+
+- `plan --bins B --truths T`: the toy count. With m = (B + 1) T tests (every bin and the joint test at every truth),
+  N >= z^2_{1-alpha/m} C (1 - C) / delta^2 lets a procedure with exactly nominal coverage pass all m tests with
+  probability >= 1 - alpha; N >= C (1 - C) / 0.01^2 keeps each binomial error <= 0.01; the larger is required (2,341
+  for 10 bins and 5 truths at C = 0.6827, alpha = 0.05).
+- `gate`: every coverage point estimate must be >= C - delta, delta = min(0.03, 0.3 (1 - C)) `[Proposal]`; one test
+  below it fails the run (status `failed`, exit 1); all at or above it with fewer toys than required is `incomplete`
+  (exit 3). The one-sided Clopper-Pearson upper bound of each coverage, at confidence 1 - alpha/m, is reported as
+  information, never as a second pass condition (a gate on that bound would loosen the tolerance to about 0.06).
+- The joint test is the Delta chi^2 region with the toy's own covariance. Declare its rule before the toys: `inverse`
+  (k = number of bins; a near-singular covariance fails the toy) or `pseudo-inverse` with a declared rank (for example
+  TSVD with r kept values).
+- Undersmoothing (`undersmooth_steps`: the criterion's choice moved toward weaker regularization) and bias-corrected
+  intervals (`interval: bias-corrected`: x_bc = P A n with P = sum_{i=0..K} (I - A R)^i, the iterated plug-in bias
+  correction of Kuusela and Panaretos; covariance P C P^T to first order) are procedure options the gate judges like
+  any other.
+- `choose`: the regularization strength chosen by coverage, the strongest setting whose gate does not fail, verified on
+  independent toys (seed + 1000 + t). Picking the strongest pass on the same toys favours a setting whose coverage
+  fluctuated up, so the verification decides.
+- The gate's `coverage_report` is the calibration record that fulfils the `coverage-report` obligation of the
+  `regularization` extension point ([extension points](extension-points.md)).
+
+A pass is evidence for the declared truths only: state them with the result.
+
+**Fully Bayesian and unbinned unfolding (evaluated, not included).** Fully Bayesian unfolding samples the posterior
+of the truth bins with a prior. It needs no new tool beyond a likelihood and the core sampler
+(`bayes_diagnostics.py`, `mcmc.py`). Its credible intervals have no frequentist coverage guarantee: before quoting
+them as confidence intervals, apply the same gate rule (declared family of truths, toy count, per-bin and joint tests
+against C - delta) with their own outer toys. Unbinned unfolding (OmniFold and other classifier-based reweighting) is
+not a fully Bayesian method, and its training side belongs to hep-ml; the same rule applies to the binned summaries of
+its output, with the full training repeated in every toy. Neither is supported by `unfolding_coverage_gate.py`, which
+takes only Tikhonov and TSVD procedures, and neither is shipped as a hep-statistics tool (no new dependency).

@@ -96,6 +96,33 @@ agreement holds for this configuration; check a new one the same way at a level 
 The astroparticle bound `1 - (1 - p_local)^N_eff` ([astroparticle statistics](astroparticle-statistics.md)) needs an
 effective number of independent trials, which the upcrossing count replaces when the scan is correlated.
 
+## Look-elsewhere in two dimensions
+
+A scan over two parameters (position and width, two sky coordinates) needs the 2D form. The global p of the maximum
+`u` is close to the mean Euler characteristic of the excursion set `{q > u}` (Vitells and Gross 2011):
+`p_global ~= rho0(u) + N1 c1(u) + N2 c2(u)`. For a chi2 field with s free parameters per point, `rho0 = P(chi2_s > u)`,
+`c1 = e^(-u/2) u^((s-1)/2)`, `c2 = e^(-u/2) u^((s-2)/2) (u - s + 1)` (s = 1: `P(chi2_1 > u) + e^(-u/2) (N1 + N2
+sqrt(u))`); for the one-sided `q0`, `rho0 = P(chi2_1 > u) / 2`, `c1 = e^(-u/2)`, `c2 = e^(-u/2) sqrt(u)`. Never use the
+s = 1 form for s >= 2: it underestimates the global p. One-sided fields with s >= 2 (chi-bar-square) have no such form:
+use toys.
+
+`<plugin root>/skills/hep-statistics/scripts/look_elsewhere_2d.py euler` takes the observed maximum (or field) and
+background-only toy fields of the whole scan, fits N1 and N2 from their mean Euler characteristic at two or more low
+levels (default 1 and 2) with their covariance, and reports the global p with its error, the trials factor and
+`trials_method` `euler-characteristic` (contracts 3.35.0). It routes to `brute` (the toy fraction, `trials_method`
+`toys`) when the grid is coarse for the field's correlation length, when the local statistic does not follow its
+declared null at the fitting levels (low counts are never covered), when the global p is above 0.1 (the expansion
+overestimates there), or when it disagrees with the toys at the observed maximum (when 10 or more toys reach it;
+otherwise at the highest level they resolve) by the R1 approximation rule (fewer than 100 toys cannot decide:
+incomplete). `global_significance.py` reports the same expansion for its 2D
+scans with one selection variant, beside its toys and never instead of them.
+
+Validation: the TST-5 study `ec_2d` (development record, source repository only) compares the expansion with
+brute-force toys on stationary Gaussian chi2_1, chi2_2 and q0 fields for global p from 1e-3 to 0.1, with the s = 1
+form on a chi2_2 field as the negative control (pass, 500,000 toys). In that geometry (kernel width 3 grid units,
+50 x 50 grid) the expansion overestimates the toy global p by about +4% to +21%, +8% to +12% at p = 0.1: the
+conservative direction; the cause is not established.
+
 ## Expected sensitivity
 
 Quote the expected sensitivity with every observed result, computed before unblinding.
@@ -315,6 +342,29 @@ the fit was not tuned to) for both replicated and observed data, and report the 
 extreme as the observation. It is evidence about model adequacy, not proof of it, and it is not calibrated as a
 frequentist p-value (it uses the data twice); see [inference reasoning](statistical-inference-for-physics.md#bayesian-inference).
 Commands, conditions and outputs: [core statistics commands](core-stats-commands.md#bayesian-engine-bayes_diagnosticspy).
+
+## Hierarchical models and partial pooling
+
+A parameter measured in several groups (periods, subdetectors, channels) is pooled partially by the normal-normal
+model y_g ~ N(theta_g, s_g^2), theta_g ~ N(mu, tau^2): tau = 0 is complete pooling (every group at the
+inverse-variance mean), tau -> infinity no pooling (each group on its own). `scripts/partial_pooling.py` runs it on
+group estimates with standard errors, or on one model-spec model per group (the pooled parameter's estimate and
+error from each group fit; the profile is checked against a parabola, `stage1-gaussian`).
+- `reml` (empirical Bayes): tau by REML; tau_hat = 0 is a boundary maximum checked by the KKT conditions (ledger
+  `boundary-minimum`, no curvature error); mu by the modified Hartung-Knapp-Sidik-Jonkman interval, the declared
+  correction for the uncertainty of tau_hat (the plug-in Wald interval undercovers when tau_hat is uncertain or 0 and
+  is shown only as a reference; mHK is conservative near tau_hat = 0, and with tau above the standard errors, few
+  groups and unequal errors its coverage can be slightly below nominal, see the INF-5 coverage study); tau by the
+  Q-profile interval (an interval [0, 0] is flagged `degenerate`: tau = 0 is not excluded, which is not tau = 0;
+  near tau = 0 quote an upper limit, and note that a Bayesian equal-tailed tau interval never contains 0);
+  shrunken group estimates without intervals.
+  `group_intervals` routes the group intervals to `bayes`; fewer than 5 groups warns (`groups-min`): use `bayes`.
+- `bayes` (full Bayesian): priors on mu and tau (R8 `prior`, tau's support in [0, inf)), the posterior of (mu, tau)
+  with the groups integrated out, sampled under the INF-3 convergence conditions, every theta_g drawn exactly given
+  (mu, tau); credible intervals with their MCSE and the prior-sensitivity report (with few groups the tau posterior
+  follows its prior).
+The group estimates must be independent (declare `groups-independent`; shared systematics correlate them).
+Simulator calibration keeps its own pooled fit (`simcal_fit.py pool`).
 
 ## Extrapolating a background tail
 

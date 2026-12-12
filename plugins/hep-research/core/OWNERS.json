@@ -41,12 +41,19 @@
     "multiplicity",
     "distribution_tests",
     "resample",
+    "poisson_bootstrap",
     "sample_covariance",
     "extension_points",
     "mcmc",
     "evidence",
     "sampler_formats",
-    "intervals"
+    "intervals",
+    "robust",
+    "nonparametric",
+    "spurious_signal",
+    "shapes",
+    "fisher",
+    "euler_characteristic"
    ],
    "source": "experiment-neutral implementations; imports packaged"
   },
@@ -75,11 +82,13 @@
    "files": [
     "blinding",
     "residual",
-    "transforms"
+    "transforms",
+    "optimization"
    ],
    "consumers": [
     "skills/hep-computing/scripts/audit_blinded_outputs.py",
-    "skills/hep-measurement/scripts/mask_blinded_bins.py"
+    "skills/hep-measurement/scripts/mask_blinded_bins.py",
+    "skills/hep-statistics/scripts/cutflow_optimize.py"
    ],
    "source": "new in this plugin"
   },

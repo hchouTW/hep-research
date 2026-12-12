@@ -45,6 +45,10 @@ holds the declaration until a review approves it.
 Every subcommand of `expected_bands.py` (expected bands and sensitivity, hep-statistics UNC-4) is declared too;
 `asymptotic-limit-bands` routes in-process to `toy-limit-bands` below its `asymptotic-band-counts` threshold
 ([expected sensitivity](inference-recipes.md#expected-sensitivity)).
+The four subcommands of `cutflow_optimize.py` (cut optimization, hep-statistics SEL-4) are declared;
+`scan-s-over-sqrt-b` routes in-process to `scan` (Asimov significance) outside the validity of s/sqrt(b), and a
+same-sample choice carries the label `optimization-biased` until a matching `holdout` output is attached
+([command reference](core-stats-commands.md#cut-optimization-cutflow_optimizepy)).
 Both subcommands of `uncertainty_breakdown.py` (impacts and grouped breakdowns, hep-statistics UNC-3) are declared;
 `breakdown-closure` warns when the breakdown is not additive and never adjusts it ([post-fit nuisance
 diagnostics](nuisance-modeling.md#post-fit-nuisance-diagnostics)).
@@ -57,6 +61,25 @@ Since hep-statistics T2 every Step 0 default tool is declared, among them `likel
 `pdf_reweighting.py`, `unfolding_diagnostics.py closure`, `modulation_series_fit.py c90-fit`, `simcal_chain.py`
 (`check`, `p4`) and `result_artifact.py`. Their conditions record the checks and warnings these tools already made,
 so their exit codes are unchanged; the list is the "Robust Step 0 default tools" table of `docs/capability-matrix.md`.
+Every subcommand of `unfolding_coverage_gate.py` (hep-statistics CMB-2) is declared too; a coverage test below
+nominal - delta is a fail condition (`coverage-per-bin`, `coverage-joint`), too few toys a calibrate condition
+(`toy-count-sufficient`) ([unfolding](unfolding.md#coverage-gate-over-a-family-of-truths)).
+`fisher_forecast.py forecast` (Fisher forecasts, hep-statistics UNC-5) declares `asimov-quadratic` with on_fail
+`calibrate`: a nonlinear model stays `incomplete` until `--toys` compares the forecast with toys ([Fisher
+forecasts](core-stats-commands.md#fisher-forecasts-fisher_forecastpy)).
+The four operations of `cutflow_factorization.py` (`n-minus-one`, `factorization`, `bootstrap`, `overlap`; cut
+correlations, hep-statistics SEL-3) are declared; weighted runs with signed weights or few effective events route
+in-process to `bootstrap` ([command reference](core-stats-commands.md#cut-correlations-and-factorization-cutflow_factorizationpy)).
+The three operations of `core/stats/poisson_bootstrap.py` (`weights`, `correlate`, `covariance`; hep-statistics
+UNC-2) are declared too. `replicas-converged` is a calibrate condition: too few replicas leave the run incomplete, and
+the output gives the replica count needed ([overlapping samples](resampling.md#overlapping-samples-the-poisson-bootstrap)).
+The three subcommands of `cutflow_stats.py` (cutflow efficiencies and their covariance, hep-statistics SEL-2) are
+declared; `efficiency` routes in-process to `efficiency-toys` when a step may be undefined and to
+`efficiency-bootstrap` when the effective sample size is small ([cutflow statistics](cutflow-statistics.md)).
+The six subcommands of `cutflow_compare.py` (cutflow comparison and synchronization, hep-statistics SEL-6) are
+declared; `cumulative` always routes to `stepwise`, `stepwise` routes to `paired` when the samples share events, and
+`sync` routes to `sync-counts` without event tables ([command
+reference](core-stats-commands.md#cutflow-comparison-and-synchronization-cutflow_comparepy)).
 
 ## What happens when a condition fails
 

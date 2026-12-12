@@ -17,6 +17,8 @@ import math
 import numpy as np
 from scipy import linalg
 
+from core.stats.fisher import correlation_measures
+
 from . import fit as F
 from . import likelihood as L
 
@@ -25,11 +27,9 @@ G5_LAMBDA, G5_RATIO, G5_PROFILE = 0.05, 0.5, 4.0
 
 
 def measures(cov_theta: np.ndarray, sigma_prior) -> dict:
-    s = np.sqrt(np.diag(cov_theta))
-    R = cov_theta / np.outer(s, s)
-    w, V = np.linalg.eigh(0.5 * (R + R.T))
-    return {"lambda_min": float(w.min()), "direction": V[:, 0].tolist(),
-            "ratio": (s / np.asarray(sigma_prior, float)).tolist(), "sigma_post": s.tolist()}
+    """lambda_min and direction of the correlation matrix of cov_theta, sigma_post / sigma_prior and sigma_post (the
+    implementation is core/stats/fisher.py correlation_measures, moved there unchanged; hep-statistics UNC-5)."""
+    return correlation_measures(cov_theta, sigma_prior)
 
 
 def information(problem, beta: np.ndarray, ref: L.Reference | None = None) -> np.ndarray:

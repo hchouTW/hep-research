@@ -2669,6 +2669,1083 @@ test fails by assertion (0 != 2); it passes at fae5f963f. Python 3.13.18, NumPy 
   - Consequence: `modulation_series_fit.py c90-fit` stays `pending`, an open gate-3 item. The robust section lists
     8 robust and 18 pending, and A6.1 item 2 (every Step 0 default tool robust) is not met.
 
+## HEPSTATS-INF-5-PARTIAL-POOLING (2026-12-10, login node and Slurm E6): hierarchical models and partial pooling (task hep-statistics INF-5)
+
+Branch `hepstats/inf-5` from integration 3bb3e9403; code commit fc8a5da7b, step-8 r1 fix commit 5d42ee0c8 (the commit
+of every HEAD campaign). New: `skills/hep-statistics/scripts/partial_pooling.py` (operations `reml`, `bayes`), contract
+`contracts/tool_contracts/partial_pooling.json`, tests `tests/skills/hep_statistics/test_partial_pooling.py`, study
+`docs/dev/hep-statistics-plan/studies/INF-5/` (`coverage.py`, `coverage2.prereg.json`; `coverage.prereg.json` is
+superseded and was never run). No new dependency (NumPy and SciPy, imported when used).
+
+- Tests (login node, lrun): at fc8a5da7b `test_partial_pooling` 21 OK and 18 reader modules 180 OK; at 5d42ee0c8
+  `test_partial_pooling` with 7 reader modules 119 OK; light static checks pass at both.
+- Static checks (Slurm, `run_all_checks --layout static`): FORK 3bb3e9403 (job 8337441) and HEAD 5d42ee0c8 (job
+  8337830) both 30 pass, 2 skip, 0 fail, the same status for each of the 32 checks.
+- Module runs (Slurm, 809 modules, 21 chunks of 40): FORK (jobs 8341601, 8342455) 807 OK, 2 failed:
+  test_partial_pooling (absent at FORK) and test_t04_evaluation_tasks TimedOutIsIncomplete (a known flake); HEAD
+  (jobs 8342155, 8342652) 809 OK. test_partial_pooling at HEAD: 21 tests, 11.5 s.
+- Preregistered study `coverage2` (section 7.1 coverage rule, CMB-2 pattern; m = 30, z = 2.9352; seeds
+  202635201 + c, tool seed 202635301; jobs 8340461, 8342290; 22 chunks of 100 items, merged counts): verdict
+  **pass**. Failed runs (counted as not covering): 0 in every REML configuration, 8 of 2200 Bayesian runs
+  (0.36%, below the 2% limit).
+
+| Configuration | Quantity | Level | Runs | Failed | Covered | Coverage | Line | Pass |
+|---|---|---|---|---|---|---|---|---|
+| g5-tau0p0 | mu | 0.68 | 2200 | 0 | 1775 | 0.8068 | 0.650 | yes |
+| g5-tau0p0 | mu | 0.95 | 2200 | 0 | 2192 | 0.9964 | 0.935 | yes |
+| g5-tau0p0 | tau | 0.68 | 2200 | 0 | 1870 | 0.8500 | 0.650 | yes |
+| g5-tau0p0 | tau | 0.95 | 2200 | 0 | 2152 | 0.9782 | 0.935 | yes |
+| g5-tau0p5 | mu | 0.68 | 2200 | 0 | 1593 | 0.7241 | 0.650 | yes |
+| g5-tau0p5 | mu | 0.95 | 2200 | 0 | 2155 | 0.9795 | 0.935 | yes |
+| g5-tau0p5 | tau | 0.68 | 2200 | 0 | 1496 | 0.6800 | 0.650 | yes |
+| g5-tau0p5 | tau | 0.95 | 2200 | 0 | 2080 | 0.9455 | 0.935 | yes |
+| g5-tau2p0 | mu | 0.68 | 2200 | 0 | 1471 | 0.6686 | 0.650 | yes |
+| g5-tau2p0 | mu | 0.95 | 2200 | 0 | 2074 | 0.9427 | 0.935 | yes |
+| g5-tau2p0 | tau | 0.68 | 2200 | 0 | 1443 | 0.6559 | 0.650 | yes |
+| g5-tau2p0 | tau | 0.95 | 2200 | 0 | 2074 | 0.9427 | 0.935 | yes |
+| g10-tau0p0 | mu | 0.68 | 2200 | 0 | 1656 | 0.7527 | 0.650 | yes |
+| g10-tau0p0 | mu | 0.95 | 2200 | 0 | 2169 | 0.9859 | 0.935 | yes |
+| g10-tau0p0 | tau | 0.68 | 2200 | 0 | 1831 | 0.8323 | 0.650 | yes |
+| g10-tau0p0 | tau | 0.95 | 2200 | 0 | 2150 | 0.9773 | 0.935 | yes |
+| g10-tau0p5 | mu | 0.68 | 2200 | 0 | 1566 | 0.7118 | 0.650 | yes |
+| g10-tau0p5 | mu | 0.95 | 2200 | 0 | 2131 | 0.9686 | 0.935 | yes |
+| g10-tau0p5 | tau | 0.68 | 2200 | 0 | 1479 | 0.6723 | 0.650 | yes |
+| g10-tau0p5 | tau | 0.95 | 2200 | 0 | 2085 | 0.9477 | 0.935 | yes |
+| g10-tau2p0 | mu | 0.68 | 2200 | 0 | 1462 | 0.6645 | 0.650 | yes |
+| g10-tau2p0 | mu | 0.95 | 2200 | 0 | 2085 | 0.9477 | 0.935 | yes |
+| g10-tau2p0 | tau | 0.68 | 2200 | 0 | 1505 | 0.6841 | 0.650 | yes |
+| g10-tau2p0 | tau | 0.95 | 2200 | 0 | 2094 | 0.9518 | 0.935 | yes |
+| bayes | mu | 0.68 | 2200 | 8 | 1497 | 0.6805 | 0.650 | yes |
+| bayes | mu | 0.95 | 2200 | 8 | 2081 | 0.9459 | 0.935 | yes |
+| bayes | tau | 0.68 | 2200 | 8 | 1486 | 0.6755 | 0.650 | yes |
+| bayes | tau | 0.95 | 2200 | 8 | 2089 | 0.9495 | 0.935 | yes |
+| bayes | theta1 | 0.68 | 2200 | 8 | 1480 | 0.6727 | 0.650 | yes |
+| bayes | theta1 | 0.95 | 2200 | 8 | 2080 | 0.9455 | 0.935 | yes |
+
+Plug-in Wald interval of mu (recorded, not tested; the "plug-in intervals undercover" statement): g5-tau0p0 0.68: 0.734;
+g5-tau0p0 0.95: 0.966; g5-tau0p5 0.68: 0.654; g5-tau0p5 0.95: 0.909; g5-tau2p0 0.68: 0.600; g5-tau2p0 0.95: 0.863;
+g10-tau0p0 0.68: 0.714; g10-tau0p0 0.95: 0.960; g10-tau0p5 0.68: 0.679; g10-tau0p5 0.95: 0.934; g10-tau2p0 0.68: 0.621;
+g10-tau2p0 0.95: 0.910.
+
+Every chunk passed the content scan (no NUL bytes, JSON parses, no truncated log). Nodes and last chunk ends: hpa-wn11
+17:35:54Z, wn13 16:33:35Z, wn14 17:32:39Z, wn17 17:37:12Z; no drain of these nodes on 2026-12-10 (`sacctmgr show event`,
+`sinfo -R`, checked at 17:59Z and again before the record was closed, see the INF-5 record).
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-CMB-2-GATE (2026-12-10, login node E6; Slurm study pending): unfolding coverage gate (task hep-statistics CMB-2)
+
+- Tool: `skills/hep-statistics/scripts/unfolding_coverage_gate.py` (`plan`, `gate`, `choose`), contract
+  `contracts/tool_contracts/unfolding_coverage_gate.json`. Synthetic inputs only. Linux EL9 x86_64, Python 3.13.18,
+  standard library, login node under `lrun`.
+- `tests/skills/hep_statistics/test_unfolding_coverage_gate.py`: 24 tests OK (20 s). Measured:
+  - toy count: m = 60 tests at C = 0.683, delta 0.03, alpha 0.05: 2,378 (2,380 at C = 0.6827; the spec's "about
+    2,400"); binomial floor 2,167 at C = 0.6827; 10 bins and 5 truths (m = 55): 2,341.
+  - at a single truth the gate's per-bin and joint coverages equal those of `unfolding_diagnostics.py
+    outer-coverage` exactly (6-bin problem, 60 toys, seed 11: fixed Tikhonov 1e-3, GCV over 1e-5..1e-1, and fixed
+    Tikhonov with redrawn response (4000 MC events per truth bin) and efficiency uncertainty 0.03, exponential
+    correlation length 2); the bias agrees to 1e-9 relative.
+  - 6-bin problem (Gaussian smearing 0.6 bin widths, efficiency 0.9; truths exp(-s x), s = 0.4, 0.2, 0.7; total
+    6000): full-rank TSVD covers within 4 binomial errors of 0.6827 in every bin and jointly (400 toys, seed 21);
+    Tikhonov at relative strength 1.0 fails (200 toys, seed 31, exit 1); an efficiency uncertainty of 0.1 left out
+    of the covariance fails at delta 0.1 (200 toys, seed 32); TSVD 4 of 6 under the inverse rule fails every toy
+    (near-singular covariance), and with the declared pseudo-inverse rank 4 none fails.
+- Coverage study `gate_family` (preregistration
+  `docs/dev/hep-statistics-plan/studies/CMB-2/gate_family.prereg.json`, development record): the
+  examples/unfolding-coverage problem (10 bins), 5 truths fixed in advance, m = 55 tests per arm, 2,400 toys per
+  truth (seeds 202644000-202644004); tested arm: full-rank inversion; negative control: Tikhonov 0.1; recorded:
+  fixed Tikhonov 1e-2, 1e-3, 1e-4 and GCV with and without undersmoothing and bias correction. Results pending
+  (Slurm).
+- Micro-benchmark (seed 1, not the study stream): 30 to 40 ms per item (9 arms), 6 to 8 CPU-minutes for the 12,000
+  items.
+- Review r1 (2026-12-10, N2): the single-truth equality with `outer-coverage` holds when no toy's covariance is near
+  singular. The gate's rcond eigenvalue test (1e-12) can fail a toy that `outer-coverage`'s solve accepts. Reviewer
+  rerun, 80 toys: equal for full-rank TSVD, Tikhonov LOO-CV, L-curve and GCV with an efficiency uncertainty; one toy
+  differs for TSVD {8, 6, 4} chosen by GCV with a redrawn response. The study arms are all full rank.
+- Coverage study `gate_family` result (2026-12-10, Slurm E6): preregistration
+  `docs/dev/hep-statistics-plan/studies/CMB-2/gate_family.prereg.json` committed in 37f884249 and unchanged since; run
+  at 37f884249, campaign gate-family (request CMB-2-gate-family-14, config hash f147001200cb, bundle 4ef3fcafb09f), one
+  chunk of 12,000 items, Slurm job 8342563 on hpa-wn13, 185 s, exit 0, ended about 17:02:42Z; toys from the prereg
+  seed 202644000 (bases 202644000-202644004); output scan clean (no NUL bytes, empty logs). Threshold C - delta =
+  0.6527 (0.6827 - 0.03), 2,341 toys required, 2,400 per truth run. Per arm (55 tests each: 10 bins and the joint test
+  at 5 truths):
+  - inversion (tested): pass, 0 of 55 tests below 0.6527; smallest per-bin coverage 0.661, joint 0.667 to 0.688; failed toys 0%
+  - tik_1e-1 (negative-control): fail, 33 of 55 tests below 0.6527; smallest per-bin coverage 0.001, joint 0.000 to 0.010; failed toys 0%
+  - tik_1e-2 (recorded): fail, 13 of 55 tests below 0.6527; smallest per-bin coverage 0.380, joint 0.312 to 0.664; failed toys 0%
+  - tik_1e-3 (recorded): pass, 0 of 55 tests below 0.6527; smallest per-bin coverage 0.655, joint 0.659 to 0.692; failed toys 0%
+  - tik_1e-4 (recorded): pass, 0 of 55 tests below 0.6527; smallest per-bin coverage 0.661, joint 0.667 to 0.690; failed toys 0%
+  - gcv (recorded): fail, 22 of 55 tests below 0.6527; smallest per-bin coverage 0.463, joint 0.343 to 0.451; failed toys 0%
+  - gcv_bc (recorded): fail, 11 of 55 tests below 0.6527; smallest per-bin coverage 0.575, joint 0.370 to 0.566; failed toys 0%
+  - gcv_us1 (recorded): fail, 3 of 55 tests below 0.6527; smallest per-bin coverage 0.676, joint 0.612 to 0.670; failed toys 0%
+  - gcv_us1_bc (recorded): pass, 0 of 55 tests below 0.6527; smallest per-bin coverage 0.684, joint 0.662 to 0.680; failed toys 0%
+- Verdict (preregistered rule): pass. The tested arm passes the gate and the negative control fails it. The recorded
+  arms show what the gate is for: GCV-chosen Tikhonov undercovers at every truth (joint 0.34 to 0.45), bias correction
+  alone does not repair it, one undersmoothing step alone fails 3 tests, and both together pass.
+
+## HEPSTATS-MOD6 (2026-12-10, Slurm E6): robust likelihoods, errors in variables, outlier diagnostics (task hep-statistics MOD-6)
+
+`skills/hep-statistics/scripts/robust_fit.py` over `core/stats/robust.py` (hep-statistics MOD-6, Part B section 6.4):
+Huber and Student-t losses with toy-calibrated intervals, errors-in-variables fits with the true x profiled per point,
+outlier diagnostics. Synthetic inputs only.
+
+- Fast tier (login node, lrun, single-thread BLAS, Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/core/test_robust.py` 23 OK, `tests/skills/hep_statistics/test_robust_fit.py` 14 OK,
+  `tests/skills/hep_statistics/test_robust_study.py` 4 OK.
+  - Oracles: Pearson-York (5.47991, -0.480533, chi2 11.8663), York 2004 (rtol 1e-8, se rtol 1e-6), Deming closed form;
+    Huber efficiency 0.950 and Student-t (nu 4) 0.926 reached by the sandwich at n = 20000; outlier oracle.
+  - Negative benchmarks where chi2 fails: a +25 sigma outlier, regression dilution, the Neyman-Scott shared scale.
+  - The nonlinear errors-in-variables bias test is a demonstration, not evidence: its thresholds were set after the
+    observed values were seen.
+  - Fault injection (degenerate design, two symmetric minima) and scale tests (amplitudes 1e-12 to 1e15, a peak of
+    width 5e-6 at 1000).
+- Study `robust_calibration` (section 7.1 coverage, CMB-2 pattern; R1 agreement rule; R1 approximation rule with a
+  negative control): preregistration `docs/dev/hep-statistics-plan/studies/MOD-6/robust_calibration.prereg.json`,
+  committed in 3a95c3057 before any request; code commit 12d0fb9a0; run commit 995e80b0c (later commits change docs and
+  tests only). Campaign `robust-calibration`: pilot MOD-6-robust-calibration-14 (job 8342809, c0000) and full
+  MOD-6-robust-calibration-26 (job 8347313, c0001-c0043), 1 CPU, 2000 MB, 01:00:00, partition
+  `edr1-al9_short_serial`, nodes hpa-wn13 (c0000 only, ended 17:27Z) and hpa-wn20. Config hash `3304142f…`, bundle
+  `7980c6f9…`; merged file sha256 `1aa7cf5984ec…`; merge complete, 44 of 44 chunks, no problems. Content scan clean;
+  2-h rule: no chunk ended on hpa-wn13 after 20:37:33Z (its drain at 22:37:33Z), so none is suspect.
+  - Design: line c0 + c1 (x - 0.5), 30 points on [0, 1], sigma 1, truth (1, 2); configurations G (clean), M (10% of
+    points with 10 sigma errors), A (10% shifted by +8 sigma); E errors in variables (a straight line, 20 points,
+    sigma_x 0.1, sigma_y 0.2). 2200 toys, seeds 202642001 (data) and 202642002 (200 calibration toys per fit).
+  - Every count: 2200 runs per test, 0 failed fits.
+
+| Test (C = 0.6827, delta 0.03, m 6) | Covered | Coverage | Binomial error | Threshold | Result |
+|---|---|---|---|---|---|
+| Huber slope, clean (G) | 1473 | 0.6695 | 0.0100 | 0.6527 | pass |
+| Student-t slope, clean (G) | 1479 | 0.6723 | 0.0100 | 0.6527 | pass |
+| Huber slope, symmetric outliers (M) | 1463 | 0.6650 | 0.0101 | 0.6527 | pass |
+| Student-t slope, symmetric outliers (M) | 1495 | 0.6795 | 0.0099 | 0.6527 | pass |
+| errors-in-variables slope (E, straight line) | 1487 | 0.6759 | 0.0100 | 0.6527 | pass |
+| errors-in-variables intercept (E, straight line) | 1481 | 0.6732 | 0.0100 | 0.6527 | pass |
+
+| Agreement with chi2, clean (m 4) | mean d | sd d | bound z sigma_comb | Result |
+|---|---|---|---|---|
+| Huber intercept | 0.0008 | 0.040 | 0.0021 | pass |
+| Huber slope | 0.0013 | 0.133 | 0.0071 | pass |
+| Student-t intercept | 0.0013 | 0.050 | 0.0027 | pass |
+| Student-t slope | 0.0031 | 0.168 | 0.0089 | pass |
+
+| Bias of the intercept, one-sided outliers (A; tau 0.3, m 2) | mean error | sigma_comb | bound | Result |
+|---|---|---|---|---|
+| Huber | 0.194 | 0.0053 | 0.312 | pass |
+| Student-t | 0.090 | 0.0048 | 0.311 | pass |
+| chi2 (negative control, exact bias 0.8) | 0.791 | 0.0103 | 0.323 | rejected, as required (requirement 0.355 met) |
+
+  - Verdict (committed script `robust_calibration.py verdict`): pass; no inconclusive reason; every power condition met.
+  - Every coverage point lies below nominal (by 0.003 to 0.018), within delta. The binomial error rule is applied at the
+    nominal level as preregistered (0.0099); at the observed coverages it is 0.0099 to 0.0101.
+  - Reading of the agreement family (review r1 N4): with a symmetric design and symmetric errors the paired difference is
+    symmetric about 0 for these estimators, so this family detects only symmetry-breaking defects. The spreads sd d of
+    the slope, 0.133 (Huber) and 0.168 (Student-t), match the asymptotic se_LS sqrt(1/eff - 1), about 0.14 and 0.17.
+  - Reading of the bias family: tau 0.3 absorbs the known asymptotic robust biases (0.182 and 0.085); "smaller bias with
+    injected outliers" follows from the robust rows passing together with the chi2 control being rejected.
+  - Scope: errors-in-variables coverage is tested for a straight line only; nonlinear calibration is demonstrated, not
+    coverage-tested.
+- FORK (3bb3e9403) against HEAD (db46825bb):
+  - Static checks (static-fork job 8342414, static-head2 job 8342202): 30 pass, 2 skip (`claude-plugin-validate`,
+    `codex-plugin-load`), 0 fail on both sides, every check with the same status.
+  - test_batch_privacy alone (batch-privacy-fork job 8342551, batch-privacy-head2 job 8342279): OK on both sides.
+  - Targeted modules (696 at HEAD, 693 at FORK): units-head2 (jobs 8342438 and 8342886) 694 OK, 2
+    failed. units-fork (jobs 8343144, 8346033): 8 chunks that ended on hpa-wn13 between 22:11Z and 22:24Z are suspect
+    (drain 22:37:33Z) and are redone in the campaign units-fork3; on the 469 modules of the other 17 chunks every status
+    equals HEAD. `test_multiple_testing.Properties.test_adjusted_bounds_and_nesting` fails at FORK and HEAD with the same
+    Hypothesis example (p = [0.25], level 0.25: the known Sidak tie). The three new modules are OK at HEAD. The
+    comparison of the remaining 224 modules follows the redo (record MOD-6).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-MOD6-CAMPAIGNS (2026-12-11, Slurm E6): FORK/HEAD comparison completed and readers run (task hep-statistics MOD-6)
+
+- Adds to section HEPSTATS-MOD6 above, which stays as written; it completes the targeted-modules comparison there left
+  pending. Synthetic inputs only.
+- Redo: the 8 units-fork chunks that ended on hpa-wn13 before its drain (22:37:33Z) were rerun as campaign units-fork3
+  (request MOD-6-units-fork3-31, job 8348207, same list, config hash `7bd88ae4…` and bundle `831ec0dc…`), all on
+  hpa-wn14, ended 23:41:53Z to 23:48:25Z. Their first records were not used.
+- Targeted modules, FORK (3bb3e9403: units-fork with units-fork3 in place of the suspect chunks) against HEAD
+  (db46825bb: units-head2): FORK 693 modules, 691 OK; HEAD 696 modules, 694 OK. Every module present on both sides has
+  the same status and the same test count. The only differences are the three new modules (`tests.core.test_robust` 23,
+  `test_robust_fit` 14, `test_robust_study` 4 tests, all OK), absent at FORK. Not OK on both sides alike:
+  `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN", a hyphenated folder) and
+  `test_multiple_testing.Properties.test_adjusted_bounds_and_nesting` (the known Sidak tie, Hypothesis example
+  p = [0.25], level 0.25, at both).
+- Readers of the post-verdict docs commit f2dd47380 (VALIDATION section HEPSTATS-MOD6, the capability-matrix grade, the
+  record): campaign readers-final (requests MOD-6-readers-final-30 and -32, jobs 8348136 and 8348906, hpa-wn14):
+  79 of 79 modules OK, among them the whole-tree scanners (test_batch_privacy, test_handoffs, test_pyproject,
+  test_subprocess_timeouts, test_check_packaging_size, test_reference_inventory, test_validation_volumes,
+  test_capability_map, test_check_naming) and test_applicability_contracts.
+- Content scans clean (no NUL byte, no truncated log, valid JSON, no "Failed to find font"). 2-h rule: hpa-wn14 has no
+  drain event (drains with a ceph reason: wn12, wn13 22:37:33Z, wn22, wn29 00:12:36Z); the last window closes at
+  2026-12-11T02:13:17Z (readers c0002).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-MOD5 (2026-12-10, login node and Slurm E6): nonparametric backgrounds and the spurious-signal test (task hep-statistics MOD-5)
+
+`skills/hep-statistics/scripts/nonparametric_background.py` (hep-statistics MOD-5, Part B section 6.4): `gp-fit`,
+`spline-fit`, `spurious-signal` and `kde` over `core/stats/nonparametric.py` and `core/stats/spurious_signal.py`.
+Synthetic inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1):
+  `tests/core/test_nonparametric.py` 21 OK, `tests/skills/hep_statistics/test_nonparametric_background.py` 20 OK,
+  `tests/skills/hep_statistics/test_nonparametric_study.py` 3 OK.
+  - Oracles: the restricted likelihood equals the simcal `vmodel_infer.Objective`; the scaled fit equals the GLS with
+    kernel r_i r_j K_ij; the law of total variance over the hyperparameter grid; the Gaussian KDE expectation
+    N(0, 1 + h^2).
+  - Negative benchmarks: KDE boundary bias without reflection, oversmoothing flagged; length bound and knot spacing
+    below the declared multiple of the signal width refused.
+  - Ledger and labels: the spurious systematic is always carried (`total_error` = hypot); a yield without the scan,
+    or reading a scan whose status is not ok, is incomplete (exit 3); every applicability condition has a test.
+  - Metamorphic: the spectrum times c gives yield, error and spurious systematic times c (1e-6).
+- Injection-recovery study `injection_recovery2` (§7.1 coverage, CMB-2 pattern, and the R1 agreement rule for
+  recovery): preregistration `docs/dev/hep-statistics-plan/studies/MOD-5/injection_recovery2.prereg.json`, committed
+  in 0b202ab9f before any request (code commit 981707138); it supersedes `injection_recovery.prereg.json`, which was
+  never run. Its `disclosure` field lists every login-node exploration in order: the dijet40 configurations were seen
+  before the preregistration, dijet4p36 never.
+  - Design: two spectra, dijet40 (40 bins, injected 250) and dijet4p36 (four-parameter dijet, 36 bins on [200, 272],
+    signal at 248 with width 2.5, injected 300), each with `gp-fit` and `spline-fit`, injected 0 and S: 8
+    configurations; 2200 toys each, seeds 202638101-202638108 (`toy_seed(seed + c, j)`). Coverage: the reported
+    interval with the spurious systematic (`total_error`) covers the injected yield, C = 0.6827, delta = 0.03,
+    m = 8; failed fits count as not covering. Recovery (injected > 0, m = 4): |mean d| <= z sigma_comb with
+    d = yield - (S + spurious signal at the mass), z = z_(1 - 0.05 / 8) = 2.498, valid only when
+    (z + z_0.8) sigma_comb <= 0.02 S. Every chunk's spurious-signal scan must be below the declared threshold.
+  - Run: campaign `injection-recovery2` at 0b202ab9f, 44 chunks of 50 toys, requests MOD-5-injection-recovery2-24
+    (pilot, c0000, Slurm job 8342150) and MOD-5-injection-recovery2-26 (c0001-c0043, job 8343157), partition
+    `edr1-al9_short_serial`, nodes hpa-wn11, hpa-wn13 and hpa-wn17, at most 95 s and 89 MB per chunk. Config hash
+    `35d65ac9…`, bundle `3599f085…`. Merged file sha256 `a87b8490…`: complete, 44 of 44 chunks, no problems; the
+    merged counts equal the sum of the 44 chunk outputs.
+  - Code identity: commit 2076edb83 renames five identifiers in `core/stats/nonparametric.py` after the
+    preregistration (static-check findings). Chunk c0000 rerun on the login node from a clean extraction of 2076edb83
+    gives the same result hash as the collected chunk (sha256 `34c26928…`), and the diff on every file the study
+    imports is renames only.
+
+| Configuration | Seen before | Failed | Coverage | Binomial error | Threshold | mean d | Recovery bound | Power condition | Result |
+|---|---|---|---|---|---|---|---|---|---|
+| gp, dijet40, S = 0 | yes | 1 | 0.7382 | 0.0094 | 0.6527 | | | | pass |
+| gp, dijet40, S = 250 | yes | 0 | 0.7259 | 0.0095 | 0.6527 | 0.094 | 2.051 | holds (tolerance 5.0) | pass |
+| spline, dijet40, S = 0 | yes | 0 | 0.7168 | 0.0096 | 0.6527 | | | | pass |
+| spline, dijet40, S = 250 | yes | 0 | 0.7195 | 0.0096 | 0.6527 | 0.289 | 1.913 | holds (tolerance 5.0) | pass |
+| gp, dijet4p36, S = 0 | no | 0 | 0.7377 | 0.0094 | 0.6527 | | | | pass |
+| gp, dijet4p36, S = 300 | no | 2 | 0.7232 | 0.0095 | 0.6527 | 0.507 | 2.556 | holds (tolerance 6.0) | pass |
+| spline, dijet4p36, S = 0 | no | 0 | 0.7082 | 0.0097 | 0.6527 | | | | pass |
+| spline, dijet4p36, S = 300 | no | 0 | 0.7082 | 0.0097 | 0.6527 | 0.676 | 2.426 | holds (tolerance 6.0) | pass |
+
+  - Verdict: pass, no inconclusive reason (2200 runs in every configuration, 3 failed fits in 17,600, every scan below
+    threshold in all 44 chunks). Every coverage, recovery and power row passes.
+  - The intervals over-cover by 0.026 to 0.056 (0.708 to 0.738 against 0.6827), because the spurious systematic is
+    added in quadrature although it is measured on the same background shape; the preregistered rule is one-sided, so
+    this is a pass, and the interval is conservative for these configurations.
+  - Scope: these two falling dijet shapes only. dijet4p36 falls more gently than dijet40 (factor 2.9 against 22 over
+    the range), so it is not untuned evidence for steep spectra. The KDE operation is not part of the study.
+- FORK (3bb3e9403) against HEAD (2076edb83), batch nodes hpa-wn11, hpa-wn13 and hpa-wn14:
+  - Static checks (static-fork job 8340585, static-head3 job 8342471): 30 pass, 2 skip, 0 fail on both sides, every
+    one of the 32 checks with the same status. The skips are `claude-plugin-validate` and `codex-plugin-load`. An
+    earlier HEAD run at 0b202ab9f (static-head2, job 8342157) found two MOD-5 faults (an experiment name in the
+    reference for check_layering, five new names for check_naming); 2076edb83 fixes both.
+  - `tests.adapters.test_batch_privacy` alone (batch-privacy-fork job 8341100, batch-privacy-head3 job 8342636): 4
+    tests OK on both sides.
+  - Targeted modules (691 at FORK, 694 at HEAD): FORK complete (units-fork2, jobs 8342240 and 8342597; 690 OK, and
+    `skills.hep-computing.assets.event-display.test_page` reports "NO TESTS RAN", as in other packages' FORK runs);
+    the HEAD run units-head3 at 2076edb83 is in progress, and its comparison is recorded in a later section.
+  - Content scans clean: no NUL bytes, no truncated log (the event-display log above ends in "NO TESTS RAN"), valid
+    JSON, no "Failed to find font". No chunk ran on a node drained with ceph_write_problem within 2 h after it ended
+    (drain events checked with `sacctmgr show event`; only hpa-wn12 and hpa-wn22 are drained).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-MOD5-UNITS (2026-12-11, Slurm E6): targeted modules FORK against HEAD (task hep-statistics MOD-5)
+
+Completes the FORK/HEAD comparison of section HEPSTATS-MOD5.
+
+- List: 694 modules at HEAD (class 1 readers of changed files, class 2 import closure incl. readers of changed data
+  files, class 3 whole-tree scanners and the fixed brief list; the regenerated `core/stats/applicability_table.json`
+  makes most of class 2), 691 at FORK (the three new MOD-5 test modules do not exist there);
+  `tests.adapters.test_batch_privacy` ran alone (section HEPSTATS-MOD5). 25 chunks of 28 (the last 19 or 22), 1 CPU,
+  2000 MB, 01:00:00, partition `edr1-al9_short_serial`, 8-node exclude list.
+- FORK 3bb3e9403, campaign units-fork2: jobs 8342240 (c0000) and 8342597 (c0001-c0024), nodes hpa-wn11, hpa-wn13 and
+  hpa-wn14; merged 25 of 25 chunks, 690 OK and `skills.hep-computing.assets.event-display.test_page` "NO TESTS RAN"
+  (a page helper without test cases, counted failed).
+- HEAD 2076edb83, campaign units-head3: jobs 8342871 (c0000, hpa-wn13) and 8346312 (c0001-c0024; hpa-wn16, hpa-wn17,
+  hpa-wn20). c0015, c0017 and c0021 failed with exit 120 on hpa-wn13 shortly before that node was drained
+  (ceph_write_problem, 22:37:33Z; empty Slurm logs, NUL bytes in module logs). They were redone unchanged in campaign
+  units-head3b (job 8348141, hpa-wn14): 84 of 84 modules OK. Together: 693 OK and the same `test_page` "NO TESTS RAN".
+- Comparison module by module (status, test count and skip count from each module log): the 691 modules present on
+  both sides have identical results. The only differences are the three new modules, absent at FORK and OK at HEAD:
+  `tests.core.test_nonparametric` (21 tests), `tests.skills.hep_statistics.test_nonparametric_background` (20),
+  `tests.skills.hep_statistics.test_nonparametric_study` (3).
+- Content scans: no NUL bytes, no truncated log, valid JSON and no "Failed to find font" in every chunk used. Only the
+  three failed hpa-wn13 chunks had NUL or truncated logs, and they were replaced. 2-h rule: no chunk used ended within
+  2 h before a ceph_write_problem drain of its node. The units-head3 c0000 chunk on hpa-wn13 ended at 17:55:55Z, 4.7 h
+  before that node's drain.
+  The units-head3 chunks on hpa-wn16, hpa-wn17 and hpa-wn20 (last end 22:47:59Z) had no drain within 2 h
+  (checked 00:48Z). The window of the units-head3b chunks on hpa-wn14 (ended 23:33-23:35Z) closes at 01:35Z and is
+  rechecked before the package is reported ready.
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-MOD-4-SHAPES (2026-12-10, login node E6; Slurm E6 pending): library of signal and resolution shapes (task hep-statistics MOD-4)
+
+Branch `hepstats/mod-4` from integration 3bb3e9403. New: `core/stats/shapes.py` (operations `evaluate`, `convolve`,
+`fit`; model-spec/1 adapter `shapes-unbinned`), tool contract `contracts/tool_contracts/shapes.json`,
+`tests/core/test_shapes.py`. Environment: Linux EL9 x86_64, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, mpmath 1.3.0,
+Hypothesis 6.155.7; PyROOT not installed.
+
+- Normalization: all 11 families on 25 range and option cases (bounded and unbounded, Crystal Ball n = 0.5 and n = 1
+  on bounded ranges, running-width Breit-Wigner, decay with power and histogram acceptances) integrate to 1 against
+  mpmath quadrature at 30 digits within 1e-8 relative, and the run-time check (`normalization-verified`) agrees.
+- Pointwise: SciPy `crystalball`, `johnsonsu`, `voigt_profile`, `cauchy`, `norm`, `exponnorm` within 1e-10 of the
+  peak density, `argus` (p = 0.5) within 1e-9; RooNovosibirsk, RooCrystalBall, RooArgusBG (p = 1.7) and the
+  running-width Breit-Wigner, transcribed in the test and normalized by mpmath, within 1e-10. The comparison with
+  RooFit itself (`RooFitPointwise`) skipped: PyROOT not installed.
+- Moments: unbounded Crystal Ball, Johnson SU and decay means and variances equal SciPy's to 1e-10; double-sided
+  Crystal Ball and bounded n = 0.8 against mpmath to 1e-8.
+- Limits and joins: alpha = 40, Novosibirsk tail 0, Voigtian width 0 give the Gaussian to 1e-13; Voigtian sigma 1e-5
+  gives the Breit-Wigner to 1e-8; Johnson SU with lambda = delta = 1e4 the unit Gaussian to 1e-6; decay sigma_t 1e-7
+  the exponential to 1e-6; value and slope continuous at both double-sided Crystal Ball joins; the bounded tail
+  integral continuous across n = 1 (n = 1 +- 1e-9). Integrals and densities equal hep-detector's
+  `calorimeter_resolution.py` Crystal Ball functions to 1e-13 relative.
+- Convolution: the closed forms (decay with Gaussian, Breit-Wigner with Gaussian) equal direct mpmath convolution
+  integrals to 1e-10; FFT (16384 points, extension 10 widths) equals the closed forms within 1e-6 of the peak for
+  Gaussian and Breit-Wigner and 2e-3 for the decay (step at t = 0); without extension the edge error exceeds 1e-2.
+- Fits: the exponential lifetime MLE equals the sample mean (1e-5 relative) and its error tau/sqrt(N) (1e-3); the
+  Gaussian MLE equals the mean and population width (1e-6); location equivariance under a shift of 7.25 (1e-6).
+  Lifetime coverage: 300 toys (tau 1.5, sigma_t 0.1, 300 events on [-1, 12], seeds 202637001000 + i): pull mean,
+  width and Hessian 68.3% coverage inside the registered bounds (|mean| < 0.18, width in [0.86, 1.14], coverage within
+  3 binomial standard deviations).
+- Negative benchmarks: every reject condition (exit 2) and both fail conditions (exit 1) fire; FFT warnings and their
+  override are recorded; the ledger reaches `result_artifact.py` and the publication-gate summary.
+- Result: 35 tests, 34 pass, 1 skipped (PyROOT), 26 s. Static and targeted-module campaigns at FORK and HEAD pending
+  (record `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R2 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 1 (task hep-statistics MOD-4)
+
+Supersedes the run-time check and fit statements of HEPSTATS-MOD-4-SHAPES where they differ. Same environment.
+
+- The normalization check now covers every result: FFT convolutions (exact interpolant integral, checked interval by
+  interval on the grid; novosibirsk x gauss relative difference 1.9e-16, ledger `normalization-verified` pass) and
+  Argus for every p > -1 (series normalization, checked by the endpoint-substituted quadrature; p = -0.99 to 2.3,
+  c = 0 equal to m0^2 / (2 (p + 1)) within 1e-13, c != 0 equal to 1F1 and incomplete-gamma forms within 1e-12).
+- Decay-time acceptance applies to the true decay time by default (then the Gaussian resolution), the spec's lifetime
+  model; histogram and power acceptances agree with direct mpmath convolution integrals within 1e-11; the
+  measured-time form is kept as an option.
+- Unbinned fits work at narrow peaks: Gaussian fits of 400 events at 5.28 +- 0.002, 3.097 +- 0.0005 and 5279 +- 10
+  give the sample mean (1e-9 sigma) and population width (1e-6 sigma), Hessian errors within 1e-3 of sd/sqrt(N) and
+  sd/sqrt(2N); a lifetime of 1.52e-12 s gives the sample mean (1e-6) and tau/sqrt(N) (1e-3). A fit with a flat
+  direction fails `fit-converged`; a yield at its bound warns `parameter-at-bound`.
+- Moments: a tail on the bounded side of a half line has finite moments (against mpmath 1e-9 / 1e-8); half-line
+  Johnson SU moments in closed form (1e-9 / 1e-8); relativistic Breit-Wigner unbounded above: mean, no variance.
+- Independent oracles: the Ikeda parametrization of the Novosibirsk function and its FWHM 2 sqrt(2 ln 2) width, the
+  von Hippel-Quigg running width, each to 1e-10.
+- Result: `tests.core.test_shapes` 47 tests, 46 pass, 1 skipped (PyROOT), about 75 s. Static and targeted-module
+  campaigns at FORK and HEAD pending (record `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source
+  repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R3 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 2 (task hep-statistics MOD-4)
+
+Corrects HEPSTATS-MOD-4-SHAPES-R2: its "Argus for every p > -1" held only for ranges ending at or beyond m0 and for
+[0, m0]; on ranges far below m0 with strongly negative c the round-2 series cancelled (relative error up to 6e5, some
+integrals negative). Same environment.
+
+- Argus with c < 0 is now normalized through incomplete gamma functions without cancellation: 14 cases (ranges [1, 2],
+  [3, 4], [4.5, 5], [3, 3.001] with c from -20 to -200, p from -0.999 to 2.3; [0, m0] with c = -800 and -2000)
+  agree with a 40-digit split quadrature within 1e-11 and pass the normalization check; a density that overflows in
+  floating point (c = +800) is rejected with that reason.
+- Relativistic Breit-Wigner unbounded above: the variance exists only for a running width with l = 2 and radius 0;
+  l = 1 with radius 0 (density ~ m^-3) has a mean and no variance (rejected under moments-exist).
+- FFT convolution: new warning `fft-discretization` when the discretization estimate exceeds 1e-8 (default grid
+  7.6e-10; 256 points 2.2e-6, warned).
+- Fits: a minimum on a parameter bound is accepted by the KKT conditions (signal yield 0 in background-only data:
+  status ok, background yield = N with error sqrt(N) within 1e-3, parameter-at-bound warned).
+- Result: `tests.core.test_shapes` 49 tests, 48 pass, 1 skipped (PyROOT), 53 s. Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R4 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 3 (task hep-statistics MOD-4)
+
+Corrects HEPSTATS-MOD-4-SHAPES-R3: its bound acceptance ("a minimum on a parameter bound is accepted by the KKT
+conditions") could accept a non-minimum (a signal yield started at 1e-12 with a 4-error signal: 3 of 122 fits ok at
+ns = 0, from a one-ulp "rise"), and it failed a start exactly on the bound and every upper-bound minimum near a lower
+bound. Same environment.
+
+- Fits: a minimum on a lower or upper bound is now judged by `fit_diagnostics.boundary_minimum` (first- and
+  second-order KKT conditions) in units of each parameter's error measured one-sided from the bound, after the other
+  parameters are refitted, and only if the value does not exceed the search's end value; a start on the bound with the
+  minimum inside restarts one error inside. Probes: 400 flat + 40 peak events with ns started at 1e-14 to 1e-8 and at
+  0: 122 of 122 fits ok at ns = 42.161 (the exact profile MLE); synthetic correlated quadratics (offsets 1e3 to 1e5,
+  end point 0 to 1e-10 errors from a lower or upper bound): 1080 minima 0.3 to 3 errors inside, none accepted; 810
+  minima 0.05 to 2 errors outside, all accepted; nb started on its bound with its minimum there, ns capped at 30 with
+  its MLE near 80, and mu capped at 0.2 with the sample mean near 0.5: ok on the bound. Limitation: several near-bound
+  parameters of which only some are active stay `failed`.
+- Argus on ranges narrower than 1e-4 u_b in u: quadrature over Delta u = (b - a)(b + a) / m0^2, checked by the
+  quadrature in m (p = -0.5, c = 0 on [1, 1 + 1e-8]: 1e-16 against 50 digits; was 1.5e-7 with the check reporting 0).
+- Result: `tests.core.test_shapes` 54 tests, 53 pass, 1 skipped (PyROOT), 52 s. Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R5 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 4 (task hep-statistics MOD-4)
+
+Correction to HEPSTATS-MOD-4-SHAPES-R4 (appended 2026-12-10): its bound-acceptance figures held for the 440-event
+sample only, which R4 did not say. At a bound the one-sided error unit could collapse in the rounding of -ln L (to
+4e-4 for an error of 30 at |-ln L| = 1e7; 2.5e-5 for a yield error of 50 with 20 200 events). As a result 4 of 96
+location fits started on their bound (Gaussian of width 1e4 or 1e5, 50 or 400 events, mean 0.5 to 2 errors inside)
+were ok at the bound, and 3 of 4 starts at ns = 0 with 20 200 events failed. Same environment.
+
+- The one-sided step now grows while the second difference is within the rounding floor 1e3 eps |f|. The bound test
+  also rejects a result that needs a profile scan, a first-order step that does not move the parameter, and an error
+  at the bound below 0.1 of the error one error inside. A restarted minimum above the first end value is not taken.
+- Probes:
+  - 96 location fits (width 1e3 to 1e5, n = 50 and 400, mean 0.5 to 4 errors inside, started on 0): 96 ok at the
+    interior MLE.
+  - 20 000 flat + 200 peak events, 4 seeds, ns started at 0 and 1e-9: 8 of 8 ok at the profile MLE (within 6e-4).
+  - The error unit at the bound equals the true error for errors 1 to 1000 at |-ln L| 1e3 to 1e7.
+  - Synthetic minima inside a bound: accepted only for a depth of 1e-3 errors at |-ln L| = 1e7 (an NLL drop of 5e-7,
+    within EDM_TOL).
+- Result: `tests.core.test_shapes` 55 tests, 54 pass, 1 skipped (PyROOT). Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R6 (2026-12-10, login node E6; Slurm E6 pending): shapes library after review round 5 (task hep-statistics MOD-4)
+
+Scope note to HEPSTATS-MOD-4-SHAPES-R5 (appended 2026-12-10): the start-on-bound result holds for yields and
+Gaussian-type locations. Same environment.
+
+- Bound test: the "one error inside" comparison point is capped at half the parameter's range (a bound minimum in a
+  range narrower than the error was rejected in R5: gap data with ns in [0, U], U = 1 to 20). Also rejected: a lower
+  -ln L at that point than on the bound (a shallow bound minimum on a plateau).
+- Results:
+  - Gap data, ns in [0, U] for U = 1, 3, 8, 20 and 500, started at 0 and U/2 (also with a free slope): all ok at
+    ns = 0, nb = 346.
+  - Synthetic quadratics with a range [0, U] narrower than the error: 48 of 48 correct.
+- Ordinary fits (216: 12 templates — Gaussian, Gaussian + flat, Crystal Ball, double Crystal Ball, Novosibirsk,
+  Johnson SU, Argus, Voigtian, Breit-Wigner + flat, relativistic Breit-Wigner, exponential, exponential + Gaussian —
+  6 samples of 200 to 1000 events each, fitted from an interior start, with the first parameter on its lower bound,
+  and with a random parameter on a random bound):
+  - Interior starts: 72 of 72 ok.
+  - Starts on a bound: 32 of 72 (first parameter on its lower bound) and 24 of 72 (random bound) stay `failed`.
+    These are mostly locations of heavy-tailed or concave shapes started far from the data (Johnson SU, Voigtian,
+    Breit-Wigner, relativistic Breit-Wigner). Start these inside the range.
+  - Against the round-4 code on the same data: 150 ok in both, 10 failed to ok, 15 ok to failed (all bound starts),
+    41 failed in both.
+  - No ok fit lies above the lowest NLL found for its sample.
+- Result: `tests.core.test_shapes` 56 tests, 55 pass, 1 skipped (PyROOT). Campaigns pending (record
+  `docs/dev/hep-statistics-plan/MOD-4.md`, development record; source repository only).
+
+## HEPSTATS-MOD-4-SHAPES-R7 (2026-12-11, login node and Slurm E6): shapes library campaigns and scope notes (task hep-statistics MOD-4)
+
+Scope note to HEPSTATS-MOD-4-SHAPES-R6 (appended 2026-12-11). Same environment.
+
+- "Synthetic quadratics with a range [0, U] narrower than the error: 48 of 48 correct" covers two kinds of case:
+  - 36 cases have a range narrower than the error;
+  - 12 cases have a range of U = 2 errors.
+
+  All 48 are correct.
+- The bound test rejects an inside point whose -ln L is more than EDM_TOL (1e-5) below the value on the bound. A
+  smaller difference counts as equal. The tool contract and `core-stats-commands.md` now say so.
+- Campaigns, compared module by module:
+  - FORK (3bb3e9403) against HEAD (6e8c5c85b, the code reviewed in round 6 plus one line classifying
+    `shapes.json` in `test_reconstruction_old_recipes`).
+  - 696 targeted modules, 25 chunks of 28, 1 CPU, 2 GB, 1 h each.
+- Unit-module results:
+  - 695 of 696 modules give the same test count and result at FORK and HEAD.
+  - The exception is `tests.core.test_shapes`: absent at FORK, and at HEAD 56 tests, 55 pass, 1 skipped (PyROOT).
+  - Test totals: 12262 at FORK, 12317 at HEAD.
+  - `skills/hep-computing/assets/event-display/test_page` runs no tests at either commit.
+- The first HEAD run at e3727de93 failed `test_reconstruction_old_recipes` (3 of 4 tests): the new tool contract
+  was not classified. HEAD 6e8c5c85b fixes this; nothing was re-recorded.
+- Six FORK chunks ended on a node drained for a ceph write problem within 2 h. They were rerun on other nodes, and
+  their first records are not used.
+- Static checks (`--layout static`): 30 pass, 0 fail, 2 skip at both FORK and HEAD (e3727de93; later commits change
+  only a test line and documentation).
+- `test_batch_privacy`: ok at both commits.
+- Result: no change in any pre-existing module; the new module passes. Record:
+  `docs/dev/hep-statistics-plan/MOD-4.md` (development record; source repository only).
+
+## HEPSTATS-UNC5 (2026-12-10, login node; Slurm pending): Fisher forecasts and experiment design (task hep-statistics UNC-5)
+
+- Synthetic inputs only. Linux EL9 x86_64, Python 3.13, NumPy, login node (lrun).
+- Acceptance, agreement with the analytic result for a linear Gaussian model (tests/skills/hep_statistics/
+  test_fisher_forecast.py, `Oracles`, tolerance 1e-10 relative): weighted straight line y = a + b x (5 points,
+  unequal sigma): sigma_a = sqrt(Sxx/D), sigma_b = sqrt(S/D), the correlation -Sx/sqrt(S Sxx) and the conditional
+  1/sqrt(Sxx) of the weighted least-squares formulas; correlated mean sqrt((1 + rho)/2); the model-spec gaussian-chi2/line form equals the linear form
+  within 1e-8 (finite differences). Poisson counting with a log-normal and a Poisson-constrained background, the
+  Jacobian-Poisson form against the model-spec form, the single-bin Asimov quadratic deviation against its closed
+  form, and the exposure projections against `project_uncertainty.py` agree.
+- Labels: every output carries `projection`; `result_artifact.py --label asimov` keeps it and the publication gate
+  fails it (gate.projection); `design_estimates.py precision-from-result` reads `expected_relative_uncertainty` back.
+- Nonlinear check: a low-count single bin (s = 3, b = 2) is incomplete without toys (asimov-quadratic deviation 0.456
+  > 0.1); with 500 toys (seed 7, development setting) the R1 approximation rule holds and the run is calibrated; a
+  model with theta0 on a bound switches the reported errors to the toy spread (method-switched).
+- Consolidation: `degeneracy.fisher_screen` and `core/simcal/identify.measures` give the same output as before (they
+  call `core/stats/fisher.py`); test_degeneracy, test_crprop_degeneracy, test_project_uncertainty and
+  test_applicability_tools: 103 tests OK; `project_uncertainty.py` unchanged.
+- Pre-registered study `fisher_toys` (2 binned-poisson settings, 10,000 toys each, seeds 202643001-202643002, tau 0.1,
+  m = 5): Slurm pending; results in the UNC-5 development record (source repository only).
+- Correction (2026-12-10, after review r1 of UNC-5): the line above "a model with theta0 on a bound switches the
+  reported errors to the toy spread (method-switched)" was wrong as written. Its test started at theta0 = 0.2 with
+  the bound at 0, near the bound but not on it. With theta0 on the bound, `--toys` stopped with a traceback, and a
+  bound-limited fit was accepted by a KKT test in raw units, which accepted minima inside the bound for wide-unit
+  parameters. Fixed: toy fits run in error units (Fisher conditional errors), start one error inside a lower bound,
+  and accept a boundary minimum only by the KKT test in error units; a Fisher-algebra refusal is JSON, exit 2. Checks
+  (one Poisson bin, mu >= 0, against the bounded MLE max(0, (n - b)/s)):
+  - theta0 = 0 with s, b = (5, 25), (1, 1e4), (0.01, 1e4), (0.001, 1e4), i.e. sigma_mu from 1 to 1e5, and theta0 =
+    0.5 and 5000 inside: 300 toys each (seed 4242), 0 failed fits, 0 estimates more than 0.01 sigma off (largest
+    6.3e-6 sigma), and the fraction at the bound equals the exact one;
+  - synthetic quadratic objectives with the minimum 0.001 to 2 errors inside the bound, -ln L offsets up to 1e7 and
+    sigma from 1e-3 to 1e5: 0 of 288 accepted; true bound minima 30 of 30 accepted, the other parameter refitted;
+  - the CLI on theta0 = 0 (sigma_mu 1, 1e4 and 1e5; 200 toys, seed 4242) returns JSON, and the toys disagree with
+    the Fisher forecast (the bound halves the spread), so the run is method-switched.
+- `covariance_fixed` (UNC-5 review r1): one convention for every Gaussian form. The given covariance (`covariance`,
+  or `dataset.cov` of gaussian-chi2) is the total at k = 1 and `covariance_fixed` the part that stays: at k the
+  covariance is (C - C_fixed) / k + C_fixed. The linear forms used to add `covariance_fixed` to `covariance`; they
+  now agree with the model-spec form (test `CovarianceFixedConvention`).
+- Scope of the pending study `fisher_toys`: it checks the Fisher marginal errors against toys in its two
+  binned-poisson settings only. Both pass asimov-quadratic (deviation about 0.05 to 0.06), so it tests the forecast
+  where the tool already trusts it, not the regime that switches to toys. The h1 efficiency row is dominated by its
+  constraint. Until its verdict, the capability grade is demonstrated-on-synthetic-data.
+- Second correction (2026-12-10, after review r2 of UNC-5): the first fix fitted toys in centred error units, and the
+  fits stalled at high statistics: 46 to 106 of 200 failed at 2.5e7 to 1e10 counts, against 0 before. Upper bounds
+  were not handled either: 160 of 200 failed with theta0 on an upper bound. Fixed:
+  - fits run in u = x / sigma (not centred); a failed fit that is not a valid boundary minimum is refitted in
+    parameter units, from the same start and then from the stalled point;
+  - the inward start and the boundary KKT test cover lower and upper bounds;
+  - the KKT derivative is taken with the bound shifted to 0, so its step stays 1e-4 sigma however far the bound is;
+  - when the derivative points inside, there is one refit from that point;
+  - toy estimates without spread make the comparison undecided (exit 3), no longer a rejection.
+  Reviewer probes rerun at seed 4242:
+  - one bin with 1e4 to 1e10 counts and theta0/sigma from 10 to 1e5: 0 failed fits in 7 x 200;
+  - one bin against the bounded MLE clip((n - b)/s, lo, hi): 19 cases x 200 toys, with sigma from 1e-6 to 1e7,
+    theta0 on or near the lower bound, on an upper bound, 0.5 sigma below an upper bound, and on the lower bound with
+    an upper bound 0.5 sigma above it. 0 failed fits and 0 estimates more than 0.01 sigma off (largest 4.2e-4 sigma);
+  - correlated 2-3 parameter cards with mu on or near its bound (6 x 150 toys, units 1e-4 to 1e4, 30 times the
+    statistics), against a bounded multi-start reference: 0 failed, 0 off;
+  - synthetic KKT with the bound 0 to 1e6 errors from 0 and the error unit off by 0.1 to 100: every accepted point is
+    within 0.01 true errors of the true minimum, and no true bound minimum is missed.
+- Third correction (2026-12-11, after review r3 of UNC-5). Review r3 found two defects in the second correction's code
+  (f6b7f7a8f):
+  - With a nonzero bound, (bound / sigma) * sigma lands one ulp outside the bound for about 5% of (bound, sigma)
+    pairs. The model is +inf there, so every toy whose MLE lies on such a bound failed (27/60 with lo = 1.313,
+    33/60 with hi = 0.753).
+  - The parameter-unit refit accepted points that are not the minimum. Where the stencil lies below the rounding of
+    -ln L, it reported estimates up to 2 sigma off with 0 failed fits (s = 1, b = 1e8, sigma = 1e4).
+  Fixed:
+  - Bounded coordinates map back exactly: u on a bound gives the bound itself, and a point inside never rounds
+    outside.
+  - A toy fit counts only when its minimum is resolved, that is eps |-ln L| / (stencil step in errors) <= 0.01.
+    A parameter-unit refit must also not be above the point the failed fit reached.
+  - Otherwise the toy fails. A failure is safe (`--toys` then reports `failed`); a wrong estimate is not.
+  The second correction's "0 failed" held only in the regimes it tested. The limit, measured with the reviewer's
+  probes at seed 777: with the estimate within a few errors of 0 (background dominated, or sigma >> 1 in the
+  parameter's unit), 1-2 of 60 toys fail at 1e7 counts and 1-15 of 60 at 1e8 counts. From 1e9 counts (1e10 for a
+  card with theta0 on its bound at 0) the toys fail: 28/60 for that card and 60/60 for the others, not estimates
+  off. Probe results after the fix:
+  - every bound case (1.313, 1.583, 0.753, 0.923, 0.013, 0.023): 0 failed;
+  - every one-bin probe (scan, bkg, bkg2, wide, upper; 1e2 to 1e10 counts): 0 estimates more than 0.01 sigma off;
+  - the synthetic KKT probe: 1920 cases, 0 false acceptances;
+  - the r2 probes q2, q3 (1e10 counts with theta0 >> sigma) and q4: 0 failed, 0 off.
+  Known limit (N-r3.1): with a nearly degenerate mu-eff direction at 1e4 times the statistics, a converged fit can
+  stop 2e-4 to 6e-4 in -ln L above the minimum, about 0.02-0.035 profile sigma (3 of 60 toys).
+  The study is unaffected:
+  - its bounds are all 0, which round-trip exactly, and its -ln L is small, so every fit is resolved;
+  - the study copy (yields x 1.7, seeds 11 and 12, items 0-30) gives the same bytes, sha256 17ed3386, before and
+    after this fix;
+  - fisher-toys4 is refrozen at the fix commit under fisher_toys3.prereg.json, unchanged.
+- Correction (2026-12-11, after review r4 of UNC-5):
+  - The third correction's last line is wrong. fisher-toys4 was withdrawn (never submitted). The frozen study is
+    fisher-toys5 (request UNC-5-fisher-toys5-40) at 62ec61558, under the unchanged fisher_toys3.prereg.json
+    (424eb3a26). When the study is evaluated, its record states that it ran the 62ec61558 code under the 424eb3a26
+    prereg, with evidence:
+    - the smoke copy is sha256 17ed3386 at both commits;
+    - review r4 probe q2: 24,000 toys on the study settings, bit-identical at both commits.
+  - Limit restated (N-r4.2): it follows the total -ln L over all bins, i.e. the total counts, not the counts per bin.
+    The third correction quoted counts per bin. With the estimate near 0, fits fail from |-ln L| above about
+    4.5e9 max(1, |u|), about 2.5e8 total counts. Examples:
+    - one bin of 4e8 counts: 75-95 of 100 toys fail;
+    - ten bins of 1e8 counts each: 60 of 60 fail, where one bin of 1e8 fails 0-15 of 60.
+  - Known limits, not changed (code frozen with the pinned campaigns):
+    - (N-r4.1) RESOLVED_SIGMA = 0.01 is a noise scale, not a bound. At 2e8-4e8 counts accepted estimates reach
+      0.0106-0.0135 errors (4 of about 2,800 toys), almost all with `hessian_ill_conditioned`. This is harmless for a
+      spread comparison at tau 0.1.
+    - (N-r4.3) `_resolved` takes |-ln L| as the rounding scale. That holds within about 10% for the two families
+      `--toys` accepts (builtin binned-poisson, gaussian-chi2). A family with "full" constants would need
+      `model.magnitude()` (the sum of |terms|) instead.
+- Study result (2026-12-11, Slurm, campaign fisher-toys5): the preregistered toy-comparison study
+  `docs/dev/hep-statistics-plan/studies/UNC-5/fisher_toys` gives **pass**. This is the coverage part of the four-part
+  set. The verdict was computed by `fisher_toys.py verdict` from the run worktree at 62ec61558, on the merged counts
+  (sha256 2fb2ff5a of fisher-toys5.merged.json).
+  - Run:
+    - 4 chunks of 2,500 items, N = 10,000 toys per setting, no extra toys (more_toys: none).
+    - Jobs 8356139_0 (c0000, the pilot; hpa-wn14, ended 05:38:04Z) and 8358046_0-2 (c0001-c0003; hpa-wn19, wn19,
+      wn20; ended 07:15:52Z). All COMPLETED, exit 0, 15-19 s each, ru_maxrss 32-33 MB.
+    - Scans clean: no NUL bytes, valid JSON, no font message.
+    - 2-h rule: at 07:22Z neither `sinfo -R` nor sacctmgr events show wn14, wn19 or wn20 drained. The windows close
+      at 07:38:04Z (c0000) and 09:15:52Z (c0001-c0003); the result stands unless a later check finds a
+      ceph_write_problem drain there. At 07:38:13Z the c0000 window had closed with wn14 not drained (a new
+      ceph_write_problem wave 07:30-07:37Z drained wn01, wn12, wn13, wn21, wn23, wn24 and wn30, none of the study
+      nodes); the c0001-c0003 window (wn19, wn20) is still open.
+  - Fits: h1 and h2 have 10,000 toys each, 0 failed fits, and 10,000 converged estimates per free parameter.
+  - Rows, by the R1 approximation rule: m = 5, z = 2.576, tau = 0.1, delta = sigma_F / sd_toys - 1, pass if
+    |delta| <= tau + z sigma_comb.
+
+    | setting | parameter | role | sigma_F | sd_toys | delta | bound | verdict |
+    |---|---|---|---|---|---|---|---|
+    | h1 | mu | tested | 0.4533 | 0.4635 | -0.0219 | 0.1188 | holds |
+    | h1 | eff | tested | 1.0000 | 1.0027 | -0.0027 | 0.1178 | holds |
+    | h1 | nb | tested | 0.1191 | 0.1202 | -0.0091 | 0.1182 | holds |
+    | h2 | mu | tested | 0.4050 | 0.4060 | -0.0025 | 0.1183 | holds |
+    | h2 | nb | tested | 0.2073 | 0.2077 | -0.0016 | 0.1182 | holds |
+    | h1 | mu | negative control | 0.3300 | 0.4635 | -0.2880 | 0.1188 | rejected |
+    | h1 | nb | negative control | 0.0887 | 0.1202 | -0.2622 | 0.1182 | rejected |
+    | h2 | mu | negative control | 0.2327 | 0.4060 | -0.4269 | 0.1183 | rejected |
+    | h2 | nb | negative control | 0.1191 | 0.2077 | -0.4264 | 0.1182 | rejected |
+
+    The negative controls are rejected, and each reaches its control requirement tau + (z + 3.1) sigma_comb
+    (about 0.140), so the design is valid.
+  - Code and prereg: the study ran the 62ec61558 code under the 424eb3a26 prereg `fisher_toys3.prereg.json`. The later
+    fixes do not change any study toy:
+    - the smoke copy (yields x 1.7, seeds 11 and 12, items 0-30) is sha256 17ed3386 at both commits;
+    - review r4's q2 (24,000 toys on the study settings) is bit-identical at both commits.
+  - Prereg history:
+    - fisher_toys3.prereg.json (424eb3a26) supersedes fisher_toys2.prereg.json (8f3c0d0e0), which superseded
+      fisher_toys.prereg.json (a3d969eb1). All three are unedited.
+    - The earlier approved campaign fisher-toys3 (request UNC-5-fisher-toys3-24, at 02433f6c2) ran under
+      fisher_toys2.prereg.json. Its pilot c0000 ran items 0-2499 on the study seeds once (job 8343342_0, 2026-12-10).
+      That campaign was closed and never merged, and its counts were not read.
+    - fisher-toys5 reran every item, including 0-2499, with the same seeds. fisher_toys3 discloses that run
+      (`study_seed_runs`) and every smoke run.
+  - Disclosure (verbatim from the record, Batch runs, 93ef990f0): "Disclosure: one inspection command printed the
+    first ~300 bytes of the c0000 output. That showed the raw moment sums of h1 eff (s1-s4) before I restricted
+    reading to the count keys. No spread, ratio or verdict was formed from them. Item 0-2499 counts are not merged
+    or evaluated before the full run."
+    - The submission approver of UNC-5-fisher-toys5-46 judged it no breach of A9.6 or the prereg: the full request
+      was the preregistered remainder, with bundle, config (apart from resources), seeds and chunking unchanged.
+  - Grade: the capability-matrix row changes from demonstrated-on-synthetic-data to tested, as the HEPSTATS-UNC5
+    entry above conditioned.
+  - 2-h rule closed (review r5 C1): at 09:16:30Z neither `sinfo -R` nor sacctmgr events show hpa-wn19 or hpa-wn20
+    drained (wn14 neither); all four chunks clean; the result is final.
+  - Evidence fields (A9.6, review r5 C2): partition edr1-al9_short_serial; configuration hash 64de562b790df351
+    (full request UNC-5-fisher-toys5-46; pilot UNC-5-fisher-toys5-40 078f1bc64b93f0e9) and bundle digest
+    fd9fcbb49ba05211 (pilot and full request); environment from `env.lock`: Python 3.13.18 (also in every chunk's
+    meta), NumPy 2.4.6, SciPy 1.17.1. Resources: pilot 2000 MB / 1 h, full 1000 MB / 10 min (A9.5); elapsed per
+    sacct 16 s for each of 8358046_0-2.
+  - Caveat on the disclosure (review r5 N2): the sums seen (s1, s2 and n for h1 eff in c0000) are enough to work out
+    the c0000 sd of h1 eff by hand (about 1.008). That no spread was formed from them cannot be checked. The review
+    judged that no lever remained: no decision followed except submitting the preregistered remainder unchanged,
+    and the final verdict is far from every boundary.
+  - Review r5 (focused step 8) accepted the evaluation: the verdict reproduces exactly from an independent re-merge.
+
+## HEPSTATS-SEL3-FACTORIZATION (2026-12-10, login node E6): correlations between cuts and factorization (task hep-statistics SEL-3)
+
+`skills/hep-statistics/scripts/cutflow_factorization.py`, `tests/skills/hep_statistics/test_cutflow_factorization.py`
+(30 tests, about 9 s of test time, 36 s wall on the login node; Python 3.13, NumPy 2.4.6, SciPy 1.17.1; SYNTHETIC
+inputs) and `tests/core/metamorphic_cases_sel3.py`. The acceptance follows the pre-registration
+`docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json` (development record; source
+repository only), committed before any of its quantities was computed.
+
+| Criterion (Part B section 6.6 SEL-3) | Configuration | Result |
+|---|---|---|
+| Under independence, P(p <= alpha) <= alpha (exact summation, two-sided Fisher test) | N = 4, 8, 15, 30, 50; pA, pB in {0.1, 0.3, 0.5, 0.7, 0.95}; alpha = 0.01, 0.05, 0.1, 0.3173 (500 points) | met at every point; largest P(p <= alpha)/alpha 0.20, 0.33, 0.82, 0.78, 0.81 at N = 4, 8, 15, 30, 50 |
+| Holm-corrected family of the three pairs of three independent cuts: familywise rate <= alpha | N = 6, 12; three probability triples; alpha = 0.05, 0.1, 0.3173 (18 points) | met; largest rate 0.45 alpha; uncorrected family (recorded) up to 1.51 alpha (N = 12, all p = 0.5, alpha = 0.3173: 0.478) |
+| Odds ratios and correction factors recovered on synthetic events with known correlations | four constructed 2x2 populations (unit, constant 2, cell-dependent weights; C = 1.5, 1, 1.125; odds ratio 6, 1, 3) and three overlapping regions (Poisson and fixed initial count) | every estimate equal to the population value within 1e-12 (C, sample odds ratio, N-1 efficiencies, overlap covariances) |
+| Section 7.1 coverage, weighted correction factor (fast tier, CMB-2 pattern: >= 0.6827 - 0.03, 2200 toys) | about 2000 events per toy, Gamma(4, 0.25) weights; independent and correlated cells (C = 1, 1.282), seeds 202646001-2 | 0.682 and 0.684: met; mean pull of log C 0.007 and -0.039, pull width 1.006 and 1.007 (recorded) |
+
+Recorded, not judged: the exact coverage of the unweighted log-scale interval of C at 68.27% CL is 0.698 and 0.656
+(independent and correlated cells) at N = 20, 0.686 and 0.681 at N = 50, 0.684 and 0.681 at N = 100, 0.683 and
+0.682 at N = 200 (tables without an estimate are negligible: P(n11 = 0) = 1.9e-5 for the independent cells at N = 20). Oracles: Fisher p-values equal `scipy.stats.fisher_exact`
+and a direct hypergeometric sum; the variance of log C equals the multinomial closed form; the conditional odds-ratio
+interval equals an independent inversion of the noncentral hypergeometric tails; the N-1 intervals equal the SEL-1
+Wilson interval. Negative benchmarks: no event table, cumulative flags and predicates not evaluated are incomplete
+(exit 3); cut sets not closed under the tree, unknown steps, a level outside (0, 1) and a wrong event-table hash are
+rejected (exit 2); an undefined correction factor fails (exit 1); naive quadrature of the relative errors of
+eps_AB, eps_A and eps_B overstates the variance of log C more than threefold at independence. The ledger reaches
+`result_artifact.py` and the publication-gate summary; signed weights and small effective samples route to
+`bootstrap` (`method-switched`).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-UNC2 (2026-12-10/11, Slurm batch nodes and login node E6): statistical correlation of overlapping data, the event-keyed Poisson bootstrap (task hep-statistics UNC-2)
+
+- Tool: `core/stats/poisson_bootstrap.py` (`weights`, `correlate`, `covariance`), tool contract `poisson_bootstrap.json`.
+  Record: docs/dev/hep-statistics-plan/UNC-2.md. SYNTHETIC inputs only.
+- Fast tier (login node, Python 3.13, NumPy 2.4.6, code d070652cb): tests.core.test_poisson_bootstrap 28 OK,
+  tests.core.test_poisson_bootstrap_cli 30 OK, tests.core.test_poisson_bootstrap_study 2 OK. Oracles: SplitMix64
+  reference outputs, Poisson(1) thresholds recomputed in Decimal, a golden key (run 1, event 42: hash
+  0x58786386C1DBF7D2), known-overlap correlations against the exact bootstrap covariance sum a b and the delta method,
+  two processes giving identical weights (integer and text keys alike), the bin-content bootstrap as the negative
+  benchmark.
+- Study `overlap_correlation` (preregistered in fae72c83e before any run on its seeds; seed bases 202641000-202641003,
+  verdict bootstrap 202641900): campaign overlap-correlation2 at 5007395ce, 32 chunks of 8000 toys on hpa-wn11,
+  hpa-wn13 and hpa-wn20 (Python 3.13.18; chunks scanned: no NUL bytes, valid JSON; no node drained within 2 h of a
+  chunk's end), 256000 toys, 0 failed. The study's weights are identical at 5007395ce and d070652cb (hash
+  f9e9770d0a2acebde08669e191c469fcf201a483330ae46ea025e4ee3c3a9f3d over the study's own keys). R = 500 replicas per
+  toy; rule: R1 agreement rule, alpha 0.05, m = 4, z = 2.4977, sigma_comb by a bootstrap over 64 batches of 1000 toys.
+  Delta = mean bootstrap correlation minus the empirical correlation over 64000 toys:
+  - T1 nested sums (rho = 0.7071): empirical 0.70921, bootstrap 0.70665, Delta -0.00256, bound 0.00472: pass; power
+    requirement met (achieved tolerance 0.0089 relative).
+  - T2 overlapping sums (rho = 0.5): 0.49999, 0.49947, Delta -0.00052, bound 0.00785: pass.
+  - T3 averages of Exp(1) values: 0.49345, 0.49685, Delta +0.00340, bound 0.00833: pass.
+  - T4 pass fractions (p = 0.6): 0.50228, 0.49813, Delta -0.00415, bound 0.00778: pass.
+  - T5 negative control, bin-content bootstrap on the overlapping sums: Delta -0.50001, bound 0.00783: rejected as
+    required (a check of the verdict machinery, not of the tool's power).
+  - Verdict: pass (study rule: T1-T4 pass and T5 rejects).
+- Power: the preregistered toy count assumed sigma_comb about (1 - rho^2)/sqrt(N) = 0.0030 at rho = 0.5; the measured
+  sigma_comb is 0.0031-0.0033 for T2-T4, so the power requirement (z + z_beta) sigma_comb <= 0.02 |r_emp| does not
+  hold there: those comparisons resolve a relative error of 0.021 (T2), 0.023 (T3) and 0.021 (T4) at power 0.8, not
+  0.02. No extension was preregistered (more_toys: none); the verdict stands as recorded.
+- Targeted modules: units-fork (691 modules) at 3bb3e9403: 690 OK, 1 failed, `skills.hep-computing.assets.event-display.test_page`, a
+  browser script named test_page.py that holds no unittest case ("NO TESTS RAN", exit 5), so it fails identically
+  wherever it is listed. static-fork and static-head4 (0198b55bc): 30 pass, 0 fail, 2 skip each. units-head4
+  (694 modules) at 0198b55bc and the reader campaigns of this section run after it; their comparison is in the record.
+
+### HEPSTATS-UNC2 addendum (2026-12-11, step-8 review r3 conditions C1 and C2)
+
+- Study evidence (A9.6, review r3 C1):
+  - preregistration `docs/dev/hep-statistics-plan/studies/UNC-2/overlap_correlation.prereg.json` (committed in
+    fae72c83e);
+  - campaign overlap-correlation2 at 5007395ce, config hash
+    7564499b3c7c741e2a0604886f5dde112dec35e52302a1500d0b8fafa295b80f, bundle digest
+    f9030c9196e8b896af924864ea84e22e59129aa781f4f44e64cbd1428ea7e1be;
+  - Slurm partition edr1-al9_short_serial, job 8342484 (pilot c0000) and array job 8347380_0-30 (c0001-c0031), all 32
+    COMPLETED (hpa-wn11 28, hpa-wn20 3, hpa-wn13 1; 0.53 core-hours, MaxRSS at most 49 MB);
+  - batch environment `/ceph/work/AMS/hsinyichou/hep-detector-reco/env/py313`: Python 3.13.18 (recorded per chunk),
+    NumPy 2.4.6 and SciPy 1.17.1 (read from the installed environment on 2026-12-11; the chunk records carry only the
+    Python version).
+- Achieved power (review r3 N5): at the preregistered 0.02 relative tolerance the power is 1.00 (T1), 0.75 (T2), 0.68
+  (T3) and 0.77 (T4), against the 0.8 the toy count was sized for; the corresponding resolvable relative errors at
+  power 0.8 are those given above.
+- Targeted-module comparison (review r3 C2; this replaces the units-head4 sentence above, which named a campaign that
+  never fully ran: its 25 x 28 chunking was rejected, and units-head5 was closed because its pilot node hpa-wn12 was
+  drained within 2 h of the pilot's end): units-head6 (694 modules, 32 chunks of 22, at 0198b55bc, whose code equals
+  the final HEAD's) against units-fork (691 modules, 25 chunks of 28, at 3bb3e9403).
+  - units-head6: Slurm partition edr1-al9_short_serial, jobs 8360138 (pilot c0000) and 8360666_0-30, all 32 COMPLETED
+    on hpa-wn11, hpa-wn14 and hpa-wn18 between 11:20:22Z and 12:37:34Z (2.46 core-hours, MaxRSS at most 379 MB);
+    693 OK, 1 failed, 0 timed out; scan: no NUL bytes, valid JSON, no truncated log, no chunk overlaps the
+    07:20-07:50Z ceph stall.
+  - units-fork: jobs 8342885 and 8347891, 25 COMPLETED; 690 OK, 1 failed (re-scanned 2026-12-11 11:52Z: clean).
+  - Module by module: the 691 shared modules have the same outcome and the same number of tests at both commits
+    (12220 tests, 574 skipped); the only failure is `skills.hep-computing.assets.event-display.test_page` ("NO TESTS
+    RAN") at both. The 3 new modules pass: tests.core.test_poisson_bootstrap 28, test_poisson_bootstrap_cli 30,
+    test_poisson_bootstrap_study 2 (60 tests).
+  - static-head4 (0198b55bc, job 8348306, hpa-wn14): 30 pass, 0 fail, 2 skip, the same as static-fork (job 8342188).
+- Documentation note (review r3 N4): event keys, strings and integers alike, are limited to 4300 decimal digits,
+  and `event_hash` and `key_bytes` canonicalize their values themselves (a canonical decimal string hashes as its
+  integer), so callers importing them get the CLI's weights; the module docstring states this. The reference pages
+  `core-stats-commands.md` section 24 and `resampling.md` describe canonical keys but do not repeat the digit limit.
+
+## HEPSTATS-SEL2-CUTFLOW (2026-12-10, login node E6): cutflow efficiencies and their covariance (task hep-statistics SEL-2)
+
+`skills/hep-statistics/scripts/cutflow_stats.py`, `tests/skills/hep_statistics/test_cutflow_stats.py` (30 tests, about
+42 s on the login node; Python 3.13, NumPy 2.4.6, SciPy 1.17.1; SYNTHETIC inputs). Exact coverage of the tool's
+intervals by summation over the binomial distribution, pre-registered in
+`docs/dev/hep-statistics-plan/studies/SEL-2/exact_coverage.prereg.json` (development record; source repository only):
+SEL-1's grid of 115 efficiencies, n = 2 ... 1000 (SEL-1's set) for one step, and the second step of a chain
+(n0 = 5, 20, 100; first-step efficiency 0.3, 0.7) conditional on a positive parent count; criterion mean coverage
+>= cl - 0.02 `[Proposal]`, Clopper-Pearson pointwise.
+
+| Method | One step: smallest mean / minimum (68.27%; 95%) | Chain, conditional: smallest mean / minimum (68.27%; 95%) | Criterion |
+|---|---|---|---|
+| Wilson, modified | 0.6869 / 0.3681; 0.9532 / 0.9164 | 0.7179 / 0.5408; 0.9562 / 0.9439 | met |
+| Jeffreys, modified | 0.7044 / 0.5298; 0.9534 / 0.8996 | 0.7300 / 0.6341; 0.9567 / 0.9384 | met |
+| Clopper-Pearson | 0.7310 / 0.6829; 0.9591 / 0.9508 | 0.7846 / 0.7294; 0.9701 / 0.9595 | met; pointwise >= cl |
+| Wald (negative control, n = 10, 20) | 0.5031 / 0.0; 0.6703 / 0.0010 | not run | fails, as pre-registered |
+
+The one-step intervals equal `efficiency.py`'s to 1e-12 (the one-step numbers are SEL-1's, after its step-8
+correction). The covariance oracles hold: the unit-weight cumulative covariance equals E_k (1 - E_j)/n_0 to 1e-15,
+conditional efficiencies of a chain have zero covariance, the relative variances telescope to 1/n_k - 1/n_0; for the
+weighted example cutflow the delta-method covariance equals the formula of the reference with the declared C_ab to
+1e-9, the same from the event table and from the aggregates with weight products; conditional toys at n_top = 5,
+p = 0.4 per step give corr(eps_1, eps_2) = -0.60 within 0.03 (60000 toys) and eps_3 uncorrelated. Negative tests: the
+quadrature of the relative errors of n_k and n_0 overstates sigma(E) by sqrt((1 + E)/(1 - E)) (2.0 at E = 0.6); a
+weight change without C_ab or event table, a missing entry and a bootstrap without event table give `incomplete`;
+every applicability condition of the three operations fires in a test. The covariance toy study
+(`studies/SEL-2/covariance_toys.prereg.json`) runs as a Slurm campaign; its result is added by the package record.
+
+Passing checks show software consistency, not physical validity.
+
+Correction (step 8, review r1, 2026-12-11; follows HEPSTATS-SEL2-CUTFLOW): a non-negative-weight efficiency above 1
+(an upward weight change with `weight_products`, eps = 1.188) gave an inverted Wilson interval and NaN Jeffreys and
+Clopper-Pearson lower bounds with exit 0. Such efficiencies, and those with a weight change between their two steps,
+now get the normal interval with the warning `effective-count-interval`, and the output is strict JSON. Toys whose
+cells cannot be formed from the aggregates now give `incomplete` (exit 3), and a missing covariance is named in the
+ledger (`covariance-inputs-complete`); the propagation through `result_artifact.py` to the publication gate is tested
+(`ArtifactPropagation`). The exact-coverage numbers above are unchanged (unit-weight intervals untouched). The
+covariance toy study has not run yet: until its verdict passes the capability is demonstrated on synthetic data, not
+tested.
+
+Correction (step 8, review r2, 2026-12-11; follows the r1 correction): the r1 normal interval for weighted
+efficiencies with a weight change between their steps undercovered near the boundary (reviewer toys, 3000 each: 0.31 /
+0.39 at 68% / 95% for scale factor 1.2, cut efficiency 0.99, about 50 events; 0.64 / 0.87 for scale factor 0.9, cut
+efficiency 0.998, about 1000 events). Inside [0, 1] the effective-count interval is restored (0.74 / 0.965 in the
+second case; `ReviewR2.test_downward_scale_factor_near_the_boundary_covers`, 400 toys, 0.9725 at 95% against 0.885
+with the r1 code); above 1 the normal interval stays, and the warning and the reference give these undercoverage
+numbers. Neither interval is coverage-validated near the boundary: use `efficiency-bootstrap` on the event table there.
+
+Correction (step 8, review r3, 2026-12-11; follows the r2 correction): the r2 text says the weight-change intervals
+undercover "when few events fail". The driver is the effective number of failures n_eff (1 - eps): with scale factor
+1.1, cut efficiency 0.9 and Poisson(5000) events (about 500 failing, n_eff (1 - eps) about 4.5) the effective-count
+interval covered 0.79 / 0.917 at 68% / 95% (reviewer toys, 2000, seed 20261212), and with scale factor 1.05, cut
+efficiency 0.95 and Poisson(300) events (truth 0.9975, estimates on both sides of 1) 0.54 / 0.78. The r1 fix's normal
+interval (7d3704ab1) covered 0.945 and 0.941 there: these are the cost of keeping the effective-count interval inside
+[0, 1], against larger gains for downward scale factors and efficiencies near 0. Also: a variance that is zero only
+to rounding gave a zero-width effective-count interval (scale factor 0.9, all 12 events passing: n_eff 6.5e15); it
+now falls back to Kish's n_eff like an exact zero (`ReviewR2.test_variance_zero_to_rounding_uses_the_kish_count`).
+The covariance formula of the covariance toy study is unchanged (float.hex-identical matrices for u200, u20, w1, w2).
+
+Correction (step 8, review r4, 2026-12-11; follows the r3 correction): the r3 text replaced the trigger "few events
+fail" with "small n_eff (1 - eps)"; both apply. With scale factor 0.9, cut efficiency 0.998, Poisson(1000) events and
+a log-normal base weight (about 2 failing events, population n_eff (1 - eps) about 4500) the effective-count interval
+covers about 0.92 at 95% (reviewer toys, 2000). The row's own n_eff (1 - eps) is not a diagnostic: in the reviewer's
+toys it is anti-correlated with coverage (scale factors spread over [0.97, 1], about 100 events, cut efficiency
+0.995: rows above 100, all with no failing event, covered 0.000, rows below 10 covered 0.968); `efficiency-bootstrap` on the event table is the check. The r2 figure
+0.74 / 0.965 for scale factor 0.9, cut efficiency 0.998, about 1000 events (unit base weight) predates the r3 Kish
+fallback (C10): with it that setting covers about 0.75 to 0.77 / 0.998 to 0.999 (two seeds, 2000 toys each).
+
+## HEPSTATS-SEL2-COVARIANCE-TOYS (2026-12-11, Slurm): covariance of the cutflow efficiencies in toys (task hep-statistics SEL-2)
+
+- Pre-registered study `covariance_toys` (`docs/dev/hep-statistics-plan/studies/SEL-2/covariance_toys.prereg.json`,
+  committed in ade6b14cb; script `covariance_toys.py` beside it; development record, source repository only), run at
+  dea44abe1. The tool's covariance formula is unchanged since then: `formula()` gives float.hex-identical matrices
+  for every setting with the dea44abe1 and the current `cutflow_stats.py`. SYNTHETIC inputs.
+- Settings: u200 and u20 (unit weights, fixed top count, the multinomial formula, R1 agreement rule, power
+  tolerance 0.02); w1 and w2 (Poisson number of events, log-normal weights; w2 signed with a per-event scale factor
+  from one step on and its `weight_products`; the delta-method formula, R1 approximation rule, tau 0.05; negative
+  control: Var(E_k) with W_k and W_0 treated as independent). 500000 toys per setting (seeds from base 202645000),
+  100 groups for the bootstrap of sigma_comb; m = 24 tested entries, family alpha 0.05, beta 0.2.
+- Result: PASS, no notes. 500000 toys per setting, 0 failed. All 24 tested covariance entries hold; the largest
+  |delta| is 0.0064 (u200 Cov(E2, E3), bound 0.0091) for unit weights and 0.0056 (w1 Var(E2), bound 0.0562) for
+  weights; every row is powered, the tightest u200 Cov(E1, E3) at (z + z_beta) sigma_comb = 0.0190 against 0.02.
+  The four negative controls are rejected and design-valid (delta 7.98, 2.98 for w1; 7.96, 2.88 for w2).
+- Evidence (A9.6): campaign covariance-toys2, pilot request SEL-2-covariance-toys2-10 (c0000, job 8359582_0) and full
+  request SEL-2-covariance-toys2-42 (c0001-c0009, jobs 8360267_0-8); configuration hash 968529339f4edd46 and bundle
+  digest a30123a087f0d14d (both requests); partition edr1-al9_short_serial, 1 CPU, 2000 MB, 01:00:00 (elapsed 15-25 s
+  per chunk); nodes hpa-wn11 and hpa-wn14; environment from `env.lock`: Python 3.13.18 (also in every chunk's meta),
+  NumPy 2.4.6, SciPy 1.17.1. Merge complete, 10 of 10 chunks, no problems (sha256 of the merge file a03be65a7a90df1d,
+  of the merged counts 1a85df28556a25b7, of the verdict file bf3d3df268cfff14).
+- Chunk validity (ceph incident of 2026-12-11): every chunk ran after the 07:20-07:50Z stall (10:53-12:08Z); its
+  content is clean (no NUL bytes, every JSON parses); neither node showed a drain event at 12:44Z (the 2-h window of
+  the last chunk closes at 14:08Z; the recheck is in the SEL-2 development record). Chunks c0001-c0004 each carry one
+  `preempted-or-evicted` restart record before their single done attempt; each has one output with the full counts
+  (50000 toys per setting, 0 failed).
+- Disclosure: the frozen script's verdict command stopped at json.dumps on a numpy bool; the same verdict() was
+  called in-process and serialized with a converter, with no other change; the bug is in the study script and is
+  left unfixed because the study is frozen.
+- Grade: with the four parts of the test set passing (oracles, exact coverage, negative and routing tests with the
+  propagation to the result artifact, and this study) and the applicability declared, the capability-matrix row
+  changes from demonstrated-on-synthetic-data to tested.
+
+## HEPSTATS-TST5 (2026-12-10, login node and Slurm E6): 2D look-elsewhere effect by the Euler-characteristic expansion (task hep-statistics TST-5)
+
+`skills/hep-statistics/scripts/look_elsewhere_2d.py` over `core/stats/euler_characteristic.py` (hep-statistics TST-5,
+Part B section 6.3), tool contract `look_elsewhere_2d.json` 1.2.0, and the 2D cross-check block of
+`global_significance.py`. Contract change: `trials_method` gains `euler-characteristic` (contracts 3.35.0). Synthetic
+inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13): `tests/core/test_stats_euler_characteristic.py` 18 OK,
+  `tests/skills/hep_statistics/test_look_elsewhere_2d.py` 13 OK, `tests/contracts/test_trials_method_euler.py` 5 OK,
+  `tests/skills/hep_statistics/test_global_significance.py` 10 OK.
+  - Oracles: the lattice Euler characteristic of hand-built sets; chi2 tails equal SciPy's; N1 and N2 recovered
+    exactly from synthetic Euler characteristics; a stationary Gaussian field with analytic N1 and N2 (lattice
+    Lipschitz-Killing curvatures) recovered within 15%; the s = 1 form on a chi2_2 field underestimates (negative).
+  - Routes and refusals for every applicability condition; the ledger; `toy_check` at the observed statistic when 10
+    or more toys reach it; the 2D toys of `global_significance.py` equal an independent vectorized scan (150 toys).
+- Study `ec_2d` (A9.6 tier 3): preregistration `docs/dev/hep-statistics-plan/studies/TST-5/ec_2d2.prereg.json`,
+  committed in ef0cc938b before any request. It supersedes `ec_2d.prereg.json`, which was never submitted (review r1
+  B1/B2: items 0-299 of its stream were evaluated before its commit; full disclosure in the new file). Seed base
+  202636201, of which no toy had been run before the campaign.
+  - Run commit ef0cc938b, campaign `ec2d2`: pilot TST-5-ec2d2-20 (c0000, Slurm job 8340579, hpa-wn14) and full
+    TST-5-ec2d2-34 (c0001-c0019, job 8342252, hpa-wn13), 1 CPU, 2000 MB, partition `edr1-al9_short_serial`; about
+    41 s per chunk of 25,000 toys; Python 3.13.18, NumPy 2.4.6 (`env.lock`). Config hash `4e3ec70b…`, bundle
+    `cbd572b4…`; merged file sha256 `b792b524…`; merge complete, 20 of 20 chunks, no problems.
+  - Design: unit-variance Gaussian fields, kernel width 3 grid units; chi2_1 = X1², chi2_2 = X1² + X2² and
+    q0 = max(X1, 0)² on a 50 x 50 rectangle (boundary included); N1, N2 fitted at levels (1, 2) from the same toys;
+    5 levels per field at expansion p = 1e-3, 3e-3, 1e-2, 3e-2, 0.1; m = 15, z = 2.935; tau_approx 0.20, 0.20, 0.20,
+    0.176, 0.15. Negative control: the s = 1 form on a chi2_2 field on a 96 x 96 torus (N1 = 0, N2 about 80) at the
+    p = 1e-2 level, which must be rejected. 500,000 toys.
+
+| Field | p (expansion) | Exceedances | p_toy | Relative difference | Bound (tau + z sigma) | Result |
+|---|---|---|---|---|---|---|
+| chi2_1 | 1e-3 | 443 | 0.000886 | +0.113 | 0.355 | pass |
+| chi2_1 | 3e-3 | 1343 | 0.00269 | +0.102 | 0.288 | pass |
+| chi2_1 | 1e-2 | 4585 | 0.00917 | +0.076 | 0.247 | pass |
+| chi2_1 | 3e-2 | 13717 | 0.0274 | +0.080 | 0.203 | pass |
+| chi2_1 | 0.1 | 45063 | 0.0901 | +0.096 | 0.165 | pass |
+| chi2_2 | 1e-3 | 416 | 0.000832 | +0.213 | 0.375 | pass |
+| chi2_2 | 3e-3 | 1340 | 0.00268 | +0.130 | 0.291 | pass |
+| chi2_2 | 1e-2 | 4595 | 0.00919 | +0.098 | 0.247 | pass |
+| chi2_2 | 3e-2 | 13801 | 0.0276 | +0.097 | 0.203 | pass |
+| chi2_2 | 0.1 | 45260 | 0.0905 | +0.115 | 0.165 | pass |
+| q0 | 1e-3 | 444 | 0.000888 | +0.112 | 0.355 | pass |
+| q0 | 3e-3 | 1423 | 0.00285 | +0.042 | 0.281 | pass |
+| q0 | 1e-2 | 4679 | 0.00936 | +0.057 | 0.245 | pass |
+| q0 | 3e-2 | 13983 | 0.0280 | +0.061 | 0.202 | pass |
+| q0 | 0.1 | 45868 | 0.0917 | +0.079 | 0.164 | pass |
+| control (s = 1 form, torus chi2_2) | 1e-2 | 4421 | 0.00884 | -0.544 | 0.220 (must exceed) | rejected (pass) |
+
+  - Verdict: pass. Fitted coefficients (merged): chi2_1 N1 7.72, N2 16.57; chi2_2 N1 9.25, N2 21.25 (analytic 9.15,
+    20.9); q0 N1 3.86, N2 8.28. The expansion overestimates throughout (+4% to +21%), as expected near these levels.
+  - Bias at p = 0.1, recorded as the spec asks: chi2_1 +9.6%, chi2_2 +11.5%, q0 +7.9%. The chi2_2 value is above the
+    spec's "about 10%" at which tau_approx at p = 0.1 is to be raised. The preregistration fixed tau before the run and
+    the comparison passes at the stricter 0.15, so the verdict stands; raising tau would only widen the tolerance.
+- FORK (3bb3e9403) against HEAD (baeaabe55), batch nodes hpa-wn11, hpa-wn13, hpa-wn14 and hpa-wn17:
+  - Static checks (static-fork-2 job 8337032, static-head3 job 8342578): 30 pass, 2 skip, 0 fail on both sides, every
+    check with the same status. The skips are `claude-plugin-validate` and `codex-plugin-load`. (An earlier HEAD,
+    ef0cc938b, failed `reference_inventory` with a stale inventory; regenerated in baeaabe55.)
+  - Privacy (privacy-fork-6 job 8338581, privacy-head3 job 8342836): `tests.adapters.test_batch_privacy` OK on both.
+  - 714 targeted modules in 25 chunks: units-fork2 (jobs 8342136 c0000, 8342387 c0001-c0024) against units-head3
+    (job 8343065). HEAD has 713 OK; FORK has 710 OK. The differences are the three new modules, which do not exist at
+    FORK, and `test_global_significance` (7 tests at FORK, 10 at HEAD, the new 2D class). The one failure on both sides
+    is `skills.hep-computing.assets.event-display.test_page` ("NO TESTS RAN": a page helper without test cases).
+    Every other module has the same status and test count on both sides.
+  - Content scans clean on every chunk: no NUL bytes, no truncated log, valid JSON, no "Failed to find font". No node
+    was drained within 2 h after its last chunk ended (last ends: hpa-wn14 12:42Z, hpa-wn11 17:36Z, hpa-wn17 18:20Z,
+    hpa-wn13 18:22Z; `sacctmgr show event` shows no event on these nodes).
+
+Passing checks show software consistency, not physical validity.
+
+## HEPSTATS-TST5-R3 (2026-12-10, login node E6): corrections after review r3 (task hep-statistics TST-5)
+
+Corrections to HEPSTATS-TST5 above, which is left as written.
+- Bias: the sentence "The expansion overestimates throughout (+4% to +21%), as expected near these levels" overstates
+  what is expected. The spec expects an overestimate near p = 0.1 only, about +6% (1D) and +7-8% (2D chi2_1). The
+  measured overestimate is +4% to +21% over p in [1e-3, 0.1] and +8% to +12% at p = 0.1, in the study geometry
+  (kernel width 3 grid units, 50 x 50 grid). At p <= 1e-2 it is significant, for example chi2_2 +0.213 +- 0.060 at
+  1e-3 and chi2_1 +0.076 +- 0.016 at 1e-2. The correct s = 2 expansion on the control torus field (no boundary) is
+  also +12.6% at u = 24.338 (review r3). The overestimate is in the conservative direction and its cause is not
+  established.
+- Configuration hashes: the pilot TST-5-ec2d2-20 (chunk c0000) ran with config hash `4163a350…`, and the full run
+  TST-5-ec2d2-34 with `4e3ec70b…`. Both used the same bundle `cbd572b4…` and prereg.
+- Post-run power: at chi2_2 p = 1e-3, (z + z_0.8) sigma_comb = 0.225, above tau = 0.20 (chi2_1 0.200, q0 0.199). The
+  toy p came out 17% below the target, and the relative sigma scales with p_euler / p_toy. The prereg's statement
+  "room for a toy p up to about 30% below the target" does not hold: 30% would give 0.288. The pass is not affected.
+- Covariance in the run-time check: the contract and docstring said that the check's sigma is conservative because
+  the fit and the toy count are positively correlated. Review r2 measured the effect on sigma at 1% or less, and its
+  sign is slightly negative for chi2_2. The text now says that the covariance is ignored and changes sigma by about 1%
+  either way. The study's verdict uses the exact covariance and is unaffected.
+- Downstream propagation (spec 7.1 part 4): `tests/skills/hep_statistics/test_look_elsewhere_2d.py`
+  `DownstreamPropagation` builds the artifact with `result_artifact.py` and runs `publication_gate`. The ledger
+  arrives unchanged, and the gate summary lists only `toys-under-null` (declared, or warned when undeclared).
+
+## HEPSTATS-SEL4-CUT-OPTIMIZATION (2026-12-11, Slurm E6): statistics of cut optimization (task hep-statistics SEL-4)
+
+`skills/hep-statistics/scripts/cutflow_optimize.py` (hep-statistics SEL-4, Part B section 6.6): figures of merit of
+candidate cuts on `cutflow/1` with MC errors, the choice (smoothing, plateau), the `optimization-biased` label for a
+same-sample choice, held-out and K-fold evaluation, and an approximate bootstrap calibration. Synthetic inputs only.
+
+- Fast tier (login node, lrun, Linux EL9 x86_64, Python 3.13): `tests/skills/hep_statistics/test_cutflow_optimize.py`
+  39 OK. It covers figure oracles, the binomial and fixed-denominator efficiency errors, the label and the evidence
+  that lifts it (a completed holdout of the same cutflow document, at least two candidates and the same choice
+  procedure; none with `--optimized-elsewhere`), blinding of data samples, and incomplete states (exit 3).
+- Acceptance study `optimization_bias`: preregistration
+  `docs/dev/hep-statistics-plan/studies/SEL-4/optimization_bias.prereg.json`, committed in 49e69e4b7 before any
+  request. Run commit f588dd214 (study files unchanged since 49e69e4b7), campaign `optimization-bias`, request
+  SEL-4-optimization-bias-10, one chunk with all 4000 toys, so it is the study result. Slurm job 8351539, node
+  hpa-wn14, 02:34:51Z to 02:35:21Z; Python 3.13.18. Bundle `459235a2…`; merged file sha256 `3bf43924…`.
+  - Tests (agreement, m = 4, z = 2.4977): the mean relative difference of the held-out (K = 2) and K-fold (K = 5)
+    signal efficiency and background yield from the truth at the chosen cut is within z sigma_comb.
+
+| Test | Mean relative difference | sigma_comb | Bound | Result |
+|---|---|---|---|---|
+| held_out:eff | -0.00016 | 0.00101 | 0.00251 | pass |
+| held_out:b | +0.00222 | 0.00171 | 0.00428 | pass |
+| kfold:eff | -0.00040 | 0.00050 | 0.00126 | pass |
+| kfold:b | +0.00001 | 0.00122 | 0.00305 | pass |
+
+  - Verdict: pass; the power condition holds for all four tests. Reported, not tested: the same-sample values are
+    biased by +0.881% (efficiency, z 18.7), -1.917% (background, z -16.4) and +2.028% (Asimov Z, z 26.7). The claim
+    is "no bias detectable at the realized bounds" in this model, not "no bias up to 2%". The held-out and K-fold
+    Asimov Z values (+0.29% and +1.07%) carry the plug-in bias of the non-linear figure.
+- FORK (36fc8afc6) against HEAD (f6e341478), batch nodes hpa-wn11, hpa-wn14 and hpa-wn20:
+  - 701 targeted modules in 31 chunks of 23: units-fork2 (jobs 8350785 and 8355139, c0000-c0020) with
+    units-fork2-redo2 (jobs 8357984 and 8359034, c0021-c0030 redone after hpa-wn16 failed them) against units-head5
+    (jobs 8358514 and 8360170). HEAD has 700 OK; FORK has 698 OK. Differences: `test_cutflow_optimize` (new, absent
+    at FORK) and `test_multiple_testing` (a known flake at FORK). `skills.hep-computing.assets.event-display.test_page`
+    reports NO TESTS RAN on both sides. Every other module has the same status on both sides.
+  - Static checks (static-fork job 8350279, static-head5 job 8360080): FORK 30 pass, 2 skip, 0 fail. HEAD failed the
+    naming gate with 12 new findings, all identifiers in SEL-4 files. They were renamed in 5a412349a (identifiers only;
+    output keys and behaviour unchanged), and `tools/check_naming.py` then passes. The skips are
+    `claude-plugin-validate` and `codex-plugin-load`.
+  - Content scans clean: no NUL bytes, no truncated log, valid JSON, no subprocess timeout, no "Failed to find font".
+    No chunk node was drained within 2 h after the chunk ended, and no chunk overlapped the 07:20-07:50Z ceph stall.
+
+Passing checks show software consistency, not physical validity.
+
+Correction (2026-12-11, review r5 C1): the merged-file sha256 `3bf43924…` cited above for the `optimization_bias`
+study is wrong; it is the hash of a local working copy, not of the campaign's merged file. The correct values are:
+the merged file `optimization-bias.merged.json`, sha256 `dbcafa7e…`; the run record's `output_hashes.merged` (the
+sha256 of the serialized merged result), `5ebe8b5e…`; the chunk output `chunks/c0000.json`, `9d4c53f5…`. The bundle
+`459235a2…` and every number above are unchanged.
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE (2026-12-11, login node E6): cutflow comparison and synchronization, cutflow_compare.py (task hep-statistics SEL-6)
+
+- Synthetic inputs only. Linux EL9 x86_64, Python 3.13.18, login node (lrun, OMP_NUM_THREADS=1). Stdlib tool; SciPy
+  only in the development comparisons below, not in the tool or the test.
+- `tests.skills.hep_statistics.test_cutflow_compare`: 41 tests, 26.1 s, peak RSS 106 MiB (fast tier, one process).
+- Oracles (development runs, before the test was frozen): `fisher_exact` against `scipy.stats.fisher_exact` on 20,000
+  random 2 x 2 tables, largest relative difference 1.7e-12; a table with 2 x 10^6 events gives 8.738887401812767e-05
+  against SciPy's 8.738887405876261e-05. `mcnemar_exact` against `scipy.stats.binomtest`: largest relative
+  difference 6.9e-13. Committed test: 3000 random tables and the 2 x 10^6-event table against SciPy (skipped when
+  SciPy is absent), McNemar against the binomial closed form, the delta-method variance against the per-event sum,
+  the unit-weight reduction, the nested published-variance formula.
+- Pre-registered coverage (`docs/dev/hep-statistics-plan/studies/SEL-6/coverage.prereg.json`, committed 4feab33a1
+  before the first run on the study seeds), measured:
+  - E1 Fisher exact size, 70 grid points (exact sums): largest size/alpha 0.805 (criterion <= 1).
+  - E2 McNemar exact size, 18 points: largest size/alpha 0.803 (criterion <= 1).
+  - C3 weighted stepwise test, N = 2000 toys per setting, m = 9, per-step non-rejection fractions (criterion >= 0.935):
+    W1 lognormal weights 0.947, 0.9415, 0.947; W2 10% negative weights 0.948, 0.953, 0.944; W3 weight change at step 2
+    0.944, 0.9555, 0.951. Holm family-wise rejection (recorded, no criterion): 0.0465, 0.0435, 0.044. Power at a
+    shift p1 = 0.80 -> 0.75 (W1): 0.9975.
+  - C4 published comparison at tau = 0, N = 2000 toys, every-step agreement fraction (criterion >= 0.935): P1 constant
+    weights 0.952, P2 lognormal weights with sqrt(sumw2) stated uncertainties 0.955.
+- Example `examples/recasting/published_cutflow.json` (synthetic published-style cutflow of the J7 benchmark point and
+  a recast sample): `contracts/cutflow.py validate` ok, exit 0. `published --tolerance-fraction 0.2`: status ok,
+  agrees on all 5 steps, z = 2.5758 (m = 5). At tau = 0 it disagrees at `trigger_and_cleaning` (pull -2.93) and
+  `met_gt_200` (pull -2.91).
+- Sync: identical inputs give b = c = 0 at every step; 7 injected discordant events are listed by key at their
+  step; a balanced 500/500 discordance has McNemar p = 1 and the sync still fails the tolerance.
+- Ledger: a cumulative request routes to the stepwise operation (method-switched, not overridable); the result
+  passes `result_artifact.build`, `validate_artifact` (no error) and `publication_gate`; an incomplete run is not
+  passed by the gate.
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE-R1 (2026-12-11, login node E6): review r1 rework (task hep-statistics SEL-6)
+
+- B1: `stepwise` routes to `paired` only for samples of the same kind whose shared event keys are at least half of
+  both tables (0.5 `[Proposal]`); data and simulation are never paired automatically. Keys that collide without
+  being pairs are warned (`event-keys-not-paired`). The route can be overridden both ways with a justification.
+  The reviewer's case of independent data and simulation keyed (1, 0..299), which had given McNemar on chance
+  matches, now gives the unpaired Fisher test with the warning (new negative test). 30 colliding keys out of 300
+  between two simulations give a paired overlap of 0.1: no route, warned.
+- C3: `published` with no comparable step is `incomplete` (exit 3, `agrees: null`), no longer `ok` with m = 0.
+- `tests.skills.hep_statistics.test_cutflow_compare`: 44 tests OK, 34.6 s. The pre-registered coverage output is
+  byte-identical to the first run (E1, E2, C3, C4 unchanged). 15 reader modules and 12 tool checks pass, including
+  check_naming (no new finding) and the contract checker.
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE-R2 (2026-12-11, login node E6): review r2 rework (task hep-statistics SEL-6)
+
+- C-r2-1: the code comment, `core-stats-commands.md` and the contract now say what is actually warned. Equal keys
+  are taken as the same events, so two independent samples of the same kind keyed by row index are paired, with
+  no warning. The unpaired test is kept with the `samples-unpaired` override (new test). A threshold override
+  outside [0, 1] is rejected.
+- C-r2-2: in `paired`, a step with no event at risk has a null p-value with a reason and is left out of Holm's m.
+  A run with no matched event is `incomplete`, exit 3 (new test).
+- `tests.skills.hep_statistics.test_cutflow_compare`: 46 tests OK, 35.7 s. The pre-registered coverage output is
+  byte-identical to the first run. 13 reader modules and 12 tool checks pass, including check_naming (no new
+  finding).
+
+## HEPSTATS-SEL6-CUTFLOW-COMPARE-CAMPAIGNS (2026-12-11, Slurm, E6): FORK/HEAD comparison and run of record (task hep-statistics SEL-6)
+
+Campaigns at FORK 36fc8afc6 and HEAD ae2258b4d, with the 8-node exclude list. The ceph incident of 07:20-07:50Z
+voided the first units, static-head and privacy-fork runs, which were redone. The runs below used nodes hpa-wn11,
+wn14 and wn18. None of them was drained, none overlapped the incident window, and every record is free of NUL bytes,
+timeouts and truncation.
+- Run of record for the pre-registered coverage (review r1 C1): job 8360709_0 (units-head4 chunk c0001, hpa-wn11),
+  `tests.skills.hep_statistics.test_cutflow_compare` 46 OK in 12.2 s. Its coverage output is byte-identical to the
+  login-node runs: E1 0.805 and E2 0.803 times alpha; C3 non-rejection 0.9415-0.9555; C4 agreement 0.952 and 0.955.
+  Grade unchanged: tested (fast tier, full pre-registered N).
+- Targeted test modules: 803 at both commits (the same list and order), 33 chunks each. 802 have the same test count
+  and status at both commits. The only difference is `test_cutflow_compare`: an import error at FORK (the module is
+  new), 46 OK at HEAD. Two modules are not OK at both commits, in the same way:
+  `profiles.theory.cr-secondary-antiprotons.tests.test_published_sets` (No module named 'test_artifacts') and the
+  event-display `test_page` (no tests ran). Both are outside SEL-6.
+- Static check (`run_all_checks --part static`): 32 checks with the same outcome at both commits. 30 pass; 2 skip
+  at both.
+- `test_batch_privacy`: 1 OK at both commits.
+
 ## HEPSTATS-T2-F1 (2026-12-11, login node E6): four-part tests of six Step 0 default tools (task hep-statistics T2-F1)
 
 - Scope: `poisson_diagnostics.py cls-limit`, `combine_measurements.py`, `pdf_reweighting.py`, `statistical_toys.py

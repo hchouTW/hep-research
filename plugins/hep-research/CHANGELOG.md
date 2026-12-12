@@ -5,6 +5,184 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
+  full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
+  control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION
+  HEPSTATS-CMB-2-GATE). `unfolding.md` (review r1): fully Bayesian and unbinned unfolding need the same gate rule with
+  their own outer toys; `unfolding_coverage_gate.py` does not support them.
+- hep-statistics CMB-2 (unfolding coverage gate): new skill script `skills/hep-statistics/scripts/unfolding_coverage_gate.py` (standard library) with tool contract `contracts/tool_contracts/unfolding_coverage_gate.json`
+  (1.2.0; applicability on every operation; `core/stats/applicability_table.json` regenerated). `plan` gives the toy
+  count of the gate (m = (bins + 1) x truths tests; N >= z^2_{1-alpha/m} C (1 - C) / delta^2 and N >= C (1 - C) /
+  0.01^2); `gate` runs the outer-toy coverage of `unfolding_diagnostics.py outer-coverage` at every truth of a family
+  declared in advance (at least 3 `[Proposal]`) and fails the run (status `failed`, exit 1) when a per-bin or joint
+  coverage point estimate is below nominal - delta (delta = min(0.03, 0.3 (1 - C)) `[Proposal]`); every test passing
+  with fewer toys than required is `incomplete` (exit 3); one-sided Clopper-Pearson upper bounds are reported as
+  information. Procedure options: Tikhonov or TSVD, strength chosen per toy (GCV, LOO-CV, L-curve corner) or fixed,
+  undersmoothing, and iterated bias-corrected intervals; the joint Delta chi^2 test has a declared inverse or
+  pseudo-inverse (declared rank) rule. `choose` picks the strongest setting that passes and verifies it on independent
+  toys. The output's `coverage_report` fulfils the `coverage-report` obligation of the R8 `regularization` extension
+  point. New test module `tests/skills/hep_statistics/test_unfolding_coverage_gate.py`; references `unfolding.md`
+  (coverage gate; fully Bayesian and unbinned unfolding evaluated, not included), `core-stats-commands.md` (section
+  25), `skill-scripts.md`, `applicability.md`, `extension-points.md`; capability matrix and map (item CMB-2 on
+  `unfolding`). Existing tools are unchanged.
+- hep-statistics UNC-5 (Fisher forecasts and experiment design): new skill script
+  `skills/hep-statistics/scripts/fisher_forecast.py` (`forecast --spec SPEC [--poi] [--k] [--toys --seed]
+  [--tau-approx] [--applicability]`, needs NumPy): the Fisher matrix at theta0 of a linear-Gaussian, Jacobian
+  (Gaussian or Poisson) or model-spec/1 (builtins binned-poisson and gaussian-chi2/<family>, on their Asimov data)
+  spec, Sigma = F^-1, marginal and conditional errors, correlations, degenerate directions, information gain against a
+  prior box, `expected_relative_uncertainty` of a parameter of interest and projections to k times the exposure (data
+  information times k; constraints, priors and a declared `covariance_fixed` stay; for every Gaussian form the given
+  covariance is the total at k = 1 and `covariance_fixed` the part of it that stays, so at k the covariance is
+  (C - C_fixed) / k + C_fixed). Every output is labeled
+  `projection` (result_artifact.py carries it; the publication gate fails it). Nonlinear models: the new condition
+  `asimov-quadratic` (Asimov -ln L at theta0 +- 1 sigma along the eigen-directions against 0.5, threshold 0.1
+  [Proposal], on_fail calibrate) leaves the run incomplete (exit 3) until `--toys` compares the forecast errors with
+  the toy spreads by the R1 approximation rule (tau 0.1 [Proposal]); where the toys disagree, the reported
+  `forecast_errors` are the toy spreads. Toy fits run in error units (u = x / sigma, not centred, bounds mapped back
+  exactly; refit in parameter units when that fails) and start one error inside a lower or upper bound that theta0 is on or
+  near; a fit failing on a bound counts only when the refit on the bound is not higher and the KKT derivative in
+  error units, the bound shifted to 0, holds. A toy fit counts only when its minimum is resolved above the rounding
+  of -ln L; from about 1e7 total counts over all bins with the estimate near 0, some toys fail and `--toys` reports
+  `failed`; above about 4e9 in |-ln L| (about 2.5e8 total counts) most toys fail. New tool contract `contracts/tool_contracts/fisher_forecast.json` (1.2.0,
+  method `fisher-forecast`; `core/stats/applicability_table.json` regenerated) and new helper `core/stats/fisher.py`
+  (needs NumPy), which now holds the Fisher screen of `degeneracy.py` (`degeneracy.fisher_screen` calls
+  `fisher.eigen_screen`, unchanged output, so `covariance_fit.py` and `propagation_fit.py` are unchanged) and the
+  identifiability measures of `core/simcal/identify.py` (`identify.measures` calls `fisher.correlation_measures`,
+  unchanged output); `project_uncertainty.py` is unchanged. hep-detector's design evaluation reads the forecast
+  through `result_artifact.py --label asimov` and `design_estimates.py precision-from-result` (one bullet in
+  `system-design-workflow.md`). New tests `tests/skills/hep_statistics/test_fisher_forecast.py`; pre-registered study
+  `docs/dev/hep-statistics-plan/studies/UNC-5/fisher_toys.py`, preregistered in `fisher_toys3.prereg.json` (superseding
+  `fisher_toys.prereg.json` and `fisher_toys2.prereg.json`; development record, source repository only): pass, 10,000
+  toys per setting, all 5 tested rows hold and all 4 negative controls rejected (VALIDATION HEPSTATS-UNC5); grade
+  tested. References: `core-stats-commands.md` section "Fisher forecasts", lines in
+  `skill-scripts.md`, `applicability.md` and the skill README.
+
+- hep-statistics SEL-3 (correlations between cuts and factorization): new script
+  `skills/hep-statistics/scripts/cutflow_factorization.py` (needs NumPy and SciPy) on the event table of a `cutflow/1`
+  sample, with four subcommands: `n-minus-one` (the efficiency of each cut after all the others, with the SEL-1
+  intervals of `efficiency.py`), `factorization` (for pairs of cuts: the correction factor C = eps_AB / (eps_A eps_B)
+  with its delta-method uncertainty, always reported; odds ratio with the exact conditional interval; two-sided Fisher
+  exact test, or a Wald test for weighted events; Holm correction over several pairs by default, through
+  `core/stats/multiplicity.py`), `bootstrap` (event-level Poisson bootstrap; signed weights and small effective
+  samples route to it) and `overlap` (covariance and correlation of overlapping-region yields from the event flags, for
+  a Poisson or fixed initial count). New tool contract `contracts/tool_contracts/cutflow_factorization.json` (1.2.0;
+  no contracts version change) with an applicability block per operation (regenerated
+  `core/stats/applicability_table.json`; a capability row and four rows in the Applicability declarations table of
+  `docs/capability-matrix.md`). Tests `tests/skills/hep_statistics/test_cutflow_factorization.py` and the metamorphic
+  case module `tests/core/metamorphic_cases_sel3.py` (registered in `tests/core/metamorphic.py`); pre-registration
+  `docs/dev/hep-statistics-plan/studies/SEL-3/factorization-acceptance.prereg.json` (development record). Documented
+  in a new section "Cut correlations and factorization" of `core-stats-commands.md`, with lines in `skill-scripts.md`,
+  `applicability.md` and the hep-statistics README; hep-measurement `correction-chain.md` gains a paragraph linking it.
+  The spec placed this as subcommand `factorization` of `cutflow_stats.py` (SEL-2); it is a script of its own because
+  both packages ran in parallel. A pair whose correction factor is not defined fails on every route (unweighted,
+  weighted, and the bootstrap reached by weighted events) and reports no test or decision; the multiple-testing
+  correction runs over the defined pairs only; signed-weight N-1 estimates outside [0, 1] or outside their
+  interval are warned about; steps without a flag column cannot be cuts or overlap regions; `--n-boot` below 100 is always rejected. The
+  capability map lists SEL-3 under measurement design.
+
+- hep-statistics SEL-2 (cutflow efficiencies and their uncertainties): new script
+  `skills/hep-statistics/scripts/cutflow_stats.py` (needs NumPy and SciPy) on `cutflow/1` documents read through
+  `contracts/cutflow.py`: `efficiency` (conditional and cumulative efficiencies of every step with the SEL-1 intervals,
+  effective counts for non-negative weights, normal intervals with a warning for signed weights; covariance of the
+  cumulative and conditional efficiencies by the delta method from the event table, `sumw2` of nested steps or the
+  declared weight products, multinomial for unit weights; yield covariance for a fixed or Poisson initial count; the
+  telescoping consistency check; per-bin tables; null with a reason after a zero count and for masked or missing
+  entries; covariance entries that cannot be derived are null and the run is `incomplete`, exit 3),
+  `efficiency-toys` (multinomial toys conditional on every step defined; `efficiency` routes there when a step may be
+  undefined) and `efficiency-bootstrap` (Poisson bootstrap of the event table; routed to at a small effective sample
+  size). New tool contract `contracts/tool_contracts/cutflow_stats.json` (1.2.0, three operations with applicability
+  declarations; `core/stats/applicability_table.json` regenerated). New reference
+  `skills/hep-statistics/references/cutflow-statistics.md` (with the counterexample of cumulative errors added in
+  quadrature as if independent); new section in `core-stats-commands.md`, entries in `skill-scripts.md`,
+  `applicability.md`, the hep-statistics README, the capability matrix (one capability row, three applicability
+  rows) and map. Tests: `tests/skills/hep_statistics/test_cutflow_stats.py`, `tests/core/metamorphic_cases_sel2.py`
+  (statistical part of the adjacent-cut swap), the efficiency half of `CutflowProperties` in
+  `tests/core/test_properties.py` (replacing its placeholder). Study preregistrations
+  `docs/dev/hep-statistics-plan/studies/SEL-2/` (development records).
+- hep-statistics SEL-2, review r1: `cutflow_stats.py` gives the normal interval (warned, new condition
+  `effective-count-interval`) where a weighted efficiency is above 1 or a weight change lies between its two steps
+  (before: inverted or NaN binomial intervals with exit 0); prints strict JSON only (a non-finite number is exit 1,
+  failed); a signed parent sum of 0 is null with a reason; toys whose cells cannot be formed without the event table
+  make the run incomplete (exit 3, `toy-cells-unavailable`; before: exit 2), and the cells read the disjointness
+  declaration at the lowest common ancestor; new condition `covariance-inputs-complete` names a missing covariance in
+  the ledger; zero plug-in variances at eps = 0 or 1 are listed in `zero_variance` and warned. The capability row is
+  graded demonstrated-on-synthetic-data until the covariance toy study passes.
+- hep-statistics SEL-2, review r2: inside [0, 1] a weighted efficiency with a weight change between its steps keeps
+  the effective-count interval (the r1 normal interval covered 0.87 instead of 0.95 near the boundary); only an
+  efficiency above 1 gets the normal interval, and the `effective-count-interval` warning and the reference state
+  that both undercover when few events fail. Toys blocked by a masked or missing step fail
+  `covariance-inputs-complete` with the reason; zero variances are detected to rounding, and rows with a
+  normal-approximation interval are listed as having no interval there (`no_interval_steps`).
+- hep-statistics SEL-2, review r3: an effective-count interval whose variance is zero only to rounding (a constant
+  scale factor after a cut everything passes) uses Kish's n_eff instead of a zero-width interval. The
+  `effective-count-interval` warning and the reference name the driver of undercoverage as the effective number of
+  failures n_eff (1 - eps), which an upward scale factor makes small even when many events fail, with the toy
+  coverages 0.917 at 95% (scale factor 1.1, cut efficiency 0.9, about 5000 events) and 0.78 (truth 0.9975, estimates
+  on both sides of 1); both covered about 0.94 with the r1 fix's normal interval.
+- hep-statistics SEL-2: the preregistered covariance toy study of `cutflow_stats.py` passed (500000 toys per
+  setting, unit and weighted chains; VALIDATION HEPSTATS-SEL2-COVARIANCE-TOYS); the capability row is graded tested.
+- hep-statistics SEL-4 (statistics of cut optimization): new script `skills/hep-statistics/scripts/cutflow_optimize.py`
+  (needs NumPy) on `cutflow/1` documents read through `contracts/cutflow.py`: `scan` (s/sqrt(b), s/sqrt(s+b), the
+  Asimov significance with an optional relative background uncertainty, the Punzi figure and the median expected CLs
+  limit of every candidate step with MC errors; the best candidate, optional smoothing, the plateau; a same-sample
+  choice among two or more candidates prints `optimization_label: optimization-biased`), `scan-s-over-sqrt-b` (routed
+  in-process to `scan` with the Asimov significance when the smallest b over the candidates is below 10 or the largest
+  s/b above 0.1, both [Proposal]), `holdout` (K-fold cross-validation or one held-out fold, folds by sha256 of the
+  event keys) and `calibrate` (Poisson bootstrap of the event tables with the optimization inside every replicate: the
+  optimization bias and the location of the optimum). New tool contract `contracts/tool_contracts/cutflow_optimize.json`
+  (1.2.0, four operations with applicability declarations; `core/stats/applicability_table.json` regenerated). New
+  advisory blinding check `core/blinding/optimization.py` (`check_optimization_inputs`; hep-computing steward,
+  coordination pre-approved for SEL-4): data read in a step the cutflow masks as blinded or the project policy lists
+  is refused (exit 1). Visible output change (additive): `result_artifact.py` now turns a CLI's
+  `optimization_label: optimization-biased` into the artifact label (as `component_label`). New section "Cut
+  optimization" in `core-stats-commands.md`; entries in `skill-scripts.md`, `applicability.md`, the hep-statistics
+  README, `core/blinding/README.md`, `core/OWNERS.json`, a link from hep-measurement's `analysis-design.md`, the
+  capability matrix (one capability row, four applicability rows) and map. Tests:
+  `tests/skills/hep_statistics/test_cutflow_optimize.py`. Study `docs/dev/hep-statistics-plan/studies/SEL-4/`
+  (development records).
+- hep-statistics SEL-4, review fixes before release: `cutflow_optimize.py calibrate` is an approximate,
+  under-correcting bootstrap correction (the plain bootstrap optimism; for Z_A it includes the plug-in bias) and its
+  output is no longer accepted as `optimization-bias` evidence; only a `holdout` output of the same `cutflow_id` and
+  candidates lifts `optimization-biased`, and any other evidence for it is rejected (exit 2). The blinding check
+  (`core/blinding/optimization.py`) no longer treats a project policy as judging steps it does not name (observable
+  IDs and `regions` are not matched to steps): such data stay unjudged (warned) instead of passing. Unreadable event
+  tables and `punzi` with no signal at the denominator are incomplete (exit 3) instead of a traceback with exit 1, and
+  an internal error exits 3. The signal-efficiency and Punzi MC errors use the binomial form (new output fields
+  `signal_efficiency_mc_error`, `signal_efficiency_error_form`; `fold_keys`, `bias_estimator`).
+- hep-statistics SEL-4, second review: `optimization-bias` evidence must be a completed holdout (status ok, a
+  held-out figure) of the same cutflow document (sha256), candidates and choice procedure (figure of merit,
+  `--sigma-b-rel`, `--punzi-a`, best choice without smoothing, denominator, samples), else exit 2 (a guard against
+  mistakes, not forgery); the binomial efficiency error is used only where the denominator is an ancestor of the
+  candidate and no `weight_change` is declared on the path; `blinding_check` and the `optimization-samples` evidence
+  report `policy_unmatched`, `regions_not_evaluated` and `not_checked`; an internal error prints its traceback to
+  stderr.
+- hep-statistics SEL-4, third review: a holdout of a single candidate is never `optimization-bias` evidence, and no
+  evidence is accepted with `--optimized-elsewhere` (exit 2; the label stays); `holdout` and `calibrate` reject
+  `--smooth` and `--choose plateau` (they repeat the best choice without smoothing). The scans that always keep
+  `optimization-biased` are listed in `core-stats-commands.md` section 25.
+- hep-statistics SEL-6 (cutflow comparison and synchronization): new script
+  `skills/hep-statistics/scripts/cutflow_compare.py` (standard library only) on `cutflow/1` documents read through
+  `contracts/cutflow.py`, one or two documents, steps matched by name: `stepwise` (data versus simulation: conditional
+  efficiencies, never cumulative yields; Fisher's exact test for unit or constant weights, otherwise a normal test with
+  delta-method variances from `sumw2`, declared weight products or the event table; Holm or Bonferroni over the
+  steps; routes to `paired` only for samples of the same kind sharing at least half of both tables' events, 0.5
+  `[Proposal]`, overridable with a justification; data and simulation are never paired automatically, keys shared
+  without a route are warned, and same-kind samples with mostly equal keys are paired unless overridden),
+  `cumulative` (always routes to `stepwise`), `paired`
+  (exact McNemar per step among the events passing the reference step in both), `sync` (two frameworks on the same
+  events: discordant events b + c per step against a pre-registered tolerance, listed by key; exact McNemar printed as
+  a secondary pass-rate check; routes to `sync-counts` without event tables), `sync-counts` (|n_A - n_B| against the
+  tolerance, no statistical errors, warned as a lower bound) and `published` (a recast against a published cutflow:
+  |eps_rec - eps_pub| <= tau eps_pub + z_{1-alpha/(2m)} sigma with a pre-registered tau). Exit 0 also for a failed
+  sync or a disagreeing comparison (the verdict is in the output); 2 rejected input; 3 incomplete (also a
+  `published` run with no comparable step). New tool contract
+  `contracts/tool_contracts/cutflow_compare.json` (1.2.0, six operations with applicability declarations;
+  `core/stats/applicability_table.json` regenerated). New example `examples/recasting/published_cutflow.json`
+  (synthetic published-style cutflow and its recast, compared at tau = 0.2). New section in `core-stats-commands.md`;
+  entries in `skill-scripts.md`, `applicability.md`, the hep-statistics README, the capability matrix (one capability
+  row, six applicability rows) and map; a link from hep-theory's `recasting-toolchain.md`. Tests:
+  `tests/skills/hep_statistics/test_cutflow_compare.py`. Study preregistration
+  `docs/dev/hep-statistics-plan/studies/SEL-6/coverage.prereg.json` (development record).
 - hep-statistics T2-F1 (four-part tests of six Step 0 default tools; user decisions D1-D4 of 2026-12-10): new test
   modules `tests/core/test_four_part_t2f1.py` and `tests/core/test_four_part_t2f1_toys.py` (thresholds registered before
   the first run) give `poisson_diagnostics.py cls-limit` (exact coverage, also with `--sigma-b`: minimum 0.963 on the
@@ -188,6 +366,120 @@ Software checks establish contract consistency only, not physical validity.
       `core/stats/applicability.py` in `code_paths`, because `result_artifact.py` now imports the applicability
       module. The record and numbers.tex hashes of signal_strength.json are updated; no number changed. The stale R6 row exemption of the uncertainty projection
     was removed.
+
+- hep-statistics INF-5 (hierarchical models and partial pooling): new script
+  `skills/hep-statistics/scripts/partial_pooling.py` with tool contract
+  `contracts/tool_contracts/partial_pooling.json` (1.2.0; applicability declared for `reml` and `bayes`, added to
+  `core/stats/applicability_table.json`). The normal-normal model y_g ~ N(theta_g, s_g^2), theta_g ~ N(mu, tau^2)
+  of a parameter shared partially across groups, on group estimates or one model-spec model per group: `reml`
+  (REML tau with the KKT check of tau_hat = 0 and the `boundary-minimum` ledger item, the modified
+  Hartung-Knapp-Sidik-Jonkman interval of mu as the declared correction for the uncertainty of tau_hat, the
+  Q-profile interval of tau, Cochran Q and I^2, shrunken group estimates; `group_intervals` routes the group
+  intervals to `bayes`; `fixed_tau` gives the complete- and no-pooling limits) and `bayes` (R8 priors and sampler,
+  the INF-3 convergence conditions, exact draws of every group parameter, prior-sensitivity report). Fewer than 5
+  groups warn and recommend `bayes`. New section "Hierarchical models and partial pooling" in `inference-recipes.md`;
+  `skill-scripts.md` and README list the script; test `tests/skills/hep_statistics/test_partial_pooling.py`;
+  preregistered study `docs/dev/hep-statistics-plan/studies/INF-5/coverage2.prereg.json` with `coverage.py`
+  (development record; source repository only). `simcal_fit.py pool` is unchanged.
+
+- hep-statistics MOD-6 (robust likelihoods and errors in variables): new `skills/hep-statistics/scripts/robust_fit.py`
+  (`fit`, `eiv`, `outliers`) over the new `core/stats/robust.py`, with the tool contract
+  `contracts/tool_contracts/robust_fit.json` (1.2.0; applicability on every operation, regenerated into
+  `core/stats/applicability_table.json`). `fit` fits a curve to points with known errors under the chi2, Huber
+  (sandwich covariance) or fixed-nu Student-t loss; robust intervals come only from toys generated with a declared
+  contamination model (without them the run is incomplete, exit 3). `eiv` profiles the true x of every point (York's
+  solution for a line), refuses a fitted shared error scale (Neyman-Scott) and calibrates the interval and the bias
+  with toys. `outliers` reports standardized and leave-one-out residuals with Bonferroni p-values and never removes a
+  point. Guidance: `references/likelihood-fitting.md` section "Robust likelihoods and errors in variables"; commands:
+  `references/core-stats-commands.md` section 24. Tests: `tests/core/test_robust.py`,
+  `tests/skills/hep_statistics/test_robust_fit.py`. Study (development record, source repository only):
+  `docs/dev/hep-statistics-plan/studies/MOD-6/`. New files only; no existing tool changes behaviour.
+
+- hep-statistics MOD-5 (nonparametric smooth backgrounds): new skill script
+  `skills/hep-statistics/scripts/nonparametric_background.py` (`gp-fit`, `spline-fit`, `spurious-signal`, `kde`), new
+  helpers `core/stats/nonparametric.py` (Gaussian-process and P-spline backgrounds relative to a log-quadratic
+  reference, with the hyperparameter uncertainty propagated by a mixture over the posterior grid; the GP posterior is
+  `core/simcal/vmodel_infer.py`'s; Gaussian KDE with boundary reflection, bias estimate and bootstrap covariance) and
+  `core/stats/spurious_signal.py` (declared threshold, verdict, systematic; shared with the choice of background
+  function), tool contract `contracts/tool_contracts/nonparametric_background.json` (1.2.0, four operations with
+  applicability blocks; `core/stats/applicability_table.json` regenerated), reference
+  `skills/hep-statistics/references/nonparametric-background.md`, tests `tests/core/test_nonparametric.py` and
+  `tests/skills/hep_statistics/test_nonparametric_background.py`. A signal yield on a nonparametric background is
+  incomplete (exit 3) without the spurious-signal test of the same smoother and settings; with it, the measured
+  maximum |S_spur| is carried as a systematic (`total_error`); a spurious signal above the declared threshold, a GP
+  length bound below 3 signal widths or a knot spacing below 2 ([Proposal] defaults) are refused (exit 1). No
+  existing tool changes behaviour.
+- hep-statistics MOD-5 review r1: `nonparametric_background.py gp-fit`/`spline-fit` reading a spurious-signal file
+  whose status is not ok (failed, incomplete, rejected, or refused for a condition other than the threshold) are
+  incomplete (exit 3) instead of carrying its numbers; the P-spline knot step actually used (the range in equal
+  intervals no shorter than the declared spacing) is the one checked against the signal width; the KDE bandwidth
+  refusal applies only with `--signal-width`.
+- hep-statistics MOD-4 (library of signal and resolution shapes): new `core/stats/shapes.py` (helper library and the
+  subcommands `evaluate`, `convolve`, `fit`, each with `--input` and `--applicability`) with normalized shapes on a
+  declared range: Gaussian, Crystal Ball (one-sided, either side), double-sided Crystal Ball, Voigtian (SciPy),
+  Breit-Wigner, relativistic Breit-Wigner (constant or running width with Blatt-Weisskopf factors), Novosibirsk,
+  Johnson SU, Argus (general power), exponential and a decay-time shape (exponential times an acceptance of the true
+  decay time, convolved with a Gaussian resolution; acceptance of the measured time on request). Normalization is
+  analytic where a closed form exists (a series for Argus, the exact interpolant integral for FFT results), otherwise
+  adaptive Gauss-Kronrod quadrature, and is checked against an independent integral (relative 1e-8, else `failed`;
+  `not-checked` only when that integral does not converge). A Crystal Ball tail with n <= 1 on an unbounded side is
+  rejected; on a bounded side any n > 0 is allowed (n = 1 the logarithmic case); a tail on an unbounded side needs
+  n > 2 for the mean and n > 3 for the variance. `convolve` uses closed forms (Gaussian with
+  Gaussian, Breit-Wigner with Gaussian, decay with Gaussian) or FFT (NumPy) on an extended or mirrored range, recording
+  the method, boundary, extension, grid step and a discretization estimate (`fft-discretization` warns above 1e-8).
+  `fit` is an unbinned (extended or not) maximum-likelihood fit through
+  the new model-spec/1 adapter `shapes-unbinned` (registered when `core/stats/shapes.py` is imported; parameters
+  measured in units of their estimated errors, so narrow peaks at GeV scale fit; a minimum on a lower or upper
+  parameter bound, such as a signal yield at 0, is accepted by the first- and second-order KKT conditions of
+  `fit_diagnostics.boundary_minimum`, from a start inside the range, or on the bound for yields (tested with 440 and
+  20 200 events) and Gaussian locations (errors up to 1.4e4 in their own units); a location of a heavy-tailed or
+  concave shape (Johnson SU, Voigtian, Breit-Wigner, relativistic Breit-Wigner, Crystal Ball) is safer started
+  inside the range), with a `parameter-at-bound`
+  warning; several near-bound parameters of which only some are active stay `failed`), with a plug-in
+  toy generator for `toy_ensemble.run_model`; lifetime fits use the decay shape. New tool contract
+  `contracts/tool_contracts/shapes.json` (operations `evaluate`, `convolve`, `fit`, each with an applicability block;
+  `core/stats/applicability_table.json` regenerated), new test module `tests/core/test_shapes.py`, a section in
+  `core-stats-commands.md`, an Exit-codes row in `core-stats-guide.md`, a pointer appended to hep-detector's
+  `resolution-shape-models.md` (Tool hooks). Detector-response shape fits stay with `calorimeter_resolution.py
+  --shape-fit`, whose Crystal Ball integrals the new library reproduces (tested). No schema or contract-version change;
+  no existing output changes.
+
+- hep-statistics UNC-2 (statistical correlation of overlapping data): new `core/stats/poisson_bootstrap.py`, the
+  Poisson bootstrap with event-keyed weights. The weight of an event in replica r follows from its declared key (run,
+  block, event and a stream policy for data; sample and event for simulation), a namespace and r alone (scheme
+  `blake2b64-splitmix64-poisson1/1`, integer arithmetic only), so independently run analyses give the same events the
+  same weights and their replicas can be paired. Key values are made canonical: an event number read as an integer
+  and as its decimal text gets the same weights, and ambiguous integer-like text ("007", "+5") or a role of mixed
+  types is rejected. Subcommands `weights` (standard library), `correlate` (event-level
+  input: sums, weighted means and ratios of channels; covariance, correlation, the standard error (1 - rho^2)/sqrt(R)
+  of each coefficient, `replicas_needed`, and the exact bootstrap covariance of sums) and `covariance` (replica values
+  from other analyses' full chains, paired by replica index). Applicability declared in the new tool contract
+  `contracts/tool_contracts/poisson_bootstrap.json` (`event-keys-declared`, `event-keys-unique`,
+  `bootstrap-counts-sufficient`, `replicas-defined`, `covariance-positive-definite`, `replicas-converged`,
+  `same-weight-scheme`, `scheme-scope`, `weights-through-chain`); `core/stats/applicability_table.json` regenerated.
+  Docs: `resampling.md` section "Overlapping samples: the Poisson bootstrap", `core-stats-commands.md` section 24,
+  the exit-code row in `core-stats-guide.md`, `applicability.md`. Tests: `tests/core/test_poisson_bootstrap.py`,
+  `tests/core/test_poisson_bootstrap_cli.py`, `tests/core/test_poisson_bootstrap_study.py`. Study:
+  `docs/dev/hep-statistics-plan/studies/UNC-2/` (development
+  record; source repository only).
+
+- hep-statistics TST-5 (2D look-elsewhere effect; spec Part B 6.3 TST-5): new skill script
+  `skills/hep-statistics/scripts/look_elsewhere_2d.py` (`euler`: the Vitells-Gross Euler-characteristic expansion of
+  the global p of a 2D scan from background-only toy fields, N1 and N2 fitted at low levels with their covariance, for
+  chi2 fields with s free parameters and the one-sided q0 field, routes to `brute` outside its domain; `brute`: the toy
+  fraction), new helper `core/stats/euler_characteristic.py`, new tool contract
+  `contracts/tool_contracts/look_elsewhere_2d.json` (applicability declared; `core/stats/applicability_table.json`
+  regenerated), new tests `tests/core/test_stats_euler_characteristic.py`,
+  `tests/skills/hep_statistics/test_look_elsewhere_2d.py`, `tests/contracts/test_trials_method_euler.py`, and the
+  preregistered study `docs/dev/hep-statistics-plan/studies/TST-5/ec_2d.py` with `ec_2d2.prereg.json`, which
+  supersedes `ec_2d.prereg.json` (development record, source repository only; verdict pass on 500,000 toys,
+  VALIDATION HEPSTATS-TST5). Contracts 3.35.0: `significance.trials_method` gains `euler-characteristic`
+  (`gross-vitells` keeps its 1D meaning); fixtures, templates and profile constants moved with the version (version
+  strings only). `global_significance.py`: a 2D scan with one selection variant is labelled
+  "[General method] 2D scan with one selection variant (validated, hep-statistics TST-5)" instead of EXPERIMENTAL and
+  its output gains the additive block `euler_characteristic` (the expansion for its q0 field beside the toys, never
+  replacing them); 1D scans and choices among variants keep the EXPERIMENTAL label and their output. SKILL.md Step 0
+  row "Scan look-elsewhere" names `look_elsewhere_2d.py euler` for 2D scans.
 
 - hep-statistics FIX-MULTISTART (gate-2 follow-up, R7b escape E3b; default-behaviour change authorized by the user
   on 2026-12-10): `covariance_fit.py fit` now fits a nonlinear model (exponential-normalized, broken power laws,

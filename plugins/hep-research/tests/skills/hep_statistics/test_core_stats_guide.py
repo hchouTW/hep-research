@@ -28,6 +28,8 @@ SUBCOMMAND_MODULES = (
     "intervals",
     "model_spec",     # FIX-R1B-R2-APPLICABILITY: check (applicability of the model specification)
     "toy_ensemble",   # FIX-R1B-R2-APPLICABILITY: run-model (applicability of the toy harness)
+    "shapes",         # MOD-4: evaluate, convolve, fit (signal and resolution shapes)
+    "poisson_bootstrap",  # UNC-2: weights, correlate, covariance (event-keyed Poisson bootstrap)
 )
 VALIDATORS = (
     "validate_covariance",
@@ -51,6 +53,11 @@ HELPERS = (
     "mcmc",
     "evidence",
     "sampler_formats",
+    "robust",             # MOD-6
+    "nonparametric",      # MOD-5
+    "spurious_signal",    # MOD-5
+    "fisher",
+    "euler_characteristic",
 )
 
 
@@ -291,6 +298,9 @@ ROUTES = {
     ("skills/hep-statistics/scripts/look_elsewhere.py", "brute"): (["--input", "@IN", "--toys", "200", "--seed", "1"], SCAN),
     ("skills/hep-statistics/scripts/look_elsewhere.py", "gross-vitells"): (["--input", "@IN", "--toys", "100", "--seed", "1"], SCAN),
     ("skills/hep-statistics/scripts/global_significance.py", "run"): (["--input", "@IN", "--toys", "100", "--seed", "1"], GSCAN),
+    ("skills/hep-statistics/scripts/look_elsewhere_2d.py", "euler"): (["--input", "@IN"], {  # TST-5: three tiny toy fields
+        "local_null": {"kind": "chi2", "dof": 1}, "observed_max": 6.0,
+        "toy_fields": [[[0.1 * (i + j + t) for j in range(4)] for i in range(4)] for t in range(3)]}),
     ("skills/hep-statistics/scripts/combine_measurements.py", None): (["skills/hep-statistics/assets/combine.example.json"], None),
     ("skills/hep-statistics/scripts/combine_asymmetric.py", None): None,  # input format covered by its own tests
     ("skills/hep-statistics/scripts/split_consistency.py", None): (["--input", "@IN"], {"splits": [

@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.34.0"
+CONTRACTS_VERSION = "3.35.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -243,6 +243,14 @@ CONTRACTS_VERSION = "3.34.0"
 # contracts/tool_contracts/cutflow.json with the warn-only applicability method cutflow-consistency). Not an artifact
 # type: no change to envelope.json, artifact types, vocabulary terms, capabilities or contracts/validate.py, so every
 # 3.33 artifact keeps its outcome.
+# 3.35.0 (minor; hep-statistics TST-5, the 2D look-elsewhere effect; unreleased; 3.34.0 is taken by hep-statistics
+# R10b, renumbered at integration if needed): ext_statistical_result.json significance.trials_method gains the value
+# euler-characteristic, the 2D Vitells-Gross Euler-characteristic expansion of the global p-value (look_elsewhere_2d.py
+# euler). gross-vitells keeps its meaning, the 1D upcrossing expansion (look_elsewhere.py): a new value rather than a
+# dimension field, so a reader that knows gross-vitells as the 1D form never takes a 2D result for it, and the scan
+# dimension stays where it is already stated (significance.scan.parameters). No rule, vocabulary term or capability
+# changes: the value was a schema.enum error before, so every 3.34 artifact keeps its outcome, and a 3.34 reader
+# rejects a 3.35 artifact that uses the new value (schema.enum) rather than misreading it.
 # 3.33.0 (minor; hep-statistics R1b, the shared model specification model-spec/1; unreleased; 3.32.0 is reserved for
 # hep-statistics R6b): statistical_model.json (the model card nested as likelihood.model_card) gains the spec form
 # ("schema": "model-spec/1": parameters and nll required, ensemble when generator.provides is true, poi and channels

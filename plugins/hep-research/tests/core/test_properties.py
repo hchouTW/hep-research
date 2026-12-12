@@ -8,7 +8,7 @@ hep-statistics T1 (task specification Part B §7.2) adds: a likelihood-ratio-ord
 contains the constrained MLE; a CLs upper limit is not below the CLs+b limit of the same statistic and ensemble; a
 tightly constrained nuisance approaches the result with the nuisance fixed; an assembled covariance is positive
 semidefinite or refused; the same seed gives the same result and different seeds are distributed as expected. The
-cutflow property runs on cutflow/1 (R10b; its efficiency half waits for SEL-2; see CutflowProperties). The metamorphic tests of
+cutflow property runs on cutflow/1 (R10b; its efficiency half on cutflow_stats.py, SEL-2; see CutflowProperties). The metamorphic tests of
 §7.3 are in tests/core/test_metamorphic.py.
 Run from the plugin root with `python3 -m unittest discover -s tests -t .`.
 """
@@ -514,7 +514,7 @@ class CutflowProperties(unittest.TestCase):
     nested cutflow aggregated from events are non-increasing along every edge and the document validates ok, also with
     steps of zero count; raising one count above its parent's is rejected (CF-03). The second half of the property
     (after a step with zero count the conditional efficiencies are null with a reason, never NaN) belongs to the
-    cutflow efficiencies of SEL-2 (cutflow_stats.py) and waits for them."""
+    cutflow efficiencies of SEL-2 (cutflow_stats.py)."""
 
     EFFICIENCIES = "skills/hep-statistics/scripts/cutflow_stats.py"
 
@@ -539,12 +539,39 @@ class CutflowProperties(unittest.TestCase):
             self.assertEqual(report["status"], "rejected")
             self.assertIn("cutflow.cf03_count_rises", [f["code"] for f in report["findings"]])
 
-    def test_efficiencies_after_a_zero_count_wait_for_sel2(self):
-        if not (ROOT / self.EFFICIENCIES).exists():
-            self.skipTest("no cutflow efficiencies yet (SEL-2, cutflow_stats.py): null-with-reason after a zero count "
-                          "is pending")
-        self.fail(f"{self.EFFICIENCIES} exists: add the §7.2 null-efficiency property for it here")
-
+    @fast(40)
+    @given(seed=st.integers(0, 10 ** 6), n=st.integers(0, 8), depth=st.integers(2, 6))
+    def test_efficiencies_after_a_zero_count_are_null_with_a_reason(self, seed, n, depth):
+        """hep-statistics SEL-2: after a step with zero count every following conditional efficiency is null with the
+        reason 'undefined: n_parent=0' (no NaN, no division by zero); defined ones equal n_k / n_parent; the JSON
+        output holds no NaN or infinity."""
+        import importlib.util
+        import json
+        from contracts import cutflow
+        from tests.contracts import cutflow_fixtures as fx
+        try:
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("cutflow_stats.py needs NumPy and SciPy")
+        spec = importlib.util.spec_from_file_location("cutflow_stats_property", ROOT / self.EFFICIENCIES)
+        cs = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cs)
+        rng = random.Random(seed)
+        steps = fx.chain_steps([f"s{i}" for i in range(depth)])
+        events = fx.random_events(rng, steps, n, signed=False)
+        y = fx.aggregate(events, steps, weights="unit")
+        report, view = cutflow.read_cutflow(fx.document(steps, [fx.mc_sample("mc", y, weights="unit")]))
+        self.assertEqual(report["status"], "ok", report["findings"])
+        table = cs.efficiency_table(cs.SampleModel(view, view.samples[0], None))
+        json.dumps(table, allow_nan=False)
+        for row in table["conditional"]:
+            parent_n = y[row["parent"]]["n"]
+            if parent_n == 0:
+                self.assertIsNone(row["estimate"])
+                self.assertEqual(row["reason"], "undefined: n_parent=0")
+            else:
+                self.assertEqual(row["estimate"], y[row["step"]]["n"] / parent_n)
 
 if __name__ == "__main__":
     unittest.main()

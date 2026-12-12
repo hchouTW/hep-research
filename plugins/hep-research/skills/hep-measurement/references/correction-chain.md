@@ -45,6 +45,14 @@ sample) and compare with the product, binned in the variables that drive both fa
 reconstruction both depending on the track multiplicity). A significant difference is either corrected (measure the
 factors jointly in bins of the common variable) or carried as a systematic.
 
+**Executable checks (hep-statistics).** From an event table with each cut's predicate on every event,
+`cutflow_factorization.py` (hep-statistics) gives the N-1 efficiency of each cut, and for each pair of cuts the
+correction factor C = eps_AB / (eps_A eps_B) with its uncertainty, the odds ratio and an exact test, corrected for
+multiple testing when several pairs are tested. Whenever the product eps_A eps_B is used, include C with its
+uncertainty; a significant test indicates an extra systematic, and a test that does not reject does not show
+independence (low power at small counts). Command reference: [cut correlations and
+factorization](../../hep-statistics/references/core-stats-commands.md#cut-correlations-and-factorization-cutflow_factorizationpy).
+
 **Data/simulation efficiency ratio.** When the efficiency comes from simulation, correct it with a scale factor
 `SF = eps_data / eps_sim` measured on a control sample (tag and probe, an unbiased trigger stream), in the same bins and
 with the same denominator. Its systematic comes from the control-sample statistics, the background under the probe,
