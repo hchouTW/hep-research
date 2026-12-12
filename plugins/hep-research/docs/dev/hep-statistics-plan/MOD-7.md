@@ -209,6 +209,21 @@ at both endpoints are reported and decide `fit-converged`):
     drain event on wn15 since 12-12 00:00Z (windows close by 14:49:41Z; recheck at the next collection). static-final2
     equals static-fork check by check; batch-privacy-final2 fails exactly as at FORK (README size drift); readers pilot
     19 of 19 OK.
+  - Collection 2026-12-12 15:01Z: readers-final3-58 (job 8365480, c0001-c0003, hpa-wn15, ended 13:50:20-13:54:28Z, max
+    419 s, 1113 MB) COMPLETED; scan clean (no NUL, truncation or timeout). No drain event on wn15 since 12-12 00:00Z and
+    none in `sinfo -R`: the pilot window (to 14:49:41Z) closed clean; the full windows close by 15:54:28Z (recheck at
+    integration). readers-final3 against units-head4 module by module: 75 modules, 74 OK; the one not OK,
+    `test_check_packaging_size`, fails alike in units-fork and units-head4 (README size drift); the only status
+    difference is `test_g4sim_digi_assess`, failed in units-head4 (timing flake) and OK here. No new failure.
+  - At the run worktree of 6a01f6fff: `tools/skill_scripts.py --check` up to date, `tools/reference_inventory.py
+    --check` pass.
+  - Block-3 notes (integration 43a575292, MOD-3 merged): files touched on both sides: CHANGELOG.md, VALIDATION.md,
+    core/stats/applicability_table.json (regenerate), docs/capability-map.json and .md (MOD-7 and MOD-3 both append
+    to fits-and-limits items; regenerate the .md), docs/capability-matrix.md, docs/reference-inventory.* (regenerate),
+    skills/hep-statistics/README.md (script count: integration says sixty-four after MOD-3, MOD-7 also changed
+    sixty-three to sixty-four, so the merged count is sixty-five), core-stats-commands.md (Contents 37 is MOD-3's
+    background_functions; MOD-7's entry becomes 38), skill-scripts.md, test_reconstruction_old_recipes.py,
+    test_cli_robustness.py, tools/skill_scripts.json (regenerate).
   - Timing: per-module MAX over every `tmax*.json` under `$HUB/.hepstats/tmp` (44 files, the newest approver-SEL-5-fulls
     and approver-MOD-3-final2 included), every `.summ` outside tmp and module_timings.json, with the three killed:600 s
     placeholders dropped, also their copies in derived tables (review r4 N1, `tmax_all.py` fixed): test_acts_track_outputs
@@ -280,7 +295,7 @@ at both endpoints are reported and decide `fit-converged`):
 | MOD-7-batch-privacy-final2-52 | pilot (single chunk, own pilot) | 6a01f6fff | batch-privacy-final2 (config bfa469cb4f71, bundle c0c312098b2e) | submitted | 8365380 | COMPLETED (225 s, 368 MB) | 0.06 (hpa-wn15) | complete (1/1) | the same failure as at FORK (README size drift), closed |
 | MOD-7-readers-final2-54 | pilot (c0000 of 4) | 6a01f6fff | readers-final2 (74 modules, 4 chunks of 19, throttle 4, 8-node exclusion; config c3979e20d196, bundle 03f12d3bbd69; argparse proof: the parsed --list token holds 74 unique modules equal to readers.list, `$HUB/.hepstats/MOD-7/argparse_proof_final2.txt`) | REJECTED by the approver (missed reader test_extract_names); closed in the ledger, never submitted | | | | | |
 | MOD-7-readers-final3-56 | pilot (c0000 of 4) | 6a01f6fff | readers-final3 (75 modules: readers-final2 plus test_extract_names; 4 chunks of 19, throttle 4, 8-node exclusion; config f3f1fbf16e00, bundle 4681f10217a8) | submitted (c0000) | 8365413 | COMPLETED (313 s, 197 MB) | 0.09 (hpa-wn15) | 1/4 | 19 modules ok |
-| MOD-7-readers-final3-58 | full | 6a01f6fff | readers-final3 c0001-c0003 (same list, config f3f1fbf16e00, bundle 4681f10217a8; 1 CPU, 2000 MB, 1 h kept: pilot 313 s, 197 MB; throttle 4, 8-node exclusion) | requested | | | | | |
+| MOD-7-readers-final3-58 | full | 6a01f6fff | readers-final3 c0001-c0003 (same list, config f3f1fbf16e00, bundle 4681f10217a8; 1 CPU, 2000 MB, 1 h kept: pilot 313 s, 197 MB; throttle 4, 8-node exclusion) | submitted | 8365480 | all COMPLETED (max 419 s, 1113 MB) | 0.22 incl. pilot (hpa-wn15) | complete (4/4) | 74 of 75 OK; the one failure as at FORK and HEAD (README drift); closed |
 | MOD-7-readers-final3-57 | | | (plain block-5 request) | superseded by the 8-node exclusion request -58 | | | | | |
 | MOD-7-readers-final3-55 | | | (plain block-5 request) | superseded by the 8-node exclusion request -56 | | | | | |
 | MOD-7-static-final-44, -batch-privacy-final-46, -readers-final-48 | | 3b24c1779 | | superseded after review r4 (docs fixed in 6a01f6fff, readers extended); never submitted | | | | | |
