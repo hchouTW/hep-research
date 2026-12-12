@@ -153,5 +153,26 @@ class StudyScript2(StudyScript):
         self.assertNotEqual(p["seed"], old["seed"])
 
 
+STUDY3 = STUDY / "abcd_bias_coverage3.prereg.json"
+
+
+@unittest.skipUnless(STUDY.is_dir() and STUDY3.is_file() and HAVE_NP, "study record or NumPy missing")
+class StudyScript3(StudyScript2):
+    """abcd_bias_coverage3 (after review r2): the abcd_bias_coverage2 script and design, a new seed stream."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load2()
+        cls.prereg = json.loads(STUDY3.read_text(encoding="utf-8"))
+
+    def test_committed_preregistration(self):
+        super().test_committed_preregistration()
+        v2 = json.loads(STUDY2.read_text(encoding="utf-8"))
+        self.assertNotIn(self.prereg["seed"], (v2["seed"], json.loads(PREREG.read_text(encoding="utf-8"))["seed"]))
+        for key in ("configurations", "coverage_tests", "bias_tests", "bias_control", "items", "chunk_size",
+                    "bias_tau_approx", "coverage_delta", "family_alpha", "max_failed_fraction"):
+            self.assertEqual(self.prereg[key], v2[key], key)  # the same design
+
+
 if __name__ == "__main__":
     unittest.main()

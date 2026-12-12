@@ -216,6 +216,27 @@ at both endpoints are reported and decide `fit-converged`):
     coverage family (L: ABCD b_A = 8 from 20, 20, 50, s_A = 6; Q: ON/OFF s = 2, b = 10, alpha = 0.1, E[n_on] = 3; m 2,
     N_min 925); descriptive half-width pulls for every coverage test (N6); a new seed stream 202653101 (rescanned on
     all 59 branches). The superseded file and its request MOD-7-bias-coverage-14 are recorded as unrun.
+- **Review r2 (2026-12-12, `$HUB/.hepstats/tmp/review-MOD-7-r2/review-r2.md`): REJECT.** The r1 fixes hold and the 26 r1
+  scan flags are confirmed probe artefacts. Fixed in c970a3e94, regression tests in `ReviewR2Regressions`:
+  - B1-r2 (matrix-method wrong ok at 0-2 tight, 30 loose-not-tight, r 0.6, f 0.45; pre-existing): a grid post-check
+    in every profile operation (13 points over the interval plus one beyond each end; a point below the minimum
+    restarts the minimization up to MAX_RESTARTS 2, else `fit-converged` fails; numerical, not decision thresholds)
+    and a multi-start in r and f. Now estimate 10.11, interval [7.98, 12.61], checked against an independent
+    Nelder-Mead profile (minimum -57.1527 at 10.1, q 1.004 and 0.997 at the ends).
+  - B2-r2 (on-off n_on = 0 with an uncertain alpha failed): the n_on = 0 roots in closed form and lambda_on = 0 exactly
+    on the boundary root. The reviewer's grid now 434/434 ok (`$HUB/.hepstats/tmp/MOD-7/r2/onoff_zero_grid.fix.out`).
+  - C1 on-off writes `boundary-minimum`; C2 transfer `control-counts` (warn, 10 [Proposal]) without --n-sr,
+    `sideband-extrapolation` (warn) with the excess linear variance folded into alpha's width, the routed Gaussian
+    signal marked not valid, a refused route records gaussian-counts without a switch; C3 documented (only the
+    lambda = 0 face of an empty region is recorded; very small control counts can end failed).
+  - N1 Batch runs table cleaned (one status per request); N2 and N3 in the new prereg; N4 done; N5 test counts.
+  - Probes rerun on c970a3e94: endpoint scan abcd 110 ok / 10 failed, on-off 336 / 0, matrix-method 180 / 0,
+    fake-factor 45 / 0, 0 ok endpoints off z^2 (`$HUB/.hepstats/tmp/MOD-7/r2/endpoint_scan.fix.out`).
+- **Study after r2 (orchestrator decision 2026-12-12, under the user's "auto continue with your recommendation",
+  extending the user's A4 #5 approval of option a):** abcd_bias_coverage2 (aa6800df5) superseded unrun, request
+  -bias-coverage2-28 withdrawn; `abcd_bias_coverage3.prereg.json` at code c970a3e94 with the same design (the v2 script
+  unchanged, L/Q family and pulls), new seed stream 202653201 (rescanned on all 59 branches; MOD-1's 202654001 now on
+  a branch, disjoint).
 - Study prereg committed at 3f4d314a9 (code 01486eed2): `studies/MOD-7/abcd_bias_coverage.prereg.json`; seed
   disjointness scanned on all 58 branches just before the commit (none in 202653xxx).
 - `[Proposal]` values: asymptotic-counts 10, gaussian-counts 10, independence-test-power 1.25, efficiency-separation

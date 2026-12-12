@@ -1,0 +1,204 @@
+{
+ "study": "MOD-7 abcd_bias_coverage3",
+ "package": "MOD-7",
+ "date": "2026-12-12",
+ "code_commit": "c970a3e94",
+ "script": "abcd_bias_coverage2.py",
+ "criterion_part_b_6_4_mod7_verbatim": {
+  "acceptance": "Acceptance: no bias in toys; with signal contamination, the joint fit has a smaller bias than region-by-region subtraction.",
+  "correctness_conditions": [
+   "ABCD always estimates the non-independence correction factor and its uncertainty (in MC or validation regions) and includes it in the model. The signal region A is not visible in a blinded analysis, so independence can only be assessed in MC, validation regions or sidebands, never in the blinded region A.",
+   "Independence tests (SEL-3, TST-1) only decide whether an extra systematic uncertainty is needed; \"the test did not reject\" does not mean independent (low power at low statistics).",
+   "Negative estimates must not be truncated to 0 and then treated as normal results."
+  ]
+ },
+ "rule_verbatim_section_7_1": "Coverage: bias, pulls and coverage in toys, with binomial errors. A coverage acceptance that states no tolerance of its own uses the CMB-2 pattern: for each of the m pre-registered tests the point estimate is ≥ nominal − δ (δ = min(0.03, 0.3·(1 − C)) `[Proposal]`, so 0.03 at 68% CL and 0.015 at 95% CL), with the toy count N ≥ z²_{1−α/m}·C(1−C)/δ² (α = 0.05) and the binomial error ≤ 0.01",
+ "rule_verbatim_r1_approximation": "When an approximation (an asymptotic formula, the Euler-characteristic expansion, a linear-Gaussian prediction) is compared with toys, use the R1 approximation rule instead: |Δ| ≤ τ_approx + z_{1−α/(2m)}·σ_comb, where τ_approx is the allowed approximation error, pre-registered per comparison [...] The toy count is then chosen so that (z_{1−α/(2m)} + z_{1−β})·σ_comb ≤ τ_approx, which gives power 1 − β against an error |Δ| ≥ 2τ_approx. So that τ_approx does not make the test toothless, every acceptance-test use of the approximation rule (not run-time calibration such as §3.6) is paired with a pre-registered negative control: a known-wrong approximation whose error is known to satisfy |Δ_nc| ≥ τ_approx + (z_{1−α/(2m)} + 3.1)·σ_comb (power about 0.999, so that a correct implementation does not fail acceptance through the control), run at the same τ_approx and toy count, must be rejected.",
+ "rule_instances": "The original two families, each an instance of an existing preregistered rule of the task spec, no new decision rule: (1) coverage of the profile-likelihood intervals of the six estimates (mu of the joint ABCD fit without and with contamination, the blinded prediction b_A, s of on-off, the fakes of the matrix-method and fake-factor likelihoods): the section 7.1 CMB-2 pattern; (2) 'no bias in toys' for the joint ABCD fit (A0, A1): the R1 approximation rule with the approximation 'the estimate is unbiased' (reference = the true mu), tau_approx below, and as its negative control the region-by-region subtraction mu = (n_A - kappa n_B n_C / n_D) / s_A at A1, which ignores the contamination and whose error is known (computed analytically, below). 'With signal contamination, the joint fit has a smaller bias than region-by-region subtraction' is shown when the joint A1 row passes within tau while the control at the same tau and toy count is rejected; the verdict also reports whether |mean e| of the joint A1 fit is below that of the control. Added in abcd_bias_coverage2 and kept here: (3) a separate low-count coverage family (configurations L and Q) with the same section 7.1 CMB-2 rule at its own m = 2 (family-wise alpha 0.05 per family, as for the two existing families); (4) pull widths of every coverage test, descriptive only (no decision): the pull is (estimate - truth) / h with h the half-width of the profile-likelihood interval. The three families are judged separately, each at family-wise alpha 0.05; the verdict passes only when all three pass.",
+ "family_alpha": 0.05,
+ "beta": 0.2,
+ "cl": 0.6827,
+ "coverage_level": 0.6827,
+ "coverage_delta": 0.03,
+ "binomial_error_max": 0.01,
+ "max_failed_fraction": 0.01,
+ "bias_tau_approx": 0.1,
+ "bias_tau_basis": "absolute, in units of mu (10% of the injected mu = 1; about 0.16 of the expected toy standard deviation 0.628 of the joint estimate) [Proposal]. Known first-order biases of the joint fit, computed analytically before this preregistration (no toy, no study code; disclosed): the log-normal kappa constraint, E[kappa_hat] = kappa exp(R^2 / 2), +0.50% of b_A = -0.017 in mu; the 1/n_D term of b_A = kappa b_B b_C / b_D, about +b_A / b_D = +0.25 events = -0.008 in mu; together about -0.025 at A0 (the A1 values are of the same size). tau = 0.1 lies above these and below the control's known error.",
+ "m_coverage": 6,
+ "m_bias": 2,
+ "m_derivation": "coverage: 6 tests, z_(1 - 0.05/6) = 2.394; bias: 2 joint-fit tests (A0, A1), z_(1 - 0.05/4) = 2.241, plus the control at the same z. Low-count family: 2 tests (L mu, Q s), z_(1 - 0.05/2) = 1.960.",
+ "toy_count_derivation": "section 7.1: N >= z^2_(1-0.05/6) C (1 - C) / delta^2 = 1379.4; binomial error <= 0.01 at C: N >= C (1 - C) / 0.01^2 = 2166.2; bias power: expected sd of the joint mu 0.628 (first order: n_A = 130, b_A = 100 with Poisson B, C, D and R = 0.1), sigma_comb = 0.0099 at N = 4000, (z + z_(1-beta)) sigma_comb = 0.0306 <= tau = 0.1; control requirement: expected sd of the subtraction 0.662, sigma_comb 0.0105, tau + (z + 3.1) sigma_comb = 0.1559, against its expected error -0.351 (b_A(A1) from E[n_B] E[n_C] / E[n_D] = 210 x 210 / 402 = 109.70 instead of 100, times E[kappa_hat] and the 1/n_D factor). N = 4000 (8 chunks of 500) meets all three. The verdict recomputes the power and control conditions from the merged moments. Low-count family: N >= z^2_(1-0.05/2) C (1 - C) / delta^2 = 924.6 and the binomial-error minimum 2166.2; N = 4000 (the same toys, one more draw each) meets both. Expected scale: L has E[n_A] = 14 (b_A = 8 from 20 x 20 / 50, s_A = 6), Q has E[n_on] = 3 (s = 2, alpha b = 1) and E[n_off] = 10, so P(n_on = 0) = 0.050 (handled as a boundary minimum by the fixed code); the profile intervals there are asymptotic, and the family tests whether they still cover at C - delta. No bias test at low counts (the MLE's O(1/n) bias is not part of the acceptance there).",
+ "items": 4000,
+ "chunk_size": 500,
+ "chunks": 8,
+ "seed": 202653201,
+ "seed_rule": "item j: numpy.random.default_rng(toy_seed(202653201, j)) draws A0, A1, L, O, M, F, Q in that order (draw() of the script); no other seed, no in-study offset",
+ "seed_disjointness": "MOD-7 range 202653000-202653999; base 202653201 only, a new stream (not 202653001 or 202653101 of the superseded files), no in-study offsets (toy_seed hashes (base, j), so only an equal base could collide). Scanned 2026-12-12 ~03:17Z on all 59 hepstats/* branches (every .json and .py under docs/dev/hep-statistics-plan/studies, integration included): the 9-digit numbers from 202650000 to 202659999 are 202650000-202650043 (T2-F1), 202651000-202651999 (MOD-3: bases 202651001-202651016), 202652000-202652999 (MOD-2: bases 202652001, 202652002), 202653000, 202653001, 202653101, 202653901 and 202653999 (MOD-7 only: range ends, the two superseded bases and a unit test's random.Random seed), 202654000-202654999 (MOD-1, now on hepstats/mod-1: base 202654001) and 202659999 (a range end); nothing equals 202653201. Other studies' in-study offsets (INF-1 below 202616000, MOD-3 up to 202651016, MOD-6 offsets added to toy_seed outputs) cannot reach it. Reserved neighbour not yet on a branch: 202655xxx (SEL-5).",
+ "configurations": {
+  "A0": {
+   "mu": 1.0,
+   "signal": [
+    30.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "background": [
+    100.0,
+    200.0,
+    200.0,
+    400.0
+   ],
+   "kappa": 1.0,
+   "kappa_rel_unc": 0.1,
+   "use": "joint fit without contamination (declaration no-signal-contamination); mu coverage and bias; blinded b_A coverage from B, C, D"
+  },
+  "A1": {
+   "mu": 1.0,
+   "signal": [
+    30.0,
+    10.0,
+    10.0,
+    2.0
+   ],
+   "background": [
+    100.0,
+    200.0,
+    200.0,
+    400.0
+   ],
+   "kappa": 1.0,
+   "kappa_rel_unc": 0.1,
+   "use": "joint fit with contamination of B, C, D in the model; mu coverage and bias; the region-by-region subtraction as negative control"
+  },
+  "O": {
+   "s": 20.0,
+   "b": 100.0,
+   "alpha": 0.2,
+   "alpha_rel_unc": 0.1,
+   "use": "on-off: s coverage"
+  },
+  "M": {
+   "r": 0.9,
+   "f": 0.2,
+   "m_r": 500,
+   "m_f": 500,
+   "nu_r": 200.0,
+   "nu_f": 300.0,
+   "use": "matrix-method likelihood with --real-counts and --fake-counts: coverage of the fakes in the tight sample (true f nu_f = 60)"
+  },
+  "F": {
+   "fake_factor": 0.25,
+   "a": 400.0,
+   "nu": 100.0,
+   "prompt": 20.0,
+   "prompt_rel_unc": 0.2,
+   "use": "fake-factor likelihood with --fake-counts: coverage of the fakes in the tight region (true F nu = 25)"
+  },
+  "L": {
+   "mu": 1.0,
+   "signal": [
+    6.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "background": [
+    8.0,
+    20.0,
+    20.0,
+    50.0
+   ],
+   "kappa": 1.0,
+   "kappa_rel_unc": 0.1,
+   "use": "low-count ABCD without contamination (declaration no-signal-contamination): mu coverage"
+  },
+  "Q": {
+   "s": 2.0,
+   "b": 10.0,
+   "alpha": 0.1,
+   "alpha_rel_unc": 0.1,
+   "use": "low-count on-off (E[n_on] = 3): s coverage"
+  }
+ },
+ "coverage_tests": [
+  {
+   "name": "cov_A0_mu",
+   "configuration": "A0",
+   "target": "mu",
+   "family": "main"
+  },
+  {
+   "name": "cov_A1_mu",
+   "configuration": "A1",
+   "target": "mu",
+   "family": "main"
+  },
+  {
+   "name": "cov_A0_bA_blinded",
+   "configuration": "A0",
+   "target": "b_A_blinded",
+   "family": "main"
+  },
+  {
+   "name": "cov_O_s",
+   "configuration": "O",
+   "target": "s",
+   "family": "main"
+  },
+  {
+   "name": "cov_M_fakes",
+   "configuration": "M",
+   "target": "fakes",
+   "family": "main"
+  },
+  {
+   "name": "cov_F_fakes",
+   "configuration": "F",
+   "target": "fakes",
+   "family": "main"
+  },
+  {
+   "name": "cov_L_mu",
+   "configuration": "L",
+   "target": "mu",
+   "family": "low-count"
+  },
+  {
+   "name": "cov_Q_s",
+   "configuration": "Q",
+   "target": "s",
+   "family": "low-count"
+  }
+ ],
+ "bias_tests": [
+  {
+   "name": "bias_A0_joint",
+   "configuration": "A0",
+   "estimator": "joint"
+  },
+  {
+   "name": "bias_A1_joint",
+   "configuration": "A1",
+   "estimator": "joint"
+  }
+ ],
+ "bias_control": {
+  "name": "bias_A1_subtraction",
+  "configuration": "A1",
+  "estimator": "subtraction"
+ },
+ "fit": "data_driven_background.py at the code commit as the command line runs it (the runners abcd, on-off, matrix-method, fake-factor on an argparse namespace): profile-likelihood intervals at cl 0.6827 (-2 Delta ln L = z^2), every nuisance profiled with core.stats.fit_diagnostics.newton_fit; status ok requires every nuisance fit at the estimate and at both endpoints converged (fit-converged); warnings (asymptotic-counts, estimate-nonnegative) leave the status ok",
+ "coverage_test": "covered when the true value lies in [lower, upper] (an unbounded end counts as infinite; a lower end on the bound 0 is a value)",
+ "failure_policy": "coverage: a run that raises, ends with a status other than ok, or gives no estimate counts as not covering (count-as-noncovering) and as failed; bias: such runs are left out of the moments and counted as failed; more than max_failed_fraction failed in any test makes the verdict inconclusive",
+ "ensemble": "conditional-fluctuated-aux: every auxiliary measurement (kappa_hat, alpha_hat, the efficiency and fake-factor counts, p_hat) is drawn around its true value with the main counts in each toy; nuisances at their true values",
+ "verdict_rule": "pass when every coverage test of both coverage families has coverage >= 0.6527, every joint-fit bias test |mean e| <= 0.1 + z sigma_comb, and the control is rejected (|mean e| > 0.1 + z sigma_comb); inconclusive when a power, control-requirement, run-count or failure condition fails (inconclusive takes precedence over a failing row; the report lists each row's own outcome, and a failing coverage or bias row blocks the tested grade whatever the overall label); fail otherwise. Pull widths are reported, not judged. A fail is a result: no more toys unless preregistered here (none are).",
+ "more_toys": "none",
+ "pilot": "The first campaign request is a pilot of one chunk (c0000, items 0-499) at the S6 pilot resources (1 CPU, 2000 MB, 1 h); the full request (the remaining 7 chunks, throttle 7) follows only after the pilot and its own approval. Pilot chunks are part of the study (same seeds, merged with the rest).",
+ "timing": "Login-node micro-benchmark (A9.6), 2026-12-12 03:16:26Z, code c970a3e94 (this file's code commit) with the script abcd_bias_coverage2.py: run on a copy of the abcd_bias_coverage2 preregistration with seed 999 (outside every stream), items 0-99; of its output only the failed counts were printed (all 0, the low-count tests included) and the file was deleted: wall 58.2 s, CPU 57.6 s, about 0.58 CPU-s per item (the r2 grid post-check adds 15 profile points per interval). 4000 items: about 0.65 CPU-hours; a chunk of 500 about 5 minutes. Tier: study.",
+ "disclosure": "Complete, in order (2026-12-12). (1) abcd_bias_coverage2.prereg.json (aa6800df5, code 47ac1b0e5) is superseded unrun because review r2 found B1-r2 (matrix-method wrong ok at small tight counts) and B2-r2 (on-off n_on = 0 with an uncertain alpha failed), fixed in c970a3e94; its request MOD-7-bias-coverage2-28 was never submitted. abcd_bias_coverage.prereg.json (3f4d314a9, code 01486eed2) was superseded unrun after review r1; its request -14 was never submitted. The user approved the new preregistration after r1 (A4 #5, option a); the orchestrator's decision after r2 extends that approval to this file (field approval). (2) No coverage, bias or pull outcome of this study or of the superseded ones was computed on any seed. (3) The review r2 probes ran single fits on Q-like and L-like input grids (on-off n_on 0-1 with alpha 0.07-0.13, R 0.1; L-like ABCD n_A 3-27, n_B, n_C 12-29, n_D 38-64) and read only status counts: no toys, no coverage. (4) My own executions of study code, all at seed 999 (outside every stream): the runs listed in the superseded files (00:43Z, 00:59Z, 02:07Z, 02:08Z; run and failed counts only) and 03:16:26Z (the timing run above, failed counts only). The fast-tier test tests/skills/hep_statistics/test_data_driven_background_study.py runs the script at seed 999 on 2 items (keys and partition independence) and verdict() on synthetic counts. (5) Development and review-r2 regression runs on my side used single synthetic inputs (unit tests, the reviewers' probe grids rerun on the fixed code: on-off n_on 0/1 grid status counts, endpoint self-consistency, independent single-fit profiles of matrix-method and on-off inputs), never a toy ensemble with coverage or bias counting.",
+ "supersedes": "abcd_bias_coverage2.prereg.json (committed aa6800df5, code 47ac1b0e5): superseded UNRUN. The step-8 review r2 found two defects that remained after the r1 fixes: B1-r2, matrix-method returned a wrong estimate and interval with status ok for small tight counts (a nuisance basin at small t; profile values below the reported minimum inside the interval), and B2-r2, on-off with n_on = 0 and an uncertain alpha ended failed in about 20% of inputs (lambda_on rounded to a tiny negative number on the boundary root), which in configuration Q would have made about 1% of toys fail and the verdict inconclusive with probability about 0.39. Both are fixed in c970a3e94. Its campaign request MOD-7-bias-coverage2-28 was withdrawn before any submission; no item of its stream (seed 202653101) was evaluated. The earlier abcd_bias_coverage.prereg.json (3f4d314a9, seed 202653001) was superseded unrun after review r1 for the same kind of reason.",
+ "m_low_count": 2,
+ "script_note": "the study script of abcd_bias_coverage2, unchanged (the design is the same); it runs the fixed tool of this file's code commit",
+ "approval": "The user approved a new preregistration with the same design at the fixed code on 2026-12-12 (A4 #5, option a, after review r1). After review r2 the orchestrator decided, under the user's standing instruction to continue with its recommendation, to supersede abcd_bias_coverage2 unrun and write this file with the same design (an extension of that approval; no change of design, families, toy count or tolerances)."
+}
