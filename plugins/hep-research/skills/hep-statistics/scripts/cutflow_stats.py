@@ -1331,6 +1331,15 @@ def _decide(ctx, vs: VariationSet, tests: list, trend: dict) -> dict:
                      "quoted; which sources enter the budget is decided in hep-measurement (systematics.md)")}
 
 
+def _check_level(ctx) -> None:
+    """The significance level of shift-consistent-with-statistics (default or override) must lie in (0, 1); checked
+    before any route, so a run that ends incomplete rejects an invalid level too (review r2 N12)."""
+    alpha = ctx.threshold("shift-consistent-with-statistics")
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not 0.0 < alpha < 1.0:
+        raise CutflowStatsError(f"the significance level of shift-consistent-with-statistics must lie in (0, 1), got "
+                                f"{alpha!r}")
+
+
 def _variation_preconditions(ctx, vs: VariationSet, test_pairs) -> bool:
     """The Barlow preconditions; True when the run must switch to the Poisson bootstrap (route)."""
     ctx.check("estimator-efficient", vs.efficient, evidence=dict(getattr(vs, "estimator", {})))
@@ -1416,6 +1425,7 @@ def _points_out(vs: VariationSet) -> list:
 
 def run_variation(a, opts, loaded=None):
     ctx = _context("variation", opts)
+    _check_level(ctx)
     vs, out = loaded or _load_variations(a)
     pairs = _test_pairs(vs)
     if _variation_preconditions(ctx, vs, pairs):
@@ -1487,6 +1497,7 @@ def _cutflow_replicas(vs: VariationSet, n_boot: int, seed: int):
 
 def run_variation_bootstrap(a, opts, loaded=None):
     ctx = _context("variation-bootstrap", opts)
+    _check_level(ctx)
     vs, out = loaded or _load_variations(a)
     out.update(operation="variation-bootstrap", mc_correction=vs.mc_correction, points=_points_out(vs))
     names = vs.names()
@@ -1534,7 +1545,7 @@ def run_variation_bootstrap(a, opts, loaded=None):
         dropped["simulation"] = int(np.count_nonzero(~mc_good))
         fractions.append(float(np.mean(~mc_good)))
         mc_reps = mc_reps[mc_good]
-    ctx.check("replicas-defined", max(fractions), evidence={"value": max(fractions), "dropped": dropped})
+    ctx.check("replicas-defined", max(fractions))
     values = np.array([p["value"] for p in vs.points])
     offsets = {}
     for part, mat in (("data", reps), ("simulation", mc_reps)):
@@ -1544,12 +1555,16 @@ def run_variation_bootstrap(a, opts, loaded=None):
         gap = np.abs(np.mean(mat, axis=0) - values)
         off = np.where(sd > 0, gap / np.where(sd > 0, sd, 1.0), np.where(gap > 0, np.inf, 0.0))
         offsets[part] = float(np.max(off))
-    if offsets:
+    n_min = min(m.shape[0] for m in (reps, mc_reps) if m is not None)
+    ctx.check("replicas-centring-checkable", n_min)
+    if offsets and ctx.fired.get("replicas-centring-checkable") == "warn":
+        ctx.check("replicas-are-results", None)   # too few replicas: the replica mean itself is too noisy (r2 C6)
+    elif offsets:
         worst = max(offsets.values())
         ctx.check("replicas-are-results", worst if math.isfinite(worst) else 1e300,
-                  message=f"the replica means lie {offsets} replica standard deviations from the results: replicas "
-                          "must be the RESULT values (same units as value) recomputed per replica, not replicas of a "
-                          "correction factor or of another quantity")
+                  message=f"with {n_min} replicas the replica means lie {offsets} replica standard deviations from the "
+                          "results, far beyond their sampling spread: the replicas are probably not the RESULT values "
+                          "(same units as value) recomputed per replica, for example replicas of a correction factor")
     boot["dropped_undefined"] = dropped
     boot["used"] = int(reps.shape[0])
     if mc_reps is not None:

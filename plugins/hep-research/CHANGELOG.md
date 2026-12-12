@@ -21,8 +21,15 @@ Software checks establish contract consistency only, not physical validity.
   applicability declarations (the three existing operations and their outputs are unchanged);
   `core/stats/applicability_table.json` regenerated. New files: `tests/skills/hep_statistics/test_cutflow_variation.py`,
   `docs/dev/hep-statistics-plan/studies/SEL-5/variation_null.prereg.json` and `variation_null.py` (development
-  records). References: `cutflow-statistics.md` (section Cut variations), `core-stats-commands.md` (section 37);
-  hep-measurement `systematics.md` links the new section.
+  records). References: `cutflow-statistics.md` (section Cut variations), `core-stats-commands.md` (section 37).
+  hep-measurement `systematics.md`: the existing sentence giving Barlow's approximation as
+  `sigma_diff^2 ~ |sigma_var^2 - sigma_nom^2|` is rewritten to the subset form `sigma_sub^2 - sigma_full^2` with its
+  preconditions and without the absolute value (Poisson bootstrap otherwise), and a paragraph links the new section.
+  `variation-bootstrap` rejects (exit 2) replica sets whose means lie more than 5 replica standard deviations
+  (`[Proposal]`) from the results (`replicas-are-results`: replicas must be recomputed result values, not replicas of a
+  correction factor); with fewer than 10 replicas (`[Proposal]`) that check is skipped and warned. Undefined
+  simulation replicas are counted in `replicas-defined`. An override of the significance level outside (0, 1) is
+  rejected (exit 2).
 
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative

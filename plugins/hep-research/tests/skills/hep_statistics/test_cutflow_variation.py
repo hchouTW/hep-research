@@ -551,6 +551,36 @@ class ReviewR1(Base):
         self.assertEqual(out["tests"][0]["method"], "independent-difference")
 
 
+class ReviewR2(Base):
+    """Regression tests of the focused review r2 findings C6 and N12."""
+
+    def test_c6_few_replicas_skip_the_centring_check(self):
+        pts = scan()[:2]
+        # three legitimate replicas far from the values in replica-SD units (a tiny spread): not a rejection
+        reps = {"nom": [1.30, 1.31, 1.29], "t1": [1.32, 1.33, 1.30]}
+        doc = results_doc(pts, bootstrap={"scheme": {"scope": "single-analysis", "seed": 7}, "replicas": reps})
+        code, out = self.run_doc(doc, op="variation-bootstrap")
+        self.assertEqual(code, 0, out)
+        led = ledger(out)
+        self.assertEqual(led["replicas-centring-checkable"]["action"], "warned")
+        self.assertEqual(led["replicas-are-results"]["result"], "not-checked")
+        # the same offsets with 20 replicas are rejected
+        rng = np.random.default_rng(4)
+        reps = {"nom": (1.30 + 0.01 * rng.normal(size=20)).tolist(), "t1": (1.32 + 0.01 * rng.normal(size=20)).tolist()}
+        doc = results_doc(pts, bootstrap={"scheme": {"scope": "single-analysis", "seed": 7}, "replicas": reps})
+        code, out = self.run_doc(doc, op="variation-bootstrap")
+        self.assertEqual(code, 2, out)
+        self.assertIn("with 20 replicas", out["error"])
+
+    def test_n12_level_guard_applies_before_a_route(self):
+        pts = scan()[:2]
+        pts[1]["sigma"] = 0.045   # routes, and without replicas the run would end incomplete
+        opts = self.write("lvl_route.json", {"overrides": [{"condition": "shift-consistent-with-statistics",
+                                                            "value": 1.5, "justification": "test"}]})
+        code, out = self.run_doc(results_doc(pts), "--applicability", opts)
+        self.assertEqual(code, 2, out)
+
+
 class Metamorphic(Base):
     """Section 7.3: transformations with a known effect on the output."""
 

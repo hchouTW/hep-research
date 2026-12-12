@@ -157,7 +157,9 @@ Study code path (must not change after 1b6e98a0f): `variation_set_from_document`
     `replicas-defined` (the larger of the data and simulation undefined fractions; warned).
   - C2: `mc_replicas` (and `replicas`) are documented as RESULT values recomputed per replica (reference, contract
     input constraint, error text); new condition `replicas-are-results` (reject when a replica mean lies more than
-    5 [Proposal] replica standard deviations from its result: replicas of a correction factor are caught).
+    5 [Proposal] replica standard deviations from its result: replicas of a correction factor are caught when their scale differs
+    that much from the result; ratio-to-nominal replicas of an O(1) result, or efficiency replicas of a result near
+    that efficiency, pass, review r2 N10).
   - C3: an override of the level of `shift-consistent-with-statistics` outside (0, 1) is rejected (exit 2).
   - C4: done (see Open issues: orchestrator decision, A4 #2 option a).
   - N1: corrected in Design (P1 predicted 0.980). N3: declared disjoint children now get relation `disjoint`.
@@ -168,6 +170,14 @@ Study code path (must not change after 1b6e98a0f): `variation_set_from_document`
     reachable by name from the study's entry points, 21 names) gives no change between 1b6e98a0f and the fix commit;
     the study script, prereg and `core/stats/toy_ensemble.py` are unchanged. SEL-5-variation-null-14 stays frozen at
     1b6e98a0f.
+
+- r2 (focused, `$HUB/.hepstats/tmp/review-SEL-5-r2/review-r2.md`): ACCEPT-CONDITIONAL, no B findings. Fixed (tests
+  in `ReviewR1`/`ReviewR2`): C5 CHANGELOG bullet extended (systematics.md rewrite, replicas-are-results, level guard);
+  C6 new condition `replicas-centring-checkable` (>= 10 replicas [Proposal], warn): below it `replicas-are-results`
+  is not-checked (false rejections at B = 2, 3 measured by the reviewer), and its message no longer asserts the input
+  is wrong; N12 level guard before any route; N11 `replicas-defined` evidence is the number (counts in the bootstrap
+  block); N9 and N13 systematics.md wording ("of the same quantity", raw yields) and wrapping; N14 exit-2 meanings and
+  the `bootstrap` output declared; N10 record wording. Study path AST identity re-verified at the fix commit.
 
 ## Step 0 default tools
 Not applicable (R4 only).

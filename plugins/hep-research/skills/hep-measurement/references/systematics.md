@@ -38,9 +38,11 @@ with a reason instead of silently dropping them.
 
 A varied selection shares most events with the nominal one, so the statistical spread of the shift is the
 uncorrelated part only. For the data, Barlow's subset form `sigma_diff^2 = sigma_sub^2 - sigma_full^2` (sub: the
-tighter, subset selection) holds for efficient estimators, large samples and a complement independent of the subset;
-when sigma_sub is not larger than sigma_full the estimator is not efficient or the errors fluctuate, and the paired
-(Poisson) bootstrap is used instead, never an absolute value. The simulation is overlapping too: rebuild nominal and varied corrections on the
+tighter, subset selection) holds for efficient estimators of the same quantity, large samples and a complement
+independent of the subset; when sigma_sub is not larger than sigma_full for estimates of the same quantity, the
+estimator is not efficient or the errors fluctuate, and the paired (Poisson) bootstrap is used instead, never an
+absolute value (raw nested yields are not estimates of one quantity: see the end of this section).
+The simulation is overlapping too: rebuild nominal and varied corrections on the
 same bootstrap replicas of the simulated sample (paired bootstrap) and take the spread of their difference. Leaving the
 simulation part out can make a stable variation look significant: in a synthetic test where simulation and data
 statistics were comparable, a data-only test flagged 8 of 22 bins of one variation, and the paired test 3 of 99 bins
