@@ -2180,7 +2180,7 @@
   {
    "skill": "hep-statistics",
    "name": "combineTool.py",
-   "source": "skills/hep-statistics/references/nuisance-modeling.md:270",
+   "source": "skills/hep-statistics/references/nuisance-modeling.md:272",
    "matches": []
   },
   {
@@ -2210,7 +2210,7 @@
   {
    "skill": "hep-statistics",
    "name": "diffNuisances.py",
-   "source": "skills/hep-statistics/references/nuisance-modeling.md:269",
+   "source": "skills/hep-statistics/references/nuisance-modeling.md:271",
    "matches": []
   },
   {
@@ -2240,7 +2240,7 @@
   {
    "skill": "hep-statistics",
    "name": "modifiers/staterror.py",
-   "source": "skills/hep-statistics/references/nuisance-modeling.md:171",
+   "source": "skills/hep-statistics/references/nuisance-modeling.md:173",
    "matches": []
   },
   {
@@ -2258,7 +2258,7 @@
   {
    "skill": "hep-statistics",
    "name": "plotImpacts.py",
-   "source": "skills/hep-statistics/references/nuisance-modeling.md:271",
+   "source": "skills/hep-statistics/references/nuisance-modeling.md:273",
    "matches": []
   },
   {
