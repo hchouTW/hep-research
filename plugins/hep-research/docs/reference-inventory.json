@@ -3896,7 +3896,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "ccc1eb2a8 2026-10-17"
+   "last_commit": "3b24c1779 2026-12-12"
   },
   {
    "path": "skills/hep-measurement/references/correction-chain.md",
@@ -5366,7 +5366,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "2723bab96 2026-12-12"
+   "last_commit": "68867a7c3 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5679,7 +5679,7 @@
     "tests/skills/test_documented_output_claims.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "2723bab96 2026-12-12"
+   "last_commit": "68867a7c3 2026-12-12"
   },
   {
    "path": "skills/hep-statistics/references/statistical-inference-for-physics.md",
