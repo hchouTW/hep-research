@@ -40,6 +40,7 @@ Per-module reference for the scripts in `<plugin root>/core/stats/`, split from 
 34. [2D look-elsewhere (`look_elsewhere_2d.py`, `euler_characteristic.py`)](#2d-look-elsewhere-look_elsewhere_2dpy-euler_characteristicpy)
 35. [Cut optimization (`cutflow_optimize.py`)](#cut-optimization-cutflow_optimizepy)
 36. [Cutflow comparison and synchronization (`cutflow_compare.py`)](#cutflow-comparison-and-synchronization-cutflow_comparepy)
+37. [Data-driven backgrounds (`data_driven_background.py`)](#data-driven-backgrounds-data_driven_backgroundpy)
 
 ## `poisson_diagnostics.py`: exact Poisson constructions
 
@@ -1674,3 +1675,49 @@ hep-measurement's work.
   simulation). Ratios of cumulative efficiencies are printed for reading only. With no comparable step the run is
   `incomplete` (`agrees: null`). Example:
   `examples/recasting/published_cutflow.json` (synthetic).
+
+## Data-driven backgrounds (`data_driven_background.py`)
+
+`skills/hep-statistics/scripts/data_driven_background.py` (hep-statistics MOD-7; standard library, `--cutflow` of
+`kappa` needs NumPy and SciPy) gives the likelihood forms of data-driven background estimates. The practice (why the
+joint fit, kappa, negative estimates) is in hep-measurement's
+[background estimation](../../hep-measurement/references/backgrounds.md#statistical-treatment-of-data-driven-estimates);
+region definitions and selections come from hep-measurement. Intervals are profile-likelihood intervals at `--cl`
+(default 0.6827; -2 Delta ln L = z^2, Wilks), with every nuisance profiled and the convergence verdict of
+`fit_diagnostics.py` reported for the estimate and both endpoints; estimates are never truncated.
+
+- `abcd --counts nA,nB,nC,nD --signal sA,sB,sC,sD --kappa K --kappa-rel-unc R --kappa-source mc|validation|sideband`:
+  joint four-region Poisson likelihood, `b_A = kappa b_B b_C / b_D`, signal `mu s_X` in every region, kappa
+  log-normal (R > 0 required). Output `mu` (estimate, interval, `significance` = sqrt(q0) with the sign of mu, the
+  profiled yields) and `region_by_region` (the subtraction that ignores contamination, for comparison).
+  `--counts blind,nB,nC,nD`: the target is `background_A`, predicted from B, C, D at `--blind-mu` (default 0).
+- `kappa --yields FILE | --cutflow FILE --pair X:Y --source ...`: kappa = (A D)/(B C) with Var(ln kappa) = sum S_c /
+  W_c^2, a test of kappa = 1 (Fisher exact for counts, Wald for weighted yields), `detectable_deviation` (the factor
+  detected with 80% power at `--level`), `extra_systematic_indicated`, and `for_abcd` (the values for `abcd`). The
+  yields file is `{"regions": {"A": n or {"sumw", "sumw2"}, ...}}`; with `--cutflow`, A = both cuts pass (the odds
+  ratio of `cutflow_factorization.py factorization`).
+- `transfer --n-cr N` with one source of alpha (`--alpha` and `--alpha-rel-unc`; `--sr-width`/`--cr-width`;
+  `--mc-sr W,S --mc-cr W,S`) or `--sidebands LO,HI,LO,HI --signal-window LO,HI --n-left N --n-right N --shape
+  flat|linear`: `background_SR` with `sigma_stat` (alpha^2 n_CR, or the linear coefficients), `sigma_transfer` and
+  `components_abs` (MC statistics, `--syst NAME=REL`, `--shape-rel-unc`, or the linear-minus-flat shape term), and the
+  exact (Garwood) statistical interval. With `--n-sr`: `signal_gaussian`, or at low counts the routed `on_off` result.
+- `on-off --n-on N --n-off N --alpha A [--alpha-rel-unc R]`: `signal` (s with its interval) and `significance`
+  (sqrt(q0); equal to `li_ma_significance.py` for exact alpha). At low counts prefer `li_ma_significance.py
+  --exact-conditional` or toys for the p-value.
+- `matrix-method --n-tight N --n-loose-not-tight N (--real-eff R,S | --real-counts K/N) (--fake-eff F,S |
+  --fake-counts K/N)`: `traditional` (inversion, its event weights and delta-method error) and `likelihood` (fakes in
+  the tight sample >= 0, r and f constrained; the primary `estimate`).
+- `fake-factor --n-anti N (--fake-factor F --fake-factor-rel-unc R | --fake-counts T,A) [--prompt P
+  --prompt-rel-unc R]`: `traditional` F (N - p) and `likelihood` (fakes >= 0; the primary `estimate`).
+
+Applicability (tool contract `contracts/tool_contracts/data_driven_background.json`; thresholds `[Proposal]`,
+overridable with `--applicability`): `abcd` rejects kappa without uncertainty (`kappa-uncertainty`), refuses an empty
+control region (`control-regions-nonempty`, exit 1), warns without contamination unless `no-signal-contamination` is
+declared, below 10 counts (`asymptotic-counts`) and on a negative mu (`estimate-nonnegative`), and fails when a
+nuisance fit does not converge (`fit-converged`); `kappa` fails without four positive yields (`kappa-defined`) and warns
+when the test does not reject but detects only deviations above a factor 1.25 (`independence-test-power`); `transfer`
+warns without a shape term (`shape-term`) and routes to `on-off` below 10 counts (`gaussian-counts`); `matrix-method`
+rejects r <= f and warns when r - f < 0.1 (`efficiency-separation`); `fake-factor` rejects a fake factor without
+uncertainty. Exit codes: 0 ok, 1 refused or failed, 2 rejected input, 3 incomplete. Tests:
+`tests/skills/hep_statistics/test_data_driven_background.py`; bias and coverage study:
+`docs/dev/hep-statistics-plan/studies/MOD-7/` (development record; source repository only).

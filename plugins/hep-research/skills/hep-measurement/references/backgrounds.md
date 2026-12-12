@@ -63,3 +63,36 @@ value that is itself uncertain and correlated with the result.
 ## Deliverables
 
 Provide region definitions, contamination estimates, transfer factors/kappa, closure plots and uncertainties, the correlation evidence with a proposed scheme (hep-statistics encodes it), and an inventory of how each dataset enters the joint likelihood. Distinguish validation of normalization, shape, and extrapolation.
+
+## Statistical treatment of data-driven estimates
+
+The executable forms are `<plugin root>/skills/hep-statistics/scripts/data_driven_background.py` (hep-statistics;
+[command reference](../../hep-statistics/references/core-stats-commands.md#data-driven-backgrounds-data_driven_backgroundpy)).
+The practice they implement:
+
+- **ABCD as one likelihood.** Fit the four regions together, `lambda_X = mu s_X + b_X` with `b_A = kappa b_B b_C / b_D`,
+  so that signal leaking into B, C and D is fitted rather than subtracted as background. Region-by-region subtraction
+  `n_A - kappa n_B n_C / n_D` ignores that leakage and biases `mu` low (`abcd` reports it beside the joint fit only for
+  comparison). When the control regions are signal-free, say so as a declaration with its reason.
+- **kappa is always in the model.** Estimate the non-independence factor `kappa = (A D)/(B C)` and its uncertainty in
+  simulation, validation regions or sidebands (`kappa`), never in the blinded region A, and give it to the fit as a
+  constrained parameter. `kappa = 1` with no uncertainty is the independence assumption, not an estimate.
+- **Independence tests decide only the extra systematic.** A test of `kappa = 1` (or of factorization of the two
+  selections, `cutflow_factorization.py factorization`) says whether an extra uncertainty is needed. Not rejecting
+  does not show independence: at low statistics the test detects only large deviations (`kappa` reports the deviation
+  it detects with 80% power).
+- **Empty or small control regions.** An empty B, C or D leaves `b_A` unidentified; no ratio formula or substitution
+  (D = 1) repairs it. With small counts the joint likelihood still propagates the Poisson errors correctly, but its
+  interval is asymptotic: check its coverage with toys.
+- **Sideband subtraction.** `b_SR = alpha n_SB` with `alpha = w_SR / w_SB` for a flat background (the Li-Ma `alpha`;
+  Cousins-Linnemann-Tucker `tau = 1 / alpha`), `Var = alpha^2 n_SB`, plus the term from the shape assumed in `alpha`
+  (with two sidebands, the difference between the linear and flat estimates) and any transfer-factor systematics. At
+  low counts use the joint ON/OFF likelihood of `n_SR` and `n_SB`, not `n_SR - b_SR` with Gaussian errors
+  (`transfer` routes there; `on-off` directly).
+- **Matrix method and fake factors.** The inversion `f ((r - 1) N_T + r N_L) / (r - f)` gives negative estimates and a
+  variance that grows as `1 / (r - f)^2` when the real and fake efficiencies approach each other. The likelihood form
+  (Poisson terms for the tight and loose-not-tight counts with non-negative real and fake yields, and the efficiency
+  or fake-factor measurements as constraints) stays defined and non-negative; report the inversion beside it, never
+  truncated.
+- **Negative estimates stay negative.** A subtracted estimate below zero is a valid measurement outcome. Never set it to
+  0 and continue as if it were a count; limits come from the full likelihood.

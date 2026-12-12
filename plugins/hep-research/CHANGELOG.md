@@ -5,6 +5,26 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics MOD-7 (data-driven backgrounds): new skill script `skills/hep-statistics/scripts/data_driven_background.py`
+  (standard library; `kappa --cutflow` needs NumPy and SciPy) with tool contract
+  `contracts/tool_contracts/data_driven_background.json` (1.2.0; applicability on all six operations;
+  `core/stats/applicability_table.json` regenerated). `abcd`: the joint four-region Poisson likelihood with
+  b_A = kappa b_B b_C / b_D, the signal in every region (contamination of B, C, D fitted, not subtracted) and kappa
+  always in the model with a log-normal constraint (kappa without uncertainty is rejected); mu with its
+  profile-likelihood interval and sqrt(q0), or, with region A blinded, the prediction of b_A from B, C, D; the
+  region-by-region subtraction is printed beside it for comparison; an empty control region is refused (exit 1).
+  `kappa`: kappa = (A D)/(B C) with its delta-method uncertainty from region yields or a cutflow/1 event table (the odds
+  ratio of `cutflow_factorization.py`), a test of kappa = 1 (Fisher exact or Wald) with the deviation it detects at
+  80% power, a warning when the test does not reject but is weak (factor above 1.25 `[Proposal]`). `transfer`:
+  sideband subtraction and transfer factors (geometric alpha, two sidebands with the linear-minus-flat shape term, MC
+  ratio, declared systematics), routed to the joint ON/OFF likelihood below 10 counts `[Proposal]`. `on-off`: the ON/OFF
+  profile likelihood (sqrt(q0) equals Li & Ma eq. 17 for exact alpha). `matrix-method` and `fake-factor`: the
+  traditional estimates with their delta-method errors (negative values reported, never truncated; a warning when
+  r - f < 0.1 `[Proposal]`) and the likelihood forms with non-negative fakes as the primary estimate. Every threshold is
+  an overridable contract threshold. hep-measurement `references/backgrounds.md` gains the section "Statistical
+  treatment of data-driven estimates" (the practice; hep-statistics links to it); command reference section
+  "Data-driven backgrounds" in `core-stats-commands.md` (Contents item 37). Tests:
+  `tests/skills/hep_statistics/test_data_driven_background.py`.
 - hep-statistics CMB-2 (study result): the preregistered coverage study `gate_family` (development record) passes:
   full-rank inversion passes all 55 per-bin and joint tests over 5 truths at 2,400 toys per truth, and the negative
   control (Tikhonov 0.1) fails; the capability-matrix grade of the unfolding coverage gate is now tested (VALIDATION

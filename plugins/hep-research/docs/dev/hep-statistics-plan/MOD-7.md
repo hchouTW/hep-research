@@ -1,0 +1,136 @@
+# MOD-7 Statistical treatment of data-driven backgrounds
+
+- Spec: Part B §6.4 MOD-7 (A5.2 row 3.3, P1, goals C; dependencies R1b, TST-1, SEL-3, all merged); rules: §3.5-§3.8
+  (applicability, ledger, guards, vocabularies), §4 R2 (R1 approximation rule), §7.1-§7.3
+- Branch / FORK: hepstats/mod-7 / aa2455991ea60a27bce8a5ca19b59a936102668f (hepstats/integration; the branch was
+  created at 4fb4f67f7 and fast-forwarded to aa2455991 before any commit, FORK file updated)
+- Status: in progress (steps 2-7; waiting for jobs)
+
+## Current state check
+- Search commands (worktree at FORK): `rg -n -i -l 'abcd|fake.factor|matrix.method|sideband.subtract|transfer.factor|non-?closure|kappa'`
+  over the plugin (docs/dev, CHANGELOG, VALIDATION, routing cases excluded); `rg -n -i 'abcd|fake.factor|matrix.method|sideband'`
+  over skills, core, adapters, examples and the capability matrix; `rg -n 'on.off|li_ma' skills/hep-statistics/scripts`.
+- Existing implementations found:
+  - hep-measurement `references/backgrounds.md` (65 lines at FORK): "ABCD" (A = BC/D under independence, kappa =
+    AD/(BC) "when justified", "A small or zero D invalidates simple ratio propagation", subtracted estimates are not
+    Poisson), "Fake factors and matrix methods" (f/(1-f), conditioning of the inversion), "Sidebands and data-driven
+    shapes" (propagate covariance and finite control statistics). As the spec says.
+  - SR/CR joint likelihoods: `statistical_model.json`, `adapters/pyhf-combine/assets/model_card.py`,
+    `backend_comparison.py` (with `signal_contamination`). Not ABCD-specific. As the spec says.
+  - Sideband plus transfer factor in examples only: `examples/collider-angular/run.py` (TF x sideband, closure and toy
+    closure), `examples/ams-flux-ratio/run.py` (charge sideband, TF, validation band). No tool.
+  - ON/OFF: `skills/hep-statistics/scripts/li_ma_significance.py` (Li & Ma eq. 17, exact conditional and toy
+    p-values; no interval for s, no alpha uncertainty). Reused as the oracle of `on-off`.
+  - SEL-3 `cutflow_factorization.py`: the 2x2 odds ratio of two cuts is kappa when the cuts are the ABCD axes; its
+    `load`, `Selection` and `table_of` are reused by `kappa --cutflow` (import by path, as it loads efficiency.py).
+  - No ABCD, kappa, matrix-method or fake-factor tool anywhere (the "kappa" hits are simcal/geant4 identifiers).
+- Differences from the spec's "Current state": none.
+
+## Scope
+(a) As specified, in one new skill script `skills/hep-statistics/scripts/data_driven_background.py` (standard library;
+`kappa --cutflow` needs NumPy and SciPy through `cutflow_factorization.py`) with tool contract
+`contracts/tool_contracts/data_driven_background.json` (1.2.0, applicability on all six operations; no schema,
+vocabulary, CONTRACTS_VERSION or CORE_VERSION change). The statistical practice goes into hep-measurement's
+`backgrounds.md` as an appended section (pre-approved Q4: appends and links in other skills' references);
+hep-statistics only links to it (command reference section, skill-scripts line, README line).
+- Narrowed: one signal region and one set of four ABCD regions per run (no binned ABCD, no extra non-ABCD background
+  components with their own nuisances in the regions); single-object matrix method and fake factor (multi-object
+  inclusion-exclusion is described in backgrounds.md, not implemented); the two-sideband shape term is the
+  linear-minus-flat difference. Intervals are profile-likelihood (Wilks); their coverage at the study's counts is
+  evidence from the study, and below 10 counts the tool warns (asymptotic-counts).
+
+## Design
+Operations of `data_driven_background.py` (likelihoods: Poisson terms, log-normal constraints for kappa, alpha,
+fake factor and prompt yield, binomial for efficiency counts; every interval is -2 Delta ln L = z^2 at --cl, default
+0.6827, found by a one-dimensional search over the target (bracketing, Brent, Illinois root finding) with every
+nuisance profiled by `core/stats/fit_diagnostics.py newton_fit`; the verdicts of the nuisance fits at the estimate and
+at both endpoints are reported and decide `fit-converged`):
+- `abcd`: lambda_X = mu s_X + b_X, b_A = kappa b_B b_C / b_D, kappa = K exp(R theta), theta ~ N(0, 1); nuisances ln
+  b_B, ln b_C, ln b_D, theta. Output mu (estimate, interval, sqrt(q0) with sign, profiled yields) and the
+  region-by-region subtraction (n_A - K n_B n_C / n_D) / s_A with its delta-method error, for comparison. Blinded
+  (`--counts blind,nB,nC,nD`): target b_A with b_D = kappa b_B b_C / b_A at the assumed `--blind-mu` (default 0).
+- `kappa`: from a yields file (counts or sumw/sumw2) or a cutflow/1 event table (`--pair X:Y`, A = both pass):
+  kappa, Var(ln kappa) = sum S_c / W_c^2, interval exp(+-z sigma); Fisher exact (stdlib, scipy's relative tolerance)
+  for counts, Wald on ln kappa for weights; `detectable_deviation` = exp((z_(1-level/2) + z_0.8) sigma_log); output
+  `for_abcd` and `extra_systematic_indicated` with the statement that the test only decides the extra systematic.
+- `transfer`: alpha given, geometric (w_SR / w_CR), from two sidebands (linear density fitted exactly to the two counts,
+  coefficients c_L, c_R; flat alternative; |linear - flat| is the shape term) or MC (W_SR / W_CR with its MC statistics);
+  variance alpha^2 n_CR (or c_L^2 n_L + c_R^2 n_R) plus components; Garwood statistical interval up to 500 counts;
+  with `--n-sr` the Gaussian signal or, below 10 counts, the routed `on-off` with alpha = b_SR / n_CR and the total
+  relative transfer uncertainty as its log-normal width.
+- `on-off`: n_on ~ Poisson(s + alpha b), n_off ~ Poisson(b), alpha exact or log-normal; s with its interval and
+  sqrt(q0) (equals Li & Ma eq. 17 for exact alpha).
+- `matrix-method`: traditional f ((r - 1) N_T + r N_L) / (r - f) with event weights and the delta-method error;
+  likelihood with nu_r maximized in closed form (largest root of a quadratic, clamped at 0), r and f on logit scale
+  with Gaussian (value, sigma) or binomial (K/N) constraints; target f nu_f >= 0 (primary estimate).
+- `fake-factor`: traditional F (N - p); likelihood N ~ Poisson(t / F + p) with F log-normal or from counts T, A
+  (Poisson T ~ F a, A ~ a), p log-normal; target t >= 0 (primary estimate).
+- Applicability (contract; thresholds `[Proposal]`, overridable, never code constants): `abcd` kappa-uncertainty
+  (reject), signal-contamination (declared check `no-signal-contamination`, warn; does not apply when contamination is
+  in the model), control-regions-nonempty (refuse), asymptotic-counts (10, warn), estimate-nonnegative (warn),
+  fit-converged (fail); `kappa` kappa-defined (fail), independence-test-power (1.25, warn); `transfer` shape-term
+  (warn), estimate-nonnegative (warn), gaussian-counts (10, route to on-off), signal-nonnegative (warn); `on-off`
+  asymptotic-counts, estimate-nonnegative, fit-converged; `matrix-method` efficiencies-ordered (reject),
+  efficiency-separation (0.1, warn), estimate-nonnegative, asymptotic-counts, fit-converged; `fake-factor`
+  fake-factor-uncertainty (reject), estimate-nonnegative, asymptotic-counts, fit-converged. Shared conditions: none
+  applies (no extremum over a parameter undefined under H0, no toys, no sidedness choice). Validated range: counts
+  1e9 (not overridable). The remaining code constants are numerical-search tolerances (REL_TOL, Q_TOL, MAX_EXPAND,
+  FISHER_RTOL), the 80% power at which `detectable_deviation` is stated (a definition, reported with the value) and
+  GARWOOD_MAX (where the exact interval is summed), not decision thresholds.
+- Ledger: every condition through `core.stats.applicability.Context`; the routed transfer run carries the origin's
+  ledger (with the method-switched item) followed by on-off's.
+- Shared-file appends (one block or line each): `core/stats/applicability_table.json` (regenerated, one entry block),
+  `docs/capability-matrix.md` (one Capabilities row after the last row; six rows at the end of "Applicability
+  declarations"), `docs/capability-map.json` (MOD-7 at the end of fits-and-limits items; `capability-map.md`
+  regenerated), `CHANGELOG.md` (entry under Unreleased), `tests/contracts/test_reconstruction_old_recipes.py` (one
+  LATER_CONTRACTS line), `tests/skills/test_cli_robustness.py` (one MISSING_FILE_ARGS line),
+  `skills/hep-statistics/references/skill-scripts.md` (one line before the last bullet), `core-stats-commands.md`
+  (Contents item 37 and a section at the end), `skills/hep-statistics/README.md` (one script line; the count
+  sixty-three -> sixty-four is an edit of an existing line), `skills/hep-measurement/references/backgrounds.md` (a
+  section at the end), `tools/skill_scripts.json` and `docs/reference-inventory.*` (regenerated).
+- Not edited: SKILL.md, core-stats-guide.md (no load-budget use), `core/OWNERS.json` (no new core module),
+  `tools/module_timings.json`, `tools/optional_modules.json`.
+
+## Verification
+- Baseline: static and units campaigns at FORK (below, `## Batch runs`).
+- Tests (`tests/skills/hep_statistics/test_data_driven_background.py`, 33 tests, about 1.5 s on the login node):
+  oracles (saturated ABCD solution; endpoints at -2 Delta ln L = z^2; blinded interval half-width = z sigma_delta
+  within 1% at 4e4 counts; ON/OFF significance = `li_ma_significance.py` to 1e-6 and interval against a closed-form
+  profile; matrix-method likelihood = inversion = direct 2x2 solve inside the physical region; nu_r maximizer;
+  fake factor F (N - p); kappa and sigma_log from counts and weights; Fisher exact = SciPy for four tables; kappa =
+  `cutflow_factorization.py` odds ratio on the synthetic cutflow asset; linear sidebands exact on a linear density;
+  MC transfer factor; Garwood = chi2 quantiles), negative benchmarks (kappa without uncertainty rejected; empty
+  control refused; negative mu reported negative with a warning; low counts warned; missing contamination warned;
+  zero kappa cell failed; low-power kappa test warned; r <= f rejected; close efficiencies warned with a negative
+  inversion and the likelihood on its bound 0; fake factor without uncertainty rejected and a negative traditional
+  estimate kept negative; low counts routed to on-off; ten malformed inputs rejected), ledger (threshold override
+  recorded; ledger through `result_artifact.py`, `validate_artifact` and the publication gate summary; contract =
+  generated table, `tool_contract.check` pass), metamorphic (ABCD axis swap B <-> C with their signal yields leaves
+  mu and the interval unchanged; kappa invariant under the axis swap and inverted under a pass/fail flip with the same
+  Fisher p-value). `tests/skills/hep_statistics/test_data_driven_background_study.py` (fast tier of the study script,
+  seed 999).
+- Full checks: pending (campaigns below).
+
+## Independent review
+<orchestrator, step 8>
+
+## Test timings and optional modules
+- `tests.skills.hep_statistics.test_data_driven_background` about 2 s and
+  `tests.skills.hep_statistics.test_data_driven_background_study` about 2 s (login node). Neither needs pyhf or ROOT;
+  four tests skip without SciPy, the cutflow-route test without NumPy, the study test without NumPy. Not added to
+  `tools/module_timings.json` or `tools/optional_modules.json` (brief).
+
+## Deferred metamorphic tests
+- None deferred: the ABCD axis swap and the kappa relabelling are in `test_data_driven_background.py` (T1 is
+  integrated; no case module registered in `tests/core/metamorphic.py`, so that shared registry is not touched).
+
+## Batch runs
+| request | kind | commit | campaign | submission | Slurm job ids | states | core-hours | merged | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+
+## Open issues
+- `[Proposal]` values: asymptotic-counts 10, gaussian-counts 10, independence-test-power 1.25, efficiency-separation
+  0.1 (all overridable contract thresholds); study tau_approx 0.1.
+- Merge notes: README count line (sixty-four), `core-stats-commands.md` Contents number 37, capability-map
+  fits-and-limits items (MOD-2 and MOD-3 also append there), capability-matrix rows, `applicability_table.json`
+  (regenerate after merging siblings), CHANGELOG, LATER_CONTRACTS and MISSING_FILE_ARGS lines may meet sibling edits.
