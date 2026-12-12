@@ -106,6 +106,20 @@ class Families(unittest.TestCase):
         want = [quad(lambda x: float(BF.dp_bern3(p, (x - 100.0) / 80.0)), a, b, epsabs=0, epsrel=1e-13)[0]
                 for a, b in zip(EDGES, EDGES[1:])]
         np.testing.assert_allclose(got, want, rtol=1e-11)
+        # power law (review r2 N13): N (g - 1) / x0 (x / x0)^-g = exp(t0 - t1 L), L = ln(x / 100), x0 = 100
+        n_pow, g = 800.0, 4.5
+        pl = BF.Model({"family": "power-law", "order": 1}, EDGES)
+        got = pl.background([math.log(n_pow * (g - 1) / 100.0), g])
+        want = [BF.pow_integral(n_pow, g, 100.0, a, b) for a, b in zip(EDGES, EDGES[1:])]
+        np.testing.assert_allclose(got, want, rtol=1e-12)
+        # dp_exp1 = expo-poly-1 with (t0, t1) = (p0, -p1); dp_exp2 = exp-sum-2 with the same parameters
+        e1, e2 = [4.0, 2.5], [4.0, 3.0, 2.0, 0.5]
+        for spec, th, form, pp in ((("expo-poly", 1), [e1[0], -e1[1]], BF.dp_exp1, e1),
+                                   (("exp-sum", 2), e2, BF.dp_exp2, e2)):
+            m = BF.Model({"family": spec[0], "order": spec[1]}, EDGES)
+            want = [quad(lambda x: float(form(pp, (x - 100.0) / 80.0)), a, b, epsabs=0, epsrel=1e-13)[0]
+                    for a, b in zip(EDGES, EDGES[1:])]
+            np.testing.assert_allclose(m.background(th), want, rtol=1e-11, err_msg=spec[0])
 
     def test_nesting_and_embedding(self):
         BF = self.BF

@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-statistics MOD-3 review r2: `background_functions.py spurious-signal` judges failed template toys by the
+  overridable condition `toy-failures-max` (0.02 `[Proposal]`, a candidate above it is not measured), records the
+  failed count and fraction, and retries a scan fit that failed from its warm start once from the background-only
+  fit; `allowance-below-threshold` reads not-checked when no allowance was computed; the signal operations count the
+  signal yield against the bins (exit 2 when the parameters exceed them); the settings mismatch message names the
+  bin edges. The coverage-check constants of `discrete-profile` (one-sided 95% bound, at least 50 toys) are fixed tool
+  constants.
 - hep-statistics MOD-3 review r1: `background_functions.py order-select` routes a pair whose larger function leaves
   no residual degree of freedom to toys (new condition `f-test-dof`) instead of failing, reports no asymptotic p-value
   for a pair that is not regularly nested, and every operation rejects a function with more parameters than bins

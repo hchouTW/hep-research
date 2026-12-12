@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 23,
-   "bytes": 421956,
+   "bytes": 422376,
    "uncited": 0
   },
   "hep-theory": {
@@ -5340,7 +5340,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "1852d04c8 2026-12-11"
+   "last_commit": "6a31b6353 2026-12-11"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
@@ -5516,8 +5516,8 @@
   {
    "path": "skills/hep-statistics/references/nuisance-modeling.md",
    "owner": "hep-statistics",
-   "bytes": 26233,
-   "lines": 322,
+   "bytes": 26653,
+   "lines": 325,
    "linked_from_skill_md": true,
    "cited_by": [
     "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py",

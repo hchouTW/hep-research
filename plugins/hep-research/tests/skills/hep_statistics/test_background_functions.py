@@ -289,6 +289,29 @@ class SpuriousAndYield(unittest.TestCase):
         self.assertGreater(it["evidence"]["value"]["allowance_over_threshold"], 1.0)
         self.assertEqual((code, out["status"], it["result"]), (1, "failed", "fail"))
 
+    def test_template_toy_failures_are_a_ledger_condition(self):
+        # review r2 C6: failed template toys counted, recorded and judged by the overridable toy-failures-max
+        doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0],
+                   template_variance=[0.0144 * v for v in self.template])
+        code, out = cli(self.bf, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=DECLARE)
+        rec = out["candidates"]["dijet-1"]["mc_toys"]
+        self.assertEqual(rec["n"], rec["used"] + rec["failed"])
+        self.assertIn("masses_retried_from_background_only", rec)
+        it = items(out)["toy-failures-max"]
+        self.assertEqual(it["evidence"]["value"]["failed_fraction"]["dijet-1"], rec["failed_fraction"])
+        appl = dict(DECLARE, overrides=[{"condition": "toy-failures-max", "value": 0.2,
+                                         "justification": "test of the override"}])
+        code, out = cli(self.bf, "spurious-signal", doc, "--mc-toys", "5", "--seed", "3", appl=appl)
+        self.assertEqual(items(out)["toy-failures-max"]["override"]["value"], 0.2)
+
+    def test_signal_operations_count_the_yield(self):
+        # review r2 N10: bernstein-3 plus the yield has 5 parameters on 4 bins
+        doc = {"edges": [100.0, 120.0, 140.0, 160.0, 180.0], "counts": [400, 300, 250, 200],
+               "function": F("bernstein", 3), "signal": {"mass": 140.0, "width": 5.0}}
+        code, out = cli(self.bf, "signal-fit", doc)
+        self.assertEqual(code, 2)
+        self.assertIn("with the signal yield", out["error"])
+
     def test_scan_settings_include_the_edges(self):
         # review r1 N5: same range and bin count, other binning -> rejected
         doc = {"edges": EDGES, "counts": self.counts, "sqrt_s": SQRT_S, "function": F("dijet", 1), "signal": SIGNAL}
@@ -298,6 +321,7 @@ class SpuriousAndYield(unittest.TestCase):
                         files={"spur.json": self.scan})
         self.assertEqual(code, 2)
         self.assertIn("settings_sha256", out["error"])
+        self.assertIn("bin edges", out["error"])                         # review r2 N15
 
     def test_template_mc_precision_needs_toys(self):
         doc = dict(self.scan_doc, candidates=[F("dijet", 1)], masses=[130.0, 150.0],

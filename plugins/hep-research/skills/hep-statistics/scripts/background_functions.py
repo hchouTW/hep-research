@@ -107,9 +107,9 @@ MAX_MC_TOYS = 10_000          # spurious-signal template toys (partitioning)
 MAX_COVERAGE_TOYS = 5_000     # discrete-profile coverage toys per candidate (partitioning)
 DEFAULT_CL = 0.6827
 DEFAULT_ALLOWANCE_QUANTILE = 0.68  # [Proposal] (as nonparametric_background.py)
-BOUND_CL = 0.95               # [Proposal] one-sided bound of the coverage check (Bonferroni over the candidates)
-MIN_COVERAGE_TOYS = 50        # [Proposal] smallest --coverage-toys accepted
-MAX_FAILED_FRACTION = 0.02    # [Proposal] template toys of the MC allowance that may fail
+BOUND_CL = 0.95               # fixed tool constant: one-sided bound of the coverage check (Bonferroni over candidates)
+MIN_COVERAGE_TOYS = 50        # fixed tool constant: smallest --coverage-toys accepted
+# the largest failed fraction of the template toys is the contract threshold toy-failures-max of spurious-signal
 SPECTRUM_KEYS = {"edges", "counts", "sqrt_s"}
 KEYS = {"order-select": SPECTRUM_KEYS | {"candidates", "alpha", "toys", "signal"},
         "order-toys": SPECTRUM_KEYS | {"candidates", "alpha", "toys", "signal"},
@@ -218,12 +218,13 @@ def _functions(doc, key: str = "candidates") -> list:
     return out
 
 
-def _model(spec: dict, sp: Spectrum):
+def _model(spec: dict, sp: Spectrum, signal: bool = False):
+    """The function on the spectrum's bins; rejected when its parameters (plus the signal yield) exceed the bins."""
     BF = _plugin_import("background_families")
-    k = BF.n_parameters(BF.parse_function(spec, BackgroundError))
+    k = BF.n_parameters(BF.parse_function(spec, BackgroundError)) + (1 if signal else 0)
     if k > sp.n:
-        raise BackgroundError(f"{BF.label(spec)} has {k} parameters but the spectrum only {sp.n} bins: it is not "
-                              "identified")
+        raise BackgroundError(f"{BF.label(spec)} has {k} parameters{' with the signal yield' if signal else ''} but "
+                              f"the spectrum only {sp.n} bins: it is not identified")
     return BF.Model(spec, sp.edges, sp.sqrt_s, BackgroundError)
 
 
@@ -549,6 +550,28 @@ def _scaled_poisson(template, variance, rng):
     return out
 
 
+def _toy_scan(spec: dict, sp: Spectrum, toy, masses, width: float):
+    """Yields of one template toy at every mass: background_families.yield_scan, and a fit that failed from its warm
+    start retried once from the background-only fit (review r2 C6). Returns ([(mass, yield)] or None, retries)."""
+    BF = _plugin_import("background_families")
+    ts = BF.yield_scan(spec, sp.edges, toy, masses, width, sp.sqrt_s, None, BackgroundError)
+    rows = {r["mass"]: r["yield"] for r in ts["rows"]}
+    failed = list(ts["failed_masses"])
+    if failed:
+        model = BF.Model(spec, sp.edges, sp.sqrt_s, BackgroundError)
+        bkg = BF.fit(model, toy, None)
+        for m in failed:
+            if bkg["theta"] is None:
+                break
+            model.signal = BF.signal_template(sp.edges, m, width)
+            r = BF.fit(model, toy, "free", [list(bkg["theta"]) + [0.0]])
+            if r["converged"]:
+                rows[float(m)] = float(r["mu"])
+    if len(rows) != len(masses):
+        return None, len(failed)
+    return [(float(m), rows[float(m)]) for m in masses], len(failed)
+
+
 def op_spurious(run: Run, doc: dict) -> dict:
     import numpy as np
     BF, SS = _plugin_import("background_families"), _plugin_import("spurious_signal")
@@ -568,7 +591,7 @@ def op_spurious(run: Run, doc: dict) -> dict:
         raise BackgroundError(f"template_variance is {sp.n} numbers >= 0")
     masses = _masses(doc["masses"])
     for s in specs:
-        _model(s, sp)                       # rejects a family that cannot run on this range before any fit
+        _model(s, sp, signal=True)                       # rejects a family that cannot run on this range before any fit
     margin = min(_margin(sp, m, width) for m in masses)
     ctx.check("signal-window-inside-range", margin, evidence={"smallest_margin_widths": margin},
               message=f"a scanned mass is {margin:.3g} widths from the edge of the fit range: the background cannot "
@@ -587,7 +610,7 @@ def op_spurious(run: Run, doc: dict) -> dict:
     if args.mc_toys > MAX_MC_TOYS:
         _plugin_import("_caps").refuse("mc toys", args.mc_toys, MAX_MC_TOYS, BackgroundError,
                                        f"--mc-toys must be at most {MAX_MC_TOYS}", "partitioning")
-    cands, worst_precision, not_measured, worst_allowance = {}, 0.0, [], 0.0
+    cands, worst_precision, not_measured, worst_allowance, toy_failures = {}, 0.0, [], None, {}
     for s in specs:
         lab = BF.label(s)
         scan = BF.yield_scan(s, sp.edges, sp.y, masses, float(width), sp.sqrt_s, tv, BackgroundError)
@@ -606,29 +629,35 @@ def op_spurious(run: Run, doc: dict) -> dict:
         if args.mc_toys:
             rng = np.random.default_rng(args.seed)
             base = {r["mass"]: r["yield"] for r in scan["rows"]}
-            maxima = []
+            maxima, retried = [], 0
             for _ in range(args.mc_toys):
                 toy = _scaled_poisson(sp.y, tv, rng)
-                ts = BF.yield_scan(s, sp.edges, toy, masses, float(width), sp.sqrt_s, None, BackgroundError)
-                if ts["failed_masses"]:
+                rows, n_retry = _toy_scan(s, sp, toy, masses, float(width))
+                retried += n_retry
+                if rows is None:
                     continue
-                maxima.append(max(abs(r["yield"] - base[r["mass"]]) for r in ts["rows"]))
+                maxima.append(max(abs(y - base[m]) for m, y in rows))
             failed_toys = args.mc_toys - len(maxima)
-            if not maxima or failed_toys > MAX_FAILED_FRACTION * args.mc_toys:   # [Proposal] 2%
-                rec.update(verdict="not-measured", accepted=False, note="more than 2% of the template toys failed")
+            frac = failed_toys / args.mc_toys
+            toy_failures[lab] = frac
+            rec["mc_toys"] = {"n": args.mc_toys, "used": len(maxima), "failed": failed_toys, "failed_fraction": frac,
+                              "masses_retried_from_background_only": retried, "seed": args.seed,
+                              "quantile": args.allowance_quantile}
+            if not maxima or frac > ctx.threshold("toy-failures-max"):
+                rec.update(verdict="not-measured", accepted=False,
+                           note=f"{failed_toys} of {args.mc_toys} template toys failed (more than the toy-failures-max "
+                                "threshold)")
                 not_measured.append(lab)
                 cands[lab] = rec
                 continue
             allowance = SS.allowance_from_maxima(maxima, args.allowance_quantile, error=BackgroundError)
-            rec["mc_toys"] = {"n": args.mc_toys, "used": len(maxima), "seed": args.seed,
-                              "quantile": args.allowance_quantile, "allowance": allowance,
-                              "mean_max": float(np.mean(maxima))}
+            rec["mc_toys"].update(allowance=allowance, mean_max=float(np.mean(maxima)))
         if precision is not None:
             worst_precision = max(worst_precision, precision)
         rs = SS.verdict(scan["rows"], thr, allowance, error=BackgroundError)
         if allowance is not None:              # the allowance against the threshold in events at the maximum (r1 C3)
             thr_events = thr["value"] if thr["kind"] == "events" else thr["value"] * rs["error_data_at_max"]
-            worst_allowance = max(worst_allowance, allowance / thr_events)
+            worst_allowance = max(worst_allowance or 0.0, allowance / thr_events)
         if tv is None:                         # the template's MC error is unknown, not 0 (r1 C2)
             rs = dict(rs, mc_error_at_max=None)
             rec["rows"] = [dict(r, error_mc=None) for r in scan["rows"]]
@@ -646,8 +675,14 @@ def op_spurious(run: Run, doc: dict) -> dict:
                           "null); give template_variance, or declare template-mc-error-negligible (an analytic, "
                           "smoothed or Asimov template) with the reason")
     if args.mc_toys:
+        worst_fail = max(toy_failures.values()) if toy_failures else None
+        ctx.check("toy-failures-max", worst_fail,
+                  evidence={"failed_fraction": toy_failures, "n_toys": args.mc_toys},
+                  message=f"template toys failed for some candidates (failed fractions {toy_failures}): a candidate "
+                          "above the threshold is not measured; the remaining fits are kept")
+        # not-checked (value None) when no candidate produced an allowance (review r2 N12)
         ctx.check("allowance-below-threshold", worst_allowance, evidence={"allowance_over_threshold": worst_allowance},
-                  message=f"the MC allowance is {worst_allowance:.3g} of the threshold (events at the maximum): the "
+                  message=f"the MC allowance is {worst_allowance or 0.0:.3g} of the threshold (events at the maximum): the "
                           "template's statistics cannot decide the threshold comparison; a larger or smoothed "
                           "template is needed")
     ctx.check("template-mc-precision", worst_precision if tv is not None else None,
@@ -680,7 +715,7 @@ def _read_spurious(path: str, sp: Spectrum, specs: list, width: float, mass: flo
             raise BackgroundError(f"the spurious-signal scan has no candidate {lab}")
         if rec.get("settings_sha256") != _sha(settings_record(s, sp, width)):
             raise BackgroundError(f"the spurious-signal scan of {lab} used other settings (fit range, bins, signal "
-                                  "width or sqrt_s) than this fit: settings_sha256 differs")
+                                  "width, sqrt_s or bin edges) than this fit: settings_sha256 differs")
         rs = rec.get("spurious_signal")
         if rs is not None:
             lo, hi = rs["mass_range"]
@@ -703,7 +738,7 @@ def op_signal_fit(run: Run, doc: dict) -> dict:
     sp = Spectrum(doc)
     spec = _functions({"f": [doc["function"]]}, "f")[0]
     sig = _signal(doc)
-    model = _model(spec, sp)
+    model = _model(spec, sp, signal=True)
     margin = _margin(sp, sig["mass"], sig["width"])
     ctx.check("signal-window-inside-range", margin, evidence={"margin_widths": margin},
               message=f"the signal mass is {margin:.3g} widths from the edge of the fit range: the background cannot be "
@@ -809,7 +844,7 @@ def op_discrete_profile(run: Run, doc: dict) -> dict:
     level = NormalDist().inv_cdf(0.5 + cl / 2) ** 2
     models = {}
     for s in specs:
-        m = _model(s, sp)
+        m = _model(s, sp, signal=True)
         m.signal = BF.signal_template(sp.edges, sig["mass"], sig["width"])
         models[BF.label(s)] = m
     margin = _margin(sp, sig["mass"], sig["width"])

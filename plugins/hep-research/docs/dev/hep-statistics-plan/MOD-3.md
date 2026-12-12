@@ -176,6 +176,21 @@
   - Module list rebuilt at the fix commit 6a31b6353 (`$HUB/.hepstats/MOD-3/modlist2.tsv`, FORK..6a31b6353, old list
     the units-head list): the same 732 modules, so units-head2 reuses `units-head.list` (731, ordering unchanged).
 
+- Round r2 (step 8, 2026-12-11, `$HUB/.hepstats/tmp/review-MOD-3-r2/review-r2.md`): ACCEPT-CONDITIONAL, no B
+  finding; B1 and C2-C5 verified; the study-path identity independently confirmed (acceptance-14 at cc5a15136
+  stays). Handling:
+  - C6 fixed: the template-toy failure rule is the contract condition `toy-failures-max` on spurious-signal (warn,
+    0.02 [Proposal], overridable; a candidate above it is not measured), the output records n, used, failed and the
+    failed fraction, and a scan fit that fails from its warm start is retried once from the background-only fit
+    (`_toy_scan`, script only). Tests: `test_template_toy_failures_are_a_ledger_condition`.
+  - N10 fixed: signal-fit, spurious-signal and discrete-profile count the signal yield (k + 1 > bins rejected,
+    exit 2; test). N11: guidance in nuisance-modeling.md (the allowance helps only just above half the threshold).
+    N12 fixed (not-checked without an allowance). N13: matrix wording and the cross-check extended to the power law,
+    dp_exp1 and dp_exp2. N14: BOUND_CL and MIN_COVERAGE_TOYS are documented as fixed tool constants (label
+    removed); the failed-toy fraction became the overridable threshold. N15 fixed.
+  - Study path re-verified at the C6 fix commit with `ast_study_path.py` and the reviewer's
+    `probes/study_path_closure.py` (see Batch runs).
+
 ## Test timings and optional modules
 - `tests.core.test_background_families` 1.2 s, `tests.skills.hep_statistics.test_background_functions` 27 s,
   `tests.skills.hep_statistics.test_background_study` 14 s (login node, lrun). All need NumPy and SciPy (skip

@@ -2468,6 +2468,20 @@
       "reason": "an MC allowance as large as the threshold (in events at the maximum) leaves the spurious-signal comparison without power: the template's statistics cannot decide it (review r1 C3)"
      },
      {
+      "id": "toy-failures-max",
+      "check": {
+       "computed": "failed_template_toy_fraction",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.02,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "template fluctuation toys whose scan fails (a fit that fails from its warm start is retried once from the background-only fit) leave the allowance undetermined; a candidate whose failed fraction exceeds this threshold is not measured (review r2 C6)"
+     },
+     {
       "id": "template-mc-precision",
       "check": {
        "computed": "mc_error_over_threshold_at_max",
@@ -2732,7 +2746,7 @@
        "op": "true"
       },
       "on_fail": "fail",
-      "reason": "the coverage of discrete profiling must hold for toys generated from each candidate (spec MOD-3): a coverage whose one-sided 95% [Proposal] upper bound (Bonferroni over the candidates) is below nominal - delta, delta = min(0.03, 0.3 (1 - cl)) (section 7.1 [Proposal]), fails"
+      "reason": "the coverage of discrete profiling must hold for toys generated from each candidate (spec MOD-3): a coverage whose one-sided 95% upper bound (a fixed tool constant) (Bonferroni over the candidates) is below nominal - delta, delta = min(0.03, 0.3 (1 - cl)) (section 7.1 [Proposal]), fails"
      },
      {
       "id": "coverage-checked",

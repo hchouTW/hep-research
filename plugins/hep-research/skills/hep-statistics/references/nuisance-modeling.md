@@ -164,7 +164,10 @@ on a binned spectrum, in this order:
    or an Asimov set) with every candidate over the mass range (`spurious-signal`). A candidate whose largest |S_spur|
    exceeds the declared threshold is rejected. The template's own statistics bias that maximum upward: the MC error
    at the maximum is reported, and above half the threshold `[Proposal]` the comparison needs the allowance from
-   template fluctuation toys.
+   template fluctuation toys. The allowance rescues a run only when that MC error is just above half the threshold:
+   when the template's statistics are comparable to the threshold, the allowance swamps it (the run fails,
+   `allowance-below-threshold`) and a larger or smoothed template is the remedy, not more toys. Without a template
+   variance the MC error is unknown and must be declared negligible (an analytic, smoothed or Asimov template).
 3. **Signal yield.** The measured spurious signal of the chosen function is always carried as a systematic,
    total_error = sqrt(error^2 + S_spur^2), also when it is below the threshold (`signal-fit`). Its significance at a
    fixed mass is local; with the mass scanned, the peak position is undefined without the peak (Davies), so the
