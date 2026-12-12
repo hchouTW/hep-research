@@ -316,6 +316,13 @@ As specified, narrowed in three recorded ways:
 | MOD-1-batch-privacy-fork-6, -batch-privacy-head-8, -units-fork-10, -units-head-12, -mc-statistics-14 | | | (8-node exclusion requests written with kind full: the first request of a campaign must be a pilot) | superseded by the pilot requests -15 to -19 (same config and bundle) | | | | | |
 
 ## Open issues
+- Decision 2026-12-12 (coordinator, under the user's "auto continue with your recommendation"; A4 #5): option (a)
+  for this run. The FAIL verdict stands as recorded (A9.6 Evidence: a failed verdict is a result), the grade is not
+  raised, the measured conservativeness stays documented, and the seed-999 diagnosis stays labelled post-hoc, not
+  evidence. Option (b), a new preregistered study with Poisson-like MC counts (a new study file, never an edit of
+  this prereg), is a proposed follow-up for the next run and a gate-3 item; it is not run now (about 2100
+  core-hours remain, and the user said to stop after phase 3). VALIDATION HEPSTATS-MOD1 already says the new study
+  is not run, so it is unchanged and the docs commit stays 411e33b1c.
 - Study result (2026-12-12): `mc_statistics` fails its POI-variance family on the conservative side (both the
   effective likelihood and full Barlow-Beeston overstate the variance by about 35% with fixed-size fully contained MC
   at k = 0.5). A failed verdict is a result; no toys are added. Options for the user (A4 #5, a new preregistration):
