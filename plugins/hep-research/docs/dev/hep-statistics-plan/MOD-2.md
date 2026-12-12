@@ -3,7 +3,7 @@
 - Spec: Part B §6.4 MOD-2 (A5.2 row 3.2, P1; depends on R1b, R6b, CMB-1); rules §3.5-§3.8 (applicability, ledger,
   numerical guards: expected-yield positivity), §5, §7.1-§7.3
 - Branch / FORK: hepstats/mod-2 / 4fb4f67f7b74b42437e65177f9019c970571af37 (hepstats/integration)
-- Status: in progress (step 10: final docs commit e6caa2773; static-final2, privacy-final2, readers-final2
+- Status: in progress (step 10: final docs commit e6caa2773; static-final2-46, privacy-final2-48, readers-final3-52
   WAITING_APPROVAL): r3 ACCEPT-CONDITIONAL handled; study PASS; static, batch-privacy and units FORK/HEAD compared, no
   new failure
 
@@ -251,12 +251,17 @@ in modlist2.tsv 554 / 43 / 16; excluded 539 / 40 / 15), which name VALIDATION.md
 docstrings or a file-name set and read neither, plus 9 help-runners: 539 + 40 + 15 + 9 = 603.
 Correction (review r3 C1-r3, decision (a)): modlist2 records only the first reason, so this exclusion was unsound;
 rerunning the classifier without the three non-readers (`$HUB/.hepstats/tmp/review-MOD-2-r3/cls/masked.tsv`) selects
-224 of the 603 (42 class2 closures to kept readers, 159 class3 glob matches including test_cosmic_ray_flux and
-test_coupled_backgrounds_m4, which read the changed docs directly, and 23 help-runners). All 224 are added: the
-step-10 readers are now 344 modules plus test_batch_privacy alone, re-frozen at the final docs commit (Batch runs).
-Chunked by the per-module MAX table (the three killed placeholders are not in it; their non-killed values 86, 234 and
-24 s apply and none is a reader): three single-chunk campaigns of about 2100 s, at most one module over 300 s each,
-and test_batch_privacy alone; argparse proof `$HUB/.hepstats/MOD-2/readers/argparse_proof.txt`.
+224 of the 603 (42 class2 closures to kept readers, 159 class3 glob matches including test_cosmic_ray_flux, which
+reads the changed docs directly, and 23 help-runners). All 224 are added. Review r4 C1-r4: the second direct reader,
+`tests.skills.hep_measurement.test_coupled_backgrounds_m4` (globs **/*.json, parses docs/reference-inventory.json), is
+NOT among the 224 (it was not in masked.tsv), contrary to the earlier wording here; it is added on its own. The
+step-10 readers are 345 modules plus test_batch_privacy alone, frozen at the final docs commit e6caa2773
+(readers-final3, Batch runs). Chunked by the per-module MAX table `tmax.json` (the three killed placeholders are not
+in it; their non-killed values 86, 234 and 24 s apply and none is a reader): 23 chunks of 15, worst chunk 1181 s, at
+most one module over 300 s per chunk (pilot c0000 first), and test_batch_privacy alone (privacy-final2); argparse
+proofs `$HUB/.hepstats/MOD-2/readers/argparse_proof3.txt` (readers-final3) and `argparse_proof2.txt`
+(privacy-final2; readers-final2 superseded). The two new test modules have no entry in `tmax.json` and count as 30 s
+each (measured about 2 s; r4 N3-r4).
 
 Step 10 (final docs commit): C1-r2 documented in section 32 and `nuisance-modeling.md` (the one-sidedness checks are
 global; a variation one-sided bin by bin needs `one-sided` or the raw templates); N4-r2 lines rewrapped. Left for a
@@ -273,6 +278,14 @@ restored byte for byte (no line before FORK is changed). N4-r3: a CHANGELOG stud
 VALIDATION id and the C1-r2 caveat. N5-r3: the study script's docstring counts "mu_hat on the bound" as failed, which
 the prereg failure policy does not list; immaterial here (0 failures in every test) and the script is pinned by the
 prereg, so it is not edited; later study files should align the two.
+
+r4 (`$HUB/.hepstats/tmp/review-MOD-2-r4/review-r4.md`): ACCEPT-CONDITIONAL, no B. C1-r4 handled (readers-final3
+adds test_coupled_backgrounds_m4; readers-final2 superseded). N1-r4: the C1-r3 paragraph above now gives the actual
+chunking (23 chunks of 15) and the argparse proofs. N2-r4: one added VALIDATION line in HEPSTATS-MOD2 (the units
+result line naming hpa-wn05, wn15, wn20 and test_check_packaging_size) is 121 characters; left unchanged because a fix
+would change the final docs commit e6caa2773 (cosmetic). N3-r4: noted above (new modules counted as 30 s). N4-r4: the
+class2 count of the masked modules is 42 (masked.tsv); "43" in the r3 prose is superseded, and the 43 in "554 / 43 / 16"
+is the propagation_fit.py total of modlist2.tsv, not this count.
 
 ## Step 0 default tools
 
@@ -320,6 +333,9 @@ prereg, so it is not edited; later study files should align the two.
 | MOD-2-readers-final2-50 | pilot (c0000 of 23) | e6caa2773 | readers-final2: 344 step-10 readers (121 + the 224 masked modules of r3, `$HUB/.hepstats/MOD-2/readers/readers2.list`), 23 chunks of 15 by the per-module MAX `tmax.json` (worst 1178 s, at most one module over 300 s per chunk); 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion; config 3aba1703c4b9, bundle 9e995d96a2f1; argparse proof `readers/argparse_proof2.txt` | requested | | | | | |
 | MOD-2-static-final-36, -readers-final-a-38, -b-40, -c-42, -privacy-final-44 | | f1500db31 | (step-10 campaigns before r3) | superseded by the final docs commit e6caa2773, never submitted | | | | | not run |
 | MOD-2-static-final2-45, -privacy-final2-47, -readers-final2-49 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
+| MOD-2-readers-final3-52 | pilot (c0000 of 23) | e6caa2773 | readers-final3: the 344 modules of readers-final2 plus tests.skills.hep_measurement.test_coupled_backgrounds_m4 (r4 C1-r4), 345 modules, `$HUB/.hepstats/MOD-2/readers/readers3.list`, 23 chunks of 15 by `tmax.json` (worst 1181 s, at most one module over 300 s per chunk); 1 CPU, 2000 MB, 1 h; throttle 12; 8-node exclusion; config 8e8801e1059c, bundle 93b1d5767e24 | requested | | | | | |
+| MOD-2-readers-final2-50 | | e6caa2773 | readers-final2 | superseded by readers-final3 (missing test_coupled_backgrounds_m4), never submitted | | | | | not run |
+| MOD-2-readers-final3-51 | | | (plain block-5 request) | superseded by the 8-node exclusion request | | | | | |
 | MOD-2-static-fork-1, -static-head-3, -units-fork-5, -units-head-9, -units-fork2-15, -units-head2-17, -batch-privacy-fork-7, -batch-privacy-head-11, -template-coverage-13 | | | (plain block-5 requests) | superseded by the 8-node exclusion requests | | | | | |
 | MOD-2-units-fork-6, MOD-2-units-head-10 | | | units-fork, units-head (one timing source: two modules over 300 s in a chunk) | withdrawn before submission; replaced by units-fork2, units-head2; run worktrees removed | | | | | not run |
 
